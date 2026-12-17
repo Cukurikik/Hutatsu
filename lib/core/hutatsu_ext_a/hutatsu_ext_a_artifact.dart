@@ -5,7 +5,7 @@ library;
 
 import 'package:crypto/crypto.dart';
 
-enum HutatsuExtAHashVerdict { match, mismatch, malformedExpected }
+enum HutatsuExtAHashVerdict { match, mismatch, malformedExpected, emptyArtifact }
 
 final RegExp hutatsuExtASha256Pattern = RegExp(r'^[0-9a-f]{64}$');
 
@@ -22,6 +22,9 @@ HutatsuExtAHashVerdict hutatsuExtAVerifyArtifact({
   if (!hutatsuExtAIsSha256(expectedSha256)) {
     return HutatsuExtAHashVerdict.malformedExpected;
   }
+  // Artefak kosong ditolak walau hash-nya cocok dengan
+  // hash string kosong: tidak ada ekstensi 0 byte yang sah.
+  if (bytes.isEmpty) return HutatsuExtAHashVerdict.emptyArtifact;
   final actual = hutatsuExtASha256Hex(bytes);
   // Perbandingan tidak berhenti di beda pertama.
   var diff = 0;

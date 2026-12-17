@@ -9,3 +9,4 @@ export 'hutatsu_ext_a_catalog.dart';
 export 'hutatsu_ext_a_gate.dart';
 export 'hutatsu_ext_a_html.dart';
 export 'hutatsu_ext_a_index.dart';
+export 'hutatsu_ext_a_url.dart';

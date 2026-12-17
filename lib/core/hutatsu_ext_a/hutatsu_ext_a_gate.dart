@@ -1,11 +1,18 @@
 /// Gate pasang/aktifkan ekstensi klaster A, fail-closed.
 ///
 /// Urutan pemeriksaan: identitas profil belum termuat →
-/// Kids → incognito → entri tak dikenal → sumber belum
-/// terbukti (animesub/animeplay ditahan) → setiap baseURL
-/// + URL artefak wajib https absolut bersih → blacklist →
-/// NSFW / NSFW belum dinilai tanpa toggle 18+ eksplisit
-/// profil dewasa → hash artefak.
+/// Kids → incognito → entri tak dikenal → entry index tidak
+/// cocok katalog (nama/bahasa) → sumber belum terbukti
+/// (animesub/animeplay ditahan) → setiap baseURL + URL
+/// artefak wajib https kanonik bersih, bukan blacklist,
+/// bukan privat/loopback/link-local/IP alternatif → NSFW /
+/// NSFW belum dinilai tanpa toggle 18+ eksplisit profil
+/// dewasa → artefak kosong ditolak → hash artefak.
+///
+/// Permintaan terikat pada SATU entry index utuh: id, nama,
+/// bahasa, flag NSFW, URL artefak, dan hash semuanya dibaca
+/// dari entry yang sama, jadi pemanggil tidak bisa
+/// mencampur id entri A dengan artefak/hash/NSFW entri B.
 ///
 /// NSFW katalog saat ini semuanya belum dinilai; gate
 /// memperlakukannya sama konservatifnya dengan NSFW:
@@ -14,6 +21,11 @@ library;
 
 import 'hutatsu_ext_a_artifact.dart';
 import 'hutatsu_ext_a_catalog.dart';
+import 'hutatsu_ext_a_index.dart';
+import 'hutatsu_ext_a_url.dart';
+
+export 'hutatsu_ext_a_url.dart'
+    show hutatsuExtACanonicalHttpsUrl, hutatsuExtAIsCleanHttpsUrl;
 
 enum HutatsuExtAGateDecision {
   allowed,
@@ -21,10 +33,14 @@ enum HutatsuExtAGateDecision {
   kidsProfile,
   incognito,
   unknownEntry,
+  indexEntryMismatch,
   sourceUnprovenHeld,
   nonHttpsUrl,
   blacklistedHost,
+  privateHost,
   nsfwNeedsAdultToggle,
+  artifactMissing,
+  artifactEmpty,
   hashMissing,
   hashMalformed,
   hashMismatch,
@@ -48,30 +64,45 @@ class HutatsuExtAGateContext {
 
 class HutatsuExtAGateRequest {
   const HutatsuExtAGateRequest({
-    required this.entryId,
-    required this.artifactUrl,
-    required this.indexNsfw,
+    required this.indexEntry,
     this.artifactBytes,
-    this.expectedSha256,
   });
 
-  final String entryId;
-  final String artifactUrl;
-
-  /// Flag nsfw dari index (bool eksplisit, divalidasi parser).
-  final bool indexNsfw;
+  /// Entry index utuh hasil parser index (atau setara):
+  /// satu-satunya sumber id/NSFW/URL/hash untuk gate.
+  final HutatsuExtAIndexEntry indexEntry;
   final List<int>? artifactBytes;
-  final String? expectedSha256;
+
+  String get entryId => indexEntry.id;
+  String get artifactUrl => indexEntry.artifactUrl;
+  bool get indexNsfw => indexEntry.nsfw;
+  String get expectedSha256 => indexEntry.sha256;
 }
 
-/// URL https absolut bersih: skema https, host ada, tanpa
-/// user-info. Menolak javascript:/data:/http:/relatif/#.
-bool hutatsuExtAIsCleanHttpsUrl(String raw) {
-  final uri = Uri.tryParse(raw.trim());
-  return uri != null &&
-      uri.scheme == 'https' &&
-      uri.host.isNotEmpty &&
-      uri.userInfo.isEmpty;
+/// Klasifikasi URL untuk gate: null berarti lolos.
+HutatsuExtAGateDecision? _urlDecision(String raw) {
+  final canonical = hutatsuExtACanonicalHttpsUrl(raw);
+  if (canonical == null) {
+    final host = hutatsuExtANormalizedUrlHost(raw);
+    if (host != null && hutatsuExtAIsBlacklistedHost(host)) {
+      return HutatsuExtAGateDecision.blacklistedHost;
+    }
+    final parsed = Uri.tryParse(raw.trim());
+    if (parsed != null &&
+        parsed.scheme.toLowerCase() == 'https' &&
+        parsed.host.isNotEmpty &&
+        host == null) {
+      return HutatsuExtAGateDecision.privateHost;
+    }
+    return HutatsuExtAGateDecision.nonHttpsUrl;
+  }
+  if (canonical.contains('#')) {
+    return HutatsuExtAGateDecision.nonHttpsUrl;
+  }
+  if (hutatsuExtAIsBlacklistedHost(Uri.parse(canonical).host)) {
+    return HutatsuExtAGateDecision.blacklistedHost;
+  }
+  return null;
 }
 
 HutatsuExtAGateDecision hutatsuExtAGate(
@@ -83,44 +114,44 @@ HutatsuExtAGateDecision hutatsuExtAGate(
   }
   if (context.isKids) return HutatsuExtAGateDecision.kidsProfile;
   if (context.isIncognito) return HutatsuExtAGateDecision.incognito;
-  final site = hutatsuExtAById(request.entryId);
+  final entry = request.indexEntry;
+  final site = hutatsuExtAById(entry.id);
   if (site == null) return HutatsuExtAGateDecision.unknownEntry;
+  // Entry yang dibangun manual melewati parser tetap wajib
+  // cocok katalog: nama persis, bahasa salah satu katalog.
+  if (entry.name != site.name ||
+      !site.languages.contains(entry.lang.split('-').first)) {
+    return HutatsuExtAGateDecision.indexEntryMismatch;
+  }
   if (site.activationHeld) {
     return HutatsuExtAGateDecision.sourceUnprovenHeld;
   }
   // Per baseURL: mirror kedua tidak lolos hanya karena
   // baseURL pertama bersih.
   for (final baseUrl in site.baseUrls) {
-    if (!hutatsuExtAIsCleanHttpsUrl(baseUrl)) {
-      return HutatsuExtAGateDecision.nonHttpsUrl;
-    }
-    if (hutatsuExtAIsBlacklistedHost(Uri.parse(baseUrl).host)) {
-      return HutatsuExtAGateDecision.blacklistedHost;
-    }
+    final decision = _urlDecision(baseUrl);
+    if (decision != null) return decision;
   }
-  if (!hutatsuExtAIsCleanHttpsUrl(request.artifactUrl)) {
-    return HutatsuExtAGateDecision.nonHttpsUrl;
-  }
-  if (hutatsuExtAIsBlacklistedHost(Uri.parse(request.artifactUrl).host)) {
-    return HutatsuExtAGateDecision.blacklistedHost;
-  }
-  final needsAdult = request.indexNsfw ||
+  final artifactDecision = _urlDecision(entry.artifactUrl);
+  if (artifactDecision != null) return artifactDecision;
+  final needsAdult = entry.nsfw ||
       site.nsfw == HutatsuExtANsfw.assessedNsfw ||
       site.nsfw == HutatsuExtANsfw.unassessed;
   if (needsAdult && !context.adultToggle18) {
     return HutatsuExtAGateDecision.nsfwNeedsAdultToggle;
   }
   final bytes = request.artifactBytes;
-  final expected = request.expectedSha256;
-  if (bytes == null || expected == null) {
-    return HutatsuExtAGateDecision.hashMissing;
-  }
+  if (bytes == null) return HutatsuExtAGateDecision.artifactMissing;
+  if (bytes.isEmpty) return HutatsuExtAGateDecision.artifactEmpty;
+  if (entry.sha256.isEmpty) return HutatsuExtAGateDecision.hashMissing;
   return switch (
-      hutatsuExtAVerifyArtifact(bytes: bytes, expectedSha256: expected)) {
+      hutatsuExtAVerifyArtifact(bytes: bytes, expectedSha256: entry.sha256)) {
     HutatsuExtAHashVerdict.match => HutatsuExtAGateDecision.allowed,
     HutatsuExtAHashVerdict.mismatch => HutatsuExtAGateDecision.hashMismatch,
     HutatsuExtAHashVerdict.malformedExpected =>
       HutatsuExtAGateDecision.hashMalformed,
+    HutatsuExtAHashVerdict.emptyArtifact =>
+      HutatsuExtAGateDecision.artifactEmpty,
   };
 }
 
@@ -135,15 +166,23 @@ String hutatsuExtAGateMessage(HutatsuExtAGateDecision decision) {
       'Ekstensi tidak bisa diaktifkan dalam mode samaran.',
     HutatsuExtAGateDecision.unknownEntry =>
       'Ekstensi tidak dikenal di katalog resmi.',
+    HutatsuExtAGateDecision.indexEntryMismatch =>
+      'Data ekstensi tidak cocok katalog resmi, aktivasi ditahan.',
     HutatsuExtAGateDecision.sourceUnprovenHeld =>
       'Sumber video ekstensi ini belum terbukti, aktivasi ditahan.',
     HutatsuExtAGateDecision.nonHttpsUrl =>
       'URL ekstensi wajib HTTPS absolut yang bersih.',
     HutatsuExtAGateDecision.blacklistedHost =>
       'Domain ekstensi ini diblokir.',
+    HutatsuExtAGateDecision.privateHost =>
+      'Domain ekstensi menunjuk alamat privat, aktivasi ditahan.',
     HutatsuExtAGateDecision.nsfwNeedsAdultToggle =>
       'Konten belum dinilai atau khusus dewasa: aktifkan '
           'toggle 18+ pada profil dewasa dulu.',
+    HutatsuExtAGateDecision.artifactMissing =>
+      'Artefak ekstensi belum tersedia, aktivasi ditahan.',
+    HutatsuExtAGateDecision.artifactEmpty =>
+      'Artefak ekstensi kosong, aktivasi ditahan.',
     HutatsuExtAGateDecision.hashMissing =>
       'Hash artefak belum tersedia, aktivasi ditahan.',
     HutatsuExtAGateDecision.hashMalformed =>

@@ -27,6 +27,8 @@
 /// dewasa, Kids selalu ditolak) sampai ada penilaian nyata.
 library;
 
+import 'hutatsu_ext_a_url.dart';
+
 enum HutatsuExtACategory { anime, donghua }
 
 /// Mekanisme sumber yang teramati saat inspeksi.
@@ -138,8 +140,18 @@ const Set<String> hutatsuExtABlacklistHosts = {
   'myanimeku.com',
 };
 
+/// Perbandingan blacklist pada host KANONIK: trailing dot,
+/// titik Unicode, dan huruf besar dilipat dulu, jadi
+/// `animeindo.cloud.`, `ANIMEINDO。CLOUD`, dan
+/// `x.animeindo.cloud.` semuanya tertangkap. Host yang
+/// tidak ternormalisasi (persen, non-ASCII, IP) bukan
+/// "bersih" — pemanggil wajib menolaknya lewat
+/// [hutatsuExtANormalizeHost]/URL kanonik; fungsi ini hanya
+/// menjawab blacklist, dan untuk host rusak mengembalikan
+/// true agar tidak ada jalur yang menganggapnya lolos.
 bool hutatsuExtAIsBlacklistedHost(String host) {
-  final h = host.toLowerCase();
+  final h = hutatsuExtANormalizeHost(host);
+  if (h == null) return true;
   return hutatsuExtABlacklistHosts.any((b) => h == b || h.endsWith('.$b'));
 }
 
@@ -417,33 +429,49 @@ HutatsuExtASite? hutatsuExtAById(String id) {
   return null;
 }
 
-/// Integritas katalog: id unik, baseURL https tanpa user-info,
-/// host tidak blacklist, host tidak dipakai dua entri.
+/// Integritas katalog: id unik berbentuk slug, nama/bahasa
+/// sah, baseURL HTTPS kanonik persis (tanpa trailing dot/
+/// port 443/user-info), host tidak blacklist/privat, host
+/// kanonik tidak dipakai dua entri.
 List<String> hutatsuExtAValidateCatalog(
   List<HutatsuExtASite> catalog,
 ) {
   final problems = <String>[];
   final ids = <String>{};
   final hosts = <String>{};
+  final idPattern = RegExp(r'^[a-z0-9]+(-[a-z0-9]+)*$');
+  final langPattern = RegExp(r'^[a-z]{2}$');
   for (final site in catalog) {
     if (!ids.add(site.id)) problems.add('id duplikat: ${site.id}');
+    if (!idPattern.hasMatch(site.id)) {
+      problems.add('id bukan slug: ${site.id}');
+    }
+    if (site.name.trim().isEmpty || site.name != site.name.trim()) {
+      problems.add('nama rusak: ${site.id}');
+    }
+    if (site.languages.isEmpty ||
+        site.languages.any((l) => !langPattern.hasMatch(l)) ||
+        site.languages.toSet().length != site.languages.length) {
+      problems.add('bahasa rusak: ${site.id}');
+    }
     if (site.baseUrls.isEmpty) {
       problems.add('tanpa baseURL: ${site.id}');
     }
     for (final raw in site.baseUrls) {
-      final uri = Uri.tryParse(raw);
-      if (uri == null ||
-          uri.scheme != 'https' ||
-          uri.host.isEmpty ||
-          uri.userInfo.isNotEmpty) {
+      final canonical = hutatsuExtACanonicalHttpsUrl(raw);
+      if (canonical == null) {
         problems.add('baseURL bukan https bersih: $raw');
         continue;
       }
-      if (hutatsuExtAIsBlacklistedHost(uri.host)) {
+      if (canonical != raw && canonical != '$raw/') {
+        problems.add('baseURL tidak kanonik: $raw');
+      }
+      final host = Uri.parse(canonical).host;
+      if (hutatsuExtAIsBlacklistedHost(host)) {
         problems.add('baseURL blacklist: $raw');
       }
-      if (!hosts.add(uri.host.toLowerCase())) {
-        problems.add('host dipakai dua entri: ${uri.host}');
+      if (!hosts.add(host)) {
+        problems.add('host dipakai dua entri: $host');
       }
     }
   }

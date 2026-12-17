@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'hutatsu_ext_a_artifact.dart';
 import 'hutatsu_ext_a_catalog.dart';
+import 'hutatsu_ext_a_url.dart';
 
 enum HutatsuExtAIndexReject {
   tooLarge,
@@ -17,6 +18,8 @@ enum HutatsuExtAIndexReject {
   badSchemaVersion,
   badGeneratedAt,
   generatedAtTooFarFuture,
+  generatedAtStale,
+  emptyEntries,
   tooManyEntries,
   badEntry,
   duplicateId,
@@ -26,6 +29,9 @@ enum HutatsuExtAIndexReject {
   badNsfw,
   badArtifactUrl,
   blacklistedHost,
+  privateHost,
+  nameMismatch,
+  langMismatch,
   badSha256,
 }
 
@@ -74,6 +80,12 @@ class HutatsuExtAIndexResult {
 const int hutatsuExtAIndexMaxBytes = 1024 * 1024;
 const int hutatsuExtAIndexMaxEntries = 512;
 
+/// Freshness index: generatedAt tidak boleh lebih tua dari
+/// ini (index basi = artefak/hash lama tidak dipercaya
+/// lagi) dan tidak boleh lebih dari 24 jam di masa depan.
+const Duration hutatsuExtAIndexMaxAge = Duration(days: 30);
+const Duration hutatsuExtAIndexMaxFutureSkew = Duration(hours: 24);
+
 const Set<String> _indexFields = {'schemaVersion', 'generatedAt', 'entries'};
 const Set<String> _entryFields = {
   'id',
@@ -87,16 +99,66 @@ const Set<String> _entryFields = {
 
 final RegExp _semver = RegExp(
   r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)'
-  r'(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$',
+  r'(-(0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)'
+  r'(\.(0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?'
+  r'(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$',
 );
 final RegExp _lang = RegExp(r'^[a-z]{2}(-[A-Z]{2})?$');
-final RegExp _hasTimezone = RegExp(r'(Z|[+-]\d{2}:?\d{2})$');
+
+/// Tanggal ketat: hanya `YYYY-MM-DDTHH:MM:SS(.fff)?(Z|±HH:MM)`.
+/// Bentuk longgar yang diterima DateTime.tryParse (tanpa T,
+/// tanpa zona, offset tanpa titik dua, tanggal mustahil
+/// yang digeser diam-diam seperti 30 Feb) ditolak.
+final RegExp _strictGeneratedAt = RegExp(
+  r'^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})'
+  r'(\.\d{1,6})?(Z|([+-])(\d{2}):(\d{2}))$',
+);
+
+DateTime? _parseStrictGeneratedAt(String raw) {
+  final m = _strictGeneratedAt.firstMatch(raw);
+  if (m == null) return null;
+  final year = int.parse(m.group(1)!);
+  final month = int.parse(m.group(2)!);
+  final day = int.parse(m.group(3)!);
+  final hour = int.parse(m.group(4)!);
+  final minute = int.parse(m.group(5)!);
+  final second = int.parse(m.group(6)!);
+  if (year < 2020 || year > 2100) return null;
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) {
+    return null;
+  }
+  final leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+  const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  final maxDay = month == 2 && leap ? 29 : daysInMonth[month - 1];
+  if (day < 1 || day > maxDay) return null;
+  if (m.group(8) != 'Z') {
+    final offHour = int.parse(m.group(10)!);
+    final offMinute = int.parse(m.group(11)!);
+    if (offHour > 14 || offMinute > 59) return null;
+    if (offHour == 14 && offMinute != 0) return null;
+  }
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) return null;
+  // Verifikasi komponen tidak digeser parser.
+  final utc = parsed.toUtc();
+  if (m.group(8) == 'Z' &&
+      (utc.year != year ||
+          utc.month != month ||
+          utc.day != day ||
+          utc.hour != hour ||
+          utc.minute != minute ||
+          utc.second != second)) {
+    return null;
+  }
+  return parsed;
+}
 
 HutatsuExtAIndexResult hutatsuExtAParseIndex(
   String raw, {
   DateTime? now,
 }) {
-  if (utf8.encode(raw).length > hutatsuExtAIndexMaxBytes) {
+  if (raw.length > hutatsuExtAIndexMaxBytes ||
+      utf8.encode(raw).length > hutatsuExtAIndexMaxBytes) {
     return const HutatsuExtAIndexResult.rejected(
       HutatsuExtAIndexReject.tooLarge,
     );
@@ -128,33 +190,43 @@ HutatsuExtAIndexResult hutatsuExtAParseIndex(
       );
     }
   }
-  if (decoded['schemaVersion'] != 1) {
+  if (decoded['schemaVersion'] is! int || decoded['schemaVersion'] != 1) {
     return const HutatsuExtAIndexResult.rejected(
       HutatsuExtAIndexReject.badSchemaVersion,
     );
   }
   final generatedRaw = decoded['generatedAt'];
-  if (generatedRaw is! String || !_hasTimezone.hasMatch(generatedRaw)) {
+  if (generatedRaw is! String) {
     return const HutatsuExtAIndexResult.rejected(
       HutatsuExtAIndexReject.badGeneratedAt,
     );
   }
-  final generatedAt = DateTime.tryParse(generatedRaw);
+  final generatedAt = _parseStrictGeneratedAt(generatedRaw);
   if (generatedAt == null) {
     return const HutatsuExtAIndexResult.rejected(
       HutatsuExtAIndexReject.badGeneratedAt,
     );
   }
   final reference = now ?? DateTime.now();
-  if (generatedAt.isAfter(reference.add(const Duration(hours: 24)))) {
+  if (generatedAt.isAfter(reference.add(hutatsuExtAIndexMaxFutureSkew))) {
     return const HutatsuExtAIndexResult.rejected(
       HutatsuExtAIndexReject.generatedAtTooFarFuture,
+    );
+  }
+  if (generatedAt.isBefore(reference.subtract(hutatsuExtAIndexMaxAge))) {
+    return const HutatsuExtAIndexResult.rejected(
+      HutatsuExtAIndexReject.generatedAtStale,
     );
   }
   final rawEntries = decoded['entries'];
   if (rawEntries is! List) {
     return const HutatsuExtAIndexResult.rejected(
       HutatsuExtAIndexReject.badEntry,
+    );
+  }
+  if (rawEntries.isEmpty) {
+    return const HutatsuExtAIndexResult.rejected(
+      HutatsuExtAIndexReject.emptyEntries,
     );
   }
   if (rawEntries.length > hutatsuExtAIndexMaxEntries) {
@@ -201,14 +273,17 @@ HutatsuExtAIndexResult hutatsuExtAParseIndex(
         HutatsuExtAIndexReject.duplicateId,
       );
     }
-    if (hutatsuExtAById(id) == null) {
+    final site = hutatsuExtAById(id);
+    if (site == null) {
       return const HutatsuExtAIndexResult.rejected(
         HutatsuExtAIndexReject.unknownCatalogId,
       );
     }
-    if (name is! String || name.isEmpty || name.length > 120) {
+    // Nama index wajib persis nama katalog: index tidak
+    // boleh mengganti identitas entri yang dikenal.
+    if (name is! String || name != site.name) {
       return const HutatsuExtAIndexResult.rejected(
-        HutatsuExtAIndexReject.badEntry,
+        HutatsuExtAIndexReject.nameMismatch,
       );
     }
     if (version is! String || !_semver.hasMatch(version)) {
@@ -221,6 +296,13 @@ HutatsuExtAIndexResult hutatsuExtAParseIndex(
         HutatsuExtAIndexReject.badLang,
       );
     }
+    // Bahasa index wajib salah satu bahasa katalog entri
+    // (subtag wilayah, bila ada, tidak mengubah bahasa).
+    if (!site.languages.contains(lang.split('-').first)) {
+      return const HutatsuExtAIndexResult.rejected(
+        HutatsuExtAIndexReject.langMismatch,
+      );
+    }
     if (nsfw is! bool) {
       return const HutatsuExtAIndexResult.rejected(
         HutatsuExtAIndexReject.badNsfw,
@@ -231,16 +313,36 @@ HutatsuExtAIndexResult hutatsuExtAParseIndex(
         HutatsuExtAIndexReject.badArtifactUrl,
       );
     }
-    final uri = Uri.tryParse(artifactUrl);
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty) {
+    final canonicalArtifact = hutatsuExtACanonicalHttpsUrl(artifactUrl);
+    if (canonicalArtifact == null) {
+      // Bedakan blacklist/privat dari URL rusak biasa pada
+      // host hasil tafsir Uri (persen/trailing-dot/Unicode
+      // dot sudah terlipat di sana atau di normalisasi).
+      final parsedHost = Uri.tryParse(artifactUrl.trim())?.host ?? '';
+      final normalized = hutatsuExtANormalizedUrlHost(artifactUrl);
+      if (normalized != null &&
+          hutatsuExtAIsBlacklistedHost(normalized)) {
+        return const HutatsuExtAIndexResult.rejected(
+          HutatsuExtAIndexReject.blacklistedHost,
+        );
+      }
+      if (parsedHost.isNotEmpty && normalized == null) {
+        return const HutatsuExtAIndexResult.rejected(
+          HutatsuExtAIndexReject.privateHost,
+        );
+      }
       return const HutatsuExtAIndexResult.rejected(
         HutatsuExtAIndexReject.badArtifactUrl,
       );
     }
-    if (hutatsuExtAIsBlacklistedHost(uri.host)) {
+    if (canonicalArtifact.contains('#')) {
+      return const HutatsuExtAIndexResult.rejected(
+        HutatsuExtAIndexReject.badArtifactUrl,
+      );
+    }
+    if (hutatsuExtAIsBlacklistedHost(
+      Uri.parse(canonicalArtifact).host,
+    )) {
       return const HutatsuExtAIndexResult.rejected(
         HutatsuExtAIndexReject.blacklistedHost,
       );
@@ -257,7 +359,7 @@ HutatsuExtAIndexResult hutatsuExtAParseIndex(
         version: version,
         lang: lang,
         nsfw: nsfw,
-        artifactUrl: artifactUrl,
+        artifactUrl: canonicalArtifact,
         sha256: sha,
       ),
     );

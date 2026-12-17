@@ -21,7 +21,7 @@ import 'dart:convert';
 import 'package:html/parser.dart' as html_parser;
 
 import 'hutatsu_ext_a_catalog.dart';
-import 'hutatsu_ext_a_gate.dart' show hutatsuExtAIsCleanHttpsUrl;
+import 'hutatsu_ext_a_url.dart';
 
 class HutatsuExtAListingItem {
   const HutatsuExtAListingItem({
@@ -117,37 +117,95 @@ class HutatsuExtAEpisode {
   final List<String> playerConfigUrls;
 }
 
-String? _resolveHttps(String? raw, Uri base) {
+/// Batas parser: HTML/JSON raksasa dan daftar item tak
+/// berujung ditolak/dipotong fail-closed, bukan diproses
+/// sampai memori habis.
+const int hutatsuExtAMaxHtmlLength = 2 * 1024 * 1024;
+const int hutatsuExtAMaxListingItems = 200;
+const int hutatsuExtAMaxEpisodes = 500;
+const int hutatsuExtAMaxGenres = 50;
+const int hutatsuExtAMaxSources = 100;
+const int hutatsuExtAMaxSubtitleTracks = 50;
+const int hutatsuExtAMaxPlayerConfigUrls = 20;
+const int hutatsuExtAMaxEmbedLength = 16384;
+
+String _capText(String value, int max) =>
+    value.length <= max ? value : value.substring(0, max);
+
+/// Base URL pemanggil wajib https kanonik bersih dan bukan
+/// blacklist/privat; base rusak menghasilkan parser kosong,
+/// bukan crash (tryParse di semua pintu).
+Uri? _parseBase(String baseUrl) {
+  final canonical = hutatsuExtACanonicalHttpsUrl(baseUrl);
+  if (canonical == null) return null;
+  final uri = Uri.tryParse(canonical);
+  if (uri == null || hutatsuExtAIsBlacklistedHost(uri.host)) return null;
+  return uri;
+}
+
+bool _isProtocolRelative(String value) =>
+    value.startsWith('//') ||
+    value.startsWith('/\\') ||
+    value.startsWith('\\\\');
+
+String? _resolveHttps(String? raw, Uri base,
+    {bool sameHostOnly = false}) {
   if (raw == null) return null;
   final value = raw.trim();
   if (value.isEmpty || value.startsWith('#')) return null;
-  final uri = base.resolve(value);
-  if (uri.scheme != 'https' ||
-      uri.host.isEmpty ||
-      uri.userInfo.isNotEmpty ||
-      hutatsuExtAIsBlacklistedHost(uri.host)) {
+  if (value.length > hutatsuExtAMaxUrlLength) return null;
+  if (value.contains('\\')) return null;
+  for (final unit in value.codeUnits) {
+    if (unit <= 0x20 || unit == 0x7f) return null;
+  }
+  // Protocol-relative (//host/...) hanya boleh menunjuk
+  // host yang sama dengan base; cross-host ditolak karena
+  // ia menyamar sebagai tautan relatif same-site.
+  if (_isProtocolRelative(value)) {
+    final authority = value.substring(2).split('/').first.split('?').first;
+    final host = hutatsuExtANormalizedUrlHost('https://$authority/');
+    if (host == null || host != base.host) return null;
+  }
+  final Uri uri;
+  try {
+    uri = base.resolve(value);
+  } on FormatException {
     return null;
   }
-  return uri.toString();
+  final canonical = hutatsuExtACanonicalHttpsUrl(uri.toString());
+  if (canonical == null) return null;
+  final canonicalUri = Uri.parse(canonical);
+  if (hutatsuExtAIsBlacklistedHost(canonicalUri.host)) return null;
+  if (sameHostOnly && canonicalUri.host != base.host) return null;
+  return canonical;
 }
 
-bool _isAcceptableSourceUrl(String url) =>
-    hutatsuExtAIsCleanHttpsUrl(url) &&
-    !hutatsuExtAIsBlacklistedHost(Uri.parse(url).host);
+String? _canonicalSourceUrl(String url) {
+  final canonical = hutatsuExtACanonicalHttpsUrl(url);
+  if (canonical == null) return null;
+  if (hutatsuExtAIsBlacklistedHost(Uri.parse(canonical).host)) {
+    return null;
+  }
+  return canonical;
+}
+
 
 /// Decode nilai embed/opsi server menjadi URL https absolut,
 /// atau null bila ditolak. Menerima: URL https absolut,
 /// base64 dari HTML iframe, base64 dari URL https. Menolak
 /// javascript:/data:/http:/relatif/# dan base64 bukan URL.
 String? hutatsuExtADecodeEmbed(String raw) {
+  if (raw.length > hutatsuExtAMaxEmbedLength) return null;
   final value = raw.trim();
+  if (value.contains('\\') || _isProtocolRelative(value)) return null;
   // '#' polos dan placeholder ".../#" (server kosong contoh
   // anichin.space) ditolak; fragment berisi kunci (Mega)
   // tetap diterima selama URL https absolut.
   if (value.isEmpty || value.startsWith('#') || value.endsWith('/#')) {
     return null;
   }
-  if (_isAcceptableSourceUrl(value)) return value;
+  final direct = _canonicalSourceUrl(value);
+  if (direct != null) return direct;
   // Bukan URL https absolut langsung: coba base64.
   String decoded;
   try {
@@ -155,17 +213,22 @@ String? hutatsuExtADecodeEmbed(String raw) {
   } on FormatException {
     return null;
   }
+  if (decoded.length > hutatsuExtAMaxEmbedLength) return null;
   final text = decoded.trim();
-  if (_isAcceptableSourceUrl(text)) return text;
+  if (text.contains('\\') || _isProtocolRelative(text)) return null;
+  final decodedUrl = _canonicalSourceUrl(text);
+  if (decodedUrl != null) return decodedUrl;
   final doc = html_parser.parseFragment(text);
   final iframe = doc.querySelector('iframe');
   final src = iframe?.attributes['src']?.trim();
-  if (src != null && _isAcceptableSourceUrl(src)) return src;
-  return null;
+  if (src == null || src.contains('\\') || _isProtocolRelative(src)) {
+    return null;
+  }
+  return _canonicalSourceUrl(src);
 }
 
 HutatsuExtASourceKind _kindForUrl(String url) {
-  final path = Uri.parse(url).path.toLowerCase();
+  final path = (Uri.tryParse(url)?.path ?? '').toLowerCase();
   if (path.endsWith('.mp4')) return HutatsuExtASourceKind.directMp4;
   return HutatsuExtASourceKind.embed;
 }
@@ -175,15 +238,18 @@ List<HutatsuExtAListingItem> hutatsuExtAParseListing(
   String html,
   String baseUrl,
 ) {
-  final base = Uri.parse(baseUrl);
+  if (html.length > hutatsuExtAMaxHtmlLength) return const [];
+  final base = _parseBase(baseUrl);
+  if (base == null) return const [];
   final doc = html_parser.parse(html);
   final items = <HutatsuExtAListingItem>[];
   final seen = <String>{};
   for (final anchor in doc.querySelectorAll('a[href]')) {
+    if (items.length >= hutatsuExtAMaxListingItems) break;
     final href = anchor.attributes['href'];
     final url = _resolveHttps(href, base);
     if (url == null || !seen.add(url)) continue;
-    final title = (anchor.attributes['title'] ?? anchor.text).trim();
+    final title = _capText((anchor.attributes['title'] ?? anchor.text).trim(), 500);
     if (title.isEmpty) continue;
     final img = anchor.querySelector('img') ??
         anchor.parent?.querySelector('img');
@@ -201,7 +267,10 @@ List<HutatsuExtAListingItem> hutatsuExtAParseListing(
 final RegExp _episodeNumber = RegExp(r'episode[- ](\d+)', caseSensitive: false);
 
 HutatsuExtADetail hutatsuExtAParseDetail(String html, String baseUrl) {
-  final base = Uri.parse(baseUrl);
+  const empty = HutatsuExtADetail(title: '', episodes: []);
+  if (html.length > hutatsuExtAMaxHtmlLength) return empty;
+  final base = _parseBase(baseUrl);
+  if (base == null) return empty;
   final doc = html_parser.parse(html);
   String? meta(String property) => doc
       .querySelector('meta[property="$property"]')
@@ -215,8 +284,8 @@ HutatsuExtADetail hutatsuExtAParseDetail(String html, String baseUrl) {
   final genres = <String>{};
   for (final anchor in doc.querySelectorAll('a[href]')) {
     final href = anchor.attributes['href'] ?? '';
-    if (href.contains('/genre')) {
-      final text = anchor.text.trim();
+    if (href.contains('/genre') && genres.length < hutatsuExtAMaxGenres) {
+      final text = _capText(anchor.text.trim(), 120);
       if (text.isNotEmpty) genres.add(text);
     }
   }
@@ -235,12 +304,17 @@ HutatsuExtADetail hutatsuExtAParseDetail(String html, String baseUrl) {
     if (match == null) continue;
     final url = _resolveHttps(href, base);
     if (url == null) continue;
-    final number = int.parse(match.group(1)!);
+    final number = int.tryParse(match.group(1)!);
+    if (number == null || number < 0 || number > 100000) continue;
+    if (episodesByNumber.length >= hutatsuExtAMaxEpisodes &&
+        !episodesByNumber.containsKey(number)) {
+      continue;
+    }
     episodesByNumber.putIfAbsent(
       number,
       () => HutatsuExtAEpisodeLink(
         number: number,
-        title: anchor.text.trim(),
+        title: _capText(anchor.text.trim(), 500),
         url: url,
       ),
     );
@@ -248,9 +322,9 @@ HutatsuExtADetail hutatsuExtAParseDetail(String html, String baseUrl) {
   final episodes = episodesByNumber.values.toList()
     ..sort((a, b) => a.number.compareTo(b.number));
   return HutatsuExtADetail(
-    title: title,
+    title: _capText(title, 500),
     coverUrl: _resolveHttps(meta('og:image'), base),
-    synopsis: synopsis?.trim(),
+    synopsis: synopsis == null ? null : _capText(synopsis.trim(), 5000),
     genres: genres.toList(),
     status: status,
     episodes: episodes,
@@ -270,19 +344,26 @@ HutatsuExtAEpisode hutatsuExtAParseEpisode(
   String baseUrl, {
   bool requiresReferer = false,
 }) {
-  final base = Uri.parse(baseUrl);
+  const emptyEpisode =
+      HutatsuExtAEpisode(sources: [], subtitleTracks: []);
+  if (html.length > hutatsuExtAMaxHtmlLength) return emptyEpisode;
+  final base = _parseBase(baseUrl);
+  if (base == null) return emptyEpisode;
   final doc = html_parser.parse(html);
   final sources = <HutatsuExtASource>[];
   final seen = <String>{};
 
   void add(String? url, String label, [HutatsuExtASourceKind? kind]) {
-    if (url == null || !_isAcceptableSourceUrl(url)) return;
-    if (!seen.add(url)) return;
+    if (url == null) return;
+    final canonical = _canonicalSourceUrl(url);
+    if (canonical == null) return;
+    if (sources.length >= hutatsuExtAMaxSources) return;
+    if (!seen.add(canonical)) return;
     sources.add(
       HutatsuExtASource(
-        kind: kind ?? _kindForUrl(url),
-        url: url,
-        label: label,
+        kind: kind ?? _kindForUrl(canonical),
+        url: canonical,
+        label: _capText(label, 120),
         requiresReferer: requiresReferer,
       ),
     );
@@ -293,7 +374,7 @@ HutatsuExtAEpisode hutatsuExtAParseEpisode(
     final src = iframe.attributes['src']?.trim() ?? '';
     if (src.contains('trembed=')) {
       add(
-        _resolveHttps(src, base),
+        _resolveHttps(src, base, sameHostOnly: true),
         'trembed',
         HutatsuExtASourceKind.trembedHop,
       );
@@ -325,9 +406,9 @@ HutatsuExtAEpisode hutatsuExtAParseEpisode(
       add(decoded, label);
       continue;
     }
-    final resolved = _resolveHttps(value, base);
+    final resolved = _resolveHttps(value, base, sameHostOnly: true);
     if (resolved != null &&
-        _serverPagePath.hasMatch(Uri.parse(resolved).path)) {
+        _serverPagePath.hasMatch(Uri.tryParse(resolved)?.path ?? '')) {
       add(resolved, label, HutatsuExtASourceKind.serverPage);
     }
   }
@@ -362,9 +443,11 @@ HutatsuExtAEpisode hutatsuExtAParseEpisode(
   // Donghuanation: tombol server membawa URL API player-config.
   final playerConfigUrls = <String>[];
   for (final element in doc.querySelectorAll('[data-player-config-url]')) {
+    if (playerConfigUrls.length >= hutatsuExtAMaxPlayerConfigUrls) break;
     final resolved = _resolveHttps(
       element.attributes['data-player-config-url'],
       base,
+      sameHostOnly: true,
     );
     if (resolved != null && !playerConfigUrls.contains(resolved)) {
       playerConfigUrls.add(resolved);
@@ -374,13 +457,14 @@ HutatsuExtAEpisode hutatsuExtAParseEpisode(
   // Track subtitle nyata saja.
   final tracks = <HutatsuExtASubtitleTrack>[];
   for (final track in doc.querySelectorAll('track[src]')) {
+    if (tracks.length >= hutatsuExtAMaxSubtitleTracks) break;
     final url = _resolveHttps(track.attributes['src'], base);
     if (url == null) continue;
     tracks.add(
       HutatsuExtASubtitleTrack(
         url: url,
-        language: track.attributes['srclang'] ?? '',
-        label: track.attributes['label'] ?? '',
+        language: _capText(track.attributes['srclang'] ?? '', 35),
+        label: _capText(track.attributes['label'] ?? '', 120),
       ),
     );
   }
@@ -400,6 +484,9 @@ HutatsuExtASource? hutatsuExtAParsePlayerConfig(
   String jsonRaw,
   String baseUrl,
 ) {
+  if (jsonRaw.length > hutatsuExtAMaxHtmlLength) return null;
+  final base = _parseBase(baseUrl);
+  if (base == null) return null;
   Object? decoded;
   try {
     decoded = jsonDecode(jsonRaw);
@@ -409,8 +496,13 @@ HutatsuExtASource? hutatsuExtAParsePlayerConfig(
   if (decoded is! Map<String, dynamic>) return null;
   final provider = decoded['provider'];
   final embedUrl = decoded['embed_url'];
-  if (provider is! String || embedUrl is! String) return null;
-  final resolved = _resolveHttps(embedUrl, Uri.parse(baseUrl));
+  if (provider is! String || provider.isEmpty || provider.length > 120) {
+    return null;
+  }
+  if (embedUrl is! String) return null;
+  // Relatif/protocol-relative hanya same-host (di dalam
+  // _resolveHttps); absolut cross-host wajib https bersih.
+  final resolved = _resolveHttps(embedUrl, base);
   if (resolved == null) return null;
   // Path relatif hanya diterima sebagai proxy same-site;
   // URL absolut beda host wajib https bersih (sudah dicek).
