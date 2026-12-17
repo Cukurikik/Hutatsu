@@ -2301,6 +2301,88 @@ void main() {
       expect(raw, isNot(contains('abc123value')));
     });
 
+    test(r'fix8: leet + residual $1 composition in every '
+        'position dropped, innocent composition kept',
+        () async {
+      const credentialForms = [
+        r'passw0rd$1',
+        r't0ken$1',
+        r's3cret$1',
+        r'p@ssword$1',
+        r'pa$$word$1',
+      ];
+      const innocentForms = [
+        r'auth0r$1',
+        r't0kenizer$1',
+        r's3cretary$1',
+        r'passw0rdless$1',
+      ];
+      // Every position fix7 covers for the separate leet
+      // and residual forms: assignment (=, :, quoted),
+      // header, bare, mid-text, mid-text header, arrow,
+      // wrapped, spaced wrapper, glued interpolation,
+      // padded prefix, trailing (ekor) padding and the
+      // wrapped header. FORM is the composed name.
+      const templates = [
+        'FORM=VALUE',
+        'FORM: VALUE',
+        '"FORM": "VALUE"',
+        'FORM VALUE',
+        'FORM',
+        'Song FORM live',
+        'Song FORM VALUE live',
+        'Song FORM->VALUE',
+        'FORM->VALUE',
+        r'${FORM}',
+        '(FORM)',
+        '( FORM )',
+        'Song ( FORM ) Live',
+        r'Song${FORM}Live',
+        r'$FORM',
+        '%FORM',
+        '%FORM=VALUE',
+        'FORM%=VALUE',
+        '(FORM) VALUE',
+      ];
+      final extras = <String, dynamic>{'seed': 'keep-me'};
+      for (var f = 0; f < innocentForms.length; f++) {
+        for (var p = 0; p < templates.length; p++) {
+          extras['innocent${f}_$p'] = templates[p]
+              .replaceAll('FORM', innocentForms[f])
+              .replaceAll('VALUE', 'Fixture Artist');
+        }
+      }
+      final trackJson = <String, dynamic>{
+        'id': 'a',
+        'title': 'Song A',
+        'extras': extras,
+      };
+      var v = 0;
+      for (final form in credentialForms) {
+        for (final template in templates) {
+          trackJson['v${++v}'] = template
+              .replaceAll('FORM', form)
+              .replaceAll('VALUE', 'abc123value');
+        }
+        // The composed name as a map key is dropped too.
+        trackJson[form] = 'abc123value';
+      }
+      final dirty = track('a', trackJson: trackJson);
+      expect(await store.toggleFavorite(dirty), isTrue);
+      final stored = store.favorites.single.trackJson;
+      expect(stored['extras'], extras);
+      for (var i = 1; i <= v; i++) {
+        expect(stored.containsKey('v$i'), isFalse, reason: 'v$i');
+      }
+      for (final form in credentialForms) {
+        expect(stored.containsKey(form), isFalse, reason: form);
+      }
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      expect(raw, isNot(contains('abc123value')));
+    });
+
     test('fix4 MEDIUM-6: math italic/smallcap/Armenian/Cherokee fold',
         () async {
       final dirty = track(

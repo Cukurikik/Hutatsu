@@ -710,6 +710,12 @@ bool _isSensitiveTrackKey(String key) {
 /// (%author, author%, Song ( author ) Live,
 /// Song${author}Live, author$1, auth0r, t0kenizer,
 /// Song author->…) stay innocent.
+/// Fix8: the composition of the two — a leetspeak name
+/// carrying the residual $1 suffix (passw0rd$1, t0ken$1,
+/// s3cret$1, p@ssword$1, pa$$word$1) — is the same
+/// assignment in every position above, map key included;
+/// the innocent compositions (auth0r$1, t0kenizer$1,
+/// s3cretary$1, passw0rdless$1) stay innocent.
 bool _hasCredentialAssignment(String value) {
   const segments = {
     'auth', 'authorization', 'authentication', 'authenticator',
@@ -795,6 +801,21 @@ bool _hasCredentialAssignment(String value) {
   }
 
   bool nameIsCredential(String name) {
+    // Fix8 composition: a trailing residual $1 is not
+    // leetspeak s+i. Stripped before judging, so
+    // passw0rd$1 / t0ken$1 / s3cret$1 / p@ssword$1 /
+    // pa$$word$1 read as the credential they spell,
+    // while auth0r$1 / t0kenizer$1 / s3cretary$1 /
+    // passw0rdless$1 keep their innocent whole-word
+    // reading below. Padding or a closing wrapper may
+    // follow the residual in the captured name
+    // ((passw0rd$1) in header/bare position,
+    // passw0rd$1%= in trailing-padding position).
+    final residual = RegExp(r'\$1(?=[_.\-$@%!~*^`)\]}>\s]*$)')
+        .firstMatch(name);
+    final effective = residual == null
+        ? name
+        : name.replaceRange(residual.start, residual.end, '');
     // Fix7 leetspeak readings (t0ken, passw0rd, s3cret,
     // auth_t0ken): digits/symbols read as letters, with
     // 1 read as i, as l, or kept as numbering (t0ken1).
@@ -817,7 +838,25 @@ bool _hasCredentialAssignment(String value) {
       return out;
     }
 
-    final readings = [leet(name, 'i'), leet(name, 'l'), leet(name, null)];
+    // A leading padding run is judged stripped as well
+    // as raw: $auth0r$1 and $passw0rd$1 capture the pad
+    // in bare/header position, where the raw $ would
+    // read as a leet s glued to the word (sauthor,
+    // spassword) and hide both readings. The raw
+    // reading stays judged too, so a pad that is the
+    // leet letter itself ($ecret, @uth) still counts.
+    final unpadded =
+        effective.replaceFirst(RegExp(r'^[\s$@%!~*^`(\[{<]+'), '');
+    final readings = [
+      leet(effective, 'i'),
+      leet(effective, 'l'),
+      leet(effective, null),
+      if (unpadded != effective) ...[
+        leet(unpadded, 'i'),
+        leet(unpadded, 'l'),
+        leet(unpadded, null),
+      ],
+    ];
     // An innocent leet word read whole (auth0r, auth3ntic,
     // t0kenizer, s3cretary, passw0rdless) is not poisoned
     // by the raw digit split (auth + r); a leet reading
@@ -840,7 +879,7 @@ bool _hasCredentialAssignment(String value) {
         return false;
       }
     }
-    if (judgeName(name)) return true;
+    if (judgeName(effective)) return true;
     return readings.any(judgeName);
   }
 
