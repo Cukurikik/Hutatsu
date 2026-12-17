@@ -18,7 +18,11 @@
 ///    [adultAllowed] — a seed title must not leak through a reason,
 ///    and an adult copy of a title vetoes its clean copy from
 ///    another row/source (a `true` anywhere wins over a `false`
-///    snapshot when adult is not allowed);
+///    snapshot when adult is not allowed). The veto is symmetric
+///    and class-wide: adult evidence from a seed, from a candidate
+///    in the pool itself, or from the caller's veto-only identities
+///    drops BOTH the clean candidate copy and the clean seed that
+///    would be quoted for the same title;
 ///  * every pick carries the seed that actually contributed most to
 ///    it and the genres they genuinely share.
 library;
@@ -261,6 +265,20 @@ String _identityText(MediaItem item) {
   return '${key.$1}\u0001${key.$2}\u0001${key.$3}';
 }
 
+/// Every identity a title is known by, for the adult veto: external
+/// keys, exact source+id, exact catalogue identity, and the folded
+/// title (the same work arriving from two stores may share nothing
+/// else). Empty id/title contribute nothing, so an identity-less
+/// adult copy cannot veto unrelated identity-less titles by an
+/// empty-string match.
+Set<String> becauseYouItemIdentities(MediaItem item) => {
+  ...becauseYouExternalKeys(item),
+  if (item.id.isNotEmpty) '${item.sourceId}::${item.id}',
+  if (_identityText(item).isNotEmpty) 'identity:${_identityText(item)}',
+  if (item.title.trim().isNotEmpty)
+    'title:${item.title.trim().toLowerCase()}',
+};
+
 String _genreListKey(List<String> genres) =>
     (genres.map(_normalizeGenre).toList()..sort()).join('\u0001');
 
@@ -277,6 +295,12 @@ List<BecauseYouPick> scoreBecauseYou({
   required bool adultAllowed,
   int minCandidates = becauseYouMinCandidates,
   int cap = becauseYouCap,
+
+  /// Adult-evidence identities gathered by the caller from sources
+  /// that may veto but must never seed or be quoted (a tracker
+  /// library shown to a Kids profile, adult section copies of
+  /// another kind). Honoured only when adult is not allowed.
+  Set<String> adultVetoIdentities = const {},
 }) {
   // Seeds: genre-bearing only, adult-gated, deduped by identity key
   // and by folded title (the same finished title arriving from both
@@ -304,17 +328,26 @@ List<BecauseYouPick> scoreBecauseYou({
   bool seedWins(BecauseYouSeed a, BecauseYouSeed b) => seedCompare(a, b) < 0;
   // Adult veto: when adult is not allowed, a title any copy marks
   // adult must not seed through a clean copy from another row or
-  // source. Collect every identity of the adult copies first, then
-  // drop any seed sharing one (key, folded title, or identityKeys).
+  // source, and must not be suggested through one either. Collect
+  // every identity of the adult copies first — adult seeds, adult
+  // candidates in the pool (whatever their genres or exclusions:
+  // the evidence counts even when that copy could never be a
+  // pick), and the caller's veto-only identities — then drop any
+  // seed or candidate sharing one.
   Set<String> seedIdentities(BecauseYouSeed seed) => {
     seed.key,
-    'title:${seed.title.trim().toLowerCase()}',
+    if (seed.title.trim().isNotEmpty)
+      'title:${seed.title.trim().toLowerCase()}',
     ...seed.identityKeys,
   };
   final adultVeto = <String>{
-    if (!adultAllowed)
+    if (!adultAllowed) ...{
+      ...adultVetoIdentities,
       for (final seed in seeds)
         if (seed.isAdult) ...seedIdentities(seed),
+      for (final item in candidates)
+        if (item.isAdult) ...becauseYouItemIdentities(item),
+    },
   };
   final seedByKey = <String, _Seed>{};
   for (final seed in seeds) {
@@ -355,6 +388,12 @@ List<BecauseYouPick> scoreBecauseYou({
   for (final item in candidates) {
     if (item.identityKey == null) continue;
     if (item.isAdult && !adultAllowed) continue;
+    // Clean copy of a title another copy marks adult: vetoed, the
+    // same fail-closed rule the seeds above already obey.
+    if (adultVeto.isNotEmpty &&
+        becauseYouItemIdentities(item).any(adultVeto.contains)) {
+      continue;
+    }
     if (exclusions.excludes(item)) continue;
     final genres = _genreMap(item.genres, adultAllowed);
     if (genres.isEmpty) continue;

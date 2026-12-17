@@ -567,4 +567,103 @@ void main() {
       expect(titles, contains('Film55'));
     });
   });
+
+  group('candidate adult veto (R71 review2 HIGH-1)', () {
+    test('HIGH-1 C1 adult candidate vetoes its clean candidate copy', () {
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('AdultTwinTitle', malId: 777, isAdult: true),
+          _item('AdultTwinTitle',
+              id: 'clean-twin', sourceId: 'other', malId: 777),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(picks, hasLength(6));
+      expect(picks.any((p) => p.item.title == 'AdultTwinTitle'), isFalse);
+      // Title-only twin (no shared external key) and a genre-less
+      // adult copy are the same class of evidence.
+      final byTitle = scoreBecauseYou(
+        candidates: [
+          _item('TitleTwin',
+              id: 'a1', sourceId: 'src-a', genres: const [], isAdult: true),
+          _item(' titletwin ', id: 'b1', sourceId: 'src-b'),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(byTitle, hasLength(6));
+      expect(
+        byTitle.any((p) => p.item.title.trim().toLowerCase() == 'titletwin'),
+        isFalse,
+      );
+      // External-key twin under a different title spelling.
+      final byKey = scoreBecauseYou(
+        candidates: [
+          _item('AdultSpelling', malId: 778, isAdult: true),
+          _item('CleanSpelling', id: 'c1', sourceId: 'other', malId: 778),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(byKey, hasLength(6));
+      expect(byKey.any((p) => p.item.title == 'CleanSpelling'), isFalse);
+    });
+
+    test('HIGH-1 C2 adult candidate vetoes the clean seed it would quote',
+        () {
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('SeedAdultCand', genres: const ['Drama'], isAdult: true),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('SeedAdultCand')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(picks, isEmpty);
+      // Adult allowed: no over-veto, the seed may form the row.
+      final allowed = scoreBecauseYou(
+        candidates: [
+          _item('SeedAdultCand', genres: const ['Drama'], isAdult: true),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('SeedAdultCand')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: true,
+      );
+      expect(allowed, hasLength(6));
+      expect(
+        allowed.every((p) => p.reason.seedTitle == 'SeedAdultCand'),
+        isTrue,
+      );
+    });
+
+    test('HIGH-1 adult seed vetoes its clean candidate copy too', () {
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('AdultSeedTwin', malId: 779),
+          ..._candidates(6),
+        ],
+        seeds: [
+          _seed('CleanSeed'),
+          _seed('AdultSeedTwin',
+              genres: const ['Drama'],
+              isAdult: true,
+              identityKeys: const {'mal:779'}),
+        ],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(picks, hasLength(6));
+      expect(picks.any((p) => p.item.title == 'AdultSeedTwin'), isFalse);
+      expect(picks.every((p) => p.reason.seedTitle == 'CleanSeed'), isTrue);
+    });
+  });
 }

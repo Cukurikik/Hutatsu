@@ -841,4 +841,226 @@ void main() {
     expect(picks.any((p) => p.item.title == 'TwinLedger55'), isFalse);
     expect(picks, hasLength(6));
   });
+
+  test('HIGH-1 C1 Kids: adult section copy vetoes clean candidate copy',
+      () async {
+    activate('kids-1', isKids: true);
+    await putLedger(profileId: 'kids-1', title: 'KidsSeed', isAdult: false);
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('AdultTwinTitle', malId: 777, isAdult: true),
+        _item('AdultTwinTitle',
+            id: 'clean-twin', sourceId: 'other', malId: 777),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks, hasLength(6));
+    expect(picks.any((p) => p.item.title == 'AdultTwinTitle'), isFalse);
+    expect(picks.every((p) => p.reason.seedTitle == 'KidsSeed'), isTrue);
+  });
+
+  test('HIGH-1 C2 Kids: adult section copy vetoes the quoted clean seed',
+      () async {
+    activate('kids-1', isKids: true);
+    await putLedger(
+        profileId: 'kids-1', title: 'SeedAdultCand', isAdult: false);
+    expect(
+      becauseYouPicks(
+        sections: _sections([
+          _item('SeedAdultCand', genres: const ['Drama'], isAdult: true),
+          ..._candidates(),
+        ]),
+        kind: ZKind.anime,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('HIGH-1 adult-off: adult section copy vetoes seed and clean copy',
+      () async {
+    // Adult metadata off (default), non-Kids default profile.
+    await putLedger(profileId: 'default', title: 'OffSeed', isAdult: false);
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('OffTwin', malId: 780, isAdult: true),
+        _item('OffTwin', id: 'clean', sourceId: 'other', malId: 780),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks, hasLength(6));
+    expect(picks.any((p) => p.item.title == 'OffTwin'), isFalse);
+    await putLedger(
+        profileId: 'default', title: 'OffSeedVeto', isAdult: false);
+    expect(
+      becauseYouPicks(
+        sections: _sections([
+          _item('OffSeedVeto', genres: const ['Drama'], isAdult: true),
+          for (var i = 0; i < 6; i++) _item('OffVetoCand $i'),
+        ]),
+        kind: ZKind.anime,
+      ),
+      hasLength(6),
+    );
+    // The vetoed seed is never quoted; only OffSeed reasons remain.
+    final quoted = becauseYouPicks(
+      sections: _sections([
+        _item('OffSeedVeto', genres: const ['Drama'], isAdult: true),
+        for (var i = 0; i < 6; i++) _item('OffVetoCand $i'),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(quoted.every((p) => p.reason.seedTitle == 'OffSeed'), isTrue);
+  });
+
+  test('MEDIUM-1 A6 tracker adult evidence vetoes Kids-default seed, '
+      'veto-only', () async {
+    activate(kDefaultProfileId, isKids: true);
+    await putLedger(
+        profileId: 'default', title: 'VetoTrackerKids', isAdult: false);
+    final control = becauseYouPicks(
+      sections: _sections(_candidates()),
+      kind: ZKind.anime,
+    );
+    expect(control, hasLength(6));
+    expect(
+      becauseYouPicks(
+        sections: _sections(_candidates()),
+        kind: ZKind.anime,
+        trackerLibrary: [
+          TrackerListItem(
+            item: _item('VetoTrackerKids', isAdult: true),
+            status: WatchStatus.completed,
+          ),
+        ],
+      ),
+      isEmpty,
+    );
+  });
+
+  test('MEDIUM-1 A7 tracker adult evidence vetoes Kids My List seed',
+      () async {
+    activate('kids-1', isKids: true);
+    final seed = _item('VetoTrackerKids');
+    await addToLibrary(seed);
+    await status.setStatus(seed, WatchStatus.completed);
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      hasLength(6),
+    );
+    expect(
+      becauseYouPicks(
+        sections: _sections(_candidates()),
+        kind: ZKind.anime,
+        trackerLibrary: [
+          TrackerListItem(
+            item: _item('VetoTrackerKids', isAdult: true),
+            status: WatchStatus.completed,
+          ),
+        ],
+      ),
+      isEmpty,
+    );
+  });
+
+  test('MEDIUM-1 tracker veto-only: no seed, no quote, clean candidate '
+      'of an adult tracker title is vetoed for Kids', () async {
+    activate('kids-1', isKids: true);
+    await putLedger(profileId: 'kids-1', title: 'KidsSeed', isAdult: false);
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('TrackerAdultTwin', malId: 781),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+      trackerLibrary: [
+        TrackerListItem(
+          item: _item('TrackerCleanSeed'),
+          status: WatchStatus.completed,
+        ),
+        TrackerListItem(
+          item: _item('TrackerAdultTwin', malId: 781, isAdult: true),
+          status: WatchStatus.completed,
+        ),
+      ],
+    );
+    expect(picks, hasLength(6));
+    expect(picks.any((p) => p.item.title == 'TrackerAdultTwin'), isFalse);
+    expect(picks.every((p) => p.reason.seedTitle == 'KidsSeed'), isTrue);
+  });
+
+  test('MEDIUM-2 watch-history episodeUrl kind excludes the TV twin, '
+      'film survives', () async {
+    await seedCompleted();
+    await Hive.box<Map>(WatchHistory.boxName).put(
+      hiveKey('zm::tmdb:55'),
+      {
+        'sourceId': 'zm',
+        'showId': 'tmdb:55',
+        'showTitle': 'Finished Series 55',
+        'showUrl': '',
+        'category': 'sub',
+        'episodeId': 'e1',
+        'episodeNumber': 1,
+        'episodeUrl': 'zm://tv/tmdb:55/ep/1',
+        'positionMs': 1440000,
+        'durationMs': 1440000,
+        'updatedAt': 1,
+      },
+    );
+    WatchHistory.revision.value++;
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item(
+          'TwinTv55',
+          sourceId: 'other',
+          id: 'tmdb:55',
+          url: 'zm://tv/tmdb:55',
+          tmdbId: 55,
+        ),
+        _item(
+          'Film55',
+          sourceId: 'other2',
+          id: 'tmdb:55',
+          url: 'zm://movie/tmdb:55',
+          tmdbId: 55,
+        ),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    final titles = [for (final p in picks) p.item.title];
+    expect(titles, isNot(contains('TwinTv55')));
+    expect(titles, contains('Film55'));
+    expect(picks, hasLength(7));
+  });
+
+  test('LOW ledger isAdult wrong-typed true vetoes the clean seed for Kids',
+      () async {
+    activate('kids-1', isKids: true);
+    await putLedger(
+        profileId: 'kids-1', title: 'WrongTypeVeto', isAdult: false);
+    final control = becauseYouPicks(
+      sections: _sections(_candidates()),
+      kind: ZKind.anime,
+    );
+    expect(control, hasLength(6));
+    await putLedger(
+      profileId: 'kids-1',
+      title: 'WrongTypeVeto',
+      rowKey: 'ledger:wrong-type',
+      isAdult: true,
+    );
+    final box = Hive.box<Map>(ActivityLedger.boxName);
+    final key = profileScopedKey(
+        const ProfileId('kids-1'), 'ledger:wrong-type');
+    final raw = Map<dynamic, dynamic>.of(box.get(key)!);
+    raw['isAdult'] = 'true';
+    await box.put(key, raw);
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      isEmpty,
+    );
+  });
 }

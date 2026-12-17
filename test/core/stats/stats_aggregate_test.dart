@@ -467,6 +467,19 @@ void main() {
       expect(LedgerEntry.fromMap(wrong)?.externalKeys, ['mal:7']);
     });
 
+
+    test('wrong-typed string true is adult evidence, never unknown-safe',
+        () {
+      for (final spelling in ['true', 'True', ' TRUE ']) {
+        final row = e(localDate: '2026-12-16').toMap()
+          ..['isAdult'] = spelling;
+        expect(LedgerEntry.fromMap(row)?.isAdult, isTrue, reason: spelling);
+      }
+      // A wrong-typed false is not proof of safety: unknown, not false.
+      final row = e(localDate: '2026-12-16').toMap()..['isAdult'] = 'false';
+      expect(LedgerEntry.fromMap(row)?.isAdult, isNull);
+    });
+
     test('adult merge: true wins, false is proof, unknown stays', () {
       expect(mergeLedgerAdult(true, false), isTrue);
       expect(mergeLedgerAdult(false, true), isTrue);

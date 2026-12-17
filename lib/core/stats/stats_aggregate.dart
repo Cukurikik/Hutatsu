@@ -189,8 +189,12 @@ class LedgerEntry {
         unknownUnits: (m['unknownUnits'] as num? ?? 0).toInt(),
         pagesRead: (m['pagesRead'] as num? ?? 0).toInt(),
         completed: m['completed'] == true,
-        // Wrong-typed or absent reads as unknown (null), never safe.
-        isAdult: m['isAdult'] is bool ? m['isAdult'] as bool : null,
+        // Absent or unrecognised reads as unknown (null), never
+        // safe. A wrong-typed 'true' is still adult evidence —
+        // fail-closed — while a wrong-typed 'false' proves nothing
+        // and stays unknown: only a real bool false is adult-safe
+        // proof.
+        isAdult: _ledgerAdultFlag(m['isAdult']),
         externalKeys: [
           for (final k in (m['externalKeys'] as List? ?? const []))
             if (k is String && k.isNotEmpty) k,
@@ -203,6 +207,12 @@ class LedgerEntry {
     }
   }
 }
+
+bool? _ledgerAdultFlag(Object? raw) => switch (raw) {
+  bool value => value,
+  String value when value.trim().toLowerCase() == 'true' => true,
+  _ => null,
+};
 
 /// Merging two adult snapshots of the same title: an explicit true
 /// anywhere wins (a later false cannot un-mark it), an explicit false

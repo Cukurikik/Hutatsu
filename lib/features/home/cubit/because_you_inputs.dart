@@ -11,9 +11,13 @@
 ///    profile's. It seeds and excludes ONLY for the default profile
 ///    when that profile is not a Kids profile (the default can be
 ///    edited into one); for every other profile (Kids included —
-///    Kids-default too — and the guest bucket) it is ignored
-///    entirely — fail-closed, so a cached library can never form
-///    or shape another profile's row.
+///    Kids-default too — and the guest bucket) it never seeds,
+///    excludes, or is quoted, so a cached library can never form
+///    another profile's row. Its one remaining use there is
+///    veto-only: when adult is not allowed, an adult tracker copy
+///    vetoes the clean seed/candidate of the same title (fail-
+///    closed suppression only — it can remove a pick or a reason,
+///    never add one).
 ///  * A ledger row seeds only with adult proof. Rows recorded since
 ///    the flag existed carry the saved title's `isAdult`; legacy
 ///    rows carry null, which is unknown, not safe. When adult is
@@ -21,9 +25,12 @@
 ///    ledger row neither seeds nor is quoted in a reason; only an
 ///    explicit `isAdult == false` may seed there. When adult is
 ///    allowed, legacy rows seed as before. And a `true` anywhere —
-///    another daily ledger row, a My List / tracker copy — vetoes
-///    the clean copy of the same title when adult is not allowed:
-///    one snapshot saying false never outvotes adult evidence.
+///    another daily ledger row, a My List / tracker copy, or an
+///    adult copy sitting in the candidate sections themselves —
+///    vetoes BOTH the clean candidate copy and the clean seed that
+///    would be quoted for the same title when adult is not
+///    allowed: one snapshot saying false never outvotes adult
+///    evidence.
 ///
 /// Nothing personal is cached persistently; the only memo is one
 /// in-memory result keyed by profile + a content fingerprint of
@@ -91,15 +98,6 @@ String _seedKey(MediaItem item) {
   return '${item.sourceId}::${item.id}';
 }
 
-/// Every identity a title is known by, for the adult veto: external
-/// keys, exact source+id, and the folded title (the same finished
-/// title arriving from two stores may share nothing else).
-Set<String> _itemIdentities(MediaItem item) => {
-  ...becauseYouExternalKeys(item),
-  '${item.sourceId}::${item.id}',
-  'title:${item.title.trim().toLowerCase()}',
-};
-
 BecauseYouSeed? _librarySeed(
   MediaItem item,
   WatchStatus? status, {
@@ -124,7 +122,7 @@ BecauseYouSeed? _librarySeed(
         : becauseYouWatchingWeight,
     reading: _readingKind(kind),
     isAdult: item.isAdult,
-    identityKeys: _itemIdentities(item),
+    identityKeys: becauseYouItemIdentities(item),
   );
 }
 
@@ -218,11 +216,14 @@ List<BecauseYouPick> becauseYouPicks({
   final statusStore = sl.isRegistered<ListStatusStore>()
       ? sl<ListStatusStore>()
       : null;
-  // The tracker library joins only for the default profile when it
-  // is not a Kids profile (see the scope decision above); for any
-  // other profile it is not even fingerprinted, let alone seeded
-  // from. The default profile can be edited into a Kids profile,
-  // so the id alone is not proof the owner is looking.
+  // The tracker library seeds/excludes only for the default profile
+  // when it is not a Kids profile (see the scope decision above);
+  // the default profile can be edited into a Kids profile, so the
+  // id alone is not proof the owner is looking. For any other
+  // profile it contributes adult-veto evidence only, and it is
+  // fingerprinted either way: a tracker copy flipping to adult
+  // must bust the memo, or the veto would arrive one paint late.
+  // The fingerprint is an in-memory memo key, never shown or kept.
   final isKids = profiles?.activeProfile.isKids ?? false;
   final tracker = profileId == kDefaultProfileId && !isKids
       ? trackerLibrary
@@ -238,10 +239,10 @@ List<BecauseYouPick> becauseYouPicks({
         for (final item in section.items) _itemFingerprint(item),
       ],
     ]),
-    tracker == null
+    trackerLibrary == null
         ? -1
         : Object.hashAll([
-            for (final entry in tracker) ...[
+            for (final entry in trackerLibrary) ...[
               _itemFingerprint(entry.item),
               entry.status,
               entry.progress,
@@ -262,16 +263,37 @@ List<BecauseYouPick> becauseYouPicks({
 
   final seeds = <BecauseYouSeed>[];
   final exclusions = BecauseYouExclusions();
-  // Adult evidence from any row/source, for the veto below. Only
-  // gathered from sources in scope for this profile (the tracker
-  // only when it joined above).
+  // Adult evidence from any row/source, for the veto below: this
+  // profile's My List and ledger, the tracker library (veto-only
+  // when it may not seed), and adult copies in the sections
+  // themselves. Applied to seeds here and handed to the scorer,
+  // which applies it to clean candidates too.
   final adultVeto = <String>{};
+  if (!adultAllowed) {
+    if (trackerLibrary != null) {
+      for (final entry in trackerLibrary) {
+        if (entry.item.isAdult) {
+          adultVeto.addAll(becauseYouItemIdentities(entry.item));
+        }
+      }
+    }
+    // Section copies of ANY kind: an adult copy filtered out of
+    // this kind's pool by type is still adult evidence for the
+    // same title's clean copy or seed inside the pool.
+    for (final section in sections) {
+      for (final item in section.items) {
+        if (item.isAdult) {
+          adultVeto.addAll(becauseYouItemIdentities(item));
+        }
+      }
+    }
+  }
 
   if (myList != null && Hive.isBoxOpen(MyListStore.boxName)) {
     final statusOpen = Hive.isBoxOpen(ListStatusStore.boxName);
     for (final item in myList.all()) {
       exclusions.addItem(item);
-      if (item.isAdult) adultVeto.addAll(_itemIdentities(item));
+      if (item.isAdult) adultVeto.addAll(becauseYouItemIdentities(item));
       final seed = _librarySeed(
         item,
         statusOpen && statusStore != null
@@ -286,9 +308,6 @@ List<BecauseYouPick> becauseYouPicks({
   if (tracker != null) {
     for (final entry in tracker) {
       exclusions.addItem(entry.item);
-      if (entry.item.isAdult) {
-        adultVeto.addAll(_itemIdentities(entry.item));
-      }
       final seed = _librarySeed(
         entry.item,
         entry.status,
@@ -327,8 +346,9 @@ List<BecauseYouPick> becauseYouPicks({
       exclusions.addExternalKeys(rowExternalKeys);
       final rowIdentities = <String>{
         ...rowExternalKeys,
-        '${entry.sourceId}::${entry.showId}',
-        'title:${entry.title.trim().toLowerCase()}',
+        if (entry.showId.isNotEmpty) '${entry.sourceId}::${entry.showId}',
+        if (entry.title.trim().isNotEmpty)
+          'title:${entry.title.trim().toLowerCase()}',
       };
       // Adult evidence vetoes across daily rows and sources alike,
       // whatever this row's own completion/format: a title the
@@ -364,12 +384,19 @@ List<BecauseYouPick> becauseYouPicks({
       final mal = entry.malId;
       if (mal != null) exclusions.externalKeys.add('mal:$mal');
       // Canonical id spelled in the show id / url (al:/tmdb:/imdb:)
-      // is twin evidence too, not only the MAL field.
+      // is twin evidence too, not only the MAL field. The episode
+      // url counts as well: a legacy row with an empty showUrl and
+      // a bare `tmdb:<n>` showId still carries its kind in the
+      // episode link (`zm://tv/tmdb:<n>/ep/1`), and without it the
+      // namespace is unknowable and the twin slips through.
       exclusions.addExternalKeys(
         becauseYouCanonicalExternalKeys(entry.showId),
       );
       exclusions.addExternalKeys(
         becauseYouCanonicalExternalKeys(entry.showUrl),
+      );
+      exclusions.addExternalKeys(
+        becauseYouCanonicalExternalKeys(entry.episodeUrl),
       );
     }
   }
@@ -397,7 +424,8 @@ List<BecauseYouPick> becauseYouPicks({
     seeds.removeWhere(
       (seed) => <String>{
         seed.key,
-        'title:${seed.title.trim().toLowerCase()}',
+        if (seed.title.trim().isNotEmpty)
+          'title:${seed.title.trim().toLowerCase()}',
         ...seed.identityKeys,
       }.any(adultVeto.contains),
     );
@@ -413,6 +441,7 @@ List<BecauseYouPick> becauseYouPicks({
     seeds: seeds,
     exclusions: exclusions,
     adultAllowed: adultAllowed,
+    adultVetoIdentities: adultVeto,
   );
   _memoKey = memoKey;
   _memoPicks = picks;
