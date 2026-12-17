@@ -882,4 +882,196 @@ void main() {
       );
     });
   });
+
+  group('regresi re-review: suffix, same-origin, duplicate key, gate', () {
+    test('suffix privat arpa/localdomain/alt ditolak', () {
+      for (final host in [
+        'x.arpa',
+        '1.0.0.127.in-addr.arpa',
+        'home.arpa',
+        'router.localdomain',
+        'x.localdomain.',
+        'foo.alt',
+        'a.b.alt',
+      ]) {
+        expect(hutatsuExtANormalizeHost(host), isNull, reason: host);
+        expect(
+          hutatsuExtACanonicalHttpsUrl('https://$host/x'),
+          isNull,
+          reason: host,
+        );
+        expect(hutatsuExtAIsPrivateOrInvalidHost(host), isTrue,
+            reason: host);
+      }
+      // Label sama di tengah host publik tetap sah.
+      expect(hutatsuExtANormalizeHost('alt.example.com'),
+          'alt.example.com');
+      expect(hutatsuExtANormalizeHost('arpa.example.com'),
+          'arpa.example.com');
+    });
+
+    test('listing wajib same-origin termasuk port', () {
+      const html = '''
+        <a href="https://evil.example.com/anime/a/" title="Cross">Cross</a>
+        <a href="https://situs.example.com:8443/anime/b/" title="Port">Port</a>
+        <a href="//situs.example.com:8443/anime/c/" title="ProtoPort">PP</a>
+        <a href="https://situs.example.com:443/anime/d/" title="Sama443">S</a>
+        <a href="/anime/e/" title="Relatif">Relatif</a>
+      ''';
+      final items =
+          hutatsuExtAParseListing(html, 'https://situs.example.com');
+      expect(items.map((i) => i.title), ['Sama443', 'Relatif']);
+      // Base berport: relatif + absolut port sama diterima,
+      // absolut tanpa port (443) ditolak.
+      const htmlPort = '''
+        <a href="/anime/a/" title="Relatif">Relatif</a>
+        <a href="https://situs.example.com:8443/anime/b/" title="Sama">Sama</a>
+        <a href="https://situs.example.com/anime/c/" title="443">443</a>
+      ''';
+      final portItems = hutatsuExtAParseListing(
+          htmlPort, 'https://situs.example.com:8443');
+      expect(portItems.map((i) => i.title), ['Relatif', 'Sama']);
+      expect(portItems.first.url,
+          'https://situs.example.com:8443/anime/a/');
+    });
+
+    test('episode detail wajib same-origin termasuk port', () {
+      const html = '''
+        <h1>Judul</h1>
+        <a href="https://evil.example.com/contoh-episode-1/">E1</a>
+        <a href="https://situs.example.com:8443/contoh-episode-2/">E2</a>
+        <a href="//evil.example.com/contoh-episode-3/">E3</a>
+        <a href="/contoh-episode-4/">E4</a>
+        <a href="https://situs.example.com:443/contoh-episode-5/">E5</a>
+      ''';
+      final detail =
+          hutatsuExtAParseDetail(html, 'https://situs.example.com');
+      expect(detail.episodes.map((e) => e.number), [4, 5]);
+    });
+
+    test('server-page wajib same-origin termasuk port', () {
+      const html = '''
+        <select>
+        <option value="https://evil.example.com/ep/v/1/">Cross</option>
+        <option value="https://situs.example.com:8443/ep/v/2/">Port</option>
+        <option value="//evil.example.com/ep/v/3/">Proto</option>
+        <option value="//situs.example.com:8443/ep/v/4/">ProtoPort</option>
+        <option value="/ep/v/5/">Relatif</option>
+        <option value="https://situs.example.com/ep/v/6/">Sama</option>
+        </select>
+      ''';
+      final episode =
+          hutatsuExtAParseEpisode(html, 'https://situs.example.com/ep/');
+      expect(episode.sources.map((s) => s.label), ['Relatif', 'Sama']);
+      expect(
+        episode.sources.every(
+            (s) => s.kind == HutatsuExtASourceKind.serverPage),
+        isTrue,
+      );
+      // Base berport: server-page 443 ditolak, 8443 diterima.
+      const htmlPort = '''
+        <select>
+        <option value="https://situs.example.com/ep/v/1/">443</option>
+        <option value="https://situs.example.com:8443/ep/v/2/">8443</option>
+        <option value="/ep/v/3/">Relatif</option>
+        </select>
+      ''';
+      final portEpisode = hutatsuExtAParseEpisode(
+          htmlPort, 'https://situs.example.com:8443/ep/');
+      expect(
+          portEpisode.sources.map((s) => s.label), ['8443', 'Relatif']);
+    });
+
+    test('duplicate JSON key index ditolak di semua level', () {
+      final now = DateTime.utc(2026, 12, 18, 12);
+      final entry = jsonEncode(entryJson());
+      final dupTop = '{"schemaVersion":1,"schemaVersion":1,'
+          '"generatedAt":"2026-12-18T00:00:00Z","entries":[$entry]}';
+      expect(hutatsuExtAParseIndex(dupTop, now: now).reject,
+          HutatsuExtAIndexReject.duplicateKey);
+      // Duplikat di entry: nilai terakhir tidak boleh menang.
+      final dupEntry = '{"schemaVersion":1,'
+          '"generatedAt":"2026-12-18T00:00:00Z","entries":['
+          '{"id":"samehadaku","id":"anoboy","name":"Samehadaku",'
+          '"version":"1.0.0","lang":"id","nsfw":false,'
+          '"artifactUrl":"https://cdn.example.com/x.zip",'
+          '"sha256":"$goodHash"}]}';
+      expect(hutatsuExtAParseIndex(dupEntry, now: now).reject,
+          HutatsuExtAIndexReject.duplicateKey);
+      // Ejaan escape kunci yang sama tetap duplikat.
+      final dupEscaped = r'{"schemaVersion":1,'
+          r'"generatedAt":"2026-12-18T00:00:00Z","entries":['
+          r'{"id":"samehadaku","\u0069d":"samehadaku",'
+          r'"name":"Samehadaku","version":"1.0.0","lang":"id",'
+          r'"nsfw":false,'
+          r'"artifactUrl":"https://cdn.example.com/x.zip",'
+          r'"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}';
+      expect(hutatsuExtAParseIndex(dupEscaped, now: now).reject,
+          HutatsuExtAIndexReject.duplicateKey);
+      // Kurung/kutip di dalam nilai string bukan kunci:
+      // field tak dikenal tetap unknownField, bukan duplikat.
+      final bracesInString = '{"schemaVersion":1,'
+          '"generatedAt":"2026-12-18T00:00:00Z","entries":[$entry],'
+          '"surprise":"{\\"id\\":1},{\\"id\\":2}"}';
+      expect(hutatsuExtAParseIndex(bracesInString, now: now).reject,
+          HutatsuExtAIndexReject.unknownField);
+      // Index sah biasa tetap diterima.
+      expect(hutatsuExtAParseIndex(indexJson([entryJson()]), now: now).isOk,
+          isTrue);
+    });
+
+    test('gate entry manual: semver + format lang wajib sah', () {
+      final bytes = utf8.encode('artefak-contoh');
+      final hash = hutatsuExtASha256Hex(bytes);
+      const context = HutatsuExtAGateContext(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: false,
+        adultToggle18: true,
+      );
+      HutatsuExtAGateRequest req({
+        String version = '1.0.0',
+        String lang = 'id',
+      }) {
+        return HutatsuExtAGateRequest(
+          indexEntry: HutatsuExtAIndexEntry(
+            id: 'samehadaku',
+            name: 'Samehadaku',
+            version: version,
+            lang: lang,
+            nsfw: false,
+            artifactUrl: 'https://cdn.example.com/ext.zip',
+            sha256: hash,
+          ),
+          artifactBytes: bytes,
+        );
+      }
+
+      for (final bad in ['1.0', 'v1.0.0', '', '01.0.0', '1.0.0-', 'bukan']) {
+        expect(hutatsuExtAGate(context, req(version: bad)),
+            HutatsuExtAGateDecision.indexEntryMismatch,
+            reason: bad);
+      }
+      for (final bad in [
+        'id-',
+        'id-ID-extra',
+        'id-id',
+        'ID',
+        'id_ID',
+        'id-1D',
+        'id/../../x',
+      ]) {
+        expect(hutatsuExtAGate(context, req(lang: bad)),
+            HutatsuExtAGateDecision.indexEntryMismatch,
+            reason: bad);
+      }
+      expect(hutatsuExtAGate(context, req(lang: 'id-ID')),
+          HutatsuExtAGateDecision.allowed);
+      expect(
+        hutatsuExtAGate(
+            context, req(version: '1.0.0-beta.1+build.5')),
+        HutatsuExtAGateDecision.allowed,
+      );
+    });
+  });
 }

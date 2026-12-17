@@ -118,8 +118,13 @@ HutatsuExtAGateDecision hutatsuExtAGate(
   final site = hutatsuExtAById(entry.id);
   if (site == null) return HutatsuExtAGateDecision.unknownEntry;
   // Entry yang dibangun manual melewati parser tetap wajib
-  // cocok katalog: nama persis, bahasa salah satu katalog.
-  if (entry.name != site.name ||
+  // lolos validasi yang sama dengan parser index: versi
+  // semver ketat, format tag bahasa (`id`/`id-ID`, bukan
+  // `id-`/`id-ID-extra` yang subtag pertamanya kebetulan
+  // cocok), nama persis, bahasa salah satu katalog.
+  if (!hutatsuExtAIsSemver(entry.version) ||
+      !hutatsuExtAIsLangTag(entry.lang) ||
+      entry.name != site.name ||
       !site.languages.contains(entry.lang.split('-').first)) {
     return HutatsuExtAGateDecision.indexEntryMismatch;
   }

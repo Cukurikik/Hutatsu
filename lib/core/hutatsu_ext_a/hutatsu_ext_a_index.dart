@@ -13,6 +13,7 @@ import 'hutatsu_ext_a_url.dart';
 enum HutatsuExtAIndexReject {
   tooLarge,
   notJsonObject,
+  duplicateKey,
   unknownField,
   missingField,
   badSchemaVersion,
@@ -105,6 +106,16 @@ final RegExp _semver = RegExp(
 );
 final RegExp _lang = RegExp(r'^[a-z]{2}(-[A-Z]{2})?$');
 
+/// Semver ketat yang sama untuk parser index dan gate
+/// (entry manual tidak boleh melewati validasi versi).
+bool hutatsuExtAIsSemver(String version) => _semver.hasMatch(version);
+
+/// Format tag bahasa index (`id` / `id-ID`); gate memakai
+/// pemeriksaan yang sama untuk entry manual, jadi bentuk
+/// seperti `id-` atau `id-ID-extra` tidak lolos hanya
+/// karena subtag pertamanya cocok katalog.
+bool hutatsuExtAIsLangTag(String lang) => _lang.hasMatch(lang);
+
 /// Tanggal ketat: hanya `YYYY-MM-DDTHH:MM:SS(.fff)?(Z|±HH:MM)`.
 /// Bentuk longgar yang diterima DateTime.tryParse (tanpa T,
 /// tanpa zona, offset tanpa titik dua, tanggal mustahil
@@ -153,6 +164,178 @@ DateTime? _parseStrictGeneratedAt(String raw) {
   return parsed;
 }
 
+/// Hasil pindai kunci JSON mentah sebelum [jsonDecode]:
+/// decoder Dart diam-diam memakai nilai terakhir untuk
+/// kunci duplikat, jadi `{"id":"samehadaku","id":"jahat"}`
+/// harus ditolak dari teks mentahnya, bukan hasil decode.
+/// Kunci dibandingkan sesudah escape didekode, sehingga
+/// `"id"` dan `"\u0069d"` adalah kunci yang sama.
+enum _JsonKeyScan { ok, duplicate, malformed }
+
+class _JsonKeyScanner {
+  _JsonKeyScanner(this.raw);
+
+  final String raw;
+  int _pos = 0;
+
+  static const int _maxDepth = 64;
+
+  _JsonKeyScan scan() {
+    final result = _value(0);
+    if (result != _JsonKeyScan.ok) return result;
+    _skipWhitespace();
+    return _pos == raw.length ? _JsonKeyScan.ok : _JsonKeyScan.malformed;
+  }
+
+  void _skipWhitespace() {
+    while (_pos < raw.length) {
+      final unit = raw.codeUnitAt(_pos);
+      if (unit != 0x20 && unit != 0x09 && unit != 0x0a && unit != 0x0d) {
+        return;
+      }
+      _pos++;
+    }
+  }
+
+  bool _consume(String char) {
+    _skipWhitespace();
+    if (_pos < raw.length && raw[_pos] == char) {
+      _pos++;
+      return true;
+    }
+    return false;
+  }
+
+  _JsonKeyScan _value(int depth) {
+    if (depth > _maxDepth) return _JsonKeyScan.malformed;
+    _skipWhitespace();
+    if (_pos >= raw.length) return _JsonKeyScan.malformed;
+    final char = raw[_pos];
+    if (char == '{') return _object(depth);
+    if (char == '[') return _array(depth);
+    if (char == '"') {
+      return _string() == null
+          ? _JsonKeyScan.malformed
+          : _JsonKeyScan.ok;
+    }
+    // Primitif (angka/true/false/null): konsumsi sampai
+    // pemisah; kesahihannya diputuskan jsonDecode.
+    final start = _pos;
+    while (_pos < raw.length &&
+        !',}] \t\n\r'.contains(raw[_pos])) {
+      _pos++;
+    }
+    return _pos > start ? _JsonKeyScan.ok : _JsonKeyScan.malformed;
+  }
+
+  _JsonKeyScan _object(int depth) {
+    _pos++; // '{'
+    final keys = <String>{};
+    if (_consume('}')) return _JsonKeyScan.ok;
+    while (true) {
+      _skipWhitespace();
+      if (_pos >= raw.length || raw[_pos] != '"') {
+        return _JsonKeyScan.malformed;
+      }
+      final key = _string();
+      if (key == null) return _JsonKeyScan.malformed;
+      if (!keys.add(key)) return _JsonKeyScan.duplicate;
+      if (!_consume(':')) return _JsonKeyScan.malformed;
+      final value = _value(depth + 1);
+      if (value != _JsonKeyScan.ok) return value;
+      if (_consume(',')) continue;
+      if (_consume('}')) return _JsonKeyScan.ok;
+      return _JsonKeyScan.malformed;
+    }
+  }
+
+  _JsonKeyScan _array(int depth) {
+    _pos++; // '['
+    if (_consume(']')) return _JsonKeyScan.ok;
+    while (true) {
+      final value = _value(depth + 1);
+      if (value != _JsonKeyScan.ok) return value;
+      if (_consume(',')) continue;
+      if (_consume(']')) return _JsonKeyScan.ok;
+      return _JsonKeyScan.malformed;
+    }
+  }
+
+  /// String JSON terdekode, atau null bila rusak. Escape
+  /// termasuk `\uXXXX` (pasangan surrogate digabung) wajib
+  /// didekode supaya perbandingan kunci tidak bisa
+  /// diselundupi lewat ejaan escape lain.
+  String? _string() {
+    _pos++; // '"'
+    final buffer = StringBuffer();
+    while (_pos < raw.length) {
+      final unit = raw.codeUnitAt(_pos);
+      if (unit == 0x22) {
+        _pos++;
+        return buffer.toString();
+      }
+      if (unit < 0x20) return null;
+      if (unit != 0x5c) {
+        buffer.writeCharCode(unit);
+        _pos++;
+        continue;
+      }
+      _pos++;
+      if (_pos >= raw.length) return null;
+      final escape = raw[_pos];
+      _pos++;
+      switch (escape) {
+        case '"':
+          buffer.write('"');
+        case '\\':
+          buffer.write('\\');
+        case '/':
+          buffer.write('/');
+        case 'b':
+          buffer.write('\b');
+        case 'f':
+          buffer.write('\f');
+        case 'n':
+          buffer.write('\n');
+        case 'r':
+          buffer.write('\r');
+        case 't':
+          buffer.write('\t');
+        case 'u':
+          final first = _hex4();
+          if (first == null) return null;
+          if (first >= 0xd800 && first <= 0xdbff &&
+              raw.startsWith('\\u', _pos)) {
+            final saved = _pos;
+            _pos += 2;
+            final second = _hex4();
+            if (second != null && second >= 0xdc00 && second <= 0xdfff) {
+              buffer.writeCharCode(
+                0x10000 + ((first - 0xd800) << 10) + (second - 0xdc00),
+              );
+            } else {
+              _pos = saved;
+              buffer.writeCharCode(first);
+            }
+          } else {
+            buffer.writeCharCode(first);
+          }
+        default:
+          return null;
+      }
+    }
+    return null;
+  }
+
+  int? _hex4() {
+    if (_pos + 4 > raw.length) return null;
+    final value = int.tryParse(raw.substring(_pos, _pos + 4), radix: 16);
+    if (value == null) return null;
+    _pos += 4;
+    return value;
+  }
+}
+
 HutatsuExtAIndexResult hutatsuExtAParseIndex(
   String raw, {
   DateTime? now,
@@ -161,6 +344,20 @@ HutatsuExtAIndexResult hutatsuExtAParseIndex(
       utf8.encode(raw).length > hutatsuExtAIndexMaxBytes) {
     return const HutatsuExtAIndexResult.rejected(
       HutatsuExtAIndexReject.tooLarge,
+    );
+  }
+  // Kunci duplikat di objek mana pun (atas/entry/bersarang)
+  // ditolak dari teks mentah sebelum decoder memilih nilai
+  // terakhir secara diam-diam.
+  final keyScan = _JsonKeyScanner(raw).scan();
+  if (keyScan == _JsonKeyScan.duplicate) {
+    return const HutatsuExtAIndexResult.rejected(
+      HutatsuExtAIndexReject.duplicateKey,
+    );
+  }
+  if (keyScan == _JsonKeyScan.malformed) {
+    return const HutatsuExtAIndexResult.rejected(
+      HutatsuExtAIndexReject.notJsonObject,
     );
   }
   Object? decoded;
@@ -286,12 +483,12 @@ HutatsuExtAIndexResult hutatsuExtAParseIndex(
         HutatsuExtAIndexReject.nameMismatch,
       );
     }
-    if (version is! String || !_semver.hasMatch(version)) {
+    if (version is! String || !hutatsuExtAIsSemver(version)) {
       return const HutatsuExtAIndexResult.rejected(
         HutatsuExtAIndexReject.badVersion,
       );
     }
-    if (lang is! String || !_lang.hasMatch(lang)) {
+    if (lang is! String || !hutatsuExtAIsLangTag(lang)) {
       return const HutatsuExtAIndexResult.rejected(
         HutatsuExtAIndexReject.badLang,
       );

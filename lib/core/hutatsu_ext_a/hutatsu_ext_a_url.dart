@@ -38,6 +38,13 @@ const Set<String> _privateSuffixes = {
   'test',
   'example',
   'onion',
+  // Suffix special-use lain: reverse-DNS .arpa (termasuk
+  // in-addr.arpa/ip6.arpa/home.arpa), .localdomain, dan
+  // .alt (nama alternatif non-DNS) tidak pernah host
+  // publik yang boleh diambil ekstensi.
+  'arpa',
+  'localdomain',
+  'alt',
 };
 
 /// Bentuk kanonik host, atau null bila host tidak boleh

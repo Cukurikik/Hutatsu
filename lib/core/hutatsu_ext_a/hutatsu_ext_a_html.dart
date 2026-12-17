@@ -148,8 +148,16 @@ bool _isProtocolRelative(String value) =>
     value.startsWith('/\\') ||
     value.startsWith('\\\\');
 
+/// Origin sama berarti host kanonik sama DAN port efektif
+/// sama: `https://situs.example.com:8443/` bukan same-site
+/// dengan base `https://situs.example.com/` (443), dan
+/// sebaliknya. Port 443 eksplisit dikanonikkan hilang,
+/// jadi ia tetap origin yang sama dengan base tanpa port.
+bool _isSameOrigin(Uri uri, Uri base) =>
+    uri.host == base.host && uri.port == base.port;
+
 String? _resolveHttps(String? raw, Uri base,
-    {bool sameHostOnly = false}) {
+    {bool sameOriginOnly = false}) {
   if (raw == null) return null;
   final value = raw.trim();
   if (value.isEmpty || value.startsWith('#')) return null;
@@ -158,13 +166,26 @@ String? _resolveHttps(String? raw, Uri base,
   for (final unit in value.codeUnits) {
     if (unit <= 0x20 || unit == 0x7f) return null;
   }
-  // Protocol-relative (//host/...) hanya boleh menunjuk
-  // host yang sama dengan base; cross-host ditolak karena
-  // ia menyamar sebagai tautan relatif same-site.
+  // Protocol-relative diperiksa dari authority mentahnya
+  // juga: bentuk seperti `////evil.example.com/` tidak
+  // boleh berubah tafsir menjadi path same-site oleh
+  // resolve, dan port authority wajib port base.
   if (_isProtocolRelative(value)) {
-    final authority = value.substring(2).split('/').first.split('?').first;
-    final host = hutatsuExtANormalizedUrlHost('https://$authority/');
-    if (host == null || host != base.host) return null;
+    final authority =
+        value.substring(2).split('/').first.split('?').first.split('#').first;
+    final hostPort = authority.substring(authority.lastIndexOf('@') + 1);
+    final colon = hostPort.lastIndexOf(':');
+    final rawHost = colon >= 0 ? hostPort.substring(0, colon) : hostPort;
+    final rawPort = colon >= 0 ? hostPort.substring(colon + 1) : null;
+    final port = rawPort == null ? 443 : int.tryParse(rawPort);
+    if (port == null ||
+        (rawPort != null && rawPort != port.toString())) {
+      return null;
+    }
+    final host = hutatsuExtANormalizeHost(rawHost);
+    if (host == null || host != base.host || port != base.port) {
+      return null;
+    }
   }
   final Uri uri;
   try {
@@ -176,7 +197,14 @@ String? _resolveHttps(String? raw, Uri base,
   if (canonical == null) return null;
   final canonicalUri = Uri.parse(canonical);
   if (hutatsuExtAIsBlacklistedHost(canonicalUri.host)) return null;
-  if (sameHostOnly && canonicalUri.host != base.host) return null;
+  // Protocol-relative (//host/...) hanya boleh menunjuk
+  // origin yang sama dengan base (host + port); cross-host
+  // maupun beda port ditolak karena ia menyamar sebagai
+  // tautan relatif same-site.
+  if (_isProtocolRelative(value) && !_isSameOrigin(canonicalUri, base)) {
+    return null;
+  }
+  if (sameOriginOnly && !_isSameOrigin(canonicalUri, base)) return null;
   return canonical;
 }
 
@@ -247,7 +275,10 @@ List<HutatsuExtAListingItem> hutatsuExtAParseListing(
   for (final anchor in doc.querySelectorAll('a[href]')) {
     if (items.length >= hutatsuExtAMaxListingItems) break;
     final href = anchor.attributes['href'];
-    final url = _resolveHttps(href, base);
+    // Tautan detail wajib origin base (host + port):
+    // listing tidak boleh mengantar ke situs/port lain.
+    // Cover boleh CDN cross-host, tetap https bersih.
+    final url = _resolveHttps(href, base, sameOriginOnly: true);
     if (url == null || !seen.add(url)) continue;
     final title = _capText((anchor.attributes['title'] ?? anchor.text).trim(), 500);
     if (title.isEmpty) continue;
@@ -302,7 +333,8 @@ HutatsuExtADetail hutatsuExtAParseDetail(String html, String baseUrl) {
     final href = anchor.attributes['href'] ?? '';
     final match = _episodeNumber.firstMatch(href);
     if (match == null) continue;
-    final url = _resolveHttps(href, base);
+    // Tautan episode wajib origin base (host + port).
+    final url = _resolveHttps(href, base, sameOriginOnly: true);
     if (url == null) continue;
     final number = int.tryParse(match.group(1)!);
     if (number == null || number < 0 || number > 100000) continue;
@@ -374,7 +406,7 @@ HutatsuExtAEpisode hutatsuExtAParseEpisode(
     final src = iframe.attributes['src']?.trim() ?? '';
     if (src.contains('trembed=')) {
       add(
-        _resolveHttps(src, base, sameHostOnly: true),
+        _resolveHttps(src, base, sameOriginOnly: true),
         'trembed',
         HutatsuExtASourceKind.trembedHop,
       );
@@ -401,12 +433,24 @@ HutatsuExtAEpisode hutatsuExtAParseEpisode(
   for (final option in doc.querySelectorAll('option[value]')) {
     final value = option.attributes['value']?.trim() ?? '';
     final label = option.text.trim().isEmpty ? 'server' : option.text.trim();
+    // URL absolut berpola halaman server /v/N/ adalah
+    // server-page, bukan embed bebas: wajib origin base
+    // (host + port), tidak boleh lolos sebagai embed
+    // cross-host/beda port.
+    final direct = hutatsuExtACanonicalHttpsUrl(value);
+    if (direct != null &&
+        _serverPagePath.hasMatch(Uri.parse(direct).path)) {
+      if (_isSameOrigin(Uri.parse(direct), base)) {
+        add(direct, label, HutatsuExtASourceKind.serverPage);
+      }
+      continue;
+    }
     final decoded = hutatsuExtADecodeEmbed(value);
     if (decoded != null) {
       add(decoded, label);
       continue;
     }
-    final resolved = _resolveHttps(value, base, sameHostOnly: true);
+    final resolved = _resolveHttps(value, base, sameOriginOnly: true);
     if (resolved != null &&
         _serverPagePath.hasMatch(Uri.tryParse(resolved)?.path ?? '')) {
       add(resolved, label, HutatsuExtASourceKind.serverPage);
@@ -447,7 +491,7 @@ HutatsuExtAEpisode hutatsuExtAParseEpisode(
     final resolved = _resolveHttps(
       element.attributes['data-player-config-url'],
       base,
-      sameHostOnly: true,
+      sameOriginOnly: true,
     );
     if (resolved != null && !playerConfigUrls.contains(resolved)) {
       playerConfigUrls.add(resolved);
