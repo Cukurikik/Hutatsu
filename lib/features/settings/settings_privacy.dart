@@ -23,6 +23,14 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool get _bgTasks => sl<DownloadPrefs>().bgTasksEnabled;
   bool get _bgWifiOnly => sl<DownloadPrefs>().bgWifiOnly;
 
+  /// Background tasks never run for Kids, so the tiles are not
+  /// offered to a Kids profile at all (nor before identity
+  /// loads, when the opt-in would land on no account).
+  bool get _bgTilesVisible =>
+      iosBackgroundTasksSupported &&
+      sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+      !sl<ViewerProfileStore>().activeProfile.isKids;
+
   /// The catalogue's own 18+ switch, separate from the source ones above: this
   /// governs what AniList, MAL and TMDB may return, not which sources appear.
   Future<void> _onAdultMetaChanged(bool value) async {
@@ -260,7 +268,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
               // BGTaskScheduler exists only on iPhone (ronde 74);
               // the subtitle states that iOS timing is not
               // guaranteed instead of promising a schedule.
-              if (iosBackgroundTasksSupported)
+              if (_bgTilesVisible)
               SettingsTile(
                 icon: Icons.schedule_outlined,
                 title: context.l10n.bgTasksTitle,
@@ -275,7 +283,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   onChanged: _onBgTasksChanged,
                 ),
               ),
-              if (iosBackgroundTasksSupported)
+              if (_bgTilesVisible)
               SettingsTile(
                 icon: Icons.wifi_outlined,
                 title: context.l10n.bgWifiOnlyTitle,

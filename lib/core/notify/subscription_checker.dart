@@ -27,9 +27,10 @@ class SubscriptionChecker {
   final bool Function(Subscription sub)? includeSubscription;
 
   /// Optional Lock Screen redaction (ronde 74): while any NSFW
-  /// switch is on, the notification title is generic. The in-app
-  /// alert log still records the real title behind the profile.
-  final bool Function()? redactTitles;
+  /// switch is on — or the subscription's source is not proven
+  /// safe — the notification title is generic. The in-app alert
+  /// log still records the real title behind the profile.
+  final bool Function(Subscription sub)? redactTitles;
 
   /// Where alerts are also written so they outlive the tray notification.
   final EpisodeAlertLog? _log;
@@ -54,11 +55,36 @@ class SubscriptionChecker {
 
   bool _running = false;
 
-  Future<void> checkAll() async {
+  /// Per-subscription fetch cap for an unbounded (foreground)
+  /// sweep. A bounded sweep caps each fetch by the time left.
+  static const Duration perSubscriptionTimeout = Duration(seconds: 25);
+
+  /// Sweep every included subscription.
+  ///
+  /// [deadline] bounds the whole sweep (iOS BGAppRefreshTask
+  /// budget): each fetch is capped by the time remaining — a
+  /// flat 25 s per subscription would blow a 20 s window on the
+  /// first slow source — the sweep stops at the deadline, and
+  /// no notification / smart trigger / count write happens
+  /// after it. [isCancelled] is the cooperative cancel the
+  /// background service flips on timeout.
+  ///
+  /// [notifySmart] false suppresses the smart-download trigger:
+  /// a background refresh must never enqueue downloads outside
+  /// the processing task's Wi-Fi/battery gates.
+  Future<void> checkAll({
+    DateTime? deadline,
+    bool Function()? isCancelled,
+    bool notifySmart = true,
+  }) async {
     if (_running) return; // never overlap two sweeps
     _running = true;
+    bool expired() =>
+        (isCancelled?.call() ?? false) ||
+        (deadline != null && !DateTime.now().isBefore(deadline));
     try {
       for (final sub in _store.all()) {
+        if (expired()) return;
         // CS sources are handled by the native background worker (it can run
         // while the app is closed); skip them here to avoid double alerts.
         if (sub.sourceId.startsWith('cs:')) continue;
@@ -66,19 +92,30 @@ class SubscriptionChecker {
           continue;
         }
         try {
+          var cap = perSubscriptionTimeout;
+          if (deadline != null) {
+            final left = deadline.difference(DateTime.now());
+            if (left <= Duration.zero) return;
+            if (left < cap) cap = left;
+          }
           final eps = await _repo
               .episodes(sub.url, sourceId: sub.sourceId)
-              .timeout(const Duration(seconds: 25));
+              .timeout(cap);
+          // The window may have closed while fetching: no side
+          // effects (smart trigger, alert, count) after it.
+          if (expired()) return;
           final count = eps.length;
           if (count <= 0) continue;
-          onEpisodes?.call(sub, eps);
+          if (notifySmart) onEpisodes?.call(sub, eps);
           if (count > sub.lastCount) {
             // Don't alert on the very first sweep after a fresh subscribe
             // (lastCount seeded to 0) — only announce a genuine increase.
             if (sub.lastCount > 0) {
               await NotificationService.instance.showNewEpisode(
                 id: EntityNumericId(sub.key.hashCode & 0x7fffffff),
-                title: (redactTitles?.call() ?? false) ? 'Hutatsu' : sub.title,
+                title: (redactTitles?.call(sub) ?? false)
+                    ? 'Hutatsu'
+                    : sub.title,
                 episode: count,
                 payload: '${sub.sourceId}|${sub.url}',
                 reading: sub.isReading,

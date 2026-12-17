@@ -67,8 +67,8 @@ bool get iosBackgroundTasksSupported =>
 class IosBgEnvironment {
   const IosBgEnvironment({
     this.batteryLevel,
-    this.charging = false,
-    this.lowPowerMode = false,
+    this.charging,
+    this.lowPowerMode,
     this.networkSatisfied,
     this.networkExpensive,
   });
@@ -82,8 +82,12 @@ class IosBgEnvironment {
       batteryLevel: level is num && level >= 0 && level <= 1
           ? level.toDouble()
           : null,
-      charging: raw['charging'] == true,
-      lowPowerMode: raw['lowPowerMode'] == true,
+      // Unknown stays unknown (null), never a guessed "fine":
+      // a missing/wrong-typed fact holds the task (fail-closed).
+      charging: raw['charging'] is bool ? raw['charging'] as bool : null,
+      lowPowerMode: raw['lowPowerMode'] is bool
+          ? raw['lowPowerMode'] as bool
+          : null,
       networkSatisfied: raw['networkSatisfied'] is bool
           ? raw['networkSatisfied'] as bool
           : null,
@@ -95,8 +99,10 @@ class IosBgEnvironment {
 
   /// 0..1, or null when iOS reports unknown (-1).
   final double? batteryLevel;
-  final bool charging;
-  final bool lowPowerMode;
+
+  /// Null = the bridge did not prove it; gates hold on null.
+  final bool? charging;
+  final bool? lowPowerMode;
 
   /// NWPathMonitor facts: satisfied = a usable path exists,
   /// expensive = cellular / personal hotspot class path.
@@ -147,6 +153,11 @@ enum IosBgHold {
   lowBattery,
   waitingWifi,
   networkUnknown,
+
+  /// The native environment could not be proven (bridge absent,
+  /// battery/Low Power/network facts missing). Fail-closed:
+  /// unknown never runs background work.
+  environmentUnknown,
 }
 
 /// Battery floor for the processing task when not charging.
@@ -167,42 +178,113 @@ IosBgHold iosBgHold(
   if (!gate.optedIn) return IosBgHold.optInOff;
   if (gate.incognito) return IosBgHold.incognito;
   if (gate.isKids) return IosBgHold.kids;
-  if (env.lowPowerMode) return IosBgHold.lowPowerMode;
+  if (env.lowPowerMode == null) return IosBgHold.environmentUnknown;
+  if (env.lowPowerMode!) return IosBgHold.lowPowerMode;
   final level = env.batteryLevel;
-  if (!env.charging && level != null) {
+  if (env.charging == null) return IosBgHold.environmentUnknown;
+  if (!env.charging!) {
+    // An unproven battery level is not a healthy battery.
+    if (level == null) return IosBgHold.environmentUnknown;
     final floor = kind == IosBgTaskKind.processing
         ? iosBgProcessingBatteryFloor
         : iosBgRefreshBatteryFloor;
     if (level < floor) return IosBgHold.lowBattery;
   }
+  // Both kinds need a proven usable network path; fetching on an
+  // unproven/absent network only burns the window.
+  if (env.networkSatisfied == null) return IosBgHold.networkUnknown;
+  if (env.networkSatisfied == false) return IosBgHold.networkUnknown;
   if (kind == IosBgTaskKind.processing && gate.wifiOnly) {
-    if (env.networkSatisfied == null || env.networkExpensive == null) {
-      return IosBgHold.networkUnknown;
-    }
+    if (env.networkExpensive == null) return IosBgHold.networkUnknown;
     if (!env.onWifi) return IosBgHold.waitingWifi;
   }
   return IosBgHold.none;
 }
 
-/// Whether [sub] may be checked by the iOS background refresh.
-/// NSFW-source subscriptions are never fetched in the background
-/// (their titles would land on the Lock Screen and the fetch
-/// itself is exactly what incognito/Kids gates exist to avoid);
-/// they still check on foreground resume like everything else.
-/// `cs:` subscriptions belong to the Android native worker and
-/// have no iOS engine behind them.
+/// Whether [sub] may be checked on iOS (background refresh and
+/// foreground resume alike). FAIL-CLOSED allowlist: only a source
+/// the injector can prove non-NSFW — a cached repo manifest entry
+/// flagged `nsfw: false`, or an installed Aniyomi/Mihon/Kotatsu/
+/// IReader/Tsundoku provider flagged `nsfw: false` — may be
+/// checked. Everything else is refused: NSFW-flagged sources in
+/// any ecosystem, `cs:` (Android native worker, no iOS engine),
+/// ecosystems with no per-source NSFW proof here (Echo, Seanime,
+/// Hayase, Shosetsu, Stremio, Nuvio, Mangayomi, LNReader, …),
+/// and any source id nobody recognises. An unrecognised source
+/// must never be assumed safe: its titles would land on the Lock
+/// Screen. Refused subscriptions still check on Android exactly
+/// as before; on iOS they simply never alert.
 bool iosBgSubscriptionAllowed(
   Subscription sub,
-  Set<SourceId> nsfwSourceIds,
+  Set<SourceId> knownSafeSourceIds,
 ) {
   if (sub.sourceId.startsWith('cs:')) return false;
-  if (nsfwSourceIds.contains(sub.sourceId)) return false;
-  return true;
+  return knownSafeSourceIds.contains(sub.sourceId);
 }
+
+/// Whether a notification title must be generic on the Lock
+/// Screen. Any adult/NSFW switch on redacts, and so does a
+/// subscription whose source is not proven safe (defence in
+/// depth: even if the allowlist above is bypassed, the title
+/// never reaches the Lock Screen).
+bool iosBgTitleRedacted({
+  required bool anyNsfwSwitchOn,
+  required bool sourceProvenSafe,
+}) => anyNsfwSwitchOn || !sourceProvenSafe;
 
 /// Bridge sender: (method, arguments) -> native reply. Production
 /// is the Apple companion channel; tests wire a fake.
 typedef IosBgSender = Future<Object?> Function(String method, Object? args);
+
+/// Cooperative cancellation + deadline handed to a worker. A
+/// budget timeout flips [isCancelled]; workers must stop doing
+/// side effects (fetching, notifying, enqueueing) once it flips —
+/// `Future.timeout` alone never cancels the work underneath.
+class IosBgRunContext {
+  IosBgRunContext({required this.deadline});
+
+  final DateTime deadline;
+  bool _cancelled = false;
+
+  bool get isCancelled => _cancelled || !DateTime.now().isBefore(deadline);
+
+  Duration get remaining {
+    final left = deadline.difference(DateTime.now());
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  void cancel() => _cancelled = true;
+}
+
+/// Wait until background downloads go idle, the deadline passes,
+/// cancellation lands, or the gates stop allowing the work.
+/// Returns true only when idle was actually reached — the
+/// processing task must not complete while its downloads have
+/// not even run yet, and must not keep downloading after Wi-Fi/
+/// battery/profile/incognito gates close mid-window.
+Future<bool> iosBgWaitForDownloads({
+  required IosBgRunContext context,
+  required bool Function() hasActiveDownloads,
+  required Future<IosBgHold> Function() currentHold,
+  Future<void> Function()? onHold,
+  Duration pollInterval = const Duration(seconds: 2),
+}) async {
+  while (true) {
+    if (!hasActiveDownloads()) return true;
+    if (context.isCancelled) return false;
+    final hold = await currentHold();
+    if (hold != IosBgHold.none) {
+      await onHold?.call();
+      return false;
+    }
+    if (context.isCancelled) return false;
+    final wait = context.remaining < pollInterval
+        ? context.remaining
+        : pollInterval;
+    if (wait <= Duration.zero) return false;
+    await Future<void>.delayed(wait);
+  }
+}
 
 /// Owns the Dart half: schedule sync, pending-task pickup after a
 /// cold background launch, native-invoked runs while the process
@@ -212,8 +294,8 @@ class IosBackgroundTaskService {
   IosBackgroundTaskService({
     required IosBgSender sender,
     required IosBgGate Function() gate,
-    required Future<void> Function() onRefresh,
-    required Future<void> Function() onProcessing,
+    required Future<void> Function(IosBgRunContext context) onRefresh,
+    required Future<void> Function(IosBgRunContext context) onProcessing,
     bool Function()? supported,
     Duration refreshBudget = const Duration(seconds: 20),
     Duration processingBudget = const Duration(seconds: 240),
@@ -227,8 +309,8 @@ class IosBackgroundTaskService {
 
   final IosBgSender _sender;
   final IosBgGate Function() _gate;
-  final Future<void> Function() _onRefresh;
-  final Future<void> Function() _onProcessing;
+  final Future<void> Function(IosBgRunContext context) _onRefresh;
+  final Future<void> Function(IosBgRunContext context) _onProcessing;
   final bool Function() _supported;
   final Duration _refreshBudget;
   final Duration _processingBudget;
@@ -241,42 +323,111 @@ class IosBackgroundTaskService {
   /// Last hold reason, for diagnostics/tests.
   IosBgHold lastHold = IosBgHold.none;
 
+  bool _pickingUp = false;
+
+  /// Waiters released when identity may have loaded.
+  final List<Completer<void>> _identityWaiters = [];
+
+  Duration _budget(IosBgTaskKind kind) =>
+      kind == IosBgTaskKind.refresh ? _refreshBudget : _processingBudget;
+
   /// Wire-up after registration: sync the schedule with the
-  /// current profile's opt-in, then pick up a task that cold-
-  /// launched the app before Dart existed. No-op off iOS.
+  /// current profile's opt-in, then pick up tasks that cold-
+  /// launched the app before Dart existed. If identity is not
+  /// loaded yet the pickup is deferred, never discarded: taking
+  /// the parked task now would run it into the identity hold
+  /// and complete it as if the decision had been made.
   Future<void> start() async {
     if (!_supported()) return;
     await syncSchedule();
-    Object? pending;
-    try {
-      pending = await _sender('bgTaskTakePending', null);
-    } catch (_) {
-      return; // Bridge absent (old build): nothing to pick up.
+    await pickupPending();
+  }
+
+  /// Profile/account context changed (identity may have loaded,
+  /// switched, or unloaded): re-sync the schedule under the new
+  /// identity, release identity waiters, and retry an owed
+  /// cold-launch pickup.
+  Future<void> onContextChanged() async {
+    for (final waiter in _identityWaiters) {
+      if (!waiter.isCompleted) waiter.complete();
     }
-    final kind = IosBgTaskKind.parse(pending);
-    if (kind == null) return;
-    final success = await run(kind);
+    _identityWaiters.clear();
+    if (!_supported()) return;
+    await syncSchedule();
+    await pickupPending();
+  }
+
+  /// Take every parked native task (refresh AND processing can
+  /// both be pending) and run + complete each with its own
+  /// token, so a completion can never land on a different task
+  /// instance of the same kind. No-op until identity is loaded.
+  Future<void> pickupPending() async {
+    if (!_supported() || _pickingUp) return;
+    if (!_gate().identityLoaded) return;
+    _pickingUp = true;
     try {
-      await _sender('bgTaskComplete', {
-        'kind': kind.name,
-        'success': success,
-      });
-    } catch (_) {
-      // The expiration handler already completed it natively;
-      // a late completion is discarded there, never an error here.
+      while (true) {
+        Object? pending;
+        try {
+          pending = await _sender('bgTaskTakePending', null);
+        } catch (_) {
+          return; // Bridge absent (old build): nothing to pick up.
+        }
+        final parsed = _parsePending(pending);
+        if (parsed == null) return;
+        final (kind, token) = parsed;
+        final success = await run(kind);
+        try {
+          await _sender('bgTaskComplete', {
+            'kind': kind.name,
+            'token': token,
+            'success': success,
+          });
+        } catch (_) {
+          // The expiration handler already completed it natively;
+          // a late completion is discarded there, never an error.
+        }
+        // Identity may have unloaded while that task ran; leave
+        // any further parked task for the next identity.
+        if (!_gate().identityLoaded) return;
+      }
+    } finally {
+      _pickingUp = false;
     }
   }
 
+  /// Native pending reply: `{'kind': 'refresh', 'token': '…'}`.
+  /// A bare kind string (older native half) still parses, with
+  /// a null token.
+  (IosBgTaskKind, String?)? _parsePending(Object? raw) {
+    if (raw is Map) {
+      final kind = IosBgTaskKind.parse(raw['kind']);
+      if (kind == null) return null;
+      final token = raw['token'];
+      return (kind, token is String ? token : null);
+    }
+    final kind = IosBgTaskKind.parse(raw);
+    return kind == null ? null : (kind, null);
+  }
+
   /// Submit or cancel both system tasks to match the active
-  /// profile's opt-in. Called on start, on opt-in change, and on
-  /// profile/account transition — a profile that never opted in
-  /// must not inherit the previous profile's schedule.
+  /// profile's opt-in. Called on start, on opt-in change, on
+  /// incognito change, and on profile/account transition — a
+  /// profile that never opted in must not inherit the previous
+  /// profile's schedule, and incognito/Kids never keep one.
+  ///
+  /// Identity not loaded is UNKNOWN, not "off": cancelling then
+  /// would tear down the opted-in profile's schedule on every
+  /// cold launch (and resubmitting resets the earliest date).
+  /// The run-time gate still refuses work until identity loads.
   Future<void> syncSchedule() async {
     if (!_supported()) return;
     final gate = _gate();
+    if (!gate.identityLoaded) return;
     try {
       await _sender('bgTaskSchedule', {
-        'enabled': gate.optedIn && gate.identityLoaded && !gate.isKids,
+        'enabled':
+            gate.optedIn && !gate.isKids && !gate.incognito,
         'wifiOnly': gate.wifiOnly,
       });
     } catch (_) {
@@ -298,7 +449,10 @@ class IosBackgroundTaskService {
   /// hold completes as success (the decision was the work —
   /// reporting failure would teach iOS to schedule us less for
   /// obeying the user's own settings); a timeout or a thrown
-  /// worker completes as failure.
+  /// worker completes as failure. An unloaded identity is the
+  /// one hold that WAITS (bounded by the budget) instead of
+  /// discarding the task: the identity may resolve seconds
+  /// later, and completing now would throw the window away.
   Future<bool> run(IosBgTaskKind kind) {
     final next = _chain.then((_) => _runOnce(kind));
     // Keep the chain alive even if a run somehow throws.
@@ -311,28 +465,60 @@ class IosBackgroundTaskService {
       lastHold = IosBgHold.unsupported;
       return true;
     }
+    final context = IosBgRunContext(
+      deadline: DateTime.now().add(_budget(kind)),
+    );
+    // Wait out an identity transition, bounded by the budget.
+    while (!_gate().identityLoaded && !context.isCancelled) {
+      final waiter = Completer<void>();
+      _identityWaiters.add(waiter);
+      try {
+        await waiter.future.timeout(context.remaining);
+      } on TimeoutException {
+        break;
+      } finally {
+        _identityWaiters.remove(waiter);
+      }
+    }
     var env = const IosBgEnvironment();
     try {
       env = IosBgEnvironment.fromMap(
         await _sender('bgTaskEnvironment', null),
       );
     } catch (_) {
-      // Unknown environment: processing holds fail-closed via
-      // the Wi-Fi gate; refresh may still run its small fetch.
+      // Unknown environment: every fact stays null and the gate
+      // holds fail-closed for both kinds.
     }
     final hold = iosBgHold(kind, _gate(), env);
     lastHold = hold;
     if (hold != IosBgHold.none) return true;
+    if (context.isCancelled) return false;
     try {
       final work = kind == IosBgTaskKind.refresh
-          ? _onRefresh()
-          : _onProcessing();
-      await work.timeout(
-        kind == IosBgTaskKind.refresh ? _refreshBudget : _processingBudget,
-      );
-      return true;
+          ? _onRefresh(context)
+          : _onProcessing(context);
+      await work.timeout(context.remaining);
+      return !context.isCancelled;
+    } on TimeoutException {
+      // Cancel cooperatively: the worker's context flips so it
+      // stops fetching/notifying/enqueueing after we complete.
+      context.cancel();
+      return false;
     } catch (_) {
+      context.cancel();
       return false;
     }
+  }
+
+  /// Current hold for [kind] from live gates + environment, for
+  /// mid-window revalidation while downloads run.
+  Future<IosBgHold> currentHold(IosBgTaskKind kind) async {
+    var env = const IosBgEnvironment();
+    try {
+      env = IosBgEnvironment.fromMap(
+        await _sender('bgTaskEnvironment', null),
+      );
+    } catch (_) {}
+    return iosBgHold(kind, _gate(), env);
   }
 }

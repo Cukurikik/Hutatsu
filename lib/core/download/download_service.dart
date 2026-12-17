@@ -55,7 +55,19 @@ class DownloadService {
         iosConfiguration: IosConfiguration(
           autoStart: false,
           onForeground: downloadServiceOnStart,
-          onBackground: _iosOnBackground,
+          // NO onBackground callback, deliberately: the plugin's
+          // legacy background-fetch/BGAppRefreshTask handler
+          // (identifier dev.flutter.background.refresh, not in
+          // Info.plist's permitted list) must stay inert now
+          // that ronde 74 declares the fetch background mode for
+          // Hutatsu's own BGTaskScheduler tasks. With no callback
+          // handle stored, the plugin's performFetch answers
+          // noData and its refresh task is never delivered —
+          // background work happens only through the gated
+          // BGTaskScheduler path, never ungated through the
+          // plugin. HLS resumes through the journal inside
+          // BGProcessingTask windows / foreground launches.
+          onBackground: null,
         ),
       );
     } catch (_) {
@@ -76,13 +88,6 @@ class DownloadService {
   }
 }
 
-/// iOS has no foreground-service isolate: this stub only tells
-/// the plugin the app may background. HLS work actually resumes
-/// through the journal — on foreground launch, and since ronde 74
-/// inside BGProcessingTask windows (see ios_background_tasks.dart).
-/// Nothing here promises continuous background downloading.
-@pragma('vm:entry-point')
-bool _iosOnBackground(ServiceInstance service) => true;
 
 /// Background-isolate entry point. Must be top-level + vm:entry-point.
 @pragma('vm:entry-point')
@@ -279,7 +284,12 @@ void downloadServiceOnStart(ServiceInstance service) async {
   Future<void> restorePendingJobs() async {
     try {
       final journal = await journalFuture;
+      // Background windows restrict the journal to the active
+      // profile (marker written by DownloadManager); foreground
+      // recovery clears it and restores everything as before.
+      final allowed = await journal.allowedProfile();
       for (final job in await journal.pending()) {
+        if (!hlsJobAllowedForProfile(job, allowed)) continue;
         await queueJob(job, persist: false);
       }
     } catch (_) {}

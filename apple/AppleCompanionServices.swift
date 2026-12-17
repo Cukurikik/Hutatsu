@@ -498,25 +498,34 @@ struct HutatsuShortcuts: AppShortcutsProvider {
 ///
 /// Handoff: a task that cold-launches the app arrives before
 /// Dart exists, so it is parked until Dart calls
-/// `bgTaskTakePending` from its start-up and later
-/// `bgTaskComplete`. A task that wakes a suspended process after
-/// Dart signalled readiness (`bgTaskSchedule`/`bgTaskTakePending`)
-/// is dispatched straight over the channel as `bgTaskRun` and
-/// completed with Dart's bool. The expiration handler always
-/// wins: it completes the task as failed and any late Dart
-/// completion is discarded.
+/// `bgTaskTakePending` (only once profile identity is loaded —
+/// taking it earlier would discard it into the identity hold)
+/// and later `bgTaskComplete` with the per-task token it was
+/// handed. Dart drains BOTH kinds, so a refresh and a
+/// processing task parked together both run. A task that wakes
+/// a suspended process after Dart armed pickup (first
+/// `bgTaskTakePending`) is dispatched straight over the channel
+/// as `bgTaskRun` and completed with Dart's bool. Completion is
+/// per task INSTANCE: expiration, dispatch replies, and Dart
+/// completions all carry the exact task/token, so none can
+/// complete a different (newer) task of the same kind. The
+/// expiration handler always wins for its own task.
 enum HutatsuBackgroundTasks {
     static let refreshIdentifier = "com.hutatsu.app.refresh"
     static let processingIdentifier = "com.hutatsu.app.processing"
 
     /// Channel retained at bridge registration for dispatch.
     static var channel: FlutterMethodChannel?
-    /// Dart has installed its handler and synced the schedule.
-    private static var dartReady = false
-    /// Parked system tasks by kind ("refresh"/"processing").
-    private static var pending: [String: BGTask] = [:]
-    /// Kinds already handed to Dart (invoke or takePending), so a
-    /// task is never run twice through both paths.
+    /// Dart has armed pickup (identity loaded, first
+    /// bgTaskTakePending). Before that, tasks only park: a
+    /// schedule sync alone must not dispatch work into an
+    /// unloaded identity.
+    private static var pickupArmed = false
+    /// Parked system tasks by kind ("refresh"/"processing"),
+    /// each with the token Dart must echo to complete it.
+    private static var pending: [String: (task: BGTask, token: String)] = [:]
+    /// Tokens already handed to Dart (invoke or takePending), so
+    /// a task is never run twice through both paths.
     private static var dispatched: Set<String> = []
 
     /// Register both handlers. Call before launch finishes.
@@ -533,34 +542,45 @@ enum HutatsuBackgroundTasks {
         // Schedule the next window first: if this run expires,
         // the chain still continues.
         submit(kind: kind)
+        let token = UUID().uuidString
         task.expirationHandler = {
-            DispatchQueue.main.async { complete(kind: kind, success: false) }
+            DispatchQueue.main.async {
+                complete(kind: kind, token: token, success: false)
+            }
         }
         DispatchQueue.main.async {
             // A duplicate delivery replaces the parked task; the
-            // replaced one is completed so it cannot leak.
+            // replaced one is completed so it cannot leak, and
+            // its token can no longer complete anything.
             if let replaced = pending[kind] {
-                replaced.setTaskCompleted(success: false)
+                dispatched.remove(replaced.token)
+                replaced.task.setTaskCompleted(success: false)
             }
-            pending[kind] = task
-            dispatched.remove(kind)
+            pending[kind] = (task: task, token: token)
             dispatchIfReady(kind: kind)
         }
     }
 
     private static func dispatchIfReady(kind: String) {
-        guard dartReady, let channel, pending[kind] != nil,
-              !dispatched.contains(kind) else { return }
-        dispatched.insert(kind)
+        guard pickupArmed, let channel, let entry = pending[kind],
+              !dispatched.contains(entry.token) else { return }
+        dispatched.insert(entry.token)
+        let token = entry.token
         channel.invokeMethod("bgTaskRun", arguments: kind) { reply in
-            complete(kind: kind, success: reply as? Bool ?? false)
+            complete(
+                kind: kind, token: token,
+                success: reply as? Bool ?? false)
         }
     }
 
-    private static func complete(kind: String, success: Bool) {
-        guard let task = pending.removeValue(forKey: kind) else { return }
-        dispatched.remove(kind)
-        task.setTaskCompleted(success: success)
+    /// Complete only the exact task instance [token] was issued
+    /// for. A stale completion (expired, replaced, or already
+    /// completed) is discarded, never applied to a newer task.
+    private static func complete(kind: String, token: String, success: Bool) {
+        guard let entry = pending[kind], entry.token == token else { return }
+        pending.removeValue(forKey: kind)
+        dispatched.remove(token)
+        entry.task.setTaskCompleted(success: success)
     }
 
     /// Submit (or cancel) both tasks to match Dart's opt-in.
@@ -598,7 +618,9 @@ enum HutatsuBackgroundTasks {
     ) {
         switch call.method {
         case "bgTaskSchedule":
-            dartReady = true
+            // A schedule sync does NOT arm dispatch: identity may
+            // not be loaded yet, and dispatching now would discard
+            // the parked task into the identity hold.
             let args = call.arguments as? [String: Any] ?? [:]
             if args["enabled"] as? Bool == true {
                 submit(kind: "refresh")
@@ -611,18 +633,24 @@ enum HutatsuBackgroundTasks {
             }
             result(nil)
         case "bgTaskTakePending":
-            dartReady = true
-            for kind in ["refresh", "processing"]
-            where pending[kind] != nil && !dispatched.contains(kind) {
-                dispatched.insert(kind)
-                result(kind)
+            // Dart calls this only once identity is loaded, and
+            // drains it until nil — both kinds get picked up.
+            pickupArmed = true
+            for kind in ["refresh", "processing"] {
+                guard let entry = pending[kind],
+                      !dispatched.contains(entry.token) else { continue }
+                dispatched.insert(entry.token)
+                result(["kind": kind, "token": entry.token])
                 return
             }
             result(nil)
         case "bgTaskComplete":
             let args = call.arguments as? [String: Any] ?? [:]
-            if let kind = args["kind"] as? String {
-                complete(kind: kind, success: args["success"] as? Bool ?? false)
+            if let kind = args["kind"] as? String,
+               let token = args["token"] as? String {
+                complete(
+                    kind: kind, token: token,
+                    success: args["success"] as? Bool ?? false)
             }
             result(nil)
         case "bgTaskEnvironment":

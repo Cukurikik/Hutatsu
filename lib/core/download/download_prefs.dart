@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/hive/hive_key.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -22,13 +23,24 @@ String downloadDestinationLabel({
 /// Persists the user's chosen download folder (a SAF tree URI) for MP4
 /// downloads. Null = the default Downloads/Hutatsu location.
 class DownloadPrefs {
-  DownloadPrefs({ProfileId Function()? currentProfileId})
-    : _currentProfileId = currentProfileId;
+  DownloadPrefs({
+    ProfileId Function()? currentProfileId,
+    String Function()? ownerId,
+  }) : _currentProfileId = currentProfileId,
+       _ownerId = ownerId;
 
   /// Smart-download rules are per profile (history/progress are per
   /// profile, so one profile's opt-in must never download or evict for
   /// another). Null in tests/tools that only use the global prefs.
   final ProfileId Function()? _currentProfileId;
+
+  /// Account owner of the active profile, for opt-ins that must
+  /// not cross accounts. Profile ids alone collide across
+  /// accounts (every account has a `default` profile, and the
+  /// default bucket is unscoped), so keying a background opt-in
+  /// by profile alone let account B inherit account A's opt-in.
+  /// Null/empty = identity not loaded: the opt-in reads OFF.
+  final String Function()? _ownerId;
 
   static const String boxName = 'download_prefs';
 
@@ -122,10 +134,19 @@ class DownloadPrefs {
   // background work under another profile. Wi-Fi-only defaults ON
   // for the processing (download) task.
 
-  String _bgKey(String name) => profileScopedKey(_profileId, 'bg:$name');
+  /// Owner + profile scoped, always (even for `default`, whose
+  /// profileScopedKey is the bare legacy key). The pre-fix
+  /// profile-only key is deliberately NOT read back: inheriting
+  /// it could hand one account's opt-in to another, so the
+  /// opt-in fails closed and is re-asked once.
+  String _bgKey(String name) {
+    final owner = _ownerId?.call() ?? '';
+    return hiveKey('bg2:$owner:$_profileId:$name');
+  }
 
   bool get bgTasksEnabled =>
       Hive.isBoxOpen(boxName) &&
+      (_ownerId?.call().isNotEmpty ?? false) &&
       (_box.get(_bgKey('enabled'), defaultValue: false) as bool);
 
   Future<void> setBgTasksEnabled(bool value) =>

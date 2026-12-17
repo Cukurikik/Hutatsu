@@ -282,7 +282,11 @@ class _FakeSubscriptionChecker implements SubscriptionChecker {
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<void> checkAll() async {
+  Future<void> checkAll({
+    DateTime? deadline,
+    bool Function()? isCancelled,
+    bool notifySmart = true,
+  }) async {
     calls.add('checkAll');
     if (throwOnCheckAll) throw StateError('check failed');
   }

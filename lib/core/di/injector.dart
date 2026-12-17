@@ -697,7 +697,16 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await StreamingPrefs.init();
   await DownloadPrefs.init();
   sl.registerSingleton<DownloadPrefs>(
-    DownloadPrefs(currentProfileId: currentProfileId),
+    DownloadPrefs(
+      currentProfileId: currentProfileId,
+      // Background opt-in is owner+profile scoped: profile ids
+      // collide across accounts (`default` everywhere), so an
+      // account switch must not inherit the previous opt-in.
+      // Empty while identity is unloaded = opt-in reads OFF.
+      ownerId: () => sl<ViewerProfileStore>().isLoadedForCurrentUser
+          ? sl<ViewerProfileStore>().ownerKey
+          : '',
+    ),
   );
   await TorrentPrefs.init();
   sl.registerSingleton<TorrentPrefs>(TorrentPrefs());
@@ -1845,6 +1854,30 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // wrapper over its Hive box, which is opened a few lines below, before any
   // check can run.
   sl.registerSingleton<EpisodeAlertLog>(EpisodeAlertLog(AnnouncementStore()));
+  // Ronde 74 fix H2: sources PROVEN non-NSFW across every
+  // ecosystem that carries a per-source flag. Anything not in
+  // this set — NSFW-flagged anywhere, cs:, ecosystems without a
+  // proof here, unknown ids — is never checked on iOS.
+  Set<SourceId> iosKnownSafeSourceIds() => {
+    if (sl.isRegistered<ProviderRegistry>())
+      ...sl<ProviderRegistry>().knownSafeSourceIds(),
+    if (sl.isRegistered<AniyomiManager>())
+      for (final provider in sl<AniyomiManager>().allInstalled)
+        if (provider is AniyomiProvider && !provider.info.nsfw)
+          provider.sourceId,
+    if (sl.isRegistered<MihonManager>())
+      for (final provider in sl<MihonManager>().allInstalled)
+        if (!provider.info.nsfw) provider.sourceId,
+    if (sl.isRegistered<KotatsuManager>())
+      for (final provider in sl<KotatsuManager>().allInstalled)
+        if (!provider.info.nsfw) provider.sourceId,
+    if (sl.isRegistered<IReaderManager>())
+      for (final provider in sl<IReaderManager>().allInstalled)
+        if (!provider.info.nsfw) provider.sourceId,
+    if (sl.isRegistered<TsundokuManager>())
+      for (final provider in sl<TsundokuManager>().allInstalled)
+        if (!provider.info.nsfw) provider.sourceId,
+  };
   sl.registerSingleton<SubscriptionChecker>(
     SubscriptionChecker(
       sl<CatalogueRepository>(),
@@ -1852,7 +1885,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       sl<EpisodeAlertLog>(),
       // Ronde 74 iOS gates (foreground resume + BGTask refresh):
       // Kids / incognito / unloaded identity check nothing, and
-      // NSFW-source subscriptions are never checked on iOS.
+      // only proven-safe sources are ever checked on iOS
+      // (fail-closed allowlist, fix H2).
       // Android keeps its existing behaviour exactly.
       (sub) {
         if (!iosBackgroundTasksSupported) return true;
@@ -1861,22 +1895,25 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
             sl<ViewerProfileStore>().activeProfile.isKids) {
           return false;
         }
-        return iosBgSubscriptionAllowed(sub, {
-          if (sl.isRegistered<ProviderRegistry>())
-            ...sl<ProviderRegistry>().nsfwSourceIds(),
-          if (sl.isRegistered<AniyomiManager>())
-            for (final provider in sl<AniyomiManager>().all)
-              if (provider is AniyomiProvider && provider.info.nsfw)
-                SourceId(provider.sourceId),
-        });
+        return iosBgSubscriptionAllowed(sub, iosKnownSafeSourceIds());
       },
-      // Generic Lock Screen title while any NSFW switch is on.
-      () {
+      // Generic Lock Screen title while any adult/NSFW switch
+      // is on, under Kids/incognito, or when the subscription's
+      // source is not proven safe.
+      (sub) {
         if (!iosBackgroundTasksSupported) return false;
         final prefs = sl<PlaybackPrefs>();
-        return prefs.nsfwSources ||
-            prefs.adultMetadata ||
-            prefs.showNsfwAniyomi;
+        return iosBgTitleRedacted(
+          anyNsfwSwitchOn:
+              prefs.nsfwSources ||
+              prefs.adultMetadata ||
+              prefs.showNsfwAniyomi ||
+              prefs.posterAdultBadge ||
+              IncognitoMode.on ||
+              sl<ViewerProfileStore>().activeProfile.isKids ||
+              !sl<ViewerProfileStore>().isLoadedForCurrentUser,
+          sourceProvenSafe: iosKnownSafeSourceIds().contains(sub.sourceId),
+        );
       },
     ),
   );
@@ -2122,14 +2159,62 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         incognito: IncognitoMode.on,
         isKids: sl<ViewerProfileStore>().activeProfile.isKids,
       ),
-      onRefresh: () => sl<SubscriptionChecker>().checkAll(),
-      onProcessing: () async {
-        // Resume what the journal already holds first, then let
-        // smart downloads plan/enqueue, then kick the HLS service
-        // again so anything smart just queued starts in-window.
-        await sl<DownloadManager>().recoverBackgroundHlsJobs();
-        await sl<SmartDownloadService>().runOnce();
-        await sl<DownloadManager>().recoverBackgroundHlsJobs();
+      // Refresh: bounded by the window deadline, cooperatively
+      // cancelled on timeout, and NEVER triggers smart
+      // downloads — enqueueing belongs to the processing task
+      // under its Wi-Fi/battery gates (fix M2).
+      onRefresh: (context) => sl<SubscriptionChecker>().checkAll(
+        deadline: context.deadline,
+        isCancelled: () => context.isCancelled,
+        notifySmart: false,
+      ),
+      onProcessing: (context) async {
+        final profileId = currentProfileId();
+        final manager = sl<DownloadManager>();
+        try {
+          // Resume this profile's journaled HLS first, then let
+          // smart downloads plan/enqueue, then kick the journal
+          // again so anything smart just queued starts in-window.
+          await manager.recoverBackgroundHlsJobs(
+            activeProfileId: profileId,
+          );
+          if (context.isCancelled) return;
+          // Gates may have closed during recovery (Wi-Fi lost,
+          // incognito, profile switch): do not enqueue into a
+          // closed gate.
+          if (await sl<IosBackgroundTaskService>().currentHold(
+                IosBgTaskKind.processing,
+              ) !=
+              IosBgHold.none) {
+            await manager.pauseBackgroundDownloads(profileId);
+            return;
+          }
+          await sl<SmartDownloadService>().runOnce();
+          if (context.isCancelled) return;
+          await manager.recoverBackgroundHlsJobs(
+            activeProfileId: profileId,
+          );
+          // Stay in the window until the downloads actually run
+          // idle (fix H3) — completing right after enqueue let
+          // iOS suspend the process before bytes moved. Gates
+          // are re-read while waiting; if they close, pause and
+          // leave the rest journaled for the next window.
+          await iosBgWaitForDownloads(
+            context: context,
+            hasActiveDownloads: () =>
+                manager.hasActiveBackgroundDownloads(profileId) ||
+                sl<ChapterDownloader>().inFlight.values.any(
+                  (c) => c.profileId == null || c.profileId == profileId,
+                ),
+            currentHold: () =>
+                sl<IosBackgroundTaskService>().currentHold(
+                  IosBgTaskKind.processing,
+                ),
+            onHold: () => manager.pauseBackgroundDownloads(profileId),
+          );
+        } finally {
+          await manager.clearBackgroundJournalProfile();
+        }
       },
     ),
   );
@@ -2139,7 +2224,15 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   unawaited(sl<IosBackgroundTaskService>().start());
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     // Profile switch / logout / account transition: the schedule
-    // follows the new profile's opt-in, never the previous one's.
+    // follows the new profile's opt-in, never the previous one's,
+    // and an owed cold-launch pickup retries once identity loads
+    // instead of having been discarded before it (fix H1).
+    unawaited(sl<IosBackgroundTaskService>().onContextChanged());
+  });
+  IncognitoMode.notifier.addListener(() {
+    // Incognito on cancels the schedule; off re-syncs it under
+    // the profile's opt-in. Wakeups must not keep firing into
+    // an incognito session.
     unawaited(sl<IosBackgroundTaskService>().syncSchedule());
   });
 

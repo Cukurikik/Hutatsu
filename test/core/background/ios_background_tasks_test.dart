@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/background/ios_background_tasks.dart';
 import 'package:hutatsu/core/download/download_prefs.dart';
+import 'package:hutatsu/core/download/hls_download_journal.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/home_section.dart';
 import 'package:hutatsu/core/notify/subscription_checker.dart';
@@ -36,11 +37,15 @@ IosBgGate _gate({
 
 const _wifi = IosBgEnvironment(
   batteryLevel: 0.8,
+  charging: false,
+  lowPowerMode: false,
   networkSatisfied: true,
   networkExpensive: false,
 );
 const _cellular = IosBgEnvironment(
   batteryLevel: 0.8,
+  charging: false,
+  lowPowerMode: false,
   networkSatisfied: true,
   networkExpensive: true,
 );
@@ -118,6 +123,7 @@ void main() {
     test('Low Power Mode holds both kinds', () {
       const env = IosBgEnvironment(
         batteryLevel: 0.9,
+        charging: false,
         lowPowerMode: true,
         networkSatisfied: true,
         networkExpensive: false,
@@ -132,6 +138,7 @@ void main() {
           IosBgEnvironment(
             batteryLevel: level,
             charging: charging,
+            lowPowerMode: false,
             networkSatisfied: true,
             networkExpensive: false,
           );
@@ -153,7 +160,7 @@ void main() {
         iosBgHold(IosBgTaskKind.processing, _gate(), at(0.05, charging: true)),
         IosBgHold.none,
       );
-      // Unknown level never invents a hold.
+      // Unknown battery/charging/Low Power fails closed.
       expect(
         iosBgHold(
           IosBgTaskKind.processing,
@@ -163,7 +170,11 @@ void main() {
             networkExpensive: false,
           ),
         ),
-        IosBgHold.none,
+        IosBgHold.environmentUnknown,
+      );
+      expect(
+        iosBgHold(IosBgTaskKind.refresh, _gate(), const IosBgEnvironment()),
+        IosBgHold.environmentUnknown,
       );
     });
 
@@ -181,7 +192,11 @@ void main() {
         iosBgHold(
           IosBgTaskKind.processing,
           _gate(),
-          const IosBgEnvironment(batteryLevel: 0.8),
+          const IosBgEnvironment(
+            batteryLevel: 0.8,
+            charging: false,
+            lowPowerMode: false,
+          ),
         ),
         IosBgHold.networkUnknown,
         reason: 'unknown network fails closed for downloads',
@@ -206,7 +221,8 @@ void main() {
         'networkExpensive': false,
       });
       expect(env.batteryLevel, isNull);
-      expect(env.charging, isFalse);
+      expect(env.charging, isNull);
+      expect(env.lowPowerMode, isNull);
       expect(env.onWifi, isTrue);
       expect(IosBgEnvironment.fromMap(null).onWifi, isFalse);
       expect(
@@ -217,11 +233,39 @@ void main() {
   });
 
   group('subscription filter', () {
-    test('NSFW-source and cs: subscriptions are never background-checked', () {
-      final nsfw = {SourceId('ani:nsfw')};
-      expect(iosBgSubscriptionAllowed(_sub('ani:ok'), nsfw), isTrue);
-      expect(iosBgSubscriptionAllowed(_sub('ani:nsfw'), nsfw), isFalse);
-      expect(iosBgSubscriptionAllowed(_sub('cs:Some'), nsfw), isFalse);
+    test('only proven-safe sources check; unknown fails closed (H2)', () {
+      final safe = {SourceId('ani:ok'), SourceId('mihon:7')};
+      expect(iosBgSubscriptionAllowed(_sub('ani:ok'), safe), isTrue);
+      expect(iosBgSubscriptionAllowed(_sub('mihon:7'), safe), isTrue);
+      // NSFW-flagged, other ecosystems, and unknown ids alike.
+      for (final id in [
+        'ani:nsfw',
+        'cs:Some',
+        'echo:x',
+        'seanime:x',
+        'hayase:x',
+        'kotatsu:nsfw',
+        'iread:9',
+        'totally-unknown',
+      ]) {
+        expect(iosBgSubscriptionAllowed(_sub(id), safe), isFalse, reason: id);
+      }
+      expect(iosBgSubscriptionAllowed(_sub('ani:ok'), const {}), isFalse);
+    });
+
+    test('title redaction: any switch or unproven source (H2)', () {
+      expect(
+        iosBgTitleRedacted(anyNsfwSwitchOn: true, sourceProvenSafe: true),
+        isTrue,
+      );
+      expect(
+        iosBgTitleRedacted(anyNsfwSwitchOn: false, sourceProvenSafe: false),
+        isTrue,
+      );
+      expect(
+        iosBgTitleRedacted(anyNsfwSwitchOn: false, sourceProvenSafe: true),
+        isFalse,
+      );
     });
 
     test('checker honours the include filter', () async {
@@ -236,7 +280,7 @@ void main() {
         repo,
         store,
         null,
-        (sub) => iosBgSubscriptionAllowed(sub, {SourceId('ani:nsfw')}),
+        (sub) => iosBgSubscriptionAllowed(sub, {SourceId('ani:ok')}),
       ).checkAll();
       expect(repo.asked, ['ani:ok']);
       await Hive.close();
@@ -248,11 +292,13 @@ void main() {
     IosBackgroundTaskService service({
       required List<(String, Object?)> sent,
       IosBgGate? gate,
-      Future<void> Function()? onRefresh,
-      Future<void> Function()? onProcessing,
+      Future<void> Function(IosBgRunContext)? onRefresh,
+      Future<void> Function(IosBgRunContext)? onProcessing,
       Object? pending,
       Map<String, Object?> env = const {
         'batteryLevel': 0.8,
+        'charging': false,
+        'lowPowerMode': false,
         'networkSatisfied': true,
         'networkExpensive': false,
       },
@@ -267,8 +313,8 @@ void main() {
         };
       },
       gate: () => gate ?? _gate(),
-      onRefresh: onRefresh ?? () async {},
-      onProcessing: onProcessing ?? () async {},
+      onRefresh: onRefresh ?? (_) async {},
+      onProcessing: onProcessing ?? (_) async {},
       supported: () => true,
       refreshBudget: refreshBudget,
     );
@@ -278,7 +324,7 @@ void main() {
       final s = service(
         sent: [],
         gate: _gate(isKids: true),
-        onRefresh: () async => ran = true,
+        onRefresh: (_) async => ran = true,
       );
       expect(await s.run(IosBgTaskKind.refresh), isTrue);
       expect(ran, isFalse);
@@ -287,12 +333,12 @@ void main() {
 
     test('work runs under the gate; a throw completes as failure', () async {
       var refreshed = 0;
-      final s = service(sent: [], onRefresh: () async => refreshed++);
+      final s = service(sent: [], onRefresh: (_) async => refreshed++);
       expect(await s.run(IosBgTaskKind.refresh), isTrue);
       expect(refreshed, 1);
       final failing = service(
         sent: [],
-        onProcessing: () async => throw StateError('boom'),
+        onProcessing: (_) async => throw StateError('boom'),
       );
       expect(await failing.run(IosBgTaskKind.processing), isFalse);
     });
@@ -300,7 +346,7 @@ void main() {
     test('a worker over budget times out as failure', () async {
       final s = service(
         sent: [],
-        onRefresh: () => Completer<void>().future,
+        onRefresh: (_) => Completer<void>().future,
         refreshBudget: const Duration(milliseconds: 50),
       );
       expect(await s.run(IosBgTaskKind.refresh), isFalse);
@@ -310,12 +356,12 @@ void main() {
       final order = <String>[];
       final s = service(
         sent: [],
-        onRefresh: () async {
+        onRefresh: (_) async {
           order.add('refresh-start');
           await Future<void>.delayed(const Duration(milliseconds: 30));
           order.add('refresh-end');
         },
-        onProcessing: () async => order.add('processing'),
+        onProcessing: (_) async => order.add('processing'),
       );
       await Future.wait([
         s.run(IosBgTaskKind.refresh),
@@ -327,10 +373,29 @@ void main() {
     test('start syncs schedule, picks up pending, completes once', () async {
       final sent = <(String, Object?)>[];
       var processed = 0;
-      final s = service(
-        sent: sent,
-        pending: 'processing',
-        onProcessing: () async => processed++,
+      var takes = 0;
+      final s = IosBackgroundTaskService(
+        sender: (method, args) async {
+          sent.add((method, args));
+          return switch (method) {
+            'bgTaskEnvironment' => const {
+              'batteryLevel': 0.8,
+              'charging': false,
+              'lowPowerMode': false,
+              'networkSatisfied': true,
+              'networkExpensive': false,
+            },
+            'bgTaskTakePending' =>
+              takes++ == 0
+                  ? {'kind': 'processing', 'token': 'tok-1'}
+                  : null,
+            _ => null,
+          };
+        },
+        gate: _gate,
+        onRefresh: (_) async {},
+        onProcessing: (_) async => processed++,
+        supported: () => true,
       );
       await s.start();
       expect(processed, 1);
@@ -339,29 +404,41 @@ void main() {
         'bgTaskTakePending',
         'bgTaskEnvironment',
         'bgTaskComplete',
+        'bgTaskTakePending',
       ]);
       final schedule = sent.first.$2 as Map;
       expect(schedule['enabled'], isTrue);
       expect(schedule['wifiOnly'], isTrue);
-      final complete = sent.last.$2 as Map;
-      expect(complete, {'kind': 'processing', 'success': true});
+      final complete = sent[3].$2 as Map;
+      expect(complete, {
+        'kind': 'processing',
+        'token': 'tok-1',
+        'success': true,
+      });
     });
 
-    test('schedule follows opt-in/Kids/identity, never inherited', () async {
+    test('schedule follows opt-in/Kids/incognito, never inherited', () async {
       for (final gate in [
         _gate(optedIn: false),
         _gate(isKids: true),
-        _gate(identityLoaded: false),
+        _gate(incognito: true),
       ]) {
         final sent = <(String, Object?)>[];
         await service(sent: sent, gate: gate).syncSchedule();
         expect((sent.single.$2 as Map)['enabled'], isFalse);
       }
+      // Identity unknown is not "off": no cancel, no submit.
+      final sent = <(String, Object?)>[];
+      await service(
+        sent: sent,
+        gate: _gate(identityLoaded: false),
+      ).syncSchedule();
+      expect(sent, isEmpty);
     });
 
     test('native bgTaskRun dispatch; unknown methods/kinds refused', () async {
       var refreshed = 0;
-      final s = service(sent: [], onRefresh: () async => refreshed++);
+      final s = service(sent: [], onRefresh: (_) async => refreshed++);
       expect(
         await s.handleNativeCall(const MethodCall('bgTaskRun', 'refresh')),
         isTrue,
@@ -382,8 +459,8 @@ void main() {
           return null;
         },
         gate: _gate,
-        onRefresh: () async {},
-        onProcessing: () async {},
+        onRefresh: (_) async {},
+        onProcessing: (_) async {},
         supported: () => false,
       );
       await s.start();
@@ -400,7 +477,11 @@ void main() {
       Hive.init(dir.path);
       await Hive.openBox(DownloadPrefs.boxName);
       var profile = ProfileId('alice');
-      final prefs = DownloadPrefs(currentProfileId: () => profile);
+      var owner = 'account-a';
+      final prefs = DownloadPrefs(
+        currentProfileId: () => profile,
+        ownerId: () => owner,
+      );
       expect(prefs.bgTasksEnabled, isFalse);
       expect(prefs.bgWifiOnly, isTrue);
       await prefs.setBgTasksEnabled(true);
@@ -409,6 +490,16 @@ void main() {
       profile = ProfileId('bob');
       expect(prefs.bgTasksEnabled, isFalse, reason: 'no inheritance');
       expect(prefs.bgWifiOnly, isTrue);
+      // Same profile id, different account: no inheritance (M1).
+      profile = ProfileId('default');
+      owner = 'account-a';
+      await prefs.setBgTasksEnabled(true);
+      expect(prefs.bgTasksEnabled, isTrue);
+      owner = 'account-b';
+      expect(prefs.bgTasksEnabled, isFalse, reason: 'cross-account leak');
+      // Identity unloaded: opt-in reads off.
+      owner = '';
+      expect(prefs.bgTasksEnabled, isFalse);
       await Hive.close();
       await dir.delete(recursive: true);
     });
@@ -445,6 +536,182 @@ void main() {
       }
       final en = File('lib/l10n/app_en.arb').readAsStringSync();
       expect(en, contains('never guaranteed'));
+    });
+  });
+
+  group('review fixes', () {
+    IosBackgroundTaskService svc({
+      required List<(String, Object?)> sent,
+      required IosBgGate Function() gate,
+      Future<void> Function(IosBgRunContext)? onRefresh,
+      Future<void> Function(IosBgRunContext)? onProcessing,
+      Object? Function()? pending,
+      Duration refreshBudget = const Duration(seconds: 5),
+    }) => IosBackgroundTaskService(
+      sender: (method, args) async {
+        sent.add((method, args));
+        return switch (method) {
+          'bgTaskEnvironment' => const {
+            'batteryLevel': 0.8,
+            'charging': false,
+            'lowPowerMode': false,
+            'networkSatisfied': true,
+            'networkExpensive': false,
+          },
+          'bgTaskTakePending' => pending?.call(),
+          _ => null,
+        };
+      },
+      gate: gate,
+      onRefresh: onRefresh ?? (_) async {},
+      onProcessing: onProcessing ?? (_) async {},
+      supported: () => true,
+      refreshBudget: refreshBudget,
+    );
+
+    test('H1: cold-launch pickup waits for identity, not discarded', () async {
+      final sent = <(String, Object?)>[];
+      var identityLoaded = false;
+      var refreshed = 0;
+      var takes = 0;
+      final s = svc(
+        sent: sent,
+        gate: () => _gate(identityLoaded: identityLoaded),
+        onRefresh: (_) async => refreshed++,
+        pending: () =>
+            takes++ == 0 ? {'kind': 'refresh', 'token': 't1'} : null,
+      );
+      await s.start();
+      expect(refreshed, 0);
+      expect(
+        sent.where((e) => e.$1 == 'bgTaskTakePending'),
+        isEmpty,
+        reason: 'parked task must not be taken before identity loads',
+      );
+      identityLoaded = true;
+      await s.onContextChanged();
+      expect(refreshed, 1);
+      final complete = sent.lastWhere((e) => e.$1 == 'bgTaskComplete').$2
+          as Map;
+      expect(complete['token'], 't1');
+      expect(complete['success'], isTrue);
+    });
+
+    test('M3: both pending kinds drain, each with its token', () async {
+      final sent = <(String, Object?)>[];
+      final ran = <String>[];
+      final queue = <Object?>[
+        {'kind': 'refresh', 'token': 'tok-r'},
+        {'kind': 'processing', 'token': 'tok-p'},
+        null,
+      ];
+      final s = svc(
+        sent: sent,
+        gate: _gate,
+        onRefresh: (_) async => ran.add('refresh'),
+        onProcessing: (_) async => ran.add('processing'),
+        pending: () => queue.removeAt(0),
+      );
+      await s.start();
+      expect(ran, ['refresh', 'processing']);
+      final tokens = [
+        for (final e in sent.where((e) => e.$1 == 'bgTaskComplete'))
+          (e.$2 as Map)['token'],
+      ];
+      expect(tokens, ['tok-r', 'tok-p']);
+    });
+
+    test('M4: timeout cancels the worker context', () async {
+      IosBgRunContext? seen;
+      final s = svc(
+        sent: [],
+        gate: _gate,
+        refreshBudget: const Duration(milliseconds: 30),
+        onRefresh: (context) async {
+          seen = context;
+          await Completer<void>().future;
+        },
+      );
+      expect(await s.run(IosBgTaskKind.refresh), isFalse);
+      expect(seen!.isCancelled, isTrue);
+    });
+
+    test('H3: wait holds until idle, gate close pauses', () async {
+      var active = true;
+      var paused = false;
+      final context = IosBgRunContext(
+        deadline: DateTime.now().add(const Duration(seconds: 5)),
+      );
+      final waiting = iosBgWaitForDownloads(
+        context: context,
+        hasActiveDownloads: () => active,
+        currentHold: () async => IosBgHold.none,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      active = false;
+      expect(await waiting, isTrue);
+
+      final held = await iosBgWaitForDownloads(
+        context: IosBgRunContext(
+          deadline: DateTime.now().add(const Duration(seconds: 5)),
+        ),
+        hasActiveDownloads: () => true,
+        currentHold: () async => IosBgHold.waitingWifi,
+        onHold: () async => paused = true,
+        pollInterval: const Duration(milliseconds: 10),
+      );
+      expect(held, isFalse);
+      expect(paused, isTrue);
+    });
+
+    test('M2+M4: checker deadline caps fetch, no smart trigger', () async {
+      final dir = await Directory.systemTemp.createTemp('bgdeadline');
+      Hive.init(dir.path);
+      await SubscriptionStore.init();
+      final store = SubscriptionStore();
+      await store.add(_sub('ani:ok'));
+      var smartCalls = 0;
+      final checker = SubscriptionChecker(_Repo(), store)
+        ..onEpisodes = (_, _) => smartCalls++;
+      await checker.checkAll(
+        deadline: DateTime.now().add(const Duration(seconds: 5)),
+        notifySmart: false,
+      );
+      expect(smartCalls, 0, reason: 'refresh must not enqueue downloads');
+      // Already-expired deadline: nothing fetched, nothing counted.
+      final repo = _Repo();
+      await SubscriptionChecker(repo, store).checkAll(
+        deadline: DateTime.now().subtract(const Duration(seconds: 1)),
+      );
+      expect(repo.asked, isEmpty);
+      await Hive.close();
+      await dir.delete(recursive: true);
+    });
+
+    test('journal profile filter fails closed (LOW)', () {
+      expect(hlsJobAllowedForProfile({'profileId': null}, 'alice'), isTrue);
+      expect(hlsJobAllowedForProfile({'profileId': 'alice'}, 'alice'), isTrue);
+      expect(hlsJobAllowedForProfile({'profileId': 'bob'}, 'alice'), isFalse);
+      expect(hlsJobAllowedForProfile({}, 'alice'), isFalse);
+      expect(hlsJobAllowedForProfile({'profileId': 'bob'}, null), isTrue);
+    });
+
+    test('M5: plugin legacy identifier absent, onBackground inert', () {
+      final plist = File('ios/Runner/Info.plist').readAsStringSync();
+      expect(plist, isNot(contains('dev.flutter.background.refresh')));
+      final service = File(
+        'lib/core/download/download_service.dart',
+      ).readAsStringSync();
+      expect(service, contains('onBackground: null'));
+    });
+
+    test('LOW: Kids profile gets no background tiles', () {
+      final privacy = File(
+        'lib/features/settings/settings_privacy.dart',
+      ).readAsStringSync();
+      expect(privacy, contains('_bgTilesVisible'));
+      expect(privacy, contains('activeProfile.isKids'));
     });
   });
 }

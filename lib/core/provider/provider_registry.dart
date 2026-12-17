@@ -275,6 +275,24 @@ class ProviderRegistry {
     return out;
   }
 
+  /// Source ids a cached repo manifest explicitly flags
+  /// `nsfw: false`. The iOS background allowlist: only proven
+  /// non-NSFW sources may be checked there. A source flagged
+  /// NSFW by ANY manifest is excluded even if another manifest
+  /// flags it safe (conflicting manifests fail closed).
+  Set<SourceId> knownSafeSourceIds() {
+    final repos = _repos;
+    if (repos == null) return const <SourceId>{};
+    final safe = <SourceId>{};
+    final nsfw = <SourceId>{};
+    for (final repo in repos.getAllRaw()) {
+      for (final s in repo.sources) {
+        (s.nsfw ? nsfw : safe).add(SourceId(s.id));
+      }
+    }
+    return safe.difference(nsfw);
+  }
+
   /// Manifest content type for [sourceId] (`'anime'` / `'movie'`), or null when
   /// no cached manifest declares it. Used to group the source picker.
   String? typeOf(SourceId sourceId) {

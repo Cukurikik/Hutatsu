@@ -419,17 +419,81 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// Ronde 74: BGProcessingTask entry — resume journaled HLS jobs
-  /// inside the window iOS grants. Same recovery the boot path
-  /// runs; when the window ends the journal still holds whatever
-  /// did not finish, for the next window or foreground launch.
-  Future<void> recoverBackgroundHlsJobs() => _recoverBackgroundHlsJobs();
+  /// inside the window iOS grants, restricted to [activeProfileId]
+  /// (plus device-wide manual jobs): a background window under
+  /// one profile must never revive another profile's smart
+  /// downloads. When the window ends the journal still holds
+  /// whatever did not finish, for the next window or foreground
+  /// launch.
+  Future<void> recoverBackgroundHlsJobs({
+    required ProfileId activeProfileId,
+  }) => _recoverBackgroundHlsJobs(onlyProfileId: activeProfileId);
+
+  /// Lift the background journal restriction (processing window
+  /// over / foreground recovery). Queued isolate work is
+  /// unaffected; only future restores widen again.
+  Future<void> clearBackgroundJournalProfile() async {
+    try {
+      await (await DownloadService.jobJournal()).setAllowedProfile(null);
+    } catch (_) {}
+  }
+
+  /// Whether downloads relevant to a background window under
+  /// [activeProfileId] are still queued/running — the processing
+  /// task waits on this instead of completing before its
+  /// downloads have run. Other profiles' work neither keeps the
+  /// window open nor is touched by it.
+  bool hasActiveBackgroundDownloads(ProfileId activeProfileId) =>
+      _records.values.any(
+        (rec) =>
+            (rec.profileId == null || rec.profileId == activeProfileId) &&
+            (rec.status == DownloadStatus.queued ||
+                rec.status == DownloadStatus.resolving ||
+                rec.status == DownloadStatus.downloading ||
+                rec.status == DownloadStatus.finalizing),
+      );
+
+  /// Pause the background-relevant active downloads (gates
+  /// closed mid-window: Wi-Fi lost, battery, incognito, profile
+  /// switch). HLS jobs stay journaled for the next window;
+  /// their records park as paused so nothing claims to run.
+  Future<void> pauseBackgroundDownloads(ProfileId activeProfileId) async {
+    for (final rec in _records.values.toList()) {
+      if (rec.profileId != null && rec.profileId != activeProfileId) {
+        continue;
+      }
+      if (rec.status != DownloadStatus.queued &&
+          rec.status != DownloadStatus.resolving &&
+          rec.status != DownloadStatus.downloading) {
+        continue;
+      }
+      try {
+        await pause(rec);
+      } catch (_) {}
+      final fresh = _records[rec.id];
+      if (fresh != null &&
+          fresh.status != DownloadStatus.done &&
+          fresh.status != DownloadStatus.canceled) {
+        _put(fresh.copyWith(status: DownloadStatus.paused));
+      }
+    }
+    notifyListeners();
+  }
 
   /// Reconcile completed work first, then ask the foreground service to resume
   /// any HLS jobs whose isolate was stopped with the app process.
-  Future<void> _recoverBackgroundHlsJobs() async {
+  /// [onlyProfileId] restricts a background window to that
+  /// profile's (plus manual) jobs; null is foreground recovery.
+  Future<void> _recoverBackgroundHlsJobs({
+    ProfileId? onlyProfileId,
+  }) async {
     await _reconcileServiceResults();
     try {
       final journal = await DownloadService.jobJournal();
+      // Restrict (or clear) the isolate's restore BEFORE it can
+      // run: the marker is what stops the service isolate from
+      // reviving every profile's journaled jobs.
+      await journal.setAllowedProfile(onlyProfileId);
       var hasPendingJobs = false;
       for (final job in await journal.pending()) {
         final id = job['id'] as String?;
@@ -443,9 +507,22 @@ class DownloadManager extends ChangeNotifier {
           if (id != null) await journal.remove(EntityId(id));
           continue;
         }
+        if (onlyProfileId != null &&
+            rec.profileId != null &&
+            rec.profileId != onlyProfileId) {
+          // Another profile's smart job: leave it journaled,
+          // untouched, for its own profile/foreground.
+          continue;
+        }
         hasPendingJobs = true;
         if (!rec.isHls) {
           _put(rec.copyWith(isHls: true));
+        }
+        // Stamp ownership so the isolate filter can prove this
+        // job belongs here (legacy jobs carry no stamp).
+        if (!job.containsKey('profileId') ||
+            job['profileId'] != rec.profileId) {
+          await journal.save({...job, 'profileId': rec.profileId});
         }
       }
       if (!hasPendingJobs) return;
@@ -976,6 +1053,10 @@ class DownloadManager extends ChangeNotifier {
         // How many episodes run at once + segment connections per download.
         'parallel': _downloadPrefs.parallelDownloads,
         'connections': _downloadPrefs.connectionsPerDownload,
+        // Owning profile (null = manual/device-wide), so a
+        // background window can prove which journaled jobs are
+        // its to resume.
+        'profileId': rec.profileId,
       };
       journal = await DownloadService.jobJournal();
       await journal.save(job);
