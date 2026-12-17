@@ -193,7 +193,7 @@ void main() {
 
     test('forged links are refused', () {
       for (final raw in [
-        'zangetsu://continue',
+        'hutatsu-remote://continue',
         'hutatsu://open?s=x&u=y',
         'hutatsu://pair?code=1',
         'hutatsu://search/extra?q=x',

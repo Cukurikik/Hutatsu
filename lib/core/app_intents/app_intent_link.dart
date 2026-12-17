@@ -51,7 +51,7 @@ abstract final class AppIntentLinks {
   }
 
   /// Parses [uri] as an intent link, or null when it is not one.
-  /// The legacy `zangetsu` scheme is deliberately NOT accepted here:
+  /// The legacy pre-rebrand scheme is deliberately NOT accepted here:
   /// these hosts never existed under it, and accepting it would only
   /// widen the forged-link surface.
   static AppIntentLink? parse(Uri uri) {
