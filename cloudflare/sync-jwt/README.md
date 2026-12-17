@@ -1,4 +1,4 @@
-# Hutatsu sync door — Cloudflare C2
+# Hutatsu sync door — Cloudflare C2 + C3
 
 Thin authenticated doorway in front of the Supabase sync RPCs. It verifies
 the caller's Supabase access token locally against the project JWKS,
@@ -10,16 +10,15 @@ user data.
 
 ## Status (honest)
 
-The C3 merge RPCs do not exist yet. `SYNC_RPC_PUSH` / `SYNC_RPC_PULL` are
-empty, so:
-
-- `GET /health` → `configured: true, rpc_configured: false,
-  sync_available: false`
-- Authenticated `POST /sync/push|pull` → structured
-  `503 { error: "sync_unavailable", reason: "rpc_not_configured" }`
-
-Nothing is accepted, queued, stored, or merged here. The client must keep
-its local queue and retry later. No fake acks, ever.
+The C3 merge RPCs are live in the owner's Supabase project
+(migration `20261218020000_sync_merge.sql`) and wired here:
+`SYNC_RPC_PUSH = "sync_push"`, `SYNC_RPC_PULL = "sync_pull"`, so
+`GET /health` reports `rpc_configured: true, sync_available: true`.
+That means the door + merge exist; **no app client calls them yet**
+(client wiring, local queue, and two-device verification are C5),
+so user data does not sync until C5 ships. Nothing is accepted,
+queued, stored, or merged in the Worker itself — Postgres decides.
+No fake acks, ever.
 
 ## Auth (fail-closed, generic 401)
 
@@ -60,22 +59,47 @@ its local queue and retry later. No fake acks, ever.
   honest exits are Workers Paid ($5) or a Supabase Edge Function —
   an owner decision, not a silent limit raise.
 
-## C3 RPC contract (to implement in Postgres)
+## C3 RPC contract (live in Postgres)
 
-Authenticated-only RPCs (revoke `public`/`anon`, grant `authenticated`),
-merge/idempotency/tombstone rules decided per collection in C3 — not
-invented here:
+Authenticated-only RPCs (revoke `public`/`anon`, grant `authenticated`):
 
 ```sql
-<SYNC_RPC_PUSH>(p_batch jsonb) returns jsonb
+sync_push(p_batch jsonb) returns jsonb
   -- p_batch = { "mutations": [ { client_mutation_id, collection,
   --   item_id, base_version?, payload, deleted? }, ... ] }
-<SYNC_RPC_PULL>(p_since_seq bigint, p_limit int, p_collection text)
+  -- -> { ok, results: [ { client_mutation_id, status:
+  --      applied|conflict, version?, server_seq?, replayed?,
+  --      error?, server_version?, server_payload? } ],
+  --      latest_seq }
+sync_pull(p_since_seq bigint, p_limit int, p_collection text)
   returns jsonb
+  -- -> { ok, items: [ { collection, item_id, payload, version,
+  --      server_seq, deleted, deleted_at, updated_at } ],
+  --      next_cursor, has_more }
 ```
 
-Identity inside the RPC is `auth.uid()` from the forwarded JWT; the RPC
-must not trust any user id inside `p_batch`.
+Identity inside the RPC is `auth.uid()` from the forwarded JWT; no
+user id inside `p_batch` is trusted. Collections are allowlisted to
+the 8 sync remotes (9 names: `mylist`, `history`, `reading_history`,
+`viewer_profiles`, `categories`, `series_groups`, `subscriptions`,
+`notifications`, `backups`); anything else is `invalid_request`.
+
+Merge is conservative and fail-closed: per-collection semantics
+(progress=max, history=union, settings=LWW) are an owner decision
+not yet made, so every collection uses optimistic `base_version`
+(absent/0 = must not exist). A mismatch is an explicit per-item
+`conflict` with the server truth — never a silent overwrite.
+`client_mutation_id` is idempotent: an identical replay returns the
+stored result flagged `replayed` (retry must resend the mutation
+unchanged, including `base_version` presence); reusing the id with
+different content conflicts as `mutation_id_reused`. Deletes are
+tombstones (`deleted_at`, payload cleared) pulled like any change,
+with no purge — retention is the safe default (grace at least
+90 days before any future reviewed compaction). `server_seq` is a
+per-user monotonic counter allocated inside the push transaction;
+pull cursors never depend on client clocks. The 32 KB mutation cap
+also binds `backups`: oversized backup payloads are rejected
+explicitly, never truncated (chunking is a C5 decision).
 
 ## Run / test / deploy
 

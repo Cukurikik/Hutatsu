@@ -6,10 +6,9 @@
 # already ships.
 #
 # Deploy:  wrangler deploy   (from this directory)
-# The C3 merge RPCs do not exist yet: SYNC_RPC_PUSH / SYNC_RPC_PULL stay
-# empty and authenticated sync calls answer a structured 503
-# sync_unavailable (client keeps its local queue). Fill both names only
-# when the C3 RPCs are live and granted to `authenticated` only.
+# C3 merge RPCs are live in the owner Supabase project
+# (migration 20261218020000, authenticated-only); the names below
+# wire the door to them. Client wiring is still C5.
 name = "hutatsu-sync"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
@@ -24,6 +23,6 @@ SUPABASE_URL = "https://zibmauudqtmuxfudfuyc.supabase.co"
 # Publishable key — public by design, same one the app ships and the C1
 # keepalive Worker uses. The Worker refuses sb_secret_/service-role keys.
 SUPABASE_ANON_KEY = "sb_publishable_aMAtR9dUicapODT9IeHAOA_neH7siYn"
-# C3 pending: leave empty until the merge RPCs exist (see README contract).
-SYNC_RPC_PUSH = ""
-SYNC_RPC_PULL = ""
+# C3 live: sync_push/sync_pull in the owner project (see README).
+SYNC_RPC_PUSH = "sync_push"
+SYNC_RPC_PULL = "sync_pull"

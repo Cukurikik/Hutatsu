@@ -10,10 +10,12 @@
  * app already ships.
  *
  * Honest limits:
- * - The C3 merge RPCs do not exist yet. Until SYNC_RPC_PUSH / SYNC_RPC_PULL
- *   are configured (and the RPCs exist), authenticated sync calls answer a
- *   structured 503 `sync_unavailable` — never a fake ack. Nothing is
- *   stored, queued, or merged here; merge semantics live in Postgres (C3).
+ * - The C3 merge RPCs (sync_push / sync_pull, migration 20261218020000)
+ *   are live and wired via SYNC_RPC_PUSH / SYNC_RPC_PULL. If they are
+ *   ever unconfigured, authenticated sync calls answer a structured
+ *   503 `sync_unavailable` — never a fake ack. Nothing is stored,
+ *   queued, or merged here; merge semantics live in Postgres (C3).
+ *   No app client calls this door yet; client wiring is C5.
  * - Workers Free CPU is 10 ms/invocation. Batches are therefore capped
  *   small (50 mutations / 256 KB per chunk) and JWKS is cached in the
  *   isolate; the client chunks larger backlogs. If measured CPU proves
@@ -38,15 +40,17 @@
  *   POST /sync/pull  { since_seq, limit?, collection? } -> RPC args
  * Everything else: 404. Wrong method on a known route: 405.
  *
- * C3 RPC contract (to implement in Postgres, authenticated-only):
- *   <SYNC_RPC_PUSH>(p_batch jsonb)  -- { mutations: [...] }, returns jsonb
- *   <SYNC_RPC_PULL>(p_since_seq bigint, p_limit int, p_collection text)
+ * C3 RPC contract (live in Postgres, authenticated-only):
+ *   sync_push(p_batch jsonb)  -- { mutations: [...] }, returns jsonb
+ *   sync_pull(p_since_seq bigint, p_limit int, p_collection text)
  * Each mutation: { client_mutation_id, collection, item_id,
- *                  base_version?, payload, deleted? } — merge/idempotency/
- * tombstone rules are C3's, decided per collection, not invented here.
+ *                  base_version?, payload, deleted? } — optimistic
+ * base_version merge, idempotent client_mutation_id, tombstones;
+ * per-collection semantics beyond fail-closed conflict are an owner
+ * decision not yet made, so conflicts are explicit, never silent.
  */
 
-const BUILD = 'c2-1';
+const BUILD = 'c3-1';
 
 const MAX_TOKEN_BYTES = 8192;
 const MAX_BODY_BYTES = 256 * 1024;
