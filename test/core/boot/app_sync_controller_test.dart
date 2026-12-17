@@ -944,7 +944,19 @@ void main() {
       expect(log.calls, ['recordPending']);
     });
 
-    test('checkSubscriptions is a no-op off Android (host test run)', () async {
+    test('checkSubscriptions runs on iPhone (ronde 74)', () async {
+      final checker = _FakeSubscriptionChecker();
+      final subs = _FakeSubscriptionStore();
+      sl.registerSingleton<SubscriptionChecker>(checker);
+      sl.registerSingleton<SubscriptionStore>(subs);
+      final ios = HutatsuAppSyncController(
+        platform: const PlatformInfo.ios(),
+      );
+      await ios.checkSubscriptions(syncCloudStream: true);
+      expect(checker.calls, ['checkAll']);
+    });
+
+    test('checkSubscriptions is a no-op off Android/iOS (host test run)', () async {
       final checker = _FakeSubscriptionChecker();
       final subs = _FakeSubscriptionStore();
       sl.registerSingleton<SubscriptionChecker>(checker);
