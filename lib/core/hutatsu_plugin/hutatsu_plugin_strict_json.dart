@@ -234,6 +234,11 @@ const List<String> _credentialNeedles = [
 /// `author` tidak kena `auth`, `monkey` tidak kena
 /// `key`, `compass`/`passport`/`passage` tidak kena
 /// `pass`, dan `pinterest`/`spinning` tidak kena `pin`.
+/// Senyawa huruf kecil tanpa pemisah/camelCase juga
+/// persis ternormalisasi: `otpcode`, `pincode`,
+/// `totpcode`, `mfacode`, `myotp`, `userpin`,
+/// `otpvalue`, `pinvalue` (termasuk bentuk berpemisah
+/// yang gabungan ternormalisasinya sama persis).
 const Set<String> _credentialExactNames = {
   'auth',
   'authcode',
@@ -251,6 +256,14 @@ const Set<String> _credentialExactNames = {
   'pin',
   'totp',
   'mfa',
+  'otpcode',
+  'pincode',
+  'totpcode',
+  'mfacode',
+  'myotp',
+  'userpin',
+  'otpvalue',
+  'pinvalue',
   'private',
 };
 

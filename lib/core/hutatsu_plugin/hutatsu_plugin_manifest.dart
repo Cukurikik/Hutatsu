@@ -261,9 +261,11 @@ final RegExp _idPattern =
 /// `.`/`_`/`-`, panjang 3..64. Namespace resmi terlarang
 /// untuk plugin pihak ketiga: segmen `official` di posisi
 /// mana pun (termasuk `official`, `official.*`, dan
-/// `hutatsu.official.*`), segmen menyatu
-/// `hutatsuofficial`/`officialhutatsu` di posisi mana
-/// pun, dan namespace `hutatsu.*` (termasuk `hutatsu`
+/// `hutatsu.official.*`), segmen yang mengandung
+/// substring menyatu `hutatsuofficial`/
+/// `officialhutatsu` di posisi mana pun (termasuk
+/// berawalan/berakhiran lain), dan namespace
+/// `hutatsu.*` (termasuk `hutatsu`
 /// sendiri dan varian pemisah `hutatsu_*`/`hutatsu-*`)
 /// ditolak supaya tidak bisa menyamar sebagai plugin
 /// resmi Hutatsu. Segmen pertama yang hanya mirip
@@ -277,8 +279,11 @@ bool hutatsuPluginIsValidId(String id) {
   final segments = id.split(RegExp(r'[._-]'));
   if (segments.first == 'hutatsu') return false;
   return !segments.contains('official') &&
-      !segments.contains('hutatsuofficial') &&
-      !segments.contains('officialhutatsu');
+      !segments.any(
+        (segment) =>
+            segment.contains('hutatsuofficial') ||
+            segment.contains('officialhutatsu'),
+      );
 }
 
 /// Klaim resmi pada teks tampil: gabungan kata `hutatsu`
@@ -311,7 +316,10 @@ bool hutatsuPluginClaimsHutatsuOfficial(String value) {
 /// embedding/override bidi, isolate bidi, word joiner,
 /// BOM, soft hyphen, ALM, combining grapheme joiner
 /// U+034F, Hangul filler U+115F/U+1160/U+3164, Braille
-/// blank U+2800, halfwidth Hangul filler U+FFA0),
+/// blank U+2800, halfwidth Hangul filler U+FFA0,
+/// Mongolian variation selector U+180B..U+180D,
+/// format usang U+206A..U+206F, jangkar anotasi
+/// interlinear U+FFF9..U+FFFB),
 /// tanpa pemisah baris/paragraf U+2028/U+2029, karakter
 /// tag (U+E0001, U+E0020..U+E007F), variation selector
 /// (U+FE00..U+FE0F, U+E0100..U+E01EF), dan surrogate
@@ -331,6 +339,7 @@ bool hutatsuPluginIsValidText(String value, int maxLength) {
         rune == 0x061c ||
         rune == 0x115f ||
         rune == 0x1160 ||
+        (rune >= 0x180b && rune <= 0x180d) ||
         rune == 0x180e ||
         rune == 0x2800 ||
         rune == 0x3164 ||
@@ -341,6 +350,8 @@ bool hutatsuPluginIsValidText(String value, int maxLength) {
         (rune >= 0x202a && rune <= 0x202e) ||
         (rune >= 0x2060 && rune <= 0x2064) ||
         (rune >= 0x2066 && rune <= 0x2069) ||
+        (rune >= 0x206a && rune <= 0x206f) ||
+        (rune >= 0xfff9 && rune <= 0xfffb) ||
         rune == 0xfeff ||
         (rune >= 0xfe00 && rune <= 0xfe0f) ||
         rune == 0xe0001 ||

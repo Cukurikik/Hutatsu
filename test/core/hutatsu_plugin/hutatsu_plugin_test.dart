@@ -1338,6 +1338,7 @@ void main() {
           ],
           entryUrl: 'https://plugins.example.com/player/entry.json',
           artifactUrl: 'https://cdn.example.com/player.zip',
+          homepageUrl: null,
           name: 'Contoh Player',
           author: null,
           minAppVersion: '2.3.0',
@@ -1354,6 +1355,7 @@ void main() {
           ],
           entryUrl: 'https://plugins.example.com/player/entry.json',
           artifactUrl: 'https://cdn.example.com/player.zip',
+          homepageUrl: null,
           name: 'Contoh Player',
           author: null,
           minAppVersion: '2.3.0',
@@ -1370,6 +1372,7 @@ void main() {
           ],
           entryUrl: 'https://plugins.example.com/player/entry.json',
           artifactUrl: 'https://cdn.example.com/player.zip',
+          homepageUrl: null,
           name: 'Contoh Player',
           author: null,
           minAppVersion: '2.3.0',
@@ -1441,6 +1444,7 @@ void main() {
               capabilities: plugin.capabilities,
               entryUrl: plugin.entryUrl,
               artifactUrl: plugin.artifactUrl,
+              homepageUrl: plugin.homepageUrl,
               name: plugin.name,
               author: plugin.author,
               minAppVersion: plugin.minAppVersion,
@@ -1472,6 +1476,7 @@ void main() {
               capabilities: plugin.capabilities,
               entryUrl: plugin.entryUrl,
               artifactUrl: plugin.artifactUrl,
+              homepageUrl: plugin.homepageUrl,
               name: plugin.name,
               author: plugin.author,
               minAppVersion: plugin.minAppVersion,
@@ -1643,6 +1648,7 @@ void main() {
         String entryUrl =
             'https://plugins.example.com/player/entry.json',
         String artifactUrl = 'https://cdn.example.com/player.zip',
+        String? homepageUrl,
         String name = 'Contoh Player',
         String? author,
         String minAppVersion = '2.3.0',
@@ -1656,6 +1662,7 @@ void main() {
           capabilities: capabilities,
           entryUrl: entryUrl,
           artifactUrl: artifactUrl,
+          homepageUrl: homepageUrl,
           name: name,
           author: author,
           minAppVersion: minAppVersion,
@@ -2111,6 +2118,228 @@ void main() {
               '${plugin.artifactUrl}/${plugin.minAppVersion}',
         );
       }
+    });
+
+    test('FIXER4 senyawa kredensial persis ternormalisasi', () {
+      for (final name in [
+        'otpcode',
+        'pincode',
+        'totpcode',
+        'mfacode',
+        'myotp',
+        'userpin',
+        'otpvalue',
+        'pinvalue',
+        // Berpemisah/huruf besar/digit ekor: gabungan
+        // ternormalisasi atau tokennya sama persis.
+        'OTPCODE',
+        'otp-code',
+        'o-t-p-c-o-d-e',
+        'my_otp',
+        'user.pin',
+        'otpcode2',
+      ]) {
+        expect(hutatsuPluginIsCredentialName(name), isTrue, reason: name);
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {name: 'x'})),
+          ).reject,
+          HutatsuPluginManifestReject.credentialField,
+          reason: name,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {
+              'homepage': 'https://example.com/plugin?$name=abc',
+            })),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: name,
+        );
+      }
+      // Path entry/artifact/homepage: senyawa yang sama.
+      for (final segment in [
+        'otpcode',
+        'pincode',
+        'totpcode',
+        'mfacode',
+        'myotp',
+        'userpin',
+        'otpvalue',
+        'pinvalue',
+      ]) {
+        final url = 'https://cdn.example.com/$segment/entry.json';
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(entry: url)))
+              .reject,
+          HutatsuPluginManifestReject.badEntryUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(artifact: url)),
+          ).reject,
+          HutatsuPluginManifestReject.badArtifactUrl,
+          reason: url,
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'homepage': url})),
+          ).reject,
+          HutatsuPluginManifestReject.badHomepageUrl,
+          reason: url,
+        );
+      }
+      // Jinak mirip tetap sah: bukan senyawa persis.
+      for (final name in [
+        'compass',
+        'passport',
+        'author',
+        'monkey',
+        'passage',
+        'pinterest',
+        'pinboard',
+        'spinning',
+      ]) {
+        expect(hutatsuPluginIsCredentialName(name), isFalse, reason: name);
+      }
+      expect(
+        hutatsuPluginParseManifest(
+          manifestRaw(manifestJson(
+            artifact: 'https://cdn.example.com/compass/passport.zip',
+            extra: {
+              'homepage': 'https://example.com/plugin'
+                  '?compass=1&passport=2&author=x&monkey=1'
+                  '&passage=1&pinterest=1&q=hello+world',
+            },
+          )),
+        ).isOk,
+        isTrue,
+      );
+    });
+
+    test('FIXER4 invisible 206A/180B/FFF9 dan substring id resmi', () {
+      final runes = <int>[
+        for (var rune = 0x206a; rune <= 0x206f; rune++) rune,
+        for (var rune = 0x180b; rune <= 0x180d; rune++) rune,
+        for (var rune = 0xfff9; rune <= 0xfffb; rune++) rune,
+      ];
+      expect(runes, hasLength(12));
+      for (final rune in runes) {
+        final name = 'Contoh${String.fromCharCode(rune)}Player';
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(name: name)),
+          ).reject,
+          HutatsuPluginManifestReject.badName,
+          reason: rune.toRadixString(16),
+        );
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(extra: {'author': name})),
+          ).reject,
+          HutatsuPluginManifestReject.badAuthor,
+          reason: rune.toRadixString(16),
+        );
+        expect(
+          hutatsuPluginGate(context(), request(plugin: manifest(name: name)))
+              .decision,
+          HutatsuPluginGateDecision.manifestInvalid,
+          reason: rune.toRadixString(16),
+        );
+        expect(
+          hutatsuPluginGate(
+            context(),
+            request(plugin: manifest(author: name)),
+          ).decision,
+          HutatsuPluginGateDecision.manifestInvalid,
+          reason: rune.toRadixString(16),
+        );
+      }
+      // Segmen mengandung substring menyatu resmi,
+      // bukan hanya segmen yang sama persis.
+      for (final id in [
+        'xhutatsuofficial',
+        'hutatsuofficialx',
+        'contoh.xhutatsuofficialplayer',
+        'contoh.officialhutatsux',
+        'myofficialhutatsu.player',
+        'contoh-hutatsuofficial2',
+        'unofficialhutatsu.player',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(manifestRaw(manifestJson(id: id)))
+              .reject,
+          HutatsuPluginManifestReject.badId,
+          reason: id,
+        );
+        expect(
+          hutatsuPluginGate(context(), request(plugin: manifest(id: id)))
+              .decision,
+          HutatsuPluginGateDecision.manifestInvalid,
+          reason: id,
+        );
+      }
+      // Jinak tetap sah.
+      for (final id in [
+        'hutatsux.player',
+        'unofficial.player',
+        'hutatsuunofficial.player',
+      ]) {
+        expect(
+          hutatsuPluginParseManifest(
+            manifestRaw(manifestJson(id: id)),
+          ).isOk,
+          isTrue,
+          reason: id,
+        );
+      }
+    });
+
+    test('FIXER4 binding ikat homepageUrl persis', () {
+      final binding = HutatsuPluginConsentBinding.fromManifest(
+        manifest(homepageUrl: 'https://example.com/plugin'),
+      );
+      expect(binding.homepageUrl, 'https://example.com/plugin');
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(
+            plugin: manifest(homepageUrl: 'https://example.com/plugin'),
+            binding: binding,
+          ),
+        ).isAllowed,
+        isTrue,
+      );
+      // Homepage diganti/dihapus sesudah persetujuan:
+      // persetujuan tidak terbawa.
+      for (final plugin in [
+        manifest(homepageUrl: 'https://example.com/lain'),
+        manifest(),
+      ]) {
+        expect(
+          hutatsuPluginGate(
+            context(),
+            request(plugin: plugin, binding: binding),
+          ).decision,
+          HutatsuPluginGateDecision.consentBindingMismatch,
+          reason: '${plugin.homepageUrl}',
+        );
+      }
+      // Arah sebaliknya: binding tanpa homepage tidak
+      // cocok manifest ber-homepage.
+      final noHomepage = HutatsuPluginConsentBinding.fromManifest(manifest());
+      expect(noHomepage.homepageUrl, isNull);
+      expect(
+        hutatsuPluginGate(
+          context(),
+          request(
+            plugin: manifest(homepageUrl: 'https://example.com/plugin'),
+            binding: noHomepage,
+          ),
+        ).decision,
+        HutatsuPluginGateDecision.consentBindingMismatch,
+      );
     });
 
     test('LOW index list defensif', () {
