@@ -292,7 +292,7 @@ void main() {
       expect(log, 4, reason: 'dynamic-level sites');
       expect(logError, 26, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
-      expect(showError, 14, reason: 'error toast sites');
+      expect(showError, 16, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service)');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {
