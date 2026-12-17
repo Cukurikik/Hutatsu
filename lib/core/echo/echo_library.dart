@@ -1,0 +1,820 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
+
+import '../async/serial_queue.dart';
+import '../hive/safe_box.dart';
+import '../network/public_https_url.dart';
+import '../profiles/profile_scope.dart';
+import '../types/id_url_types.dart';
+import 'echo_track.dart';
+
+/// How the queue behaves at the end of a track (ronde 76).
+/// [one] only affects automatic advance: a manual next still
+/// moves, so repeat-one can never trap the listener.
+enum EchoRepeatMode { off, all, one }
+
+const int echoMaxFavorites = 500;
+const int echoMaxPlaylists = 100;
+const int echoMaxPlaylistTracks = 500;
+const int echoMaxHistory = 200;
+const int echoMaxQueueTracks = 500;
+const int echoMaxPlaylistName = 80;
+
+/// Upper bound for one persisted opaque [EchoTrack.trackJson],
+/// measured as its JSON encoding. A payload beyond this is not
+/// truncated (truncation would hand the extension a different
+/// track than it issued); the save is refused honestly.
+const int echoMaxTrackJsonBytes = 32 * 1024;
+
+/// One local playlist: an ordered list of persisted tracks.
+/// Stream URLs are never stored; playback re-resolves through
+/// the owning extension, exactly like a fresh search result.
+class EchoPlaylist {
+  const EchoPlaylist({
+    required this.id,
+    required this.name,
+    required this.tracks,
+    required this.createdAtMs,
+    required this.updatedAtMs,
+  });
+
+  final String id;
+  final String name;
+  final List<EchoTrack> tracks;
+  final int createdAtMs;
+  final int updatedAtMs;
+
+  EchoPlaylist copyWith({String? name, List<EchoTrack>? tracks, int? updatedAtMs}) =>
+      EchoPlaylist(
+        id: id,
+        name: name ?? this.name,
+        tracks: tracks ?? this.tracks,
+        createdAtMs: createdAtMs,
+        updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      );
+}
+
+/// One listening-history row, most recent first in the store.
+/// Replaying a track refreshes [playedAtMs] and bumps
+/// [playCount] instead of duplicating the row.
+class EchoHistoryEntry {
+  const EchoHistoryEntry({
+    required this.track,
+    required this.playedAtMs,
+    required this.playCount,
+  });
+
+  final EchoTrack track;
+  final int playedAtMs;
+  final int playCount;
+}
+
+/// A persisted queue snapshot: play order, position in it, and
+/// the shuffle/repeat modes. Restoring never autoplays and
+/// never resolves a stream; resume re-resolves fresh.
+class EchoQueueSnapshot {
+  const EchoQueueSnapshot({
+    required this.tracks,
+    required this.index,
+    required this.shuffle,
+    required this.repeat,
+  });
+
+  final List<EchoTrack> tracks;
+  final int index;
+  final bool shuffle;
+  final EchoRepeatMode repeat;
+}
+
+/// Stable identity of a track across search, favorites,
+/// playlists, history and the queue.
+String echoTrackIdentity(EchoTrack track) =>
+    '${track.extensionKey}\n${track.id}';
+
+String _cap(Object? raw, int max) {
+  final s = raw is String ? raw.trim() : '';
+  return s.length > max ? s.substring(0, max) : s;
+}
+
+/// Deep-validates an opaque track payload for persistence.
+/// Only JSON-shaped values survive; anything else (a live
+/// object, a non-finite number, an over-long string, nesting
+/// past the depth cap, a node flood) makes the whole payload
+/// unpersistable rather than silently altered.
+Map<String, dynamic>? sanitizeEchoTrackJson(Map<String, dynamic> raw) {
+  var nodes = 0;
+  Object? walk(Object? value, int depth) {
+    if (++nodes > 512 || depth > 8) return _invalid;
+    if (value == null || value is bool) return value;
+    if (value is num) return value.isFinite ? value : _invalid;
+    if (value is String) return value.length <= 8192 ? value : _invalid;
+    if (value is List) {
+      final out = <dynamic>[];
+      for (final entry in value) {
+        final walked = walk(entry, depth + 1);
+        if (identical(walked, _invalid)) return _invalid;
+        out.add(walked);
+      }
+      return out;
+    }
+    if (value is Map) {
+      final out = <String, dynamic>{};
+      for (final entry in value.entries) {
+        final key = entry.key;
+        if (key is! String || key.isEmpty || key.length > 256) {
+          return _invalid;
+        }
+        final walked = walk(entry.value, depth + 1);
+        if (identical(walked, _invalid)) return _invalid;
+        out[key] = walked;
+      }
+      return out;
+    }
+    return _invalid;
+  }
+
+  final result = walk(raw, 0);
+  if (result is! Map<String, dynamic>) return null;
+  if (utf8.encode(jsonEncode(result)).length > echoMaxTrackJsonBytes) {
+    return null;
+  }
+  return result;
+}
+
+const Object _invalid = Object();
+
+/// Serializes a track for local persistence, or null when its
+/// opaque payload cannot be persisted faithfully. No stream
+/// URL or header is ever written.
+Map<String, dynamic>? echoTrackToStored(EchoTrack track) {
+  final trackJson = sanitizeEchoTrackJson(track.trackJson);
+  if (trackJson == null) return null;
+  if (track.extensionKey.isEmpty ||
+      track.extensionKey.length > 512 ||
+      track.id.isEmpty ||
+      track.id.length > 512 ||
+      track.title.trim().isEmpty) {
+    return null;
+  }
+  return {
+    'extensionKey': track.extensionKey,
+    'id': track.id,
+    'title': _cap(track.title, 300),
+    'artists': [
+      for (final artist in track.artists.take(8))
+        if (_cap(artist, 200).isNotEmpty) _cap(artist, 200),
+    ],
+    if (track.album != null && _cap(track.album, 300).isNotEmpty)
+      'album': _cap(track.album, 300),
+    if (track.durationMs != null &&
+        track.durationMs! > 0 &&
+        track.durationMs! <= 7 * 24 * 60 * 60 * 1000)
+      'durationMs': track.durationMs,
+    if (track.coverUrl != null &&
+        Uri.tryParse(track.coverUrl!) != null &&
+        isPublicHttpsUrl(Uri.parse(track.coverUrl!)))
+      'coverUrl': track.coverUrl,
+    'isExplicit': track.isExplicit,
+    'trackJson': trackJson,
+  };
+}
+
+/// Reads one persisted track back, validating every field the
+/// same way a fresh search result is validated. A corrupt or
+/// foreign entry reads as null and is skipped by callers,
+/// never crashing the library.
+EchoTrack? echoTrackFromStored(Object? raw) {
+  if (raw is! Map) return null;
+  final extensionKey = _cap(raw['extensionKey'], 512);
+  final id = _cap(raw['id'], 512);
+  final title = _cap(raw['title'], 300);
+  if (extensionKey.isEmpty || id.isEmpty || title.isEmpty) return null;
+  final rawTrackJson = raw['trackJson'];
+  if (rawTrackJson is! Map) return null;
+  final trackJson = sanitizeEchoTrackJson({
+    for (final entry in rawTrackJson.entries)
+      if (entry.key is String) entry.key as String: entry.value,
+  });
+  if (trackJson == null) return null;
+  final rawArtists = raw['artists'];
+  final duration = raw['durationMs'];
+  final coverRaw = _cap(raw['coverUrl'], 2048);
+  final coverUri = Uri.tryParse(coverRaw);
+  return EchoTrack(
+    extensionKey: extensionKey,
+    id: id,
+    title: title,
+    artists: <String>[
+      if (rawArtists is List)
+        for (final artist in rawArtists)
+          if (_cap(artist, 200).isNotEmpty) _cap(artist, 200),
+    ].take(8).toList(),
+    album: _cap(raw['album'], 300).isEmpty ? null : _cap(raw['album'], 300),
+    durationMs:
+        duration is num &&
+            duration > 0 &&
+            duration.isFinite &&
+            duration <= 7 * 24 * 60 * 60 * 1000
+        ? duration.toInt()
+        : null,
+    coverUrl: coverUri != null && isPublicHttpsUrl(coverUri)
+        ? coverRaw
+        : null,
+    // Fail closed: anything but an explicit false keeps the
+    // adult gate on a restored track.
+    isExplicit: raw['isExplicit'] != false,
+    trackJson: trackJson,
+  );
+}
+
+List<EchoTrack> _tracksFromStored(Object? raw, int cap) {
+  if (raw is! List) return const [];
+  final out = <EchoTrack>[];
+  final seen = <String>{};
+  for (final entry in raw) {
+    if (out.length >= cap) break;
+    final track = echoTrackFromStored(entry);
+    if (track == null || !seen.add(echoTrackIdentity(track))) continue;
+    out.add(track);
+  }
+  return out;
+}
+
+List<Map<String, dynamic>>? _tracksToStored(List<EchoTrack> tracks) {
+  final out = <Map<String, dynamic>>[];
+  for (final track in tracks) {
+    final stored = echoTrackToStored(track);
+    if (stored == null) return null;
+    out.add(stored);
+  }
+  return out;
+}
+
+/// Local music library (ronde 76): favorites, playlists,
+/// listening history and the persisted queue, per profile.
+///
+/// Local only and never backed up: [EchoTrack.trackJson] is
+/// extension-opaque, so restoring it onto another device or
+/// profile would hand a foreign payload to an extension that
+/// never issued it there. The box is classified as excluded
+/// in the settings-backup guard test for the same reason.
+///
+/// Gates, fail-closed:
+///  * explicit tracks are hidden (not deleted) while the 18+
+///    toggle is off or the active profile is Kids, and cannot
+///    be newly saved then either;
+///  * incognito refuses every write here — history is never
+///    recorded and explicit saves are discarded, matching the
+///    saved-links/share-inbox rule;
+///  * every read/write is scoped to the active profile's key,
+///    and a deleted profile's bucket is purged by
+///    [forgetProfile].
+class EchoLibraryStore extends ChangeNotifier {
+  EchoLibraryStore({
+    ProfileId Function()? currentProfileId,
+    bool Function()? nsfwAllowed,
+    bool Function()? isKids,
+    bool Function()? incognito,
+    int Function()? nowMs,
+    String Function()? newId,
+  }) : _currentProfileId = currentProfileId,
+       _nsfwAllowed = nsfwAllowed,
+       _isKids = isKids,
+       _incognito = incognito,
+       _nowMs = nowMs,
+       _newId = newId;
+
+  static const String boxName = 'echo_library';
+  static const String payloadKey = '__echo_library__';
+  static const int payloadVersion = 1;
+
+  final ProfileId Function()? _currentProfileId;
+  final bool Function()? _nsfwAllowed;
+  final bool Function()? _isKids;
+  final bool Function()? _incognito;
+  final int Function()? _nowMs;
+  final String Function()? _newId;
+
+  /// Every mutation is a read-modify-write of one payload;
+  /// serializing them keeps rapid track changes (history +
+  /// queue persistence firing together) from overwriting
+  /// each other's updates.
+  final SerialQueue _serial = SerialQueue();
+
+  ProfileId get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+  int get _now => _nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
+  bool get incognitoOn => _incognito?.call() ?? false;
+
+  /// Whether an explicit track may be shown/saved right now.
+  bool get explicitAllowed =>
+      (_nsfwAllowed?.call() ?? false) && !(_isKids?.call() ?? false);
+
+  bool isVisible(EchoTrack track) => !track.isExplicit || explicitAllowed;
+
+  static Future<void> init() async {
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+  }
+
+  Box<dynamic> get _box => Hive.box<dynamic>(boxName);
+
+  String _scopedKey([ProfileId? profileId]) =>
+      profileScopedKey(profileId ?? _profileId, payloadKey);
+
+  Map<String, dynamic> _read([ProfileId? profileId]) {
+    final raw = _box.get(_scopedKey(profileId));
+    if (raw is! Map || raw['v'] != payloadVersion) return const {};
+    return {for (final e in raw.entries) if (e.key is String) e.key as String: e.value};
+  }
+
+  bool get _writable => !incognitoOn;
+
+  Future<bool> _write(Map<String, dynamic> payload, ProfileId profileId) async {
+    // A profile switch or incognito landing mid-write must not
+    // land this payload under the new context.
+    if (profileId != _profileId || !_writable) return false;
+    await _box.put(_scopedKey(profileId), {'v': payloadVersion, ...payload});
+    notifyListeners();
+    return true;
+  }
+
+  Map<String, dynamic> _payloadWith(
+    Map<String, dynamic> current, {
+    List<Map<String, dynamic>>? favorites,
+    List<Map<String, dynamic>>? playlists,
+    List<Map<String, dynamic>>? history,
+    Map<String, dynamic>? queue,
+    bool clearQueue = false,
+  }) => {
+    'favorites': favorites ?? current['favorites'] ?? const [],
+    'playlists': playlists ?? current['playlists'] ?? const [],
+    'history': history ?? current['history'] ?? const [],
+    if (!clearQueue && (queue ?? current['queue']) != null)
+      'queue': queue ?? current['queue'],
+  };
+
+  // ---- favorites ----
+
+  List<EchoTrack> get favorites => [
+    for (final track in _tracksFromStored(_read()['favorites'], echoMaxFavorites))
+      if (isVisible(track)) track,
+  ];
+
+  bool isFavorite(EchoTrack track) => _tracksFromStored(
+    _read()['favorites'],
+    echoMaxFavorites,
+  ).any((t) => echoTrackIdentity(t) == echoTrackIdentity(track));
+
+  /// Toggles [track] in favorites. Returns the new state, or
+  /// null when the write was refused (incognito, explicit
+  /// while gated, unpersistable payload, cap reached).
+  Future<bool?> toggleFavorite(EchoTrack track) =>
+      _serial.run(() => _toggleFavorite(track));
+
+  Future<bool?> _toggleFavorite(EchoTrack track) async {
+    if (!_writable) return null;
+    final profileId = _profileId;
+    final current = _read(profileId);
+    final stored = _tracksFromStored(current['favorites'], echoMaxFavorites);
+    final identity = echoTrackIdentity(track);
+    final exists = stored.any((t) => echoTrackIdentity(t) == identity);
+    final List<EchoTrack> next;
+    if (exists) {
+      next = [for (final t in stored) if (echoTrackIdentity(t) != identity) t];
+    } else {
+      if (!isVisible(track) || stored.length >= echoMaxFavorites) return null;
+      next = [track, ...stored];
+    }
+    final encoded = _tracksToStored(next);
+    if (encoded == null) return null;
+    final ok = await _write(
+      _payloadWith(current, favorites: encoded),
+      profileId,
+    );
+    return ok ? !exists : null;
+  }
+
+  // ---- playlists ----
+
+  List<EchoPlaylist> get playlists {
+    final raw = _read()['playlists'];
+    if (raw is! List) return const [];
+    final out = <EchoPlaylist>[];
+    final seen = <String>{};
+    for (final entry in raw) {
+      if (out.length >= echoMaxPlaylists) break;
+      if (entry is! Map) continue;
+      final id = _cap(entry['id'], 128);
+      final name = _cap(entry['name'], echoMaxPlaylistName);
+      if (id.isEmpty || name.isEmpty || !seen.add(id)) continue;
+      out.add(
+        EchoPlaylist(
+          id: id,
+          name: name,
+          tracks: [
+            for (final track in _tracksFromStored(
+              entry['tracks'],
+              echoMaxPlaylistTracks,
+            ))
+              if (isVisible(track)) track,
+          ],
+          createdAtMs: entry['createdAtMs'] is num
+              ? (entry['createdAtMs'] as num).toInt()
+              : 0,
+          updatedAtMs: entry['updatedAtMs'] is num
+              ? (entry['updatedAtMs'] as num).toInt()
+              : 0,
+        ),
+      );
+    }
+    out.sort((a, b) {
+      final byUpdated = b.updatedAtMs.compareTo(a.updatedAtMs);
+      return byUpdated != 0 ? byUpdated : a.name.compareTo(b.name);
+    });
+    return out;
+  }
+
+  List<Map<String, dynamic>> _playlistsToStored(
+    List<EchoPlaylist> playlists,
+    Map<String, dynamic> current,
+  ) {
+    // Preserve gated (explicit, currently hidden) tracks that
+    // the visible read filtered out: a rename or an unrelated
+    // add must never delete what the gate is only hiding.
+    final rawById = <String, List<EchoTrack>>{};
+    final raw = current['playlists'];
+    if (raw is List) {
+      for (final entry in raw) {
+        if (entry is Map && entry['id'] is String) {
+          rawById[entry['id'] as String] = _tracksFromStored(
+            entry['tracks'],
+            echoMaxPlaylistTracks,
+          );
+        }
+      }
+    }
+    return [
+      for (final playlist in playlists)
+        {
+          'id': playlist.id,
+          'name': playlist.name,
+          'createdAtMs': playlist.createdAtMs,
+          'updatedAtMs': playlist.updatedAtMs,
+          'tracks': _tracksToStored([
+            ...playlist.tracks,
+            for (final hidden in rawById[playlist.id] ?? const <EchoTrack>[])
+              if (!isVisible(hidden) &&
+                  playlist.tracks.every(
+                    (t) => echoTrackIdentity(t) != echoTrackIdentity(hidden),
+                  ))
+                hidden,
+          ]) ?? const [],
+        },
+    ];
+  }
+
+  String _generateId() {
+    final custom = _newId?.call();
+    if (custom != null && custom.isNotEmpty) return custom;
+    final random = Random.secure();
+    return 'pl-${_now.toRadixString(36)}-'
+        '${random.nextInt(1 << 32).toRadixString(36)}';
+  }
+
+  /// Creates a playlist, optionally seeded with [tracks].
+  /// Null when refused (incognito, blank/duplicate name, cap,
+  /// unpersistable or gated seed track).
+  Future<EchoPlaylist?> createPlaylist(
+    String name, {
+    List<EchoTrack> tracks = const [],
+  }) => _serial.run(() => _createPlaylist(name, tracks: tracks));
+
+  Future<EchoPlaylist?> _createPlaylist(
+    String name, {
+    List<EchoTrack> tracks = const [],
+  }) async {
+    if (!_writable) return null;
+    final trimmed = _cap(name, echoMaxPlaylistName);
+    if (trimmed.isEmpty) return null;
+    final profileId = _profileId;
+    final current = _read(profileId);
+    final existing = playlists;
+    if (existing.length >= echoMaxPlaylists) return null;
+    if (existing.any((p) => p.name.toLowerCase() == trimmed.toLowerCase())) {
+      return null;
+    }
+    final seed = <EchoTrack>[];
+    final seen = <String>{};
+    for (final track in tracks) {
+      if (!isVisible(track)) return null;
+      if (seen.add(echoTrackIdentity(track))) seed.add(track);
+    }
+    if (seed.length > echoMaxPlaylistTracks ||
+        _tracksToStored(seed) == null) {
+      return null;
+    }
+    final now = _now;
+    final playlist = EchoPlaylist(
+      id: _generateId(),
+      name: trimmed,
+      tracks: seed,
+      createdAtMs: now,
+      updatedAtMs: now,
+    );
+    final ok = await _write(
+      _payloadWith(
+        current,
+        playlists: _playlistsToStored([playlist, ...existing], current),
+      ),
+      profileId,
+    );
+    return ok ? playlist : null;
+  }
+
+  Future<bool> renamePlaylist(String id, String name) =>
+      _serial.run(() => _renamePlaylist(id, name));
+
+  Future<bool> _renamePlaylist(String id, String name) async {
+    if (!_writable) return false;
+    final trimmed = _cap(name, echoMaxPlaylistName);
+    if (trimmed.isEmpty) return false;
+    final profileId = _profileId;
+    final current = _read(profileId);
+    final existing = playlists;
+    if (existing.every((p) => p.id != id)) return false;
+    if (existing.any(
+      (p) => p.id != id && p.name.toLowerCase() == trimmed.toLowerCase(),
+    )) {
+      return false;
+    }
+    return _write(
+      _payloadWith(
+        current,
+        playlists: _playlistsToStored([
+          for (final p in existing)
+            p.id == id ? p.copyWith(name: trimmed, updatedAtMs: _now) : p,
+        ], current),
+      ),
+      profileId,
+    );
+  }
+
+  Future<bool> deletePlaylist(String id) =>
+      _serial.run(() => _deletePlaylist(id));
+
+  Future<bool> _deletePlaylist(String id) async {
+    if (!_writable) return false;
+    final profileId = _profileId;
+    final current = _read(profileId);
+    final existing = playlists;
+    if (existing.every((p) => p.id != id)) return false;
+    return _write(
+      _payloadWith(
+        current,
+        playlists: _playlistsToStored([
+          for (final p in existing)
+            if (p.id != id) p,
+        ], current),
+      ),
+      profileId,
+    );
+  }
+
+  /// Adds [track] to a playlist (appended; a duplicate is a
+  /// no-op success). False when refused.
+  Future<bool> addToPlaylist(String playlistId, EchoTrack track) =>
+      _serial.run(() => _addToPlaylist(playlistId, track));
+
+  Future<bool> _addToPlaylist(String playlistId, EchoTrack track) async {
+    if (!_writable || !isVisible(track)) return false;
+    if (echoTrackToStored(track) == null) return false;
+    final profileId = _profileId;
+    final current = _read(profileId);
+    final existing = playlists;
+    final target = existing.where((p) => p.id == playlistId).firstOrNull;
+    if (target == null) return false;
+    if (target.tracks.any(
+      (t) => echoTrackIdentity(t) == echoTrackIdentity(track),
+    )) {
+      return true;
+    }
+    if (target.tracks.length >= echoMaxPlaylistTracks) return false;
+    return _write(
+      _payloadWith(
+        current,
+        playlists: _playlistsToStored([
+          for (final p in existing)
+            p.id == playlistId
+                ? p.copyWith(tracks: [...p.tracks, track], updatedAtMs: _now)
+                : p,
+        ], current),
+      ),
+      profileId,
+    );
+  }
+
+  Future<bool> removeFromPlaylist(String playlistId, EchoTrack track) =>
+      _serial.run(() => _removeFromPlaylist(playlistId, track));
+
+  Future<bool> _removeFromPlaylist(
+    String playlistId,
+    EchoTrack track,
+  ) async {
+    if (!_writable) return false;
+    final profileId = _profileId;
+    final current = _read(profileId);
+    final existing = playlists;
+    if (existing.every((p) => p.id != playlistId)) return false;
+    return _write(
+      _payloadWith(
+        current,
+        playlists: _playlistsToStored([
+          for (final p in existing)
+            p.id == playlistId
+                ? p.copyWith(
+                    tracks: [
+                      for (final t in p.tracks)
+                        if (echoTrackIdentity(t) != echoTrackIdentity(track))
+                          t,
+                    ],
+                    updatedAtMs: _now,
+                  )
+                : p,
+        ], current),
+      ),
+      profileId,
+    );
+  }
+
+  // ---- history ----
+
+  List<EchoHistoryEntry> get history {
+    final raw = _read()['history'];
+    if (raw is! List) return const [];
+    final out = <EchoHistoryEntry>[];
+    final seen = <String>{};
+    for (final entry in raw) {
+      if (out.length >= echoMaxHistory) break;
+      if (entry is! Map) continue;
+      final track = echoTrackFromStored(entry['track']);
+      if (track == null || !seen.add(echoTrackIdentity(track))) continue;
+      if (!isVisible(track)) continue;
+      out.add(
+        EchoHistoryEntry(
+          track: track,
+          playedAtMs: entry['playedAtMs'] is num
+              ? (entry['playedAtMs'] as num).toInt()
+              : 0,
+          playCount: entry['playCount'] is num
+              ? (entry['playCount'] as num).toInt().clamp(1, 1000000)
+              : 1,
+        ),
+      );
+    }
+    out.sort((a, b) => b.playedAtMs.compareTo(a.playedAtMs));
+    return out;
+  }
+
+  /// Records a track that actually started playing. Incognito
+  /// records nothing; a gated explicit track records nothing.
+  Future<bool> recordHistory(EchoTrack track) =>
+      _serial.run(() => _recordHistory(track));
+
+  Future<bool> _recordHistory(EchoTrack track) async {
+    if (!_writable || !isVisible(track)) return false;
+    final storedTrack = echoTrackToStored(track);
+    if (storedTrack == null) return false;
+    final profileId = _profileId;
+    final current = _read(profileId);
+    final identity = echoTrackIdentity(track);
+    var playCount = 1;
+    final kept = <Map<String, dynamic>>[];
+    final raw = current['history'];
+    if (raw is List) {
+      for (final entry in raw) {
+        if (entry is! Map) continue;
+        final existing = echoTrackFromStored(entry['track']);
+        if (existing == null) continue;
+        if (echoTrackIdentity(existing) == identity) {
+          playCount =
+              (entry['playCount'] is num
+                      ? (entry['playCount'] as num).toInt()
+                      : 1) +
+              1;
+          continue;
+        }
+        // Preserve gated rows the visible read hides.
+        final encoded = echoTrackToStored(existing);
+        if (encoded == null) continue;
+        kept.add({
+          'track': encoded,
+          'playedAtMs': entry['playedAtMs'] is num
+              ? (entry['playedAtMs'] as num).toInt()
+              : 0,
+          'playCount': entry['playCount'] is num
+              ? (entry['playCount'] as num).toInt().clamp(1, 1000000)
+              : 1,
+        });
+      }
+    }
+    final next = [
+      {'track': storedTrack, 'playedAtMs': _now, 'playCount': playCount},
+      ...kept,
+    ].take(echoMaxHistory).toList();
+    return _write(_payloadWith(current, history: next), profileId);
+  }
+
+  Future<bool> clearHistory() => _serial.run(_clearHistory);
+
+  Future<bool> _clearHistory() async {
+    if (!_writable) return false;
+    final profileId = _profileId;
+    return _write(
+      _payloadWith(_read(profileId), history: const []),
+      profileId,
+    );
+  }
+
+  // ---- persisted queue ----
+
+  EchoQueueSnapshot? get savedQueue {
+    final raw = _read()['queue'];
+    if (raw is! Map) return null;
+    final stored = _tracksFromStored(raw['tracks'], echoMaxQueueTracks);
+    final rawIndex = raw['index'] is num ? (raw['index'] as num).toInt() : 0;
+    final tracks = <EchoTrack>[];
+    var index = 0;
+    for (var i = 0; i < stored.length; i++) {
+      if (!isVisible(stored[i])) continue;
+      // Land on the saved track, or the first visible one
+      // after it when the gate hides the saved track itself.
+      if (i <= rawIndex) index = tracks.length;
+      tracks.add(stored[i]);
+    }
+    if (tracks.isEmpty) return null;
+    return EchoQueueSnapshot(
+      tracks: tracks,
+      index: index,
+      shuffle: raw['shuffle'] == true,
+      repeat: switch (raw['repeat']) {
+        'all' => EchoRepeatMode.all,
+        'one' => EchoRepeatMode.one,
+        _ => EchoRepeatMode.off,
+      },
+    );
+  }
+
+  /// Persists the live queue. An empty queue clears the
+  /// snapshot. Incognito persists nothing.
+  Future<bool> saveQueue(
+    List<EchoTrack> tracks,
+    int index, {
+    required bool shuffle,
+    required EchoRepeatMode repeat,
+  }) => _serial.run(
+    () => _saveQueue(tracks, index, shuffle: shuffle, repeat: repeat),
+  );
+
+  Future<bool> _saveQueue(
+    List<EchoTrack> tracks,
+    int index, {
+    required bool shuffle,
+    required EchoRepeatMode repeat,
+  }) async {
+    if (!_writable) return false;
+    final profileId = _profileId;
+    final current = _read(profileId);
+    if (tracks.isEmpty) {
+      return _write(_payloadWith(current, clearQueue: true), profileId);
+    }
+    final capped = tracks.take(echoMaxQueueTracks).toList();
+    final encoded = _tracksToStored(capped);
+    if (encoded == null) return false;
+    return _write(
+      _payloadWith(
+        current,
+        queue: {
+          'tracks': encoded,
+          'index': index.clamp(0, capped.length - 1),
+          'shuffle': shuffle,
+          'repeat': repeat.name,
+        },
+      ),
+      profileId,
+    );
+  }
+
+  /// A deleted profile's library must not resurrect under a
+  /// later profile reusing the id. The default bucket is the
+  /// legacy home and is never purged here.
+  Future<void> forgetProfile(ProfileId profileId) =>
+      _serial.run(() => _forgetProfile(profileId));
+
+  Future<void> _forgetProfile(ProfileId profileId) async {
+    if (profileId == kDefaultProfileId) return;
+    await _box.delete(_scopedKey(profileId));
+    notifyListeners();
+  }
+}

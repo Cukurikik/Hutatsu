@@ -7015,6 +7015,92 @@ class AppLocalizationsPt extends AppLocalizations {
   String get echoUpdateExtension => 'Atualizar extensão';
 
   @override
+  String get echoLibrary => 'Biblioteca de música';
+
+  @override
+  String get echoFavorites => 'Favoritos';
+
+  @override
+  String get echoPlaylists => 'Playlists';
+
+  @override
+  String get echoHistory => 'Histórico de escuta';
+
+  @override
+  String get echoNoFavorites =>
+      'Ainda sem favoritos. Toque no coração de uma faixa.';
+
+  @override
+  String get echoNoPlaylists => 'Ainda sem playlists.';
+
+  @override
+  String get echoNoHistory => 'Nada reproduzido ainda.';
+
+  @override
+  String get echoCreatePlaylist => 'Nova playlist';
+
+  @override
+  String get echoPlaylistName => 'Nome da playlist';
+
+  @override
+  String get echoAddToPlaylist => 'Adicionar à playlist';
+
+  @override
+  String get echoPlayNext => 'Reproduzir a seguir';
+
+  @override
+  String get echoAddToQueue => 'Adicionar à fila';
+
+  @override
+  String get echoQueue => 'Fila';
+
+  @override
+  String get echoShuffle => 'Aleatório';
+
+  @override
+  String get echoRepeatOff => 'Repetição desativada';
+
+  @override
+  String get echoRepeatAll => 'Repetir tudo';
+
+  @override
+  String get echoRepeatOne => 'Repetir uma';
+
+  @override
+  String get echoClearHistory => 'Limpar histórico';
+
+  @override
+  String get echoClearUpcoming => 'Limpar próximas';
+
+  @override
+  String get echoRemoveFromQueue => 'Remover da fila';
+
+  @override
+  String get echoDeletePlaylist => 'Excluir playlist';
+
+  @override
+  String get echoRenamePlaylist => 'Renomear playlist';
+
+  @override
+  String get echoPlayAll => 'Reproduzir tudo';
+
+  @override
+  String get echoAddFavorite => 'Adicionar aos favoritos';
+
+  @override
+  String get echoRemoveFavorite => 'Remover dos favoritos';
+
+  @override
+  String get echoLibraryIncognito =>
+      'O modo anônimo está ativado: o histórico não é gravado e os salvamentos são descartados.';
+
+  @override
+  String get echoLibrarySaveFailed => 'Não foi possível salvar na biblioteca.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Remover da playlist';
+
+  @override
   String get statistics => 'Estatísticas';
 
   @override

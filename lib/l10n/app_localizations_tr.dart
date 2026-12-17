@@ -6979,6 +6979,91 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoUpdateExtension => 'Uzantıyı güncelle';
 
   @override
+  String get echoLibrary => 'Müzik kitaplığı';
+
+  @override
+  String get echoFavorites => 'Favoriler';
+
+  @override
+  String get echoPlaylists => 'Çalma listeleri';
+
+  @override
+  String get echoHistory => 'Dinleme geçmişi';
+
+  @override
+  String get echoNoFavorites => 'Henüz favori yok. Bir parçadaki kalbe dokun.';
+
+  @override
+  String get echoNoPlaylists => 'Henüz çalma listesi yok.';
+
+  @override
+  String get echoNoHistory => 'Henüz bir şey çalınmadı.';
+
+  @override
+  String get echoCreatePlaylist => 'Yeni çalma listesi';
+
+  @override
+  String get echoPlaylistName => 'Çalma listesi adı';
+
+  @override
+  String get echoAddToPlaylist => 'Çalma listesine ekle';
+
+  @override
+  String get echoPlayNext => 'Sıradaki çal';
+
+  @override
+  String get echoAddToQueue => 'Sıraya ekle';
+
+  @override
+  String get echoQueue => 'Sıra';
+
+  @override
+  String get echoShuffle => 'Karıştır';
+
+  @override
+  String get echoRepeatOff => 'Tekrar kapalı';
+
+  @override
+  String get echoRepeatAll => 'Tümünü tekrarla';
+
+  @override
+  String get echoRepeatOne => 'Birini tekrarla';
+
+  @override
+  String get echoClearHistory => 'Geçmişi temizle';
+
+  @override
+  String get echoClearUpcoming => 'Sıradakileri temizle';
+
+  @override
+  String get echoRemoveFromQueue => 'Sıradan kaldır';
+
+  @override
+  String get echoDeletePlaylist => 'Çalma listesini sil';
+
+  @override
+  String get echoRenamePlaylist => 'Çalma listesini yeniden adlandır';
+
+  @override
+  String get echoPlayAll => 'Tümünü çal';
+
+  @override
+  String get echoAddFavorite => 'Favorilere ekle';
+
+  @override
+  String get echoRemoveFavorite => 'Favorilerden kaldır';
+
+  @override
+  String get echoLibraryIncognito =>
+      'Gizli mod açık: dinleme geçmişi kaydedilmez ve kitaplık kayıtları atılır.';
+
+  @override
+  String get echoLibrarySaveFailed => 'Müzik kitaplığına kaydedilemedi.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Çalma listesinden kaldır';
+
+  @override
   String get statistics => 'İstatistikler';
 
   @override

@@ -144,6 +144,15 @@ void _driftGuard() {
       // never be restored onto another device/profile.
       'hayase_repos': 'sources bundle',
       'echo_repos': 'sources bundle',
+      // Ronde 76: favorites/playlists/history/queue hold
+      // extension-opaque trackJson; restoring it onto another
+      // device/profile would hand a foreign payload to an
+      // extension that never issued it there. Local only.
+      'echo_library': 'local per-profile music library, never restored',
+      // Ronde 75 drift fix: saved links are local per-profile
+      // and never fetched/synced/indexed, so they are not
+      // settings and must not ride a settings restore.
+      'saved_links': 'local per-profile saved links, never restored',
       'torrent_privacy': 'device-local P2P consent, never restored',
       // User data — carried by the library backup, not settings.
       'my_list': 'library backup',

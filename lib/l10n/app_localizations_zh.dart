@@ -6791,6 +6791,90 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoUpdateExtension => '更新扩展';
 
   @override
+  String get echoLibrary => '音乐库';
+
+  @override
+  String get echoFavorites => '收藏';
+
+  @override
+  String get echoPlaylists => '播放列表';
+
+  @override
+  String get echoHistory => '播放历史';
+
+  @override
+  String get echoNoFavorites => '暂无收藏。点按歌曲上的爱心。';
+
+  @override
+  String get echoNoPlaylists => '暂无播放列表。';
+
+  @override
+  String get echoNoHistory => '尚未播放任何内容。';
+
+  @override
+  String get echoCreatePlaylist => '新建播放列表';
+
+  @override
+  String get echoPlaylistName => '播放列表名称';
+
+  @override
+  String get echoAddToPlaylist => '添加到播放列表';
+
+  @override
+  String get echoPlayNext => '下一首播放';
+
+  @override
+  String get echoAddToQueue => '添加到队列';
+
+  @override
+  String get echoQueue => '队列';
+
+  @override
+  String get echoShuffle => '随机播放';
+
+  @override
+  String get echoRepeatOff => '关闭重复';
+
+  @override
+  String get echoRepeatAll => '重复全部';
+
+  @override
+  String get echoRepeatOne => '单曲循环';
+
+  @override
+  String get echoClearHistory => '清除历史';
+
+  @override
+  String get echoClearUpcoming => '清除后续队列';
+
+  @override
+  String get echoRemoveFromQueue => '从队列移除';
+
+  @override
+  String get echoDeletePlaylist => '删除播放列表';
+
+  @override
+  String get echoRenamePlaylist => '重命名播放列表';
+
+  @override
+  String get echoPlayAll => '全部播放';
+
+  @override
+  String get echoAddFavorite => '添加到收藏';
+
+  @override
+  String get echoRemoveFavorite => '从收藏移除';
+
+  @override
+  String get echoLibraryIncognito => '无痕模式已开启：不记录播放历史，音乐库保存会被丢弃。';
+
+  @override
+  String get echoLibrarySaveFailed => '无法保存到音乐库。';
+
+  @override
+  String get echoRemoveFromPlaylist => '从播放列表移除';
+
+  @override
   String get statistics => '统计';
 
   @override
@@ -12958,6 +13042,90 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoUpdateExtension => '更新擴充功能';
+
+  @override
+  String get echoLibrary => '音樂庫';
+
+  @override
+  String get echoFavorites => '收藏';
+
+  @override
+  String get echoPlaylists => '播放清單';
+
+  @override
+  String get echoHistory => '播放紀錄';
+
+  @override
+  String get echoNoFavorites => '尚無收藏。點按歌曲上的愛心。';
+
+  @override
+  String get echoNoPlaylists => '尚無播放清單。';
+
+  @override
+  String get echoNoHistory => '尚未播放任何內容。';
+
+  @override
+  String get echoCreatePlaylist => '新增播放清單';
+
+  @override
+  String get echoPlaylistName => '播放清單名稱';
+
+  @override
+  String get echoAddToPlaylist => '加入播放清單';
+
+  @override
+  String get echoPlayNext => '下一首播放';
+
+  @override
+  String get echoAddToQueue => '加入佇列';
+
+  @override
+  String get echoQueue => '佇列';
+
+  @override
+  String get echoShuffle => '隨機播放';
+
+  @override
+  String get echoRepeatOff => '關閉重複';
+
+  @override
+  String get echoRepeatAll => '重複全部';
+
+  @override
+  String get echoRepeatOne => '單曲循環';
+
+  @override
+  String get echoClearHistory => '清除紀錄';
+
+  @override
+  String get echoClearUpcoming => '清除後續佇列';
+
+  @override
+  String get echoRemoveFromQueue => '從佇列移除';
+
+  @override
+  String get echoDeletePlaylist => '刪除播放清單';
+
+  @override
+  String get echoRenamePlaylist => '重新命名播放清單';
+
+  @override
+  String get echoPlayAll => '全部播放';
+
+  @override
+  String get echoAddFavorite => '加入收藏';
+
+  @override
+  String get echoRemoveFavorite => '從收藏移除';
+
+  @override
+  String get echoLibraryIncognito => '無痕模式已開啟：不記錄播放紀錄，音樂庫儲存會被捨棄。';
+
+  @override
+  String get echoLibrarySaveFailed => '無法儲存到音樂庫。';
+
+  @override
+  String get echoRemoveFromPlaylist => '從播放清單移除';
 
   @override
   String get statistics => '統計';

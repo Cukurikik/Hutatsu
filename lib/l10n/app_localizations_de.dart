@@ -7010,6 +7010,93 @@ class AppLocalizationsDe extends AppLocalizations {
   String get echoUpdateExtension => 'Erweiterung aktualisieren';
 
   @override
+  String get echoLibrary => 'Musikbibliothek';
+
+  @override
+  String get echoFavorites => 'Favoriten';
+
+  @override
+  String get echoPlaylists => 'Wiedergabelisten';
+
+  @override
+  String get echoHistory => 'Hörverlauf';
+
+  @override
+  String get echoNoFavorites =>
+      'Noch keine Favoriten. Tippe auf das Herz bei einem Titel.';
+
+  @override
+  String get echoNoPlaylists => 'Noch keine Wiedergabelisten.';
+
+  @override
+  String get echoNoHistory => 'Noch nichts abgespielt.';
+
+  @override
+  String get echoCreatePlaylist => 'Neue Wiedergabeliste';
+
+  @override
+  String get echoPlaylistName => 'Name der Wiedergabeliste';
+
+  @override
+  String get echoAddToPlaylist => 'Zur Wiedergabeliste hinzufügen';
+
+  @override
+  String get echoPlayNext => 'Als Nächstes abspielen';
+
+  @override
+  String get echoAddToQueue => 'Zur Warteschlange hinzufügen';
+
+  @override
+  String get echoQueue => 'Warteschlange';
+
+  @override
+  String get echoShuffle => 'Zufällig';
+
+  @override
+  String get echoRepeatOff => 'Wiederholung aus';
+
+  @override
+  String get echoRepeatAll => 'Alle wiederholen';
+
+  @override
+  String get echoRepeatOne => 'Einen wiederholen';
+
+  @override
+  String get echoClearHistory => 'Verlauf löschen';
+
+  @override
+  String get echoClearUpcoming => 'Kommende löschen';
+
+  @override
+  String get echoRemoveFromQueue => 'Aus Warteschlange entfernen';
+
+  @override
+  String get echoDeletePlaylist => 'Wiedergabeliste löschen';
+
+  @override
+  String get echoRenamePlaylist => 'Wiedergabeliste umbenennen';
+
+  @override
+  String get echoPlayAll => 'Alle abspielen';
+
+  @override
+  String get echoAddFavorite => 'Zu Favoriten hinzufügen';
+
+  @override
+  String get echoRemoveFavorite => 'Aus Favoriten entfernen';
+
+  @override
+  String get echoLibraryIncognito =>
+      'Inkognito ist aktiv: Der Hörverlauf wird nicht aufgezeichnet und Bibliotheksspeicherungen werden verworfen.';
+
+  @override
+  String get echoLibrarySaveFailed =>
+      'Konnte nicht in der Musikbibliothek speichern.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Aus Wiedergabeliste entfernen';
+
+  @override
   String get statistics => 'Statistiken';
 
   @override

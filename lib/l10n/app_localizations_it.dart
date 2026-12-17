@@ -7002,6 +7002,92 @@ class AppLocalizationsIt extends AppLocalizations {
   String get echoUpdateExtension => 'Aggiorna estensione';
 
   @override
+  String get echoLibrary => 'Libreria musicale';
+
+  @override
+  String get echoFavorites => 'Preferiti';
+
+  @override
+  String get echoPlaylists => 'Playlist';
+
+  @override
+  String get echoHistory => 'Cronologia di ascolto';
+
+  @override
+  String get echoNoFavorites => 'Nessun preferito. Tocca il cuore su un brano.';
+
+  @override
+  String get echoNoPlaylists => 'Nessuna playlist.';
+
+  @override
+  String get echoNoHistory => 'Nessuna riproduzione.';
+
+  @override
+  String get echoCreatePlaylist => 'Nuova playlist';
+
+  @override
+  String get echoPlaylistName => 'Nome playlist';
+
+  @override
+  String get echoAddToPlaylist => 'Aggiungi alla playlist';
+
+  @override
+  String get echoPlayNext => 'Riproduci dopo';
+
+  @override
+  String get echoAddToQueue => 'Aggiungi alla coda';
+
+  @override
+  String get echoQueue => 'Coda';
+
+  @override
+  String get echoShuffle => 'Casuale';
+
+  @override
+  String get echoRepeatOff => 'Ripetizione disattivata';
+
+  @override
+  String get echoRepeatAll => 'Ripeti tutto';
+
+  @override
+  String get echoRepeatOne => 'Ripeti uno';
+
+  @override
+  String get echoClearHistory => 'Cancella cronologia';
+
+  @override
+  String get echoClearUpcoming => 'Cancella prossimi';
+
+  @override
+  String get echoRemoveFromQueue => 'Rimuovi dalla coda';
+
+  @override
+  String get echoDeletePlaylist => 'Elimina playlist';
+
+  @override
+  String get echoRenamePlaylist => 'Rinomina playlist';
+
+  @override
+  String get echoPlayAll => 'Riproduci tutto';
+
+  @override
+  String get echoAddFavorite => 'Aggiungi ai preferiti';
+
+  @override
+  String get echoRemoveFavorite => 'Rimuovi dai preferiti';
+
+  @override
+  String get echoLibraryIncognito =>
+      'Modalità in incognito attiva: la cronologia non viene registrata e i salvataggi vengono scartati.';
+
+  @override
+  String get echoLibrarySaveFailed =>
+      'Impossibile salvare nella libreria musicale.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Rimuovi dalla playlist';
+
+  @override
   String get statistics => 'Statistiche';
 
   @override

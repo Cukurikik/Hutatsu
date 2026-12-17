@@ -6846,6 +6846,90 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoUpdateExtension => '拡張機能を更新';
 
   @override
+  String get echoLibrary => '音楽ライブラリ';
+
+  @override
+  String get echoFavorites => 'お気に入り';
+
+  @override
+  String get echoPlaylists => 'プレイリスト';
+
+  @override
+  String get echoHistory => '再生履歴';
+
+  @override
+  String get echoNoFavorites => 'お気に入りはまだありません。曲のハートをタップしてください。';
+
+  @override
+  String get echoNoPlaylists => 'プレイリストはまだありません。';
+
+  @override
+  String get echoNoHistory => 'まだ再生されていません。';
+
+  @override
+  String get echoCreatePlaylist => '新規プレイリスト';
+
+  @override
+  String get echoPlaylistName => 'プレイリスト名';
+
+  @override
+  String get echoAddToPlaylist => 'プレイリストに追加';
+
+  @override
+  String get echoPlayNext => '次に再生';
+
+  @override
+  String get echoAddToQueue => 'キューに追加';
+
+  @override
+  String get echoQueue => 'キュー';
+
+  @override
+  String get echoShuffle => 'シャッフル';
+
+  @override
+  String get echoRepeatOff => 'リピート オフ';
+
+  @override
+  String get echoRepeatAll => 'すべてリピート';
+
+  @override
+  String get echoRepeatOne => '1曲リピート';
+
+  @override
+  String get echoClearHistory => '履歴を消去';
+
+  @override
+  String get echoClearUpcoming => '次の曲を消去';
+
+  @override
+  String get echoRemoveFromQueue => 'キューから削除';
+
+  @override
+  String get echoDeletePlaylist => 'プレイリストを削除';
+
+  @override
+  String get echoRenamePlaylist => 'プレイリスト名を変更';
+
+  @override
+  String get echoPlayAll => 'すべて再生';
+
+  @override
+  String get echoAddFavorite => 'お気に入りに追加';
+
+  @override
+  String get echoRemoveFavorite => 'お気に入りから削除';
+
+  @override
+  String get echoLibraryIncognito => 'シークレットモード中：再生履歴は記録されず、ライブラリへの保存は破棄されます。';
+
+  @override
+  String get echoLibrarySaveFailed => '音楽ライブラリに保存できませんでした。';
+
+  @override
+  String get echoRemoveFromPlaylist => 'プレイリストから削除';
+
+  @override
   String get statistics => '統計';
 
   @override

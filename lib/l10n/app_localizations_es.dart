@@ -7003,6 +7003,92 @@ class AppLocalizationsEs extends AppLocalizations {
   String get echoUpdateExtension => 'Actualizar extensión';
 
   @override
+  String get echoLibrary => 'Biblioteca de música';
+
+  @override
+  String get echoFavorites => 'Favoritos';
+
+  @override
+  String get echoPlaylists => 'Listas de reproducción';
+
+  @override
+  String get echoHistory => 'Historial de escucha';
+
+  @override
+  String get echoNoFavorites =>
+      'Aún no hay favoritos. Toca el corazón en una pista.';
+
+  @override
+  String get echoNoPlaylists => 'Aún no hay listas de reproducción.';
+
+  @override
+  String get echoNoHistory => 'Aún no se ha reproducido nada.';
+
+  @override
+  String get echoCreatePlaylist => 'Nueva lista de reproducción';
+
+  @override
+  String get echoPlaylistName => 'Nombre de la lista';
+
+  @override
+  String get echoAddToPlaylist => 'Añadir a la lista';
+
+  @override
+  String get echoPlayNext => 'Reproducir siguiente';
+
+  @override
+  String get echoAddToQueue => 'Añadir a la cola';
+
+  @override
+  String get echoQueue => 'Cola';
+
+  @override
+  String get echoShuffle => 'Aleatorio';
+
+  @override
+  String get echoRepeatOff => 'Repetición desactivada';
+
+  @override
+  String get echoRepeatAll => 'Repetir todo';
+
+  @override
+  String get echoRepeatOne => 'Repetir una';
+
+  @override
+  String get echoClearHistory => 'Borrar historial';
+
+  @override
+  String get echoClearUpcoming => 'Borrar siguientes';
+
+  @override
+  String get echoRemoveFromQueue => 'Quitar de la cola';
+
+  @override
+  String get echoDeletePlaylist => 'Eliminar lista';
+
+  @override
+  String get echoRenamePlaylist => 'Renombrar lista';
+
+  @override
+  String get echoPlayAll => 'Reproducir todo';
+
+  @override
+  String get echoAddFavorite => 'Añadir a favoritos';
+
+  @override
+  String get echoRemoveFavorite => 'Quitar de favoritos';
+
+  @override
+  String get echoLibraryIncognito =>
+      'El modo incógnito está activado: no se registra el historial y se descartan los guardados.';
+
+  @override
+  String get echoLibrarySaveFailed => 'No se pudo guardar en la biblioteca.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Quitar de la lista';
+
+  @override
   String get statistics => 'Estadísticas';
 
   @override

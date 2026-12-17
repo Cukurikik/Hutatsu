@@ -6984,6 +6984,91 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoUpdateExtension => 'Perbarui ekstensi';
 
   @override
+  String get echoLibrary => 'Pustaka musik';
+
+  @override
+  String get echoFavorites => 'Favorit';
+
+  @override
+  String get echoPlaylists => 'Playlist';
+
+  @override
+  String get echoHistory => 'Riwayat dengar';
+
+  @override
+  String get echoNoFavorites => 'Belum ada favorit. Ketuk hati pada lagu.';
+
+  @override
+  String get echoNoPlaylists => 'Belum ada playlist.';
+
+  @override
+  String get echoNoHistory => 'Belum ada yang diputar.';
+
+  @override
+  String get echoCreatePlaylist => 'Playlist baru';
+
+  @override
+  String get echoPlaylistName => 'Nama playlist';
+
+  @override
+  String get echoAddToPlaylist => 'Tambah ke playlist';
+
+  @override
+  String get echoPlayNext => 'Putar berikutnya';
+
+  @override
+  String get echoAddToQueue => 'Tambah ke antrean';
+
+  @override
+  String get echoQueue => 'Antrean';
+
+  @override
+  String get echoShuffle => 'Acak';
+
+  @override
+  String get echoRepeatOff => 'Ulang mati';
+
+  @override
+  String get echoRepeatAll => 'Ulang semua';
+
+  @override
+  String get echoRepeatOne => 'Ulang satu';
+
+  @override
+  String get echoClearHistory => 'Hapus riwayat';
+
+  @override
+  String get echoClearUpcoming => 'Hapus antrean berikutnya';
+
+  @override
+  String get echoRemoveFromQueue => 'Hapus dari antrean';
+
+  @override
+  String get echoDeletePlaylist => 'Hapus playlist';
+
+  @override
+  String get echoRenamePlaylist => 'Ganti nama playlist';
+
+  @override
+  String get echoPlayAll => 'Putar semua';
+
+  @override
+  String get echoAddFavorite => 'Tambah ke favorit';
+
+  @override
+  String get echoRemoveFavorite => 'Hapus dari favorit';
+
+  @override
+  String get echoLibraryIncognito =>
+      'Mode penyamaran aktif: riwayat dengar tidak dicatat dan simpanan pustaka dibuang.';
+
+  @override
+  String get echoLibrarySaveFailed => 'Tidak bisa menyimpan ke pustaka musik.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Hapus dari playlist';
+
+  @override
   String get statistics => 'Statistik';
 
   @override

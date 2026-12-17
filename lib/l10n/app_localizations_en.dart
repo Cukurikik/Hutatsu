@@ -6953,6 +6953,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echoUpdateExtension => 'Update extension';
 
   @override
+  String get echoLibrary => 'Music library';
+
+  @override
+  String get echoFavorites => 'Favorites';
+
+  @override
+  String get echoPlaylists => 'Playlists';
+
+  @override
+  String get echoHistory => 'Listening history';
+
+  @override
+  String get echoNoFavorites => 'No favorites yet. Tap the heart on a track.';
+
+  @override
+  String get echoNoPlaylists => 'No playlists yet.';
+
+  @override
+  String get echoNoHistory => 'Nothing played yet.';
+
+  @override
+  String get echoCreatePlaylist => 'New playlist';
+
+  @override
+  String get echoPlaylistName => 'Playlist name';
+
+  @override
+  String get echoAddToPlaylist => 'Add to playlist';
+
+  @override
+  String get echoPlayNext => 'Play next';
+
+  @override
+  String get echoAddToQueue => 'Add to queue';
+
+  @override
+  String get echoQueue => 'Queue';
+
+  @override
+  String get echoShuffle => 'Shuffle';
+
+  @override
+  String get echoRepeatOff => 'Repeat off';
+
+  @override
+  String get echoRepeatAll => 'Repeat all';
+
+  @override
+  String get echoRepeatOne => 'Repeat one';
+
+  @override
+  String get echoClearHistory => 'Clear history';
+
+  @override
+  String get echoClearUpcoming => 'Clear upcoming';
+
+  @override
+  String get echoRemoveFromQueue => 'Remove from queue';
+
+  @override
+  String get echoDeletePlaylist => 'Delete playlist';
+
+  @override
+  String get echoRenamePlaylist => 'Rename playlist';
+
+  @override
+  String get echoPlayAll => 'Play all';
+
+  @override
+  String get echoAddFavorite => 'Add to favorites';
+
+  @override
+  String get echoRemoveFavorite => 'Remove from favorites';
+
+  @override
+  String get echoLibraryIncognito =>
+      'Incognito is on: listening history is not recorded and library saves are discarded.';
+
+  @override
+  String get echoLibrarySaveFailed => 'Could not save to the music library.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Remove from playlist';
+
+  @override
   String get statistics => 'Statistics';
 
   @override

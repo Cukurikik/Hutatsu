@@ -4,9 +4,11 @@ import '../../core/app_mode.dart';
 import '../../core/dexgate/dex_trust.dart';
 import '../../core/di/injector.dart';
 import '../../core/echo/echo_index.dart';
+import '../../core/echo/echo_library.dart';
 import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/profile_sources.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -47,6 +49,21 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
   EchoManager get _manager => sl<EchoManager>();
   EchoPlayer get _player => sl<EchoPlayer>();
+  EchoLibraryStore get _library => sl<EchoLibraryStore>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Restore the persisted queue paused (ronde 76): nothing
+    // resolves or plays until the listener presses play, and
+    // resume re-resolves through the extension with every
+    // gate re-checked.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _player.current != null) return;
+      final saved = _library.savedQueue;
+      if (saved != null) _player.restoreQueue(saved);
+    });
+  }
 
   @override
   void dispose() {
@@ -165,7 +182,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     }
   }
 
-  Future<void> _play(int index) async {
+  Future<void> _playList(List<EchoTrack> tracks, int index) async {
     // Shared audio handler: novel TTS yields before music.
     try {
       final handler = await SystemTts.instance();
@@ -173,7 +190,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     } catch (_) {
       // No handler on this platform; in-app playback still works.
     }
-    await _player.playQueue(_tracks, index);
+    await _player.playQueue(tracks, index);
     if (mounted && _player.state == EchoPlaybackState.error) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.echoRequestFailed)),
@@ -193,7 +210,12 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
       ),
       bottomNavigationBar: _miniBar(context),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_manager, _player]),
+        listenable: Listenable.merge([
+          _manager,
+          _player,
+          _library,
+          IncognitoMode.notifier,
+        ]),
         builder: (context, _) {
           final repos = _manager.repos;
           return ListView(
@@ -269,6 +291,8 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 22),
+              _librarySection(context),
               const SizedBox(height: 22),
               _sectionLabel(l10n.echoAddIndex),
               _panel(
@@ -383,6 +407,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   }
 
   Widget? _miniBar(BuildContext context) {
+    final l10n = context.l10n;
     return ListenableBuilder(
       listenable: _player,
       builder: (context, _) {
@@ -418,6 +443,18 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     ),
                   ),
                   IconButton(
+                    tooltip: l10n.echoShuffle,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      Icons.shuffle_rounded,
+                      color: _player.shuffle
+                          ? AppColors.accent
+                          : AppColors.textSecondary,
+                    ),
+                    onPressed: () => _player.setShuffle(!_player.shuffle),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.skip_previous_rounded),
                     onPressed: () => _player.previous(),
                   ),
@@ -430,10 +467,34 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     onPressed: () => _player.toggle(),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.skip_next_rounded),
                     onPressed: () => _player.next(),
                   ),
                   IconButton(
+                    tooltip: switch (_player.repeat) {
+                      EchoRepeatMode.off => l10n.echoRepeatOff,
+                      EchoRepeatMode.all => l10n.echoRepeatAll,
+                      EchoRepeatMode.one => l10n.echoRepeatOne,
+                    },
+                    icon: Icon(
+                      _player.repeat == EchoRepeatMode.one
+                          ? Icons.repeat_one_rounded
+                          : Icons.repeat_rounded,
+                      color: _player.repeat == EchoRepeatMode.off
+                          ? AppColors.textSecondary
+                          : AppColors.accent,
+                    ),
+                    onPressed: _player.cycleRepeat,
+                  ),
+                  IconButton(
+                    tooltip: l10n.echoQueue,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.queue_music_rounded),
+                    onPressed: () => _showQueue(context),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.stop_rounded),
                     onPressed: () => _player.stop(),
                   ),
@@ -456,11 +517,23 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     );
   }
 
-  Widget _trackRow(BuildContext context, EchoTrack track, int index) {
+  Widget _trackRow(
+    BuildContext context,
+    EchoTrack track,
+    int index, {
+    List<EchoTrack>? queueContext,
+    EchoPlaylist? playlist,
+  }) {
+    final l10n = context.l10n;
     final playing =
         _player.current?.extensionKey == track.extensionKey &&
         _player.current?.id == track.id;
-    return ListTile(
+    final favorite = _library.isFavorite(track);
+    // Own Material so ink/focus highlights paint above the
+    // panel's DecoratedBox (and TV focus stays visible).
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(
         playing ? Icons.equalizer_rounded : Icons.music_note_rounded,
@@ -472,11 +545,465 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
           if (track.artistLine.isNotEmpty) track.artistLine,
           if (track.album != null) track.album!,
           if (track.isExplicit) '18+',
-        ].join(' · '),
+        ].join(' \u00b7 '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      onTap: () => _play(index),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: favorite
+                ? l10n.echoRemoveFavorite
+                : l10n.echoAddFavorite,
+            icon: Icon(
+              favorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: favorite ? AppColors.accent : AppColors.textSecondary,
+            ),
+            onPressed: () => _toggleFavorite(track),
+          ),
+          // Focusable Material menu: reachable and operable by
+          // TV D-pad exactly like the row itself.
+          PopupMenuButton<String>(
+            tooltip: l10n.echoQueue,
+            onSelected: (action) =>
+                _trackAction(context, track, action, playlist: playlist),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'next',
+                child: Text(l10n.echoPlayNext),
+              ),
+              PopupMenuItem(
+                value: 'queue',
+                child: Text(l10n.echoAddToQueue),
+              ),
+              PopupMenuItem(
+                value: 'playlist',
+                child: Text(l10n.echoAddToPlaylist),
+              ),
+              if (playlist != null)
+                PopupMenuItem(
+                  value: 'unplaylist',
+                  child: Text(l10n.echoRemoveFromPlaylist),
+                ),
+            ],
+          ),
+        ],
+      ),
+        onTap: () => _playList(queueContext ?? _tracks, index),
+      ),
+    );
+  }
+
+  Future<void> _toggleFavorite(EchoTrack track) async {
+    final result = await _library.toggleFavorite(track);
+    if (!mounted) return;
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.echoLibrarySaveFailed)),
+      );
+    }
+  }
+
+  Future<void> _trackAction(
+    BuildContext context,
+    EchoTrack track,
+    String action, {
+    EchoPlaylist? playlist,
+  }) async {
+    switch (action) {
+      case 'next':
+        await _player.playNext(track);
+      case 'queue':
+        await _player.addToQueue(track);
+      case 'playlist':
+        await _pickPlaylist(context, track);
+      case 'unplaylist':
+        if (playlist != null) {
+          await _library.removeFromPlaylist(playlist.id, track);
+        }
+    }
+  }
+
+  Future<void> _pickPlaylist(BuildContext context, EchoTrack track) async {
+    final l10n = context.l10n;
+    final playlists = _library.playlists;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialog) => _isTv
+          ? TvAlertDialog(
+              title: l10n.echoAddToPlaylist,
+              body: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final playlist in playlists)
+                    ListTile(
+                      title: Text(playlist.name),
+                      onTap: () => Navigator.of(dialog).pop(playlist.id),
+                    ),
+                ],
+              ),
+              actions: [
+                TvAlertAction(
+                  label: l10n.echoCreatePlaylist,
+                  autofocus: playlists.isEmpty,
+                  onTap: () => Navigator.of(dialog).pop('__new__'),
+                ),
+                TvAlertAction(
+                  label: l10n.cancel,
+                  autofocus: playlists.isNotEmpty,
+                  onTap: () => Navigator.of(dialog).pop(),
+                ),
+              ],
+            )
+          : AlertDialog(
+              title: Text(l10n.echoAddToPlaylist),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final playlist in playlists)
+                    ListTile(
+                      title: Text(playlist.name),
+                      onTap: () => Navigator.of(dialog).pop(playlist.id),
+                    ),
+                  ListTile(
+                    leading: const Icon(Icons.add_rounded),
+                    title: Text(l10n.echoCreatePlaylist),
+                    onTap: () => Navigator.of(dialog).pop('__new__'),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialog).pop(),
+                  child: Text(l10n.cancel),
+                ),
+              ],
+            ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == '__new__') {
+      final created = await _createPlaylistDialog(this.context, seed: [track]);
+      if (created == null && mounted) _librarySaveFailed();
+      return;
+    }
+    final ok = await _library.addToPlaylist(choice, track);
+    if (!ok && mounted) _librarySaveFailed();
+  }
+
+  void _librarySaveFailed() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.echoLibrarySaveFailed)),
+    );
+  }
+
+  Future<EchoPlaylist?> _createPlaylistDialog(
+    BuildContext context, {
+    List<EchoTrack> seed = const [],
+    EchoPlaylist? rename,
+  }) async {
+    final l10n = context.l10n;
+    final controller = TextEditingController(text: rename?.name ?? '');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialog) {
+        final field = _isTv
+            ? TvTextField(
+                controller: controller,
+                autofocus: true,
+                onSubmitted: (value) => Navigator.of(dialog).pop(value),
+                decoration: InputDecoration(hintText: l10n.echoPlaylistName),
+              )
+            : TextField(
+                controller: controller,
+                autofocus: true,
+                onSubmitted: (value) => Navigator.of(dialog).pop(value),
+                decoration: InputDecoration(hintText: l10n.echoPlaylistName),
+              );
+        return _isTv
+            ? TvAlertDialog(
+                title: rename == null
+                    ? l10n.echoCreatePlaylist
+                    : l10n.echoRenamePlaylist,
+                body: field,
+                actions: [
+                  TvAlertAction(
+                    label: l10n.cancel,
+                    onTap: () => Navigator.of(dialog).pop(),
+                  ),
+                  TvAlertAction(
+                    label: l10n.save,
+                    primary: true,
+                    autofocus: true,
+                    onTap: () =>
+                        Navigator.of(dialog).pop(controller.text),
+                  ),
+                ],
+              )
+            : AlertDialog(
+                title: Text(
+                  rename == null
+                      ? l10n.echoCreatePlaylist
+                      : l10n.echoRenamePlaylist,
+                ),
+                content: field,
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialog).pop(),
+                    child: Text(l10n.cancel),
+                  ),
+                  FilledButton(
+                    onPressed: () =>
+                        Navigator.of(dialog).pop(controller.text),
+                    child: Text(l10n.save),
+                  ),
+                ],
+              );
+      },
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty || !mounted) return null;
+    if (rename != null) {
+      final ok = await _library.renamePlaylist(rename.id, name);
+      return ok ? rename.copyWith(name: name.trim()) : null;
+    }
+    return _library.createPlaylist(name, tracks: seed);
+  }
+
+  Future<void> _showQueue(BuildContext context) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dialog) => ListenableBuilder(
+        listenable: _player,
+        builder: (context, _) {
+          final queue = _player.queue;
+          final body = SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (queue.isEmpty)
+                  Text(l10n.echoNoTracks, style: AppText.caption),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: queue.length,
+                    itemBuilder: (context, i) {
+                      final track = queue[i];
+                      final current = i == _player.index;
+                      return ListTile(
+                        leading: Icon(
+                          current
+                              ? Icons.equalizer_rounded
+                              : Icons.music_note_rounded,
+                          color: AppColors.accent,
+                        ),
+                        title: Text(
+                          track.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          track.artistLine,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_up_rounded,
+                              ),
+                              onPressed: i == 0
+                                  ? null
+                                  : () => _player.moveInQueue(i, i - 1),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                              ),
+                              onPressed: i + 1 >= queue.length
+                                  ? null
+                                  : () => _player.moveInQueue(i, i + 1),
+                            ),
+                            IconButton(
+                              tooltip: l10n.echoRemoveFromQueue,
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () => _player.removeFromQueue(i),
+                            ),
+                          ],
+                        ),
+                        onTap: () {
+                          Navigator.of(dialog).pop();
+                          _player.jumpTo(i);
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+          return _isTv
+              ? TvAlertDialog(
+                  title: l10n.echoQueue,
+                  body: body,
+                  actions: [
+                    TvAlertAction(
+                      label: l10n.echoClearUpcoming,
+                      onTap: _player.clearUpcoming,
+                    ),
+                    TvAlertAction(
+                      label: l10n.close,
+                      primary: true,
+                      autofocus: true,
+                      onTap: () => Navigator.of(dialog).pop(),
+                    ),
+                  ],
+                )
+              : AlertDialog(
+                  title: Text(l10n.echoQueue),
+                  content: body,
+                  actions: [
+                    TextButton(
+                      onPressed: _player.clearUpcoming,
+                      child: Text(l10n.echoClearUpcoming),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(dialog).pop(),
+                      child: Text(l10n.close),
+                    ),
+                  ],
+                );
+        },
+      ),
+    );
+  }
+
+  Widget _librarySection(BuildContext context) {
+    final l10n = context.l10n;
+    final favorites = _library.favorites;
+    final playlists = _library.playlists;
+    final history = _library.history;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionLabel(l10n.echoLibrary),
+        _panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (IncognitoMode.on) ...[
+                Text(l10n.echoLibraryIncognito, style: AppText.caption),
+                const SizedBox(height: 12),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l10n.echoFavorites, style: AppText.headline),
+                  ),
+                  if (favorites.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => _playList(favorites, 0),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: Text(l10n.echoPlayAll),
+                    ),
+                ],
+              ),
+              if (favorites.isEmpty)
+                Text(l10n.echoNoFavorites, style: AppText.caption),
+              for (var i = 0; i < favorites.length; i++)
+                _trackRow(context, favorites[i], i, queueContext: favorites),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l10n.echoPlaylists, style: AppText.headline),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final created = await _createPlaylistDialog(context);
+                      if (created == null && mounted) {
+                        // Cancel and refusal look the same here;
+                        // only surface a failure when a name was
+                        // actually submitted is unknowable, so stay
+                        // silent rather than scolding a cancel.
+                      }
+                    },
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(l10n.echoCreatePlaylist),
+                  ),
+                ],
+              ),
+              if (playlists.isEmpty)
+                Text(l10n.echoNoPlaylists, style: AppText.caption),
+              for (final playlist in playlists) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(playlist.name, style: AppText.body),
+                    ),
+                    if (playlist.tracks.isNotEmpty)
+                      IconButton(
+                        tooltip: l10n.echoPlayAll,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        onPressed: () => _playList(playlist.tracks, 0),
+                      ),
+                    IconButton(
+                      tooltip: l10n.echoRenamePlaylist,
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () =>
+                          _createPlaylistDialog(context, rename: playlist),
+                    ),
+                    IconButton(
+                      tooltip: l10n.echoDeletePlaylist,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      onPressed: () => _library.deletePlaylist(playlist.id),
+                    ),
+                  ],
+                ),
+                for (var i = 0; i < playlist.tracks.length; i++)
+                  _trackRow(
+                    context,
+                    playlist.tracks[i],
+                    i,
+                    queueContext: playlist.tracks,
+                    playlist: playlist,
+                  ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l10n.echoHistory, style: AppText.headline),
+                  ),
+                  if (history.isNotEmpty)
+                    TextButton(
+                      onPressed: () => _library.clearHistory(),
+                      child: Text(l10n.echoClearHistory),
+                    ),
+                ],
+              ),
+              if (history.isEmpty)
+                Text(l10n.echoNoHistory, style: AppText.caption),
+              for (var i = 0; i < history.length; i++)
+                _trackRow(
+                  context,
+                  history[i].track,
+                  i,
+                  queueContext: [for (final entry in history) entry.track],
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

@@ -12082,6 +12082,174 @@ abstract class AppLocalizations {
   /// **'Update extension'**
   String get echoUpdateExtension;
 
+  /// No description provided for @echoLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Music library'**
+  String get echoLibrary;
+
+  /// No description provided for @echoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get echoFavorites;
+
+  /// No description provided for @echoPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get echoPlaylists;
+
+  /// No description provided for @echoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening history'**
+  String get echoHistory;
+
+  /// No description provided for @echoNoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet. Tap the heart on a track.'**
+  String get echoNoFavorites;
+
+  /// No description provided for @echoNoPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'No playlists yet.'**
+  String get echoNoPlaylists;
+
+  /// No description provided for @echoNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing played yet.'**
+  String get echoNoHistory;
+
+  /// No description provided for @echoCreatePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist'**
+  String get echoCreatePlaylist;
+
+  /// No description provided for @echoPlaylistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist name'**
+  String get echoPlaylistName;
+
+  /// No description provided for @echoAddToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get echoAddToPlaylist;
+
+  /// No description provided for @echoPlayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get echoPlayNext;
+
+  /// No description provided for @echoAddToQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to queue'**
+  String get echoAddToQueue;
+
+  /// No description provided for @echoQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get echoQueue;
+
+  /// No description provided for @echoShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get echoShuffle;
+
+  /// No description provided for @echoRepeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat off'**
+  String get echoRepeatOff;
+
+  /// No description provided for @echoRepeatAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat all'**
+  String get echoRepeatAll;
+
+  /// No description provided for @echoRepeatOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat one'**
+  String get echoRepeatOne;
+
+  /// No description provided for @echoClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get echoClearHistory;
+
+  /// No description provided for @echoClearUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear upcoming'**
+  String get echoClearUpcoming;
+
+  /// No description provided for @echoRemoveFromQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from queue'**
+  String get echoRemoveFromQueue;
+
+  /// No description provided for @echoDeletePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete playlist'**
+  String get echoDeletePlaylist;
+
+  /// No description provided for @echoRenamePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename playlist'**
+  String get echoRenamePlaylist;
+
+  /// No description provided for @echoPlayAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Play all'**
+  String get echoPlayAll;
+
+  /// No description provided for @echoAddFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get echoAddFavorite;
+
+  /// No description provided for @echoRemoveFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get echoRemoveFavorite;
+
+  /// No description provided for @echoLibraryIncognito.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on: listening history is not recorded and library saves are discarded.'**
+  String get echoLibraryIncognito;
+
+  /// No description provided for @echoLibrarySaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save to the music library.'**
+  String get echoLibrarySaveFailed;
+
+  /// No description provided for @echoRemoveFromPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get echoRemoveFromPlaylist;
+
   /// No description provided for @statistics.
   ///
   /// In en, this message translates to:

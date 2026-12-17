@@ -7035,6 +7035,91 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoUpdateExtension => 'تحديث الإضافة';
 
   @override
+  String get echoLibrary => 'مكتبة الموسيقى';
+
+  @override
+  String get echoFavorites => 'المفضلة';
+
+  @override
+  String get echoPlaylists => 'قوائم التشغيل';
+
+  @override
+  String get echoHistory => 'سجل الاستماع';
+
+  @override
+  String get echoNoFavorites => 'لا مفضلة بعد. اضغط على القلب في مقطع.';
+
+  @override
+  String get echoNoPlaylists => 'لا قوائم تشغيل بعد.';
+
+  @override
+  String get echoNoHistory => 'لم يُشغَّل شيء بعد.';
+
+  @override
+  String get echoCreatePlaylist => 'قائمة تشغيل جديدة';
+
+  @override
+  String get echoPlaylistName => 'اسم قائمة التشغيل';
+
+  @override
+  String get echoAddToPlaylist => 'إضافة إلى قائمة تشغيل';
+
+  @override
+  String get echoPlayNext => 'تشغيل التالي';
+
+  @override
+  String get echoAddToQueue => 'إضافة إلى قائمة الانتظار';
+
+  @override
+  String get echoQueue => 'قائمة الانتظار';
+
+  @override
+  String get echoShuffle => 'خلط';
+
+  @override
+  String get echoRepeatOff => 'التكرار متوقف';
+
+  @override
+  String get echoRepeatAll => 'تكرار الكل';
+
+  @override
+  String get echoRepeatOne => 'تكرار واحد';
+
+  @override
+  String get echoClearHistory => 'مسح السجل';
+
+  @override
+  String get echoClearUpcoming => 'مسح القادم';
+
+  @override
+  String get echoRemoveFromQueue => 'إزالة من قائمة الانتظار';
+
+  @override
+  String get echoDeletePlaylist => 'حذف قائمة التشغيل';
+
+  @override
+  String get echoRenamePlaylist => 'إعادة تسمية قائمة التشغيل';
+
+  @override
+  String get echoPlayAll => 'تشغيل الكل';
+
+  @override
+  String get echoAddFavorite => 'إضافة إلى المفضلة';
+
+  @override
+  String get echoRemoveFavorite => 'إزالة من المفضلة';
+
+  @override
+  String get echoLibraryIncognito =>
+      'وضع التصفح المتخفي مفعّل: لا يُسجَّل سجل الاستماع وتُهمل عمليات حفظ المكتبة.';
+
+  @override
+  String get echoLibrarySaveFailed => 'تعذّر الحفظ في مكتبة الموسيقى.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'إزالة من قائمة التشغيل';
+
+  @override
   String get statistics => 'الإحصائيات';
 
   @override

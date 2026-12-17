@@ -89,6 +89,7 @@ import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../shosetsu/shosetsu_manager.dart';
 import '../hayase/hayase_manager.dart';
+import '../echo/echo_library.dart';
 import '../echo/echo_manager.dart';
 import '../echo/echo_player.dart';
 import '../torrent/torrent_privacy.dart';
@@ -464,6 +465,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // a deleted profile's bucket must not resurrect (ronde 70).
         if (sl.isRegistered<SmartCollectionStore>()) {
           await sl<SmartCollectionStore>().forgetProfile(id);
+        }
+        // Favorites/playlists/history/queue are per-profile
+        // local data too (ronde 76); purge the deleted bucket.
+        if (sl.isRegistered<EchoLibraryStore>()) {
+          await sl<EchoLibraryStore>().forgetProfile(id);
         }
       },
       deleteAvatar: (url) async {
@@ -1690,7 +1696,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Kids closes the adult gate even when the device-wide
+    // 18+ toggle is on (ronde 76): an adult-flagged extension
+    // or explicit track must never be reachable from a Kids
+    // profile. The profile-switch stop above covers the
+    // transition into Kids.
+    nsfwAllowed: () =>
+        sl<PlaybackPrefs>().nsfwSources &&
+        !sl<ViewerProfileStore>().activeProfile.isKids,
   );
   await seanimeManager.init();
   sl.registerSingleton<SeanimeManager>(seanimeManager);
@@ -1715,7 +1728,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Kids closes the adult gate even when the device-wide
+    // 18+ toggle is on (ronde 76): an adult-flagged extension
+    // or explicit track must never be reachable from a Kids
+    // profile. The profile-switch stop above covers the
+    // transition into Kids.
+    nsfwAllowed: () =>
+        sl<PlaybackPrefs>().nsfwSources &&
+        !sl<ViewerProfileStore>().activeProfile.isKids,
   );
   await shosetsuManager.init();
   sl.registerSingleton<ShosetsuManager>(shosetsuManager);
@@ -1743,7 +1763,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Kids closes the adult gate even when the device-wide
+    // 18+ toggle is on (ronde 76): an adult-flagged extension
+    // or explicit track must never be reachable from a Kids
+    // profile. The profile-switch stop above covers the
+    // transition into Kids.
+    nsfwAllowed: () =>
+        sl<PlaybackPrefs>().nsfwSources &&
+        !sl<ViewerProfileStore>().activeProfile.isKids,
     catalogueSearch: (query) => AniListApi(
       dio,
       () => sl.isRegistered<AniListService>()
@@ -1775,12 +1802,51 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Kids closes the adult gate even when the device-wide
+    // 18+ toggle is on (ronde 76): an adult-flagged extension
+    // or explicit track must never be reachable from a Kids
+    // profile. The profile-switch stop above covers the
+    // transition into Kids.
+    nsfwAllowed: () =>
+        sl<PlaybackPrefs>().nsfwSources &&
+        !sl<ViewerProfileStore>().activeProfile.isKids,
   );
   await echoManager.init();
   sl.registerSingleton<EchoManager>(echoManager);
+  // Local music library (ronde 76): favorites, playlists,
+  // listening history and the persisted queue, per profile.
+  // Registration only opens its box; nothing is fetched, no
+  // stream URL is ever stored, and the box is never backed up
+  // (trackJson is extension-opaque). Incognito refuses every
+  // write; Kids/18+-off hides explicit tracks.
+  await EchoLibraryStore.init();
+  final echoLibrary = EchoLibraryStore(
+    currentProfileId: currentProfileId,
+    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    isKids: () => sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: () => IncognitoMode.on,
+  );
+  sl.registerSingleton<EchoLibraryStore>(echoLibrary);
   sl.registerLazySingleton<EchoPlayer>(
-    () => EchoPlayer(manager: echoManager),
+    () => EchoPlayer(
+      manager: echoManager,
+      onTrackStarted: (track) {
+        // History records only a track that actually started,
+        // under the profile active at that moment; the store
+        // itself refuses incognito and gated explicit tracks.
+        unawaited(echoLibrary.recordHistory(track));
+      },
+      onQueueChanged: (queue, index, shuffle, repeat) {
+        unawaited(
+          echoLibrary.saveQueue(
+            queue,
+            index,
+            shuffle: shuffle,
+            repeat: repeat,
+          ),
+        );
+      },
+    ),
   );
   // Stop means stop (R59 review HIGH-1/HIGH-2): switching
   // profile or turning the 18+ toggle off stops Echo music
