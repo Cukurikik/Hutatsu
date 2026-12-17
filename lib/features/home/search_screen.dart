@@ -15,8 +15,6 @@ import '../../core/zmode/zmode_module.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/metadata_filters.dart';
 import '../../core/app_mode.dart';
-import '../../core/async/latest_only.dart';
-import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../core/di/injector.dart';
 import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/mode/content_mode.dart';
@@ -38,7 +36,6 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/repository/source_repository.dart';
 import '../../core/stremio/stremio_provider.dart';
-import '../../core/stremio/stremio_poster_shape.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
@@ -53,7 +50,6 @@ import '../../core/ui/row_skeleton.dart';
 import '../../core/ui/source_switcher.dart';
 import '../../core/ui/poster_card.dart';
 import '../../core/poster_source/custom_poster_prefs.dart';
-import '../../core/ui/reveal_item.dart';
 import '../../core/ui/states.dart';
 import '../../core/aniyomi/aniyomi_filters.dart';
 import '../../core/mihon/mihon_filters.dart';
@@ -61,7 +57,6 @@ import '../aniyomi/aniyomi_filter_sheet.dart';
 import '../mihon/mihon_filter_sheet.dart';
 import '../auth/auth_screens.dart';
 import '../player/player_screen.dart';
-import '../sources/hutatsu_sources_screen.dart';
 import 'search_screen_tv.dart';
 import '../search/bloc/search_bloc.dart';
 import '../search/bloc/search_event.dart';
@@ -71,6 +66,17 @@ import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import 'search_filter_sheet.dart';
+import 'search_idle_view.dart';
+import 'search_source_section.dart';
+
+export 'search_filter_sheet.dart'
+    show
+        SearchSourcesEmptyView,
+        SourceFilterEcosystem,
+        searchFilterSections,
+        searchTypeAudioGroupsVisible,
+        sourceFilterEcosystemOf;
 
 /// Dedicated search screen pushed from the Home header search icon.
 /// What a freshly opened Search starts filtered by.
@@ -356,10 +362,6 @@ class _SearchView extends StatefulWidget {
   State<_SearchView> createState() => _SearchViewState();
 }
 
-/// Max posters shown in a per-source section before it collapses to a "See all"
-/// link. Picked to fill a few grid rows / a comfortable horizontal row without
-/// the section dominating the screen.
-const int _kSourcePreviewCap = 12;
 
 /// Plain-English reason a source failed, from the outcome the repository
 /// already classified (see `SourceRepository._outcomeFromError`).
@@ -665,46 +667,6 @@ null)).then((_) {
     };
   }
 
-  /// The 18+ toggle. Visible only once Settings → Privacy allows it, and the
-  /// repository re-checks that on every request, so turning Privacy off while
-  /// this is on cannot leak results.
-  Widget _adultToggle() {
-    final on = _metaFilters.adult;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 10),
-      child: GestureDetector(
-        onTap: () {
-          setState(() => _metaFilters = _metaFilters.copyWith(adult: !on));
-          _applyMetaFilters();
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(
-            color: on
-                ? AppColors.accent.withValues(alpha: 0.16)
-                : AppColors.surface,
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(
-              color: on ? AppColors.accent : Colors.transparent,
-            ),
-          ),
-          child: Text(
-            'NSFW',
-            style: AppText.caption.copyWith(
-              fontSize: 10.5,
-              letterSpacing: 0.3,
-              color: on ? AppColors.accent : AppColors.textSecondary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// How many metadata filters are set, for the icon's badge. Sort is excluded
-  /// unless moved off its default — every search has a sort, so counting it
-  /// would badge an untouched screen.
   int get _metaFilterCount {
     final f = _metaFilters;
     return (f.genres.isNotEmpty ? 1 : 0) +
@@ -878,7 +840,7 @@ null)).then((_) {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (_) =>
-          BlocProvider.value(value: bloc, child: const _SearchFilterSheet()),
+          BlocProvider.value(value: bloc, child: const SearchFilterSheet()),
     );
     // Re-run so source toggles drop out / reappear (content-type filtering is
     // applied client-side and updates live via the bloc, but a fresh run also
@@ -952,7 +914,7 @@ null)).then((_) {
                   // suggestion list instead of the idle/results body.
                   if (state.status != SearchStatus.success &&
                       state.suggestions.isNotEmpty) {
-                    return _suggestionList(state.suggestions);
+                    return _suggestionListWidget(state.suggestions);
                   }
                   switch (state.status) {
                     case SearchStatus.idle:
@@ -965,7 +927,7 @@ null)).then((_) {
                           child: SkeletonGrid(),
                         );
                       }
-                      return _idleView(state);
+                      return _idleViewWidget(state);
                     case SearchStatus.loading:
                       return const Padding(
                         padding: EdgeInsets.all(20),
@@ -986,72 +948,6 @@ null)).then((_) {
   }
 
   // ── Schedule shortcut ───────────────────────────────────────────────────────
-  // Full-width hub-style card (same furniture as the Lists hub row), not the
-  // old centered pill — it reads as a destination in the idle list.
-  Widget _scheduleShortcut() => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Tooltip(
-      message: context.l10n.schedule,
-      child: Material(
-        key: const ValueKey('search_schedule_action'),
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () {
-            _focusNode.unfocus();
-            Navigator.of(context).pushSchedule<void>();
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface2,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.calendar_month_rounded,
-                    color: AppColors.accent,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        context.l10n.schedule,
-                        style: AppText.headline,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        context.l10n.scheduleHubDesc,
-                        style: AppText.caption,
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-
   Widget _searchBar() {
     // The redesign is the METADATA search's own. Sources search keeps the bar
     // it had — it carries ecosystem tabs, source scope and per-source filters,
@@ -1537,7 +1433,7 @@ null)).then((_) {
                 sl<PlaybackPrefs>().adultMetadata &&
                 (!sl.isRegistered<ViewerProfileStore>() ||
                     sl<ViewerProfileStore>().adultMetadataAllowed))
-              _adultToggle(),
+              _adultToggleWidget(),
             Expanded(child: _controlRowLeft(modeSources)),
             // Per-source filter sheet — Library scope has no per-source
             // filters to apply, they'd be silently dropped.
@@ -1578,7 +1474,7 @@ null)).then((_) {
           for (final (label, without) in chips)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
-              child: _ActiveFilterChip(
+              child: SearchActiveFilterChip(
                 label: label,
                 onRemove: () {
                   setState(() => _metaFilters = without);
@@ -2177,7 +2073,7 @@ null)).then((_) {
                 ),
               ),
             for (var i = 0; i < addon.length; i++) ...[
-              _sourceRow(addon[i], cellW),
+              _sourceSectionWidget(addon[i], cellW, grid: false),
               if (i < addon.length - 1) const SizedBox(height: 12),
             ],
             const SizedBox(height: 20),
@@ -2189,9 +2085,9 @@ null)).then((_) {
     final sections = <Widget>[
       for (final g in groups)
         if (_stremioSearch || layout == SearchLayout.horizontal)
-          _sourceRow(g, cellW)
+          _sourceSectionWidget(g, cellW, grid: false)
         else
-          _sourceGrid(g, cellW),
+          _sourceSectionWidget(g, cellW, grid: true),
       // Sources whose results haven't arrived yet.
       if (stillLoading)
         for (final s in pending) _skeletonSection(s.name, layout),
@@ -2212,7 +2108,7 @@ null)).then((_) {
         // load rather than as the end of the list.
         for (var i = 0; i < sections.length; i++) ...[
           sections[i],
-          if (i != sections.length - 1) _sectionGap(),
+          if (i != sections.length - 1) const SearchSectionGap(),
         ],
       ],
     );
@@ -2226,300 +2122,57 @@ null)).then((_) {
   ///
   /// [pending] renders the "still searching" skeleton-header variant: the name
   /// muted and "searching…" where the count goes, instead of a real count.
-  Widget _sectionHeader(
-    String name,
-    int count, {
-    VoidCallback? onSeeAll,
-    VoidCallback? onFilter,
-    bool filterActive = false,
-    bool pending = false,
-    bool compact = false,
-  }) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, compact ? 4 : 10),
-      // Every header the same height whether or not it has the filter /
-      // "See all" controls.
-      //
-      // Without this a header with neither collapses to the title's own line
-      // height and the section divider above it lands right on the text.
-      // CloudStream sources have no filters and most sections aren't capped, so
-      // theirs were the bare ones; the manga sources looked fine only because
-      // their filter IconButton (minHeight 36) happened to hold the row open.
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: compact ? 30 : 36),
-        child: Row(
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      name,
-                      style: AppText.body.copyWith(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: pending
-                            ? AppColors.textTertiary
-                            : AppColors.textPrimary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (pending || count > 0) ...[
-                    const SizedBox(width: 8),
-                    Text(
-                      pending ? 'searching…' : '$count',
-                      style: AppText.caption.copyWith(fontSize: 11.5),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (onFilter != null)
-              IconButton(
-                onPressed: onFilter,
-                icon: Icon(
-                  Icons.tune_rounded,
-                  size: 20,
-                  color: filterActive
-                      ? AppColors.accent
-                      : AppColors.textTertiary,
-                ),
-                tooltip: context.l10n.sourceFilters,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              ),
-            if (onSeeAll != null)
-              GestureDetector(
-                onTap: onSeeAll,
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        context.l10n.seeAll,
-                        style: AppText.caption.copyWith(
-                          color: AppColors.textTertiary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: AppColors.textTertiary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+  /// Wiring for the extracted search widgets (god-file split round 1).
+  Widget _idleViewWidget(SearchState state) => SearchIdleView(
+        state: state,
+        stremioSearch: _stremioSearch,
+        metadataStyle: _metadataStyle,
+        stremioDiscover: _stremioDiscover,
+        history: _history,
+        repo: _repo,
+        tagsFor: _tagsFor,
+        openDetail: _openDetail,
+        showInfo: _showInfo,
+        runQuery: _runQuery,
+        scheduleShortcut: SearchScheduleShortcut(focusNode: _focusNode),
+        onHistoryChanged: () {
+          if (mounted) setState(() {});
+        },
+      );
+
+  Widget _suggestionListWidget(List<String> suggestions) =>
+      SearchSuggestionList(
+        suggestions: suggestions,
+        historyStore: _history,
+        metadataStyle: _metadataStyle,
+        controller: _controller,
+        runQuery: _runQuery,
+      );
+
+  Widget _sourceSectionWidget(SourceResultGroup g, double cellW,
+          {required bool grid}) =>
+      SearchSourceSection(
+        group: g,
+        cellWidth: cellW,
+        grid: grid,
+        stremioSearch: _stremioSearch,
+        tagsFor: _tagsFor,
+        openDetail: _openDetail,
+        showInfo: _showInfo,
+        openSourceSeeAll: _openSourceSeeAll,
+        sourceFilterFor: _sourceFilterFor,
+      );
+
+  Widget _adultToggleWidget() {
+    final on = _metaFilters.adult;
+    return SearchAdultToggle(
+      adult: on,
+      onToggle: () {
+        setState(() => _metaFilters = _metaFilters.copyWith(adult: !on));
+        _applyMetaFilters();
+      },
     );
   }
-
-  /// Horizontal (CloudStream-style) poster row for one source. Capped to
-  /// [_kSourcePreviewCap]; the header's "See all" opens the full grid.
-  Widget _sourceRow(SourceResultGroup g, double cellW) {
-    final itemW = _stremioSearch
-        ? posterRowWidth(context)
-        : (posterLayout(context) == PosterCardLayout.wide ? 184.0 : 124.0);
-    final itemH = _stremioSearch
-        ? posterRowHeight(context)
-        : (posterLayout(context) == PosterCardLayout.wide ? 146.0 : 210.0);
-    final overflows = g.items.length > _kSourcePreviewCap;
-    final preview = overflows
-        ? g.items.take(_kSourcePreviewCap).toList(growable: false)
-        : g.items;
-    final aspects = [
-      for (final item in preview)
-        stremioPosterAspect(
-          item,
-          landscape: posterLayout(context) == PosterCardLayout.wide,
-        ),
-    ];
-    final widths = [
-      for (final aspect in aspects)
-        aspect == null
-            ? itemW
-            : (aspect > 1
-                      ? 184.0
-                      : aspect == 1
-                      ? 144.0
-                      : 116.0) *
-                  posterCardScale(context),
-    ];
-    final heights = [
-      for (var i = 0; i < preview.length; i++)
-        aspects[i] == null
-            ? itemH
-            : posterCellHeight(
-                widths[i],
-                artAspectRatio: aspects[i],
-                textScaler: MediaQuery.textScalerOf(context),
-                titleInside: posterTitleInside(
-                  context,
-                  wide: aspects[i]! > 1,
-                  item: preview[i],
-                ),
-              ),
-    ];
-    final filter = _sourceFilterFor(
-      g.sourceId,
-      context.read<SearchBloc>().state,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _sectionHeader(
-          g.sourceName,
-          g.items.length,
-          compact: _stremioSearch,
-          onSeeAll: overflows ? () => _openSourceSeeAll(g) : null,
-          onFilter: filter.onFilter,
-          filterActive: filter.active,
-        ),
-        SizedBox(
-          height: heights.isEmpty
-              ? itemH
-              : heights.fold<double>(0, (a, b) => a > b ? a : b),
-          child: ListView.builder(
-            // With a screen reader on, build every poster (not just the lazy
-            // window) so TalkBack can reach each one and the row auto-scrolls to
-            // it — otherwise swipe navigation stalls at the first few. Sighted
-            // users keep the lazy 600px window unchanged.
-            // `accessibleNavigationOf`, not `MediaQuery.of(...)`: the latter
-            // subscribes to every aspect including viewInsets, so each row
-            // rebuilt on every frame of the keyboard sliding in or out.
-            scrollCacheExtent: ScrollCacheExtent.pixels(MediaQuery.accessibleNavigationOf(context)
-                ? double.infinity
-                : 600), scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: preview.length,
-            itemBuilder: (context, i) {
-              final item = preview[i];
-              return Padding(
-                padding: const EdgeInsetsDirectional.only(end: 12),
-                child: Container(
-                  width: widths[i],
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(
-                    height: heights[i],
-                    child: RepaintBoundary(
-                      child: RevealItem(
-                        index: i,
-                        child: PosterCard(
-                          title: item.title,
-                          logoItem: item,
-                          surface: CustomPosterSurface.search,
-                          imageUrl: item.cover,
-                          wideImageUrl: item.banner,
-                          genres: item.genres,
-                          isAdult: item.isAdult,
-                          headers: item.coverHeaders,
-                          tags: _tagsFor(item),
-                          qualityBadge: item.quality,
-                          scoreBadge: item.score,
-                          dubBadge: item.dubBadge,
-                          cellWidth: widths[i],
-                          wideOverride: aspects[i] == null
-                              ? null
-                              : aspects[i]! > 1,
-                          onTap: () => _openDetail(item),
-                          onLongPress: () => _showInfo(item),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Vertical grid for one source, under its header. Capped to
-  /// [_kSourcePreviewCap]; the header's "See all" opens the full grid.
-  Widget _sourceGrid(SourceResultGroup g, double cellW) {
-    final overflows = g.items.length > _kSourcePreviewCap;
-    final preview = overflows
-        ? g.items.take(_kSourcePreviewCap).toList(growable: false)
-        : g.items;
-    final filter = _sourceFilterFor(
-      g.sourceId,
-      context.read<SearchBloc>().state,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _sectionHeader(
-          g.sourceName,
-          g.items.length,
-          onSeeAll: overflows ? () => _openSourceSeeAll(g) : null,
-          onFilter: filter.onFilter,
-          filterActive: filter.active,
-        ),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: posterGridColumns(context),
-            childAspectRatio: posterGridAspect(context),
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 16,
-          ),
-          itemCount: preview.length,
-          itemBuilder: (context, i) {
-            final item = preview[i];
-            return RevealItem(
-              index: i,
-              child: PosterCard(
-                title: item.title,
-                logoItem: item,
-                surface: CustomPosterSurface.search,
-                imageUrl: item.cover,
-                wideImageUrl: item.banner,
-                genres: item.genres,
-                isAdult: item.isAdult,
-                headers: item.coverHeaders,
-                tags: _tagsFor(item),
-                qualityBadge: item.quality,
-                scoreBadge: item.score,
-                dubBadge: item.dubBadge,
-                cellWidth: cellW,
-                onTap: () => _openDetail(item),
-                onLongPress: () => _showInfo(item),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  /// Space between two source sections.
-  ///
-  /// Two sources used to run together as one continuous mixed grid: the 18px
-  /// gap was barely wider than the grid's own 16px row spacing, so there was no
-  /// way to see where one source ended. The rule is what separates them.
-  ///
-  /// No bottom padding on purpose. [_sectionHeader] already brings its own
-  /// space above the title — its Row is 36 tall because of the filter
-  /// IconButton's minHeight, with the title vertically centred — so padding
-  /// underneath here lands on top of that and pushes the rule visibly off
-  /// centre (measured 32px above vs 73px below before this).
-  Widget _sectionGap() => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-    child: Divider(height: 1, thickness: 1, color: AppColors.hairline),
-  );
 
   /// A source that failed this run: its name, why it failed, and a retry that
   /// re-queries just this source.
@@ -2644,7 +2297,7 @@ null)).then((_) {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _sectionHeader(name, 0, pending: true),
+        SearchSectionHeader(name: name, count: 0, pending: true),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
           child: SkeletonGrid(),
@@ -2741,1403 +2394,6 @@ null)).then((_) {
           onLongPress: () => _showInfo(item),
         );
       },
-    );
-  }
-
-  /// Idle-screen section heading — the app's usual quiet label.
-  // Not const: AppText's styles follow the user's font choice now.
-  static TextStyle get _idleSectionTitle => AppText.overline;
-
-  // ── Idle view: recent searches + trending ─────────────────────────────────
-  Widget _idleView(SearchState state) {
-    final discover = _stremioDiscover;
-    if (_stremioSearch && discover != null && state.query.trim().isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-            child: Text(
-              [
-                discover.addon.name,
-                discover.catalog.name,
-                if (discover.genre != null) discover.genre!,
-              ].join(' · '),
-              style: AppText.caption,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          Expanded(
-            child: _StremioDiscoverGrid(
-              key: ValueKey(discover.key),
-              selection: discover,
-              provider: sl<StremioProvider>(),
-              itemBuilder: (item) => PosterCard(
-                title: item.title,
-                logoItem: item,
-                surface: CustomPosterSurface.search,
-                imageUrl: item.cover,
-                wideImageUrl: item.banner,
-                genres: item.genres,
-                isAdult: item.isAdult,
-                headers: item.coverHeaders,
-                tags: _tagsFor(item),
-                qualityBadge: item.quality,
-                scoreBadge: item.score,
-                dubBadge: item.dubBadge,
-                cellWidth: posterGridCellWidth(context),
-                onTap: () => _openDetail(item),
-                onLongPress: () => _showInfo(item),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    // Recent searches are hidden during a filtered browse — the screen is
-    // showing filter results, not a search landing page, and the chips would
-    // push them below the fold.
-    final recent = state.hasFilteredBrowse
-        ? const <String>[]
-        : _history.recent();
-    // A filters-only browse (source filters set with an empty search box)
-    // replaces "Top picks" — those results ARE what the filters asked for.
-    // Falls back to trending the moment the filters are cleared.
-    final browsing = state.hasFilteredBrowse;
-    // Filter results still render here — those ARE what the filters asked for,
-    // not filler. Only the unasked-for picks strip is gone.
-    final trending = browsing
-        ? state.filteredBrowse
-        : _metadataStyle
-        ? const <MediaItem>[]
-        : state.trending;
-
-    if (recent.isEmpty && trending.isEmpty) {
-      return ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [
-          if (!browsing) _scheduleShortcut(),
-          const SizedBox(height: 32),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.search_rounded,
-                  size: 48,
-                  color: AppColors.textTertiary,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  context.l10n.searchForSomethingToWatch,
-                  textAlign: TextAlign.center,
-                  style: AppText.headline,
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    final cellW = posterGridCellWidth(context);
-    return NotificationListener<ScrollNotification>(
-      // Infinite scroll for a filtered browse, the way Aniyomi keeps paging one.
-      // The bloc ignores the event unless a browse is active and idle, so this
-      // costs nothing on the normal idle screen.
-      onNotification: (n) {
-        if (browsing &&
-            state.canLoadMoreFilteredBrowse &&
-            n.metrics.axis == Axis.vertical &&
-            n.metrics.pixels >= n.metrics.maxScrollExtent - 600) {
-          context.read<SearchBloc>().add(const SearchFilteredBrowseMore());
-        }
-        return false;
-      },
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          4,
-          16,
-          MediaQuery.paddingOf(context).bottom,
-        ),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [
-          if (recent.isNotEmpty) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.recentSearches,
-                    style: _idleSectionTitle,
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () async {
-                    await _history.clear();
-                    if (mounted) setState(() {});
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 4,
-                    ),
-                    child: Text(
-                      _metadataStyle
-                          ? context.l10n.clearAll
-                          : context.l10n.clear,
-                      style: AppText.caption.copyWith(color: AppColors.accent),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [for (final q in recent) _recentChip(q)],
-            ),
-            const SizedBox(height: 20),
-            const Divider(
-              key: ValueKey('recent_search_divider'),
-              height: 1,
-              thickness: 1,
-              color: AppColors.hairline,
-            ),
-            const SizedBox(height: 12),
-          ],
-          if (!browsing) _scheduleShortcut(),
-          if (trending.isNotEmpty) ...[
-            if (browsing)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.l10n.filteredSource(
-                        _repo.displayName(state.filteredBrowseSourceId),
-                      ),
-                      style: AppText.overline,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => context.read<SearchBloc>().add(
-                      SearchSourceFiltersApplied(
-                        state.filteredBrowseSourceId,
-                        '',
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      child: Text(
-                        context.l10n.clear,
-                        style: TextStyle(
-                          color: AppColors.accent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            else
-              Text(context.l10n.topPicks, style: _idleSectionTitle),
-            const SizedBox(height: 12),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: posterGridColumns(context),
-                childAspectRatio: posterGridAspect(context),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 16,
-              ),
-              itemCount: trending.length,
-              itemBuilder: (context, i) {
-                final item = trending[i];
-                // The result grids already fade their cards in; this one was
-                // the odd grid out, so a filtered browse appeared without the
-                // animation the rest of the app uses.
-                return RevealItem(
-                  index: i,
-                  child: PosterCard(
-                    title: item.title,
-                    logoItem: item,
-                    surface: CustomPosterSurface.search,
-                    imageUrl: item.cover,
-                    wideImageUrl: item.banner,
-                    genres: item.genres,
-                    isAdult: item.isAdult,
-                    headers: item.coverHeaders,
-                    tags: _tagsFor(item),
-                    qualityBadge: item.quality,
-                    scoreBadge: item.score,
-                    dubBadge: item.dubBadge,
-                    cellWidth: cellW,
-                    onTap: () => _openDetail(item),
-                    onLongPress: () => _showInfo(item),
-                  ),
-                );
-              },
-            ),
-            if (browsing && state.filteredBrowseLoadingMore)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // ── Type-ahead suggestion list (history + live titles) ────────────────────
-  Widget _suggestionList(List<String> suggestions) {
-    final history = _history.recent().map((e) => e.toLowerCase()).toSet();
-    return ListView.builder(
-      padding: EdgeInsets.only(
-        top: 4,
-        bottom: MediaQuery.paddingOf(context).bottom,
-      ),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: suggestions.length,
-      itemBuilder: (context, i) {
-        final s = suggestions[i];
-        final fromHistory = history.contains(s.toLowerCase());
-        return _suggestionRow(s, fromHistory: fromHistory);
-      },
-    );
-  }
-
-  Widget _suggestionRow(String q, {required bool fromHistory}) {
-    return InkWell(
-      onTap: () => _runQuery(q),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-        child: Row(
-          children: [
-            Icon(
-              fromHistory ? Icons.history_rounded : Icons.search_rounded,
-              size: 18,
-              color: AppColors.textTertiary,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                q,
-                style: AppText.body.copyWith(color: AppColors.textPrimary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            // Tap to fill the field without running yet (CloudStream-style).
-            GestureDetector(
-              onTap: () {
-                _controller.value = TextEditingValue(
-                  text: q,
-                  selection: TextSelection.collapsed(offset: q.length),
-                );
-                context.read<SearchBloc>().add(SearchQueryChanged(q));
-              },
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Icon(
-                  Icons.north_west_rounded,
-                  size: 16,
-                  color: AppColors.textTertiary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _recentChip(String q) {
-    return GestureDetector(
-      onTap: () => _runQuery(q),
-      child: Container(
-        padding: _metadataStyle
-            ? const EdgeInsets.fromLTRB(12, 7, 6, 7)
-            : const EdgeInsets.fromLTRB(12, 7, 12, 7),
-        decoration: BoxDecoration(
-          color: AppColors.surface2,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.history_rounded,
-              size: 15,
-              color: AppColors.textTertiary,
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                q,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.body.copyWith(
-                  fontSize: 13,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            // Drop one term without clearing the lot. The store has always
-            // had `remove`; nothing on screen ever called it, so a single bad
-            // search stuck until you wiped the whole history.
-            if (_metadataStyle)
-              GestureDetector(
-                onTap: () async {
-                  await _history.remove(q);
-                  if (mounted) setState(() {});
-                },
-                behavior: HitTestBehavior.opaque,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 14,
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The filter sheet's "search in these sources" category list. Anime mode's
-/// three categories (in this exact order) are the original hardcoded
-/// literal, untouched; a reading mode gets its own single category (Manga or
-/// Novel) instead of Anime/Movies & Series/NSFW, which are always empty for
-/// it anyway. Mirrors `_SourcePickerSheetState._grouped()`'s categories in
-/// source_switcher.dart. A top-level function (not inlined in
-/// [_SearchFilterSheet]) so it's unit-testable without a real [SearchBloc].
-List<
-  ({
-    String title,
-    List<({EntityId id, String label, String? repo, String? icon})> rows,
-  })
->
-searchFilterSections(
-  SourceBuckets buckets,
-  ContentMode mode,
-  AppLocalizations l10n,
-) {
-  final readingBucket = mode == ContentMode.manga
-      ? buckets.manga
-      : buckets.novel;
-  return [
-    if (!mode.isReading && buckets.anime.isNotEmpty)
-      (title: l10n.anime, rows: buckets.anime),
-    if (!mode.isReading && buckets.movies.isNotEmpty)
-      (title: l10n.moviesSeries, rows: buckets.movies),
-    if (!mode.isReading && buckets.nsfw.isNotEmpty)
-      (title: l10n.nsfw, rows: buckets.nsfw),
-    if (mode.isReading && readingBucket.isNotEmpty)
-      (title: contentModeLabel(l10n, mode), rows: readingBucket),
-  ];
-}
-
-/// Whether the filter sheet's Type and Audio groups apply in [mode]. Both are
-/// anime-only concepts — [SearchContentFilter] only distinguishes anime vs
-/// movie (nothing manga/novel results ever are), and [SearchAudioFilter] keys
-/// off [MediaItem.subCount]/[dubCount], which reading sources never set.
-/// Showing either group outside anime mode used to let every option filter
-/// out 100% of results. A top-level function (same pattern as
-/// [searchFilterSections]) so it's unit-testable without pumping the sheet.
-bool searchTypeAudioGroupsVisible(ContentMode mode) => !mode.isReading;
-
-/// Which ecosystem's per-source filter sheet [sourceId] opens — Aniyomi for
-/// `ani:` ids, Mihon for `mihon:` ids, or null for everything else (no
-/// per-source filter button shown). Drives the filter icon on the
-/// single-source control row ([_SearchViewState._sourceFilterAction]) and both
-/// source-section headers. A top-level function (same pattern as
-/// [searchFilterSections]) so it's unit-testable without pumping the sheet.
-enum SourceFilterEcosystem { aniyomi, mihon }
-
-SourceFilterEcosystem? sourceFilterEcosystemOf(SourceId sourceId) {
-  if (sourceId.startsWith('ani:')) return SourceFilterEcosystem.aniyomi;
-  // Tsundoku/IReader/Kotatsu share the Mihon filter type/sheet.
-  if (sourceId.startsWith('mihon:') ||
-      sourceId.startsWith('tsun:') ||
-      sourceId.startsWith('kota:') ||
-      sourceId.startsWith('iread:')) {
-    return SourceFilterEcosystem.mihon;
-  }
-  return null;
-}
-
-/// The filter sheet's "no sources" state. Anime mode's wording (a bare,
-/// button-less line) is unchanged; a reading mode gets a reading-specific
-/// message and an install CTA — same wording/route as the source picker's
-/// install CTA and Home's [HomeLoadedEmptyView].
-class SearchSourcesEmptyView extends StatelessWidget {
-  const SearchSourcesEmptyView({
-    super.key,
-    required this.mode,
-    required this.onInstallSources,
-  });
-
-  final ContentMode mode;
-  final VoidCallback onInstallSources;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!mode.isReading) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 28),
-        child: Center(
-          child: Text(context.l10n.noSourcesInstalled, style: AppText.body),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 28),
-      child: EmptyState(
-        icon: Icons.source_outlined,
-        message: context.l10n.noModeSourcesYet(
-          contentModeLabel(context.l10n, mode),
-        ),
-        actionLabel: context.l10n.browseRepositories,
-        onAction: onInstallSources,
-      ),
-    );
-  }
-}
-
-/// The merged filter sheet: Sort · Type (anime only) · Audio (anime only) ·
-/// Genre, plus a single "Search in sources" row that opens the categorised
-/// source list as its own sub-sheet ([_openSourcesSheet]). Every group here
-/// filters/sorts real data — see [SearchState] — and every selection applies
-/// live via the bloc, so the footer's primary button always reads the
-/// CURRENT result count rather than something computed after closing.
-class _SearchFilterSheet extends StatelessWidget {
-  const _SearchFilterSheet();
-
-  /// Resets every group in this sheet back to its default, including
-  /// [SearchSort] — sort now lives in the same sheet as the narrowing
-  /// filters, so one Reset covers both.
-  void _reset(BuildContext context, List<EntityId> allIds) {
-    final state = context.read<SearchBloc>().state;
-    if (!state.currentSourceOnly) {
-      sl<SearchSourcePrefs>().setManyIncluded(allIds, true);
-    }
-    context.read<SearchBloc>()
-      ..add(const SearchSortChanged(SearchSort.bestMatch))
-      ..add(const SearchContentFilterChanged(SearchContentFilter.all))
-      ..add(const SearchAudioFilterChanged(SearchAudioFilter.any))
-      ..add(const SearchGenreFilterChanged(null))
-      ..add(const SearchStatusFilterChanged(SearchStatusFilter.any));
-  }
-
-  bool _canReset(SearchState state, SearchSourcePrefs prefs) =>
-      state.hasActiveFilter ||
-      state.sort != SearchSort.bestMatch ||
-      (!state.currentSourceOnly && prefs.excluded.isNotEmpty);
-
-  @override
-  Widget build(BuildContext context) {
-    // bloc/widget tests don't always register ContentModeCubit — fall back to
-    // anime, which shows every group (the pre-mode-awareness behaviour).
-    final mode = sl.isRegistered<ContentModeCubit>()
-        ? sl<ContentModeCubit>().state
-        : ContentMode.anime;
-    final buckets = filterBucketsForMode(categorizedSources(), mode);
-    final prefs = sl<SearchSourcePrefs>();
-    final sections = searchFilterSections(buckets, mode, context.l10n);
-    final allIds = [for (final s in sections) ...s.rows.map((r) => r.id)];
-    final showTypeAudio = searchTypeAudioGroupsVisible(mode);
-
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.86,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.fromLTRB(0, 12, 0, 12),
-              decoration: BoxDecoration(
-                color: AppColors.hairline,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            _header(context, allIds, prefs),
-            Flexible(
-              child: ListenableBuilder(
-                listenable: prefs,
-                builder: (context, _) => ListView(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  children: [
-                    _sortSelector(context),
-                    if (showTypeAudio) _contentTypeSelector(context),
-                    // Audio needs BOTH anime mode and results that actually
-                    // report sub/dub counts — movie sources never set them, so
-                    // without the second test the group shows and either choice
-                    // empties the list. Same rule Genre and Status already use.
-                    if (showTypeAudio &&
-                        context.watch<SearchBloc>().state.hasAnyAudio)
-                      _audioSelector(context),
-                    _genreSelector(context),
-                    _statusSelector(context),
-                    if (!context.read<SearchBloc>().state.currentSourceOnly)
-                      _sourcesSummaryRow(context, sections, prefs, mode),
-                  ],
-                ),
-              ),
-            ),
-            _footer(context, allIds, prefs),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// "Filters" + a live count badge + Reset (hidden while there's nothing to
-  /// reset).
-  Widget _header(
-    BuildContext context,
-    List<EntityId> allIds,
-    SearchSourcePrefs prefs,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-      child: Row(
-        children: [
-          Text(context.l10n.filters, style: AppText.headline),
-          const SizedBox(width: 8),
-          BlocBuilder<SearchBloc, SearchState>(
-            buildWhen: (p, c) =>
-                p.sort != c.sort ||
-                p.contentFilter != c.contentFilter ||
-                p.audioFilter != c.audioFilter ||
-                p.genreFilter != c.genreFilter ||
-                p.statusFilter != c.statusFilter,
-            builder: (context, state) {
-              final count = state.activeFilterCount;
-              if (count == 0) return const SizedBox.shrink();
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.accent,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$count',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              );
-            },
-          ),
-          const Spacer(),
-          BlocBuilder<SearchBloc, SearchState>(
-            buildWhen: (p, c) =>
-                p.contentFilter != c.contentFilter ||
-                p.audioFilter != c.audioFilter ||
-                p.genreFilter != c.genreFilter ||
-                p.statusFilter != c.statusFilter ||
-                p.sort != c.sort ||
-                p.currentSourceOnly != c.currentSourceOnly,
-            builder: (context, state) {
-              if (!_canReset(state, prefs)) return const SizedBox.shrink();
-              return TextButton(
-                onPressed: () => _reset(context, allIds),
-                child: Text(
-                  context.l10n.reset,
-                  style: AppText.body.copyWith(color: AppColors.accent),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Reset (ghost, hidden while there's nothing to reset) + the primary
-  /// action, which states the outcome ("Show N results") rather than just
-  /// "Done" — N is [SearchState.totalCount], the SAME live, already-fetched
-  /// count the "N results"/pill labels use elsewhere on this screen, so it
-  /// updates the instant a pill is tapped without any re-search.
-  Widget _footer(
-    BuildContext context,
-    List<EntityId> allIds,
-    SearchSourcePrefs prefs,
-  ) {
-    return BlocBuilder<SearchBloc, SearchState>(
-      buildWhen: (p, c) =>
-          p.contentFilter != c.contentFilter ||
-          p.audioFilter != c.audioFilter ||
-          p.genreFilter != c.genreFilter ||
-          p.statusFilter != c.statusFilter ||
-          p.sort != c.sort ||
-          p.groups != c.groups ||
-          p.ecosystem != c.ecosystem ||
-          p.currentSourceOnly != c.currentSourceOnly,
-      builder: (context, state) {
-        final canReset = _canReset(state, prefs);
-        final n = state.totalCount;
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-            child: Row(
-              children: [
-                if (canReset) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _reset(context, allIds),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.hairline),
-                        foregroundColor: AppColors.textSecondary,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(context.l10n.reset),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(context.l10n.filterShowResults(n)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  /// A small uppercase section label used above each filter group.
-  Widget _filterLabel(String text) {
-    return Text(
-      text,
-      style: AppText.caption.copyWith(
-        color: AppColors.textTertiary,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.5,
-      ),
-    );
-  }
-
-  /// A selectable pill (chip) used across the filter selectors. Unselected:
-  /// quiet surface fill. Selected: a soft accent TINT (not a solid fill) with
-  /// a matching subtle accent border, so the active pill reads as "on" without
-  /// shouting.
-  Widget _pill({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.accentSoft : AppColors.surface2,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected
-                ? AppColors.accent.withValues(alpha: 0.4)
-                : Colors.transparent,
-          ),
-        ),
-        child: Text(
-          label,
-          style: AppText.caption.copyWith(
-            color: selected ? AppColors.accent : AppColors.textSecondary,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Sort selector, merged in from the old standalone sort sheet. Applies
-  /// immediately, same as every other pill here.
-  Widget _sortSelector(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _filterLabel(context.l10n.sortUpper),
-          const SizedBox(height: 10),
-          BlocBuilder<SearchBloc, SearchState>(
-            buildWhen: (p, c) => p.sort != c.sort,
-            builder: (context, state) => Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final s in SearchSort.values)
-                  _pill(
-                    label: s.label,
-                    selected: state.sort == s,
-                    onTap: () =>
-                        context.read<SearchBloc>().add(SearchSortChanged(s)),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-        ],
-      ),
-    );
-  }
-
-  /// The content-type segmented selector, wired to the bloc so the results
-  /// filter updates the moment a chip is tapped. Anime mode only — see
-  /// [searchTypeAudioGroupsVisible].
-  Widget _contentTypeSelector(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _filterLabel(context.l10n.typeUpper),
-          const SizedBox(height: 10),
-          BlocBuilder<SearchBloc, SearchState>(
-            buildWhen: (p, c) => p.contentFilter != c.contentFilter,
-            builder: (context, state) => Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final f in SearchContentFilter.values)
-                  _pill(
-                    label: f.label,
-                    selected: state.contentFilter == f,
-                    onTap: () => context.read<SearchBloc>().add(
-                      SearchContentFilterChanged(f),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-        ],
-      ),
-    );
-  }
-
-  /// Audio (Subbed/Dubbed) selector — real data, see
-  /// [MediaItem.subCount]/[dubCount]. Anime mode only.
-  Widget _audioSelector(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _filterLabel(context.l10n.audioUpper),
-          const SizedBox(height: 10),
-          BlocBuilder<SearchBloc, SearchState>(
-            buildWhen: (p, c) => p.audioFilter != c.audioFilter,
-            builder: (context, state) => Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final f in SearchAudioFilter.values)
-                  _pill(
-                    label: f.label,
-                    selected: state.audioFilter == f,
-                    onTap: () => context.read<SearchBloc>().add(
-                      SearchAudioFilterChanged(f),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-        ],
-      ),
-    );
-  }
-
-  /// Genre selector, pills derived from the actual result set
-  /// ([SearchState.availableGenres]) rather than a fixed list — a genre only
-  /// appears here if some result can actually match it. "Any" clears it.
-  /// Hidden entirely when there's nothing to offer AND no filter is active;
-  /// kept visible (with just "Any") while a filter is active so a stale
-  /// selection is always reachable to clear.
-  Widget _genreSelector(BuildContext context) {
-    return BlocBuilder<SearchBloc, SearchState>(
-      buildWhen: (p, c) =>
-          p.genreFilter != c.genreFilter || p.groups != c.groups,
-      builder: (context, state) {
-        final available = state.availableGenres;
-        if (available.isEmpty && state.genreFilter == null) {
-          return const SizedBox.shrink();
-        }
-        final selectedLower = state.genreFilter?.trim().toLowerCase();
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _filterLabel(context.l10n.genreUpper),
-                  const SizedBox(width: 6),
-                  Text(
-                    '· from your results',
-                    style: AppText.caption.copyWith(
-                      color: AppColors.textTertiary,
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _pill(
-                    label: context.l10n.any,
-                    selected: state.genreFilter == null,
-                    onTap: () => context.read<SearchBloc>().add(
-                      const SearchGenreFilterChanged(null),
-                    ),
-                  ),
-                  for (final g in available)
-                    _pill(
-                      label: g,
-                      selected: g.toLowerCase() == selectedLower,
-                      onTap: () {
-                        final next = g.toLowerCase() == selectedLower
-                            ? null
-                            : g;
-                        context.read<SearchBloc>().add(
-                          SearchGenreFilterChanged(next),
-                        );
-                      },
-                    ),
-                ],
-              ),
-              if (state.genreFilter != null && state.hasItemsWithoutGenre) ...[
-                const SizedBox(height: 6),
-                Text(
-                  "some sources don't provide genres",
-                  style: AppText.caption.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 6),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  /// Status (Ongoing/Completed) selector — real data, see [MediaItem.status]
-  /// (carried from Mihon/Aniyomi, same as [MediaDetail.status]). Not mode-
-  /// gated like Type/Audio — both manga (Mihon) and anime (Aniyomi) sources
-  /// report it — instead it self-hides via [SearchState.hasAnyStatus], same
-  /// spirit as the genre selector self-hiding when there's nothing to offer;
-  /// kept visible while a filter is active so a stale selection stays
-  /// reachable to clear.
-  Widget _statusSelector(BuildContext context) {
-    return BlocBuilder<SearchBloc, SearchState>(
-      buildWhen: (p, c) =>
-          p.statusFilter != c.statusFilter || p.groups != c.groups,
-      builder: (context, state) {
-        if (!state.hasAnyStatus &&
-            state.statusFilter == SearchStatusFilter.any) {
-          return const SizedBox.shrink();
-        }
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _filterLabel(context.l10n.status2),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final f in SearchStatusFilter.values)
-                    _pill(
-                      label: f.label,
-                      selected: state.statusFilter == f,
-                      onTap: () => context.read<SearchBloc>().add(
-                        SearchStatusFilterChanged(f),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  /// A single tappable row summarising the "search in these sources" list —
-  /// "Search in sources · N of M ›" — that opens the exact same categorised
-  /// switches as a sub-sheet ([_openSourcesSheet]), so the main sheet stays
-  /// short instead of listing every source inline.
-  Widget _sourcesSummaryRow(
-    BuildContext context,
-    List<
-      ({
-        String title,
-        List<({EntityId id, String label, String? repo, String? icon})> rows,
-      })
-    >
-    sections,
-    SearchSourcePrefs prefs,
-    ContentMode mode,
-  ) {
-    final allIds = [for (final s in sections) ...s.rows.map((r) => r.id)];
-    final onCount = allIds.where(prefs.isIncluded).length;
-    return InkWell(
-      onTap: () => _openSourcesSheet(context, sections, prefs, mode),
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.hairline)),
-        ),
-        child: Row(
-          children: [
-            Text(
-              context.l10n.searchInSources,
-              style: AppText.body.copyWith(
-                fontSize: 13.5,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              '$onCount of ${allIds.length}',
-              style: AppText.caption.copyWith(color: AppColors.textTertiary),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: AppColors.textTertiary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// The "search in these sources" sub-sheet — same categorised
-  /// switches/"turn all on/off" behaviour as before, just moved off the main
-  /// sheet. [filterSheetContext] is the MAIN sheet's context, kept so the
-  /// empty-state's install CTA can close both sheets and push
-  /// [HutatsuSourcesScreen], same as it always has.
-  void _openSourcesSheet(
-    BuildContext filterSheetContext,
-    List<
-      ({
-        String title,
-        List<({EntityId id, String label, String? repo, String? icon})> rows,
-      })
-    >
-    sections,
-    SearchSourcePrefs prefs,
-    ContentMode mode,
-  ) {
-    showModalBottomSheet<void>(
-      context: filterSheetContext,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (subCtx) => ListenableBuilder(
-        listenable: prefs,
-        builder: (subCtx, _) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(subCtx).size.height * 0.8,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.fromLTRB(0, 12, 0, 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.hairline,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      subCtx.l10n.searchInSources,
-                      style: AppText.headline,
-                    ),
-                  ),
-                ),
-                Flexible(
-                  child: sections.isEmpty
-                      ? SearchSourcesEmptyView(
-                          mode: mode,
-                          onInstallSources: () {
-                            Navigator.of(subCtx).pop();
-                            Navigator.of(filterSheetContext).pop();
-                            Navigator.of(filterSheetContext).pushHutatsuSources<void>(HutatsuSourcesRouteArgs(openToRepos: true));
-                          },
-                        )
-                      : ListView(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          children: [
-                            for (final sec in sections) ...[
-                              _categoryHeader(
-                                subCtx,
-                                prefs,
-                                sec.title,
-                                sec.rows,
-                              ),
-                              for (final r in sec.rows) _sourceRow(prefs, r),
-                            ],
-                          ],
-                        ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(subCtx),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.accent,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(subCtx.l10n.done),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _categoryHeader(
-    BuildContext context,
-    SearchSourcePrefs prefs,
-    String title,
-    List<({EntityId id, String label, String? repo, String? icon})> rows,
-  ) {
-    final ids = rows.map((r) => r.id).toList();
-    final onCount = ids.where(prefs.isIncluded).length;
-    final allOn = onCount == ids.length;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${title.toUpperCase()}  ·  $onCount/${ids.length}',
-              style: AppText.caption.copyWith(
-                color: AppColors.textTertiary,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () => prefs.setManyIncluded(ids, !allOn),
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, 32),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            child: Text(
-              allOn ? context.l10n.turnAllOff : context.l10n.turnAllOn,
-              style: AppText.caption.copyWith(color: AppColors.accent),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sourceRow(
-    SearchSourcePrefs prefs,
-    ({EntityId id, String label, String? repo, String? icon}) r,
-  ) {
-    final on = prefs.isIncluded(r.id);
-    return InkWell(
-      onTap: () => prefs.setIncluded(r.id, !on),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 6, 12, 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                r.label,
-                style: AppText.body.copyWith(
-                  color: on ? AppColors.textPrimary : AppColors.textSecondary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Switch.adaptive(
-              value: on,
-              activeThumbColor: AppColors.accent,
-              onChanged: (v) => prefs.setIncluded(r.id, v),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// An active catalogue filter, with an × that removes just that one.
-class _ActiveFilterChip extends StatelessWidget {
-  const _ActiveFilterChip({required this.label, required this.onRemove});
-
-  final String label;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: GestureDetector(
-        onTap: onRemove,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-          decoration: BoxDecoration(
-            color: AppColors.accent.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: AppText.caption.copyWith(
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Icon(Icons.close_rounded, size: 14, color: AppColors.accent),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StremioDiscoverGrid extends StatefulWidget {
-  const _StremioDiscoverGrid({
-    super.key,
-    required this.selection,
-    required this.provider,
-    required this.itemBuilder,
-  });
-
-  final StremioDiscoverSelection selection;
-  final StremioProvider provider;
-  final Widget Function(MediaItem item) itemBuilder;
-
-  @override
-  State<_StremioDiscoverGrid> createState() => _StremioDiscoverGridState();
-}
-
-class _StremioDiscoverGridState extends State<_StremioDiscoverGrid> {
-  final List<MediaItem> _items = [];
-  var _page = 0;
-  var _loading = false;
-  var _hasMore = true;
-  var _failed = false;
-  final _latestDiscover = LatestOnly();
-
-  @override
-  void initState() {
-    super.initState();
-    widget.provider.manager.addListener(_addonChanged);
-    unawaited(_load());
-  }
-
-  @override
-  void dispose() {
-    widget.provider.manager.removeListener(_addonChanged);
-    super.dispose();
-  }
-
-  void _addonChanged() {
-    final current = widget.provider.manager.byId(widget.selection.addon.id);
-    if (current != null &&
-        current.enabled &&
-        current.revision == widget.selection.addon.revision) {
-      return;
-    }
-    _latestDiscover.invalidate();
-    setState(() {
-      _items.clear();
-      _page = 0;
-      _loading = false;
-      _hasMore = true;
-      _failed = true;
-    });
-  }
-
-  Future<void> _load() async {
-    if (_loading || !_hasMore) return;
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
-    final selection = widget.selection;
-    final generation = _latestDiscover.next();
-    try {
-      final page = await widget.provider
-          .browseCatalog(
-            installationId: InstallationId(selection.addon.id),
-            type: selection.catalog.type,
-            catalogId: CatalogId(selection.catalog.id),
-            genre: selection.genre,
-            page: _page + 1,
-          )
-          .timeout(const Duration(seconds: 15));
-      if (!mounted || !_latestDiscover.isCurrent(generation)) return;
-      final fresh = appendDeduped(_items, page, (item) => item.identityKey);
-      setState(() {
-        _items.addAll(fresh);
-        _page++;
-        _hasMore = selection.catalog.isPaged && fresh.isNotEmpty;
-      });
-    } catch (_) {
-      if (mounted && _latestDiscover.isCurrent(generation)) setState(() => _failed = true);
-    } finally {
-      if (mounted && _latestDiscover.isCurrent(generation)) {
-        setState(() => _loading = false);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading && _items.isEmpty) {
-      return const Padding(padding: EdgeInsets.all(20), child: SkeletonGrid());
-    }
-    if (_failed && _items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Could not load this catalogue', style: AppText.body),
-            TextButton(onPressed: _load, child: const Text('Retry')),
-          ],
-        ),
-      );
-    }
-    if (_items.isEmpty) {
-      return Center(child: Text('No titles found', style: AppText.body));
-    }
-    return Stack(
-      children: [
-        NotificationListener<ScrollNotification>(
-          onNotification: (event) {
-            if (!_failed &&
-                _hasMore &&
-                !_loading &&
-                event.metrics.axis == Axis.vertical &&
-                event.metrics.extentAfter < 600) {
-              unawaited(_load());
-            }
-            return false;
-          },
-          child: GridView.builder(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              6,
-              16,
-              MediaQuery.paddingOf(context).bottom + 36,
-            ),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: posterGridColumns(context),
-              childAspectRatio: posterGridAspect(context),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 16,
-            ),
-            itemCount: _items.length,
-            itemBuilder: (context, index) => widget.itemBuilder(_items[index]),
-          ),
-        ),
-        if (_loading || _failed)
-          Positioned(
-            bottom: 8,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: _failed
-                  ? TextButton(
-                      onPressed: _load,
-                      child: const Text('Retry loading more'),
-                    )
-                  : const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-            ),
-          ),
-      ],
     );
   }
 }
