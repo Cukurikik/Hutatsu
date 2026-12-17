@@ -20,6 +20,9 @@ class SceneDelegate: FlutterSceneDelegate {
     {
       UserDefaults.standard.set(
         identifier, forKey: "hutatsu.pendingIntentURL")
+      UserDefaults.standard.set(
+        Date().timeIntervalSince1970,
+        forKey: "hutatsu.pendingIntentDate")
       return
     }
     super.scene(scene, continue: userActivity)

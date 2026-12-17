@@ -264,7 +264,7 @@ class SpotlightIndexService {
       description: _description(),
     );
     final signature = items
-        .map((i) => '${i.id}|${i.title}|${i.keywords.join(',')}')
+        .map((i) => '${i.id}|${i.title}|${i.description}|${i.keywords.join(',')}')
         .join('\n');
     if (signature == _lastSignature) return;
     _lastSignature = signature;

@@ -1973,25 +1973,28 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // proven-safe, incognito / unloaded identity / opt-out clear.
   sl.registerSingleton<SpotlightIndexService>(
     SpotlightIndexService(
-      sender: (items) async {
-        try {
-          await AppleCompanion.native.invokeMethod<void>(
-            items.isEmpty ? 'spotlightClear' : 'spotlightIndex',
-            [for (final item in items) item.toMap()],
-          );
-        } catch (_) {
-          /* Optional OS surface; never interrupt the library. */
-        }
-      },
+      // Errors propagate to the service, which swallows them and
+      // forgets its signature so the next refresh retries; swallowing
+      // here would make a failed index look successful forever.
+      sender: (items) => AppleCompanion.native.invokeMethod<void>(
+        items.isEmpty ? 'spotlightClear' : 'spotlightIndex',
+        [for (final item in items) item.toMap()],
+      ),
       gate: () => SpotlightGate(
         supported: localLiveActivityPlatformSupported,
         incognito: IncognitoMode.on,
         identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
         optedIn: sl<PlaybackPrefs>().spotlightIndexing,
         isKids: sl<ViewerProfileStore>().activeProfile.isKids,
-        nsfwSourceIds: sl.isRegistered<ProviderRegistry>()
-            ? sl<ProviderRegistry>().nsfwSourceIds()
-            : const {},
+        nsfwSourceIds: {
+          if (sl.isRegistered<ProviderRegistry>())
+            ...sl<ProviderRegistry>().nsfwSourceIds(),
+          // Aniyomi NSFW providers live outside ProviderRegistry.
+          if (sl.isRegistered<AniyomiManager>())
+            for (final provider in sl<AniyomiManager>().all)
+              if (provider is AniyomiProvider && provider.info.nsfw)
+                SourceId(provider.sourceId),
+        },
       ),
       library: () =>
           sl.isRegistered<MyListStore>() ? sl<MyListStore>().all() : const [],

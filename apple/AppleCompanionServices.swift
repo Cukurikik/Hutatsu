@@ -136,9 +136,17 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
             if call.method == "takePendingIntent" {
                 let defaults = UserDefaults.standard
                 let pending = defaults.string(forKey: HutatsuPendingIntent.key)
+                let storedAt = defaults.double(forKey: HutatsuPendingIntent.dateKey)
                 defaults.removeObject(forKey: HutatsuPendingIntent.key)
-                // Only links this app itself mints may come back.
-                result(pending.flatMap { HutatsuPendingIntent.isAllowed($0) ? $0 : nil })
+                defaults.removeObject(forKey: HutatsuPendingIntent.dateKey)
+                // A parked link older than ten minutes is stale: the
+                // intent that minted it is long past, and opening a
+                // title unprompted on a later launch would surprise.
+                let fresh = storedAt > 0
+                    && Date().timeIntervalSince1970 - storedAt < 600
+                result(fresh ? pending.flatMap {
+                    HutatsuPendingIntent.isAllowed($0) ? $0 : nil
+                } : nil)
             } else if #available(iOS 16.0, *) {
                 let items = call.method == "spotlightClear"
                     ? [] : (call.arguments as? [[String: Any]] ?? [])
@@ -314,10 +322,13 @@ private final class CompanionQRScanner: UIViewController, AVCaptureMetadataOutpu
 /// lands in defaults is dropped, never routed.
 enum HutatsuPendingIntent {
     static let key = "hutatsu.pendingIntentURL"
+    static let dateKey = "hutatsu.pendingIntentDate"
 
     static func store(_ url: String) {
         guard isAllowed(url) else { return }
         UserDefaults.standard.set(url, forKey: key)
+        UserDefaults.standard.set(
+            Date().timeIntervalSince1970, forKey: dateKey)
     }
 
     static func isAllowed(_ url: String) -> Bool {
