@@ -1,0 +1,33 @@
+# Hutatsu Supabase keep-alive (Cloudflare C1).
+# Cron-only Worker: pings the keepalive_ping RPC a few times a day so the
+# free-tier Supabase project sees real database activity in quiet weeks.
+# Honest limit: reduces the inactivity-pause risk, never guarantees it —
+# only a paid Supabase plan does that.
+#
+# Deploy:  wrangler deploy   (from this directory)
+# The RPC must exist first: supabase/migrations/20261218000000_keepalive_ping.sql
+# KEEPALIVE_TOKEN is a SECRET, never a var in this file:
+#   wrangler secret put KEEPALIVE_TOKEN
+# Its SHA-256 hash must match keepalive_state.token_hash in Supabase.
+name = "hutatsu-keepalive"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+account_id = "f42c984dced6af826814bc3cf0dd42da"
+
+# Four times a day (UTC), offset from the hour. Free plan allows 5 cron
+# triggers per account; this Worker uses one.
+[triggers]
+crons = ["17 */6 * * *"]
+
+# Keep cron invocation logs so a failing ping is visible after the fact.
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://zibmauudqtmuxfudfuyc.supabase.co"
+# Publishable key — public by design, the same one the app ships in
+# lib/core/environment.dart. Row-level security protects the data, and the
+# keepalive RPC additionally requires the secret token above. Rotating the
+# publishable key means updating both places.
+SUPABASE_ANON_KEY = "sb_publishable_aMAtR9dUicapODT9IeHAOA_neH7siYn"
