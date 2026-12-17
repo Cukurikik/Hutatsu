@@ -7619,4 +7619,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get siriNothingToContinue => 'Nothing to continue yet';
+
+  @override
+  String get bgTasksTitle => 'Background checks & downloads';
+
+  @override
+  String get bgTasksBody =>
+      'Let iOS wake Hutatsu to check for new episodes and continue smart downloads. iOS decides if and when this runs — timing is never guaranteed, and it never runs for Kids profiles or incognito.';
+
+  @override
+  String get bgWifiOnlyTitle => 'Background downloads on Wi-Fi only';
+
+  @override
+  String get bgWifiOnlyBody =>
+      'Continue downloads in the background only on Wi-Fi, and pause them on low battery or Low Power Mode.';
 }

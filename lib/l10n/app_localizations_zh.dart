@@ -7420,6 +7420,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get siriNothingToContinue => '暂无可继续观看的内容';
+
+  @override
+  String get bgTasksTitle => '后台检查与下载';
+
+  @override
+  String get bgTasksBody =>
+      '让 iOS 唤醒 Hutatsu 检查新剧集并继续智能下载。是否运行以及何时运行由 iOS 决定，时间从不保证；儿童资料和无痕模式下永不运行。';
+
+  @override
+  String get bgWifiOnlyTitle => '后台下载仅限 Wi-Fi';
+
+  @override
+  String get bgWifiOnlyBody => '仅在 Wi-Fi 下继续后台下载，电量低或低电量模式时暂停。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13535,4 +13548,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get siriNothingToContinue => '暫無可繼續觀看的內容';
+
+  @override
+  String get bgTasksTitle => '背景檢查與下載';
+
+  @override
+  String get bgTasksBody =>
+      '讓 iOS 喚醒 Hutatsu 檢查新集數並繼續智慧下載。是否執行以及何時執行由 iOS 決定，時間從不保證；兒童設定檔和無痕模式下永不執行。';
+
+  @override
+  String get bgWifiOnlyTitle => '背景下載僅限 Wi-Fi';
+
+  @override
+  String get bgWifiOnlyBody => '僅在 Wi-Fi 下繼續背景下載，電量低或低耗電模式時暫停。';
 }

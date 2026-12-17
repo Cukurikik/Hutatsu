@@ -3270,5 +3270,9 @@
 	"siriSpotlightTitle": "Siri 与 Spotlight",
 	"siriSpotlightBody": "让 Siri 和快捷指令继续观看或搜索标题，并将你的媒体库索引到 Spotlight。成人标题、未确认适合儿童的标题和无痕模式永远不会被索引。",
 	"spotlightInLibrary": "在你的 Hutatsu 媒体库中",
-	"siriNothingToContinue": "暂无可继续观看的内容"
+	"siriNothingToContinue": "暂无可继续观看的内容",
+	"bgTasksTitle": "后台检查与下载",
+	"bgTasksBody": "让 iOS 唤醒 Hutatsu 检查新剧集并继续智能下载。是否运行以及何时运行由 iOS 决定，时间从不保证；儿童资料和无痕模式下永不运行。",
+	"bgWifiOnlyTitle": "后台下载仅限 Wi-Fi",
+	"bgWifiOnlyBody": "仅在 Wi-Fi 下继续后台下载，电量低或低电量模式时暂停。"
 }

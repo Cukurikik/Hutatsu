@@ -7653,4 +7653,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get siriNothingToContinue => 'Belum ada yang bisa dilanjutkan';
+
+  @override
+  String get bgTasksTitle => 'Cek & unduh latar belakang';
+
+  @override
+  String get bgTasksBody =>
+      'Biarkan iOS membangunkan Hutatsu untuk cek episode baru dan melanjutkan unduh pintar. iOS yang memutuskan apakah dan kapan ini berjalan — waktunya tidak pernah dijamin, dan tidak pernah berjalan untuk profil Kids atau incognito.';
+
+  @override
+  String get bgWifiOnlyTitle => 'Unduh latar belakang hanya Wi-Fi';
+
+  @override
+  String get bgWifiOnlyBody =>
+      'Lanjutkan unduhan di latar belakang hanya lewat Wi-Fi, dan jeda saat baterai rendah atau Mode Daya Rendah.';
 }

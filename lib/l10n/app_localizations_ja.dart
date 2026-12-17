@@ -7491,4 +7491,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get siriNothingToContinue => '続きはまだありません';
+
+  @override
+  String get bgTasksTitle => 'バックグラウンド確認とダウンロード';
+
+  @override
+  String get bgTasksBody =>
+      'iOSがHutatsuを起こして新エピソードを確認し、スマートダウンロードを続行できるようにします。実行するかどうかとタイミングはiOSが決め、保証されません。キッズプロフィールやシークレットモードでは実行されません。';
+
+  @override
+  String get bgWifiOnlyTitle => 'バックグラウンドダウンロードはWi-Fiのみ';
+
+  @override
+  String get bgWifiOnlyBody =>
+      'バックグラウンドのダウンロードはWi-Fi接続時のみ続行し、バッテリー低下時や低電力モードでは一時停止します。';
 }

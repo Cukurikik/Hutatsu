@@ -500,6 +500,18 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.bgTasksTitle,
+    keywords: 'background bgtask refresh processing ios episode download schedule',
+    iosOnly: true,
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
+    (l) => l.bgWifiOnlyTitle,
+    keywords: 'background wifi download battery ios',
+    iosOnly: true,
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.showNSFWSources,
     keywords: 'adult 18+ nsfw',
   ),

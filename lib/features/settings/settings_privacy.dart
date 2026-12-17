@@ -20,6 +20,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool get _adultMeta => sl<PlaybackPrefs>().adultMetadata;
   bool get _liveTitles => sl<PlaybackPrefs>().liveActivityShowTitles;
   bool get _spotlight => sl<PlaybackPrefs>().spotlightIndexing;
+  bool get _bgTasks => sl<DownloadPrefs>().bgTasksEnabled;
+  bool get _bgWifiOnly => sl<DownloadPrefs>().bgWifiOnly;
 
   /// The catalogue's own 18+ switch, separate from the source ones above: this
   /// governs what AniList, MAL and TMDB may return, not which sources appear.
@@ -57,6 +59,22 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       } else {
         unawaited(sl<SpotlightIndexService>().clearNow());
       }
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onBgTasksChanged(bool value) async {
+    await sl<DownloadPrefs>().setBgTasksEnabled(value);
+    if (sl.isRegistered<IosBackgroundTaskService>()) {
+      await sl<IosBackgroundTaskService>().syncSchedule();
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onBgWifiOnlyChanged(bool value) async {
+    await sl<DownloadPrefs>().setBgWifiOnly(value);
+    if (sl.isRegistered<IosBackgroundTaskService>()) {
+      await sl<IosBackgroundTaskService>().syncSchedule();
     }
     if (mounted) setState(() {});
   }
@@ -237,6 +255,39 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   inactiveTrackColor: AppColors.surface2,
                   inactiveThumbColor: AppColors.textSecondary,
                   onChanged: _onSpotlightChanged,
+                ),
+              ),
+              // BGTaskScheduler exists only on iPhone (ronde 74);
+              // the subtitle states that iOS timing is not
+              // guaranteed instead of promising a schedule.
+              if (iosBackgroundTasksSupported)
+              SettingsTile(
+                icon: Icons.schedule_outlined,
+                title: context.l10n.bgTasksTitle,
+                subtitle: context.l10n.bgTasksBody,
+                onTap: () => _onBgTasksChanged(!_bgTasks),
+                trailing: Switch.adaptive(
+                  value: _bgTasks,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
+                  onChanged: _onBgTasksChanged,
+                ),
+              ),
+              if (iosBackgroundTasksSupported)
+              SettingsTile(
+                icon: Icons.wifi_outlined,
+                title: context.l10n.bgWifiOnlyTitle,
+                subtitle: context.l10n.bgWifiOnlyBody,
+                onTap: () => _onBgWifiOnlyChanged(!_bgWifiOnly),
+                trailing: Switch.adaptive(
+                  value: _bgWifiOnly,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
+                  onChanged: _onBgWifiOnlyChanged,
                 ),
               ),
               SettingsTile(

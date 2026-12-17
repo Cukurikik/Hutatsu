@@ -3951,5 +3951,9 @@
 	"siriSpotlightTitle": "Siri & Spotlight",
 	"siriSpotlightBody": "Let Siri and Shortcuts continue watching or search titles, and index your library in Spotlight. Adult titles, Kids-unproven titles and incognito are never indexed.",
 	"spotlightInLibrary": "In your Hutatsu library",
-	"siriNothingToContinue": "Nothing to continue yet"
+	"siriNothingToContinue": "Nothing to continue yet",
+	"bgTasksTitle": "Background checks & downloads",
+	"bgTasksBody": "Let iOS wake Hutatsu to check for new episodes and continue smart downloads. iOS decides if and when this runs — timing is never guaranteed, and it never runs for Kids profiles or incognito.",
+	"bgWifiOnlyTitle": "Background downloads on Wi-Fi only",
+	"bgWifiOnlyBody": "Continue downloads in the background only on Wi-Fi, and pause them on low battery or Low Power Mode."
 }

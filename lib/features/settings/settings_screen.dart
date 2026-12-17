@@ -32,6 +32,8 @@ import '../home/home_catalogue_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/app_intents/spotlight_index.dart';
 import '../../core/live_activity/local_live_activity.dart';
+import '../../core/background/ios_background_tasks.dart';
+import '../../core/download/download_prefs.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/profiles/viewer_profile_avatar.dart';
 import '../../core/playback/search_prefs.dart';

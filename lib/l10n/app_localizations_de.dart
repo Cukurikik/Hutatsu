@@ -7680,4 +7680,18 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get siriNothingToContinue => 'Noch nichts zum Fortsetzen';
+
+  @override
+  String get bgTasksTitle => 'Hintergrundprüfung & Downloads';
+
+  @override
+  String get bgTasksBody =>
+      'iOS darf Hutatsu wecken, um neue Folgen zu prüfen und Smart Downloads fortzusetzen. iOS entscheidet, ob und wann das läuft — der Zeitpunkt ist nie garantiert, und für Kids-Profile oder Inkognito läuft es nie.';
+
+  @override
+  String get bgWifiOnlyTitle => 'Hintergrund-Downloads nur per WLAN';
+
+  @override
+  String get bgWifiOnlyBody =>
+      'Downloads im Hintergrund nur per WLAN fortsetzen und bei niedrigem Akku oder Stromsparmodus pausieren.';
 }

@@ -3270,5 +3270,9 @@
 	"siriSpotlightTitle": "Siri & Spotlight",
 	"siriSpotlightBody": "Siri und Kurzbefehle können die Wiedergabe fortsetzen oder Titel suchen und deine Bibliothek in Spotlight indexieren. Titel für Erwachsene, nicht für Kinder geprüfte Titel und der Inkognito-Modus werden nie indexiert.",
 	"spotlightInLibrary": "In deiner Hutatsu-Bibliothek",
-	"siriNothingToContinue": "Noch nichts zum Fortsetzen"
+	"siriNothingToContinue": "Noch nichts zum Fortsetzen",
+	"bgTasksTitle": "Hintergrundprüfung & Downloads",
+	"bgTasksBody": "iOS darf Hutatsu wecken, um neue Folgen zu prüfen und Smart Downloads fortzusetzen. iOS entscheidet, ob und wann das läuft — der Zeitpunkt ist nie garantiert, und für Kids-Profile oder Inkognito läuft es nie.",
+	"bgWifiOnlyTitle": "Hintergrund-Downloads nur per WLAN",
+	"bgWifiOnlyBody": "Downloads im Hintergrund nur per WLAN fortsetzen und bei niedrigem Akku oder Stromsparmodus pausieren."
 }

@@ -7679,4 +7679,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get siriNothingToContinue => 'Rien à reprendre pour le moment';
+
+  @override
+  String get bgTasksTitle => 'Vérifications et téléchargements en arrière-plan';
+
+  @override
+  String get bgTasksBody =>
+      'Laissez iOS réveiller Hutatsu pour vérifier les nouveaux épisodes et poursuivre les téléchargements intelligents. iOS décide si et quand cela s\'exécute — l\'horaire n\'est jamais garanti, et jamais pour les profils Enfants ou la navigation privée.';
+
+  @override
+  String get bgWifiOnlyTitle =>
+      'Téléchargements en arrière-plan en Wi-Fi uniquement';
+
+  @override
+  String get bgWifiOnlyBody =>
+      'Poursuivre les téléchargements en arrière-plan uniquement en Wi-Fi et les mettre en pause en cas de batterie faible ou de mode économie d\'énergie.';
 }

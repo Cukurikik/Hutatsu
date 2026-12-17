@@ -3504,5 +3504,9 @@
 	"siriSpotlightTitle": "Siri & Spotlight",
 	"siriSpotlightBody": "Biarkan Siri dan Shortcuts melanjutkan tontonan atau mencari judul, dan indeks library kamu di Spotlight. Judul dewasa, judul yang belum terbukti aman untuk Kids, dan mode incognito tidak pernah diindeks.",
 	"spotlightInLibrary": "Di library Hutatsu kamu",
-	"siriNothingToContinue": "Belum ada yang bisa dilanjutkan"
+	"siriNothingToContinue": "Belum ada yang bisa dilanjutkan",
+	"bgTasksTitle": "Cek & unduh latar belakang",
+	"bgTasksBody": "Biarkan iOS membangunkan Hutatsu untuk cek episode baru dan melanjutkan unduh pintar. iOS yang memutuskan apakah dan kapan ini berjalan — waktunya tidak pernah dijamin, dan tidak pernah berjalan untuk profil Kids atau incognito.",
+	"bgWifiOnlyTitle": "Unduh latar belakang hanya Wi-Fi",
+	"bgWifiOnlyBody": "Lanjutkan unduhan di latar belakang hanya lewat Wi-Fi, dan jeda saat baterai rendah atau Mode Daya Rendah."
 }

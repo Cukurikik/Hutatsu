@@ -3270,5 +3270,9 @@
 	"siriSpotlightTitle": "Siri y Spotlight",
 	"siriSpotlightBody": "Permite que Siri y Atajos continúen la reproducción o busquen títulos, e indexa tu biblioteca en Spotlight. Los títulos para adultos, los no verificados para niños y el modo incógnito nunca se indexan.",
 	"spotlightInLibrary": "En tu biblioteca de Hutatsu",
-	"siriNothingToContinue": "Nada que continuar todavía"
+	"siriNothingToContinue": "Nada que continuar todavía",
+	"bgTasksTitle": "Comprobaciones y descargas en segundo plano",
+	"bgTasksBody": "Permite que iOS despierte Hutatsu para buscar episodios nuevos y continuar las descargas inteligentes. iOS decide si se ejecuta y cuándo: el horario nunca está garantizado, y nunca se ejecuta en perfiles infantiles ni en incógnito.",
+	"bgWifiOnlyTitle": "Descargas en segundo plano solo con Wi-Fi",
+	"bgWifiOnlyBody": "Continúa las descargas en segundo plano solo con Wi-Fi y páusalas con batería baja o modo de bajo consumo."
 }

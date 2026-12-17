@@ -7686,4 +7686,18 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get siriNothingToContinue => 'Nada para continuar ainda';
+
+  @override
+  String get bgTasksTitle => 'Verificações e downloads em segundo plano';
+
+  @override
+  String get bgTasksBody =>
+      'Permita que o iOS acorde o Hutatsu para verificar novos episódios e continuar os downloads inteligentes. O iOS decide se e quando isso é executado — o horário nunca é garantido, e nunca é executado para perfis Kids ou anônimo.';
+
+  @override
+  String get bgWifiOnlyTitle => 'Downloads em segundo plano só no Wi-Fi';
+
+  @override
+  String get bgWifiOnlyBody =>
+      'Continuar downloads em segundo plano apenas no Wi-Fi e pausá-los com bateria fraca ou Modo de Pouca Energia.';
 }

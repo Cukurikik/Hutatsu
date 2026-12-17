@@ -7672,4 +7672,18 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get siriNothingToContinue => 'Nulla da riprendere per ora';
+
+  @override
+  String get bgTasksTitle => 'Controlli e download in background';
+
+  @override
+  String get bgTasksBody =>
+      'Consenti a iOS di risvegliare Hutatsu per cercare nuovi episodi e continuare i download intelligenti. iOS decide se e quando viene eseguito: l\'orario non è mai garantito e non viene mai eseguito per profili Bambini o in incognito.';
+
+  @override
+  String get bgWifiOnlyTitle => 'Download in background solo Wi-Fi';
+
+  @override
+  String get bgWifiOnlyBody =>
+      'Continua i download in background solo tramite Wi-Fi e mettili in pausa con batteria scarica o Risparmio energetico.';
 }

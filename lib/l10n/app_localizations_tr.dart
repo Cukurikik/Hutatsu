@@ -7646,4 +7646,18 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get siriNothingToContinue => 'Henüz devam edecek bir şey yok';
+
+  @override
+  String get bgTasksTitle => 'Arka plan kontrolleri ve indirmeler';
+
+  @override
+  String get bgTasksBody =>
+      'iOS\'un yeni bölümleri kontrol etmek ve akıllı indirmeleri sürdürmek için Hutatsu\'yu uyandırmasına izin verin. Çalışıp çalışmayacağına ve ne zaman çalışacağına iOS karar verir — zamanlama asla garanti edilmez ve Çocuk profilleri veya gizli modda asla çalışmaz.';
+
+  @override
+  String get bgWifiOnlyTitle => 'Arka plan indirmeleri yalnızca Wi-Fi ile';
+
+  @override
+  String get bgWifiOnlyBody =>
+      'Arka plan indirmelerini yalnızca Wi-Fi ile sürdürün, düşük pilde veya Düşük Güç Modunda duraklatın.';
 }

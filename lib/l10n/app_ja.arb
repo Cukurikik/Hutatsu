@@ -3270,5 +3270,9 @@
 	"siriSpotlightTitle": "SiriとSpotlight",
 	"siriSpotlightBody": "Siriとショートカットで視聴の続きやタイトル検索ができ、ライブラリをSpotlightに登録します。成人向けタイトル、キッズ向けに未確認のタイトル、シークレットモードは登録されません。",
 	"spotlightInLibrary": "Hutatsuライブラリ内",
-	"siriNothingToContinue": "続きはまだありません"
+	"siriNothingToContinue": "続きはまだありません",
+	"bgTasksTitle": "バックグラウンド確認とダウンロード",
+	"bgTasksBody": "iOSがHutatsuを起こして新エピソードを確認し、スマートダウンロードを続行できるようにします。実行するかどうかとタイミングはiOSが決め、保証されません。キッズプロフィールやシークレットモードでは実行されません。",
+	"bgWifiOnlyTitle": "バックグラウンドダウンロードはWi-Fiのみ",
+	"bgWifiOnlyBody": "バックグラウンドのダウンロードはWi-Fi接続時のみ続行し、バッテリー低下時や低電力モードでは一時停止します。"
 }

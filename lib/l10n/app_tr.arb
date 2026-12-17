@@ -3421,5 +3421,9 @@
 	"siriSpotlightTitle": "Siri ve Spotlight",
 	"siriSpotlightBody": "Siri ve Kısayollar'ın izlemeye devam etmesine veya başlık aramasına izin verin ve kitaplığınızı Spotlight'ta dizine ekleyin. Yetişkin başlıkları, çocuklar için doğrulanmamış başlıklar ve gizli mod asla dizine eklenmez.",
 	"spotlightInLibrary": "Hutatsu kitaplığınızda",
-	"siriNothingToContinue": "Henüz devam edecek bir şey yok"
+	"siriNothingToContinue": "Henüz devam edecek bir şey yok",
+	"bgTasksTitle": "Arka plan kontrolleri ve indirmeler",
+	"bgTasksBody": "iOS'un yeni bölümleri kontrol etmek ve akıllı indirmeleri sürdürmek için Hutatsu'yu uyandırmasına izin verin. Çalışıp çalışmayacağına ve ne zaman çalışacağına iOS karar verir — zamanlama asla garanti edilmez ve Çocuk profilleri veya gizli modda asla çalışmaz.",
+	"bgWifiOnlyTitle": "Arka plan indirmeleri yalnızca Wi-Fi ile",
+	"bgWifiOnlyBody": "Arka plan indirmelerini yalnızca Wi-Fi ile sürdürün, düşük pilde veya Düşük Güç Modunda duraklatın."
 }

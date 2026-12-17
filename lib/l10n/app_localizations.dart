@@ -13155,6 +13155,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing to continue yet'**
   String get siriNothingToContinue;
+
+  /// No description provided for @bgTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Background checks & downloads'**
+  String get bgTasksTitle;
+
+  /// No description provided for @bgTasksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let iOS wake Hutatsu to check for new episodes and continue smart downloads. iOS decides if and when this runs — timing is never guaranteed, and it never runs for Kids profiles or incognito.'**
+  String get bgTasksBody;
+
+  /// No description provided for @bgWifiOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Background downloads on Wi-Fi only'**
+  String get bgWifiOnlyTitle;
+
+  /// No description provided for @bgWifiOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue downloads in the background only on Wi-Fi, and pause them on low battery or Low Power Mode.'**
+  String get bgWifiOnlyBody;
 }
 
 class _AppLocalizationsDelegate
