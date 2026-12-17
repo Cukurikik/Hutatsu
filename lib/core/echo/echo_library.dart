@@ -149,49 +149,307 @@ String _cap(Object? raw, int max) {
   return s.length > max ? s.substring(0, max) : s;
 }
 
-/// Sanitisation is an allowlist in effect (R76 fix2
-/// MEDIUM-6): a key/value pair inside an opaque track payload
-/// reaches disk only when the key carries no stream, auth,
-/// token, manifest, source, download or play semantics in
-/// any spelling, and a string value is not a URL or
-/// credential in any form. The previous denylist named exact
-/// keys (`streamUrl`, `access_token`, …) and audio-file
-/// URLs, so variants a hostile or sloppy extension can emit
-/// — `jwt`, `manifestUrl`, `src`, `sourceUrl`, `playUrl`,
-/// `tokenValue`, `authHeader`, a bare `https://cdn/…/stream`
-/// under an innocent key — sailed through and persisted
-/// exactly the stream/credential material this library
-/// promises never to store. Playback re-resolves through
+/// Sanitisation (R76 fix2 MEDIUM-6, hardened fix3): a
+/// key/value pair inside an opaque track payload reaches
+/// disk only when, after layered decoding, the key carries
+/// no stream, auth, token, manifest, source, download or
+/// play semantics in any spelling, and a string value is
+/// not a URL or credential in any form. A true key
+/// allowlist would break extension re-resolution (the
+/// payload is extension-opaque by design), so the
+/// allowlist is applied where it can be exact instead:
+/// values must be plain data that survives decoding
+/// inspection, and cover URLs (below) must match an
+/// image-only allowlist. Decoding is layered (fix3):
+/// percent-encoding (double/triple included), base64 and
+/// base64url (nested included), hex, \uXXXX / HTML-entity
+/// escapes, fullwidth and homoglyph folding, leetspeak
+/// folding for keys — a probe that hides `token` as
+/// `tok%2565n`, a Cyrillic-lookalike spelling, fullwidth
+/// letters, or a base64 blob is judged by what it decodes
+/// to, not by its surface. Playback re-resolves through
 /// the extension from the surviving id/extras, so dropping
-/// every URL form loses nothing the library may keep.
-bool _isSensitiveTrackKey(String key) {
-  final normalized = key.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+/// every URL/credential form loses nothing the library
+/// may keep.
+
+/// Folds confusable spellings to plain ASCII for
+/// inspection only (the stored value is never rewritten):
+/// fullwidth, circled and mathematical letters, Cyrillic
+/// and Greek homoglyphs, ligatures, combining marks and
+/// zero-width characters.
+String _foldConfusables(String input) {
+  // Fast path: plain ASCII needs no folding (the common
+  // case, and long filler strings stay linear).
+  var ascii = true;
+  for (final unit in input.codeUnits) {
+    if (unit > 0x7E) {
+      ascii = false;
+      break;
+    }
+  }
+  if (ascii) return input;
+  const homoglyphs = <int, String>{
+    // Cyrillic lookalikes.
+    0x0430: 'a', 0x0435: 'e', 0x043E: 'o', 0x0440: 'p',
+    0x0441: 'c', 0x0443: 'y', 0x0445: 'x', 0x0456: 'i',
+    0x0458: 'j', 0x0455: 's', 0x04BB: 'h', 0x0501: 'd',
+    0x0261: 'g', 0x0432: 'b', 0x043A: 'k', 0x043C: 'm',
+    0x043D: 'h', 0x0442: 't', 0x0454: 'e', 0x0457: 'i',
+    0x0410: 'a', 0x0412: 'b', 0x0415: 'e', 0x041A: 'k',
+    0x041C: 'm', 0x041D: 'h', 0x041E: 'o', 0x0420: 'p',
+    0x0421: 'c', 0x0422: 't', 0x0425: 'x', 0x0406: 'i',
+    0x0408: 'j', 0x0405: 's', 0x04BA: 'h',
+    // Greek lookalikes.
+    0x03B1: 'a', 0x03B2: 'b', 0x03B5: 'e', 0x03B7: 'n',
+    0x03B9: 'i', 0x03BA: 'k', 0x03BC: 'm', 0x03BD: 'v',
+    0x03BF: 'o', 0x03C1: 'p', 0x03C4: 't', 0x03C5: 'u',
+    0x03C7: 'x', 0x03C9: 'w', 0x0391: 'a', 0x0392: 'b',
+    0x0395: 'e', 0x0397: 'h', 0x0399: 'i', 0x039A: 'k',
+    0x039C: 'm', 0x039D: 'n', 0x039F: 'o', 0x03A1: 'p',
+    0x03A4: 't', 0x03A7: 'x', 0x0396: 'z',
+    // Ligatures and miscellany.
+    0xFB00: 'ff', 0xFB01: 'fi', 0xFB02: 'fl', 0xFB03: 'ffi',
+    0xFB04: 'ffl', 0xFB05: 'st', 0xFB06: 'st', 0x00F8: 'o',
+    0x0111: 'd', 0x0142: 'l', 0x0131: 'i', 0x2024: '.',
+    0xFF0E: '.', 0x2215: '/', 0x29F5: r'\', 0xFF3C: r'\',
+    0x2044: '/', 0x29F8: '/', 0x2571: '/', 0x29F6: '/',
+    0x02F8: ':', 0xFF1A: ':', 0xA789: ':', 0x02D0: ':',
+  };
+  final out = StringBuffer();
+  for (final rune in input.runes) {
+    if (rune >= 0xFF01 && rune <= 0xFF5E) {
+      out.writeCharCode(rune - 0xFEE0);
+    } else if (rune == 0x3000 || rune == 0x00A0) {
+      out.write(' ');
+    } else if (rune >= 0x24B6 && rune <= 0x24CF) {
+      out.writeCharCode(0x41 + rune - 0x24B6);
+    } else if (rune >= 0x24D0 && rune <= 0x24E9) {
+      out.writeCharCode(0x61 + rune - 0x24D0);
+    } else if (rune >= 0x1D400 && rune <= 0x1D433) {
+      // Mathematical bold/italic capitals and smalls.
+      final at = rune - 0x1D400;
+      out.writeCharCode(at < 26 ? 0x41 + at : 0x61 + at - 26);
+    } else if (rune >= 0x1D5A0 && rune <= 0x1D5D3) {
+      final at = rune - 0x1D5A0;
+      out.writeCharCode(at < 26 ? 0x41 + at : 0x61 + at - 26);
+    } else if (rune >= 0x1D670 && rune <= 0x1D6A3) {
+      final at = rune - 0x1D670;
+      out.writeCharCode(at < 26 ? 0x41 + at : 0x61 + at - 26);
+    } else if ((rune >= 0x0300 && rune <= 0x036F) ||
+        (rune >= 0x200B && rune <= 0x200D) ||
+        rune == 0xFEFF ||
+        rune == 0x00AD ||
+        rune == 0x2060) {
+      // Combining mark / zero-width: dropped, so a split
+      // spelling rejoins (t + combining acute + oken).
+      continue;
+    } else if (homoglyphs.containsKey(rune)) {
+      out.write(homoglyphs[rune]);
+    } else {
+      out.writeCharCode(rune);
+    }
+  }
+  return out.toString();
+}
+
+String? _percentDecodeOnce(String input) {
+  if (!input.contains('%')) return null;
+  final bytes = <int>[];
+  var changed = false;
+  for (var i = 0; i < input.length; i++) {
+    if (input[i] == '%' && i + 2 < input.length) {
+      final hex = int.tryParse(input.substring(i + 1, i + 3), radix: 16);
+      if (hex != null) {
+        bytes.add(hex);
+        i += 2;
+        changed = true;
+        continue;
+      }
+    }
+    bytes.addAll(utf8.encode(input[i]));
+  }
+  if (!changed) return null;
+  try {
+    return utf8.decode(bytes);
+  } catch (_) {
+    return String.fromCharCodes(bytes);
+  }
+}
+
+String? _unescapeOnce(String input) {
+  if (!input.contains(r'\') && !input.contains('&')) return null;
+  var out = input;
+  out = out.replaceAllMapped(
+    RegExp(r'\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})'),
+    (m) {
+      final hex = m[1] ?? m[2] ?? m[3]!;
+      final code = int.tryParse(hex, radix: 16);
+      return code == null || code > 0x10FFFF
+          ? m[0]!
+          : String.fromCharCode(code);
+    },
+  );
+  out = out.replaceAllMapped(
+    RegExp(r'&#x([0-9a-fA-F]{1,6});|&#(\d{1,7});'),
+    (m) {
+      final code = m[1] != null
+          ? int.tryParse(m[1]!, radix: 16)
+          : int.tryParse(m[2]!);
+      return code == null || code > 0x10FFFF
+          ? m[0]!
+          : String.fromCharCode(code);
+    },
+  );
+  const entities = {
+    '&colon;': ':', '&sol;': '/', '&bsol;': r'\', '&amp;': '&',
+    '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>',
+    '&equals;': '=', '&quest;': '?', '&num;': '#',
+    '&percnt;': '%', '&commat;': '@', '&period;': '.',
+  };
+  entities.forEach((entity, ch) => out = out.replaceAll(entity, ch));
+  return out == input ? null : out;
+}
+
+/// Printable decodings of base64/base64url/hex tokens in
+/// [input]. A plain word that happens to decode to binary
+/// noise yields nothing; a blob that decodes to readable
+/// text is returned so the caller can judge the text.
+List<String> _blobDecodings(String input) {
+  final out = <String>[];
+  void consider(List<int> bytes) {
+    if (bytes.length < 4) return;
+    String text;
+    try {
+      text = utf8.decode(bytes);
+    } catch (_) {
+      return;
+    }
+    final printable = text.runes
+        .where((r) => (r >= 0x20 && r < 0x7F) || r == 0x0A || r == 0x09)
+        .length;
+    if (printable >= text.length * 0.9) out.add(text);
+  }
+
+  for (final match in RegExp(r'[A-Za-z0-9+/=_-]{8,}').allMatches(input)) {
+    var token = match[0]!;
+    // Hex first: a pure-hex token is also valid base64, and
+    // its hex reading is the one a probe would use.
+    if (token.length.isEven &&
+        token.length >= 16 &&
+        RegExp(r'^[0-9a-fA-F]+$').hasMatch(token)) {
+      consider([
+        for (var i = 0; i < token.length; i += 2)
+          int.parse(token.substring(i, i + 2), radix: 16),
+      ]);
+    }
+    if (token.length > 2048) {
+      // A blob this long is judged by the long-opaque rule
+      // on the surface form; decoding it buys nothing.
+      continue;
+    }
+    token = token.replaceAll(RegExp(r'=+$'), '');
+    if (token.length < 4 || token.length % 4 == 1) continue;
+    if (token.contains('+') || token.contains('/')) {
+      if (token.contains('-') || token.contains('_')) continue;
+    }
+    final normalized = token.replaceAll('-', '+').replaceAll('_', '/');
+    final padded = normalized.padRight(
+      normalized.length + (4 - normalized.length % 4) % 4,
+      '=',
+    );
+    try {
+      consider(base64Decode(padded));
+    } catch (_) {
+      // Not base64 after all; a plain id stays a plain id.
+    }
+  }
+  return out;
+}
+
+/// Every layered decoding of [raw] worth inspecting: the
+/// surface form, its confusable fold, and up to four
+/// rounds of percent/escape/blob decoding of each. Bounded
+/// so a hostile payload cannot make inspection explode.
+List<String> _decodedVariants(String raw) {
+  final seen = <String>{};
+  var frontier = [raw];
+  for (var round = 0; round < 5 && seen.length < 32; round++) {
+    final next = <String>[];
+    for (final variant in frontier) {
+      if (variant.length > 8192 || !seen.add(variant)) continue;
+      final folded = _foldConfusables(variant);
+      if (folded != variant) next.add(folded);
+      final percent = _percentDecodeOnce(variant);
+      if (percent != null) next.add(percent);
+      final unescaped = _unescapeOnce(variant);
+      if (unescaped != null) next.add(unescaped);
+      if (variant.contains('+') &&
+          (variant.contains('%') ||
+              variant.contains('=') ||
+              variant.contains('&'))) {
+        next.add(variant.replaceAll('+', ' '));
+      }
+      next.addAll(_blobDecodings(variant));
+      // MIME-style base64 split by whitespace/newlines.
+      if (variant.contains(RegExp(r'\s')) &&
+          RegExp(r'^[A-Za-z0-9+/=_\s-]+$').hasMatch(variant.trim())) {
+        next.add(variant.replaceAll(RegExp(r'\s+'), ''));
+      }
+    }
+    frontier = next;
+  }
+  return seen.toList();
+}
+
+bool _isSensitiveKeyForm(String key) {
+  final folded = _foldConfusables(key);
+  final normalized = folded.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
   if (normalized.isEmpty) return true;
   // Roots that poison the key wherever they appear, in any
-  // camel/snake/kebab/concatenated spelling.
+  // camel/snake/kebab/concatenated spelling (fix3 adds the
+  // credential-derivation and redirect family: passkey,
+  // hmac, digest, nonce, salt, checksum, embed, redirect,
+  // location, magnet and the media extensions).
   const roots = [
     'stream', 'auth', 'token', 'jwt', 'manifest', 'download',
     'upload', 'playback', 'source', 'url', 'uri', 'href',
     'header', 'cookie', 'secret', 'password', 'passwd',
-    'credential', 'session', 'signature', 'bearer', 'apikey',
-    'privatekey', 'secretkey', 'accesskey', 'signingkey',
-    'sessionkey', 'oauth', 'openid', 'saml', 'certificate',
-    'encryption', 'decrypt', 'cipher', 'useragent', 'referer',
-    'expires', 'expiry',
-    'referrer', 'endpoint', 'hostname', 'src',
+    'passkey', 'passphrase', 'credential', 'session',
+    'signature', 'bearer', 'apikey', 'privatekey', 'secretkey',
+    'accesskey', 'signingkey', 'sessionkey', 'oauth', 'openid',
+    'saml', 'certificate', 'encryption', 'decrypt', 'cipher',
+    'useragent', 'referer', 'referrer', 'endpoint', 'hostname',
+    'expires', 'expiry', 'hmac', 'digest', 'nonce', 'salt',
+    'checksum', 'embed', 'redirect', 'location', 'magnet', 'dlink',
+    'phpsessid', 'sessionid', 'hdnea', 'xamz', 'proxy', 'src',
+    'mp3', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'wav', 'm3u8',
+    'mpd', 'mp4', 'webm', 'mkv',
   ];
-  if (roots.any(normalized.contains)) return true;
+  // Leetspeak readings (t0ken, @uth, 5ession): judged too.
+  String leet(String s, String one) => s
+      .replaceAll('0', 'o')
+      .replaceAll('1', one)
+      .replaceAll('3', 'e')
+      .replaceAll('4', 'a')
+      .replaceAll('5', 's')
+      .replaceAll('7', 't')
+      .replaceAll('8', 'b');
+  final readings = {normalized, leet(normalized, 'i'), leet(normalized, 'l')};
+  for (final reading in readings) {
+    if (roots.any(reading.contains)) return true;
+  }
   // Word segments (camelCase and separators split), for
   // roots that are only poisonous as a word of their own:
   // `playUrl`/`playlist`/`player` go, `display` stays;
-  // `mediaLink`/`audio`/`file` go, `profile` stays.
-  final segments = key
+  // `mediaLink`/`audio`/`file` go, `profile` stays; a bare
+  // `dl`/`sid` segment goes, `model` stays.
+  final segments = folded
       .replaceAllMapped(
         RegExp(r'([a-z0-9])([A-Z])'),
         (m) => '${m[1]} ${m[2]}',
       )
       .toLowerCase()
-      .split(RegExp(r'[^a-z0-9]+'))
+      .split(RegExp(r'[^a-z0-9@$_!]+'))
       .where((segment) => segment.isNotEmpty);
   const segmentRoots = {
     'play', 'playback', 'player', 'playlist', 'playable',
@@ -203,31 +461,71 @@ bool _isSensitiveTrackKey(String key) {
     'filename', 'directory', 'folder', 'client', 'consumer',
     'refresh', 'login', 'logout', 'account', 'user', 'otp',
     'totp', 'mfa', 'cert', 'pem', 'hash', 'range', 'agent',
+    'dl', 'sid', 'auth', 'embed', 'redirect', 'location',
+    'magnet', 'nonce', 'salt', 'hmac', 'digest', 'checksum',
+    'passkey',
   };
   for (final segment in segments) {
-    if (segmentRoots.contains(segment)) return true;
-    if (segment.startsWith('play') && segment.length > 4) return true;
+    final clean = segment.replaceAll(RegExp(r'[^a-z0-9]'), '');
+    for (final reading in {clean, leet(clean, 'i'), leet(clean, 'l')}) {
+      if (segmentRoots.contains(reading)) return true;
+      if (reading.startsWith('play') && reading.length > 4) return true;
+    }
+    if (segment.contains('@') || segment.contains(r'$')) {
+      final symbolLeet = segment
+          .replaceAll('@', 'a')
+          .replaceAll(r'$', 's')
+          .replaceAll('!', 'i')
+          .replaceAll(RegExp(r'[^a-z0-9]'), '');
+      if (roots.any(symbolLeet.contains) ||
+          segmentRoots.contains(symbolLeet)) {
+        return true;
+      }
+    }
   }
   return false;
 }
 
-/// A string value that is itself a URL or credential under
-/// an innocent key. Every URL form goes — scheme URLs,
-/// protocol-relative, bare domains, URL-encoded, magnet/
-/// data/blob/file — as do JWTs, bearer/basic credentials,
-/// header lines, signed-query strings, media/manifest file
-/// names and long opaque token-shaped strings. A plain id,
-/// title or seed is none of those and survives verbatim.
-bool _isSensitiveStringValue(String raw) {
-  final value = raw.trim();
+bool _isSensitiveTrackKey(String key) {
+  for (final variant in _decodedVariants(key)) {
+    if (_isSensitiveKeyForm(variant)) return true;
+    // A key that is itself a URL/credential (`https://…`
+    // used as a map key) is judged as a value too.
+    if (_isSensitiveValueForm(variant)) return true;
+  }
+  return false;
+}
+
+/// One surface form of a string value that is itself a URL
+/// or credential under an innocent key. Every URL form
+/// goes — scheme URLs, protocol-relative, bare domains,
+/// UNC and backslash forms, magnet/data/blob/file — as do
+/// JWTs, bearer/basic credentials, auth header lines
+/// (Authorization, Proxy-Authorization, Auth, Proxy-Auth,
+/// X-Amz-*, …), cookie/session assignments (sessionid,
+/// PHPSESSID, sid, hdnea, …), signed-query strings,
+/// media/manifest file names, sensitive path segments and
+/// long opaque token-shaped strings. A plain id, title or
+/// seed is none of those and survives verbatim.
+bool _isSensitiveValueForm(String raw) {
+  final value = _foldConfusables(raw.trim());
   if (value.isEmpty) return false;
   final lower = value.toLowerCase();
   if (lower.contains('://') ||
       lower.startsWith('//') ||
-      lower.contains('%3a%2f%2f') ||
-      lower.contains('%2f%2f') ||
       lower.contains('www.') ||
-      lower.contains('-----begin')) {
+      lower.contains('-----begin') ||
+      lower.contains('magnet:') ||
+      lower.contains('urn:btih') ||
+      lower.contains(r'/\') ||
+      lower.contains(r'\/')) {
+    return true;
+  }
+  // UNC share (\\server\share) and backslash scheme forms
+  // (https:\\cdn, C:\path).
+  if (lower.startsWith(r'\\') ||
+      RegExp(r'[a-z][a-z0-9+.-]{0,31}:\\').hasMatch(lower) ||
+      RegExp(r'^[a-z]:[\\/]').hasMatch(lower)) {
     return true;
   }
   // Any explicit scheme: https:, magnet:, data:, blob:,
@@ -250,6 +548,12 @@ bool _isSensitiveStringValue(String raw) {
   ).hasMatch(lower)) {
     return true;
   }
+  // Sensitive path segment: /embed/…, redirect?…, dl/… .
+  if (RegExp(
+    r'(^|[/._-])(embed|redirect|stream|download|proxy|manifest|hls|dash|dl|mp3)([/._?#=-]|$)',
+  ).hasMatch(lower)) {
+    return true;
+  }
   // JWT (header.payload.signature, base64url) anywhere.
   if (RegExp(
     r'eyj[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}\.[a-z0-9_-]{8,}',
@@ -262,20 +566,24 @@ bool _isSensitiveStringValue(String raw) {
   ).hasMatch(lower)) {
     return true;
   }
-  // Cookie-pair credential material.
-  if (RegExp(r'(^|;\s*)(session|token|auth|jwt)=[^;\s]+').hasMatch(lower)) {
+  // Credential assignments in any wrapper: cookie pairs,
+  // query strings, header-style `name: value`, bare
+  // `name=value` (fix3: sessionid/PHPSESSID/sid/hdnea/
+  // X-Amz-* and the derivation family included).
+  if (RegExp(
+    r'(^|[?&#;,\s])(authorization|proxy-authorization|auth|proxy-auth|cookie|set-cookie|session|sessionid|phpsessid|sid|token|access_token|refresh_token|jwt|sig|signature|expires|key|api[-_]?key|hdnea|x-amz-[a-z-]+|awsaccesskeyid|policy|credential|hmac|nonce|salt|checksum|digest|passkey|secret|password)\s*[:=]\s*\S',
+  ).hasMatch(lower)) {
     return true;
   }
   // Bearer/basic credentials and raw header lines.
   if (RegExp(r'^(bearer|basic)\s+\S+').hasMatch(lower)) return true;
   if (RegExp(
-    r'(^|\n)\s*(authorization|cookie|set-cookie|x-[a-z0-9-]+)\s*:',
+    r'^(authorization|proxy-authorization|auth|proxy-auth|sessionid|phpsessid)\s+\S+',
   ).hasMatch(lower)) {
     return true;
   }
-  // Signed-URL query material without the URL around it.
   if (RegExp(
-    r'[?&#](token|sig|signature|expires|key|auth|jwt|access_token|session)=',
+    r'(^|\n)\s*(authorization|proxy-authorization|auth|proxy-auth|cookie|set-cookie|x-[a-z0-9-]+)\s*:',
   ).hasMatch(lower)) {
     return true;
   }
@@ -293,22 +601,100 @@ bool _isSensitiveStringValue(String raw) {
   return false;
 }
 
-/// Cover art is the one URL the library keeps, and only as
-/// a public https image reference: no userinfo, no signed
-/// or token query, no media/manifest path. A cover that
-/// fails this is dropped, never stored.
+bool _isSensitiveStringValue(String raw) {
+  for (final variant in _decodedVariants(raw)) {
+    if (_isSensitiveValueForm(variant)) return true;
+  }
+  return false;
+}
+
+/// Cover art is the one URL the library keeps, and only
+/// under a true image allowlist (fix3): public https, no
+/// userinfo, no fragment, an image file extension on the
+/// final path segment, no sensitive path segment in any
+/// decoding, and a query made only of image-sizing
+/// parameters with plain values. Anything else — a
+/// redirect/embed/stream path wearing a `.png`, a token
+/// or non-image query, a fragment — is dropped, never
+/// stored. A dropped cover degrades to the placeholder;
+/// a stored stream/credential URL would not degrade.
 bool _isSafeCoverUrl(String raw) {
-  final uri = Uri.tryParse(raw.trim());
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty ||
+      trimmed.contains(RegExp(r'[\s\\]')) ||
+      trimmed.contains('#')) {
+    return false;
+  }
+  final uri = Uri.tryParse(trimmed);
   if (uri == null || !isPublicHttpsUrl(uri)) return false;
-  if (uri.userInfo.isNotEmpty) return false;
-  final path = uri.path.toLowerCase();
-  const mediaExtensions = [
-    '.mp3', '.m4a', '.aac', '.ogg', '.opus', '.flac', '.wav',
-    '.m3u8', '.mpd', '.mp4', '.webm',
+  if (uri.userInfo.isNotEmpty || uri.hasFragment) return false;
+  for (final label in uri.host.toLowerCase().split('.')) {
+    if (const {
+      'stream', 'download', 'embed', 'redirect', 'proxy',
+      'token', 'auth', 'session', 'secret', 'magnet', 'dl',
+    }.contains(label)) {
+      return false;
+    }
+  }
+  // Encoded separators in the path hide a second URL or a
+  // sensitive segment from a surface reading.
+  final rawPath = uri.path;
+  for (final variant in _decodedVariants(rawPath)) {
+    final lower = variant.toLowerCase();
+    if (lower.contains('://') ||
+        lower.contains('?') ||
+        lower.contains('#') ||
+        lower.contains(r'\')) {
+      return false;
+    }
+    for (final segment in lower.split('/')) {
+      if (segment.isEmpty) continue;
+      final stem = segment.split('.').first;
+      const sensitiveSegments = {
+        'stream', 'download', 'embed', 'redirect', 'proxy',
+        'manifest', 'hls', 'dash', 'dl', 'magnet', 'token',
+        'auth', 'session', 'cookie', 'secret', 'password',
+        'signature', 'signed', 'playback', 'play', 'mp3',
+        'source', 'src', 'url', 'uri', 'link', 'location',
+      };
+      if (sensitiveSegments.contains(stem) ||
+          const [
+            'stream', 'download', 'embed', 'redirect', 'token',
+            'auth', 'session', 'secret', 'signature', 'magnet',
+            'manifest', 'playback', 'phpsessid', 'hdnea',
+          ].any(stem.contains)) {
+        return false;
+      }
+      if (RegExp(
+        r'\.(mp3|m4a|aac|ogg|opus|flac|wav|m3u8|mpd|mp4|webm|mkv|ts|svg|html?|php|jsp|aspx?)(\.|$)',
+      ).hasMatch(segment)) {
+        return false;
+      }
+    }
+  }
+  final path = rawPath.toLowerCase();
+  const imageExtensions = [
+    '.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.bmp',
   ];
-  if (mediaExtensions.any(path.endsWith)) return false;
-  for (final key in uri.queryParameters.keys) {
-    if (_isSensitiveTrackKey(key)) return false;
+  if (!imageExtensions.any(path.endsWith)) return false;
+  const imageQueryKeys = {
+    'w', 'h', 'width', 'height', 'quality', 'q', 'format',
+    'fm', 'fit', 'crop', 'auto', 'dpr', 'blur', 'lossless',
+    'resize', 'size', 'thumb', 'thumbnail',
+  };
+  for (final entry in uri.queryParameters.entries) {
+    if (!imageQueryKeys.contains(entry.key.toLowerCase())) return false;
+    if (!RegExp(r'^[A-Za-z0-9._,-]{1,64}$').hasMatch(entry.value)) {
+      return false;
+    }
+    if (_isSensitiveStringValue(entry.value)) return false;
+  }
+  // A raw query the parser normalised away (empty values,
+  // semicolon separators, encoded separators) still counts.
+  if (uri.query.isNotEmpty && uri.queryParameters.isEmpty) return false;
+  if (RegExp(r'%2f|%5c|%3f|%23|%26|%3d', caseSensitive: false)
+      .hasMatch(uri.query)) {
+    return false;
   }
   return true;
 }
@@ -736,9 +1122,12 @@ class EchoLibraryStore extends ChangeNotifier {
   /// row (R76 review MEDIUM-7).
   Set<String> get favoriteIdentities {
     final stored = _storedFavorites(_profileId, _read());
-    return _favoriteIdentitiesCache ??= {
+    // Unmodifiable (fix3 MEDIUM-7): the memo is shared by
+    // every reader, so a caller mutating it would corrupt
+    // isFavorite for the whole screen.
+    return _favoriteIdentitiesCache ??= Set.unmodifiable({
       for (final track in stored) echoTrackIdentity(track),
-    };
+    });
   }
 
   bool isFavorite(EchoTrack track) =>

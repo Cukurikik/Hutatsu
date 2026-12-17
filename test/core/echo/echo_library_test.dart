@@ -1431,6 +1431,254 @@ void main() {
       expect(player.current!.id, 'b');
     });
 
+    test('fix3 MEDIUM-6: layered decoding exposes hidden secrets',
+        () async {
+      String b64(String v) => base64Encode(utf8.encode(v));
+      String b64url(String v) => base64UrlEncode(utf8.encode(v));
+      final dirty = track(
+        'a',
+        trackJson: {
+          'id': 'a',
+          'title': 'Song A',
+          'extras': {'seed': 'keep-me', 'width': '300'},
+          // fix3 key family.
+          'passkey': 'k1',
+          'hmacValue': 'k2',
+          'digest': 'k3',
+          'nonce': 'k4',
+          'salt': 'k5',
+          'checksum': 'k6',
+          'embed': 'k7',
+          'redirect': 'k8',
+          'location': 'k9',
+          'magnet': 'k10',
+          'mp3': 'k11',
+          'dl': 'k12',
+          'download_link': 'k13',
+          // Obfuscated spellings of a known root.
+          'ｔｏｋｅｎ': 'k14', // fullwidth
+          't\u043Eken': 'k15', // Cyrillic o
+          'tok%65n': 'k16', // percent
+          'tok%2565n': 'k17', // double percent
+          b64('token'): 'k18', // base64 key
+          't0ken': 'k19', // leetspeak
+          r't\u006fken': 'k20', // unicode escape
+          // Innocent keys, credential values (fix3 family).
+          'v1': 'Auth: hunter2value',
+          'v2': 'Proxy-Authorization: Basic abc123value',
+          'v3': 'sessionid=abc123value',
+          'v4': 'PHPSESSID=abc123value; Path=/',
+          'v5': 'sid=abc123value',
+          'v6': 'hdnea=exp=9999999999~hmac=abc123value',
+          'v7': 'X-Amz-Signature=abc123value',
+          'v8': 'https%253A%252F%252Fcdn.example.test%252Fx',
+          'v9': r'\\fileserver\share\track',
+          'v10': b64url('https://cdn.example.test/x.mp3'),
+          'v11': b64(b64('https://cdn.example.test/y')),
+          'v12': Uri.encodeComponent(
+            b64('magnet:?xt=urn:btih:abc123value'),
+          ),
+          'v13': 'https:\\\\cdn.example.test\\x',
+          'v14': '/embed/abc123value',
+          'v15': b64('Authorization: Bearer abc123value'),
+        },
+      );
+      expect(await store.toggleFavorite(dirty), isTrue);
+      expect(store.favorites.single.trackJson, {
+        'id': 'a',
+        'title': 'Song A',
+        'extras': {'seed': 'keep-me', 'width': '300'},
+      });
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      for (var i = 1; i <= 20; i++) {
+        expect(raw, isNot(contains('k$i')), reason: 'k$i');
+      }
+      expect(raw, isNot(contains('abc123value')));
+      expect(raw, isNot(contains('hunter2value')));
+      expect(raw, isNot(contains('cdn.example.test/x')));
+    });
+
+    test('fix3 MEDIUM-6: cover allowlist rejects non-image forms',
+        () async {
+      EchoTrack withCover(String cover) => EchoTrack(
+        extensionKey: 'repo@alpha',
+        id: 'a',
+        title: 'Song a',
+        artists: const ['Fixture Artist'],
+        coverUrl: cover,
+        isExplicit: false,
+        trackJson: const {'id': 'a'},
+      );
+      String? storedCover(String cover) =>
+          echoTrackToStored(withCover(cover))?['coverUrl'] as String?;
+      // Image allowlist: plain and image-sizing query kept.
+      expect(
+        storedCover('https://cdn.example.test/c.png'),
+        'https://cdn.example.test/c.png',
+      );
+      expect(
+        storedCover('https://cdn.example.test/c.jpg?w=300&h=300'),
+        isNotNull,
+      );
+      expect(
+        storedCover('https://cdn.example.test/media/c.webp?format=webp'),
+        isNotNull,
+      );
+      for (final bad in [
+        'https://cdn.example.test/c.png#token=abc',
+        'https://cdn.example.test/c.png?token=abc',
+        'https://cdn.example.test/c.png?redirect=https://evil.test/x',
+        'https://cdn.example.test/c.png?foo=bar',
+        'https://cdn.example.test/stream/c.png',
+        'https://cdn.example.test/dl/c.png',
+        'https://cdn.example.test/embed/c.png',
+        'https://cdn.example.test/c.mp3',
+        'https://cdn.example.test/c.mp3.png',
+        'https://cdn.example.test/cover',
+        'https://cdn.example.test/c.png%3Ftoken%3Dabc',
+        'https://cdn.example.test/c.svg',
+        'https://cdn.example.test/c.png?w=https%3A%2F%2Fevil.test',
+      ]) {
+        expect(storedCover(bad), isNull, reason: bad);
+      }
+    });
+
+    test('fix3 MEDIUM-7: favoriteIdentities is unmodifiable', () async {
+      await store.toggleFavorite(track('a'));
+      final identities = store.favoriteIdentities;
+      expect(() => identities.add('repo@alpha\nzzz'), throwsUnsupportedError);
+      expect(() => identities.clear(), throwsUnsupportedError);
+      expect(identical(identities, store.favoriteIdentities), isTrue);
+      expect(store.isFavorite(track('a')), isTrue);
+    });
+
+    test('fix3 MEDIUM-5: playNext on all-gated queue keeps hidden',
+        () async {
+      await store.saveQueue(
+        [track('x', explicit: true)],
+        0,
+        shuffle: false,
+        repeat: EchoRepeatMode.off,
+      );
+      nsfw = false;
+      final manager = _FakeManager()..nsfw = false;
+      final backend = _FakeBackend();
+      final player = wiredPlayer(manager, backend);
+      addTearDown(player.dispose);
+      player.restoreQueue(store.savedQueue!);
+      expect(player.queue, isEmpty);
+      expect(player.hiddenCount, 1);
+      await player.playNext(track('y'));
+      await settle();
+      expect(player.queue.map((t) => t.id), ['y']);
+      expect(player.current!.id, 'y');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.hiddenCount, 1);
+      expect(store.savedQueue!.tracks.map((t) => t.id), ['y']);
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      nsfw = true;
+      manager.nsfw = true;
+      manager.handleNsfwGateReopened();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['x', 'y']);
+      expect(player.current!.id, 'y');
+      expect(player.hiddenCount, 0);
+    });
+
+    test('fix3 MEDIUM-5: addToQueue on all-gated queue keeps hidden',
+        () async {
+      await store.saveQueue(
+        [track('x', explicit: true)],
+        0,
+        shuffle: false,
+        repeat: EchoRepeatMode.off,
+      );
+      nsfw = false;
+      final manager = _FakeManager()..nsfw = false;
+      final backend = _FakeBackend();
+      final player = wiredPlayer(manager, backend);
+      addTearDown(player.dispose);
+      player.restoreQueue(store.savedQueue!);
+      expect(player.queue, isEmpty);
+      await player.addToQueue(track('y'));
+      await settle();
+      expect(player.queue.map((t) => t.id), ['y']);
+      expect(player.hiddenCount, 1);
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      nsfw = true;
+      manager.nsfw = true;
+      manager.handleNsfwGateReopened();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['x', 'y']);
+      expect(player.current!.id, 'y');
+    });
+
+    test('fix3 MEDIUM-5: next at visible end keeps hidden upcoming',
+        () async {
+      final manager = _FakeManager();
+      final backend = _FakeBackend();
+      final player = wiredPlayer(manager, backend);
+      addTearDown(player.dispose);
+      await player.playQueue(
+        [track('a'), track('x', explicit: true)],
+        0,
+      );
+      await settle();
+      nsfw = false;
+      manager.nsfw = false;
+      manager.handleNsfwGateClosed();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['a']);
+      expect(player.hiddenCount, 1);
+      await player.next();
+      await settle();
+      // Not stop-cleared: queue, hidden and snapshot survive.
+      expect(player.queue.map((t) => t.id), ['a']);
+      expect(player.current!.id, 'a');
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.hiddenCount, 1);
+      expect(store.savedQueue!.tracks.map((t) => t.id), ['a']);
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      nsfw = true;
+      manager.nsfw = true;
+      manager.handleNsfwGateReopened();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['a', 'x']);
+      expect(player.current!.id, 'a');
+    });
+
+    test('fix3 MEDIUM-5: completion at visible end keeps hidden',
+        () async {
+      final manager = _FakeManager();
+      final backend = _FakeBackend();
+      final player = wiredPlayer(manager, backend);
+      addTearDown(player.dispose);
+      await player.playQueue(
+        [track('a'), track('x', explicit: true)],
+        0,
+      );
+      await settle();
+      nsfw = false;
+      manager.nsfw = false;
+      manager.handleNsfwGateClosed();
+      await settle();
+      expect(player.state, EchoPlaybackState.playing);
+      backend.completedCtrl.add(true);
+      await settle();
+      expect(player.queue.map((t) => t.id), ['a']);
+      expect(player.current!.id, 'a');
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.hiddenCount, 1);
+      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      nsfw = true;
+      manager.nsfw = true;
+      manager.handleNsfwGateReopened();
+      await settle();
+      expect(player.queue.map((t) => t.id), ['a', 'x']);
+    });
+
   });
 
 }

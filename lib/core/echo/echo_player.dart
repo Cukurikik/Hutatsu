@@ -231,6 +231,60 @@ class EchoPlayer extends ChangeNotifier {
   bool get _gateClosed => !_manager.nsfwAllowed;
   bool _gated(EchoTrack track) => track.isExplicit && _gateClosed;
 
+  /// Hidden gated entries still upcoming in play order
+  /// (anchored at or after the current visible entry).
+  /// Ending the visible queue must not erase them (fix3
+  /// MEDIUM-5).
+  bool get _hasHiddenUpcoming {
+    if (_hidden.isEmpty || _index < 0) return false;
+    return _hidden.any((hidden) {
+      if (hidden.playAfterId == null) return false;
+      final anchorAt = _entries.indexWhere(
+        (e) => e.id == hidden.playAfterId,
+      );
+      return anchorAt >= _index;
+    });
+  }
+
+  /// The visible queue ended while hidden gated entries
+  /// are still upcoming: stop the backend and land paused
+  /// on the last visible entry, preserving the visible
+  /// queue, the hidden entries and the persisted snapshot
+  /// whole — never the stop()-clears-everything path, which
+  /// would erase the hidden tracks the gate is only
+  /// hiding, not deleting (fix3 MEDIUM-5).
+  Future<void> _endVisiblePreservingHidden() async {
+    _generation++;
+    _needsResolve = true;
+    _position = Duration.zero;
+    _duration = Duration.zero;
+    _queueChanged();
+    try {
+      await _backend.stop();
+    } catch (_) {}
+    _setState(EchoPlaybackState.paused);
+  }
+
+  /// Starts [track] as the only visible entry while hidden
+  /// gated entries exist (fix3 MEDIUM-5): play-next/add on
+  /// an all-gated queue must not route through playQueue,
+  /// which clears the hidden entries and overwrites their
+  /// persisted snapshot. The hidden entries keep their
+  /// anchors and merge back into the snapshot; reopening
+  /// the gate restores them around the new track.
+  Future<void> _startPreservingHidden(EchoTrack track) async {
+    if (_hidden.length >= echoMaxQueueTracks) return;
+    final entry = _entry(track);
+    _entries = List.unmodifiable([entry]);
+    _sourceOrder = [entry.id];
+    _index = 0;
+    _needsResolve = false;
+    activeInstance = this;
+    _profileId ??= _manager.currentProfileId;
+    _queueChanged();
+    await _playCurrent();
+  }
+
   /// Play order with hidden gated entries merged back at
   /// their anchors: what gets persisted, so a mutation
   /// while gated never overwrites the hidden snapshot.
@@ -686,7 +740,11 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> playNext(EchoTrack track) async {
     if (_gated(track)) return;
     if (_entries.isEmpty || _index < 0) {
-      await playQueue([track], 0);
+      if (_hidden.isNotEmpty) {
+        await _startPreservingHidden(track);
+      } else {
+        await playQueue([track], 0);
+      }
       return;
     }
     if (_entries.length + _hidden.length >= echoMaxQueueTracks) return;
@@ -711,7 +769,11 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> addToQueue(EchoTrack track) async {
     if (_gated(track)) return;
     if (_entries.isEmpty || _index < 0) {
-      await playQueue([track], 0);
+      if (_hidden.isNotEmpty) {
+        await _startPreservingHidden(track);
+      } else {
+        await playQueue([track], 0);
+      }
       return;
     }
     if (_entries.length + _hidden.length >= echoMaxQueueTracks) return;
@@ -1036,6 +1098,8 @@ class EchoPlayer extends ChangeNotifier {
         await _playCurrent();
       } else if (_repeat == EchoRepeatMode.all) {
         await _playCurrent();
+      } else if (_hasHiddenUpcoming) {
+        await _endVisiblePreservingHidden();
       } else {
         await stop();
       }
@@ -1080,7 +1144,11 @@ class EchoPlayer extends ChangeNotifier {
     }
     if (_index + 1 >= _entries.length) {
       if (_repeat != EchoRepeatMode.all) {
-        await stop();
+        if (_hasHiddenUpcoming) {
+          await _endVisiblePreservingHidden();
+        } else {
+          await stop();
+        }
         return;
       }
       if (_shuffle && _entries.length > 1) {
