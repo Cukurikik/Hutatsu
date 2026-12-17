@@ -12,6 +12,10 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Ronde 74: BGTaskScheduler handlers must be registered
+    // before the app finishes launching, or a background launch
+    // has no handler to deliver to.
+    HutatsuBackgroundTasks.register()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

@@ -117,13 +117,22 @@
 			</array>
 		</dict>
 	</array>
-	<!-- FCM broadcasts. APNs wakes the app to deliver them, so unlike the
-	     scheduled episode alerts (Android-only) this needs no background
-	     refresh of our own. -->
+	<!-- FCM broadcasts. APNs wakes the app to deliver them. Ronde 74
+	     adds fetch + processing for BGTaskScheduler: BGAppRefreshTask
+	     checks subscriptions for new episodes, BGProcessingTask
+	     continues smart downloads / journaled HLS. iOS decides if
+	     and when these run; the settings UI says so plainly. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
 		<string>audio</string>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.hutatsu.app.refresh</string>
+		<string>com.hutatsu.app.processing</string>
 	</array>
 </dict>
 </plist>

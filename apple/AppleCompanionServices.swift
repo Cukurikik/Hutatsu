@@ -7,7 +7,9 @@ import Darwin
 #if os(iOS)
 import ActivityKit
 import AppIntents
+import BackgroundTasks
 import CoreSpotlight
+import Network
 import UniformTypeIdentifiers
 #endif
 
@@ -43,6 +45,10 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
         retained = service
         let channel = FlutterMethodChannel(name: "zangetsu/apple_companion", binaryMessenger: messenger)
         channel.setMethodCallHandler { [service] call, result in service.handle(call, result) }
+        #if os(iOS)
+        // Ronde 74: BGTask dispatch needs the channel after register.
+        HutatsuBackgroundTasks.channel = channel
+        #endif
     }
     /// Keychain lookup for the single saved pairing record (device-only, not synced).
     private var keyQuery: [String: Any] {
@@ -158,6 +164,15 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
                 HutatsuSpotlight.clearIndex()
                 result(nil)
             }
+            #else
+            result(nil)
+            #endif
+        case "bgTaskSchedule", "bgTaskTakePending", "bgTaskComplete",
+             "bgTaskEnvironment":
+            // Ronde 74: BGTaskScheduler bridge. iOS only; tvOS
+            // answers nil (honest degradation, no such surface).
+            #if os(iOS)
+            HutatsuBackgroundTasks.handleBridge(call, result)
             #else
             result(nil)
             #endif
@@ -460,6 +475,198 @@ struct HutatsuShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Search titles",
             systemImageName: "magnifyingglass")
+    }
+}
+#endif
+
+
+#if os(iOS)
+// MARK: - Ronde 74: BGTaskScheduler (refresh + processing)
+
+/// Native half of the honest iOS background work. Registration
+/// must happen before the app finishes launching (AppDelegate
+/// calls `register()` first); the identifiers must also be listed
+/// in Info.plist `BGTaskSchedulerPermittedIdentifiers`, and the
+/// `fetch` + `processing` background modes must be declared, or
+/// the system refuses the submissions.
+///
+/// Scheduling honesty: `earliestBeginDate` is a floor, not a
+/// promise. iOS may run these hours late or not at all (Low
+/// Power Mode, Background App Refresh off, force-quit, an app
+/// the user rarely opens). Dart states that in the settings UI;
+/// nothing here pretends otherwise.
+///
+/// Handoff: a task that cold-launches the app arrives before
+/// Dart exists, so it is parked until Dart calls
+/// `bgTaskTakePending` from its start-up and later
+/// `bgTaskComplete`. A task that wakes a suspended process after
+/// Dart signalled readiness (`bgTaskSchedule`/`bgTaskTakePending`)
+/// is dispatched straight over the channel as `bgTaskRun` and
+/// completed with Dart's bool. The expiration handler always
+/// wins: it completes the task as failed and any late Dart
+/// completion is discarded.
+enum HutatsuBackgroundTasks {
+    static let refreshIdentifier = "com.hutatsu.app.refresh"
+    static let processingIdentifier = "com.hutatsu.app.processing"
+
+    /// Channel retained at bridge registration for dispatch.
+    static var channel: FlutterMethodChannel?
+    /// Dart has installed its handler and synced the schedule.
+    private static var dartReady = false
+    /// Parked system tasks by kind ("refresh"/"processing").
+    private static var pending: [String: BGTask] = [:]
+    /// Kinds already handed to Dart (invoke or takePending), so a
+    /// task is never run twice through both paths.
+    private static var dispatched: Set<String> = []
+
+    /// Register both handlers. Call before launch finishes.
+    static func register() {
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: refreshIdentifier, using: nil
+        ) { task in handle(task, kind: "refresh") }
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: processingIdentifier, using: nil
+        ) { task in handle(task, kind: "processing") }
+    }
+
+    private static func handle(_ task: BGTask, kind: String) {
+        // Schedule the next window first: if this run expires,
+        // the chain still continues.
+        submit(kind: kind)
+        task.expirationHandler = {
+            DispatchQueue.main.async { complete(kind: kind, success: false) }
+        }
+        DispatchQueue.main.async {
+            // A duplicate delivery replaces the parked task; the
+            // replaced one is completed so it cannot leak.
+            if let replaced = pending[kind] {
+                replaced.setTaskCompleted(success: false)
+            }
+            pending[kind] = task
+            dispatched.remove(kind)
+            dispatchIfReady(kind: kind)
+        }
+    }
+
+    private static func dispatchIfReady(kind: String) {
+        guard dartReady, let channel, pending[kind] != nil,
+              !dispatched.contains(kind) else { return }
+        dispatched.insert(kind)
+        channel.invokeMethod("bgTaskRun", arguments: kind) { reply in
+            complete(kind: kind, success: reply as? Bool ?? false)
+        }
+    }
+
+    private static func complete(kind: String, success: Bool) {
+        guard let task = pending.removeValue(forKey: kind) else { return }
+        dispatched.remove(kind)
+        task.setTaskCompleted(success: success)
+    }
+
+    /// Submit (or cancel) both tasks to match Dart's opt-in.
+    /// Wi-Fi-only cannot be expressed to BGTaskScheduler; Dart
+    /// enforces it at run time from the environment facts.
+    private static func submit(kind: String) {
+        do {
+            if kind == "refresh" {
+                let request = BGAppRefreshTaskRequest(
+                    identifier: refreshIdentifier)
+                request.earliestBeginDate =
+                    Date(timeIntervalSinceNow: 4 * 60 * 60)
+                try BGTaskScheduler.shared.submit(request)
+            } else {
+                let request = BGProcessingTaskRequest(
+                    identifier: processingIdentifier)
+                request.earliestBeginDate =
+                    Date(timeIntervalSinceNow: 60 * 60)
+                request.requiresNetworkConnectivity = true
+                // Not external-power-only: an unplugged phone on
+                // Wi-Fi with a healthy battery may still work;
+                // Dart's battery gate declines below its floor.
+                request.requiresExternalPower = false
+                try BGTaskScheduler.shared.submit(request)
+            }
+        } catch {
+            // Already scheduled, Background App Refresh off, or
+            // the system refused: scheduling is best-effort and
+            // the UI never promised a time.
+        }
+    }
+
+    static func handleBridge(
+        _ call: FlutterMethodCall, _ result: @escaping FlutterResult
+    ) {
+        switch call.method {
+        case "bgTaskSchedule":
+            dartReady = true
+            let args = call.arguments as? [String: Any] ?? [:]
+            if args["enabled"] as? Bool == true {
+                submit(kind: "refresh")
+                submit(kind: "processing")
+            } else {
+                BGTaskScheduler.shared.cancel(
+                    taskRequestWithIdentifier: refreshIdentifier)
+                BGTaskScheduler.shared.cancel(
+                    taskRequestWithIdentifier: processingIdentifier)
+            }
+            result(nil)
+        case "bgTaskTakePending":
+            dartReady = true
+            for kind in ["refresh", "processing"]
+            where pending[kind] != nil && !dispatched.contains(kind) {
+                dispatched.insert(kind)
+                result(kind)
+                return
+            }
+            result(nil)
+        case "bgTaskComplete":
+            let args = call.arguments as? [String: Any] ?? [:]
+            if let kind = args["kind"] as? String {
+                complete(kind: kind, success: args["success"] as? Bool ?? false)
+            }
+            result(nil)
+        case "bgTaskEnvironment":
+            environment(result)
+        default:
+            result(FlutterMethodNotImplemented)
+        }
+    }
+
+    /// Battery / Low Power / network facts for Dart's gates.
+    /// Network comes from a one-shot NWPathMonitor: expensive
+    /// means cellular-class, which is how Wi-Fi-only is told
+    /// apart without any private API. Unknown stays unknown
+    /// (absent keys) so Dart can fail closed.
+    private static func environment(_ result: @escaping FlutterResult) {
+        let device = UIDevice.current
+        device.isBatteryMonitoringEnabled = true
+        var facts: [String: Any] = [
+            "charging": device.batteryState == .charging
+                || device.batteryState == .full,
+            "lowPowerMode": ProcessInfo.processInfo.isLowPowerModeEnabled,
+        ]
+        if device.batteryLevel >= 0 {
+            facts["batteryLevel"] = Double(device.batteryLevel)
+        }
+        let monitor = NWPathMonitor()
+        var answered = false
+        let answer: ([String: Any]) -> Void = { value in
+            DispatchQueue.main.async {
+                guard !answered else { return }
+                answered = true
+                monitor.cancel()
+                result(value)
+            }
+        }
+        monitor.pathUpdateHandler = { path in
+            var value = facts
+            value["networkSatisfied"] = path.status == .satisfied
+            value["networkExpensive"] = path.isExpensive
+            answer(value)
+        }
+        monitor.start(queue: DispatchQueue.global(qos: .utility))
+        DispatchQueue.global(qos: .utility)
+            .asyncAfter(deadline: .now() + 2) { answer(facts) }
     }
 }
 #endif
