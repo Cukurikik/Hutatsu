@@ -1,6 +1,7 @@
 import ActivityKit
 import WidgetKit
 import SwiftUI
+import UIKit
 /// Quick access only. No silent audio or invented background playback is used
 /// to keep the process running. Stale snapshots are labelled explicitly.
 /// Widget-extension entry point rendering the TV remote Live Activity on the
@@ -10,6 +11,7 @@ struct HutatsuLiveActivities: WidgetBundle {
     var body: some Widget {
         RemoteActivity()
         LocalActivity()
+        ContinueWidget()
     }
 }
 
@@ -111,5 +113,171 @@ struct LocalActivity: Widget {
             }
             .keylineTint(.pink)
         }
+    }
+}
+
+/// Continue-watching widget (ronde 75), Home Screen + Lock Screen.
+/// Reads only the App Group snapshot Dart privacy-gated (titled
+/// only on opt-in, generic for Kids/NSFW/adult-marked, cleared on
+/// incognito/identity transition). Fail-closed: if the App Group
+/// suite is unavailable (entitlement/provisioning missing) the
+/// widget renders the generic placeholder, never stale data from
+/// somewhere else. Tap opens the bare `hutatsu://continue` link;
+/// Dart re-gates continue under the live profile.
+struct ContinueEntry: TimelineEntry {
+    let date: Date
+    let title: String
+    let sub: String
+    let progress: Int
+    let cover: UIImage?
+    let isTitled: Bool
+}
+
+struct ContinueProvider: TimelineProvider {
+    static let appGroup = "group.com.hutatsu.app"
+    static let snapshotKey = "hutatsu.widget.snapshot"
+    static let coverFile = "widget_cover.jpg"
+
+    func placeholder(in context: Context) -> ContinueEntry {
+        ContinueEntry(date: Date(), title: "Hutatsu", sub: "",
+                      progress: 0, cover: nil, isTitled: false)
+    }
+
+    func getSnapshot(in context: Context,
+                     completion: @escaping (ContinueEntry) -> Void) {
+        completion(Self.readEntry())
+    }
+
+    func getTimeline(in context: Context,
+                     completion: @escaping (Timeline<ContinueEntry>) -> Void) {
+        // Dart reloads this timeline when the snapshot signature
+        // changes; no periodic wakeups are invented here.
+        completion(Timeline(entries: [Self.readEntry()], policy: .never))
+    }
+
+    /// Re-validates the snapshot at render time too: kind
+    /// allowlist, caps, control stripping, cover only for titled.
+    /// A corrupt or hand-edited suite value degrades to generic.
+    static func readEntry() -> ContinueEntry {
+        let generic = ContinueEntry(
+            date: Date(), title: "Hutatsu", sub: "", progress: 0,
+            cover: nil, isTitled: false)
+        guard let defaults = UserDefaults(suiteName: appGroup),
+              let raw = defaults.dictionary(forKey: snapshotKey),
+              let kind = raw["kind"] as? String,
+              ["empty", "generic", "titled"].contains(kind),
+              let rawTitle = raw["title"] as? String else {
+            return generic
+        }
+        let title = clean(rawTitle, cap: 120)
+        guard !title.isEmpty else { return generic }
+        let sub = clean(raw["sub"] as? String ?? "", cap: 120)
+        let rawProgress = (raw["progress"] as? NSNumber)?.intValue ?? 0
+        var cover: UIImage?
+        if kind == "titled",
+           let container = FileManager.default.containerURL(
+               forSecurityApplicationGroupIdentifier: appGroup) {
+            let url = container.appendingPathComponent(coverFile)
+            if let data = try? Data(contentsOf: url), data.count <= 512_000 {
+                cover = UIImage(data: data)
+            }
+        }
+        return ContinueEntry(
+            date: Date(), title: title, sub: sub,
+            progress: min(max(rawProgress, 0), 100),
+            cover: cover, isTitled: kind == "titled")
+    }
+
+    private static func clean(_ value: String, cap: Int) -> String {
+        let stripped = value.unicodeScalars
+            .filter { !CharacterSet.controlCharacters.contains($0) }
+        return String(String.UnicodeScalarView(stripped).prefix(cap))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+struct ContinueWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: ContinueEntry
+
+    var body: some View {
+        content
+            .widgetURL(URL(string: "hutatsu://continue"))
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch family {
+        case .accessoryInline:
+            Text(entry.title).lineLimit(1)
+        case .accessoryCircular:
+            Gauge(value: Double(entry.progress), in: 0...100) {
+                Image(systemName: "play.fill")
+            } currentValueLabel: {
+                Text("\(entry.progress)%").font(.caption2)
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.title).font(.headline).lineLimit(1)
+                if !entry.sub.isEmpty {
+                    Text(entry.sub).font(.caption).lineLimit(1)
+                }
+                ProgressView(value: Double(entry.progress), total: 100)
+                    .progressViewStyle(.linear)
+            }
+        default:
+            // systemSmall / systemMedium
+            ZStack(alignment: .bottomLeading) {
+                if let cover = entry.cover {
+                    Image(uiImage: cover)
+                        .resizable()
+                        .scaledToFill()
+                    LinearGradient(
+                        colors: [.clear, .black.opacity(0.75)],
+                        startPoint: .center, endPoint: .bottom)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    if entry.cover == nil {
+                        Image(systemName: "play.rectangle.fill")
+                            .font(.title3)
+                    }
+                    Text(entry.title)
+                        .font(.headline).lineLimit(2)
+                        .foregroundColor(entry.cover == nil ? .primary : .white)
+                    if !entry.sub.isEmpty {
+                        Text(entry.sub)
+                            .font(.caption).lineLimit(1)
+                            .foregroundColor(
+                                entry.cover == nil ? .secondary : .white)
+                    }
+                    ProgressView(value: Double(entry.progress), total: 100)
+                        .progressViewStyle(.linear)
+                }
+                .padding(12)
+            }
+        }
+    }
+}
+
+struct ContinueWidget: Widget {
+    static let kind = "HutatsuContinueWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: Self.kind, provider: ContinueProvider()) {
+            entry in
+            if #available(iOS 17.0, *) {
+                ContinueWidgetView(entry: entry)
+                    .containerBackground(for: .widget) { Color.black }
+            } else {
+                ContinueWidgetView(entry: entry)
+            }
+        }
+        .configurationDisplayName("Hutatsu")
+        .description("Continue watching")
+        .supportedFamilies([
+            .systemSmall, .systemMedium,
+            .accessoryRectangular, .accessoryCircular, .accessoryInline,
+        ])
     }
 }

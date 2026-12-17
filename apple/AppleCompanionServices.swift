@@ -11,6 +11,7 @@ import BackgroundTasks
 import CoreSpotlight
 import Network
 import UniformTypeIdentifiers
+import WidgetKit
 #endif
 
 /// Shared by iOS and tvOS. Transport/authentication live in Dart; this bridge
@@ -163,6 +164,28 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
                 // so an OS downgrade path never leaves stale titles.
                 HutatsuSpotlight.clearIndex()
                 result(nil)
+            }
+            #else
+            result(nil)
+            #endif
+        case "widgetSnapshot", "shareGate", "shareInboxTake",
+             "shareInboxClear":
+            // Ronde 75: App Group widget snapshot + Share Extension
+            // inbox. iOS only; tvOS answers nil. Suite nil (App
+            // Group not provisioned) answers false/nil — fail-closed,
+            // never a standard-defaults fallback.
+            #if os(iOS)
+            switch call.method {
+            case "widgetSnapshot":
+                result(HutatsuAppGroup.writeWidgetSnapshot(
+                    call.arguments as? [String: Any] ?? [:]))
+            case "shareGate":
+                result(HutatsuAppGroup.writeShareGate(
+                    call.arguments as? [String: Any] ?? [:]))
+            case "shareInboxTake":
+                result(HutatsuAppGroup.takeShareInbox())
+            default:
+                result(HutatsuAppGroup.clearShareInbox())
             }
             #else
             result(nil)
@@ -762,6 +785,177 @@ enum HutatsuBackgroundTasks {
         monitor.start(queue: DispatchQueue.global(qos: .utility))
         DispatchQueue.global(qos: .utility)
             .asyncAfter(deadline: .now() + 2) { answer(facts) }
+    }
+}
+#endif
+
+#if os(iOS)
+// MARK: - Ronde 75: App Group widget snapshot + Share Extension inbox
+
+/// Shared App Group between Runner, the RemoteActivity appex
+/// (continue widget) and the ShareExtension. Fail-closed: when
+/// the suite is nil (entitlement/provisioning not yet granted by
+/// the owner's team) every operation reports failure and NOTHING
+/// falls back to standard defaults — a widget/inbox that cannot
+/// be shared must not silently become a private copy Dart thinks
+/// the extension can see.
+enum HutatsuAppGroup {
+    static let identifier = "group.com.hutatsu.app"
+    static let widgetSnapshotKey = "hutatsu.widget.snapshot"
+    static let widgetSignatureKey = "hutatsu.widget.signature"
+    static let widgetReloadKey = "hutatsu.widget.lastReload"
+    static let shareInboxKey = "hutatsu.share.inbox"
+    static let shareAcceptModeKey = "hutatsu.share.acceptMode"
+    static let shareGateDateKey = "hutatsu.share.gateUpdatedAt"
+    static let coverFile = "widget_cover.jpg"
+
+    static var defaults: UserDefaults? {
+        UserDefaults(suiteName: identifier)
+    }
+
+    static func clean(_ value: String, cap: Int) -> String {
+        let stripped = value.unicodeScalars
+            .filter { !CharacterSet.controlCharacters.contains($0) }
+        return String(String.UnicodeScalarView(stripped).prefix(cap))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Writes the Dart-gated widget snapshot. Native re-validates
+    /// anyway (kind allowlist, caps, cover only when titled and
+    /// downscaled/capped here) so a Dart bug cannot put an
+    /// arbitrary title or a multi-megabyte image on the Home
+    /// Screen. Reload is signature-throttled: identical snapshots
+    /// never reload, non-clear changes reload at most once a
+    /// minute, clears always reload immediately.
+    static func writeWidgetSnapshot(_ raw: [String: Any]) -> Bool {
+        guard let defaults else { return false }
+        let kind = raw["kind"] as? String ?? ""
+        guard ["clear", "empty", "generic", "titled"].contains(kind) else {
+            return false
+        }
+        let container = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: identifier)
+        let coverURL = container?.appendingPathComponent(coverFile)
+        if kind == "clear" {
+            defaults.removeObject(forKey: widgetSnapshotKey)
+            defaults.removeObject(forKey: widgetSignatureKey)
+            if let coverURL { try? FileManager.default.removeItem(at: coverURL) }
+            reloadWidget(defaults: defaults, force: true)
+            return true
+        }
+        let title = clean(raw["title"] as? String ?? "", cap: 120)
+        guard !title.isEmpty else { return false }
+        let sub = clean(raw["sub"] as? String ?? "", cap: 120)
+        let rawProgress = (raw["progress"] as? NSNumber)?.intValue ?? 0
+        let progress = min(max(rawProgress, 0), 100)
+        // Cover: titled only, base64 from Dart (it fetched with the
+        // source headers), downscaled to <=320px and JPEG-capped
+        // here. Any other kind deletes a previous cover file.
+        var coverStamp = ""
+        if kind == "titled",
+           let base64 = raw["coverBase64"] as? String,
+           base64.count <= 2_000_000,
+           let data = Data(base64Encoded: base64),
+           let image = UIImage(data: data),
+           let coverURL,
+           let jpeg = downscaledJPEG(image) {
+            try? jpeg.write(to: coverURL, options: .atomic)
+            coverStamp = "\(jpeg.count)"
+        } else if let coverURL {
+            try? FileManager.default.removeItem(at: coverURL)
+        }
+        let signature = [kind, title, sub, "\(progress)", coverStamp]
+            .joined(separator: "|")
+        defaults.set(
+            ["kind": kind, "title": title, "sub": sub,
+             "progress": progress],
+            forKey: widgetSnapshotKey)
+        if defaults.string(forKey: widgetSignatureKey) != signature {
+            defaults.set(signature, forKey: widgetSignatureKey)
+            reloadWidget(defaults: defaults, force: false)
+        }
+        return true
+    }
+
+    private static func reloadWidget(defaults: UserDefaults, force: Bool) {
+        let now = Date().timeIntervalSince1970
+        let last = defaults.double(forKey: widgetReloadKey)
+        guard force || now - last >= 60 else { return }
+        defaults.set(now, forKey: widgetReloadKey)
+        WidgetCenter.shared.reloadTimelines(ofKind: "HutatsuContinueWidget")
+    }
+
+    /// <=320px on the long edge, JPEG quality stepped down until
+    /// <=200 KB; nil when even that fails (widget shows generic
+    /// art instead of a huge file in the shared container).
+    private static func downscaledJPEG(_ image: UIImage) -> Data? {
+        let maxEdge: CGFloat = 320
+        let size = image.size
+        guard size.width > 0, size.height > 0 else { return nil }
+        let scale = min(1, maxEdge / max(size.width, size.height))
+        let target = CGSize(width: max(1, size.width * scale),
+                            height: max(1, size.height * scale))
+        let renderer = UIGraphicsImageRenderer(size: target)
+        let resized = renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: target))
+        }
+        for quality in [0.7, 0.5, 0.35] {
+            if let data = resized.jpegData(compressionQuality: quality),
+               data.count <= 200_000 {
+                return data
+            }
+        }
+        return nil
+    }
+
+    /// Snapshots the share acceptMode for the extension UI.
+    /// Unknown values degrade to searchOnly (saving fails closed).
+    static func writeShareGate(_ raw: [String: Any]) -> Bool {
+        guard let defaults else { return false }
+        let mode = raw["acceptMode"] as? String ?? ""
+        let safe = ["full", "searchOnly", "none"].contains(mode)
+            ? mode : "searchOnly"
+        defaults.set(safe, forKey: shareAcceptModeKey)
+        defaults.set(Date().timeIntervalSince1970, forKey: shareGateDateKey)
+        return true
+    }
+
+    /// Atomically takes the share inbox (read + clear) and
+    /// re-validates every payload: caps, action allowlist, count.
+    /// Nil suite = nil result (Dart defers, nothing is invented).
+    static func takeShareInbox() -> [[String: Any]]? {
+        guard let defaults else { return nil }
+        let raw = defaults.array(forKey: shareInboxKey) ?? []
+        defaults.removeObject(forKey: shareInboxKey)
+        var seen = Set<String>()
+        var out: [[String: Any]] = []
+        for entry in raw {
+            guard let item = entry as? [String: Any],
+                  let id = item["id"] as? String,
+                  !id.isEmpty, id.count <= 64,
+                  let value = item["value"] as? String,
+                  !value.trimmingCharacters(
+                      in: .whitespacesAndNewlines).isEmpty,
+                  value.count <= 2048,
+                  let action = item["action"] as? String,
+                  action == "search" || action == "save",
+                  seen.insert("\(action)|\(value)").inserted else {
+                continue
+            }
+            out.append([
+                "id": id, "value": value, "action": action,
+                "createdAtMs": (item["createdAtMs"] as? NSNumber)?
+                    .intValue ?? 0,
+            ])
+            if out.count >= 20 { break }
+        }
+        return out
+    }
+
+    static func clearShareInbox() -> Bool {
+        guard let defaults else { return false }
+        defaults.removeObject(forKey: shareInboxKey)
+        return true
     }
 }
 #endif

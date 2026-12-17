@@ -6,5 +6,12 @@
 	     codesign swaps it for production when signing a distribution build. -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Ronde 75: shared with the RemoteActivity widget appex and
+	     the ShareExtension (continue snapshot + share inbox).
+	     The group must also exist in the owner's provisioning. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.hutatsu.app</string>
+	</array>
 </dict>
 </plist>
