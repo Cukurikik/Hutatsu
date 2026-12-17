@@ -1,0 +1,29 @@
+# Hutatsu sync door (Cloudflare C2).
+# Verifies the caller's Supabase JWT against the project JWKS (ES256/RS256
+# only, HS256 legacy rejected), validates a small sync batch, then forwards
+# the caller's own JWT to the C3 merge RPC so Postgres RLS decides.
+# No service-role/secret key lives here — only the publishable key the app
+# already ships.
+#
+# Deploy:  wrangler deploy   (from this directory)
+# The C3 merge RPCs do not exist yet: SYNC_RPC_PUSH / SYNC_RPC_PULL stay
+# empty and authenticated sync calls answer a structured 503
+# sync_unavailable (client keeps its local queue). Fill both names only
+# when the C3 RPCs are live and granted to `authenticated` only.
+name = "hutatsu-sync"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+account_id = "f42c984dced6af826814bc3cf0dd42da"
+
+[observability]
+enabled = true
+
+[vars]
+SUPABASE_URL = "https://zibmauudqtmuxfudfuyc.supabase.co"
+# Publishable key — public by design, same one the app ships and the C1
+# keepalive Worker uses. The Worker refuses sb_secret_/service-role keys.
+SUPABASE_ANON_KEY = "sb_publishable_aMAtR9dUicapODT9IeHAOA_neH7siYn"
+# C3 pending: leave empty until the merge RPCs exist (see README contract).
+SYNC_RPC_PUSH = ""
+SYNC_RPC_PULL = ""
