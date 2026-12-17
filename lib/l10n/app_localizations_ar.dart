@@ -7035,6 +7035,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoUpdateExtension => 'تحديث الإضافة';
 
   @override
+  String get echoBrowseCatalog => 'تصفح الكتالوج';
+
+  @override
+  String get echoCatalogUnavailable => 'الكتالوج غير متاح لهذا الملف الشخصي.';
+
+  @override
+  String get echoCatalogUnsupported =>
+      'لا يحتوي هذا الامتداد على كتالوج للتصفح.';
+
+  @override
+  String get echoCatalogEmpty => 'لا شيء هنا بعد.';
+
+  @override
+  String get echoPlayAll => 'تشغيل الكل';
+
+  @override
+  String get echoRadio => 'راديو';
+
+  @override
+  String get echoKindTrack => 'أغنية';
+
+  @override
+  String get echoKindAlbum => 'ألبوم';
+
+  @override
+  String get echoKindArtist => 'فنان';
+
+  @override
+  String get echoKindPlaylist => 'قائمة تشغيل';
+
+  @override
   String get statistics => 'الإحصائيات';
 
   @override

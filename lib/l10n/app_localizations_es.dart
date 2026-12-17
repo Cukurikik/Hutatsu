@@ -7003,6 +7003,38 @@ class AppLocalizationsEs extends AppLocalizations {
   String get echoUpdateExtension => 'Actualizar extensión';
 
   @override
+  String get echoBrowseCatalog => 'Explorar catálogo';
+
+  @override
+  String get echoCatalogUnavailable =>
+      'El catálogo no está disponible para este perfil.';
+
+  @override
+  String get echoCatalogUnsupported =>
+      'Esta extensión no tiene catálogo para explorar.';
+
+  @override
+  String get echoCatalogEmpty => 'Todavía no hay nada aquí.';
+
+  @override
+  String get echoPlayAll => 'Reproducir todo';
+
+  @override
+  String get echoRadio => 'Radio';
+
+  @override
+  String get echoKindTrack => 'Canción';
+
+  @override
+  String get echoKindAlbum => 'Álbum';
+
+  @override
+  String get echoKindArtist => 'Artista';
+
+  @override
+  String get echoKindPlaylist => 'Lista de reproducción';
+
+  @override
   String get statistics => 'Estadísticas';
 
   @override

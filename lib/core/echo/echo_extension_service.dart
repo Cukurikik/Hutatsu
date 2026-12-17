@@ -10,6 +10,7 @@ import '../dexgate/dex_install.dart';
 import '../dexgate/dex_trust.dart';
 import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
+import 'echo_catalog.dart';
 import 'echo_index.dart';
 import 'echo_repo_url.dart';
 import 'echo_track.dart';
@@ -312,6 +313,11 @@ class EchoExtensionService {
             'author': '${raw['author'] ?? ''}',
             'hasSearch': raw['hasSearch'] == true,
             'hasTrack': raw['hasTrack'] == true,
+            'hasHomeFeed': raw['hasHomeFeed'] == true,
+            'hasRadio': raw['hasRadio'] == true,
+            'hasAlbum': raw['hasAlbum'] == true,
+            'hasArtist': raw['hasArtist'] == true,
+            'hasPlaylist': raw['hasPlaylist'] == true,
             'needsLogin': raw['needsLogin'] == true,
           };
           if (record['hasSearch'] != true || record['hasTrack'] != true) {
@@ -408,7 +414,13 @@ class EchoExtensionService {
   /// Loads an already-installed, gate-verified extension into
   /// the native registry (boot / first use). The native side
   /// re-checks the pin mirror before any classloader exists.
-  Future<bool> loadInstalled(String artifactKey, String path, String id) {
+  /// Returns the bridge capability map, or null when the
+  /// extension could not be loaded.
+  Future<Map<String, dynamic>?> loadInstalled(
+    String artifactKey,
+    String path,
+    String id,
+  ) {
     // Serialised with install/accept/uninstall for the same
     // artifact (R59 review MEDIUM-3): a load must not race a
     // pin swap or an uninstall of the file it is loading.
@@ -419,9 +431,14 @@ class EchoExtensionService {
           'path': path,
           'expectedId': id,
         }).timeout(callTimeout);
-        return raw is Map;
+        return raw is Map
+            ? {
+                for (final e in raw.entries)
+                  if (e.key is String) e.key as String: e.value,
+              }
+            : null;
       } catch (_) {
-        return false;
+        return null;
       }
     });
   }
@@ -570,6 +587,11 @@ class EchoExtensionService {
       raw = await _invoke('resolve', {
         'artifactKey': track.extensionKey,
         'track': track.trackJson,
+        // Binding: the bridge decodes the payload and refuses
+        // it when its id or explicit flag contradicts the
+        // track Dart gated on.
+        'trackId': track.id,
+        'isExplicit': track.isExplicit,
       }).timeout(callTimeout);
     } on TimeoutException {
       throw const EchoFormatException('The extension timed out.');
@@ -587,5 +609,70 @@ class EchoExtensionService {
       );
     }
     return streams;
+  }
+
+  /// First page of one loaded extension's home feed
+  /// (pilihan 18). Returns the raw bridge payload, or null
+  /// when the extension has no HomeFeedClient — LibraryFeed
+  /// is deliberately never asked for (it needs an account
+  /// login Hutatsu does not perform). Mapping and gating
+  /// happen in the manager/catalog mapper.
+  Future<Object?> homeFeed(String artifactKey) async {
+    final Object? raw;
+    try {
+      raw = await _invoke('homeFeed', {
+        'artifactKey': artifactKey,
+      }).timeout(callTimeout);
+    } on TimeoutException {
+      throw const EchoFormatException('The extension timed out.');
+    } catch (_) {
+      throw const EchoFormatException('The extension catalog failed.');
+    }
+    if (raw is Map && raw['supported'] == false) return null;
+    return raw;
+  }
+
+  /// Opens one catalog entity (album/artist/playlist/radio)
+  /// in its owning extension. The payload is bound to the
+  /// entity id + explicit label before it crosses the
+  /// channel, and the bridge re-checks the decoded entity
+  /// against the same binding.
+  Future<Object?> catalogDetail(EchoCatalogEntity entity) =>
+      _catalogCall('catalogDetail', entity);
+
+  /// Starts radio from a seed entity (track/album/artist/
+  /// playlist) in its owning extension.
+  Future<Object?> radio(EchoCatalogEntity seed) =>
+      _catalogCall('radio', seed);
+
+  Future<Object?> _catalogCall(String method, EchoCatalogEntity entity) async {
+    if (bindEchoPayload(
+          entity.payload,
+          id: entity.id,
+          explicit: switch (entity.explicitState) {
+            EchoExplicitState.explicit => true,
+            EchoExplicitState.clean => false,
+            EchoExplicitState.unknown => null,
+          },
+        ) ==
+        null) {
+      throw const EchoFormatException('The extension catalog failed.');
+    }
+    final Object? raw;
+    try {
+      raw = await _invoke(method, {
+        'artifactKey': entity.extensionKey,
+        'kind': entity.kind.name,
+        'entityId': entity.id,
+        'isExplicit': entity.isExplicit,
+        'payload': entity.payload,
+      }).timeout(callTimeout);
+    } on TimeoutException {
+      throw const EchoFormatException('The extension timed out.');
+    } catch (_) {
+      throw const EchoFormatException('The extension catalog failed.');
+    }
+    if (raw is Map && raw['supported'] == false) return null;
+    return raw;
   }
 }

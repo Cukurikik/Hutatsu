@@ -7,7 +7,10 @@ import '../../core/echo/echo_index.dart';
 import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
+import '../../core/playback/playback_prefs.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/profile_sources.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart';
@@ -15,6 +18,8 @@ import '../../core/tv/tv_text_field.dart';
 import '../../l10n/l10n.dart';
 import '../tts/system_tts.dart';
 import 'dex_trust_dialog.dart';
+import 'echo_catalog_screen.dart';
+import 'echo_mini_bar.dart';
 import 'locked_sources_banner.dart';
 import 'suggested_repo_section.dart';
 import 'suggested_repos.dart';
@@ -44,12 +49,43 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   List<EchoTrack> _tracks = const [];
   FocusNode? _tvUrlFocus;
 
+  @override
+  void initState() {
+    super.initState();
+    // Search/catalog state captured under one identity/gate
+    // context clears when that context changes (profile,
+    // 18+ toggle, incognito) instead of surfacing under the
+    // new one.
+    IncognitoMode.notifier.addListener(_clearContextState);
+    PlaybackPrefs.nsfwSourcesChanges.addListener(_clearContextState);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.addListener(
+        _clearContextState,
+      );
+    }
+  }
+
+  void _clearContextState() {
+    if (!mounted) return;
+    setState(() {
+      _tracks = const [];
+      _searching = false;
+    });
+  }
+
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
   EchoManager get _manager => sl<EchoManager>();
   EchoPlayer get _player => sl<EchoPlayer>();
 
   @override
   void dispose() {
+    IncognitoMode.notifier.removeListener(_clearContextState);
+    PlaybackPrefs.nsfwSourcesChanges.removeListener(_clearContextState);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.removeListener(
+        _clearContextState,
+      );
+    }
     _tvUrlFocus?.dispose();
     _url.dispose();
     _trackQuery.dispose();
@@ -191,7 +227,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         backgroundColor: AppColors.bg,
         title: Text(l10n.echoExtensions, style: AppText.barTitle),
       ),
-      bottomNavigationBar: _miniBar(context),
+      bottomNavigationBar: const EchoMiniBar(),
       body: ListenableBuilder(
         listenable: Listenable.merge([_manager, _player]),
         builder: (context, _) {
@@ -220,6 +256,14 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                       Text(
                         l10n.echoNoActiveExtensions,
                         style: AppText.caption,
+                      ),
+                    if (!_manager.catalogAvailable)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          l10n.echoCatalogUnavailable,
+                          style: AppText.caption,
+                        ),
                       ),
                     const SizedBox(height: 8),
                     Row(
@@ -382,80 +426,6 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     return screen;
   }
 
-  Widget? _miniBar(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _player,
-      builder: (context, _) {
-        final track = _player.current;
-        if (track == null) return const SizedBox.shrink();
-        final duration = _player.duration;
-        final position = _player.position;
-        return Container(
-          color: AppColors.surface,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          track.title,
-                          style: AppText.body,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          track.artistLine,
-                          style: AppText.caption,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.skip_previous_rounded),
-                    onPressed: () => _player.previous(),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      _player.isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                    ),
-                    onPressed: () => _player.toggle(),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.skip_next_rounded),
-                    onPressed: () => _player.next(),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.stop_rounded),
-                    onPressed: () => _player.stop(),
-                  ),
-                ],
-              ),
-              if (duration > Duration.zero)
-                Slider(
-                  value: position.inMilliseconds
-                      .clamp(0, duration.inMilliseconds)
-                      .toDouble(),
-                  max: duration.inMilliseconds.toDouble(),
-                  onChanged: (value) => _player.seek(
-                    Duration(milliseconds: value.round()),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   Widget _trackRow(BuildContext context, EchoTrack track, int index) {
     final playing =
         _player.current?.extensionKey == track.extensionKey &&
@@ -476,6 +446,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
+      trailing: echoRadioButton(context, track),
       onTap: () => _play(index),
     );
   }
@@ -576,6 +547,29 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               ],
             ),
           ),
+          // Catalog browse (pilihan 18): explicit tap only —
+          // opening this screen loads no catalog and no
+          // extension code. Hidden while the catalog gate is
+          // shut (guest / identity not loaded) or the
+          // extension is known to have no home feed.
+          if (repo.isInstalled(ext) &&
+              repo.isUserEnabled(ext) &&
+              _manager.catalogAvailable &&
+              repo.capability(ext, 'hasHomeFeed') != false)
+            IconButton(
+              tooltip: l10n.echoBrowseCatalog,
+              icon: const Icon(Icons.library_music_rounded),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => EchoCatalogScreen(
+                      extensionKey: repo.artifactKey(ext),
+                      extensionName: ext.name,
+                    ),
+                  ),
+                );
+              },
+            ),
           if (repo.isInstalled(ext))
             IconButton(
               tooltip: l10n.echoUpdateExtension,

@@ -12082,6 +12082,66 @@ abstract class AppLocalizations {
   /// **'Update extension'**
   String get echoUpdateExtension;
 
+  /// No description provided for @echoBrowseCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse catalog'**
+  String get echoBrowseCatalog;
+
+  /// No description provided for @echoCatalogUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The catalog is not available for this profile.'**
+  String get echoCatalogUnavailable;
+
+  /// No description provided for @echoCatalogUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension has no catalog to browse.'**
+  String get echoCatalogUnsupported;
+
+  /// No description provided for @echoCatalogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.'**
+  String get echoCatalogEmpty;
+
+  /// No description provided for @echoPlayAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Play all'**
+  String get echoPlayAll;
+
+  /// No description provided for @echoRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get echoRadio;
+
+  /// No description provided for @echoKindTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track'**
+  String get echoKindTrack;
+
+  /// No description provided for @echoKindAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get echoKindAlbum;
+
+  /// No description provided for @echoKindArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get echoKindArtist;
+
+  /// No description provided for @echoKindPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get echoKindPlaylist;
+
   /// No description provided for @statistics.
   ///
   /// In en, this message translates to:

@@ -14,6 +14,7 @@ import '../dexgate/dex_trust.dart';
 import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import '../profiles/profile_sources.dart';
+import 'echo_catalog.dart';
 import 'echo_extension_service.dart';
 import 'echo_index.dart';
 import 'echo_repo_url.dart';
@@ -81,6 +82,49 @@ class EchoRepo {
 
   String artifactKey(EchoExtensionInfo extension) =>
       echoArtifactKey(tag, extension.id);
+
+  /// Bridge capability recorded at install/load time
+  /// (`hasHomeFeed`, `hasRadio`, ...). Null when the record
+  /// predates capability recording: unknown, not unsupported
+  /// — the first tap loads the extension and learns.
+  bool? capability(EchoExtensionInfo extension, String key) {
+    final value = installed[extension.id]?[key];
+    return value is bool ? value : null;
+  }
+}
+
+/// The identity/privacy context a catalog or playback action
+/// was captured under. Every await in a catalog call
+/// re-checks the capture: a profile switch, identity change,
+/// Kids/guest transition, 18+ toggle or incognito flip
+/// mid-flight discards the result instead of surfacing it
+/// under the new context.
+class EchoContextSnapshot {
+  const EchoContextSnapshot({
+    required this.profileId,
+    required this.identityLoaded,
+    required this.isKids,
+    required this.isGuest,
+    required this.incognito,
+    required this.nsfwAllowed,
+  });
+
+  final String profileId;
+  final bool identityLoaded;
+  final bool isKids;
+  final bool isGuest;
+  final bool incognito;
+
+  /// Combined 18+ gate at capture time.
+  final bool nsfwAllowed;
+
+  bool sameAs(EchoContextSnapshot other) =>
+      profileId == other.profileId &&
+      identityLoaded == other.identityLoaded &&
+      isKids == other.isKids &&
+      isGuest == other.isGuest &&
+      incognito == other.incognito &&
+      nsfwAllowed == other.nsfwAllowed;
 }
 
 class EchoInstallException implements Exception {
@@ -103,6 +147,10 @@ class EchoManager extends ChangeNotifier {
     this.profiles,
     Duration? fetchTimeout,
     bool Function()? nsfwAllowed,
+    bool Function()? identityLoaded,
+    bool Function()? isKids,
+    bool Function()? isGuest,
+    bool Function()? incognito,
     IndexCache? indexCache,
     IndexFetcher? indexFetcher,
     EchoExtensionService? service,
@@ -112,6 +160,10 @@ class EchoManager extends ChangeNotifier {
        _indexFetcher = indexFetcher,
        _fetchTimeout = fetchTimeout ?? defaultFetchTimeout,
        _nsfwAllowed = nsfwAllowed,
+       _identityLoaded = identityLoaded,
+       _isKids = isKids,
+       _isGuest = isGuest,
+       _incognito = incognito,
        _service = service ?? EchoExtensionService(dio: dio),
        androidSupported = androidSupported ?? Platform.isAndroid;
 
@@ -127,6 +179,10 @@ class EchoManager extends ChangeNotifier {
   final ProfileSources? profiles;
   final Duration _fetchTimeout;
   final bool Function()? _nsfwAllowed;
+  final bool Function()? _identityLoaded;
+  final bool Function()? _isKids;
+  final bool Function()? _isGuest;
+  final bool Function()? _incognito;
   final EchoExtensionService _service;
 
   /// Echo extensions are Android DEX; other platforms get an
@@ -142,19 +198,54 @@ class EchoManager extends ChangeNotifier {
   final SerialQueue _recordQueue = SerialQueue();
   final Set<String> _loadedArtifacts = {};
 
-  /// Called when playback from an extension must stop
-  /// (disable, master off, repo removed). Wired by the player.
-  void Function(String artifactKey)? onExtensionStopped;
+  // Playback-stop listeners. A set, not a single callback
+  // slot: constructing a second player must never silently
+  // unwire the first one's stop path, and disposing one
+  // must never clear another's (singleton-callback safety,
+  // ronde 78). A throwing listener never blocks the rest.
+  final Set<void Function(String artifactKey)> _extensionStoppedListeners =
+      {};
+  final Set<void Function()> _playbackMustStopListeners = {};
+  final Set<void Function()> _adultGateClosedListeners = {};
 
-  /// Called when all Echo playback must stop regardless of
-  /// extension (profile context changed). Wired by the player.
-  void Function()? onPlaybackMustStop;
+  void addExtensionStoppedListener(
+    void Function(String artifactKey) listener,
+  ) => _extensionStoppedListeners.add(listener);
+  void removeExtensionStoppedListener(
+    void Function(String artifactKey) listener,
+  ) => _extensionStoppedListeners.remove(listener);
+  void addPlaybackMustStopListener(void Function() listener) =>
+      _playbackMustStopListeners.add(listener);
+  void removePlaybackMustStopListener(void Function() listener) =>
+      _playbackMustStopListeners.remove(listener);
+  void addAdultGateClosedListener(void Function() listener) =>
+      _adultGateClosedListeners.add(listener);
+  void removeAdultGateClosedListener(void Function() listener) =>
+      _adultGateClosedListeners.remove(listener);
 
-  /// Called when the 18+ toggle has been turned off: the
-  /// player stops an explicit track or an adult-flagged
-  /// extension immediately (stop means stop). Wired by the
-  /// player; invoked from the injector's prefs listener.
-  void Function()? onAdultGateClosed;
+  void _notifyExtensionStopped(String artifactKey) {
+    for (final listener in [..._extensionStoppedListeners]) {
+      try {
+        listener(artifactKey);
+      } catch (_) {}
+    }
+  }
+
+  void _notifyPlaybackMustStop() {
+    for (final listener in [..._playbackMustStopListeners]) {
+      try {
+        listener();
+      } catch (_) {}
+    }
+  }
+
+  void _notifyAdultGateClosed() {
+    for (final listener in [..._adultGateClosedListeners]) {
+      try {
+        listener();
+      } catch (_) {}
+    }
+  }
 
   /// Profile switch / context change: music started under the
   /// old profile never continues under the new one (R59
@@ -162,7 +253,7 @@ class EchoManager extends ChangeNotifier {
   /// that is no longer active, so a missed stop still cannot
   /// resolve the stale queue.
   void handleProfileContextChanged() {
-    onPlaybackMustStop?.call();
+    _notifyPlaybackMustStop();
     _changed();
   }
 
@@ -171,7 +262,7 @@ class EchoManager extends ChangeNotifier {
   /// next resolve.
   void handleNsfwGateClosed() {
     if (nsfwAllowed) return;
-    onAdultGateClosed?.call();
+    _notifyAdultGateClosed();
     _changed();
   }
 
@@ -181,6 +272,8 @@ class EchoManager extends ChangeNotifier {
   bool isTrackPlayable(EchoTrack track, String? profileId) {
     if (profileId == null || profileId != _profileId) return false;
     if (track.isExplicit && !nsfwAllowed) return false;
+    if (track.explicitUnknown && isKids) return false;
+    if (track.fromCatalog && !catalogAvailable) return false;
     return _currentlyActive(track.extensionKey, profileId) != null;
   }
 
@@ -203,7 +296,45 @@ class EchoManager extends ChangeNotifier {
 
   String get _profileId => profiles?.effective() ?? 'default';
 
-  bool get nsfwAllowed => _nsfwAllowed?.call() ?? false;
+  /// Combined 18+ gate (ronde 78 audit): the toggle alone
+  /// never opens adult content — Kids and an unloaded
+  /// identity close it regardless of the toggle. Absent
+  /// callbacks fail closed for identity.
+  bool get nsfwAllowed =>
+      (_nsfwAllowed?.call() ?? false) && !isKids && identityLoaded;
+
+  bool get identityLoaded => _identityLoaded?.call() ?? false;
+  bool get isKids => _isKids?.call() ?? false;
+  bool get isGuest => _isGuest?.call() ?? false;
+  bool get incognito => _incognito?.call() ?? false;
+
+  EchoContextSnapshot captureContext() => EchoContextSnapshot(
+    profileId: _profileId,
+    identityLoaded: identityLoaded,
+    isKids: isKids,
+    isGuest: isGuest,
+    incognito: incognito,
+    nsfwAllowed: nsfwAllowed,
+  );
+
+  bool contextStillValid(EchoContextSnapshot captured) =>
+      captured.sameAs(captureContext());
+
+  /// Catalog/radio fail closed for guest and unloaded
+  /// identity: a guest bucket inherits the primary profile's
+  /// source list, so browsing under it would surface another
+  /// identity's extensions and consent. Kids may browse —
+  /// filtered to proven-clean entities by the mapper.
+  bool get catalogAvailable => identityLoaded && !isGuest;
+
+  EchoCatalogGate get catalogGate =>
+      (nsfwAllowed: nsfwAllowed, isKids: isKids);
+
+  /// Gate/context changed under an open catalog surface
+  /// (18+ toggle either way, incognito flip): listeners
+  /// clear their state; playback stop is handled by
+  /// [handleNsfwGateClosed] / profile context separately.
+  void handleGateContextChanged() => _changed();
 
   bool get masterEnabled => _masterEnabledFor(_profileId);
 
@@ -634,7 +765,7 @@ class EchoManager extends ChangeNotifier {
         for (final old in repo.extensions) {
           if (!repo.isUserEnabled(old)) continue;
           if (mustStop(old)) {
-            onExtensionStopped?.call(repo.artifactKey(old));
+            _notifyExtensionStopped(repo.artifactKey(old));
           }
         }
         _changed();
@@ -697,13 +828,13 @@ class EchoManager extends ChangeNotifier {
       // uninstalled — but this profile removed it, so its
       // playback stops now.
       for (final ext in repo.extensions) {
-        onExtensionStopped?.call(repo.artifactKey(ext));
+        _notifyExtensionStopped(repo.artifactKey(ext));
       }
     }
     for (final record in toUninstall) {
       final artifactKey = '${record['artifactKey']}';
       _loadedArtifacts.remove(artifactKey);
-      onExtensionStopped?.call(artifactKey);
+      _notifyExtensionStopped(artifactKey);
       await _service.uninstall(artifactKey, record['path'] as String?);
     }
     _changed();
@@ -713,7 +844,7 @@ class EchoManager extends ChangeNotifier {
   /// flag are forgotten, so a later profile reusing the id
   /// inherits nothing (HIGH-2 class). Playback stops first.
   Future<void> forgetProfile(String profileId) async {
-    onPlaybackMustStop?.call();
+    _notifyPlaybackMustStop();
     await _recordQueue.run(() async {
       for (final repo in _storedRepos()) {
         final byProfile = {
@@ -744,7 +875,7 @@ class EchoManager extends ChangeNotifier {
       for (final repo in _storedRepos()) {
         if (!_ownsFor(repo.key, profileId)) continue;
         for (final ext in repo.extensions) {
-          onExtensionStopped?.call(repo.artifactKey(ext));
+          _notifyExtensionStopped(repo.artifactKey(ext));
         }
       }
     }
@@ -915,7 +1046,7 @@ class EchoManager extends ChangeNotifier {
       return;
     }
     if (!enabled) {
-      onExtensionStopped?.call(freshRepo.artifactKey(freshExt));
+      _notifyExtensionStopped(freshRepo.artifactKey(freshExt));
     }
   }
 
@@ -1061,7 +1192,7 @@ class EchoManager extends ChangeNotifier {
       }
       // Replacing the DEX under a playing track would keep
       // old code running; stop first (stop means stop).
-      onExtensionStopped?.call(freshRepo.artifactKey(freshExt));
+      _notifyExtensionStopped(freshRepo.artifactKey(freshExt));
       final record = await _service.install(
         repoTag: freshRepo.tag,
         extension: freshExt,
@@ -1244,14 +1375,53 @@ class EchoManager extends ChangeNotifier {
     if (path == null || path.isEmpty) {
       throw const EchoInstallException('This extension is not installed.');
     }
-    final ok = await _service.loadInstalled(artifactKey, path, ext.id);
-    if (!ok) {
+    final capabilities = await _service.loadInstalled(
+      artifactKey,
+      path,
+      ext.id,
+    );
+    if (capabilities == null) {
       throw const EchoInstallException(
         'This extension could not be loaded. It may have been '
         'quarantined by the trust gate.',
       );
     }
     _loadedArtifacts.add(artifactKey);
+    // Learn capabilities for records installed before they
+    // were recorded, so browse/radio buttons can be honest
+    // without another load. Best-effort device state only.
+    final fresh = _storedRepo(repo.key);
+    final freshRecord = fresh?.installed[ext.id];
+    if (fresh != null && freshRecord != null) {
+      var dirty = false;
+      final updated = Map<String, dynamic>.from(freshRecord);
+      for (final key in const [
+        'hasHomeFeed',
+        'hasRadio',
+        'hasAlbum',
+        'hasArtist',
+        'hasPlaylist',
+      ]) {
+        if (capabilities[key] is bool && updated[key] != capabilities[key]) {
+          updated[key] = capabilities[key];
+          dirty = true;
+        }
+      }
+      if (dirty) {
+        await _recordQueue.run(() async {
+          final current = _storedRepo(repo.key);
+          if (current == null) return;
+          final map = _storedMap(current);
+          final installed = Map<String, dynamic>.from(
+            map['installed'] as Map? ?? const {},
+          );
+          if (!installed.containsKey(ext.id)) return;
+          installed[ext.id] = updated;
+          map['installed'] = installed;
+          await _box.put(repo.key, map);
+        });
+      }
+    }
   }
 
   /// Searches every active extension; one extension failing
@@ -1277,9 +1447,7 @@ class EchoManager extends ChangeNotifier {
         if (_currentlyActive(artifactKey, profileId) == null) continue;
         // Explicit tracks are adult-gated like flagged
         // extensions: hidden while the 18+ toggle is off.
-        out.addAll(
-          nsfwAllowed ? found : found.where((t) => !t.isExplicit),
-        );
+        out.addAll(found.where((t) => echoTrackAllowed(t, catalogGate)));
       } catch (_) {
         // Isolated per extension: a broken extension yields
         // no tracks, the rest still answer.
@@ -1313,6 +1481,16 @@ class EchoManager extends ChangeNotifier {
           'toggle is off.',
         );
       }
+      if (track.explicitUnknown && isKids) {
+        throw const EchoInstallException(
+          'This track is not marked safe for Kids.',
+        );
+      }
+      if (track.fromCatalog && !catalogAvailable) {
+        throw const EchoInstallException(
+          'The catalog is not available for this profile.',
+        );
+      }
     }
 
     requirePlayable();
@@ -1329,7 +1507,184 @@ class EchoManager extends ChangeNotifier {
         'This extension is no longer active.',
       );
     }
-    return _service.resolveStreams(track);
+    final streams = await _service.resolveStreams(track);
+    // The gate may have closed while the extension resolved:
+    // re-check before the player is handed anything to open.
+    requirePlayable();
+    if (_currentlyActive(track.extensionKey, captured) == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    return streams;
+  }
+
+  // ---- catalog + radio (pilihan 18) ----
+
+  /// Active extensions that may offer a catalog: capability
+  /// known-true or not yet learned, never known-false.
+  /// Empty while the catalog gate is shut (guest / identity
+  /// not loaded). Listing never loads extension code.
+  List<({EchoRepo repo, EchoExtensionInfo extension})>
+  get catalogExtensions {
+    if (!catalogAvailable) return const [];
+    return [
+      for (final active in activeExtensions)
+        if (active.repo.capability(active.extension, 'hasHomeFeed') !=
+            false)
+          active,
+    ];
+  }
+
+  bool radioSupportedFor(String artifactKey) {
+    for (final active in activeExtensions) {
+      if (active.repo.artifactKey(active.extension) == artifactKey) {
+        return active.repo.capability(active.extension, 'hasRadio') !=
+            false;
+      }
+    }
+    return false;
+  }
+
+  void _requireCatalogContext(EchoContextSnapshot captured) {
+    if (!contextStillValid(captured) || !catalogAvailable) {
+      throw const EchoInstallException(
+        'The catalog is not available for this profile.',
+      );
+    }
+  }
+
+  /// First page of one extension's home feed. Only ever
+  /// called from an explicit tap on that extension — opening
+  /// the Echo screen loads no catalog and no extension code.
+  /// Null means the extension has no home feed.
+  Future<EchoCatalogFeed?> homeFeed(String artifactKey) async {
+    final captured = captureContext();
+    _requireCatalogContext(captured);
+    final active = _currentlyActive(artifactKey, captured.profileId);
+    if (active == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    await _ensureLoaded(active.repo, active.extension);
+    _requireCatalogContext(captured);
+    if (_currentlyActive(artifactKey, captured.profileId) == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    final raw = await _service.homeFeed(artifactKey);
+    _requireCatalogContext(captured);
+    if (_currentlyActive(artifactKey, captured.profileId) == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    if (raw == null) return null;
+    final shelves = raw is Map
+        ? mapEchoCatalogShelves(
+            raw['shelves'],
+            extensionKey: artifactKey,
+            gate: catalogGate,
+          )
+        : const <EchoCatalogShelf>[];
+    return EchoCatalogFeed(extensionKey: artifactKey, shelves: shelves);
+  }
+
+  /// Opens an album/artist/playlist/radio entity in its
+  /// owning extension. Unknown-explicit kinds fail closed
+  /// for Kids before any extension code runs.
+  Future<EchoCatalogDetail> catalogDetail(EchoCatalogEntity entity) async {
+    final captured = captureContext();
+    _requireCatalogContext(captured);
+    if (!entity.allowedUnder(catalogGate)) {
+      throw const EchoInstallException(
+        'This is not available for this profile.',
+      );
+    }
+    final active = _currentlyActive(
+      entity.extensionKey,
+      captured.profileId,
+    );
+    if (active == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    await _ensureLoaded(active.repo, active.extension);
+    _requireCatalogContext(captured);
+    if (_currentlyActive(entity.extensionKey, captured.profileId) ==
+        null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    final raw = await _service.catalogDetail(entity);
+    _requireCatalogContext(captured);
+    if (_currentlyActive(entity.extensionKey, captured.profileId) ==
+        null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    final detail = mapEchoCatalogDetail(
+      raw,
+      requested: entity,
+      gate: catalogGate,
+    );
+    if (detail == null) {
+      throw const EchoInstallException(
+        'This could not be opened.',
+      );
+    }
+    return detail;
+  }
+
+  /// Radio from a seed the user tapped. Radio itself is
+  /// unknown-explicit, so Kids fail closed before any
+  /// extension code runs; an explicit seed propagates
+  /// explicit to the radio and every track under it. The
+  /// seed is never taken from history — incognito or not,
+  /// nothing about listening is recorded here.
+  Future<EchoCatalogDetail> radio(EchoCatalogEntity seed) async {
+    final captured = captureContext();
+    _requireCatalogContext(captured);
+    if (captured.isKids || !seed.allowedUnder(catalogGate)) {
+      throw const EchoInstallException(
+        'Radio is not available for this profile.',
+      );
+    }
+    final active = _currentlyActive(seed.extensionKey, captured.profileId);
+    if (active == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    await _ensureLoaded(active.repo, active.extension);
+    _requireCatalogContext(captured);
+    if (_currentlyActive(seed.extensionKey, captured.profileId) == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    final raw = await _service.radio(seed);
+    _requireCatalogContext(captured);
+    if (_currentlyActive(seed.extensionKey, captured.profileId) == null) {
+      throw const EchoInstallException(
+        'This extension is no longer active.',
+      );
+    }
+    final detail = mapEchoCatalogDetail(
+      raw,
+      requested: seed,
+      gate: catalogGate,
+      radioSeed: true,
+    );
+    if (detail == null) {
+      throw const EchoInstallException('Radio could not be started.');
+    }
+    return detail;
   }
 
   // ---- bounded fetch (index) ----

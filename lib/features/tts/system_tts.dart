@@ -8,6 +8,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import '../../core/async/latest_only.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/platform/apple_tv.dart';
 import 'piper_engine.dart';
 import 'piper_store.dart';
@@ -136,19 +137,25 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
       return;
     }
     final playing = state == EchoPlaybackState.playing;
+    // Incognito: the notification/session names nothing —
+    // generic title, no artist/album/art, no track id.
+    // Playback controls still work; recording never happens.
+    final generic = IncognitoMode.on;
     mediaItem.add(
-      MediaItem(
-        id: 'echo:${track.extensionKey}:${track.id}',
-        title: track.title,
-        artist: track.artistLine.isEmpty ? null : track.artistLine,
-        album: track.album,
-        duration: track.durationMs == null
-            ? null
-            : Duration(milliseconds: track.durationMs!),
-        artUri: track.coverUrl == null
-            ? null
-            : Uri.tryParse(track.coverUrl!),
-      ),
+      generic
+          ? const MediaItem(id: 'echo:incognito', title: 'Hutatsu')
+          : MediaItem(
+              id: 'echo:${track.extensionKey}:${track.id}',
+              title: track.title,
+              artist: track.artistLine.isEmpty ? null : track.artistLine,
+              album: track.album,
+              duration: track.durationMs == null
+                  ? null
+                  : Duration(milliseconds: track.durationMs!),
+              artUri: track.coverUrl == null
+                  ? null
+                  : Uri.tryParse(track.coverUrl!),
+            ),
     );
     playbackState.add(
       PlaybackState(

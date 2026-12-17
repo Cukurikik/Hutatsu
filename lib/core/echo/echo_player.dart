@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart';
 
+import '../privacy/incognito_mode.dart';
 import 'echo_manager.dart';
 import 'echo_track.dart';
 
@@ -103,18 +104,13 @@ class EchoPlayer extends ChangeNotifier {
       _duration = d;
       notifyListeners();
     });
-    _manager.onExtensionStopped = stopForExtension;
-    _manager.onPlaybackMustStop = () {
-      if (current != null || _state != EchoPlaybackState.idle) {
-        unawaited(stop());
-      }
-    };
-    _manager.onAdultGateClosed = () {
-      final track = current;
-      if (track != null && !_manager.isTrackPlayable(track, _profileId)) {
-        unawaited(stop());
-      }
-    };
+    // Registered in the manager's listener sets and removed
+    // on dispose: a second player never unwires this one,
+    // and this one's dispose never unwires the second.
+    _manager.addExtensionStoppedListener(stopForExtension);
+    _manager.addPlaybackMustStopListener(_onPlaybackMustStop);
+    _manager.addAdultGateClosedListener(_onAdultGateClosed);
+    IncognitoMode.notifier.addListener(_onIncognitoChanged);
   }
 
   final EchoManager _manager;
@@ -135,6 +131,29 @@ class EchoPlayer extends ChangeNotifier {
   Duration _duration = Duration.zero;
   int _generation = 0;
   bool _disposed = false;
+  bool _isLive = false;
+
+  void _onPlaybackMustStop() {
+    if (current != null || _state != EchoPlaybackState.idle) {
+      unawaited(stop());
+    }
+  }
+
+  void _onAdultGateClosed() {
+    final track = current;
+    if (track != null && !_manager.isTrackPlayable(track, _profileId)) {
+      unawaited(stop());
+    }
+  }
+
+  /// Incognito flips re-publish immediately so the shared
+  /// notification turns generic (or back) without waiting
+  /// for the next state change. Playback itself continues:
+  /// incognito suppresses recording and naming, not listening.
+  void _onIncognitoChanged() {
+    if (_disposed || current == null) return;
+    _setState(_state);
+  }
 
   EchoPlaybackState get state => _state;
   EchoTrack? get current =>
@@ -144,6 +163,9 @@ class EchoPlayer extends ChangeNotifier {
   Duration get position => _position;
   Duration get duration => _duration;
   bool get isPlaying => _state == EchoPlaybackState.playing;
+
+  /// The opened stream is live radio: seek is inert.
+  bool get isLive => _isLive;
 
   void _setState(EchoPlaybackState state) {
     _state = state;
@@ -159,6 +181,10 @@ class EchoPlayer extends ChangeNotifier {
     if (queue.isEmpty || startIndex < 0 || startIndex >= queue.length) {
       return;
     }
+    // Singleton surface: another player holding a queue
+    // stops first, so two queues never publish or play.
+    final other = activeInstance;
+    if (other != null && other != this) await other.stop();
     _queue = List.unmodifiable(queue);
     _index = startIndex;
     activeInstance = this;
@@ -170,6 +196,7 @@ class EchoPlayer extends ChangeNotifier {
     final track = current;
     if (track == null) return;
     final generation = ++_generation;
+    _isLive = false;
     _position = Duration.zero;
     _duration = Duration.zero;
     _setState(EchoPlaybackState.resolving);
@@ -183,13 +210,25 @@ class EchoPlayer extends ChangeNotifier {
         profileId: _profileId,
       );
       if (generation != _generation || _disposed) return;
+      // Re-check the gate after resolve, before anything is
+      // opened: a toggle/profile/guest change during resolve
+      // must not let the track start under the new context.
+      if (!_manager.isTrackPlayable(track, _profileId)) {
+        await stop();
+        return;
+      }
       // Try each resolved stream in order (R59 review
       // LOW-3): one dead mirror must not fail the track.
       Object? lastError;
       var opened = false;
       for (final stream in streams) {
         try {
+          if (!_manager.isTrackPlayable(track, _profileId)) {
+            await stop();
+            return;
+          }
           await _backend.open(stream);
+          _isLive = stream.isLive;
           opened = true;
           break;
         } catch (e) {
@@ -200,6 +239,10 @@ class EchoPlayer extends ChangeNotifier {
       if (!opened) throw lastError ?? StateError('no stream opened');
       if (generation != _generation || _disposed) {
         await _backend.stop();
+        return;
+      }
+      if (!_manager.isTrackPlayable(track, _profileId)) {
+        await stop();
         return;
       }
       await _backend.play();
@@ -266,6 +309,9 @@ class EchoPlayer extends ChangeNotifier {
           : Future.value());
 
   Future<void> seek(Duration position) async {
+    // Live radio has no seekable position: inert, including
+    // the media-session seek and previous-track rewind.
+    if (_isLive) return;
     if (_state != EchoPlaybackState.playing &&
         _state != EchoPlaybackState.paused) {
       return;
@@ -315,6 +361,7 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> stop() async {
     if (activeInstance == this) activeInstance = null;
     _generation++;
+    _isLive = false;
     _queue = const [];
     _index = -1;
     _profileId = null;
@@ -337,6 +384,10 @@ class EchoPlayer extends ChangeNotifier {
   @override
   void dispose() {
     if (activeInstance == this) activeInstance = null;
+    _manager.removeExtensionStoppedListener(stopForExtension);
+    _manager.removePlaybackMustStopListener(_onPlaybackMustStop);
+    _manager.removeAdultGateClosedListener(_onAdultGateClosed);
+    IncognitoMode.notifier.removeListener(_onIncognitoChanged);
     _disposed = true;
     _generation++;
     unawaited(_completedSub.cancel());

@@ -57,6 +57,7 @@ import '../widget/continue_widget_snapshot.dart';
 import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
 import '../../features/companion/apple_companion.dart';
+import '../profiles/profile_scope.dart';
 import '../profiles/viewer_profile.dart';
 import '../profiles/profile_lock_store.dart';
 import '../profiles/profile_lock_remote.dart';
@@ -1776,6 +1777,20 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         ? sl<ProfileSources>()
         : null,
     nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Combined gate inputs (ronde 78): adult content needs
+    // toggle + not-Kids + identity loaded, and catalog/radio
+    // fail closed for guest / unloaded identity. Read live
+    // on every check; captured per catalog call.
+    identityLoaded: () =>
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    isKids: () =>
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().activeProfile.isKids,
+    isGuest: () =>
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().dataProfileId == kGuestProfileId,
+    incognito: () => IncognitoMode.on,
   );
   await echoManager.init();
   sl.registerSingleton<EchoManager>(echoManager);
@@ -1793,7 +1808,16 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     if (!sl<PlaybackPrefs>().nsfwSources) {
       echoManager.handleNsfwGateClosed();
     }
+    // Either direction: open catalog surfaces clear state
+    // captured under the old gate.
+    echoManager.handleGateContextChanged();
   });
+  IncognitoMode.notifier.addListener(echoManager.handleGateContextChanged);
+  // First identity load does not bump contextRevision, but
+  // it opens the catalog gate: refresh open surfaces.
+  sl<ViewerProfileStore>().identityRevision.addListener(
+    echoManager.handleGateContextChanged,
+  );
   // DEX trust gate (ronde 52/59): verify installed Echo APKs
   // against their echo: pins in a microtask; changed or
   // unpinned files are quarantined for explicit confirmation

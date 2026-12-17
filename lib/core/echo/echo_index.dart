@@ -111,15 +111,22 @@ bool _isKnownNonMusic(String id) {
   return known.contains(core(id));
 }
 
-bool _nsfwSignal(String text) {
+/// Explicit adult signal in free text (extension id/name/
+/// subtitle, catalog shelf title): absence of a signal is
+/// not a cleanliness claim, presence is enough to gate.
+bool echoAdultSignal(String text) {
   final t = text.toLowerCase();
   return t.contains('hentai') ||
       t.contains('nsfw') ||
       t.contains('adult') ||
       t.contains('asmr') ||
       t.contains('erotic') ||
-      t.contains('porn');
+      t.contains('porn') ||
+      t.contains('18+') ||
+      t.contains('explicit');
 }
+
+bool _nsfwSignal(String text) => echoAdultSignal(text);
 
 String _cap(Object? raw, int max) {
   final s = raw is String ? raw.trim() : '';

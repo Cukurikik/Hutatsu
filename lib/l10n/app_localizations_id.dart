@@ -6984,6 +6984,38 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoUpdateExtension => 'Perbarui ekstensi';
 
   @override
+  String get echoBrowseCatalog => 'Jelajahi katalog';
+
+  @override
+  String get echoCatalogUnavailable =>
+      'Katalog tidak tersedia untuk profil ini.';
+
+  @override
+  String get echoCatalogUnsupported =>
+      'Ekstensi ini tidak punya katalog untuk dijelajahi.';
+
+  @override
+  String get echoCatalogEmpty => 'Belum ada apa-apa di sini.';
+
+  @override
+  String get echoPlayAll => 'Putar semua';
+
+  @override
+  String get echoRadio => 'Radio';
+
+  @override
+  String get echoKindTrack => 'Lagu';
+
+  @override
+  String get echoKindAlbum => 'Album';
+
+  @override
+  String get echoKindArtist => 'Artis';
+
+  @override
+  String get echoKindPlaylist => 'Playlist';
+
+  @override
   String get statistics => 'Statistik';
 
   @override

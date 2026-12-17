@@ -6846,6 +6846,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoUpdateExtension => '拡張機能を更新';
 
   @override
+  String get echoBrowseCatalog => 'カタログを見る';
+
+  @override
+  String get echoCatalogUnavailable => 'このプロフィールではカタログを利用できません。';
+
+  @override
+  String get echoCatalogUnsupported => 'この拡張機能には閲覧できるカタログがありません。';
+
+  @override
+  String get echoCatalogEmpty => 'まだ何もありません。';
+
+  @override
+  String get echoPlayAll => 'すべて再生';
+
+  @override
+  String get echoRadio => 'ラジオ';
+
+  @override
+  String get echoKindTrack => '曲';
+
+  @override
+  String get echoKindAlbum => 'アルバム';
+
+  @override
+  String get echoKindArtist => 'アーティスト';
+
+  @override
+  String get echoKindPlaylist => 'プレイリスト';
+
+  @override
   String get statistics => '統計';
 
   @override

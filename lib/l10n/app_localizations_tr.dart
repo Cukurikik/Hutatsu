@@ -6979,6 +6979,37 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoUpdateExtension => 'Uzantıyı güncelle';
 
   @override
+  String get echoBrowseCatalog => 'Kataloğa göz at';
+
+  @override
+  String get echoCatalogUnavailable => 'Katalog bu profil için kullanılamıyor.';
+
+  @override
+  String get echoCatalogUnsupported =>
+      'Bu uzantının göz atılacak bir kataloğu yok.';
+
+  @override
+  String get echoCatalogEmpty => 'Henüz burada bir şey yok.';
+
+  @override
+  String get echoPlayAll => 'Tümünü çal';
+
+  @override
+  String get echoRadio => 'Radyo';
+
+  @override
+  String get echoKindTrack => 'Parça';
+
+  @override
+  String get echoKindAlbum => 'Albüm';
+
+  @override
+  String get echoKindArtist => 'Sanatçı';
+
+  @override
+  String get echoKindPlaylist => 'Çalma listesi';
+
+  @override
   String get statistics => 'İstatistikler';
 
   @override

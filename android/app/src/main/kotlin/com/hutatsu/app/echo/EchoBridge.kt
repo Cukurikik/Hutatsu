@@ -9,6 +9,8 @@ import dalvik.system.DexClassLoader
 import dev.brahmkshatriya.echo.common.clients.AlbumClient
 import dev.brahmkshatriya.echo.common.clients.ArtistClient
 import dev.brahmkshatriya.echo.common.clients.ExtensionClient
+import dev.brahmkshatriya.echo.common.clients.HomeFeedClient
+import dev.brahmkshatriya.echo.common.clients.RadioClient
 import dev.brahmkshatriya.echo.common.clients.LoginClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.clients.SearchFeedClient
@@ -26,6 +28,7 @@ import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.Metadata
 import dev.brahmkshatriya.echo.common.models.NetworkConnection
 import dev.brahmkshatriya.echo.common.models.Playlist
+import dev.brahmkshatriya.echo.common.models.Radio
 import dev.brahmkshatriya.echo.common.models.Shelf
 import dev.brahmkshatriya.echo.common.models.Streamable
 import dev.brahmkshatriya.echo.common.models.Track
@@ -160,6 +163,9 @@ class EchoBridge(
                     val artifactKey = call.argument<String>("artifactKey")
                     @Suppress("UNCHECKED_CAST")
                     val track = call.argument<Map<String, Any?>>("track")
+                    val trackId = call.argument<String>("trackId")
+                    val isExplicit =
+                        call.argument<Boolean>("isExplicit") ?: false
                     if (artifactKey == null || track == null) {
                         result.error("BAD_ARGS", "args required", null)
                         return@setMethodCallHandler
@@ -167,7 +173,9 @@ class EchoBridge(
                     scope.launch(Dispatchers.IO) {
                         val outcome = runCatching {
                             withTimeout(30_000) {
-                                resolve(artifactKey, track)
+                                resolve(
+                                    artifactKey, track, trackId, isExplicit
+                                )
                             }
                         }
                         withContext(Dispatchers.Main) {
@@ -176,6 +184,72 @@ class EchoBridge(
                                 onFailure = {
                                     result.error(
                                         "RESOLVE", "resolve failed", null
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+                "homeFeed" -> {
+                    val artifactKey = call.argument<String>("artifactKey")
+                    if (artifactKey == null) {
+                        result.error("BAD_ARGS", "artifactKey required", null)
+                        return@setMethodCallHandler
+                    }
+                    scope.launch(Dispatchers.IO) {
+                        val outcome = runCatching {
+                            withTimeout(30_000) { homeFeed(artifactKey) }
+                        }
+                        withContext(Dispatchers.Main) {
+                            outcome.fold(
+                                onSuccess = { result.success(it) },
+                                onFailure = {
+                                    result.error(
+                                        "CATALOG", "catalog failed", null
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+                "catalogDetail", "radio" -> {
+                    val artifactKey = call.argument<String>("artifactKey")
+                    val kind = call.argument<String>("kind")
+                    val entityId = call.argument<String>("entityId")
+                    val isExplicit =
+                        call.argument<Boolean>("isExplicit") ?: false
+                    @Suppress("UNCHECKED_CAST")
+                    val payload =
+                        call.argument<Map<String, Any?>>("payload")
+                    if (artifactKey == null || kind == null ||
+                        entityId == null || payload == null
+                    ) {
+                        result.error("BAD_ARGS", "args required", null)
+                        return@setMethodCallHandler
+                    }
+                    val isRadio = call.method == "radio"
+                    scope.launch(Dispatchers.IO) {
+                        val outcome = runCatching {
+                            withTimeout(30_000) {
+                                if (isRadio) {
+                                    radio(
+                                        artifactKey, kind, entityId,
+                                        isExplicit, payload
+                                    )
+                                } else {
+                                    catalogDetail(
+                                        artifactKey, kind, entityId,
+                                        isExplicit, payload
+                                    )
+                                }
+                            }
+                        }
+                        withContext(Dispatchers.Main) {
+                            outcome.fold(
+                                onSuccess = { result.success(it) },
+                                onFailure = {
+                                    result.error(
+                                        "CATALOG", "catalog failed", null
                                     )
                                 }
                             )
@@ -247,6 +321,14 @@ class EchoBridge(
             "className" to metadata.className,
             "hasSearch" to (client is SearchFeedClient),
             "hasTrack" to (client is TrackClient),
+            // Catalog/radio capability (pilihan 18). LibraryFeed
+            // is deliberately not reported or called: it needs
+            // an account login Hutatsu does not perform.
+            "hasHomeFeed" to (client is HomeFeedClient),
+            "hasRadio" to (client is RadioClient),
+            "hasAlbum" to (client is AlbumClient),
+            "hasArtist" to (client is ArtistClient),
+            "hasPlaylist" to (client is PlaylistClient),
             "needsLogin" to (client is LoginClient)
         )
     }
@@ -470,7 +552,16 @@ class EchoBridge(
                 val page = feed.getPagedData(
                     feed.notSortTabs.firstOrNull()
                 ).pagedData.loadPage(null)
-                out.addAll(page.data.take(100 - out.size))
+                // Explicit album propagates to its tracks.
+                out.addAll(
+                    page.data.take(100 - out.size).map {
+                        if (item.isExplicit && !it.isExplicit) {
+                            it.copy(isExplicit = true)
+                        } else {
+                            it
+                        }
+                    }
+                )
             }
             is Playlist -> {
                 val playlistClient = client as? PlaylistClient ?: return
@@ -544,7 +635,9 @@ class EchoBridge(
 
     private suspend fun resolve(
         artifactKey: String,
-        trackMap: Map<String, Any?>
+        trackMap: Map<String, Any?>,
+        trackId: String?,
+        isExplicit: Boolean
     ): List<Map<String, Any?>> {
         val client = clientFor(artifactKey) as? TrackClient
             ?: error("Extension does not support playback")
@@ -552,6 +645,15 @@ class EchoBridge(
             Track.serializer(),
             channelToJson(trackMap)
         )
+        // Binding: the payload Dart gated on must be the
+        // payload decoded here — same id, and never explicit
+        // under a clean label.
+        require(trackId == null || track.id == trackId) {
+            "Track payload does not match"
+        }
+        require(!track.isExplicit || isExplicit) {
+            "Track payload does not match"
+        }
         val loadedTrack = client.loadTrack(track, false)
         val out = mutableListOf<Map<String, Any?>>()
         // Cap servers/sources walked (R59 review LOW-2): a
@@ -583,5 +685,263 @@ class EchoBridge(
             }
         }
         return out
+    }
+
+    // ---- catalog + radio (pilihan 18) ----
+    //
+    // First page only, capped here and re-capped in Dart:
+    // 20 shelves, 50 entities per shelf, 200 entities/tracks
+    // total, opaque payload at most 64 KiB of JSON. Category
+    // shelves are skipped: their feed is a transient object
+    // that cannot cross the channel, and inventing a payload
+    // for it would break the binding rule. LibraryFeed is
+    // never called.
+
+    private suspend fun firstPageShelves(
+        feed: Feed<Shelf>
+    ): List<Map<String, Any?>> {
+        val page = feed.getPagedData(feed.notSortTabs.firstOrNull())
+            .pagedData.loadPage(null)
+        val out = mutableListOf<Map<String, Any?>>()
+        var total = 0
+        for (shelf in page.data) {
+            if (out.size >= 20 || total >= 200) break
+            val entities: List<EchoMediaItem> = when (shelf) {
+                is Shelf.Lists.Tracks -> shelf.list
+                is Shelf.Lists.Items -> shelf.list
+                is Shelf.Item -> listOf(shelf.media)
+                is Shelf.Lists.Categories -> continue
+                is Shelf.Category -> continue
+            }
+            val subtitle = when (shelf) {
+                is Shelf.Lists<*> -> shelf.subtitle
+                else -> null
+            }
+            val mapped = mutableListOf<Map<String, Any?>>()
+            for (item in entities) {
+                if (mapped.size >= 50 || total >= 200) break
+                val entity = entityMap(item) ?: continue
+                mapped.add(entity)
+                total++
+            }
+            if (mapped.isEmpty()) continue
+            out.add(
+                mapOf(
+                    "id" to shelf.id.take(512),
+                    "title" to shelf.title.take(300),
+                    "subtitle" to subtitle?.take(300),
+                    "entities" to mapped
+                )
+            )
+        }
+        return out
+    }
+
+    private suspend fun firstPageTracks(
+        feed: Feed<Track>,
+        inheritedExplicit: Boolean
+    ): List<Map<String, Any?>> {
+        val page = feed.getPagedData(feed.notSortTabs.firstOrNull())
+            .pagedData.loadPage(null)
+        return page.data.take(200).map { track ->
+            trackMap(
+                if (inheritedExplicit && !track.isExplicit) {
+                    track.copy(isExplicit = true)
+                } else {
+                    track
+                }
+            )
+        }
+    }
+
+    /// One catalog entity. Artist/Playlist/Radio have no
+    /// explicit flag in the Echo model: `isExplicit` is sent
+    /// as null (unknown), never as a fabricated clean.
+    private fun entityMap(item: EchoMediaItem): Map<String, Any?>? {
+        val kind = when (item) {
+            is Track -> "track"
+            is Album -> "album"
+            is Artist -> "artist"
+            is Playlist -> "playlist"
+            is Radio -> "radio"
+        }
+        if (item is Track &&
+            (item.type == Track.Type.Video ||
+                item.type == Track.Type.HorizontalVideo)
+        ) {
+            return null
+        }
+        val payloadJson = when (item) {
+            is Track -> json.encodeToString(Track.serializer(), item)
+            is Album -> json.encodeToString(Album.serializer(), item)
+            is Artist -> json.encodeToString(Artist.serializer(), item)
+            is Playlist ->
+                json.encodeToString(Playlist.serializer(), item)
+            is Radio -> json.encodeToString(Radio.serializer(), item)
+        }
+        if (payloadJson.toByteArray(Charsets.UTF_8).size > 64 * 1024) {
+            return null
+        }
+        val cover = (item.cover as? ImageHolder.NetworkRequestImageHolder)
+            ?.request?.url
+        val artists = when (item) {
+            is Track -> item.artists.map { it.name }
+            is EchoMediaItem.Lists -> item.artists.map { it.name }
+            else -> emptyList()
+        }
+        return mapOf(
+            "kind" to kind,
+            "id" to item.id,
+            "title" to item.title,
+            "subtitle" to item.subtitleWithOutE,
+            "artists" to artists.take(8),
+            "coverUrl" to cover,
+            "isExplicit" to when (item) {
+                is Track -> item.isExplicit
+                is Album -> item.isExplicit
+                else -> null
+            },
+            "isRadioSupported" to item.isRadioSupported,
+            "trackCount" to (item as? EchoMediaItem.Lists)?.trackCount,
+            "durationMs" to when (item) {
+                is Track -> item.duration
+                is EchoMediaItem.Lists -> item.duration
+                else -> null
+            },
+            "type" to (item as? Track)?.type?.name,
+            "payload" to json.parseToJsonElement(payloadJson)
+                .jsonObject.toChannelMap()
+        )
+    }
+
+    private fun decodeEntity(
+        kind: String,
+        entityId: String,
+        isExplicit: Boolean,
+        payload: Map<String, Any?>
+    ): EchoMediaItem {
+        val element = channelToJson(payload)
+        val item: EchoMediaItem = when (kind) {
+            "track" -> json.decodeFromJsonElement(Track.serializer(), element)
+            "album" -> json.decodeFromJsonElement(Album.serializer(), element)
+            "artist" ->
+                json.decodeFromJsonElement(Artist.serializer(), element)
+            "playlist" ->
+                json.decodeFromJsonElement(Playlist.serializer(), element)
+            "radio" -> json.decodeFromJsonElement(Radio.serializer(), element)
+            else -> error("Unknown catalog kind")
+        }
+        // Binding: decoded entity must be the entity Dart
+        // gated on, and never explicit under a clean label.
+        require(item.id == entityId) { "Catalog payload does not match" }
+        val itemExplicit = when (item) {
+            is Track -> item.isExplicit
+            is Album -> item.isExplicit
+            else -> false
+        }
+        require(!itemExplicit || isExplicit) {
+            "Catalog payload does not match"
+        }
+        return item
+    }
+
+    private suspend fun homeFeed(
+        artifactKey: String
+    ): Map<String, Any?> {
+        val client = clientFor(artifactKey) as? HomeFeedClient
+            ?: return mapOf("supported" to false)
+        return mapOf(
+            "supported" to true,
+            "shelves" to firstPageShelves(client.loadHomeFeed())
+        )
+    }
+
+    private suspend fun catalogDetail(
+        artifactKey: String,
+        kind: String,
+        entityId: String,
+        isExplicit: Boolean,
+        payload: Map<String, Any?>
+    ): Map<String, Any?> {
+        val client = clientFor(artifactKey)
+        val item = decodeEntity(kind, entityId, isExplicit, payload)
+        var header: EchoMediaItem = item
+        var tracks = emptyList<Map<String, Any?>>()
+        var shelves = emptyList<Map<String, Any?>>()
+        when (item) {
+            is Album -> {
+                val albumClient = client as? AlbumClient
+                    ?: return mapOf("supported" to false)
+                val loaded = albumClient.loadAlbum(item)
+                header = loaded
+                val inherited = isExplicit || loaded.isExplicit
+                albumClient.loadTracks(loaded)?.let {
+                    tracks = firstPageTracks(it, inherited)
+                }
+                albumClient.loadFeed(loaded)?.let {
+                    shelves = firstPageShelves(it)
+                }
+            }
+            is Artist -> {
+                val artistClient = client as? ArtistClient
+                    ?: return mapOf("supported" to false)
+                val loaded = artistClient.loadArtist(item)
+                header = loaded
+                shelves = firstPageShelves(artistClient.loadFeed(loaded))
+            }
+            is Playlist -> {
+                val playlistClient = client as? PlaylistClient
+                    ?: return mapOf("supported" to false)
+                val loaded = playlistClient.loadPlaylist(item)
+                header = loaded
+                tracks = firstPageTracks(
+                    playlistClient.loadTracks(loaded), isExplicit
+                )
+                playlistClient.loadFeed(loaded)?.let {
+                    shelves = firstPageShelves(it)
+                }
+            }
+            is Radio -> {
+                val radioClient = client as? RadioClient
+                    ?: return mapOf("supported" to false)
+                val loaded = radioClient.loadRadio(item)
+                header = loaded
+                tracks = firstPageTracks(
+                    radioClient.loadTracks(loaded), isExplicit
+                )
+            }
+            is Track -> return mapOf("supported" to false)
+        }
+        val entity = entityMap(header) ?: error("Catalog entity unusable")
+        return mapOf(
+            "supported" to true,
+            "entity" to entity,
+            "tracks" to tracks,
+            "shelves" to shelves
+        )
+    }
+
+    private suspend fun radio(
+        artifactKey: String,
+        kind: String,
+        entityId: String,
+        isExplicit: Boolean,
+        payload: Map<String, Any?>
+    ): Map<String, Any?> {
+        val client = clientFor(artifactKey) as? RadioClient
+            ?: return mapOf("supported" to false)
+        val seed = decodeEntity(kind, entityId, isExplicit, payload)
+        require(seed !is Radio) { "Radio cannot seed radio" }
+        val generated = client.loadRadio(client.radio(seed, null))
+        val entity = entityMap(generated)
+            ?: error("Catalog entity unusable")
+        return mapOf(
+            "supported" to true,
+            "entity" to entity,
+            "tracks" to firstPageTracks(
+                client.loadTracks(generated), isExplicit
+            ),
+            "shelves" to emptyList<Map<String, Any?>>()
+        )
     }
 }

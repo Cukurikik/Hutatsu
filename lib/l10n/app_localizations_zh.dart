@@ -6791,6 +6791,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoUpdateExtension => '更新扩展';
 
   @override
+  String get echoBrowseCatalog => '浏览目录';
+
+  @override
+  String get echoCatalogUnavailable => '此个人资料无法使用目录。';
+
+  @override
+  String get echoCatalogUnsupported => '此扩展没有可浏览的目录。';
+
+  @override
+  String get echoCatalogEmpty => '这里还没有内容。';
+
+  @override
+  String get echoPlayAll => '全部播放';
+
+  @override
+  String get echoRadio => '电台';
+
+  @override
+  String get echoKindTrack => '歌曲';
+
+  @override
+  String get echoKindAlbum => '专辑';
+
+  @override
+  String get echoKindArtist => '艺人';
+
+  @override
+  String get echoKindPlaylist => '播放列表';
+
+  @override
   String get statistics => '统计';
 
   @override
@@ -12958,6 +12988,36 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoUpdateExtension => '更新擴充功能';
+
+  @override
+  String get echoBrowseCatalog => '瀏覽目錄';
+
+  @override
+  String get echoCatalogUnavailable => '此個人檔案無法使用目錄。';
+
+  @override
+  String get echoCatalogUnsupported => '此擴充功能沒有可瀏覽的目錄。';
+
+  @override
+  String get echoCatalogEmpty => '這裡還沒有內容。';
+
+  @override
+  String get echoPlayAll => '全部播放';
+
+  @override
+  String get echoRadio => '電台';
+
+  @override
+  String get echoKindTrack => '歌曲';
+
+  @override
+  String get echoKindAlbum => '專輯';
+
+  @override
+  String get echoKindArtist => '藝人';
+
+  @override
+  String get echoKindPlaylist => '播放清單';
 
   @override
   String get statistics => '統計';

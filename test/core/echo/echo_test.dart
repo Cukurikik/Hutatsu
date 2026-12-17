@@ -475,6 +475,7 @@ void main() {
       manager = EchoManager(
         dio: dio,
         nsfwAllowed: () => nsfwAllowed,
+        identityLoaded: () => true,
         service: service,
         androidSupported: true,
       );
@@ -870,6 +871,7 @@ void main() {
         dio: dio,
         profiles: profiles,
         nsfwAllowed: () => nsfwAllowed,
+        identityLoaded: () => true,
         service: manager.service,
         androidSupported: true,
       );
@@ -978,6 +980,7 @@ void main() {
         dio: dio,
         profiles: profiles,
         nsfwAllowed: () => nsfwAllowed,
+        identityLoaded: () => true,
         service: manager.service,
         androidSupported: true,
       );
@@ -1191,6 +1194,7 @@ void main() {
       final fresh = EchoManager(
         dio: dio,
         nsfwAllowed: () => nsfwAllowed,
+        identityLoaded: () => true,
         service: freshService,
         androidSupported: true,
       );
@@ -1340,6 +1344,7 @@ void main() {
         dio: dio,
         profiles: profiles,
         nsfwAllowed: () => nsfwAllowed,
+        identityLoaded: () => true,
         service: manager.service,
         androidSupported: true,
       );
