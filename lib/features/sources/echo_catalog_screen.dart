@@ -102,11 +102,25 @@ class _EchoCatalogScreenState extends State<EchoCatalogScreen>
     // (adult extension, guest, identity loss) must not leave
     // its name on screen over the cleared state.
     final title =
-        manager.catalogExtensions.any(
-          (a) => a.repo.artifactKey(a.extension) == widget.extensionKey,
-        )
+        !contextClearedStale &&
+            manager.catalogExtensions.any(
+              (a) =>
+                  a.repo.artifactKey(a.extension) ==
+                  widget.extensionKey,
+            )
         ? widget.extensionName
         : context.l10n.echoExtensions;
+    // Terminal states (empty / failed / unsupported /
+    // unavailable) have no content autofocus target: land
+    // D-pad focus on Back instead of stranding it. While
+    // loading, Back stays unfocused so the first tile's
+    // autofocus can still claim focus when it mounts.
+    final hasContentTarget =
+        manager.catalogAvailable &&
+        !_unsupported &&
+        !_failed &&
+        _feed != null &&
+        !_feed!.isEmpty;
     return Scaffold(
       backgroundColor: AppColors.bg,
       bottomNavigationBar: const EchoMiniBar(),
@@ -115,7 +129,10 @@ class _EchoCatalogScreenState extends State<EchoCatalogScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isTv)
-              TvBackHeader(title: title)
+              TvBackHeader(
+                title: title,
+                autofocus: !_loading && !hasContentTarget,
+              )
             else
               AppBar(
                 backgroundColor: AppColors.bg,
@@ -267,9 +284,24 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
     // naming the hidden entity over the empty state.
     final title =
         detail?.entity.title ??
-        (canReloadAfterClear
+        (!contextClearedStale && canReloadAfterClear
             ? widget.entity.title
             : context.l10n.echoExtensions);
+    // Same terminal-state Back autofocus as the catalog:
+    // a detail with no tracks, no radio and no shelves (or
+    // a failed / unavailable load) must still give D-pad
+    // focus somewhere to land.
+    final hasContentTarget =
+        detail != null &&
+        (detail.tracks.isNotEmpty ||
+            detail.shelves.isNotEmpty ||
+            (!widget.radioSeed &&
+                detail.entity.kind != EchoCatalogKind.radio &&
+                detail.entity.isRadioSupported &&
+                manager.radioSupportedFor(
+                  detail.entity.extensionKey,
+                ) &&
+                !manager.isKids));
     return Scaffold(
       backgroundColor: AppColors.bg,
       bottomNavigationBar: const EchoMiniBar(),
@@ -278,7 +310,10 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isTv)
-              TvBackHeader(title: title)
+              TvBackHeader(
+                title: title,
+                autofocus: !_loading && !hasContentTarget,
+              )
             else
               AppBar(
                 backgroundColor: AppColors.bg,
@@ -446,18 +481,42 @@ String _kindLabel(BuildContext context, EchoCatalogKind kind) {
 
 /// Plays [tracks] from [index] through the shared handler:
 /// novel TTS yields first, exactly like search playback.
+/// The identity/gate context is snapshotted BEFORE the TTS
+/// yield and re-checked after it: the queue was captured
+/// under the old context, so a profile switch, gate closing
+/// or incognito flip while TTS yields must not start it
+/// under the new context (R78 review MEDIUM-B).
 Future<void> playEchoTracks(
   BuildContext context,
   List<EchoTrack> tracks,
-  int index,
-) async {
+  int index, {
+
+  /// Test seam for the TTS yield.
+  Future<void> Function()? ttsYield,
+}) async {
+  if (tracks.isEmpty || index < 0 || index >= tracks.length) {
+    return;
+  }
+  final manager = sl.isRegistered<EchoManager>()
+      ? sl<EchoManager>()
+      : null;
+  final captured = manager?.captureContext();
   try {
-    final handler = await SystemTts.instance();
-    await handler.yieldToMusic();
+    if (ttsYield != null) {
+      await ttsYield();
+    } else {
+      final handler = await SystemTts.instance();
+      await handler.yieldToMusic();
+    }
   } catch (_) {
     // No handler on this platform; in-app playback still works.
   }
   if (!context.mounted) return;
+  if (manager != null &&
+      captured != null &&
+      !manager.contextStillValid(captured)) {
+    return;
+  }
   final player = sl<EchoPlayer>();
   await player.playQueue(tracks, index);
   if (context.mounted && player.state == EchoPlaybackState.error) {
@@ -690,10 +749,17 @@ class _EchoCover extends StatelessWidget {
 mixin _EchoContextGuard<T extends StatefulWidget> on State<T> {
   EchoContextSnapshot? _captured;
   var _generation = 0;
+  var _clearedStale = false;
 
   EchoManager get manager => sl<EchoManager>();
   bool get isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
   int get guardGeneration => _generation;
+
+  /// State was cleared by a context change and NOT reloaded
+  /// (not an opening transition for the same profile): the
+  /// header must not keep naming what the old context had
+  /// open over the cleared surface.
+  bool get contextClearedStale => _clearedStale;
 
   void onContextCleared();
 
@@ -701,12 +767,15 @@ mixin _EchoContextGuard<T extends StatefulWidget> on State<T> {
   /// cleared (catalog available, entity still allowed).
   bool get canReloadAfterClear;
 
-  /// Reload under the new context. Called only when
-  /// [canReloadAfterClear] — a context that merely changed
-  /// (profile switch to a guest, gate closing) clears and
-  /// stays cleared; a context that OPENS (identity loads,
-  /// gate opens, guest leaves) reloads instead of leaving
-  /// the screen stuck on the cleared empty state.
+  /// Reload under the new context. Called only on an
+  /// OPENING transition for the SAME profile (identity
+  /// loads, gate opens, guest leaves, Kids lifts) that
+  /// also [canReloadAfterClear]: a profile switch, an
+  /// incognito flip or a gate closing clears and stays
+  /// cleared — reloading then would run extension code
+  /// under a context the user never tapped into, and
+  /// surface the old context's entity under the new one
+  /// (R78 review MEDIUM-A).
   void onContextReopened();
 
   void guardInit() {
@@ -722,12 +791,20 @@ mixin _EchoContextGuard<T extends StatefulWidget> on State<T> {
   void _checkContext() {
     if (!mounted) return;
     final now = manager.captureContext();
-    if (_captured != null && _captured!.sameAs(now)) return;
+    final before = _captured;
+    if (before != null && before.sameAs(now)) return;
     _captured = now;
     _generation++;
     setState(() {
       onContextCleared();
-      if (canReloadAfterClear) onContextReopened();
+      if (before != null &&
+          before.opensTo(now) &&
+          canReloadAfterClear) {
+        _clearedStale = false;
+        onContextReopened();
+      } else {
+        _clearedStale = true;
+      }
     });
   }
 

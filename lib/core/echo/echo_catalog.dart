@@ -87,9 +87,13 @@ class EchoCatalogEntity {
 
   bool get isExplicit => explicitState == EchoExplicitState.explicit;
 
-  /// Adult-genre signal in the entity's own visible text.
+  /// Adult-genre signal in the entity's own visible text,
+  /// including a track entity's album: a clean-looking
+  /// track on an adult-signalled album is gated like the
+  /// album itself (R78 review LOW).
   bool get hasAdultSignal => echoAdultSignal(
-    '$title ${subtitle ?? ''} ${artists.join(' ')}',
+    '$title ${subtitle ?? ''} ${artists.join(' ')} '
+    '${track?.album ?? ''}',
   );
 
   String get artistLine => artists.join(', ');
@@ -277,12 +281,17 @@ List<EchoCatalogShelf> mapEchoCatalogShelves(
   Object? raw, {
   required String extensionKey,
   required EchoCatalogGate gate,
+
+  /// `kind:id` keys already shown elsewhere (a detail's
+  /// header and tracks): shelf copies of those are deduped
+  /// away instead of repeating on the same screen.
+  Set<String> excludeKeys = const {},
 }) {
   if (raw is! List) return const [];
   final shelves = <EchoCatalogShelf>[];
   // Dedupe is across the whole feed, not per shelf: the
   // same entity repeated on every shelf is one entity.
-  final seen = <String>{};
+  final seen = <String>{...excludeKeys};
   var total = 0;
   var examinedShelves = 0;
   var examinedEntities = 0;
@@ -369,11 +378,22 @@ EchoCatalogDetail? mapEchoCatalogDetail(
       : header.explicitState;
   final entity = header.withExplicitState(propagated);
   if (!entity.allowedUnder(gate)) return null;
+  // An adult-signalled container (album, radio seed) gates
+  // everything under it like an explicit one: while the
+  // 18+ gate is shut the whole detail is refused even if
+  // the refreshed header looks clean, and while it is open
+  // the tracks inherit explicit so a later gate closing
+  // stops them (R78 review LOW).
+  final adultContainer =
+      requested.hasAdultSignal || header.hasAdultSignal;
+  if (adultContainer && !gate.nsfwAllowed) return null;
   final tracks = mapEchoTracks(
     raw['tracks'],
     extensionKey: requested.extensionKey,
     maxTracks: echoMaxCatalogTracks,
-    inheritedExplicit: propagated == EchoExplicitState.explicit,
+    inheritedExplicit:
+        propagated == EchoExplicitState.explicit ||
+        adultContainer,
     fromCatalog: true,
   ).where((t) => echoTrackAllowed(t, gate)).toList();
   return EchoCatalogDetail(
@@ -383,6 +403,10 @@ EchoCatalogDetail? mapEchoCatalogDetail(
       raw['shelves'],
       extensionKey: requested.extensionKey,
       gate: gate,
+      excludeKeys: {
+        '${entity.kind.name}:${entity.id}',
+        for (final t in tracks) 'track:${t.id}',
+      },
     ),
   );
 }
@@ -412,6 +436,10 @@ EchoCatalogEntity? echoTrackSeedEntity(EchoTrack track) {
     kind: EchoCatalogKind.track,
     id: track.id,
     title: track.title,
+    // The album rides along as the subtitle so the seed's
+    // adult signal sees it: a radio seeded from an
+    // adult-signalled album is gated like the album.
+    subtitle: track.album,
     artists: track.artists,
     coverUrl: track.coverUrl,
     explicitState: state,

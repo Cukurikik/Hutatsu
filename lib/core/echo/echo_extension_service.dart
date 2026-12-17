@@ -529,6 +529,11 @@ class EchoExtensionService {
         'author': '${raw['author'] ?? ''}',
         'hasSearch': true,
         'hasTrack': true,
+        'hasHomeFeed': raw['hasHomeFeed'] == true,
+        'hasRadio': raw['hasRadio'] == true,
+        'hasAlbum': raw['hasAlbum'] == true,
+        'hasArtist': raw['hasArtist'] == true,
+        'hasPlaylist': raw['hasPlaylist'] == true,
         'needsLogin': raw['needsLogin'] == true,
       };
     } catch (e) {

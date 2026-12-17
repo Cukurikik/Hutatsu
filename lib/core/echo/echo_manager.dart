@@ -125,6 +125,37 @@ class EchoContextSnapshot {
       isGuest == other.isGuest &&
       incognito == other.incognito &&
       nsfwAllowed == other.nsfwAllowed;
+
+  /// Whether moving from this snapshot to [other] is an
+  /// OPENING transition for the SAME profile: a blocker is
+  /// removed (identity loads, guest leaves, 18+ gate opens,
+  /// Kids lifts) and no blocker is added. A profile switch,
+  /// an incognito flip, a gate closing or a merely different
+  /// context is NOT opening — cleared catalog state stays
+  /// cleared instead of reloading under a context the user
+  /// never tapped into (R78 review MEDIUM-A). Pre-identity
+  /// counts as effective-Kids, so identity resolving to a
+  /// Kids profile is an opening, not a Kids closing.
+  bool opensTo(EchoContextSnapshot other) {
+    if (profileId != other.profileId ||
+        incognito != other.incognito) {
+      return false;
+    }
+    bool effectiveKids(EchoContextSnapshot s) =>
+        s.isKids || !s.identityLoaded;
+    // No closing leg.
+    if (identityLoaded && !other.identityLoaded) return false;
+    if (!isGuest && other.isGuest) return false;
+    if (nsfwAllowed && !other.nsfwAllowed) return false;
+    if (!effectiveKids(this) && effectiveKids(other)) {
+      return false;
+    }
+    // At least one opening leg.
+    return (!identityLoaded && other.identityLoaded) ||
+        (isGuest && !other.isGuest) ||
+        (!nsfwAllowed && other.nsfwAllowed) ||
+        (effectiveKids(this) && !effectiveKids(other));
+  }
 }
 
 class EchoInstallException implements Exception {
@@ -1412,6 +1443,16 @@ class EchoManager extends ChangeNotifier {
       final current = _storedRepo(repo.key);
       final currentRecord = current?.installed[ext.id];
       if (current == null || currentRecord == null) return;
+      // Capabilities were learned from the version that was
+      // loaded above. If the record was replaced meanwhile
+      // (update / reinstall landed a different version),
+      // the old version's capabilities must not be overlaid
+      // onto the new version's record (R78 review LOW).
+      bool sameVersion(Map<dynamic, dynamic> r) =>
+          '${r['path']}' == '${record?['path']}' &&
+          '${r['version']}' == '${record?['version']}' &&
+          '${r['code']}' == '${record?['code']}';
+      if (!sameVersion(currentRecord)) return;
       final updated = Map<String, dynamic>.from(currentRecord);
       var dirty = false;
       for (final key in const [
@@ -1437,6 +1478,9 @@ class EchoManager extends ChangeNotifier {
       // fields written after `current` was decoded survive;
       // only the capability keys are overlaid.
       final storedRecord = installed[ext.id];
+      if (storedRecord is Map && !sameVersion(storedRecord)) {
+        return;
+      }
       final merged = storedRecord is Map
           ? Map<String, dynamic>.from(storedRecord)
           : updated;

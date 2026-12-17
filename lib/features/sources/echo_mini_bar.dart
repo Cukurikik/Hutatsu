@@ -23,8 +23,13 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
 
   /// Drag position while the user scrubs: the seek itself
-  /// fires once, on release, not on every drag tick.
+  /// fires once, on release, not on every drag tick. The
+  /// drag is bound to the track it started on: a track
+  /// change, stop or duration shrink mid-drag must not
+  /// paint (or seek to) the stale position on the new
+  /// track — an out-of-range slider value throws.
   double? _dragValue;
+  String? _dragTrackKey;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +42,14 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
         if (track == null) return const SizedBox.shrink();
         final duration = player.duration;
         final position = player.position;
+        final trackKey =
+            '${player.index}:${track.extensionKey}:${track.id}';
+        final dragValue = _dragTrackKey == trackKey
+            ? _dragValue?.clamp(
+                0.0,
+                duration.inMilliseconds.toDouble(),
+              )
+            : null;
         return Container(
           color: AppColors.surface,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -103,17 +116,31 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                   skipTraversal: _isTv,
                   child: Slider(
                     value:
-                        _dragValue ??
+                        dragValue ??
                         position.inMilliseconds
                             .clamp(0, duration.inMilliseconds)
                             .toDouble(),
                     max: duration.inMilliseconds.toDouble(),
-                    onChanged: (value) =>
-                        setState(() => _dragValue = value),
+                    onChanged: (value) => setState(() {
+                      _dragValue = value;
+                      _dragTrackKey = trackKey;
+                    }),
                     onChangeEnd: (value) {
-                      setState(() => _dragValue = null);
+                      final sameTrack = _dragTrackKey == trackKey;
+                      setState(() {
+                        _dragValue = null;
+                        _dragTrackKey = null;
+                      });
+                      if (!sameTrack) return;
                       player.seek(
-                        Duration(milliseconds: value.round()),
+                        Duration(
+                          milliseconds: value
+                              .clamp(
+                                0.0,
+                                duration.inMilliseconds.toDouble(),
+                              )
+                              .round(),
+                        ),
                       );
                     },
                   ),

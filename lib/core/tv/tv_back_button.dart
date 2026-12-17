@@ -50,11 +50,22 @@ class TvBackButton extends StatelessWidget {
 /// Header row with [TvBackButton] in document flow so it is reachable with
 /// D-pad up from the first content row.
 class TvBackHeader extends StatelessWidget {
-  const TvBackHeader({super.key, this.title, this.titleWidget, this.trailing});
+  const TvBackHeader({
+    super.key,
+    this.title,
+    this.titleWidget,
+    this.trailing,
+    this.autofocus = false,
+  });
 
   final String? title;
   final Widget? titleWidget;
   final Widget? trailing;
+
+  /// Focus Back on entry — for terminal states (empty,
+  /// failed, unavailable) with no content target, so D-pad
+  /// focus is never stranded with nowhere to land.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +73,7 @@ class TvBackHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 24, 8),
       child: Row(
         children: [
-          const TvBackButton(),
+          TvBackButton(autofocus: autofocus),
           if (titleWidget != null) ...[
             const SizedBox(width: 16),
             Expanded(child: titleWidget!),

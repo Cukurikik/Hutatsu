@@ -186,10 +186,39 @@ class EchoPlayer extends ChangeNotifier {
     if (queue.isEmpty || startIndex < 0 || startIndex >= queue.length) {
       return;
     }
+    final profileId = _manager.currentProfileId;
+    // Gate BEFORE the claim publishes anything: a track the
+    // current context may not play (explicit while shut,
+    // unknown for Kids, catalog while guest, extension
+    // inactive) must never reach the notification/session
+    // or the mini-bar, not even as a resolving title that
+    // errors a moment later (R78 review LOW). The error
+    // publishes with no track attached.
+    if (!_manager.isTrackPlayable(queue[startIndex], profileId)) {
+      final claim = ++_generation;
+      _queue = const [];
+      _index = -1;
+      _profileId = null;
+      _isLive = false;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      final other = activeInstance;
+      activeInstance = this;
+      _setState(EchoPlaybackState.error);
+      if (other != null && other != this) await other.stop();
+      if (claim != _generation || _disposed) return;
+      try {
+        await _backend.stop();
+      } catch (_) {}
+      if (claim == _generation && !_disposed) {
+        _setState(EchoPlaybackState.error);
+      }
+      return;
+    }
     final claim = ++_generation;
     _queue = List.unmodifiable(queue);
     _index = startIndex;
-    _profileId = _manager.currentProfileId;
+    _profileId = profileId;
     _isLive = false;
     _position = Duration.zero;
     _duration = Duration.zero;
@@ -206,6 +235,13 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> _playCurrent() async {
     final track = current;
     if (track == null) return;
+    // Next/previous/advance land here with the index already
+    // moved: re-check the gate before the resolving state
+    // publishes the new track's title anywhere.
+    if (!_manager.isTrackPlayable(track, _profileId)) {
+      await stop();
+      return;
+    }
     final generation = ++_generation;
     _isLive = false;
     _position = Duration.zero;
@@ -304,6 +340,12 @@ class EchoPlayer extends ChangeNotifier {
     if (generation != _generation ||
         _disposed ||
         _state != EchoPlaybackState.paused) {
+      return;
+    }
+    // The yield above is an await: the gate may have closed
+    // (or the profile switched) while TTS was yielding.
+    if (!_manager.isTrackPlayable(track, _profileId)) {
+      await stop();
       return;
     }
     await _backend.play();

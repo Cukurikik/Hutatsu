@@ -366,6 +366,144 @@ void main() {
       expect(detail!.tracks.map((t) => t.id), ['x2']);
     });
 
+    test('adult album/seed propagates; seed album signal; dedupe', () {
+      EchoCatalogEntity album(String title) => EchoCatalogEntity(
+        extensionKey: 'tag@alpha',
+        kind: EchoCatalogKind.album,
+        id: 'alb',
+        title: title,
+        explicitState: EchoExplicitState.clean,
+        payload: const {'id': 'alb', 'isExplicit': false},
+      );
+      Map<String, dynamic> detailRaw() => {
+        'entity': _entity('album', 'alb', explicit: false),
+        'tracks': [_trackMap('d1')],
+        'shelves': [
+          {
+            'id': 'more',
+            'title': 'More',
+            'entities': [
+              _entity('album', 'alb', explicit: false),
+              _entity('track', 'd1', explicit: false),
+              _entity('album', 'other', explicit: false),
+            ],
+          },
+        ],
+      };
+      // Adult-signalled album: refused whole while shut even
+      // though the refreshed header looks clean; tracks
+      // inherit explicit while open.
+      expect(
+        mapEchoCatalogDetail(
+          detailRaw(),
+          requested: album('Adult ASMR Collection'),
+          gate: (nsfwAllowed: false, isKids: false),
+        ),
+        isNull,
+      );
+      final open = mapEchoCatalogDetail(
+        detailRaw(),
+        requested: album('Adult ASMR Collection'),
+        gate: (nsfwAllowed: true, isKids: false),
+      );
+      expect(open!.tracks.every((t) => t.isExplicit), isTrue);
+      // Detail shelves dedupe against header + tracks.
+      final clean = mapEchoCatalogDetail(
+        detailRaw(),
+        requested: album('Clean'),
+        gate: (nsfwAllowed: false, isKids: false),
+      );
+      expect(
+        clean!.shelves.single.entities.map((e) => e.id),
+        ['other'],
+      );
+      // Radio seed from an adult-signalled album: the seed
+      // itself is gated, and its radio inherits explicit.
+      final seed = echoTrackSeedEntity(
+        const EchoTrack(
+          extensionKey: 'tag@alpha',
+          id: 't9',
+          title: 'Clean Song',
+          album: 'Hentai Nights',
+          trackJson: {'id': 't9', 'isExplicit': false},
+        ),
+      )!;
+      expect(seed.hasAdultSignal, isTrue);
+      expect(
+        seed.allowedUnder((nsfwAllowed: false, isKids: false)),
+        isFalse,
+      );
+      Map<String, dynamic> radioRaw() => {
+        'entity': _entity('radio', 'radio-1'),
+        'tracks': [_trackMap('r1')],
+        'shelves': const [],
+      };
+      expect(
+        mapEchoCatalogDetail(
+          radioRaw(),
+          requested: seed,
+          gate: (nsfwAllowed: false, isKids: false),
+          radioSeed: true,
+        ),
+        isNull,
+      );
+      final radio = mapEchoCatalogDetail(
+        radioRaw(),
+        requested: seed,
+        gate: (nsfwAllowed: true, isKids: false),
+        radioSeed: true,
+      );
+      expect(radio!.tracks.every((t) => t.isExplicit), isTrue);
+    });
+
+    test('context opensTo: opening same profile only', () {
+      EchoContextSnapshot snap({
+        String profile = 'p1',
+        bool identity = true,
+        bool kids = false,
+        bool guest = false,
+        bool incognito = false,
+        bool nsfw = false,
+      }) => EchoContextSnapshot(
+        profileId: profile,
+        identityLoaded: identity,
+        isKids: kids,
+        isGuest: guest,
+        incognito: incognito,
+        nsfwAllowed: nsfw,
+      );
+      // Opening legs, same profile.
+      expect(snap(nsfw: false).opensTo(snap(nsfw: true)), isTrue);
+      expect(snap(guest: true).opensTo(snap()), isTrue);
+      expect(snap(identity: false).opensTo(snap()), isTrue);
+      expect(
+        snap(identity: false).opensTo(snap(kids: true)),
+        isTrue,
+      );
+      expect(snap(kids: true).opensTo(snap()), isTrue);
+      // Closing / lateral / other profile: never opening.
+      expect(snap(nsfw: true).opensTo(snap()), isFalse);
+      expect(snap().opensTo(snap(guest: true)), isFalse);
+      expect(snap().opensTo(snap(incognito: true)), isFalse);
+      expect(
+        snap(incognito: true).opensTo(snap()),
+        isFalse,
+      );
+      expect(
+        snap(nsfw: false).opensTo(
+          snap(profile: 'p2', nsfw: true),
+        ),
+        isFalse,
+      );
+      expect(snap().opensTo(snap(profile: 'p2')), isFalse);
+      expect(snap().opensTo(snap()), isFalse);
+      // Mixed open + close is not opening.
+      expect(
+        snap(guest: true, nsfw: true).opensTo(snap()),
+        isFalse,
+      );
+    });
+
     test('payload invalid fails whole; depth checked pre-encode', () {
       Map<String, dynamic>? bind(Object? raw) =>
           bindEchoPayload(raw, id: 'x', explicit: false);
@@ -405,6 +543,7 @@ void main() {
     var searchExplicitUnknown = false;
     var searchDelay = Duration.zero;
     var mutateRecordOnInstall = false;
+    var mutateVersionOnInstall = false;
     final channelCalls = <String>[];
 
     Future<Object?> fakeChannel(
@@ -421,7 +560,7 @@ void main() {
             'permissions': <String>[],
           };
         case 'install':
-          if (mutateRecordOnInstall) {
+          if (mutateRecordOnInstall || mutateVersionOnInstall) {
             // Simulate a concurrent record update landing
             // while the extension loads.
             final box = Hive.box<dynamic>(EchoManager.boxName);
@@ -435,7 +574,11 @@ void main() {
                 final record = Map<String, dynamic>.from(
                   installed['alpha'] as Map,
                 );
-                record['version'] = 'concurrent';
+                if (mutateVersionOnInstall) {
+                  record['version'] = 'concurrent-version';
+                } else {
+                  record['author'] = 'concurrent';
+                }
                 installed['alpha'] = record;
                 map['installed'] = installed;
                 await box.put(k, map);
@@ -544,6 +687,7 @@ void main() {
       searchExplicitUnknown = false;
       searchDelay = Duration.zero;
       mutateRecordOnInstall = false;
+      mutateVersionOnInstall = false;
       channelCalls.clear();
       final adapter = _FakeAdapter((url) {
         if (url.toString() == _indexUrl) {
@@ -957,7 +1101,7 @@ void main() {
       await fresh.homeFeed(key);
       final after = fresh.repos.single.installed['alpha']!;
       expect(after['hasHomeFeed'], isTrue);
-      expect(after['version'], 'concurrent');
+      expect(after['author'], 'concurrent');
     });
 
     test('playQueue claims synchronously; stop during claim wins',
@@ -1110,6 +1254,273 @@ void main() {
       );
       await t.pump();
       expect(find.text('New'), findsOneWidget);
+    });
+
+    test('capability of old version never overlays new record',
+        () async {
+      final key = await addEnableKey();
+      final box = Hive.box<dynamic>(EchoManager.boxName);
+      final repoKey = manager.repos.single.key;
+      final map = Map<String, dynamic>.from(box.get(repoKey) as Map);
+      final installed = Map<String, dynamic>.from(
+        map['installed'] as Map,
+      );
+      final record = Map<String, dynamic>.from(
+        installed['alpha'] as Map,
+      );
+      record.remove('hasHomeFeed');
+      installed['alpha'] = record;
+      map['installed'] = installed;
+      await box.put(repoKey, map);
+      // A concurrent update replaces the record's version
+      // while the old version loads: its capabilities must
+      // not land on the new version's record.
+      mutateVersionOnInstall = true;
+      final fresh = EchoManager(
+        dio: Dio(),
+        nsfwAllowed: () => nsfwToggle,
+        identityLoaded: () => identityLoaded,
+        isKids: () => isKids,
+        isGuest: () => isGuest,
+        incognito: () => incognito,
+        service: manager.service,
+        androidSupported: true,
+      );
+      addTearDown(fresh.dispose);
+      await fresh.homeFeed(key);
+      final after = fresh.repos.single.installed['alpha']!;
+      expect(after['version'], 'concurrent-version');
+      expect(after['hasHomeFeed'], isNull);
+    });
+
+    test('gated track never publishes to notification', () async {
+      final key = await addEnableKey();
+      final published = <String?>[];
+      final watchedBackend = _FakeBackend();
+      final watched = EchoPlayer(
+        manager: manager,
+        backend: watchedBackend,
+        onPublish: (track, _) => published.add(track?.id),
+      );
+      addTearDown(watched.dispose);
+      EchoTrack track(String id, {bool explicit = false}) =>
+          EchoTrack(
+            extensionKey: key,
+            id: id,
+            title: 'Song $id',
+            isExplicit: explicit,
+            fromCatalog: true,
+            trackJson: {'id': id, 'isExplicit': explicit},
+          );
+      // Explicit while the gate is shut: error with no track
+      // ever published, nothing opened.
+      await watched.playQueue([track('exp', explicit: true)], 0);
+      expect(published.whereType<String>(), isEmpty);
+      expect(watched.state, EchoPlaybackState.error);
+      expect(watched.current, isNull);
+      expect(watchedBackend.opened, isEmpty);
+      // Next into a gated track after the gate closes: the
+      // gated title is never published either.
+      nsfwToggle = true;
+      await watched.playQueue(
+        [track('clean'), track('exp', explicit: true)],
+        0,
+      );
+      expect(watched.isPlaying, isTrue);
+      published.clear();
+      nsfwToggle = false;
+      await watched.next();
+      expect(published.whereType<String>(), isEmpty);
+      expect(watched.current, isNull);
+    });
+
+    testWidgets(
+        'playEchoTracks snapshot: flip during TTS yield aborts',
+        (t) async {
+      final key = await t.runAsync(addEnableKey);
+      await sl.reset();
+      sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+      sl.registerSingleton<EchoManager>(manager);
+      sl.registerSingleton<EchoPlayer>(player);
+      addTearDown(() async => sl.reset());
+      final track = EchoTrack(
+        extensionKey: key!,
+        id: 'clean-track',
+        title: 'Clean',
+        fromCatalog: true,
+        trackJson: const {'id': 'clean-track', 'isExplicit': false},
+      );
+      late BuildContext ctx;
+      await t.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (c) {
+              ctx = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      // Context flips while TTS yields: queue captured under
+      // the old context must not start under the new one.
+      await t.runAsync(
+        () => playEchoTracks(
+          ctx,
+          [track],
+          0,
+          ttsYield: () async => isGuest = true,
+        ),
+      );
+      expect(player.current, isNull);
+      expect(backend.opened, isEmpty);
+      isGuest = false;
+      await t.runAsync(
+        () => playEchoTracks(
+          ctx,
+          [track],
+          0,
+          ttsYield: () async {},
+        ),
+      );
+      expect(player.current?.id, 'clean-track');
+    });
+
+    testWidgets('incognito flip clears catalog, never reloads',
+        (t) async {
+      final key = await t.runAsync(addEnableKey);
+      await sl.reset();
+      sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+      sl.registerSingleton<EchoManager>(manager);
+      sl.registerSingleton<EchoPlayer>(player);
+      addTearDown(() async => sl.reset());
+      await t.pumpWidget(
+        MaterialApp(
+          localizationsDelegates:
+              AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: EchoCatalogScreen(
+            extensionKey: key!,
+            extensionName: 'Alpha',
+          ),
+        ),
+      );
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      expect(find.text('New'), findsOneWidget);
+      final loads =
+          channelCalls.where((c) => c == 'homeFeed').length;
+      // Incognito is not an opening transition: clear and
+      // stay cleared, no extension code runs again.
+      incognito = true;
+      IncognitoMode.notifier.value = true;
+      await t.pump();
+      expect(find.text('New'), findsNothing);
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      expect(find.text('New'), findsNothing);
+      expect(
+        channelCalls.where((c) => c == 'homeFeed').length,
+        loads,
+      );
+      incognito = false;
+      IncognitoMode.notifier.value = false;
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      expect(
+        channelCalls.where((c) => c == 'homeFeed').length,
+        loads,
+      );
+    });
+
+    testWidgets('TV detail terminal state autofocuses Back',
+        (t) async {
+      final key = await t.runAsync(addEnableKey);
+      await sl.reset();
+      sl.registerSingleton<AppMode>(const AppMode(isTv: true));
+      sl.registerSingleton<EchoManager>(manager);
+      sl.registerSingleton<EchoPlayer>(player);
+      addTearDown(() async => sl.reset());
+      // Explicit detail while the gate is shut: load fails,
+      // no content target exists, Back must take focus.
+      final entity = EchoCatalogEntity(
+        extensionKey: key!,
+        kind: EchoCatalogKind.album,
+        id: 'secret-album',
+        title: 'Secret Album',
+        explicitState: EchoExplicitState.explicit,
+        payload: const {'id': 'secret-album', 'isExplicit': true},
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          localizationsDelegates:
+              AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: EchoCatalogDetailScreen(entity: entity),
+        ),
+      );
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await t.pump();
+      expect(find.text('Secret Album'), findsNothing);
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+      expect(
+        FocusManager.instance.primaryFocus!.context?.widget,
+        isA<Focus>(),
+      );
+    });
+
+    testWidgets('mini-bar drag does not leak onto next track',
+        (t) async {
+      final key = await t.runAsync(addEnableKey);
+      await sl.reset();
+      sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+      sl.registerSingleton<EchoManager>(manager);
+      sl.registerSingleton<EchoPlayer>(player);
+      addTearDown(() async => sl.reset());
+      EchoTrack track(String id) => EchoTrack(
+        extensionKey: key!,
+        id: id,
+        title: 'Song $id',
+        fromCatalog: true,
+        trackJson: {'id': id, 'isExplicit': false},
+      );
+      await t.runAsync(() => player.playQueue([track('a')], 0));
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(const Duration(seconds: 30));
+      await t.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates:
+              AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(bottomNavigationBar: EchoMiniBar()),
+        ),
+      );
+      await t.pump();
+      expect(find.byType(Slider), findsOneWidget);
+      // Start scrubbing far right, hold the drag, then the
+      // track changes to a much shorter one mid-drag.
+      final gesture = await t.startGesture(
+        t.getCenter(find.byType(Slider)),
+      );
+      await gesture.moveBy(const Offset(240, 0));
+      await t.pump();
+      await t.runAsync(() => player.playQueue([track('b')], 0));
+      backend.durationCtrl.add(const Duration(seconds: 10));
+      backend.positionCtrl.add(Duration.zero);
+      await t.pump();
+      final slider = t.widget<Slider>(find.byType(Slider));
+      expect(slider.value, lessThanOrEqualTo(slider.max));
+      await gesture.up();
+      await t.pump();
+      // The stale drag never seeks the new track.
+      expect(backend.seeks, 0);
     });
   });
 }
