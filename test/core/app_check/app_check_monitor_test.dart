@@ -14,6 +14,7 @@ class FakeAppCheckBackend implements AppCheckBackend {
   bool failTokenCancel = false;
   int failAutoRefreshOffTimes = 0;
   bool tokenPresent = true;
+  int activeTokenSubscriptions = 0;
 
   @override
   Future<void> activate(AppCheckProviderKind kind) async {
@@ -42,17 +43,28 @@ class FakeAppCheckBackend implements AppCheckBackend {
   }
 
   @override
-  Stream<bool> get tokenPresence =>
-      _GuardedStream(tokens.stream, () => failTokenCancel);
+  Stream<bool> get tokenPresence => _GuardedStream(
+    tokens.stream,
+    () => failTokenCancel,
+    () => activeTokenSubscriptions++,
+    () => activeTokenSubscriptions--,
+  );
 }
 
 /// Stream whose subscription cancel throws while [failCancel] holds,
 /// to prove a failing cancel cannot skip the rest of a suspend.
 class _GuardedStream extends Stream<bool> {
-  _GuardedStream(this._inner, this._failCancel);
+  _GuardedStream(
+    this._inner,
+    this._failCancel,
+    this._onListen,
+    this._onCancel,
+  );
 
   final Stream<bool> _inner;
   final bool Function() _failCancel;
+  final void Function() _onListen;
+  final void Function() _onCancel;
 
   @override
   StreamSubscription<bool> listen(
@@ -61,6 +73,7 @@ class _GuardedStream extends Stream<bool> {
     void Function()? onDone,
     bool? cancelOnError,
   }) {
+    _onListen();
     return _GuardedSubscription(
       _inner.listen(
         onData,
@@ -69,20 +82,23 @@ class _GuardedStream extends Stream<bool> {
         cancelOnError: cancelOnError,
       ),
       _failCancel,
+      _onCancel,
     );
   }
 }
 
 class _GuardedSubscription implements StreamSubscription<bool> {
-  _GuardedSubscription(this._inner, this._failCancel);
+  _GuardedSubscription(this._inner, this._failCancel, this._onCancel);
 
   final StreamSubscription<bool> _inner;
   final bool Function() _failCancel;
+  final void Function() _onCancel;
 
   @override
   Future<void> cancel() async {
     if (_failCancel()) throw StateError('token cancel failed');
     await _inner.cancel();
+    _onCancel();
   }
 
   @override
@@ -398,6 +414,61 @@ void main() {
     expect(AppCheckMonitor.status, AppCheckStatus.active);
   });
 
+  test('reopening directly after a failed suspend clears the retry flag',
+      () async {
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+
+    backend.failAutoRefreshOffTimes = 1;
+    await AppCheckMonitor.sync(gate(isKids: true));
+    expect(AppCheckMonitor.status, AppCheckStatus.suspendFailed);
+
+    // Reopen directly, without retrying the suspend first. The
+    // resume supersedes the failed suspend, so its retry flag
+    // must not survive into the open gate.
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+    expect(AppCheckMonitor.isMonitoring, isTrue);
+
+    // An identical re-sync is deduped: no SDK calls, and it must
+    // not bump the generation past the resumed token listener.
+    final callsAfterResume = backend.calls.length;
+    await AppCheckMonitor.sync(gate());
+    expect(backend.calls, hasLength(callsAfterResume));
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+
+    // The listener is still current: token loss updates status
+    // instead of being dropped as stale (frozen status).
+    backend.tokens.add(false);
+    await pumpEventQueue();
+    expect(AppCheckMonitor.status, AppCheckStatus.activeNoToken);
+    backend.tokens.add(true);
+    await pumpEventQueue();
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+  });
+
+  test('identical sync during reopen does not stale the token listener',
+      () async {
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+
+    backend.failAutoRefreshOffTimes = 1;
+    await AppCheckMonitor.sync(gate(isKids: true));
+    expect(AppCheckMonitor.status, AppCheckStatus.suspendFailed);
+
+    // Reopen and immediately re-sync the identical open gate
+    // before the resume lands. The second sync bumps the
+    // generation; the listener must still end up current.
+    final reopening = AppCheckMonitor.sync(gate());
+    final identical = AppCheckMonitor.sync(gate());
+    await Future.wait([reopening, identical]);
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+
+    backend.tokens.add(false);
+    await pumpEventQueue();
+    expect(AppCheckMonitor.status, AppCheckStatus.activeNoToken);
+  });
+
   test('throwing token cancel does not skip auto-refresh off', () async {
     await AppCheckMonitor.sync(gate());
     expect(AppCheckMonitor.status, AppCheckStatus.active);
@@ -414,6 +485,39 @@ void main() {
     backend.tokens.add(false);
     await pumpEventQueue();
     expect(AppCheckMonitor.status, AppCheckStatus.activeNoToken);
+  });
+
+  test('failed stale cancel is retained and retried, not leaked', () async {
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+    expect(backend.activeTokenSubscriptions, 1);
+
+    // Suspend: cancel throws, subscription is kept, auto-refresh
+    // still turns off.
+    backend.failTokenCancel = true;
+    await AppCheckMonitor.sync(gate(isKids: true));
+    expect(AppCheckMonitor.status, AppCheckStatus.suspended);
+    expect(backend.activeTokenSubscriptions, 1);
+
+    // Reopen while cancel still throws: the stale subscription
+    // is orphaned (retained for retry), a fresh one listens, and
+    // token events flow through the fresh one only.
+    await AppCheckMonitor.sync(gate());
+    expect(AppCheckMonitor.status, AppCheckStatus.active);
+    expect(backend.activeTokenSubscriptions, 2);
+    backend.tokens.add(false);
+    await pumpEventQueue();
+    expect(AppCheckMonitor.status, AppCheckStatus.activeNoToken);
+
+    // Close again once cancel works: both the current and the
+    // orphaned subscription are cancelled, nothing leaks.
+    backend.failTokenCancel = false;
+    await AppCheckMonitor.sync(gate(isKids: true));
+    expect(AppCheckMonitor.status, AppCheckStatus.suspended);
+    expect(backend.activeTokenSubscriptions, 0);
+    backend.tokens.add(true);
+    await pumpEventQueue();
+    expect(AppCheckMonitor.status, AppCheckStatus.suspended);
   });
 
   test('activation failing after gate closed ends gateClosed, not failed',

@@ -254,6 +254,13 @@ class AppCheckMonitor {
   static int _generation = 0;
   static Future<void> _queue = Future<void>.value();
   static StreamSubscription<bool>? _tokenSub;
+  static int? _tokenGeneration;
+
+  /// Subscriptions whose cancel threw during a resume. Their
+  /// references are retained so a later resume/suspend retries the
+  /// cancel instead of leaking them; their listeners stay
+  /// generation/gate-guarded in the meantime.
+  static final List<StreamSubscription<bool>> _orphanedTokenSubs = [];
 
   static final ValueNotifier<AppCheckStatus> statusNotifier =
       ValueNotifier<AppCheckStatus>(AppCheckStatus.idle);
@@ -306,9 +313,13 @@ class AppCheckMonitor {
   /// token-stream events from a superseded generation are dropped.
   /// Re-syncing an identical gate whose status already matches it
   /// is a no-op (no SDK spam, no repeated unsupported log), except
-  /// that a failed suspend always retries on the next sync.
+  /// that a failed suspend or a stale token listener always
+  /// retries on the next sync.
   static Future<void> sync(AppCheckGate next) {
-    if (next == _gate && !_suspendFailed && _statusMatchesGate(next)) {
+    if (next == _gate &&
+        !_suspendFailed &&
+        _statusMatchesGate(next) &&
+        !_listenerStale(next)) {
       return _queue;
     }
     final generation = ++_generation;
@@ -344,6 +355,19 @@ class AppCheckMonitor {
         _status == AppCheckStatus.suspended;
   }
 
+  /// Whether the token listener no longer carries the current
+  /// generation while the gate is open and monitoring, so its
+  /// events would all be dropped as stale and the status would
+  /// freeze. An identical re-sync must then resume (resubscribe)
+  /// instead of deduping. This also covers a subscribe that threw
+  /// during the last resume, leaving no listener at all.
+  static bool _listenerStale(AppCheckGate gate) =>
+      gate.mayActivate &&
+      _activated &&
+      (_status == AppCheckStatus.active ||
+          _status == AppCheckStatus.activeNoToken) &&
+      _tokenGeneration != _generation;
+
   static Future<void> _apply(
     AppCheckGate next, {
     required int generation,
@@ -366,6 +390,14 @@ class AppCheckMonitor {
     }
     final reopened = !_wasOpen;
     _wasOpen = true;
+    // Opening the gate supersedes a failed suspend: auto-refresh
+    // on is the desired state again, so the retry flag must not
+    // survive the resume. Left set, it would defeat the identical
+    // re-sync dedupe, bump the generation, and freeze the status
+    // by making the resumed listener look stale. If the gate
+    // closes again, the queued suspend re-arms the flag when
+    // turning auto-refresh off fails there.
+    _suspendFailed = false;
     if (_providerKind == AppCheckProviderKind.unsupported) {
       // Log once per transition into unsupported, not per sync.
       if (_status != AppCheckStatus.unsupported) {
@@ -375,9 +407,15 @@ class AppCheckMonitor {
       return;
     }
     if (_activated) {
+      // _tokenGeneration != generation: an identical sync issued
+      // while a resume was still in flight bumped the generation
+      // past that resume's listener; resume again so the listener
+      // carries the latest generation instead of dropping every
+      // token event as stale.
       if (reopened ||
           _status == AppCheckStatus.suspended ||
-          _status == AppCheckStatus.suspendFailed) {
+          _status == AppCheckStatus.suspendFailed ||
+          _tokenGeneration != generation) {
         await _resume(generation: generation);
       }
       return;
@@ -430,18 +468,26 @@ class AppCheckMonitor {
   static Future<void> _resume({required int generation}) async {
     try {
       await _backend.setAutoRefresh(true);
+      // Auto-refresh is on for an open gate; a suspend that
+      // failed before the gate reopened is fully superseded.
+      _suspendFailed = false;
     } catch (e, st) {
       _failure(e, st, 'auto-refresh on');
     }
+    await _retryOrphanedTokenSubs();
     // Always resubscribe so the listener carries this resume's
     // generation; a subscription kept after a failed cancel in
-    // _suspend would otherwise drop every event as stale.
+    // _suspend would otherwise drop every event as stale. If
+    // cancelling it throws here too, retain it as an orphan so a
+    // later resume/suspend retries instead of leaking it.
     final staleSub = _tokenSub;
     _tokenSub = null;
+    _tokenGeneration = null;
     if (staleSub != null) {
       try {
         await staleSub.cancel();
       } catch (e, st) {
+        _orphanedTokenSubs.add(staleSub);
         _failure(e, st, 'token stream cancel');
       }
     }
@@ -458,10 +504,17 @@ class AppCheckMonitor {
           );
         },
         onError: (Object e, StackTrace st) {
+          // Same guard as onData: a superseded or gate-closed
+          // (e.g. Kids) subscription must not spam the log.
+          if (generation != _generation) return;
+          if (!_gate.mayActivate || !_activated) return;
           _failure(e, st, 'token stream');
         },
       );
+      _tokenGeneration = generation;
     } catch (e, st) {
+      _tokenSub = null;
+      _tokenGeneration = null;
       _failure(e, st, 'token stream subscribe');
     }
     if (!_gate.mayActivate) {
@@ -490,6 +543,21 @@ class AppCheckMonitor {
     }
   }
 
+  /// Retry cancelling subscriptions orphaned by a throwing
+  /// cancel in [_resume]. Ones that still throw stay retained
+  /// for the next resume/suspend; never throws.
+  static Future<void> _retryOrphanedTokenSubs() async {
+    if (_orphanedTokenSubs.isEmpty) return;
+    for (final sub in List.of(_orphanedTokenSubs)) {
+      try {
+        await sub.cancel();
+        _orphanedTokenSubs.remove(sub);
+      } catch (e, st) {
+        _failure(e, st, 'token stream cancel');
+      }
+    }
+  }
+
   /// Gate closed after activation: the SDK stays loaded (it cannot
   /// be deactivated), but Hutatsu requests no tokens and disables
   /// auto-refresh until the gate opens again or the app restarts.
@@ -503,13 +571,16 @@ class AppCheckMonitor {
       try {
         await sub.cancel();
         _tokenSub = null;
+        _tokenGeneration = null;
       } catch (e, st) {
-        // Keep the reference so a later resume reuses this
-        // subscription instead of stacking a second one; its
-        // listener is generation/gate-guarded while closed.
+        // Keep the reference so a later resume retries cancelling
+        // this subscription (orphaning it if that also throws)
+        // instead of leaking it; its listener is
+        // generation/gate-guarded while closed.
         _failure(e, st, 'token stream cancel');
       }
     }
+    await _retryOrphanedTokenSubs();
     try {
       await _backend.setAutoRefresh(false);
     } catch (e, st) {
@@ -555,9 +626,14 @@ class AppCheckMonitor {
     _wasOpen = false;
     _generation = 0;
     _queue = Future<void>.value();
-    final sub = _tokenSub;
+    final subs = <StreamSubscription<bool>>[
+      ?_tokenSub,
+      ..._orphanedTokenSubs,
+    ];
     _tokenSub = null;
-    if (sub != null) {
+    _tokenGeneration = null;
+    _orphanedTokenSubs.clear();
+    for (final sub in subs) {
       unawaited(() async {
         try {
           await sub.cancel();
