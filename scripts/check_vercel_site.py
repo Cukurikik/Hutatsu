@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Pemeriksa situs statis Vercel Hutatsu (ronde V1).
 
-Memvalidasi: anggaran ukuran, HTML dasar, tautan internal, header keamanan
-di vercel.json, noindex halaman auth, dan kejujuran release.json.
+Memvalidasi: anggaran ukuran, HTML dasar, tautan internal, hreflang
+(target ada dan bahasanya cocok), header keamanan di vercel.json,
+noindex halaman auth yang tetap boleh di-crawl, kejujuran klaim
+sinkronisasi, dan kejujuran release.json.
 Jalankan dari root repo: python3 scripts/check_vercel_site.py
 """
 import json
@@ -28,6 +30,7 @@ class P(HTMLParser):
         self.tags = []
         self.links = []
         self.metas = []
+        self.alternates = []
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -36,6 +39,8 @@ class P(HTMLParser):
             self.links.append(a["href"])
         if tag == "link" and a.get("href"):
             self.links.append(a["href"])
+            if a.get("hreflang"):
+                self.alternates.append((a["hreflang"], a["href"]))
         if tag == "meta":
             self.metas.append(a)
         if tag == "img":
@@ -73,6 +78,24 @@ for p in html_files:
             cand = [os.path.join(ROOT, target.lstrip("/")),
                     os.path.join(ROOT, target.lstrip("/"), "index.html")]
             check(any(os.path.isfile(c) for c in cand), f"{rel}: tautan internal mati {href}")
+    for lang, href in parser.alternates:
+        prefix = "https://hutatsu.vercel.app"
+        check(href.startswith(prefix),
+              f"{rel}: hreflang {lang} bukan URL situs ini: {href}")
+        if not href.startswith(prefix):
+            continue
+        target = href[len(prefix):] or "/"
+        cand = [os.path.join(ROOT, target.lstrip("/")),
+                os.path.join(ROOT, target.lstrip("/"), "index.html")]
+        found = next((c for c in cand if os.path.isfile(c)), None)
+        check(found is not None,
+              f"{rel}: hreflang {lang} menunjuk halaman tidak ada {href}")
+        if found is not None and lang in ("id", "en"):
+            m = re.search(r'<html lang="([a-z-]+)"',
+                          open(found, encoding="utf-8").read())
+            check(m is not None and m.group(1) == lang,
+                  f"{rel}: hreflang {lang} menunjuk halaman berlang "
+                  f"{m.group(1) if m else '?'}: {href}")
 
 vj = json.load(open(os.path.join(ROOT, "vercel.json"), encoding="utf-8"))
 blob = json.dumps(vj)
@@ -93,7 +116,30 @@ else:
 for name in ["robots.txt", "sitemap.xml", "manifest.webmanifest", "icon.svg", "og.png"]:
     check(os.path.isfile(os.path.join(ROOT, name)), f"{name} hilang")
 robots = open(os.path.join(ROOT, "robots.txt"), encoding="utf-8").read()
-check("Disallow: /reset-password/" in robots, "robots.txt: reset-password wajib disallow")
+# Halaman auth wajib boleh di-crawl agar meta noindex-nya terbaca;
+# Disallow justru menyembunyikan noindex itu dari mesin pencari.
+check("Allow: /" in robots, "robots.txt: Allow: / hilang")
+for auth in ("/reset-password/", "/confirm-email/"):
+    check(f"Disallow: {auth}" not in robots,
+          f"robots.txt: {auth} jangan di-disallow, noindex harus terbaca")
+# Klaim sinkronisasi wajib jujur: sync lewat akun Hutatsu belum aktif
+# penuh (cloudSyncAvailable mati secara bawaan, data di perangkat), jadi
+# landing+privasi id/en wajib menyebut kualifikasinya dan tidak boleh
+# memakai klaim lama tanpa kualifikasi.
+for rel, qualifier in [("index.html", "belum aktif penuh"),
+                       ("privacy/index.html", "belum aktif penuh"),
+                       ("en/index.html", "not fully active yet"),
+                       ("en/privacy/index.html", "not fully active yet")]:
+    text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+    check(qualifier in text,
+          f"{rel}: kualifikasi sinkronisasi '{qualifier}' hilang")
+for phrase in ["tersimpan di akunmu", "stored with your account",
+               "menyinkronkan data antarperangkat", "sync across devices"]:
+    for rel in ["index.html", "en/index.html",
+                "privacy/index.html", "en/privacy/index.html"]:
+        text = open(os.path.join(ROOT, rel), encoding="utf-8").read()
+        check(phrase not in text,
+              f"{rel}: klaim sinkronisasi tanpa kualifikasi: {phrase}")
 
 if errors:
     print("GAGAL:")
@@ -101,4 +147,5 @@ if errors:
         print(" -", e)
     sys.exit(1)
 print(f"OK: {len(html_files)} halaman HTML, total {total} byte (anggaran {BUDGET}), "
-      "tautan internal hidup, header lengkap, auth noindex.")
+      "tautan internal+hreflang hidup, header lengkap, auth noindex "
+      "boleh di-crawl, klaim sinkronisasi jujur.")
