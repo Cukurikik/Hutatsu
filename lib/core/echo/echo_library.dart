@@ -174,15 +174,24 @@ String _cap(Object? raw, int max) {
 
 /// Folds confusable spellings to plain ASCII for
 /// inspection only (the stored value is never rewritten):
-/// fullwidth, circled and mathematical letters, Cyrillic
-/// and Greek homoglyphs, ligatures, combining marks and
-/// zero-width characters.
-String _foldConfusables(String input) {
-  // Fast path: plain ASCII needs no folding (the common
-  // case, and long filler strings stay linear).
+/// fullwidth, circled, mathematical (italic, script,
+/// fraktur, double-struck and every other style),
+/// small-cap and modifier letters, Cyrillic, Greek,
+/// Armenian and Cherokee homoglyphs, ligatures, combining
+/// marks, zero-width/bidi/control characters (fix4). The
+/// [alternate] fold reads ambiguous Armenian/Cherokee
+/// glyphs by their other plausible Latin letter (Armenian
+/// ս is visually u but phonetically s; ո is visually n but
+/// phonetically o), so a probe spelling a credential root
+/// either way is judged by that root.
+String _foldConfusables(String input, {bool alternate = false}) {
+  // Fast path: plain printable ASCII needs no folding (the
+  // common case, and long filler strings stay linear). A
+  // control character (NUL included) is not plain: it can
+  // split a spelling (tok\u0000en) and must be dropped.
   var ascii = true;
   for (final unit in input.codeUnits) {
-    if (unit > 0x7E) {
+    if (unit > 0x7E || (unit < 0x20 && unit != 0x09 && unit != 0x0A && unit != 0x0D)) {
       ascii = false;
       break;
     }
@@ -214,10 +223,105 @@ String _foldConfusables(String input) {
     0xFF0E: '.', 0x2215: '/', 0x29F5: r'\', 0xFF3C: r'\',
     0x2044: '/', 0x29F8: '/', 0x2571: '/', 0x29F6: '/',
     0x02F8: ':', 0xFF1A: ':', 0xA789: ':', 0x02D0: ':',
+    // Latin variants: long s, script/fraktur letterlike
+    // symbols (the holes in the mathematical blocks), and
+    // other single-letter lookalikes.
+    0x017F: 's', 0x0192: 'f', 0x0251: 'a', 0x0269: 'i',
+    0x2102: 'c', 0x210A: 'g', 0x210B: 'h', 0x210C: 'h',
+    0x210D: 'h', 0x210E: 'h', 0x2110: 'i', 0x2111: 'i',
+    0x2112: 'l', 0x2113: 'l', 0x2115: 'n', 0x2118: 'p',
+    0x2119: 'p', 0x211A: 'q', 0x211B: 'r', 0x211C: 'r',
+    0x211D: 'r', 0x2124: 'z', 0x2126: 'o', 0x2128: 'z',
+    0x212A: 'k', 0x212B: 'a', 0x212C: 'b', 0x212D: 'c',
+    0x212F: 'e', 0x2130: 'e', 0x2131: 'f', 0x2133: 'm',
+    0x2134: 'o', 0x2139: 'i', 0x2145: 'd', 0x2146: 'd',
+    0x2147: 'e', 0x2148: 'i', 0x2149: 'j',
+    // Small caps (fix4): ᴛᴏᴋᴇɴ reads as token.
+    0x1D00: 'a', 0x0299: 'b', 0x1D04: 'c', 0x1D05: 'd',
+    0x1D07: 'e', 0xA730: 'f', 0x0262: 'g', 0x029C: 'h',
+    0x026A: 'i', 0x1D0A: 'j', 0x1D0B: 'k', 0x029F: 'l',
+    0x1D0D: 'm', 0x0274: 'n', 0x1D0F: 'o', 0x1D18: 'p',
+    0xA7AF: 'q', 0x0280: 'r', 0xA731: 's', 0x1D1B: 't',
+    0x1D1C: 'u', 0x1D20: 'v', 0x1D21: 'w', 0xAB53: 'x',
+    0x028F: 'y', 0x1D22: 'z', 0x1D01: 'ae', 0x1D0E: 'n',
+    0x1D10: 'o', 0x1D19: 'r', 0x1D1A: 'r',
+    // Modifier (superscript) and subscript small letters.
+    0x1D43: 'a', 0x1D47: 'b', 0x1D9C: 'c', 0x1D48: 'd',
+    0x1D49: 'e', 0x1DA0: 'f', 0x1D4D: 'g', 0x02B0: 'h',
+    0x2071: 'i', 0x02B2: 'j', 0x1D4F: 'k', 0x02E1: 'l',
+    0x1D50: 'm', 0x207F: 'n', 0x1D52: 'o', 0x1D56: 'p',
+    0x02B3: 'r', 0x02E2: 's', 0x1D57: 't', 0x1D58: 'u',
+    0x1D5B: 'v', 0x02B7: 'w', 0x02E3: 'x', 0x02B8: 'y',
+    0x1DBB: 'z', 0x2090: 'a', 0x2091: 'e', 0x2095: 'h',
+    0x1D62: 'i', 0x2C7C: 'j', 0x2096: 'k', 0x2097: 'l',
+    0x2098: 'm', 0x2099: 'n', 0x2092: 'o', 0x209A: 'p',
+    0x1D63: 'r', 0x209B: 's', 0x209C: 't', 0x1D64: 'u',
+    0x1D65: 'v', 0x2093: 'x',
+    // Armenian lookalikes (fix4), small then capital:
+    // օ=o, ո=n, ս=u, հ=h, տ=t, կ=k, ա=a, ե=e, մ=m …
+    0x0560: 'a', 0x0561: 'a', 0x0562: 'b', 0x0563: 'q',
+    0x0564: 'd', 0x0565: 'e', 0x0566: 'q', 0x0567: 't',
+    0x0568: 'n', 0x0569: 'p', 0x056A: 'd', 0x056B: 'i',
+    0x056C: 'l', 0x056D: 'x', 0x056E: 'd', 0x056F: 'k',
+    0x0570: 'h', 0x0571: 'd', 0x0572: 'n', 0x0573: 'd',
+    0x0574: 'm', 0x0575: 'j', 0x0576: 'n', 0x0577: 's',
+    0x0578: 'n', 0x0579: 'z', 0x057A: 'p', 0x057B: 'j',
+    0x057C: 'n', 0x057D: 'u', 0x057E: 'v', 0x057F: 't',
+    0x0580: 'r', 0x0581: 'g', 0x0582: 'i', 0x0583: 'p',
+    0x0584: 'p', 0x0585: 'o', 0x0586: 'f',
+    0x0531: 'a', 0x0532: 'b', 0x0533: 'g', 0x0534: 'd',
+    0x0535: 'e', 0x0536: 'z', 0x0537: 'e', 0x0538: 'n',
+    0x0539: 'p', 0x053A: 'd', 0x053B: 'i', 0x053C: 'l',
+    0x053D: 'x', 0x053E: 'd', 0x053F: 'k', 0x0540: 'h',
+    0x0541: 'd', 0x0542: 'n', 0x0543: 'd', 0x0544: 'm',
+    0x0545: 'y', 0x0546: 'n', 0x0547: 's', 0x0548: 'o',
+    0x0549: 'z', 0x054A: 'p', 0x054B: 'j', 0x054C: 'n',
+    0x054D: 'u', 0x054E: 'v', 0x054F: 's', 0x0550: 'r',
+    0x0551: 'g', 0x0552: 'v', 0x0553: 'p', 0x0554: 'p',
+    0x0555: 'o', 0x0556: 'f',
+    // Cherokee lookalikes (fix4): Ꭺ=a, Ꮋ=h, Ꮝ=s, Ꮞ=o,
+    // Ꭲ=t, Ꮯ=c, Ꮶ=k, Ꮃ=w, Ꮲ=p, Ꮪ=s, Ꭼ=e, Ꭻ=j, Ꮇ=m,
+    // Ꮩ=v, Ꮓ=z, Ᏼ=b … (small letters AB70–ABBF fold by
+    // their capital counterpart, below).
+    0x13A0: 'd', 0x13A1: 'r', 0x13A2: 't', 0x13A3: 'o',
+    0x13A4: 'u', 0x13A5: 'v', 0x13A6: 's', 0x13A9: 'y',
+    0x13AA: 'a', 0x13AB: 'j', 0x13AC: 'e', 0x13B3: 'w',
+    0x13BB: 'h', 0x13BE: 'o', 0x13C3: 'z', 0x13CD: 's',
+    0x13CE: 'o', 0x13CF: 'b', 0x13D4: 'w', 0x13D9: 'v',
+    0x13DA: 's', 0x13DF: 'c', 0x13E2: 'p', 0x13E6: 'k',
+    0x13EA: 'p', 0x13EB: 'b', 0x13EC: 'c', 0x13ED: 'p',
+    0x13EE: 'b', 0x13EF: 'y', 0x13F0: 'p', 0x13F1: 'b',
+    0x13F2: 'r', 0x13F3: 'g', 0x13F4: 'b',
   };
+  // Alternate readings for ambiguous glyphs (see doc).
+  const alternateGlyphs = <int, String>{
+    0x057D: 's', 0x054D: 's', 0x0578: 'o', 0x0563: 'g',
+    0x0566: 'z', 0x0581: 'c', 0x0575: 'y', 0x0584: 'k',
+    0x0562: 'p', 0x0569: 'b', 0x057A: 'u', 0x057C: 'r',
+    0x0576: 'u', 0x0568: 'e', 0x0567: 'e', 0x0579: 'c',
+    0x056B: 'h', 0x0582: 'v', 0x054F: 't', 0x0531: 'u',
+    0x13A2: 'i', 0x13A1: 'e', 0x13A0: 'a', 0x13A9: 'g',
+    0x13B3: 'l', 0x13D4: 't', 0x13CF: 'i', 0x13F2: 'y',
+    0x13F3: 'u',
+  };
+  // Every mathematical alphanumeric style is a 52-letter
+  // block (capitals then smalls): bold, italic (fix4),
+  // bold-italic, script, bold-script, fraktur,
+  // double-struck, bold-fraktur, sans, sans-bold,
+  // sans-italic, sans-bold-italic and monospace. Holes
+  // where a letter lives in Letterlike Symbols fold via
+  // the table above.
+  const mathBlocks = [
+    0x1D400, 0x1D434, 0x1D468, 0x1D49C, 0x1D4D0, 0x1D504,
+    0x1D538, 0x1D56C, 0x1D5A0, 0x1D5D4, 0x1D608, 0x1D63C,
+    0x1D670,
+  ];
+  const mathDigitBlocks = [0x1D7CE, 0x1D7D8, 0x1D7E2, 0x1D7EC, 0x1D7F6];
   final out = StringBuffer();
   for (final rune in input.runes) {
-    if (rune >= 0xFF01 && rune <= 0xFF5E) {
+    if (alternate && alternateGlyphs.containsKey(rune)) {
+      out.write(alternateGlyphs[rune]);
+    } else if (rune >= 0xFF01 && rune <= 0xFF5E) {
       out.writeCharCode(rune - 0xFEE0);
     } else if (rune == 0x3000 || rune == 0x00A0) {
       out.write(' ');
@@ -225,24 +329,61 @@ String _foldConfusables(String input) {
       out.writeCharCode(0x41 + rune - 0x24B6);
     } else if (rune >= 0x24D0 && rune <= 0x24E9) {
       out.writeCharCode(0x61 + rune - 0x24D0);
-    } else if (rune >= 0x1D400 && rune <= 0x1D433) {
-      // Mathematical bold/italic capitals and smalls.
-      final at = rune - 0x1D400;
+    } else if (rune >= 0x249C && rune <= 0x24B5) {
+      // Parenthesised small letters ⒜–ⓩ.
+      out.writeCharCode(0x61 + rune - 0x249C);
+    } else if (rune >= 0x1F130 && rune <= 0x1F149) {
+      out.writeCharCode(0x41 + rune - 0x1F130);
+    } else if (rune >= 0x1F150 && rune <= 0x1F169) {
+      out.writeCharCode(0x41 + rune - 0x1F150);
+    } else if (rune >= 0x1F1E6 && rune <= 0x1F1FF) {
+      out.writeCharCode(0x41 + rune - 0x1F1E6);
+    } else if (mathBlocks.any(
+      (start) => rune >= start && rune < start + 52,
+    )) {
+      final start = mathBlocks.firstWhere(
+        (start) => rune >= start && rune < start + 52,
+      );
+      final at = rune - start;
       out.writeCharCode(at < 26 ? 0x41 + at : 0x61 + at - 26);
-    } else if (rune >= 0x1D5A0 && rune <= 0x1D5D3) {
-      final at = rune - 0x1D5A0;
-      out.writeCharCode(at < 26 ? 0x41 + at : 0x61 + at - 26);
-    } else if (rune >= 0x1D670 && rune <= 0x1D6A3) {
-      final at = rune - 0x1D670;
-      out.writeCharCode(at < 26 ? 0x41 + at : 0x61 + at - 26);
+    } else if (mathDigitBlocks.any(
+      (start) => rune >= start && rune < start + 10,
+    )) {
+      final start = mathDigitBlocks.firstWhere(
+        (start) => rune >= start && rune < start + 10,
+      );
+      out.writeCharCode(0x30 + rune - start);
+    } else if (rune >= 0x2460 && rune <= 0x2468) {
+      out.writeCharCode(0x31 + rune - 0x2460);
+    } else if (rune == 0x24EA || rune == 0x2070 || rune == 0x2080) {
+      out.write('0');
+    } else if (rune >= 0x2074 && rune <= 0x2079) {
+      out.writeCharCode(0x34 + rune - 0x2074);
+    } else if (rune >= 0x2081 && rune <= 0x2089) {
+      out.writeCharCode(0x31 + rune - 0x2081);
     } else if ((rune >= 0x0300 && rune <= 0x036F) ||
-        (rune >= 0x200B && rune <= 0x200D) ||
+        (rune >= 0x200B && rune <= 0x200F) ||
+        (rune >= 0x202A && rune <= 0x202E) ||
+        (rune >= 0x2060 && rune <= 0x2064) ||
+        (rune >= 0x2066 && rune <= 0x2069) ||
+        (rune >= 0xFE00 && rune <= 0xFE0F) ||
+        (rune >= 0xE0100 && rune <= 0xE01EF) ||
         rune == 0xFEFF ||
         rune == 0x00AD ||
-        rune == 0x2060) {
-      // Combining mark / zero-width: dropped, so a split
-      // spelling rejoins (t + combining acute + oken).
+        rune == 0x061C ||
+        rune == 0x034F ||
+        rune == 0x180E ||
+        rune == 0x7F ||
+        (rune < 0x20 && rune != 0x09 && rune != 0x0A && rune != 0x0D)) {
+      // Combining mark / zero-width / bidi control / C0
+      // control (NUL included): dropped, so a split
+      // spelling rejoins (t + combining acute + oken,
+      // tok\u0000en).
       continue;
+    } else if (rune >= 0xAB70 && rune <= 0xABBF &&
+        homoglyphs.containsKey(rune - 0xAB70 + 0x13A0)) {
+      // Cherokee small letter: fold as its capital.
+      out.write(homoglyphs[rune - 0xAB70 + 0x13A0]);
     } else if (homoglyphs.containsKey(rune)) {
       out.write(homoglyphs[rune]);
     } else {
@@ -254,6 +395,20 @@ String _foldConfusables(String input) {
 
 String? _percentDecodeOnce(String input) {
   if (!input.contains('%')) return null;
+  // Legacy IIS %uXXXX encoding (fix4): %u0074oken is
+  // "token", %u0068ttps%u003a%u002f%u002f… is a URL.
+  // Decoded first; a %u0025 escape leaves a fresh % for
+  // the percent pass below / the next variant round.
+  var source = input;
+  var uChanged = false;
+  source = source.replaceAllMapped(
+    RegExp(r'%u([0-9a-fA-F]{4})', caseSensitive: false),
+    (m) {
+      uChanged = true;
+      return String.fromCharCode(int.parse(m[1]!, radix: 16));
+    },
+  );
+  input = source;
   final bytes = <int>[];
   var changed = false;
   for (var i = 0; i < input.length; i++) {
@@ -268,7 +423,7 @@ String? _percentDecodeOnce(String input) {
     }
     bytes.addAll(utf8.encode(input[i]));
   }
-  if (!changed) return null;
+  if (!changed) return uChanged ? input : null;
   try {
     return utf8.decode(bytes);
   } catch (_) {
@@ -289,8 +444,11 @@ String? _unescapeOnce(String input) {
           : String.fromCharCode(code);
     },
   );
+  // Numeric entities with or without the semicolon
+  // (fix4): browsers parse &#116oken and &#x74oken as
+  // "token", so inspection does too.
   out = out.replaceAllMapped(
-    RegExp(r'&#x([0-9a-fA-F]{1,6});|&#(\d{1,7});'),
+    RegExp(r'&#[xX]([0-9a-fA-F]{1,6});?|&#(\d{1,7});?'),
     (m) {
       final code = m[1] != null
           ? int.tryParse(m[1]!, radix: 16)
@@ -300,13 +458,30 @@ String? _unescapeOnce(String input) {
           : String.fromCharCode(code);
     },
   );
+  // Named entities, semicolon optional when the next
+  // character cannot extend the name (fix4):
+  // https&colon&sol&solcdn… is a URL. The lookahead keeps
+  // an innocent &ampersand intact.
   const entities = {
-    '&colon;': ':', '&sol;': '/', '&bsol;': r'\', '&amp;': '&',
-    '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>',
-    '&equals;': '=', '&quest;': '?', '&num;': '#',
-    '&percnt;': '%', '&commat;': '@', '&period;': '.',
+    'colon': ':', 'sol': '/', 'bsol': r'\', 'amp': '&',
+    'quot': '"', 'apos': "'", 'lt': '<', 'gt': '>',
+    'equals': '=', 'quest': '?', 'num': '#', 'percnt': '%',
+    'commat': '@', 'period': '.', 'semi': ';', 'lpar': '(',
+    'rpar': ')', 'lsqb': '[', 'rsqb': ']', 'lcub': '{',
+    'rcub': '}', 'vert': '|', 'hyphen': '-', 'lowbar': '_',
+    'plus': '+', 'ast': '*', 'dollar': r'$', 'excl': '!',
+    'grave': '`', 'tilde': '~', 'Hat': '^', 'Tab': '\t',
+    'AMP': '&', 'LT': '<', 'GT': '>', 'QUOT': '"',
+    'NewLine': '\n',
   };
-  entities.forEach((entity, ch) => out = out.replaceAll(entity, ch));
+  entities.forEach((name, ch) {
+    out = out.replaceAllMapped(
+      RegExp('&$name(?:;|(?![a-zA-Z0-9]))'),
+      (_) => ch,
+    );
+  });
+  // JSON-style escaped solidus: https:\/\/cdn…
+  out = out.replaceAll(r'\/', '/');
   return out == input ? null : out;
 }
 
@@ -379,6 +554,10 @@ List<String> _decodedVariants(String raw) {
       if (variant.length > 8192 || !seen.add(variant)) continue;
       final folded = _foldConfusables(variant);
       if (folded != variant) next.add(folded);
+      final alternate = _foldConfusables(variant, alternate: true);
+      if (alternate != variant && alternate != folded) {
+        next.add(alternate);
+      }
       final percent = _percentDecodeOnce(variant);
       if (percent != null) next.add(percent);
       final unescaped = _unescapeOnce(variant);
@@ -496,6 +675,119 @@ bool _isSensitiveTrackKey(String key) {
   return false;
 }
 
+/// A credential assignment under a compound name (fix4
+/// MEDIUM-6): auth_token=…, x-auth-token: …, client-secret=…,
+/// refresh-token=…, csrf_token=…, secret_key=…,
+/// "auth_token": "…", auth.token=…, authToken=… and the
+/// space-separated header form X-Auth-Token …. The name is
+/// split on _/-/dot and camelCase humps; any credential
+/// segment poisons it. Innocent compounds survive: author=,
+/// author_id=, tokenizer=, secretary=, sort_key=, user_id=
+/// and width= carry no credential segment. A concatenated
+/// spelling (authtoken=, clientsecret=) is judged by its
+/// root+suffix / prefix+root shape, never by a bare prefix,
+/// so author/authenticator-shaped words are not collateral.
+bool _hasCredentialAssignment(String value) {
+  const segments = {
+    'auth', 'authorization', 'authentication', 'authenticator',
+    'token', 'secret', 'password', 'passwd', 'passkey',
+    'passphrase', 'credential', 'credentials', 'session',
+    'cookie', 'signature', 'bearer', 'jwt', 'hmac', 'digest',
+    'nonce', 'salt', 'checksum', 'sid', 'hdnea', 'csrf',
+    'xsrf', 'oauth', 'saml', 'otp', 'totp', 'mfa', 'apikey',
+    'privatekey', 'secretkey', 'accesskey', 'signingkey',
+    'sessionkey', 'masterkey', 'encryptionkey', 'phpsessid',
+    'sessionid', 'policy', 'expires', 'expiry', 'sig',
+    'certificate', 'cert', 'encryption', 'cipher', 'decrypt',
+  };
+  const keyPartners = {
+    'api', 'access', 'secret', 'private', 'signing', 'session',
+    'auth', 'client', 'master', 'encryption', 'bearer',
+    'refresh', 'public', 'shared', 'consumer',
+  };
+  const joinedRoots = [
+    'apikey', 'privatekey', 'secretkey', 'accesskey',
+    'signingkey', 'sessionkey', 'masterkey', 'encryptionkey',
+    'authkey', 'tokenkey', 'xamz', 'awsaccesskey',
+  ];
+  const strongRoots = [
+    'auth', 'token', 'secret', 'password', 'passwd',
+    'passkey', 'passphrase', 'credential', 'session',
+    'cookie', 'signature', 'bearer', 'jwt',
+  ];
+  const knownWords = {
+    'auth', 'token', 'secret', 'password', 'passwd', 'passkey',
+    'passphrase', 'credential', 'session', 'cookie',
+    'signature', 'bearer', 'jwt', 'access', 'refresh',
+    'client', 'csrf', 'xsrf', 'id', 'api', 'private',
+    'signing', 'master', 'user', 'account', 'hash', 'code',
+    'value', 'key', 'expiry', 'expires', 'cert', 'otp',
+    'totp', 'mfa', 'login', 'proxy', 'aws', 'amz', 'x',
+    'header', 'headers', 'data', 'info',
+  };
+  bool nameIsCredential(String name) {
+    final parts = name
+        .replaceAllMapped(
+          RegExp(r'([a-z0-9])([A-Z])'),
+          (m) => '${m[1]} ${m[2]}',
+        )
+        .replaceAllMapped(
+          RegExp(r'([A-Z]+)([A-Z][a-z])'),
+          (m) => '${m[1]} ${m[2]}',
+        )
+        .toLowerCase()
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return false;
+    if (parts.any(segments.contains)) return true;
+    if (parts.contains('key') &&
+        parts.any((part) => part != 'key' && keyPartners.contains(part))) {
+      return true;
+    }
+    final joined = parts.join();
+    if (joinedRoots.any(joined.contains)) return true;
+    if (parts.length == 1) {
+      for (final root in strongRoots) {
+        if (joined.startsWith(root) &&
+            knownWords.contains(joined.substring(root.length))) {
+          return true;
+        }
+        if (joined.endsWith(root) &&
+            knownWords.contains(
+              joined.substring(0, joined.length - root.length),
+            )) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // name=value / name: value / "name": "value" / name=>value,
+  // at a word boundary that is not a letter or digit (so a
+  // longer innocent word ending in a root is not split).
+  final assignment = RegExp(
+    r'''(?:^|[\s?&#;,"'()\{\}\[\]<>/\\|])'''
+    r'''([A-Za-z][A-Za-z0-9]*(?:[_.\-][A-Za-z0-9]+)*)'''
+    r'''["']?\s*(?:=>|[:=])\s*\S''',
+  );
+  for (final match in assignment.allMatches(value)) {
+    if (nameIsCredential(match[1]!)) return true;
+  }
+  // Space-separated header form, compound names only, so a
+  // title like "Token Ring" is never an assignment:
+  // X-Auth-Token abc…, auth_token abc…
+  final header = RegExp(
+    r'(?:^|\n)\s*([A-Za-z][A-Za-z0-9]*(?:[_.\-][A-Za-z0-9]+)+)'
+    r'[ \t]+\S',
+  );
+  for (final match in header.allMatches(value)) {
+    if (nameIsCredential(match[1]!)) return true;
+  }
+  return false;
+}
+
 /// One surface form of a string value that is itself a URL
 /// or credential under an innocent key. Every URL form
 /// goes — scheme URLs, protocol-relative, bare domains,
@@ -566,6 +858,9 @@ bool _isSensitiveValueForm(String raw) {
   ).hasMatch(lower)) {
     return true;
   }
+  // Compound credential assignments (fix4): auth_token=…,
+  // x-auth-token: …, client-secret=… and kin.
+  if (_hasCredentialAssignment(value)) return true;
   // Credential assignments in any wrapper: cookie pairs,
   // query strings, header-style `name: value`, bare
   // `name=value` (fix3: sessionid/PHPSESSID/sid/hdnea/
@@ -618,11 +913,41 @@ bool _isSensitiveStringValue(String raw) {
 /// or non-image query, a fragment — is dropped, never
 /// stored. A dropped cover degrades to the placeholder;
 /// a stored stream/credential URL would not degrade.
+/// A path segment (or dotted part of one) that is itself
+/// token-shaped (fix4): a long hex blob, a mixed-case
+/// opaque string, or a long digit-heavy base36 string. A
+/// hyphenated slug with a year is none of those; a CDN
+/// hash filename is, and dropping it only degrades the
+/// cover to the placeholder.
+bool _isTokenShapedSegment(String segment) {
+  if (segment.length < 24) return false;
+  if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(segment)) return false;
+  final distinct = segment.split('').toSet().length;
+  final digits = RegExp(r'[0-9]').allMatches(segment).length;
+  if (RegExp(r'^[0-9a-fA-F]+$').hasMatch(segment)) return true;
+  if (RegExp(r'[a-z]').hasMatch(segment) &&
+      RegExp(r'[A-Z]').hasMatch(segment) &&
+      digits > 0 &&
+      distinct >= 14) {
+    return true;
+  }
+  return segment.length >= 32 && digits >= 6 && distinct >= 14;
+}
+
 bool _isSafeCoverUrl(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty ||
       trimmed.contains(RegExp(r'[\s\\]')) ||
       trimmed.contains('#')) {
+    return false;
+  }
+  // NUL and other controls, literal or percent-encoded
+  // (fix4): c%00.png and c.png%00… are not image paths a
+  // downstream decoder may read as c / c.png.
+  if (trimmed.codeUnits.any(
+        (unit) => unit < 0x20 || unit == 0x7F,
+      ) ||
+      RegExp(r'%[01][0-9a-fA-F]|%7[fF]').hasMatch(trimmed)) {
     return false;
   }
   final uri = Uri.tryParse(trimmed);
@@ -647,9 +972,39 @@ bool _isSafeCoverUrl(String raw) {
         lower.contains(r'\')) {
       return false;
     }
-    for (final segment in lower.split('/')) {
+    final rawSegments = variant.split('/');
+    final lowerSegments = lower.split('/');
+    for (var segAt = 0; segAt < lowerSegments.length; segAt++) {
+      final segment = lowerSegments[segAt];
       if (segment.isEmpty) continue;
+      // Token shape is judged on the original case too:
+      // lowercasing first would hide a mixed-case token.
+      final rawSegment =
+          segAt < rawSegments.length ? rawSegments[segAt] : segment;
+      if (_isTokenShapedSegment(rawSegment) ||
+          rawSegment.split('.').any(_isTokenShapedSegment)) {
+        return false;
+      }
       final stem = segment.split('.').first;
+      // A dotted part can carry the poison on its own
+      // (c.token.png), and a segment can be token-shaped
+      // or a credential assignment (fix4).
+      for (final part in segment.split('.')) {
+        if (const {
+              'stream', 'download', 'embed', 'redirect', 'proxy',
+              'manifest', 'hls', 'dash', 'dl', 'magnet', 'token',
+              'auth', 'session', 'cookie', 'secret', 'password',
+              'signature', 'signed', 'playback', 'play', 'mp3',
+              'source', 'src', 'url', 'uri', 'link', 'location',
+            }.contains(part) ||
+            _isTokenShapedSegment(part)) {
+          return false;
+        }
+      }
+      if (_isTokenShapedSegment(segment) ||
+          _hasCredentialAssignment(segment)) {
+        return false;
+      }
       const sensitiveSegments = {
         'stream', 'download', 'embed', 'redirect', 'proxy',
         'manifest', 'hls', 'dash', 'dl', 'magnet', 'token',
@@ -677,21 +1032,63 @@ bool _isSafeCoverUrl(String raw) {
     '.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.bmp',
   ];
   if (!imageExtensions.any(path.endsWith)) return false;
-  const imageQueryKeys = {
-    'w', 'h', 'width', 'height', 'quality', 'q', 'format',
-    'fm', 'fit', 'crop', 'auto', 'dpr', 'blur', 'lossless',
-    'resize', 'size', 'thumb', 'thumbnail',
+  // Image-sizing parameters only, each with a value shape
+  // that cannot carry a token (fix4): ?size=<opaque> and
+  // ?w=<jwt> are not sizing. Raw pairs are judged one by
+  // one so a duplicate key cannot hide behind the parser's
+  // last-value-wins map, and a bare key or a semicolon
+  // separator is not a sizing query at all.
+  final imageQueryShapes = <String, RegExp>{
+    'w': RegExp(r'^\d{1,5}$'),
+    'h': RegExp(r'^\d{1,5}$'),
+    'width': RegExp(r'^\d{1,5}$'),
+    'height': RegExp(r'^\d{1,5}$'),
+    'quality': RegExp(r'^\d{1,3}$'),
+    'q': RegExp(r'^\d{1,3}$'),
+    'blur': RegExp(r'^\d{1,3}$'),
+    'dpr': RegExp(r'^\d(\.\d{1,2})?$'),
+    'format': RegExp(r'^(jpg|jpeg|png|webp|gif|avif|bmp|auto)$'),
+    'fm': RegExp(r'^(jpg|jpeg|png|webp|gif|avif|bmp|auto)$'),
+    'fit': RegExp(
+      r'^(cover|contain|fill|inside|outside|crop|scale-down|pad|thumb|max|min|clamp)$',
+    ),
+    'crop': RegExp(
+      r'^(top|bottom|left|right|center|entropy|attention|faces|focalpoint|edges|hflip|vflip)(,(top|bottom|left|right|center|entropy|attention|faces|focalpoint|edges|hflip|vflip))*$',
+    ),
+    'auto': RegExp(
+      r'^(format|compress|enhance|redeye|brightness|contrast)(,(format|compress|enhance|redeye|brightness|contrast))*$',
+    ),
+    'lossless': RegExp(r'^(0|1|true|false)$'),
+    'resize': RegExp(
+      r'^(\d{1,5}x\d{1,5}|\d{1,5},\d{1,5}|\d{1,5})$',
+    ),
+    'size': RegExp(
+      r'^(\d{1,5}x\d{1,5}|\d{1,5},\d{1,5}|\d{1,5}|tiny|small|medium|large|huge|thumb|thumbnail|original|default)$',
+    ),
+    'thumb': RegExp(r'^(\d{1,5}x\d{1,5}|\d{1,5}|0|1|true|false)$'),
+    'thumbnail': RegExp(
+      r'^(\d{1,5}x\d{1,5}|\d{1,5}|tiny|small|medium|large|original|default)$',
+    ),
   };
-  for (final entry in uri.queryParameters.entries) {
-    if (!imageQueryKeys.contains(entry.key.toLowerCase())) return false;
-    if (!RegExp(r'^[A-Za-z0-9._,-]{1,64}$').hasMatch(entry.value)) {
-      return false;
+  if (uri.query.contains(';')) return false;
+  if (uri.query.isNotEmpty) {
+    for (final pair in uri.query.split('&')) {
+      final eq = pair.indexOf('=');
+      if (eq <= 0 || eq == pair.length - 1) return false;
+      String key;
+      String value;
+      try {
+        key = Uri.decodeQueryComponent(pair.substring(0, eq));
+        value = Uri.decodeQueryComponent(pair.substring(eq + 1));
+      } catch (_) {
+        return false;
+      }
+      final shape = imageQueryShapes[key.toLowerCase()];
+      if (shape == null) return false;
+      if (!shape.hasMatch(value.toLowerCase())) return false;
+      if (_isSensitiveStringValue(value)) return false;
     }
-    if (_isSensitiveStringValue(entry.value)) return false;
   }
-  // A raw query the parser normalised away (empty values,
-  // semicolon separators, encoded separators) still counts.
-  if (uri.query.isNotEmpty && uri.queryParameters.isEmpty) return false;
   if (RegExp(r'%2f|%5c|%3f|%23|%26|%3d', caseSensitive: false)
       .hasMatch(uri.query)) {
     return false;

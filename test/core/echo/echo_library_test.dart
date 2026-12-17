@@ -1679,6 +1679,261 @@ void main() {
       expect(player.queue.map((t) => t.id), ['a', 'x']);
     });
 
+    test('fix4 MEDIUM-5: head/middle hidden survives next/completion',
+        () async {
+      // Head hidden: x precedes every visible track.
+      // Middle hidden: x sits between a and b, already
+      // passed once b is current. In both shapes the
+      // visible end (manual next and automatic completion)
+      // must preserve queue, hidden and snapshot whole —
+      // never stop()-clear them (fix4).
+      for (final head in [true, false]) {
+        for (final completion in [false, true]) {
+          final manager = _FakeManager();
+          final backend = _FakeBackend();
+          final player = wiredPlayer(manager, backend);
+          addTearDown(player.dispose);
+          await player.playQueue(
+            head
+                ? [track('x', explicit: true), track('a'), track('b')]
+                : [track('a'), track('x', explicit: true), track('b')],
+            head ? 1 : 0,
+          );
+          await settle();
+          nsfw = false;
+          manager.nsfw = false;
+          manager.handleNsfwGateClosed();
+          await settle();
+          expect(player.queue.map((t) => t.id), ['a', 'b'],
+              reason: 'head=$head completion=$completion');
+          expect(player.hiddenCount, 1);
+          // Move to the last visible track, then end it.
+          await player.next();
+          await settle();
+          expect(player.current!.id, 'b');
+          expect(player.state, EchoPlaybackState.playing);
+          if (completion) {
+            backend.completedCtrl.add(true);
+            await settle();
+          } else {
+            await player.next();
+            await settle();
+          }
+          expect(player.queue.map((t) => t.id), ['a', 'b'],
+              reason: 'head=$head completion=$completion');
+          expect(player.current!.id, 'b');
+          expect(player.state, EchoPlaybackState.paused);
+          expect(player.hiddenCount, 1);
+          expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'b']);
+          expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+          // Reopening restores x at its exact place.
+          nsfw = true;
+          manager.nsfw = true;
+          manager.handleNsfwGateReopened();
+          await settle();
+          expect(
+            player.queue.map((t) => t.id),
+            head ? ['x', 'a', 'b'] : ['a', 'x', 'b'],
+            reason: 'head=$head completion=$completion',
+          );
+          expect(player.current!.id, 'b');
+          expect(player.hiddenCount, 0);
+          await player.stop();
+          await settle();
+        }
+      }
+    });
+
+    test('fix4 MEDIUM-6: compound credential assignments dropped',
+        () async {
+      final dirty = track(
+        'a',
+        trackJson: {
+          'id': 'a',
+          'title': 'Song A',
+          'extras': {
+            'seed': 'keep-me',
+            'width': '300',
+            'note': 'author=Fixture Artist',
+            'sort': 'sort_key=title',
+            'owner': 'user_id=fixture-1',
+            'word': 'tokenizer=fast',
+          },
+          // Compound names, every separator spelling.
+          'v1': 'auth_token=abc123value',
+          'v2': 'x-auth-token: abc123value',
+          'v3': 'client-secret=abc123value',
+          'v4': 'refresh-token=abc123value',
+          'v5': 'csrf_token=abc123value',
+          'v6': 'secret_key=abc123value',
+          'v7': 'private-key=abc123value',
+          'v8': '"auth_token": "abc123value"',
+          'v9': 'auth.token=abc123value',
+          'v10': 'authToken=abc123value',
+          'v11': 'authtoken=abc123value',
+          'v12': 'clientsecret=abc123value',
+          'v13': 'X-Auth-Token abc123value',
+          'v14': 'session_token=abc123value; Path=/',
+          'v15': 'api_token=abc123value',
+          'v16': 'access_key=abc123value',
+          'v17': 'id_token=abc123value',
+          'v18': 'bearer_token=abc123value',
+          'v19': 'password_hash=abc123value',
+          'v20': 'x_amz_signature=abc123value',
+        },
+      );
+      expect(await store.toggleFavorite(dirty), isTrue);
+      final stored = store.favorites.single.trackJson;
+      expect(stored['extras'], {
+        'seed': 'keep-me',
+        'width': '300',
+        'note': 'author=Fixture Artist',
+        'sort': 'sort_key=title',
+        'owner': 'user_id=fixture-1',
+        'word': 'tokenizer=fast',
+      });
+      for (var i = 1; i <= 20; i++) {
+        expect(stored.containsKey('v$i'), isFalse, reason: 'v$i');
+      }
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      expect(raw, isNot(contains('abc123value')));
+    });
+
+    test('fix4 MEDIUM-6: math italic/smallcap/Armenian/Cherokee fold',
+        () async {
+      final dirty = track(
+        'a',
+        trackJson: {
+          'id': 'a',
+          'extras': {'seed': 'keep-me'},
+          // Mathematical italic / bold-italic / script /
+          // fraktur / double-struck spellings of token/auth.
+          '𝑡𝑜𝑘𝑒𝑛': 'k1',
+          '𝒂𝒖𝒕𝒉': 'k2',
+          '𝓈𝑒𝓈𝓈𝒾𝑜𝓃': 'k3',
+          '𝔰𝔢𝔠𝔯𝔢𝔱': 'k4',
+          '𝕥𝕠𝕜𝕖𝕟': 'k5',
+          '𝘁𝗼𝗸𝗲𝗻': 'k6',
+          // Small caps and modifier letters.
+          'ᴛᴏᴋᴇɴ': 'k7',
+          'ᵃᵘᵗʰ': 'k8',
+          'ꜱᴇꜱꜱɪᴏɴ': 'k9',
+          // Armenian: օ=o, ո=n, հ=h, ս=u/s, ա=a, տ=t.
+          'tօkeո': 'k10',
+          'աuth': 'k11',
+          'հtտpս': 'k12',
+          'սession': 'k13',
+          'tոken': 'k14',
+          // Cherokee: Ꭺ=a, Ꮋ=h, Ꮝ=s, Ꮞ=o, Ꭲ=t, Ꮯ=c, Ꮶ=k.
+          'Ꭺuth': 'k15',
+          'ᎻttpᏍ': 'k16',
+          'tᏎken': 'k17',
+          'Ꮝession': 'k18',
+          'seᏟret': 'k19',
+          // Innocent values under innocent keys, same forms.
+          'v1': '𝑡𝑜𝑘𝑒𝑛=abc123value',
+          'v2': 'ᴛᴏᴋᴇɴ=abc123value',
+          'v3': 'auth_𝑡𝑜𝑘𝑒𝑛=abc123value',
+        },
+      );
+      expect(await store.toggleFavorite(dirty), isTrue);
+      expect(store.favorites.single.trackJson, {
+        'id': 'a',
+        'extras': {'seed': 'keep-me'},
+      });
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      for (var i = 1; i <= 19; i++) {
+        expect(raw, isNot(contains('k$i')), reason: 'k$i');
+      }
+      expect(raw, isNot(contains('abc123value')));
+    });
+
+    test('fix4 residual: %u and semicolon-less entities decoded',
+        () async {
+      final dirty = track(
+        'a',
+        trackJson: {
+          'id': 'a',
+          'extras': {'seed': 'keep-me'},
+          '%u0074oken': 'k1',
+          'v1': '%u0068ttps%u003a%u002f%u002fcdn.example.test%u002fx',
+          'v2': 'auth%u005ftoken=abc123value',
+          '&#116oken': 'k2',
+          '&#x74oken': 'k3',
+          'v4': 'https&colon&sol&solcdn.example.test&solx',
+          'v5': 'https&#58&#47&#47cdn.example.test&#47x',
+          'v6': 'https&#x3a&#x2f&#x2fcdn.example.test&#x2fx',
+          'v7': 'auth&lowbar;token=abc123value',
+          'v8': 'tok\u0000en=abc123value',
+        },
+      );
+      expect(await store.toggleFavorite(dirty), isTrue);
+      expect(store.favorites.single.trackJson, {
+        'id': 'a',
+        'extras': {'seed': 'keep-me'},
+      });
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      expect(raw, isNot(contains('abc123value')));
+      expect(raw, isNot(contains('cdn.example.test/x')));
+    });
+
+    test('fix4 residual: cover size/path token and NUL rejected',
+        () async {
+      EchoTrack withCover(String cover) => EchoTrack(
+        extensionKey: 'repo@alpha',
+        id: 'a',
+        title: 'Song a',
+        artists: const ['Fixture Artist'],
+        coverUrl: cover,
+        isExplicit: false,
+        trackJson: const {'id': 'a'},
+      );
+      String? storedCover(String cover) =>
+          echoTrackToStored(withCover(cover))?['coverUrl'] as String?;
+      // Real sizing shapes survive.
+      for (final good in [
+        'https://cdn.example.test/c.jpg?w=300&h=300&q=80',
+        'https://cdn.example.test/c.jpg?size=large',
+        'https://cdn.example.test/c.jpg?size=300x300',
+        'https://cdn.example.test/c.jpg?fit=crop&crop=faces,entropy',
+        'https://cdn.example.test/c.jpg?auto=format,compress&dpr=2',
+        'https://cdn.example.test/my-favorite-song-cover-2024.jpg',
+        'https://cdn.example.test/c.jpg?w=300&w=600',
+      ]) {
+        expect(storedCover(good), isNotNull, reason: good);
+      }
+      for (final bad in [
+        // Token-shaped sizing values.
+        'https://cdn.example.test/c.jpg?size=a1b2c3d4e5f6a7b8c9d0e1f2',
+        'https://cdn.example.test/c.jpg?w=eyJhbGciOiJIUzI1NiJ9',
+        'https://cdn.example.test/c.jpg?thumb=abc123value',
+        'https://cdn.example.test/c.jpg?size=abc123value',
+        // Duplicate key hiding behind a good first value.
+        'https://cdn.example.test/c.jpg?w=300&w=abc123value',
+        'https://cdn.example.test/c.jpg?w=300;h=300',
+        'https://cdn.example.test/c.jpg?w',
+        // Token-shaped / dotted-token path segments.
+        'https://cdn.example.test/a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6.jpg',
+        'https://cdn.example.test/x9K2mQ7pL4wR8tY3nB6vC1dF5gH0jK2m/c.jpg',
+        'https://cdn.example.test/x9K2mQ7pL4wR8tY3nB6vC1dF5/c.jpg',
+        'https://cdn.example.test/c.token.jpg',
+        'https://cdn.example.test/auth_token=abc123value/c.jpg',
+        // NUL, literal and percent-encoded.
+        'https://cdn.example.test/c%00.jpg',
+        'https://cdn.example.test/c.jpg%00',
+        'https://cdn.example.test/c\u0000.jpg',
+        'https://cdn.example.test/c.jpg?w=300%00',
+      ]) {
+        expect(storedCover(bad), isNull, reason: bad);
+      }
+    });
+
   });
 
 }

@@ -231,23 +231,20 @@ class EchoPlayer extends ChangeNotifier {
   bool get _gateClosed => !_manager.nsfwAllowed;
   bool _gated(EchoTrack track) => track.isExplicit && _gateClosed;
 
-  /// Hidden gated entries still upcoming in play order
-  /// (anchored at or after the current visible entry).
-  /// Ending the visible queue must not erase them (fix3
-  /// MEDIUM-5).
-  bool get _hasHiddenUpcoming {
-    if (_hidden.isEmpty || _index < 0) return false;
-    return _hidden.any((hidden) {
-      if (hidden.playAfterId == null) return false;
-      final anchorAt = _entries.indexWhere(
-        (e) => e.id == hidden.playAfterId,
-      );
-      return anchorAt >= _index;
-    });
-  }
+  /// Any hidden gated entry at all — at the head of the
+  /// queue (anchored before every visible entry), in the
+  /// middle (already passed in play order) or upcoming —
+  /// must survive the visible queue ending (fix4
+  /// MEDIUM-5). fix3 preserved only upcoming hidden
+  /// entries, so next/completion at the visible end routed
+  /// through stop() and erased a head or middle hidden
+  /// track the gate was only hiding. While [_hidden] is
+  /// non-empty the end of the visible queue is never a
+  /// stop()-clears-everything.
+  bool get _preserveHiddenAtEnd => _hidden.isNotEmpty;
 
   /// The visible queue ended while hidden gated entries
-  /// are still upcoming: stop the backend and land paused
+  /// exist: stop the backend and land paused
   /// on the last visible entry, preserving the visible
   /// queue, the hidden entries and the persisted snapshot
   /// whole — never the stop()-clears-everything path, which
@@ -849,20 +846,25 @@ class EchoPlayer extends ChangeNotifier {
         _state == EchoPlaybackState.playing ||
         _state == EchoPlaybackState.resolving;
     _entries = List.unmodifiable(entries);
+    var landPaused = !wasPlaying;
     if (_index >= entries.length) {
       if (_repeat == EchoRepeatMode.all) {
         _index = 0;
-      } else if (wasPlaying) {
+      } else if (wasPlaying && _hidden.isEmpty) {
         await stop();
         return;
       } else {
-        // Paused at the end: land on the new last entry,
-        // still paused, instead of discarding the queue.
+        // Paused at the end — or playing at the end while
+        // hidden gated entries exist (fix4 MEDIUM-5): land
+        // on the new last entry, paused, instead of
+        // discarding the queue and the hidden tracks with
+        // it through stop().
         _index = entries.length - 1;
+        landPaused = true;
       }
     }
     _queueChanged();
-    if (wasPlaying) {
+    if (wasPlaying && !landPaused) {
       _needsResolve = false;
       await _playCurrent();
     } else {
@@ -1098,7 +1100,7 @@ class EchoPlayer extends ChangeNotifier {
         await _playCurrent();
       } else if (_repeat == EchoRepeatMode.all) {
         await _playCurrent();
-      } else if (_hasHiddenUpcoming) {
+      } else if (_preserveHiddenAtEnd) {
         await _endVisiblePreservingHidden();
       } else {
         await stop();
@@ -1144,7 +1146,7 @@ class EchoPlayer extends ChangeNotifier {
     }
     if (_index + 1 >= _entries.length) {
       if (_repeat != EchoRepeatMode.all) {
-        if (_hasHiddenUpcoming) {
+        if (_preserveHiddenAtEnd) {
           await _endVisiblePreservingHidden();
         } else {
           await stop();
