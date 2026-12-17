@@ -293,11 +293,13 @@ void main() {
       expect(debug, 392, reason: 'debugPrint sites migrated');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
-      expect(info, 48, reason: 'info sites');
+      // Firebase F6: +1 info site (Performance monitor status line,
+      // context: 'performance', no title/URL/user data), so 49.
+      expect(info, 49, reason: 'info sites');
       expect(warning, 8, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
-      expect(logError, 28, reason: 'log-only error sites (F2: +1 CrashReports enable failure, separated so it cannot revoke the Analytics gate; F5: +1 App Check monitor failure helper, fail-open)');
+      expect(logError, 29, reason: 'log-only error sites (F2: +1 CrashReports enable failure, separated so it cannot revoke the Analytics gate; F5: +1 App Check monitor failure helper, fail-open; F6: +1 Performance monitor failure helper, fail-closed)');
       expect(reportError, 3, reason: 'zone-handler pairs');
       expect(showError, 17, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast)');
     });

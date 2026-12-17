@@ -7494,7 +7494,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get analyticsDisclosure =>
-      '开启且你以非 Kids 个人资料登录时，Hutatsu 会向 Google Firebase 发送应用屏幕名称（例如 /settings）以及 Firebase 的自动应用、设备和会话数据。不会发送标题、搜索、帐户名称或 ID 以及个人资料 ID。访客、Kids 个人资料和无痕模式始终关闭。关闭后会停止后续收集并清除此设备上排队的 Analytics 数据；已发送给 Google 的数据无法从应用中撤回。此开关仅控制 Analytics，不控制崩溃报告或通知。';
+      '开启且你以非 Kids 个人资料登录时，Hutatsu 会向 Google Firebase 发送应用屏幕名称（例如 /settings）以及 Firebase 的自动应用、设备和会话数据。不会发送标题、搜索、帐户名称或 ID 以及个人资料 ID。访客、Kids 个人资料和无痕模式始终关闭。关闭后会停止后续收集并清除此设备上排队的 Analytics 数据；已发送给 Google 的数据无法从应用中撤回。此开关控制 Analytics 和性能监控，不控制崩溃报告或通知。';
 
   @override
   String get appCheckTitle => '应用完整性检查（监控模式）';
@@ -7505,6 +7505,17 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get appCheckDisclosure =>
       '当你使用非 Kids 资料登录且无痕模式关闭时，Hutatsu 会请 Google Firebase App Check 验证请求来自未经篡改的正版应用（Android 上为 Play Integrity，iOS 上为 App Attest/DeviceCheck）。这只是监控模式：不会阻止任何内容，验证失败时应用仍照常工作。不会发送标题、搜索记录、账号或资料 ID。访客、Kids 资料和无痕模式永远不会启动它；如果在启动后切换到其中之一，Hutatsu 会停止请求新令牌，直到你切回或重启应用。在 Apple TV 上不可用并保持关闭。';
+
+  @override
+  String get performanceTitle => '性能监控';
+
+  @override
+  String get performanceBody =>
+      '静态的启动和屏幕渲染计时跟踪；与 Analytics 使用同一开关，访客、Kids 和无痕模式下关闭';
+
+  @override
+  String get performanceDisclosure =>
+      '当您使用非 Kids 个人资料登录、无痕模式关闭且上方 Analytics 开关打开时，Hutatsu 会向 Google Firebase Performance Monitoring 发送仅带静态名称的计时跟踪（应用启动和屏幕渲染）以及 Firebase 的自动应用和设备性能数据。自动网络请求监控已禁用，不会发送标题、搜索、URL、帐户或个人资料 ID 以及自定义属性。访客、Kids 个人资料、无痕模式和关闭 Analytics 开关始终使其保持关闭；切换到其中任一状态会停止收集并丢弃进行中的跟踪，但已发送给 Google 的数据无法从应用中撤回。在 Apple TV 上不可用并保持关闭。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13694,7 +13705,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get analyticsDisclosure =>
-      '開啟且你以非 Kids 個人檔案登入時，Hutatsu 會向 Google Firebase 傳送應用程式畫面名稱（例如 /settings）以及 Firebase 的自動應用程式、裝置和工作階段資料。不會傳送標題、搜尋、帳戶名稱或 ID 以及個人檔案 ID。訪客、Kids 個人檔案和無痕模式始終關閉。關閉後會停止後續收集並清除此裝置上排隊的 Analytics 資料；已傳送給 Google 的資料無法從應用程式中撤回。此開關僅控制 Analytics，不控制當機報告或通知。';
+      '開啟且你以非 Kids 個人檔案登入時，Hutatsu 會向 Google Firebase 傳送應用程式畫面名稱（例如 /settings）以及 Firebase 的自動應用程式、裝置和工作階段資料。不會傳送標題、搜尋、帳戶名稱或 ID 以及個人檔案 ID。訪客、Kids 個人檔案和無痕模式始終關閉。關閉後會停止後續收集並清除此裝置上排隊的 Analytics 資料；已傳送給 Google 的資料無法從應用程式中撤回。此開關控制 Analytics 和效能監控，不控制當機報告或通知。';
 
   @override
   String get appCheckTitle => '應用程式完整性檢查（監控模式）';
@@ -13706,4 +13717,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get appCheckDisclosure =>
       '當你使用非 Kids 個人檔案登入且無痕模式關閉時，Hutatsu 會請 Google Firebase App Check 驗證請求來自未經竄改的正版應用程式（Android 上為 Play Integrity，iOS 上為 App Attest/DeviceCheck）。這只是監控模式：不會阻擋任何內容，驗證失敗時應用程式仍照常運作。不會傳送標題、搜尋記錄、帳號或個人檔案 ID。訪客、Kids 個人檔案和無痕模式永遠不會啟動它；如果在啟動後切換到其中之一，Hutatsu 會停止請求新權杖，直到你切回或重新啟動應用程式。在 Apple TV 上無法使用並保持關閉。';
+
+  @override
+  String get performanceTitle => '效能監控';
+
+  @override
+  String get performanceBody =>
+      '靜態的啟動和畫面渲染計時追蹤；與 Analytics 使用同一開關，訪客、Kids 和無痕模式下關閉';
+
+  @override
+  String get performanceDisclosure =>
+      '當您使用非 Kids 個人檔案登入、無痕模式關閉且上方 Analytics 開關開啟時，Hutatsu 會向 Google Firebase Performance Monitoring 傳送僅帶靜態名稱的計時追蹤（應用程式啟動和畫面渲染）以及 Firebase 的自動應用程式和裝置效能資料。自動網路請求監控已停用，不會傳送標題、搜尋、URL、帳戶或個人檔案 ID 以及自訂屬性。訪客、Kids 個人檔案、無痕模式和關閉 Analytics 開關始終使其保持關閉；切換到其中任一狀態會停止收集並丟棄進行中的追蹤，但已傳送給 Google 的資料無法從應用程式中撤回。在 Apple TV 上無法使用並保持關閉。';
 }

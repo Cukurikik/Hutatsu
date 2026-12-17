@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23714
+version: 2.3.7+23715
 
 environment:
   sdk: ^3.11.5
@@ -181,6 +181,9 @@ dependencies:
   # Firebase F5: App Check monitor mode only (no enforcement, nothing
   # gated on attestation; see lib/core/app_check/app_check_monitor.dart).
   firebase_app_check: ^0.4.5+2
+  # Firebase F6: Performance Monitoring, fail-closed behind the F2
+  # gate + same opt-out (see lib/core/performance/performance_monitor.dart).
+  firebase_performance: ^0.11.4+5
   supabase_flutter: ^2.16.0
   firebase_messaging: ^16.4.3
   fluttertoast: ^10.0.0

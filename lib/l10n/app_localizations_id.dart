@@ -7729,7 +7729,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get analyticsDisclosure =>
-      'Saat aktif dan kamu masuk dengan profil non-Kids, Hutatsu mengirim ke Google Firebase nama layar aplikasi (misalnya /settings) plus data otomatis aplikasi, perangkat, dan sesi dari Firebase. Judul, pencarian, nama atau ID akun, dan ID profil tidak dikirim. Tamu, profil Kids, dan incognito selalu mati. Mematikan ini menghentikan pengumpulan berikutnya dan membersihkan data Analytics yang antre di perangkat ini; data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Sakelar ini hanya mengontrol Analytics, bukan laporan crash atau notifikasi.';
+      'Saat aktif dan kamu masuk dengan profil non-Kids, Hutatsu mengirim ke Google Firebase nama layar aplikasi (misalnya /settings) plus data otomatis aplikasi, perangkat, dan sesi dari Firebase. Judul, pencarian, nama atau ID akun, dan ID profil tidak dikirim. Tamu, profil Kids, dan incognito selalu mati. Mematikan ini menghentikan pengumpulan berikutnya dan membersihkan data Analytics yang antre di perangkat ini; data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Sakelar ini mengontrol Analytics dan Pemantauan Performa, bukan laporan crash atau notifikasi.';
 
   @override
   String get appCheckTitle => 'Pemeriksaan integritas aplikasi (mode pantau)';
@@ -7741,4 +7741,15 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get appCheckDisclosure =>
       'Saat kamu masuk dengan profil non-Kids dan incognito mati, Hutatsu meminta Google Firebase App Check memverifikasi bahwa permintaan berasal dari aplikasi asli yang tidak diubah (Play Integrity di Android, App Attest/DeviceCheck di iOS). Ini hanya mode pantau: tidak ada yang diblokir, dan bila verifikasi gagal aplikasi tetap berjalan seperti biasa. Judul, pencarian, serta ID akun atau profil tidak dikirim. Tamu, profil Kids, dan incognito tidak pernah memulainya; bila kamu beralih ke salah satunya setelah pemeriksaan berjalan, Hutatsu berhenti meminta token baru sampai kamu kembali atau memulai ulang aplikasi. Di Apple TV fitur ini tidak tersedia dan tetap mati.';
+
+  @override
+  String get performanceTitle => 'Pemantauan performa';
+
+  @override
+  String get performanceBody =>
+      'Jejak waktu statis untuk startup dan render layar; sakelar yang sama dengan Analytics, mati untuk tamu, Kids, dan incognito';
+
+  @override
+  String get performanceDisclosure =>
+      'Saat kamu masuk dengan profil non-Kids, incognito mati, dan sakelar Analytics di atas aktif, Hutatsu mengirim ke Google Firebase Performance Monitoring jejak waktu dengan nama statis saja (startup aplikasi dan render layar) plus data performa otomatis aplikasi dan perangkat dari Firebase. Pemantauan otomatis permintaan jaringan dinonaktifkan, dan judul, pencarian, URL, ID akun atau profil, serta atribut kustom tidak dikirim. Tamu, profil Kids, incognito, dan mematikan sakelar Analytics selalu membuatnya mati; beralih ke salah satunya menghentikan pengumpulan dan membuang jejak yang sedang berjalan, tetapi data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Di Apple TV fitur ini tidak tersedia dan tetap mati.';
 }

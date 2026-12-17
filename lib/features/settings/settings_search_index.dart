@@ -499,6 +499,12 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.performanceTitle,
+    keywords:
+        'performance firebase monitoring traces startup screen render speed opt out privacy',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.liveActivityShowTitles,
     keywords: 'live activity dynamic island lock screen title ios',
     iosOnly: true,

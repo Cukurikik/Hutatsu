@@ -7749,7 +7749,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get analyticsDisclosure =>
-      'Cuando está activada y has iniciado sesión con un perfil que no es Kids, Hutatsu envía a Google Firebase los nombres de las pantallas de la app (por ejemplo, /settings) más los datos automáticos de app, dispositivo y sesión de Firebase. No se envían títulos, búsquedas, nombres o ID de cuenta ni ID de perfil. Invitados, perfiles Kids e incógnito siempre permanecen desactivados. Desactivarla detiene la recopilación posterior y borra los datos de Analytics en cola en este dispositivo; los datos ya enviados a Google no se pueden retirar desde la app. Este interruptor controla solo Analytics, no informes de fallos ni notificaciones.';
+      'Cuando está activada y has iniciado sesión con un perfil que no es Kids, Hutatsu envía a Google Firebase los nombres de las pantallas de la app (por ejemplo, /settings) más los datos automáticos de app, dispositivo y sesión de Firebase. No se envían títulos, búsquedas, nombres o ID de cuenta ni ID de perfil. Invitados, perfiles Kids e incógnito siempre permanecen desactivados. Desactivarla detiene la recopilación posterior y borra los datos de Analytics en cola en este dispositivo; los datos ya enviados a Google no se pueden retirar desde la app. Este interruptor controla Analytics y la supervisión del rendimiento, no informes de fallos ni notificaciones.';
 
   @override
   String get appCheckTitle =>
@@ -7762,4 +7762,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get appCheckDisclosure =>
       'Cuando has iniciado sesión con un perfil que no es Kids y el modo incógnito está desactivado, Hutatsu pide a Google Firebase App Check que verifique que las solicitudes provienen de una copia genuina y sin modificar de la app (Play Integrity en Android, App Attest/DeviceCheck en iOS). Es solo un modo de supervisión: nada se bloquea y, si la verificación falla, la app sigue funcionando como siempre. No se envían títulos, búsquedas ni ID de cuenta o perfil. Los invitados, los perfiles Kids y el modo incógnito nunca lo inician; si cambias a uno de ellos después de que haya empezado, Hutatsu deja de solicitar tokens nuevos hasta que vuelvas o reinicies la app. En Apple TV no está disponible y permanece desactivado.';
+
+  @override
+  String get performanceTitle => 'Supervisión del rendimiento';
+
+  @override
+  String get performanceBody =>
+      'Trazas de tiempo estáticas de inicio y renderizado de pantalla; mismo interruptor que Analytics, desactivado para invitados, Kids e incógnito';
+
+  @override
+  String get performanceDisclosure =>
+      'Cuando inicias sesión con un perfil que no es Kids, el modo incógnito está desactivado y el interruptor de Analytics de arriba está activado, Hutatsu envía a Google Firebase Performance Monitoring trazas de tiempo solo con nombres estáticos (inicio de la app y renderizado de pantalla) más los datos automáticos de rendimiento de la app y el dispositivo de Firebase. La supervisión automática de solicitudes de red está desactivada, y no se envían títulos, búsquedas, URL, ID de cuenta o perfil ni atributos personalizados. Los invitados, los perfiles Kids, el modo incógnito y desactivar el interruptor de Analytics lo mantienen siempre desactivado; cambiar a uno de ellos detiene la recopilación y descarta cualquier traza en curso, pero los datos ya enviados a Google no se pueden retirar desde la app. En Apple TV no está disponible y permanece desactivado.';
 }

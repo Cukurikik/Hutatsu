@@ -23,6 +23,7 @@ import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 import '../analytics/analytics.dart';
 import '../app_check/app_check_monitor.dart';
+import '../performance/performance_monitor.dart';
 import '../announce/announcement.dart';
 import '../backup/backup_cloud.dart';
 import '../logging/log_report_service.dart';
@@ -2532,16 +2533,46 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     );
   }
 
+  // Firebase F6 Performance gate. Exactly the F2 Analytics inputs,
+  // including the same device-wide opt-out switch: collection opens
+  // only for a loaded signed-in non-Kids profile with incognito off
+  // and no opt-out. Custom traces carry static names only (see
+  // performance_monitor.dart); the identity key stays in memory and
+  // only discards traces spanning an identity change.
+  void syncPerformanceGate() {
+    final auth = sl<AuthCubit>().state;
+    final profiles = sl<ViewerProfileStore>();
+    unawaited(
+      PerformanceMonitor.sync(
+        PerformanceGate(
+          firebaseReady: Analytics.firebaseReady,
+          identityLoaded:
+              auth.status != AuthStatus.unknown &&
+              profiles.isLoadedForCurrentUser,
+          signedIn: auth.isLoggedIn && !auth.needsReconnect,
+          isKids: profiles.activeProfile.isKids,
+          incognito: IncognitoMode.on,
+          optedOut: sl<PlaybackPrefs>().analyticsOptOut,
+          identityKey: auth.isLoggedIn
+              ? '${auth.user?.id}:${profiles.activeId}'
+              : null,
+        ),
+      ),
+    );
+  }
+
   void syncFirebaseGates() {
     syncAnalyticsGate();
     syncAppCheckGate();
+    syncPerformanceGate();
   }
 
   sl<AuthCubit>().stream.listen((_) => syncFirebaseGates());
   sl<ViewerProfileStore>().contextRevision.addListener(syncFirebaseGates);
   sl<ViewerProfileStore>().identityRevision.addListener(syncFirebaseGates);
   IncognitoMode.notifier.addListener(syncFirebaseGates);
-  PlaybackPrefs.analyticsOptOutChanges.addListener(syncAnalyticsGate);
+  // The opt-out switch controls Analytics and Performance (F6).
+  PlaybackPrefs.analyticsOptOutChanges.addListener(syncFirebaseGates);
   Analytics.onResumeSync = syncFirebaseGates;
   syncFirebaseGates();
 }

@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_config.dart';
 import '../../core/app_check/app_check_monitor.dart';
+import '../../core/performance/performance_monitor.dart';
 import '../../core/app_mode.dart';
 import '../../core/metadata/streaming_providers.dart';
 import '../../core/tracker/tracker_hub.dart';

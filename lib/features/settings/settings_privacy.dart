@@ -340,6 +340,52 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
               style: AppText.caption,
             ),
           ),
+          // Firebase F6: Performance Monitoring. Read-only status;
+          // the Analytics switch above is its opt-out too, so there
+          // is deliberately no second toggle to drift out of sync.
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.speed_outlined,
+                title: context.l10n.performanceTitle,
+                subtitle: context.l10n.performanceBody,
+                trailing: ValueListenableBuilder<PerformanceStatus>(
+                  valueListenable: PerformanceMonitor.statusNotifier,
+                  builder: (_, status, _) {
+                    final (icon, color) = switch (status) {
+                      PerformanceStatus.active => (
+                        Icons.check_circle_outline,
+                        AppColors.success,
+                      ),
+                      PerformanceStatus.failed ||
+                      PerformanceStatus.closeFailed => (
+                        Icons.warning_amber_rounded,
+                        AppColors.warning,
+                      ),
+                      PerformanceStatus.unsupported => (
+                        Icons.block_outlined,
+                        AppColors.textTertiary,
+                      ),
+                      PerformanceStatus.idle ||
+                      PerformanceStatus.gateClosed ||
+                      PerformanceStatus.suspended => (
+                        Icons.pause_circle_outline,
+                        AppColors.textSecondary,
+                      ),
+                    };
+                    return Icon(icon, color: color, size: 22);
+                  },
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.performanceDisclosure,
+              style: AppText.caption,
+            ),
+          ),
           SettingsCard(
             children: [
               SettingsTile(

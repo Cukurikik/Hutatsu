@@ -85,6 +85,14 @@
         <meta-data
             android:name="google_analytics_ssaid_collection_enabled"
             android:value="false" />
+        <!-- Firebase F6 Performance: collection starts OFF; Dart
+             opens it only behind the same gate + opt-out as
+             Analytics. Automatic network instrumentation stays off
+             (no Performance Gradle plugin; flag pinned in
+             gradle.properties), so no URL traces are collected. -->
+        <meta-data
+            android:name="firebase_performance_collection_enabled"
+            android:value="false" />
         <service
             android:name="com.ryanheise.audioservice.AudioService"
             android:exported="false"

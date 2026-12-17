@@ -7722,7 +7722,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get analyticsDisclosure =>
-      'Bu açıkken ve Kids olmayan bir profille giriş yaptığınızda Hutatsu, Google Firebase\'e uygulama ekranlarının adlarını (örneğin /settings) ve Firebase\'in otomatik uygulama, cihaz ve oturum verilerini gönderir. Başlıklar, aramalar, hesap adları veya kimlikleri ve profil kimlikleri gönderilmez. Misafirler, Kids profilleri ve gizli mod her zaman kapalı kalır. Kapatmak sonraki toplamayı durdurur ve bu cihazdaki bekleyen Analytics verilerini temizler; Google\'a zaten gönderilmiş veriler uygulamadan geri alınamaz. Bu anahtar yalnızca Analytics\'i kontrol eder; kilitlenme raporlarını veya bildirimleri değil.';
+      'Bu açıkken ve Kids olmayan bir profille giriş yaptığınızda Hutatsu, Google Firebase\'e uygulama ekranlarının adlarını (örneğin /settings) ve Firebase\'in otomatik uygulama, cihaz ve oturum verilerini gönderir. Başlıklar, aramalar, hesap adları veya kimlikleri ve profil kimlikleri gönderilmez. Misafirler, Kids profilleri ve gizli mod her zaman kapalı kalır. Kapatmak sonraki toplamayı durdurur ve bu cihazdaki bekleyen Analytics verilerini temizler; Google\'a zaten gönderilmiş veriler uygulamadan geri alınamaz. Bu anahtar Analytics\'i ve Performans İzlemeyi kontrol eder; kilitlenme raporlarını veya bildirimleri değil.';
 
   @override
   String get appCheckTitle => 'Uygulama bütünlüğü denetimi (izleme modu)';
@@ -7734,4 +7734,15 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get appCheckDisclosure =>
       'Kids olmayan bir profille giriş yaptığınızda ve gizli mod kapalıyken Hutatsu, isteklerin uygulamanın gerçek ve değiştirilmemiş bir kopyasından geldiğini doğrulamasını Google Firebase App Check\'ten ister (Android\'de Play Integrity, iOS\'ta App Attest/DeviceCheck). Bu yalnızca bir izleme modudur: hiçbir şey engellenmez ve doğrulama başarısız olursa uygulama her zamanki gibi çalışmaya devam eder. Başlıklar, aramalar, hesap veya profil kimlikleri gönderilmez. Misafirler, Kids profilleri ve gizli mod bunu asla başlatmaz; başladıktan sonra bunlardan birine geçerseniz Hutatsu, geri dönene veya uygulamayı yeniden başlatana kadar yeni belirteç istemeyi durdurur. Apple TV\'de kullanılamaz ve kapalı kalır.';
+
+  @override
+  String get performanceTitle => 'Performans izleme';
+
+  @override
+  String get performanceBody =>
+      'Statik başlatma ve ekran oluşturma zaman izleri; Analytics ile aynı anahtar, misafirler, Kids ve gizli mod için kapalı';
+
+  @override
+  String get performanceDisclosure =>
+      'Kids olmayan bir profille giriş yaptığınızda, gizli mod kapalıyken ve yukarıdaki Analytics anahtarı açıkken Hutatsu, Google Firebase Performance Monitoring\'e yalnızca statik adlı zaman izleri (uygulama başlatma ve ekran oluşturma) ile Firebase\'in otomatik uygulama ve cihaz performans verilerini gönderir. Otomatik ağ isteği izleme devre dışıdır; başlıklar, aramalar, URL\'ler, hesap veya profil kimlikleri ve özel öznitelikler gönderilmez. Misafirler, Kids profilleri, gizli mod ve Analytics anahtarını kapatmak bunu her zaman kapalı tutar; bunlardan birine geçmek toplamayı durdurur ve devam eden izleri atar, ancak Google\'a zaten gönderilmiş veriler uygulamadan geri alınamaz. Apple TV\'de kullanılamaz ve kapalı kalır.';
 }

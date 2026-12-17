@@ -7748,7 +7748,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get analyticsDisclosure =>
-      'Quando è attiva e hai effettuato l\'accesso con un profilo non Kids, Hutatsu invia a Google Firebase i nomi delle schermate dell\'app (ad esempio /settings) più i dati automatici di app, dispositivo e sessione di Firebase. Titoli, ricerche, nomi o ID account e ID profilo non vengono inviati. Ospiti, profili Kids e incognito restano sempre disattivati. Disattivarla interrompe l\'ulteriore raccolta e cancella i dati Analytics in coda su questo dispositivo; i dati già inviati a Google non possono essere richiamati dall\'app. Questo interruttore controlla solo Analytics, non i rapporti sugli arresti anomali o le notifiche.';
+      'Quando è attiva e hai effettuato l\'accesso con un profilo non Kids, Hutatsu invia a Google Firebase i nomi delle schermate dell\'app (ad esempio /settings) più i dati automatici di app, dispositivo e sessione di Firebase. Titoli, ricerche, nomi o ID account e ID profilo non vengono inviati. Ospiti, profili Kids e incognito restano sempre disattivati. Disattivarla interrompe l\'ulteriore raccolta e cancella i dati Analytics in coda su questo dispositivo; i dati già inviati a Google non possono essere richiamati dall\'app. Questo interruttore controlla Analytics e il monitoraggio delle prestazioni, non i rapporti sugli arresti anomali o le notifiche.';
 
   @override
   String get appCheckTitle =>
@@ -7761,4 +7761,15 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get appCheckDisclosure =>
       'Quando hai effettuato l\'accesso con un profilo non Kids e la modalità incognito è disattivata, Hutatsu chiede a Google Firebase App Check di verificare che le richieste provengano da una copia autentica e non modificata dell\'app (Play Integrity su Android, App Attest/DeviceCheck su iOS). È solo una modalità di monitoraggio: nulla viene bloccato e, se la verifica fallisce, l\'app continua a funzionare come al solito. Non vengono inviati titoli, ricerche o ID di account o profilo. Ospiti, profili Kids e modalità incognito non lo avviano mai; se passi a uno di questi dopo l\'avvio, Hutatsu smette di richiedere nuovi token finché non torni indietro o riavvii l\'app. Su Apple TV non è disponibile e resta disattivato.';
+
+  @override
+  String get performanceTitle => 'Monitoraggio delle prestazioni';
+
+  @override
+  String get performanceBody =>
+      'Tracce temporali statiche di avvio e rendering dello schermo; stesso interruttore di Analytics, disattivato per ospiti, Kids e incognito';
+
+  @override
+  String get performanceDisclosure =>
+      'Quando accedi con un profilo non Kids, la modalità incognito è disattivata e l\'interruttore Analytics qui sopra è attivo, Hutatsu invia a Google Firebase Performance Monitoring tracce temporali solo con nomi statici (avvio dell\'app e rendering dello schermo) più i dati automatici sulle prestazioni dell\'app e del dispositivo di Firebase. Il monitoraggio automatico delle richieste di rete è disattivato e non vengono inviati titoli, ricerche, URL, ID account o profilo né attributi personalizzati. Ospiti, profili Kids, incognito e la disattivazione dell\'interruttore Analytics lo mantengono sempre disattivato; passare a uno di questi interrompe la raccolta e scarta le tracce in corso, ma i dati già inviati a Google non possono essere richiamati dall\'app. Su Apple TV non è disponibile e resta disattivato.';
 }
