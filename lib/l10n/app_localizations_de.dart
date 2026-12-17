@@ -7667,4 +7667,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get liveActivityTvRemote => 'TV-Fernbedienung';
+
+  @override
+  String get siriSpotlightTitle => 'Siri & Spotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      'Siri und Kurzbefehle können die Wiedergabe fortsetzen oder Titel suchen und deine Bibliothek in Spotlight indexieren. Titel für Erwachsene, nicht für Kinder geprüfte Titel und der Inkognito-Modus werden nie indexiert.';
+
+  @override
+  String get spotlightInLibrary => 'In deiner Hutatsu-Bibliothek';
+
+  @override
+  String get siriNothingToContinue => 'Noch nichts zum Fortsetzen';
 }

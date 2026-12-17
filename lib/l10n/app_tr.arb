@@ -3417,5 +3417,9 @@
 	"liveActivityFinalizing": "İşleniyor…",
 	"liveActivityStale": "Yenilemek için Hutatsu'yu aç",
 	"liveActivityReconnect": "Yeniden bağlanmak için Hutatsu'yu aç",
-	"liveActivityTvRemote": "TV kumandası"
+	"liveActivityTvRemote": "TV kumandası",
+	"siriSpotlightTitle": "Siri ve Spotlight",
+	"siriSpotlightBody": "Siri ve Kısayollar'ın izlemeye devam etmesine veya başlık aramasına izin verin ve kitaplığınızı Spotlight'ta dizine ekleyin. Yetişkin başlıkları, çocuklar için doğrulanmamış başlıklar ve gizli mod asla dizine eklenmez.",
+	"spotlightInLibrary": "Hutatsu kitaplığınızda",
+	"siriNothingToContinue": "Henüz devam edecek bir şey yok"
 }

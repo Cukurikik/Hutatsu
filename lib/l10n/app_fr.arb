@@ -3266,5 +3266,9 @@
 	"liveActivityFinalizing": "Traitement…",
 	"liveActivityStale": "Ouvrir Hutatsu pour actualiser",
 	"liveActivityReconnect": "Ouvrir Hutatsu pour reconnecter",
-	"liveActivityTvRemote": "Télécommande TV"
+	"liveActivityTvRemote": "Télécommande TV",
+	"siriSpotlightTitle": "Siri et Spotlight",
+	"siriSpotlightBody": "Permettez à Siri et Raccourcis de reprendre la lecture ou de rechercher des titres, et indexez votre bibliothèque dans Spotlight. Les titres pour adultes, ceux non vérifiés pour les enfants et le mode incognito ne sont jamais indexés.",
+	"spotlightInLibrary": "Dans votre bibliothèque Hutatsu",
+	"siriNothingToContinue": "Rien à reprendre pour le moment"
 }

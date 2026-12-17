@@ -7673,4 +7673,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get liveActivityTvRemote => 'Controle da TV';
+
+  @override
+  String get siriSpotlightTitle => 'Siri e Spotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      'Permita que a Siri e os Atalhos continuem a assistir ou pesquisem títulos e indexe sua biblioteca no Spotlight. Títulos adultos, títulos não verificados para crianças e o modo anônimo nunca são indexados.';
+
+  @override
+  String get spotlightInLibrary => 'Na sua biblioteca do Hutatsu';
+
+  @override
+  String get siriNothingToContinue => 'Nada para continuar ainda';
 }

@@ -3947,5 +3947,9 @@
 	"liveActivityFinalizing": "Processing…",
 	"liveActivityStale": "Open Hutatsu to refresh",
 	"liveActivityReconnect": "Open Hutatsu to reconnect",
-	"liveActivityTvRemote": "TV remote"
+	"liveActivityTvRemote": "TV remote",
+	"siriSpotlightTitle": "Siri & Spotlight",
+	"siriSpotlightBody": "Let Siri and Shortcuts continue watching or search titles, and index your library in Spotlight. Adult titles, Kids-unproven titles and incognito are never indexed.",
+	"spotlightInLibrary": "In your Hutatsu library",
+	"siriNothingToContinue": "Nothing to continue yet"
 }

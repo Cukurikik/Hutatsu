@@ -3418,5 +3418,9 @@
 	"liveActivityFinalizing": "جارٍ المعالجة…",
 	"liveActivityStale": "افتح Hutatsu للتحديث",
 	"liveActivityReconnect": "افتح Hutatsu لإعادة الاتصال",
-	"liveActivityTvRemote": "جهاز تحكم التلفاز"
+	"liveActivityTvRemote": "جهاز تحكم التلفاز",
+	"siriSpotlightTitle": "Siri وSpotlight",
+	"siriSpotlightBody": "اسمح لـ Siri والاختصارات بمتابعة المشاهدة أو البحث عن العناوين، وفهرس مكتبتك في Spotlight. لا تُفهرس أبدًا عناوين البالغين أو العناوين غير المؤكدة للأطفال أو وضع التصفح الخفي.",
+	"spotlightInLibrary": "في مكتبة Hutatsu الخاصة بك",
+	"siriNothingToContinue": "لا شيء للمتابعة بعد"
 }

@@ -13131,6 +13131,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TV remote'**
   String get liveActivityTvRemote;
+
+  /// No description provided for @siriSpotlightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Siri & Spotlight'**
+  String get siriSpotlightTitle;
+
+  /// No description provided for @siriSpotlightBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Siri and Shortcuts continue watching or search titles, and index your library in Spotlight. Adult titles, Kids-unproven titles and incognito are never indexed.'**
+  String get siriSpotlightBody;
+
+  /// No description provided for @spotlightInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In your Hutatsu library'**
+  String get spotlightInLibrary;
+
+  /// No description provided for @siriNothingToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to continue yet'**
+  String get siriNothingToContinue;
 }
 
 class _AppLocalizationsDelegate

@@ -19,6 +19,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool get _nsfwAni => sl<PlaybackPrefs>().showNsfwAniyomi;
   bool get _adultMeta => sl<PlaybackPrefs>().adultMetadata;
   bool get _liveTitles => sl<PlaybackPrefs>().liveActivityShowTitles;
+  bool get _spotlight => sl<PlaybackPrefs>().spotlightIndexing;
 
   /// The catalogue's own 18+ switch, separate from the source ones above: this
   /// governs what AniList, MAL and TMDB may return, not which sources appear.
@@ -44,6 +45,18 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     await sl<PlaybackPrefs>().setLiveActivityShowTitles(value);
     if (sl.isRegistered<LocalLiveActivity>()) {
       sl<LocalLiveActivity>().refresh();
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onSpotlightChanged(bool value) async {
+    await sl<PlaybackPrefs>().setSpotlightIndexing(value);
+    if (sl.isRegistered<SpotlightIndexService>()) {
+      if (value) {
+        sl<SpotlightIndexService>().refresh();
+      } else {
+        unawaited(sl<SpotlightIndexService>().clearNow());
+      }
     }
     if (mounted) setState(() {});
   }
@@ -208,6 +221,22 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   inactiveTrackColor: AppColors.surface2,
                   inactiveThumbColor: AppColors.textSecondary,
                   onChanged: _onLiveTitlesChanged,
+                ),
+              ),
+              // Siri/Spotlight exists only on iPhone (ronde 73).
+              if (localLiveActivityPlatformSupported)
+              SettingsTile(
+                icon: Icons.search_outlined,
+                title: context.l10n.siriSpotlightTitle,
+                subtitle: context.l10n.siriSpotlightBody,
+                onTap: () => _onSpotlightChanged(!_spotlight),
+                trailing: Switch.adaptive(
+                  value: _spotlight,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
+                  onChanged: _onSpotlightChanged,
                 ),
               ),
               SettingsTile(

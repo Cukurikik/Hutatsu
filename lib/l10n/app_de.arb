@@ -3266,5 +3266,9 @@
 	"liveActivityFinalizing": "Verarbeitung…",
 	"liveActivityStale": "Hutatsu öffnen zum Aktualisieren",
 	"liveActivityReconnect": "Hutatsu öffnen zum erneuten Verbinden",
-	"liveActivityTvRemote": "TV-Fernbedienung"
+	"liveActivityTvRemote": "TV-Fernbedienung",
+	"siriSpotlightTitle": "Siri & Spotlight",
+	"siriSpotlightBody": "Siri und Kurzbefehle können die Wiedergabe fortsetzen oder Titel suchen und deine Bibliothek in Spotlight indexieren. Titel für Erwachsene, nicht für Kinder geprüfte Titel und der Inkognito-Modus werden nie indexiert.",
+	"spotlightInLibrary": "In deiner Hutatsu-Bibliothek",
+	"siriNothingToContinue": "Noch nichts zum Fortsetzen"
 }

@@ -3500,5 +3500,9 @@
 	"liveActivityFinalizing": "Memproses…",
 	"liveActivityStale": "Buka Hutatsu untuk menyegarkan",
 	"liveActivityReconnect": "Buka Hutatsu untuk menyambung lagi",
-	"liveActivityTvRemote": "Remote TV"
+	"liveActivityTvRemote": "Remote TV",
+	"siriSpotlightTitle": "Siri & Spotlight",
+	"siriSpotlightBody": "Biarkan Siri dan Shortcuts melanjutkan tontonan atau mencari judul, dan indeks library kamu di Spotlight. Judul dewasa, judul yang belum terbukti aman untuk Kids, dan mode incognito tidak pernah diindeks.",
+	"spotlightInLibrary": "Di library Hutatsu kamu",
+	"siriNothingToContinue": "Belum ada yang bisa dilanjutkan"
 }

@@ -7478,4 +7478,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get liveActivityTvRemote => 'TVリモコン';
+
+  @override
+  String get siriSpotlightTitle => 'SiriとSpotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      'Siriとショートカットで視聴の続きやタイトル検索ができ、ライブラリをSpotlightに登録します。成人向けタイトル、キッズ向けに未確認のタイトル、シークレットモードは登録されません。';
+
+  @override
+  String get spotlightInLibrary => 'Hutatsuライブラリ内';
+
+  @override
+  String get siriNothingToContinue => '続きはまだありません';
 }

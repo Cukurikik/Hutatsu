@@ -7659,4 +7659,17 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get liveActivityTvRemote => 'Telecomando TV';
+
+  @override
+  String get siriSpotlightTitle => 'Siri e Spotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      'Consenti a Siri e Comandi Rapidi di riprendere la visione o cercare titoli e indicizza la tua libreria in Spotlight. I titoli per adulti, quelli non verificati per bambini e la modalità in incognito non vengono mai indicizzati.';
+
+  @override
+  String get spotlightInLibrary => 'Nella tua libreria Hutatsu';
+
+  @override
+  String get siriNothingToContinue => 'Nulla da riprendere per ora';
 }

@@ -3266,5 +3266,9 @@
 	"liveActivityFinalizing": "処理中…",
 	"liveActivityStale": "Hutatsuを開いて更新",
 	"liveActivityReconnect": "Hutatsuを開いて再接続",
-	"liveActivityTvRemote": "TVリモコン"
+	"liveActivityTvRemote": "TVリモコン",
+	"siriSpotlightTitle": "SiriとSpotlight",
+	"siriSpotlightBody": "Siriとショートカットで視聴の続きやタイトル検索ができ、ライブラリをSpotlightに登録します。成人向けタイトル、キッズ向けに未確認のタイトル、シークレットモードは登録されません。",
+	"spotlightInLibrary": "Hutatsuライブラリ内",
+	"siriNothingToContinue": "続きはまだありません"
 }

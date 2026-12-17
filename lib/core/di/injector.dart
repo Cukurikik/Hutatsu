@@ -48,6 +48,7 @@ import '../../features/player/mpv_player_pool.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
+import '../app_intents/spotlight_index.dart';
 import '../live_activity/local_live_activity.dart';
 import '../../features/companion/apple_companion.dart';
 import '../profiles/viewer_profile.dart';
@@ -1966,6 +1967,63 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           .onDownloadsChanged(sl<DownloadManager>().all);
     }
   });
+  // Ronde 73: Spotlight index of the active profile's library
+  // (iOS only; App Intents live in the native bridge). The gate is
+  // read live at rebuild time: adult/NSFW never index, Kids only
+  // proven-safe, incognito / unloaded identity / opt-out clear.
+  sl.registerSingleton<SpotlightIndexService>(
+    SpotlightIndexService(
+      sender: (items) async {
+        try {
+          await AppleCompanion.native.invokeMethod<void>(
+            items.isEmpty ? 'spotlightClear' : 'spotlightIndex',
+            [for (final item in items) item.toMap()],
+          );
+        } catch (_) {
+          /* Optional OS surface; never interrupt the library. */
+        }
+      },
+      gate: () => SpotlightGate(
+        supported: localLiveActivityPlatformSupported,
+        incognito: IncognitoMode.on,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        optedIn: sl<PlaybackPrefs>().spotlightIndexing,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        nsfwSourceIds: sl.isRegistered<ProviderRegistry>()
+            ? sl<ProviderRegistry>().nsfwSourceIds()
+            : const {},
+      ),
+      library: () =>
+          sl.isRegistered<MyListStore>() ? sl<MyListStore>().all() : const [],
+      description: () => SiriSpotlightLabels.current().inLibrary,
+    ),
+  );
+  if (sl.isRegistered<MyListStore>()) {
+    sl<MyListStore>().revision.addListener(
+      sl<SpotlightIndexService>().refresh,
+    );
+  }
+  PlaybackPrefs.nsfwSourcesChanges.addListener(
+    sl<SpotlightIndexService>().refresh,
+  );
+  IncognitoMode.notifier.addListener(() {
+    if (IncognitoMode.on) {
+      unawaited(sl<SpotlightIndexService>().clearNow());
+    } else {
+      sl<SpotlightIndexService>().refresh();
+    }
+  });
+  // Launch reconciliation: identity is not loaded yet at this
+  // point, so the gate refuses and this clears any index a
+  // previous account/profile left behind; the contextRevision
+  // listener below rebuilds once the real identity loads.
+  unawaited(sl<SpotlightIndexService>().clearAndRefresh());
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    // Profile switch / logout / account transition: clear the
+    // previous identity's index first, then rebuild under the new.
+    unawaited(sl<SpotlightIndexService>().clearAndRefresh());
+  });
+
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     unawaited(sl<TorrentService>().clearCache());
     unawaited(sl<DownloadManager>().onProfileContextChanged());

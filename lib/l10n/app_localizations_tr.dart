@@ -7633,4 +7633,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get liveActivityTvRemote => 'TV kumandası';
+
+  @override
+  String get siriSpotlightTitle => 'Siri ve Spotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      'Siri ve Kısayollar\'ın izlemeye devam etmesine veya başlık aramasına izin verin ve kitaplığınızı Spotlight\'ta dizine ekleyin. Yetişkin başlıkları, çocuklar için doğrulanmamış başlıklar ve gizli mod asla dizine eklenmez.';
+
+  @override
+  String get spotlightInLibrary => 'Hutatsu kitaplığınızda';
+
+  @override
+  String get siriNothingToContinue => 'Henüz devam edecek bir şey yok';
 }

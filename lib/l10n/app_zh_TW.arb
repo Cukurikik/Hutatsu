@@ -3266,5 +3266,9 @@
 	"liveActivityFinalizing": "處理中…",
 	"liveActivityStale": "開啟 Hutatsu 重新整理",
 	"liveActivityReconnect": "開啟 Hutatsu 重新連線",
-	"liveActivityTvRemote": "電視遙控"
+	"liveActivityTvRemote": "電視遙控",
+	"siriSpotlightTitle": "Siri 與 Spotlight",
+	"siriSpotlightBody": "讓 Siri 和捷徑繼續觀看或搜尋標題，並將你的媒體庫索引到 Spotlight。成人標題、未確認適合兒童的標題和無痕模式永遠不會被索引。",
+	"spotlightInLibrary": "在你的 Hutatsu 媒體庫中",
+	"siriNothingToContinue": "暫無可繼續觀看的內容"
 }

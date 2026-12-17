@@ -7640,4 +7640,17 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get liveActivityTvRemote => 'Remote TV';
+
+  @override
+  String get siriSpotlightTitle => 'Siri & Spotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      'Biarkan Siri dan Shortcuts melanjutkan tontonan atau mencari judul, dan indeks library kamu di Spotlight. Judul dewasa, judul yang belum terbukti aman untuk Kids, dan mode incognito tidak pernah diindeks.';
+
+  @override
+  String get spotlightInLibrary => 'Di library Hutatsu kamu';
+
+  @override
+  String get siriNothingToContinue => 'Belum ada yang bisa dilanjutkan';
 }

@@ -1,12 +1,23 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart'
+    show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
+
 import 'package:app_links/app_links.dart';
+import '../../features/companion/apple_companion.dart';
 import '../../features/companion/remote_session.dart';
 
+import '../app_intents/app_intent_link.dart';
+import '../app_intents/spotlight_index.dart' show SiriSpotlightLabels;
+import '../playback/watch_history.dart';
+import '../platform/platform_info.dart';
+import '../privacy/incognito_mode.dart';
+import '../profiles/viewer_profile.dart';
 import '../zmode/zmode_ids.dart';
 import '../supabase/auth_route.dart';
 import '../di/injector.dart';
 import '../models/media_item.dart';
+import '../models/provider_info.dart';
 import '../platform/apple_tv.dart';
 import '../repository/source_repository.dart';
 import '../ui/global_messenger.dart';
@@ -26,7 +37,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Hutatsu rebrand: share/open/pair links use the `hutatsu` scheme; the
 /// `zangetsu` scheme is still accepted for legacy links and tracker OAuth
 /// redirects (see `Environment.trackerRedirectScheme`).
-class OpenLinkService {
+class OpenLinkService with WidgetsBindingObserver {
   OpenLinkService() {
     // app_links has no tvOS implementation — listening throws MissingPluginException.
     if (isAppleTv) return;
@@ -38,6 +49,33 @@ class OpenLinkService {
           if (uri != null) _onLink(uri);
         })
         .catchError((_) {});
+    // Ronde 73: an App Intent / Spotlight tap may cold-start the
+    // app before Dart exists; native parks the link and Dart takes
+    // it here and on every resume. iOS phone/tablet only.
+    if (PlatformInfo.system().isIos) {
+      WidgetsBinding.instance.addObserver(this);
+      unawaited(_takePendingIntent());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_takePendingIntent());
+    }
+  }
+
+  Future<void> _takePendingIntent() async {
+    try {
+      final raw = await AppleCompanion.native.invokeMethod<String>(
+        'takePendingIntent',
+      );
+      if (raw == null || raw.isEmpty) return;
+      final uri = Uri.tryParse(raw);
+      if (uri != null) _onLink(uri);
+    } catch (_) {
+      // No native bridge (older build / non-iOS): nothing parked.
+    }
   }
 
   final AppLinks _appLinks = AppLinks();
@@ -81,6 +119,17 @@ class OpenLinkService {
         _openSendTrackers(pair.code, pair.nonce);
       } else {
         _openPair(pair.code, pair.nonce);
+      }
+      return;
+    }
+    // Ronde 73: Siri/Shortcuts intent links (allowlisted hosts).
+    final intent = AppIntentLinks.parse(uri);
+    if (intent != null) {
+      switch (intent) {
+        case ContinueIntentLink():
+          _openContinue();
+        case SearchIntentLink(:final query):
+          _openSearch(query);
       }
       return;
     }
@@ -158,6 +207,68 @@ class OpenLinkService {
     nav.pushSendTrackers<void>(SendTrackersRouteArgs(code: code, nonce: nonce));
   }
 
+  bool get _sensitiveSurfaceBlocked =>
+      IncognitoMode.on ||
+      (sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().activeProfile.isKids);
+
+  /// "Continue watching" (Siri/Shortcuts): opens the Detail of the
+  /// most recent unfinished history entry. History entries carry
+  /// no genre/rating, so under Kids or incognito the title is not
+  /// proven safe and nothing opens — a generic toast instead of
+  /// leaking what was watched. The link itself names no title.
+  void _openContinue([int attempt = 0]) {
+    final nav = rootNavigatorKey.currentState;
+    if (nav == null) {
+      if (attempt < 20) {
+        Future.delayed(
+          const Duration(milliseconds: 250),
+          () => _openContinue(attempt + 1),
+        );
+      }
+      return;
+    }
+    final entry = _sensitiveSurfaceBlocked || !sl.isRegistered<WatchHistory>()
+        ? null
+        : sl<WatchHistory>().recent(limit: 1).firstOrNull;
+    if (entry == null) {
+      ErrorReporting.showError(
+        SiriSpotlightLabels.current().nothingToContinue,
+      );
+      return;
+    }
+    nav.pushDetail<void>(
+      DetailRouteArgs(
+        item: MediaItem(
+          id: EntityId(entry.showId),
+          title: entry.showTitle,
+          url: WebUrl(entry.showUrl),
+          type: ProviderType.anime,
+          sourceId: entry.sourceId,
+          cover: entry.cover,
+          coverHeaders: entry.coverHeaders,
+        ),
+      ),
+    );
+  }
+
+  /// "Search titles" (Siri/Shortcuts): the plain search screen,
+  /// prefilled with the already-sanitized query when present. The
+  /// search screen's own Kids/NSFW gates apply unchanged.
+  void _openSearch(String? query, [int attempt = 0]) {
+    final nav = rootNavigatorKey.currentState;
+    if (nav == null) {
+      if (attempt < 20) {
+        Future.delayed(
+          const Duration(milliseconds: 250),
+          () => _openSearch(query, attempt + 1),
+        );
+      }
+      return;
+    }
+    nav.pushSearch<void>(SearchRouteArgs(initialQuery: query));
+  }
+
   /// Waits (briefly, cold-start safe) for the root Navigator to exist, then
   /// either opens the Detail or shows a "source not installed" toast.
   void _open(MediaItem item, [int attempt = 0]) {
@@ -169,6 +280,16 @@ class OpenLinkService {
           () => _open(item, attempt + 1),
         );
       }
+      return;
+    }
+    // A share/Spotlight link carries no genre/rating proof, so
+    // under Kids or incognito it does not open (ronde 73): the
+    // index is cleared on profile switch, but a tap can race the
+    // clear, and a forged link must not bypass the Kids gate.
+    if (_sensitiveSurfaceBlocked) {
+      ErrorReporting.showError(
+        SiriSpotlightLabels.current().nothingToContinue,
+      );
       return;
     }
     if (!_sourceInstalled(item.sourceId)) {
@@ -200,5 +321,6 @@ class OpenLinkService {
 
   void dispose() {
     _sub?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
   }
 }

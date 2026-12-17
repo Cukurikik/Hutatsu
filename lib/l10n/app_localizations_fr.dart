@@ -7666,4 +7666,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get liveActivityTvRemote => 'Télécommande TV';
+
+  @override
+  String get siriSpotlightTitle => 'Siri et Spotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      'Permettez à Siri et Raccourcis de reprendre la lecture ou de rechercher des titres, et indexez votre bibliothèque dans Spotlight. Les titres pour adultes, ceux non vérifiés pour les enfants et le mode incognito ne sont jamais indexés.';
+
+  @override
+  String get spotlightInLibrary => 'Dans votre bibliothèque Hutatsu';
+
+  @override
+  String get siriNothingToContinue => 'Rien à reprendre pour le moment';
 }

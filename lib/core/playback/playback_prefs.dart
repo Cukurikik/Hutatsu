@@ -1143,6 +1143,15 @@ class PlaybackPrefs {
   Future<void> setLiveActivityShowTitles(bool value) =>
       _box.put('liveActivityShowTitles', value);
 
+  /// Whether the active profile's library may be indexed in iOS
+  /// Spotlight (ronde 73). On by default; adult/NSFW items, Kids
+  /// unproven items and incognito are excluded regardless. Turning
+  /// it off clears the index immediately (injector wiring).
+  bool get spotlightIndexing =>
+      _box.get('spotlightIndexing', defaultValue: true) as bool;
+  Future<void> setSpotlightIndexing(bool value) =>
+      _box.put('spotlightIndexing', value);
+
   // ── Subtitle styling (applied via mpv) ─────────────────────────────────────
   /// Render subtitles with mpv/libass — real .ass styling (fonts, positions,
   /// karaoke, signs) — instead of media_kit's flat Flutter text overlay.

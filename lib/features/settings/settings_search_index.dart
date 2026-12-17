@@ -494,6 +494,12 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.siriSpotlightTitle,
+    keywords: 'siri shortcuts spotlight search ios library',
+    iosOnly: true,
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.showNSFWSources,
     keywords: 'adult 18+ nsfw',
   ),

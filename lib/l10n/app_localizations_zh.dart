@@ -7407,6 +7407,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get liveActivityTvRemote => '电视遥控';
+
+  @override
+  String get siriSpotlightTitle => 'Siri 与 Spotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      '让 Siri 和快捷指令继续观看或搜索标题，并将你的媒体库索引到 Spotlight。成人标题、未确认适合儿童的标题和无痕模式永远不会被索引。';
+
+  @override
+  String get spotlightInLibrary => '在你的 Hutatsu 媒体库中';
+
+  @override
+  String get siriNothingToContinue => '暂无可继续观看的内容';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13509,4 +13522,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get liveActivityTvRemote => '電視遙控';
+
+  @override
+  String get siriSpotlightTitle => 'Siri 與 Spotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      '讓 Siri 和捷徑繼續觀看或搜尋標題，並將你的媒體庫索引到 Spotlight。成人標題、未確認適合兒童的標題和無痕模式永遠不會被索引。';
+
+  @override
+  String get spotlightInLibrary => '在你的 Hutatsu 媒體庫中';
+
+  @override
+  String get siriNothingToContinue => '暫無可繼續觀看的內容';
 }

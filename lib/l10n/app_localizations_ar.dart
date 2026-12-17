@@ -7682,4 +7682,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get liveActivityTvRemote => 'جهاز تحكم التلفاز';
+
+  @override
+  String get siriSpotlightTitle => 'Siri وSpotlight';
+
+  @override
+  String get siriSpotlightBody =>
+      'اسمح لـ Siri والاختصارات بمتابعة المشاهدة أو البحث عن العناوين، وفهرس مكتبتك في Spotlight. لا تُفهرس أبدًا عناوين البالغين أو العناوين غير المؤكدة للأطفال أو وضع التصفح الخفي.';
+
+  @override
+  String get spotlightInLibrary => 'في مكتبة Hutatsu الخاصة بك';
+
+  @override
+  String get siriNothingToContinue => 'لا شيء للمتابعة بعد';
 }

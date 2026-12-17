@@ -3418,5 +3418,9 @@
 	"liveActivityFinalizing": "Processando…",
 	"liveActivityStale": "Abra o Hutatsu para atualizar",
 	"liveActivityReconnect": "Abra o Hutatsu para reconectar",
-	"liveActivityTvRemote": "Controle da TV"
+	"liveActivityTvRemote": "Controle da TV",
+	"siriSpotlightTitle": "Siri e Spotlight",
+	"siriSpotlightBody": "Permita que a Siri e os Atalhos continuem a assistir ou pesquisem títulos e indexe sua biblioteca no Spotlight. Títulos adultos, títulos não verificados para crianças e o modo anônimo nunca são indexados.",
+	"spotlightInLibrary": "Na sua biblioteca do Hutatsu",
+	"siriNothingToContinue": "Nada para continuar ainda"
 }
