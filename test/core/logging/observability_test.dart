@@ -420,7 +420,10 @@ void main() {
       // queue is unchanged.
       // Firebase F2: +1 migrated (Analytics gate sync failure,
       // context: 'analytics'); the [tag] queue is unchanged.
-      expect(migrated, 208);
+      // Firebase F5: +2 migrated (the App Check monitor's single
+      // info/logError helper sites, context: 'app-check'); the
+      // [tag] queue is unchanged.
+      expect(migrated, 210);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

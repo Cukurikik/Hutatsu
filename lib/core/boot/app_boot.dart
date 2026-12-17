@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import 'package:hutatsu/core/analytics/analytics.dart';
+import 'package:hutatsu/core/app_check/app_check_monitor.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/boot/boot_progress.dart';
 import 'package:hutatsu/core/boot/boot_gate.dart';
@@ -61,11 +62,19 @@ Future<bool> _initFirebase() async {
     // leaving an orphan SDK collecting under persisted state.
     unawaited(
       init.then(
-        (_) => Analytics.markFirebaseReady(),
-        onError: (Object _) => Analytics.markFirebaseUnavailable(),
+        (_) async {
+          await Analytics.markFirebaseReady();
+          await AppCheckMonitor.markFirebaseReady();
+        },
+        onError: (Object _) async {
+          await Analytics.markFirebaseUnavailable();
+          await AppCheckMonitor.markFirebaseUnavailable();
+        },
       ),
     );
     await Analytics.markFirebaseUnavailable()
+        .timeout(const Duration(seconds: 3), onTimeout: () {});
+    await AppCheckMonitor.markFirebaseUnavailable()
         .timeout(const Duration(seconds: 3), onTimeout: () {});
     ErrorReporting.logError(e, st);
     return false;
@@ -77,6 +86,11 @@ Future<bool> _initFirebase() async {
   // ever open. Bounded so a hung platform channel cannot hang boot;
   // the queued gate operation still completes in order.
   await Analytics.markFirebaseReady()
+      .timeout(const Duration(seconds: 3), onTimeout: () {});
+  // F5: App Check monitor re-applies its gate with Firebase ready;
+  // activation still waits for a loaded signed-in non-Kids profile
+  // with incognito off (injector sync), and never gates boot.
+  await AppCheckMonitor.markFirebaseReady()
       .timeout(const Duration(seconds: 3), onTimeout: () {});
   try {
     // After initializeApp, and only if it worked — a build with no

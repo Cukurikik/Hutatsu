@@ -3294,5 +3294,8 @@
 	"widgetUnderMinuteLeft": "還剩不到一分鐘",
 	"analyticsTitle": "使用分析",
 	"analyticsBody": "畫面名稱加 Firebase 應用程式/裝置/工作階段資料；適用於整個裝置，訪客、Kids 和無痕模式下關閉",
-	"analyticsDisclosure": "開啟且你以非 Kids 個人檔案登入時，Hutatsu 會向 Google Firebase 傳送應用程式畫面名稱（例如 /settings）以及 Firebase 的自動應用程式、裝置和工作階段資料。不會傳送標題、搜尋、帳戶名稱或 ID 以及個人檔案 ID。訪客、Kids 個人檔案和無痕模式始終關閉。關閉後會停止後續收集並清除此裝置上排隊的 Analytics 資料；已傳送給 Google 的資料無法從應用程式中撤回。此開關僅控制 Analytics，不控制當機報告或通知。"
+	"analyticsDisclosure": "開啟且你以非 Kids 個人檔案登入時，Hutatsu 會向 Google Firebase 傳送應用程式畫面名稱（例如 /settings）以及 Firebase 的自動應用程式、裝置和工作階段資料。不會傳送標題、搜尋、帳戶名稱或 ID 以及個人檔案 ID。訪客、Kids 個人檔案和無痕模式始終關閉。關閉後會停止後續收集並清除此裝置上排隊的 Analytics 資料；已傳送給 Google 的資料無法從應用程式中撤回。此開關僅控制 Analytics，不控制當機報告或通知。",
+	"appCheckTitle": "應用程式完整性檢查（監控模式）",
+	"appCheckBody": "Firebase App Check 會驗證這是正版 Hutatsu 應用程式；僅監控，絕不阻擋功能",
+	"appCheckDisclosure": "當你使用非 Kids 個人檔案登入且無痕模式關閉時，Hutatsu 會請 Google Firebase App Check 驗證請求來自未經竄改的正版應用程式（Android 上為 Play Integrity，iOS 上為 App Attest/DeviceCheck）。這只是監控模式：不會阻擋任何內容，驗證失敗時應用程式仍照常運作。不會傳送標題、搜尋記錄、帳號或個人檔案 ID。訪客、Kids 個人檔案和無痕模式永遠不會啟動它；如果在啟動後切換到其中之一，Hutatsu 會停止請求新權杖，直到你切回或重新啟動應用程式。在 Apple TV 上無法使用並保持關閉。"
 }

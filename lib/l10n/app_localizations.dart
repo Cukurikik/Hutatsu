@@ -13287,6 +13287,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When this is on and you are signed in with a non-Kids profile, Hutatsu sends Google Firebase the names of app screens (for example /settings) plus Firebase\'s automatic app, device, and session data. Titles, searches, account names or IDs, and profile IDs are not sent. Guests, Kids profiles, and incognito always stay off. Turning this off stops further collection and clears queued Analytics data on this device; data already sent to Google cannot be recalled from the app. This switch controls Analytics only, not crash reports or notifications.'**
   String get analyticsDisclosure;
+
+  /// No description provided for @appCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App integrity check (monitor mode)'**
+  String get appCheckTitle;
+
+  /// No description provided for @appCheckBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Firebase App Check verifies this is a genuine Hutatsu app; monitor only, never blocks features'**
+  String get appCheckBody;
+
+  /// No description provided for @appCheckDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'When you are signed in with a non-Kids profile and incognito is off, Hutatsu asks Google Firebase App Check to verify that requests come from a genuine, untampered copy of the app (Play Integrity on Android, App Attest/DeviceCheck on iOS). This is monitor mode only: nothing is blocked, and if verification fails the app keeps working as usual. No titles, searches, account or profile IDs are sent. Guests, Kids profiles, and incognito never start it; if you switch to one of those after it has started, Hutatsu stops requesting new tokens until you switch back or restart the app. On Apple TV it is unavailable and stays off.'**
+  String get appCheckDisclosure;
 }
 
 class _AppLocalizationsDelegate

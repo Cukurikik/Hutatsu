@@ -493,6 +493,12 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.appCheckTitle,
+    keywords:
+        'app check firebase integrity play integrity app attest monitor privacy',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.liveActivityShowTitles,
     keywords: 'live activity dynamic island lock screen title ios',
     iosOnly: true,

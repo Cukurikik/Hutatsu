@@ -7763,4 +7763,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get analyticsDisclosure =>
       'Quando está ligada e você está conectado com um perfil não Kids, o Hutatsu envia ao Google Firebase os nomes das telas do app (por exemplo, /settings) mais dados automáticos de app, dispositivo e sessão do Firebase. Títulos, pesquisas, nomes ou IDs de conta e IDs de perfil não são enviados. Convidados, perfis Kids e modo anônimo permanecem sempre desligados. Desligar interrompe a coleta posterior e limpa os dados do Analytics na fila neste dispositivo; dados já enviados ao Google não podem ser recolhidos pelo app. Este interruptor controla apenas o Analytics, não relatórios de falhas ou notificações.';
+
+  @override
+  String get appCheckTitle =>
+      'Verificação de integridade do app (modo de monitoramento)';
+
+  @override
+  String get appCheckBody =>
+      'O Firebase App Check verifica se este é um app Hutatsu genuíno; apenas monitora, nunca bloqueia recursos';
+
+  @override
+  String get appCheckDisclosure =>
+      'Quando você está conectado com um perfil que não é Kids e o modo anônimo está desligado, o Hutatsu pede ao Google Firebase App Check para verificar se as solicitações vêm de uma cópia genuína e não modificada do app (Play Integrity no Android, App Attest/DeviceCheck no iOS). É apenas um modo de monitoramento: nada é bloqueado e, se a verificação falhar, o app continua funcionando normalmente. Nenhum título, pesquisa ou ID de conta ou perfil é enviado. Convidados, perfis Kids e o modo anônimo nunca o iniciam; se você mudar para um deles depois que ele começar, o Hutatsu para de solicitar novos tokens até você voltar ou reiniciar o app. Na Apple TV, ele não está disponível e permanece desligado.';
 }

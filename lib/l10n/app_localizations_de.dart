@@ -7757,4 +7757,15 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get analyticsDisclosure =>
       'Wenn dies ein ist und du mit einem Nicht-Kids-Profil angemeldet bist, sendet Hutatsu an Google Firebase die Namen der App-Bildschirme (zum Beispiel /settings) plus automatische App-, Geräte- und Sitzungsdaten von Firebase. Titel, Suchen, Kontonamen oder -IDs und Profil-IDs werden nicht gesendet. Gäste, Kids-Profile und Inkognito bleiben immer aus. Ausschalten stoppt die weitere Erfassung und löscht wartende Analytics-Daten auf diesem Gerät; bereits an Google gesendete Daten können aus der App nicht zurückgeholt werden. Dieser Schalter steuert nur Analytics, nicht Absturzberichte oder Benachrichtigungen.';
+
+  @override
+  String get appCheckTitle => 'App-Integritätsprüfung (Überwachungsmodus)';
+
+  @override
+  String get appCheckBody =>
+      'Firebase App Check prüft, ob dies eine echte Hutatsu-App ist; nur Überwachung, blockiert nie Funktionen';
+
+  @override
+  String get appCheckDisclosure =>
+      'Wenn du mit einem Nicht-Kids-Profil angemeldet bist und Inkognito aus ist, bittet Hutatsu Google Firebase App Check zu prüfen, ob Anfragen von einer echten, unveränderten App stammen (Play Integrity auf Android, App Attest/DeviceCheck auf iOS). Dies ist nur ein Überwachungsmodus: Nichts wird blockiert, und wenn die Prüfung fehlschlägt, funktioniert die App wie gewohnt weiter. Keine Titel, Suchen, Konto- oder Profil-IDs werden gesendet. Gäste, Kids-Profile und Inkognito starten sie nie; wenn du danach zu einem davon wechselst, fordert Hutatsu keine neuen Token mehr an, bis du zurückwechselst oder die App neu startest. Auf Apple TV ist sie nicht verfügbar und bleibt aus.';
 }

@@ -288,6 +288,57 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
               style: AppText.caption,
             ),
           ),
+          // Firebase F5: App Check monitor mode. Read-only on
+          // purpose — there is no enforcement to toggle and the SDK
+          // cannot be deactivated mid-process; the trailing icon is
+          // the honest live status, the disclosure below the terms.
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.verified_user_outlined,
+                title: context.l10n.appCheckTitle,
+                subtitle: context.l10n.appCheckBody,
+                trailing: ValueListenableBuilder<AppCheckStatus>(
+                  valueListenable: AppCheckMonitor.statusNotifier,
+                  builder: (_, status, _) {
+                    final (icon, color) = switch (status) {
+                      AppCheckStatus.active => (
+                        Icons.check_circle_outline,
+                        AppColors.success,
+                      ),
+                      AppCheckStatus.activeNoToken ||
+                      AppCheckStatus.failed => (
+                        Icons.warning_amber_rounded,
+                        AppColors.warning,
+                      ),
+                      AppCheckStatus.unsupported => (
+                        Icons.block_outlined,
+                        AppColors.textTertiary,
+                      ),
+                      AppCheckStatus.activating => (
+                        Icons.hourglass_empty,
+                        AppColors.textSecondary,
+                      ),
+                      AppCheckStatus.idle ||
+                      AppCheckStatus.gateClosed ||
+                      AppCheckStatus.suspended => (
+                        Icons.pause_circle_outline,
+                        AppColors.textSecondary,
+                      ),
+                    };
+                    return Icon(icon, color: color, size: 22);
+                  },
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.appCheckDisclosure,
+              style: AppText.caption,
+            ),
+          ),
           SettingsCard(
             children: [
               SettingsTile(

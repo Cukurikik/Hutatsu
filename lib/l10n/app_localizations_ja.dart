@@ -7568,4 +7568,15 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get analyticsDisclosure =>
       'オンで、Kids ではないプロフィールでログインしている場合、Hutatsu は Google Firebase にアプリ画面名（例: /settings）と Firebase の自動的なアプリ、端末、セッションデータを送信します。タイトル、検索、アカウント名や ID、プロフィール ID は送信されません。ゲスト、Kids プロフィール、シークレットは常にオフです。オフにすると今後の収集が止まり、この端末で待機中の Analytics データが消去されます。すでに Google に送信されたデータはアプリから取り戻せません。このスイッチは Analytics のみを制御し、クラッシュレポートや通知は対象外です。';
+
+  @override
+  String get appCheckTitle => 'アプリ整合性チェック（監視モード）';
+
+  @override
+  String get appCheckBody =>
+      'Firebase App Check が本物の Hutatsu アプリか確認します。監視のみで、機能をブロックすることはありません';
+
+  @override
+  String get appCheckDisclosure =>
+      'Kids ではないプロフィールでサインインし、シークレットモードがオフのとき、Hutatsu は Google Firebase App Check に、リクエストが改変されていない本物のアプリから来ているかの確認を依頼します（Android では Play Integrity、iOS では App Attest/DeviceCheck）。これは監視モードのみです。何もブロックされず、確認に失敗してもアプリは通常どおり動作します。タイトル、検索、アカウントやプロフィールの ID は送信されません。ゲスト、Kids プロフィール、シークレットモードでは決して開始されません。開始後にそれらへ切り替えた場合、戻るかアプリを再起動するまで新しいトークンを要求しません。Apple TV では利用できず、オフのままです。';
 }

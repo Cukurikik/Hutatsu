@@ -22,6 +22,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 import '../analytics/analytics.dart';
+import '../app_check/app_check_monitor.dart';
 import '../announce/announcement.dart';
 import '../backup/backup_cloud.dart';
 import '../logging/log_report_service.dart';
@@ -2507,11 +2508,40 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     );
   }
 
-  sl<AuthCubit>().stream.listen((_) => syncAnalyticsGate());
-  sl<ViewerProfileStore>().contextRevision.addListener(syncAnalyticsGate);
-  sl<ViewerProfileStore>().identityRevision.addListener(syncAnalyticsGate);
-  IncognitoMode.notifier.addListener(syncAnalyticsGate);
+  // Firebase F5 App Check monitor gate. Same privacy inputs as the
+  // Analytics gate minus the Analytics opt-out (that switch controls
+  // Analytics only): attestation starts only for a loaded signed-in
+  // non-Kids profile with incognito off, sends no profile/account
+  // data, and gates nothing — monitor mode, fail-open. Closing the
+  // gate after activation stops token requests/auto-refresh.
+  void syncAppCheckGate() {
+    final auth = sl<AuthCubit>().state;
+    final profiles = sl<ViewerProfileStore>();
+    unawaited(
+      AppCheckMonitor.sync(
+        AppCheckGate(
+          firebaseReady: Analytics.firebaseReady,
+          identityLoaded:
+              auth.status != AuthStatus.unknown &&
+              profiles.isLoadedForCurrentUser,
+          signedIn: auth.isLoggedIn && !auth.needsReconnect,
+          isKids: profiles.activeProfile.isKids,
+          incognito: IncognitoMode.on,
+        ),
+      ),
+    );
+  }
+
+  void syncFirebaseGates() {
+    syncAnalyticsGate();
+    syncAppCheckGate();
+  }
+
+  sl<AuthCubit>().stream.listen((_) => syncFirebaseGates());
+  sl<ViewerProfileStore>().contextRevision.addListener(syncFirebaseGates);
+  sl<ViewerProfileStore>().identityRevision.addListener(syncFirebaseGates);
+  IncognitoMode.notifier.addListener(syncFirebaseGates);
   PlaybackPrefs.analyticsOptOutChanges.addListener(syncAnalyticsGate);
-  Analytics.onResumeSync = syncAnalyticsGate;
-  syncAnalyticsGate();
+  Analytics.onResumeSync = syncFirebaseGates;
+  syncFirebaseGates();
 }
