@@ -422,4 +422,44 @@ void main() {
     expect(() => picks.add(picks.first), throwsUnsupportedError);
     expect(candidates, hasLength(6));
   });
+
+  group('tied-seed determinism and canonical external keys', () {
+    test('same key/title/weight seed: genre winner ignores input order', () {
+      BecauseYouSeed tied(List<String> genres) => BecauseYouSeed(
+        key: 'seed:Same',
+        title: 'Same',
+        genres: genres,
+        completed: true,
+        weight: becauseYouCompletedWeight,
+      );
+      final candidates = [
+        ..._candidates(6),
+        for (var i = 0; i < 6; i++) _item('Dra $i', genres: const ['Drama']),
+      ];
+      List<String> run(List<BecauseYouSeed> seeds) => [
+        for (final p in scoreBecauseYou(
+          candidates: candidates,
+          seeds: seeds,
+          exclusions: BecauseYouExclusions(),
+          adultAllowed: false,
+        ))
+          '${p.item.title}|${p.reason.genres.join(',')}',
+      ];
+      final forward = run([tied(const ['Action']), tied(const ['Drama'])]);
+      final reversed = run([tied(const ['Drama']), tied(const ['Action'])]);
+      expect(reversed, forward);
+      expect(forward, hasLength(6));
+    });
+
+    test('canonical catalogue id spells its external key', () {
+      expect(
+        becauseYouExternalKeys(_item('X', id: 'mal:777')),
+        contains('mal:777'),
+      );
+      expect(
+        becauseYouExternalKeys(_item('Y', id: 'al:888')),
+        contains('al:888'),
+      );
+    });
+  });
 }

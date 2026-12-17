@@ -85,6 +85,7 @@ class _FakeTracker implements Tracker {
 
   final String name;
   bool connected;
+  String? viewer;
   final bool reading = true;
   List<TrackerListItem> library;
   Object? error;
@@ -98,6 +99,8 @@ class _FakeTracker implements Tracker {
   bool get isConnected => connected;
   @override
   bool get supportsReading => reading;
+  @override
+  String? get viewerName => viewer;
   @override
   Future<List<TrackerListItem>> fetchList() async {
     fetchCount++;
@@ -513,5 +516,27 @@ void main() {
       'local:continue',
       'section:Trending',
     ]);
+  });
+
+  test('tracker cache is scoped to the account, not just the tracker',
+      () async {
+    final t = _FakeTracker(library: [_entry('One Piece', progress: 1)])
+      ..viewer = 'alice';
+    final cubit = cubitWith(t, sections: [_zmSection('Trending')]);
+    addTearDown(cubit.close);
+    await cubit.load();
+    expect(t.fetchCount, 1);
+
+    // Same tracker, different account signed in underneath: the old
+    // account's library must never be served again.
+    t.viewer = 'bob';
+    t.library = [_entry('Naruto', progress: 2)];
+    t.notify();
+    // The account change itself reloads and re-reads the library;
+    // a further load under the same account hits the new cache.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(t.fetchCount, 2);
+    await cubit.load();
+    expect(t.fetchCount, 2);
   });
 }

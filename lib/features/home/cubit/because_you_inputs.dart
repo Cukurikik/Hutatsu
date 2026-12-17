@@ -3,13 +3,32 @@
 /// already loaded (including the remembered-home cache paint) —
 /// this file makes no request of any kind. Seeds and exclusions
 /// come from the ACTIVE profile alone: its My List + local status
-/// mirror, the tracker library Home already cached, its activity
-/// ledger, and its watch/read history. Nothing personal is cached
-/// persistently; the only memo is one in-memory result keyed by
-/// profile + every input revision, so a profile switch, a Kids
-/// profile, an adult-metadata change, incognito, or the per-profile
-/// opt-out can never be served another state's picks.
+/// mirror, its activity ledger, and its watch/read history.
+///
+/// Two scope decisions, written down because both leaked once:
+///
+///  * The tracker library is the ACCOUNT owner's taste, not a
+///    profile's. It seeds and excludes ONLY for the default profile;
+///    for every other profile (Kids included, and the guest bucket)
+///    it is ignored entirely — fail-closed, so a cached library can
+///    never form or shape another profile's row.
+///  * A ledger row seeds only with adult proof. Rows recorded since
+///    the flag existed carry the saved title's `isAdult`; legacy
+///    rows carry null, which is unknown, not safe. When adult is
+///    not allowed (Kids / adult metadata off) an unknown or adult
+///    ledger row neither seeds nor is quoted in a reason; only an
+///    explicit `isAdult == false` may seed there. When adult is
+///    allowed, legacy rows seed as before.
+///
+/// Nothing personal is cached persistently; the only memo is one
+/// in-memory result keyed by profile + a content fingerprint of
+/// every input (never a box length or a list identity alone), so a
+/// profile switch, a Kids profile, an adult-metadata change,
+/// incognito, the per-profile opt-out, or an in-place content
+/// change can never be served another state's picks.
 library;
+
+import 'dart:convert';
 
 import 'package:hive/hive.dart';
 
@@ -24,10 +43,12 @@ import '../../../core/playback/my_list.dart';
 import '../../../core/playback/playback_prefs.dart';
 import '../../../core/playback/watch_history.dart';
 import '../../../core/privacy/incognito_mode.dart';
+import '../../../core/profiles/profile_scope.dart';
 import '../../../core/profiles/viewer_profile.dart';
 import '../../../core/reading/read_history.dart';
 import '../../../core/stats/activity_ledger.dart';
 import '../../../core/tracker/tracker.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../../core/zmode/zmode_ids.dart';
 import '../because_you_prefs.dart';
 import 'because_you_scorer.dart';
@@ -40,6 +61,24 @@ ProviderType _typeFor(ZKind kind) => switch (kind) {
 };
 
 bool _readingKind(ZKind kind) => kind == ZKind.manga || kind == ZKind.novel;
+
+/// The tagged identity (`id:<id>` / `url:<url>`) inside a ledger
+/// row's JSON identity key, or '' when it does not parse. The
+/// canonical external id hides in there for zm titles.
+String _identityTaggedId(String identityKey) {
+  try {
+    final decoded = jsonDecode(identityKey);
+    if (decoded is List && decoded.length == 3) {
+      final tagged = '${decoded[2]}';
+      if (tagged.startsWith('id:')) return tagged.substring(3);
+      if (tagged.startsWith('url:')) return tagged.substring(4);
+    }
+  } catch (_) {
+    // A corrupt identity key carries no twin evidence; the exact
+    // source+id exclusion above still applies.
+  }
+  return '';
+}
 
 String _seedKey(MediaItem item) {
   final external = becauseYouExternalKeys(item);
@@ -77,6 +116,58 @@ BecauseYouSeed? _librarySeed(
 String? _memoKey;
 List<BecauseYouPick> _memoPicks = const [];
 
+/// Content fingerprint of one catalogue item: every field the
+/// scorer or the rendered pick can read. Identity alone is not
+/// enough (a list mutated in place keeps its identity), and neither
+/// is length (a genre flip keeps both).
+int _itemFingerprint(MediaItem item) => Object.hashAll([
+  item.sourceId,
+  item.id,
+  item.title,
+  item.url,
+  item.type,
+  item.isAdult,
+  item.score,
+  item.malId,
+  item.anilistId,
+  item.tmdbId,
+  item.tmdbIsTv,
+  item.imdbId,
+  item.cover,
+  Object.hashAll(item.genres),
+]);
+
+/// Fingerprint of a Hive box's rows for [profileId]: key + stored
+/// object identity + shape. A row overwritten in place (the ledger
+/// genre flip) replaces the stored map, so this moves even when the
+/// box length does not; the store revisions in the memo key cover
+/// changes made through the store APIs (pending ledger credit).
+Box<dynamic> _openBox(String boxName) {
+  try {
+    return Hive.box<Map>(boxName);
+  } catch (_) {
+    return Hive.box(boxName);
+  }
+}
+
+int _boxFingerprint(String boxName, ProfileId profileId) {
+  if (!Hive.isBoxOpen(boxName)) return -1;
+  // Boxes here are opened as Box<Map> except the status mirror;
+  // Hive refuses a mismatched type parameter, so read each box the
+  // way its owner opened it.
+  final box = _openBox(boxName);
+  return Object.hashAll([
+    for (final key in box.keys)
+      if (profileOwnsKey(key, profileId)) ...[
+        key,
+        identityHashCode(box.get(key)),
+        if (box.get(key) is Map) (box.get(key) as Map).length,
+        if (box.get(key) is String || box.get(key) is num)
+          box.get(key).hashCode,
+      ],
+  ]);
+}
+
 /// The picks for [sections] under [kind], or empty when the row
 /// must be absent. [trackerLibrary] is the library Home already
 /// holds for this kind (null when none was fetched — the row then
@@ -112,19 +203,40 @@ List<BecauseYouPick> becauseYouPicks({
   final statusStore = sl.isRegistered<ListStatusStore>()
       ? sl<ListStatusStore>()
       : null;
+  // The tracker library joins only for the default profile (see the
+  // scope decision above); for any other profile it is not even
+  // fingerprinted, let alone seeded from.
+  final tracker =
+      profileId == kDefaultProfileId ? trackerLibrary : null;
   final memoKey = [
     profileId,
     kind.name,
     adultAllowed,
-    identityHashCode(sections),
-    identityHashCode(trackerLibrary),
+    Object.hashAll([
+      for (final section in sections) ...[
+        section.title,
+        for (final item in section.items) _itemFingerprint(item),
+      ],
+    ]),
+    tracker == null
+        ? -1
+        : Object.hashAll([
+            for (final entry in tracker) ...[
+              _itemFingerprint(entry.item),
+              entry.status,
+              entry.progress,
+            ],
+          ]),
     myList?.revision.value ?? -1,
     statusStore?.revision.value ?? -1,
     WatchHistory.revision.value,
     ReadHistory.revision.value,
-    Hive.isBoxOpen(ActivityLedger.boxName)
-        ? Hive.box<Map>(ActivityLedger.boxName).length
-        : -1,
+    ActivityLedger.revision,
+    _boxFingerprint(MyListStore.boxName, profileId),
+    _boxFingerprint(ListStatusStore.boxName, profileId),
+    _boxFingerprint(WatchHistory.boxName, profileId),
+    _boxFingerprint(ReadHistory.boxName, profileId),
+    _boxFingerprint(ActivityLedger.boxName, profileId),
   ].join('|');
   if (memoKey == _memoKey) return _memoPicks;
 
@@ -146,8 +258,8 @@ List<BecauseYouPick> becauseYouPicks({
     }
   }
 
-  if (trackerLibrary != null) {
-    for (final entry in trackerLibrary) {
+  if (tracker != null) {
+    for (final entry in tracker) {
       exclusions.addItem(entry.item);
       final seed = _librarySeed(
         entry.item,
@@ -164,7 +276,38 @@ List<BecauseYouPick> becauseYouPicks({
     final format = _typeFor(kind).name;
     for (final entry in ledger.entries) {
       exclusions.addExact(entry.sourceId, entry.showId);
+      // Twin evidence the row carries: the external keys snapshot
+      // from My List, plus the canonical id spelled in the show id /
+      // identity key (legacy rows have only the spelling).
+      exclusions.addExternalKeys(entry.externalKeys);
+      exclusions.addExternalKeys(
+        becauseYouCanonicalExternalKeys(
+          entry.showId,
+          tmdbIsTv: entry.format == 'tv'
+              ? true
+              : entry.format == 'movie'
+              ? false
+              : null,
+        ),
+      );
+      final identity = entry.identityKey;
+      if (identity != null) {
+        exclusions.addExternalKeys(
+          becauseYouCanonicalExternalKeys(
+            _identityTaggedId(identity),
+            tmdbIsTv: entry.format == 'tv'
+                ? true
+                : entry.format == 'movie'
+                ? false
+                : null,
+          ),
+        );
+      }
       if (!entry.completed || entry.format != format) continue;
+      // Fail-closed adult proof: unknown (legacy) or adult ledger
+      // rows do not seed — and are never quoted — unless adult is
+      // allowed. Only an explicit false seeds a Kids / adult-off row.
+      if (!adultAllowed && entry.isAdult != false) continue;
       seeds.add(
         BecauseYouSeed(
           key: '${entry.sourceId}::${entry.showId}',
@@ -173,6 +316,7 @@ List<BecauseYouPick> becauseYouPicks({
           completed: true,
           weight: becauseYouLedgerWeight,
           reading: _readingKind(kind),
+          isAdult: entry.isAdult ?? false,
         ),
       );
     }
@@ -184,11 +328,31 @@ List<BecauseYouPick> becauseYouPicks({
       exclusions.addExact(entry.sourceId, entry.showId);
       final mal = entry.malId;
       if (mal != null) exclusions.externalKeys.add('mal:$mal');
+      // Canonical id spelled in the show id / url (al:/tmdb:/imdb:)
+      // is twin evidence too, not only the MAL field.
+      exclusions.addExternalKeys(
+        becauseYouCanonicalExternalKeys(entry.showId),
+      );
+      exclusions.addExternalKeys(
+        becauseYouCanonicalExternalKeys(entry.showUrl),
+      );
     }
   }
   if (sl.isRegistered<ReadHistory>() && Hive.isBoxOpen(ReadHistory.boxName)) {
     for (final entry in sl<ReadHistory>().all()) {
       exclusions.addExact(entry.sourceId, entry.showId);
+      exclusions.addExternalKeys(
+        becauseYouCanonicalExternalKeys(entry.showId),
+      );
+      final showUrl = entry.showUrl;
+      if (showUrl != null) {
+        exclusions.addExternalKeys(
+          becauseYouCanonicalExternalKeys(showUrl),
+        );
+      }
+      exclusions.addExternalKeys(
+        becauseYouCanonicalExternalKeys(entry.detailUrl),
+      );
     }
   }
 

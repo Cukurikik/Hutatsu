@@ -26,6 +26,8 @@ enum StatsKind { watch, read }
 
 enum StatsPeriod { month, year, all }
 
+const Object _unset = Object();
+
 /// One daily-aggregated ledger row: all credited activity for one unit
 /// (episode/chapter) of one title on one local calendar day, one profile.
 class LedgerEntry {
@@ -45,6 +47,8 @@ class LedgerEntry {
     this.unknownUnits = 0,
     this.pagesRead = 0,
     this.completed = false,
+    this.isAdult,
+    this.externalKeys = const [],
     this.schemaVersion = 1,
   });
 
@@ -76,6 +80,24 @@ class LedgerEntry {
   final int unknownUnits;
   final int pagesRead;
   final bool completed;
+
+  /// Adult flag snapshot from the saved title at record time, or null
+  /// when the recording path did not know it (every row written before
+  /// this field existed, and any title that was not in My List). Null
+  /// is NOT "safe": consumers that quote a ledger title (the
+  /// "Because You…" seed reason) must fail closed on it for Kids /
+  /// adult-metadata-off profiles. Only an explicit false is proof the
+  /// catalogue did not mark the title adult, the same proof a library
+  /// seed carries.
+  final bool? isAdult;
+
+  /// Cross-source identity keys snapshot (`mal:<n>`, `al:<n>`,
+  /// `tmdb:<movie|tv>:<n>`, `imdb:<id>`) from the saved title at
+  /// record time, so a finished ledger title can exclude its twin
+  /// under another source. Empty when unknown (legacy rows); the
+  /// canonical id spelled in [showId]/[identityKey] is still parsed
+  /// by the consumer for those.
+  final List<String> externalKeys;
   final int schemaVersion;
 
   int get totalMs => recordedMs + estimatedMs;
@@ -97,6 +119,8 @@ class LedgerEntry {
     int? unknownUnits,
     int? pagesRead,
     bool? completed,
+    Object? isAdult = _unset,
+    List<String>? externalKeys,
   }) => LedgerEntry(
     profileId: profileId,
     localDate: localDate,
@@ -113,6 +137,8 @@ class LedgerEntry {
     unknownUnits: unknownUnits ?? this.unknownUnits,
     pagesRead: pagesRead ?? this.pagesRead,
     completed: completed ?? this.completed,
+    isAdult: identical(isAdult, _unset) ? this.isAdult : isAdult as bool?,
+    externalKeys: externalKeys ?? this.externalKeys,
     schemaVersion: schemaVersion,
   );
 
@@ -132,6 +158,8 @@ class LedgerEntry {
     'unknownUnits': unknownUnits,
     'pagesRead': pagesRead,
     'completed': completed,
+    'isAdult': isAdult,
+    'externalKeys': externalKeys,
     'schemaVersion': schemaVersion,
   };
 
@@ -161,6 +189,12 @@ class LedgerEntry {
         unknownUnits: (m['unknownUnits'] as num? ?? 0).toInt(),
         pagesRead: (m['pagesRead'] as num? ?? 0).toInt(),
         completed: m['completed'] == true,
+        // Wrong-typed or absent reads as unknown (null), never safe.
+        isAdult: m['isAdult'] is bool ? m['isAdult'] as bool : null,
+        externalKeys: [
+          for (final k in (m['externalKeys'] as List? ?? const []))
+            if (k is String && k.isNotEmpty) k,
+        ],
         schemaVersion: (m['schemaVersion'] as num? ?? 0).toInt(),
       );
       return entry.isValid && entry.profileId.isNotEmpty ? entry : null;
@@ -168,6 +202,15 @@ class LedgerEntry {
       return null;
     }
   }
+}
+
+/// Merging two adult snapshots of the same title: an explicit true
+/// anywhere wins (a later false cannot un-mark it), an explicit false
+/// is proof only when nothing says true, and unknown stays unknown.
+bool? mergeLedgerAdult(bool? a, bool? b) {
+  if (a == true || b == true) return true;
+  if (a == false || b == false) return false;
+  return null;
 }
 
 /// Canonical title identity, mirroring `MediaItem.identityKey` (R63):
@@ -581,4 +624,6 @@ LedgerEntry _mergeDuplicate(LedgerEntry prev, LedgerEntry e) =>
           : prev.unknownUnits,
       pagesRead: e.pagesRead > prev.pagesRead ? e.pagesRead : prev.pagesRead,
       completed: prev.completed || e.completed,
+      isAdult: mergeLedgerAdult(prev.isAdult, e.isAdult),
+      externalKeys: {...prev.externalKeys, ...e.externalKeys}.toList()..sort(),
     );

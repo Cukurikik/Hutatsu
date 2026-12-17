@@ -413,4 +413,61 @@ void main() {
     expect(tester.widget<Switch>(switchOf(RowId('section:Trending'))).value, isTrue);
     expect(tester.widget<Switch>(switchOf(RowId('tracker:watching'))).value, isFalse);
   });
+
+  testWidgets(
+    'MEDIUM-1 because-you row is editable on TMDB and signed-out layouts',
+    (tester) async {
+      // No tracker can serve TMDB, and AniList is signed out: the row
+      // still shows on Home for both layouts, so the editor must
+      // offer it and the hidden mark must survive the save.
+      sl.registerSingleton<TrackerHub>(
+        TrackerHub([_FakeTracker('AniList', connected: false)]),
+      );
+      await pumpEditor(tester);
+      expect(
+        switchOf(RowId('local:because-you')),
+        findsOneWidget,
+        reason: 'signed-out AniList layout',
+      );
+
+      await tester.tap(find.text('Editing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('TMDB \u00b7 Movies & TV').last);
+      await tester.pumpAndSettle();
+      expect(
+        switchOf(RowId('local:because-you')),
+        findsOneWidget,
+        reason: 'TMDB layout',
+      );
+      expect(
+        tester.widget<Switch>(switchOf(RowId('local:because-you'))).value,
+        isTrue,
+      );
+
+      await tester.tap(switchOf(RowId('local:because-you')));
+      await tester.pump();
+      await flushWrites(tester);
+      final saved = HomeRowsPrefs.savedFor('tmdb::movie');
+      expect(saved, contains('!local:because-you'));
+      expect(saved, isNot(contains('local:because-you')));
+
+      // Away and back: the mark is still there, not resurrected.
+      await tester.tap(find.text('Editing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('AniList \u00b7 Anime').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('TMDB \u00b7 Movies & TV').last);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Switch>(switchOf(RowId('local:because-you'))).value,
+        isFalse,
+      );
+      expect(
+        HomeRowsPrefs.savedFor('tmdb::movie'),
+        contains('!local:because-you'),
+      );
+    },
+  );
 }

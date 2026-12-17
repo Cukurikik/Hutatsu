@@ -14,13 +14,14 @@ import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/home/home_screen_tv.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-MediaItem _item(String title) => MediaItem(
+MediaItem _item(String title, {bool isAdult = false}) => MediaItem(
   id: EntityId(title),
   title: title,
   url: WebUrl('zm://anime/$title'),
   type: ProviderType.anime,
   sourceId: SourceId('zm'),
   genres: const ['Action'],
+  isAdult: isAdult,
 );
 
 void main() {
@@ -116,5 +117,42 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  test('M20 screensaver pool: catalogue only, adult filtered fail-closed',
+      () {
+    final sections = [
+      HomeSection(
+        title: 'Trending',
+        items: [_item('Safe'), _item('AdultPick', isAdult: true), _item('Safe')],
+      ),
+      HomeSection(title: 'Popular', items: [_item('Safe'), _item('Other')]),
+    ];
+    final kidsPool = tvScreensaverPoolFor(sections, adultAllowed: false);
+    expect(
+      [for (final item in kidsPool) item.title],
+      ['Safe', 'Other'],
+      reason: 'adult title the row filtered must not reach screensaver',
+    );
+    final adultPool = tvScreensaverPoolFor(sections, adultAllowed: true);
+    expect(
+      [for (final item in adultPool) item.title],
+      ['Safe', 'AdultPick', 'Other'],
+    );
+  });
+
+  test('M20 screensaver pool never reads the because-you rail', () {
+    // Structural lock: injecting picks into the pool (or into the
+    // sections it reads) must turn this red, not silently leak
+    // personal picks into the screensaver/backdrop pool.
+    final source =
+        File('lib/features/home/home_screen_tv.dart').readAsStringSync();
+    final start = source.indexOf('List<MediaItem> _screensaverPool()');
+    expect(start, greaterThanOrEqualTo(0));
+    final poolBody = source.substring(start, source.indexOf('\n  }', start));
+    expect(poolBody, contains('tvScreensaverPoolFor'));
+    expect(poolBody, isNot(contains('becauseYou')));
+    expect(poolBody, isNot(contains('becausePicks')));
+    expect(poolBody, isNot(contains('becauseSection')));
   });
 }

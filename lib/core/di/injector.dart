@@ -516,7 +516,22 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       for (final item in sl<MyListStore>().all()) {
         if (item.sourceId == sourceId &&
             (item.id == showId || (showUrl != null && item.url == showUrl))) {
-          return (genres: item.genres, format: item.type.name);
+          return (
+            genres: item.genres,
+            format: item.type.name,
+            // The saved title's own flag is the adult proof the
+            // ledger seed gate needs; its catalogue ids let the
+            // finished title exclude its twin under another source.
+            isAdult: item.isAdult,
+            externalKeys: [
+              if (item.malId != null) 'mal:${item.malId}',
+              if (item.anilistId != null) 'al:${item.anilistId}',
+              if (item.tmdbId != null)
+                'tmdb:${item.tmdbIsTv ? 'tv' : 'movie'}:${item.tmdbId}',
+              if (item.imdbId != null && item.imdbId!.isNotEmpty)
+                'imdb:${item.imdbId}',
+            ],
+          );
         }
       }
       return null;

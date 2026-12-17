@@ -24,7 +24,12 @@ void main() {
     ledger = ActivityLedger(
       clock: clock,
       metadataLookup: (sourceId, showId, showUrl) =>
-          (genres: const ['Action'], format: 'anime'),
+          (
+            genres: const ['Action'],
+            format: 'anime',
+            isAdult: false,
+            externalKeys: const <String>[],
+          ),
     );
   });
 

@@ -188,30 +188,53 @@ class HomeCubit extends Cubit<HomeState> {
   /// previous-source fetch can't land after a newer switch and clobber the UI.
   final _latestLoad = LatestOnly();
 
-  /// Session cache of the tracker library, per tracker display name, so
-  /// revisiting Home (or re-merging after an arrangement change) doesn't
-  /// re-read the whole list. Cleared when a tracker connects/disconnects.
-  (String, List<TrackerListItem>)? _trackerCache;
+  /// Session cache of the tracker library, scoped to tracker AND
+  /// account (display name + viewer name), so revisiting Home (or
+  /// re-merging after an arrangement change) doesn't re-read the
+  /// whole list, and one account's library is never served to
+  /// another account signed into the same tracker. Cleared when a
+  /// tracker connects/disconnects or the account underneath it
+  /// changes. (Which PROFILE may seed from it is gated separately,
+  /// fail-closed, in because_you_inputs: default profile only.)
+  (String, String?, List<TrackerListItem>)? _trackerCache;
 
-  /// Last-seen connection flags, so a tracker's ChangeNotifier only counts
-  /// when connectivity actually flipped (it also fires for avatar/name
-  /// refreshes, which must not reload Home).
-  final _trackerConnected = <String, bool>{};
+  /// Last-seen (connected, viewer) per tracker, so a tracker's
+  /// ChangeNotifier only counts when connectivity flipped or the
+  /// account changed (it also fires for avatar/name refreshes,
+  /// which must not reload Home: a viewer name merely becoming
+  /// known, null -> name, is not an account change).
+  final _trackerConnected = <String, (bool, String?)>{};
 
   bool _watchingTrackers = false;
   void _watchTrackersOnce(TrackerHub hub) {
     if (_watchingTrackers) return;
     _watchingTrackers = true;
     for (final t in hub.trackers) {
-      _trackerConnected[t.displayName] = t.isConnected;
+      _trackerConnected[t.displayName] = (t.isConnected, t.viewerName);
       t.addListener(() {
-        final now = t.isConnected;
-        if (_trackerConnected[t.displayName] == now) return;
+        final now = (t.isConnected, t.viewerName);
+        final before = _trackerConnected[t.displayName];
         _trackerConnected[t.displayName] = now;
+        final accountChanged =
+            before != null &&
+            before.$2 != null &&
+            now.$2 != null &&
+            before.$2 != now.$2;
+        if (before?.$1 == now.$1 && !accountChanged) return;
         _trackerCache = null;
         load(reset: false);
       });
     }
+  }
+
+  /// The cached library for [tracker], only when it was fetched for
+  /// this tracker under this account.
+  List<TrackerListItem>? _cachedLibraryFor(Tracker tracker) {
+    final cached = _trackerCache;
+    if (cached == null) return null;
+    if (cached.$1 != tracker.displayName) return null;
+    if (cached.$2 != tracker.viewerName) return null;
+    return cached.$3;
   }
 
   /// The Z Mode browse kind for this load, or null when the home is
@@ -298,9 +321,9 @@ class HomeCubit extends Cubit<HomeState> {
         preferred: layoutTrackerName(_layoutKey),
       );
       if (tracker != null) {
-        final cached = _trackerCache;
-        libraryFuture = cached != null && cached.$1 == tracker.displayName
-            ? Future.value(cached.$2)
+        final cached = _cachedLibraryFor(tracker);
+        libraryFuture = cached != null
+            ? Future.value(cached)
             : tracker
                   .fetchList()
                   .timeout(
@@ -363,7 +386,7 @@ class HomeCubit extends Cubit<HomeState> {
     if (libraryFuture != null) {
       library = await libraryFuture;
       if (tracker != null) {
-        _trackerCache = (tracker.displayName, library);
+        _trackerCache = (tracker.displayName, tracker.viewerName, library);
       }
     }
 
@@ -422,13 +445,10 @@ class HomeCubit extends Cubit<HomeState> {
           kind,
           preferred: layoutTrackerName(_layoutKey),
         );
-        final cached = _trackerCache;
         // Only the cached library, never a fetch. A miss means the tracker
         // rows sit this one out, the same as a load whose read timed out.
-        if (tracker != null &&
-            cached != null &&
-            cached.$1 == tracker.displayName) {
-          library = cached.$2;
+        if (tracker != null) {
+          library = _cachedLibraryFor(tracker);
         }
       }
     }
@@ -487,7 +507,7 @@ class HomeCubit extends Cubit<HomeState> {
         : becauseYouPicks(
             sections: sections,
             kind: kind,
-            trackerLibrary: library ?? _trackerCache?.$2,
+            trackerLibrary: library ?? _trackerCache?.$3,
           );
     return mergeHomeRows(
       layout: layout,
@@ -694,7 +714,7 @@ class HomeCubit extends Cubit<HomeState> {
     return becauseYouPicks(
       sections: sections,
       kind: kind,
-      trackerLibrary: _browseKind == kind ? _trackerCache?.$2 : null,
+      trackerLibrary: _browseKind == kind ? _trackerCache?.$3 : null,
     );
   }
 

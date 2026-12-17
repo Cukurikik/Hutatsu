@@ -34,6 +34,7 @@ import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/watch_history.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/provider/provider_registry.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/repository/source_repository.dart';
@@ -125,7 +126,10 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
   }
 
   /// The titles on the catalogue picked at the top (Anime, Movies & TV, the
-  /// Source Catalogue or Stremio), each once.
+  /// Source Catalogue or Stremio), each once. Catalogue sections
+  /// ONLY: the synthetic "Because You…" rail is never added to
+  /// sections and never read here, so personal picks (and the seed
+  /// titles their reasons quote) cannot leak into the screensaver.
   List<MediaItem> _screensaverPool() {
     final List<HomeSection> rows;
     if (_sourceCatalogueSelected) {
@@ -141,12 +145,19 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
             HomeLoaded(:final sections) => sections,
           };
     }
-    return dedupeBy(
-      [
-        for (final section in rows) ...section.items,
-      ],
-      (item) => item.identityKey,
-    );
+    // Same fail-closed adult gate as the because-you row: adult
+    // metadata on AND a non-Kids profile, either missing means
+    // adult titles stay out of the pool even if a catalogue row
+    // still carries one.
+    final profiles = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    final adultAllowed =
+        sl.isRegistered<PlaybackPrefs>() &&
+        Hive.isBoxOpen(PlaybackPrefs.boxName) &&
+        sl<PlaybackPrefs>().adultMetadata &&
+        (profiles?.adultMetadataAllowed ?? false);
+    return tvScreensaverPoolFor(rows, adultAllowed: adultAllowed);
   }
 
   bool _resuming = false;

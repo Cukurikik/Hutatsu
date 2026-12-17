@@ -433,4 +433,46 @@ void main() {
     expect(legacy.isEmpty, isFalse);
     expect(const LegacySummary().isEmpty, isTrue);
   });
+
+  group('ledger adult proof + external keys (R71 fix)', () {
+    test('round-trips explicit adult flag and external keys', () {
+      final entry = LedgerEntry(
+        profileId: 'p1',
+        localDate: '2026-12-16',
+        kind: StatsKind.watch,
+        sourceId: 'src',
+        showId: 'show1',
+        title: 'Judul',
+        genres: const ['Action'],
+        format: 'anime',
+        completed: true,
+        isAdult: false,
+        externalKeys: const ['mal:42'],
+      );
+      final back = LedgerEntry.fromMap(entry.toMap());
+      expect(back?.isAdult, isFalse);
+      expect(back?.externalKeys, ['mal:42']);
+    });
+
+    test('legacy or wrong-typed adult flag reads unknown, never safe', () {
+      final legacy = e(localDate: '2026-12-16').toMap()
+        ..remove('isAdult')
+        ..remove('externalKeys');
+      expect(LedgerEntry.fromMap(legacy)?.isAdult, isNull);
+      expect(LedgerEntry.fromMap(legacy)?.externalKeys, isEmpty);
+      final wrong = e(localDate: '2026-12-16').toMap()
+        ..['isAdult'] = 'no'
+        ..['externalKeys'] = [42, 'mal:7', ''];
+      expect(LedgerEntry.fromMap(wrong)?.isAdult, isNull);
+      expect(LedgerEntry.fromMap(wrong)?.externalKeys, ['mal:7']);
+    });
+
+    test('adult merge: true wins, false is proof, unknown stays', () {
+      expect(mergeLedgerAdult(true, false), isTrue);
+      expect(mergeLedgerAdult(false, true), isTrue);
+      expect(mergeLedgerAdult(false, null), isFalse);
+      expect(mergeLedgerAdult(null, false), isFalse);
+      expect(mergeLedgerAdult(null, null), isNull);
+    });
+  });
 }

@@ -97,6 +97,15 @@ class BecauseYouExclusions {
     }
   }
 
+  /// External keys carried by a history/ledger row. Only the canonical
+  /// spellings a candidate can generate are accepted, so a corrupt or
+  /// hand-edited row cannot invent an exclusion (or a match).
+  void addExternalKeys(Iterable<String> keys) {
+    for (final key in keys) {
+      if (_externalKeyPattern.hasMatch(key)) externalKeys.add(key);
+    }
+  }
+
   bool excludes(MediaItem item) {
     final identity = item.identityKey;
     if (identity != null && identityKeys.contains(identity)) return true;
@@ -108,15 +117,64 @@ class BecauseYouExclusions {
   }
 }
 
+final RegExp _externalKeyPattern = RegExp(
+  r'^(mal|al):\d+$|^tmdb:(movie|tv):\d+$|^imdb:tt\d+$',
+);
+
+/// External keys spelled by a canonical catalogue id, as history and
+/// ledger rows carry it in their show id / show url (`mal:<n>`,
+/// `al:<n>`, `tmdb:<n>`, `imdb:tt<n>`, or a `zm://<kind>/<id>` url).
+/// This is the only twin evidence those rows have when the title was
+/// never saved to My List, so it must be read, not dropped.
+/// [tmdbIsTv] selects the TMDB namespace when the caller knows it
+/// (the row's format / the item's flag); an unknown namespace yields
+/// no TMDB key rather than guessing movie vs TV.
+Set<String> becauseYouCanonicalExternalKeys(
+  String raw, {
+  bool? tmdbIsTv,
+}) {
+  var id = raw.trim();
+  if (id.startsWith('zm://')) {
+    final rest = id.substring('zm://'.length);
+    final slash = rest.indexOf('/');
+    if (slash < 0) return const {};
+    final kind = rest.substring(0, slash);
+    id = rest.substring(slash + 1).split('/').first;
+    tmdbIsTv ??= switch (kind) {
+      'tv' => true,
+      'movie' => false,
+      _ => null,
+    };
+  }
+  final mal = RegExp(r'^mal:(\d+)$').firstMatch(id);
+  if (mal != null) return {'mal:${mal.group(1)}'};
+  final al = RegExp(r'^al:(\d+)$').firstMatch(id);
+  if (al != null) return {'al:${al.group(1)}'};
+  final tmdb = RegExp(r'^tmdb:(\d+)$').firstMatch(id);
+  if (tmdb != null) {
+    if (tmdbIsTv == null) return const {};
+    return {'tmdb:${tmdbIsTv ? 'tv' : 'movie'}:${tmdb.group(1)}'};
+  }
+  final imdb = RegExp(r'^(?:imdb:)?(tt\d+)$').firstMatch(id);
+  if (imdb != null && id.startsWith('imdb:')) {
+    return {'imdb:${imdb.group(1)}'};
+  }
+  return const {};
+}
+
 /// Cross-source identity keys for [item]: the same work under a
 /// different source still carries its catalogue ids. TMDB movie and
-/// TV are different namespaces, so the kind rides in the key.
+/// TV are different namespaces, so the kind rides in the key. A
+/// canonical catalogue item may spell its id (`mal:<n>`) without the
+/// matching id field being filled, so the id/url spelling counts too.
 Set<String> becauseYouExternalKeys(MediaItem item) => {
   if (item.malId != null) 'mal:${item.malId}',
   if (item.anilistId != null) 'al:${item.anilistId}',
   if (item.tmdbId != null)
     'tmdb:${item.tmdbIsTv ? 'tv' : 'movie'}:${item.tmdbId}',
   if (item.imdbId != null && item.imdbId!.isNotEmpty) 'imdb:${item.imdbId}',
+  ...becauseYouCanonicalExternalKeys(item.id, tmdbIsTv: item.tmdbIsTv),
+  ...becauseYouCanonicalExternalKeys(item.url, tmdbIsTv: item.tmdbIsTv),
 };
 
 String _normalizeGenre(String genre) => genre.trim().toLowerCase();
@@ -185,6 +243,9 @@ String _identityText(MediaItem item) {
   return '${key.$1}\u0001${key.$2}\u0001${key.$3}';
 }
 
+String _genreListKey(List<String> genres) =>
+    (genres.map(_normalizeGenre).toList()..sort()).join('\u0001');
+
 /// Rank [candidates] against [seeds]. Returns an unmodifiable list,
 /// empty when the row must be absent (cold start / too few picks).
 ///
@@ -202,11 +263,27 @@ List<BecauseYouPick> scoreBecauseYou({
   // Seeds: genre-bearing only, adult-gated, deduped by identity key
   // and by folded title (the same finished title arriving from both
   // the library and the ledger is one signal, not two). The
-  // strongest copy wins; ties break on the seed key, never on the
-  // order the stores happened to return.
-  bool seedWins(BecauseYouSeed a, BecauseYouSeed b) =>
-      a.weight > b.weight ||
-      (a.weight == b.weight && a.key.compareTo(b.key) < 0);
+  // strongest copy wins under a TOTAL order — weight, completed,
+  // title, key, then the genre list itself — so two copies of one
+  // title with different genres (My List vs tracker) resolve to the
+  // same winner whatever order the stores returned them in.
+  int seedCompare(BecauseYouSeed a, BecauseYouSeed b) {
+    var c = b.weight.compareTo(a.weight);
+    if (c != 0) return c;
+    c = (b.completed ? 1 : 0).compareTo(a.completed ? 1 : 0);
+    if (c != 0) return c;
+    c = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    if (c != 0) return c;
+    c = a.key.compareTo(b.key);
+    if (c != 0) return c;
+    c = _genreListKey(a.genres).compareTo(_genreListKey(b.genres));
+    if (c != 0) return c;
+    c = (a.reading ? 1 : 0).compareTo(b.reading ? 1 : 0);
+    if (c != 0) return c;
+    return (a.isAdult ? 1 : 0).compareTo(b.isAdult ? 1 : 0);
+  }
+
+  bool seedWins(BecauseYouSeed a, BecauseYouSeed b) => seedCompare(a, b) < 0;
   final seedByKey = <String, _Seed>{};
   for (final seed in seeds) {
     if (seed.isAdult && !adultAllowed) continue;
@@ -260,7 +337,15 @@ List<BecauseYouPick> scoreBecauseYou({
     if (c != 0) return c;
     c = a.item.title.toLowerCase().compareTo(b.item.title.toLowerCase());
     if (c != 0) return c;
-    return _identityText(a.item).compareTo(_identityText(b.item));
+    c = _identityText(a.item).compareTo(_identityText(b.item));
+    if (c != 0) return c;
+    c = _genreListKey(a.item.genres).compareTo(_genreListKey(b.item.genres));
+    if (c != 0) return c;
+    c = a.item.sourceId.compareTo(b.item.sourceId);
+    if (c != 0) return c;
+    c = a.item.id.compareTo(b.item.id);
+    if (c != 0) return c;
+    return a.item.url.compareTo(b.item.url);
   });
   final seenKeys = <String>{};
   final deduped = <_Candidate>[];
@@ -308,7 +393,7 @@ List<BecauseYouPick> scoreBecauseYou({
                                       0 ||
                                   (entry.seed.title.toLowerCase() ==
                                           best.seed.title.toLowerCase() &&
-                                      entry.seed.key.compareTo(best.seed.key) <
+                                      seedCompare(entry.seed, best.seed) <
                                           0)))))));
       if (better) {
         best = entry;
@@ -347,7 +432,11 @@ List<BecauseYouPick> scoreBecauseYou({
     if (c != 0) return c;
     c = _identityText(a.item).compareTo(_identityText(b.item));
     if (c != 0) return c;
-    return a.item.id.compareTo(b.item.id);
+    c = a.item.sourceId.compareTo(b.item.sourceId);
+    if (c != 0) return c;
+    c = a.item.id.compareTo(b.item.id);
+    if (c != 0) return c;
+    return a.item.url.compareTo(b.item.url);
   });
   if (ordered.length < minCandidates) return const [];
   return List.unmodifiable(ordered.take(cap));

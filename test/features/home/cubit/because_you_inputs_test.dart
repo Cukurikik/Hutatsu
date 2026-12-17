@@ -13,6 +13,7 @@ import 'package:hutatsu/core/playback/my_list.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/stats/activity_ledger.dart';
@@ -30,15 +31,19 @@ MediaItem _item(
   List<String> genres = const ['Action'],
   bool isAdult = false,
   int? malId,
+  int? anilistId,
+  String sourceId = 'zm',
+  String? id,
 }) => MediaItem(
-  id: EntityId(title),
+  id: EntityId(id ?? title),
   title: title,
-  url: WebUrl('zm://anime/$title'),
+  url: WebUrl('zm://anime/${id ?? title}'),
   type: ProviderType.anime,
-  sourceId: SourceId('zm'),
+  sourceId: SourceId(sourceId),
   genres: genres,
   isAdult: isAdult,
   malId: malId == null ? null : MalId(malId),
+  anilistId: anilistId == null ? null : AnilistId(anilistId),
 );
 
 List<HomeSection> _sections(List<MediaItem> items) => [
@@ -68,15 +73,26 @@ void main() {
     await Hive.openBox<Map>(ActivityLedger.boxName);
     await Hive.openBox(ViewerProfileStore.boxName);
     await sl.reset();
-    myList = MyListStore(SupabaseService(), () => null);
-    status = ListStatusStore();
     profiles = ViewerProfileStore();
+    String profileId() => profiles.dataProfileId;
+    myList = MyListStore(
+      SupabaseService(),
+      () => null,
+      currentProfileId: profileId,
+    );
+    status = ListStatusStore(currentProfileId: profileId);
     prefs = PlaybackPrefs();
     sl.registerSingleton<MyListStore>(myList);
     sl.registerSingleton<ListStatusStore>(status);
     sl.registerSingleton<ViewerProfileStore>(profiles);
     sl.registerSingleton<PlaybackPrefs>(prefs);
     sl.registerSingleton<ActivityLedger>(ActivityLedger());
+    sl.registerSingleton<WatchHistory>(
+      WatchHistory(SupabaseService(), () => null, currentProfileId: profileId),
+    );
+    sl.registerSingleton<ReadHistory>(
+      ReadHistory(SupabaseService(), () => null, currentProfileId: profileId),
+    );
     IncognitoMode.notifier.value = false;
   });
 
@@ -91,8 +107,13 @@ void main() {
   // what all() reads, so write it directly and bump the revision
   // the way a real add would.
   Future<void> addToLibrary(MediaItem item) async {
-    await Hive.box<Map>(MyListStore.boxName)
-        .put(hiveKey('${item.sourceId}::${item.id}'), item.toJson());
+    await Hive.box<Map>(MyListStore.boxName).put(
+      profileScopedKey(
+        profiles.dataProfileId,
+        hiveKey('${item.sourceId}::${item.id}'),
+      ),
+      item.toJson(),
+    );
     myList.revision.value++;
   }
 
@@ -172,6 +193,8 @@ void main() {
         genres: ['Action'],
         format: 'anime',
         completed: true,
+        // Recorded with the saved title's flag: explicit proof.
+        isAdult: false,
       ).toMap(),
     );
     final picks = becauseYouPicks(
@@ -225,14 +248,13 @@ void main() {
       name: 'Kids',
       isKids: true,
     );
-    // The kids profile has its own (empty) library bucket in
-    // production; here the seed store still answers for default, so
-    // this pins the gate itself: adult picks must vanish.
+    // The kids profile has its own (empty) library bucket: the
+    // default profile's seed must not form a row here at all.
     final kidsPicks = becauseYouPicks(
       sections: _sections(candidates),
       kind: ZKind.anime,
     );
-    expect(kidsPicks.any((p) => p.item.title == 'AdultPick'), isFalse);
+    expect(kidsPicks, isEmpty);
   });
 
   test('adult metadata off drops adult picks for a non-kids profile',
@@ -264,5 +286,347 @@ void main() {
       becauseYouPicks(sections: _sections(movieCandidates), kind: ZKind.movie),
       isEmpty,
     );
+  });
+
+  Future<void> putLedger({
+    required String profileId,
+    required String title,
+    List<String> genres = const ['Action'],
+    String? showId,
+    String sourceId = 'zm',
+    String format = 'anime',
+    bool completed = true,
+    bool? isAdult,
+    List<String> externalKeys = const [],
+  }) async {
+    final entry = LedgerEntry(
+      profileId: profileId,
+      localDate: '2026-12-01',
+      kind: StatsKind.watch,
+      sourceId: sourceId,
+      showId: showId ?? title,
+      title: title,
+      genres: genres,
+      format: format,
+      completed: completed,
+      isAdult: isAdult,
+      externalKeys: externalKeys,
+    );
+    await Hive.box<Map>(ActivityLedger.boxName).put(
+      profileScopedKey(ProfileId(profileId), 'ledger:$title'),
+      entry.toMap(),
+    );
+  }
+
+  void activate(String id, {bool isKids = false}) {
+    profiles.active.value = ViewerProfile(
+      id: EntityId(id),
+      name: id,
+      isKids: isKids,
+    );
+  }
+
+  test('HIGH-1 ledger seed without adult proof forms no Kids row', () async {
+    await prefs.setAdultMetadata(true);
+    activate('kids-1', isKids: true);
+    await putLedger(
+      profileId: 'kids-1',
+      title: 'AdultSeedTitle',
+      genres: const ['Hentai', 'Romance'],
+    );
+    final picks = becauseYouPicks(
+      sections: _sections([
+        for (var i = 0; i < 6; i++) _item('Rom $i', genres: const ['Romance']),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks, isEmpty);
+  });
+
+  test('HIGH-1 ledger seed without adult proof forms no adult-off row',
+      () async {
+    // Adult metadata stays off (the default): a ledger row recorded
+    // before the adult flag existed proves nothing either way.
+    await putLedger(profileId: 'default', title: 'UnknownSeed');
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      isEmpty,
+    );
+    // With adult metadata on, the same legacy row may seed again.
+    await prefs.setAdultMetadata(true);
+    final picks = becauseYouPicks(
+      sections: _sections(_candidates()),
+      kind: ZKind.anime,
+    );
+    expect(picks, hasLength(6));
+    expect(picks.every((p) => p.reason.seedTitle == 'UnknownSeed'), isTrue);
+  });
+
+  test('HIGH-2 tracker seed forms no row for Kids or another profile',
+      () async {
+    final tracker = [
+      TrackerListItem(
+        item: _item('TrackerSeed'),
+        status: WatchStatus.completed,
+      ),
+    ];
+    // Positive control: the account owner's default profile.
+    expect(
+      becauseYouPicks(
+        sections: _sections(_candidates()),
+        kind: ZKind.anime,
+        trackerLibrary: tracker,
+      ),
+      hasLength(6),
+    );
+    activate('kids-1', isKids: true);
+    expect(
+      becauseYouPicks(
+        sections: _sections(_candidates()),
+        kind: ZKind.anime,
+        trackerLibrary: tracker,
+      ),
+      isEmpty,
+    );
+    activate('adult-2');
+    expect(
+      becauseYouPicks(
+        sections: _sections(_candidates()),
+        kind: ZKind.anime,
+        trackerLibrary: tracker,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('M11 ledger seed of one profile forms no row for another', () async {
+    await prefs.setAdultMetadata(true);
+    activate('adult-2');
+    await putLedger(profileId: 'adult-2', title: 'ProfileSeed');
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      hasLength(6),
+    );
+    activate(kDefaultProfileId);
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      isEmpty,
+    );
+    activate('kids-1', isKids: true);
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      isEmpty,
+    );
+  });
+
+  test('MEDIUM-2 memo follows ledger content, not box length', () async {
+    await prefs.setAdultMetadata(true);
+    await putLedger(profileId: 'default', title: 'LedgerSeed');
+    final sections = _sections([
+      ..._candidates(),
+      for (var i = 0; i < 6; i++) _item('Dra $i', genres: const ['Drama']),
+    ]);
+    final first = becauseYouPicks(sections: sections, kind: ZKind.anime);
+    expect(first.every((p) => p.item.title.startsWith('Cand')), isTrue);
+    // Same key, same box length, same sections object: genre flips.
+    await putLedger(
+      profileId: 'default',
+      title: 'LedgerSeed',
+      genres: const ['Drama'],
+    );
+    final second = becauseYouPicks(sections: sections, kind: ZKind.anime);
+    expect(second, hasLength(6));
+    expect(second.every((p) => p.item.title.startsWith('Dra')), isTrue);
+  });
+
+  test('MEDIUM-2 memo follows in-place sections and tracker mutation',
+      () async {
+    await seedCompleted();
+    final items = _candidates();
+    final sections = _sections(items);
+    expect(
+      becauseYouPicks(sections: sections, kind: ZKind.anime),
+      hasLength(6),
+    );
+    items
+      ..clear()
+      ..addAll([
+        for (var i = 0; i < 6; i++) _item('Dra $i', genres: const ['Drama']),
+      ]);
+    expect(becauseYouPicks(sections: sections, kind: ZKind.anime), isEmpty);
+
+    // Tracker list mutated in place: the new completed genre seeds.
+    final tracker = <TrackerListItem>[
+      TrackerListItem(
+        item: _item('TrackerSeed', genres: const ['Drama']),
+        status: WatchStatus.completed,
+      ),
+    ];
+    final dramaSections = _sections([
+      for (var i = 0; i < 6; i++) _item('Dra $i', genres: const ['Drama']),
+    ]);
+    // Library seed is Action, tracker seed Drama: Drama row forms.
+    expect(
+      becauseYouPicks(
+        sections: dramaSections,
+        kind: ZKind.anime,
+        trackerLibrary: tracker,
+      ),
+      hasLength(6),
+    );
+    tracker[0] = TrackerListItem(
+      item: _item('TrackerSeed', genres: const ['Comedy']),
+      status: WatchStatus.completed,
+    );
+    expect(
+      becauseYouPicks(
+        sections: dramaSections,
+        kind: ZKind.anime,
+        trackerLibrary: tracker,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('MEDIUM-3 ledger twin by canonical external id is excluded', () async {
+    await prefs.setAdultMetadata(true);
+    await seedCompleted();
+    await putLedger(
+      profileId: 'default',
+      title: 'Finished X',
+      showId: 'mal:777',
+    );
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('Finished X twin', sourceId: 'other', malId: 777),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks.any((p) => p.item.title.contains('twin')), isFalse);
+    expect(picks, hasLength(6));
+  });
+
+  test('MEDIUM-3 read-history twin by canonical external id is excluded',
+      () async {
+    await seedCompleted();
+    final entry = ReadEntry(
+      sourceId: SourceId('zm'),
+      showId: ShowId('al:888'),
+      showUrl: ShowUrl('zm://manga/al:888'),
+      title: 'Finished Read',
+      chapterId: ChapterId('c1'),
+      chapterUrl: ChapterUrl('zm://manga/al:888/c1'),
+      pos: 10,
+      total: 10,
+      updatedMs: 1,
+      type: ProviderType.manga,
+    );
+    await Hive.box<Map>(ReadHistory.boxName)
+        .put(hiveKey('zm::al:888'), entry.toJson());
+    ReadHistory.revision.value++;
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('Read twin', sourceId: 'other', anilistId: 888),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks.any((p) => p.item.title == 'Read twin'), isFalse);
+    expect(picks, hasLength(6));
+  });
+
+  test('MEDIUM-3 watch-history twin by canonical external id is excluded',
+      () async {
+    await seedCompleted();
+    final entry = HistoryEntry(
+      sourceId: SourceId('zm'),
+      showId: ShowId('al:999'),
+      showTitle: 'Finished Watch',
+      showUrl: ShowUrl('zm://anime/al:999'),
+      category: 'anime',
+      episodeId: EpisodeId('e1'),
+      episodeNumber: 1,
+      episodeUrl: EpisodeUrl('zm://anime/al:999/ep/1'),
+      position: const Duration(minutes: 24),
+      duration: const Duration(minutes: 24),
+      updatedAt: 1,
+    );
+    await Hive.box<Map>(WatchHistory.boxName).put(
+      hiveKey('zm::al:999'),
+      {
+        'sourceId': entry.sourceId,
+        'showId': entry.showId,
+        'showTitle': entry.showTitle,
+        'showUrl': entry.showUrl,
+        'category': entry.category,
+        'episodeId': entry.episodeId,
+        'episodeNumber': entry.episodeNumber,
+        'episodeUrl': entry.episodeUrl,
+        'positionMs': entry.position.inMilliseconds,
+        'durationMs': entry.duration.inMilliseconds,
+        'updatedAt': entry.updatedAt,
+      },
+    );
+    WatchHistory.revision.value++;
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('Watch twin', sourceId: 'other', anilistId: 999),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks.any((p) => p.item.title == 'Watch twin'), isFalse);
+    expect(picks, hasLength(6));
+  });
+
+  test('HIGH-1 ledger row with adult-safe proof seeds Kids; adult row '
+      'is never quoted', () async {
+    activate('kids-1', isKids: true);
+    await putLedger(
+      profileId: 'kids-1',
+      title: 'SafeSeed',
+      isAdult: false,
+    );
+    await putLedger(
+      profileId: 'kids-1',
+      title: 'AdultSeedTitle',
+      genres: const ['Romance'],
+      isAdult: true,
+    );
+    final picks = becauseYouPicks(
+      sections: _sections([
+        ..._candidates(),
+        for (var i = 0; i < 6; i++) _item('Rom $i', genres: const ['Romance']),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks, hasLength(6));
+    expect(picks.every((p) => p.reason.seedTitle == 'SafeSeed'), isTrue);
+    expect(
+      picks.any((p) => p.reason.seedTitle.contains('AdultSeedTitle')),
+      isFalse,
+    );
+  });
+
+  test('MEDIUM-3 ledger twin by stored external keys is excluded', () async {
+    await seedCompleted();
+    await putLedger(
+      profileId: 'default',
+      title: 'Finished Opaque',
+      showId: 'opaque-1',
+      sourceId: 'src',
+      isAdult: false,
+      externalKeys: const ['mal:555', 'bogus-key'],
+    );
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('Opaque twin', sourceId: 'other', malId: 555),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks.any((p) => p.item.title == 'Opaque twin'), isFalse);
+    expect(picks, hasLength(6));
   });
 }

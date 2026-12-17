@@ -86,9 +86,16 @@ const int kLedgerFlushThresholdMs = 30000;
 /// of measuring a segment against a mark from a long-ended session.
 const int kIncognitoBaselineMaxAgeMs = 60 * 60 * 1000;
 
-/// Snapshot metadata the recording path may know (from My List): genres
-/// and format at record time. Null fields mean "not known", never guessed.
-typedef StatsMetadata = ({List<String> genres, String? format});
+/// Snapshot metadata the recording path may know (from My List): genres,
+/// format, adult flag and cross-source identity keys at record time.
+/// Null fields mean "not known", never guessed — in particular a null
+/// [StatsMetadata.isAdult] must never be read as adult-safe.
+typedef StatsMetadata = ({
+  List<String> genres,
+  String? format,
+  bool? isAdult,
+  List<String> externalKeys,
+});
 
 typedef StatsMetadataLookup =
     StatsMetadata? Function(String sourceId, String showId, String? showUrl);
@@ -163,6 +170,7 @@ class ActivityLedger {
   static final Set<WeakReference<ActivityLedger>> _live = {};
 
   static void dropPendingForProfile(ProfileId profileId) {
+    revision++;
     _purgedProfiles.add(profileId.value);
     _live.removeWhere((r) => r.target == null);
     for (final ref in _live) {
@@ -182,6 +190,13 @@ class ActivityLedger {
   static Future<void> _budgetChain = Future<void>.value();
 
   static const String boxName = 'activity_ledger';
+
+  /// Bumped on every ledger content change made through this class
+  /// (credit, flush, purge, prune), so memoised consumers key on a
+  /// revision of the CONTENT, never on the box length: overwriting a
+  /// row in place (a title completing, its genres arriving) changes
+  /// what the row means without changing how many rows there are.
+  static int revision = 0;
   static const String _metaKey = 'meta:recordingStartedAt';
 
   final Clock _clock;
@@ -515,6 +530,7 @@ class ActivityLedger {
       final date = value?['localDate'];
       if (date is String && date.compareTo(cutoff) < 0) {
         await _box.delete(key);
+        revision++;
       }
     }
   }
@@ -567,6 +583,9 @@ class ActivityLedger {
             : stored.unknownUnits,
         pagesRead: stored.pagesRead + delta.pagesRead,
         completed: stored.completed || delta.completed,
+        isAdult: mergeLedgerAdult(stored.isAdult, delta.isAdult),
+        externalKeys: {...stored.externalKeys, ...delta.externalKeys}.toList()
+          ..sort(),
       );
 
   /// Whether a stored Hive map still holds exactly [expected], so an
@@ -621,6 +640,7 @@ class ActivityLedger {
           : _mergeStored(stored, entry.value);
       final map = merged.toMap();
       await _box.put(entry.key, map);
+      revision++;
       if (_generationOf(profileId) != generations[entry.value.profileId]) {
         final storedNow = _box.get(entry.key);
         if (storedNow != null && _sameStoredMap(storedNow, map)) {
@@ -634,6 +654,7 @@ class ActivityLedger {
   /// profile-delete purge also lists [boxName]; this covers callers that
   /// hold the ledger directly.
   Future<void> purgeProfile(ProfileId profileId) async {
+    revision++;
     _dropProfile(profileId);
     if (!_open) return;
     for (final key in _box.keys.toList()) {
@@ -657,6 +678,7 @@ class ActivityLedger {
     final key = _rowKey(entry);
     final prev = _pending[key];
     _pending[key] = prev == null ? entry : _mergeStored(prev, entry);
+    revision++;
     final pendingMs = _pending.values.fold<int>(
       0,
       (sum, e) => sum + e.totalMs,
@@ -769,6 +791,8 @@ class ActivityLedger {
         title: title,
         genres: meta?.genres ?? const [],
         format: meta?.format ?? 'unknown',
+        isAdult: meta?.isAdult,
+        externalKeys: meta?.externalKeys ?? const [],
         recordedMs: credit,
         unknownUnits: completed && credit == 0 ? 1 : 0,
         completed: completed,
@@ -875,6 +899,8 @@ class ActivityLedger {
         title: title,
         genres: meta?.genres ?? const [],
         format: meta?.format ?? typeName,
+        isAdult: meta?.isAdult,
+        externalKeys: meta?.externalKeys ?? const [],
         estimatedMs: estimatedMs,
         unknownUnits: completed && estimatedMs == 0 ? 1 : 0,
         pagesRead: pages,

@@ -11,6 +11,23 @@ const Duration kTvScreensaverAfter = Duration(minutes: 5);
 /// How long each title stays on screen, fades included.
 const Duration _kSlide = Duration(seconds: 10);
 
+/// The screensaver pool from catalogue [sections] alone: each title
+/// once, adult titles dropped unless [adultAllowed]. The synthetic
+/// "Because You…" rail is not a catalogue section and must never be
+/// passed in — personal picks do not belong in the screensaver, and
+/// an adult title the row filtered out must not reappear here.
+List<MediaItem> tvScreensaverPoolFor(
+  List<HomeSection> sections, {
+  required bool adultAllowed,
+}) => dedupeBy(
+  [
+    for (final section in sections)
+      for (final item in section.items)
+        if (adultAllowed || !item.isAdult) item,
+  ],
+  (item) => item.identityKey,
+);
+
 /// Fade in from dark / out to dark between titles.
 const Duration _kSlideFade = Duration(milliseconds: 900);
 

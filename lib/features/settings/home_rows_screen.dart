@@ -150,6 +150,14 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   /// happened to fail can't quietly disappear from the editor and get dropped
   /// from the saved order. Only a source-backed home falls back to the live
   /// sections, since a source's rows are whatever it just returned.
+  /// Whether this layout offers the "Because You…" row: exactly the
+  /// composer's condition (a metadata layout, kind != null), never
+  /// the tracker condition. TMDB and a signed-out AniList home show
+  /// the row, so their editors must offer it too — otherwise saving
+  /// any arrangement there silently dropped its hidden mark and
+  /// Home resurrected it visible.
+  bool get _withBecauseYou => _layoutInfo != null;
+
   void _reload() {
     final info = _layoutInfo;
     List<SectionId> sectionIds;
@@ -176,11 +184,11 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
           withTrackerRows: _withTrackerRows,
           kind: _kind,
           withStreamingRail: streamingRailForLayout(_layoutKey),
-          withBecauseYou: _withTrackerRows,
+          withBecauseYou: _withBecauseYou,
         );
     _layout = sanitizeLayout(stored, [
       localContinueRowId,
-      if (_withTrackerRows) becauseYouRowId,
+      if (_withBecauseYou) becauseYouRowId,
       if (streamingRailForLayout(_layoutKey)) streamingServicesRowId,
       if (_withTrackerRows) ...trackerRowIdsFor(_kind),
       ...sectionIds,

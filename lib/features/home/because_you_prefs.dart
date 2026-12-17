@@ -33,7 +33,10 @@ class BecauseYouPrefs {
 
   static Future<void> setEnabledFor(ProfileId profileId, bool enabled) async {
     if (!Hive.isBoxOpen(HomeRowsPrefs.boxName)) return;
-    Hive.box(HomeRowsPrefs.boxName).put(keyFor(profileId), enabled);
+    // Await the write before signalling: a revision bump ahead of a
+    // failed/slow persist would re-merge Home from a value that is
+    // not stored yet, and the toggle could revert on restart.
+    await Hive.box(HomeRowsPrefs.boxName).put(keyFor(profileId), enabled);
     HomeRowsPrefs.revision.value++;
   }
 }
