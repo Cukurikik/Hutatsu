@@ -46,6 +46,7 @@ class ShareGate {
     this.isKids = false,
     this.incognito = false,
     this.optedIn = true,
+    this.identityKey = '',
   });
 
   final bool identityLoaded;
@@ -54,6 +55,12 @@ class ShareGate {
 
   /// Privacy opt-out (default on).
   final bool optedIn;
+
+  /// Owner+profile identity this gate was read under (fix H4).
+  /// Two adult profiles share every other field, so without the
+  /// key a mid-pickup profile switch was invisible and the rest
+  /// of the inbox saved under the new profile.
+  final String identityKey;
 
   /// The mode Dart snapshots for the extension UI. An unloaded
   /// identity snapshots as search-only, never full.
@@ -73,6 +80,46 @@ class ShareGate {
     if (incognito && action == ShareAction.save) return false;
     return true;
   }
+}
+
+/// Whether a pickup that started under [start] may keep going
+/// under the live gate [live] (fix H4): any identity change —
+/// including adult profile A -> adult profile B, which flips no
+/// other field — or gate flip discards the rest of the inbox
+/// rather than saving/searching under the new identity.
+bool sharePickupStillValid(ShareGate start, ShareGate live) =>
+    live.identityLoaded &&
+    live.identityKey == start.identityKey &&
+    live.isKids == start.isKids &&
+    live.incognito == start.incognito &&
+    live.optedIn == start.optedIn;
+
+/// How long a Dart-written acceptMode snapshot may be trusted by
+/// the extension (fix M5). Dart re-syncs on init/resume/identity
+/// change, so a snapshot older than this means the app has not
+/// run since — the profile behind a stale `full` may no longer
+/// be the active one, and saving must fail closed again.
+const Duration shareAcceptModeMaxAge = Duration(hours: 24);
+
+/// The acceptMode the extension may act on for a snapshot
+/// written at [writtenAtMs] read at [nowMs] (fix M5, mirrored in
+/// ShareViewController): an expired, missing or future-dated
+/// `full` degrades to searchOnly; `none`/`searchOnly` never
+/// upgrade with age.
+ShareAcceptMode effectiveShareAcceptMode(
+  ShareAcceptMode mode, {
+  required int? writtenAtMs,
+  required int nowMs,
+}) {
+  if (mode != ShareAcceptMode.full) return mode;
+  if (writtenAtMs == null || writtenAtMs <= 0) {
+    return ShareAcceptMode.searchOnly;
+  }
+  final ageMs = nowMs - writtenAtMs;
+  if (ageMs < 0 || ageMs > shareAcceptModeMaxAge.inMilliseconds) {
+    return ShareAcceptMode.searchOnly;
+  }
+  return ShareAcceptMode.full;
 }
 
 /// One capped inbox payload as written by the extension.
@@ -185,22 +232,67 @@ const _trackingParams = {
   'twclid',
 };
 
+/// Query keys that carry a secret and must never persist in a
+/// saved link (fix M3): exact names after normalizing case and
+/// `-`/`_` away, plus any key containing a secret marker
+/// (`csrf_token`, `x-api-key`, `client_secret`, ...). A saved
+/// link is shown, copied and kept per profile — a token in it
+/// would outlive the session it belonged to.
+const _secretParams = {
+  'auth',
+  'authorization',
+  'sig',
+  'signature',
+  'key',
+  'session',
+  'sessionid',
+  'sid',
+  'otp',
+  'credential',
+  'credentials',
+  'code',
+};
+
+bool _isSecretParam(String key) {
+  final normalized = key.toLowerCase().replaceAll(RegExp(r'[-_]'), '');
+  if (_secretParams.contains(normalized)) return true;
+  return normalized.contains('token') ||
+      normalized.contains('secret') ||
+      normalized.contains('password') ||
+      normalized.contains('passwd') ||
+      normalized.contains('apikey') ||
+      normalized.contains('privatekey') ||
+      normalized.contains('signature');
+}
+
 /// Canonical form of a web URL for saving, or null when it is not
 /// a plain http/https URL. Strips userinfo (credentials must
-/// never persist), the fragment, and tracking parameters
-/// (`utm_*` and known click ids); lowercases scheme/host and
-/// drops default ports. The path/query that identify the page
-/// stay. Never fetched — this is string surgery only.
+/// never persist), the fragment, tracking parameters (`utm_*`
+/// and known click ids) and secret parameters (fix M3: token /
+/// api_key / auth / session / signature family, duplicates
+/// included); lowercases scheme/host and drops default ports.
+/// Duplicate non-secret parameters keep their distinct values
+/// (`?a=1&a=2` identifies a different page than `?a=2`), exact
+/// duplicate pairs collapse to one. The path/query that identify
+/// the page stay. Never fetched — this is string surgery only.
 String? canonicalSavedUrl(String raw) {
   final uri = Uri.tryParse(raw.trim());
   if (uri == null) return null;
   if (uri.scheme != 'http' && uri.scheme != 'https') return null;
   if (uri.host.isEmpty) return null;
-  final params = <String, String>{};
-  for (final e in uri.queryParameters.entries) {
+  final params = <String, List<String>>{};
+  final seenPairs = <String>{};
+  for (final e in uri.queryParametersAll.entries) {
     final key = e.key.toLowerCase();
-    if (key.startsWith('utm_') || _trackingParams.contains(key)) continue;
-    params[e.key] = e.value;
+    if (key.startsWith('utm_') ||
+        _trackingParams.contains(key) ||
+        _isSecretParam(e.key)) {
+      continue;
+    }
+    for (final value in e.value) {
+      if (!seenPairs.add('${e.key}\u0000$value')) continue;
+      params.putIfAbsent(e.key, () => []).add(value);
+    }
   }
   final isDefaultPort =
       (uri.scheme == 'https' && uri.port == 443) ||

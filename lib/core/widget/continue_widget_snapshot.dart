@@ -15,7 +15,10 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// A widget is readable by anyone holding the phone, so the real
 /// title and cover appear only when ALL of these hold: the user
 /// opted in (default off), the profile is not Kids, the source is
-/// not an NSFW source, and the title itself carries no adult
+/// PROVEN non-NSFW (allowlist, ronde 75 fix H2 — the ronde 74
+/// pattern across every ecosystem; a source merely absent from an
+/// NSFW denylist, an ecosystem without a per-source flag, or an
+/// unknown id never qualifies), and the title itself carries no adult
 /// marker ([isAdultGenreName], the ronde 71/72/73 shared rule —
 /// innocent-but-marked titles like "Sex Education" stay generic,
 /// fail-closed). Anything else with an entry is a generic
@@ -30,6 +33,7 @@ class ContinueWidgetGate {
     this.identityLoaded = false,
     this.isKids = false,
     this.showTitlesOptIn = false,
+    this.provenSafeSourceIds = const {},
     this.nsfwSourceIds = const {},
   });
 
@@ -46,8 +50,21 @@ class ContinueWidgetGate {
   /// User opt-in for real titles/covers (default off).
   final bool showTitlesOptIn;
 
-  /// Source ids flagged NSFW (ProviderRegistry + Aniyomi).
+  /// Source ids proven non-NSFW across every ecosystem that
+  /// carries a per-source flag (fix H2). Titled requires
+  /// membership here; empty (the default) means nothing is
+  /// titled, fail-closed.
+  final Set<SourceId> provenSafeSourceIds;
+
+  /// Source ids flagged NSFW in ANY ecosystem. A conflicting
+  /// flag wins over a safe claim elsewhere (fail-closed), so an
+  /// id present in both sets is never titled.
   final Set<SourceId> nsfwSourceIds;
+
+  /// Whether [sourceId] may carry a real title/cover.
+  bool sourceProvenSafe(SourceId sourceId) =>
+      provenSafeSourceIds.contains(sourceId) &&
+      !nsfwSourceIds.contains(sourceId);
 
   bool get mustClear => incognito || !identityLoaded;
 }
@@ -141,7 +158,7 @@ ContinueWidgetSnapshot buildContinueWidgetSnapshot(
       gate.showTitlesOptIn &&
       !gate.isKids &&
       title.isNotEmpty &&
-      !gate.nsfwSourceIds.contains(entry.sourceId) &&
+      gate.sourceProvenSafe(entry.sourceId) &&
       !isAdultGenreName(entry.showTitle);
   if (!titled) {
     return ContinueWidgetSnapshot(

@@ -69,6 +69,72 @@ void main() {
       );
     });
 
+    test('fix H4: adult A -> adult B switch invalidates pickup', () {
+      const start = ShareGate(identityLoaded: true, identityKey: 'owner:pA');
+      expect(
+        sharePickupStillValid(
+          start,
+          const ShareGate(identityLoaded: true, identityKey: 'owner:pA'),
+        ),
+        isTrue,
+      );
+      // Same kids/incognito/opt-in fields, different profile:
+      // the old field-only recheck could not see this switch.
+      expect(
+        sharePickupStillValid(
+          start,
+          const ShareGate(identityLoaded: true, identityKey: 'owner:pB'),
+        ),
+        isFalse,
+      );
+      expect(
+        sharePickupStillValid(
+          start,
+          const ShareGate(identityKey: 'owner:pA'),
+        ),
+        isFalse,
+        reason: 'identity unloading mid-pickup',
+      );
+      expect(
+        sharePickupStillValid(
+          start,
+          const ShareGate(
+            identityLoaded: true,
+            identityKey: 'owner:pA',
+            incognito: true,
+          ),
+        ),
+        isFalse,
+      );
+    });
+
+    test('fix M5: stale full acceptMode degrades to searchOnly', () {
+      const now = 100000000000;
+      ShareAcceptMode at(int? written) => effectiveShareAcceptMode(
+        ShareAcceptMode.full,
+        writtenAtMs: written,
+        nowMs: now,
+      );
+      expect(at(now - 1000), ShareAcceptMode.full);
+      expect(
+        at(now - shareAcceptModeMaxAge.inMilliseconds - 1),
+        ShareAcceptMode.searchOnly,
+      );
+      expect(at(null), ShareAcceptMode.searchOnly);
+      expect(at(0), ShareAcceptMode.searchOnly);
+      expect(at(now + 60000), ShareAcceptMode.searchOnly,
+          reason: 'future-dated snapshot is not trusted');
+      // none/searchOnly never upgrade with age.
+      expect(
+        effectiveShareAcceptMode(
+          ShareAcceptMode.none,
+          writtenAtMs: null,
+          nowMs: now,
+        ),
+        ShareAcceptMode.none,
+      );
+    });
+
     test('unknown identity: nothing processed (save fail-closed)', () {
       const gate = ShareGate();
       expect(
@@ -119,6 +185,31 @@ void main() {
       expect(
         (d as ShareSaveLink).url,
         'https://example.com/watch/1?keep=1',
+      );
+    });
+
+    test('fix M3: secret query params stripped, duplicates too', () {
+      final d = classifyShareItem(
+        item(
+          'https://example.com/watch/1?token=aaa&api_key=bbb&access_token=ccc'
+          '&x-api-key=ddd&client_secret=eee&session_id=fff&sig=ggg&auth=hhh'
+          '&password=iii&csrf_token=jjj&token=kkk&keep=1',
+        ),
+        fullGate,
+      );
+      expect(d, isA<ShareSaveLink>());
+      expect((d as ShareSaveLink).url, 'https://example.com/watch/1?keep=1');
+    });
+
+    test('fix M3: duplicate params keep distinct values, exact '
+        'pairs collapse', () {
+      expect(
+        canonicalSavedUrl('https://example.com/a?x=1&x=2&x=1&y=3'),
+        'https://example.com/a?x=1&x=2&y=3',
+      );
+      expect(
+        canonicalSavedUrl('https://example.com/a?token=1&token=2&x=1'),
+        'https://example.com/a?x=1',
       );
     });
 
@@ -207,6 +298,31 @@ void main() {
       expect(s.all().last.url, 'https://example.com/5');
     });
 
+    test('fix H4: save under a stale expected profile is refused',
+        () async {
+      final s = store();
+      profile = const ProfileId('pB');
+      expect(
+        await s.save(
+          'https://example.com/a',
+          expectedProfileId: const ProfileId('pA'),
+        ),
+        isFalse,
+      );
+      expect(s.all(), isEmpty);
+      profile = const ProfileId('pA');
+      expect(s.all(), isEmpty, reason: 'nothing landed under pA either');
+    });
+
+    test('fix H3: concurrent saves serialize, none lost', () async {
+      final s = store();
+      final results = await Future.wait([
+        for (var i = 0; i < 10; i++) s.save('https://example.com/$i'),
+      ]);
+      expect(results, everyElement(isTrue));
+      expect(s.all().length, 10);
+    });
+
     test('remove works, invalid refused', () async {
       final s = store();
       await s.save('https://example.com/a');
@@ -260,6 +376,66 @@ void main() {
       expect(swift, contains('UserDefaults(suiteName: identifier)'));
       expect(swift, contains('widgetSnapshot'));
       expect(swift, contains('shareInboxTake'));
+    });
+
+    test('fix M1: App Group containerURL gates every surface', () {
+      final bridge = read('apple/AppleCompanionServices.swift');
+      expect(bridge, contains('guard containerURL != nil'));
+      final widget = read('ios/RemoteActivity/RemoteActivity.swift');
+      expect(
+        widget,
+        contains('forSecurityApplicationGroupIdentifier: appGroup) != nil'),
+      );
+      final share = read('ios/ShareExtension/ShareViewController.swift');
+      expect(share, contains('containerURL('));
+    });
+
+    test('fix H1/M6: downgrade force, trailing reload, cover hash, '
+        'honest cover failure', () {
+      final swift = read('apple/AppleCompanionServices.swift');
+      expect(swift, contains('previousKind == "titled"'));
+      expect(swift, contains('trailingReload'));
+      expect(swift, contains('asyncAfter'));
+      expect(swift, contains('static func coverStamp'));
+      expect(swift, contains('coverOK = false'));
+      expect(swift, isNot(contains('coverStamp = "\\(jpeg.count)"')));
+    });
+
+    test('fix M4/M5: extension load race, synchronize, hutatsu URL, '
+        'acceptMode expiry', () {
+      final swift = read('ios/ShareExtension/ShareViewController.swift');
+      expect(swift, contains('private var loaded = false'));
+      expect(swift, contains('private var submitted = false'));
+      expect(swift, contains('defaults.synchronize()'));
+      expect(swift, contains('"http", "https", "hutatsu"'));
+      expect(swift, contains('acceptModeMaxAge'));
+      expect(swift, contains('gateUpdatedAt'));
+    });
+
+    test('fix M7: continue/detail require loaded identity', () {
+      final dart = read('lib/core/share/open_link_service.dart');
+      expect(dart, contains('isLoadedForCurrentUser'));
+      expect(dart, contains('_sensitiveSurfaceBlocked'));
+      expect(dart, contains('identityRevision.addListener'));
+      expect(dart, contains('sharePickupStillValid'));
+    });
+
+    test('fix M8: ShareExtension group owns strings variant group', () {
+      final pbx = read('ios/Runner.xcodeproj/project.pbxproj');
+      expect(pbx, contains('B75A00000000000000000031 /* ShareExtension */'));
+      expect(pbx, contains('path = ShareExtension;'));
+      expect(pbx, contains('path = en.lproj/Localizable.strings'));
+      expect(pbx, contains('path = id.lproj/Localizable.strings'));
+      expect(
+        pbx,
+        isNot(contains('path = ShareExtension/en.lproj/Localizable.strings')),
+      );
+      // The variant group is a child of the ShareExtension group.
+      final groupAt = pbx.indexOf('00031 /* ShareExtension */ = {');
+      expect(
+        pbx.substring(groupAt, groupAt + 600),
+        contains('Localizable.strings'),
+      );
     });
   });
 }

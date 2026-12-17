@@ -66,6 +66,15 @@ class OpenLinkService with WidgetsBindingObserver {
           unawaited(syncShareGate());
           unawaited(pickupShareInbox());
         });
+        // The FIRST boot load does not bump contextRevision
+        // (ronde 74 lesson): without identityRevision a pickup
+        // deferred for unloaded identity, and the searchOnly
+        // acceptMode synced before the load, would both sit
+        // stale until the next resume (fix H4/M5).
+        sl<ViewerProfileStore>().identityRevision.addListener(() {
+          unawaited(syncShareGate());
+          unawaited(pickupShareInbox());
+        });
       }
       IncognitoMode.notifier.addListener(() {
         unawaited(syncShareGate());
@@ -248,6 +257,11 @@ class OpenLinkService with WidgetsBindingObserver {
     optedIn:
         !sl.isRegistered<PlaybackPrefs>() ||
         sl<PlaybackPrefs>().shareExtensionEnabled,
+    // Fix H4: owner+profile key, so an adult A -> adult B switch
+    // mid-pickup is visible even though no other field flips.
+    identityKey: sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>().torrentIdentity
+        : '',
   );
 
   /// Snapshots the acceptMode into the App Group so the share
@@ -255,16 +269,30 @@ class OpenLinkService with WidgetsBindingObserver {
   /// incognito/unknown identity: search-only, saving fails
   /// closed). Suite unavailable answers false; Dart pickup
   /// still gates, so nothing depends on this succeeding.
-  Future<void> syncShareGate() async {
-    if (!PlatformInfo.system().isIos) return;
-    try {
-      await AppleCompanion.native.invokeMethod<bool>('shareGate', {
-        'acceptMode': _shareGate().acceptMode.name,
-      });
-    } catch (_) {}
+  /// Serializes acceptMode writes (fix H3): the gate is read
+  /// inside the queued task, so the last write to land is
+  /// always the live gate — a stale `full` queued before a
+  /// Kids/opt-out flip can never land after its `none`.
+  Future<void> _shareGateQueue = Future<void>.value();
+
+  Future<void> syncShareGate() {
+    if (!PlatformInfo.system().isIos) return Future<void>.value();
+    final run = _shareGateQueue.then((_) async {
+      try {
+        await AppleCompanion.native.invokeMethod<bool>('shareGate', {
+          'acceptMode': _shareGate().acceptMode.name,
+        });
+      } catch (_) {}
+    });
+    _shareGateQueue = run.then((_) {}, onError: (_) {});
+    return run;
   }
 
-  bool _sharePickupRunning = false;
+  /// Serializes pickups (fix H3/H4): a pickup triggered by an
+  /// identity flip while another is running queues behind it
+  /// and re-reads the gate, instead of being dropped by a
+  /// running-flag and leaving the inbox until the next resume.
+  Future<void> _sharePickupQueue = Future<void>.value();
 
   /// Takes the Share Extension inbox and classifies each item:
   /// Hutatsu link -> Detail (existing gate), text -> sanitized
@@ -273,13 +301,23 @@ class OpenLinkService with WidgetsBindingObserver {
   /// defers pickup with the inbox untouched — saving under the
   /// wrong profile is the failure this refuses. Kids/opt-out
   /// discard everything; incognito discards saves.
-  Future<void> pickupShareInbox() async {
-    if (!PlatformInfo.system().isIos || _sharePickupRunning) return;
-    _sharePickupRunning = true;
+  Future<void> pickupShareInbox() {
+    if (!PlatformInfo.system().isIos) return Future<void>.value();
+    final run = _sharePickupQueue.then((_) => _pickupShareInbox());
+    _sharePickupQueue = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<void> _pickupShareInbox() async {
     try {
       final gate = _shareGate();
       await syncShareGate();
       if (!gate.identityLoaded) return;
+      // Identity may have flipped while the gate synced (fix
+      // H4): leave the inbox untouched; the identity listener
+      // re-runs pickup under the new identity.
+      if (!sharePickupStillValid(gate, _shareGate())) return;
+      final profileId = sl<ViewerProfileStore>().dataProfileId;
       final raw = await AppleCompanion.native.invokeMethod<Object?>(
         'shareInboxTake',
       );
@@ -289,29 +327,27 @@ class OpenLinkService with WidgetsBindingObserver {
       var navigated = false;
       for (final item in items) {
         // Profile/incognito/opt-out may flip mid-pickup (the
-        // inbox is already taken): re-check live and discard
-        // the rest rather than save under the new identity.
-        final live = _shareGate();
-        if (!live.identityLoaded ||
-            live.isKids != gate.isKids ||
-            live.incognito != gate.incognito ||
-            live.optedIn != gate.optedIn) {
-          break;
-        }
+        // inbox is already taken): re-check live — identity key
+        // included, fix H4 — and discard the rest rather than
+        // save/search/open under the new identity.
+        if (!sharePickupStillValid(gate, _shareGate())) break;
         switch (classifyShareItem(item, gate)) {
           case ShareOpenDetail(:final item):
             if (!navigated) {
               navigated = true;
-              _open(item);
+              _open(item, expectedIdentityKey: gate.identityKey);
             }
           case ShareSearch(:final query):
             if (!navigated) {
               navigated = true;
-              _openSearch(query);
+              _openSearch(query, expectedIdentityKey: gate.identityKey);
             }
           case ShareSaveLink(:final url):
             if (sl.isRegistered<SavedLinksStore>() &&
-                await sl<SavedLinksStore>().save(url)) {
+                await sl<SavedLinksStore>().save(
+                  url,
+                  expectedProfileId: profileId,
+                )) {
               saved++;
             }
           case ShareDiscard():
@@ -323,15 +359,24 @@ class OpenLinkService with WidgetsBindingObserver {
       }
     } catch (_) {
       // No App Group / older build: nothing was received.
-    } finally {
-      _sharePickupRunning = false;
     }
   }
 
   bool get _sensitiveSurfaceBlocked =>
       IncognitoMode.on ||
+      // Fix M7: identity not loaded yet (boot/transition) means
+      // the active profile and history bucket may still be the
+      // previous identity's — continue/detail must not open
+      // from them. Unregistered store fails closed too.
+      !sl.isRegistered<ViewerProfileStore>() ||
+      !sl<ViewerProfileStore>().isLoadedForCurrentUser ||
+      sl<ViewerProfileStore>().activeProfile.isKids;
+
+  bool _identityStill(String? expectedIdentityKey) =>
+      expectedIdentityKey == null ||
       (sl.isRegistered<ViewerProfileStore>() &&
-          sl<ViewerProfileStore>().activeProfile.isKids);
+          sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+          sl<ViewerProfileStore>().torrentIdentity == expectedIdentityKey);
 
   /// "Continue watching" (Siri/Shortcuts): opens the Detail of the
   /// most recent unfinished history entry. History entries carry
@@ -376,33 +421,49 @@ class OpenLinkService with WidgetsBindingObserver {
   /// "Search titles" (Siri/Shortcuts): the plain search screen,
   /// prefilled with the already-sanitized query when present. The
   /// search screen's own Kids/NSFW gates apply unchanged.
-  void _openSearch(String? query, [int attempt = 0]) {
+  void _openSearch(
+    String? query, {
+    int attempt = 0,
+    String? expectedIdentityKey,
+  }) {
     final nav = rootNavigatorKey.currentState;
     if (nav == null) {
       if (attempt < 20) {
         Future.delayed(
           const Duration(milliseconds: 250),
-          () => _openSearch(query, attempt + 1),
+          () => _openSearch(
+            query,
+            attempt: attempt + 1,
+            expectedIdentityKey: expectedIdentityKey,
+          ),
         );
       }
       return;
     }
+    // A pickup search queued under a previous identity does not
+    // run under the new one (fix H4).
+    if (!_identityStill(expectedIdentityKey)) return;
     nav.pushSearch<void>(SearchRouteArgs(initialQuery: query));
   }
 
   /// Waits (briefly, cold-start safe) for the root Navigator to exist, then
   /// either opens the Detail or shows a "source not installed" toast.
-  void _open(MediaItem item, [int attempt = 0]) {
+  void _open(MediaItem item, {int attempt = 0, String? expectedIdentityKey}) {
     final nav = rootNavigatorKey.currentState;
     if (nav == null) {
       if (attempt < 20) {
         Future.delayed(
           const Duration(milliseconds: 250),
-          () => _open(item, attempt + 1),
+          () => _open(
+            item,
+            attempt: attempt + 1,
+            expectedIdentityKey: expectedIdentityKey,
+          ),
         );
       }
       return;
     }
+    if (!_identityStill(expectedIdentityKey)) return;
     // A share/Spotlight link carries no genre/rating proof, so
     // under Kids or incognito it does not open (ronde 73): the
     // index is cleared on profile switch, but a tap can race the

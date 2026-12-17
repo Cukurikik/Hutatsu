@@ -1889,6 +1889,29 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       for (final provider in sl<TsundokuManager>().allInstalled)
         if (!provider.info.nsfw) provider.sourceId,
   };
+  // Ronde 75 fix H2: NSFW flags from EVERY ecosystem, so a
+  // conflicting flag anywhere vetoes a safe claim elsewhere in
+  // the widget allowlist below.
+  Set<SourceId> allEcosystemNsfwSourceIds() => {
+    if (sl.isRegistered<ProviderRegistry>())
+      ...sl<ProviderRegistry>().nsfwSourceIds(),
+    if (sl.isRegistered<AniyomiManager>())
+      for (final provider in sl<AniyomiManager>().allInstalled)
+        if (provider is AniyomiProvider && provider.info.nsfw)
+          provider.sourceId,
+    if (sl.isRegistered<MihonManager>())
+      for (final provider in sl<MihonManager>().allInstalled)
+        if (provider.info.nsfw) provider.sourceId,
+    if (sl.isRegistered<KotatsuManager>())
+      for (final provider in sl<KotatsuManager>().allInstalled)
+        if (provider.info.nsfw) provider.sourceId,
+    if (sl.isRegistered<IReaderManager>())
+      for (final provider in sl<IReaderManager>().allInstalled)
+        if (provider.info.nsfw) provider.sourceId,
+    if (sl.isRegistered<TsundokuManager>())
+      for (final provider in sl<TsundokuManager>().allInstalled)
+        if (provider.info.nsfw) provider.sourceId,
+  };
   sl.registerSingleton<SubscriptionChecker>(
     SubscriptionChecker(
       sl<CatalogueRepository>(),
@@ -2105,8 +2128,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   });
   // Ronde 75: continue-watching widget (Android + iOS WidgetKit
   // in the RemoteActivity appex via the App Group). One shared
-  // privacy gate: title/cover only on opt-in, never Kids, never
-  // an NSFW source, never an adult-marked title; incognito and
+  // privacy gate: title/cover only on opt-in, never Kids, only
+  // a proven-safe source (fix H2 allowlist), never an
+  // adult-marked title; incognito and
   // identity transitions clear totally. This also gates the
   // Android widget, which used to print Kids/NSFW titles.
   sl.registerSingleton<ContinueWidgetService>(
@@ -2116,14 +2140,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
         isKids: sl<ViewerProfileStore>().activeProfile.isKids,
         showTitlesOptIn: sl<PlaybackPrefs>().widgetShowTitles,
-        nsfwSourceIds: {
-          if (sl.isRegistered<ProviderRegistry>())
-            ...sl<ProviderRegistry>().nsfwSourceIds(),
-          if (sl.isRegistered<AniyomiManager>())
-            for (final provider in sl<AniyomiManager>().all)
-              if (provider is AniyomiProvider && provider.info.nsfw)
-                SourceId(provider.sourceId),
-        },
+        // Fix H2: proven-safe allowlist across every ecosystem
+        // (ronde 74 pattern), not an NSFW denylist — Mihon /
+        // Kotatsu / IReader / Tsundoku / CS / unknown sources
+        // were titled by absence before. A conflicting NSFW
+        // flag in any ecosystem vetoes the safe claim.
+        provenSafeSourceIds: iosKnownSafeSourceIds(),
+        nsfwSourceIds: allEcosystemNsfwSourceIds(),
       ),
       entry: () => sl.isRegistered<WatchHistory>()
           ? sl<WatchHistory>().recent(limit: 1).firstOrNull

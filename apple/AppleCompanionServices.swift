@@ -809,8 +809,21 @@ enum HutatsuAppGroup {
     static let shareGateDateKey = "hutatsu.share.gateUpdatedAt"
     static let coverFile = "widget_cover.jpg"
 
+    /// Fix M1: a suite object alone proves nothing —
+    /// UserDefaults(suiteName:) can answer non-nil while the
+    /// App Group container is unavailable (entitlement /
+    /// provisioning missing), and writes then land in a private
+    /// copy the extension/widget never sees while Dart believes
+    /// they shared. Every operation gates on the container URL
+    /// existing; nil container = fail-closed false/nil.
+    static var containerURL: URL? {
+        FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: identifier)
+    }
+
     static var defaults: UserDefaults? {
-        UserDefaults(suiteName: identifier)
+        guard containerURL != nil else { return nil }
+        return UserDefaults(suiteName: identifier)
     }
 
     static func clean(_ value: String, cap: Int) -> String {
@@ -820,28 +833,68 @@ enum HutatsuAppGroup {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// FNV-1a over the cover bytes (fix M6): the old stamp was
+    /// the byte count alone, so a different cover of the same
+    /// size kept the old signature and never reloaded.
+    static func coverStamp(_ data: Data) -> String {
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in data {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100000001b3
+        }
+        return "\(data.count)-\(String(hash, radix: 16))"
+    }
+
+    /// Removes the cover file if present. False only when a
+    /// file exists and removal actually failed (fix M6: the
+    /// caller must hear about it, not `try?` silence).
+    private static func removeCover(at coverURL: URL) -> Bool {
+        guard FileManager.default.fileExists(atPath: coverURL.path) else {
+            return true
+        }
+        do {
+            try FileManager.default.removeItem(at: coverURL)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     /// Writes the Dart-gated widget snapshot. Native re-validates
     /// anyway (kind allowlist, caps, cover only when titled and
     /// downscaled/capped here) so a Dart bug cannot put an
     /// arbitrary title or a multi-megabyte image on the Home
-    /// Screen. Reload is signature-throttled: identical snapshots
-    /// never reload, non-clear changes reload at most once a
-    /// minute, clears always reload immediately.
+    /// Screen. Reload is signature-throttled with a trailing
+    /// reload (fix H1): identical snapshots never reload,
+    /// ordinary changes reload at most once a minute but always
+    /// eventually, and a downgrade from titled to generic/empty
+    /// (or a clear, or Dart's forceReload) reloads immediately
+    /// so a revoked title never lingers. Cover write/delete
+    /// failures answer false (fix M6) so Dart forgets its
+    /// signature and retries instead of believing a stale cover
+    /// is the new one, or gone.
     static func writeWidgetSnapshot(_ raw: [String: Any]) -> Bool {
-        guard let defaults else { return false }
+        guard let defaults, let container = containerURL else {
+            return false
+        }
         let kind = raw["kind"] as? String ?? ""
         guard ["clear", "empty", "generic", "titled"].contains(kind) else {
             return false
         }
-        let container = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: identifier)
-        let coverURL = container?.appendingPathComponent(coverFile)
+        let coverURL = container.appendingPathComponent(coverFile)
+        let previousKind = (defaults.dictionary(
+            forKey: widgetSnapshotKey)?["kind"] as? String) ?? ""
+        let downgrade = previousKind == "titled" && kind != "titled"
+        let force = downgrade || (raw["forceReload"] as? Bool ?? false)
         if kind == "clear" {
             defaults.removeObject(forKey: widgetSnapshotKey)
             defaults.removeObject(forKey: widgetSignatureKey)
-            if let coverURL { try? FileManager.default.removeItem(at: coverURL) }
+            defaults.synchronize()
             reloadWidget(defaults: defaults, force: true)
-            return true
+            // Snapshot is cleared first (privacy); a cover that
+            // could not be deleted still answers false so Dart
+            // retries the clear (M6).
+            return removeCover(at: coverURL)
         }
         let title = clean(raw["title"] as? String ?? "", cap: 120)
         guard !title.isEmpty else { return false }
@@ -852,17 +905,26 @@ enum HutatsuAppGroup {
         // source headers), downscaled to <=320px and JPEG-capped
         // here. Any other kind deletes a previous cover file.
         var coverStamp = ""
+        var coverOK = true
         if kind == "titled",
            let base64 = raw["coverBase64"] as? String,
            base64.count <= 2_000_000,
            let data = Data(base64Encoded: base64),
            let image = UIImage(data: data),
-           let coverURL,
            let jpeg = downscaledJPEG(image) {
-            try? jpeg.write(to: coverURL, options: .atomic)
-            coverStamp = "\(jpeg.count)"
-        } else if let coverURL {
-            try? FileManager.default.removeItem(at: coverURL)
+            do {
+                try jpeg.write(to: coverURL, options: .atomic)
+                coverStamp = Self.coverStamp(jpeg)
+            } catch {
+                // Write failed: the file on disk is still the
+                // PREVIOUS cover. Remove it so the widget cannot
+                // pair the new title with the old art, and answer
+                // false either way (M6).
+                coverOK = false
+                _ = removeCover(at: coverURL)
+            }
+        } else {
+            coverOK = removeCover(at: coverURL)
         }
         let signature = [kind, title, sub, "\(progress)", coverStamp]
             .joined(separator: "|")
@@ -872,17 +934,46 @@ enum HutatsuAppGroup {
             forKey: widgetSnapshotKey)
         if defaults.string(forKey: widgetSignatureKey) != signature {
             defaults.set(signature, forKey: widgetSignatureKey)
-            reloadWidget(defaults: defaults, force: false)
+            defaults.synchronize()
+            reloadWidget(defaults: defaults, force: force)
+        } else {
+            defaults.synchronize()
+            if force {
+                reloadWidget(defaults: defaults, force: true)
+            }
         }
-        return true
+        return coverOK
     }
+
+    /// Pending trailing reload, coalesced: at most one is ever
+    /// scheduled, for the moment the throttle window opens.
+    private static var trailingReload: DispatchWorkItem?
 
     private static func reloadWidget(defaults: UserDefaults, force: Bool) {
         let now = Date().timeIntervalSince1970
         let last = defaults.double(forKey: widgetReloadKey)
-        guard force || now - last >= 60 else { return }
-        defaults.set(now, forKey: widgetReloadKey)
-        WidgetCenter.shared.reloadTimelines(ofKind: "HutatsuContinueWidget")
+        if force || now - last >= 60 {
+            trailingReload?.cancel()
+            trailingReload = nil
+            defaults.set(now, forKey: widgetReloadKey)
+            defaults.synchronize()
+            WidgetCenter.shared.reloadTimelines(ofKind: "HutatsuContinueWidget")
+            return
+        }
+        // Fix H1 trailing: a throttled change is not dropped —
+        // schedule one reload for when the window opens so the
+        // final snapshot always reaches the widget.
+        trailingReload?.cancel()
+        let work = DispatchWorkItem {
+            trailingReload = nil
+            let firedAt = Date().timeIntervalSince1970
+            defaults.set(firedAt, forKey: widgetReloadKey)
+            defaults.synchronize()
+            WidgetCenter.shared.reloadTimelines(ofKind: "HutatsuContinueWidget")
+        }
+        trailingReload = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + max(0.1, 60 - (now - last)), execute: work)
     }
 
     /// <=320px on the long edge, JPEG quality stepped down until
@@ -908,7 +999,8 @@ enum HutatsuAppGroup {
         return nil
     }
 
-    /// Snapshots the share acceptMode for the extension UI.
+    /// Snapshots the share acceptMode for the extension UI, with
+    /// the write time the extension expiry reads (fix M5).
     /// Unknown values degrade to searchOnly (saving fails closed).
     static func writeShareGate(_ raw: [String: Any]) -> Bool {
         guard let defaults else { return false }
@@ -917,16 +1009,19 @@ enum HutatsuAppGroup {
             ? mode : "searchOnly"
         defaults.set(safe, forKey: shareAcceptModeKey)
         defaults.set(Date().timeIntervalSince1970, forKey: shareGateDateKey)
+        defaults.synchronize()
         return true
     }
 
     /// Atomically takes the share inbox (read + clear) and
     /// re-validates every payload: caps, action allowlist, count.
-    /// Nil suite = nil result (Dart defers, nothing is invented).
+    /// Nil container/suite = nil result (Dart defers, nothing is
+    /// invented).
     static func takeShareInbox() -> [[String: Any]]? {
         guard let defaults else { return nil }
         let raw = defaults.array(forKey: shareInboxKey) ?? []
         defaults.removeObject(forKey: shareInboxKey)
+        defaults.synchronize()
         var seen = Set<String>()
         var out: [[String: Any]] = []
         for entry in raw {
@@ -955,6 +1050,7 @@ enum HutatsuAppGroup {
     static func clearShareInbox() -> Bool {
         guard let defaults else { return false }
         defaults.removeObject(forKey: shareInboxKey)
+        defaults.synchronize()
         return true
     }
 }

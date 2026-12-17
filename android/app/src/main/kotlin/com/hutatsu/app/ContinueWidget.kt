@@ -144,7 +144,7 @@ object ContinueWidget {
 
     // One decoded cover per size, reused until the file changes: every update
     // refreshes both widget kinds, and decoding twice per push is wasted work.
-    private val covers = HashMap<String, Pair<Long, Bitmap>>()
+    private val covers = HashMap<String, Pair<String, Bitmap>>()
 
     /**
      * The cover Dart saved, decoded at roughly the size it is shown (a sampled
@@ -157,7 +157,11 @@ object ContinueWidget {
         val file = java.io.File(path)
         if (!file.exists()) return null
         val key = "$small-$wDp-$hDp"
-        val stamp = file.lastModified()
+        // Fix M6: mtime alone can alias a same-millisecond
+        // replacement; Dart also hash-names the file, and the
+        // length rides the stamp so a different cover of the
+        // same instant never reuses the cached bitmap.
+        val stamp = "${file.lastModified()}-${file.length()}-$path"
         covers[key]?.let { if (it.first == stamp) return it.second }
         return try {
             val density = context.resources.displayMetrics.density

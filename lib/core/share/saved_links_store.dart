@@ -66,6 +66,17 @@ class SavedLinksStore {
   /// Bumped on every mutation so the Saved Links screen rebuilds.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
+  /// Serializes read-modify-write mutations (fix H3): a save and
+  /// a remove racing each other must not resurrect/drop entries
+  /// by writing back a stale list.
+  Future<void> _queue = Future<void>.value();
+
+  Future<T> _enqueue<T>(Future<T> Function() task) {
+    final run = _queue.then((_) => task());
+    _queue = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
   List<SavedLink> all() => _read(_profileId);
 
   List<SavedLink> _read(ProfileId profileId) {
@@ -90,10 +101,19 @@ class SavedLinksStore {
   /// refreshes its timestamp instead of doubling. Over-cap
   /// evicts the oldest — stated in the UI copy, never silent
   /// data invention.
-  Future<bool> save(String url) async {
+  Future<bool> save(String url, {ProfileId? expectedProfileId}) =>
+      _enqueue(() => _save(url, expectedProfileId: expectedProfileId));
+
+  Future<bool> _save(String url, {ProfileId? expectedProfileId}) async {
     final canonical = canonicalSavedUrl(url);
     if (canonical == null) return false;
     final profileId = _profileId;
+    // Fix H4: a pickup that started under another profile must
+    // not save into whichever profile is active by the time the
+    // serialized write runs.
+    if (expectedProfileId != null && expectedProfileId != profileId) {
+      return false;
+    }
     final existing = _read(profileId);
     final isNew = existing.every((l) => l.url != canonical);
     final now = _nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
@@ -109,7 +129,9 @@ class SavedLinksStore {
     return isNew;
   }
 
-  Future<void> remove(String url) async {
+  Future<void> remove(String url) => _enqueue(() => _remove(url));
+
+  Future<void> _remove(String url) async {
     final profileId = _profileId;
     final next = [
       for (final link in _read(profileId))

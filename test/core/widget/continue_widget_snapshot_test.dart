@@ -30,6 +30,7 @@ ContinueWidgetSnapshot build(
   bool isKids = false,
   bool optIn = false,
   Set<SourceId> nsfw = const {},
+  Set<SourceId> safe = const {SourceId('src1'), SourceId('bad')},
 }) => buildContinueWidgetSnapshot(
   e,
   gate: ContinueWidgetGate(
@@ -37,6 +38,7 @@ ContinueWidgetSnapshot build(
     identityLoaded: identityLoaded,
     isKids: isKids,
     showTitlesOptIn: optIn,
+    provenSafeSourceIds: safe,
     nsfwSourceIds: nsfw,
   ),
   labels: ContinueWidgetLabels.english,
@@ -74,6 +76,32 @@ void main() {
         entry(source: 'bad'),
         optIn: true,
         nsfw: {const SourceId('bad')},
+      );
+      expect(s.kind, ContinueWidgetKind.generic);
+    });
+
+    test('fix H2: unknown/unproven source never titled (allowlist)', () {
+      // Absent from every denylist is not proof: ecosystems
+      // without a per-source flag (cs:, unknown ids) stay generic
+      // even opted in with an unmarked title.
+      for (final source in ['cs:plugin', 'mihon-x', 'kotatsu-y', '???']) {
+        final s = build(entry(source: source), optIn: true);
+        expect(s.kind, ContinueWidgetKind.generic, reason: source);
+        expect(s.coverUrl, isNull, reason: source);
+      }
+      // Empty allowlist titles nothing at all.
+      expect(
+        build(entry(), optIn: true, safe: const {}).kind,
+        ContinueWidgetKind.generic,
+      );
+    });
+
+    test('fix H2: conflicting NSFW flag vetoes a safe claim', () {
+      final s = build(
+        entry(),
+        optIn: true,
+        safe: {const SourceId('src1')},
+        nsfw: {const SourceId('src1')},
       );
       expect(s.kind, ContinueWidgetKind.generic);
     });

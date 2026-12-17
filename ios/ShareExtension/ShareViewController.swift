@@ -20,9 +20,18 @@ final class ShareViewController: UIViewController {
     private static let maxInboxItems = 20
     private static let maxUrlLength = 2048
     private static let maxTextLength = 500
+    private static let acceptModeKeyDate = "hutatsu.share.gateUpdatedAt"
+    /// Fix M5: a `full` snapshot older than this is not trusted
+    /// (mirrors Dart shareAcceptModeMaxAge).
+    private static let acceptModeMaxAge: TimeInterval = 24 * 60 * 60
 
     private var sharedValue: String?
     private var isUrl = false
+    /// Fix M4: the attachment loads asynchronously; buttons stay
+    /// disabled until it lands, so an early tap cannot refuse
+    /// (and permanently disable) a share that is still loading.
+    private var loaded = false
+    private var submitted = false
     private let titleLabel = UILabel()
     private let previewLabel = UILabel()
     private let noteLabel = UILabel()
@@ -31,10 +40,28 @@ final class ShareViewController: UIViewController {
     private let cancelButton = UIButton(type: .system)
 
     private var acceptMode: String {
-        let mode = UserDefaults(suiteName: Self.appGroup)?
-            .string(forKey: Self.acceptModeKey) ?? ""
-        return ["full", "searchOnly", "none"].contains(mode)
+        // Fix M1: no App Group container = nothing is shared;
+        // refuse rather than write into a private suite copy.
+        guard FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: Self.appGroup) != nil,
+              let defaults = UserDefaults(suiteName: Self.appGroup) else {
+            return "none"
+        }
+        let mode = defaults.string(forKey: Self.acceptModeKey) ?? ""
+        let known = ["full", "searchOnly", "none"].contains(mode)
             ? mode : "searchOnly"
+        // Fix M5: an expired/missing/future-dated `full` degrades
+        // to searchOnly — the profile behind a stale snapshot may
+        // no longer be active, so saving fails closed again.
+        // `none`/`searchOnly` never upgrade with age.
+        if known == "full" {
+            let writtenAt = defaults.double(forKey: Self.acceptModeKeyDate)
+            let age = Date().timeIntervalSince1970 - writtenAt
+            if writtenAt <= 0 || age < 0 || age > Self.acceptModeMaxAge {
+                return "searchOnly"
+            }
+        }
+        return known
     }
 
     override func viewDidLoad() {
@@ -91,6 +118,9 @@ final class ShareViewController: UIViewController {
     }
 
     private func applyAcceptMode() {
+        // Buttons arm only once the attachment has loaded and
+        // before any submit (fix M4 tap/load + double-tap race).
+        let armed = loaded && !submitted
         switch acceptMode {
         case "none":
             searchButton.isEnabled = false
@@ -98,13 +128,13 @@ final class ShareViewController: UIViewController {
             noteLabel.text = NSLocalizedString(
                 "share.unavailable", comment: "Not available for this profile")
         case "searchOnly":
-            searchButton.isEnabled = true
+            searchButton.isEnabled = armed
             saveButton.isEnabled = false
             noteLabel.text = NSLocalizedString(
                 "share.searchOnly", comment: "Search only right now")
         default:
-            searchButton.isEnabled = true
-            saveButton.isEnabled = true
+            searchButton.isEnabled = armed
+            saveButton.isEnabled = armed
             noteLabel.text = nil
         }
     }
@@ -123,12 +153,22 @@ final class ShareViewController: UIViewController {
             ) { [weak self] item, _ in
                 DispatchQueue.main.async {
                     guard let self else { return }
-                    if let url = item as? URL,
-                       url.scheme == "http" || url.scheme == "https",
+                    // Some hosts hand the URL over as a String.
+                    let url = (item as? URL)
+                        ?? (item as? String).flatMap { URL(string: $0) }
+                    // Fix M4: a Hutatsu link is a first-class share
+                    // (Dart opens Detail under its gate); refusing
+                    // the hutatsu scheme here made that
+                    // classification unreachable from the sheet.
+                    if let url,
+                       ["http", "https", "hutatsu"]
+                           .contains(url.scheme ?? ""),
                        url.absoluteString.count <= Self.maxUrlLength {
                         self.sharedValue = url.absoluteString
                         self.isUrl = true
+                        self.loaded = true
                         self.previewLabel.text = url.host ?? url.absoluteString
+                        self.applyAcceptMode()
                     } else {
                         self.refuse()
                     }
@@ -151,7 +191,9 @@ final class ShareViewController: UIViewController {
                     } else {
                         self.sharedValue = String(text.prefix(Self.maxTextLength))
                         self.isUrl = false
+                        self.loaded = true
                         self.previewLabel.text = self.sharedValue
+                        self.applyAcceptMode()
                     }
                 }
             }
@@ -161,6 +203,7 @@ final class ShareViewController: UIViewController {
     }
 
     private func refuse() {
+        loaded = false
         searchButton.isEnabled = false
         saveButton.isEnabled = false
         noteLabel.text = NSLocalizedString(
@@ -179,13 +222,26 @@ final class ShareViewController: UIViewController {
     /// the bare share link. Suite unavailable = refuse honestly
     /// instead of pretending the app received anything.
     private func submit(action: String) {
-        guard let value = sharedValue,
-              acceptMode != "none",
-              action == "search" || acceptMode == "full",
+        // Fix M4: one submit only, and only after load; a tap
+        // that arrives early/late is ignored, not a refusal.
+        guard loaded, !submitted, let value = sharedValue else { return }
+        // Mode may have flipped since load (expiry, profile):
+        // re-render the honest state instead of refusing as if
+        // the attachment were unsupported.
+        guard acceptMode != "none",
+              action == "search" || acceptMode == "full" else {
+            applyAcceptMode()
+            return
+        }
+        guard FileManager.default.containerURL(
+                  forSecurityApplicationGroupIdentifier: Self.appGroup) != nil,
               let defaults = UserDefaults(suiteName: Self.appGroup) else {
             refuse()
             return
         }
+        submitted = true
+        searchButton.isEnabled = false
+        saveButton.isEnabled = false
         var inbox = defaults.array(forKey: Self.inboxKey)
             as? [[String: Any]] ?? []
         inbox.removeAll {
@@ -202,6 +258,9 @@ final class ShareViewController: UIViewController {
             inbox.removeFirst(inbox.count - Self.maxInboxItems)
         }
         defaults.set(inbox, forKey: Self.inboxKey)
+        // Fix M4: flush before waking the app, or its pickup can
+        // read the inbox before this write is visible to it.
+        defaults.synchronize()
         openApp()
         extensionContext?.completeRequest(returningItems: nil)
     }

@@ -162,7 +162,11 @@ struct ContinueProvider: TimelineProvider {
         let generic = ContinueEntry(
             date: Date(), title: "Hutatsu", sub: "", progress: 0,
             cover: nil, isTitled: false)
-        guard let defaults = UserDefaults(suiteName: appGroup),
+        // Fix M1: no App Group container = no shared snapshot,
+        // whatever a suite object might claim; render generic.
+        guard FileManager.default.containerURL(
+                  forSecurityApplicationGroupIdentifier: appGroup) != nil,
+              let defaults = UserDefaults(suiteName: appGroup),
               let raw = defaults.dictionary(forKey: snapshotKey),
               let kind = raw["kind"] as? String,
               ["empty", "generic", "titled"].contains(kind),
