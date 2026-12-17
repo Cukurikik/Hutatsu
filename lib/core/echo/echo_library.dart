@@ -687,6 +687,12 @@ bool _isSensitiveTrackKey(String key) {
 /// spelling (authtoken=, clientsecret=) is judged by its
 /// root+suffix / prefix+root shape, never by a bare prefix,
 /// so author/authenticator-shaped words are not collateral.
+/// Fix5: separator padding/repeats (_auth_token,
+/// auth__token, auth--token), a digit suffix on the
+/// credential name (password1, token1, secret123,
+/// auth123) and the possessive concatenation mytoken
+/// are the same assignment; author1, tokenizer1,
+/// mytokenizer and kin stay innocent.
 bool _hasCredentialAssignment(String value) {
   const segments = {
     'auth', 'authorization', 'authentication', 'authenticator',
@@ -723,7 +729,7 @@ bool _hasCredentialAssignment(String value) {
     'signing', 'master', 'user', 'account', 'hash', 'code',
     'value', 'key', 'expiry', 'expires', 'cert', 'otp',
     'totp', 'mfa', 'login', 'proxy', 'aws', 'amz', 'x',
-    'header', 'headers', 'data', 'info',
+    'header', 'headers', 'data', 'info', 'my',
   };
   bool nameIsCredential(String name) {
     final parts = name
@@ -737,6 +743,10 @@ bool _hasCredentialAssignment(String value) {
         )
         .toLowerCase()
         .split(RegExp(r'[^a-z0-9]+'))
+        // Fix5: a digit suffix is numbering, not a new
+        // word (password1, auth123, auth_token1); a pure
+        // digit part carries no name at all.
+        .map((part) => part.replaceAll(RegExp(r'\d+$'), ''))
         .where((part) => part.isNotEmpty)
         .toList();
     if (parts.isEmpty) return false;
@@ -769,7 +779,7 @@ bool _hasCredentialAssignment(String value) {
   // longer innocent word ending in a root is not split).
   final assignment = RegExp(
     r'''(?:^|[\s?&#;,"'()\{\}\[\]<>/\\|])'''
-    r'''([A-Za-z][A-Za-z0-9]*(?:[_.\-][A-Za-z0-9]+)*)'''
+    r'''([_.\-]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)*[_.\-]*)'''
     r'''["']?\s*(?:=>|[:=])\s*\S''',
   );
   for (final match in assignment.allMatches(value)) {
@@ -779,7 +789,7 @@ bool _hasCredentialAssignment(String value) {
   // title like "Token Ring" is never an assignment:
   // X-Auth-Token abc…, auth_token abc…
   final header = RegExp(
-    r'(?:^|\n)\s*([A-Za-z][A-Za-z0-9]*(?:[_.\-][A-Za-z0-9]+)+)'
+    r'(?:^|\n)\s*([_.\-]*[A-Za-z][A-Za-z0-9]*(?:[_.\-]+[A-Za-z0-9]+)+[_.\-]*)'
     r'[ \t]+\S',
   );
   for (final match in header.allMatches(value)) {

@@ -1801,6 +1801,78 @@ void main() {
       expect(raw, isNot(contains('abc123value')));
     });
 
+    test('fix5: padded/repeated-separator, digit-suffix and '
+        'mytoken assignments dropped, innocent kept', () async {
+      final dirty = track(
+        'a',
+        trackJson: {
+          'id': 'a',
+          'title': 'Song A',
+          'extras': {
+            'seed': 'keep-me',
+            'note': 'author=Fixture Artist',
+            'padded': '_author=Fixture Artist',
+            'repeated': 'author__id=fixture-1',
+            'hyphens': 'author--id=fixture-1',
+            'digit': 'author1=Fixture Artist',
+            'word': 'tokenizer1=fast',
+            'possessive': 'mytokenizer=fast',
+            'office': 'secretary1=Fixture Artist',
+            'live': 'authentic1=live',
+            'flag': 'passwordless=enabled',
+            'mine': 'myauthor=Fixture Artist',
+            'sort': 'sort_key1=title',
+            'owner': 'user_id=fixture-1',
+            'width': 'width=300',
+          },
+          // Separator padding / repeated separators (fix5).
+          'v1': '_auth_token=abc123value',
+          'v2': 'auth__token=abc123value',
+          'v3': 'auth--token=abc123value',
+          'v4': '"_auth_token": "abc123value"',
+          'v5': 'auth__token: abc123value',
+          'v6': '_auth_token abc123value',
+          'v7': 'auth--token abc123value',
+          'v8': '__auth__token__=abc123value',
+          // Digit-suffixed credential names (fix5).
+          'v9': 'password1=abc123value',
+          'v10': 'token1=abc123value',
+          'v11': 'secret123=abc123value',
+          'v12': 'auth123=abc123value',
+          'v13': 'auth_token1=abc123value',
+          // Possessive concatenated name (fix5).
+          'v14': 'mytoken=abc123value',
+          'v15': 'mytoken1=abc123value',
+        },
+      );
+      expect(await store.toggleFavorite(dirty), isTrue);
+      final stored = store.favorites.single.trackJson;
+      expect(stored['extras'], {
+        'seed': 'keep-me',
+        'note': 'author=Fixture Artist',
+        'padded': '_author=Fixture Artist',
+        'repeated': 'author__id=fixture-1',
+        'hyphens': 'author--id=fixture-1',
+        'digit': 'author1=Fixture Artist',
+        'word': 'tokenizer1=fast',
+        'possessive': 'mytokenizer=fast',
+        'office': 'secretary1=Fixture Artist',
+        'live': 'authentic1=live',
+        'flag': 'passwordless=enabled',
+        'mine': 'myauthor=Fixture Artist',
+        'sort': 'sort_key1=title',
+        'owner': 'user_id=fixture-1',
+        'width': 'width=300',
+      });
+      for (var i = 1; i <= 15; i++) {
+        expect(stored.containsKey('v$i'), isFalse, reason: 'v$i');
+      }
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      expect(raw, isNot(contains('abc123value')));
+    });
+
     test('fix4 MEDIUM-6: math italic/smallcap/Armenian/Cherokee fold',
         () async {
       final dirty = track(
