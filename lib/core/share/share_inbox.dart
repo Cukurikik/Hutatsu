@@ -1,4 +1,9 @@
+import 'package:flutter/widgets.dart' show WidgetsBinding;
+
+import '../../l10n/app_localizations.dart';
+import '../../l10n/app_localizations_en.dart';
 import '../app_intents/app_intent_link.dart';
+import '../locale/locale_controller.dart';
 import '../environment.dart';
 import '../models/media_item.dart';
 import 'share_link.dart';
@@ -263,4 +268,23 @@ ShareDecision classifyShareItem(ShareInboxItem item, ShareGate gate) {
   }
   final query = AppIntentLinks.sanitizeQuery(value);
   return query == null ? const ShareDiscard() : ShareSearch(query);
+}
+
+/// Localized share toast, resolved in Dart (12 ARB files).
+class ShareLabels {
+  const ShareLabels({required this.linkSaved});
+  final String linkSaved;
+
+  factory ShareLabels.current() {
+    try {
+      final locale =
+          LocaleController.locale ??
+          WidgetsBinding.instance.platformDispatcher.locale;
+      return ShareLabels(
+        linkSaved: lookupAppLocalizations(locale).savedLinkSaved,
+      );
+    } catch (_) {
+      return ShareLabels(linkSaved: AppLocalizationsEn().savedLinkSaved);
+    }
+  }
 }

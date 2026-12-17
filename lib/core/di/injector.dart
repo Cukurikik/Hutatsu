@@ -51,6 +51,9 @@ import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
 import '../app_intents/spotlight_index.dart';
+import '../share/saved_links_store.dart';
+import '../widget/continue_widget_service.dart';
+import '../widget/continue_widget_snapshot.dart';
 import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
 import '../../features/companion/apple_companion.dart';
@@ -610,6 +613,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // Smart collections (ronde 70): rule-based views over My List.
   // Local per profile by design — definitions are not sent to the
   // category cloud tables, which have no rule column.
+  // Saved links from the iOS Share Extension (ronde 75): local
+  // per profile, never fetched/synced/indexed.
+  await SavedLinksStore.init();
+  sl.registerSingleton<SavedLinksStore>(
+    SavedLinksStore(currentProfileId: currentProfileId),
+  );
   await SmartCollectionStore.init();
   sl.registerSingleton<SmartCollectionStore>(
     SmartCollectionStore(currentProfileId: currentProfileId),
@@ -2094,6 +2103,57 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     // previous identity's index first, then rebuild under the new.
     unawaited(sl<SpotlightIndexService>().clearAndRefresh());
   });
+  // Ronde 75: continue-watching widget (Android + iOS WidgetKit
+  // in the RemoteActivity appex via the App Group). One shared
+  // privacy gate: title/cover only on opt-in, never Kids, never
+  // an NSFW source, never an adult-marked title; incognito and
+  // identity transitions clear totally. This also gates the
+  // Android widget, which used to print Kids/NSFW titles.
+  sl.registerSingleton<ContinueWidgetService>(
+    ContinueWidgetService(
+      gate: () => ContinueWidgetGate(
+        incognito: IncognitoMode.on,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        showTitlesOptIn: sl<PlaybackPrefs>().widgetShowTitles,
+        nsfwSourceIds: {
+          if (sl.isRegistered<ProviderRegistry>())
+            ...sl<ProviderRegistry>().nsfwSourceIds(),
+          if (sl.isRegistered<AniyomiManager>())
+            for (final provider in sl<AniyomiManager>().all)
+              if (provider is AniyomiProvider && provider.info.nsfw)
+                SourceId(provider.sourceId),
+        },
+      ),
+      entry: () => sl.isRegistered<WatchHistory>()
+          ? sl<WatchHistory>().recent(limit: 1).firstOrNull
+          : null,
+      labels: ContinueWidgetLabels.current,
+      androidSender: ContinueWidgetService.androidChannelSend,
+      iosSender: (payload) async {
+        await AppleCompanion.native.invokeMethod<bool>(
+          'widgetSnapshot',
+          payload,
+        );
+      },
+      isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
+    ),
+  );
+  PlaybackPrefs.nsfwSourcesChanges.addListener(
+    sl<ContinueWidgetService>().refresh,
+  );
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    // Identity transition: clear totally first, then rebuild
+    // under the new identity's gate.
+    unawaited(() async {
+      await sl<ContinueWidgetService>().clearNow();
+      sl<ContinueWidgetService>().refresh();
+    }());
+  });
+  // Launch reconciliation: identity is not loaded yet, so the
+  // gate clears any snapshot a previous account/profile left;
+  // the contextRevision listener rebuilds once identity loads.
+  unawaited(sl<ContinueWidgetService>().clearNow());
 
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     unawaited(sl<TorrentService>().clearCache());

@@ -8,6 +8,9 @@ import '../../features/companion/apple_companion.dart';
 import '../../features/companion/remote_session.dart';
 
 import '../app_intents/app_intent_link.dart';
+import '../playback/playback_prefs.dart';
+import 'saved_links_store.dart';
+import 'share_inbox.dart';
 import '../app_intents/spotlight_index.dart' show SiriSpotlightLabels;
 import '../playback/watch_history.dart';
 import '../platform/platform_info.dart';
@@ -55,6 +58,18 @@ class OpenLinkService with WidgetsBindingObserver {
     if (PlatformInfo.system().isIos) {
       WidgetsBinding.instance.addObserver(this);
       unawaited(_takePendingIntent());
+      // Ronde 75: Share Extension inbox pickup on init (below:
+      // also every resume and the bare hutatsu://share link).
+      unawaited(pickupShareInbox());
+      if (sl.isRegistered<ViewerProfileStore>()) {
+        sl<ViewerProfileStore>().contextRevision.addListener(() {
+          unawaited(syncShareGate());
+          unawaited(pickupShareInbox());
+        });
+      }
+      IncognitoMode.notifier.addListener(() {
+        unawaited(syncShareGate());
+      });
     }
   }
 
@@ -62,6 +77,7 @@ class OpenLinkService with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_takePendingIntent());
+      unawaited(pickupShareInbox());
     }
   }
 
@@ -120,6 +136,18 @@ class OpenLinkService with WidgetsBindingObserver {
       } else {
         _openPair(pair.code, pair.nonce);
       }
+      return;
+    }
+    // Ronde 75: Share Extension wake-up. Bare link only — a
+    // query/path/userinfo means forged, and the payload lives in
+    // the App Group inbox, never in the link.
+    if (uri.scheme == 'hutatsu' &&
+        uri.host == 'share' &&
+        uri.userInfo.isEmpty &&
+        !uri.hasPort &&
+        (uri.path.isEmpty || uri.path == '/') &&
+        uri.query.isEmpty) {
+      unawaited(pickupShareInbox());
       return;
     }
     // Ronde 73: Siri/Shortcuts intent links (allowlisted hosts).
@@ -205,6 +233,89 @@ class OpenLinkService with WidgetsBindingObserver {
       return;
     }
     nav.pushSendTrackers<void>(SendTrackersRouteArgs(code: code, nonce: nonce));
+  }
+
+  /// Live share gate (ronde 75), re-checked at pickup in Dart;
+  /// the extension's acceptMode snapshot is only early refusal.
+  ShareGate _shareGate() => ShareGate(
+    identityLoaded:
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    isKids:
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+    optedIn:
+        !sl.isRegistered<PlaybackPrefs>() ||
+        sl<PlaybackPrefs>().shareExtensionEnabled,
+  );
+
+  /// Snapshots the acceptMode into the App Group so the share
+  /// sheet itself can refuse early (Kids/opt-out: none;
+  /// incognito/unknown identity: search-only, saving fails
+  /// closed). Suite unavailable answers false; Dart pickup
+  /// still gates, so nothing depends on this succeeding.
+  Future<void> syncShareGate() async {
+    if (!PlatformInfo.system().isIos) return;
+    try {
+      await AppleCompanion.native.invokeMethod<bool>('shareGate', {
+        'acceptMode': _shareGate().acceptMode.name,
+      });
+    } catch (_) {}
+  }
+
+  bool _sharePickupRunning = false;
+
+  /// Takes the Share Extension inbox and classifies each item:
+  /// Hutatsu link -> Detail (existing gate), text -> sanitized
+  /// search, web URL -> SavedLinksStore (canonical, never
+  /// fetched, never Spotlight-indexed). Identity not loaded
+  /// defers pickup with the inbox untouched — saving under the
+  /// wrong profile is the failure this refuses. Kids/opt-out
+  /// discard everything; incognito discards saves.
+  Future<void> pickupShareInbox() async {
+    if (!PlatformInfo.system().isIos || _sharePickupRunning) return;
+    _sharePickupRunning = true;
+    try {
+      final gate = _shareGate();
+      await syncShareGate();
+      if (!gate.identityLoaded) return;
+      final raw = await AppleCompanion.native.invokeMethod<Object?>(
+        'shareInboxTake',
+      );
+      final items = ShareInboxItem.parseInbox(raw);
+      if (items.isEmpty) return;
+      var saved = 0;
+      var navigated = false;
+      for (final item in items) {
+        switch (classifyShareItem(item, gate)) {
+          case ShareOpenDetail(:final item):
+            if (!navigated) {
+              navigated = true;
+              _open(item);
+            }
+          case ShareSearch(:final query):
+            if (!navigated) {
+              navigated = true;
+              _openSearch(query);
+            }
+          case ShareSaveLink(:final url):
+            if (sl.isRegistered<SavedLinksStore>() &&
+                await sl<SavedLinksStore>().save(url)) {
+              saved++;
+            }
+          case ShareDiscard():
+            break;
+        }
+      }
+      if (saved > 0) {
+        ErrorReporting.showError(ShareLabels.current().linkSaved);
+      }
+    } catch (_) {
+      // No App Group / older build: nothing was received.
+    } finally {
+      _sharePickupRunning = false;
+    }
   }
 
   bool get _sensitiveSurfaceBlocked =>

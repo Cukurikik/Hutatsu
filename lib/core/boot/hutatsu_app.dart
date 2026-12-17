@@ -395,7 +395,9 @@ class _HutatsuAppState extends State<HutatsuApp> {
     // a custom notification to all users from the Firebase Console. Independent
     // of onboarding + fire-and-forget so it never delays launch.
     unawaited(PushService.instance.init());
-    unawaited(ContinueWidgetService.instance.init());
+    if (sl.isRegistered<ContinueWidgetService>()) {
+      unawaited(sl<ContinueWidgetService>().init());
+    }
     final elapsed = DateTime.now().difference(start);
     // The intro animation is 1600ms, so anything past that is just dead
     // waiting. Give it a hair over (1700) so the logo lands, then go — used

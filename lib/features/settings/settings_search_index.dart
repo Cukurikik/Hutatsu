@@ -500,6 +500,23 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.widgetShowTitles,
+    keywords: 'widget home screen lock screen continue watching title cover',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
+    (l) => l.shareExtensionTitle,
+    keywords: 'share extension ios link text save search',
+    iosOnly: true,
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
+    (l) => l.savedLinksTitle,
+    keywords: 'saved links share extension ios',
+    iosOnly: true,
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.bgTasksTitle,
     keywords: 'background bgtask refresh processing ios episode download schedule',
     iosOnly: true,

@@ -86,6 +86,23 @@ object ContinueWidget {
             val bmp = loadCover(context, prefs.getString("cover", null), small, wDp, hDp)
             if (bmp != null) views.setImageViewBitmap(R.id.widget_cover, bmp)
             else views.setImageViewBitmap(R.id.widget_cover, null)
+            // Ronde 75: a generic snapshot carries no source/show
+            // identity (Kids/NSFW/opt-out); its tap just opens the
+            // app, where Dart re-gates continue. Only a titled
+            // snapshot may deep-link to the title.
+            if (prefs.getString("source", null).isNullOrEmpty()) {
+                val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                if (launch != null) {
+                    views.setOnClickPendingIntent(
+                        R.id.widget_root,
+                        PendingIntent.getActivity(
+                            context, 3, launch,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                        ),
+                    )
+                }
+                return views
+            }
             val uri = Uri.Builder().scheme("zangetsu").authority("resume")
                 .appendQueryParameter("s", prefs.getString("source", ""))
                 .appendQueryParameter("id", prefs.getString("show", ""))

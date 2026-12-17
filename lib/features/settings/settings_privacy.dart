@@ -22,6 +22,13 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool get _spotlight => sl<PlaybackPrefs>().spotlightIndexing;
   bool get _bgTasks => sl<DownloadPrefs>().bgTasksEnabled;
   bool get _bgWifiOnly => sl<DownloadPrefs>().bgWifiOnly;
+  bool get _widgetTitles => sl<PlaybackPrefs>().widgetShowTitles;
+  bool get _shareExt => sl<PlaybackPrefs>().shareExtensionEnabled;
+
+  /// Continue widget exists on Android + iPhone (ronde 75).
+  bool get _widgetTileVisible =>
+      localLiveActivityPlatformSupported ||
+      PlatformInfo.system().isAndroid;
 
   /// Background tasks never run for Kids, so the tiles are not
   /// offered to a Kids profile at all (nor before identity
@@ -66,6 +73,32 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
         sl<SpotlightIndexService>().refresh();
       } else {
         unawaited(sl<SpotlightIndexService>().clearNow());
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onWidgetTitlesChanged(bool value) async {
+    await sl<PlaybackPrefs>().setWidgetShowTitles(value);
+    if (sl.isRegistered<ContinueWidgetService>()) {
+      if (value) {
+        sl<ContinueWidgetService>().refresh();
+      } else {
+        // Opting out downgrades to generic immediately, cover
+        // file included (clear, then rebuild generic).
+        await sl<ContinueWidgetService>().clearNow();
+        sl<ContinueWidgetService>().refresh();
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onShareExtChanged(bool value) async {
+    await sl<PlaybackPrefs>().setShareExtensionEnabled(value);
+    if (sl.isRegistered<OpenLinkService>()) {
+      await sl<OpenLinkService>().syncShareGate();
+      if (value) {
+        unawaited(sl<OpenLinkService>().pickupShareInbox());
       }
     }
     if (mounted) setState(() {});
@@ -263,6 +296,49 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   inactiveTrackColor: AppColors.surface2,
                   inactiveThumbColor: AppColors.textSecondary,
                   onChanged: _onSpotlightChanged,
+                ),
+              ),
+              // Continue widget titles (ronde 75): Android + iPhone.
+              if (_widgetTileVisible)
+              SettingsTile(
+                icon: Icons.widgets_outlined,
+                title: context.l10n.widgetShowTitles,
+                subtitle: context.l10n.widgetShowTitlesBody,
+                onTap: () => _onWidgetTitlesChanged(!_widgetTitles),
+                trailing: Switch.adaptive(
+                  value: _widgetTitles,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
+                  onChanged: _onWidgetTitlesChanged,
+                ),
+              ),
+              // Share Extension exists only on iPhone (ronde 75).
+              if (localLiveActivityPlatformSupported)
+              SettingsTile(
+                icon: Icons.ios_share_outlined,
+                title: context.l10n.shareExtensionTitle,
+                subtitle: context.l10n.shareExtensionBody,
+                onTap: () => _onShareExtChanged(!_shareExt),
+                trailing: Switch.adaptive(
+                  value: _shareExt,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
+                  onChanged: _onShareExtChanged,
+                ),
+              ),
+              if (localLiveActivityPlatformSupported)
+              SettingsTile(
+                icon: Icons.link_outlined,
+                title: context.l10n.savedLinksTitle,
+                subtitle: context.l10n.savedLinksEmpty,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SavedLinksScreen(),
+                  ),
                 ),
               ),
               // BGTaskScheduler exists only on iPhone (ronde 74);
