@@ -37,11 +37,14 @@ MediaItem _item(
   String sourceId = 'zm',
   String? id,
   String? url,
+  String? englishTitle,
+  ProviderType type = ProviderType.anime,
 }) => MediaItem(
   id: EntityId(id ?? title),
   title: title,
+  englishTitle: englishTitle,
   url: WebUrl(url ?? 'zm://anime/${id ?? title}'),
-  type: ProviderType.anime,
+  type: type,
   sourceId: SourceId(sourceId),
   genres: genres,
   isAdult: isAdult,
@@ -1062,5 +1065,206 @@ void main() {
       becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
       isEmpty,
     );
+  });
+
+  test('HIGH-1 Q01 Kids: tracker adult englishTitle vetoes quoted seed',
+      () async {
+    activate('kids-1', isKids: true);
+    await putLedger(profileId: 'kids-1', title: 'KidsSeed', isAdult: false);
+    expect(
+      becauseYouPicks(
+        sections: _sections(_candidates()),
+        kind: ZKind.anime,
+      ),
+      hasLength(6),
+    );
+    expect(
+      becauseYouPicks(
+        sections: _sections(_candidates()),
+        kind: ZKind.anime,
+        trackerLibrary: [
+          TrackerListItem(
+            item: _item('RomajiX', englishTitle: 'KidsSeed', isAdult: true),
+            status: WatchStatus.completed,
+          ),
+        ],
+      ),
+      isEmpty,
+    );
+  });
+
+  test('HIGH-1 Q02/Q03 Kids: section englishTitle veto both directions',
+      () async {
+    activate('kids-1', isKids: true);
+    await putLedger(profileId: 'kids-1', title: 'KidsSeed', isAdult: false);
+    final q03 = becauseYouPicks(
+      sections: _sections([
+        _item('RomajiAdultQ', id: 'a1', sourceId: 'src-a',
+            englishTitle: 'CleanTwinQ', isAdult: true),
+        _item('CleanTwinQ', id: 'b1', sourceId: 'src-b'),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(q03, hasLength(6));
+    expect(q03.any((p) => p.item.title == 'CleanTwinQ'), isFalse);
+    final q02 = becauseYouPicks(
+      sections: _sections([
+        _item('AdultTitleQ', id: 'a2', sourceId: 'src-a', isAdult: true),
+        _item('RomajiClean', id: 'b2', sourceId: 'src-b',
+            englishTitle: 'AdultTitleQ'),
+        for (var i = 0; i < 6; i++) _item('Q02 Cand $i'),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(q02, hasLength(6));
+    expect(q02.any((p) => p.item.title == 'RomajiClean'), isFalse);
+  });
+
+  test('MEDIUM-1 Q04/Q06 Kids: Erotica/Adult genre forms no row, '
+      'never named', () async {
+    activate('kids-1', isKids: true);
+    await prefs.setAdultMetadata(true);
+    for (final genre in ['Erotica', 'Adult']) {
+      await putLedger(
+        profileId: 'kids-1',
+        title: 'GenreSeed$genre',
+        genres: [genre],
+        isAdult: false,
+        rowKey: 'ledger:genre-$genre',
+      );
+      final picks = becauseYouPicks(
+        sections: _sections([
+          for (var i = 0; i < 6; i++)
+            _item('GenreCand$genre $i', genres: [genre]),
+        ]),
+        kind: ZKind.anime,
+      );
+      expect(picks, isEmpty, reason: genre);
+    }
+  });
+
+  test('mutation lock: adult section copy of another kind vetoes '
+      'clean candidate and seed (gather sections)', () async {
+    activate('kids-1', isKids: true);
+    await putLedger(profileId: 'kids-1', title: 'KidsSeed', isAdult: false);
+    // The adult copy is manga-typed: the scorer pool (anime) never
+    // sees it, so only the inputs gather of section adult copies can
+    // veto the clean anime twin. Deleting that gather turns this red.
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('MangaAdultTwin', id: 'm1', sourceId: 'src-m',
+            type: ProviderType.manga, isAdult: true,
+            englishTitle: 'CleanAnimeTwin'),
+        _item('CleanAnimeTwin', id: 'b1', sourceId: 'src-b'),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks, hasLength(6));
+    expect(picks.any((p) => p.item.title == 'CleanAnimeTwin'), isFalse);
+    // Same gather, seed direction: adult manga copy whose englishTitle
+    // is the quoted Kids seed title removes the row entirely.
+    expect(
+      becauseYouPicks(
+        sections: _sections([
+          _item('MangaAdultSeedTwin', id: 'm2', sourceId: 'src-m',
+              type: ProviderType.manga, isAdult: true,
+              englishTitle: 'KidsSeed'),
+          for (var i = 0; i < 6; i++) _item('Gather Cand $i'),
+        ]),
+        kind: ZKind.anime,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('memo fingerprint follows englishTitle flip in place', () async {
+    activate('kids-1', isKids: true);
+    await putLedger(profileId: 'kids-1', title: 'KidsSeed', isAdult: false);
+    final items = <MediaItem>[
+      _item('RomajiMemo', id: 'a1', sourceId: 'src-a', isAdult: true,
+          englishTitle: 'UnrelatedTitle'),
+      _item('MemoTwin', id: 'b1', sourceId: 'src-b'),
+      ..._candidates(),
+    ];
+    final before = becauseYouPicks(
+      sections: _sections(items),
+      kind: ZKind.anime,
+    );
+    expect(before.any((p) => p.item.title == 'MemoTwin'), isTrue);
+    // Same list, same length, only englishTitle changes.
+    items[0] = _item('RomajiMemo', id: 'a1', sourceId: 'src-a',
+        isAdult: true, englishTitle: 'MemoTwin');
+    final after = becauseYouPicks(
+      sections: _sections(items),
+      kind: ZKind.anime,
+    );
+    expect(after.any((p) => p.item.title == 'MemoTwin'), isFalse);
+    expect(after, hasLength(6));
+  });
+
+  test('LOW read-history chapterUrl twin is excluded', () async {
+    await seedCompleted();
+    final entry = ReadEntry(
+      sourceId: SourceId('legacy'),
+      showId: ShowId('opaque-42'),
+      showUrl: ShowUrl(''),
+      title: 'Finished Read Legacy',
+      chapterId: ChapterId('c1'),
+      chapterUrl: ChapterUrl('zm://manga/AL:00888/c1'),
+      pos: 10,
+      total: 10,
+      updatedMs: 1,
+      type: ProviderType.manga,
+    );
+    await Hive.box<Map>(ReadHistory.boxName)
+        .put(hiveKey('legacy::opaque-42'), entry.toJson());
+    ReadHistory.revision.value++;
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item('ReadChapterTwin', sourceId: 'other', anilistId: 888),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks.any((p) => p.item.title == 'ReadChapterTwin'), isFalse);
+    expect(picks, hasLength(6));
+  });
+
+  test('LOW ledger isAdult wrong-typed 1/yes/adult vetoes clean seed',
+      () async {
+    activate('kids-1', isKids: true);
+    await putLedger(
+        profileId: 'kids-1', title: 'WrongTypeSeed', isAdult: false);
+    expect(
+      becauseYouPicks(
+        sections: _sections(_candidates()),
+        kind: ZKind.anime,
+      ),
+      hasLength(6),
+    );
+    for (final (i, raw) in [1, 'yes', 'adult', '1', ' YES '].indexed) {
+      await putLedger(
+        profileId: 'kids-1',
+        title: 'WrongTypeSeed',
+        rowKey: 'ledger:wrong-$i',
+        isAdult: true,
+      );
+      final box = Hive.box<Map>(ActivityLedger.boxName);
+      final key =
+          profileScopedKey(const ProfileId('kids-1'), 'ledger:wrong-$i');
+      final map = Map<dynamic, dynamic>.of(box.get(key)!);
+      map['isAdult'] = raw;
+      await box.put(key, map);
+      expect(
+        becauseYouPicks(
+          sections: _sections(_candidates()),
+          kind: ZKind.anime,
+        ),
+        isEmpty,
+        reason: '$raw',
+      );
+    }
   });
 }

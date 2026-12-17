@@ -189,11 +189,11 @@ class LedgerEntry {
         unknownUnits: (m['unknownUnits'] as num? ?? 0).toInt(),
         pagesRead: (m['pagesRead'] as num? ?? 0).toInt(),
         completed: m['completed'] == true,
-        // Absent or unrecognised reads as unknown (null), never
-        // safe. A wrong-typed 'true' is still adult evidence —
-        // fail-closed — while a wrong-typed 'false' proves nothing
-        // and stays unknown: only a real bool false is adult-safe
-        // proof.
+        // Absent reads as unknown (null), never safe. A wrong-typed
+        // truthy value ('true', 1, 'yes', 'adult') is still adult
+        // evidence — fail-closed — while a wrong-typed 'false'
+        // proves nothing and stays unknown: only a real bool false
+        // is adult-safe proof.
         isAdult: _ledgerAdultFlag(m['isAdult']),
         externalKeys: [
           for (final k in (m['externalKeys'] as List? ?? const []))
@@ -208,11 +208,31 @@ class LedgerEntry {
   }
 }
 
-bool? _ledgerAdultFlag(Object? raw) => switch (raw) {
-  bool value => value,
-  String value when value.trim().toLowerCase() == 'true' => true,
-  _ => null,
-};
+/// Adult flag decode, fail-closed. A real bool is read as-is; only
+/// a real `false` is adult-safe proof. A wrong-typed truthy value
+/// (`1`, `'yes'`, `'adult'`, `'1'`, `'on'`, any other present
+/// non-empty claim) is adult evidence: it vetoes the clean copy
+/// for Kids / adult-off instead of evaporating into unknown.
+/// Recognized false/unknown spellings (`'false'`, `'no'`, `0`,
+/// `'unknown'`) stay unknown — they prove nothing either way, so
+/// the row still cannot seed Kids, it just does not veto.
+bool? _ledgerAdultFlag(Object? raw) {
+  if (raw is bool) return raw;
+  if (raw == null) return null;
+  if (raw is num) return raw != 0 ? true : null;
+  if (raw is String) {
+    final value = raw.trim().toLowerCase();
+    if (value.isEmpty) return null;
+    const unknown = {
+      'false', 'no', 'n', 'f', '0', 'off', 'unknown', 'null', 'none',
+      'n/a', 'na', 'safe', 'white',
+    };
+    return unknown.contains(value) ? null : true;
+  }
+  // Any other present wrong-typed value is a claim we cannot read
+  // as safe; suppression is the fail-closed direction.
+  return true;
+}
 
 /// Merging two adult snapshots of the same title: an explicit true
 /// anywhere wins (a later false cannot un-mark it), an explicit false

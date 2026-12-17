@@ -480,6 +480,18 @@ void main() {
       expect(LedgerEntry.fromMap(row)?.isAdult, isNull);
     });
 
+    test('wrong-typed truthy adult flag is adult evidence (fail-closed)',
+        () {
+      for (final raw in [1, 1.0, 'yes', 'YES', 'adult', '1', 'on']) {
+        final row = e(localDate: '2026-12-16').toMap()..['isAdult'] = raw;
+        expect(LedgerEntry.fromMap(row)?.isAdult, isTrue, reason: '$raw');
+      }
+      for (final raw in [0, '0', 'no', 'off']) {
+        final row = e(localDate: '2026-12-16').toMap()..['isAdult'] = raw;
+        expect(LedgerEntry.fromMap(row)?.isAdult, isNull, reason: '$raw');
+      }
+    });
+
     test('adult merge: true wins, false is proof, unknown stays', () {
       expect(mergeLedgerAdult(true, false), isTrue);
       expect(mergeLedgerAdult(false, true), isTrue);

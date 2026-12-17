@@ -16,9 +16,11 @@ MediaItem _item(
   int? tmdbId,
   bool tmdbIsTv = false,
   String? url,
+  String? englishTitle,
 }) => MediaItem(
   id: EntityId(id ?? title),
   title: title,
+  englishTitle: englishTitle,
   url: WebUrl(url ?? 'zm://anime/${id ?? title}'),
   type: ProviderType.anime,
   sourceId: SourceId(sourceId),
@@ -39,9 +41,11 @@ BecauseYouSeed _seed(
   bool isAdult = false,
   bool reading = false,
   Set<String> identityKeys = const {},
+  String? englishTitle,
 }) => BecauseYouSeed(
   key: 'seed:$title',
   title: title,
+  englishTitle: englishTitle,
   genres: genres,
   completed: completed,
   weight: weight,
@@ -664,6 +668,278 @@ void main() {
       expect(picks, hasLength(6));
       expect(picks.any((p) => p.item.title == 'AdultSeedTwin'), isFalse);
       expect(picks.every((p) => p.reason.seedTitle == 'CleanSeed'), isTrue);
+    });
+  });
+
+  group('englishTitle veto, adult genres, folded identities (R71 fix4)', () {
+    test('HIGH-1 Q03 adult englishTitle vetoes clean candidate title', () {
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('RomajiAdultQ', id: 'a1', sourceId: 'src-a',
+              englishTitle: 'CleanTwinQ', isAdult: true),
+          _item('CleanTwinQ', id: 'b1', sourceId: 'src-b'),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(picks, hasLength(6));
+      expect(picks.any((p) => p.item.title == 'CleanTwinQ'), isFalse);
+    });
+
+    test('HIGH-1 Q02 clean englishTitle matching adult title is vetoed', () {
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('AdultTitleQ', id: 'a1', sourceId: 'src-a', isAdult: true),
+          _item('RomajiClean', id: 'b1', sourceId: 'src-b',
+              englishTitle: 'AdultTitleQ'),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(picks, hasLength(6));
+      expect(picks.any((p) => p.item.title == 'RomajiClean'), isFalse);
+    });
+
+    test('HIGH-1 englishTitle vetoes seed and clean copy in every '
+        'direction', () {
+      // Adult candidate englishTitle == clean seed title: seed not quoted.
+      expect(
+        scoreBecauseYou(
+          candidates: [
+            _item('RomajiX', englishTitle: 'KidsSeed', isAdult: true),
+            ..._candidates(6),
+          ],
+          seeds: [_seed('KidsSeed')],
+          exclusions: BecauseYouExclusions(),
+          adultAllowed: false,
+        ),
+        isEmpty,
+      );
+      // Adult seed englishTitle == clean candidate title.
+      final byAdultSeedEnglish = scoreBecauseYou(
+        candidates: [_item('CleanTwinQ'), ..._candidates(6)],
+        seeds: [
+          _seed('KidsSeed'),
+          _seed('RomajiAdult', genres: const ['Drama'], isAdult: true,
+              englishTitle: 'CleanTwinQ'),
+        ],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(byAdultSeedEnglish, hasLength(6));
+      expect(
+          byAdultSeedEnglish.any((p) => p.item.title == 'CleanTwinQ'),
+          isFalse);
+      // Clean seed englishTitle == adult candidate title: seed not quoted.
+      expect(
+        scoreBecauseYou(
+          candidates: [
+            _item('AdultTitleQ', isAdult: true),
+            ..._candidates(6),
+          ],
+          seeds: [_seed('RomajiSeed', englishTitle: 'AdultTitleQ')],
+          exclusions: BecauseYouExclusions(),
+          adultAllowed: false,
+        ),
+        isEmpty,
+      );
+      // English-to-english, punctuation/case folded.
+      final englishToEnglish = scoreBecauseYou(
+        candidates: [
+          _item('RomajiA', id: 'a1', sourceId: 'src-a', isAdult: true,
+              englishTitle: 'Twin: Title!'),
+          _item('RomajiB', id: 'b1', sourceId: 'src-b',
+              englishTitle: 'twin title'),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(englishToEnglish.any((p) => p.item.title == 'RomajiB'),
+          isFalse);
+      // Adult allowed: no over-veto through englishTitle.
+      final allowed = scoreBecauseYou(
+        candidates: [
+          _item('RomajiAdultQ', id: 'a1', sourceId: 'src-a',
+              englishTitle: 'CleanTwinQ', isAdult: true),
+          _item('CleanTwinQ', id: 'b1', sourceId: 'src-b'),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: true,
+      );
+      expect(allowed.any((p) => p.item.title == 'CleanTwinQ'), isTrue);
+      // Empty englishTitle contributes no identity (no empty over-veto).
+      final emptyEnglish = scoreBecauseYou(
+        candidates: [
+          _item('AdultEmpty', id: 'a1', sourceId: 'src-a', isAdult: true,
+              englishTitle: '  '),
+          _item('CleanEmpty', id: 'b1', sourceId: 'src-b',
+              englishTitle: ''),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(emptyEnglish.any((p) => p.item.title == 'CleanEmpty'), isTrue);
+    });
+
+    test('MEDIUM-1 explicit adult genres form no Kids/adult-off row and '
+        'are never named in a reason', () {
+      for (final genre in [
+        'Erotica', 'Adult', 'Hentai', 'Explicit', 'NSFW', '18+',
+        ' erotica ', 'ADULT', 'Adult Only', '18 +', 'R-18', 'Erotic',
+        'Dewasa', 'Adult Animation', 'Erotica, Romance', 'Hentai Anime',
+      ]) {
+        final picks = scoreBecauseYou(
+          candidates: _candidates(6, genres: [genre]),
+          seeds: [_seed('Seed', genres: [genre])],
+          exclusions: BecauseYouExclusions(),
+          adultAllowed: false,
+        );
+        expect(picks, isEmpty, reason: genre);
+        // Seed-only and candidate-only spellings are gated too.
+        expect(
+          scoreBecauseYou(
+            candidates: _candidates(6, genres: const ['Action', 'Drama']),
+            seeds: [_seed('Seed', genres: [genre])],
+            exclusions: BecauseYouExclusions(),
+            adultAllowed: false,
+          ),
+          isEmpty,
+          reason: 'seed $genre',
+        );
+      }
+      // Mixed with a clean genre: pick may survive on the clean genre,
+      // but the adult genre is never the reason quoted to Kids.
+      final mixed = scoreBecauseYou(
+        candidates: _candidates(6, genres: const ['Erotica', 'Action']),
+        seeds: [_seed('Seed', genres: const ['Adult', 'Action'])],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(mixed, hasLength(6));
+      expect(
+        mixed.every((p) => p.reason.genres.join() == 'Action'),
+        isTrue,
+      );
+      // Adult allowed: the same explicit genre may form the row.
+      final allowed = scoreBecauseYou(
+        candidates: _candidates(6, genres: const ['Erotica']),
+        seeds: [_seed('Seed', genres: const ['Erotica'])],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: true,
+      );
+      expect(allowed, hasLength(6));
+      expect(allowed.first.reason.genres, ['Erotica']);
+      // Young Adult is a reading-age genre, not an explicit one.
+      final youngAdult = scoreBecauseYou(
+        candidates: _candidates(6, genres: const ['Young Adult']),
+        seeds: [_seed('Seed', genres: const ['Young Adult'])],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(youngAdult, hasLength(6));
+      // Ecchi stays a non-adult genre (offered in the non-adult list).
+      final ecchi = scoreBecauseYou(
+        candidates: _candidates(6, genres: const ['Ecchi']),
+        seeds: [_seed('Seed', genres: const ['Ecchi'])],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(ecchi, hasLength(6));
+    });
+
+    test('LOW title veto folds punctuation, spacing and accents', () {
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('Veto: Title!', id: 'a1', sourceId: 'src-a', isAdult: true),
+          _item('veto title', id: 'b1', sourceId: 'src-b'),
+          _item('Pokémon Tale', id: 'a2', sourceId: 'src-a', isAdult: true),
+          _item('Pokemon Tale', id: 'b2', sourceId: 'src-b'),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('KidsSeed')],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(picks, hasLength(6));
+      expect(picks.any((p) => p.item.title == 'veto title'), isFalse);
+      expect(picks.any((p) => p.item.title == 'Pokemon Tale'), isFalse);
+      // And against the quoted seed.
+      expect(
+        scoreBecauseYou(
+          candidates: [
+            _item('Seed: Title!', isAdult: true),
+            ..._candidates(6),
+          ],
+          seeds: [_seed('Seed Title')],
+          exclusions: BecauseYouExclusions(),
+          adultAllowed: false,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('LOW external key spellings normalize case, zeros and trim', () {
+      expect(becauseYouCanonicalExternalKeys('MAL:777'), {'mal:777'});
+      expect(becauseYouCanonicalExternalKeys('mal : 00777'), {'mal:777'});
+      expect(becauseYouCanonicalExternalKeys('zm://TV//tmdb:55'),
+          {'tmdb:tv:55'});
+      expect(becauseYouCanonicalExternalKeys(' mal:00777 '), {'mal:777'});
+      expect(becauseYouCanonicalExternalKeys('AL:00888'), {'al:888'});
+      expect(
+        becauseYouCanonicalExternalKeys('TMDB:0055', tmdbIsTv: true),
+        {'tmdb:tv:55'},
+      );
+      expect(becauseYouCanonicalExternalKeys('IMDB:TT000123'),
+          {'imdb:tt123'});
+      expect(becauseYouCanonicalExternalKeys('zm://TV/tmdb:55'),
+          {'tmdb:tv:55'});
+      expect(becauseYouCanonicalExternalKeys('ZM://Movie/TMDB:0056'),
+          {'tmdb:movie:56'});
+      expect(
+        becauseYouCanonicalExternalKeys('zm://TV/tmdb:57/ep/1?x=1'),
+        {'tmdb:tv:57'},
+      );
+      // Stored keys in legacy spellings exclude the canonical twin.
+      final exclusions = BecauseYouExclusions()
+        ..addExternalKeys(const ['MAL:00777', ' tmdb:TV:0055 ']);
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('MalTwin', id: 'x1', sourceId: 'other', malId: 777),
+          _item('TvTwin', id: 'tmdb:55', url: 'zm://tv/tmdb:55',
+              sourceId: 'other2', tmdbId: 55, tmdbIsTv: true),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('Seed')],
+        exclusions: exclusions,
+        adultAllowed: false,
+      );
+      expect(picks.any((p) => p.item.title == 'MalTwin'), isFalse);
+      expect(picks.any((p) => p.item.title == 'TvTwin'), isFalse);
+      // Adult veto through a legacy-spelled identity key.
+      final vetoed = scoreBecauseYou(
+        candidates: [
+          _item('CleanSpelling', id: 'c1', sourceId: 'other', malId: 778),
+          ..._candidates(6),
+        ],
+        seeds: [
+          _seed('KidsSeed'),
+          _seed('AdultSpelling', genres: const ['Drama'], isAdult: true,
+              identityKeys: const {'MAL:00778'}),
+        ],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(vetoed.any((p) => p.item.title == 'CleanSpelling'), isFalse);
     });
   });
 }

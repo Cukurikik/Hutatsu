@@ -56,6 +56,7 @@ class BecauseYouSeed {
     required this.genres,
     required this.completed,
     required this.weight,
+    this.englishTitle,
     this.reading = false,
     this.isAdult = false,
     this.identityKeys = const {},
@@ -65,6 +66,10 @@ class BecauseYouSeed {
   /// id key). Never shown.
   final String key;
   final String title;
+
+  /// Alternative (English) title spelling, when known: the same work
+  /// under its other name. Veto identity only, never quoted.
+  final String? englishTitle;
   final List<String> genres;
   final bool completed;
   final int weight;
@@ -88,8 +93,14 @@ class BecauseYouExclusions {
     Set<String>? externalKeys,
     Set<String>? exactKeys,
   }) : identityKeys = identityKeys ?? <(String, String, String)>{},
-       externalKeys = externalKeys ?? <String>{},
-       exactKeys = exactKeys ?? <String>{};
+       externalKeys = {
+         for (final key in externalKeys ?? const <String>{})
+           ?becauseYouNormalizeExternalKey(key),
+       },
+       exactKeys = {
+         for (final key in exactKeys ?? const <String>{})
+           becauseYouNormalizeIdentityKey(key),
+       };
 
   final Set<(String, String, String)> identityKeys;
   final Set<String> externalKeys;
@@ -101,38 +112,111 @@ class BecauseYouExclusions {
     final identity = item.identityKey;
     if (identity != null) identityKeys.add(identity);
     externalKeys.addAll(becauseYouExternalKeys(item));
-    if (item.id.isNotEmpty) exactKeys.add('${item.sourceId}::${item.id}');
-  }
-
-  void addExact(String sourceId, String id) {
-    if (sourceId.isNotEmpty && id.isNotEmpty) {
-      exactKeys.add('$sourceId::$id');
+    if (item.id.trim().isNotEmpty) {
+      exactKeys.add(becauseYouExactKey(item.sourceId, item.id));
     }
   }
 
-  /// External keys carried by a history/ledger row. Only the canonical
-  /// spellings a candidate can generate are accepted, so a corrupt or
-  /// hand-edited row cannot invent an exclusion (or a match).
+  void addExact(String sourceId, String id) {
+    if (sourceId.trim().isNotEmpty && id.trim().isNotEmpty) {
+      exactKeys.add(becauseYouExactKey(sourceId, id));
+    }
+  }
+
+  /// External keys carried by a history/ledger row. Legacy spellings
+  /// (`MAL:777`, `mal:00777`, padded) normalize to the canonical key
+  /// a candidate generates; anything that is not a catalogue key at
+  /// all is dropped, so a corrupt row cannot invent a match.
   void addExternalKeys(Iterable<String> keys) {
     for (final key in keys) {
-      if (_externalKeyPattern.hasMatch(key)) externalKeys.add(key);
+      final normalized = becauseYouNormalizeExternalKey(key);
+      if (normalized != null) externalKeys.add(normalized);
     }
   }
 
   bool excludes(MediaItem item) {
     final identity = item.identityKey;
     if (identity != null && identityKeys.contains(identity)) return true;
-    if (item.id.isNotEmpty &&
-        exactKeys.contains('${item.sourceId}::${item.id}')) {
+    if (item.id.trim().isNotEmpty &&
+        exactKeys.contains(becauseYouExactKey(item.sourceId, item.id))) {
       return true;
     }
     return becauseYouExternalKeys(item).any(externalKeys.contains);
   }
 }
 
-final RegExp _externalKeyPattern = RegExp(
-  r'^(mal|al):\d+$|^tmdb:(movie|tv):\d+$|^imdb:tt\d+$',
-);
+String _stripLeadingZeros(String digits) {
+  final stripped = digits.replaceFirst(RegExp(r'^0+'), '');
+  return stripped.isEmpty ? '0' : stripped;
+}
+
+/// The canonical spelling of a stored external key, or null when
+/// [raw] is not a catalogue key. Case, edge padding and leading
+/// zeros are legacy spellings of the same key (`MAL:00777` is
+/// `mal:777`, `IMDB:TT000123` is `imdb:tt123`), never a different
+/// title, so every consumer normalizes through here. A bare
+/// `tmdb:<n>` has no namespace and is not a key by itself.
+String? becauseYouNormalizeExternalKey(String raw) {
+  final id = raw.trim().toLowerCase().replaceAll('：', ':');
+  final simple = RegExp(r'^(mal|al)\s*:\s*(\d+)$').firstMatch(id);
+  if (simple != null) {
+    return '${simple.group(1)}:${_stripLeadingZeros(simple.group(2)!)}';
+  }
+  final tmdb = RegExp(r'^tmdb\s*:\s*(movie|tv)\s*:\s*(\d+)$')
+      .firstMatch(id);
+  if (tmdb != null) {
+    return 'tmdb:${tmdb.group(1)}:${_stripLeadingZeros(tmdb.group(2)!)}';
+  }
+  final imdb = RegExp(r'^imdb\s*:\s*tt(\d+)$').firstMatch(id);
+  if (imdb != null) return 'imdb:tt${_stripLeadingZeros(imdb.group(1)!)}';
+  return null;
+}
+
+/// Exact `source::id` key with a canonical-id spelling normalized
+/// inside it, so a history row spelling `MAL:00777` and a candidate
+/// spelling `mal:777` under the same source are the same exact key.
+String becauseYouExactKey(String sourceId, String id) {
+  final canonical = becauseYouCanonicalExternalKeys(id);
+  final normalizedId = canonical.length == 1 ? canonical.first : id.trim();
+  return '${sourceId.trim()}::$normalizedId';
+}
+
+/// The folded-title veto identity for [raw], or null when the title
+/// folds to nothing (empty / punctuation-only titles contribute no
+/// identity, so they cannot veto unrelated titles by an empty
+/// match). Folding is the app's own title normalization: case,
+/// punctuation, spacing and accents do not make a different work
+/// (`Veto: Title!` is `veto title`).
+String? becauseYouTitleIdentity(String? raw) {
+  if (raw == null) return null;
+  final folded = normalizeTitle(raw);
+  if (folded.isEmpty) return null;
+  return 'title:$folded';
+}
+
+/// Normalize any identity key a caller hands in (veto identities,
+/// seed identity keys, stored exact keys) to the spelling the
+/// scorer itself generates: external keys canonicalized, title
+/// identities folded, exact keys' canonical ids normalized.
+/// Anything else (a seed key, a catalogue identity) passes through
+/// trimmed, so no caller spelling can slip past the veto.
+String becauseYouNormalizeIdentityKey(String key) {
+  final trimmed = key.trim();
+  if (trimmed.toLowerCase().startsWith('title:')) {
+    return becauseYouTitleIdentity(trimmed.substring('title:'.length)) ??
+        trimmed.toLowerCase();
+  }
+  final external = becauseYouNormalizeExternalKey(trimmed);
+  if (external != null) return external;
+  final split = trimmed.indexOf('::');
+  if (split > 0) {
+    return becauseYouExactKey(
+      trimmed.substring(0, split),
+      trimmed.substring(split + 2),
+    );
+  }
+  return trimmed;
+}
 
 /// External keys spelled by a canonical catalogue id, as history and
 /// ledger rows carry it in their show id / show url (`mal:<n>`,
@@ -144,36 +228,58 @@ final RegExp _externalKeyPattern = RegExp(
 /// no TMDB key rather than guessing movie vs TV. A `zm://tv|movie`
 /// link kind is stronger evidence than the flag — saved series
 /// carry `tmdbIsTv` false while their link says tv — so the link
-/// kind wins over a lost or wrong flag.
+/// kind wins over a lost or wrong flag. Scheme, kind and prefix
+/// case, edge padding, leading zeros, and a chapter/episode/query
+/// suffix are spellings, not different titles: `zm://TV/TMDB:0055`,
+/// `MAL:00777` and `mal:777/chapter/1` all read canonically.
 Set<String> becauseYouCanonicalExternalKeys(
   String raw, {
   bool? tmdbIsTv,
 }) {
   var id = raw.trim();
-  if (id.startsWith('zm://')) {
-    final rest = id.substring('zm://'.length);
-    final slash = rest.indexOf('/');
-    if (slash < 0) return const {};
-    final kind = rest.substring(0, slash);
-    id = rest.substring(slash + 1).split('/').first;
-    tmdbIsTv = switch (kind) {
+  String? linkKind;
+  final zm = RegExp(r'^zm://', caseSensitive: false).firstMatch(id);
+  if (zm != null) {
+    final segments = id
+        .substring(zm.end)
+        .split('/')
+        .where((segment) => segment.trim().isNotEmpty)
+        .toList();
+    if (segments.length < 2) return const {};
+    linkKind = segments.first.trim().toLowerCase();
+    id = segments[1];
+    tmdbIsTv = switch (linkKind) {
       'tv' => true,
       'movie' => false,
       _ => tmdbIsTv,
     };
+  } else {
+    // A chapter-style suffix on a canonical id (`mal:777/chapter/1`)
+    // still spells the title; a real URL's first segment does not
+    // match a canonical prefix and falls through unmatched below.
+    final first = id.split('/').first.trim();
+    if (RegExp(
+      r'^(mal|al|tmdb|imdb):',
+      caseSensitive: false,
+    ).hasMatch(first)) {
+      id = first;
+    }
   }
-  final mal = RegExp(r'^mal:(\d+)$').firstMatch(id);
-  if (mal != null) return {'mal:${mal.group(1)}'};
-  final al = RegExp(r'^al:(\d+)$').firstMatch(id);
-  if (al != null) return {'al:${al.group(1)}'};
-  final tmdb = RegExp(r'^tmdb:(\d+)$').firstMatch(id);
+  id = id.split('?').first.split('#').first.trim().toLowerCase();
+  final normalized = becauseYouNormalizeExternalKey(id);
+  if (normalized != null) return {normalized};
+  final tmdb = RegExp(r'^tmdb\s*:\s*(\d+)$').firstMatch(id);
   if (tmdb != null) {
     if (tmdbIsTv == null) return const {};
-    return {'tmdb:${tmdbIsTv ? 'tv' : 'movie'}:${tmdb.group(1)}'};
+    return {
+      'tmdb:${tmdbIsTv ? 'tv' : 'movie'}:'
+          '${_stripLeadingZeros(tmdb.group(1)!)}',
+    };
   }
-  final imdb = RegExp(r'^(?:imdb:)?(tt\d+)$').firstMatch(id);
-  if (imdb != null && id.startsWith('imdb:')) {
-    return {'imdb:${imdb.group(1)}'};
+  // A tv/movie link carrying a bare numeric id spells its TMDB id.
+  if ((linkKind == 'tv' || linkKind == 'movie') &&
+      RegExp(r'^\d+$').hasMatch(id)) {
+    return {'tmdb:$linkKind:${_stripLeadingZeros(id)}'};
   }
   return const {};
 }
@@ -188,7 +294,12 @@ Set<String> becauseYouExternalKeys(MediaItem item) => {
   if (item.anilistId != null) 'al:${item.anilistId}',
   if (item.tmdbId != null)
     'tmdb:${item.tmdbNamespaceIsTv ? 'tv' : 'movie'}:${item.tmdbId}',
-  if (item.imdbId != null && item.imdbId!.isNotEmpty) 'imdb:${item.imdbId}',
+  if (item.imdbId != null && item.imdbId!.trim().isNotEmpty)
+    ?becauseYouNormalizeExternalKey(
+      item.imdbId!.trim().toLowerCase().startsWith('imdb:')
+          ? item.imdbId!
+          : 'imdb:${item.imdbId!.trim()}',
+    ),
   ...becauseYouCanonicalExternalKeys(
     item.id,
     tmdbIsTv: item.tmdbNamespaceIsTv,
@@ -239,14 +350,67 @@ class _Candidate {
   final Map<String, String> genres;
 }
 
+/// Genres that are adult by definition, folded the title way
+/// (case/punctuation/spacing stripped: `18 +`, `R-18` and
+/// `Adult Only` fold to `18`, `r18`, `adultonly`). `Hentai` is
+/// AniList's adult genre and `Erotica` MAL's explicit genre beside
+/// it; `Adult`/`Explicit`/`NSFW`/`18+` are the spellings extension
+/// sources carry, `Dewasa` the Indonesian one. Ecchi is NOT here:
+/// it is offered in the non-adult genre list. Young Adult is not
+/// here either: it is a reading-age genre, not an explicit one.
+const Set<String> _adultGenres = {
+  'hentai',
+  'erotica',
+  'erotic',
+  'adult',
+  'adultonly',
+  'adultsonly',
+  'explicit',
+  'explicitcontent',
+  'nsfw',
+  '18',
+  '18plus',
+  'r18',
+  'dewasa',
+  'porn',
+  'pornographic',
+  'xxx',
+  'mature',
+  'smut',
+  'lewd',
+  'sexual',
+  'sexualcontent',
+  'nudity',
+  'hardcore',
+  'softcore',
+};
+
+/// Whether [genre] names adult content: an exact folded marker, or
+/// a compound carrying one as a token (`Adult Animation`,
+/// `Erotica, Romance`, `Hentai Anime` are spellings sources emit).
+/// `Young Adult` is exempt: a reading-age genre, not explicit.
+bool _isAdultGenre(String genre) {
+  if (_adultGenres.contains(normalizeTitle(genre))) return true;
+  final lowered = genre.toLowerCase().replaceAll('young adult', ' ');
+  final tokens = lowered.split(RegExp(r'[^a-z0-9]+'));
+  const markers = {
+    'hentai', 'erotica', 'erotic', 'adult', 'explicit', 'nsfw',
+    'dewasa', 'porn', 'pornographic', 'xxx', 'mature', 'smut',
+    'lewd', 'sexual', 'nudity', 'hardcore', 'softcore', '18',
+  };
+  return tokens.any(markers.contains);
+}
+
 Map<String, String> _genreMap(List<String> genres, bool adultAllowed) {
   final out = <String, String>{};
   for (final genre in genres) {
     final normalized = _normalizeGenre(genre);
     if (normalized.isEmpty) continue;
-    // The one genre that is adult by definition follows the same
-    // gate as an adult flag: off means it neither seeds nor matches.
-    if (!adultAllowed && normalized == 'hentai') continue;
+    // A genre that is adult by definition follows the same gate as
+    // an adult flag: off (Kids / adult metadata off) means it
+    // neither seeds, nor matches, nor is named in a reason. A clean
+    // genre beside it may still carry the pick.
+    if (!adultAllowed && _isAdultGenre(genre)) continue;
     out.putIfAbsent(normalized, () => becauseYouSafeText(genre, maxChars: 40));
   }
   return out;
@@ -267,16 +431,29 @@ String _identityText(MediaItem item) {
 
 /// Every identity a title is known by, for the adult veto: external
 /// keys, exact source+id, exact catalogue identity, and the folded
-/// title (the same work arriving from two stores may share nothing
-/// else). Empty id/title contribute nothing, so an identity-less
-/// adult copy cannot veto unrelated identity-less titles by an
+/// title AND folded englishTitle (the same work arriving from two
+/// stores may share nothing else, and its main title spelling
+/// itself flips romaji/English with the language preference, so
+/// the alternative title is an identity in both directions).
+/// Empty id/title contribute nothing, so an identity-less adult
+/// copy cannot veto unrelated identity-less titles by an
 /// empty-string match.
 Set<String> becauseYouItemIdentities(MediaItem item) => {
   ...becauseYouExternalKeys(item),
-  if (item.id.isNotEmpty) '${item.sourceId}::${item.id}',
+  if (item.id.trim().isNotEmpty) becauseYouExactKey(item.sourceId, item.id),
   if (_identityText(item).isNotEmpty) 'identity:${_identityText(item)}',
-  if (item.title.trim().isNotEmpty)
-    'title:${item.title.trim().toLowerCase()}',
+  ?becauseYouTitleIdentity(item.title),
+  ?becauseYouTitleIdentity(item.englishTitle),
+};
+
+/// Every identity a seed is known by, normalized to the spellings
+/// [becauseYouItemIdentities] generates, so adult evidence in any
+/// spelling vetoes the clean seed and vice versa.
+Set<String> becauseYouSeedIdentities(BecauseYouSeed seed) => {
+  becauseYouNormalizeIdentityKey(seed.key),
+  ?becauseYouTitleIdentity(seed.title),
+  ?becauseYouTitleIdentity(seed.englishTitle),
+  for (final key in seed.identityKeys) becauseYouNormalizeIdentityKey(key),
 };
 
 String _genreListKey(List<String> genres) =>
@@ -334,15 +511,12 @@ List<BecauseYouPick> scoreBecauseYou({
   // the evidence counts even when that copy could never be a
   // pick), and the caller's veto-only identities — then drop any
   // seed or candidate sharing one.
-  Set<String> seedIdentities(BecauseYouSeed seed) => {
-    seed.key,
-    if (seed.title.trim().isNotEmpty)
-      'title:${seed.title.trim().toLowerCase()}',
-    ...seed.identityKeys,
-  };
+  Set<String> seedIdentities(BecauseYouSeed seed) =>
+      becauseYouSeedIdentities(seed);
   final adultVeto = <String>{
     if (!adultAllowed) ...{
-      ...adultVetoIdentities,
+      for (final key in adultVetoIdentities)
+        becauseYouNormalizeIdentityKey(key),
       for (final seed in seeds)
         if (seed.isAdult) ...seedIdentities(seed),
       for (final item in candidates)
@@ -366,7 +540,9 @@ List<BecauseYouPick> scoreBecauseYou({
   }
   final seedByTitle = <String, _Seed>{};
   for (final entry in seedByKey.values) {
-    final titleKey = entry.seed.title.trim().toLowerCase();
+    final folded = normalizeTitle(entry.seed.title);
+    final titleKey =
+        folded.isEmpty ? entry.seed.title.trim().toLowerCase() : folded;
     final existing = seedByTitle[titleKey];
     if (existing == null || seedWins(entry.seed, existing.seed)) {
       seedByTitle[titleKey] = entry;

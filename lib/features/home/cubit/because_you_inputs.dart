@@ -122,6 +122,7 @@ BecauseYouSeed? _librarySeed(
         : becauseYouWatchingWeight,
     reading: _readingKind(kind),
     isAdult: item.isAdult,
+    englishTitle: item.englishTitle,
     identityKeys: becauseYouItemIdentities(item),
   );
 }
@@ -137,6 +138,7 @@ int _itemFingerprint(MediaItem item) => Object.hashAll([
   item.sourceId,
   item.id,
   item.title,
+  item.englishTitle,
   item.url,
   item.type,
   item.isAdult,
@@ -332,7 +334,8 @@ List<BecauseYouPick> becauseYouPicks({
           ? false
           : null;
       final rowExternalKeys = <String>{
-        ...entry.externalKeys,
+        for (final key in entry.externalKeys)
+          ?becauseYouNormalizeExternalKey(key),
         ...becauseYouCanonicalExternalKeys(
           entry.showId,
           tmdbIsTv: formatIsTv,
@@ -346,9 +349,9 @@ List<BecauseYouPick> becauseYouPicks({
       exclusions.addExternalKeys(rowExternalKeys);
       final rowIdentities = <String>{
         ...rowExternalKeys,
-        if (entry.showId.isNotEmpty) '${entry.sourceId}::${entry.showId}',
-        if (entry.title.trim().isNotEmpty)
-          'title:${entry.title.trim().toLowerCase()}',
+        if (entry.showId.trim().isNotEmpty)
+          becauseYouExactKey(entry.sourceId, entry.showId),
+        ?becauseYouTitleIdentity(entry.title),
       };
       // Adult evidence vetoes across daily rows and sources alike,
       // whatever this row's own completion/format: a title the
@@ -364,7 +367,7 @@ List<BecauseYouPick> becauseYouPicks({
       if (!adultAllowed && entry.isAdult == null) continue;
       seeds.add(
         BecauseYouSeed(
-          key: '${entry.sourceId}::${entry.showId}',
+          key: becauseYouExactKey(entry.sourceId, entry.showId),
           title: entry.title,
           genres: entry.genres,
           completed: true,
@@ -415,6 +418,13 @@ List<BecauseYouPick> becauseYouPicks({
       exclusions.addExternalKeys(
         becauseYouCanonicalExternalKeys(entry.detailUrl),
       );
+      // The chapter url is twin evidence too: a legacy row with an
+      // opaque showId and an empty showUrl still spells its
+      // canonical id in the chapter link (`zm://manga/al:<n>/c1`),
+      // the read-side mirror of the watch episodeUrl above.
+      exclusions.addExternalKeys(
+        becauseYouCanonicalExternalKeys(entry.chapterUrl),
+      );
     }
   }
 
@@ -422,12 +432,7 @@ List<BecauseYouPick> becauseYouPicks({
   // scorer applies the same veto among the seeds it receives).
   if (!adultAllowed && adultVeto.isNotEmpty) {
     seeds.removeWhere(
-      (seed) => <String>{
-        seed.key,
-        if (seed.title.trim().isNotEmpty)
-          'title:${seed.title.trim().toLowerCase()}',
-        ...seed.identityKeys,
-      }.any(adultVeto.contains),
+      (seed) => becauseYouSeedIdentities(seed).any(adultVeto.contains),
     );
   }
 
