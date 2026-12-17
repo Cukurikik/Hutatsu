@@ -1,0 +1,14 @@
+{
+  "name": "Hutatsu (cermin statis)",
+  "short_name": "Hutatsu",
+  "description": "Cermin statis halaman Hutatsu. Situs utama: https://hutatsu.vercel.app",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#10131f",
+  "theme_color": "#10131f",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,29 @@
+# Hutatsu Pages mirror (Cloudflare C7). This mirror serves ONLY the intro
+# pages. Everything account- or release-related lives on the canonical site
+# https://hutatsu.vercel.app — never add auth/download/privacy pages here.
+# 302 (not 301): the mirror is temporary infrastructure, the canonical paths
+# may move; do not let browsers cache these redirects permanently.
+
+# Downloads and privacy exist on the canonical site.
+/download  https://hutatsu.vercel.app/download/  302
+/download/*  https://hutatsu.vercel.app/download/  302
+/en/download  https://hutatsu.vercel.app/en/download/  302
+/en/download/*  https://hutatsu.vercel.app/en/download/  302
+/privacy  https://hutatsu.vercel.app/privacy/  302
+/privacy/*  https://hutatsu.vercel.app/privacy/  302
+/en/privacy  https://hutatsu.vercel.app/en/privacy/  302
+/en/privacy/*  https://hutatsu.vercel.app/en/privacy/  302
+
+# Sign-in lives on the canonical site only. No auth placeholder here.
+/auth  https://hutatsu.vercel.app/auth/  302
+/auth/*  https://hutatsu.vercel.app/auth/:splat  302
+/login  https://hutatsu.vercel.app/auth/  302
+/en/auth  https://hutatsu.vercel.app/auth/  302
+/en/auth/*  https://hutatsu.vercel.app/auth/:splat  302
+/en/login  https://hutatsu.vercel.app/auth/  302
+
+# Deep-link routes (/open/*, /pair/*, /tv-connect/*) intentionally have NO
+# rule here: Cloudflare Pages does not support rewrite-to-404 rules, and no
+# asset exists at those paths, so Pages serves /404.html with status 404
+# automatically. Add a 302 to the canonical site only when those routes
+# are live there.

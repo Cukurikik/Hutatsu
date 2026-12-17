@@ -1,0 +1,7 @@
+# Hutatsu Pages mirror (Cloudflare C7). Static output only, no build step,
+# no environment variables, no secrets: this mirror holds no credentials.
+# Deploy (after check_pages_landing.py passes):
+#   wrangler pages deploy cloudflare/pages-landing/public --project-name hutatsu-landing
+name = "hutatsu-landing"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"

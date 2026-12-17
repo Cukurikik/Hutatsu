@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Hutatsu">
+  <rect width="64" height="64" rx="14" fill="#10131f"/>
+  <path fill="#ff4d57" d="M42 10a24 24 0 1 0 12 36A27 27 0 0 1 42 10z"/>
+  <path stroke="#f2f3f7" stroke-width="4" stroke-linecap="round" d="M18 50 L46 16"/>
+</svg>
