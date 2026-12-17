@@ -1791,6 +1791,20 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         sl.isRegistered<ViewerProfileStore>() &&
         sl<ViewerProfileStore>().dataProfileId == kGuestProfileId,
     incognito: () => IncognitoMode.on,
+    // Actual viewer identity for snapshot same/opening:
+    // owner + dataProfileId (the torrentIdentity shape),
+    // NEVER ProfileSources.effective() — the bucket aliases
+    // uses-primary/guest/other-account-default onto
+    // `default`, which made those switches look like the
+    // same profile (no clear) or a gate opening (auto
+    // reload) in the catalog guard (R78 review MEDIUM).
+    // Read live like the gate inputs above; before the
+    // first load ownerKey/dataProfileId already read as
+    // the stored owner/default, so a first load landing on
+    // that same viewer still counts as opening.
+    viewerIdentity: () => sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>().torrentIdentity
+        : 'unloaded',
   );
   await echoManager.init();
   sl.registerSingleton<EchoManager>(echoManager);

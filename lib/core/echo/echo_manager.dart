@@ -99,9 +99,26 @@ class EchoRepo {
 /// Kids/guest transition, 18+ toggle or incognito flip
 /// mid-flight discards the result instead of surfacing it
 /// under the new context.
+///
+/// Two different identities ride here and must never be
+/// conflated (R78 review MEDIUM, alias identity):
+/// [viewerIdentity] is the ACTUAL viewer
+/// (`<owner>:<dataProfileId>`, the torrentIdentity shape) and
+/// decides same/opening; [sourceProfileId] is only the
+/// EFFECTIVE source bucket (`ProfileSources.effective()`),
+/// which aliases a uses-primary profile, the guest bucket
+/// and every account's default profile onto `default`.
+/// Keying same/opening on the bucket alone made a
+/// uses-primary -> primary switch look identical (no clear
+/// at all), and a Kids uses-primary -> adult primary,
+/// guest -> signed-in or account A -> account B switch look
+/// like a gate opening for the same profile, so cleared
+/// catalog/detail state auto-reloaded under a viewer who
+/// never tapped into it.
 class EchoContextSnapshot {
   const EchoContextSnapshot({
-    required this.profileId,
+    required this.viewerIdentity,
+    required this.sourceProfileId,
     required this.identityLoaded,
     required this.isKids,
     required this.isGuest,
@@ -109,7 +126,13 @@ class EchoContextSnapshot {
     required this.nsfwAllowed,
   });
 
-  final String profileId;
+  /// Actual viewer: `<owner>:<dataProfileId>`.
+  final String viewerIdentity;
+
+  /// Effective source bucket the viewer's lists read from.
+  /// Ownership/enabled checks use this; identity equality
+  /// never does.
+  final String sourceProfileId;
   final bool identityLoaded;
   final bool isKids;
   final bool isGuest;
@@ -119,7 +142,8 @@ class EchoContextSnapshot {
   final bool nsfwAllowed;
 
   bool sameAs(EchoContextSnapshot other) =>
-      profileId == other.profileId &&
+      viewerIdentity == other.viewerIdentity &&
+      sourceProfileId == other.sourceProfileId &&
       identityLoaded == other.identityLoaded &&
       isKids == other.isKids &&
       isGuest == other.isGuest &&
@@ -127,17 +151,24 @@ class EchoContextSnapshot {
       nsfwAllowed == other.nsfwAllowed;
 
   /// Whether moving from this snapshot to [other] is an
-  /// OPENING transition for the SAME profile: a blocker is
-  /// removed (identity loads, guest leaves, 18+ gate opens,
-  /// Kids lifts) and no blocker is added. A profile switch,
-  /// an incognito flip, a gate closing or a merely different
-  /// context is NOT opening — cleared catalog state stays
+  /// OPENING transition for the SAME viewer on the SAME
+  /// source bucket: a blocker is removed (identity loads,
+  /// guest leaves, 18+ gate opens, Kids lifts on the same
+  /// profile) and no blocker is added. A profile/account
+  /// switch — including one the effective bucket aliases
+  /// onto the same id (uses-primary, guest, Kids -> adult,
+  /// another account's default) — a bucket flip, an
+  /// incognito flip, a gate closing or a merely different
+  /// context is NOT opening: cleared catalog state stays
   /// cleared instead of reloading under a context the user
-  /// never tapped into (R78 review MEDIUM-A). Pre-identity
-  /// counts as effective-Kids, so identity resolving to a
-  /// Kids profile is an opening, not a Kids closing.
+  /// never tapped into (R78 review MEDIUM-A + alias).
+  /// Pre-identity counts as effective-Kids, so identity
+  /// resolving to a Kids profile is an opening, not a Kids
+  /// closing — but only when the viewer identity already
+  /// read as that same viewer before the load landed.
   bool opensTo(EchoContextSnapshot other) {
-    if (profileId != other.profileId ||
+    if (viewerIdentity != other.viewerIdentity ||
+        sourceProfileId != other.sourceProfileId ||
         incognito != other.incognito) {
       return false;
     }
@@ -182,6 +213,7 @@ class EchoManager extends ChangeNotifier {
     bool Function()? isKids,
     bool Function()? isGuest,
     bool Function()? incognito,
+    String Function()? viewerIdentity,
     IndexCache? indexCache,
     IndexFetcher? indexFetcher,
     EchoExtensionService? service,
@@ -195,6 +227,7 @@ class EchoManager extends ChangeNotifier {
        _isKids = isKids,
        _isGuest = isGuest,
        _incognito = incognito,
+       _viewerIdentity = viewerIdentity,
        _service = service ?? EchoExtensionService(dio: dio),
        androidSupported = androidSupported ?? Platform.isAndroid;
 
@@ -214,6 +247,12 @@ class EchoManager extends ChangeNotifier {
   final bool Function()? _isKids;
   final bool Function()? _isGuest;
   final bool Function()? _incognito;
+
+  /// Actual viewer identity (`<owner>:<dataProfileId>`),
+  /// wired in the injector from ViewerProfileStore. Absent
+  /// (tests, no profile store) the snapshot falls back to
+  /// the effective bucket, the pre-alias behaviour.
+  final String Function()? _viewerIdentity;
   final EchoExtensionService _service;
 
   /// Echo extensions are Android DEX; other platforms get an
@@ -228,7 +267,14 @@ class EchoManager extends ChangeNotifier {
   final SerialQueue _switchQueue = SerialQueue();
   final SerialQueue _recordQueue = SerialQueue();
   int _searchGeneration = 0;
-  final Set<String> _loadedArtifacts = {};
+  /// Artifact key -> version stamp of the record that was
+  /// actually loaded into the native registry. Version-
+  /// bound, not key-only: a record replaced by a newer
+  /// version (update landing while the old version loads,
+  /// or any record swap) must load again and re-learn its
+  /// capabilities instead of the old version's loaded mark
+  /// covering it forever (R78 review LOW).
+  final Map<String, String> _loadedArtifacts = {};
 
   // Playback-stop listeners. A set, not a single callback
   // slot: constructing a second player must never silently
@@ -347,7 +393,8 @@ class EchoManager extends ChangeNotifier {
   bool get incognito => _incognito?.call() ?? false;
 
   EchoContextSnapshot captureContext() => EchoContextSnapshot(
-    profileId: _profileId,
+    viewerIdentity: _viewerIdentity?.call() ?? _profileId,
+    sourceProfileId: _profileId,
     identityLoaded: identityLoaded,
     isKids: isKids,
     isGuest: isGuest,
@@ -996,7 +1043,7 @@ class EchoManager extends ChangeNotifier {
       }
       return;
     }
-    var justInstalled = false;
+    String? installedStamp;
     if (enabled) {
       // Inside the queue, before any dialog or load: the
       // profile that asked must still be active and its
@@ -1049,7 +1096,7 @@ class EchoManager extends ChangeNotifier {
           map['installed'] = installed;
           await _box.put(repo.key, map);
         });
-        justInstalled = true;
+        installedStamp = _recordStamp(record);
       }
       // Recheck after every await (queue, dialog, download):
       // a profile switch or a gate closing meanwhile cancels
@@ -1061,8 +1108,9 @@ class EchoManager extends ChangeNotifier {
         targetProfileId: profileId,
         guardProfileId: guardProfileId,
       );
-      if (justInstalled) {
-        _loadedArtifacts.add(freshRepo.artifactKey(freshExt));
+      if (installedStamp != null) {
+        _loadedArtifacts[freshRepo.artifactKey(freshExt)] =
+            installedStamp;
       }
     }
     final written = await _recordQueue.run(() async {
@@ -1274,7 +1322,8 @@ class EchoManager extends ChangeNotifier {
           'recorded. Try again.',
         );
       }
-      _loadedArtifacts.add(freshRepo.artifactKey(freshExt));
+      _loadedArtifacts[freshRepo.artifactKey(freshExt)] =
+          _recordStamp(record);
     });
     _changed();
   }
@@ -1370,7 +1419,7 @@ class EchoManager extends ChangeNotifier {
           'recorded. Try again.',
         );
       }
-      _loadedArtifacts.add(artifactKey);
+      _loadedArtifacts[artifactKey] = _recordStamp(record);
     });
     _changed();
   }
@@ -1411,10 +1460,21 @@ class EchoManager extends ChangeNotifier {
     return null;
   }
 
+  /// Identity of one installed record version: the file
+  /// plus the version/code recorded for it. Two records
+  /// with the same stamp are the same loaded artifact; a
+  /// different stamp is a different version, however it
+  /// landed.
+  String _recordStamp(Map<dynamic, dynamic>? record) =>
+      '${record?['path']}|${record?['version']}|${record?['code']}';
+
   Future<void> _ensureLoaded(EchoRepo repo, EchoExtensionInfo ext) async {
     final artifactKey = repo.artifactKey(ext);
-    if (_loadedArtifacts.contains(artifactKey)) return;
     final record = repo.installed[ext.id];
+    if (record != null &&
+        _loadedArtifacts[artifactKey] == _recordStamp(record)) {
+      return;
+    }
     final path = record?['path'] as String?;
     if (path == null || path.isEmpty) {
       throw const EchoInstallException('This extension is not installed.');
@@ -1430,7 +1490,12 @@ class EchoManager extends ChangeNotifier {
         'quarantined by the trust gate.',
       );
     }
-    _loadedArtifacts.add(artifactKey);
+    // Stamp the version that was loaded, not whatever the
+    // record says now: if an update replaced the record
+    // during the load, the next ensure sees a stamp
+    // mismatch and loads (and learns capabilities from)
+    // the new version instead of trusting this mark.
+    _loadedArtifacts[artifactKey] = _recordStamp(record);
     // Learn capabilities for records installed before they
     // were recorded, so browse/radio buttons can be honest
     // without another load. Best-effort device state only.
@@ -1449,9 +1514,7 @@ class EchoManager extends ChangeNotifier {
       // the old version's capabilities must not be overlaid
       // onto the new version's record (R78 review LOW).
       bool sameVersion(Map<dynamic, dynamic> r) =>
-          '${r['path']}' == '${record?['path']}' &&
-          '${r['version']}' == '${record?['version']}' &&
-          '${r['code']}' == '${record?['code']}';
+          _recordStamp(r) == _recordStamp(record);
       if (!sameVersion(currentRecord)) return;
       final updated = Map<String, dynamic>.from(currentRecord);
       var dirty = false;
@@ -1518,13 +1581,13 @@ class EchoManager extends ChangeNotifier {
       // A context switch mid-search must not load the next
       // extension's code under the new context.
       if (!stillCurrent()) return const [];
-      if (_currentlyActive(artifactKey, captured.profileId) == null) {
+      if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
         continue;
       }
       try {
         await _ensureLoaded(active.repo, active.extension);
         if (!stillCurrent()) return const [];
-        if (_currentlyActive(artifactKey, captured.profileId) == null) {
+        if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
           continue;
         }
         final found = await _service.search(artifactKey, query);
@@ -1533,7 +1596,7 @@ class EchoManager extends ChangeNotifier {
         // extension that is no longer active, are dropped
         // instead of surfacing under the new context.
         if (!stillCurrent()) return const [];
-        if (_currentlyActive(artifactKey, captured.profileId) == null) {
+        if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
           continue;
         }
         // Explicit / adult-signalled tracks are adult-gated
@@ -1669,7 +1732,7 @@ class EchoManager extends ChangeNotifier {
   Future<EchoCatalogFeed?> homeFeed(String artifactKey) async {
     final captured = captureContext();
     _requireCatalogContext(captured);
-    final active = _currentlyActive(artifactKey, captured.profileId);
+    final active = _currentlyActive(artifactKey, captured.sourceProfileId);
     if (active == null) {
       throw const EchoInstallException(
         'This extension is no longer active.',
@@ -1677,14 +1740,14 @@ class EchoManager extends ChangeNotifier {
     }
     await _ensureLoaded(active.repo, active.extension);
     _requireCatalogContext(captured);
-    if (_currentlyActive(artifactKey, captured.profileId) == null) {
+    if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
       throw const EchoInstallException(
         'This extension is no longer active.',
       );
     }
     final raw = await _service.homeFeed(artifactKey);
     _requireCatalogContext(captured);
-    if (_currentlyActive(artifactKey, captured.profileId) == null) {
+    if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
       throw const EchoInstallException(
         'This extension is no longer active.',
       );
@@ -1713,7 +1776,7 @@ class EchoManager extends ChangeNotifier {
     }
     final active = _currentlyActive(
       entity.extensionKey,
-      captured.profileId,
+      captured.sourceProfileId,
     );
     if (active == null) {
       throw const EchoInstallException(
@@ -1722,7 +1785,7 @@ class EchoManager extends ChangeNotifier {
     }
     await _ensureLoaded(active.repo, active.extension);
     _requireCatalogContext(captured);
-    if (_currentlyActive(entity.extensionKey, captured.profileId) ==
+    if (_currentlyActive(entity.extensionKey, captured.sourceProfileId) ==
         null) {
       throw const EchoInstallException(
         'This extension is no longer active.',
@@ -1730,7 +1793,7 @@ class EchoManager extends ChangeNotifier {
     }
     final raw = await _service.catalogDetail(entity);
     _requireCatalogContext(captured);
-    if (_currentlyActive(entity.extensionKey, captured.profileId) ==
+    if (_currentlyActive(entity.extensionKey, captured.sourceProfileId) ==
         null) {
       throw const EchoInstallException(
         'This extension is no longer active.',
@@ -1763,7 +1826,7 @@ class EchoManager extends ChangeNotifier {
         'Radio is not available for this profile.',
       );
     }
-    final active = _currentlyActive(seed.extensionKey, captured.profileId);
+    final active = _currentlyActive(seed.extensionKey, captured.sourceProfileId);
     if (active == null) {
       throw const EchoInstallException(
         'This extension is no longer active.',
@@ -1771,14 +1834,14 @@ class EchoManager extends ChangeNotifier {
     }
     await _ensureLoaded(active.repo, active.extension);
     _requireCatalogContext(captured);
-    if (_currentlyActive(seed.extensionKey, captured.profileId) == null) {
+    if (_currentlyActive(seed.extensionKey, captured.sourceProfileId) == null) {
       throw const EchoInstallException(
         'This extension is no longer active.',
       );
     }
     final raw = await _service.radio(seed);
     _requireCatalogContext(captured);
-    if (_currentlyActive(seed.extensionKey, captured.profileId) == null) {
+    if (_currentlyActive(seed.extensionKey, captured.sourceProfileId) == null) {
       throw const EchoInstallException(
         'This extension is no longer active.',
       );

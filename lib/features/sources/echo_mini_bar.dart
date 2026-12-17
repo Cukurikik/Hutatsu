@@ -39,11 +39,30 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
       listenable: player,
       builder: (context, _) {
         final track = player.current;
-        if (track == null) return const SizedBox.shrink();
+        if (track == null) {
+          // Slider unmounts with the bar: a drag in flight
+          // dies here, it must not resurface (or seek) when
+          // the same track starts again (R78 review LOW).
+          _dragValue = null;
+          _dragTrackKey = null;
+          return const SizedBox.shrink();
+        }
         final duration = player.duration;
         final position = player.position;
         final trackKey =
             '${player.index}:${track.extensionKey}:${track.id}';
+        if (_dragTrackKey != null &&
+            (_dragTrackKey != trackKey ||
+                player.isLive ||
+                duration <= Duration.zero)) {
+          // Track changed, went live or lost its duration
+          // mid-drag: the slider is gone or rebound, so the
+          // stale drag is dropped, not merely hidden — a
+          // later return to the same trackKey must not
+          // repaint the old drag position.
+          _dragValue = null;
+          _dragTrackKey = null;
+        }
         final dragValue = _dragTrackKey == trackKey
             ? _dragValue?.clamp(
                 0.0,
@@ -121,11 +140,23 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                             .clamp(0, duration.inMilliseconds)
                             .toDouble(),
                     max: duration.inMilliseconds.toDouble(),
-                    onChanged: (value) => setState(() {
-                      _dragValue = value;
-                      _dragTrackKey = trackKey;
-                    }),
+                    onChanged: (value) {
+                      // A gesture can outlive the bar (stop /
+                      // navigation unmounts the slider
+                      // mid-drag): never setState after
+                      // dispose.
+                      if (!mounted) return;
+                      setState(() {
+                        _dragValue = value;
+                        _dragTrackKey = trackKey;
+                      });
+                    },
                     onChangeEnd: (value) {
+                      if (!mounted) {
+                        _dragValue = null;
+                        _dragTrackKey = null;
+                        return;
+                      }
                       final sameTrack = _dragTrackKey == trackKey;
                       setState(() {
                         _dragValue = null;

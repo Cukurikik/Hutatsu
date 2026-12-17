@@ -21,6 +21,8 @@ import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
+import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/sources/echo_catalog_screen.dart';
 import 'package:hutatsu/features/sources/echo_mini_bar.dart';
@@ -458,6 +460,7 @@ void main() {
 
     test('context opensTo: opening same profile only', () {
       EchoContextSnapshot snap({
+        String viewer = 'owner:p1',
         String profile = 'p1',
         bool identity = true,
         bool kids = false,
@@ -465,7 +468,8 @@ void main() {
         bool incognito = false,
         bool nsfw = false,
       }) => EchoContextSnapshot(
-        profileId: profile,
+        viewerIdentity: viewer,
+        sourceProfileId: profile,
         identityLoaded: identity,
         isKids: kids,
         isGuest: guest,
@@ -500,6 +504,48 @@ void main() {
       // Mixed open + close is not opening.
       expect(
         snap(guest: true, nsfw: true).opensTo(snap()),
+        isFalse,
+      );
+      // Alias identity: same effective bucket (`default`)
+      // but a different actual viewer is a profile/account
+      // switch — never same, never opening, even when the
+      // flags move in the opening direction (Kids ->
+      // adult, guest -> signed in, 18+ gate opens).
+      final primary = snap(viewer: 'acct-a:default', profile: 'default');
+      final usesPrimary = snap(viewer: 'acct-a:p2', profile: 'default');
+      expect(primary.sameAs(usesPrimary), isFalse);
+      expect(usesPrimary.sameAs(primary), isFalse);
+      expect(
+        snap(
+          viewer: 'acct-a:kids',
+          profile: 'default',
+          kids: true,
+        ).opensTo(snap(viewer: 'acct-a:default', profile: 'default', nsfw: true)),
+        isFalse,
+      );
+      expect(
+        snap(
+          viewer: 'local:__device_guest__',
+          profile: 'default',
+          guest: true,
+        ).opensTo(primary),
+        isFalse,
+      );
+      expect(
+        primary.sameAs(snap(viewer: 'acct-b:default', profile: 'default')),
+        isFalse,
+      );
+      expect(
+        snap(viewer: 'acct-b:default', profile: 'default', nsfw: false)
+            .opensTo(snap(viewer: 'acct-a:default', profile: 'default', nsfw: true)),
+        isFalse,
+      );
+      // Same viewer, bucket flip (uses-primary toggled):
+      // clears, never opening.
+      expect(
+        usesPrimary.opensTo(
+          snap(viewer: 'acct-a:p2', profile: 'p2', nsfw: true),
+        ),
         isFalse,
       );
     });
@@ -768,6 +814,94 @@ void main() {
         manager.repos.single.extensions.single,
       );
     }
+
+    test(
+        'alias identity production: usesPrimary/guest/kids/account '
+        'switch clears, never same or opening', () async {
+      if (!Hive.isBoxOpen(ProfileSources.boxName)) {
+        await Hive.openBox<dynamic>(ProfileSources.boxName);
+      }
+      await Hive.box<dynamic>(ProfileSources.boxName).clear();
+      var active = 'default';
+      var owner = 'acct-a';
+      var dataId = 'default';
+      // Real ProfileSources: p2/kids use the primary list by
+      // default, guest reads the primary bucket — all alias
+      // onto effective `default`.
+      final profiles = ProfileSources(activeProfileId: () => active);
+      nsfwToggle = true;
+      final alias = EchoManager(
+        dio: Dio(),
+        profiles: profiles,
+        viewerIdentity: () => '$owner:$dataId',
+        nsfwAllowed: () => nsfwToggle,
+        identityLoaded: () => identityLoaded,
+        isKids: () => isKids,
+        isGuest: () => isGuest,
+        incognito: () => incognito,
+        service: manager.service,
+        androidSupported: true,
+      );
+      addTearDown(alias.dispose);
+
+      final primary = alias.captureContext();
+      expect(primary.sourceProfileId, 'default');
+      expect(primary.viewerIdentity, 'acct-a:default');
+
+      // uses-primary adult: same bucket, different viewer.
+      active = 'p2';
+      dataId = 'p2';
+      final usesPrimary = alias.captureContext();
+      expect(usesPrimary.sourceProfileId, 'default');
+      expect(primary.sameAs(usesPrimary), isFalse);
+      expect(usesPrimary.opensTo(primary), isFalse);
+      expect(alias.contextStillValid(primary), isFalse);
+
+      // Kids uses-primary -> adult primary: flags open, the
+      // viewer changed, so no auto-reload.
+      active = 'kids';
+      dataId = 'kids';
+      isKids = true;
+      final kids = alias.captureContext();
+      expect(kids.sourceProfileId, 'default');
+      active = 'default';
+      dataId = 'default';
+      isKids = false;
+      final adult = alias.captureContext();
+      expect(kids.sameAs(adult), isFalse);
+      expect(kids.opensTo(adult), isFalse);
+
+      // Guest bucket -> signed-in default.
+      active = '$kGuestProfileId';
+      owner = 'local';
+      dataId = '$kGuestProfileId';
+      isGuest = true;
+      final guest = alias.captureContext();
+      expect(guest.sourceProfileId, 'default');
+      active = 'default';
+      owner = 'acct-a';
+      dataId = 'default';
+      isGuest = false;
+      final signedIn = alias.captureContext();
+      expect(guest.sameAs(signedIn), isFalse);
+      expect(guest.opensTo(signedIn), isFalse);
+
+      // Account A default -> account B default.
+      owner = 'acct-b';
+      final otherAccount = alias.captureContext();
+      expect(otherAccount.sourceProfileId, 'default');
+      expect(signedIn.sameAs(otherAccount), isFalse);
+      expect(signedIn.opensTo(otherAccount), isFalse);
+      expect(alias.contextStillValid(signedIn), isFalse);
+
+      // Control: same viewer, 18+ gate opening still opens.
+      nsfwToggle = false;
+      final shut = alias.captureContext();
+      nsfwToggle = true;
+      final open = alias.captureContext();
+      expect(shut.opensTo(open), isTrue);
+      expect(open.sameAs(alias.captureContext()), isTrue);
+    });
 
     test('combined gate: toggle alone never opens adult', () async {
       nsfwToggle = true;
@@ -1211,6 +1345,60 @@ void main() {
       expect(focus.skipTraversal, isTrue);
     });
 
+    testWidgets(
+        'mini-bar drag dies on unmount: no seek, no stale repaint',
+        (t) async {
+      final key = await t.runAsync(addEnableKey);
+      await sl.reset();
+      sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+      sl.registerSingleton<EchoManager>(manager);
+      sl.registerSingleton<EchoPlayer>(player);
+      addTearDown(() async => sl.reset());
+      final track = EchoTrack(
+        extensionKey: key!,
+        id: 's1',
+        title: 'Song',
+        trackJson: const {'id': 's1', 'isExplicit': false},
+      );
+      await t.runAsync(() => player.playQueue([track], 0));
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(const Duration(seconds: 30));
+      await t.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(bottomNavigationBar: EchoMiniBar()),
+        ),
+      );
+      await t.pump();
+      expect(t.widget<Slider>(find.byType(Slider)).value, 30000);
+      // Start scrubbing, then stop mid-drag: the bar (and
+      // its slider) unmounts under the gesture.
+      final gesture = await t.startGesture(
+        t.getCenter(find.byType(Slider)),
+      );
+      await gesture.moveBy(const Offset(80, 0));
+      await t.pump();
+      expect(
+        t.widget<Slider>(find.byType(Slider)).value,
+        greaterThan(30000),
+      );
+      await t.runAsync(() => player.stop());
+      await t.pump();
+      expect(find.byType(Slider), findsNothing);
+      await gesture.up();
+      await t.pump();
+      expect(t.takeException(), isNull);
+      expect(backend.seeks, 0);
+      // Same track again: position paints, not the stale
+      // drag value from before the unmount.
+      await t.runAsync(() => player.playQueue([track], 0));
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(const Duration(seconds: 30));
+      await t.pump();
+      expect(t.widget<Slider>(find.byType(Slider)).value, 30000);
+    });
+
     testWidgets('TV catalog: tiles are D-pad focusable, first autofocused',
         (t) async {
       final key = await t.runAsync(addEnableKey);
@@ -1291,6 +1479,22 @@ void main() {
       final after = fresh.repos.single.installed['alpha']!;
       expect(after['version'], 'concurrent-version');
       expect(after['hasHomeFeed'], isNull);
+      // The loaded mark is version-bound: the next use
+      // loads the NEW version and learns its capabilities
+      // instead of the old version's mark covering it
+      // forever (hasHomeFeed would stay unknown and the
+      // native registry would keep the old code).
+      mutateVersionOnInstall = false;
+      final installsBefore =
+          channelCalls.where((c) => c == 'install').length;
+      await fresh.homeFeed(key);
+      expect(
+        channelCalls.where((c) => c == 'install').length,
+        installsBefore + 1,
+      );
+      final relearned = fresh.repos.single.installed['alpha']!;
+      expect(relearned['version'], 'concurrent-version');
+      expect(relearned['hasHomeFeed'], isTrue);
     });
 
     test('gated track never publishes to notification', () async {
