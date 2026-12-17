@@ -32,18 +32,23 @@ MediaItem _item(
   bool isAdult = false,
   int? malId,
   int? anilistId,
+  int? tmdbId,
+  bool tmdbIsTv = false,
   String sourceId = 'zm',
   String? id,
+  String? url,
 }) => MediaItem(
   id: EntityId(id ?? title),
   title: title,
-  url: WebUrl('zm://anime/${id ?? title}'),
+  url: WebUrl(url ?? 'zm://anime/${id ?? title}'),
   type: ProviderType.anime,
   sourceId: SourceId(sourceId),
   genres: genres,
   isAdult: isAdult,
   malId: malId == null ? null : MalId(malId),
   anilistId: anilistId == null ? null : AnilistId(anilistId),
+  tmdbId: tmdbId == null ? null : TmdbId(tmdbId),
+  tmdbIsTv: tmdbIsTv,
 );
 
 List<HomeSection> _sections(List<MediaItem> items) => [
@@ -298,6 +303,7 @@ void main() {
     bool completed = true,
     bool? isAdult,
     List<String> externalKeys = const [],
+    String? rowKey,
   }) async {
     final entry = LedgerEntry(
       profileId: profileId,
@@ -313,7 +319,7 @@ void main() {
       externalKeys: externalKeys,
     );
     await Hive.box<Map>(ActivityLedger.boxName).put(
-      profileScopedKey(ProfileId(profileId), 'ledger:$title'),
+      profileScopedKey(ProfileId(profileId), rowKey ?? 'ledger:$title'),
       entry.toMap(),
     );
   }
@@ -627,6 +633,212 @@ void main() {
       kind: ZKind.anime,
     );
     expect(picks.any((p) => p.item.title == 'Opaque twin'), isFalse);
+    expect(picks, hasLength(6));
+  });
+
+  test('HIGH-A tracker seed forms no row when the default profile is Kids',
+      () async {
+    await prefs.setAdultMetadata(true);
+    final tracker = [
+      TrackerListItem(
+        item: _item('TrackerSeedKidsDefault'),
+        status: WatchStatus.completed,
+      ),
+    ];
+    // Positive control: default profile, not Kids.
+    final control = becauseYouPicks(
+      sections: _sections(_candidates()),
+      kind: ZKind.anime,
+      trackerLibrary: tracker,
+    );
+    expect(control, hasLength(6));
+    expect(
+      control.every((p) => p.reason.seedTitle == 'TrackerSeedKidsDefault'),
+      isTrue,
+    );
+    // The default profile itself was edited into a Kids profile:
+    // the account owner's tracker taste must not be quoted to it.
+    activate(kDefaultProfileId, isKids: true);
+    expect(
+      becauseYouPicks(
+        sections: _sections(_candidates()),
+        kind: ZKind.anime,
+        trackerLibrary: tracker,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('MEDIUM-A adult ledger row vetoes clean copies across daily rows',
+      () async {
+    activate('kids-1', isKids: true);
+    // Same title, three daily rows: legacy unknown, explicit false,
+    // explicit true. The true anywhere vetoes the seed for Kids.
+    await putLedger(
+      profileId: 'kids-1',
+      title: 'VetoBaris',
+      rowKey: 'ledger:veto-legacy',
+    );
+    await putLedger(
+      profileId: 'kids-1',
+      title: 'VetoBaris',
+      rowKey: 'ledger:veto-false',
+      isAdult: false,
+    );
+    await putLedger(
+      profileId: 'kids-1',
+      title: 'VetoBaris',
+      rowKey: 'ledger:veto-true',
+      isAdult: true,
+    );
+    expect(
+      becauseYouPicks(
+        sections: _sections([
+          for (var i = 0; i < 6; i++) _item('VetoCand $i'),
+        ]),
+        kind: ZKind.anime,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('MEDIUM-A adult ledger row vetoes a clean My List seed for Kids',
+      () async {
+    activate('kids-1', isKids: true);
+    final seed = _item('VetoSumber');
+    await addToLibrary(seed);
+    await status.setStatus(seed, WatchStatus.completed);
+    final control = becauseYouPicks(
+      sections: _sections([
+        for (var i = 0; i < 6; i++) _item('SumberCand $i'),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(control, hasLength(6));
+    expect(control.every((p) => p.reason.seedTitle == 'VetoSumber'), isTrue);
+    await putLedger(
+      profileId: 'kids-1',
+      title: 'VetoSumber',
+      isAdult: true,
+    );
+    expect(
+      becauseYouPicks(
+        sections: _sections([
+          for (var i = 0; i < 6; i++) _item('SumberCand $i'),
+        ]),
+        kind: ZKind.anime,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('MEDIUM-A adult ledger row vetoes a clean seed when adult is off',
+      () async {
+    // Adult metadata off (default), non-Kids default profile.
+    final seed = _item('VetoAdultOff');
+    await addToLibrary(seed);
+    await status.setStatus(seed, WatchStatus.completed);
+    expect(
+      becauseYouPicks(
+        sections: _sections([
+          for (var i = 0; i < 6; i++) _item('OffCand $i'),
+        ]),
+        kind: ZKind.anime,
+      ),
+      hasLength(6),
+    );
+    await putLedger(
+      profileId: 'default',
+      title: 'VetoAdultOff',
+      isAdult: true,
+    );
+    expect(
+      becauseYouPicks(
+        sections: _sections([
+          for (var i = 0; i < 6; i++) _item('OffCand $i'),
+        ]),
+        kind: ZKind.anime,
+      ),
+      isEmpty,
+    );
+  });
+
+  test('MEDIUM-B watch-history TV twin with a lost tmdbIsTv flag is '
+      'excluded', () async {
+    await seedCompleted();
+    final entry = HistoryEntry(
+      sourceId: SourceId('zm'),
+      showId: ShowId('tmdb:55'),
+      showTitle: 'Finished Series 55',
+      showUrl: ShowUrl('zm://tv/tmdb:55'),
+      category: 'tv',
+      episodeId: EpisodeId('e1'),
+      episodeNumber: 1,
+      episodeUrl: EpisodeUrl('zm://tv/tmdb:55/ep/1'),
+      position: const Duration(minutes: 24),
+      duration: const Duration(minutes: 24),
+      updatedAt: 1,
+    );
+    await Hive.box<Map>(WatchHistory.boxName).put(
+      hiveKey('zm::tmdb:55'),
+      {
+        'sourceId': entry.sourceId,
+        'showId': entry.showId,
+        'showTitle': entry.showTitle,
+        'showUrl': entry.showUrl,
+        'category': entry.category,
+        'episodeId': entry.episodeId,
+        'episodeNumber': entry.episodeNumber,
+        'episodeUrl': entry.episodeUrl,
+        'positionMs': entry.position.inMilliseconds,
+        'durationMs': entry.duration.inMilliseconds,
+        'updatedAt': entry.updatedAt,
+      },
+    );
+    WatchHistory.revision.value++;
+    final picks = becauseYouPicks(
+      sections: _sections([
+        // Twin from another source: series link, flag lost (false).
+        _item(
+          'TwinTv55',
+          sourceId: 'other',
+          id: 'tmdb:55',
+          url: 'zm://tv/tmdb:55',
+          tmdbId: 55,
+        ),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks.any((p) => p.item.title == 'TwinTv55'), isFalse);
+    expect(picks, hasLength(6));
+  });
+
+  test('MEDIUM-B ledger tmdb:tv key excludes the flag-lost TV twin',
+      () async {
+    await seedCompleted();
+    await putLedger(
+      profileId: 'default',
+      title: 'FinishedTv55',
+      showId: 'opaque-tv55',
+      sourceId: 'src',
+      isAdult: false,
+      externalKeys: const ['tmdb:tv:55'],
+    );
+    final picks = becauseYouPicks(
+      sections: _sections([
+        _item(
+          'TwinLedger55',
+          sourceId: 'other',
+          id: 'tmdb:55',
+          url: 'zm://tv/tmdb:55',
+          tmdbId: 55,
+        ),
+        ..._candidates(),
+      ]),
+      kind: ZKind.anime,
+    );
+    expect(picks.any((p) => p.item.title == 'TwinLedger55'), isFalse);
     expect(picks, hasLength(6));
   });
 }

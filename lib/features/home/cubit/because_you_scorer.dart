@@ -15,7 +15,10 @@
 ///  * a candidate with no identity key or no genre cannot be
 ///    recommended (it cannot be deduped or explained);
 ///  * adult candidates AND adult seeds are dropped unless
-///    [adultAllowed] — a seed title must not leak through a reason;
+///    [adultAllowed] — a seed title must not leak through a reason,
+///    and an adult copy of a title vetoes its clean copy from
+///    another row/source (a `true` anywhere wins over a `false`
+///    snapshot when adult is not allowed);
 ///  * every pick carries the seed that actually contributed most to
 ///    it and the genres they genuinely share.
 library;
@@ -51,6 +54,7 @@ class BecauseYouSeed {
     required this.weight,
     this.reading = false,
     this.isAdult = false,
+    this.identityKeys = const {},
   });
 
   /// Stable identity for tie-breaks (exact source+id, or an external
@@ -64,6 +68,11 @@ class BecauseYouSeed {
   /// Reading wording for the reason ("you're reading", not watching).
   final bool reading;
   final bool isAdult;
+
+  /// Every identity this seed is known by (external keys, exact
+  /// source+id, folded title), so an adult copy of the same work
+  /// under another spelling can veto it. Never shown.
+  final Set<String> identityKeys;
 }
 
 /// Everything a candidate must not be: already in the library or
@@ -128,7 +137,10 @@ final RegExp _externalKeyPattern = RegExp(
 /// never saved to My List, so it must be read, not dropped.
 /// [tmdbIsTv] selects the TMDB namespace when the caller knows it
 /// (the row's format / the item's flag); an unknown namespace yields
-/// no TMDB key rather than guessing movie vs TV.
+/// no TMDB key rather than guessing movie vs TV. A `zm://tv|movie`
+/// link kind is stronger evidence than the flag — saved series
+/// carry `tmdbIsTv` false while their link says tv — so the link
+/// kind wins over a lost or wrong flag.
 Set<String> becauseYouCanonicalExternalKeys(
   String raw, {
   bool? tmdbIsTv,
@@ -140,10 +152,10 @@ Set<String> becauseYouCanonicalExternalKeys(
     if (slash < 0) return const {};
     final kind = rest.substring(0, slash);
     id = rest.substring(slash + 1).split('/').first;
-    tmdbIsTv ??= switch (kind) {
+    tmdbIsTv = switch (kind) {
       'tv' => true,
       'movie' => false,
-      _ => null,
+      _ => tmdbIsTv,
     };
   }
   final mal = RegExp(r'^mal:(\d+)$').firstMatch(id);
@@ -171,10 +183,16 @@ Set<String> becauseYouExternalKeys(MediaItem item) => {
   if (item.malId != null) 'mal:${item.malId}',
   if (item.anilistId != null) 'al:${item.anilistId}',
   if (item.tmdbId != null)
-    'tmdb:${item.tmdbIsTv ? 'tv' : 'movie'}:${item.tmdbId}',
+    'tmdb:${item.tmdbNamespaceIsTv ? 'tv' : 'movie'}:${item.tmdbId}',
   if (item.imdbId != null && item.imdbId!.isNotEmpty) 'imdb:${item.imdbId}',
-  ...becauseYouCanonicalExternalKeys(item.id, tmdbIsTv: item.tmdbIsTv),
-  ...becauseYouCanonicalExternalKeys(item.url, tmdbIsTv: item.tmdbIsTv),
+  ...becauseYouCanonicalExternalKeys(
+    item.id,
+    tmdbIsTv: item.tmdbNamespaceIsTv,
+  ),
+  ...becauseYouCanonicalExternalKeys(
+    item.url,
+    tmdbIsTv: item.tmdbNamespaceIsTv,
+  ),
 };
 
 String _normalizeGenre(String genre) => genre.trim().toLowerCase();
@@ -284,9 +302,27 @@ List<BecauseYouPick> scoreBecauseYou({
   }
 
   bool seedWins(BecauseYouSeed a, BecauseYouSeed b) => seedCompare(a, b) < 0;
+  // Adult veto: when adult is not allowed, a title any copy marks
+  // adult must not seed through a clean copy from another row or
+  // source. Collect every identity of the adult copies first, then
+  // drop any seed sharing one (key, folded title, or identityKeys).
+  Set<String> seedIdentities(BecauseYouSeed seed) => {
+    seed.key,
+    'title:${seed.title.trim().toLowerCase()}',
+    ...seed.identityKeys,
+  };
+  final adultVeto = <String>{
+    if (!adultAllowed)
+      for (final seed in seeds)
+        if (seed.isAdult) ...seedIdentities(seed),
+  };
   final seedByKey = <String, _Seed>{};
   for (final seed in seeds) {
     if (seed.isAdult && !adultAllowed) continue;
+    if (adultVeto.isNotEmpty &&
+        seedIdentities(seed).any(adultVeto.contains)) {
+      continue;
+    }
     if (seed.title.trim().isEmpty) continue;
     final genres = _genreMap(seed.genres, adultAllowed);
     if (genres.isEmpty) continue;

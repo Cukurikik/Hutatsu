@@ -38,6 +38,7 @@ BecauseYouSeed _seed(
   int weight = becauseYouCompletedWeight,
   bool isAdult = false,
   bool reading = false,
+  Set<String> identityKeys = const {},
 }) => BecauseYouSeed(
   key: 'seed:$title',
   title: title,
@@ -46,6 +47,7 @@ BecauseYouSeed _seed(
   weight: weight,
   isAdult: isAdult,
   reading: reading,
+  identityKeys: identityKeys,
 );
 
 List<MediaItem> _candidates(int n, {List<String> genres = const ['Action']}) =>
@@ -460,6 +462,109 @@ void main() {
         becauseYouExternalKeys(_item('Y', id: 'al:888')),
         contains('al:888'),
       );
+    });
+  });
+
+  group('adult veto and TMDB link namespace (R71 review final)', () {
+    test('MEDIUM-A an adult seed vetoes its clean copy when not allowed',
+        () {
+      final byTitle = scoreBecauseYou(
+        candidates: _candidates(6),
+        seeds: [
+          _seed('VetoTitle'),
+          _seed('VetoTitle', isAdult: true),
+        ],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(byTitle, isEmpty);
+      // Same work under different spellings, shared external identity.
+      final byIdentity = scoreBecauseYou(
+        candidates: _candidates(6),
+        seeds: [
+          _seed('CleanSpelling', identityKeys: const {'mal:9'}),
+          _seed('AdultSpelling',
+              isAdult: true, identityKeys: const {'mal:9'}),
+        ],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      expect(byIdentity, isEmpty);
+      // Adult allowed: no veto, the seed may form the row.
+      final allowed = scoreBecauseYou(
+        candidates: _candidates(6),
+        seeds: [
+          _seed('VetoTitle'),
+          _seed('VetoTitle', isAdult: true),
+        ],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: true,
+      );
+      expect(allowed, hasLength(6));
+    });
+
+    test('MEDIUM-B zm link kind wins over a lost or wrong tmdbIsTv flag',
+        () {
+      final series = _item(
+        'Series55',
+        id: 'tmdb:55',
+        url: 'zm://tv/tmdb:55',
+        tmdbId: 55,
+      );
+      expect(becauseYouExternalKeys(series), contains('tmdb:tv:55'));
+      expect(
+        becauseYouExternalKeys(series),
+        isNot(contains('tmdb:movie:55')),
+      );
+      final film = _item(
+        'Film56',
+        id: 'tmdb:56',
+        url: 'zm://movie/tmdb:56',
+        tmdbId: 56,
+        tmdbIsTv: true,
+      );
+      expect(becauseYouExternalKeys(film), contains('tmdb:movie:56'));
+      expect(becauseYouExternalKeys(film), isNot(contains('tmdb:tv:56')));
+      expect(
+        becauseYouCanonicalExternalKeys('zm://tv/tmdb:57', tmdbIsTv: false),
+        {'tmdb:tv:57'},
+      );
+      expect(
+        becauseYouCanonicalExternalKeys('zm://movie/tmdb:58',
+            tmdbIsTv: true),
+        {'tmdb:movie:58'},
+      );
+    });
+
+    test('MEDIUM-B tv exclusion drops the flag-lost twin, film survives',
+        () {
+      final exclusions = BecauseYouExclusions()
+        ..addExternalKeys(const ['tmdb:tv:55']);
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item(
+            'TwinTv55',
+            id: 'tmdb:55',
+            url: 'zm://tv/tmdb:55',
+            tmdbId: 55,
+            sourceId: 'other',
+          ),
+          _item(
+            'Film55',
+            id: 'tmdb:55',
+            url: 'zm://movie/tmdb:55',
+            tmdbId: 55,
+            sourceId: 'other2',
+          ),
+          ..._candidates(4),
+        ],
+        seeds: [_seed('Seed')],
+        exclusions: exclusions,
+        adultAllowed: false,
+      );
+      final titles = [for (final p in picks) p.item.title];
+      expect(titles, isNot(contains('TwinTv55')));
+      expect(titles, contains('Film55'));
     });
   });
 }

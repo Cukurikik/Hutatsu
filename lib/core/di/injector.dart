@@ -527,7 +527,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
               if (item.malId != null) 'mal:${item.malId}',
               if (item.anilistId != null) 'al:${item.anilistId}',
               if (item.tmdbId != null)
-                'tmdb:${item.tmdbIsTv ? 'tv' : 'movie'}:${item.tmdbId}',
+                // Link kind wins over a lost flag, as everywhere the
+                // TMDB namespace is spelled (MediaItem.tmdbNamespaceIsTv).
+                'tmdb:${item.tmdbNamespaceIsTv ? 'tv' : 'movie'}:'
+                    '${item.tmdbId}',
               if (item.imdbId != null && item.imdbId!.isNotEmpty)
                 'imdb:${item.imdbId}',
             ],

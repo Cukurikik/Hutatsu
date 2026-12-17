@@ -271,6 +271,27 @@ final class MediaItem extends Equatable {
     );
   }
 
+  /// Whether [tmdbId] lives in TMDB's TV namespace. The `zm://tv|movie`
+  /// link kind is the canonical identity and wins over [tmdbIsTv]:
+  /// saved series are known to carry the flag false while their link
+  /// says `zm://tv/...` (see TitleLogoService), and trusting the lost
+  /// flag puts the id in the movie namespace, where it both misses
+  /// its own twin and can collide with an unrelated film. Only when
+  /// no link kind spells it does the flag decide.
+  bool get tmdbNamespaceIsTv {
+    for (final raw in <String>[url, id]) {
+      const prefix = 'zm://';
+      if (!raw.startsWith(prefix)) continue;
+      final rest = raw.substring(prefix.length);
+      final slash = rest.indexOf('/');
+      if (slash <= 0) continue;
+      final kind = rest.substring(0, slash);
+      if (kind == 'tv') return true;
+      if (kind == 'movie') return false;
+    }
+    return tmdbIsTv;
+  }
+
   @override
   List<Object?> get props => [
     savedFrom,

@@ -195,14 +195,19 @@ class HomeCubit extends Cubit<HomeState> {
   /// another account signed into the same tracker. Cleared when a
   /// tracker connects/disconnects or the account underneath it
   /// changes. (Which PROFILE may seed from it is gated separately,
-  /// fail-closed, in because_you_inputs: default profile only.)
+  /// fail-closed, in because_you_inputs: default non-Kids only.
+  /// Every read of the cache goes through [_cachedLibraryFor] —
+  /// no raw fallback may quote one account/tracker to another.)
   (String, String?, List<TrackerListItem>)? _trackerCache;
 
   /// Last-seen (connected, viewer) per tracker, so a tracker's
   /// ChangeNotifier only counts when connectivity flipped or the
   /// account changed (it also fires for avatar/name refreshes,
-  /// which must not reload Home: a viewer name merely becoming
-  /// known, null -> name, is not an account change).
+  /// which must not reload Home). A viewer name merely becoming
+  /// known, null -> name, is not by itself an account change —
+  /// UNLESS a library was already cached under the unknown viewer:
+  /// that cache may belong to the previous account, so it is
+  /// dropped and re-read under the name that just resolved.
   final _trackerConnected = <String, (bool, String?)>{};
 
   bool _watchingTrackers = false;
@@ -215,11 +220,15 @@ class HomeCubit extends Cubit<HomeState> {
         final now = (t.isConnected, t.viewerName);
         final before = _trackerConnected[t.displayName];
         _trackerConnected[t.displayName] = now;
+        final viewerChanged = before != null && before.$2 != now.$2;
+        final cached = _trackerCache;
+        final cacheStale =
+            cached != null &&
+            cached.$1 == t.displayName &&
+            cached.$2 != now.$2;
         final accountChanged =
-            before != null &&
-            before.$2 != null &&
-            now.$2 != null &&
-            before.$2 != now.$2;
+            viewerChanged &&
+            ((before.$2 != null && now.$2 != null) || cacheStale);
         if (before?.$1 == now.$1 && !accountChanged) return;
         _trackerCache = null;
         load(reset: false);
@@ -235,6 +244,22 @@ class HomeCubit extends Cubit<HomeState> {
     if (cached.$1 != tracker.displayName) return null;
     if (cached.$2 != tracker.viewerName) return null;
     return cached.$3;
+  }
+
+  /// The tracker answering [kind] right now, or null. The layout's
+  /// preferred tracker only binds its own browse kind; another
+  /// pane (TV) picks by hub order for its kind. Watching starts
+  /// here so an account change under a remembered-home paint or a
+  /// TV pane still clears the cache.
+  Tracker? _trackerForKind(ZKind kind) {
+    final hub = _hubOrNull;
+    if (hub == null) return null;
+    _watchTrackersOnce(hub);
+    return pickHomeTracker(
+      hub,
+      kind,
+      preferred: _browseKind == kind ? layoutTrackerName(_layoutKey) : null,
+    );
   }
 
   /// The Z Mode browse kind for this load, or null when the home is
@@ -312,6 +337,7 @@ class HomeCubit extends Cubit<HomeState> {
     // never serialize. Best-effort throughout: no tracker, no rows.
     final hub = kind != null ? _hubOrNull : null;
     Tracker? tracker;
+    String? fetchViewer;
     Future<List<TrackerListItem>>? libraryFuture;
     if (hub != null && kind != null) {
       _watchTrackersOnce(hub);
@@ -321,6 +347,7 @@ class HomeCubit extends Cubit<HomeState> {
         preferred: layoutTrackerName(_layoutKey),
       );
       if (tracker != null) {
+        fetchViewer = tracker.viewerName;
         final cached = _cachedLibraryFor(tracker);
         libraryFuture = cached != null
             ? Future.value(cached)
@@ -385,8 +412,14 @@ class HomeCubit extends Cubit<HomeState> {
     List<TrackerListItem>? library;
     if (libraryFuture != null) {
       library = await libraryFuture;
-      if (tracker != null) {
-        _trackerCache = (tracker.displayName, tracker.viewerName, library);
+      if (tracker != null && tracker.viewerName != fetchViewer) {
+        // The account moved while the read was in flight (including
+        // null -> a name): this library may be the previous
+        // account's, so it neither caches under the new name nor
+        // merges into this load. The listener reload re-reads it.
+        library = null;
+      } else if (tracker != null) {
+        _trackerCache = (tracker.displayName, fetchViewer, library);
       }
     }
 
@@ -499,15 +532,25 @@ class HomeCubit extends Cubit<HomeState> {
     );
     // Ranked from the sections already in hand plus the active
     // profile's local library/ledger/history — no fetch, and empty
-    // (row absent) whenever cold, incognito, or opted out. The
-    // cached tracker library stands in on the remembered-home paint
-    // so exclusions hold from the first frame.
+    // (row absent) whenever cold, incognito, or opted out. On the
+    // remembered-home paint the cached tracker library stands in
+    // so exclusions hold from the first frame — but only through
+    // the account+tracker-scoped cache read, never the raw cache:
+    // a library fetched for another account or another tracker
+    // must not seed or shape this row.
+    final effectiveTracker =
+        tracker ?? (kind == null ? null : _trackerForKind(kind));
+    final effectiveLibrary =
+        library ??
+        (effectiveTracker == null
+            ? null
+            : _cachedLibraryFor(effectiveTracker));
     final picks = kind == null
         ? const <BecauseYouPick>[]
         : becauseYouPicks(
             sections: sections,
             kind: kind,
-            trackerLibrary: library ?? _trackerCache?.$3,
+            trackerLibrary: effectiveLibrary,
           );
     return mergeHomeRows(
       layout: layout,
@@ -701,9 +744,11 @@ class HomeCubit extends Cubit<HomeState> {
   /// arrangement; it injects these as a synthetic rail, so the
   /// per-profile opt-out and incognito still apply here, while the
   /// editor's per-layout hide stays a phone arrangement choice.
-  /// The tracker library only joins when it was fetched for this
-  /// pane's kind — the other pane seeds from the own list and
-  /// ledger, which are kind-filtered inside.
+  /// The tracker library only joins through the account+tracker
+  /// scoped cache read for this pane's own tracker — a cache
+  /// fetched for another account or tracker never seeds a pane;
+  /// that pane then seeds from the own list and ledger, which are
+  /// kind-filtered inside.
   List<BecauseYouPick> becauseYouPicksForTv(
     List<HomeSection> sections,
     StreamKind streamKind,
@@ -711,10 +756,11 @@ class HomeCubit extends Cubit<HomeState> {
     final kind = streamKind == StreamKind.movie
         ? ZKind.movie
         : ZKind.anime;
+    final tracker = _trackerForKind(kind);
     return becauseYouPicks(
       sections: sections,
       kind: kind,
-      trackerLibrary: _browseKind == kind ? _trackerCache?.$3 : null,
+      trackerLibrary: tracker == null ? null : _cachedLibraryFor(tracker),
     );
   }
 

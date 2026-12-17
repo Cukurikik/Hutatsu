@@ -8,17 +8,22 @@
 /// Two scope decisions, written down because both leaked once:
 ///
 ///  * The tracker library is the ACCOUNT owner's taste, not a
-///    profile's. It seeds and excludes ONLY for the default profile;
-///    for every other profile (Kids included, and the guest bucket)
-///    it is ignored entirely — fail-closed, so a cached library can
-///    never form or shape another profile's row.
+///    profile's. It seeds and excludes ONLY for the default profile
+///    when that profile is not a Kids profile (the default can be
+///    edited into one); for every other profile (Kids included —
+///    Kids-default too — and the guest bucket) it is ignored
+///    entirely — fail-closed, so a cached library can never form
+///    or shape another profile's row.
 ///  * A ledger row seeds only with adult proof. Rows recorded since
 ///    the flag existed carry the saved title's `isAdult`; legacy
 ///    rows carry null, which is unknown, not safe. When adult is
 ///    not allowed (Kids / adult metadata off) an unknown or adult
 ///    ledger row neither seeds nor is quoted in a reason; only an
 ///    explicit `isAdult == false` may seed there. When adult is
-///    allowed, legacy rows seed as before.
+///    allowed, legacy rows seed as before. And a `true` anywhere —
+///    another daily ledger row, a My List / tracker copy — vetoes
+///    the clean copy of the same title when adult is not allowed:
+///    one snapshot saying false never outvotes adult evidence.
 ///
 /// Nothing personal is cached persistently; the only memo is one
 /// in-memory result keyed by profile + a content fingerprint of
@@ -86,6 +91,15 @@ String _seedKey(MediaItem item) {
   return '${item.sourceId}::${item.id}';
 }
 
+/// Every identity a title is known by, for the adult veto: external
+/// keys, exact source+id, and the folded title (the same finished
+/// title arriving from two stores may share nothing else).
+Set<String> _itemIdentities(MediaItem item) => {
+  ...becauseYouExternalKeys(item),
+  '${item.sourceId}::${item.id}',
+  'title:${item.title.trim().toLowerCase()}',
+};
+
 BecauseYouSeed? _librarySeed(
   MediaItem item,
   WatchStatus? status, {
@@ -110,6 +124,7 @@ BecauseYouSeed? _librarySeed(
         : becauseYouWatchingWeight,
     reading: _readingKind(kind),
     isAdult: item.isAdult,
+    identityKeys: _itemIdentities(item),
   );
 }
 
@@ -203,15 +218,20 @@ List<BecauseYouPick> becauseYouPicks({
   final statusStore = sl.isRegistered<ListStatusStore>()
       ? sl<ListStatusStore>()
       : null;
-  // The tracker library joins only for the default profile (see the
-  // scope decision above); for any other profile it is not even
-  // fingerprinted, let alone seeded from.
-  final tracker =
-      profileId == kDefaultProfileId ? trackerLibrary : null;
+  // The tracker library joins only for the default profile when it
+  // is not a Kids profile (see the scope decision above); for any
+  // other profile it is not even fingerprinted, let alone seeded
+  // from. The default profile can be edited into a Kids profile,
+  // so the id alone is not proof the owner is looking.
+  final isKids = profiles?.activeProfile.isKids ?? false;
+  final tracker = profileId == kDefaultProfileId && !isKids
+      ? trackerLibrary
+      : null;
   final memoKey = [
     profileId,
     kind.name,
     adultAllowed,
+    isKids,
     Object.hashAll([
       for (final section in sections) ...[
         section.title,
@@ -242,11 +262,16 @@ List<BecauseYouPick> becauseYouPicks({
 
   final seeds = <BecauseYouSeed>[];
   final exclusions = BecauseYouExclusions();
+  // Adult evidence from any row/source, for the veto below. Only
+  // gathered from sources in scope for this profile (the tracker
+  // only when it joined above).
+  final adultVeto = <String>{};
 
   if (myList != null && Hive.isBoxOpen(MyListStore.boxName)) {
     final statusOpen = Hive.isBoxOpen(ListStatusStore.boxName);
     for (final item in myList.all()) {
       exclusions.addItem(item);
+      if (item.isAdult) adultVeto.addAll(_itemIdentities(item));
       final seed = _librarySeed(
         item,
         statusOpen && statusStore != null
@@ -261,6 +286,9 @@ List<BecauseYouPick> becauseYouPicks({
   if (tracker != null) {
     for (final entry in tracker) {
       exclusions.addItem(entry.item);
+      if (entry.item.isAdult) {
+        adultVeto.addAll(_itemIdentities(entry.item));
+      }
       final seed = _librarySeed(
         entry.item,
         entry.status,
@@ -279,35 +307,41 @@ List<BecauseYouPick> becauseYouPicks({
       // Twin evidence the row carries: the external keys snapshot
       // from My List, plus the canonical id spelled in the show id /
       // identity key (legacy rows have only the spelling).
-      exclusions.addExternalKeys(entry.externalKeys);
-      exclusions.addExternalKeys(
-        becauseYouCanonicalExternalKeys(
+      final formatIsTv = entry.format == 'tv'
+          ? true
+          : entry.format == 'movie'
+          ? false
+          : null;
+      final rowExternalKeys = <String>{
+        ...entry.externalKeys,
+        ...becauseYouCanonicalExternalKeys(
           entry.showId,
-          tmdbIsTv: entry.format == 'tv'
-              ? true
-              : entry.format == 'movie'
-              ? false
-              : null,
+          tmdbIsTv: formatIsTv,
         ),
-      );
-      final identity = entry.identityKey;
-      if (identity != null) {
-        exclusions.addExternalKeys(
-          becauseYouCanonicalExternalKeys(
-            _identityTaggedId(identity),
-            tmdbIsTv: entry.format == 'tv'
-                ? true
-                : entry.format == 'movie'
-                ? false
-                : null,
+        if (entry.identityKey != null)
+          ...becauseYouCanonicalExternalKeys(
+            _identityTaggedId(entry.identityKey!),
+            tmdbIsTv: formatIsTv,
           ),
-        );
-      }
+      };
+      exclusions.addExternalKeys(rowExternalKeys);
+      final rowIdentities = <String>{
+        ...rowExternalKeys,
+        '${entry.sourceId}::${entry.showId}',
+        'title:${entry.title.trim().toLowerCase()}',
+      };
+      // Adult evidence vetoes across daily rows and sources alike,
+      // whatever this row's own completion/format: a title the
+      // catalogue once marked adult does not seed Kids / adult-off
+      // through a clean snapshot.
+      if (entry.isAdult == true) adultVeto.addAll(rowIdentities);
       if (!entry.completed || entry.format != format) continue;
-      // Fail-closed adult proof: unknown (legacy) or adult ledger
-      // rows do not seed — and are never quoted — unless adult is
-      // allowed. Only an explicit false seeds a Kids / adult-off row.
-      if (!adultAllowed && entry.isAdult != false) continue;
+      // Fail-closed adult proof: unknown (legacy) ledger rows do
+      // not seed — and are never quoted — unless adult is allowed;
+      // only an explicit false seeds a Kids / adult-off row. An
+      // explicit true still reaches the scorer as an adult seed so
+      // its veto there matches the one applied below.
+      if (!adultAllowed && entry.isAdult == null) continue;
       seeds.add(
         BecauseYouSeed(
           key: '${entry.sourceId}::${entry.showId}',
@@ -317,6 +351,7 @@ List<BecauseYouPick> becauseYouPicks({
           weight: becauseYouLedgerWeight,
           reading: _readingKind(kind),
           isAdult: entry.isAdult ?? false,
+          identityKeys: rowIdentities,
         ),
       );
     }
@@ -354,6 +389,18 @@ List<BecauseYouPick> becauseYouPicks({
         becauseYouCanonicalExternalKeys(entry.detailUrl),
       );
     }
+  }
+
+  // Apply the adult veto across rows/sources before scoring (the
+  // scorer applies the same veto among the seeds it receives).
+  if (!adultAllowed && adultVeto.isNotEmpty) {
+    seeds.removeWhere(
+      (seed) => <String>{
+        seed.key,
+        'title:${seed.title.trim().toLowerCase()}',
+        ...seed.identityKeys,
+      }.any(adultVeto.contains),
+    );
   }
 
   final type = _typeFor(kind);

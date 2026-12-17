@@ -42,13 +42,18 @@ HomeSection _csSection(String title) => HomeSection(
   more: const BrowseMore(sourceId: SourceId('cs:Example'), kind: 'cs_mainpage'),
 );
 
-MediaItem _item(String t) => MediaItem(
-  id: EntityId(t),
+MediaItem _item(
+  String t, {
+  List<String> genres = const [],
+  String? id,
+}) => MediaItem(
+  id: EntityId(id ?? t),
   title: t,
   cover: null,
-  url: WebUrl('zm://anime/mal:1'),
+  url: WebUrl(id == null ? 'zm://anime/mal:1' : 'zm://anime/$id'),
   type: ProviderType.anime,
   sourceId: SourceId('zm'),
+  genres: genres,
 );
 
 class _StubRepo implements CatalogueRepository {
@@ -129,8 +134,9 @@ TrackerListItem _entry(
   int? totalEpisodes,
   int? nextAiringEpisode,
   DateTime? updatedAt,
+  List<String> genres = const [],
 }) => TrackerListItem(
-  item: _item(title),
+  item: _item(title, genres: genres, id: title),
   status: status,
   progress: progress,
   totalEpisodes: totalEpisodes,
@@ -538,5 +544,112 @@ void main() {
     expect(t.fetchCount, 2);
     await cubit.load();
     expect(t.fetchCount, 2);
+  });
+
+  List<String> becauseYouReasons(HomeCubit cubit) => [
+    for (final row in _loaded(cubit).rows ?? const <HomeRow>[])
+      if (row is BecauseYouHomeRow)
+        for (final pick in row.picks) pick.reason.seedTitle,
+  ];
+
+  HomeSection becauseYouSection(String prefix) => HomeSection(
+    title: 'Trending',
+    items: [
+      for (var i = 0; i < 6; i++)
+        _item('$prefix $i', genres: const ['Action'], id: '$prefix-$i'),
+    ],
+    more: const BrowseMore(sourceId: SourceId('zm'), kind: 'zm_home'),
+  );
+
+  test('HIGH-B viewer null to a new account never quotes the old cache '
+      'on relayout or TV', () async {
+    final t = _FakeTracker(
+      library: [
+        _entry(
+          'AliceSeed',
+          status: WatchStatus.completed,
+          genres: const ['Action'],
+        ),
+      ],
+    );
+    final sections = [becauseYouSection('R1Cand')];
+    final cubit = cubitWith(t, sections: sections);
+    addTearDown(cubit.close);
+
+    // Fetched while the viewer name was not known yet.
+    await cubit.load();
+    expect(t.fetchCount, 1);
+    expect(becauseYouReasons(cubit), everyElement('AliceSeed'));
+    expect(becauseYouReasons(cubit), isNotEmpty);
+
+    // The viewer resolves to a different account with its own library.
+    t.viewer = 'bob';
+    t.library = [
+      _entry(
+        'BobSeed',
+        status: WatchStatus.completed,
+        genres: const ['Action'],
+      ),
+    ];
+    t.notify();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    // The stale cache was dropped and the new account read instead.
+    expect(t.fetchCount, 2);
+    cubit.relayout();
+    expect(becauseYouReasons(cubit), isNot(contains('AliceSeed')));
+    expect(becauseYouReasons(cubit), everyElement('BobSeed'));
+    final tvPicks = cubit.becauseYouPicksForTv(sections, StreamKind.anime);
+    expect(tvPicks, isNotEmpty);
+    expect(
+      tvPicks.every((p) => p.reason.seedTitle == 'BobSeed'),
+      isTrue,
+    );
+  });
+
+  test('HIGH-B switching tracker kind never seeds from the other '
+      'tracker cache on relayout or TV', () async {
+    final anilist = _FakeTracker(
+      name: 'AniList',
+      library: [
+        _entry(
+          'AliceSeed',
+          status: WatchStatus.completed,
+          genres: const ['Action'],
+        ),
+      ],
+    )..viewer = 'alice';
+    final mal = _FakeTracker(
+      name: 'MyAnimeList',
+      library: [
+        _entry(
+          'MalSeed',
+          status: WatchStatus.completed,
+          genres: const ['Action'],
+        ),
+      ],
+    )..viewer = 'alice-mal';
+    final sections = [becauseYouSection('SwitchCand')];
+    final cubit = HomeCubit(
+      _StubRepo(sections),
+      trackerHub: TrackerHub([anilist, mal]),
+    );
+    addTearDown(cubit.close);
+    await cubit.load();
+    expect(becauseYouReasons(cubit), everyElement('AliceSeed'));
+
+    // The layout now answers to MAL, whose library was never fetched:
+    // relayout/TV must not fall back to the AniList cache.
+    final prefs = await MetadataProviderPrefs.open();
+    await prefs.setAnime(AnimeProvider.mal);
+    sl.registerSingleton<MetadataProviderPrefs>(prefs);
+    addTearDown(() => sl.unregister<MetadataProviderPrefs>());
+    cubit.relayout();
+    expect(becauseYouReasons(cubit), isNot(contains('AliceSeed')));
+    final tvPicks = cubit.becauseYouPicksForTv(sections, StreamKind.anime);
+    expect(
+      tvPicks.any((p) => p.reason.seedTitle == 'AliceSeed'),
+      isFalse,
+    );
   });
 }
