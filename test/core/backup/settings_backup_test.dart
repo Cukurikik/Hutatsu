@@ -218,6 +218,9 @@ void _driftGuard() {
       // Device-local transfer commit journal/idempotency marks (round 69):
       // restoring them elsewhere would fake applied transfers.
       'transfer_journal': 'device-local transfer journal, never restored',
+      // Ronde 75: saved share links are device-local per profile;
+      // restoring them would import another profile's URLs.
+      'saved_links': 'device-local per-profile saved links, never restored',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {
