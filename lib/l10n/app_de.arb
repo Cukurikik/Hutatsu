@@ -3351,5 +3351,14 @@
 	"findInChapter": "Im Kapitel suchen",
 	"findInChapterHint": "Dieses Kapitel durchsuchen…",
 	"findInChapterNoResults": "Keine Treffer in diesem Kapitel",
-	"findInChapterResults": "{count} Treffer"
+	"findInChapterResults": "{count} Treffer",
+	"downloadStorageBudget": "Speicherbudget",
+	"downloadBudgetNoLimit": "Kein Limit",
+	"downloadSkipsWatched": "Gesehene und heruntergeladene Folgen werden übersprungen",
+	"downloadBudgetTrimmed": "{count} durch Budget ausgelassen",
+	"@downloadBudgetTrimmed": {"placeholders": {"count": {"type": "int"}}},
+	"downloadBlockedKids": "Batch-Downloads sind für Kinderprofile bei diesem Titel aus",
+	"downloadBlockedAdult": "Aktiviere Erwachsenentitel in den Einstellungen, um diesen Titel im Batch herunterzuladen",
+	"downloadNextVolume": "Band {volume} · {count} Kapitel",
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
 }

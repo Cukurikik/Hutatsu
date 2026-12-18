@@ -707,6 +707,16 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       _snack(context.l10n.noEpisodesToDownload);
       return;
     }
+    final gateBlock = total > 1 ? batchGateForDetail(detail) : null;
+    if (gateBlock != null) {
+      _snack(
+        gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
+                gateBlock == BatchDownloadGateBlock.identityUnloaded
+            ? context.l10n.downloadBlockedAdult
+            : context.l10n.downloadBlockedKids,
+      );
+      return;
+    }
     if (total == 1) {
       await _pickSourceAndDownload(
         episodesBySeason.values.first.first,
@@ -719,6 +729,10 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       if ((detail.subCount ?? 0) > 0) 'sub',
       if ((detail.dubCount ?? 0) > 0) 'dub',
     ];
+    final sets = batchEpisodeSets(
+      widget.item,
+      episodesBySeason.values.expand((eps) => eps),
+    );
     final res =
         await showModalBottomSheet<
           ({String quality, String category, List<Episode> episodes})
@@ -742,6 +756,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
               sourceId: widget.item.sourceId,
             ),
             resolveEpisodes: _episodesByCategory,
+            finishedIds: sets.finished,
+            inProgressIds: sets.inProgress,
+            unavailableIds: sets.unavailable,
           ),
         );
     if (res == null || !mounted) return;
@@ -817,6 +834,10 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     String quality,
     List<Episode> episodes,
   ) {
+    if (episodes.length > 1 && batchGateForDetail(detail) != null) {
+      _snack(context.l10n.downloadBlockedKids);
+      return;
+    }
     final item = widget.item;
     unawaited(
       sl<DownloadManager>().enqueueEpisodes(

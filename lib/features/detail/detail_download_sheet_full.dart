@@ -58,6 +58,7 @@ class DownloadSheetFullBuilder {
     required this.allSeasonSelected,
     required this.refreshSize,
     required this.sizeLine,
+    required this.budgetLine,
     required this.pickCustomRange,
     required this.selectAllInSeason,
     required this.clearSeason,
@@ -98,6 +99,7 @@ class DownloadSheetFullBuilder {
   final bool Function() allSeasonSelected;
   final void Function() refreshSize;
   final Widget Function(int, {bool centered}) sizeLine;
+  final Widget Function() budgetLine;
   final Future<void> Function() pickCustomRange;
   final void Function() selectAllInSeason;
   final void Function() clearSeason;
@@ -166,6 +168,7 @@ class DownloadSheetFullBuilder {
             const SizedBox(height: 8),
             _sourceSection(),
             sizeLine(count),
+            budgetLine(),
 
             // ── Episode multi-select (horizontal thumbnail cards) ──────────
             const SizedBox(height: 20),

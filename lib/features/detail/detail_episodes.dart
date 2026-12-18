@@ -537,6 +537,13 @@ class _EpisodesTabState extends State<_EpisodesTab> {
       count: 50,
       unavailableUrls: (unavailableUrls).map(WebUrl.new).toSet(),
     );
+    // One-volume preset when the resume chapter states a volume;
+    // hidden otherwise rather than inventing a grouping.
+    final nextVolume = selectNextVolumeChapters(
+      chapters: eps,
+      startIndex: startIndex,
+      unavailableUrls: (unavailableUrls).map(WebUrl.new).toSet(),
+    );
     final counts = [
       for (final n in [10, 25, 50])
         if (fromResume.length >= n && !(startIndex == 0 && pending.length == n))
@@ -580,6 +587,33 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                 ],
               ),
             ),
+            if (nextVolume != null)
+              ListTile(
+                leading: Icon(
+                  Icons.menu_book_outlined,
+                  color: AppColors.accent,
+                ),
+                title: Text(
+                  context.l10n.downloadNextVolume(
+                    nextVolume.volume,
+                    nextVolume.chapters.length,
+                  ),
+                  style: AppText.body.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  '${chapterNumberLabel(eps, eps.indexOf(nextVolume.chapters.first))} – '
+                  '${chapterNumberLabel(eps, eps.indexOf(nextVolume.chapters.last))}',
+                  style: AppText.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _enqueueAll(nextVolume.chapters);
+                },
+              ),
             for (final n in counts)
               Builder(
                 builder: (context) {

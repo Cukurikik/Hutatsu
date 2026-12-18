@@ -3585,5 +3585,14 @@
 	"findInChapter": "Cari dalam bab",
 	"findInChapterHint": "Cari di bab ini…",
 	"findInChapterNoResults": "Tidak ada hasil di bab ini",
-	"findInChapterResults": "{count} hasil"
+	"findInChapterResults": "{count} hasil",
+	"downloadStorageBudget": "Budget penyimpanan",
+	"downloadBudgetNoLimit": "Tanpa batas",
+	"downloadSkipsWatched": "Episode yang sudah ditonton dan terunduh dilewati",
+	"downloadBudgetTrimmed": "{count} ditinggalkan karena budget",
+	"@downloadBudgetTrimmed": {"placeholders": {"count": {"type": "int"}}},
+	"downloadBlockedKids": "Unduh batch mati untuk profil Kids pada judul ini",
+	"downloadBlockedAdult": "Aktifkan judul dewasa di Pengaturan untuk mengunduh batch judul ini",
+	"downloadNextVolume": "Volume {volume} · {count} bab",
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
 }

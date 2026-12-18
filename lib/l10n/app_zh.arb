@@ -3351,5 +3351,14 @@
 	"findInChapter": "在章节中查找",
 	"findInChapterHint": "搜索本章…",
 	"findInChapterNoResults": "本章无结果",
-	"findInChapterResults": "{count} 个结果"
+	"findInChapterResults": "{count} 个结果",
+	"downloadStorageBudget": "存储预算",
+	"downloadBudgetNoLimit": "无限制",
+	"downloadSkipsWatched": "已观看和已下载的剧集将被跳过",
+	"downloadBudgetTrimmed": "因预算排除了 {count} 集",
+	"@downloadBudgetTrimmed": {"placeholders": {"count": {"type": "int"}}},
+	"downloadBlockedKids": "此标题对儿童资料关闭了批量下载",
+	"downloadBlockedAdult": "在设置中开启成人标题以批量下载此标题",
+	"downloadNextVolume": "第 {volume} 卷 · {count} 章",
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
 }

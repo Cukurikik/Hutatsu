@@ -3351,5 +3351,14 @@
 	"findInChapter": "章内を検索",
 	"findInChapterHint": "この章を検索…",
 	"findInChapterNoResults": "この章に結果はありません",
-	"findInChapterResults": "{count} 件の結果"
+	"findInChapterResults": "{count} 件の結果",
+	"downloadStorageBudget": "ストレージバジェット",
+	"downloadBudgetNoLimit": "制限なし",
+	"downloadSkipsWatched": "視聴済み・ダウンロード済みのエピソードはスキップされます",
+	"downloadBudgetTrimmed": "バジェットにより{count}件を除外",
+	"@downloadBudgetTrimmed": {"placeholders": {"count": {"type": "int"}}},
+	"downloadBlockedKids": "このタイトルではキッズプロフィールのバッチダウンロードはオフです",
+	"downloadBlockedAdult": "このタイトルをバッチダウンロードするには設定で成人向けタイトルをオンにしてください",
+	"downloadNextVolume": "第{volume}巻 · {count}話",
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
 }

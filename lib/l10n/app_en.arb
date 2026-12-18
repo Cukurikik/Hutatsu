@@ -4040,5 +4040,14 @@
 	"findInChapterHint": "Search this chapter…",
 	"findInChapterNoResults": "No results in this chapter",
 	"findInChapterResults": "{count} results",
-	"@findInChapterResults": {"placeholders": {"count": {"type": "int"}}}
+	"@findInChapterResults": {"placeholders": {"count": {"type": "int"}}},
+	"downloadStorageBudget": "Storage budget",
+	"downloadBudgetNoLimit": "No limit",
+	"downloadSkipsWatched": "Watched and downloaded episodes are skipped",
+	"downloadBudgetTrimmed": "{count} left out by budget",
+	"@downloadBudgetTrimmed": {"placeholders": {"count": {"type": "int"}}},
+	"downloadBlockedKids": "Batch downloads are off for Kids profiles on this title",
+	"downloadBlockedAdult": "Turn on adult titles in Settings to batch-download this title",
+	"downloadNextVolume": "Volume {volume} · {count} chapters",
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
 }

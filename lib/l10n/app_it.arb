@@ -3351,5 +3351,14 @@
 	"findInChapter": "Cerca nel capitolo",
 	"findInChapterHint": "Cerca in questo capitolo…",
 	"findInChapterNoResults": "Nessun risultato in questo capitolo",
-	"findInChapterResults": "{count} risultati"
+	"findInChapterResults": "{count} risultati",
+	"downloadStorageBudget": "Budget di archiviazione",
+	"downloadBudgetNoLimit": "Nessun limite",
+	"downloadSkipsWatched": "Gli episodi visti e scaricati vengono saltati",
+	"downloadBudgetTrimmed": "{count} esclusi dal budget",
+	"@downloadBudgetTrimmed": {"placeholders": {"count": {"type": "int"}}},
+	"downloadBlockedKids": "I download in blocco sono disattivati per i profili bambini su questo titolo",
+	"downloadBlockedAdult": "Attiva i titoli per adulti nelle Impostazioni per scaricare questo titolo in blocco",
+	"downloadNextVolume": "Volume {volume} · {count} capitoli",
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
 }

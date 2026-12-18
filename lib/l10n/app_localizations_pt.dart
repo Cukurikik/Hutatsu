@@ -7963,4 +7963,32 @@ class AppLocalizationsPt extends AppLocalizations {
   String findInChapterResults(int count) {
     return '$count resultados';
   }
+
+  @override
+  String get downloadStorageBudget => 'Orçamento de armazenamento';
+
+  @override
+  String get downloadBudgetNoLimit => 'Sem limite';
+
+  @override
+  String get downloadSkipsWatched =>
+      'Episódios assistidos e baixados são ignorados';
+
+  @override
+  String downloadBudgetTrimmed(int count) {
+    return '$count excluídos pelo orçamento';
+  }
+
+  @override
+  String get downloadBlockedKids =>
+      'Downloads em lote estão desativados para perfis infantis neste título';
+
+  @override
+  String get downloadBlockedAdult =>
+      'Ative títulos adultos nas Configurações para baixar este título em lote';
+
+  @override
+  String downloadNextVolume(int volume, int count) {
+    return 'Volume $volume · $count capítulos';
+  }
 }

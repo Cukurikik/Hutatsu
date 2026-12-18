@@ -14,6 +14,7 @@ import '../../core/download/download_prefs.dart';
 import '../../core/storage/storage_info.dart';
 import 'chapter_download_range_sheet.dart';
 import 'chapter_download_selection.dart';
+import 'detail_batch_download_plan.dart';
 import '../../core/di/injector.dart';
 import '../../core/download/download_manager.dart';
 import '../../core/models/episode.dart';
@@ -47,6 +48,9 @@ class DownloadSheet extends StatefulWidget {
     required this.availableCategories,
     required this.resolveEpisodes,
     this.minimal = false,
+    this.finishedIds = const {},
+    this.inProgressIds = const {},
+    this.unavailableIds = const {},
   });
 
   /// Minimal presentation: a number-wheel "how many episodes" picker instead
@@ -67,6 +71,13 @@ class DownloadSheet extends StatefulWidget {
   final List<String> availableCategories;
   final Future<Map<int, List<Episode>>> Function(String category)
   resolveEpisodes;
+
+  /// Watched / in-progress / already-downloaded episode ids for the
+  /// unwatched-first default selection and budget plan. Empty (the TV
+  /// path before it passes them, tests) keeps the whole-season default.
+  final Set<EntityId> finishedIds;
+  final Set<EntityId> inProgressIds;
+  final Set<EntityId> unavailableIds;
 
   @override
   State<DownloadSheet> createState() => _DownloadSheetState();
@@ -94,6 +105,11 @@ class _DownloadSheetState extends State<DownloadSheet> {
   final _latestSource = LatestOnly();
   final _latestCategory = LatestOnly();
   bool _submitting = false;
+
+  // Storage budget for this batch (bytes), null = no limit. Trims the
+  // unwatched-first plan only on a solid size estimate.
+  int? _budgetBytes;
+  int _budgetExcluded = 0;
   bool get _downloadBusy => _submitting;
 
   // Episode search/filter (phone + TV). No autofocus so the TV leanback
@@ -128,14 +144,25 @@ class _DownloadSheetState extends State<DownloadSheet> {
       for (final eps in _episodesBySeason.values)
         for (final e in eps) e.id: e,
     };
-    // Default to the whole current season selected so Download is enabled
-    // immediately (the common "download this season" case); the user can Clear
-    // or toggle tiles to narrow it.
+    // Default to the unwatched-first plan for the current season:
+    // in-progress + unwatched, skipping finished and already
+    // downloaded/queued. When everything is finished/downloaded the
+    // plan is empty and the whole season stays selected so a deliberate
+    // re-download is still one tap (Select all / Clear adjust either way).
+    final plan = _planFor(_seasonEps);
     _selectedIds.addAll(
-      (_episodesBySeason[_season] ?? const <Episode>[]).map((e) => e.id),
+      (plan.episodes.isEmpty ? _seasonEps : plan.episodes).map((e) => e.id),
     );
-    // Minimal wheel starts on the whole season (matches the classic default).
-    _count = _seasonEps.length;
+    // Minimal wheel starts at the first planned episode and counts the
+    // plan, so it also skips the watched head of the season.
+    final pool = _minimalPool;
+    _startIdx = plan.episodes.isEmpty
+        ? 0
+        : pool.indexWhere((e) => e.id == plan.episodes.first.id).clamp(0, pool.length);
+    if (_startIdx >= pool.length) _startIdx = 0;
+    _count = plan.episodes.isEmpty
+        ? _seasonEps.length
+        : plan.episodes.length.clamp(1, pool.length - _startIdx);
     _wheelCtrl = FixedExtentScrollController(
       initialItem: (_count - 1).clamp(0, 1 << 30),
     );
@@ -212,11 +239,19 @@ class _DownloadSheetState extends State<DownloadSheet> {
             for (final e in eps) e.id: e,
         };
         _season = season;
+        final seasonEps = byS[season] ?? const <Episode>[];
+        final plan = _planFor(seasonEps);
         _selectedIds
           ..clear()
-          ..addAll((byS[season] ?? const <Episode>[]).map((e) => e.id));
+          ..addAll(
+            (plan.episodes.isEmpty ? seasonEps : plan.episodes).map(
+              (e) => e.id,
+            ),
+          );
         _startIdx = 0;
-        _count = (byS[season] ?? const <Episode>[]).length;
+        _count = plan.episodes.isEmpty
+            ? seasonEps.length
+            : plan.episodes.length;
       });
       await _resolveSources();
       _syncWheel();
@@ -316,6 +351,7 @@ class _DownloadSheetState extends State<DownloadSheet> {
         _sizePerEpisode = est?.bytes;
         _sizeSolid = est?.solid ?? false;
       });
+      if (_budgetBytes != null && _sizeSolid) _applyBudget(_budgetBytes);
     });
   }
 
@@ -331,6 +367,91 @@ class _DownloadSheetState extends State<DownloadSheet> {
         ),
         textAlign: centered ? TextAlign.center : TextAlign.start,
         style: AppText.caption.copyWith(color: AppColors.textSecondary),
+      ),
+    );
+  }
+
+
+  BatchDownloadPlan _planFor(List<Episode> eps) => planBatchDownload(
+    episodes: eps,
+    finishedIds: widget.finishedIds,
+    inProgressIds: widget.inProgressIds,
+    unavailableIds: widget.unavailableIds,
+    perEpisodeBytes: _sizePerEpisode,
+    estimateSolid: _sizeSolid,
+    budgetBytes: _budgetBytes,
+  );
+
+  /// Apply the chosen budget to the current season's selection. Only a
+  /// solid estimate trims; without one the selection is left alone and
+  /// the budget line says so instead of pretending.
+  void _applyBudget(int? budget) {
+    setState(() {
+      _budgetBytes = budget;
+      final plan = _planFor(_seasonEps);
+      _budgetExcluded = plan.excludedByBudget;
+      if (plan.budgetEnforced || budget == null) {
+        _selectedIds
+          ..removeAll(_seasonEps.map((e) => e.id))
+          ..addAll(plan.episodes.map((e) => e.id));
+        if (widget.minimal) {
+          _count = plan.episodes.length.clamp(0, _maxCount);
+        }
+      }
+    });
+    _syncWheel();
+  }
+
+  Widget _budgetLine() {
+    const gib = 1 << 30;
+    final options = <(String, int?)>[
+      (context.l10n.downloadBudgetNoLimit, null),
+      ('1 GB', gib),
+      ('2 GB', 2 * gib),
+      ('5 GB', 5 * gib),
+      ('10 GB', 10 * gib),
+    ];
+    final skipped = widget.finishedIds.isNotEmpty ||
+        widget.unavailableIds.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.l10n.downloadStorageBudget, style: AppText.overline),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (label, value) in options)
+                ChoiceChip(
+                  label: Text(label),
+                  selected: _budgetBytes == value,
+                  onSelected: (_) => _applyBudget(value),
+                ),
+            ],
+          ),
+          if (skipped)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                context.l10n.downloadSkipsWatched,
+                style: AppText.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          if (_budgetBytes != null && _budgetExcluded > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                context.l10n.downloadBudgetTrimmed(_budgetExcluded),
+                style: AppText.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -480,6 +601,7 @@ class _DownloadSheetState extends State<DownloadSheet> {
         syncWheel: _syncWheel,
         refreshSize: _refreshSize,
         sizeLine: _sizeLine,
+        budgetLine: _budgetLine,
         popDownload: _popDownload,
       ).build(context);
     }
@@ -516,6 +638,7 @@ class _DownloadSheetState extends State<DownloadSheet> {
       allSeasonSelected: () => _allSeasonSelected,
       refreshSize: _refreshSize,
       sizeLine: _sizeLine,
+      budgetLine: _budgetLine,
       pickCustomRange: _pickCustomRange,
       selectAllInSeason: _selectAllInSeason,
       clearSeason: _clearSeason,

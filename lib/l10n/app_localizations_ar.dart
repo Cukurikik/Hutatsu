@@ -7969,4 +7969,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String findInChapterResults(int count) {
     return '$count نتيجة';
   }
+
+  @override
+  String get downloadStorageBudget => 'ميزانية التخزين';
+
+  @override
+  String get downloadBudgetNoLimit => 'بلا حد';
+
+  @override
+  String get downloadSkipsWatched => 'يتم تخطي الحلقات المشاهدة والمنزلة';
+
+  @override
+  String downloadBudgetTrimmed(int count) {
+    return 'تم استبعاد $count بسبب الميزانية';
+  }
+
+  @override
+  String get downloadBlockedKids =>
+      'التنزيل الجماعي متوقف لملفات الأطفال لهذا العنوان';
+
+  @override
+  String get downloadBlockedAdult =>
+      'فعّل عناوين البالغين في الإعدادات لتنزيل هذا العنوان جماعيًا';
+
+  @override
+  String downloadNextVolume(int volume, int count) {
+    return 'المجلد $volume · $count فصل';
+  }
 }

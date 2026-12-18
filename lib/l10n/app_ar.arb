@@ -3503,5 +3503,14 @@
 	"findInChapter": "البحث في الفصل",
 	"findInChapterHint": "ابحث في هذا الفصل…",
 	"findInChapterNoResults": "لا نتائج في هذا الفصل",
-	"findInChapterResults": "{count} نتيجة"
+	"findInChapterResults": "{count} نتيجة",
+	"downloadStorageBudget": "ميزانية التخزين",
+	"downloadBudgetNoLimit": "بلا حد",
+	"downloadSkipsWatched": "يتم تخطي الحلقات المشاهدة والمنزلة",
+	"downloadBudgetTrimmed": "تم استبعاد {count} بسبب الميزانية",
+	"@downloadBudgetTrimmed": {"placeholders": {"count": {"type": "int"}}},
+	"downloadBlockedKids": "التنزيل الجماعي متوقف لملفات الأطفال لهذا العنوان",
+	"downloadBlockedAdult": "فعّل عناوين البالغين في الإعدادات لتنزيل هذا العنوان جماعيًا",
+	"downloadNextVolume": "المجلد {volume} · {count} فصل",
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
 }

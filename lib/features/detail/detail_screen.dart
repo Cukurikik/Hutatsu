@@ -41,6 +41,7 @@ import 'epub_export_sheet.dart';
 import 'chapter_download_range_sheet.dart';
 import 'stremio_episode_links_sheet.dart';
 import 'chapter_download_selection.dart';
+import 'detail_batch_download_plan.dart';
 import '../../core/app_mode.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';

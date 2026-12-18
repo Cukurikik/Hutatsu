@@ -56,6 +56,7 @@ class DownloadSheetMinimalBuilder {
     required this.syncWheel,
     required this.refreshSize,
     required this.sizeLine,
+    required this.budgetLine,
     required this.popDownload,
   });
 
@@ -92,6 +93,7 @@ class DownloadSheetMinimalBuilder {
   final void Function() syncWheel;
   final void Function() refreshSize;
   final Widget Function(int, {bool centered}) sizeLine;
+  final Widget Function() budgetLine;
   final Future<void> Function(List<Episode>) popDownload;
 
   String _qualityLabel(AppLocalizations l10n) {
@@ -545,6 +547,7 @@ class DownloadSheetMinimalBuilder {
               ),
             ),
             Center(child: sizeLine(count, centered: true)),
+            budgetLine(),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

@@ -19,6 +19,9 @@ import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/resume_store.dart';
+import '../../core/download/download_record.dart';
+import '../../core/profiles/viewer_profile.dart';
+import 'detail_batch_download_plan.dart';
 import '../../core/reading/chapter_nav.dart';
 import '../../core/reading/read_history.dart';
 import '../../core/reading/read_store.dart';
@@ -36,6 +39,69 @@ import 'detail_sheets.dart';
 /// from its state as their own class (god-file split round 2). Behaviour,
 /// text and mounted checks are unchanged; everything the state owned
 /// arrives as a field, getter or callback.
+
+/// Kids/NSFW gate for a batch download of [detail], read live from the
+/// active profile and the 18+ toggles. Fail-closed where it matters:
+/// an adult title needs a loaded identity, so no profile store blocks
+/// it; a non-adult title is only Kids-blocked when a real Kids profile
+/// is active (the store is always registered in the app).
+BatchDownloadGateBlock? batchGateForDetail(MediaDetail detail) {
+  final store = sl.isRegistered<ViewerProfileStore>()
+      ? sl<ViewerProfileStore>()
+      : null;
+  final prefs = sl.isRegistered<PlaybackPrefs>() ? sl<PlaybackPrefs>() : null;
+  return batchDownloadGate(
+    isKids: store?.activeProfile.isKids ?? false,
+    identityLoaded: store?.isLoadedForCurrentUser ?? false,
+    isAdult: detail.isAdult,
+    adultFlagReported: detail.adultFlagReported,
+    // Either explicit 18+ opt-in counts: adult catalogue titles or
+    // NSFW sources. Both default off behind a confirmation. A prefs
+    // box that is not open yet reads as off (fail-closed), never a crash.
+    nsfwAllowed: _nsfwOptIn(prefs),
+  );
+}
+
+bool _nsfwOptIn(PlaybackPrefs? prefs) {
+  try {
+    return (prefs?.nsfwSources ?? false) || (prefs?.adultMetadata ?? false);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Finished / in-progress / already-downloaded episode ids for the
+/// batch sheet's unwatched-first plan, keyed the same way resume marks
+/// and download records are written.
+({Set<EntityId> finished, Set<EntityId> inProgress, Set<EntityId> unavailable})
+batchEpisodeSets(MediaItem item, Iterable<Episode> episodes) {
+  final finished = <EntityId>{};
+  final inProgress = <EntityId>{};
+  final unavailable = <EntityId>{};
+  final resume = sl.isRegistered<ResumeStore>() ? sl<ResumeStore>() : null;
+  final downloads = sl.isRegistered<DownloadManager>()
+      ? sl<DownloadManager>()
+      : null;
+  for (final ep in episodes) {
+    ResumeMark? mark;
+    try {
+      mark = resume?.get(item.sourceId, ShowId(item.url), EpisodeId(ep.id));
+    } catch (_) {
+      mark = null; // resume box not open yet: no marks, not a crash
+    }
+    if (mark != null) {
+      (mark.finished ? finished : inProgress).add(ep.id);
+    }
+    final rec = downloads?.recordFor(item.sourceId, ShowId(item.id), EpisodeId(ep.id));
+    if (rec != null &&
+        rec.status != DownloadStatus.failed &&
+        rec.status != DownloadStatus.canceled) {
+      unavailable.add(ep.id);
+    }
+  }
+  return (finished: finished, inProgress: inProgress, unavailable: unavailable);
+}
+
 class DetailDownloadActions {
   const DetailDownloadActions({
     required this.contextOf,
@@ -244,6 +310,16 @@ class DetailDownloadActions {
       snack(contextOf().l10n.noEpisodesToDownload);
       return;
     }
+    final gateBlock = total > 1 ? batchGateForDetail(detail) : null;
+    if (gateBlock != null) {
+      snack(
+        gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
+            gateBlock == BatchDownloadGateBlock.identityUnloaded
+            ? contextOf().l10n.downloadBlockedAdult
+            : contextOf().l10n.downloadBlockedKids,
+      );
+      return;
+    }
     if (total == 1) {
       await pickSourceAndDownload(
         episodesBySeason.values.first.first,
@@ -259,6 +335,10 @@ class DetailDownloadActions {
       if ((detail.subCount ?? 0) > 0) 'sub',
       if ((detail.dubCount ?? 0) > 0) 'dub',
     ];
+    final sets = batchEpisodeSets(
+      itemOf(),
+      episodesBySeason.values.expand((eps) => eps),
+    );
     final res =
         await showModalBottomSheet<
           ({String quality, String category, List<Episode> episodes})
@@ -287,6 +367,9 @@ class DetailDownloadActions {
               sourceId: itemOf().sourceId,
             ),
             resolveEpisodes: episodesByCategory,
+            finishedIds: sets.finished,
+            inProgressIds: sets.inProgress,
+            unavailableIds: sets.unavailable,
           ),
         );
     if (res == null || !mounted) return;
@@ -338,6 +421,16 @@ class DetailDownloadActions {
   /// Same thing for a batch — one queue write for the lot rather than one per
   /// chapter, which is what a "download all" on a long series needs.
   Future<void> downloadChapters(List<Episode> eps, MediaDetail detail) {
+    final gateBlock = eps.length > 1 ? batchGateForDetail(detail) : null;
+    if (gateBlock != null) {
+      snack(
+        gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
+            gateBlock == BatchDownloadGateBlock.identityUnloaded
+            ? contextOf().l10n.downloadBlockedAdult
+            : contextOf().l10n.downloadBlockedKids,
+      );
+      return Future.value();
+    }
     final item = itemOf();
     // The SOURCE that owns these chapters, not the item's id. A metadata
     // title's item is the `zm` pseudo-source, and the queue later asks
@@ -414,6 +507,10 @@ class DetailDownloadActions {
     String quality,
     List<Episode> episodes,
   ) {
+    if (episodes.length > 1 && batchGateForDetail(detail) != null) {
+      snack(contextOf().l10n.downloadBlockedKids);
+      return;
+    }
     final item = itemOf();
     unawaited(
       sl<DownloadManager>().enqueueEpisodes(

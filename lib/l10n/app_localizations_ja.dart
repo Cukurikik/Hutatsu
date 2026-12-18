@@ -7763,4 +7763,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String findInChapterResults(int count) {
     return '$count 件の結果';
   }
+
+  @override
+  String get downloadStorageBudget => 'ストレージバジェット';
+
+  @override
+  String get downloadBudgetNoLimit => '制限なし';
+
+  @override
+  String get downloadSkipsWatched => '視聴済み・ダウンロード済みのエピソードはスキップされます';
+
+  @override
+  String downloadBudgetTrimmed(int count) {
+    return 'バジェットにより$count件を除外';
+  }
+
+  @override
+  String get downloadBlockedKids => 'このタイトルではキッズプロフィールのバッチダウンロードはオフです';
+
+  @override
+  String get downloadBlockedAdult =>
+      'このタイトルをバッチダウンロードするには設定で成人向けタイトルをオンにしてください';
+
+  @override
+  String downloadNextVolume(int volume, int count) {
+    return '第$volume巻 · $count話';
+  }
 }

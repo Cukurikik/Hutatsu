@@ -3502,5 +3502,14 @@
 	"findInChapter": "Bölümde ara",
 	"findInChapterHint": "Bu bölümde ara…",
 	"findInChapterNoResults": "Bu bölümde sonuç yok",
-	"findInChapterResults": "{count} sonuç"
+	"findInChapterResults": "{count} sonuç",
+	"downloadStorageBudget": "Depolama bütçesi",
+	"downloadBudgetNoLimit": "Sınırsız",
+	"downloadSkipsWatched": "İzlenen ve indirilen bölümler atlanır",
+	"downloadBudgetTrimmed": "Bütçe nedeniyle {count} bölüm dışarıda bırakıldı",
+	"@downloadBudgetTrimmed": {"placeholders": {"count": {"type": "int"}}},
+	"downloadBlockedKids": "Bu başlıkta Çocuk profilleri için toplu indirme kapalı",
+	"downloadBlockedAdult": "Bu başlığı toplu indirmek için Ayarlar'da yetişkin başlıklarını açın",
+	"downloadNextVolume": "Cilt {volume} · {count} bölüm",
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
 }

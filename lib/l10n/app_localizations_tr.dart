@@ -7920,4 +7920,31 @@ class AppLocalizationsTr extends AppLocalizations {
   String findInChapterResults(int count) {
     return '$count sonuç';
   }
+
+  @override
+  String get downloadStorageBudget => 'Depolama bütçesi';
+
+  @override
+  String get downloadBudgetNoLimit => 'Sınırsız';
+
+  @override
+  String get downloadSkipsWatched => 'İzlenen ve indirilen bölümler atlanır';
+
+  @override
+  String downloadBudgetTrimmed(int count) {
+    return 'Bütçe nedeniyle $count bölüm dışarıda bırakıldı';
+  }
+
+  @override
+  String get downloadBlockedKids =>
+      'Bu başlıkta Çocuk profilleri için toplu indirme kapalı';
+
+  @override
+  String get downloadBlockedAdult =>
+      'Bu başlığı toplu indirmek için Ayarlar\'da yetişkin başlıklarını açın';
+
+  @override
+  String downloadNextVolume(int volume, int count) {
+    return 'Cilt $volume · $count bölüm';
+  }
 }
