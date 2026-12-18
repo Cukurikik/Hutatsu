@@ -51,6 +51,11 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         // TTS/kamus/mode baca menerima teks chapter/
         // halaman yang sedang dibaca pengguna: sensitif,
         // wajib persetujuan eksplisit per kemampuan.
+        // Preset pencarian memengaruhi query pengguna
+        // yang dikirim ke provider (termasuk query
+        // dewasa): sensitif, wajib persetujuan
+        // eksplisit per kemampuan.
+        HutatsuPluginCapability.searchProvide ||
         HutatsuPluginCapability.ttsProvide ||
         HutatsuPluginCapability.dictionaryProvide ||
         HutatsuPluginCapability.readingModeProvide ||
