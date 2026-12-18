@@ -152,8 +152,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 123, reason: '114 in initDependencies (ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Firebase F3: RemoteConfigService eager; Firebase F1: CrashlyticsService eager; Firebase F4: PushService eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
-      expect(counts.eager, 116);
+      expect(counts.total, 124, reason: '115 in initDependencies (ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Firebase F3: RemoteConfigService eager; Firebase F1: CrashlyticsService eager; Firebase F4: PushService eager; Detail release schedule: ReleaseSubscriptionStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.eager, 117);
       expect(counts.lazy, 7);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

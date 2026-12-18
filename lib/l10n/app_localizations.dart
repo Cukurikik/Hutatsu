@@ -13431,6 +13431,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not available on this device'**
   String get pushNotificationsStatusUnsupported;
+
+  /// No description provided for @releaseScheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Release schedule'**
+  String get releaseScheduleTitle;
+
+  /// No description provided for @releaseScheduleUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'No confirmed release schedule from the source yet.'**
+  String get releaseScheduleUnknown;
+
+  /// No description provided for @releaseScheduleNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {episode} · {when}'**
+  String releaseScheduleNext(int episode, String when);
+
+  /// No description provided for @releaseScheduleIn.
+  ///
+  /// In en, this message translates to:
+  /// **'in {countdown}'**
+  String releaseScheduleIn(String countdown);
+
+  /// No description provided for @releaseScheduleReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Already released — the next schedule is not known yet.'**
+  String get releaseScheduleReleased;
+
+  /// No description provided for @releaseScheduleSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String releaseScheduleSource(String source);
+
+  /// No description provided for @releaseScheduleStale.
+  ///
+  /// In en, this message translates to:
+  /// **'This schedule data may be out of date.'**
+  String get releaseScheduleStale;
+
+  /// No description provided for @releaseScheduleFreshnessUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'How fresh this schedule is is unknown.'**
+  String get releaseScheduleFreshnessUnknown;
+
+  /// No description provided for @releaseScheduleNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me at release'**
+  String get releaseScheduleNotify;
+
+  /// No description provided for @releaseScheduleNotifyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notification on for this profile.'**
+  String get releaseScheduleNotifyOn;
+
+  /// No description provided for @releaseScheduleNotifyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notification off.'**
+  String get releaseScheduleNotifyOff;
+
+  /// No description provided for @releaseScheduleNotifyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a non-Kids profile and incognito off to get release notifications.'**
+  String get releaseScheduleNotifyUnavailable;
+
+  /// No description provided for @releaseScheduleGenericTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A subscribed episode is out'**
+  String get releaseScheduleGenericTitle;
+
+  /// No description provided for @releaseScheduleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {episode} is out now'**
+  String releaseScheduleBody(int episode);
 }
 
 class _AppLocalizationsDelegate

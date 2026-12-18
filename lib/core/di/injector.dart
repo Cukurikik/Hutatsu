@@ -163,6 +163,9 @@ import '../torrent/torrent_download_service.dart';
 import '../torrent/torrent_prefs.dart';
 import '../torrent/torrent_service.dart';
 import '../notify/subscription_store.dart';
+import '../schedule/release_subscription_store.dart';
+import '../schedule/release_schedule.dart';
+import '../notify/notification_service.dart';
 import '../notify/subscription_checker.dart';
 import '../discord/discord_rpc.dart';
 import '../aniyomi/aniyomi_extension_service.dart';
@@ -468,6 +471,21 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // a deleted profile's bucket must not resurrect (ronde 70).
         if (sl.isRegistered<SmartCollectionStore>()) {
           await sl<SmartCollectionStore>().forgetProfile(id);
+        }
+        // Release-schedule opt-ins are per account+profile; a deleted
+        // profile's rows and scheduled alerts must not outlive it.
+        if (sl.isRegistered<ReleaseSubscriptionStore>()) {
+          final removed = await sl<ReleaseSubscriptionStore>()
+              .forgetProfile(owner, id);
+          for (final row in removed) {
+            await NotificationService.instance.cancelReleaseAlert(
+              EntityNumericId(
+                releaseNotificationId(
+                  '${row.owner}|${row.profileId}|${row.sourceId}|${row.url}',
+                ),
+              ),
+            );
+          }
         }
       },
       deleteAvatar: (url) async {
@@ -1912,6 +1930,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // launch/resume.
   await SubscriptionStore.init();
   sl.registerSingleton<SubscriptionStore>(SubscriptionStore());
+  // Per-title release-schedule opt-ins (Detail), local per account+profile.
+  await ReleaseSubscriptionStore.init();
+  sl.registerSingleton<ReleaseSubscriptionStore>(ReleaseSubscriptionStore());
   // The alert log writes into the Notifications list. The store is only a
   // wrapper over its Hive box, which is opened a few lines below, before any
   // check can run.

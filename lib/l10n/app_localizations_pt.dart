@@ -7848,4 +7848,61 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get pushNotificationsStatusUnsupported =>
       'Não disponível neste dispositivo';
+
+  @override
+  String get releaseScheduleTitle => 'Calendário de lançamento';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Ainda não há calendário de lançamento confirmado da fonte.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Episódio $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'em $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Já lançado — o próximo calendário ainda não é conhecido.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Fonte: $source';
+  }
+
+  @override
+  String get releaseScheduleStale =>
+      'Estes dados do calendário podem estar desatualizados.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'Não se sabe o quão atualizado está este calendário.';
+
+  @override
+  String get releaseScheduleNotify => 'Avisar-me no lançamento';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Notificação de lançamento ativa para este perfil.';
+
+  @override
+  String get releaseScheduleNotifyOff =>
+      'Notificação de lançamento desativada.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Entre com um perfil que não seja infantil e sem modo anônimo para notificações de lançamento.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'Um episódio assinado saiu';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'O episódio $episode saiu';
+  }
 }

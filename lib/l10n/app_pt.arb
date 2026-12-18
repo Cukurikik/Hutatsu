@@ -3470,5 +3470,19 @@
 	"pushNotificationsStatusClosed": "Desligado agora — sem assinatura",
 	"pushNotificationsStatusPermissionDenied": "Bloqueado — a permissão de notificação está negada nas configurações do sistema",
 	"pushNotificationsStatusFailed": "Não foi possível iniciar — sem assinatura",
-	"pushNotificationsStatusUnsupported": "Não disponível neste dispositivo"
+	"pushNotificationsStatusUnsupported": "Não disponível neste dispositivo",
+	"releaseScheduleTitle": "Calendário de lançamento",
+	"releaseScheduleUnknown": "Ainda não há calendário de lançamento confirmado da fonte.",
+	"releaseScheduleNext": "Episódio {episode} · {when}",
+	"releaseScheduleIn": "em {countdown}",
+	"releaseScheduleReleased": "Já lançado — o próximo calendário ainda não é conhecido.",
+	"releaseScheduleSource": "Fonte: {source}",
+	"releaseScheduleStale": "Estes dados do calendário podem estar desatualizados.",
+	"releaseScheduleFreshnessUnknown": "Não se sabe o quão atualizado está este calendário.",
+	"releaseScheduleNotify": "Avisar-me no lançamento",
+	"releaseScheduleNotifyOn": "Notificação de lançamento ativa para este perfil.",
+	"releaseScheduleNotifyOff": "Notificação de lançamento desativada.",
+	"releaseScheduleNotifyUnavailable": "Entre com um perfil que não seja infantil e sem modo anônimo para notificações de lançamento.",
+	"releaseScheduleGenericTitle": "Um episódio assinado saiu",
+	"releaseScheduleBody": "O episódio {episode} saiu"
 }

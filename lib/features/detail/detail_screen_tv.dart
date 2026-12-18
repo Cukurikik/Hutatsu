@@ -1205,7 +1205,17 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     ];
 
     // The sections behind the pills under the first screen. Cast and
-    // Relations only appear when the title has them.
+    // Relations only appear when the title has them. The release
+    // schedule pill likewise only appears when it has honest content
+    // AND the privacy gate lets it show (no empty adult pill).
+    final releaseSchedule = DetailReleaseScheduleSection(
+      detail: detail,
+      itemTitle: item.title,
+      sourceId: item.sourceId,
+      url: item.url,
+      isAdult: detail.isAdult || item.isAdult,
+      tv: true,
+    );
     final sections = <(String, Widget Function())>[
       (
         context.l10n.episodes,
@@ -1233,6 +1243,8 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           extraPills: versions,
         ),
       ),
+      if (releaseSchedule.hasContent && releaseSchedule.gateAllowsShow)
+        (context.l10n.releaseScheduleTitle, () => releaseSchedule),
       if (cast.isNotEmpty)
         (
           context.l10n.cast,

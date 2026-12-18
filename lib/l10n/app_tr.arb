@@ -3469,5 +3469,19 @@
 	"pushNotificationsStatusClosed": "Şu anda kapalı — abone değil",
 	"pushNotificationsStatusPermissionDenied": "Engellendi — bildirim izni sistem ayarlarında reddedilmiş",
 	"pushNotificationsStatusFailed": "Başlatılamadı — abone değil",
-	"pushNotificationsStatusUnsupported": "Bu cihazda kullanılamıyor"
+	"pushNotificationsStatusUnsupported": "Bu cihazda kullanılamıyor",
+	"releaseScheduleTitle": "Yayın takvimi",
+	"releaseScheduleUnknown": "Kaynaktan henüz onaylanmış bir yayın takvimi yok.",
+	"releaseScheduleNext": "Bölüm {episode} · {when}",
+	"releaseScheduleIn": "{countdown} içinde",
+	"releaseScheduleReleased": "Zaten yayınlandı — sonraki takvim henüz bilinmiyor.",
+	"releaseScheduleSource": "Kaynak: {source}",
+	"releaseScheduleStale": "Bu takvim verileri güncel olmayabilir.",
+	"releaseScheduleFreshnessUnknown": "Bu takvimin ne kadar güncel olduğu bilinmiyor.",
+	"releaseScheduleNotify": "Yayınlandığında bildir",
+	"releaseScheduleNotifyOn": "Bu profil için yayın bildirimi açık.",
+	"releaseScheduleNotifyOff": "Yayın bildirimi kapalı.",
+	"releaseScheduleNotifyUnavailable": "Yayın bildirimleri için Çocuk olmayan bir profille ve gizli mod kapalıyken giriş yapın.",
+	"releaseScheduleGenericTitle": "Abone olduğunuz bir bölüm yayınlandı",
+	"releaseScheduleBody": "Bölüm {episode} yayınlandı"
 }

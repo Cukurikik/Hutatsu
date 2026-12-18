@@ -3470,5 +3470,19 @@
 	"pushNotificationsStatusClosed": "متوقف الآن — غير مشترك",
 	"pushNotificationsStatusPermissionDenied": "محظور — إذن الإشعارات مرفوض في إعدادات النظام",
 	"pushNotificationsStatusFailed": "تعذّر البدء — غير مشترك",
-	"pushNotificationsStatusUnsupported": "غير متاح على هذا الجهاز"
+	"pushNotificationsStatusUnsupported": "غير متاح على هذا الجهاز",
+	"releaseScheduleTitle": "جدول الإصدار",
+	"releaseScheduleUnknown": "لا يوجد جدول إصدار مؤكد من المصدر بعد.",
+	"releaseScheduleNext": "الحلقة {episode} · {when}",
+	"releaseScheduleIn": "خلال {countdown}",
+	"releaseScheduleReleased": "صدر بالفعل — الجدول التالي غير معروف بعد.",
+	"releaseScheduleSource": "المصدر: {source}",
+	"releaseScheduleStale": "قد تكون بيانات هذا الجدول قديمة.",
+	"releaseScheduleFreshnessUnknown": "مدى حداثة هذا الجدول غير معروف.",
+	"releaseScheduleNotify": "أعلمني عند الإصدار",
+	"releaseScheduleNotifyOn": "إشعار الإصدار مفعّل لهذا الملف الشخصي.",
+	"releaseScheduleNotifyOff": "إشعار الإصدار متوقف.",
+	"releaseScheduleNotifyUnavailable": "سجّل الدخول بملف غير مخصص للأطفال مع إيقاف وضع التخفي لتلقي إشعارات الإصدار.",
+	"releaseScheduleGenericTitle": "صدرت حلقة مشترك فيها",
+	"releaseScheduleBody": "الحلقة {episode} صدرت الآن"
 }

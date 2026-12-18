@@ -3318,5 +3318,19 @@
 	"pushNotificationsStatusClosed": "Desactivado ahora — sin suscripción",
 	"pushNotificationsStatusPermissionDenied": "Bloqueado — el permiso de notificaciones está denegado en los ajustes del sistema",
 	"pushNotificationsStatusFailed": "No se pudo iniciar — sin suscripción",
-	"pushNotificationsStatusUnsupported": "No disponible en este dispositivo"
+	"pushNotificationsStatusUnsupported": "No disponible en este dispositivo",
+	"releaseScheduleTitle": "Calendario de estreno",
+	"releaseScheduleUnknown": "Aún no hay un calendario de estreno confirmado de la fuente.",
+	"releaseScheduleNext": "Episodio {episode} · {when}",
+	"releaseScheduleIn": "en {countdown}",
+	"releaseScheduleReleased": "Ya se estrenó: aún no se conoce el próximo calendario.",
+	"releaseScheduleSource": "Fuente: {source}",
+	"releaseScheduleStale": "Estos datos del calendario pueden estar desactualizados.",
+	"releaseScheduleFreshnessUnknown": "No se sabe qué tan actualizado está este calendario.",
+	"releaseScheduleNotify": "Avísame al estrenarse",
+	"releaseScheduleNotifyOn": "Notificación de estreno activada para este perfil.",
+	"releaseScheduleNotifyOff": "Notificación de estreno desactivada.",
+	"releaseScheduleNotifyUnavailable": "Inicia sesión con un perfil que no sea infantil y sin incógnito para recibir notificaciones de estreno.",
+	"releaseScheduleGenericTitle": "Un episodio suscrito ya salió",
+	"releaseScheduleBody": "El episodio {episode} ya salió"
 }

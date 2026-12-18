@@ -1,0 +1,152 @@
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/hive/hive_key.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
+
+/// One per-title release-notification opt-in, stored locally per
+/// account+profile. Deliberately carries NO title text: the store only
+/// needs the identity, the instant, and whether the title is adult (so a
+/// notification can be redacted), and a sensitive title therefore cannot
+/// leak from storage, logs, or a backup of this box.
+class ReleaseSubscription {
+  const ReleaseSubscription({
+    required this.owner,
+    required this.profileId,
+    required this.sourceId,
+    required this.url,
+    required this.episode,
+    required this.airsAtUtc,
+    required this.source,
+    required this.isAdult,
+    required this.createdAtMs,
+  });
+
+  final String owner;
+  final String profileId;
+  final String sourceId;
+  final String url;
+  final int episode;
+  final DateTime airsAtUtc;
+  final String source;
+  final bool isAdult;
+  final int createdAtMs;
+
+  Map<String, dynamic> toMap() => {
+    'owner': owner,
+    'profileId': profileId,
+    'sourceId': sourceId,
+    'url': url,
+    'episode': episode,
+    'airsAtMs': airsAtUtc.millisecondsSinceEpoch,
+    'source': source,
+    'isAdult': isAdult,
+    'createdAtMs': createdAtMs,
+  };
+
+  /// Null on anything malformed — a corrupt row is dropped from reads,
+  /// never half-trusted into a notification.
+  static ReleaseSubscription? fromMap(Object? raw) {
+    if (raw is! Map) return null;
+    String str(String k) => raw[k] is String ? raw[k] as String : '';
+    final episode = raw['episode'];
+    final airsAtMs = raw['airsAtMs'];
+    final createdAtMs = raw['createdAtMs'];
+    if (str('owner').isEmpty ||
+        str('profileId').isEmpty ||
+        str('sourceId').isEmpty ||
+        str('url').isEmpty ||
+        str('source').isEmpty ||
+        episode is! int ||
+        episode < 1 ||
+        airsAtMs is! int ||
+        createdAtMs is! int) {
+      return null;
+    }
+    return ReleaseSubscription(
+      owner: str('owner'),
+      profileId: str('profileId'),
+      sourceId: str('sourceId'),
+      url: str('url'),
+      episode: episode,
+      airsAtUtc: DateTime.fromMillisecondsSinceEpoch(airsAtMs, isUtc: true),
+      source: str('source'),
+      // Anything but an explicit false is treated as adult: redaction is
+      // the safe direction for a row we cannot fully trust.
+      isAdult: raw['isAdult'] != false,
+      createdAtMs: createdAtMs,
+    );
+  }
+}
+
+/// Hive-backed store. Keys are owner+profile+source+url (hashed by
+/// [hiveKey] when oversized), so one account's or profile's opt-ins are
+/// never visible to another, and a guest identity never matches a
+/// signed-in one.
+class ReleaseSubscriptionStore {
+  static const String boxName = 'release_subscriptions';
+
+  static Future<void> init() async {
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+  }
+
+  Box get _box => Hive.box(boxName);
+
+  static String _key(
+    String owner,
+    String profileId,
+    String sourceId,
+    String url,
+  ) => hiveKey('$owner|$profileId|$sourceId|$url');
+
+  ReleaseSubscription? get(
+    String owner,
+    String profileId,
+    String sourceId,
+    String url,
+  ) => Hive.isBoxOpen(boxName)
+      ? ReleaseSubscription.fromMap(
+          _box.get(_key(owner, profileId, sourceId, url)),
+        )
+      : null;
+
+  bool contains(String owner, String profileId, String sourceId, String url) =>
+      get(owner, profileId, sourceId, url) != null;
+
+  Future<void> put(ReleaseSubscription sub) => _box.put(
+    _key(sub.owner, sub.profileId, sub.sourceId, sub.url),
+    sub.toMap(),
+  );
+
+  Future<void> remove(
+    String owner,
+    String profileId,
+    String sourceId,
+    String url,
+  ) => _box.delete(_key(owner, profileId, sourceId, url));
+
+  /// Every opt-in belonging to exactly this account+profile.
+  List<ReleaseSubscription> allFor(String owner, String profileId) =>
+      !Hive.isBoxOpen(boxName)
+      ? const []
+      : [
+    for (final raw in _box.values)
+      if (ReleaseSubscription.fromMap(raw) case final sub?
+          when sub.owner == owner && sub.profileId == profileId)
+        sub,
+  ];
+}
+
+extension ReleaseSubscriptionPurge on ReleaseSubscriptionStore {
+  /// Removes every opt-in of one account+profile (profile deletion) and
+  /// returns the removed rows so the caller can cancel their scheduled
+  /// alerts. Other accounts/profiles are untouched.
+  Future<List<ReleaseSubscription>> forgetProfile(
+    String owner,
+    String profileId,
+  ) async {
+    final rows = allFor(owner, profileId);
+    for (final row in rows) {
+      await remove(row.owner, row.profileId, row.sourceId, row.url);
+    }
+    return rows;
+  }
+}

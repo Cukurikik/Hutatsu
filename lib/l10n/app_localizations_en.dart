@@ -7778,4 +7778,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pushNotificationsStatusUnsupported =>
       'Not available on this device';
+
+  @override
+  String get releaseScheduleTitle => 'Release schedule';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'No confirmed release schedule from the source yet.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Episode $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'in $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Already released — the next schedule is not known yet.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'This schedule data may be out of date.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'How fresh this schedule is is unknown.';
+
+  @override
+  String get releaseScheduleNotify => 'Notify me at release';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Release notification on for this profile.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Release notification off.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Sign in with a non-Kids profile and incognito off to get release notifications.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'A subscribed episode is out';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'Episode $episode is out now';
+  }
 }

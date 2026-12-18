@@ -3318,5 +3318,19 @@
 	"pushNotificationsStatusClosed": "Disattivato ora — non iscritto",
 	"pushNotificationsStatusPermissionDenied": "Bloccato — l'autorizzazione alle notifiche è negata nelle impostazioni di sistema",
 	"pushNotificationsStatusFailed": "Avvio non riuscito — non iscritto",
-	"pushNotificationsStatusUnsupported": "Non disponibile su questo dispositivo"
+	"pushNotificationsStatusUnsupported": "Non disponibile su questo dispositivo",
+	"releaseScheduleTitle": "Calendario di uscita",
+	"releaseScheduleUnknown": "Nessun calendario di uscita confermato dalla fonte.",
+	"releaseScheduleNext": "Episodio {episode} · {when}",
+	"releaseScheduleIn": "tra {countdown}",
+	"releaseScheduleReleased": "Già uscito: il prossimo calendario non è ancora noto.",
+	"releaseScheduleSource": "Fonte: {source}",
+	"releaseScheduleStale": "Questi dati del calendario potrebbero essere obsoleti.",
+	"releaseScheduleFreshnessUnknown": "Non si sa quanto sia aggiornato questo calendario.",
+	"releaseScheduleNotify": "Avvisami all'uscita",
+	"releaseScheduleNotifyOn": "Notifica di uscita attiva per questo profilo.",
+	"releaseScheduleNotifyOff": "Notifica di uscita disattivata.",
+	"releaseScheduleNotifyUnavailable": "Accedi con un profilo non-Bambini e incognito disattivato per le notifiche di uscita.",
+	"releaseScheduleGenericTitle": "Un episodio seguito è uscito",
+	"releaseScheduleBody": "L'episodio {episode} è uscito"
 }

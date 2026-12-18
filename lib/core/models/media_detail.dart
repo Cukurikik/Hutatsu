@@ -123,6 +123,13 @@ final class MediaDetail extends Equatable {
   final DateTime? airingAt;
   final int? nextEpisode;
 
+  /// Provenance of [airingAt]: the metadata source that published the
+  /// instant (e.g. `AniList`), and when it was fetched. A schedule with
+  /// no provenance — a legacy cache entry, a derived guess — is shown as
+  /// unknown on Detail, never as a countdown. See ReleaseSchedule.
+  final String? scheduleSource;
+  final DateTime? scheduleFetchedAt;
+
   /// AniList's tags, most relevant first. Richer than [genres]: they carry a
   /// percentage and a spoiler flag.
   final List<MediaTag> tags;
@@ -195,6 +202,8 @@ final class MediaDetail extends Equatable {
     this.durationMins,
     this.airingAt,
     this.nextEpisode,
+    this.scheduleSource,
+    this.scheduleFetchedAt,
     this.tags = const [],
     this.startDate,
     this.endDate,
@@ -252,6 +261,8 @@ final class MediaDetail extends Equatable {
     int? durationMins,
     DateTime? airingAt,
     int? nextEpisode,
+    String? scheduleSource,
+    DateTime? scheduleFetchedAt,
     List<MediaTag>? tags,
     DateTime? startDate,
     DateTime? endDate,
@@ -294,6 +305,8 @@ final class MediaDetail extends Equatable {
     durationMins: durationMins ?? this.durationMins,
     airingAt: airingAt ?? this.airingAt,
     nextEpisode: nextEpisode ?? this.nextEpisode,
+    scheduleSource: scheduleSource ?? this.scheduleSource,
+    scheduleFetchedAt: scheduleFetchedAt ?? this.scheduleFetchedAt,
     tags: tags ?? this.tags,
     startDate: startDate ?? this.startDate,
     endDate: endDate ?? this.endDate,
@@ -339,6 +352,8 @@ final class MediaDetail extends Equatable {
     durationMins,
     airingAt,
     nextEpisode,
+    scheduleSource,
+    scheduleFetchedAt,
     tags,
     startDate,
     endDate,

@@ -7568,6 +7568,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pushNotificationsStatusUnsupported => '此设备上不可用';
+
+  @override
+  String get releaseScheduleTitle => '播出时间表';
+
+  @override
+  String get releaseScheduleUnknown => '来源尚未提供确认的播出时间表。';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return '第$episode集 · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return '还有$countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased => '已播出——下一集时间表尚不清楚。';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return '来源：$source';
+  }
+
+  @override
+  String get releaseScheduleStale => '此时间表数据可能已过期。';
+
+  @override
+  String get releaseScheduleFreshnessUnknown => '此时间表的新鲜程度未知。';
+
+  @override
+  String get releaseScheduleNotify => '播出时通知我';
+
+  @override
+  String get releaseScheduleNotifyOn => '已为此个人资料开启播出通知。';
+
+  @override
+  String get releaseScheduleNotifyOff => '播出通知已关闭。';
+
+  @override
+  String get releaseScheduleNotifyUnavailable => '使用非儿童个人资料登录并关闭无痕模式，即可接收播出通知。';
+
+  @override
+  String get releaseScheduleGenericTitle => '您订阅的一集已播出';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return '第$episode集已播出';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13831,4 +13881,54 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pushNotificationsStatusUnsupported => '此裝置上不可用';
+
+  @override
+  String get releaseScheduleTitle => '播出時間表';
+
+  @override
+  String get releaseScheduleUnknown => '來源尚未提供確認的播出時間表。';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return '第$episode集 · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return '還有$countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased => '已播出——下一集時間表尚不清楚。';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return '來源：$source';
+  }
+
+  @override
+  String get releaseScheduleStale => '此時間表資料可能已過期。';
+
+  @override
+  String get releaseScheduleFreshnessUnknown => '此時間表的新鮮程度未知。';
+
+  @override
+  String get releaseScheduleNotify => '播出時通知我';
+
+  @override
+  String get releaseScheduleNotifyOn => '已為此個人檔案開啟播出通知。';
+
+  @override
+  String get releaseScheduleNotifyOff => '播出通知已關閉。';
+
+  @override
+  String get releaseScheduleNotifyUnavailable => '使用非兒童個人檔案登入並關閉無痕模式，即可接收播出通知。';
+
+  @override
+  String get releaseScheduleGenericTitle => '您訂閱的一集已播出';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return '第$episode集已播出';
+  }
 }

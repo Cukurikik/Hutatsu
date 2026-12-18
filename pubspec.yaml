@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23724
+version: 2.3.7+23725
 
 environment:
   sdk: ^3.11.5
@@ -158,6 +158,9 @@ dependencies:
   flutter_background_service: ^5.1.0
   # Local notifications for "new episode" alerts on subscribed shows.
   flutter_local_notifications: ^17.2.4
+  # Already transitive via flutter_local_notifications; direct so the
+  # release-schedule alert can name a UTC instant for zonedSchedule.
+  timezone: ^0.9.4
   # Discord Rich Presence: gateway WebSocket + secure storage for the
   # retired user-token path (OAuth tokens live in Hive, like trackers).
   web_socket_channel: ^3.0.1

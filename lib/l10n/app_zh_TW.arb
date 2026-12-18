@@ -3318,5 +3318,19 @@
 	"pushNotificationsStatusClosed": "目前關閉 — 未訂閱",
 	"pushNotificationsStatusPermissionDenied": "已封鎖 — 系統設定中已拒絕通知權限",
 	"pushNotificationsStatusFailed": "無法啟動 — 未訂閱",
-	"pushNotificationsStatusUnsupported": "此裝置上不可用"
+	"pushNotificationsStatusUnsupported": "此裝置上不可用",
+	"releaseScheduleTitle": "播出時間表",
+	"releaseScheduleUnknown": "來源尚未提供確認的播出時間表。",
+	"releaseScheduleNext": "第{episode}集 · {when}",
+	"releaseScheduleIn": "還有{countdown}",
+	"releaseScheduleReleased": "已播出——下一集時間表尚不清楚。",
+	"releaseScheduleSource": "來源：{source}",
+	"releaseScheduleStale": "此時間表資料可能已過期。",
+	"releaseScheduleFreshnessUnknown": "此時間表的新鮮程度未知。",
+	"releaseScheduleNotify": "播出時通知我",
+	"releaseScheduleNotifyOn": "已為此個人檔案開啟播出通知。",
+	"releaseScheduleNotifyOff": "播出通知已關閉。",
+	"releaseScheduleNotifyUnavailable": "使用非兒童個人檔案登入並關閉無痕模式，即可接收播出通知。",
+	"releaseScheduleGenericTitle": "您訂閱的一集已播出",
+	"releaseScheduleBody": "第{episode}集已播出"
 }

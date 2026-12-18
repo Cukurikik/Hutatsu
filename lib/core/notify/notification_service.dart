@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../network/public_https_url.dart';
 import '../platform/apple_tv.dart';
@@ -195,6 +196,60 @@ class NotificationService {
       details,
       payload: payload,
     );
+  }
+
+  /// Schedule a one-shot local alert for a release instant the user
+  /// explicitly subscribed to on Detail. The instant is UTC end to end
+  /// ([tz.UTC] location), so zone travel and DST never move it; Android
+  /// uses inexact-while-idle rather than demanding the exact-alarm
+  /// permission, so delivery may land minutes late — the UI copy says
+  /// "at release", never a guaranteed second. Returns false when the
+  /// platform has no such surface (tvOS/desktop) or the instant passed.
+  Future<bool> scheduleReleaseAlert({
+    required EntityNumericId id,
+    required String title,
+    required String body,
+    required DateTime airsAtUtc,
+    String? payload,
+  }) async {
+    if (!_platform.isAndroid && !_isIosPhone) return false;
+    if (!airsAtUtc.toUtc().isAfter(DateTime.now().toUtc())) return false;
+    if (!_inited) await init();
+    const details = NotificationDetails(
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
+      android: AndroidNotificationDetails(
+        'release_schedule',
+        'Release schedule',
+        channelDescription:
+            'Alerts at the release time of episodes you subscribed to',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+    );
+    await _plugin.zonedSchedule(
+      id,
+      title,
+      body,
+      tz.TZDateTime.from(airsAtUtc.toUtc(), tz.UTC),
+      details,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: payload,
+    );
+    return true;
+  }
+
+  /// Cancel a previously scheduled release alert (unsubscribe, or the
+  /// schedule moved and is being replaced under the same id).
+  Future<void> cancelReleaseAlert(EntityNumericId id) async {
+    if (!_platform.isAndroid && !_isIosPhone) return;
+    if (!_inited) await init();
+    await _plugin.cancel(id);
   }
 
   /// Stable id for the "source updates available" notification, so a later check

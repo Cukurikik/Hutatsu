@@ -149,6 +149,7 @@ import '../reader/manga_reader_screen.dart';
 import '../reader/novel_reader_screen.dart';
 import 'cubit/detail_cubit.dart';
 import 'wrong_title_sheet.dart';
+import 'detail_release_schedule.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
@@ -2941,6 +2942,13 @@ class _DetailViewState extends State<_DetailView>
               ? (g) => _browseBy(context, MetaFilters(genres: [g]))
               : null,
           castLabel: isReading ? context.l10n.characters : context.l10n.cast,
+          releaseSchedule: DetailReleaseScheduleSection(
+            detail: detail,
+            itemTitle: widget.item.title,
+            sourceId: widget.item.sourceId,
+            url: widget.item.url,
+            isAdult: detail.isAdult || widget.item.isAdult,
+          ),
           details: _DetailsTab(
             sourceName: sourceName,
             statusStr: statusStr,

@@ -7835,4 +7835,60 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get pushNotificationsStatusUnsupported =>
       'Non disponibile su questo dispositivo';
+
+  @override
+  String get releaseScheduleTitle => 'Calendario di uscita';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Nessun calendario di uscita confermato dalla fonte.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Episodio $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'tra $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Già uscito: il prossimo calendario non è ancora noto.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Fonte: $source';
+  }
+
+  @override
+  String get releaseScheduleStale =>
+      'Questi dati del calendario potrebbero essere obsoleti.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'Non si sa quanto sia aggiornato questo calendario.';
+
+  @override
+  String get releaseScheduleNotify => 'Avvisami all\'uscita';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Notifica di uscita attiva per questo profilo.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Notifica di uscita disattivata.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Accedi con un profilo non-Bambini e incognito disattivato per le notifiche di uscita.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'Un episodio seguito è uscito';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'L\'episodio $episode è uscito';
+  }
 }

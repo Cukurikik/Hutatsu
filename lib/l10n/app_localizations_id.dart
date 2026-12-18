@@ -7815,4 +7815,60 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get pushNotificationsStatusUnsupported =>
       'Tidak tersedia di perangkat ini';
+
+  @override
+  String get releaseScheduleTitle => 'Jadwal rilis';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Belum ada jadwal rilis terkonfirmasi dari sumber.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Episode $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'dalam $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Sudah rilis — jadwal berikutnya belum diketahui.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Sumber: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'Data jadwal ini mungkin sudah basi.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'Kesegaran jadwal ini tidak diketahui.';
+
+  @override
+  String get releaseScheduleNotify => 'Beri tahu saya saat rilis';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Notifikasi rilis aktif untuk profil ini.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Notifikasi rilis mati.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Masuk dengan profil non-Anak dan mode penyamaran mati untuk notifikasi rilis.';
+
+  @override
+  String get releaseScheduleGenericTitle =>
+      'Episode yang kamu langgani sudah rilis';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'Episode $episode sudah rilis';
+  }
 }

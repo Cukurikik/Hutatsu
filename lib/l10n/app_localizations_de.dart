@@ -7841,4 +7841,61 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get pushNotificationsStatusUnsupported =>
       'Auf diesem Gerät nicht verfügbar';
+
+  @override
+  String get releaseScheduleTitle => 'Veröffentlichungsplan';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Noch kein bestätigter Veröffentlichungsplan von der Quelle.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Folge $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'in $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Bereits veröffentlicht — der nächste Termin ist noch nicht bekannt.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Quelle: $source';
+  }
+
+  @override
+  String get releaseScheduleStale =>
+      'Diese Plandaten sind möglicherweise veraltet.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'Wie aktuell dieser Plan ist, ist unbekannt.';
+
+  @override
+  String get releaseScheduleNotify => 'Bei Veröffentlichung benachrichtigen';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Veröffentlichungsbenachrichtigung für dieses Profil aktiv.';
+
+  @override
+  String get releaseScheduleNotifyOff =>
+      'Veröffentlichungsbenachrichtigung aus.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Melde dich mit einem Nicht-Kids-Profil und ohne Inkognito an, um Veröffentlichungsbenachrichtigungen zu erhalten.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'Eine abonnierte Folge ist da';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'Folge $episode ist jetzt da';
+  }
 }

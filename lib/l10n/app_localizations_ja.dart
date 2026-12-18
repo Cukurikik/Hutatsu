@@ -7642,4 +7642,55 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pushNotificationsStatusUnsupported => 'このデバイスでは利用できません';
+
+  @override
+  String get releaseScheduleTitle => '配信スケジュール';
+
+  @override
+  String get releaseScheduleUnknown => 'ソースから確認済みの配信スケジュールはまだありません。';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return '第$episode話 · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'あと$countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased => '配信済みです。次回のスケジュールはまだ不明です。';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return '出典: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'このスケジュール情報は古い可能性があります。';
+
+  @override
+  String get releaseScheduleFreshnessUnknown => 'このスケジュールの鮮度は不明です。';
+
+  @override
+  String get releaseScheduleNotify => '配信時に通知する';
+
+  @override
+  String get releaseScheduleNotifyOn => 'このプロフィールで配信通知が有効です。';
+
+  @override
+  String get releaseScheduleNotifyOff => '配信通知はオフです。';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      '配信通知には、キッズ以外のプロフィールでサインインし、シークレットモードをオフにしてください。';
+
+  @override
+  String get releaseScheduleGenericTitle => '登録したエピソードが配信されました';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return '第$episode話が配信されました';
+  }
 }

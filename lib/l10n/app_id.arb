@@ -3552,5 +3552,19 @@
 	"pushNotificationsStatusClosed": "Mati saat ini — tidak berlangganan",
 	"pushNotificationsStatusPermissionDenied": "Terblokir — izin notifikasi ditolak di pengaturan sistem",
 	"pushNotificationsStatusFailed": "Gagal mulai — tidak berlangganan",
-	"pushNotificationsStatusUnsupported": "Tidak tersedia di perangkat ini"
+	"pushNotificationsStatusUnsupported": "Tidak tersedia di perangkat ini",
+	"releaseScheduleTitle": "Jadwal rilis",
+	"releaseScheduleUnknown": "Belum ada jadwal rilis terkonfirmasi dari sumber.",
+	"releaseScheduleNext": "Episode {episode} · {when}",
+	"releaseScheduleIn": "dalam {countdown}",
+	"releaseScheduleReleased": "Sudah rilis — jadwal berikutnya belum diketahui.",
+	"releaseScheduleSource": "Sumber: {source}",
+	"releaseScheduleStale": "Data jadwal ini mungkin sudah basi.",
+	"releaseScheduleFreshnessUnknown": "Kesegaran jadwal ini tidak diketahui.",
+	"releaseScheduleNotify": "Beri tahu saya saat rilis",
+	"releaseScheduleNotifyOn": "Notifikasi rilis aktif untuk profil ini.",
+	"releaseScheduleNotifyOff": "Notifikasi rilis mati.",
+	"releaseScheduleNotifyUnavailable": "Masuk dengan profil non-Anak dan mode penyamaran mati untuk notifikasi rilis.",
+	"releaseScheduleGenericTitle": "Episode yang kamu langgani sudah rilis",
+	"releaseScheduleBody": "Episode {episode} sudah rilis"
 }

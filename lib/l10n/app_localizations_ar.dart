@@ -7849,4 +7849,58 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pushNotificationsStatusUnsupported => 'غير متاح على هذا الجهاز';
+
+  @override
+  String get releaseScheduleTitle => 'جدول الإصدار';
+
+  @override
+  String get releaseScheduleUnknown => 'لا يوجد جدول إصدار مؤكد من المصدر بعد.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'الحلقة $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'خلال $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'صدر بالفعل — الجدول التالي غير معروف بعد.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'المصدر: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'قد تكون بيانات هذا الجدول قديمة.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'مدى حداثة هذا الجدول غير معروف.';
+
+  @override
+  String get releaseScheduleNotify => 'أعلمني عند الإصدار';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'إشعار الإصدار مفعّل لهذا الملف الشخصي.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'إشعار الإصدار متوقف.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'سجّل الدخول بملف غير مخصص للأطفال مع إيقاف وضع التخفي لتلقي إشعارات الإصدار.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'صدرت حلقة مشترك فيها';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'الحلقة $episode صدرت الآن';
+  }
 }

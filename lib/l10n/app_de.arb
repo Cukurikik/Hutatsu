@@ -3318,5 +3318,19 @@
 	"pushNotificationsStatusClosed": "Derzeit aus — nicht abonniert",
 	"pushNotificationsStatusPermissionDenied": "Blockiert — Benachrichtigungsberechtigung ist in den Systemeinstellungen verweigert",
 	"pushNotificationsStatusFailed": "Start fehlgeschlagen — nicht abonniert",
-	"pushNotificationsStatusUnsupported": "Auf diesem Gerät nicht verfügbar"
+	"pushNotificationsStatusUnsupported": "Auf diesem Gerät nicht verfügbar",
+	"releaseScheduleTitle": "Veröffentlichungsplan",
+	"releaseScheduleUnknown": "Noch kein bestätigter Veröffentlichungsplan von der Quelle.",
+	"releaseScheduleNext": "Folge {episode} · {when}",
+	"releaseScheduleIn": "in {countdown}",
+	"releaseScheduleReleased": "Bereits veröffentlicht — der nächste Termin ist noch nicht bekannt.",
+	"releaseScheduleSource": "Quelle: {source}",
+	"releaseScheduleStale": "Diese Plandaten sind möglicherweise veraltet.",
+	"releaseScheduleFreshnessUnknown": "Wie aktuell dieser Plan ist, ist unbekannt.",
+	"releaseScheduleNotify": "Bei Veröffentlichung benachrichtigen",
+	"releaseScheduleNotifyOn": "Veröffentlichungsbenachrichtigung für dieses Profil aktiv.",
+	"releaseScheduleNotifyOff": "Veröffentlichungsbenachrichtigung aus.",
+	"releaseScheduleNotifyUnavailable": "Melde dich mit einem Nicht-Kids-Profil und ohne Inkognito an, um Veröffentlichungsbenachrichtigungen zu erhalten.",
+	"releaseScheduleGenericTitle": "Eine abonnierte Folge ist da",
+	"releaseScheduleBody": "Folge {episode} ist jetzt da"
 }

@@ -7802,4 +7802,59 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pushNotificationsStatusUnsupported => 'Bu cihazda kullanılamıyor';
+
+  @override
+  String get releaseScheduleTitle => 'Yayın takvimi';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Kaynaktan henüz onaylanmış bir yayın takvimi yok.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Bölüm $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return '$countdown içinde';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Zaten yayınlandı — sonraki takvim henüz bilinmiyor.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Kaynak: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'Bu takvim verileri güncel olmayabilir.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'Bu takvimin ne kadar güncel olduğu bilinmiyor.';
+
+  @override
+  String get releaseScheduleNotify => 'Yayınlandığında bildir';
+
+  @override
+  String get releaseScheduleNotifyOn => 'Bu profil için yayın bildirimi açık.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Yayın bildirimi kapalı.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Yayın bildirimleri için Çocuk olmayan bir profille ve gizli mod kapalıyken giriş yapın.';
+
+  @override
+  String get releaseScheduleGenericTitle =>
+      'Abone olduğunuz bir bölüm yayınlandı';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'Bölüm $episode yayınlandı';
+  }
 }

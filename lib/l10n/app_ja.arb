@@ -3318,5 +3318,19 @@
 	"pushNotificationsStatusClosed": "現在オフ — 購読していません",
 	"pushNotificationsStatusPermissionDenied": "ブロック中 — システム設定で通知の許可が拒否されています",
 	"pushNotificationsStatusFailed": "開始できません — 購読していません",
-	"pushNotificationsStatusUnsupported": "このデバイスでは利用できません"
+	"pushNotificationsStatusUnsupported": "このデバイスでは利用できません",
+	"releaseScheduleTitle": "配信スケジュール",
+	"releaseScheduleUnknown": "ソースから確認済みの配信スケジュールはまだありません。",
+	"releaseScheduleNext": "第{episode}話 · {when}",
+	"releaseScheduleIn": "あと{countdown}",
+	"releaseScheduleReleased": "配信済みです。次回のスケジュールはまだ不明です。",
+	"releaseScheduleSource": "出典: {source}",
+	"releaseScheduleStale": "このスケジュール情報は古い可能性があります。",
+	"releaseScheduleFreshnessUnknown": "このスケジュールの鮮度は不明です。",
+	"releaseScheduleNotify": "配信時に通知する",
+	"releaseScheduleNotifyOn": "このプロフィールで配信通知が有効です。",
+	"releaseScheduleNotifyOff": "配信通知はオフです。",
+	"releaseScheduleNotifyUnavailable": "配信通知には、キッズ以外のプロフィールでサインインし、シークレットモードをオフにしてください。",
+	"releaseScheduleGenericTitle": "登録したエピソードが配信されました",
+	"releaseScheduleBody": "第{episode}話が配信されました"
 }

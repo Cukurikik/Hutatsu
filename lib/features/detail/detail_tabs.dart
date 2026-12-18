@@ -803,6 +803,7 @@ class _OverviewTab extends StatelessWidget {
     this.score,
     this.onRetryExtras,
     this.loading = false,
+    this.releaseSchedule,
   });
 
   /// Called once, a moment after loading ends with no cast or relations at all,
@@ -834,6 +835,9 @@ class _OverviewTab extends StatelessWidget {
 
   /// Cast and relations arrive on their own request after the detail does.
   final bool loading;
+
+  /// Next-release schedule section, or null to omit it entirely.
+  final Widget? releaseSchedule;
 
   Widget _header(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
@@ -1000,6 +1004,7 @@ class _OverviewTab extends StatelessWidget {
                 ],
               ),
             ),
+          ?releaseSchedule,
           if (people.isNotEmpty)
             _Reveal(
               key: const ValueKey('ov-cast'),
