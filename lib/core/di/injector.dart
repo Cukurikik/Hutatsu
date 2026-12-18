@@ -84,6 +84,7 @@ import '../reading/read_store.dart';
 import '../reading/reader_overrides.dart';
 import '../reading/reader_prefs.dart';
 import '../playback/title_prefs.dart';
+import '../../features/detail/detail_restoration.dart';
 import '../playback/watch_history.dart';
 import '../stats/activity_ledger.dart';
 import '../provider/cf_clearance_store.dart';
@@ -694,6 +695,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   await TitlePrefsStore.init();
   sl.registerSingleton<TitlePrefsStore>(TitlePrefsStore());
+  await DetailRestorationStore.init();
   await HomeCache.init();
   await PlaybackPrefs.init();
   await CustomPosterPrefs.init();
