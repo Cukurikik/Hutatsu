@@ -33,6 +33,7 @@ import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
+import 'package:hutatsu/features/detail/detail_prefetch.dart';
 import 'package:hutatsu/features/detail/detail_screen.dart';
 import 'package:hutatsu/features/detail/wrong_title_sheet.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -66,6 +67,12 @@ class _StubSourceRepository implements SourceRepository {
 
   @override
   void prefetch(EpisodeUrl url, {SourceId? sourceId}) {}
+
+  @override
+  void cancelPrefetch(EpisodeUrl url, {SourceId? sourceId}) {}
+
+  @override
+  void forgetWarmedPages(ChapterUrl url, {SourceId? sourceId}) {}
 
   @override
   SourceId get sourceId => SourceId('test');
@@ -394,14 +401,14 @@ void main() {
   testWidgets(
     'DetailScreenTv renders the Play button and episode tiles as TvFocusables',
     (tester) async {
-      final prefetches = <String>[];
+      final prefetches = <DetailPrefetchRequest>[];
       await tester.pumpWidget(
         BlocProvider<DetailCubit>.value(
           value: cubit,
           child: MaterialApp(
             home: DetailScreenTv(
               item: _testItem,
-              onPrefetchEpisode: prefetches.add,
+              onDetailPrefetch: prefetches.add,
             ),
           ),
         ),
@@ -410,7 +417,12 @@ void main() {
       // The rows below the first screen are built a moment later.
       await tester.pump(const Duration(milliseconds: 700));
       expect(prefetches, isNotEmpty);
-      expect(prefetches, everyElement('/e1'));
+      // Every request is for this title resuming at episode 1; the
+      // parent gate/coordinator decides warming resume + next.
+      for (final request in prefetches) {
+        expect(request.resumeIndex, 0);
+        expect(request.detail.episodes.first.url, '/e1');
+      }
 
       // The title shows in large type while no logo art is known.
       expect(find.text('Test Anime'), findsWidgets);

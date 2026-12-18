@@ -65,11 +65,16 @@ class _CountingProvider implements BaseProvider, ReadingProvider {
   @override
   Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
       throw UnimplementedError();
+  final List<String> videoCalls = [];
+
   @override
   Future<List<VideoSource>> getVideoSources(
     EpisodeUrl episodeUrl, {
     bool fast = false,
-  }) => throw UnimplementedError();
+  }) async {
+    videoCalls.add(episodeUrl);
+    return [VideoSource(url: WebUrl('https://vid/$episodeUrl'), quality: '720p')];
+  }
   @override
   Future<ChapterText> getText(ChapterUrl chapterUrl) => throw UnimplementedError();
 }
@@ -164,6 +169,28 @@ void main() {
         expect(fake.calls, ['c1']); // one request, both callers served
       },
     );
+
+    test('forgetWarmedPages drops a guessed page list', () async {
+      final (repo, fake) = harness();
+      await repo.warmPages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
+      repo.forgetWarmedPages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
+      await repo.pages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
+      expect(fake.calls, ['c2', 'c2']);
+    });
+
+    test('cancelPrefetch drops a guessed resolve, Play re-resolves', () async {
+      final (repo, fake) = harness();
+      repo.prefetch(EpisodeUrl('e2'), sourceId: SourceId('ani:manga'));
+      repo.cancelPrefetch(EpisodeUrl('e2'), sourceId: SourceId('ani:manga'));
+      final sources = await repo.sources(
+        EpisodeUrl('e2'),
+        sourceId: SourceId('ani:manga'),
+        fast: true,
+      );
+      expect(sources, isNotEmpty);
+      // The guessed resolve plus the explicit one: the guess was not served.
+      expect(fake.videoCalls, ['e2', 'e2']);
+    });
 
     test('warmPages swallows a source failure', () async {
       final ani = AniyomiManager();

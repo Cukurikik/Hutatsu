@@ -63,7 +63,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// the PUSH happened, not re-testing the reader's load path.
 ///
 /// `prefetch` calls are recorded (not just no-op'd) so a test can assert
-/// _maybePrefetch never fires `sources()`-resolution against a reading
+/// _scheduleDetailPrefetch never fires `sources()`-resolution against a reading
 /// title's chapter URL — Finding 1 of the fix round.
 class _StubSourceRepository implements SourceRepository {
   _StubSourceRepository(this._detail);
@@ -124,6 +124,12 @@ class _StubSourceRepository implements SourceRepository {
   void prefetch(EpisodeUrl url, {SourceId? sourceId}) {
     prefetchCalls.add(url);
   }
+
+  @override
+  void cancelPrefetch(EpisodeUrl url, {SourceId? sourceId}) {}
+
+  @override
+  void forgetWarmedPages(ChapterUrl url, {SourceId? sourceId}) {}
 
   @override
   SourceId get sourceId => SourceId('test');
@@ -746,7 +752,7 @@ void main() {
         ),
       );
       await tester.pump(); // let the cubit's load() resolve
-      await tester.pump(); // flush _maybePrefetch's post-frame callback, if any
+      await tester.pump(); // flush _scheduleDetailPrefetch's post-frame callback, if any
 
       expect(find.text('Read'), findsWidgets);
       expect(find.text('Play'), findsNothing);

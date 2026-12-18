@@ -62,6 +62,9 @@ import '../../core/ui/episode_player_sheet.dart';
 import '../../core/tracker/airing_countdown.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/playback/source_health_store.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/provider/js_call_scheduler.dart' show inProviderCaller;
 import '../player/mpv_player_pool.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/playback/title_prefs.dart';
@@ -97,6 +100,7 @@ import 'detail_source_label.dart';
 import 'detail_status_views.dart';
 
 import 'detail_download_actions.dart';
+import 'detail_prefetch.dart';
 import 'detail_playback_actions.dart';
 import 'detail_player_picker.dart';
 import 'detail_title_actions.dart';
@@ -294,9 +298,11 @@ class _DetailViewState extends State<_DetailView>
   bool _hasEntered = false;
   Animation<double>? _routeAnimation;
 
-  // The episode url we've already kicked a background source-prefetch for, so we
-  // don't re-fire it on every rebuild (see _maybePrefetch).
-  WebUrl? _prefetchedEpUrl;
+  // Predictive prefetch for this visit: resume episode + the one after it
+  // (video) or the next chapter (manga), behind the Kids/incognito/NSFW
+  // gate, cancelled cleanly on close or gate close. See detail_prefetch.
+  final DetailPrefetchCoordinator _prefetchCoordinator =
+      DetailPrefetchCoordinator();
   bool _stremioSheetOpen = false;
   final Map<(String, String), Future<ReadEntry?>> _cloudReadHistoryLookups = {};
   final Set<(String, String)> _cloudReadHistoryChecked = {};
@@ -324,8 +330,6 @@ class _DetailViewState extends State<_DetailView>
     if (status != AnimationStatus.completed || _hasEntered || !mounted) return;
     setState(() => _hasEntered = true);
   }
-
-  Timer? _prefetchTimer;
 
   // Filler episode numbers (from Tenrai by MAL id), for the "Filler" badge in the
   // episode list. Fetched once per malId; empty for non-anime / unlisted shows.
@@ -451,7 +455,7 @@ class _DetailViewState extends State<_DetailView>
     });
     // Leaving before the stay-delay elapsed: no viewer is here to warm a menu
     // for, so the pending resolve never starts.
-    _scope.addDisposable(() => _prefetchTimer?.cancel());
+    _scope.addDisposable(_prefetchCoordinator.cancel);
     // Back to generic "Browsing" when leaving the detail.
     _scope.addDisposable(() {
       if (sl.isRegistered<DiscordRpc>()) sl<DiscordRpc>().setBrowsing();
@@ -613,36 +617,157 @@ class _DetailViewState extends State<_DetailView>
     super.dispose();
   }
 
-  /// Background-resolve [epUrl]'s sources once for this title, so the next Play
-  /// reuses the work.
+  /// Predictive warm for this title: the resume episode plus the ONE
+  /// episode after it (video), or the ONE chapter after the reading
+  /// resume point (manga). Bounded, background-lane, and gated
+  /// fail-closed — Kids needs proven-safe, incognito warms nothing, an
+  /// adult title needs NSFW allowed, and a source in its fresh
+  /// dead/blacklist window is never probed on a guess.
   ///
-  /// Only start after the viewer has demonstrably stayed on the page. The
-  /// prefetch is scoped to the selected source; Z Mode only prefetches when a
-  /// source is already matched, so opening a detail page never starts an
-  /// Auto Resolve sweep across every installed provider.
-  void _maybePrefetch(EpisodeUrl epUrl, SourceId sourceId) {
-    if (sourceId == stremioSourceId) return;
-    if (_prefetchedEpUrl == WebUrl(epUrl)) return;
-    final zMode = sourceId == ZmodeIds.sourceId;
-    if (zMode && _zModeMatchedSource() == null) return;
-    _prefetchedEpUrl = WebUrl(epUrl);
-    _prefetchTimer?.cancel();
-    _prefetchTimer = Timer(_prefetchStayDelay, () {
-      if (!mounted) return;
-      if (zMode) {
-        final matched = _zModeMatchedSource();
-        ProviderManager.inBackground(
-          () => sl<CatalogueRepository>().sources(
-            epUrl,
-            sourceId: matched?.sourceId ?? sourceId,
-            fast: true,
-          ),
-        ).catchError((_) => <VideoSource>[]);
-        return;
-      }
+  /// Only starts after the viewer has demonstrably stayed on the page.
+  /// Z Mode only warms when a source is already matched, so opening a
+  /// detail page never starts an Auto Resolve sweep. The gate is
+  /// re-read live when the stay-delay fires and before each target, so
+  /// a profile/incognito/NSFW flip during the wait drops the plan;
+  /// leaving the page cancels it and drops anything it cached.
+  void _scheduleDetailPrefetch(DetailPrefetchRequest request) {
+    final item = widget.item;
+    final detail = request.detail;
+    if (item.sourceId == stremioSourceId) {
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    final targets = detailPrefetchTargetIndices(
+      episodes: detail.episodes,
+      resumeIndex: request.resumeIndex,
+      type: detail.type,
+    );
+    if (targets.isEmpty) {
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    final isManga = detail.type == ProviderType.manga;
+    final zMode = item.sourceId == ZmodeIds.sourceId;
+    final matched = zMode && !isManga ? _zModeMatchedSource() : null;
+    if (zMode && !isManga && matched == null) {
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    // The detail's own source wins over the tapped item's: after an
+    // in-page source switch the episode list is the new source's, and
+    // warming it through the old source would resolve the wrong title.
+    final detailSourceId =
+        detail.sourceId.isNotEmpty && detail.sourceId != ZmodeIds.sourceId
+        ? detail.sourceId
+        : null;
+    final effectiveSourceId = isManga
+        ? (detailSourceId ?? item.sourceId)
+        : (matched?.sourceId ?? detailSourceId ?? item.sourceId);
+    if (effectiveSourceId == ZmodeIds.sourceId) {
+      // Catalogue partial with no matched source yet: nothing known to
+      // warm through. The matched detail landing reschedules.
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    final targetEpisodes = [for (final i in targets) detail.episodes[i]];
 
-      sl<SourceRepository>().prefetch(epUrl, sourceId: sourceId);
-    });
+    bool gateOpen() {
+      final prefs = sl.isRegistered<PlaybackPrefs>()
+          ? sl<PlaybackPrefs>()
+          : null;
+      final health = sl.isRegistered<SourceHealthStore>()
+          ? sl<SourceHealthStore>()
+          : null;
+      return detailPrefetchBlock(
+            incognito: IncognitoMode.on,
+            isKids: detailIsKidsProfile(),
+            itemIsAdult: item.isAdult,
+            detailIsAdult: detail.isAdult,
+            genres: [...item.genres, ...detail.genres],
+            ageRating: request.ageRating,
+            // Fail closed when prefs are unavailable: adult warms nothing.
+            nsfwAllowed:
+                prefs != null &&
+                (prefs.nsfwSources ||
+                    prefs.adultMetadata ||
+                    prefs.showNsfwAniyomi),
+            sourceSkippable:
+                health?.isSkippable(EntityId(effectiveSourceId)) ?? false,
+          ) ==
+          DetailPrefetchBlock.none;
+    }
+
+    if (!gateOpen()) {
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    _prefetchCoordinator.schedule(
+      key:
+          '${item.sourceId}|${item.url}|${request.category}|'
+          '${detail.type.name}|$effectiveSourceId|'
+          '${targetEpisodes.map((e) => e.url).join(',')}',
+      delay: _prefetchStayDelay,
+      stillAllowed: () => mounted && gateOpen(),
+      run: (alive) async {
+        bool live() => alive() && mounted && gateOpen();
+        for (final episode in targetEpisodes) {
+          if (!live()) return;
+          if (isManga) {
+            await ProviderManager.inBackground(
+              () => inProviderCaller(
+                () => sl<SourceRepository>().warmPages(
+                  ChapterUrl(episode.url),
+                  sourceId: effectiveSourceId,
+                ),
+                live,
+              ),
+            );
+          } else if (zMode) {
+            // Sequential: the next episode only warms if this one
+            // settled and the viewer (and gate) are still here.
+            await ProviderManager.inBackground(
+              () => inProviderCaller(
+                () => sl<CatalogueRepository>().sources(
+                  EpisodeUrl(episode.url),
+                  sourceId: effectiveSourceId,
+                  fast: true,
+                ),
+                live,
+              ),
+            ).catchError((_) => <VideoSource>[]);
+          } else {
+            // One-shot 2-minute prefetch entry; the background lane
+            // serialises JS-provider calls behind the viewer's taps,
+            // and a queued call is abandoned if the viewer leaves.
+            ProviderManager.inBackground(() async {
+              await inProviderCaller(() async {
+                sl<SourceRepository>().prefetch(
+                  EpisodeUrl(episode.url),
+                  sourceId: effectiveSourceId,
+                );
+              }, live);
+            }).catchError((_) {});
+          }
+        }
+      },
+      onCancel: () {
+        if (!sl.isRegistered<SourceRepository>()) return;
+        final repo = sl<SourceRepository>();
+        for (final episode in targetEpisodes) {
+          if (isManga) {
+            repo.forgetWarmedPages(
+              ChapterUrl(episode.url),
+              sourceId: effectiveSourceId,
+            );
+          } else {
+            repo.cancelPrefetch(
+              EpisodeUrl(episode.url),
+              sourceId: effectiveSourceId,
+            );
+          }
+        }
+      },
+    );
   }
 
   /// The source already matched to this title, or null when none is — a local
@@ -894,13 +1019,14 @@ class _DetailViewState extends State<_DetailView>
           genres: widget.item.genres,
         ) ==
         DetailKidsClassification.blocked) {
+      _prefetchCoordinator.cancel();
       return const DetailKidsBlocked();
     }
     if (sl<AppMode>().isTv) {
       return DetailScreenTv(
         item: widget.item,
-        onPrefetchEpisode: Platform.isAndroid
-            ? (episodeUrl) => _maybePrefetch(EpisodeUrl(episodeUrl), widget.item.sourceId)
+        onDetailPrefetch: Platform.isAndroid
+            ? _scheduleDetailPrefetch
             : null,
       );
     }
@@ -1105,6 +1231,7 @@ class _DetailViewState extends State<_DetailView>
       genres: [...widget.item.genres, ...detail.genres],
       ageRating: state.badges?.ageRating,
     )) {
+      _prefetchCoordinator.cancel();
       return const DetailKidsBlocked();
     }
     final item = widget.item;
@@ -1135,10 +1262,17 @@ class _DetailViewState extends State<_DetailView>
         ? _readResumeIndex(eps, sourceId: SourceId(readingSourceId))
         : null;
     final resumeIdx = isReading ? readResume!.index : resume.index;
-    // Warm the episode Play/Continue will start, but only after the viewer has
-    // remained on the detail page. Reading providers do not resolve video.
-    if (!isReading && eps.isNotEmpty) {
-      _maybePrefetch(EpisodeUrl(eps[resumeIdx].url), item.sourceId);
+    // Predictive warm (resume + next episode, or next chapter for manga),
+    // gated and cancelled by the coordinator; novel plans are empty.
+    if (eps.isNotEmpty) {
+      _scheduleDetailPrefetch(
+        DetailPrefetchRequest(
+          detail: detail,
+          resumeIndex: resumeIdx,
+          category: category,
+          ageRating: state.badges?.ageRating,
+        ),
+      );
     }
     final hasAnyMark = eps.any(
       (e) => store.get(item.sourceId, ShowId(item.url), EpisodeId(e.id)) != null,

@@ -1105,7 +1105,9 @@ class PlaybackPrefs {
   /// honoured as-is. Turning it on is gated behind a confirmation in
   /// Privacy settings. When off, NSFW sources are hidden from the source
   /// list + switcher and from extension catalogues.
-  bool get nsfwSources => _box.get('nsfwSources', defaultValue: false) as bool;
+  bool get nsfwSources => Hive.isBoxOpen(boxName)
+      ? _box.get('nsfwSources', defaultValue: false) == true
+      : false;
   Future<void> setNsfwSources(bool value) async {
     await _box.put('nsfwSources', value);
     nsfwSourcesChanges.value++;
@@ -1118,8 +1120,9 @@ class PlaybackPrefs {
   /// enforced in [MetadataRepository] rather than only in the filter sheet, so
   /// a stale saved filter cannot bring adult results back after it is turned
   /// off. Simkl has no such flag, so it is unaffected either way.
-  bool get adultMetadata =>
-      _box.get('adultMetadata', defaultValue: false) as bool;
+  bool get adultMetadata => Hive.isBoxOpen(boxName)
+      ? _box.get('adultMetadata', defaultValue: false) == true
+      : false;
   Future<void> setAdultMetadata(bool value) => _box.put('adultMetadata', value);
 
   /// Whether Aniyomi sources flagged as NSFW (18+) are shown in the source
@@ -1129,8 +1132,9 @@ class PlaybackPrefs {
   /// When off, NSFW-flagged Aniyomi providers are hidden at display time
   /// and in the repo catalogue; they remain registered in AniyomiManager
   /// and are never unloaded.
-  bool get showNsfwAniyomi =>
-      _box.get('showNsfwAniyomi', defaultValue: false) as bool;
+  bool get showNsfwAniyomi => Hive.isBoxOpen(boxName)
+      ? _box.get('showNsfwAniyomi', defaultValue: false) == true
+      : false;
   Future<void> setShowNsfwAniyomi(bool value) =>
       _box.put('showNsfwAniyomi', value);
 

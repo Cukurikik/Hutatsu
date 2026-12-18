@@ -20,6 +20,7 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'detail_hero_meta.dart';
+import 'detail_prefetch.dart';
 
 import 'detail_tv_stage.dart';
 import 'detail_tv_backdrop.dart';
@@ -40,9 +41,12 @@ import 'detail_tv_backdrop.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 class DetailScreenTv extends StatefulWidget {
-  const DetailScreenTv({super.key, required this.item, this.onPrefetchEpisode});
+  const DetailScreenTv({super.key, required this.item, this.onDetailPrefetch});
   final MediaItem item;
-  final ValueChanged<String>? onPrefetchEpisode;
+
+  /// Predictive-prefetch request sink owned by the parent screen, which
+  /// holds the gate and cancel token for the whole Detail visit.
+  final ValueChanged<DetailPrefetchRequest>? onDetailPrefetch;
 
   @override
   State<DetailScreenTv> createState() => DetailScreenTvState();

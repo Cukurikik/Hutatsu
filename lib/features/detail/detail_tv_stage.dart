@@ -22,6 +22,7 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'detail_hero_meta.dart';
+import 'detail_prefetch.dart';
 import 'detail_source_label.dart';
 
 import 'detail_player_picker.dart';
@@ -70,7 +71,14 @@ extension DetailScreenTvStage on DetailScreenTvState {
     if (eps.isNotEmpty &&
         detail.type != ProviderType.manga &&
         detail.type != ProviderType.novel) {
-      widget.onPrefetchEpisode?.call(eps[resumeIdx].url);
+      widget.onDetailPrefetch?.call(
+        DetailPrefetchRequest(
+          detail: detail,
+          resumeIndex: resumeIdx,
+          category: category,
+          ageRating: state.badges?.ageRating,
+        ),
+      );
     }
     final hasAnyMark = hasResumePoint(eps);
     final episodeNum = eps.isNotEmpty

@@ -1566,6 +1566,21 @@ class SourceRepository implements CatalogueRepository {
         .catchError((_) => <VideoSource>[]);
     _prefetch.put(key, future);
   }
+
+  /// Drop a [prefetch] entry without touching the resolved-source cache:
+  /// the Detail screen leaving (or its gate closing) must not retain
+  /// stream URLs warmed on a guess. A resolve already running cannot be
+  /// recalled, but its result is then held by nobody and never served.
+  void cancelPrefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
+    _prefetch.remove(_prefetchKey(WebUrl(episodeUrl), sourceId));
+  }
+
+  /// Drop a page list [warmPages] fetched on a guess, for the same
+  /// reason [cancelPrefetch] drops a warmed resolve. Harmless if the
+  /// reader has since opened the chapter: it simply refetches.
+  void forgetWarmedPages(ChapterUrl chapterUrl, {SourceId? sourceId}) {
+    _pageListCache.remove('${sourceId ?? _active.state}|$chapterUrl');
+  }
 }
 
 /// [SourceRepository.displayName] with its ecosystem in front —

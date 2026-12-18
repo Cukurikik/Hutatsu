@@ -188,6 +188,12 @@ class _StubSourceRepository implements SourceRepository {
   void prefetch(EpisodeUrl url, {SourceId? sourceId}) {}
 
   @override
+  void cancelPrefetch(EpisodeUrl url, {SourceId? sourceId}) {}
+
+  @override
+  void forgetWarmedPages(ChapterUrl url, {SourceId? sourceId}) {}
+
+  @override
   SourceId get sourceId => SourceId('test');
 
   @override
