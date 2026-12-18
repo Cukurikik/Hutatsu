@@ -7,6 +7,11 @@
 // is ever invented here: no resolved id means no trailer button.
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:hive/hive.dart';
+
+import '../../core/di/injector.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 
 import '../../core/aniyomi/aniyomi_image_provider.dart';
 import '../../core/kotatsu/kotatsu_image_provider.dart';
@@ -54,6 +59,37 @@ bool detailSensitiveMediaAllowedForPrefs({
   isKids: !profileLoaded || isKids,
   incognito: incognito,
 );
+
+/// Production gate, read live: unregistered prefs/profile and a profile
+/// that has not loaded yet all count as closed. Shared by the trailer/
+/// gallery, the cast/relations rows (phone + TV) and the extras fetch, so
+/// every sensitive-metadata surface keys on exactly the same rule.
+bool detailSensitiveMediaAllowedNow({required bool isAdult}) =>
+    detailSensitiveMediaAllowedForPrefs(
+      isAdult: isAdult,
+      prefs:
+          sl.isRegistered<PlaybackPrefs>() &&
+              Hive.isBoxOpen(PlaybackPrefs.boxName)
+          ? sl<PlaybackPrefs>()
+          : null,
+      profileLoaded:
+          sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().isLoadedForCurrentUser,
+      isKids: sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>().activeProfile.isKids
+          : true,
+      incognito: IncognitoMode.on,
+    );
+
+/// Fires the moment any gate input flips (incognito, adult-metadata
+/// toggle, profile switch/load), so gated rows hide/show live instead of
+/// at the next unrelated rebuild.
+Listenable detailSensitiveMediaGateChanges() => Listenable.merge([
+  IncognitoMode.notifier,
+  PlaybackPrefs.adultMetadataChanges,
+  if (sl.isRegistered<ViewerProfileStore>())
+    sl<ViewerProfileStore>().active,
+]);
 
 /// A resolved trailer id, trimmed. Null/blank/whitespace-only metadata
 /// yields null — no trailer button, no player — instead of a button that

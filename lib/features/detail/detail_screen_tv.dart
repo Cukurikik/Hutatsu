@@ -227,9 +227,18 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     return KeyEventResult.handled;
   }
 
+  /// Cast/relations gate flips (incognito, adult-metadata toggle, profile
+  /// switch) rebuild the page so adult rows hide/show live, like phone.
+  late final Listenable _gateChanges = detailSensitiveMediaGateChanges();
+
+  void _onGateChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    _gateChanges.addListener(_onGateChanged);
     FocusManager.instance.addListener(_trackSectionFocus);
     _status = _listStatus.statusOf(widget.item);
     _inMyList = _status != null || _myList.contains(widget.item);
@@ -243,6 +252,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
 
   @override
   void dispose() {
+    _gateChanges.removeListener(_onGateChanged);
     if (sl.isRegistered<DiscordRpc>()) sl<DiscordRpc>().setBrowsing();
     _page.dispose();
     _heroScope.dispose();
@@ -801,7 +811,16 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
 
   /// Opens a related title the same way the phone does: the metadata page
   /// or the source, by what the relation is.
-  Future<void> _openRelation(MediaRelation r) => openRelatedTitle(
+  Future<void> _openRelation(MediaRelation r) {
+    // Re-check at open time: a gate that closed after the row was built
+    // (but before the rebuild lands) still refuses.
+    final detail = context.read<DetailCubit>().state.detail;
+    if (!detailSensitiveMediaAllowedNow(
+      isAdult: (detail?.isAdult ?? false) || widget.item.isAdult,
+    )) {
+      return Future.value();
+    }
+    return openRelatedTitle(
     context,
     title: r.title,
     romaji: r.romaji,
@@ -815,7 +834,8 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     fromReadingPage:
         widget.item.type == ProviderType.manga ||
         widget.item.type == ProviderType.novel,
-  );
+    );
+  }
 
   void _snack(String msg) {
     if (!mounted) return;
@@ -974,16 +994,27 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     ];
     final synopsis = cleanSynopsis(detail.description) ?? '';
 
-    final cast = state.cast.isNotEmpty
-        ? state.cast
-        : [for (final n in detail.cast) CastMember(name: n)];
+    // Same fail-closed adult gate + cleaning as the phone Overview.
+    final extrasAllowed = detailSensitiveMediaAllowedNow(
+      isAdult: detail.isAdult || widget.item.isAdult,
+    );
+    final cast = extrasAllowed
+        ? detailCastCleaned(
+            state.cast.isNotEmpty
+                ? state.cast
+                : [for (final n in detail.cast) CastMember(name: n)],
+          )
+        : const <CastMember>[];
     final relations = _RelationsTab(
-      relations: state.relations,
-      seasons: state.seasons,
+      relations: extrasAllowed
+          ? detailRelationsCleaned(state.relations)
+          : const [],
+      seasons: extrasAllowed ? state.seasons : const [],
       onOpen: _openRelation,
     );
     final related = [
-      for (final s in state.seasons) _RelationsTab._asRelation(context, s),
+      if (extrasAllowed)
+        for (final s in state.seasons) _RelationsTab._asRelation(context, s),
       // The TV has no reader, so a show's source manga or light novel is
       // left out; only watchable titles are listed.
       for (final r in relations._rest)
@@ -1240,7 +1271,13 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             cast: cast,
             // The person page keeps this show's art behind it, so it
             // carries on from the show page instead of a plain screen.
-            onOpen: (ref) => Navigator.of(context).pushPerson<void>(PersonRouteArgs(person: ref, sourceId: item.sourceId, tvBackdrop: _TvDetailBackdrop(
+            onOpen: (ref) {
+              if (!detailSensitiveMediaAllowedNow(
+                isAdult: detail.isAdult || widget.item.isAdult,
+              )) {
+                return;
+              }
+              Navigator.of(context).pushPerson<void>(PersonRouteArgs(person: ref, sourceId: item.sourceId, tvBackdrop: _TvDetailBackdrop(
                   item: item,
                   banner: detail.banner ?? item.banner,
                   cover: ImageUrl(coverUrl),
@@ -1248,7 +1285,8 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                   // The person page dims the art evenly over the whole
                   // screen instead.
                   edgeFades: false,
-                ))),
+                )));
+            },
           ),
         ),
       if (related.isNotEmpty)
@@ -1284,7 +1322,8 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                   // Cast and relations came back empty (the lookup services
                   // refuse or time out now and then): ask once more, like the
                   // phone's Overview does.
-                  if (!state.extrasLoading &&
+                  if (extrasAllowed &&
+                      !state.extrasLoading &&
                       !state.episodesLoading &&
                       cast.isEmpty &&
                       related.isEmpty)

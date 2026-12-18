@@ -951,19 +951,7 @@ class _OverviewTab extends StatelessWidget {
     final rest = rel._rest;
     // On a manga the cast holds characters AND the people who made it; keep
     // them as two labelled rows, same split the old Cast tab made.
-    final staff = [
-      for (final m in cast)
-        if (m.person?.source == PersonSource.anilistStaff) m,
-    ];
-    final people = staff.isEmpty || staff.length == cast.length
-        ? cast
-        : [
-            for (final m in cast)
-              if (!staff.contains(m)) m,
-          ];
-    final crew = staff.isEmpty || staff.length == cast.length
-        ? const <CastMember>[]
-        : staff;
+    final (:people, :crew) = detailCastSplit(cast);
     final avatar = _avatarFor(MediaQuery.sizeOf(context).width);
     final castRowHeight = avatar + 50;
     return SingleChildScrollView(

@@ -12,7 +12,6 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hive/hive.dart';
 import 'package:video_player/video_player.dart' as preview;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -85,8 +84,8 @@ import 'chapter_meta.dart';
 import 'episode_filter.dart';
 import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';
+import 'detail_cast_relations.dart';
 import 'detail_media_gallery.dart';
-import '../../core/profiles/viewer_profile.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/media_extras.dart';
 import '../../core/models/person.dart';
@@ -724,38 +723,14 @@ class _DetailViewState extends State<_DetailView>
   /// detail_media_gallery.dart). Unregistered prefs/profile count as a
   /// closed gate, never as permission.
   bool _sensitiveMediaAllowed(MediaDetail detail) =>
-      detailSensitiveMediaAllowedForPrefs(
+      detailSensitiveMediaAllowedNow(
         isAdult: detail.isAdult || widget.item.isAdult,
-        // Box not open yet (early boot/tests) reads as gate closed,
-        // never as a throw in build. The catalogue toggle is
-        // adultMetadata — trailer/gallery art is AniList/TMDB metadata,
-        // not an NSFW source listing.
-        prefs:
-            sl.isRegistered<PlaybackPrefs>() &&
-                    Hive.isBoxOpen(PlaybackPrefs.boxName)
-                ? sl<PlaybackPrefs>()
-                : null,
-        // Unregistered or not-yet-loaded profile counts as closed:
-        // before load lands, activeProfile falls back to a non-Kids
-        // default that must not open the gate for a stored Kids profile.
-        profileLoaded:
-            sl.isRegistered<ViewerProfileStore>() &&
-            sl<ViewerProfileStore>().isLoadedForCurrentUser,
-        isKids: sl.isRegistered<ViewerProfileStore>()
-            ? sl<ViewerProfileStore>().activeProfile.isKids
-            : true,
-        incognito: IncognitoMode.on,
       );
 
   /// Rebuilds gated media the moment a gate flips (incognito,
   /// adult-metadata toggle, profile switch/load) instead of at the next
   /// unrelated rebuild.
-  Listenable get _mediaGateChanges => Listenable.merge([
-    IncognitoMode.notifier,
-    PlaybackPrefs.adultMetadataChanges,
-    if (sl.isRegistered<ViewerProfileStore>())
-      sl<ViewerProfileStore>().active,
-  ]);
+  Listenable get _mediaGateChanges => detailSensitiveMediaGateChanges();
 
   /// Resolve once; only the hero listens for the result. A closed gate
   /// never even asks the metadata APIs for an adult title's trailer.
@@ -2973,44 +2948,78 @@ class _DetailViewState extends State<_DetailView>
       controller: _tabController,
       children: [
         // ── Overview: cast, seasons/relations and details as rows ───────────
-        _OverviewTab(
-          // Cast and relations arrive on their own request, after the page is
-          // already up — and before the source resolve has even started.
-          loading: state.extrasLoading || state.episodesLoading,
-          cast: state.cast.isNotEmpty
-              ? state.cast
-              : [for (final n in detail.cast) CastMember(name: n)],
-          onOpenPerson: (ref) => Navigator.of(
-            context,
-          ).pushPerson<void>(PersonRouteArgs(person: ref, sourceId: widget.item.sourceId)),
-          relations: state.relations,
-          seasons: state.seasons,
-          onOpenRelation: _openRelation,
-          synopsis: cleanSynopsis(detail.description) ?? '',
-          genres: detail.genres,
-          year: detail.year,
-          runtimeMins: detail.durationMins,
-          badges: state.badges,
-          onRetryExtras: cubit.retryExtras,
-          score: detail.score,
-          // Tappable only on a metadata title, same rule the old Details tab used.
-          onGenre: detail.sourceId == ZmodeIds.sourceId
-              ? (g) => _browseBy(context, MetaFilters(genres: [g]))
-              : null,
-          castLabel: isReading ? context.l10n.characters : context.l10n.cast,
-          details: _DetailsTab(
-            sourceName: sourceName,
-            statusStr: statusStr,
-            reading: isReading,
-            genres: detail.genres,
-            studios: detail.studios,
-            episodeCount: eps.length,
-            isMovie: detail.isFilm,
-            year: detail.year,
-            description: cleanSynopsis(detail.description),
-            detail: detail,
-            embedded: true,
-          ),
+        // Cast/characters + relations are sensitive metadata on an adult
+        // title (photos, related adult titles, person pages): the same
+        // fail-closed gate as trailer/gallery hides the rows live when it
+        // closes, and opens are re-checked at tap time. Non-adult titles
+        // are unaffected. Rows are cleaned/deduped/ordered by
+        // detail_cast_relations.dart.
+        AnimatedBuilder(
+          animation: _mediaGateChanges,
+          builder: (context, _) {
+            final allowed = _sensitiveMediaAllowed(detail);
+            return _OverviewTab(
+              // Cast and relations arrive on their own request, after the
+              // page is already up — and before the source resolve has
+              // even started.
+              loading:
+                  allowed && (state.extrasLoading || state.episodesLoading),
+              cast: allowed
+                  ? detailCastCleaned(
+                      state.cast.isNotEmpty
+                          ? state.cast
+                          : [
+                              for (final n in detail.cast)
+                                CastMember(name: n),
+                            ],
+                    )
+                  : const [],
+              onOpenPerson: (ref) {
+                if (!_sensitiveMediaAllowed(detail)) return;
+                Navigator.of(context).pushPerson<void>(
+                  PersonRouteArgs(
+                    person: ref,
+                    sourceId: widget.item.sourceId,
+                  ),
+                );
+              },
+              relations: allowed
+                  ? detailRelationsCleaned(state.relations)
+                  : const [],
+              seasons: allowed ? state.seasons : const [],
+              onOpenRelation: (r) {
+                if (_sensitiveMediaAllowed(detail)) _openRelation(r);
+              },
+              synopsis: cleanSynopsis(detail.description) ?? '',
+              genres: detail.genres,
+              year: detail.year,
+              runtimeMins: detail.durationMins,
+              badges: state.badges,
+              onRetryExtras: allowed ? cubit.retryExtras : null,
+              score: detail.score,
+              // Tappable only on a metadata title, same rule the old
+              // Details tab used.
+              onGenre: detail.sourceId == ZmodeIds.sourceId
+                  ? (g) => _browseBy(context, MetaFilters(genres: [g]))
+                  : null,
+              castLabel: isReading
+                  ? context.l10n.characters
+                  : context.l10n.cast,
+              details: _DetailsTab(
+                sourceName: sourceName,
+                statusStr: statusStr,
+                reading: isReading,
+                genres: detail.genres,
+                studios: detail.studios,
+                episodeCount: eps.length,
+                isMovie: detail.isFilm,
+                year: detail.year,
+                description: cleanSynopsis(detail.description),
+                detail: detail,
+                embedded: true,
+              ),
+            );
+          },
         ),
         // ── Episodes ──────────────────────────────────────────────────────
         _EpisodesTab(
