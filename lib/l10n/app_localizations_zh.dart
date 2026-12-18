@@ -7705,6 +7705,90 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginExecutorOperationEpisodes => '剧集';
+
+  @override
+  String get managedExtTitle => '受管理扩展';
+
+  @override
+  String get managedExtBlocked => '此个人资料无法使用扩展。';
+
+  @override
+  String get managedExtOffline => '离线：显示上次已知的目录。新安装已暂停。';
+
+  @override
+  String get managedExtNotPublished => '受管理扩展索引尚未发布。';
+
+  @override
+  String get managedExtEmpty => '此处尚无扩展来源。';
+
+  @override
+  String get managedExtOfficial => '官方 · 自动管理';
+
+  @override
+  String get managedExtUnverified => '社区 · 未验证';
+
+  @override
+  String get managedExtOfficialFilter => '官方';
+
+  @override
+  String get managedExtCommunityFilter => '社区';
+
+  @override
+  String get managedExtOfficialSection => '各站点官方 — 自动管理，无需输入任何内容';
+
+  @override
+  String get managedExtCommunitySection => '社区 — 未验证，只能自行安装';
+
+  @override
+  String get managedExtAutoManaged => '自动管理';
+
+  @override
+  String get managedExtNotInstalled => '未安装';
+
+  @override
+  String get managedExtEnabled => '已启用';
+
+  @override
+  String get managedExtDisabled => '已禁用';
+
+  @override
+  String get managedExtInstalling => '正在安装…';
+
+  @override
+  String get managedExtFailed => '安装失败';
+
+  @override
+  String get managedExtHealthUnknown => '健康状态未知';
+
+  @override
+  String get managedExtHealthHealthy => '健康';
+
+  @override
+  String get managedExtHealthDegraded => '降级';
+
+  @override
+  String get managedExtHealthDown => '已停机';
+
+  @override
+  String get managedExtHealthBlocked => '已阻止';
+
+  @override
+  String get managedExtSelectInstall => '按确定自行安装（未验证）';
+
+  @override
+  String get managedExtSelectUpdate => '按确定自行更新';
+
+  @override
+  String get managedExtSelectRetry => '按确定重试';
+
+  @override
+  String get managedExtSelectEnable => '按确定启用';
+
+  @override
+  String get managedExtSelectDisable => '按确定禁用';
+
+  @override
+  String get managedExtInconsistent => '来源不一致 — 操作已禁用';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14106,4 +14190,88 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pluginExecutorOperationEpisodes => '集數';
+
+  @override
+  String get managedExtTitle => '受管理擴充功能';
+
+  @override
+  String get managedExtBlocked => '此個人資料無法使用擴充功能。';
+
+  @override
+  String get managedExtOffline => '離線：顯示上次已知的目錄。新安裝已暫停。';
+
+  @override
+  String get managedExtNotPublished => '受管理擴充功能索引尚未發布。';
+
+  @override
+  String get managedExtEmpty => '此處尚無擴充功能來源。';
+
+  @override
+  String get managedExtOfficial => '官方 · 自動管理';
+
+  @override
+  String get managedExtUnverified => '社群 · 未驗證';
+
+  @override
+  String get managedExtOfficialFilter => '官方';
+
+  @override
+  String get managedExtCommunityFilter => '社群';
+
+  @override
+  String get managedExtOfficialSection => '各站點官方 — 自動管理，無需輸入任何內容';
+
+  @override
+  String get managedExtCommunitySection => '社群 — 未驗證，只能自行安裝';
+
+  @override
+  String get managedExtAutoManaged => '自動管理';
+
+  @override
+  String get managedExtNotInstalled => '未安裝';
+
+  @override
+  String get managedExtEnabled => '已啟用';
+
+  @override
+  String get managedExtDisabled => '已停用';
+
+  @override
+  String get managedExtInstalling => '正在安裝…';
+
+  @override
+  String get managedExtFailed => '安裝失敗';
+
+  @override
+  String get managedExtHealthUnknown => '健康狀態未知';
+
+  @override
+  String get managedExtHealthHealthy => '健康';
+
+  @override
+  String get managedExtHealthDegraded => '降級';
+
+  @override
+  String get managedExtHealthDown => '已停機';
+
+  @override
+  String get managedExtHealthBlocked => '已阻止';
+
+  @override
+  String get managedExtSelectInstall => '按確定自行安裝（未驗證）';
+
+  @override
+  String get managedExtSelectUpdate => '按確定自行更新';
+
+  @override
+  String get managedExtSelectRetry => '按確定重試';
+
+  @override
+  String get managedExtSelectEnable => '按確定啟用';
+
+  @override
+  String get managedExtSelectDisable => '按確定停用';
+
+  @override
+  String get managedExtInconsistent => '來源不一致 — 操作已停用';
 }

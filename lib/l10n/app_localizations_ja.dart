@@ -7780,4 +7780,88 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pluginExecutorOperationEpisodes => 'エピソード';
+
+  @override
+  String get managedExtTitle => '管理された拡張機能';
+
+  @override
+  String get managedExtBlocked => 'このプロフィールでは拡張機能を利用できません。';
+
+  @override
+  String get managedExtOffline => 'オフライン：最後に確認したカタログを表示中。新規インストールは一時停止中です。';
+
+  @override
+  String get managedExtNotPublished => '管理された拡張機能のインデックスはまだ公開されていません。';
+
+  @override
+  String get managedExtEmpty => 'ここにはまだ拡張機能ソースがありません。';
+
+  @override
+  String get managedExtOfficial => '公式 · 自動管理';
+
+  @override
+  String get managedExtUnverified => 'コミュニティ · 未検証';
+
+  @override
+  String get managedExtOfficialFilter => '公式';
+
+  @override
+  String get managedExtCommunityFilter => 'コミュニティ';
+
+  @override
+  String get managedExtOfficialSection => 'サイト別公式 — 自動管理、入力不要';
+
+  @override
+  String get managedExtCommunitySection => 'コミュニティ — 未検証、自分でインストールする場合のみ';
+
+  @override
+  String get managedExtAutoManaged => '自動管理されます';
+
+  @override
+  String get managedExtNotInstalled => '未インストール';
+
+  @override
+  String get managedExtEnabled => '有効';
+
+  @override
+  String get managedExtDisabled => '無効';
+
+  @override
+  String get managedExtInstalling => 'インストール中…';
+
+  @override
+  String get managedExtFailed => 'インストール失敗';
+
+  @override
+  String get managedExtHealthUnknown => '状態不明';
+
+  @override
+  String get managedExtHealthHealthy => '正常';
+
+  @override
+  String get managedExtHealthDegraded => '低下';
+
+  @override
+  String get managedExtHealthDown => '停止中';
+
+  @override
+  String get managedExtHealthBlocked => 'ブロック済み';
+
+  @override
+  String get managedExtSelectInstall => 'OKを押して自分でインストール（未検証）';
+
+  @override
+  String get managedExtSelectUpdate => 'OKを押して自分で更新';
+
+  @override
+  String get managedExtSelectRetry => 'OKを押して再試行';
+
+  @override
+  String get managedExtSelectEnable => 'OKを押して有効化';
+
+  @override
+  String get managedExtSelectDisable => 'OKを押して無効化';
+
+  @override
+  String get managedExtInconsistent => '不整合なソース — 操作は無効です';
 }

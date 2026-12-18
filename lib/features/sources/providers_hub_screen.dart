@@ -39,6 +39,7 @@ import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
 import 'kotatsu_sources_screen.dart';
+import 'managed_extensions_tv_wiring.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -953,6 +954,16 @@ class _HubTvViewState extends State<_HubTvView> {
                         subtitle: '$mangayomiCount installed',
                         onTap: () => _openRoute((nav) => nav.pushMangayomiSources<void>()),
                       ),
+                    row(
+                      icon: Icons.extension_rounded,
+                      title: context.l10n.managedExtTitle,
+                      subtitle: context.l10n.managedExtNotPublished,
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          managedExtensionsTvRoute(),
+                        ),
+                      ),
+                    ),
                     row(
                       icon: Icons.dns_rounded,
                       title: context.l10n.zangetsuProviders,

@@ -7946,4 +7946,94 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pluginExecutorOperationEpisodes => 'Episode';
+
+  @override
+  String get managedExtTitle => 'Ekstensi Terkelola';
+
+  @override
+  String get managedExtBlocked => 'Ekstensi tidak tersedia untuk profil ini.';
+
+  @override
+  String get managedExtOffline =>
+      'Offline: menampilkan katalog terakhir yang diketahui. Pemasangan baru dijeda.';
+
+  @override
+  String get managedExtNotPublished =>
+      'Index ekstensi terkelola belum diterbitkan.';
+
+  @override
+  String get managedExtEmpty => 'Belum ada sumber ekstensi di sini.';
+
+  @override
+  String get managedExtOfficial => 'Resmi · terkelola otomatis';
+
+  @override
+  String get managedExtUnverified => 'Komunitas · belum terverifikasi';
+
+  @override
+  String get managedExtOfficialFilter => 'Resmi';
+
+  @override
+  String get managedExtCommunityFilter => 'Komunitas';
+
+  @override
+  String get managedExtOfficialSection =>
+      'Resmi per situs — terkelola otomatis, tidak perlu mengisi apa pun';
+
+  @override
+  String get managedExtCommunitySection =>
+      'Komunitas — belum terverifikasi, pasang sendiri saja';
+
+  @override
+  String get managedExtAutoManaged => 'Dikelola otomatis';
+
+  @override
+  String get managedExtNotInstalled => 'Belum terpasang';
+
+  @override
+  String get managedExtEnabled => 'Aktif';
+
+  @override
+  String get managedExtDisabled => 'Nonaktif';
+
+  @override
+  String get managedExtInstalling => 'Memasang…';
+
+  @override
+  String get managedExtFailed => 'Pemasangan gagal';
+
+  @override
+  String get managedExtHealthUnknown => 'Kesehatan belum diketahui';
+
+  @override
+  String get managedExtHealthHealthy => 'Sehat';
+
+  @override
+  String get managedExtHealthDegraded => 'Menurun';
+
+  @override
+  String get managedExtHealthDown => 'Mati';
+
+  @override
+  String get managedExtHealthBlocked => 'Diblokir';
+
+  @override
+  String get managedExtSelectInstall =>
+      'Tekan OK untuk memasang sendiri (belum terverifikasi)';
+
+  @override
+  String get managedExtSelectUpdate => 'Tekan OK untuk memperbarui sendiri';
+
+  @override
+  String get managedExtSelectRetry => 'Tekan OK untuk mencoba lagi';
+
+  @override
+  String get managedExtSelectEnable => 'Tekan OK untuk mengaktifkan';
+
+  @override
+  String get managedExtSelectDisable => 'Tekan OK untuk menonaktifkan';
+
+  @override
+  String get managedExtInconsistent =>
+      'Sumber tidak konsisten — aksi dimatikan';
 }

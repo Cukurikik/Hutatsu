@@ -7937,4 +7937,93 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginExecutorOperationEpisodes => 'Bölümler';
+
+  @override
+  String get managedExtTitle => 'Yönetilen uzantılar';
+
+  @override
+  String get managedExtBlocked => 'Uzantılar bu profil için kullanılamıyor.';
+
+  @override
+  String get managedExtOffline =>
+      'Çevrimdışı: bilinen son katalog gösteriliyor. Yeni kurulumlar duraklatıldı.';
+
+  @override
+  String get managedExtNotPublished =>
+      'Yönetilen uzantı dizini henüz yayımlanmadı.';
+
+  @override
+  String get managedExtEmpty => 'Burada henüz uzantı kaynağı yok.';
+
+  @override
+  String get managedExtOfficial => 'Resmi · otomatik yönetilir';
+
+  @override
+  String get managedExtUnverified => 'Topluluk · doğrulanmamış';
+
+  @override
+  String get managedExtOfficialFilter => 'Resmi';
+
+  @override
+  String get managedExtCommunityFilter => 'Topluluk';
+
+  @override
+  String get managedExtOfficialSection =>
+      'Site başına resmi — otomatik yönetilir, bir şey girmeniz gerekmez';
+
+  @override
+  String get managedExtCommunitySection =>
+      'Topluluk — doğrulanmamış, yalnızca kendiniz kurun';
+
+  @override
+  String get managedExtAutoManaged => 'Otomatik yönetilir';
+
+  @override
+  String get managedExtNotInstalled => 'Kurulu değil';
+
+  @override
+  String get managedExtEnabled => 'Etkin';
+
+  @override
+  String get managedExtDisabled => 'Devre dışı';
+
+  @override
+  String get managedExtInstalling => 'Kuruluyor…';
+
+  @override
+  String get managedExtFailed => 'Kurulum başarısız';
+
+  @override
+  String get managedExtHealthUnknown => 'Sağlık bilinmiyor';
+
+  @override
+  String get managedExtHealthHealthy => 'Sağlıklı';
+
+  @override
+  String get managedExtHealthDegraded => 'Bozulmuş';
+
+  @override
+  String get managedExtHealthDown => 'Çalışmıyor';
+
+  @override
+  String get managedExtHealthBlocked => 'Engellendi';
+
+  @override
+  String get managedExtSelectInstall =>
+      'Kendiniz kurmak için OK\'a basın (doğrulanmamış)';
+
+  @override
+  String get managedExtSelectUpdate => 'Kendiniz güncellemek için OK\'a basın';
+
+  @override
+  String get managedExtSelectRetry => 'Yeniden denemek için OK\'a basın';
+
+  @override
+  String get managedExtSelectEnable => 'Etkinleştirmek için OK\'a basın';
+
+  @override
+  String get managedExtSelectDisable => 'Devre dışı bırakmak için OK\'a basın';
+
+  @override
+  String get managedExtInconsistent => 'Tutarsız kaynak — eylemler devre dışı';
 }

@@ -7975,4 +7975,97 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pluginExecutorOperationEpisodes => 'Épisodes';
+
+  @override
+  String get managedExtTitle => 'Extensions gérées';
+
+  @override
+  String get managedExtBlocked =>
+      'Les extensions ne sont pas disponibles pour ce profil.';
+
+  @override
+  String get managedExtOffline =>
+      'Hors ligne : dernier catalogue connu. Nouvelles installations en pause.';
+
+  @override
+  String get managedExtNotPublished =>
+      'L\'index des extensions gérées n\'est pas encore publié.';
+
+  @override
+  String get managedExtEmpty =>
+      'Aucune source d\'extension ici pour le moment.';
+
+  @override
+  String get managedExtOfficial => 'Officiel · géré automatiquement';
+
+  @override
+  String get managedExtUnverified => 'Communauté · non vérifié';
+
+  @override
+  String get managedExtOfficialFilter => 'Officiel';
+
+  @override
+  String get managedExtCommunityFilter => 'Communauté';
+
+  @override
+  String get managedExtOfficialSection =>
+      'Officiel par site — géré automatiquement, rien à saisir';
+
+  @override
+  String get managedExtCommunitySection =>
+      'Communauté — non vérifié, à installer vous-même uniquement';
+
+  @override
+  String get managedExtAutoManaged => 'Géré automatiquement';
+
+  @override
+  String get managedExtNotInstalled => 'Non installé';
+
+  @override
+  String get managedExtEnabled => 'Activé';
+
+  @override
+  String get managedExtDisabled => 'Désactivé';
+
+  @override
+  String get managedExtInstalling => 'Installation…';
+
+  @override
+  String get managedExtFailed => 'Échec de l\'installation';
+
+  @override
+  String get managedExtHealthUnknown => 'État inconnu';
+
+  @override
+  String get managedExtHealthHealthy => 'En bon état';
+
+  @override
+  String get managedExtHealthDegraded => 'Dégradé';
+
+  @override
+  String get managedExtHealthDown => 'Hors service';
+
+  @override
+  String get managedExtHealthBlocked => 'Bloqué';
+
+  @override
+  String get managedExtSelectInstall =>
+      'Appuyez sur OK pour l\'installer vous-même (non vérifié)';
+
+  @override
+  String get managedExtSelectUpdate =>
+      'Appuyez sur OK pour le mettre à jour vous-même';
+
+  @override
+  String get managedExtSelectRetry => 'Appuyez sur OK pour réessayer';
+
+  @override
+  String get managedExtSelectEnable => 'Appuyez sur OK pour activer';
+
+  @override
+  String get managedExtSelectDisable => 'Appuyez sur OK pour désactiver';
+
+  @override
+  String get managedExtInconsistent =>
+      'Source incohérente — actions désactivées';
 }

@@ -13658,6 +13658,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Episodes'**
   String get pluginExecutorOperationEpisodes;
+
+  /// No description provided for @managedExtTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed extensions'**
+  String get managedExtTitle;
+
+  /// No description provided for @managedExtBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions are not available for this profile.'**
+  String get managedExtBlocked;
+
+  /// No description provided for @managedExtOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline: showing the last known catalog. New installs are paused.'**
+  String get managedExtOffline;
+
+  /// No description provided for @managedExtNotPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'The managed extension index is not published yet.'**
+  String get managedExtNotPublished;
+
+  /// No description provided for @managedExtEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No extension sources here yet.'**
+  String get managedExtEmpty;
+
+  /// No description provided for @managedExtOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Official · auto-managed'**
+  String get managedExtOfficial;
+
+  /// No description provided for @managedExtUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Community · unverified'**
+  String get managedExtUnverified;
+
+  /// No description provided for @managedExtOfficialFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Official'**
+  String get managedExtOfficialFilter;
+
+  /// No description provided for @managedExtCommunityFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get managedExtCommunityFilter;
+
+  /// No description provided for @managedExtOfficialSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Official per site — managed automatically, nothing to enter'**
+  String get managedExtOfficialSection;
+
+  /// No description provided for @managedExtCommunitySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Community — unverified, install it yourself only'**
+  String get managedExtCommunitySection;
+
+  /// No description provided for @managedExtAutoManaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed automatically'**
+  String get managedExtAutoManaged;
+
+  /// No description provided for @managedExtNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get managedExtNotInstalled;
+
+  /// No description provided for @managedExtEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get managedExtEnabled;
+
+  /// No description provided for @managedExtDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get managedExtDisabled;
+
+  /// No description provided for @managedExtInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing…'**
+  String get managedExtInstalling;
+
+  /// No description provided for @managedExtFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Install failed'**
+  String get managedExtFailed;
+
+  /// No description provided for @managedExtHealthUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Health unknown'**
+  String get managedExtHealthUnknown;
+
+  /// No description provided for @managedExtHealthHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy'**
+  String get managedExtHealthHealthy;
+
+  /// No description provided for @managedExtHealthDegraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Degraded'**
+  String get managedExtHealthDegraded;
+
+  /// No description provided for @managedExtHealthDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get managedExtHealthDown;
+
+  /// No description provided for @managedExtHealthBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get managedExtHealthBlocked;
+
+  /// No description provided for @managedExtSelectInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to install it yourself (unverified)'**
+  String get managedExtSelectInstall;
+
+  /// No description provided for @managedExtSelectUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to update it yourself'**
+  String get managedExtSelectUpdate;
+
+  /// No description provided for @managedExtSelectRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to retry'**
+  String get managedExtSelectRetry;
+
+  /// No description provided for @managedExtSelectEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to enable'**
+  String get managedExtSelectEnable;
+
+  /// No description provided for @managedExtSelectDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to disable'**
+  String get managedExtSelectDisable;
+
+  /// No description provided for @managedExtInconsistent.
+  ///
+  /// In en, this message translates to:
+  /// **'Inconsistent source — actions disabled'**
+  String get managedExtInconsistent;
 }
 
 class _AppLocalizationsDelegate

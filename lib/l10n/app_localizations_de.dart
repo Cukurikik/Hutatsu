@@ -7973,4 +7973,95 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pluginExecutorOperationEpisodes => 'Episoden';
+
+  @override
+  String get managedExtTitle => 'Verwaltete Erweiterungen';
+
+  @override
+  String get managedExtBlocked =>
+      'Erweiterungen sind für dieses Profil nicht verfügbar.';
+
+  @override
+  String get managedExtOffline =>
+      'Offline: letzter bekannter Katalog. Neue Installationen pausieren.';
+
+  @override
+  String get managedExtNotPublished =>
+      'Der verwaltete Erweiterungsindex ist noch nicht veröffentlicht.';
+
+  @override
+  String get managedExtEmpty => 'Hier gibt es noch keine Erweiterungsquellen.';
+
+  @override
+  String get managedExtOfficial => 'Offiziell · automatisch verwaltet';
+
+  @override
+  String get managedExtUnverified => 'Community · nicht verifiziert';
+
+  @override
+  String get managedExtOfficialFilter => 'Offiziell';
+
+  @override
+  String get managedExtCommunityFilter => 'Community';
+
+  @override
+  String get managedExtOfficialSection =>
+      'Offiziell pro Website — automatisch verwaltet, keine Eingabe nötig';
+
+  @override
+  String get managedExtCommunitySection =>
+      'Community — nicht verifiziert, nur selbst installieren';
+
+  @override
+  String get managedExtAutoManaged => 'Wird automatisch verwaltet';
+
+  @override
+  String get managedExtNotInstalled => 'Nicht installiert';
+
+  @override
+  String get managedExtEnabled => 'Aktiviert';
+
+  @override
+  String get managedExtDisabled => 'Deaktiviert';
+
+  @override
+  String get managedExtInstalling => 'Wird installiert…';
+
+  @override
+  String get managedExtFailed => 'Installation fehlgeschlagen';
+
+  @override
+  String get managedExtHealthUnknown => 'Zustand unbekannt';
+
+  @override
+  String get managedExtHealthHealthy => 'In Ordnung';
+
+  @override
+  String get managedExtHealthDegraded => 'Eingeschränkt';
+
+  @override
+  String get managedExtHealthDown => 'Ausgefallen';
+
+  @override
+  String get managedExtHealthBlocked => 'Blockiert';
+
+  @override
+  String get managedExtSelectInstall =>
+      'OK drücken, um selbst zu installieren (nicht verifiziert)';
+
+  @override
+  String get managedExtSelectUpdate => 'OK drücken, um selbst zu aktualisieren';
+
+  @override
+  String get managedExtSelectRetry => 'OK drücken, um es erneut zu versuchen';
+
+  @override
+  String get managedExtSelectEnable => 'OK drücken, um zu aktivieren';
+
+  @override
+  String get managedExtSelectDisable => 'OK drücken, um zu deaktivieren';
+
+  @override
+  String get managedExtInconsistent =>
+      'Inkonsistente Quelle — Aktionen deaktiviert';
 }

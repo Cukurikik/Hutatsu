@@ -7986,4 +7986,92 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pluginExecutorOperationEpisodes => 'الحلقات';
+
+  @override
+  String get managedExtTitle => 'الامتدادات المُدارة';
+
+  @override
+  String get managedExtBlocked => 'الامتدادات غير متاحة لهذا الملف الشخصي.';
+
+  @override
+  String get managedExtOffline =>
+      'غير متصل: يعرض آخر كتالوج معروف. التثبيتات الجديدة متوقفة.';
+
+  @override
+  String get managedExtNotPublished => 'فهرس الامتدادات المُدارة لم يُنشر بعد.';
+
+  @override
+  String get managedExtEmpty => 'لا توجد مصادر امتدادات هنا بعد.';
+
+  @override
+  String get managedExtOfficial => 'رسمي · مُدار تلقائيًا';
+
+  @override
+  String get managedExtUnverified => 'مجتمع · غير مُتحقق منه';
+
+  @override
+  String get managedExtOfficialFilter => 'رسمي';
+
+  @override
+  String get managedExtCommunityFilter => 'مجتمع';
+
+  @override
+  String get managedExtOfficialSection =>
+      'رسمي لكل موقع — يُدار تلقائيًا، لا حاجة لإدخال أي شيء';
+
+  @override
+  String get managedExtCommunitySection =>
+      'مجتمع — غير مُتحقق منه، ثبّته بنفسك فقط';
+
+  @override
+  String get managedExtAutoManaged => 'يُدار تلقائيًا';
+
+  @override
+  String get managedExtNotInstalled => 'غير مثبّت';
+
+  @override
+  String get managedExtEnabled => 'مفعّل';
+
+  @override
+  String get managedExtDisabled => 'معطّل';
+
+  @override
+  String get managedExtInstalling => 'جارٍ التثبيت…';
+
+  @override
+  String get managedExtFailed => 'فشل التثبيت';
+
+  @override
+  String get managedExtHealthUnknown => 'الحالة غير معروفة';
+
+  @override
+  String get managedExtHealthHealthy => 'سليم';
+
+  @override
+  String get managedExtHealthDegraded => 'متدهور';
+
+  @override
+  String get managedExtHealthDown => 'متوقف';
+
+  @override
+  String get managedExtHealthBlocked => 'محظور';
+
+  @override
+  String get managedExtSelectInstall =>
+      'اضغط موافق للتثبيت بنفسك (غير مُتحقق منه)';
+
+  @override
+  String get managedExtSelectUpdate => 'اضغط موافق للتحديث بنفسك';
+
+  @override
+  String get managedExtSelectRetry => 'اضغط موافق لإعادة المحاولة';
+
+  @override
+  String get managedExtSelectEnable => 'اضغط موافق للتفعيل';
+
+  @override
+  String get managedExtSelectDisable => 'اضغط موافق للتعطيل';
+
+  @override
+  String get managedExtInconsistent => 'مصدر غير متسق — الإجراءات معطلة';
 }
