@@ -187,29 +187,6 @@ final RegExp _parameterKeyPattern = RegExp(
   r'^[A-Za-z][A-Za-z0-9_]{0,63}$',
 );
 
-/// Kunci kontrol host: parameter tidak boleh membelokkan
-/// target/metode/header fetch atau menyelundupkan kode/
-/// jalur file ke rencana.
-const Set<String> _reservedParameterKeys = {
-  'url',
-  'uri',
-  'host',
-  'hostname',
-  'header',
-  'headers',
-  'method',
-  'script',
-  'code',
-  'eval',
-  'command',
-  'path',
-  'file',
-  'filepath',
-  'runtime',
-  'entry',
-  'artifact',
-};
-
 bool _hasForbiddenText(String value) {
   final units = value.codeUnits;
   for (var i = 0; i < units.length; i++) {
@@ -370,7 +347,7 @@ class HutatsuPluginSandboxSession {
         );
       }
       if (!_parameterKeyPattern.hasMatch(key) ||
-          _reservedParameterKeys.contains(key.toLowerCase())) {
+          hutatsuPluginIsHostControlName(key)) {
         return reject(
           HutatsuPluginSandboxInvokeDecision
               .parametersInvalid,
@@ -436,6 +413,37 @@ class HutatsuPluginSandboxSession {
         );
       }
       final parsedCanonical = Uri.parse(canonical);
+      // Query fetch tidak boleh membawa kunci redirect/
+      // kontrol host (next/return/goto/continue/url/
+      // callback/...): endpoint allowlist yang menghormati
+      // parameter semacam itu bisa membelokkan GET host
+      // ke tujuan lain (open-redirect/SSRF lewat host sah).
+      const redirectQueryNames = {
+        'next',
+        'return',
+        'goto',
+        'continue',
+        'back',
+        'success',
+        'cancel',
+        'location',
+        'link',
+      };
+      for (final key in parsedCanonical.queryParametersAll.keys) {
+        final keyTokens = key
+            .replaceAllMapped(
+              RegExp(r'([a-z0-9])([A-Z])'),
+              (m) => '${m[1]} ${m[2]}',
+            )
+            .toLowerCase()
+            .split(RegExp(r'[^a-z0-9]+'));
+        if (hutatsuPluginIsHostControlName(key) ||
+            keyTokens.any(redirectQueryNames.contains)) {
+          return reject(
+            HutatsuPluginSandboxInvokeDecision.fetchUrlRejected,
+          );
+        }
+      }
       final host = parsedCanonical.host;
       // Port eksplisit non-443 pada host allowlist bisa
       // menunjuk layanan lain di host yang sama: tolak.
@@ -542,6 +550,34 @@ abstract final class HutatsuPluginSandbox {
         HutatsuPluginSandboxOpenDecision.manifestInvalid,
       );
     }
+    // Port eksplisit non-443 pada URL manifest menunjuk
+    // layanan lain di host yang sama; allowlist fetch
+    // hanya host, jadi sesi tidak dibuka sama sekali
+    // (konsisten penolakan port fetch saat invokasi).
+    for (final canonical in [entryCanonical, artifactCanonical]) {
+      final parsed = Uri.parse(canonical);
+      if (parsed.hasPort && parsed.port != 443) {
+        return reject(
+          HutatsuPluginSandboxOpenDecision.manifestInvalid,
+        );
+      }
+    }
+    // Homepage manifest manual tidak melewati parser:
+    // wajib kanonik persis peran homepage (blacklist,
+    // host privat/loopback, query kredensial ditolak)
+    // supaya sesi tidak membawa tautan tampil berbahaya
+    // ke host/UI.
+    final homepage = manifest.homepageUrl;
+    if (homepage != null &&
+        hutatsuPluginCanonicalHttpsUrl(
+              homepage,
+              role: HutatsuPluginUrlRole.homepage,
+            ) !=
+            homepage) {
+      return reject(
+        HutatsuPluginSandboxOpenDecision.manifestInvalid,
+      );
+    }
     if (!enabledForProfile) {
       return reject(
         HutatsuPluginSandboxOpenDecision
@@ -618,7 +654,8 @@ abstract final class HutatsuPluginSandbox {
         }
         for (final entry in rawProvides.entries) {
           final value = entry.value;
-          if (value is! bool) {
+          if (value is! bool ||
+              hutatsuPluginIsHostControlName(entry.key)) {
             return reject(
               HutatsuPluginSandboxOpenDecision.entryInvalid,
             );

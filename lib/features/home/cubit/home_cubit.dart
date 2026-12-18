@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/app_mode.dart';
+import '../../../core/cache/profile_cache_purge.dart';
 import '../../../core/async/latest_only.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/error/failure.dart';
@@ -298,6 +299,10 @@ class HomeCubit extends Cubit<HomeState> {
   /// source's content while the (possibly slow) fetch runs.
   Future<void> load({bool reset = false}) async {
     final gen = _latestLoad.next();
+    // A profile transition during this load must discard its
+    // result: sections fetched under the previous profile may
+    // neither paint nor be remembered under the new scope.
+    final purgeGeneration = ProfileCachePurge.shared.gate.generation;
     // A reset means the whole composition changed — source, provider, or the
     // title language. The cached library holds PARSED items, titles included,
     // so keeping it would show the old spelling until something else happened
@@ -435,6 +440,7 @@ class HomeCubit extends Cubit<HomeState> {
 
     // A newer load started while we were fetching — discard this stale result.
     if (isClosed || !_latestLoad.isCurrent(gen)) return;
+    if (purgeGeneration != ProfileCachePurge.shared.gate.generation) return;
     // Remember the good load so the next cold start paints instantly.
     if (sections.isNotEmpty) {
       unawaited(HomeCache.write(sourceId, cacheKey, sections));
@@ -610,9 +616,14 @@ class HomeCubit extends Cubit<HomeState> {
   /// composes. Drop catalogue snapshots too: Kids mode can have a different
   /// adult-title policy from the profile that filled them.
   Future<void> reloadAfterProfileChange() async {
+    // Synchronously drop the previous profile's rows before
+    // any await: they must not stay on screen while caches
+    // clear, and an in-flight load must not land after.
+    _latestLoad.invalidate();
+    _trackerCache = null;
+    emit(const HomeLoading());
     clearStreamKindCache();
     await HomeCache.clearSource(ZmodeIds.sourceId);
-    emit(const HomeLoading());
     await load();
   }
 

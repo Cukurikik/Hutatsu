@@ -44,6 +44,10 @@ class StremioHomeCache {
   Future<String>? _keyFuture;
   final SerialQueue _writes = SerialQueue();
 
+  /// Bumped by [purgeAll]: a read/write that started under the
+  /// previous profile must not land or serve after the purge.
+  int _purgeGeneration = 0;
+
   static String scope({
     required String owner,
     required String profile,
@@ -94,6 +98,7 @@ class StremioHomeCache {
   }();
 
   Future<List<HomeSection>?> read(String scope) async {
+    final generation = _purgeGeneration;
     try {
       unawaited(_dropLegacyBox());
       final id = _digest(scope);
@@ -103,7 +108,12 @@ class StremioHomeCache {
       if (data.length > _maxBytes * 2) return null;
       final key = await _key();
       final now = _clock.now().millisecondsSinceEpoch;
-      return await Isolate.run(() => _decode(data, key, EntityId(id), now));
+      final decoded = await Isolate.run(
+        () => _decode(data, key, EntityId(id), now),
+      );
+      // Purged mid-read: the preview belongs to the previous
+      // profile context even if its scope matched at entry.
+      return generation == _purgeGeneration ? decoded : null;
     } catch (_) {
       return null;
     }
@@ -148,10 +158,36 @@ class StremioHomeCache {
     ];
   }
 
-  Future<void> write(String scope, List<HomeSection> sections) =>
-      _writes.run(() => _write(scope, sections));
+  Future<void> write(String scope, List<HomeSection> sections) {
+    final generation = _purgeGeneration;
+    return _writes.run(() => _write(scope, sections, generation));
+  }
 
-  Future<void> _write(String scope, List<HomeSection> sections) async {
+  /// Profile-transition purge: deletes every scoped preview
+  /// file. Serialised with writes, and the generation bump
+  /// stops a write queued before the purge from resurrecting
+  /// a preview after it. Throws on failure so the purge
+  /// coordinator never claims clean.
+  Future<void> purgeAll() {
+    _purgeGeneration++;
+    return _writes.run(() async {
+      final folder = await _folder();
+      if (!await folder.exists()) return;
+      await for (final entity in folder.list(followLinks: false)) {
+        final name = entity.path.split('/').last;
+        if (name.endsWith('.bin') || name.endsWith('.bin.tmp')) {
+          await entity.delete();
+        }
+      }
+    });
+  }
+
+  Future<void> _write(
+    String scope,
+    List<HomeSection> sections,
+    int generation,
+  ) async {
+    if (generation != _purgeGeneration) return;
     try {
       unawaited(_dropLegacyBox());
       final id = _digest(scope);
@@ -168,6 +204,10 @@ class StremioHomeCache {
       // Write beside, then rename: a crash mid-write can't leave a torn file.
       final tmp = File('${file.path}.tmp');
       await tmp.writeAsString(data, flush: true);
+      if (generation != _purgeGeneration) {
+        await tmp.delete();
+        return;
+      }
       await tmp.rename(file.path);
       await _evictOldest();
     } catch (_) {
