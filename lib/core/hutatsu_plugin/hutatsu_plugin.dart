@@ -16,7 +16,10 @@
 /// gate pemanggilan fail-closed pola yang sama.
 /// Plugin player dan metadata (poster, rating, lirik,
 /// rekomendasi) dengan registry + gate runtime
-/// fail-closed pola yang sama.
+/// fail-closed pola yang sama. Profil rekomendasi
+/// deklaratif (P10): plugin menyerahkan bobot/aturan
+/// genre saja, host memeringkat kandidat lokalnya;
+/// tidak ada data pengguna yang menyeberang ke plugin.
 library;
 
 export 'hutatsu_plugin_artifact.dart';
@@ -26,6 +29,7 @@ export 'hutatsu_plugin_manifest.dart';
 export 'hutatsu_plugin_reader.dart';
 export 'hutatsu_plugin_sync.dart';
 export 'metadata/hutatsu_plugin_metadata.dart';
+export 'metadata/hutatsu_plugin_recommendation.dart';
 export 'player/hutatsu_plugin_player.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';
