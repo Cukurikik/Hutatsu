@@ -24,6 +24,10 @@ import '../../core/ui/backdrop_focus.dart';
 import '../../core/ui/detail_prefs.dart';
 import '../../core/ui/poster_palette.dart';
 import '../../core/ui/mobile_hero_art.dart';
+import '../../core/ui/image_gallery.dart';
+import '../../core/privacy/adult_genre.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/ui/tmdb_hero_banner.dart';
 import 'detail_image_pipeline.dart';
 import 'detail_metadata_provenance.dart';
@@ -737,6 +741,55 @@ class _DetailViewState extends State<_DetailView>
       _playerWarmupPool = sl<MpvPlayerPool>();
       _playerWarmupPool!.warmUp(libass: prefs.styledSubtitles);
     });
+  }
+
+
+  /// Artwork gallery (pub.dev Top10 #9): poster + banner enlarged with
+  /// zoom/pan. Fail-closed — adult or unknown-status artwork needs a
+  /// loaded non-Kids identity, incognito off, and an 18+ toggle on, and
+  /// the open gallery closes itself if that gate flips.
+  void _openArtworkGallery(MediaDetail detail, MediaItem item) {
+    final images = dedupeGalleryImages(
+      [
+        detail.cover ?? item.cover,
+        detail.banner ?? item.banner,
+        item.landscapePoster,
+      ],
+      headers: detail.coverHeaders ?? item.coverHeaders,
+    );
+    if (images.isEmpty) return;
+    final genres = [...detail.genres, ...item.genres];
+    final isAdult =
+        detail.isAdult || item.isAdult || genres.any(isAdultGenreName);
+    final adultKnown = detail.adultFlagReported || genres.isNotEmpty;
+    ImageGalleryGate gate() {
+      final store = sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>()
+          : null;
+      final prefs = sl<PlaybackPrefs>();
+      return ImageGalleryGate(
+        identityLoaded: store?.isLoadedForCurrentUser ?? false,
+        isKids: store?.activeProfile.isKids ?? true,
+        incognito: IncognitoMode.on,
+        adultToggleOn: prefs.adultMetadata || prefs.nsfwSources,
+      );
+    }
+
+    openImageGallery(
+      context,
+      images: images,
+      title: detail.title,
+      isAdult: isAdult,
+      adultKnown: adultKnown,
+      gate: gate(),
+      gateListenable: Listenable.merge([
+        IncognitoMode.notifier,
+        PlaybackPrefs.nsfwSourcesChanges,
+        if (sl.isRegistered<ViewerProfileStore>())
+          sl<ViewerProfileStore>().active,
+      ]),
+      gateBuilder: gate,
+    );
   }
 
   /// Repaint the pinned app bar in the new tint: it paints the same wash as the
@@ -2193,6 +2246,26 @@ class _DetailViewState extends State<_DetailView>
                                   maxHeight: 400,
                                   child: titleBlock,
                                 ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // Artwork gallery: enlarge poster/banner with
+                        // zoom/pan. Fades with the title block and stops
+                        // taking taps once the hero has collapsed.
+                        Positioned(
+                          right: wide ? wideSideInset(context) : 8,
+                          bottom: wide ? 20 : 10,
+                          child: Opacity(
+                            opacity: ((open - 0.35) / 0.45).clamp(0.0, 1.0),
+                            child: IgnorePointer(
+                              ignoring: open < 0.8,
+                              child: _HeroCircleButton(
+                                icon: Icons.photo_library_outlined,
+                                onTap: () =>
+                                    _openArtworkGallery(detail, item),
+                                semanticLabel: 'Gallery',
                               ),
                             ),
                           ),

@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23754
+version: 2.3.7+23755
 
 environment:
   sdk: ^3.11.5
@@ -108,6 +108,9 @@ dependencies:
 
   # Image caching
   cached_network_image: ^3.4.1
+  # Zoom/pan/gallery viewer (pub.dev Top10 #9). Exact pin: young package
+  # (first published 2026-11-28), MIT fork of photo_view, zero deps.
+  photo_view_pro: 1.0.1
   flutter_cache_manager: ^3.4.1
   # Resize and compress profile photos before sending them to R2.
   image: ^4.8.0
