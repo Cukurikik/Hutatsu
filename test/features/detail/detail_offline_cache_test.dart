@@ -3797,6 +3797,63 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review15: genre ko negated 청불/불가/금지, long floor-12 guard',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // Bare 청불 and a real ban still classify.
+      '청불 등급',
+      '청불이 맞습니다',
+      '청소년 관람 불가',
+      '미성년자 시청 금지',
+      '미성년자 시청이 금지된 작품',
+      '청소년 관람이 불가한 작품',
+      // A lower floor elsewhere does not excuse a minor subject.
+      '12세 미만 관람가, 청소년 시청불가',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // Negated 청불 stands innocent, particle or bare.
+      '청불이 아닙니다',
+      '청불은 아닙니다',
+      '청불 아님',
+      '청불이 아님',
+      '청불은 아님',
+      // Negated 불가/금지 with 아님 stands innocent.
+      '청소년 관람 불가 아님',
+      '미성년자 시청 금지 아님',
+      '청소년 시청금지가 아님',
+      // 금지된/불가한 것은 아닙니다 stands innocent.
+      '미성년자 시청이 금지된 것은 아닙니다',
+      '청소년 관람이 불가한 것은 아닙니다',
+      // Floor-12 guard reaches across a long sentence to 청불.
+      '12세 미만 어린이 여러분께서는 이 작품을 시청불가 등급으로 확인하세요',
+      '열두 살 미만 어린이 여러분께서는 이 작품의 시청불가 등급을 확인하세요',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review10: 40KB unclosed-bracket description does not freeze',
       () async {
     final payloads = <String, String>{
