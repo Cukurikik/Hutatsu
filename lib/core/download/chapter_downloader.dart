@@ -58,6 +58,53 @@ class ChapterDownloader extends ChangeNotifier {
   final Map<String, ChapterDownload> _live = {};
   final Set<String> _cancelled = {};
 
+  /// Attempt generations (re-review4): every enqueue/resume of an
+  /// id is a new generation, and park/discard owners carry the
+  /// generation they belong to. Two owners of the same id can be
+  /// measuring/parking at once (the previous attempt still in its
+  /// async window while a fresh re-enqueue reaches its own), and
+  /// id-keyed flags cannot tell them apart: the first owner to
+  /// finish consumed [_cancelled] and the second resurrected a
+  /// failed record after a cancel-all, and a stale owner could
+  /// park over (or delete) the fresh attempt's row. Generations
+  /// fix all three: cancel flags are per-generation and never
+  /// consumed by another owner, and an owner whose generation is
+  /// no longer the latest for its id is superseded — the fresh
+  /// attempt owns the store row and the .part folder, so the
+  /// stale owner must neither put nor delete either.
+  int _nextGeneration = 0;
+  final Map<String, int> _latestGeneration = {};
+  final Map<String, int> _liveGeneration = {};
+  final Set<int> _cancelledGenerations = {};
+
+  int _assignGeneration(String id) {
+    final gen = ++_nextGeneration;
+    _latestGeneration[id] = gen;
+    _liveGeneration[id] = gen;
+    return gen;
+  }
+
+  bool _isLatest(String id, int gen) => _latestGeneration[id] == gen;
+
+  /// Mark every known owner generation of [id] cancelled: the
+  /// live attempt, every parking owner, and the latest attempt
+  /// (which may be measuring in the failure path). Each owner
+  /// later honours only its own flag.
+  void _markCancelledGenerations(String id) {
+    final live = _liveGeneration[id];
+    if (live != null) _cancelledGenerations.add(live);
+    final parking = _parking[id];
+    if (parking != null) _cancelledGenerations.addAll(parking);
+    final latest = _latestGeneration[id];
+    if (latest != null) _cancelledGenerations.add(latest);
+  }
+
+  void _removeLiveIfOwn(String id, int gen) {
+    if (_liveGeneration[id] != gen) return;
+    _live.remove(id);
+    _liveGeneration.remove(id);
+  }
+
   /// Chapters paused by a closing background window (fix2
   /// F2): fetching stops between pages/images, but the record
   /// and part files SURVIVE as interrupted (failed, no error)
@@ -65,34 +112,39 @@ class ChapterDownloader extends ChangeNotifier {
   /// [_cancelled], which deletes both.
   final Set<String> _paused = {};
 
-  /// Ids already taken out of [_live] while their parked/failed
-  /// record is still being measured/persisted (queued pause,
-  /// paused unwind, failure persist). [cancelAll] only sees
-  /// [_live] keys, so without this a cancel-all landing in that
-  /// async window was silently dropped and the record parked
-  /// anyway. Owners are counted: a fresh re-enqueue can reach
-  /// its own park/failure window while the previous attempt's
-  /// park of the same id is still measuring, and the first
-  /// owner finishing must not unmark the second. A cancel-all
-  /// in between marks the id in [_cancelled] and the owner's
-  /// checks discard record + part instead of parking.
-  final Map<String, int> _parking = {};
+  /// Owners already taken out of [_live] (or measuring in the
+  /// failure path) while their parked/failed record is still
+  /// being measured/persisted, keyed by id then generation.
+  /// [cancelAll] only sees [_live] keys, so without this a
+  /// cancel-all landing in that async window was silently
+  /// dropped and the record parked anyway. Owners are tracked
+  /// per generation: a fresh re-enqueue can reach its own
+  /// park/failure window while the previous attempt's park of
+  /// the same id is still measuring, and the first owner
+  /// finishing must not unmark — or consume the cancel flag
+  /// of — the second.
+  final Map<String, Set<int>> _parking = {};
 
-  void _markParking(String id) =>
-      _parking[id] = (_parking[id] ?? 0) + 1;
+  void _markParking(String id, int gen) =>
+      (_parking[id] ??= <int>{}).add(gen);
 
-  void _unmarkParking(String id) {
-    final left = (_parking[id] ?? 1) - 1;
-    if (left <= 0) {
-      _parking.remove(id);
-    } else {
-      _parking[id] = left;
-    }
+  void _unmarkParking(String id, int gen) {
+    final owners = _parking[id];
+    if (owners == null) return;
+    owners.remove(gen);
+    if (owners.isEmpty) _parking.remove(id);
   }
   bool _running = false;
 
-  bool _stopped(String id) =>
-      _cancelled.contains(id) || _paused.contains(id);
+  /// Whether attempt [gen] of [id] must stop fetching: its own
+  /// cancel flag, a superseding fresh attempt (which owns the
+  /// .part folder now), or — while it is still the latest
+  /// attempt — the id-keyed cancel/pause flags.
+  bool _stoppedAttempt(String id, int gen) =>
+      _cancelledGenerations.contains(gen) ||
+      !_isLatest(id, gen) ||
+      _cancelled.contains(id) ||
+      _paused.contains(id);
 
   int _lastWriteMs = 0;
 
@@ -136,6 +188,7 @@ class ChapterDownloader extends ChangeNotifier {
       if (_live.containsKey(rec.id)) continue;
       _cancelled.remove(rec.id);
       _paused.remove(rec.id);
+      _assignGeneration(rec.id);
       _live[rec.id] = rec.copyWith(status: ChapterDownloadStatus.queued);
       _queue.add(rec.id);
       if (rec.pagesDone > 0) pages++;
@@ -235,6 +288,7 @@ class ChapterDownloader extends ChangeNotifier {
         finishedObservedAtMs:
             carrySmart ? existing.finishedObservedAtMs : null,
       );
+      _assignGeneration(id);
       _live[id] = rec;
       _queue.add(id);
       fresh.add(rec);
@@ -251,13 +305,28 @@ class ChapterDownloader extends ChangeNotifier {
   /// when its loop unwinds.
   Future<void> cancel(EntityId id) async {
     _cancelled.add(id);
+    _markCancelledGenerations(id);
     _paused.remove(id);
     _queue.remove(id);
-    final wasQueued = _live.remove(id)?.status == ChapterDownloadStatus.queued;
+    final liveGen = _liveGeneration[id];
+    final removed = _live.remove(id);
+    if (liveGen != null) _liveGeneration.remove(id);
+    final wasQueued = removed?.status == ChapterDownloadStatus.queued;
     notifyListeners();
     // A downloading chapter cleans up its own part folder on the way out —
     // doing it here would race the workers still writing into it.
-    if (wasQueued) await _store.remove(id);
+    if (wasQueued && removed != null) {
+      // Identity-checked: a fresh re-enqueue landing while this
+      // remove is in flight owns the row and must survive it.
+      await _store.removeIfMatches(id, createdAt: removed.createdAt);
+      // A queued attempt has no owner left to consume its
+      // cancel flag (a parking owner of the same generation
+      // would consume its own).
+      if (liveGen != null &&
+          !(_parking[id]?.contains(liveGen) ?? false)) {
+        _cancelledGenerations.remove(liveGen);
+      }
+    }
   }
 
   /// Stop everything: the running chapter and the whole queue behind it.
@@ -268,19 +337,40 @@ class ChapterDownloader extends ChangeNotifier {
   Future<void> cancelAll() async {
     final queued = _live.values
         .where((c) => c.status == ChapterDownloadStatus.queued)
-        .map((c) => c.id)
         .toList();
+    final queuedGens = <String, int?>{
+      for (final c in queued) c.id: _liveGeneration[c.id],
+    };
     _cancelled.addAll(_live.keys);
     // Chapters mid-park are out of _live but not done: mark them
     // too, their owner discards instead of parking (see _parking).
+    // Every owner generation is marked individually, so two
+    // owners measuring the same id both discard — the first to
+    // finish cannot consume the second's cancel.
     _cancelled.addAll(_parking.keys);
+    for (final id in {..._live.keys, ..._parking.keys}) {
+      _markCancelledGenerations(id);
+    }
     _queue.clear();
     _live.clear();
+    _liveGeneration.clear();
     notifyListeners();
     // The running chapter clears its own part folder as its loop unwinds;
     // doing it here would race the workers still writing into it.
-    for (final id in queued) {
-      await _store.remove(id);
+    for (final rec in queued) {
+      final gen = queuedGens[rec.id];
+      try {
+        // A fresh re-enqueue after the cancel-all owns the row
+        // now; removing it would delete the new download.
+        if (gen != null && !_isLatest(rec.id, gen)) continue;
+        if (_live.containsKey(rec.id)) continue;
+        await _store.removeIfMatches(rec.id, createdAt: rec.createdAt);
+      } finally {
+        if (gen != null &&
+            !(_parking[rec.id]?.contains(gen) ?? false)) {
+          _cancelledGenerations.remove(gen);
+        }
+      }
     }
   }
 
@@ -296,6 +386,7 @@ class ChapterDownloader extends ChangeNotifier {
   /// a smart retry attempt.
   Future<void> pauseForProfile(ProfileId profileId) async {
     var changed = false;
+    final snapshotGens = Map<String, int>.of(_liveGeneration);
     for (final rec in _live.values.toList()) {
       if (rec.profileId != null && rec.profileId != profileId) continue;
       // The snapshot can go stale while an earlier queued entry
@@ -310,6 +401,10 @@ class ChapterDownloader extends ChangeNotifier {
       // download and must still pause.
       final current = _live[rec.id];
       if (current == null) continue;
+      // A different generation is a fresh attempt enqueued after
+      // this pause began, even when it reuses the same createdAt
+      // (resume) and is already downloading.
+      if (_liveGeneration[rec.id] != snapshotGens[rec.id]) continue;
       if (!identical(current, rec) &&
           (current.status == ChapterDownloadStatus.queued ||
               current.createdAt != rec.createdAt)) {
@@ -319,9 +414,10 @@ class ChapterDownloader extends ChangeNotifier {
       changed = true;
       if (identical(current, rec) &&
           rec.status == ChapterDownloadStatus.queued) {
+        final gen = _liveGeneration[rec.id] ?? _assignGeneration(rec.id);
         _queue.remove(rec.id);
-        _markParking(rec.id);
-        _live.remove(rec.id);
+        _markParking(rec.id, gen);
+        _removeLiveIfOwn(rec.id, gen);
         _paused.remove(rec.id);
         try {
           // A queued retry can still have an old .part from a
@@ -338,20 +434,21 @@ class ChapterDownloader extends ChangeNotifier {
             // bytes rather than losing the record entirely.
           }
           final partialBytes = await _measureDir(partDir);
-          if (_cancelled.remove(rec.id)) {
+          if (_cancelledGenerations.contains(gen)) {
             // User cancelled while measuring: cancel() saw no
             // live queued record to remove, so discard here
             // instead of resurrecting a failed record for
-            // resume/retry.
-            if (partDir != null) {
-              await ChapterDownloadStore.deleteDir(partDir);
-            }
-            await _store.remove(rec.id);
+            // resume/retry. Only this owner's own flag is
+            // honoured — a second owner of the same id keeps
+            // its flag and discards too (re-review4).
+            await _discardAttempt(rec, gen, partDir);
             continue;
           }
-          // Re-enqueued while measuring: the new live record
-          // owns the store row now; parking over it would
-          // clobber it.
+          // Re-enqueued while measuring: the fresh attempt owns
+          // the store row and .part folder now — whether it is
+          // still live or already parked by its own owner — so
+          // parking this stale record over it would clobber it.
+          if (!_isLatest(rec.id, gen)) continue;
           if (_live.containsKey(rec.id)) continue;
           await _putParked(
             rec.copyWith(
@@ -360,36 +457,96 @@ class ChapterDownloader extends ChangeNotifier {
               error: () => null,
             ),
             partDir,
+            gen,
           );
         } finally {
-          _unmarkParking(rec.id);
+          _unmarkParking(rec.id, gen);
         }
       }
     }
     if (changed) notifyListeners();
   }
 
-  /// Persist a parked/failed [record], then honour a cancel that
-  /// landed while the put itself was in flight: the pre-put
-  /// checks had already passed and cancel() saw no live queued
-  /// record to remove, so without this re-check the put
-  /// resurrects a record the user explicitly threw away. A live
-  /// entry means the chapter was re-enqueued after the cancel
-  /// (which clears the flag) — that fresh record owns the row
-  /// and must never be deleted here.
+  /// Persist a parked/failed [record] for attempt [gen], then
+  /// honour a cancel that landed while the put itself was in
+  /// flight: the pre-put checks had already passed and cancel()
+  /// saw no live queued record to remove, so without this
+  /// re-check the put resurrects a record the user explicitly
+  /// threw away.
+  ///
+  /// Before the put, the store row's identity is checked, not
+  /// just [_live] (re-review4): a fresh attempt may already
+  /// have parked and left [_live] while this stale owner was
+  /// measuring, and putting the old record would overwrite the
+  /// fresh one. A superseded generation, a row with a
+  /// different createdAt, or a finished row all mean this
+  /// record no longer owns the row — skip the put entirely.
   Future<void> _putParked(
     ChapterDownload record,
     Directory? partDir,
+    int gen,
   ) async {
-    await _store.put(record);
-    if (!_cancelled.contains(record.id)) return;
-    if (_live.containsKey(record.id)) return;
-    _cancelled.remove(record.id);
-    _paused.remove(record.id);
-    if (partDir != null) {
-      await ChapterDownloadStore.deleteDir(partDir);
+    if (!_isLatest(record.id, gen)) {
+      _cancelledGenerations.remove(gen);
+      return;
     }
-    await _store.remove(record.id);
+    if (_cancelledGenerations.contains(gen)) {
+      await _discardAttempt(record, gen, partDir);
+      return;
+    }
+    final current = _store.get(record.id);
+    if (current != null &&
+        (current.createdAt != record.createdAt ||
+            current.status == ChapterDownloadStatus.done)) {
+      _cancelledGenerations.remove(gen);
+      return;
+    }
+    await _store.put(record);
+    if (!_cancelledGenerations.contains(gen)) return;
+    await _discardAttempt(record, gen, partDir);
+  }
+
+  /// Throw away attempt [gen]'s record and .part folder after a
+  /// cancel. A superseded owner deletes nothing: the fresh
+  /// attempt owns the row and the folder, even when this owner
+  /// was cancelled too. Identity/live are re-checked after the
+  /// folder delete, before the row remove (re-review4): a fresh
+  /// re-enqueue landing during the delete — and parking again
+  /// before this owner resumes — must not lose its row to the
+  /// stale owner's remove. The remove itself is additionally
+  /// identity-checked inside the store's mutation lock, so a
+  /// fresh row landing between the re-check and the remove
+  /// body still survives.
+  Future<void> _discardAttempt(
+    ChapterDownload record,
+    int gen,
+    Directory? partDir,
+  ) async {
+    try {
+      if (!_isLatest(record.id, gen)) return;
+      if (_live.containsKey(record.id) &&
+          _liveGeneration[record.id] != gen) {
+        return;
+      }
+      _removeLiveIfOwn(record.id, gen);
+      if (partDir != null) {
+        await ChapterDownloadStore.deleteDir(partDir);
+      }
+      if (!_isLatest(record.id, gen)) return;
+      if (_live.containsKey(record.id)) return;
+      final current = _store.get(record.id);
+      if (current == null || current.createdAt != record.createdAt) {
+        return;
+      }
+      _cancelled.remove(record.id);
+      _paused.remove(record.id);
+      await _store.removeIfMatches(
+        record.id,
+        createdAt: record.createdAt,
+      );
+    } finally {
+      _cancelledGenerations.remove(gen);
+    }
   }
 
   /// Drop every record that failed, and the part files behind them. The
@@ -405,7 +562,9 @@ class ChapterDownloader extends ChangeNotifier {
         )
         .toList();
     for (final c in dead) {
-      await _store.remove(c.id);
+      // A fresh re-enqueue after the snapshot owns the row now.
+      if (_live.containsKey(c.id)) continue;
+      await _store.removeIfMatches(c.id, createdAt: c.createdAt);
     }
     if (dead.isNotEmpty) notifyListeners();
     return dead.length;
@@ -426,6 +585,7 @@ class ChapterDownloader extends ChangeNotifier {
   Future<void> _download(EntityId id) async {
     final start = _live[id];
     if (start == null) return;
+    final gen = _liveGeneration[id] ?? _assignGeneration(id);
     var rec = start;
 
     // The staging folder is declared here so the finally below can still
@@ -435,24 +595,30 @@ class ChapterDownloader extends ChangeNotifier {
     // failure. Inside the try it marks this chapter failed and the queue
     // moves on.
     Directory? partDir;
+    // True once this attempt's terminal record (done/failed)
+    // has been persisted: a pause landing during that persist
+    // must not park over it in the finally below.
+    var settled = false;
     try {
       final dir = await _store.dirFor(rec);
       final part = Directory('${dir.path}${ChapterDownloadStore.partSuffix}');
       partDir = part;
-      if (_stopped(id)) return;
+      if (_stoppedAttempt(id, gen)) return;
       rec = rec.copyWith(
         status: ChapterDownloadStatus.downloading,
         error: () => null,
       );
-      await _emit(rec, force: true);
+      await _emit(rec, gen: gen, force: true);
       await part.create(recursive: true);
 
       if (rec.mode == ContentMode.novel) {
-        rec = await _downloadText(rec, part);
+        rec = await _downloadText(rec, part, gen);
       } else {
-        rec = await _downloadPages(rec, part);
+        rec = await _downloadPages(rec, part, gen);
       }
-      if (_stopped(id)) return;
+      // A superseded attempt must not rename/publish over the
+      // fresh attempt that now owns the folder and row.
+      if (_stoppedAttempt(id, gen)) return;
 
       // Rename last: until this moment nothing reads as downloaded.
       await ChapterDownloadStore.deleteDir(dir);
@@ -462,33 +628,41 @@ class ChapterDownloader extends ChangeNotifier {
       // either way.
       rec = await _store.publish(rec, dir);
 
+      if (_stoppedAttempt(id, gen)) return;
       rec = rec.copyWith(status: ChapterDownloadStatus.done);
-      _live.remove(id);
+      _removeLiveIfOwn(id, gen);
       await _store.put(rec);
+      settled = true;
       notifyListeners();
     } catch (e) {
-      if (_stopped(id)) return;
+      if (!_isLatest(id, gen)) return;
+      if (_stoppedAttempt(id, gen)) return;
       ErrorReporting.error(
         '[chapters] ${rec.showTitle} · ${rec.chapterTitle} failed — $e');
-      // Partial pages stay in the .part folder so a retry skips
-      // them. Persist their measured size: `rec` here is the
-      // pre-download snapshot (bytes 0), and discarding the
-      // measured partial would read as unknown-size to the smart
-      // budget gate and lock every smart start behind it.
-      final partialBytes = await _measureDir(partDir);
-      // User may have cancelled during the async measurement;
-      // the finally below then discards record + part instead
-      // of persisting a failed record for retry.
-      if (_cancelled.contains(id)) return;
-      // Re-enqueued while measuring: the live entry is queued
-      // again (this attempt was downloading), so the fresh
-      // record owns the row and the queue slot — removing live
-      // or persisting this failure would kill it. The part
-      // files stay for the fresh attempt to reuse.
-      if (_live[id]?.status == ChapterDownloadStatus.queued) return;
-      _markParking(id);
-      _live.remove(id);
+      // Marked as a parking owner BEFORE measuring, so a
+      // cancel/cancelAll landing in the measurement window
+      // marks this generation (re-review4) instead of being
+      // dropped because the attempt is neither live-queued
+      // nor parked yet.
+      _markParking(id, gen);
       try {
+        // Partial pages stay in the .part folder so a retry skips
+        // them. Persist their measured size: `rec` here is the
+        // pre-download snapshot (bytes 0), and discarding the
+        // measured partial would read as unknown-size to the smart
+        // budget gate and lock every smart start behind it.
+        final partialBytes = await _measureDir(partDir);
+        // User may have cancelled during the async measurement;
+        // the finally below then discards record + part instead
+        // of persisting a failed record for retry.
+        if (_cancelledGenerations.contains(gen)) return;
+        // Re-enqueued while measuring: the fresh attempt owns
+        // the row and queue slot — removing live or persisting
+        // this failure would kill it. The part files stay for
+        // the fresh attempt to reuse.
+        if (!_isLatest(id, gen)) return;
+        if (_live[id]?.status == ChapterDownloadStatus.queued) return;
+        _removeLiveIfOwn(id, gen);
         await _putParked(
           rec.copyWith(
             status: ChapterDownloadStatus.failed,
@@ -496,45 +670,52 @@ class ChapterDownloader extends ChangeNotifier {
             error: () => _humanError(e),
           ),
           partDir,
+          gen,
         );
+        settled = true;
       } finally {
-        _unmarkParking(id);
+        _unmarkParking(id, gen);
       }
       notifyListeners();
     } finally {
-      if (_cancelled.remove(id)) {
-        _paused.remove(id);
-        final doomed = partDir;
-        if (doomed != null) await ChapterDownloadStore.deleteDir(doomed);
-        await _store.remove(id);
-        _live.remove(id);
+      if (!_isLatest(id, gen)) {
+        // Superseded by a fresh attempt: it owns the row, the
+        // .part folder and the id-keyed flags. This owner must
+        // not consume those flags or delete anything.
+        _cancelledGenerations.remove(gen);
+        _removeLiveIfOwn(id, gen);
+      } else if (_cancelledGenerations.contains(gen) ||
+          _cancelled.contains(id)) {
+        await _discardAttempt(rec, gen, partDir);
         notifyListeners();
+      } else if (settled) {
+        _paused.remove(id);
       } else if (_paused.remove(id)) {
         // Paused by a closing BG window: park as interrupted
         // (failed, no error), part files intact for resume. The
         // measured .part size is persisted for the same reason
         // as in the catch above (progress writes are throttled,
         // so the stored bytes can lag the files on disk).
-        _markParking(id);
+        _markParking(id, gen);
         try {
-          _live.remove(id);
+          _removeLiveIfOwn(id, gen);
           final fresh = _store.get(id) ?? rec;
           final partialBytes = await _measureDir(partDir);
-          if (_cancelled.remove(id)) {
+          if (_cancelledGenerations.contains(gen)) {
             // User cancelled while the .part was being measured:
             // cancel() saw no live queued record to remove (this
             // branch already took it out of _live/_paused), so
             // discard record + part here instead of persisting a
             // failed record the user explicitly threw away.
-            final doomed = partDir;
-            if (doomed != null) {
-              await ChapterDownloadStore.deleteDir(doomed);
-            }
-            await _store.remove(id);
-          } else if (!_live.containsKey(id)) {
+            await _discardAttempt(rec, gen, partDir);
+          } else if (!_isLatest(id, gen)) {
+            _cancelledGenerations.remove(gen);
+          } else if (!_live.containsKey(id) &&
+              fresh.createdAt == rec.createdAt) {
             // Not re-enqueued while measuring (a new live record
             // would own the store row; parking over it would
-            // clobber the fresh download).
+            // clobber the fresh download), and the row read
+            // before measuring is still this attempt's record.
             await _putParked(
               fresh.copyWith(
                 status: ChapterDownloadStatus.failed,
@@ -542,11 +723,12 @@ class ChapterDownloader extends ChangeNotifier {
                 error: () => null,
               ),
               partDir,
+              gen,
             );
           }
           notifyListeners();
         } finally {
-          _unmarkParking(id);
+          _unmarkParking(id, gen);
         }
       }
     }
@@ -577,18 +759,22 @@ class ChapterDownloader extends ChangeNotifier {
   Future<ChapterDownload> _downloadText(
     ChapterDownload rec,
     Directory part,
+    int gen,
   ) async {
     final text = await _repo.chapterText(
       rec.chapterUrl,
       sourceId: rec.sourceId,
     );
-    if (_stopped(rec.id)) throw Exception('Chapter download paused');
+    if (_stoppedAttempt(rec.id, gen)) {
+      throw Exception('Chapter download paused');
+    }
     if (text.html.trim().isEmpty) throw Exception('Chapter has no text');
     final (html, imageBytes) = await _downloadImages(
       rec.id,
       text.html,
       rec.chapterUrl,
       part,
+      gen,
     );
     final file = File('${part.path}/${ChapterDownloadStore.textFile}');
     await file.writeAsString(html, flush: true);
@@ -620,6 +806,7 @@ class ChapterDownloader extends ChangeNotifier {
     String html,
     ChapterUrl chapterUrl,
     Directory part,
+    int gen,
   ) async {
     final matches = _imgTagSrc.allMatches(html).toList();
     if (matches.isEmpty) return (html, 0);
@@ -631,7 +818,9 @@ class ChapterDownloader extends ChangeNotifier {
     var index = 0;
 
     for (final m in matches) {
-      if (_stopped(id)) throw Exception('Chapter download paused');
+      if (_stoppedAttempt(id, gen)) {
+        throw Exception('Chapter download paused');
+      }
       out.write(html.substring(cursor, m.start));
       cursor = m.end;
       final src = m.group(3)!;
@@ -680,13 +869,16 @@ class ChapterDownloader extends ChangeNotifier {
   Future<ChapterDownload> _downloadPages(
     ChapterDownload rec,
     Directory part,
+    int gen,
   ) async {
     final pages = await _repo.pages(rec.chapterUrl, sourceId: rec.sourceId);
-    if (_stopped(rec.id)) throw Exception('Chapter download paused');
+    if (_stoppedAttempt(rec.id, gen)) {
+      throw Exception('Chapter download paused');
+    }
     if (pages.isEmpty) throw Exception('Chapter has no pages');
 
     var current = rec.copyWith(pageCount: pages.length, pagesDone: 0, bytes: 0);
-    await _emit(current, force: true);
+    await _emit(current, gen: gen, force: true);
 
     var next = 0;
     var done = 0;
@@ -694,7 +886,7 @@ class ChapterDownloader extends ChangeNotifier {
     Object? firstError;
 
     Future<void> worker() async {
-      while (firstError == null && !_stopped(rec.id)) {
+      while (firstError == null && !_stoppedAttempt(rec.id, gen)) {
         final i = next++;
         if (i >= pages.length) return;
         final file = File('${part.path}/${_pageName(i, pages[i].url)}');
@@ -710,7 +902,7 @@ class ChapterDownloader extends ChangeNotifier {
         done++;
         current = current.copyWith(pagesDone: done, bytes: bytes);
         try {
-          await _emit(current);
+          await _emit(current, gen: gen);
         } catch (_) {
           // Progress reporting is best-effort: a Hive write (or a
           // listener) that throws must not fail a chapter whose pages
@@ -788,9 +980,14 @@ class ChapterDownloader extends ChangeNotifier {
   /// Hive write throttled to ~2/s. The in-memory notify is unthrottled — a
   /// progress bar should move on every page, but a 60-page chapter shouldn't
   /// cost 60 box writes.
-  Future<void> _emit(ChapterDownload rec, {bool force = false}) async {
-    if (_stopped(rec.id)) return;
+  Future<void> _emit(
+    ChapterDownload rec, {
+    required int gen,
+    bool force = false,
+  }) async {
+    if (_stoppedAttempt(rec.id, gen)) return;
     _live[rec.id] = rec;
+    _liveGeneration[rec.id] = gen;
     notifyListeners();
     final now = DateTime.now().millisecondsSinceEpoch;
     if (!force && now - _lastWriteMs < 500) return;

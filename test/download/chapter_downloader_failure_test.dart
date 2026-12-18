@@ -180,6 +180,55 @@ class _PutGateStore extends ChapterDownloadStore {
   }
 }
 
+/// Blocks successive dirFor calls for [gateId], one gate per
+/// armed slot, so two park owners of the same chapter can be
+/// held in their measurement windows at the same time
+/// (re-review4 double-owner probes).
+class _MultiDirForGateStore extends ChapterDownloadStore {
+  EntityId? gateId;
+  final List<Completer<void>> entered = [];
+  final List<Completer<void>> release = [];
+  var _next = 0;
+
+  void arm(int n) {
+    for (var i = 0; i < n; i++) {
+      entered.add(Completer<void>());
+      release.add(Completer<void>());
+    }
+  }
+
+  @override
+  Future<Directory> dirFor(ChapterDownload d) async {
+    if (d.id == gateId && _next < entered.length) {
+      final i = _next++;
+      entered[i].complete();
+      await release[i].future;
+    }
+    return super.dirFor(d);
+  }
+}
+
+/// Put-gate store whose identity-checked remove first runs a
+/// hook — a fresh re-enqueue + park landing in the delete
+/// phase, after the stale owner's folder delete and before
+/// its row remove body runs (re-review4).
+class _RemoveHookPutGateStore extends _PutGateStore {
+  Future<void> Function()? onRemoveIfMatches;
+
+  @override
+  Future<bool> removeIfMatches(
+    EntityId id, {
+    required int createdAt,
+  }) async {
+    final hook = onRemoveIfMatches;
+    if (hook != null && id == gateId) {
+      onRemoveIfMatches = null;
+      await hook();
+    }
+    return super.removeIfMatches(id, createdAt: createdAt);
+  }
+}
+
 List<Episode> _chapters(int n) => [
   for (var i = 0; i < n; i++)
     Episode(
@@ -705,6 +754,165 @@ void main() {
         () => store.get(EntityId(id2))?.status == ChapterDownloadStatus.done,
       );
       expect(done, isTrue, reason: 'fresh re-enqueue never downloaded');
+    },
+  );
+
+  test(
+    'cancelAll with two park owners measuring discards both '
+    '(re-review4)',
+    () async {
+      // Owner A (queued pause) is held measuring; the chapter
+      // is re-enqueued and owner B (second queued pause) is
+      // held measuring too. cancelAll must discard BOTH: the
+      // id-keyed cancelled flag used to be consumed by A, and
+      // B then resurrected a failed record.
+      final store = _MultiDirForGateStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id0 = chapterId(0);
+      final id1 = chapterId(1);
+      await enqueueN(2);
+      await waitDownloading(id0);
+      final part1 = await seedPart(store, id1, [1, 2, 3, 4, 5, 6, 7]);
+
+      store.gateId = EntityId(id1);
+      store.arm(2);
+      final pauseFuture1 =
+          downloader.pauseForProfile(ProfileId('default'));
+      await store.entered[0].future.timeout(const Duration(seconds: 10));
+      await downloader.enqueue(
+        chapter: _chapters(2)[1],
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
+        showTitle: 'Show',
+        mode: ContentMode.manga,
+      );
+      final pauseFuture2 =
+          downloader.pauseForProfile(ProfileId('default'));
+      await store.entered[1].future.timeout(const Duration(seconds: 10));
+
+      await downloader.cancelAll();
+      store.release[0].complete();
+      await pauseFuture1;
+      store.release[1].complete();
+      await pauseFuture2;
+
+      expect(store.get(EntityId(id1)), isNull,
+          reason: 'second park owner resurrected a failed record '
+              'after cancelAll');
+      expect(await part1.exists(), isFalse);
+      adapter.gate.complete();
+      final gone0 = await waitUntil(
+        () => store.get(EntityId(id0)) == null,
+        timeout: const Duration(seconds: 3),
+      );
+      expect(gone0, isTrue, reason: 'running chapter not discarded');
+    },
+  );
+
+  test(
+    'stale park owner does not overwrite fresh parked record '
+    '(re-review4)',
+    () async {
+      // Owner A is held measuring the old attempt; a fresh
+      // re-enqueue parks completely under owner B and leaves
+      // live. Releasing A must not park the stale record over
+      // the fresh one — checking only live missed this because
+      // B had already left live.
+      final store = _MultiDirForGateStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id0 = chapterId(0);
+      final id1 = chapterId(1);
+      await enqueueN(2);
+      await waitDownloading(id0);
+      await seedPart(store, id1, [1, 2, 3, 4, 5, 6, 7]);
+
+      store.gateId = EntityId(id1);
+      store.arm(2);
+      final pauseFuture1 =
+          downloader.pauseForProfile(ProfileId('default'));
+      await store.entered[0].future.timeout(const Duration(seconds: 10));
+      // Distinct createdAt for the fresh attempt.
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await downloader.enqueue(
+        chapter: _chapters(2)[1],
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
+        showTitle: 'Show',
+        mode: ContentMode.manga,
+      );
+      final freshCreatedAt =
+          downloader.progressOf(EntityId(id1))!.createdAt;
+      final pauseFuture2 =
+          downloader.pauseForProfile(ProfileId('default'));
+      await store.entered[1].future.timeout(const Duration(seconds: 10));
+      store.release[1].complete();
+      await pauseFuture2;
+      expect(store.get(EntityId(id1))?.createdAt, freshCreatedAt);
+      expect(store.get(EntityId(id1))?.status,
+          ChapterDownloadStatus.failed);
+
+      store.release[0].complete();
+      await pauseFuture1;
+
+      expect(store.get(EntityId(id1))?.createdAt, freshCreatedAt,
+          reason: 'stale park owner overwrote the fresh parked '
+              'record');
+      expect(store.get(EntityId(id1))?.status,
+          ChapterDownloadStatus.failed);
+      adapter.gate.complete();
+      await waitUntil(() => !downloader.isBusy(EntityId(id0)));
+    },
+  );
+
+  test(
+    'delete phase does not remove fresh re-enqueued row '
+    '(re-review4)',
+    () async {
+      // Cancel lands during the park put; the owner deletes
+      // the .part folder, and during that delete phase the
+      // chapter is freshly re-enqueued and parks again. The
+      // stale owner's row remove must not delete the fresh
+      // row.
+      final store = _RemoveHookPutGateStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id0 = chapterId(0);
+      final id1 = chapterId(1);
+      await enqueueN(2);
+      await waitDownloading(id0);
+      await seedPart(store, id1, [1, 2, 3, 4, 5, 6, 7]);
+
+      int? freshCreatedAt;
+      store.onRemoveIfMatches = () async {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await downloader.enqueue(
+          chapter: _chapters(2)[1],
+          sourceId: SourceId('src'),
+          showId: ShowId('show'),
+          showTitle: 'Show',
+          mode: ContentMode.manga,
+        );
+        freshCreatedAt =
+            downloader.progressOf(EntityId(id1))!.createdAt;
+        await downloader.pauseForProfile(ProfileId('default'));
+      };
+      store.gateId = EntityId(id1);
+      final pauseFuture = downloader.pauseForProfile(ProfileId('default'));
+      await store.entered.future.timeout(const Duration(seconds: 10));
+      await downloader.cancel(EntityId(id1));
+      store.release.complete();
+      await pauseFuture;
+
+      expect(freshCreatedAt, isNotNull,
+          reason: 'fresh re-enqueue hook never ran');
+      expect(store.get(EntityId(id1))?.createdAt, freshCreatedAt,
+          reason: 'delete phase removed the fresh re-enqueued row');
+      expect(store.get(EntityId(id1))?.status,
+          ChapterDownloadStatus.failed);
+      adapter.gate.complete();
+      await waitUntil(() => !downloader.isBusy(EntityId(id0)));
     },
   );
 }
