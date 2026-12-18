@@ -181,6 +181,17 @@ class EchoPlayer extends ChangeNotifier {
       if (done) unawaited(_advance());
     });
     _positionSub = _backend.position.listen((p) {
+      // Backend position is only meaningful for a loaded
+      // track. While resolving / needs-resolve / idle /
+      // error the stream reports the previous stream or
+      // the reset a backend stop emits (0), which must not
+      // overwrite the display — above all a sleep-kept
+      // resume position waiting for its seek-back.
+      final loaded =
+          !_needsResolve &&
+          (_state == EchoPlaybackState.playing ||
+              _state == EchoPlaybackState.paused);
+      if (!loaded) return;
       _position = p;
       notifyListeners();
     });
@@ -797,11 +808,19 @@ class EchoPlayer extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _resumeEntryId = currentEntryId;
-    // _position is exact here: a fresh resolve zeroes it,
-    // and a sleep-resume resolve carries the kept target,
-    // so expiry mid-resume keeps that target too.
-    _resumePosition = _position;
+    // Capture the listener's newest position intent, in
+    // order: a seek still in flight (its landing after
+    // this expiry must not be forgotten), the position
+    // already saved for this same entry (a re-arm after
+    // an earlier expiry, whose backend stop reset the
+    // position stream to 0), then the live position.
+    final entryId = currentEntryId;
+    final saved = (_resumeEntryId != null && _resumeEntryId == entryId)
+        ? _resumePosition
+        : null;
+    _resumeEntryId = entryId;
+    _resumePosition = _pendingSeekTarget ?? saved ?? _position;
+    _position = _resumePosition;
     final owner = _invalidateBackend();
     _needsResolve = true;
     _transportDesiredPlaying = false;
@@ -818,7 +837,7 @@ class EchoPlayer extends ChangeNotifier {
   /// does not silently replace the session choice. An
   /// unloaded identity or a corrupt/out-of-range stored
   /// value falls back to 1x, fail-safe.
-  void _ensureRateForIdentity() {
+  void _ensureRateForIdentity({bool applyToBackend = true}) {
     final store = _rateStore;
     if (store == null || _disposed) return;
     final identity = store.identity;
@@ -836,7 +855,10 @@ class EchoPlayer extends ChangeNotifier {
       return;
     }
     _rateLoaded = true;
-    _adoptRate(identity == null ? 1.0 : (store.read() ?? 1.0));
+    _adoptRate(
+      identity == null ? 1.0 : (store.read() ?? 1.0),
+      applyToBackend: applyToBackend,
+    );
   }
 
   /// Adopts a loaded rate as the live preference without
@@ -845,12 +867,17 @@ class EchoPlayer extends ChangeNotifier {
   /// and reaches the backend through the same tracked path
   /// as a user setRate when a track is loaded; otherwise
   /// the next fresh open applies it.
-  void _adoptRate(double rate) {
+  void _adoptRate(double rate, {bool applyToBackend = true}) {
     _cycleTarget = null;
     _ratePersistIdentity = null;
     final intent = ++_rateIntent;
     _pendingRateTarget = rate;
+    // A fresh resolve re-applies the rate after its open,
+    // so adopting for one must not poke the outgoing /
+    // stopped backend first: a refused poke would revert
+    // the adopted identity rate before the open lands.
     final loaded =
+        applyToBackend &&
         !_needsResolve &&
         (_state == EchoPlaybackState.playing ||
             _state == EchoPlaybackState.paused ||
@@ -1448,6 +1475,13 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   Future<void> _playCurrent() async {
+    // Every fresh play path lands here (playQueue, resume,
+    // next, previous, jump, retry, advance): the current
+    // identity's rate loads first, so a profile/account
+    // switch under incognito — or an identity that only
+    // loaded after restore — never inherits the previous
+    // identity's rate. Incognito still reads nothing.
+    _ensureRateForIdentity(applyToBackend: false);
     final track = current;
     if (track == null) return;
     if (_gated(track)) {
@@ -1459,13 +1493,20 @@ class EchoPlayer extends ChangeNotifier {
     }
     // A sleep-expired queue resumes where it paused: the
     // kept position applies only to the same queue entry
-    // occurrence; any other track start discards it.
+    // occurrence; any other track start discards it. For
+    // the same entry it is NOT consumed here: a pause-
+    // cancel mid-resolve, a failed resolve awaiting Retry
+    // or another sleep expiry must all still find it. It
+    // is consumed only when this play actually publishes
+    // below.
     final resumePosition =
         (_resumeEntryId != null && _resumeEntryId == currentEntryId)
         ? _resumePosition
         : Duration.zero;
-    _resumeEntryId = null;
-    _resumePosition = Duration.zero;
+    if (_resumeEntryId != currentEntryId) {
+      _resumeEntryId = null;
+      _resumePosition = Duration.zero;
+    }
     final generation = _invalidateBackend();
     _transportDesiredPlaying = true;
     _needsResolve = false;
@@ -1569,7 +1610,9 @@ class EchoPlayer extends ChangeNotifier {
       // landing after a pause-cancel/next re-asserts the
       // newest seek intent instead of dragging that track.
       // A refused/timed-out seek never fails the track; it
-      // plays from the start and says so.
+      // plays from the start and says so. Either way the
+      // saved position stays until the play publishes, so
+      // a pause-cancel between seek and play loses nothing.
       if (resumePosition > Duration.zero) {
         var target = resumePosition;
         if (_duration > Duration.zero && target > _duration) {
@@ -1621,6 +1664,13 @@ class EchoPlayer extends ChangeNotifier {
       // needing resolve under a playing state.
       _transportDesiredPlaying = true;
       _needsResolve = false;
+      // The play published: the sleep-kept position has
+      // been applied (or honestly refused) and is consumed
+      // now, never earlier.
+      if (_resumeEntryId == currentEntryId) {
+        _resumeEntryId = null;
+        _resumePosition = Duration.zero;
+      }
       _setState(EchoPlaybackState.playing);
       _onTrackStarted?.call(track, _profileId);
     } catch (_) {
@@ -2084,6 +2134,12 @@ class EchoPlayer extends ChangeNotifier {
       await stop(clearPersistedQueue: false);
       return;
     }
+    // A bare play press is a play path too: an identity
+    // that loaded (or switched under incognito, since
+    // left) while this track sat paused must not resume
+    // at the previous identity's rate. The adopted rate
+    // reaches the loaded backend before the play press.
+    _ensureRateForIdentity();
     final played = await _applyTransport(
       playing: true,
       intent: intent,
@@ -2291,6 +2347,7 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> previous() async {
     if (_entries.isEmpty) return;
     if (_position > const Duration(seconds: 3) && !_needsResolve) {
+      _ensureRateForIdentity();
       await seek(Duration.zero);
       return;
     }
@@ -2454,6 +2511,13 @@ class EchoPlayer extends ChangeNotifier {
     }
     // Current track's extension stopped: land paused on the
     // next surviving entry after it, else the previous one.
+    // The running context ends here, so its sleep timer is
+    // disarmed with it — an inherited timer must never
+    // fire into whatever queue plays next — and a sleep-
+    // kept position for the purged entry is dropped.
+    _disarmSleepTimer();
+    _resumeEntryId = null;
+    _resumePosition = Duration.zero;
     final owner = _invalidateBackend();
     var landing = -1;
     final currentAt = oldEntries.indexWhere(

@@ -14,8 +14,12 @@ import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_rate_store.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
 
-EchoTrack _track(String id, {bool explicit = false}) => EchoTrack(
-  extensionKey: 'repo@alpha',
+EchoTrack _track(
+  String id, {
+  bool explicit = false,
+  String extensionKey = 'repo@alpha',
+}) => EchoTrack(
+  extensionKey: extensionKey,
   id: id,
   title: 'Song $id',
   artists: const ['Fixture Artist'],
@@ -29,6 +33,7 @@ class _FakeManager extends EchoManager {
   bool playable = true;
   bool nsfw = true;
   var resolveCalls = 0;
+  var failResolves = 0;
   Completer<void>? resolveGate;
 
   @override
@@ -44,6 +49,10 @@ class _FakeManager extends EchoManager {
     String? profileId,
   }) async {
     resolveCalls++;
+    if (failResolves > 0) {
+      failResolves--;
+      throw StateError('resolve failed');
+    }
     await resolveGate?.future;
     return [EchoStream(url: 'https://example.test/${track.id}.mp3')];
   }
@@ -57,8 +66,10 @@ class _FakeBackend implements EchoAudioBackend {
   var pauses = 0;
   var stops = 0;
   var failRate = false;
+  var emitZeroOnStop = false;
   Completer<void>? playGate;
   final List<Completer<void>> rateGates = [];
+  final List<Completer<void>> seekGates = [];
   final completedCtrl = StreamController<bool>.broadcast();
   final positionCtrl = StreamController<Duration>.broadcast();
   final durationCtrl = StreamController<Duration>.broadcast();
@@ -74,9 +85,17 @@ class _FakeBackend implements EchoAudioBackend {
   @override
   Future<void> pause() async => pauses++;
   @override
-  Future<void> stop() async => stops++;
+  Future<void> stop() async {
+    stops++;
+    // A native stop resets the position stream to 0.
+    if (emitZeroOnStop) positionCtrl.add(Duration.zero);
+  }
+
   @override
-  Future<void> seek(Duration position) async => seeks.add(position);
+  Future<void> seek(Duration position) async {
+    if (seekGates.isNotEmpty) await seekGates.removeAt(0).future;
+    seeks.add(position);
+  }
   @override
   Future<void> setRate(double rate) async {
     if (failRate) throw StateError('rate failed');
@@ -540,6 +559,260 @@ void main() {
       expect(player.rate, 1.1);
       expect(await player.cycleRate(), isTrue);
       expect(player.rate, 1.25);
+    });
+  });
+
+
+  group('review 21:04 regressions', () {
+    // Rate 1.5x under ownerA:default, incognito on, profile
+    // switched to kids (stored 0.75x) under incognito, queue
+    // restored paused under incognito, then incognito off.
+    // Nothing has played yet under the kids identity.
+    Future<_FakeRateStore> incognitoSwitchedRestore({
+      int index = 0,
+    }) async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 1.5
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      expect(player.rate, 1.5);
+      store.incognito = true;
+      store.identityValue = 'ownerA:kids';
+      manager.handleProfileContextChanged();
+      await settle(0);
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('a'), _track('b'), _track('c')],
+          index: index,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.state, EchoPlaybackState.paused);
+      store.incognito = false;
+      return store;
+    }
+
+    test('MEDIUM-1 resume after incognito profile switch '
+        'plays the kids rate, not the inherited 1.5x', () async {
+      final store = await incognitoSwitchedRestore();
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(store.writes, isEmpty);
+    });
+
+    test('MEDIUM-1 next/previous/jump after incognito '
+        'switch play the kids rate', () async {
+      await incognitoSwitchedRestore(index: 1);
+      await player.next();
+      expect(player.current!.id, 'c');
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+
+      await incognitoSwitchedRestore(index: 1);
+      await player.previous();
+      expect(player.current!.id, 'a');
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+
+      await incognitoSwitchedRestore(index: 0);
+      await player.jumpTo(2);
+      expect(player.current!.id, 'c');
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+    });
+
+    test('MEDIUM-1 identity loaded after restore: resume '
+        'and retry play its rate, not 1.0x', () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('a')],
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.rate, 1.0);
+      store.identityValue = 'ownerA:kids';
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+
+      // Retry path: error under an unloaded identity, the
+      // identity lands, Retry must adopt before playing.
+      final store2 = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store2);
+      manager.failResolves = 1;
+      await player.playQueue([_track('a')], 0);
+      expect(player.state, EchoPlaybackState.error);
+      store2.identityValue = 'ownerA:kids';
+      await player.retry();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+    });
+
+    test('MEDIUM-1 bare-play resume after identity loads '
+        'adopts before the play press', () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      expect(player.rate, 1.0);
+      await player.pause();
+      store.identityValue = 'ownerA:kids';
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(store.writes, isEmpty);
+    });
+
+    Future<void> expireAt(int seconds) async {
+      await player.playQueue([_track('a'), _track('b')], 0);
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(Duration(seconds: seconds));
+      await settle(0);
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      await settle(110);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.position, Duration(seconds: seconds));
+    }
+
+    test('MEDIUM-2 P3 resume resolving, pause, resume '
+        'keeps the sleep position', () async {
+      await expireAt(42);
+      manager.resolveGate = Completer<void>();
+      final resuming = player.resume();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.resolving);
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      manager.resolveGate!.complete();
+      await resuming;
+      await settle(0);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks, [const Duration(seconds: 42)]);
+      expect(player.position, const Duration(seconds: 42));
+    });
+
+    test('MEDIUM-2 P4 resume resolve fails, Retry keeps '
+        'the sleep position', () async {
+      await expireAt(42);
+      manager.failResolves = 1;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.error);
+      expect(player.position, const Duration(seconds: 42));
+      await player.retry();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks, [const Duration(seconds: 42)]);
+      expect(player.position, const Duration(seconds: 42));
+    });
+
+    test('MEDIUM-2 P5 seek in flight at expiry: intent '
+        'survives the landing and resume seeks there',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(const Duration(seconds: 10));
+      await settle(0);
+      final seekGate = Completer<void>();
+      backend.seekGates.add(seekGate);
+      final seeking = player.seek(const Duration(seconds: 90));
+      await settle(0);
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      await settle(110);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.position, const Duration(seconds: 90));
+      seekGate.complete();
+      await seeking;
+      await settle(0);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks.last, const Duration(seconds: 90));
+      expect(player.position, const Duration(seconds: 90));
+    });
+
+    test('MEDIUM-2 P6 backend stop resets position stream, '
+        're-arm expiry keeps the saved position', () async {
+      backend.emitZeroOnStop = true;
+      await expireAt(42);
+      await settle(0);
+      expect(player.position, const Duration(seconds: 42));
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      await settle(110);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.position, const Duration(seconds: 42));
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks, [const Duration(seconds: 42)]);
+    });
+
+    test('MEDIUM-2 saved position belongs to its entry '
+        'only: next discards, back does not resurrect',
+        () async {
+      await expireAt(42);
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.position, Duration.zero);
+      await player.previous();
+      expect(player.current!.id, 'a');
+      expect(backend.seeks, isEmpty);
+    });
+
+    test('MEDIUM-3 stopForExtension on the current track '
+        'disarms the sleep timer', () async {
+      await player.playQueue(
+        [
+          _track('a'),
+          _track('b', extensionKey: 'repo@beta'),
+        ],
+        0,
+      );
+      player.setSleepTimer(const Duration(milliseconds: 60));
+      expect(player.sleepTimerActive, isTrue);
+      player.stopForExtension('repo@alpha');
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current!.id, 'b');
+      expect(player.sleepTimerActive, isFalse);
+      // The inherited timer must not fire into the new
+      // queue context.
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      await settle(140);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'b');
+    });
+
+    test('MEDIUM-3 stopForExtension on an upcoming track '
+        'keeps the running timer', () async {
+      await player.playQueue(
+        [
+          _track('a'),
+          _track('b', extensionKey: 'repo@beta'),
+        ],
+        0,
+      );
+      player.setSleepTimer(const Duration(minutes: 15));
+      player.stopForExtension('repo@beta');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'a');
+      expect(player.sleepTimerActive, isTrue);
+      player.cancelSleepTimer();
     });
   });
 

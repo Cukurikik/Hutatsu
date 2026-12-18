@@ -712,6 +712,85 @@ void main() {
       expect(find.textContaining('Sleep'), findsNothing);
     });
 
+    testWidgets('mini-bar sleep remaining stays visible '
+        'while resolving and in error', (tester) async {
+      manager.resolveGate = Completer<void>();
+      final playing = player.playQueue([_track('a')], 0);
+      player.setSleepTimer(const Duration(minutes: 30));
+      await pumpSources(tester);
+      expect(player.state, EchoPlaybackState.resolving);
+      expect(
+        find.textContaining('Loading track…'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Sleep in 30:00'),
+        findsOneWidget,
+      );
+      manager.resolveGate!.complete();
+      await tester.runAsync(() => playing);
+      await tester.pump();
+      expect(player.state, EchoPlaybackState.playing);
+      player.cancelSleepTimer();
+
+      manager.failResolves = 1;
+      await tester.runAsync(() => player.playQueue([_track('b')], 0));
+      expect(player.state, EchoPlaybackState.error);
+      player.setSleepTimer(const Duration(minutes: 30));
+      await pumpSources(tester);
+      expect(
+        find.textContaining('This track could not be played.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Sleep in 30:00'),
+        findsOneWidget,
+      );
+      player.cancelSleepTimer();
+    });
+
+    testWidgets('TV: sleep dialog D-pad focus moves and '
+        'select arms', (tester) async {
+      sl.registerSingleton<AppMode>(const AppMode(isTv: true));
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      await tester.tap(find.text('Sleep timer'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      String? focusedChoice() {
+        final ctx = FocusManager.instance.primaryFocus?.context;
+        if (ctx == null) return null;
+        String? label;
+        ctx.visitAncestorElements((element) {
+          final widget = element.widget;
+          if (widget is ListTile && widget.title is Text) {
+            label = (widget.title! as Text).data;
+            return false;
+          }
+          return true;
+        });
+        return label;
+      }
+
+      // The armed choice (Off) autofocuses on TV.
+      expect(focusedChoice(), 'Off');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(focusedChoice(), '15 minutes');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(focusedChoice(), '30 minutes');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      expect(focusedChoice(), '15 minutes');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(player.sleepTimerTotal, const Duration(minutes: 15));
+      expect(find.text('Sleep in 15:00'), findsOneWidget);
+      player.cancelSleepTimer();
+    });
+
     testWidgets('slider drag does not carry to a duplicate '
         'entry or resurface stale', (tester) async {
       await tester.runAsync(
