@@ -39,6 +39,7 @@ import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
 import 'kotatsu_sources_screen.dart';
+import 'declarative_extension_hub_wiring.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -265,6 +266,26 @@ class _HubPhoneView extends StatelessWidget {
             ),
             const SizedBox(height: 28),
           ],
+          const _SectionLabel('EKSTENSI TERKELOLA'),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.extension_rounded,
+            title: 'Ekstensi Terkelola',
+            desc: 'Katalog deklaratif resmi dan komunitas',
+            info: 'Resmi dikelola otomatis · komunitas '
+                'belum terverifikasi',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      declarativeExtensionHubScreen(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
           const _SectionLabel('STREAMING'),
           const SizedBox(height: 12),
           _EcoRow(
@@ -1089,6 +1110,21 @@ class _HubTvViewState extends State<_HubTvView> {
                           ),
                         ),
                       ),
+                    row(
+                      icon: Icons.extension_rounded,
+                      title: 'Ekstensi Terkelola',
+                      subtitle: 'Katalog deklaratif · resmi '
+                          'dikelola otomatis · komunitas '
+                          'belum terverifikasi',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                declarativeExtensionHubScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
                     if (showAniyomi)
                       row(
                         icon: Icons.movie_filter_outlined,
