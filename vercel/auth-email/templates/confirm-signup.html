@@ -1,0 +1,42 @@
+<!--
+  Template Supabase Auth: Confirm signup (Vercel V2).
+  Pasang di Dashboard > Authentication > Email Templates > Confirm signup,
+  HANYA pada langkah cutover di README paket ini (sesudah deploy + SMTP +
+  site_url/allowlist). Tautan memakai token_hash + type=email ke halaman
+  interstitial /auth/confirm; verifikasi hanya pada POST tombol di sana
+  (anti-prefetch scanner email). Jangan ganti dengan tautan implicit bawaan
+  (fragment) dan jangan tambahkan parameter next/redirect.
+  Click tracking provider SMTP wajib MATI: URL tracking yang menulis ulang
+  tautan ini merusak token sekali-pakai.
+  Subject usulan: Konfirmasi email akun Hutatsu Anda
+-->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konfirmasi email akun Hutatsu Anda</title>
+</head>
+<body style="font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.5; color: #111;">
+  <h1 style="font-size: 1.4rem;">Konfirmasi email Anda</h1>
+  <p>Terima kasih sudah membuat akun Hutatsu. Tekan tombol di bawah untuk
+     mengonfirmasi alamat email ini, lalu masuk di aplikasi Hutatsu.</p>
+  <p>
+    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email"
+       style="display: inline-block; padding: 0.7rem 1.2rem; border: 1px solid #111; border-radius: 0.5rem; color: #111; text-decoration: none; font-weight: 700;">
+      Konfirmasi email saya
+    </a>
+  </p>
+  <p>Tautan ini berlaku terbatas dan hanya bisa dipakai sekali. Bila tombol
+     tidak bekerja, salin alamat berikut ke browser:</p>
+  <p style="word-break: break-all;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email</p>
+  <p>Bila Anda tidak membuat akun Hutatsu, abaikan email ini. Jangan
+     teruskan tautan di atas ke siapa pun: tautan itu kunci sekali-pakai
+     ke akun Anda.</p>
+  <hr>
+  <p lang="en">Confirm your Hutatsu account email with the button above,
+     then sign in in the Hutatsu app. The link expires and works only
+     once. If you did not create a Hutatsu account, ignore this email and
+     do not forward the link to anyone.</p>
+</body>
+</html>

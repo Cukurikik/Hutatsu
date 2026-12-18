@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>New password — Hutatsu</title>
+<link rel="alternate" hreflang="id" href="/auth/update-password/">
+<link rel="alternate" hreflang="en" href="/auth/update-password/en/">
+<link rel="stylesheet" href="/auth/auth.css">
+</head>
+<body data-page="update-password">
+<main>
+  <h1>Create a new password</h1>
+  <p>This reset session is short. Create a new password of at least 8 characters; after saving, sessions on other devices are revoked and you sign in again in the app.</p>
+  <p class="warning">Do not reuse a password from another service.</p>
+  <p id="status" role="status" aria-live="polite"></p>
+  <form id="update-form">
+      <label for="password">New password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="256">
+      <label for="password-repeat">Repeat new password</label>
+      <input id="password-repeat" name="password-repeat" type="password" autocomplete="new-password" required minlength="8" maxlength="256">
+      <button id="update-submit" type="submit">Save new password</button>
+    </form>
+    <p><a href="/auth/forgot-password/en/">Request a new reset link</a></p>
+  <noscript><p>This page needs JavaScript to save a new password.</p></noscript>
+  <p class="lang"><a href="/auth/update-password/" hreflang="id">Bahasa Indonesia</a></p>
+</main>
+<script src="/auth/auth.js" defer></script>
+</body>
+</html>
