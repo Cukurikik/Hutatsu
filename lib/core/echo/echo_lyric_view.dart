@@ -48,22 +48,65 @@ LyricDocument? echoLyricDocumentFor({
     return null;
   }
   if (candidate.lines.isEmpty) return null;
+  final declaredMs = candidate.declaredDurationMs;
   final lines = <LyricLine>[
     for (var i = 0; i < candidate.lines.length; i++)
       LyricLine(
         start: Duration(milliseconds: candidate.lines[i].startMs),
-        // A line ends where the next begins; the last line is
-        // open-ended. Empty-text lines stay as instrumental
-        // breaks, exactly as the seam validated them.
+        // A line ends where the next begins. The last line
+        // ends at the candidate's declared duration when that
+        // is present and after its start (so a karaoke sweep
+        // can run across it); otherwise it stays open-ended
+        // rather than inventing a duration. Empty-text lines
+        // stay as instrumental breaks, exactly as the seam
+        // validated them.
         end: i + 1 < candidate.lines.length
             ? Duration(milliseconds: candidate.lines[i + 1].startMs)
-            : null,
+            : (declaredMs != null &&
+                    declaredMs > candidate.lines[i].startMs
+                ? Duration(milliseconds: declaredMs)
+                : null),
         text: candidate.lines[i].text,
       ),
   ];
   // Tags stay empty on purpose: no title/artist/album/plugin
   // metadata crosses into the renderer.
   return LyricDocument(lines: lines, offset: Duration.zero);
+}
+
+/// Karaoke preset: a progressive highlight sweep across the
+/// active line, proportional to that line's duration.
+///
+/// Honest scope: Echo lyric data carries timing per line
+/// only, never per word, so the sweep is line-proportional,
+/// not word-accurate. `simulateTiming` is what makes the
+/// renderer derive per-grapheme segments from the line's
+/// start/end; without it (and without word timings) the
+/// highlight has no segments to sweep and stays invisible.
+/// Every other field of [base] is preserved; only the
+/// highlight and the simulated timing change.
+LyricPreset echoKaraokePreset({
+  required Color highlightColor,
+  LyricPreset? base,
+  double tailFadeWidth = 24,
+}) {
+  final preset = base ?? const LyricPreset();
+  final effects = preset.wordEffects;
+  return preset.copyWith(
+    highlight: LyricHighlight.solid(
+      highlightColor,
+      tailFadeWidth: tailFadeWidth,
+    ),
+    wordEffects: LyricWordEffects(
+      lift: effects.lift,
+      liftDuration: effects.liftDuration,
+      floatAmplitude: effects.floatAmplitude,
+      floatPeriod: effects.floatPeriod,
+      floatStagger: effects.floatStagger,
+      floatMode: effects.floatMode,
+      simulateTiming: true,
+    ),
+  );
 }
 
 /// Synced-lyrics view for Echo, backed by `flutter_lyric`.
@@ -112,6 +155,7 @@ class _EchoSyncedLyricsViewState extends State<EchoSyncedLyricsView> {
   static int _fingerprint(EchoLyricsCandidate candidate) =>
       Object.hash(
         candidate.pluginId,
+        candidate.declaredDurationMs,
         Object.hashAll(
           candidate.lines.map((l) => Object.hash(l.startMs, l.text)),
         ),

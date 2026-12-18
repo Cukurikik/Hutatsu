@@ -3381,6 +3381,7 @@
 	"echoLyricsNotFound": "Lirik sinkron tidak ditemukan untuk trek ini.",
 	"echoLyricsRateLimited": "Pencarian lirik dibatasi. Coba lagi nanti.",
 	"echoLyricsUnavailable": "Lirik tidak tersedia saat ini.",
+	"echoLyricsKaraoke": "Karaoke",
 	"echoUpNext": "Berikutnya dalam antrean",
 	"echoPreviouslyPlayed": "Sudah diputar",
 	"echoMoveUp": "Pindah ke atas",

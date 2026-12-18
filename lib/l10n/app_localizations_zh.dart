@@ -6980,6 +6980,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoLyricsUnavailable => 'Lyrics are unavailable right now.';
 
   @override
+  String get echoLyricsKaraoke => '卡拉OK';
+
+  @override
   String get echoUpNext => '接下来播放';
 
   @override
@@ -13402,6 +13405,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoSeekForward => '快進10秒';
+
+  @override
+  String get echoLyricsKaraoke => '卡拉OK';
 
   @override
   String get echoUpNext => '接下來播放';

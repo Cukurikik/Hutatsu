@@ -3372,5 +3372,6 @@
 	"echoEqPodcast": "ポッドキャスト",
 	"echoEqNight": "ナイト",
 	"echoSleepRemaining": "{time}後にスリープ",
-	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
+	"echoLyricsKaraoke": "カラオケ"
 }

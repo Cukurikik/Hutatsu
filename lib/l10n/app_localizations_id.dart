@@ -7174,6 +7174,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoLyricsUnavailable => 'Lirik tidak tersedia saat ini.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoke';
+
+  @override
   String get echoUpNext => 'Berikutnya dalam antrean';
 
   @override

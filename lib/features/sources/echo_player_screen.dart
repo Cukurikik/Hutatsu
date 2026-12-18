@@ -139,6 +139,11 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
   bool _lyricsLoading = false;
   bool _lyricsSyncScheduled = false;
 
+  // Karaoke sweep toggle for the lyrics section. Session
+  // state only, default off (the plain synced view, exactly
+  // as before); deliberately not persisted.
+  bool _karaoke = false;
+
   String get _profileScope {
     if (!sl.isRegistered<ViewerProfileStore>()) return 'unregistered';
     final profiles = sl<ViewerProfileStore>();
@@ -623,6 +628,10 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     );
   }
 
+  // Only reached with a validated document behind an open
+  // gate (see _lyricsSection), so the karaoke toggle below
+  // exists exactly while lyrics are shown: a closed gate
+  // renders neither lyric text nor this control.
   Widget _lyricsView(
     EchoTrack track,
     EchoLyricsGateContext gate,
@@ -635,11 +644,34 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: EchoSyncedLyricsView(
-        gate: gate,
-        trackExplicit: track.isExplicit,
-        resolution: resolution,
-        position: _player.position,
+      child: Column(
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilterChip(
+              label: Text(context.l10n.echoLyricsKaraoke),
+              selected: _karaoke,
+              onSelected: (value) =>
+                  setState(() => _karaoke = value),
+            ),
+          ),
+          Expanded(
+            child: EchoSyncedLyricsView(
+              gate: gate,
+              trackExplicit: track.isExplicit,
+              resolution: resolution,
+              position: _player.position,
+              // Off = no preset at all, the pre-karaoke view.
+              // On = line-proportional highlight sweep (the
+              // data has no per-word timing to claim more).
+              preset: _karaoke
+                  ? echoKaraokePreset(
+                      highlightColor: AppColors.accent,
+                    )
+                  : null,
+            ),
+          ),
+        ],
       ),
     );
   }

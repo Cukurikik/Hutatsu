@@ -7035,6 +7035,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoLyricsUnavailable => 'Lyrics are unavailable right now.';
 
   @override
+  String get echoLyricsKaraoke => 'カラオケ';
+
+  @override
   String get echoUpNext => '次の曲';
 
   @override

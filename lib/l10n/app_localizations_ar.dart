@@ -7225,6 +7225,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoLyricsUnavailable => 'Lyrics are unavailable right now.';
 
   @override
+  String get echoLyricsKaraoke => 'كاريوكي';
+
+  @override
   String get echoUpNext => 'التالي في القائمة';
 
   @override

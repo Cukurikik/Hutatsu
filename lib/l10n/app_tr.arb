@@ -3523,5 +3523,6 @@
 	"echoEqPodcast": "Podcast",
 	"echoEqNight": "Gece",
 	"echoSleepRemaining": "{time} içinde uyku",
-	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
+	"echoLyricsKaraoke": "Karaoke"
 }

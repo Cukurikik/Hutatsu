@@ -3372,5 +3372,6 @@
 	"echoEqPodcast": "Pódcast",
 	"echoEqNight": "Noche",
 	"echoSleepRemaining": "Dormir en {time}",
-	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
+	"echoLyricsKaraoke": "Karaoke"
 }

@@ -12430,6 +12430,12 @@ abstract class AppLocalizations {
   /// **'Lyrics are unavailable right now.'**
   String get echoLyricsUnavailable;
 
+  /// No description provided for @echoLyricsKaraoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Karaoke'**
+  String get echoLyricsKaraoke;
+
   /// No description provided for @echoUpNext.
   ///
   /// In en, this message translates to:

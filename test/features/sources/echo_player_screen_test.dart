@@ -366,6 +366,59 @@ void main() {
       expect(find.text('Up next'), findsOneWidget);
     });
 
+    testWidgets('karaoke toggle sweeps only while switched on', (
+      tester,
+    ) async {
+      lyricsResolution = resolution();
+      lyricsGate = openGate;
+      addTearDown(() {
+        lyricsResolution = null;
+        lyricsGate = null;
+      });
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      backend.positionCtrl.add(const Duration(seconds: 2));
+      await pumpFull(tester);
+      EchoSyncedLyricsView view() => tester.widget<EchoSyncedLyricsView>(
+        find.byType(EchoSyncedLyricsView),
+      );
+      // Default off: no preset, the pre-karaoke view.
+      expect(find.text('Karaoke'), findsOneWidget);
+      expect(view().preset, isNull);
+
+      await tester.tap(find.text('Karaoke'));
+      await tester.pump();
+      final preset = view().preset;
+      expect(preset, isNotNull);
+      expect(preset!.highlight.enabled, isTrue);
+      expect(preset.wordEffects.simulateTiming, isTrue);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Karaoke'));
+      await tester.pump();
+      expect(view().preset, isNull);
+    });
+
+    testWidgets('kids gate leaves no karaoke toggle either', (
+      tester,
+    ) async {
+      lyricsResolution = resolution();
+      lyricsGate = const EchoLyricsGateContext(
+        identityLoaded: true,
+        isKids: true,
+        incognito: false,
+        adultContentEnabled: false,
+      );
+      addTearDown(() {
+        lyricsResolution = null;
+        lyricsGate = null;
+      });
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+      expect(find.text('Karaoke'), findsNothing);
+      expect(find.byType(FilterChip), findsNothing);
+    });
+
     testWidgets('no resolution renders no lyrics section', (
       tester,
     ) async {
