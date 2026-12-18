@@ -68,6 +68,9 @@ import '../sync/sync_types.dart';
 import '../remote_config/remote_config_service.dart';
 import '../logging/crash_reports.dart';
 import '../notify/push_service.dart';
+import '../platform/platform_info.dart';
+import '../platform/display_refresh_rate_service.dart';
+import '../app_intents/quick_actions_service.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../personal/personal_title_store.dart';
@@ -2504,6 +2507,44 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     // previous identity's index first, then rebuild under the new.
     unawaited(sl<SpotlightIndexService>().clearAndRefresh());
   });
+  // Home-screen quick actions (quick_actions): two generic
+  // shortcuts (Continue Watching / Search) behind the same
+  // fail-closed identity gate as Spotlight. Kids, incognito, or an
+  // unloaded identity clears them; taps re-gate live and dispatch
+  // through the allowlisted intent handlers.
+  sl.registerSingleton<QuickActionsService>(
+    QuickActionsService(
+      gate: () => QuickActionsGate(
+        supported: PlatformInfo.system().isMobile && !isAppleTv,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        incognito: IncognitoMode.on,
+      ),
+      labels: QuickActionsLabels.current,
+      onIntent: sl<OpenLinkService>().handleIntentLink,
+    ),
+  );
+  IncognitoMode.notifier.addListener(() {
+    unawaited(sl<QuickActionsService>().sync());
+  // Android display refresh rate (flutter_displaymode): request the
+  // fastest mode at the active resolution only. Android phone/tablet
+  // only; TV mode switching can blank some panels and the native TV
+  // player owns its surface. Plugin failure is swallowed by the
+  // service and never blocks boot.
+  sl.registerSingleton<DisplayRefreshRateService>(
+    DisplayRefreshRateService(
+      supported: () => PlatformInfo.system().isAndroid && !sl<AppMode>().isTv,
+    ),
+  );
+  unawaited(sl<DisplayRefreshRateService>().sync());
+  });
+  LocaleController.revision.addListener(() {
+    unawaited(sl<QuickActionsService>().sync());
+  });
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    unawaited(sl<QuickActionsService>().clearAndSync());
+  });
+  unawaited(sl<QuickActionsService>().sync());
   // Ronde 75: continue-watching widget (Android + iOS WidgetKit
   // in the RemoteActivity appex via the App Group). One shared
   // privacy gate: title/cover only on opt-in, never Kids, only
