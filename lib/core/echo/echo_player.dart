@@ -329,11 +329,33 @@ class EchoPlayer extends ChangeNotifier {
   /// before the open even lands.
   bool _adoptAwaitingOpen = false;
 
-  /// A caller is awaiting [_confirmAdoptedRate] and owns
+  /// Session rate left by discarding an adopt-pending rate
+  /// on an identity switch under incognito (re-review-4
+  /// MEDIUM): the session default 1x, or a listener choice
+  /// that had already confirmed. Discarding the adopt does
+  /// not confirm this rate — the stale adopt confirm can
+  /// still land over the sounding incognito track, and its
+  /// re-assertion can be refused or hang. Until the
+  /// re-assertion (or the next open/resume/next confirm)
+  /// lands with nothing stale left in flight, this stays
+  /// the protected desired rate: a refused re-assertion
+  /// never reverts the label/session to the stale backend
+  /// rate, a hung one pauses honestly like an unconfirmed
+  /// adopt, and incognito never writes it. Leaving
+  /// incognito adopts the target identity's rate over it.
+  double? _protectedSessionRate;
+
+  /// The protected session rate is still waiting for a
+  /// fresh open to confirm it on, like [_adoptAwaitingOpen]:
+  /// a stale landing in the meantime is held, not
+  /// re-asserted into the stopped/outgoing backend.
+  bool _protectedAwaitingOpen = false;
+
+  /// A caller is awaiting [_confirmUnconfirmedRate] and owns
   /// the failure landing (paused loaded for a restart,
   /// paused needs-resolve after an open): the settle
   /// handler must not pre-empt it with its own pause.
-  int _adoptConfirmInFlight = 0;
+  int _rateConfirmInFlight = 0;
 
   /// Identity captured when the listener last chose a rate,
   /// persisted only once the backend confirms that intent.
@@ -926,6 +948,17 @@ class EchoPlayer extends ChangeNotifier {
         // back to the session default.
         final confirmedChoice =
             _confirmedUserRateIntent == _rateIntent;
+        // The session rate that replaces the adopt is
+        // desired, not confirmed: protect it until its
+        // re-assertion / next confirm lands (re-review-4).
+        _protectedSessionRate =
+            confirmedChoice ? _confirmedUserRate : 1.0;
+        _protectedAwaitingOpen =
+            _adoptAwaitingOpen ||
+            _needsResolve ||
+            _state == EchoPlaybackState.resolving ||
+            _state == EchoPlaybackState.idle ||
+            _state == EchoPlaybackState.error;
         _adoptPendingRate = null;
         _adoptAwaitingOpen = false;
         // Already persisted once at confirmation (or never
@@ -941,8 +974,8 @@ class EchoPlayer extends ChangeNotifier {
         // superseded, it re-asserts the session rate below
         // instead of overwriting it.
         _rateIntent++;
-        _rate = confirmedChoice ? _confirmedUserRate : 1.0;
-        _pendingRateTarget = _rateInFlight == 0 ? null : _rate;
+        _rate = _protectedSessionRate!;
+        _pendingRateTarget = _rate;
         notifyListeners();
       }
       _rateLoaded = false;
@@ -966,6 +999,10 @@ class EchoPlayer extends ChangeNotifier {
   void _adoptRate(double rate, {bool applyToBackend = true}) {
     _cycleTarget = null;
     _ratePersistIdentity = null;
+    // The target identity's adopted rate replaces any
+    // discard-protected session rate (leaving incognito).
+    _protectedSessionRate = null;
+    _protectedAwaitingOpen = false;
     _adoptPendingRate = rate;
     _adoptAwaitingOpen = true;
     final intent = ++_rateIntent;
@@ -1029,42 +1066,104 @@ class EchoPlayer extends ChangeNotifier {
     unawaited(store.write(rate, identity: identity));
   }
 
-  /// Awaits backend confirmation of the adopt-pending
-  /// identity rate (or of a user rate that superseded it
-  /// while confirming) before anything sounds. Returns
-  /// true when there is nothing adopt-pending, under
-  /// incognito (session rate, nothing read), or the newest
-  /// desired rate landed; false when the backend refused
-  /// or timed out — the adopt stays pending, marked not
-  /// loaded, for the next open/resume/next retry, and the
-  /// caller must not play or seek at the old rate
-  /// (review 21:15 R2/R3). A user override that itself
-  /// fails falls back to confirming the adopted rate, so
-  /// a failed override never sounds the previous
-  /// identity's rate either.
-  Future<bool> _confirmAdoptedRate() async {
-    if (_adoptPendingRate == null ||
+  /// Awaits backend confirmation of the unconfirmed rate
+  /// — an adopt-pending identity rate, or the protected
+  /// session rate a discard left behind — (or of a user
+  /// rate that superseded it while confirming) before
+  /// anything sounds. Returns true when nothing is
+  /// unconfirmed, under incognito with no protected rate
+  /// (session rate, nothing read), or the newest desired
+  /// rate landed; false when the backend refused or timed
+  /// out — the rate stays pending for the next
+  /// open/resume/next retry, and the caller must not play
+  /// or seek at the stale rate (review 21:15 R2/R3,
+  /// re-review-4). A user override that itself fails falls
+  /// back to confirming the pending rate, so a failed
+  /// override never sounds the stale rate either.
+  Future<bool> _confirmUnconfirmedRate() async {
+    if (_adoptPendingRate == null &&
+        _protectedSessionRate == null) {
+      return true;
+    }
+    if (_protectedSessionRate == null &&
         (_rateStore?.incognitoOn ?? false)) {
       return true;
     }
-    _adoptConfirmInFlight++;
+    // The surface this confirm owns: a next / restore /
+    // pause-cancel / profile switch superseding it owns
+    // the backend instead, and this confirm must not
+    // retry the new desired rate over that surface (it
+    // would consume the re-assertion's landing and press
+    // down the settle handler's honest pause).
+    final generation = _generation;
+    final entryId = currentEntryId;
+    _rateConfirmInFlight++;
     try {
       for (var attempt = 0; attempt < 3; attempt++) {
-        final desired = _pendingRateTarget ?? _rate;
+        final desired =
+            _pendingRateTarget ??
+            _protectedSessionRate ??
+            _adoptPendingRate ??
+            _rate;
         final intent = _rateIntent;
         _adoptAwaitingOpen = false;
+        _protectedAwaitingOpen = false;
         final applied = await _applyRate(desired, intent);
         if (_disposed) return false;
         if (applied) return true;
-        if (_adoptPendingRate == null) return true;
-        final nowDesired = _pendingRateTarget ?? _rate;
+        if (_adoptPendingRate == null &&
+            _protectedSessionRate == null) {
+          return true;
+        }
+        if (generation != _generation ||
+            entryId != currentEntryId) {
+          return false;
+        }
+        final nowDesired =
+            _pendingRateTarget ??
+            _protectedSessionRate ??
+            _adoptPendingRate ??
+            _rate;
         if (intent == _rateIntent && nowDesired == desired) {
           return false;
         }
       }
       return false;
     } finally {
-      _adoptConfirmInFlight--;
+      _rateConfirmInFlight--;
+      // A superseded confirm pressed down the settle
+      // handler's honest pause while it was in flight
+      // (the refused re-assertion of a discard-protected
+      // rate above all). If it leaves the current surface
+      // sounding at the stale rate with the desired rate
+      // still pending and no rate call left to settle or
+      // time out, pause honestly now, position kept; a
+      // replacement sounding at the desired rate, or a
+      // caller that still owns this surface, is untouched.
+      final pending =
+          _protectedSessionRate ??
+          ((_rateStore?.incognitoOn ?? false)
+              ? null
+              : _adoptPendingRate);
+      if (!_disposed &&
+          (generation != _generation ||
+              entryId != currentEntryId) &&
+          pending != null &&
+          _backendRate != pending &&
+          _rateInFlight == 0 &&
+          _rateConfirmInFlight == 0 &&
+          _state == EchoPlaybackState.playing &&
+          _transportDesiredPlaying == true) {
+        final currentEntry = currentEntryId;
+        if (currentEntry != null &&
+            _position > Duration.zero) {
+          _resumeEntryId = currentEntry;
+          _resumePosition = _position;
+        }
+        unawaited(
+          _pauseForUnconfirmedRate(generation: _generation),
+        );
+      }
     }
   }
 
@@ -1074,16 +1173,19 @@ class EchoPlayer extends ChangeNotifier {
   /// adopt-pending rate stays for the resume/next retry,
   /// which re-resolves and confirms after its open; a
   /// sleep-kept position for this entry is not consumed.
-  Future<void> _pauseForUnconfirmedAdopt({
+  Future<void> _pauseForUnconfirmedRate({
     required int generation,
   }) async {
     if (_disposed || generation != _generation) return;
     final owner = _invalidateBackend();
     _needsResolve = true;
-    // The adopt now waits for the retry's fresh open: a
-    // stale rate landing in the meantime is held, never
-    // treated as confirmation on the stopped backend.
+    // The pending rate now waits for the retry's fresh
+    // open: a stale rate landing in the meantime is held,
+    // never treated as confirmation on the stopped backend.
     if (_adoptPendingRate != null) _adoptAwaitingOpen = true;
+    if (_protectedSessionRate != null) {
+      _protectedAwaitingOpen = true;
+    }
     _transportDesiredPlaying = false;
     _setState(EchoPlaybackState.paused);
     await _stopBackend(owner: owner);
@@ -1094,7 +1196,7 @@ class EchoPlayer extends ChangeNotifier {
   /// fresh — the retry confirms the rate on this backend
   /// before the seek or play press. The position is kept
   /// for the resume if the pause itself has to stop.
-  Future<void> _pauseLoadedForUnconfirmedAdopt() async {
+  Future<void> _pauseLoadedForUnconfirmedRate() async {
     if (_disposed) return;
     if (_state == EchoPlaybackState.paused) {
       _transportDesiredPlaying = false;
@@ -1781,21 +1883,23 @@ class EchoPlayer extends ChangeNotifier {
         _handleAdultGateClosed();
         return;
       }
-      // The open has landed: an adopt-pending rate is
+      // The open has landed: an unconfirmed rate is
       // confirmable on this backend now, and a stale rate
       // landing from here re-asserts instead of being held.
       _adoptAwaitingOpen = false;
-      if (_adoptPendingRate != null &&
-          !(_rateStore?.incognitoOn ?? false)) {
-        // Identity rate: confirmation is not a preference
-        // that may be swallowed (review 21:15 R2). Refused
-        // or timed out after the open, the track does not
-        // sound at the previous identity's rate and the
-        // label does not revert to it or to 1x: land paused
-        // needs-resolve with the adopt still pending, and
+      _protectedAwaitingOpen = false;
+      if (_protectedSessionRate != null ||
+          (_adoptPendingRate != null &&
+              !(_rateStore?.incognitoOn ?? false))) {
+        // Unconfirmed rate: confirmation is not a
+        // preference that may be swallowed (review 21:15
+        // R2, re-review-4). Refused or timed out after the
+        // open, the track does not sound at the stale rate
+        // and the label does not revert to it: land paused
+        // needs-resolve with the rate still pending, and
         // resume/next/retry re-open and retry it. The
         // sleep-kept position is not consumed.
-        final confirmed = await _confirmAdoptedRate();
+        final confirmed = await _confirmUnconfirmedRate();
         if (generation != _generation || _disposed) {
           await _stopBackend(owner: generation);
           return;
@@ -1805,7 +1909,7 @@ class EchoPlayer extends ChangeNotifier {
           return;
         }
         if (!confirmed) {
-          await _pauseForUnconfirmedAdopt(generation: generation);
+          await _pauseForUnconfirmedRate(generation: generation);
           return;
         }
       } else {
@@ -1971,38 +2075,49 @@ class EchoPlayer extends ChangeNotifier {
         if (_rateInFlight == 0) {
           _pendingRateTarget = null;
           // Confirmed with nothing stale still able to
-          // overwrite it: the adopt is done. While an older
-          // call is still in flight the adopt stays pending,
-          // so its stale landing re-asserts (or, refused,
-          // pauses honestly) instead of silently winning.
+          // overwrite it: the pending rate is done. While
+          // an older call is still in flight it stays
+          // pending, so its stale landing re-asserts (or,
+          // refused, pauses honestly) instead of silently
+          // winning.
           _adoptPendingRate = null;
           _adoptAwaitingOpen = false;
+          _protectedSessionRate = null;
+          _protectedAwaitingOpen = false;
+        } else if (intent == _userRateIntent &&
+            _protectedSessionRate != null) {
+          // A confirmed listener choice moves the protected
+          // desired rate with it while stale calls drain.
+          _protectedSessionRate = target;
         }
         _persistConfirmedRate(target);
-      } else if (_adoptPendingRate != null &&
-          !(_rateStore?.incognitoOn ?? false)) {
-        // An adopt-pending identity rate (or a user override
-        // of it) was refused: never revert to the previous
-        // identity's landed rate or swallow to 1x. The
-        // adopted rate stays the desired, pending, not
-        // loaded, and the next open/resume/next retries it;
-        // a failed user override is not persisted. If the
-        // track is already sounding at the old rate, pause
-        // honestly with the position kept for the resume.
-        _rate = _adoptPendingRate!;
-        _pendingRateTarget = _adoptPendingRate;
-        _rateLoaded = false;
+      } else if (_protectedSessionRate != null ||
+          (_adoptPendingRate != null &&
+              !(_rateStore?.incognitoOn ?? false))) {
+        // An unconfirmed rate (adopt-pending identity rate,
+        // discard-protected session rate, or a user override
+        // of either) was refused: never revert to the stale
+        // landed rate or swallow to 1x. The pending rate
+        // stays the desired for the next open/resume/next
+        // retry; a failed user override is not persisted.
+        // If the track is already sounding at the stale
+        // rate, pause honestly with the position kept.
+        final pending =
+            _protectedSessionRate ?? _adoptPendingRate!;
+        _rate = pending;
+        _pendingRateTarget = pending;
+        if (_protectedSessionRate == null) _rateLoaded = false;
         _ratePersistIdentity = null;
         notifyListeners();
         if (_state == EchoPlaybackState.playing &&
-            _adoptConfirmInFlight == 0) {
+            _rateConfirmInFlight == 0) {
           final entryId = currentEntryId;
           if (entryId != null && _position > Duration.zero) {
             _resumeEntryId = entryId;
             _resumePosition = _position;
           }
           unawaited(
-            _pauseForUnconfirmedAdopt(generation: _generation),
+            _pauseForUnconfirmedRate(generation: _generation),
           );
         }
         return;
@@ -2036,6 +2151,13 @@ class EchoPlayer extends ChangeNotifier {
           _rate = _confirmedUserRate;
           _pendingRateTarget = null;
           notifyListeners();
+        } else if (_protectedSessionRate != null) {
+          // The refused stale call changed nothing; the
+          // protected session rate stays desired for the
+          // next open/resume/next confirm.
+          _rate = _protectedSessionRate!;
+          _pendingRateTarget = _protectedSessionRate;
+          notifyListeners();
         } else if (_adoptPendingRate != null &&
             !(_rateStore?.incognitoOn ?? false)) {
           _rate = _adoptPendingRate!;
@@ -2047,36 +2169,48 @@ class EchoPlayer extends ChangeNotifier {
       return;
     }
     if (_rateInFlight > 0) return;
-    final desired = _pendingRateTarget ?? _rate;
+    final desired =
+        _pendingRateTarget ??
+        _protectedSessionRate ??
+        _adoptPendingRate ??
+        _rate;
     if (desired == target) {
       _rate = target;
-      if (_adoptPendingRate != null &&
-          (_adoptAwaitingOpen || _needsResolve)) {
+      if ((_adoptPendingRate != null &&
+              (_adoptAwaitingOpen || _needsResolve)) ||
+          (_protectedSessionRate != null &&
+              (_protectedAwaitingOpen || _needsResolve))) {
         // Landed on the stopped/outgoing backend before
         // the open: not confirmation for the fresh stream,
-        // which may reset the rate. Keep the adopt pending
+        // which may reset the rate. Keep the rate pending
         // for the after-open confirm.
         _pendingRateTarget = desired;
       } else {
         _pendingRateTarget = null;
         _adoptPendingRate = null;
         _adoptAwaitingOpen = false;
+        _protectedSessionRate = null;
+        _protectedAwaitingOpen = false;
       }
       notifyListeners();
       return;
     }
-    if (_adoptPendingRate != null &&
-        !(_rateStore?.incognitoOn ?? false) &&
-        (_adoptAwaitingOpen || _needsResolve)) {
-      // R1: the stale call landed while the adopted rate
+    if ((_adoptPendingRate != null &&
+            !(_rateStore?.incognitoOn ?? false) &&
+            (_adoptAwaitingOpen || _needsResolve)) ||
+        (_protectedSessionRate != null &&
+            (_protectedAwaitingOpen || _needsResolve))) {
+      // R1: the stale call landed while the pending rate
       // is still awaiting its fresh open. Hold the
       // re-assertion until that open lands — poking the
       // stopped backend now can only be refused, and the
-      // refusal must not revert the new identity's rate
-      // to this stale one. The after-open confirm applies
-      // the adopted rate over whatever landed here.
-      _rate = _adoptPendingRate!;
-      _pendingRateTarget = _adoptPendingRate;
+      // refusal must not revert the desired rate to this
+      // stale one. The after-open confirm applies the
+      // desired rate over whatever landed here.
+      final pending =
+          _protectedSessionRate ?? _adoptPendingRate!;
+      _rate = pending;
+      _pendingRateTarget = pending;
       notifyListeners();
       return;
     }
@@ -2088,8 +2222,12 @@ class EchoPlayer extends ChangeNotifier {
       // Keep the intent as the session preference, and an
       // adopt-pending rate awaiting that open.
       _rate = desired;
-      _pendingRateTarget = null;
+      _pendingRateTarget =
+          _protectedSessionRate != null ? desired : null;
       if (_adoptPendingRate != null) _adoptAwaitingOpen = true;
+      if (_protectedSessionRate != null) {
+        _protectedAwaitingOpen = true;
+      }
       notifyListeners();
       return;
     }
@@ -2100,9 +2238,10 @@ class EchoPlayer extends ChangeNotifier {
   /// landed over it. A refused re-assertion settles through
   /// [_rateBackendSettled], but a hung one only returns
   /// false at the bound while the raw call stays tracked:
-  /// if an adopt-pending identity rate is still unconfirmed
-  /// and the track is sounding at the stale rate under its
-  /// label, that must not outlive the bound — pause
+  /// if an unconfirmed rate (adopt-pending or
+  /// discard-protected) is still pending and the track is
+  /// sounding at the stale rate under its label, that must
+  /// not outlive the bound — pause
   /// honestly with the position kept, exactly like the
   /// settle-failure landing, and let the late landing
   /// settle for the resume retry. Only the newest intent
@@ -2117,27 +2256,30 @@ class EchoPlayer extends ChangeNotifier {
     unawaited(
       _applyRate(desired, intent).then((applied) {
         if (applied || _disposed || intent != _rateIntent) return;
-        if (_adoptPendingRate == null ||
-            (_rateStore?.incognitoOn ?? false)) {
+        if (_protectedSessionRate == null &&
+            (_adoptPendingRate == null ||
+                (_rateStore?.incognitoOn ?? false))) {
           return;
         }
-        if (_adoptConfirmInFlight > 0) return;
+        if (_rateConfirmInFlight > 0) return;
         if (_state != EchoPlaybackState.playing ||
             _transportDesiredPlaying != true ||
             generation != _generation ||
             entryId != currentEntryId) {
           return;
         }
-        _rate = _adoptPendingRate!;
-        _pendingRateTarget = _adoptPendingRate;
-        _rateLoaded = false;
+        final pending =
+            _protectedSessionRate ?? _adoptPendingRate!;
+        _rate = pending;
+        _pendingRateTarget = pending;
+        if (_protectedSessionRate == null) _rateLoaded = false;
         _ratePersistIdentity = null;
         notifyListeners();
         if (entryId != null && _position > Duration.zero) {
           _resumeEntryId = entryId;
           _resumePosition = _position;
         }
-        unawaited(_pauseForUnconfirmedAdopt(generation: generation));
+        unawaited(_pauseForUnconfirmedRate(generation: generation));
       }),
     );
   }
@@ -2177,7 +2319,15 @@ class EchoPlayer extends ChangeNotifier {
       _rate = rate;
       _adoptPendingRate = null;
       _adoptAwaitingOpen = false;
-      if (_rateInFlight == 0) _pendingRateTarget = null;
+      if (_protectedSessionRate != null) {
+        // The explicit choice moves the protected desired
+        // rate; it still confirms on the fresh open before
+        // anything sounds at a stale landed rate.
+        _protectedSessionRate = rate;
+        _protectedAwaitingOpen = true;
+      } else if (_rateInFlight == 0) {
+        _pendingRateTarget = null;
+      }
       _confirmedUserRateIntent = intent;
       _confirmedUserRate = rate;
       _persistConfirmedRate(rate);
@@ -2186,7 +2336,8 @@ class EchoPlayer extends ChangeNotifier {
     }
     if (rate == _rate &&
         _rateInFlight == 0 &&
-        _adoptPendingRate == null) {
+        _adoptPendingRate == null &&
+        _protectedSessionRate == null) {
       _pendingRateTarget = null;
       _confirmedUserRateIntent = intent;
       _confirmedUserRate = rate;
@@ -2238,7 +2389,12 @@ class EchoPlayer extends ChangeNotifier {
         _rate = batch;
         _adoptPendingRate = null;
         _adoptAwaitingOpen = false;
-        if (_rateInFlight == 0) _pendingRateTarget = null;
+        if (_protectedSessionRate != null) {
+          _protectedSessionRate = batch;
+          _protectedAwaitingOpen = true;
+        } else if (_rateInFlight == 0) {
+          _pendingRateTarget = null;
+        }
         _confirmedUserRateIntent = _cycleIntent;
         _confirmedUserRate = batch;
         _persistConfirmedRate(batch);
@@ -2247,7 +2403,8 @@ class EchoPlayer extends ChangeNotifier {
       }
       if (batch == _rate &&
           _rateInFlight == 0 &&
-          _adoptPendingRate == null) {
+          _adoptPendingRate == null &&
+          _protectedSessionRate == null) {
         _pendingRateTarget = null;
         _confirmedUserRateIntent = _cycleIntent;
         _confirmedUserRate = batch;
@@ -2533,7 +2690,7 @@ class EchoPlayer extends ChangeNotifier {
     // loaded with the adopt pending for the next resume
     // instead of sounding at the old rate (R3).
     _ensureRateForIdentity(applyToBackend: false);
-    final rateConfirmed = await _confirmAdoptedRate();
+    final rateConfirmed = await _confirmUnconfirmedRate();
     if (_disposed ||
         intent != _transportIntent ||
         generation != _generation ||
@@ -2776,7 +2933,7 @@ class EchoPlayer extends ChangeNotifier {
     final entryId = currentEntryId;
     final transportIntent = _transportIntent;
     final seekIntent = _seekIntent;
-    final confirmed = await _confirmAdoptedRate();
+    final confirmed = await _confirmUnconfirmedRate();
     if (_disposed ||
         generation != _generation ||
         entryId != currentEntryId ||
@@ -2785,7 +2942,7 @@ class EchoPlayer extends ChangeNotifier {
       return false;
     }
     if (!confirmed) {
-      await _pauseLoadedForUnconfirmedAdopt();
+      await _pauseLoadedForUnconfirmedRate();
       return false;
     }
     return true;

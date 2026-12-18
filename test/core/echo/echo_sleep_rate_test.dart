@@ -1451,12 +1451,17 @@ void main() {
         Future<void> resuming,
       })
     >
-    hangingKidsConfirm() async {
+    hangingKidsConfirm({
+      Duration playTimeout = const Duration(seconds: 15),
+    }) async {
       final store = _FakeRateStore()
         ..stored['ownerA:kids'] = 0.75
         ..stored['ownerB:default'] = 2.0;
       player.dispose();
-      player = makePlayer(rateStore: store);
+      player = makePlayer(
+        rateStore: store,
+        playTimeout: playTimeout,
+      );
       await player.playQueue(
         [_track('a'), _track('b'), _track('c')],
         0,
@@ -1570,6 +1575,160 @@ void main() {
       expect(player.rate, 2.0);
       expect(backend.rates.last, 2.0);
       expect(h.store.writes, ['ownerA:kids=1.5']);
+    });
+
+    // Re-review-4: the discard's session rate is only a
+    // desired rate until the stale landing's re-assertion
+    // confirms it. A refused or timed-out re-assertion
+    // must not adopt the stale backend rate as the label /
+    // session rate (kids 0.75x leaking into incognito
+    // ownerB), and next/resume must retry the desired rate.
+    test('T discard session 1.0x: re-assert refused after '
+        'the stale landing keeps 1.0x, next retries it',
+        () async {
+      final h = await hangingKidsConfirm();
+      await switchOwnerBIncognitoRestore(h.store);
+      expect(player.rate, 1.0);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      await player.seek(const Duration(seconds: 42));
+      backend.failRateValues.add(1.0);
+      h.gate.complete();
+      await h.resuming;
+      await settle(0);
+      // The stale kids 0.75x landed and the 1.0x
+      // re-assertion was refused: pause honestly instead
+      // of sounding/labeling the kids rate under incognito.
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.0);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+      backend.failRateValues.clear();
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      expect(backend.rates.last, 1.0);
+      expect(h.store.writes, isEmpty);
+      h.store.incognito = false;
+      await player.next();
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 2.0);
+      expect(backend.rates.last, 2.0);
+      expect(h.store.writes, isEmpty);
+    });
+
+    test('U discard confirmed 1.5x: re-assert refused '
+        'keeps 1.5x, resume retries it, persisted once',
+        () async {
+      final h = await hangingKidsConfirm();
+      expect(await player.setRate(1.5), isTrue);
+      await settle(0);
+      expect(h.store.writes, ['ownerA:kids=1.5']);
+      await switchOwnerBIncognitoRestore(h.store);
+      expect(player.rate, 1.5);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.5);
+      await player.seek(const Duration(seconds: 42));
+      backend.seeks.clear();
+      backend.failRateValues.add(1.5);
+      h.gate.complete();
+      await h.resuming;
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.5);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, ['ownerA:kids=1.5']);
+      backend.failRateValues.clear();
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+      expect(backend.seeks.last, const Duration(seconds: 42));
+      expect(h.store.writes, ['ownerA:kids=1.5']);
+      h.store.incognito = false;
+      await player.next();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 2.0);
+      expect(backend.rates.last, 2.0);
+      expect(h.store.writes, ['ownerA:kids=1.5']);
+    });
+
+    // Stale kids 0.75x lands on the sounding incognito
+    // track; the 1.0x re-assertion hangs past the bound.
+    Future<
+      ({
+        _FakeRateStore store,
+        Completer<void> reassertGate,
+      })
+    >
+    hangingDiscardReassert() async {
+      final h = await hangingKidsConfirm(
+        playTimeout: const Duration(milliseconds: 60),
+      );
+      await switchOwnerBIncognitoRestore(h.store);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      await player.seek(const Duration(seconds: 42));
+      final reassertGate = Completer<void>();
+      backend.rateGates.add(reassertGate);
+      h.gate.complete();
+      await h.resuming;
+      await settle(0);
+      expect(backend.rates.last, 0.75);
+      expect(backend.rateAttempts.last, 1.0);
+      expect(player.rate, 1.0);
+      expect(player.state, EchoPlaybackState.playing);
+      return (store: h.store, reassertGate: reassertGate);
+    }
+
+    test('V discard session 1.0x: re-assert timeout while '
+        'playing pauses honestly, late landing settles '
+        'for the resume', () async {
+      final h = await hangingDiscardReassert();
+      await settle(160);
+      // Sounding at the stale kids rate under a 1.0x label
+      // must not outlive the bound.
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.0);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+      h.reassertGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.0);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      expect(backend.rates.last, 1.0);
+      expect(backend.seeks.last, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+    });
+
+    test('W discard re-assert timeout does not pause a '
+        'replacement track that superseded it', () async {
+      final h = await hangingDiscardReassert();
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      await settle(160);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      h.reassertGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      expect(backend.rates.last, 1.0);
+      expect(h.store.writes, isEmpty);
     });
   });
 
