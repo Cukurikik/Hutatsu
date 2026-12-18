@@ -7559,6 +7559,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => '还剩不到一分钟';
+
+  @override
+  String get trailer => '预告片';
+
+  @override
+  String get gallery => '图库';
+
+  @override
+  String get posterArtwork => '海报';
+
+  @override
+  String get backdropArtwork => '背景图';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13813,4 +13825,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get widgetUnderMinuteLeft => '還剩不到一分鐘';
+
+  @override
+  String get trailer => '預告片';
+
+  @override
+  String get gallery => '圖庫';
+
+  @override
+  String get posterArtwork => '海報';
+
+  @override
+  String get backdropArtwork => '背景圖';
 }

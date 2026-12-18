@@ -7761,4 +7761,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'under a minute left';
+
+  @override
+  String get trailer => 'Trailer';
+
+  @override
+  String get gallery => 'Gallery';
+
+  @override
+  String get posterArtwork => 'Poster artwork';
+
+  @override
+  String get backdropArtwork => 'Backdrop artwork';
 }

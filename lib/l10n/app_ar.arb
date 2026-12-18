@@ -3468,5 +3468,9 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "تبقى {minutes} دقيقة",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "تبقى أقل من دقيقة"
+	"widgetUnderMinuteLeft": "تبقى أقل من دقيقة",
+	"trailer": "المقطع الدعائي",
+	"gallery": "المعرض",
+	"posterArtwork": "صورة الملصق",
+	"backdropArtwork": "صورة الخلفية"
 }

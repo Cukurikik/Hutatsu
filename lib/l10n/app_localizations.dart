@@ -13419,6 +13419,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'under a minute left'**
   String get widgetUnderMinuteLeft;
+
+  /// No description provided for @trailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Trailer'**
+  String get trailer;
+
+  /// No description provided for @gallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get gallery;
+
+  /// No description provided for @posterArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster artwork'**
+  String get posterArtwork;
+
+  /// No description provided for @backdropArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Backdrop artwork'**
+  String get backdropArtwork;
 }
 
 class _AppLocalizationsDelegate

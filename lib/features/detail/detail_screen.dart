@@ -12,6 +12,7 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hive/hive.dart';
 import 'package:video_player/video_player.dart' as preview;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -84,6 +85,8 @@ import 'chapter_meta.dart';
 import 'episode_filter.dart';
 import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';
+import 'detail_media_gallery.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/media_extras.dart';
 import '../../core/models/person.dart';
@@ -717,8 +720,37 @@ class _DetailViewState extends State<_DetailView>
   /// today's banner.
   final Map<String, String> _tmdbBanners = {};
 
-  /// Resolve once; only the hero listens for the result.
+  /// Fail-closed gate for adult trailer/gallery media (see
+  /// detail_media_gallery.dart). Unregistered prefs/profile count as a
+  /// closed gate, never as permission.
+  bool _sensitiveMediaAllowed(MediaDetail detail) =>
+      detailSensitiveMediaAllowed(
+        isAdult: detail.isAdult || widget.item.isAdult,
+        // Box not open yet (early boot/tests) reads as gate closed,
+        // never as a throw in build.
+        nsfwAllowed:
+            sl.isRegistered<PlaybackPrefs>() &&
+            Hive.isBoxOpen(PlaybackPrefs.boxName) &&
+            sl<PlaybackPrefs>().nsfwSources,
+        isKids: sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>().activeProfile.isKids
+            : true,
+        incognito: IncognitoMode.on,
+      );
+
+  /// Rebuilds gated media the moment a gate flips (incognito, NSFW toggle,
+  /// profile switch) instead of at the next unrelated rebuild.
+  Listenable get _mediaGateChanges => Listenable.merge([
+    IncognitoMode.notifier,
+    PlaybackPrefs.nsfwSourcesChanges,
+    if (sl.isRegistered<ViewerProfileStore>())
+      sl<ViewerProfileStore>().active,
+  ]);
+
+  /// Resolve once; only the hero listens for the result. A closed gate
+  /// never even asks the metadata APIs for an adult title's trailer.
   void _resolveTrailer(MediaDetail detail) {
+    if (!_sensitiveMediaAllowed(detail)) return;
     _trailerFuture ??= sl<TrailerService>().youtubeId(
       title: detail.title,
       englishTitle: detail.englishTitle,
@@ -2147,8 +2179,11 @@ class _DetailViewState extends State<_DetailView>
     }
   }
 
-  /// Push the in-app trailer player for a resolved YouTube id.
-  void _openTrailer(VideoId videoId) {
+  /// Push the in-app trailer player for a resolved YouTube id. The gate is
+  /// re-checked at open time: an id resolved while it was open must not
+  /// play after it closes.
+  void _openTrailer(VideoId videoId, MediaDetail detail) {
+    if (!_sensitiveMediaAllowed(detail)) return;
     Navigator.of(
       context,
     ).pushTrailer<void>(TrailerRouteArgs(videoId: videoId));
@@ -3114,7 +3149,9 @@ class _DetailViewState extends State<_DetailView>
                         FlexibleSpaceBar(
                           collapseMode: CollapseMode.parallax,
                           background: RepaintBoundary(
-                            child: _Hero(
+                            child: AnimatedBuilder(
+                              animation: _mediaGateChanges,
+                              builder: (context, _) => _Hero(
                               coverUrl: ImageUrl(coverUrl),
                               // A backdrop is wide and needs more pixels than a tall
                               // poster to fill the hero. Capped at 2000 so a poster
@@ -3127,12 +3164,15 @@ class _DetailViewState extends State<_DetailView>
                               tint: ThemeController.adaptiveColour
                                   ? _tint
                                   : null,
-                              trailer: _trailerFuture,
+                              trailer: _sensitiveMediaAllowed(detail)
+                                  ? _trailerFuture
+                                  : null,
                               // Pause the trailer once the hero has scrolled past (reuses
                               // the same signal that fades in the app-bar title).
                               collapsed: _showAppBarTitle,
-                              onTapFullscreen: ((String v) => (_openTrailer)(VideoId(v))),
+                              onTapFullscreen: (String v) => _openTrailer(VideoId(v), detail),
                               pull: _pull,
+                              ),
                             ),
                           ),
                         ),
@@ -3318,6 +3358,28 @@ class _DetailViewState extends State<_DetailView>
                               : context.l10n.syncStatusScoreProgress,
                           onTap: () => _openTrackingSheet(detail),
                         ),
+                      AnimatedBuilder(
+                        animation: _mediaGateChanges,
+                        builder: (context, _) =>
+                            !_sensitiveMediaAllowed(detail)
+                            ? const SizedBox.shrink()
+                            : FutureBuilder<String?>(
+                                future: _trailerFuture,
+                                builder: (context, snapshot) {
+                                  final id = snapshot.data;
+                                  if (id == null || id.isEmpty) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return _IconAction(
+                                    icon: Icons.movie_outlined,
+                                    label: context.l10n.trailer,
+                                    tooltip: context.l10n.trailer,
+                                    onTap: () =>
+                                        _openTrailer(VideoId(id), detail),
+                                  );
+                                },
+                              ),
+                      ),
                       _IconAction(
                         icon: Icons.ios_share_rounded,
                         label: context.l10n.share,
@@ -3348,6 +3410,26 @@ class _DetailViewState extends State<_DetailView>
                         ),
                     ],
                   ),
+                ),
+              ),
+
+              // ── 6b. Artwork gallery: poster/backdrop already on the page,
+              // tap to view fullscreen with pinch zoom. Adult art is hidden
+              // entirely while any sensitive-media gate is closed.
+              SliverToBoxAdapter(
+                child: AnimatedBuilder(
+                  animation: _mediaGateChanges,
+                  builder: (context, _) => _sensitiveMediaAllowed(detail)
+                      ? DetailGallerySection(
+                          art: detailGalleryArt(
+                            poster: (detail.cover ?? item.cover)?.toString(),
+                            backdrop: (banner ?? item.landscapePoster)
+                                ?.toString(),
+                          ),
+                          headers: coverHeaders,
+                          canOpen: () => _sensitiveMediaAllowed(detail),
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
 

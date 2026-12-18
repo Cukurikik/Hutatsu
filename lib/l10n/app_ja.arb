@@ -3316,5 +3316,9 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "残り{minutes}分",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "残り1分未満"
+	"widgetUnderMinuteLeft": "残り1分未満",
+	"trailer": "予告編",
+	"gallery": "ギャラリー",
+	"posterArtwork": "ポスター",
+	"backdropArtwork": "背景画像"
 }

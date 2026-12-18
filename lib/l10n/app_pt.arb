@@ -3468,5 +3468,9 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "{minutes} min restantes",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "Menos de um minuto restante"
+	"widgetUnderMinuteLeft": "Menos de um minuto restante",
+	"trailer": "Trailer",
+	"gallery": "Galeria",
+	"posterArtwork": "Pôster",
+	"backdropArtwork": "Imagem de fundo"
 }

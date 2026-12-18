@@ -7788,4 +7788,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'Bir dakikadan az kaldı';
+
+  @override
+  String get trailer => 'Fragman';
+
+  @override
+  String get gallery => 'Galeri';
+
+  @override
+  String get posterArtwork => 'Poster';
+
+  @override
+  String get backdropArtwork => 'Arka plan görseli';
 }

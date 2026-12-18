@@ -7795,4 +7795,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'kurang dari semenit lagi';
+
+  @override
+  String get trailer => 'Trailer';
+
+  @override
+  String get gallery => 'Galeri';
+
+  @override
+  String get posterArtwork => 'Gambar poster';
+
+  @override
+  String get backdropArtwork => 'Gambar latar';
 }

@@ -7837,4 +7837,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'تبقى أقل من دقيقة';
+
+  @override
+  String get trailer => 'المقطع الدعائي';
+
+  @override
+  String get gallery => 'المعرض';
+
+  @override
+  String get posterArtwork => 'صورة الملصق';
+
+  @override
+  String get backdropArtwork => 'صورة الخلفية';
 }

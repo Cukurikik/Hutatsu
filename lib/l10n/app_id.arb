@@ -3550,5 +3550,9 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "{minutes} mnt lagi",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "kurang dari semenit lagi"
+	"widgetUnderMinuteLeft": "kurang dari semenit lagi",
+	"trailer": "Trailer",
+	"gallery": "Galeri",
+	"posterArtwork": "Gambar poster",
+	"backdropArtwork": "Gambar latar"
 }

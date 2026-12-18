@@ -3316,5 +3316,9 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "还剩 {minutes} 分钟",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "还剩不到一分钟"
+	"widgetUnderMinuteLeft": "还剩不到一分钟",
+	"trailer": "预告片",
+	"gallery": "图库",
+	"posterArtwork": "海报",
+	"backdropArtwork": "背景图"
 }

@@ -7632,4 +7632,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => '残り1分未満';
+
+  @override
+  String get trailer => '予告編';
+
+  @override
+  String get gallery => 'ギャラリー';
+
+  @override
+  String get posterArtwork => 'ポスター';
+
+  @override
+  String get backdropArtwork => '背景画像';
 }

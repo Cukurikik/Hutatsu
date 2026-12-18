@@ -7824,4 +7824,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'Weniger als eine Minute übrig';
+
+  @override
+  String get trailer => 'Trailer';
+
+  @override
+  String get gallery => 'Galerie';
+
+  @override
+  String get posterArtwork => 'Poster';
+
+  @override
+  String get backdropArtwork => 'Hintergrundbild';
 }

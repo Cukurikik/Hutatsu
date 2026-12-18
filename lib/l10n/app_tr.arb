@@ -3467,5 +3467,9 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "{minutes} dk kaldı",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "Bir dakikadan az kaldı"
+	"widgetUnderMinuteLeft": "Bir dakikadan az kaldı",
+	"trailer": "Fragman",
+	"gallery": "Galeri",
+	"posterArtwork": "Poster",
+	"backdropArtwork": "Arka plan görseli"
 }
