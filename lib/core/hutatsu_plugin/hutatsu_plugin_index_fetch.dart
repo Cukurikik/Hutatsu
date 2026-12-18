@@ -20,9 +20,12 @@
 ///   index resmi bertumpu pada origin HTTPS ter-pin +
 ///   parser ketat; itu dinyatakan, bukan diklaim
 ///   bertanda tangan.
-/// - Penyimpanan cache device-local, asset index bawaan,
-///   penjadwalan retry latar, dan UI status adalah seam
-///   pemanggil; modul ini tidak menyentuh disk/UI.
+/// - Cache device-local disediakan
+///   `hutatsu_plugin_index_cache.dart` (di luar backup,
+///   atomik, hash+garis bawah anti-rollback); asset
+///   index bawaan, penjadwalan retry latar, dan UI
+///   status tetap seam pemanggil. Modul ini sendiri
+///   tidak menyentuh disk/UI.
 /// - Aplikasi hanya memegang alamat API publik; tidak ada
 ///   API key/account ID Cloudflare di sini. Nol unduh/
 ///   eksekusi ekstensi atau konten nyata: hanya index.
@@ -32,6 +35,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../public_assets/public_asset_resolver.dart';
+import 'hutatsu_plugin_artifact.dart';
 import 'hutatsu_plugin_gate.dart';
 import 'hutatsu_plugin_index.dart';
 import 'hutatsu_plugin_manifest.dart';
@@ -133,6 +137,19 @@ typedef HutatsuPluginIndexCacheRead =
     Future<({List<int> bytes, String? etag})?> Function();
 typedef HutatsuPluginIndexCacheWrite =
     Future<void> Function(List<int> bytes, String? etag);
+
+/// Garis bawah anti-rollback cache: `generatedAt` +
+/// SHA-256 byte index terakhir bagus. Diserahkan walau
+/// index cache sudah basi untuk disajikan parser (atau
+/// tampak dari masa depan karena jam perangkat mundur),
+/// agar index jaringan yang lebih tua dari cache tetap
+/// ditolak, bukan hanya tidak menimpa cache.
+typedef HutatsuPluginIndexCacheFloor = ({
+  DateTime generatedAt,
+  String sha256Hex,
+});
+typedef HutatsuPluginIndexCacheFloorRead =
+    Future<HutatsuPluginIndexCacheFloor?> Function();
 
 /// Index bawaan aplikasi (asset), byte persis atau null
 /// bila belum dibundel.
@@ -300,6 +317,7 @@ class HutatsuPluginIndexFetcher {
     required this.transport,
     this.cacheRead,
     this.cacheWrite,
+    this.cacheFloorRead,
     this.bundledRead,
     this.verifier,
     DateTime Function()? now,
@@ -309,6 +327,7 @@ class HutatsuPluginIndexFetcher {
   final HutatsuPluginIndexTransport transport;
   final HutatsuPluginIndexCacheRead? cacheRead;
   final HutatsuPluginIndexCacheWrite? cacheWrite;
+  final HutatsuPluginIndexCacheFloorRead? cacheFloorRead;
   final HutatsuPluginIndexBundledRead? bundledRead;
   final HutatsuPluginIndexVerifier? verifier;
   final DateTime Function() _now;
@@ -452,6 +471,17 @@ class HutatsuPluginIndexFetcher {
         cachePresentButInvalid = true;
       }
     }
+    HutatsuPluginIndexCacheFloor? cacheFloor;
+    final readFloor = cacheFloorRead;
+    if (readFloor != null) {
+      try {
+        cacheFloor = await readFloor();
+      } catch (_) {
+        // Garis bawah rusak tidak dipercaya; cacheRead di
+        // atas sudah mencatat cache tidak sah bila ada.
+        cacheFloor = null;
+      }
+    }
     _LocalCandidate? bundled;
     final readBundled = bundledRead;
     if (readBundled != null) {
@@ -593,8 +623,35 @@ class HutatsuPluginIndexFetcher {
         continue;
       }
       final local = baseline;
+      final generated = candidate.index.generatedAt;
+      // Garis bawah efektif: yang terbaru antara index
+      // lokal sah yang bisa disajikan dan metadata cache
+      // terakhir bagus (yang mungkin sudah basi untuk
+      // disajikan tetapi tetap melarang rollback).
+      final floor = cacheFloor;
+      final floorIsNewer = floor != null &&
+          (local == null ||
+              floor.generatedAt.isAfter(local.index.generatedAt));
+      if (floorIsNewer) {
+        if (generated.isBefore(floor.generatedAt)) {
+          sawRollback = true;
+          continue;
+        }
+        if (generated.isAtSameMomentAs(floor.generatedAt)) {
+          if (hutatsuPluginSha256Hex(bytes) != floor.sha256Hex) {
+            sawRollback = true;
+            continue;
+          }
+          // Byte persis sama dengan cache terakhir bagus:
+          // sajikan tanpa menulis ulang cache.
+          return HutatsuPluginIndexFetchResult(
+            status: HutatsuPluginIndexFetchStatus.ok,
+            index: candidate.index,
+            source: origin.source,
+          );
+        }
+      }
       if (local != null) {
-        final generated = candidate.index.generatedAt;
         final localGenerated = local.index.generatedAt;
         if (generated.isBefore(localGenerated) ||
             (generated.isAtSameMomentAs(localGenerated) &&
