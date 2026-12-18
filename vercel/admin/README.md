@@ -33,17 +33,23 @@ Isi:
   root situs saat merge (`no-store`, `no-referrer`, `frame-ancestors
   'none'`, CSP ketat).
 - `check_admin.py` + `tests/`: checker stdlib (allowlist file persis
-  — file ekstra gagal, `__pycache__` hanya `tests/__pycache__/*.pyc`,
-  isi route delegasi persis, sink DOM/eval terlarang termasuk
-  bracket/konkatenasi/DOMParser/setTimeout-string/Function, tag
-  script HTML persis satu yang diizinkan, statement SQL allowlist
-  persis utuh — insert/update/delete/alter policy/do/execute
-  terlarang di migrasi, CSP header utuh persis, README/tests dipindai
-  pola secret dengan fixture test persis bukan prefix, env notasi
-  dot+bracket sama dicek — `process['env']`/konkatenasi nama env/
-  Object.assign/JSON.stringify env terlarang), test mutasi negatif
-  untuk tiap invarian itu, probe perilaku server node
-  (`tests/test_admin.mjs`).
+  — file ekstra gagal, `__pycache__` hanya pyc nama persis
+  `tests/__pycache__/test_checker_mutations.cpython-312.pyc` dan
+  byte-nya dipindai pola secret, isi route delegasi persis, JS
+  dinormalisasi dulu — komentar dibuang, escape unicode/hex di
+  identifier+string di-decode, kurung/spasi diratakan, bracket
+  string menjadi dot, konkatenasi string dilipat — lalu env di luar
+  allowlist persis termasuk bentuk kurung/bracket tak cocok, alias/
+  spread/destructure env, Object/JSON/Reflect atas env bentuk apa
+  pun, eval/Function telanjang, setTimeout alias/string, Reflect
+  properti string, atob/fromCharCode untuk nama properti, dan sink
+  DOM semua terlarang; satu daftar pola secret bersama checker dan
+  runtime, HTML allowlist tag/atribut — svg/meta-refresh/iframe
+  srcdoc/URI javascript/base/object/embed terlarang, tag script
+  persis satu yang diizinkan, statement SQL allowlist persis utuh,
+  CSP header utuh persis, README/tests dipindai pola secret dengan
+  fixture test persis bukan prefix), test mutasi negatif untuk tiap
+  invarian itu, probe perilaku server node (`tests/test_admin.mjs`).
 
 ## Gate berlapis (fail-closed, urutan wajib)
 
@@ -73,10 +79,17 @@ Isi:
    server-only env `SUPABASE_SECRET_KEY`, Production saja, bertipe
    Secret/Sensitive di Vercel, **tidak dipasang di Preview** — absen
    atau salah bentuk (termasuk legacy service-role JWT, whitespace/
-   karakter kontrol di URL/kedua kunci, atau nama/nilai berbentuk
-   secret pada `NEXT_PUBLIC_*` mana pun — nilai `sk_live_`/`sk-proj-`/
-   `sk-ant_`/`sbp_` dan nama mengandung TOKEN/CREDENTIAL/PRIVATE/
-   API_KEY/AUTH/ENCRYPTION ikut ditolak) → semua route admin 503. Kode juga
+   karakter kontrol C0/C1/bidi/zero-width di nama env, nilai publik,
+   URL, dan kedua kunci, atau nama/nilai berbentuk secret pada
+   `NEXT_PUBLIC_*` mana pun — nilai pola bersama checker+runtime
+   (antara lain sk_live/sk_test, rk_live, sbp_, whsec_, github_pat_/
+   gho_, AKIA/ASIA, URL postgres/mongodb/redis berkredensial, Bearer,
+   AIza, xai-, hf_, glpat-, SG., ya29.) dan nama mengandung antara
+   lain KEY (kecuali akhiran persis _PUBLISHABLE_KEY), DSN, WEBHOOK,
+   SIGNING, JWT, SESSION, BEARER, PWD/PASS, CERT, SALT, SEED,
+   SERVICE, ACCESS, ADMIN, CONNECTION, DB_URL, BOT, MASTER ikut
+   ditolak; publishable key hanya sah persis di nama persisnya) →
+   semua route admin 503. Kode juga
    fail-closed kecuali `VERCEL_ENV=production`: Preview/development/
    nilai lain mati walau secret terpasang. Satu-satunya pengecualian
    probe lokal/test eksplisit `HUTATSU_ADMIN_ALLOW_NONPROD=1` saat

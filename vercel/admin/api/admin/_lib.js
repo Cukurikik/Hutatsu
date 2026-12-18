@@ -106,9 +106,9 @@ function rateLimited(key, max, windowMs, now) {
   return false;
 }
 
-const SECRET_SHAPED_VALUE_RE = /sb_secret_[A-Za-z0-9_-]{8,}|sbp_[A-Za-z0-9]{4,}|eyJ[A-Za-z0-9_-]{20,}|sk_live_[A-Za-z0-9]{4,}|sk-proj-[A-Za-z0-9_-]{4,}|sk-ant-[A-Za-z0-9_-]{4,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
-const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
-const SECRET_SHAPED_NAME_RE = /(SECRET|SERVICE[_-]?ROLE|PRIVATE|PASSWORD|PASSWD|TOKEN|CREDENTIAL|ENCRYPTION|API[_-]?KEY|AUTH)/i;
+const SECRET_SHAPED_VALUE_RE = /sb_secret_[A-Za-z0-9_-]{8,}|sb_publishable_[A-Za-z0-9_-]{8,}|sbp_[A-Za-z0-9]{4,}|eyJ[A-Za-z0-9_-]{20,}|[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}|sk_live_[A-Za-z0-9]{4,}|sk_test_[A-Za-z0-9]{4,}|rk_live_[A-Za-z0-9]{4,}|rk_test_[A-Za-z0-9]{4,}|whsec_[A-Za-z0-9]{4,}|sk-proj-[A-Za-z0-9_-]{4,}|sk-ant-[A-Za-z0-9_-]{4,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gh[ousr]_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|postgres(?:ql)?:\/\/[^\s\/:@]+:[^\s\/@]+@|mongodb(?:\+srv)?:\/\/[^\s\/:@]+:[^\s\/@]+@|rediss?:\/\/[^\s\/:@]+:[^\s\/@]+@|AIza[0-9A-Za-z_-]{10,}|xai-[A-Za-z0-9]{8,}|hf_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{10,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|ya29\.[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
+const SECRET_SHAPED_NAME_RE = /(SECRET|SERVICE[_-]?ROLE|PRIVATE|PASSWORD|PASSWD|TOKEN|CREDENTIAL|ENCRYPTION|API[_-]?KEY|AUTH|KEY|DSN|WEBHOOK|SIGNING|JWT|SESSION|BEARER|PWD|PASS|CERT|SALT|SEED|SERVICE|ACCESS|ADMIN|CONNECTION|DB[_-]?URL|BOT|MASTER)/i;
 
 function readEnv(env) {
   const e = env || {};
@@ -128,14 +128,28 @@ function readEnv(env) {
   // browser): nama berbentuk secret atau nilai berbentuk secret pada
   // NEXT_PUBLIC_* apa pun ditolak, bukan hanya dua nama Supabase.
   for (const [name, value] of Object.entries(e)) {
+    // Nama env berkontrol/bidi/ZWSP ditolak di nama apa pun: nama
+    // menyamar tidak boleh lolos dari pindai NEXT_PUBLIC_* di bawah.
+    if (CONTROL_CHAR_RE.test(name)) return null;
     if (!name.startsWith('NEXT_PUBLIC_')) continue;
-    if (SECRET_SHAPED_NAME_RE.test(name)) return null;
-    if (typeof value === 'string' && value &&
-        (value === secret || SECRET_SHAPED_VALUE_RE.test(value))) return null;
+    // KEY ditolak kecuali akhiran persis _PUBLISHABLE_KEY (satu-satunya
+    // kunci publik yang sah); sisa nama tetap dipindai utuh.
+    const nameForCheck = name.endsWith('_PUBLISHABLE_KEY')
+      ? name.slice(0, name.length - '_PUBLISHABLE_KEY'.length) : name;
+    if (SECRET_SHAPED_NAME_RE.test(nameForCheck)) return null;
+    if (typeof value !== 'string' || !value) continue;
+    if (CONTROL_CHAR_RE.test(value)) return null;
+    if (value === secret) return null;
+    // Satu-satunya pengecualian nilai: publishable key persis di nama
+    // persisnya. Salinan publishable di nama publik lain tetap ditolak.
+    const isPublishable = name === 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY' &&
+      value === key;
+    if (!isPublishable && SECRET_SHAPED_VALUE_RE.test(value)) return null;
   }
   // Whitespace di URL/kedua kunci ditolak (parser URL menelan sebagian).
   if (/\s/.test(url) || /\s/.test(key) || /\s/.test(secret)) return null;
-  // Karakter kontrol (NUL, ESC, DEL, ...) di URL/kunci juga ditolak:
+  // Karakter kontrol C0/C1, bidi, dan zero-width di URL/kunci juga
+  // ditolak:
   // parser/header bisa menelan atau memotongnya diam-diam.
   if (CONTROL_CHAR_RE.test(url) || CONTROL_CHAR_RE.test(key) ||
       CONTROL_CHAR_RE.test(secret)) return null;

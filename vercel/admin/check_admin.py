@@ -7,19 +7,28 @@ termasking kolom eksplisit tanpa kolom secret pairing, audit insert-only
 termasuk denied tanpa IP mentah, nol analytics/skrip pihak ketiga/
 storage di rute admin, header keamanan, nol mutasi C2.
 Direktori dipindai allowlist file persis (file ekstra = gagal), isi
-route delegasi persis, sink DOM/eval terlarang (termasuk bracket/
-konkatenasi/DOMParser/setTimeout-string/Function), statement SQL
-allowlist persis utuh (insert/update/delete/alter policy/do/execute
-terlarang), CSP header utuh persis, README dan tests ikut dipindai
-pola secret (fixture test persis, bukan prefix), env dot+bracket
-sama-sama dicek (process['env']/konkatenasi/assign/stringify
-terlarang), tag script HTML persis satu-satunya yang diizinkan,
-__pycache__ hanya tests/__pycache__/*.pyc.
+route delegasi persis, JS dinormalisasi dulu (komentar dibuang,
+escape \\u/\\x identifier+string di-decode, kurung/spasi diratakan,
+bracket string menjadi dot, konkatenasi string dilipat) lalu env
+di luar allowlist persis, alias/spread/destructure env, Object/
+JSON/Reflect atas env, eval/Function telanjang, setTimeout alias/
+string, Reflect properti string, atob/fromCharCode nama properti
+dan sink DOM semua terlarang dalam bentuk obfuscation apa pun.
+Satu daftar pola secret bersama checker+runtime (regex runtime
+harus persis daftar ini), statement SQL allowlist persis utuh,
+CSP header utuh persis, README dan tests ikut dipindai pola secret
+(fixture test persis, bukan prefix), HTML allowlist tag/atribut
+(svg/iframe/base/object/embed/meta-refresh/srcdoc/javascript:
+terlarang), __pycache__ hanya nama pyc persis dan byte-nya
+dipindai pola secret.
 Keluar nonzero + daftar pelanggaran bila ada yang dilanggar.
 """
+import html
 import json
 import re
 import sys
+import unicodedata
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -33,10 +42,38 @@ DEPLOYABLE = [
 ]
 # Nilai secret nyata tidak pernah ada di paket; nama env secret hanya
 # boleh di server _lib.js + SQL/README, tidak di file browser.
+# Satu daftar bersama checker+runtime: _lib.js wajib memuat
+# SECRET_SHAPED_VALUE_RE persis gabungan daftar ini.
 SECRET_VALUE_PATTERNS = [
-    r"sb_secret_[A-Za-z0-9_-]{8,}", r"sb_publishable_[A-Za-z0-9_-]{8,}",
-    r"eyJ[A-Za-z0-9_-]{20,}", r"Bearer\s+[A-Za-z0-9._-]{16,}",
-    r"sk-[A-Za-z0-9]{16,}", r"ghp_[A-Za-z0-9]{16,}",
+    r"sb_secret_[A-Za-z0-9_-]{8,}",
+    r"sb_publishable_[A-Za-z0-9_-]{8,}",
+    r"sbp_[A-Za-z0-9]{4,}",
+    r"eyJ[A-Za-z0-9_-]{20,}",
+    r"[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}",
+    r"sk_live_[A-Za-z0-9]{4,}",
+    r"sk_test_[A-Za-z0-9]{4,}",
+    r"rk_live_[A-Za-z0-9]{4,}",
+    r"rk_test_[A-Za-z0-9]{4,}",
+    r"whsec_[A-Za-z0-9]{4,}",
+    r"sk-proj-[A-Za-z0-9_-]{4,}",
+    r"sk-ant-[A-Za-z0-9_-]{4,}",
+    r"sk-[A-Za-z0-9]{16,}",
+    r"ghp_[A-Za-z0-9]{16,}",
+    r"github_pat_[A-Za-z0-9_]{16,}",
+    r"gh[ousr]_[A-Za-z0-9]{16,}",
+    r"AKIA[0-9A-Z]{16}",
+    r"ASIA[0-9A-Z]{16}",
+    r"postgres(?:ql)?:\/\/[^\s\/:@]+:[^\s\/@]+@",
+    r"mongodb(?:\+srv)?:\/\/[^\s\/:@]+:[^\s\/@]+@",
+    r"rediss?:\/\/[^\s\/:@]+:[^\s\/@]+@",
+    r"AIza[0-9A-Za-z_-]{10,}",
+    r"xai-[A-Za-z0-9]{8,}",
+    r"hf_[A-Za-z0-9]{16,}",
+    r"glpat-[A-Za-z0-9_-]{10,}",
+    r"SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}",
+    r"ya29\.[A-Za-z0-9_-]{10,}",
+    r"xox[baprs]-[A-Za-z0-9-]{10,}",
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
 ]
 BROWSER_FILES = ["admin/index.html", "admin/en/index.html",
                  "admin/admin.js", "admin/admin.css"]
@@ -75,28 +112,6 @@ ROUTE_HANDLERS = {
 FAKE_FIXTURE_COUNTS = {"sb_publishable_testkey123456": 1,
                        "sb_secret_testkey123456789": 1,
                        "sb_secret_x123456789": 2}
-SINK_PATTERNS = [r"innerHTML", r"insertAdjacentHTML", r"outerHTML",
-                 r"document\.write", r"document\.writeln", r"\beval\s*\(",
-                 r"new\s+Function\s*\(", r"DOMParser"]
-# Sink sesudah deobfuscation ringan (spasi/kutip/backtick/+ dibuang,
-# '[' menjadi '.', ']' dibuang): menangkap node['inner' + 'HTML'],
-# node["outerHTML"], document['write'], window['Function'](...),
-# .constructor, ['eval'](, DOMParser bracket, dst. Case-sensitive:
-# properti DOM/Function memang case-sensitive, `function` kecil aman.
-SINK_DEOBFUSCATED = [
-    r"(?<![A-Za-z0-9_$])innerHTML", r"(?<![A-Za-z0-9_$])outerHTML",
-    r"(?<![A-Za-z0-9_$])insertAdjacentHTML",
-    r"(?<![A-Za-z0-9_$])document\.write",
-    r"(?<![A-Za-z0-9_$])document\.writeln",
-    r"(?<![A-Za-z0-9_$])DOMParser",
-    r"(?<![A-Za-z0-9_$])eval\(",
-    r"(?<![A-Za-z0-9_$])Function\(",
-    r"\.constructor(?![A-Za-z0-9_$])",
-    # setTimeout/Interval hanya boleh callback fungsi panah langsung:
-    # string (termasuk konkatenasi/bracket) sesudah deobfuscation
-    # tampak sebagai argumen bukan '('.
-    r"(?<![A-Za-z0-9_$])set(?:Timeout|Interval)\((?!\()",
-]
 ALLOWED_ENV_NAMES = {
     "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
     "SUPABASE_SECRET_KEY", "VERCEL_ENV", "HUTATSU_ADMIN_ALLOW_NONPROD",
@@ -140,12 +155,616 @@ EXPECTED_SQL_STATEMENTS = [
 ]
 
 
+# ── Normalisasi JS (bukan regex tambal) ─────────────────────────────
+# Tokenizer stdlib: komentar dibuang, escape \u/\x di identifier dan
+# string di-decode, kurung pengelompok diratakan, bracket string
+# tunggal menjadi dot, konkatenasi string dilipat pada pandangan
+# kedua. Analisis env/sink/eval berjalan di atas token ternormalisasi
+# sehingga varian obfuscation setara bentuk polosnya dan gagal sama.
+_JS_KEYWORDS = {
+    "return", "typeof", "void", "delete", "in", "of", "instanceof",
+    "new", "case", "throw", "yield", "await", "else", "do",
+}
+_FORBIDDEN_IDENTS = {
+    "eval", "Function", "Reflect", "atob", "fromCharCode",
+    "fromCodePoint", "decodeURIComponent", "decodeURI", "unescape",
+    "innerHTML", "outerHTML", "insertAdjacentHTML", "DOMParser",
+    "srcdoc", "localStorage", "sessionStorage", "constructor",
+    "__proto__", "global", "window", "self", "__dirname",
+    "__filename", "structuredClone",
+}
+_FORBIDDEN_STRINGS = _FORBIDDEN_IDENTS | {
+    "setTimeout", "setInterval", "prototype", "globalThis", "env",
+}
+_SINK_SUBSTRINGS = ("innerHTML", "outerHTML", "insertAdjacentHTML",
+                    "DOMParser", "fromCharCode", "localStorage",
+                    "sessionStorage", "srcdoc")
+_PUNCTS = ("...", "===", "!==", ">>>=", ">>>", "<<=", ">>=", "**=",
+           "&&=", "||=", "??=", "?.", "=>", "==", "!=", "<=", ">=",
+           "&&", "||", "??", "++", "--", "+=", "-=", "*=", "/=",
+           "%=", "**", "<<", ">>", "&=", "|=", "^=")
+_PUNCT_BY_FIRST = {}
+for _punct in _PUNCTS:
+    _PUNCT_BY_FIRST.setdefault(_punct[0], []).append(_punct)
+
+
+def _js_escape(text, i):
+    """Decode satu escape JS; i menunjuk backslash. (nilai, i_baru)."""
+    if i + 1 >= len(text):
+        raise ValueError("escape terpotong")
+    ch = text[i + 1]
+    simple = {"n": "\n", "r": "\r", "t": "\t", "b": "\b", "f": "\f",
+              "v": "\v", "0": "\0"}
+    if ch in simple:
+        return simple[ch], i + 2
+    if ch == "x":
+        return chr(int(text[i + 2:i + 4], 16)), i + 4
+    if ch == "u":
+        if i + 2 < len(text) and text[i + 2] == "{":
+            end = text.index("}", i + 3)
+            return chr(int(text[i + 3:end], 16)), end + 1
+        return chr(int(text[i + 2:i + 6], 16)), i + 6
+    if ch in "\n\r":
+        j = i + 2
+        if ch == "\r" and j < len(text) and text[j] == "\n":
+            j += 1
+        return "", j
+    return ch, i + 2
+
+
+class _JsScanner:
+    def __init__(self, text):
+        self.text = text
+        self.i = 0
+        self.tokens = []
+
+    def _prev(self):
+        return self.tokens[-1] if self.tokens else None
+
+    def _regex_allowed(self):
+        prev = self._prev()
+        if prev is None:
+            return True
+        kind, value = prev
+        if kind == "id":
+            return value in _JS_KEYWORDS
+        if kind in ("str", "tpl", "num", "re"):
+            return False
+        return value not in (")", "]", "++", "--")
+
+    def scan(self, stop_brace=False):
+        text = self.text
+        depth = 0
+        while self.i < len(text):
+            ch = text[self.i]
+            if ch.isspace():
+                self.i += 1
+                continue
+            if stop_brace and ch == "}" and depth == 0:
+                self.i += 1
+                return
+            if ch == "/" and text.startswith("//", self.i):
+                end = text.find("\n", self.i)
+                self.i = len(text) if end < 0 else end
+                continue
+            if ch == "/" and text.startswith("/*", self.i):
+                end = text.index("*/", self.i + 2)
+                self.i = end + 2
+                continue
+            if ch in "'\"":
+                self.tokens.append(("str", self._string(ch)))
+                continue
+            if ch == "`":
+                self._template()
+                continue
+            if ch == "/" and self._regex_allowed():
+                self.tokens.append(("re", self._regex()))
+                continue
+            if ch.isalpha() or ch in "_$" or (
+                    ch == "\\" and self.i + 1 < len(text)
+                    and text[self.i + 1] == "u"):
+                self.tokens.append(("id", self._ident()))
+                continue
+            if ch.isdigit():
+                start = self.i
+                while self.i < len(text) and (
+                        text[self.i].isalnum() or text[self.i] in "._"):
+                    self.i += 1
+                self.tokens.append(("num", text[start:self.i]))
+                continue
+            for punct in _PUNCT_BY_FIRST.get(ch, ()):
+                if text.startswith(punct, self.i):
+                    if punct == "?." and self.i + 2 < len(text) \
+                            and text[self.i + 2].isdigit():
+                        break
+                    self.tokens.append(("punct", punct))
+                    self.i += len(punct)
+                    break
+            else:
+                if ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                self.tokens.append(("punct", ch))
+                self.i += 1
+        if stop_brace:
+            raise ValueError("template substitution tidak tertutup")
+
+    def _string(self, quote):
+        text = self.text
+        self.i += 1
+        out = []
+        while self.i < len(text):
+            ch = text[self.i]
+            if ch == quote:
+                self.i += 1
+                return "".join(out)
+            if ch == "\n":
+                raise ValueError("string tidak tertutup")
+            if ch == "\\":
+                value, self.i = _js_escape(text, self.i)
+                out.append(value)
+            else:
+                out.append(ch)
+                self.i += 1
+        raise ValueError("string tidak tertutup")
+
+    def _template(self):
+        # Template menjadi konkatenasi string + ekspresi substitution:
+        # `a${x}b` -> "a"+(x)+"b" sehingga lipatan string menangkap
+        # nama properti yang disusun dari potongan literal.
+        text = self.text
+        self.i += 1
+        parts = []
+        out = []
+        while self.i < len(text):
+            ch = text[self.i]
+            if ch == "`":
+                self.i += 1
+                parts.append(("tpl", "".join(out)))
+                break
+            if text.startswith("${", self.i):
+                parts.append(("str", "".join(out)))
+                out = []
+                self.i += 2
+                inner = _JsScanner(text)
+                inner.i = self.i
+                inner.scan(stop_brace=True)
+                self.i = inner.i
+                parts.append(("punct", "+"))
+                parts.append(("punct", "("))
+                parts.extend(inner.tokens)
+                parts.append(("punct", ")"))
+                parts.append(("punct", "+"))
+                continue
+            if ch == "\\":
+                value, self.i = _js_escape(text, self.i)
+                out.append(value)
+            else:
+                out.append(ch)
+                self.i += 1
+        else:
+            raise ValueError("template tidak tertutup")
+        if len(parts) == 1:
+            self.tokens.append(parts[0])
+        else:
+            self.tokens.extend(parts)
+
+    def _regex(self):
+        text = self.text
+        start = self.i
+        self.i += 1
+        in_class = False
+        while self.i < len(text):
+            ch = text[self.i]
+            if ch == "\\":
+                self.i += 2
+                continue
+            if ch == "[":
+                in_class = True
+            elif ch == "]":
+                in_class = False
+            elif ch == "/" and not in_class:
+                self.i += 1
+                while self.i < len(text) and text[self.i].isalpha():
+                    self.i += 1
+                return text[start:self.i]
+            elif ch == "\n":
+                break
+            self.i += 1
+        raise ValueError("regex tidak tertutup")
+
+    def _ident(self):
+        text = self.text
+        out = []
+        while self.i < len(text):
+            ch = text[self.i]
+            if ch == "\\" and self.i + 1 < len(text) \
+                    and text[self.i + 1] == "u":
+                value, self.i = _js_escape(text, self.i)
+                out.append(value)
+            elif ch.isalnum() or ch in "_$\u200c\u200d":
+                out.append(ch)
+                self.i += 1
+            else:
+                break
+        name = unicodedata.normalize("NFKC", "".join(out))
+        return name.replace("\u200c", "").replace("\u200d", "") \
+            .replace("\ufeff", "")
+
+
+def _fold_brackets(tokens):
+    out = []
+    i = 0
+    while i < len(tokens):
+        if tokens[i] == ("punct", "[") and i + 2 < len(tokens) \
+                and tokens[i + 1][0] == "str" \
+                and tokens[i + 2] == ("punct", "]") \
+                and re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*",
+                                 tokens[i + 1][1]) \
+                and out and (out[-1][0] in ("id", "num", "str", "tpl", "re")
+                             or out[-1] in (("punct", ")"),
+                                            ("punct", "]"),
+                                            ("punct", "?."))):
+            if out[-1] != ("punct", "?."):
+                out.append(("punct", "."))
+            out.append(("id", tokens[i + 1][1]))
+            i += 3
+            continue
+        out.append(tokens[i])
+        i += 1
+    return out
+
+
+def _simple_chain(tokens):
+    if len(tokens) == 1:
+        return tokens[0][0] in ("id", "str", "tpl", "num", "re")
+    if len(tokens) >= 3 and len(tokens) % 2 == 1 \
+            and tokens[0][0] == "id":
+        return all(tokens[j] in (("punct", "."), ("punct", "?."))
+                   and tokens[j + 1][0] == "id"
+                   for j in range(1, len(tokens), 2))
+    return False
+
+
+def _flatten_parens(tokens):
+    # Satu lintasan stack: kurung pengelompok isi rantai sederhana
+    # diratakan, kurung panggilan fungsi dipertahankan.
+    out = []
+    for token in tokens:
+        if token != ("punct", ")"):
+            out.append(token)
+            continue
+        depth = 0
+        start = None
+        for j in range(len(out) - 1, -1, -1):
+            if out[j] == ("punct", ")"):
+                depth += 1
+            elif out[j] == ("punct", "("):
+                if depth == 0:
+                    start = j
+                    break
+                depth -= 1
+        if start is None:
+            out.append(token)
+            continue
+        prev = out[start - 1] if start else None
+        call_like = prev is not None and (
+            prev[0] in ("num", "str", "tpl", "re")
+            or prev in (("punct", ")"), ("punct", "]"))
+            or (prev[0] == "id" and prev[1] not in _JS_KEYWORDS))
+        if not call_like and _simple_chain(out[start + 1:]):
+            inner = out[start + 1:]
+            del out[start:]
+            out.extend(inner)
+        else:
+            out.append(token)
+    return out
+
+
+def _fold_concat(tokens):
+    changed = True
+    while changed:
+        changed = False
+        out = []
+        i = 0
+        while i < len(tokens):
+            if i + 2 < len(tokens) and tokens[i][0] in ("str", "tpl") \
+                    and tokens[i + 1] == ("punct", "+") \
+                    and tokens[i + 2][0] in ("str", "tpl"):
+                out.append(("str", tokens[i][1] + tokens[i + 2][1]))
+                i += 3
+                changed = True
+                continue
+            out.append(tokens[i])
+            i += 1
+        tokens = _fold_brackets(_flatten_parens(out))
+    return tokens
+
+
+def normalize_js(text):
+    """(token ternormalisasi, token terlipat konkatenasi string)."""
+    scanner = _JsScanner(text)
+    scanner.scan()
+    tokens = scanner.tokens
+    for _ in range(8):
+        folded = _flatten_parens(_fold_brackets(tokens))
+        if folded == tokens:
+            break
+        tokens = folded
+    return tokens, _fold_concat(list(tokens))
+
+
+def _render_js(tokens):
+    out = []
+    for kind, value in tokens:
+        piece = json.dumps(value, ensure_ascii=False) \
+            if kind in ("str", "tpl") else value
+        if out and (out[-1][-1].isalnum() or out[-1][-1] in "_$") \
+                and (piece[0].isalnum() or piece[0] in "_$"):
+            out.append(" ")
+        out.append(piece)
+    return "".join(out)
+
+
+def _seq(tokens, start, expected):
+    return tokens[start:start + len(expected)] == expected
+
+
+def check_js_normalized(rel, text, mode, problems):
+    """mode: lib | browser | route. Menambah pelanggaran ke problems."""
+    try:
+        tokens, folded = normalize_js(text)
+    except (ValueError, IndexError) as exc:
+        problems.append(f"{rel}: JS gagal dinormalisasi ({exc})")
+        return ""
+    found = set()
+
+    def flag(why):
+        if why not in found:
+            found.add(why)
+            problems.append(f"{rel}: {why}")
+
+    allowed_require = {"lib": {"node:crypto", "node:net"},
+                       "route": {"./_lib"}, "browser": set()}[mode]
+    for view in (tokens, folded):
+        for i, (kind, value) in enumerate(view):
+            prev = view[i - 1] if i else None
+            nxt = view[i + 1] if i + 1 < len(view) else None
+            if kind in ("str", "tpl"):
+                if value in _FORBIDDEN_STRINGS:
+                    flag(f"string nama terlarang {value!r}")
+                if any(s in value for s in _SINK_SUBSTRINGS):
+                    flag(f"string sink terlarang {value!r}")
+                if "process" in value:
+                    flag("string process terlarang")
+                squashed = re.sub(r"[\x00-\x20]+", "", value).lower()
+                if squashed.startswith(("javascript:", "vbscript:",
+                                        "data:text/html")):
+                    flag("string URI skrip terlarang")
+                if re.fullmatch(r"(NEXT_PUBLIC_|SUPABASE_)[A-Z0-9_]+",
+                                value) and value not in (
+                        "NEXT_PUBLIC_",
+                        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"):
+                    flag(f"string nama env terlarang {value!r}")
+                continue
+            if kind != "id":
+                continue
+            if value in _FORBIDDEN_IDENTS:
+                flag(f"identifier terlarang {value}")
+            if value == "import":
+                flag("import terlarang")
+            if value == "globalThis":
+                if mode != "lib" or nxt != ("punct", ".") or \
+                        view[i + 2:i + 3] != [("id", "fetch")]:
+                    flag("globalThis hanya globalThis.fetch di _lib")
+            if value in ("setTimeout", "setInterval"):
+                # Hanya panggilan langsung callback panah berkurung:
+                # alias/bracket/string/template semua gagal.
+                if prev in (("punct", "."), ("punct", "?.")) \
+                        or nxt != ("punct", "(") \
+                        or view[i + 2:i + 3] != [("punct", "(")]:
+                    flag(f"{value} hanya panggilan langsung panah")
+            if value == "document" and nxt == ("punct", ".") \
+                    and view[i + 2:i + 3] in ([("id", "write")],
+                                              [("id", "writeln")]):
+                flag("document.write/writeln terlarang")
+            if value == "require":
+                arg = view[i + 2][1] if nxt == ("punct", "(") \
+                    and i + 3 < len(view) and view[i + 2][0] == "str" \
+                    and view[i + 3] == ("punct", ")") else None
+                if arg not in allowed_require:
+                    flag(f"require di luar allowlist {arg!r}")
+            if value == "module":
+                if nxt != ("punct", ".") or \
+                        view[i + 2:i + 3] != [("id", "exports")]:
+                    flag("module hanya module.exports")
+            if value == "exports" and prev == ("punct", ".") \
+                    and view[i - 2:i - 1] != [("id", "module")]:
+                flag("exports hanya module.exports")
+            if value in ("Object", "JSON"):
+                methods = {"entries", "assign", "keys", "values",
+                           "freeze", "defineProperty", "create",
+                           "fromEntries", "getOwnPropertyDescriptor"} \
+                    if value == "Object" else {"parse", "stringify"}
+                if nxt != ("punct", ".") or i + 2 >= len(view) \
+                        or view[i + 2][0] != "id" \
+                        or view[i + 2][1] not in methods:
+                    flag(f"alias {value} terlarang")
+    # String nama publishable persis hanya satu di _lib.
+    pub_count = sum(1 for kind, value in folded
+                    if kind in ("str", "tpl")
+                    and value == "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+    if pub_count != (1 if mode == "lib" else 0):
+        flag("string nama publishable harus persis satu di _lib")
+
+    # Klasifikasi setiap kemunculan e/env/process (pandangan belum
+    # terlipat: bracket konkatenasi/dinamis tetap terlihat dan gagal).
+    entries_count = 0
+    for i, (kind, value) in enumerate(tokens):
+        if kind != "id" or value not in ("e", "env", "process"):
+            continue
+        prev = tokens[i - 1] if i else None
+        nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+        nxt2 = tokens[i + 2] if i + 2 < len(tokens) else None
+        if mode != "lib":
+            if value in ("env", "process"):
+                flag(f"{value} terlarang di {mode}")
+            elif nxt in (("punct", "."), ("punct", "?."),
+                         ("punct", "[")) or prev == ("punct", "."):
+                flag("akses e.* terlarang di browser/route")
+            continue
+        if value == "process":
+            if not (prev == ("punct", "||") and nxt == ("punct", ".")
+                    and nxt2 == ("id", "env")
+                    and tokens[i + 3:i + 4] == [("punct", ",")]):
+                flag("process hanya process.env default depsOf")
+            continue
+        if value == "e":
+            if prev == ("id", "const") and _seq(tokens, i, [
+                    ("id", "e"), ("punct", "="), ("id", "env"),
+                    ("punct", "||"), ("punct", "{"), ("punct", "}"),
+                    ("punct", ";")]):
+                continue
+            if _seq(tokens, i - 4, [("id", "Object"), ("punct", "."),
+                                    ("id", "entries"), ("punct", "("),
+                                    ("id", "e"), ("punct", ")")]):
+                entries_count += 1
+                continue
+            if nxt == ("punct", ".") and nxt2 and nxt2[0] == "id":
+                if nxt2[1] not in ALLOWED_ENV_NAMES:
+                    flag(f"env di luar allowlist {nxt2[1]}")
+                continue
+            flag("e hanya akses allowlist/Object.entries(e) persis")
+            continue
+        # value == "env"
+        canonical = (
+            # const e = env || {};
+            (prev == ("punct", "=")
+             and tokens[i - 3:i - 1] == [("id", "const"), ("id", "e")]
+             and nxt == ("punct", "||"))
+            # readEnv(env) / function readEnv(env)
+            or (prev == ("punct", "(")
+                and tokens[i - 2:i - 1] == [("id", "readEnv")]
+                and nxt == ("punct", ")"))
+            # const { fetch: fetchImpl, env, now } = depsOf(deps);
+            or _seq(tokens, i - 6, [
+                ("id", "const"), ("punct", "{"), ("id", "fetch"),
+                ("punct", ":"), ("id", "fetchImpl"), ("punct", ","),
+                ("id", "env"), ("punct", ","), ("id", "now"),
+                ("punct", "}"), ("punct", "="), ("id", "depsOf"),
+                ("punct", "("), ("id", "deps"), ("punct", ")"),
+                ("punct", ";")])
+            # env: (deps && deps.env) || process.env,
+            or _seq(tokens, i, [
+                ("id", "env"), ("punct", ":"), ("punct", "("),
+                ("id", "deps"), ("punct", "&&"), ("id", "deps"),
+                ("punct", "."), ("id", "env"), ("punct", ")"),
+                ("punct", "||"), ("id", "process"), ("punct", "."),
+                ("id", "env"), ("punct", ",")])
+            or _seq(tokens, i - 7, [
+                ("id", "env"), ("punct", ":"), ("punct", "("),
+                ("id", "deps"), ("punct", "&&"), ("id", "deps"),
+                ("punct", "."), ("id", "env"), ("punct", ")"),
+                ("punct", "||"), ("id", "process"), ("punct", "."),
+                ("id", "env"), ("punct", ",")])
+            or _seq(tokens, i - 12, [
+                ("id", "env"), ("punct", ":"), ("punct", "("),
+                ("id", "deps"), ("punct", "&&"), ("id", "deps"),
+                ("punct", "."), ("id", "env"), ("punct", ")"),
+                ("punct", "||"), ("id", "process"), ("punct", "."),
+                ("id", "env"), ("punct", ",")]))
+        if canonical:
+            continue
+        if nxt == ("punct", ".") and nxt2 and nxt2[0] == "id" \
+                and prev != ("punct", "."):
+            if nxt2[1] not in ALLOWED_ENV_NAMES:
+                flag(f"env di luar allowlist {nxt2[1]}")
+            continue
+        flag("env hanya bentuk kanonis/akses allowlist persis")
+    if mode == "lib" and entries_count != 1:
+        flag("Object.entries(e) hanya pindai NEXT_PUBLIC persis satu")
+    return _render_js(folded)
+
+
+# ── Audit HTML allowlist tag/atribut ────────────────────────────────
+_HTML_TAGS = {
+    "html", "head", "meta", "title", "link", "script", "body",
+    "main", "header", "p", "h1", "h2", "button", "section", "form",
+    "label", "input", "dl", "div", "table", "thead", "tbody", "tr",
+    "th", "td", "span",
+}
+_HTML_ATTRS = {
+    "lang", "charset", "name", "content", "http-equiv", "rel",
+    "href", "src", "defer", "data-lang", "class", "id", "type",
+    "hidden", "role", "aria-live", "aria-label", "autocomplete",
+    "required", "maxlength", "inputmode", "pattern", "for",
+    "value", "placeholder", "scope", "colspan", "rowspan",
+    "disabled", "readonly",
+}
+
+
+class _HtmlAudit(HTMLParser):
+    def __init__(self, rel, problems):
+        super().__init__(convert_charrefs=True)
+        self.rel = rel
+        self.problems = problems
+
+    def _tag(self, tag, attrs):
+        if tag not in _HTML_TAGS:
+            self.problems.append(
+                f"{self.rel}: tag HTML di luar allowlist <{tag}>")
+        seen = set()
+        values = {}
+        for name, value in attrs:
+            if name in seen:
+                self.problems.append(
+                    f"{self.rel}: atribut HTML duplikat {name}")
+            seen.add(name)
+            values[name] = value or ""
+            if name not in _HTML_ATTRS:
+                self.problems.append(
+                    f"{self.rel}: atribut HTML terlarang {name}")
+            squashed = re.sub(r"[\x00-\x20]+", "",
+                              value or "").lower()
+            if squashed.startswith(("javascript:", "vbscript:",
+                                    "data:text/html")):
+                self.problems.append(
+                    f"{self.rel}: URI skrip HTML terlarang {name}")
+        if tag == "meta":
+            if "http-equiv" in values and \
+                    values["http-equiv"] != "Content-Security-Policy":
+                self.problems.append(
+                    f"{self.rel}: meta http-equiv hanya CSP persis")
+            if "name" in values and values["name"] not in (
+                    "viewport", "robots", "referrer"):
+                self.problems.append(
+                    f"{self.rel}: meta name di luar allowlist")
+            if "charset" in values and values["charset"] != "utf-8":
+                self.problems.append(
+                    f"{self.rel}: meta charset harus utf-8")
+        if tag == "link" and values.get("href") != "/admin/admin.css":
+            self.problems.append(f"{self.rel}: link href harus css sendiri")
+        if tag == "script" and values.get("src") != "/admin/admin.js":
+            self.problems.append(f"{self.rel}: script src harus js sendiri")
+        if tag in ("a", "form") and any(
+                k in values for k in ("href", "action", "formaction")):
+            self.problems.append(f"{self.rel}: tautan/aksi HTML terlarang")
+
+    def handle_starttag(self, tag, attrs):
+        self._tag(tag, attrs)
+
+    def handle_startendtag(self, tag, attrs):
+        self._tag(tag, attrs)
+
+
 def main() -> int:
     problems = []
     texts = {}
     # Pindai direktori: allowlist file+direktori persis, ekstra = gagal.
-    # Satu-satunya pengecualian: tests/__pycache__/*.pyc hasil test.
-    # __pycache__/.pyc di tempat lain, symlink di mana pun = gagal.
+    # Satu-satunya pengecualian: pyc nama persis hasil test, dan
+    # byte-nya dipindai pola secret. Pyc nama lain/tempat lain,
+    # symlink di mana pun = gagal.
     expected_dirs = {"admin", "admin/en", "api", "api/admin", "sql",
                      "tests", "tests/__pycache__"}
     found = set()
@@ -158,7 +777,12 @@ def main() -> int:
             if rel not in expected_dirs:
                 problems.append(f"direktori ekstra di luar allowlist: {rel}")
             continue
-        if re.fullmatch(r"tests/__pycache__/[^/]+\.pyc", rel):
+        if rel == "tests/__pycache__/test_checker_mutations.cpython-312.pyc":
+            data = path.read_bytes()
+            for pattern in SECRET_VALUE_PATTERNS:
+                if re.search(pattern.encode(), data):  # pyc jarang ada
+                    problems.append(
+                        f"{rel}: byte pyc memuat pola secret {pattern!r}")
             continue
         if path.is_file():
             found.add(rel)
@@ -209,26 +833,22 @@ def main() -> int:
                "nama secret/tabel admin terlarang di file browser")
         forbid(rel, r"access_token|refresh_token",
                "token terlarang di file browser")
+        forbid(rel, r"sb_", "fragmen kunci sb_ terlarang di browser")
 
-    # Sink DOM/eval terlarang di semua JS/HTML deployable, termasuk
-    # bentuk bracket/konkatenasi string dan setTimeout/Interval string.
-    for rel in BROWSER_FILES + ["api/admin/_lib.js"] + sorted(ROUTE_HANDLERS):
-        for pattern in SINK_PATTERNS:
-            forbid(rel, pattern, "sink DOM/eval terlarang")
-        deobfuscated = re.sub(
-            r"[\s'\"\`+\]]", "",
-            texts.get(rel, "").replace("[", "."))
-        for pattern in SINK_DEOBFUSCATED:
-            if re.search(pattern, deobfuscated):
+    # JS dinormalisasi dulu, lalu env/sink/eval/alias dicek di atas
+    # token: bentuk bracket/konkatenasi/escape/komentar/kurung setara
+    # bentuk polos. Pandangan terlipat juga dipindai pola secret
+    # (konkatenasi sb_+secret_ di browser dan sejenisnya).
+    js_modes = {"admin/admin.js": "browser", "api/admin/_lib.js": "lib"}
+    js_modes.update({rel: "route" for rel in ROUTE_HANDLERS})
+    for rel, mode in sorted(js_modes.items()):
+        folded_text = check_js_normalized(
+            rel, texts.get(rel, ""), mode, problems)
+        for pattern in SECRET_VALUE_PATTERNS:
+            if re.search(pattern, folded_text):
                 problems.append(
-                    f"{rel}: sink bracket/konkatenasi terlarang "
+                    f"{rel}: nilai secret konkatenasi terlarang "
                     f"(pola {pattern!r})")
-        forbid(rel, r"\bset(?:Timeout|Interval)\s*\(\s*['\"\`]",
-               "setTimeout/setInterval string terlarang")
-        forbid(rel,
-               r"\[\s*['\"\`]set(?:Timeout|Interval)['\"\`]\s*\]"
-               r"\s*\(\s*['\"\`]",
-               "setTimeout/setInterval bracket string terlarang")
     # Isi route delegasi persis: tidak ada logika tambahan di route.
     for rel, handler in sorted(ROUTE_HANDLERS.items()):
         expected = (f"'use strict';\nconst {{ {handler} }} = "
@@ -262,6 +882,15 @@ def main() -> int:
                 f"dapat {script_tags}")
         if texts.get(rel, "").lower().count("</script>") != 1:
             problems.append(f"{rel}: penutup script harus tepat satu")
+        _HtmlAudit(rel, problems).feed(texts.get(rel, ""))
+        raw_html = re.sub(r"[\x00-\x20]+", "",
+                          html.unescape(texts.get(rel, ""))).lower()
+        for needle in ("javascript:", "vbscript:", "srcdoc", "<svg",
+                       "<iframe", "<base", "<object", "<embed",
+                       "<math", "http-equiv=\"refresh\"",
+                       "http-equiv='refresh'", "http-equiv=refresh"):
+            if needle in raw_html:
+                problems.append(f"{rel}: HTML terlarang {needle!r}")
         forbid(rel, r"<style", "style inline terlarang")
         forbid(rel, r"\son\w+=", "handler inline terlarang")
         # C1 read-only: tidak ada kontrol mutasi di UI.
@@ -316,10 +945,31 @@ def main() -> int:
          "secret wajib ada + hanya bentuk sb_secret_ (absen = 503)"),
         ("name.startsWith('NEXT_PUBLIC_')",
          "semua NEXT_PUBLIC_* wajib dipindai secret-shaped"),
-        ("SECRET_SHAPED_NAME_RE.test(name)",
-         "nama NEXT_PUBLIC berbentuk secret wajib ditolak"),
-        ("SECRET_SHAPED_VALUE_RE.test(value)",
-         "nilai NEXT_PUBLIC berbentuk secret wajib ditolak"),
+
+
+        ("const SECRET_SHAPED_VALUE_RE = /" +
+         "|".join(SECRET_VALUE_PATTERNS) + "/;",
+         "daftar pola secret runtime harus persis daftar bersama"),
+        ("const SECRET_SHAPED_NAME_RE = /(SECRET|SERVICE[_-]?ROLE|"
+         "PRIVATE|PASSWORD|PASSWD|TOKEN|CREDENTIAL|ENCRYPTION|"
+         "API[_-]?KEY|AUTH|KEY|DSN|WEBHOOK|SIGNING|JWT|SESSION|"
+         "BEARER|PWD|PASS|CERT|SALT|SEED|SERVICE|ACCESS|ADMIN|"
+         "CONNECTION|DB[_-]?URL|BOT|MASTER)/i;",
+         "nama NEXT_PUBLIC secret-shaped harus persis daftar penuh"),
+        ("name.endsWith('_PUBLISHABLE_KEY')",
+         "pengecualian KEY hanya akhiran _PUBLISHABLE_KEY persis"),
+        ("SECRET_SHAPED_NAME_RE.test(nameForCheck)",
+         "nama NEXT_PUBLIC wajib dipindai sesudah pengecualian KEY"),
+        ("CONTROL_CHAR_RE.test(name)",
+         "nama env berkontrol/bidi/ZWSP wajib ditolak"),
+        ("CONTROL_CHAR_RE.test(value)",
+         "nilai NEXT_PUBLIC berkontrol/bidi/ZWSP wajib ditolak"),
+        ("const isPublishable = name === "
+         "'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY' &&",
+         "pengecualian publishable hanya nama persis"),
+        ("if (!isPublishable && SECRET_SHAPED_VALUE_RE.test(value)) "
+         "return null;",
+         "nilai NEXT_PUBLIC secret-shaped wajib ditolak"),
         ("sk_live_", "nilai NEXT_PUBLIC sk_live_ wajib ditolak"),
         ("sk-proj-", "nilai NEXT_PUBLIC sk-proj- wajib ditolak"),
         ("sk-ant-", "nilai NEXT_PUBLIC sk-ant- wajib ditolak"),
@@ -328,8 +978,10 @@ def main() -> int:
          "nama NEXT_PUBLIC PRIVATE/TOKEN wajib ditolak"),
         ("CREDENTIAL|ENCRYPTION|API[_-]?KEY|AUTH",
          "nama NEXT_PUBLIC CREDENTIAL/ENCRYPTION/API_KEY/AUTH wajib ditolak"),
-        (r"const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;",
-         "karakter kontrol URL/kunci wajib ditolak"),
+        (r"const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f-\u009f"
+         r"\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069"
+         r"\ufeff]/;",
+         "kontrol C0/C1/bidi/ZWSP URL/kunci wajib ditolak"),
         ("value === secret", "nilai publik sama dengan secret wajib ditolak"),
         ("e.VERCEL_ENV !== 'production'",
          "fail-closed kecuali VERCEL_ENV=production wajib"),
@@ -391,67 +1043,9 @@ def main() -> int:
            "mutasi upstream terlarang di C1 read-only")
     forbid(lib, r"/auth/v1/admin/users/[^']*ban|ban_duration",
            "mutasi ban C2 terlarang di C1")
-    # Env hanya allowlist persis, notasi dot MAUPUN bracket sama dicek.
-    for match in re.finditer(
-            r"\b(?:process\.env|env|e)\s*(?:\.\s*([A-Za-z_][A-Za-z0-9_]*)"
-            r"|\[\s*(['\x22])([A-Za-z_][A-Za-z0-9_]*)\2\s*\])",
-            texts.get(lib, "")):
-        var = match.group(1) or match.group(3)
-        if var not in ALLOWED_ENV_NAMES:
-            problems.append(f"{lib}: env di luar allowlist {var}")
-    # Akses env dinamis terlarang; satu-satunya enumerasi yang boleh
-    # adalah pindai NEXT_PUBLIC_* di readEnv.
-    forbid(lib, r"\b(?:process\.env|env|e)\s*\[(?!\s*['\x22])",
-           "akses env bracket dinamis terlarang")
-    forbid(lib,
-           r"Object\s*\.\s*(?:keys|values)\s*\(\s*(?:process\.env|env|e)\b",
-           "enumerasi env terlarang")
-    forbid(lib,
-           r"Object\s*\.\s*entries\s*\(\s*(?:process\.env|env)\b",
-           "enumerasi env terlarang")
-    forbid(lib, r"\.\.\.\s*(?:process\.env|env|e)\b",
-           "spread env terlarang")
-    if len(re.findall(r"Object\s*\.\s*entries\s*\(\s*e\s*\)",
-                      texts.get(lib, ""))) != 1:
-        problems.append(f"{lib}: Object.entries(e) hanya pindai NEXT_PUBLIC")
-    # process['env'] dan alias global terlarang; process.env dot hanya
-    # default depsOf tepat satu kali.
-    forbid(lib, r"process\s*\[\s*['\"\`]env['\"\`]\s*\]",
-           "process['env'] terlarang")
-    forbid(lib, r"\bprocess\s*\[", "akses bracket process terlarang")
-    forbid(lib, r"\bprocess\s*\?\.", "process?. terlarang")
-    forbid(lib,
-           r"\b(?:globalThis|global|window|self)\s*"
-           r"(?:\.\s*process|\[\s*['\"\`]process['\"\`]\s*\])",
-           "alias global process terlarang")
-    if len(re.findall(r"\bprocess\s*\.\s*env\b",
-                      texts.get(lib, ""))) != 1:
-        problems.append(f"{lib}: process.env hanya default depsOf")
-    # Nama env hasil konkatenasi string/template terlarang.
-    forbid(lib, r"\b(?:process\.env|env|e)\s*\[\s*['\x22][^'\x22]*['\x22]\s*\+",
-           "akses env konkatenasi string terlarang")
-    forbid(lib, r"\b(?:process\.env|env|e)\s*\[\s*\`",
-           "akses env template literal terlarang")
-    forbid(lib, r"['\x22][A-Z][A-Z0-9_]{2,}['\x22]\s*\+",
-           "konkatenasi nama env huruf besar terlarang")
-    forbid(lib, r"\b(?:process\.env|env|e)\s*\?\.",
-           "akses env optional chaining terlarang")
-    # Salinan env utuh terlarang: assign/stringify/clone/reflect.
-    forbid(lib,
-           r"Object\s*\.\s*assign\s*\([^;]*\b(?:process\.env|env|e)\b",
-           "Object.assign env terlarang")
-    forbid(lib,
-           r"JSON\s*\.\s*stringify\s*\(\s*(?:process\.env|env|e)\b",
-           "JSON.stringify env terlarang")
-    forbid(lib, r"structuredClone\s*\(\s*(?:process\.env|env|e)\b",
-           "structuredClone env terlarang")
-    forbid(lib,
-           r"Reflect\s*\.\s*get\s*\(\s*(?:process|env|e)\b",
-           "Reflect.get env/process terlarang")
-    forbid(lib, r"\}\s*=\s*(?:process\.env|env|e)\b",
-           "destructuring env terlarang")
-    forbid(lib, r"=\s*(?:process\.env|env|e)\s*;",
-           "alias env terlarang")
+    # Env hanya allowlist persis: klasifikasi token ternormalisasi
+    # di check_js_normalized (dot/bracket/(e).X/escape/alias/spread/
+    # destructure/Object/JSON/Reflect bentuk apa pun).
     need(lib, "net.isIP(first)", "validasi IP header wajib ketat")
     forbid(lib, r"SameSite=Lax", "SameSite=Lax terlarang, wajib Strict")
     # Urutan header IP: platform Vercel, lalu x-real-ip, baru xff.
@@ -499,7 +1093,7 @@ def main() -> int:
                  r"action: 'denied'", lib_text):
         problems.append(
             f"{lib}: audit denied langsung tanpa bucket ketat terlarang")
-    if lib_text.count("CONTROL_CHAR_RE.test(") != 3:
+    if lib_text.count("CONTROL_CHAR_RE.test(") != 5:
         problems.append(
             f"{lib}: cek karakter kontrol wajib di URL + kedua kunci")
     if lib_text.count("rateBuckets.clear()") != 1:

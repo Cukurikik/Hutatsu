@@ -184,6 +184,94 @@ await check('env: secret di nama publik / publishable salah bentuk ditolak', asy
   assert.equal(lib._readEnv({ ...ENV, SUPABASE_SECRET_KEY: '\u001b' + ENV.SUPABASE_SECRET_KEY }), null);
 });
 
+await check('env: pola secret bersama diperluas ditolak di NEXT_PUBLIC_*', async () => {
+  const joined = (...parts) => parts.join('');
+  const values = [
+    joined('sk_', 'test_', 'a'.repeat(16)),
+    joined('rk_', 'live_', 'a'.repeat(16)),
+    joined('rk_', 'test_', 'a'.repeat(16)),
+    joined('wh', 'sec_', 'a'.repeat(16)),
+    joined('gh', 'o_', 'a'.repeat(20)),
+    joined('gh', 'u_', 'a'.repeat(20)),
+    joined('github', '_pat_', 'a'.repeat(20)),
+    joined('AK', 'IA', 'A'.repeat(16)),
+    joined('AS', 'IA', 'A'.repeat(16)),
+    joined('postgres', '://user:', 'pass@host/db'),
+    joined('postgresql', '://user:', 'pass@host/db'),
+    joined('mongodb', '://user:', 'pass@host/db'),
+    joined('mongodb', '+srv://user:', 'pass@host/db'),
+    joined('redis', '://user:', 'pass@host/db'),
+    joined('rediss', '://user:', 'pass@host/db'),
+    joined('Bear', 'er ', 'a'.repeat(20)),
+    joined('bear', 'er ', 'a'.repeat(20)),
+    joined('AI', 'za', 'a'.repeat(20)),
+    joined('xai', '-', 'a'.repeat(20)),
+    joined('hf', '_', 'a'.repeat(20)),
+    joined('glpat', '-', 'a'.repeat(20)),
+    joined('S', 'G.', 'a'.repeat(20), '.', 'b'.repeat(20)),
+    joined('ya', '29.', 'a'.repeat(20)),
+    joined('sb_', 'secret_', 'a'.repeat(16)),
+    joined('sb_', 'publishable_', 'a'.repeat(16)),
+  ];
+  for (const value of values) {
+    assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: value }), null,
+      value.slice(0, 12));
+  }
+  // Publishable hanya sah persis di nama persisnya dengan nilai kunci
+  // itu sendiri; salinan di nama publik lain ditolak.
+  assert.equal(lib._readEnv({
+    ...ENV, NEXT_PUBLIC_FOO: ENV.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  }), null);
+  assert.ok(lib._readEnv(ENV));
+});
+
+await check('env: nama NEXT_PUBLIC diperluas ditolak, PUBLISHABLE_KEY persis sah', async () => {
+  for (const name of [
+      'NEXT_PUBLIC_FOO_KEY', 'NEXT_PUBLIC_DSN_X', 'NEXT_PUBLIC_WEBHOOK_X',
+      'NEXT_PUBLIC_SIGNING_X', 'NEXT_PUBLIC_JWT_X', 'NEXT_PUBLIC_SESSION_X',
+      'NEXT_PUBLIC_BEARER_X', 'NEXT_PUBLIC_PWD_X', 'NEXT_PUBLIC_PASS_X',
+      'NEXT_PUBLIC_CERT_X', 'NEXT_PUBLIC_SALT_X', 'NEXT_PUBLIC_SEED_X',
+      'NEXT_PUBLIC_SERVICE_X', 'NEXT_PUBLIC_ACCESS_X', 'NEXT_PUBLIC_ADMIN_X',
+      'NEXT_PUBLIC_CONNECTION_X', 'NEXT_PUBLIC_DB_URL',
+      'NEXT_PUBLIC_DB-URL', 'NEXT_PUBLIC_BOT_X', 'NEXT_PUBLIC_MASTER_X',
+      'NEXT_PUBLIC_PUBLISHABLE_KEY_EVIL',
+      'NEXT_PUBLIC_EVIL_PUBLISHABLE_KEY_SECRET']) {
+    assert.equal(lib._readEnv({ ...ENV, [name]: 'nilai-biasa' }), null, name);
+  }
+  assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO_PUBLISHABLE_KEY: 'nilai-biasa' }),
+    'akhiran _PUBLISHABLE_KEY persis bukan KEY terlarang');
+  assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'nilai-publik-biasa' }));
+});
+
+await check('env: kontrol C1/bidi/ZWSP di nama/nilai/kunci ditolak', async () => {
+  const controls = ['\u0080', '\u009f', '\u00ad', '\u200b', '\u200c',
+    '\u200d', '\u200e', '\u200f', '\u202a', '\u202e', '\u2060',
+    '\u2066', '\u2069', '\ufeff'];
+  for (const ch of controls) {
+    const label = 'U+' + ch.codePointAt(0).toString(16);
+    assert.equal(lib._readEnv({
+      ...ENV,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+        ENV.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY + ch,
+    }), null, label + ' publishable');
+    assert.equal(lib._readEnv({
+      ...ENV, SUPABASE_SECRET_KEY: ENV.SUPABASE_SECRET_KEY + ch,
+    }), null, label + ' secret');
+    assert.equal(lib._readEnv({
+      ...ENV, NEXT_PUBLIC_SUPABASE_URL: ENV.NEXT_PUBLIC_SUPABASE_URL + ch,
+    }), null, label + ' url');
+    assert.equal(lib._readEnv({
+      ...ENV, NEXT_PUBLIC_FOO: 'nilai' + ch + 'biasa',
+    }), null, label + ' nilai publik');
+    assert.equal(lib._readEnv({
+      ...ENV, ['NEXT_PUBLIC_FOO' + ch]: 'nilai-biasa',
+    }), null, label + ' nama publik');
+  }
+  assert.equal(lib._readEnv({
+    ...ENV, ['NEXT_PUBLIC' + '\u202e' + '_FOO']: 'nilai-biasa',
+  }), null, 'bidi menyamar sebelum awalan NEXT_PUBLIC_');
+});
+
 await check('tanpa cookie: 401, secret tidak disentuh', async () => {
   const { fetchImpl, calls } = fakeFetch();
   const res = mockRes();

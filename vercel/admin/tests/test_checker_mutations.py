@@ -7,7 +7,15 @@ whitespace), M3 (urutan IP, eviction terkunci, cap fail-closed,
 bucket audit unauth), LOW (Strict, logout, bersihkan client) dan
 re-review 14:41 (M-1 statement SQL persis, M-2 env/sink/script/
 pycache, M-3 secret-shaped/control, LOW bucket audit auth/email/
-busy MFA/fixture persis)."""
+busy MFA/fixture persis) dan re-review 14:50 (normalisasi JS:
+kurung/escape/komentar/bracket/konkatenasi env, alias/spread/
+Object/JSON/Reflect env, eval/Function/setTimeout alias, Reflect
+properti string, atob/fromCharCode, daftar secret bersama
+diperluas, nama/kontrol NEXT_PUBLIC, pyc nama persis+byte, HTML
+svg/meta-refresh/iframe-srcdoc/javascript/base/object/embed).
+Konstruksi secret palsu memakai join agar compiler tidak melipatnya
+menjadi byte secret-shaped di pyc test ini sendiri."""
+import os
 import shutil
 import subprocess
 import sys
@@ -25,36 +33,48 @@ def run_checker(root: Path) -> int:
     ).returncode
 
 
+def _link_or_copy(src, dst):
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+
+
 class CheckerMutations(unittest.TestCase):
+    def _copy(self, tmp: str) -> Path:
+        dst = Path(tmp) / "admin"
+        shutil.copytree(ROOT, dst,
+                        ignore=shutil.ignore_patterns("__pycache__"),
+                        copy_function=_link_or_copy)
+        return dst
+
     def mutate(self, rel: str, old: str, new: str) -> int:
         with tempfile.TemporaryDirectory() as tmp:
-            dst = Path(tmp) / "admin"
-            shutil.copytree(ROOT, dst,
-                            ignore=shutil.ignore_patterns("__pycache__"))
+            dst = self._copy(tmp)
             path = dst / rel
             text = path.read_text(encoding="utf-8")
             self.assertIn(old, text, f"needle mutasi tidak ada di {rel}")
+            path.unlink()  # putus hardlink sebelum menulis
             path.write_text(text.replace(old, new, 1), encoding="utf-8")
             return run_checker(dst)
 
     def add_file(self, rel: str, content: str) -> int:
         with tempfile.TemporaryDirectory() as tmp:
-            dst = Path(tmp) / "admin"
-            shutil.copytree(ROOT, dst,
-                            ignore=shutil.ignore_patterns("__pycache__"))
+            dst = self._copy(tmp)
             path = dst / rel
             path.parent.mkdir(parents=True, exist_ok=True)
+            if path.exists():
+                path.unlink()
             path.write_text(content, encoding="utf-8")
             return run_checker(dst)
 
     def append(self, rel: str, content: str) -> int:
         with tempfile.TemporaryDirectory() as tmp:
-            dst = Path(tmp) / "admin"
-            shutil.copytree(ROOT, dst,
-                            ignore=shutil.ignore_patterns("__pycache__"))
+            dst = self._copy(tmp)
             path = dst / rel
-            path.write_text(path.read_text(encoding="utf-8") + content,
-                            encoding="utf-8")
+            text = path.read_text(encoding="utf-8")
+            path.unlink()
+            path.write_text(text + content, encoding="utf-8")
             return run_checker(dst)
 
     def test_paket_asli_lolos(self):
@@ -176,7 +196,7 @@ class CheckerMutations(unittest.TestCase):
             '"value": "public"'), 0)
 
     def test_secret_di_readme_dan_tests_gagal(self):
-        fake = "sb_" + "secret_" + "mutasi123456789"
+        fake = "_".join(["sb", "secret", "mutasi123456789"])
         self.assertNotEqual(self.append("README.md", "\n" + fake + "\n"), 0)
         self.assertNotEqual(self.append(
             "tests/test_admin.mjs", "\n// " + fake + "\n"), 0)
@@ -335,12 +355,18 @@ class CheckerMutations(unittest.TestCase):
             "api/admin/_lib.js", "\nsetTimeout('evil()', 0);\n"), 0)
 
     def test_pycache_hanya_tests_pyc(self):
-        self.assertEqual(
-            self.add_file("tests/__pycache__/probe.cpython-312.pyc", "x"), 0)
+        exact = "tests/__pycache__/test_checker_mutations.cpython-312.pyc"
+        self.assertEqual(self.add_file(exact, "x"), 0)
+        secret = "_".join(["sb", "secret", "pycbyte123456789"])
+        self.assertNotEqual(self.add_file(exact, secret), 0)
+        bearer = "".join(["Bear", "er ", "a" * 20])
+        self.assertNotEqual(self.add_file(exact, bearer), 0)
         for rel in ("__pycache__/evil.pyc", "api/admin/__pycache__/evil.pyc",
                     "admin/__pycache__/evil.pyc", "tests/evil.pyc",
                     "tests/__pycache__/evil.py",
-                    "tests/__pycache__/sub/evil.pyc"):
+                    "tests/__pycache__/sub/evil.pyc",
+                    "tests/__pycache__/probe.cpython-312.pyc",
+                    "tests/__pycache__/test_checker_mutations.cpython-311.pyc"):
             with self.subTest(rel=rel):
                 self.assertNotEqual(self.add_file(rel, "x"), 0)
 
@@ -371,14 +397,58 @@ class CheckerMutations(unittest.TestCase):
                           "SERVICE[_-]?ROLE|PASSWORD")):
             with self.subTest(old=old):
                 self.assertNotEqual(self.mutate(lib, old, new), 0)
+        # Daftar bersama: menghapus alternatif nilai apa pun gagal.
+        for frag in (r"sb_publishable_[A-Za-z0-9_-]{8,}|",
+                     r"[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}|",
+                     r"sk_test_[A-Za-z0-9]{4,}|",
+                     r"rk_live_[A-Za-z0-9]{4,}|",
+                     r"rk_test_[A-Za-z0-9]{4,}|",
+                     r"whsec_[A-Za-z0-9]{4,}|",
+                     r"gh[ousr]_[A-Za-z0-9]{16,}|",
+                     r"ASIA[0-9A-Z]{16}|",
+                     r"postgres(?:ql)?:\/\/[^\s\/:@]+:[^\s\/@]+@|",
+                     r"mongodb(?:\+srv)?:\/\/[^\s\/:@]+:[^\s\/@]+@|",
+                     r"rediss?:\/\/[^\s\/:@]+:[^\s\/@]+@|",
+                     r"AIza[0-9A-Za-z_-]{10,}|",
+                     r"xai-[A-Za-z0-9]{8,}|",
+                     r"hf_[A-Za-z0-9]{16,}|",
+                     r"glpat-[A-Za-z0-9_-]{10,}|",
+                     r"SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|",
+                     r"ya29\.[A-Za-z0-9_-]{10,}|"):
+            with self.subTest(frag=frag[:24]):
+                self.assertNotEqual(self.mutate(lib, frag, ""), 0)
+        # Nama NEXT_PUBLIC: menghapus token apa pun gagal.
+        for frag in ("AUTH|KEY|", "|DSN|", "|WEBHOOK|", "|SIGNING|",
+                     "|JWT|", "|SESSION|", "|BEARER|", "|PWD|",
+                     "|PASS|", "|CERT|", "|SALT|", "|SEED|",
+                     "|SERVICE|", "|ACCESS|", "|ADMIN|",
+                     "|CONNECTION|", r"|DB[_-]?URL|", "|BOT|",
+                     "|MASTER"):
+            with self.subTest(frag=frag):
+                replacement = "AUTH|" if frag == "AUTH|KEY|" else \
+                    "" if frag == "|MASTER" else "||"
+                self.assertNotEqual(
+                    self.mutate(lib, frag, replacement), 0)
+        self.assertNotEqual(self.mutate(
+            lib, "name.endsWith('_PUBLISHABLE_KEY')",
+            "name.includes('PUBLISHABLE_KEY')"), 0)
+        self.assertNotEqual(self.mutate(
+            lib, "'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY' &&",
+            "'NEXT_PUBLIC_FOO' &&"), 0)
 
     def test_karakter_kontrol_dilemahkan_gagal(self):
-        self.assertNotEqual(self.mutate(
-            "api/admin/_lib.js",
-            r"const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;",
-            r"const CONTROL_CHAR_RE = /[\u0000-\u001f]/;"), 0)
-        self.assertNotEqual(self.mutate(
-            "api/admin/_lib.js", "CONTROL_CHAR_RE.test(key)", "false"), 0)
+        lib = "api/admin/_lib.js"
+        for frag in (r"\u007f-\u009f", r"\u00ad", r"\u200b-\u200f",
+                     r"\u202a-\u202e", r"\u2060", r"\u2066-\u2069",
+                     r"\ufeff"):
+            with self.subTest(frag=frag):
+                self.assertNotEqual(self.mutate(lib, frag, ""), 0)
+        for needle in ("CONTROL_CHAR_RE.test(name)",
+                       "CONTROL_CHAR_RE.test(value)",
+                       "CONTROL_CHAR_RE.test(key)",
+                       "CONTROL_CHAR_RE.test(secret)"):
+            with self.subTest(needle=needle):
+                self.assertNotEqual(self.mutate(lib, needle, "false"), 0)
 
     # ── Re-review LOW ───────────────────────────────────────────────
     def test_bucket_audit_auth_dilemahkan_gagal(self):
@@ -408,14 +478,171 @@ class CheckerMutations(unittest.TestCase):
             "return refreshStage();"), 0)
 
     def test_fixture_test_persis_bukan_prefix(self):
-        fake = "sb_" + "secret_" + "testkey123456789"
+        fake = "_".join(["sb", "secret", "testkey123456789"])
         self.assertNotEqual(self.append(
             "tests/test_admin.mjs", "\n// " + fake + "EXTRA\n"), 0)
         self.assertNotEqual(self.append(
             "tests/test_admin.mjs", "\n// " + fake + "\n"), 0)
-        pub = "sb_" + "publishable_" + "testkey123456"
+        pub = "_".join(["sb", "publishable", "testkey123456"])
         self.assertNotEqual(self.append(
             "tests/test_admin.mjs", "\n// " + pub + "EXTRA\n"), 0)
+
+    # ── Re-review 14:50: normalisasi JS ─────────────────────────────
+    def test_env_normalisasi_kurung_escape_komentar_gagal(self):
+        lib = "api/admin/_lib.js"
+        for code in (
+                "\nconst evilA = (e).SUPABASE_SERVICE_ROLE_KEY;\n",
+                "\nconst evilB = ((env)).EVIL;\n",
+                "\nconst evilC = e.SUPABASE_\\u0053ERVICE_ROLE_KEY;\n",
+                "\nconst evilD = \\u0065.SUPABASE_SERVICE_ROLE_KEY;\n",
+                "\nconst evilE = proc\\u0065ss.env;\n",
+                "\nconst evilF = process.\\u0065nv;\n",
+                "\nconst evilG = e['\\u0053UPABASE_SERVICE_ROLE_KEY'];\n",
+                "\nconst evilH = e['\\x53UPABASE_SERVICE_ROLE_KEY'];\n",
+                "\nconst evilI = e[`SUPABASE_SERVICE_ROLE_KEY`];\n",
+                "\nconst evilJ = e['SUPABASE_SERVICE_ROLE_KEY '];\n",
+                "\nconst evilK = e /*c*/ . /*c*/ SUPABASE_SERVICE_ROLE_KEY;\n",
+                "\nconst evilL = e?.SUPABASE_SECRET_KEY;\n",
+                "\nconst evilM = e[atob('U1VQ')];\n",
+                "\nconst evilN = e[String.fromCharCode(83)];\n",
+                "\nconst evilO = globalThis.process.env;\n",
+                "\nconst evilP = globalThis['process']['env'];\n",
+                "\nconst evilQ = window.process.env;\n",
+                "\nconst evilR = require('node:process').env;\n",
+                "\nconst evilS = require('fs');\n",
+                "\nimport('node:process');\n",
+                "\nconst evilT = process.env.SUPABASE_SECRET_KEY;\n",
+                "\nconst evilU = deps.env;\n",
+                "\nconst { env: evilV } = depsOf(deps);\n"):
+            with self.subTest(code=code.strip()[:40]):
+                self.assertNotEqual(self.append(lib, code), 0)
+
+    def test_env_alias_spread_object_json_reflect_gagal(self):
+        lib = "api/admin/_lib.js"
+        for code in (
+                "\nconst aliasA = e;\n",
+                "\nconst aliasB = env;\n",
+                "\nconst aliasC = (e);\n",
+                "\nlet aliasD; aliasD = e;\n",
+                "\nconst aliasE = e || {};\n",
+                "\nconst { SUPABASE_SECRET_KEY: aliasF } = e;\n",
+                "\nconst { ...aliasG } = e;\n",
+                "\nconst aliasH = { ...e };\n",
+                "\nconst aliasI = [...Object.values(e)];\n",
+                "\nObject.keys(e);\n",
+                "\nObject.values(env);\n",
+                "\nObject.entries(env);\n",
+                "\nObject.assign({}, env);\n",
+                "\nJSON.stringify(env);\n",
+                "\nJSON.stringify(((e)));\n",
+                "\nReflect.get(e, 'SUPABASE_SECRET_KEY');\n",
+                "\nReflect.set(e, 'X', 1);\n",
+                "\nReflect.ownKeys(e);\n",
+                "\nstructuredClone(e);\n",
+                "\nObject.freeze(e);\n",
+                "\nconst aliasJ = { env: e };\n",
+                "\nfunction leak(x) { return x; } leak(e);\n",
+                "\nconst O = Object; O.keys(e);\n"):
+            with self.subTest(code=code.strip()[:40]):
+                self.assertNotEqual(self.append(lib, code), 0)
+
+    def test_eval_function_settimeout_alias_reflect_atob_gagal(self):
+        lib = "api/admin/_lib.js"
+        for code in (
+                "\nev\\u0061l(x);\n",
+                "\n(eval)(x);\n",
+                "\nconst fA = eval;\n",
+                "\nwindow['eval'](x);\n",
+                "\nx['ev' + 'al'](x);\n",
+                "\nconst kA = 'eval';\n",
+                "\n(Function)('return 1');\n",
+                "\nconst fB = Function;\n",
+                "\nx['Func' + 'tion']('return 1');\n",
+                "\nconst tA = setTimeout; tA('evil', 0);\n",
+                "\nconst tB = window.setTimeout; tB('evil', 0);\n",
+                "\nwindow['setTimeout']('evil', 0);\n",
+                "\nsetTimeout(`evil`, 0);\n",
+                "\nconst { setTimeout: tC } = window; tC('evil', 0);\n",
+                "\nsetInterval('evil', 0);\n",
+                "\nReflect.get(obj, 'innerHTML');\n",
+                "\nReflect.set(obj, 'x', 1);\n",
+                "\nReflect['get'](obj, 'y');\n",
+                "\nconst R = Reflect;\n",
+                "\nobj[atob('aW5uZXJIVE1M')] = x;\n",
+                "\nobj[String.fromCharCode(105, 110)] = x;\n",
+                "\nString['fromCharCode'](105);\n",
+                "\nconst aA = atob;\n",
+                "\ntd.inner\\u0048TML = x;\n",
+                "\ndocument['wr' + 'ite'](x);\n"):
+            with self.subTest(code=code.strip()[:40]):
+                self.assertNotEqual(self.append(lib, code), 0)
+        self.assertNotEqual(self.append(
+            "admin/admin.js", "\nvar t = setTimeout; t('evil', 0);\n"), 0)
+        self.assertNotEqual(self.append(
+            "admin/admin.js", "\nvar x = process.env;\n"), 0)
+
+    def test_browser_sb_konkatenasi_gagal(self):
+        for code in ("\nvar xA = 'sb_' + 'secret_' + 'abcdefgh';\n",
+                     "\nvar xB = 'sb' + '_secret_' + 'abcdefgh';\n",
+                     "\nvar xC = `sb_${''}secret_abcdefgh`;\n",
+                     "\nvar xD = 's' + 'b_secret_abcdefgh';\n"):
+            with self.subTest(code=code.strip()[:40]):
+                self.assertNotEqual(self.append("admin/admin.js", code), 0)
+        self.assertNotEqual(self.append(
+            "api/admin/_lib.js",
+            "\nconst xE = 'sk_' + 'live_' + 'abcdefgh';\n"), 0)
+
+    def test_secret_baru_di_paket_gagal(self):
+        values = [
+            "".join(["sk_", "test_", "a" * 16]),
+            "".join(["rk_", "live_", "a" * 16]),
+            "".join(["wh", "sec_", "a" * 16]),
+            "".join(["gh", "o_", "a" * 20]),
+            "".join(["AK", "IA", "A" * 16]),
+            "".join(["AS", "IA", "A" * 16]),
+            "".join(["postgres", "://user:", "pass@host/db"]),
+            "".join(["mongodb", "://user:", "pass@host/db"]),
+            "".join(["redis", "://user:", "pass@host/db"]),
+            "".join(["Bear", "er ", "a" * 20]),
+            "".join(["AI", "za", "a" * 20]),
+            "".join(["xai", "-", "a" * 20]),
+            "".join(["hf", "_", "a" * 20]),
+            "".join(["glpat", "-", "a" * 20]),
+            "".join(["S", "G.", "a" * 20, ".", "b" * 20]),
+            "".join(["ya", "29.", "a" * 20]),
+        ]
+        for value in values:
+            with self.subTest(value=value[:12]):
+                self.assertNotEqual(
+                    self.append("README.md", "\n" + value + "\n"), 0)
+
+    def test_html_svg_meta_iframe_javascript_base_object_embed_gagal(self):
+        html_rel = "admin/index.html"
+        for snippet in (
+                '<svg onload="evil()"></svg>',
+                '<svg/onload="evil()">',
+                '<meta http-equiv="refresh" content="0;url=/evil">',
+                '<META HTTP-EQUIV="REFRESH" content="0">',
+                '<iframe srcdoc="<p>x</p>"></iframe>',
+                '<iframe src="/evil"></iframe>',
+                '<a href="javascript:evil()">x</a>',
+                '<base href="/evil/">',
+                '<object data="/evil"></object>',
+                '<embed src="/evil">',
+                '<math><annotation-xml encoding="text/html">x'
+                '</annotation-xml></math>',
+                '<img src="x" onerror="evil()">',
+                '<details open ontoggle="evil()">x</details>',
+                '<div style="color:red">x</div>'):
+            with self.subTest(snippet=snippet[:40]):
+                self.assertNotEqual(self.mutate(
+                    html_rel, "</body>", snippet + "</body>"), 0)
+        self.assertNotEqual(self.mutate(
+            html_rel, '<form id="login-form">',
+            '<form id="login-form" action="java&#115;cript:evil()">'), 0)
+        self.assertNotEqual(self.mutate(
+            html_rel, '<body data-lang="id">',
+            '<body data-lang="id" onload="evil()">'), 0)
 
 
 if __name__ == "__main__":
