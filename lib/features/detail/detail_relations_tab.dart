@@ -12,7 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 
-
+import 'detail_image_pipeline.dart';
 import 'detail_tab_widgets.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -174,7 +174,30 @@ class RelationsTab extends StatelessWidget {
               : 2 / 3,
           child: (r.cover != null && r.cover!.isNotEmpty)
               ? CachedNetworkImage(
-                  imageUrl: r.cover!,
+                  // Poster tier: derivative + bucketed decode sized to
+                  // the grid card, in the poster disk tier so a grid
+                  // of relations cannot evict the hero backdrop.
+                  imageUrl: detailTierArtUrl(
+                    r.cover!,
+                    tier: DetailImageTier.poster,
+                    neededPx: detailDecodeWidth(
+                      logicalWidth:
+                          (MediaQuery.sizeOf(context).width - 32) /
+                          posterGridColumns(context, tabletFit: true),
+                      dpr: MediaQuery.devicePixelRatioOf(context),
+                      tier: DetailImageTier.poster,
+                    ),
+                  ),
+                  cacheManager: DetailImageCache.managerFor(
+                    DetailImageTier.poster,
+                  ),
+                  memCacheWidth: detailDecodeWidth(
+                    logicalWidth:
+                        (MediaQuery.sizeOf(context).width - 32) /
+                        posterGridColumns(context, tabletFit: true),
+                    dpr: MediaQuery.devicePixelRatioOf(context),
+                    tier: DetailImageTier.poster,
+                  ),
                   fit: BoxFit.cover,
                   placeholder: (_, _) =>
                       Container(color: AppColors.surface2),

@@ -16,6 +16,7 @@ class _Hero extends StatelessWidget {
     this.onTapFullscreen,
     this.tint,
     this.imageDecodeWidth = 800,
+    this.imageTier = DetailImageTier.backdrop,
     this.pull,
   });
 
@@ -27,6 +28,10 @@ class _Hero extends StatelessWidget {
   final Map<String, String>? coverHeaders;
   final bool hasCover;
   final int imageDecodeWidth;
+
+  /// Which cache/decode tier the cover belongs to: a wide backdrop or
+  /// the poster fallback. Decides the disk tier and decode buckets.
+  final DetailImageTier imageTier;
 
   /// The lookup is shared across rebuilds; only this hero listens to it.
   final Future<String?>? trailer;
@@ -69,7 +74,11 @@ class _Hero extends StatelessWidget {
             ColoredBox(color: AppColors.surface2),
       );
     }
-    return _FocusedCover(url: WebUrl(coverUrl), headers: coverHeaders);
+    return _FocusedCover(
+      url: WebUrl(coverUrl),
+      headers: coverHeaders,
+      tier: imageTier,
+    );
   }
 
   @override
@@ -846,10 +855,15 @@ class _HeroFade extends StatelessWidget {
 /// reads as a blink): it shows at once, framed from the cache when the focus is
 /// known, and otherwise eases into its framing once that is worked out.
 class _FocusedCover extends StatefulWidget {
-  const _FocusedCover({required this.url, required this.headers});
+  const _FocusedCover({
+    required this.url,
+    required this.headers,
+    required this.tier,
+  });
 
   final WebUrl url;
   final Map<String, String>? headers;
+  final DetailImageTier tier;
 
   @override
   State<_FocusedCover> createState() => _FocusedCoverState();
@@ -865,6 +879,11 @@ class _FocusedCoverState extends State<_FocusedCover> {
   int _decodeWidth = 0;
   int _decodeHeight = 0;
 
+  /// True once any frame has shown. The blur placeholder is only for
+  /// the first load; a later URL upgrade crossfades over the picture
+  /// already on screen instead of covering it with blur.
+  bool _hasShownFrame = false;
+
   @override
   void initState() {
     super.initState();
@@ -874,6 +893,12 @@ class _FocusedCoverState extends State<_FocusedCover> {
   @override
   void didUpdateWidget(_FocusedCover old) {
     super.didUpdateWidget(old);
+    if (old.tier != widget.tier) {
+      // Poster fallback upgraded to a backdrop (or back): the decode
+      // buckets differ, so the kept first-layout size would decode
+      // the new tier at the old tier's width.
+      _boxAspect = 0;
+    }
     if (old.url != widget.url) _load(widget.url);
   }
 
@@ -881,7 +906,11 @@ class _FocusedCoverState extends State<_FocusedCover> {
     _focus = backdropFocusCached(url);
     if (_focus != null) return;
     backdropFocusFor(
-      CachedNetworkImageProvider(url, headers: widget.headers),
+      CachedNetworkImageProvider(
+        url,
+        headers: widget.headers,
+        cacheManager: DetailImageCache.managerFor(widget.tier),
+      ),
       key: url,
     ).then((focus) {
       if (!mounted || widget.url != url || focus == null) return;
@@ -894,18 +923,30 @@ class _FocusedCoverState extends State<_FocusedCover> {
     return LayoutBuilder(
       builder: (context, c) {
         if (_boxAspect == 0 && c.maxHeight > 0) {
-          final dpr = MediaQuery.devicePixelRatioOf(context);
           _boxAspect = c.maxWidth / c.maxHeight;
-          _decodeWidth = (c.maxWidth * dpr).round();
-          _decodeHeight = (c.maxHeight * dpr * 1.15).round();
+          // Bucketed decode for this screen and tier, kept from the
+          // first layout so pull/scroll never re-decodes at a new size.
+          final decode = detailHeroDecodeSize(
+            boxWidth: c.maxWidth,
+            boxHeight: c.maxHeight,
+            dpr: MediaQuery.devicePixelRatioOf(context),
+            tier: widget.tier,
+          );
+          _decodeWidth = decode.width;
+          _decodeHeight = decode.height;
         }
         final bias = _focus?.biasFor(_boxAspect) ?? 0.0;
         // Decoded to fit the hero in both directions, so a tall picture cannot
         // cost more than the hero itself needs.
-        final image = heroImage(
-          CachedNetworkImageProvider(widget.url, headers: widget.headers),
-          screenWidth: _decodeWidth,
-          cardHeight: _decodeHeight,
+        final image = ResizeImage(
+          CachedNetworkImageProvider(
+            widget.url,
+            headers: widget.headers,
+            cacheManager: DetailImageCache.managerFor(widget.tier),
+          ),
+          width: _decodeWidth,
+          height: _decodeHeight,
+          policy: ResizeImagePolicy.fit,
         );
         return Stack(
           fit: StackFit.expand,
@@ -929,7 +970,26 @@ class _FocusedCoverState extends State<_FocusedCover> {
                   image: image,
                   fit: BoxFit.cover,
                   alignment: Alignment(x, 0),
-                  frameBuilder: imageFadeIn,
+                  frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                    if (frame != null) _hasShownFrame = true;
+                    if (wasSynchronouslyLoaded) return child;
+                    if (frame == null && !_hasShownFrame) {
+                      // First load: blurred tiny derivative in the
+                      // hero's own geometry, not a flat colour block.
+                      return DetailBlurPlaceholder(
+                        url: widget.url,
+                        tier: widget.tier,
+                        headers: widget.headers,
+                        alignment: Alignment(x, 0),
+                      );
+                    }
+                    return AnimatedOpacity(
+                      opacity: frame == null ? 0 : 1,
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                      child: child,
+                    );
+                  },
                   gaplessPlayback: true,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),

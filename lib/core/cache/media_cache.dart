@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'app_image_cache.dart';
+import '../../features/detail/detail_image_pipeline.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
@@ -34,6 +35,11 @@ class MediaCache {
     } catch (_) {}
     try {
       await DefaultCacheManager().emptyCache();
+    } catch (_) {}
+    // Detail poster/backdrop tiers are separate stores; clear them too
+    // or "clear cache" would leave Detail art behind.
+    try {
+      await DetailImageCache.clear();
     } catch (_) {}
     // 2. In-memory image cache.
     try {

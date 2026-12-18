@@ -22,11 +22,11 @@ import '../../core/zmode/metadata_provider_prefs.dart';
 import '../../core/ui/adaptive_layout.dart';
 import 'letterbox_detector.dart';
 import '../../core/ui/backdrop_focus.dart';
-import '../../core/ui/image_fade.dart';
 import '../../core/ui/detail_prefs.dart';
 import '../../core/ui/poster_palette.dart';
 import '../../core/ui/mobile_hero_art.dart';
 import '../../core/ui/tmdb_hero_banner.dart';
+import 'detail_image_pipeline.dart';
 import 'detail_metadata_provenance.dart';
 import '../../core/models/film.dart';
 import '../../core/zmode/metadata_filters.dart';
@@ -1252,8 +1252,19 @@ class _DetailViewState extends State<_DetailView>
     // there is no backdrop.
     final heroBackdrop = banner ?? item.landscapePoster;
     final heroIsBackdrop = heroBackdrop?.trim().isNotEmpty == true;
-    final coverUrl =
-        homeHeroArt(detail.cover ?? item.cover, ImageUrl.fromNullable(heroBackdrop)) ?? '';
+    final heroTier = heroIsBackdrop
+        ? DetailImageTier.backdrop
+        : DetailImageTier.poster;
+    // Ask for the derivative this screen needs instead of TMDB
+    // `original` on every phone; decode is bucketed in the hero.
+    final heroSize = MediaQuery.sizeOf(context);
+    final coverUrl = detailHeroArtUrl(
+      homeHeroArt(detail.cover ?? item.cover, ImageUrl.fromNullable(heroBackdrop)) ?? '',
+      boxWidth: heroSize.width,
+      boxHeight: _heroHeight,
+      dpr: MediaQuery.devicePixelRatioOf(context),
+      tier: heroTier,
+    );
     final coverHeaders = detail.coverHeaders ?? item.coverHeaders;
     final hasCover = coverUrl.isNotEmpty;
 
@@ -1637,12 +1648,15 @@ class _DetailViewState extends State<_DetailView>
                           background: RepaintBoundary(
                             child: _Hero(
                               coverUrl: ImageUrl(coverUrl),
-                              // A backdrop is wide and needs more pixels than a tall
-                              // poster to fill the hero. Capped at 2000 so a poster
-                              // fallback stays small.
-                              imageDecodeWidth: heroIsBackdrop
-                                  ? math.min(heroDecodeMaxWidth, 2000)
-                                  : mobileHeroDecodeWidth(item.sourceId, 800),
+                              imageTier: heroTier,
+                              // Native-source covers decode at the same
+                              // bucketed width the cached path uses.
+                              imageDecodeWidth: detailHeroDecodeSize(
+                                boxWidth: heroSize.width,
+                                boxHeight: _heroHeight,
+                                dpr: MediaQuery.devicePixelRatioOf(context),
+                                tier: heroTier,
+                              ).width,
                               coverHeaders: coverHeaders,
                               hasCover: hasCover,
                               tint: ThemeController.adaptiveColour
