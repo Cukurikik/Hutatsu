@@ -14,6 +14,9 @@
 /// minimal per item yang disetujui + blob backup
 /// terenkripsi saja, tanpa kredensial apa pun, dan
 /// gate pemanggilan fail-closed pola yang sama.
+/// Plugin player dan metadata (poster, rating, lirik,
+/// rekomendasi) dengan registry + gate runtime
+/// fail-closed pola yang sama.
 library;
 
 export 'hutatsu_plugin_artifact.dart';
@@ -22,5 +25,7 @@ export 'hutatsu_plugin_index.dart';
 export 'hutatsu_plugin_manifest.dart';
 export 'hutatsu_plugin_reader.dart';
 export 'hutatsu_plugin_sync.dart';
+export 'metadata/hutatsu_plugin_metadata.dart';
+export 'player/hutatsu_plugin_player.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';
