@@ -9492,4 +9492,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get managedExtPermLockPolicyProvide =>
       'Política de bloqueio do perfil (apenas reforçar)';
+
+  @override
+  String get pluginInstallBannerTitle => 'Extensões gerenciadas';
+
+  @override
+  String get pluginInstallBannerBody =>
+      'O Hutatsu interpreta apenas entradas declarativas verificadas por hash. Código de terceiros nunca é executado. As extensões permanecem desativadas até serem ativadas por perfil, e a instalação é fechada para perfis infantis e anônimos.';
 }

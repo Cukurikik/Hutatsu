@@ -4182,5 +4182,7 @@
 	"managedExtPermNotificationPolicyProvide": "Notification policy (triggers and quiet hours)",
 	"managedExtPermNotificationShow": "إظهار الإشعارات",
 	"managedExtPermCastProvide": "البث إلى الأجهزة (يرسل الوسائط والعنوان)",
-	"managedExtPermLockPolicyProvide": "سياسة قفل الملف الشخصي (تشديد فقط)"
+	"managedExtPermLockPolicyProvide": "سياسة قفل الملف الشخصي (تشديد فقط)",
+	"pluginInstallBannerTitle": "الإضافات المُدارة",
+	"pluginInstallBannerBody": "يفسّر Hutatsu فقط الإدخالات التصريحية المتحقق من بصمتها. لا يتم تشغيل كود طرف ثالث أبدًا. تبقى الإضافات متوقفة حتى يتم تفعيلها لكل ملف شخصي، والتثبيت مغلق لملفات الأطفال والوضع الخفي."
 }

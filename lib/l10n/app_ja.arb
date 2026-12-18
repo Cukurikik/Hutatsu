@@ -3963,5 +3963,7 @@
 	"managedExtPermNotificationPolicyProvide": "Notification policy (triggers and quiet hours)",
 	"managedExtPermNotificationShow": "通知を表示",
 	"managedExtPermCastProvide": "デバイスへキャスト（メディアとタイトルを送信）",
-	"managedExtPermLockPolicyProvide": "プロフィールロックポリシー（強化のみ）"
+	"managedExtPermLockPolicyProvide": "プロフィールロックポリシー（強化のみ）",
+	"pluginInstallBannerTitle": "管理対象の拡張機能",
+	"pluginInstallBannerBody": "Hutatsu はハッシュ検証済みの宣言的エントリのみを解釈します。サードパーティのコードは決して実行されません。拡張機能はプロフィールごとに有効化するまでオフのままで、キッズとシークレットプロフィールではインストールできません。"
 }

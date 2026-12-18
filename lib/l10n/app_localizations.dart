@@ -16310,6 +16310,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile lock policy (can only tighten)'**
   String get managedExtPermLockPolicyProvide;
+
+  /// No description provided for @pluginInstallBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed extensions'**
+  String get pluginInstallBannerTitle;
+
+  /// No description provided for @pluginInstallBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only hash-verified declarative entries are interpreted by Hutatsu. Third-party code is never run. Extensions stay off until enabled per profile, and install is closed for Kids and incognito profiles.'**
+  String get pluginInstallBannerBody;
 }
 
 class _AppLocalizationsDelegate

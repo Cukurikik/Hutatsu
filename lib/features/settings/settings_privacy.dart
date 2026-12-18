@@ -421,6 +421,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       body: SettingsSearchList(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
         children: [
+          const HutatsuPluginInstallBanner(),
           SettingsCard(
             children: [
               SettingsTile(

@@ -9225,4 +9225,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get managedExtPermLockPolicyProvide => 'プロフィールロックポリシー（強化のみ）';
+
+  @override
+  String get pluginInstallBannerTitle => '管理対象の拡張機能';
+
+  @override
+  String get pluginInstallBannerBody =>
+      'Hutatsu はハッシュ検証済みの宣言的エントリのみを解釈します。サードパーティのコードは決して実行されません。拡張機能はプロフィールごとに有効化するまでオフのままで、キッズとシークレットプロフィールではインストールできません。';
 }

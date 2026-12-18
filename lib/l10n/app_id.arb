@@ -4284,5 +4284,7 @@
 	"managedExtPermNotificationPolicyProvide": "Kebijakan notifikasi (pemicu dan jam tenang)",
 	"managedExtPermNotificationShow": "Menampilkan notifikasi",
 	"managedExtPermCastProvide": "Cast ke perangkat (mengirim media dan judul)",
-	"managedExtPermLockPolicyProvide": "Kebijakan kunci profil (hanya memperketat)"
+	"managedExtPermLockPolicyProvide": "Kebijakan kunci profil (hanya memperketat)",
+	"pluginInstallBannerTitle": "Ekstensi terkelola",
+	"pluginInstallBannerBody": "Hanya entry deklaratif terverifikasi hash yang ditafsirkan Hutatsu. Kode pihak ketiga tidak pernah dijalankan. Ekstensi tetap nonaktif sampai diaktifkan per profil, dan pemasangan tertutup untuk profil Anak dan mode samaran."
 }

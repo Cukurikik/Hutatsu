@@ -4182,5 +4182,7 @@
 	"managedExtPermNotificationPolicyProvide": "Notification policy (triggers and quiet hours)",
 	"managedExtPermNotificationShow": "Bildirim gösterme",
 	"managedExtPermCastProvide": "Cihazlara yayınlama (medya ve başlık)",
-	"managedExtPermLockPolicyProvide": "Profil kilit ilkesi (yalnızca sıkılaştırma)"
+	"managedExtPermLockPolicyProvide": "Profil kilit ilkesi (yalnızca sıkılaştırma)",
+	"pluginInstallBannerTitle": "Yönetilen uzantılar",
+	"pluginInstallBannerBody": "Hutatsu yalnızca karma ile doğrulanmış bildirimsel girişleri yorumlar. Üçüncü taraf kodu asla çalıştırılmaz. Uzantılar profil başına etkinleştirilene kadar kapalı kalır ve kurulum Çocuk ve gizli profiller için kapalıdır."
 }

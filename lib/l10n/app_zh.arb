@@ -3963,5 +3963,7 @@
 	"managedExtPermNotificationPolicyProvide": "Notification policy (triggers and quiet hours)",
 	"managedExtPermNotificationShow": "显示通知",
 	"managedExtPermCastProvide": "投屏到设备（发送媒体和标题）",
-	"managedExtPermLockPolicyProvide": "个人资料锁定策略（只能加强）"
+	"managedExtPermLockPolicyProvide": "个人资料锁定策略（只能加强）",
+	"pluginInstallBannerTitle": "受管理的扩展",
+	"pluginInstallBannerBody": "Hutatsu 仅解释经过哈希验证的声明式条目。从不运行第三方代码。扩展在按个人资料启用之前保持关闭，儿童和无痕个人资料无法安装。"
 }

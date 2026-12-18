@@ -3963,5 +3963,7 @@
 	"managedExtPermNotificationPolicyProvide": "Notification policy (triggers and quiet hours)",
 	"managedExtPermNotificationShow": "Benachrichtigungen anzeigen",
 	"managedExtPermCastProvide": "An Geräte senden (Medien und Titel)",
-	"managedExtPermLockPolicyProvide": "Profil-Sperrrichtlinie (nur verschärfen)"
+	"managedExtPermLockPolicyProvide": "Profil-Sperrrichtlinie (nur verschärfen)",
+	"pluginInstallBannerTitle": "Verwaltete Erweiterungen",
+	"pluginInstallBannerBody": "Hutatsu interpretiert nur hash-verifizierte deklarative Einträge. Code von Drittanbietern wird nie ausgeführt. Erweiterungen bleiben aus, bis sie pro Profil aktiviert werden, und die Installation ist für Kinder- und Inkognito-Profile geschlossen."
 }

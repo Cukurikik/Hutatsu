@@ -9468,4 +9468,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get managedExtPermLockPolicyProvide =>
       'سياسة قفل الملف الشخصي (تشديد فقط)';
+
+  @override
+  String get pluginInstallBannerTitle => 'الإضافات المُدارة';
+
+  @override
+  String get pluginInstallBannerBody =>
+      'يفسّر Hutatsu فقط الإدخالات التصريحية المتحقق من بصمتها. لا يتم تشغيل كود طرف ثالث أبدًا. تبقى الإضافات متوقفة حتى يتم تفعيلها لكل ملف شخصي، والتثبيت مغلق لملفات الأطفال والوضع الخفي.';
 }

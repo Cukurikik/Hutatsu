@@ -9413,4 +9413,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get managedExtPermLockPolicyProvide =>
       'Profile lock policy (can only tighten)';
+
+  @override
+  String get pluginInstallBannerTitle => 'Managed extensions';
+
+  @override
+  String get pluginInstallBannerBody =>
+      'Only hash-verified declarative entries are interpreted by Hutatsu. Third-party code is never run. Extensions stay off until enabled per profile, and install is closed for Kids and incognito profiles.';
 }

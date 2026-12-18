@@ -9434,4 +9434,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get managedExtPermLockPolicyProvide =>
       'Profil kilit ilkesi (yalnızca sıkılaştırma)';
+
+  @override
+  String get pluginInstallBannerTitle => 'Yönetilen uzantılar';
+
+  @override
+  String get pluginInstallBannerBody =>
+      'Hutatsu yalnızca karma ile doğrulanmış bildirimsel girişleri yorumlar. Üçüncü taraf kodu asla çalıştırılmaz. Uzantılar profil başına etkinleştirilene kadar kapalı kalır ve kurulum Çocuk ve gizli profiller için kapalıdır.';
 }
