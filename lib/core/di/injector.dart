@@ -1,3 +1,4 @@
+import 'package:hutatsu/core/notify/app_badge_service.dart';
 import 'package:hutatsu/core/notify/notify_sync.dart';
 import 'package:hutatsu/core/notify/cs_notify.dart';
 import 'package:hutatsu/core/backup/notifications_backup.dart';
@@ -2821,6 +2822,22 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // exists until a gated catalog surface asks, and the shared
   // provider Dio above (which injects credentials) never caches.
   sl.registerLazySingleton<PublicHttpCache>(() => PublicHttpCache());
+
+  // Launcher-icon badge count (app_badge_plus) behind the
+  // fail-closed AppBadgeService seam. Lazy: no platform channel is
+  // touched until a gated surface syncs, and the count reader is
+  // the real unseen-notifications total behind the in-app bell
+  // (null = store not open yet, which the seam treats as unknown
+  // and clears fail-closed rather than guessing).
+  sl.registerLazySingleton<AppBadgeService>(
+    () => AppBadgeService(
+      unseenCount: () =>
+          Hive.isBoxOpen(AnnouncementStore.boxName) &&
+              sl.isRegistered<AnnouncementStore>()
+          ? sl<AnnouncementStore>().unseenCount()
+          : null,
+    ),
+  );
 
   // Home data cubit as a singleton so the splash can warm it (preload the
   // rows for the active source) while the intro animation plays — Home then
