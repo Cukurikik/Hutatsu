@@ -220,3 +220,8 @@ Anime catalog metadata
   https://pub.dev/packages/kitsumon
   jikan_api 3.0.0 (Javier Rosales), MIT
   https://pub.dev/packages/jikan_api
+Accessibility checking (development only)
+
+accessibility_tools 2.8.0
+  https://pub.dev/packages/accessibility_tools
+  License: MIT. Development/test dependency only; not shipped in the app.
