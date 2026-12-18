@@ -458,6 +458,9 @@ void main() {
       await store.add(_item());
       await store.pullFromCloud();
       final box = Hive.box<Map>(MyListStore.boxName);
+      // Only a legacy-spelled row locally, without a save date:
+      // the pull dual-reads it and repairs the date.
+      await box.clear();
       await box.put('src::id', _item().toJson());
       final cubit = MyListCubit(
         store,
@@ -488,7 +491,7 @@ void main() {
   );
 
   test(
-    'profile scoped lists stay separate while the default keeps legacy keys',
+    'profile scoped lists stay separate; default writes anti-forge keys',
     () async {
       var activeProfileId = 'default';
       final scoped = MyListStore(
@@ -508,9 +511,15 @@ void main() {
       activeProfileId = 'default';
       expect(scoped.all(), hasLength(1));
       expect(scoped.contains(_item(id: EntityId('shared'))), isTrue);
+      // New writes land on the length-prefixed key, not the
+      // forgeable legacy join.
+      expect(
+        Hive.box<Map>(MyListStore.boxName).containsKey('ml1:3:src:6:shared'),
+        isTrue,
+      );
       expect(
         Hive.box<Map>(MyListStore.boxName).containsKey('src::shared'),
-        isTrue,
+        isFalse,
       );
     },
   );
@@ -522,12 +531,12 @@ void main() {
       await store.add(_item());
 
       expect(fake.rows, isEmpty); // cloud write failed
-      expect(store.pendingKeys(), contains('src::id'));
+      expect(store.pendingKeys(), contains('ml1:3:src:2:id'));
 
       await store.retryPending();
 
       expect(fake.rows, hasLength(1));
-      expect(store.pendingKeys(), isNot(contains('src::id')));
+      expect(store.pendingKeys(), isNot(contains('ml1:3:src:2:id')));
     },
   );
 
@@ -540,7 +549,7 @@ void main() {
       // A local add whose upload failed — must survive the pull.
       fake.failNext = true;
       await store.add(_item(id: EntityId('unsynced')));
-      expect(store.pendingKeys(), contains('src::unsynced'));
+      expect(store.pendingKeys(), contains('ml1:3:src:8:unsynced'));
 
       // A brand-new item that showed up on the cloud from another device.
       fake.rows.add({
@@ -559,7 +568,7 @@ void main() {
 
       final all = store.all().map((m) => m.id).toSet();
       expect(all, containsAll(['synced', 'fromCloud', 'unsynced']));
-      expect(store.pendingKeys(), contains('src::unsynced'));
+      expect(store.pendingKeys(), contains('ml1:3:src:8:unsynced'));
     },
   );
 
@@ -907,7 +916,7 @@ void main() {
     await store.pullFromCloud();
 
     expect(store.all().map((m) => m.id).toSet(), {'synced', 'unsynced'});
-    expect(store.pendingKeys(), contains('src::unsynced'));
+    expect(store.pendingKeys(), contains('ml1:3:src:8:unsynced'));
   });
 
   test(
@@ -947,6 +956,319 @@ void main() {
       expect(fake.rows.length, before);
     },
   );
+
+  // ── Koleksi Cerdas v2 fixer2: bare copy, backfill, storage key ──
+
+  test('pushStatus from a bare copy falls back to the stored row', () async {
+    final local = MediaItem(
+      id: EntityId('bare'),
+      sourceId: SourceId('src'),
+      title: 'Stored Title',
+      cover: ImageUrl('stored.png'),
+      coverHeaders: const {'Referer': 'https://x.test/'},
+      url: WebUrl('https://x/bare'),
+      type: ProviderType.manga,
+      releaseYear: 2020,
+      isAdult: true,
+      savedAtMs: 111,
+    );
+    await store.add(local);
+    // Bare copy: empty title/url, no cover/headers, default type.
+    await store.pushStatus(
+      MediaItem(
+        id: EntityId('bare'),
+        sourceId: SourceId('src'),
+        title: '',
+        url: WebUrl(''),
+        type: ProviderType.anime,
+      ),
+    );
+    final row = fake.rows.single;
+    expect(row['title'], 'Stored Title');
+    expect(row['cover'], 'stored.png');
+    expect(row['cover_headers'], {'Referer': 'https://x.test/'});
+    expect(row['url'], 'https://x/bare');
+    expect(row['type'], 'manga');
+    expect(row['release_year'], 2020);
+    expect(row['is_adult'], isTrue);
+    expect(row['added_at'], 111);
+    // No local status wired: the row honestly carries null.
+    expect(row['status'], isNull);
+  });
+
+  test(
+    'pushAll backfills smart evidence into an existing cloud row, '
+    'preserving cloud title/status/added_at; no evidence skips',
+    () async {
+      fake.rows.addAll([
+        {
+          'user_key': 'user1',
+          'source_id': 'src',
+          'item_id': 'shared',
+          'title': 'Cloud Title',
+          'cover': 'cloud.png',
+          'cover_headers': null,
+          'url': 'https://cloud/shared',
+          'type': 'manga',
+          'status': 'completed',
+          'added_at': 555,
+          'release_year': null,
+          'is_adult': false,
+          'imdb_id': null,
+          'genres': null,
+          'score': null,
+          'saved_from': null,
+        },
+        {
+          'user_key': 'user1',
+          'source_id': 'src',
+          'item_id': 'plain',
+          'title': 'Plain',
+          'url': 'u',
+          'type': 'anime',
+          'status': 'watching',
+          'added_at': 777,
+          'release_year': null,
+          'is_adult': false,
+        },
+      ]);
+      final evidence = MediaItem(
+        id: EntityId('shared'),
+        sourceId: SourceId('src'),
+        title: 'Local Title',
+        url: WebUrl('https://local/shared'),
+        type: ProviderType.anime,
+        imdbId: ImdbId('tt1234567'),
+        genres: const ['Action'],
+        score: 87,
+        savedFrom: 'AniList',
+        releaseYear: 2020,
+        isAdult: true,
+        savedAtMs: 111,
+      );
+      // Legacy-spelled local rows: pushAll must find them, and a
+      // merge write migrates the exact row to the new key.
+      await Hive.box<Map>(MyListStore.boxName).putAll({
+        'src::shared': evidence.toJson(),
+        'src::plain': _item(id: EntityId('plain')).toJson(),
+      });
+
+      final r = await store.pushAllLocalToCloud();
+      // Only 'shared' had evidence to fill; 'plain' skipped, and
+      // a skip is not counted as a push.
+      expect(r, (pushed: 1, failed: 0));
+      final row = fake.rows.firstWhere((e) => e['item_id'] == 'shared');
+      expect(row['release_year'], 2020);
+      expect(row['is_adult'], isTrue);
+      expect(row['imdb_id'], 'tt1234567');
+      expect(row['genres'], ['Action']);
+      expect(row['score'], 87);
+      expect(row['saved_from'], 'AniList');
+      // Cloud base preserved.
+      expect(row['title'], 'Cloud Title');
+      expect(row['cover'], 'cloud.png');
+      expect(row['url'], 'https://cloud/shared');
+      expect(row['type'], 'manga');
+      expect(row['status'], 'completed');
+      expect(row['added_at'], 555);
+      final box = Hive.box<Map>(MyListStore.boxName);
+      expect(box.containsKey('ml1:3:src:6:shared'), isTrue);
+      expect(box.containsKey('src::shared'), isFalse);
+      // No-evidence row untouched and unmigrated (no write).
+      expect(box.containsKey('src::plain'), isTrue);
+
+      // Second run: cloud now has the evidence, nothing to fill.
+      final again = await store.pushAllLocalToCloud();
+      expect(again, (pushed: 0, failed: 0));
+    },
+  );
+
+  test('pushAll backfill failure counts failed, retry lands it', () async {
+    fake.rows.add({
+      'user_key': 'user1',
+      'source_id': 'src',
+      'item_id': 'shared',
+      'title': 'Cloud',
+      'url': 'u',
+      'type': 'anime',
+      'status': 'completed',
+      'added_at': 555,
+      'release_year': null,
+      'is_adult': false,
+    });
+    await Hive.box<Map>(MyListStore.boxName).put(
+      'src::shared',
+      _item(id: EntityId('shared')).copyWith(releaseYear: 2020).toJson(),
+    );
+    fake.failNext = true;
+    final r = await store.pushAllLocalToCloud();
+    expect(r, (pushed: 0, failed: 1));
+    expect(fake.rows.single['release_year'], isNull);
+    final retry = await store.pushAllLocalToCloud();
+    expect(retry, (pushed: 1, failed: 0));
+    expect(fake.rows.single['release_year'], 2020);
+    expect(fake.rows.single['status'], 'completed');
+  });
+
+  MediaItem forge(String source, String id, String title) => MediaItem(
+    id: EntityId(id),
+    sourceId: SourceId(source),
+    title: title,
+    url: WebUrl('https://x/$title'),
+    type: ProviderType.anime,
+  );
+
+  test('storage key cannot be forged with :: in either half', () async {
+    final a = forge('a::b', 'c', 'A');
+    final b = forge('a', 'b::c', 'B');
+    await store.add(a);
+    await store.add(b);
+    expect(store.all().map((m) => m.title).toSet(), {'A', 'B'});
+    expect(store.contains(a), isTrue);
+    expect(store.contains(b), isTrue);
+    final box = Hive.box<Map>(MyListStore.boxName);
+    expect(box.containsKey('ml1:4:a::b:1:c'), isTrue);
+    expect(box.containsKey('ml1:1:a:4:b::c'), isTrue);
+    expect(fake.rows, hasLength(2));
+
+    await store.remove(a);
+    expect(store.all().map((m) => m.title), ['B']);
+    expect(store.contains(b), isTrue);
+    await store.toggle(b);
+    expect(store.all(), isEmpty);
+  });
+
+  test('legacy row: contains/heal migrates exact row to new key', () async {
+    final box = Hive.box<Map>(MyListStore.boxName);
+    await box.put(
+      'src::legacy',
+      _item(id: EntityId('legacy')).copyWith(savedAtMs: 111).toJson(),
+    );
+    expect(store.contains(_item(id: EntityId('legacy'))), isTrue);
+    expect(store.all().single.savedAtMs, 111);
+
+    await store.add(
+      _item(id: EntityId('legacy')).copyWith(releaseYear: 2020, isAdult: true),
+    );
+    expect(box.containsKey('src::legacy'), isFalse);
+    expect(box.containsKey('ml1:3:src:6:legacy'), isTrue);
+    expect(store.all().single.releaseYear, 2020);
+    expect(store.all().single.isAdult, isTrue);
+    expect(store.all().single.savedAtMs, 111);
+    expect(fake.rows.single['release_year'], 2020);
+  });
+
+  test('legacy forge twin is a different title, never clobbered', () async {
+    final a = forge('a::b', 'c', 'A');
+    final b = forge('a', 'b::c', 'B');
+    final box = Hive.box<Map>(MyListStore.boxName);
+    // Old build stored A under the shared legacy join.
+    await box.put('a::b::c', a.toJson());
+    expect(store.contains(a), isTrue);
+    expect(store.contains(b), isFalse);
+    expect(store.all().map((m) => m.title), ['A']);
+
+    await store.add(b);
+    expect(store.all().map((m) => m.title).toSet(), {'A', 'B'});
+    expect(box.containsKey('a::b::c'), isTrue, reason: 'A row untouched');
+
+    await store.remove(b);
+    expect(store.all().map((m) => m.title), ['A']);
+    expect(box.containsKey('a::b::c'), isTrue);
+
+    await store.remove(a);
+    expect(store.all(), isEmpty);
+    expect(box.containsKey('a::b::c'), isFalse);
+  });
+
+  test('all() dedupes both spellings, new key wins', () async {
+    final box = Hive.box<Map>(MyListStore.boxName);
+    await box.putAll({
+      'src::dup': _item(id: EntityId('dup')).copyWith(title: 'Old').toJson(),
+      'ml1:3:src:3:dup': _item(
+        id: EntityId('dup'),
+      ).copyWith(title: 'New').toJson(),
+    });
+    expect(store.all(), hasLength(1));
+    expect(store.all().single.title, 'New');
+    // Delete removes both spellings of the exact row.
+    await store.remove(_item(id: EntityId('dup')));
+    expect(box.containsKey('src::dup'), isFalse);
+    expect(box.containsKey('ml1:3:src:3:dup'), isFalse);
+    expect(store.all(), isEmpty);
+  });
+
+  test('legacy pending key retries and migrates', () async {
+    final box = Hive.box<Map>(MyListStore.boxName);
+    await box.put('src::pend', _item(id: EntityId('pend')).toJson());
+    await Hive.box(MyListStore.syncMetaBox).put('mylist_pending', [
+      'src::pend',
+    ]);
+    expect(store.pendingKeys(), contains('src::pend'));
+
+    await store.retryPending();
+    expect(fake.rows.single['item_id'], 'pend');
+    expect(store.pendingKeys(), isEmpty);
+    expect(box.containsKey('src::pend'), isFalse);
+    expect(box.containsKey('ml1:3:src:4:pend'), isTrue);
+  });
+
+  test('cloud apply dual-reads legacy row and migrates it', () async {
+    final box = Hive.box<Map>(MyListStore.boxName);
+    await box.put(
+      'src::legacy',
+      _item(id: EntityId('legacy'))
+          .copyWith(releaseYear: 2020, isAdult: true, savedAtMs: 111)
+          .toJson(),
+    );
+    fake.rows.add({
+      'user_key': 'user1',
+      'source_id': 'src',
+      'item_id': 'legacy',
+      'title': 'Cloud Title',
+      'url': 'https://cloud/legacy',
+      'type': 'anime',
+      'status': 'watching',
+      'added_at': 999,
+      'release_year': null,
+      'is_adult': false,
+    });
+    await store.pullFromCloud();
+    final item = store.all().single;
+    expect(item.title, 'Cloud Title');
+    expect(item.releaseYear, 2020);
+    expect(item.isAdult, isTrue);
+    expect(item.savedAtMs, 111);
+    expect(box.containsKey('src::legacy'), isFalse);
+    expect(box.containsKey('ml1:3:src:6:legacy'), isTrue);
+  });
+
+  test('legacy row is found only inside its own profile', () async {
+    var activeProfileId = 'default';
+    final scoped = MyListStore(
+      SupabaseService(),
+      () => 'user1',
+      remote: fake,
+      currentProfileId: () => activeProfileId,
+    );
+    final box = Hive.box<Map>(MyListStore.boxName);
+    await box.put(
+      'p:kid::src::shared',
+      _item(id: EntityId('shared')).copyWith(savedAtMs: 111).toJson(),
+    );
+    expect(scoped.contains(_item(id: EntityId('shared'))), isFalse);
+    expect(scoped.all(), isEmpty);
+
+    activeProfileId = 'kid';
+    expect(scoped.contains(_item(id: EntityId('shared'))), isTrue);
+    await scoped.add(
+      _item(id: EntityId('shared')).copyWith(releaseYear: 2020),
+    );
+    expect(box.containsKey('p:kid::src::shared'), isFalse);
+    expect(box.containsKey('p:kid::ml1:3:src:6:shared'), isTrue);
+    expect(scoped.all().single.releaseYear, 2020);
+    expect(scoped.all().single.savedAtMs, 111);
+  });
 
   // A list written by a build with extra ProviderType values (the manga branch
   // adds `manga` and `novel`) must not take down the whole screen on a build
@@ -1034,7 +1356,7 @@ void main() {
       );
       expect(store.all().map((i) => i.id), isNot(contains('bad')));
       expect(
-        Hive.box<Map>(MyListStore.boxName).containsKey('src::bad'),
+        Hive.box<Map>(MyListStore.boxName).containsKey('ml1:3:src:3:bad'),
         isTrue,
         reason: 'a later build may understand this stored type',
       );

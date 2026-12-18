@@ -14,6 +14,7 @@ import '../../features/home/series_sheet.dart';
 import 'category_picker_sheet.dart';
 import '../../features/auth/auth_screens.dart' show requireLogin;
 import '../playback/my_list.dart';
+import '../privacy/incognito_mode.dart';
 import '../repository/catalogue_repository.dart';
 import '../../l10n/l10n.dart';
 import '../theme/app_colors.dart';
@@ -70,9 +71,12 @@ Future<void> showListStatusSheet(
   // — add() merges evidence only, never membership, savedAt,
   // or status. No evidence: nothing to heal, no write. Not
   // listed: opening the sheet alone must not create membership.
+  // Incognito: merely opening the sheet writes nothing — the
+  // heal waits for an explicit pick below (an explicit action
+  // is the user's own, incognito or not).
   final hasEvidence =
       validReleaseYear(item.releaseYear) != null || item.isAdult;
-  if (hasEvidence && myList.contains(item)) {
+  if (hasEvidence && !IncognitoMode.on && myList.contains(item)) {
     await myList.add(item);
     if (!context.mounted) return;
   }

@@ -102,12 +102,25 @@ void main() {
             _node(EntityNumericId(2), 'Black', 'manga', nsfw: 'black'),
             _node(EntityNumericId(3), 'White', 'manga', nsfw: 'white'),
             _node(EntityNumericId(4), 'Unmarked', 'manga'),
+            // Unknown / capitalised buckets fail closed: only the
+            // exact 'white' spelling is safe, null stays unmarked.
+            _node(EntityNumericId(5), 'Unknown', 'manga', nsfw: 'unknown'),
+            _node(EntityNumericId(6), 'Capital', 'manga', nsfw: 'WHITE'),
+            _node(EntityNumericId(7), 'GrayCap', 'manga', nsfw: 'Gray'),
           ],
         };
       });
     lastQuery = [];
     final rows = await MalCatalogue(dio).search('a', ZKind.manga);
-    expect(rows.map((i) => i.isAdult), [true, true, false, false]);
+    expect(rows.map((i) => i.isAdult), [
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
     expect(lastQuery.first['fields'], contains('nsfw'));
   });
 

@@ -344,7 +344,7 @@ class AniListCatalogue implements AnimeCatalogue {
       year: map['seasonYear']?.toString(),
       type: _providerType(c.kind),
       sourceId: ZmodeIds.sourceId,
-      malId: MalId.fromNullable(map['idMal'] as int?),
+      malId: MalId.fromNullable(_strictId(map['idMal'])),
       score: map['averageScore'] as int?,
       format: _prettyEnum(map['format'] as String?),
       durationMins: map['duration'] as int?,
@@ -432,8 +432,34 @@ class AniListCatalogue implements AnimeCatalogue {
   }
 
   static ZCanonical _canonical(Map<String, dynamic> m, ZKind kind) {
-    final mal = m['idMal'] as int?;
-    return ZCanonical(kind, EntityId(mal != null ? 'mal:$mal' : 'al:${m['id']}'));
+    final mal = _strictId(m['idMal']);
+    final al = _strictId(m['id']);
+    return ZCanonical(
+      kind,
+      EntityId(
+        mal != null
+            ? 'mal:$mal'
+            : al != null
+            ? 'al:$al'
+            : 'al:${m['id']}',
+      ),
+    );
+  }
+
+  /// A catalogue id read strictly: a positive int, an integral
+  /// double (`77.0` from a JS-shaped payload), or a plain
+  /// digit string (`"77"`). A fractional number (`77.5`) is
+  /// corrupt — truncating it would mint a different title's
+  /// identity — and so are signed/padded/decimal spellings,
+  /// zero, and negatives: all state no identity.
+  static int? _strictId(Object? raw) {
+    final n = switch (raw) {
+      int v => v,
+      double v when v.isFinite && v == v.truncateToDouble() => v.toInt(),
+      String v when RegExp(r'^\d+$').hasMatch(v) => int.tryParse(v),
+      _ => null,
+    };
+    return (n != null && n > 0) ? n : null;
   }
 
   static List<MediaItem> _items(Map<String, dynamic>? data, ZKind kind) =>
@@ -458,15 +484,10 @@ class AniListCatalogue implements AnimeCatalogue {
   /// `al:<n>` canonical id. Non-positive / unparseable states
   /// no identity.
   static AnilistId? _anilistIdOf(Map<String, dynamic> m, ZCanonical c) {
-    final raw = m['id'];
-    final n = raw is int
-        ? raw
-        : raw is num
-        ? raw.toInt()
-        : c.id.startsWith('al:')
-        ? int.tryParse(c.id.substring(3))
-        : null;
-    return (n != null && n > 0) ? AnilistId(n) : null;
+    final n =
+        _strictId(m['id']) ??
+        (c.id.startsWith('al:') ? _strictId(c.id.substring(3)) : null);
+    return n == null ? null : AnilistId(n);
   }
 
   static MediaItem _item(Map<String, dynamic> m, ZKind kind) {
@@ -483,7 +504,7 @@ class AniListCatalogue implements AnimeCatalogue {
       url: WebUrl(ZmodeIds.showUrl(c)),
       type: _providerType(kind),
       sourceId: ZmodeIds.sourceId,
-      malId: MalId.fromNullable(m['idMal'] as int?),
+      malId: MalId.fromNullable(_strictId(m['idMal'])),
       // AniList's own id rides along even when a MAL id exists:
       // the saved row's anilist twin identity (kids veto) must
       // not depend on re-deriving it from an `al:` catalogue id

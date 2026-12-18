@@ -100,7 +100,7 @@ int? _releaseYearFromMetadata(Object? value) {
     final m = RegExp(
       r'^(\d{4})-(\d{2})(?:-(\d{2}))?'
       r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?'
-      r'(?:Z|[+-]\d{2}:?\d{2})?)?$',
+      r'(?:Z|([+-])(\d{2}):?(\d{2}))?)?$',
     ).firstMatch(value.trim());
     if (m == null) return null;
     final year = int.parse(m.group(1)!);
@@ -108,10 +108,20 @@ int? _releaseYearFromMetadata(Object? value) {
     final day = m.group(3) == null ? 1 : int.parse(m.group(3)!);
     if (!_isRealDate(year, month, day)) return null;
     if (m.group(4) != null) {
+      // A time needs a stated day: `2021-01T10:00` is not a
+      // date-time, it is a month wearing a clock.
+      if (m.group(3) == null) return null;
       final hh = int.parse(m.group(4)!);
       final mm = int.parse(m.group(5)!);
       final ss = m.group(6) == null ? 0 : int.parse(m.group(6)!);
-      if (hh > 23 || mm > 59 || ss > 60) return null;
+      if (hh > 23 || mm > 59 || ss > 59) return null;
+      if (m.group(7) != null) {
+        // A real UTC offset: at most 14:00, minutes under 60.
+        // `+24:00` / `+09:60` / `+14:30` state no real instant.
+        final oh = int.parse(m.group(8)!);
+        final om = int.parse(m.group(9)!);
+        if (oh > 14 || om > 59 || (oh == 14 && om != 0)) return null;
+      }
     }
     return validReleaseYear(year);
   }

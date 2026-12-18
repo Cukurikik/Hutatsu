@@ -9,6 +9,19 @@
 -- writes these columns ships; until then the columns do not
 -- exist on the live project. Idempotent: safe to re-run.
 
+--
+-- Bridge drain/coalesce: events captured before this migration
+-- carry row_data without the new keys. They do NOT need to be
+-- drained first — once these columns exist, the library bridge
+-- normalizes a missing/null is_adult to false (never an explicit
+-- NULL into the NOT NULL column) and coalesces the nullable
+-- smart fields against the existing row (is_adult ORs), so a
+-- pre-migration replay can neither jam the bridge nor
+-- null-clobber evidence a newer build already landed. The one
+-- hard order is this migration BEFORE a bridge/client build
+-- that writes the new columns replays: before it lands, those
+-- replays have nowhere to land.
+
 alter table public.mylist
   add column if not exists release_year integer
     check (release_year is null or release_year between 1900 and 2100),

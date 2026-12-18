@@ -191,6 +191,41 @@ void main() {
     expect(rows.single.anilistId, 77);
   });
 
+  test('string ids parse strictly, fractional ids state no identity',
+      () async {
+    Future<dynamic> row(Map<String, dynamic> media) async {
+      final cat = AniListCatalogue((q, v) async => {
+            'Page': {
+              'media': [media],
+            },
+          });
+      return (await cat.search('x', ZKind.anime)).single;
+    }
+
+    // Digit-string id/idMal are the same identity, spelled by a
+    // JS-shaped payload.
+    final stringIds = await row({..._media(), 'id': '77', 'idMal': '100'});
+    expect(stringIds.anilistId, 77);
+    expect(stringIds.malId, 100);
+    expect(stringIds.url, 'zm://anime/mal:100');
+    // Integral double is exact; fractional must not truncate
+    // into another title's id.
+    final integral = await row({..._media(), 'id': 77.0, 'idMal': null});
+    expect(integral.anilistId, 77);
+    expect(integral.url, 'zm://anime/al:77');
+    final fractional = await row({..._media(), 'id': 77.5});
+    expect(fractional.anilistId, isNull);
+    expect(fractional.malId, 100);
+    final fractionalMal = await row({..._media(), 'idMal': 100.5});
+    expect(fractionalMal.malId, isNull);
+    expect(fractionalMal.anilistId, 1);
+    // Signed/padded/decimal spellings are corrupt, not ids.
+    for (final bad in [' 77', '+77', '77.0', '-77', '0']) {
+      final r = await row({..._media(), 'id': bad});
+      expect(r.anilistId, isNull, reason: 'id=$bad');
+    }
+  });
+
   test('manga and novel carry their own kind and type', () async {
     final cat = AniListCatalogue((q, v) async =>
         {'Page': {'media': [_media(chapters: 10, episodes: null)]}});

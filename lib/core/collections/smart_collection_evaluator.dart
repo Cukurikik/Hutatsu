@@ -87,7 +87,7 @@ final class SmartFacts {
 
   /// Every identity this title is known by, for the kids gate's
   /// twin veto: the member [key] plus tracker identities
-  /// (`mal:<id>`, `anilist:<id>`, `tmdb:tv|movie:<id>` — the TMDB
+  /// (`mal:anime|manga:<id>`, `anilist:<id>`, `tmdb:tv|movie:<id>` — the TMDB
   /// namespace is part of the identity, a film and a series sharing
   /// a number are different titles — and `imdb:<id>`). Two rows
   /// sharing any one key are twins of one title. The evaluator
@@ -303,17 +303,29 @@ SmartEvaluation<T> evaluateSmartCollection<T>(
   // adult twin earlier in it, and vice versa.
   final allFacts = [for (final item in items) factsOf(item)];
   // A blank identity states nothing: empty/whitespace keys,
-  // separator-only keys (`::`), tracker keys with a blank or
-  // zero id (`mal:`, `mal:0`, `tmdb:tv:0`) never union two
-  // rows into twins.
+  // separator-only keys (`::`), tracker keys with a blank,
+  // zero, or negative id — namespaced spellings included
+  // (`mal:`, `mal:0`, `mal:anime:0`, `mal:manga:`,
+  // `tmdb:tv:0`) — never union two rows into twins.
   bool isIdentityKey(String k) {
     final t = k.trim();
     if (t.isEmpty) return false;
     if (t.replaceAll(RegExp(r'[:\s]'), '').isEmpty) return false;
-    if (RegExp(r'^(mal|anilist):0+$').hasMatch(t)) return false;
-    if (RegExp(r'^tmdb:(tv|movie):0+$').hasMatch(t)) return false;
-    if (RegExp(r'^(mal|anilist|imdb):$').hasMatch(t)) return false;
-    if (RegExp(r'^tmdb:(tv|movie):$').hasMatch(t)) return false;
+    final tracker = RegExp(
+      r'^(mal|anilist|imdb|tmdb)'
+      r'(?::(anime|manga|novel|tv|movie))?:\s*(-?\d+)?$',
+    ).firstMatch(t);
+    if (tracker != null) {
+      final id = tracker.group(3);
+      if (id == null) return false;
+      final n = int.tryParse(id);
+      // IMDb ids are alphanumeric (`tt123`), not bare numbers,
+      // so a numeric suffix there is still a stated identity;
+      // the numeric catalogues state nothing at or below zero.
+      if (tracker.group(1) != 'imdb' && (n == null || n <= 0)) {
+        return false;
+      }
+    }
     return true;
   }
 

@@ -106,7 +106,7 @@ void main() {
     expect(facts2.identityKeys, isNot(contains('anilist:123')));
   });
 
-  test('MAL identity is namespaced anime/manga/novel', () {
+  test('MAL identity: novel+manga share mal:manga, anime separate', () {
     MediaItem item(String url, ProviderType type) => MediaItem(
       id: EntityId('mal:21'),
       title: 'T',
@@ -124,10 +124,14 @@ void main() {
       b.factsOf(MyListEntry(item('zm://manga/mal:21', ProviderType.manga), null)).identityKeys,
       contains('mal:manga:21'),
     );
-    expect(
-      b.factsOf(MyListEntry(item('zm://novel/mal:21', ProviderType.novel), null)).identityKeys,
-      contains('mal:novel:21'),
-    );
+    // MAL has one manga id space for manga + light novels: the
+    // novel spelling folds into mal:manga, never its own twin
+    // namespace the manga copy would miss.
+    final novelKeys =
+        b.factsOf(MyListEntry(item('zm://novel/mal:21', ProviderType.novel), null)).identityKeys;
+    expect(novelKeys, contains('mal:manga:21'));
+    expect(novelKeys, isNot(contains('mal:novel:21')));
+    expect(novelKeys, isNot(contains('mal:anime:21')));
     // No zm link: the item type names the namespace.
     final source = MediaItem(
       id: EntityId('x'),
@@ -139,6 +143,19 @@ void main() {
     );
     expect(
       b.factsOf(MyListEntry(source, null)).identityKeys,
+      contains('mal:manga:21'),
+    );
+    // Novel type without a zm link folds the same way.
+    final novelSource = MediaItem(
+      id: EntityId('y'),
+      title: 'T',
+      url: WebUrl('https://x.test'),
+      type: ProviderType.novel,
+      sourceId: SourceId('src'),
+      malId: MalId(21),
+    );
+    expect(
+      b.factsOf(MyListEntry(novelSource, null)).identityKeys,
       contains('mal:manga:21'),
     );
   });

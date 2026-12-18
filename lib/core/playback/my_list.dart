@@ -147,13 +147,16 @@ class MyListRemote {
       final sourceId = item.payload?['source_id'];
       final itemId = item.payload?['item_id'];
       if (sourceId != null && itemId != null) {
-        keys.add('$sourceId::$itemId');
+        keys.add(_exactIdKey('$sourceId', '$itemId'));
         continue;
       }
       final parts = item.itemId.split('/');
       if (parts.length < 3) continue;
       keys.add(
-        '${Uri.decodeComponent(parts[1])}::${Uri.decodeComponent(parts[2])}',
+        _exactIdKey(
+          Uri.decodeComponent(parts[1]),
+          Uri.decodeComponent(parts[2]),
+        ),
       );
     }
     return keys;
@@ -169,6 +172,14 @@ class MyListRemote {
     return Uri.decodeComponent(first) == (profileId ?? '');
   }
 }
+
+/// Length-prefixed exact identity (`ml1:<len>:<source>:<len>:<id>`):
+/// a source or id containing `::` can never impersonate another
+/// row the way the old `sourceId::id` join allowed (`a::b`+`c`
+/// vs `a`+`b::c` were one string). Used for the Hive storage key
+/// and for tombstone identity sets.
+String _exactIdKey(String sourceId, String itemId) =>
+    'ml1:${sourceId.length}:$sourceId:${itemId.length}:$itemId';
 
 /// My List, backed by Hive for instant local reads and synced to the cloud when
 /// the user is signed in. The local box is the read source (so the UI stays
@@ -252,36 +263,179 @@ class MyListStore {
 
   Box<Map> get _box => Hive.box<Map>(boxName);
 
-  String _key(MediaItem m, [ProfileId? profileId]) => profileScopedKey(
-    profileId ?? _profileId,
-    hiveKey('${m.sourceId}::${m.id}'),
-  );
+  /// Storage key: length-prefixed anti-forge spelling, profile
+  /// scoped. Rows saved by older builds sit under the legacy
+  /// `sourceId::id` join; every read below dual-reads that
+  /// spelling, but only when the stored row's own sourceId/id
+  /// match exactly — the legacy join is forgeable, so the row
+  /// physically under it may be the forge twin (`a::b`+`c` vs
+  /// `a`+`b::c`), and that twin is a different title. Writes
+  /// land on the new key and migrate an exact legacy row over;
+  /// deletes remove both spellings of the exact row and never
+  /// the forge twin sharing the legacy key.
+  String _key(MediaItem m, [ProfileId? profileId]) =>
+      _keyFromIds(m.sourceId, m.id, profileId ?? _profileId);
 
-  bool contains(MediaItem m) => _box.containsKey(_key(m));
+  String _keyFromIds(Object? sourceId, Object? itemId, ProfileId profileId) =>
+      profileScopedKey(
+        profileId,
+        hiveKey(_exactIdKey('$sourceId', '$itemId')),
+      );
+
+  String _legacyKeyFromIds(
+    Object? sourceId,
+    Object? itemId,
+    ProfileId profileId,
+  ) => profileScopedKey(profileId, hiveKey('$sourceId::$itemId'));
+
+  /// The status store keys its own box by the legacy join, so
+  /// status hydration callbacks keep that spelling even though
+  /// the list box moved to the anti-forge key.
+  String _statusKeyFromIds(
+    Object? sourceId,
+    Object? itemId,
+    ProfileId profileId,
+  ) => _legacyKeyFromIds(sourceId, itemId, profileId);
+
+  static bool _rowMatches(Map? raw, Object? sourceId, Object? itemId) =>
+      raw != null &&
+      raw['sourceId'] is String &&
+      raw['id'] is String &&
+      raw['sourceId'] == '$sourceId' &&
+      raw['id'] == '$itemId';
+
+  /// The stored row for the exact source+id in [profileId]'s
+  /// bucket: new key first, then an exact legacy row.
+  ({String key, Map raw})? _findRow(
+    Object? sourceId,
+    Object? itemId,
+    ProfileId profileId,
+  ) {
+    for (final key in {
+      _keyFromIds(sourceId, itemId, profileId),
+      _legacyKeyFromIds(sourceId, itemId, profileId),
+    }) {
+      final raw = _box.get(key);
+      if (_rowMatches(raw, sourceId, itemId)) return (key: key, raw: raw!);
+    }
+    return null;
+  }
+
+  bool _containsIds(Object? sourceId, Object? itemId, ProfileId profileId) =>
+      _findRow(sourceId, itemId, profileId) != null;
+
+  /// Move an exact legacy row onto the new key (a write just
+  /// landed for this title). A legacy key holding the forge
+  /// twin is left alone; an exact duplicate under both
+  /// spellings collapses to the new key.
+  Future<void> _migrateLegacyRow(
+    Object? sourceId,
+    Object? itemId,
+    ProfileId profileId,
+  ) async {
+    final legacy = _legacyKeyFromIds(sourceId, itemId, profileId);
+    final current = _keyFromIds(sourceId, itemId, profileId);
+    if (legacy == current) return;
+    final raw = _box.get(legacy);
+    if (!_rowMatches(raw, sourceId, itemId)) return;
+    final existing = _box.get(current);
+    if (existing == null) {
+      await _box.put(current, raw!);
+    } else if (!_rowMatches(existing, sourceId, itemId)) {
+      return; // new key holds another row; never overwrite it
+    }
+    await _box.delete(legacy);
+  }
+
+  /// Delete both spellings of the exact row; a forge twin under
+  /// the legacy key (or a mismatched row under the new key)
+  /// survives.
+  Future<void> _deleteRowBoth(
+    Object? sourceId,
+    Object? itemId,
+    ProfileId profileId,
+  ) async {
+    for (final key in {
+      _keyFromIds(sourceId, itemId, profileId),
+      _legacyKeyFromIds(sourceId, itemId, profileId),
+    }) {
+      if (_rowMatches(_box.get(key), sourceId, itemId)) {
+        await _box.delete(key);
+      }
+    }
+  }
+
+  /// Clear pending-add marks for the exact row after a
+  /// successful push: the new spelling always, the legacy
+  /// spelling only when it cannot belong to the forge twin
+  /// (its row is absent or exact).
+  void _clearPendingFor(
+    Object? sourceId,
+    Object? itemId,
+    ProfileId profileId,
+  ) {
+    _clearPending(_keyFromIds(sourceId, itemId, profileId), profileId);
+    final legacy = _legacyKeyFromIds(sourceId, itemId, profileId);
+    final raw = _box.get(legacy);
+    if (raw == null || _rowMatches(raw, sourceId, itemId)) {
+      _clearPending(legacy, profileId);
+    }
+  }
+
+  bool contains(MediaItem m) => _containsIds(m.sourceId, m.id, _profileId);
 
   List<MediaItem> all() => _allFor(EntityId(_profileId));
 
   List<MediaItem> _allFor(EntityId id) {
-    return [
-      for (final key in _box.keys)
-        if (profileOwnsKey(key, ProfileId(id))) _box.get(key),
-    ].whereType<Map>().map(_itemFromHive).whereType<MediaItem>().toList();
+    final profileId = ProfileId(id);
+    final out = <MediaItem>[];
+    final indexByIdentity = <(String, String), int>{};
+    final newSpelling = <bool>[];
+    for (final key in _box.keys) {
+      if (!profileOwnsKey(key, profileId)) continue;
+      final raw = _box.get(key);
+      if (raw is! Map) continue;
+      final item = _itemFromHive(raw);
+      if (item == null) continue;
+      final identity = ('${item.sourceId}', '${item.id}');
+      final isNew = key == _key(item, profileId);
+      final existing = indexByIdentity[identity];
+      if (existing == null) {
+        indexByIdentity[identity] = out.length;
+        out.add(item);
+        newSpelling.add(isNew);
+      } else if (isNew && !newSpelling[existing]) {
+        // Same exact title under both spellings: the new-key
+        // row is the live one, the legacy twin never duplicates.
+        out[existing] = item;
+        newSpelling[existing] = true;
+      }
+    }
+    return out;
   }
 
   static const String _seedFlagPrefix = 'mylist_seeded_';
 
-  /// Uploads local list items to the cloud under the CURRENT account,
-  /// absent-only: an item is pushed only when the cloud doesn't already have it,
-  /// so an existing cloud row (and its watch status) is never overwritten.
-  /// Additive — deletes nothing. Seeds a fresh device / backfills a list
-  /// orphaned by the Appwrite→Supabase move. Returns (pushed, failed): `failed`
-  /// counts upserts that errored (or a cloud read that failed) so the caller can
+  /// Uploads local list items to the cloud under the CURRENT account.
+  /// A title the cloud does not have is pushed whole. A title the
+  /// cloud already has is normally left alone — its status and
+  /// metadata are never overwritten — with one exception: when
+  /// the cloud row's smart fields are still empty/false (written
+  /// by an older build) and the local row carries that evidence,
+  /// a merge upsert fills only the missing evidence in, keeping
+  /// the cloud's title/status/added_at and any smart evidence it
+  /// already has. No local evidence, no write. Additive —
+  /// deletes nothing. Seeds a fresh device / backfills a list
+  /// orphaned by the Appwrite→Supabase move. Returns
+  /// (pushed, failed): `pushed` counts only upserts that actually
+  /// landed (skips are not pushes), `failed` counts upserts that
+  /// errored (or a cloud read that failed) so the caller can
   /// tell whether the push was complete.
   Future<({int pushed, int failed})> pushAllLocalToCloud() async {
     final uid = _currentUserId();
     if (uid == null) return (pushed: 0, failed: 0);
     final profileId = _profileId;
-    final cloudKeys = <String>{};
+    final cloudRows = <(String, String), Map<String, dynamic>>{};
     final deletedKeys = <String>{};
     var readOk = true;
     try {
@@ -289,7 +443,7 @@ class MyListStore {
         uid,
         profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
       )) {
-        cloudKeys.add(_keyFromIds(r['source_id'], r['item_id'], profileId));
+        cloudRows[('${r['source_id']}', '${r['item_id']}')] = r;
       }
       deletedKeys.addAll(
         await _remote.deletedKeysFor(
@@ -301,22 +455,75 @@ class MyListStore {
       readOk = false;
     }
     if (!readOk) return (pushed: 0, failed: 1);
+    final pending = pendingKeys(profileId);
     var pushed = 0, failed = 0;
     for (final m in _allFor(EntityId(profileId))) {
-      final key = _key(m, profileId);
-      if (cloudKeys.contains(key)) continue; // already in cloud — don't clobber
-      if (deletedKeys.contains(_deleteKey(m.sourceId, ItemId(m.id))) &&
-          !pendingKeys(profileId).contains(key)) {
+      final cloud = cloudRows[('${m.sourceId}', '${m.id}')];
+      if (cloud != null && !_cloudNeedsSmartBackfill(cloud, m, profileId)) {
+        continue; // already in cloud, nothing to fill — don't clobber
+      }
+      if (cloud == null &&
+          (deletedKeys.contains(_exactIdKey('${m.sourceId}', '${m.id}')) ||
+              deletedKeys.contains(_deleteKey(m.sourceId, ItemId(m.id)))) &&
+          !pending.contains(_key(m, profileId)) &&
+          !pending.contains(
+            _legacyKeyFromIds(m.sourceId, m.id, profileId),
+          )) {
         continue; // don't resurrect a cloud delete from a stale local cache
       }
       try {
-        await _remote.upsert(_cloudRow(uid, m, profileId));
+        await _remote.upsert(_cloudRow(uid, m, profileId, cloudRow: cloud));
         pushed++;
+        await _migrateLegacyRow(m.sourceId, m.id, profileId);
+        _clearPendingFor(m.sourceId, m.id, profileId);
       } catch (_) {
         failed++;
       }
     }
     return (pushed: pushed, failed: failed);
+  }
+
+  /// Whether [cloud] is missing smart evidence the local row
+  /// for [m] actually carries: a cloud year/imdb/genres/score/
+  /// saved_from that reads as no evidence while local states
+  /// one, or an unmarked cloud row for a locally adult title.
+  /// Evidence the cloud already has (even a different year) is
+  /// not "missing" and never triggers a rewrite on its own.
+  bool _cloudNeedsSmartBackfill(
+    Map<String, dynamic> cloud,
+    MediaItem m,
+    ProfileId profileId,
+  ) {
+    final storedRaw = _findRow(m.sourceId, m.id, profileId)?.raw;
+    final stored = storedRaw == null ? null : _itemFromHive(storedRaw);
+    bool missing(Object? cloudValue, Object? a, Object? b) =>
+        cloudValue == null && (a != null || b != null);
+    return missing(
+          _cloudYear(cloud['release_year']),
+          validReleaseYear(m.releaseYear),
+          validReleaseYear(stored?.releaseYear),
+        ) ||
+        (cloud['is_adult'] != true && (m.isAdult || (stored?.isAdult ?? false))) ||
+        missing(
+          _cloudText(cloud['imdb_id']),
+          _cloudText(m.imdbId),
+          _cloudText(stored?.imdbId),
+        ) ||
+        missing(
+          _cloudGenres(cloud['genres']),
+          _cloudGenres(m.genres),
+          _cloudGenres(stored?.genres),
+        ) ||
+        missing(
+          _cloudScore(cloud['score']),
+          _cloudScore(m.score),
+          _cloudScore(stored?.score),
+        ) ||
+        missing(
+          _cloudText(cloud['saved_from']),
+          _cloudText(m.savedFrom),
+          _cloudText(stored?.savedFrom),
+        );
   }
 
   /// One-time-per-account backfill: push the local list up BEFORE the first
@@ -377,7 +584,7 @@ class MyListStore {
     final uid = _currentUserId();
     if (uid == null) return;
     final profileId = _profileId;
-    if (_box.containsKey(_key(m, profileId))) {
+    if (_containsIds(m.sourceId, m.id, profileId)) {
       // Already listed is not a no-op when the incoming copy
       // carries new evidence (a catalogue/detail year or adult
       // mark the saved row predates): merge it into the stored
@@ -386,7 +593,7 @@ class MyListStore {
       if (await _mergeEvidence(m, profileId)) {
         try {
           await _remote.upsert(_cloudRow(uid, m, profileId));
-          _clearPending(_key(m, profileId), profileId);
+          _clearPendingFor(m.sourceId, m.id, profileId);
         } catch (_) {
           _markPending(_key(m, profileId), profileId);
         }
@@ -403,10 +610,9 @@ class MyListStore {
   /// mark. Everything else — savedAtMs included — is the stored
   /// row's, untouched. Returns whether anything changed.
   Future<bool> _mergeEvidence(MediaItem m, ProfileId profileId) async {
-    final key = _key(m, profileId);
-    final raw = _box.get(key);
-    if (raw == null) return false;
-    final stored = _itemFromHive(raw);
+    final found = _findRow(m.sourceId, m.id, profileId);
+    if (found == null) return false;
+    final stored = _itemFromHive(found.raw);
     if (stored == null) return false;
     final year =
         validReleaseYear(m.releaseYear) ??
@@ -415,10 +621,14 @@ class MyListStore {
     if (year == stored.releaseYear && adult == stored.isAdult) {
       return false;
     }
+    // The heal is a write, so an exact legacy row migrates to
+    // the anti-forge key with its evidence merged in.
+    final key = _key(m, profileId);
     await _box.put(
       key,
       stored.copyWith(releaseYear: year, isAdult: adult).toJson(),
     );
+    if (found.key != key) await _box.delete(found.key);
     revision.value++;
     return true;
   }
@@ -446,21 +656,21 @@ class MyListStore {
 
   /// Remove [m] from the list (no-op if absent).
   Future<void> remove(MediaItem m) async {
-    if (!_box.containsKey(_key(m))) return;
+    if (!contains(m)) return;
     await toggle(m);
   }
 
   Future<void> toggle(MediaItem m) async {
     final profileId = _profileId;
     final k = _key(m, profileId);
-    final adding = !_box.containsKey(k);
+    final adding = !_containsIds(m.sourceId, m.id, profileId);
     final uid = _currentUserId();
     if (adding && uid == null) return;
     final stamped = adding ? _stamped(m) : m;
     if (adding) {
       await _box.put(k, stamped.toJson());
     } else {
-      await _box.delete(k);
+      await _deleteRowBoth(m.sourceId, m.id, profileId);
     }
     revision.value++;
     if (uid == null) {
@@ -483,7 +693,7 @@ class MyListStore {
         );
         _clearPendingDelete(m.sourceId, ItemId(m.id), profileId);
       }
-      _clearPending(k, profileId); // synced — nothing to retry
+      _clearPendingFor(m.sourceId, m.id, profileId); // synced
     } catch (e) {
       // Cloud write failed (offline, or the backend is unreachable). The
       // local box already reflects the change; remember the unsynced write
@@ -549,43 +759,111 @@ class MyListStore {
     return out.isEmpty ? null : out;
   }
 
-  Map<String, dynamic> _cloudRow(String uid, MediaItem m, ProfileId profileId) {
+  Map<String, dynamic> _cloudRow(
+    String uid,
+    MediaItem m,
+    ProfileId profileId, {
+    Map<String, dynamic>? cloudRow,
+  }) {
     // Merge with the stored row so a push from a bare copy
-    // (status push, heal) never clobbers evidence the saved
-    // row already carries with null/false: year is the
-    // incoming valid year else the stored one, adult is OR,
-    // every other field is incoming non-null else stored.
-    final localRaw = _box.get(_key(m, profileId));
+    // (status push, heal — empty title/url, no cover/headers, a
+    // default type) never clobbers what the saved row carries:
+    // display fields are incoming non-empty else stored, type
+    // is the stored row's whenever one exists (a bare copy's
+    // type is a default, not evidence, and the stored row is
+    // what the list shows), year is the incoming valid year
+    // else the stored one, adult is OR, every other smart
+    // field is incoming non-null else stored.
+    //
+    // With [cloudRow] (the pushAll backfill merge) the cloud
+    // row is the base instead: its non-empty title/cover/
+    // headers/url/type/status/added_at and any smart evidence
+    // it already has win, and local values only fill what the
+    // cloud is missing — filling evidence must not rewrite
+    // the row another device saved.
+    final localRaw = _findRow(m.sourceId, m.id, profileId)?.raw;
     final local = localRaw == null ? null : _itemFromHive(localRaw);
+    String? text(Object? v) =>
+        v is String && v.trim().isNotEmpty ? v : null;
+    Object? headersOf(Object? v) => switch (v) {
+      Map map when map.isNotEmpty => map,
+      String str when str.trim().isNotEmpty => str,
+      _ => null,
+    };
+    final cloudTitle = text(cloudRow?['title']);
+    final cloudCover = text(cloudRow?['cover']);
+    final cloudHeaders = headersOf(cloudRow?['cover_headers']);
+    final cloudUrl = text(cloudRow?['url']);
+    final cloudType = text(cloudRow?['type']);
+    final localStatus = _statusOf?.call(m);
+    final cloudAddedAt = (cloudRow?['added_at'] as num?)?.toInt();
     return {
       'user_key': uid,
       if (profileId != kDefaultProfileId) 'profile_id': profileId,
       'item_id': m.id,
       'source_id': m.sourceId,
-      'title': m.title,
-      'cover': m.cover,
-      'cover_headers': m.coverHeaders,
-      'url': m.url,
-      'type': m.type.name,
-      // Watch status (Watching/Completed/…) rides on the same row so it survives
-      // reinstalls + syncs across devices. Null when the item has no status. Every
-      // upsert carries the CURRENT local status so a re-sync never wipes it.
-      'status': _statusOf?.call(m),
+      'title':
+          cloudTitle ?? text(m.title) ?? text(local?.title) ?? m.title,
+      'cover':
+          cloudCover ??
+          text(m.cover) ??
+          text(local?.cover) ??
+          m.cover ??
+          local?.cover,
+      'cover_headers':
+          cloudHeaders ??
+          headersOf(m.coverHeaders) ??
+          headersOf(local?.coverHeaders),
+      'url': cloudUrl ?? text(m.url) ?? text(local?.url) ?? m.url,
+      'type': cloudType ?? local?.type.name ?? m.type.name,
+      // Watch status (Watching/Completed/…) rides on the same
+      // row so it survives reinstalls + syncs across devices.
+      // Honest limit: without a cloud row to merge against,
+      // this is exactly what the local status store says —
+      // including null when the title has no local status (or
+      // no status store is wired), and an upsert carrying null
+      // clears the cloud status. Callers that must preserve a
+      // cloud status they cannot see locally go through the
+      // backfill merge above, which keeps the cloud's.
+      'status':
+          cloudRow == null
+              ? localStatus
+              : (text(cloudRow['status']) ?? localStatus),
       'added_at':
-          (localRaw?['savedAtMs'] as num?)?.toInt() ??
-          m.savedAtMs ??
-          DateTime.now().millisecondsSinceEpoch,
+          (cloudAddedAt != null && cloudAddedAt > 0)
+              ? cloudAddedAt
+              : (localRaw?['savedAtMs'] as num?)?.toInt() ??
+                    m.savedAtMs ??
+                    DateTime.now().millisecondsSinceEpoch,
       // Smart-collection evidence, so a reinstall / second
       // device judges year rules and the kids gate from the
-      // same facts instead of starting unknown/unmarked.
+      // same facts instead of starting unknown/unmarked. In a
+      // backfill merge, evidence the cloud already has wins;
+      // local evidence only fills the gaps.
       'release_year':
+          _cloudYear(cloudRow?['release_year']) ??
           validReleaseYear(m.releaseYear) ??
           validReleaseYear(local?.releaseYear),
-      'is_adult': m.isAdult || (local?.isAdult ?? false),
-      'imdb_id': _cloudText(m.imdbId) ?? _cloudText(local?.imdbId),
-      'genres': _cloudGenres(m.genres) ?? _cloudGenres(local?.genres),
-      'score': _cloudScore(m.score) ?? _cloudScore(local?.score),
-      'saved_from': _cloudText(m.savedFrom) ?? _cloudText(local?.savedFrom),
+      'is_adult':
+          cloudRow?['is_adult'] == true ||
+          m.isAdult ||
+          (local?.isAdult ?? false),
+      'imdb_id':
+          _cloudText(cloudRow?['imdb_id']) ??
+          _cloudText(m.imdbId) ??
+          _cloudText(local?.imdbId),
+      'genres':
+          _cloudGenres(cloudRow?['genres']) ??
+          _cloudGenres(m.genres) ??
+          _cloudGenres(local?.genres),
+      'score':
+          _cloudScore(cloudRow?['score']) ??
+          _cloudScore(m.score) ??
+          _cloudScore(local?.score),
+      'saved_from':
+          _cloudText(cloudRow?['saved_from']) ??
+          _cloudText(m.savedFrom) ??
+          _cloudText(local?.savedFrom),
     };
   }
 
@@ -604,6 +882,8 @@ class MyListStore {
     await _mergeEvidence(m, profileId);
     try {
       await _remote.upsert(_cloudRow(uid, m, profileId));
+      await _migrateLegacyRow(m.sourceId, m.id, profileId);
+      _clearPendingFor(m.sourceId, m.id, profileId);
     } catch (_) {
       /* best-effort */
     }
@@ -707,6 +987,14 @@ class MyListStore {
         /* keep pending, retry next launch */
       }
     }
+    // Pending keys may still spell the legacy storage key (an
+    // add that failed before the anti-forge key existed): the
+    // row physically under that key is the title to push,
+    // whatever its exact source+id, and a successful push
+    // migrates it to the new key. Both spellings pending for
+    // one title push once; a spelling whose row is gone
+    // (removed, or already migrated and synced) just clears.
+    final pushedIdentities = <(String, String)>{};
     for (final k in pending) {
       final raw = _box.get(k);
       if (raw == null) {
@@ -717,9 +1005,12 @@ class MyListStore {
       // Unreadable on this build — can't build a cloud row for it. Left pending
       // rather than cleared, so it still syncs if a later build can decode it.
       if (m == null) continue;
+      if (!pushedIdentities.add(('${m.sourceId}', '${m.id}'))) continue;
       try {
         await _remote.upsert(_cloudRow(uid, m, profileId));
+        await _migrateLegacyRow(m.sourceId, m.id, profileId);
         _clearPending(k, profileId);
+        _clearPendingFor(m.sourceId, m.id, profileId);
       } catch (_) {
         /* keep pending, retry next launch */
       }
@@ -787,14 +1078,16 @@ class MyListStore {
     }
   }
 
-  Map<String, Map<String, dynamic>> _mergeSnapshotAndChanges(
+  Map<(String, String), Map<String, dynamic>> _mergeSnapshotAndChanges(
     List<Map<String, dynamic>> rows,
     List<Map<String, dynamic>> changes,
   ) {
-    final activeRows = <String, Map<String, dynamic>>{};
-    final versions = <String, int>{};
+    // Exact (source, id) records, never a joined string: the
+    // forge pair `a::b`+`c` / `a`+`b::c` are two cloud rows.
+    final activeRows = <(String, String), Map<String, dynamic>>{};
+    final versions = <(String, String), int>{};
     for (final row in rows) {
-      final key = _deleteKey(SourceId('${row['source_id']}'), ItemId('${row['item_id']}'));
+      final key = ('${row['source_id']}', '${row['item_id']}');
       activeRows[key] = row;
       versions[key] = (row['sync_version'] as num?)?.toInt() ?? 0;
     }
@@ -802,7 +1095,7 @@ class MyListStore {
       final row = change['row'] as Map<String, dynamic>?;
       final sourceId = row?['source_id'] ?? change['source_id'];
       final itemId = row?['item_id'] ?? change['item_id'];
-      final key = _deleteKey(SourceId('$sourceId'), ItemId('$itemId'));
+      final key = ('$sourceId', '$itemId');
       final version = (change['sync_version'] as num).toInt();
       if (version <= (versions[key] ?? -1)) continue;
       versions[key] = version;
@@ -816,18 +1109,29 @@ class MyListStore {
   }
 
   Future<void> _applyFullSnapshot(
-    Map<String, Map<String, dynamic>> rows,
+    Map<(String, String), Map<String, dynamic>> rows,
     ProfileId profileId,
     String uid,
   ) async {
     final pendingDeletes = pendingDeleteKeys(profileId);
     final cloudKeys = <String>{};
+    final cloudIdentities = <(String, String)>{};
     for (final row in rows.values) {
       cloudKeys.add(_keyFromIds(row['source_id'], row['item_id'], profileId));
+      cloudIdentities.add(('${row['source_id']}', '${row['item_id']}'));
       await _applyCloudRow(row, profileId, pendingDeletes);
     }
     if (!_seededFor(uid, profileId)) return;
     final pending = pendingKeys(profileId);
+    // Pending identities from the rows the pending keys (either
+    // spelling) physically name, so a legacy-spelled pending
+    // add protects its migrated new-key row and vice versa.
+    final pendingIdentities = <(String, String)>{
+      for (final k in pending)
+        if (_box.get(k) case final Map raw
+            when raw['sourceId'] is String && raw['id'] is String)
+          ('${raw['sourceId']}', '${raw['id']}'),
+    };
     for (final raw in _box.keys.toList()) {
       final key = '$raw';
       if (!profileOwnsKey(key, profileId) ||
@@ -835,8 +1139,23 @@ class MyListStore {
           pending.contains(key)) {
         continue;
       }
+      final row = _box.get(key);
+      final identity =
+          row != null && row['sourceId'] is String && row['id'] is String
+              ? ('${row['sourceId']}', '${row['id']}')
+              : null;
+      if (identity != null &&
+          (cloudIdentities.contains(identity) ||
+              pendingIdentities.contains(identity))) {
+        continue;
+      }
       await _box.delete(key);
-      _onStatusPulled?.call(key, null);
+      _onStatusPulled?.call(
+        identity == null
+            ? key
+            : _statusKeyFromIds(identity.$1, identity.$2, profileId),
+        null,
+      );
     }
   }
 
@@ -851,10 +1170,17 @@ class MyListStore {
       final sourceId = '${row?['source_id'] ?? change['source_id']}';
       final itemId = '${row?['item_id'] ?? change['item_id']}';
       if (change['deleted'] == true) {
-        final key = _keyFromIds(sourceId, itemId, profileId);
-        if (!pendingAdds.contains(key)) {
-          await _box.delete(key);
-          _onStatusPulled?.call(key, null);
+        final pendingEither =
+            pendingAdds.contains(_keyFromIds(sourceId, itemId, profileId)) ||
+            pendingAdds.contains(
+              _legacyKeyFromIds(sourceId, itemId, profileId),
+            );
+        if (!pendingEither) {
+          await _deleteRowBoth(sourceId, itemId, profileId);
+          _onStatusPulled?.call(
+            _statusKeyFromIds(sourceId, itemId, profileId),
+            null,
+          );
         }
       } else if (row != null) {
         await _applyCloudRow(row, profileId, pendingDeletes);
@@ -889,9 +1215,14 @@ class MyListStore {
     // field is cloud non-null/non-empty else local. The local
     // row is the base so fields the cloud never carried
     // (englishTitle, banner, tracker ids, …) survive the pull.
-    final localKey = _keyFromIds(row['source_id'], row['item_id'], profileId);
-    final localRaw = _box.get(localKey);
+    // Dual-read: an exact legacy row is the local base (its
+    // evidence merges in) and migrates to the new key below;
+    // a forge twin under the legacy key is not this title and
+    // is neither read nor touched.
+    final localFound = _findRow(sourceId, itemId, profileId);
+    final localRaw = localFound?.raw;
     final local = localRaw == null ? null : _itemFromHive(localRaw);
+    final newKey = _keyFromIds(sourceId, itemId, profileId);
     final rawItem = <String, dynamic>{
       if (localRaw != null) ...Map<String, dynamic>.from(localRaw),
       'id': row['item_id'],
@@ -948,8 +1279,14 @@ class MyListStore {
     try {
       item = MediaItem.fromJson(rawItem);
     } catch (_) {
-      // Keep future/unknown types on disk so a later build can decode them.
-      await _box.put(localKey, rawItem);
+      // Keep future/unknown types on disk so a later build can
+      // decode them — under the new key, migrating an exact
+      // legacy row over with the merged raw shape.
+      await _box.put(newKey, rawItem);
+      if (localFound != null && localFound.key != newKey) {
+        await _box.delete(localFound.key);
+      }
+      _clearPendingFor(sourceId, itemId, profileId);
       return;
     }
     final ids = trackerIdsFromItem(item);
@@ -961,10 +1298,17 @@ class MyListStore {
     );
     final key = _key(item, profileId);
     await _box.put(key, item.toJson());
-    _clearPending(key, profileId);
+    if (localFound != null && localFound.key != key) {
+      await _box.delete(localFound.key);
+    }
+    _clearPendingFor(sourceId, itemId, profileId);
     final cloudStatus = row['status'] as String?;
     if (cloudStatus != null) {
-      _onStatusPulled?.call(key, cloudStatus);
+      // Status store spelling, not the list storage key.
+      _onStatusPulled?.call(
+        _statusKeyFromIds(sourceId, itemId, profileId),
+        cloudStatus,
+      );
     } else if (_statusOf?.call(item) != null) {
       unawaited(_pushStatusForProfile(item, profileId));
     }
@@ -995,9 +1339,6 @@ class MyListStore {
     }
     await pullFromCloud(forProfileId: profileId);
   }
-
-  String _keyFromIds(Object? sourceId, Object? itemId, ProfileId profileId) =>
-      profileScopedKey(profileId, hiveKey('$sourceId::$itemId'));
 
   Future<void> _pushStatusForProfile(MediaItem item, ProfileId profileId) async {
     final uid = _currentUserId();

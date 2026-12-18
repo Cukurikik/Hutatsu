@@ -260,6 +260,16 @@ void main() {
       expect(parseReleaseYear(date: '2021-01-01junk'), isNull);
       expect(parseReleaseYear(date: '2021-01-01T25:00:00'), isNull);
       expect(parseReleaseYear(date: '2021-01-01 10:30:00'), 2021);
+      // Valid offsets/seconds state a year; impossible ones do not.
+      expect(parseReleaseYear(date: '2021-01-01T10:30:59+09:00'), 2021);
+      expect(parseReleaseYear(date: '2021-01-01T10:30:59.5-0530'), 2021);
+      expect(parseReleaseYear(date: '2021-01-01T10:30+14:00'), 2021);
+      expect(parseReleaseYear(date: '2021-01-01T10:30:60Z'), isNull);
+      expect(parseReleaseYear(date: '2021-01-01T10:30:99Z'), isNull);
+      expect(parseReleaseYear(date: '2021-01-01T10:30+24:00'), isNull);
+      expect(parseReleaseYear(date: '2021-01-01T10:30+09:60'), isNull);
+      expect(parseReleaseYear(date: '2021-01-01T10:30+14:30'), isNull);
+      expect(parseReleaseYear(date: '2021-01T10:30:00Z'), isNull);
       expect(
         parseReleaseYear(startDate: {'year': 2021, 'month': 2, 'day': 29}),
         isNull,

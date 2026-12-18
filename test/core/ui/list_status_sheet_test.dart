@@ -17,6 +17,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/playback/list_status_store.dart';
 import 'package:hutatsu/core/playback/my_list.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
@@ -30,12 +31,16 @@ class _FakeMyListStore implements MyListStore {
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   bool _inList = false;
+  int addCalls = 0;
 
   @override
   bool contains(MediaItem m) => _inList;
 
   @override
-  Future<void> add(MediaItem m) async => _inList = true;
+  Future<void> add(MediaItem m) async {
+    addCalls++;
+    _inList = true;
+  }
 
   @override
   Future<void> remove(MediaItem m) async => _inList = false;
@@ -270,6 +275,42 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'opening the sheet heals evidence, but not in incognito',
+    (tester) async {
+      sl.registerSingleton<TrackerHub>(TrackerHub([]));
+      final store = sl<MyListStore>() as _FakeMyListStore;
+      await store.add(_animeItem);
+      store.addCalls = 0;
+      const enriched = MediaItem(
+        id: EntityId('a1'),
+        title: 'Anime Item',
+        url: WebUrl('http://test/a1'),
+        type: ProviderType.anime,
+        sourceId: SourceId('test'),
+        malId: MalId(1),
+        releaseYear: 2020,
+        isAdult: true,
+      );
+
+      // Incognito: merely opening writes nothing.
+      IncognitoMode.notifier.value = true;
+      addTearDown(() => IncognitoMode.notifier.value = false);
+      await pumpSheet(tester, enriched);
+      expect(store.addCalls, 0);
+      // An explicit pick is the user's own action and still adds.
+      await tester.tap(find.text('Watching'));
+      await tester.pumpAndSettle();
+      expect(store.addCalls, greaterThan(0));
+
+      // Out of incognito, opening heals before any pick.
+      IncognitoMode.notifier.value = false;
+      store.addCalls = 0;
+      await pumpSheet(tester, enriched);
+      expect(store.addCalls, 1);
+    },
+  );
 
   testWidgets(
     'signed-out users can update a tracker without adding to My List',

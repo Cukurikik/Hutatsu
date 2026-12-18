@@ -374,7 +374,7 @@ class MalCatalogue implements AnimeCatalogue {
       synonyms: [
         for (final x in (titles['synonyms'] as List? ?? const [])) '$x',
       ],
-      // 'white' is the safe bucket; 'gray' and 'black' are not.
+      // Only exact 'white' is the safe bucket (see _isAdultNsfw).
       isAdult: _isAdultNsfw(map['nsfw']),
     );
   }
@@ -383,10 +383,14 @@ class MalCatalogue implements AnimeCatalogue {
   Future<List<Episode>> episodes(ZCanonical c) async =>
       (await detail(c)).episodes;
 
-  /// MAL nsfw buckets: 'white' safe, 'gray'/'black' adult.
-  /// Anything else (missing, unknown spelling) states no adult
-  /// evidence rather than guessing.
-  static bool _isAdultNsfw(Object? nsfw) => nsfw == 'gray' || nsfw == 'black';
+  /// MAL nsfw buckets: only the exact spelling 'white' is safe.
+  /// 'gray'/'black' are adult, and so is anything else MAL
+  /// states — an unknown bucket, a capitalised 'WHITE'/'Gray',
+  /// a non-string — fail-closed, because a bucket we do not
+  /// recognise is not evidence of safety. A missing/null field
+  /// states nothing at all and stays unmarked (false): absence
+  /// of the field is not an adult mark.
+  static bool _isAdultNsfw(Object? nsfw) => nsfw != null && nsfw != 'white';
 
   static int? _score(Object? mean) {
     final v = (mean as num?)?.toDouble();
@@ -522,8 +526,8 @@ class MalCatalogue implements AnimeCatalogue {
             year: (m['start_season'] as Map?)?['year'],
             date: m['start_date'],
           ),
-          // 'gray'/'black' nsfw buckets are adult; 'white' and a
-          // missing field state no adult evidence.
+          // Only exact 'white' (or a missing field) is unmarked;
+          // every other stated bucket fails closed as adult.
           isAdult: _isAdultNsfw(m['nsfw']),
         ),
       );

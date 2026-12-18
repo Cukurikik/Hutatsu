@@ -135,9 +135,12 @@ class SmartFactsBuilder {
       // plus every tracker identity it carries (fields first,
       // derived from the zm url / catalogue id when the fields
       // were never saved). MAL is split by its anime/manga/novel
-      // namespace — MAL reuses numbers across them, so anime 21
-      // and manga 21 are different titles and must not veto each
-      // other; the zm link kind wins, the item type is the
+      // namespace — MAL reuses numbers across anime vs manga, so
+      // anime 21 and manga 21 are different titles and must not
+      // veto each other. Manga and novel share MAL's manga id
+      // space (one `mal:manga:<id>`): the same light novel saved
+      // as manga on one row and novel on its twin is one title.
+      // The zm link kind wins, the item type is the
       // fallback. TMDB likewise split movie/TV (link kind wins
       // over the flag — see MediaItem.tmdbNamespaceIsTv).
       // Corrupt non-positive ids and a blank IMDb id state no
@@ -163,9 +166,10 @@ class SmartFactsBuilder {
   }
 
   /// MAL namespace for [item]: the `zm://<kind>/...` link kind
-  /// when it spells anime/manga/novel, else the item type
-  /// (manga/novel stay themselves, everything else is anime —
-  /// MAL's anime catalogue is where a bare MAL id lives).
+  /// when it spells anime/manga/novel, else the item type.
+  /// Novel folds into manga — MAL has one manga id space for
+  /// both — while anime stays its own. Everything else is
+  /// anime: MAL's anime catalogue is where a bare MAL id lives.
   static String _malNamespace(MediaItem item) {
     const prefix = 'zm://';
     final url = '${item.url}';
@@ -174,14 +178,12 @@ class SmartFactsBuilder {
       final slash = rest.indexOf('/');
       if (slash > 0) {
         final kind = rest.substring(0, slash);
-        if (kind == 'anime' || kind == 'manga' || kind == 'novel') {
-          return kind;
-        }
+        if (kind == 'manga' || kind == 'novel') return 'manga';
+        if (kind == 'anime') return 'anime';
       }
     }
     return switch (item.type) {
-      ProviderType.manga => 'manga',
-      ProviderType.novel => 'novel',
+      ProviderType.manga || ProviderType.novel => 'manga',
       _ => 'anime',
     };
   }

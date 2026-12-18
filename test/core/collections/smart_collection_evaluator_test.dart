@@ -470,7 +470,7 @@ void main() {
             genres: ['Action'],
             isAdult: true,
             adultAllowed: false,
-            identityKeys: ['', '  ', '::', 'mal:', 'mal:0'],
+            identityKeys: ['', '  ', '::', 'mal:', 'mal:0', 'mal:anime:0', 'mal:manga:'],
           ),
           // Same blank spellings, no adult evidence: a different
           // row that must not be vetoed by the blank twin.
@@ -478,7 +478,7 @@ void main() {
             key: '',
             genres: ['Action'],
             adultAllowed: false,
-            identityKeys: ['', '::', 'mal:0'],
+            identityKeys: ['', '::', 'mal:0', 'mal:anime:0', 'mal:manga:', 'mal:novel:00', 'anilist:', 'tmdb:tv:'],
           ),
         ],
         (f) => f,
