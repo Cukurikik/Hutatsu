@@ -205,7 +205,7 @@ import '../cast/cast_proxy.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
-import 'managed_extensions_boot_di.dart';
+import 'managed_extensions_production_di.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -2641,21 +2641,22 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   Analytics.onResumeSync = syncFirebaseGates;
   syncFirebaseGates();
 
-  // Ekstensi Terkelola: konsumsi rantai fetch/cache
-  // produksi yang diserahkan adapter merge
-  // (registerManagedExtensionsProductionBootFetch)
+  // Ekstensi Terkelola: tepat satu panggilan adapter
+  // registrasi fetcher produksi (rantai origin publik
+  // R2 -> cache terakhir bagus -> index bawaan)
   // menjadi seam katalog + penjadwal boot fetch.
-  // Sinkron dan non-blocking: percobaan pertama
-  // lewat timer jeda awal di belakang gerbang
-  // Kids/incognito/identitas fail-closed, jadi init
-  // dan splash Retry/Lanjutkan tidak ditunda dan
-  // tidak ada timeout auto-Continue baru. Rantai
-  // produksi belum terdaftar di build ini = no-op
-  // jujur "index belum diterbitkan" tanpa
-  // placeholder; registrasi sesudah init/boot tetap
-  // menghidupkan refresh latar. Kegagalan penjadwal
-  // tidak pernah menjatuhkan init.
+  // Sinkron dan non-blocking: registrasi nol fetch,
+  // percobaan pertama lewat timer jeda awal di
+  // belakang gerbang Kids/incognito/identitas
+  // fail-closed, jadi init dan splash
+  // Retry/Lanjutkan tidak ditunda dan tidak ada
+  // timeout auto-Continue baru. Idempoten: holder/
+  // seam yang sudah terdaftar lebih dulu tidak
+  // ditimpa diam-diam. Deploy index R2 belum diklaim
+  // live; origin gagal = status gagal/retry atau
+  // katalog cache/bawaan offline jujur. Kegagalan
+  // penjadwal tidak pernah menjatuhkan init.
   try {
-    initManagedExtensionsBootFetchAdapter();
+    registerManagedExtensionsProductionFetcher();
   } catch (_) {}
 }
