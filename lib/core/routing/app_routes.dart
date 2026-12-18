@@ -480,6 +480,8 @@ abstract final class AppRoutes {
             tmdbId: TmdbId.fromNullable(args.tmdbId),
             tmdbIsTv: args.tmdbIsTv,
             imdbId: ImdbId.fromNullable(args.imdbId),
+            showGenres: args.showGenres,
+            showIsAdult: args.showIsAdult,
           ),
         );
       case trailer:
@@ -1055,6 +1057,8 @@ class TvPlayerRouteArgs {
     this.tmdbId,
     this.tmdbIsTv = false,
     this.imdbId,
+    this.showGenres = const [],
+    this.showIsAdult = false,
   });
 
   final String sourceId;
@@ -1074,6 +1078,10 @@ class TvPlayerRouteArgs {
   final int? tmdbId;
   final bool tmdbIsTv;
   final String? imdbId;
+
+  /// Danmaku proven-safe gate inputs; empty/false = not proven safe.
+  final List<String> showGenres;
+  final bool showIsAdult;
 }
 
 // Arguments for [AppRoutes.trailer].

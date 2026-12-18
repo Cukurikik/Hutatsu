@@ -13,6 +13,7 @@ import 'player_screen.dart';
 import 'player_controls_overlay.dart';
 import 'player_seek_bar.dart';
 import 'player_controls_widgets.dart';
+import 'danmaku_quick_button.dart';
 
 extension ControlsOverlayBars on ControlsOverlay {
  // drives the bars' slide-in (top drops, bottom rises)
@@ -90,6 +91,11 @@ extension ControlsOverlayBars on ControlsOverlay {
               ),
             );
           }
+        case 'danmaku':
+          out.add(DanmakuQuickButton(
+            style: DanmakuQuickStyle.topBar,
+            onInteract: onInteract,
+          ));
         default:
           final spec = specFor(context, id);
           if (spec != null) {
@@ -188,11 +194,21 @@ extension ControlsOverlayBars on ControlsOverlay {
   /// Anything unrecognised is skipped rather than crashing, which is what
   /// makes a layout saved by a newer build safe to load.
   List<Widget> barButtons(BuildContext context, List<EntityId> ids) {
-    return [
-      for (final id in ids)
-        if (specFor(context, id) case (final icon, final tip, final tap))
-          BarButton(icon: icon, tooltip: tip, onTap: tap),
-    ];
+    final out = <Widget>[];
+    for (final id in ids) {
+      if (id == 'danmaku') {
+        out.add(DanmakuQuickButton(
+          style: DanmakuQuickStyle.bar,
+          onInteract: onInteract,
+        ));
+        continue;
+      }
+      final spec = specFor(context, id);
+      if (spec != null) {
+        out.add(BarButton(icon: spec.$1, tooltip: spec.$2, onTap: spec.$3));
+      }
+    }
+    return out;
   }
   Widget buildBody(BuildContext context) {
     final c = controller;

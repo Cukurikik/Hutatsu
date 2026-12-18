@@ -496,5 +496,49 @@ void main() {
       await tester.tap(find.text('Info'));
       expect(infoTaps, 1);
     });
+
+    testWidgets('danmaku button is in the TV bar, gate-closed by default', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      barNotifier.value = true;
+      await _pumpControls(
+        tester,
+        controller: controller,
+        barNotifier: barNotifier,
+        backNotifier: backNotifier,
+        barVisible: true,
+      );
+      // No DI in this host: opt-in reads OFF and the gate reads closed,
+      // so the button is present, labelled, and explains itself.
+      expect(find.text('Danmaku'), findsOneWidget);
+      expect(find.byIcon(Icons.comment_outlined), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'Danmaku comments: Off. Unavailable for Kids profiles, in '
+          'incognito, or before your profile loads.',
+        ),
+        findsOneWidget,
+      );
+      // D-pad: Down into the row, Right across to Danmaku (Play, Speed,
+      // Audio & subs, Quality, Sources, Fit, Danmaku), OK is a no-op
+      // while the gate is closed — play must not toggle either.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      var danmakuFocused = false;
+      for (var i = 0; i < 10 && !danmakuFocused; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        danmakuFocused = Focus.of(
+          tester.element(find.text('Danmaku')),
+        ).hasFocus;
+      }
+      expect(danmakuFocused, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(controller.togglePlayCalls, 0);
+      expect(controller.seekByCalls, isEmpty);
+      handle.dispose();
+    });
   });
 }

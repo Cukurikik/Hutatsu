@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import 'player_screen.dart';
 import 'player_controls_widgets.dart';
 import 'player_controls_overlay_bars.dart';
+import 'danmaku_quick_button.dart';
 
 // The controls laid over the video: top bar, centre transport, bottom block.
 class ControlsOverlay extends StatelessWidget {
@@ -352,6 +353,10 @@ class ControlsOverlay extends StatelessWidget {
                                     Navigator.pop(ctx);
                                     onAmbientToggle();
                                   },
+                                ),
+                                DanmakuQuickButton(
+                                  style: DanmakuQuickStyle.moreRow,
+                                  onInteract: onInteract,
                                 ),
                               ],
                             ),

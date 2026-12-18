@@ -48,6 +48,8 @@ class TvExoPlayerScreen extends StatefulWidget {
     this.tmdbId,
     this.tmdbIsTv = false,
     this.imdbId,
+    this.showGenres = const [],
+    this.showIsAdult = false,
   });
 
   final SourceId sourceId;
@@ -71,6 +73,8 @@ class TvExoPlayerScreen extends StatefulWidget {
   final TmdbId? tmdbId;
   final bool tmdbIsTv;
   final ImdbId? imdbId;
+  final List<String> showGenres;
+  final bool showIsAdult;
 
   @override
   State<TvExoPlayerScreen> createState() => TvExoPlayerScreenState();
@@ -138,10 +142,12 @@ class TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   // row from the root; while a row button holds focus the 5s auto-hide is
   // paused so the buttons can't vanish under the user.
   final List<FocusNode> rowFocusNodes = List.generate(
-    3,
+    4,
     (i) => FocusNode(debugLabel: 'tvExoRow$i'),
   );
   bool controlRowFocused = false;
+  final danmakuPosition = StreamController<Duration>.broadcast();
+  final danmakuPlaying = StreamController<bool>.broadcast();
   bool episodesOpen = false;
  // the episode-picker overlay
   int teEpisodeRangeIndex = 0;

@@ -22,15 +22,17 @@ extension TvExoPlayerScreenStateControls on TvExoPlayerScreenState {
     int total,
     IconData icon,
     String label,
-    VoidCallback onTap,
-  ) {
+    VoidCallback onTap, {
+    String? semanticLabel,
+    bool dimmed = false,
+  }) {
     // container: true makes this the one semantics node for the whole
     // button (mirrors TvFocusable's own Semantics wrap) — the Focus below
     // adds its own focusable/focused bits which merge up into this node
     // instead of forming a second one.
     return Semantics(
       container: true,
-      label: label,
+      label: semanticLabel ?? label,
       button: true,
       onTap: onTap,
       child: Focus(
@@ -81,7 +83,7 @@ extension TvExoPlayerScreenStateControls on TvExoPlayerScreenState {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 20, color: Colors.white),
+                    Icon(icon, size: 20, color: dimmed ? Colors.white54 : Colors.white),
                     const SizedBox(width: 8),
                     // The Semantics above already announces the label —
                     // exclude this sibling so TalkBack doesn't say it twice.

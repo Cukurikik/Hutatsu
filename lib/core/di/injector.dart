@@ -56,6 +56,7 @@ import '../playback/search_source_prefs.dart';
 import '../playback/source_health_store.dart';
 import '../playback/source_transparency.dart';
 import '../../features/player/mpv_player_pool.dart';
+import '../../features/player/danmaku_provider.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
@@ -834,6 +835,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     await playbackBox.put('externalPlayerLabel', 'Android Player');
   }
   sl.registerSingleton<PlaybackPrefs>(PlaybackPrefs());
+  // Danmaku provider wiring: intentionally empty until a real source
+  // is chosen. The player only queries this registry after explicit
+  // opt-in and the fail-closed danmaku gate pass.
+  sl.registerSingleton<DanmakuProviderRegistry>(DanmakuProviderRegistry());
   sl.registerLazySingleton<MpvPlayerPool>(
     MpvPlayerPool.new,
     dispose: (pool) => pool.clear(),

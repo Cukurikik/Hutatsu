@@ -164,8 +164,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 136, reason: '126 in initDependencies (merge gelombang6 plum: DartCastPluginPlanner lazy; gelombang5: AppBadgeService lazy + QuickActionsService/DisplayRefreshRateService eager; PublicHttpCache/DartCastAdapter lazy) + 9 Z Mode');
-      expect(counts.eager, 124);
+      expect(counts.total, 137, reason: '126 in initDependencies (merge gelombang6 plum: DartCastPluginPlanner lazy; gelombang5: AppBadgeService lazy + QuickActionsService/DisplayRefreshRateService eager; PublicHttpCache/DartCastAdapter lazy) + 9 Z Mode');
+      expect(counts.eager, 125);
       expect(counts.lazy, 12);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

@@ -19,9 +19,10 @@ import 'package:flutter/material.dart';
 /// * Only scroll/top/bottom items are exposed. The package's "special"
 ///   positioned/rotated items are deliberately not part of this seam.
 ///
-/// There is no danmaku source provider yet: the player wiring mounts
-/// this overlay with the real gate/opt-in/playing state and no feed,
-/// so a future provider only has to call [DanmakuOverlayController.add].
+/// Provider wiring lives in danmaku_provider.dart: the player mounts
+/// this overlay with the real gate/opt-in/playing state and a feed
+/// controller that providers reach only through
+/// [DanmakuOverlayController.add].
 const int kDanmakuMaxActiveItems = 120;
 const int kDanmakuMaxTextLength = 100;
 
@@ -58,6 +59,20 @@ String? sanitizeDanmakuText(String raw) {
   if (runes.length <= kDanmakuMaxTextLength) return cleaned;
   return String.fromCharCodes(runes.take(kDanmakuMaxTextLength)).trimRight();
 }
+
+/// Whether the danmaku opt-in may be turned ON from settings.
+///
+/// This is the identity half of [DanmakuGateContext.canShow]: a loaded
+/// identity, a non-Kids profile, and incognito off. The content half
+/// (proven-safe title or the 18+ toggle) is per-title and stays a
+/// playback-time check, so enabling the opt-in here never by itself
+/// shows danmaku on an unproven-safe title. Turning the opt-in OFF is
+/// always allowed and does not consult this gate.
+bool danmakuOptInCanEnable({
+  required bool identityLoaded,
+  required bool isKidsProfile,
+  required bool incognito,
+}) => identityLoaded && !isKidsProfile && !incognito;
 
 /// Fail-closed gate for showing danmaku. Every default is the closed
 /// value, mirroring the managed-extension and backup plugin gates: a

@@ -21,6 +21,13 @@ import 'tv_exo_controller.dart';
 import 'tv_track_menu.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'tv_exo_player_screen.dart';
+import '../../core/live_activity/local_live_activity.dart' show provenSafeTitle;
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/playback/tv_track_helpers.dart' show tvEpisodeUrl;
+import 'danmaku_provider.dart';
+import 'danmaku_quick_button.dart';
+import 'danmaku_player_overlay.dart';
 
 extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
   void disposeBody() {
@@ -53,6 +60,8 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
       }
       c.dispose();
     }
+    unawaited(danmakuPosition.close());
+    unawaited(danmakuPlaying.close());
     dio.close();
     WakelockPlus.disable(); // release the keep-awake lock on exit
     rootFocus.dispose();
@@ -157,6 +166,35 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
                   onTap: toggleControlsFromTouch,
                 ),
               ),
+              if (teC != null && teEp != null)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: PlayerDanmakuOverlay(
+                      playingStream: danmakuPlaying.stream,
+                      initialPlaying: teC!.playing.value,
+                      positionStream: danmakuPosition.stream,
+                      initialPosition: Duration(milliseconds: teC!.position.value),
+                      provenSafeContent: provenSafeTitle(
+                        genres: widget.showGenres,
+                        isAdult: widget.showIsAdult,
+                      ),
+                      request: DanmakuRequest(
+                        sourceId: widget.sourceId,
+                        episodeId: EpisodeId(teEp!.id),
+                        episodeUrl: EpisodeUrl(tvEpisodeUrl(teEp!.url, teCategory)),
+                        showUrl: widget.showUrl,
+                        showTitle: widget.showTitle,
+                        episodeNumber: teEp!.number,
+                        season: teEp!.season,
+                        category: teCategory,
+                        malId: widget.malId,
+                        tmdbId: widget.tmdbId,
+                        tmdbIsTv: widget.tmdbIsTv,
+                        imdbId: widget.imdbId,
+                      ),
+                    ),
+                  ),
+                ),
               if (resolvingEpisode && activeSource == null && error == null)
                 Center(
                   child: Column(
@@ -590,11 +628,40 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
                         for (var i = 0; i < buttons.length; i++)
                           controlRowButton(
                             i,
-                            buttons.length,
+                            buttons.length + 1,
                             buttons[i].icon,
                             buttons[i].label,
                             buttons[i].onTap,
                           ),
+                        AnimatedBuilder(
+                          animation: Listenable.merge([
+                            PlaybackPrefs.danmakuChanges,
+                            IncognitoMode.notifier,
+                            if (sl.isRegistered<ViewerProfileStore>())
+                              sl<ViewerProfileStore>().active,
+                            if (sl.isRegistered<ViewerProfileStore>())
+                              sl<ViewerProfileStore>().identityRevision,
+                          ]),
+                          builder: (context, _) {
+                            final on = danmakuOptInOn();
+                            final enabled = on || danmakuCanEnableNow();
+                            final l10n = context.l10n;
+                            final label = '${l10n.danmakuComments}: ${on ? l10n.on : l10n.off}';
+                            return controlRowButton(
+                              buttons.length,
+                              buttons.length + 1,
+                              on ? Icons.comment_rounded : Icons.comment_outlined,
+                              'Danmaku',
+                              () {
+                                if (!enabled) return;
+                                bumpControls();
+                                unawaited(toggleDanmakuOptIn());
+                              },
+                              semanticLabel: enabled ? label : '$label. ${l10n.danmakuCommentsUnavailableSubtitle}',
+                              dimmed: !enabled,
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ],
