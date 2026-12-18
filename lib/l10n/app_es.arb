@@ -3170,5 +3170,15 @@
 	"pluginDetailEntryHost": "Host de entrada",
 	"pluginDetailHomepage": "Página principal",
 	"pluginDetailArtifactPath": "Ruta del artefacto",
-	"pluginDetailEntryPath": "Ruta de entrada"
+	"pluginDetailEntryPath": "Ruta de entrada",
+	"detailOfflineTitle": "Sin conexión: detalles guardados",
+	"detailOfflineBody": "Guardado {saved}. Los episodios, capítulos y el progreso pueden estar desactualizados hasta que te reconectes.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "ahora mismo",
+	"detailOfflineMinutesAgo": "hace {minutes} min",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "hace {hours} h",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "hace {days} d",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }

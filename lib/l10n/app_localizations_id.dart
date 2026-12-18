@@ -7247,4 +7247,30 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'Path entry';
+
+  @override
+  String get detailOfflineTitle => 'Luring — menampilkan detail tersimpan';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return 'Tersimpan $saved. Episode, chapter, dan progres mungkin belum terbaru sampai kamu terhubung lagi.';
+  }
+
+  @override
+  String get detailOfflineJustNow => 'baru saja';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes mnt lalu';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours jam lalu';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days hari lalu';
+  }
 }

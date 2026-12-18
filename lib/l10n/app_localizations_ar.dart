@@ -7294,4 +7294,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'مسار الإدخال';
+
+  @override
+  String get detailOfflineTitle => 'غير متصل — عرض التفاصيل المحفوظة';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return 'حُفظ $saved. قد تكون الحلقات والفصول والتقدم غير محدثة حتى تعود للاتصال.';
+  }
+
+  @override
+  String get detailOfflineJustNow => 'الآن';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return 'قبل $minutes دقيقة';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return 'قبل $hours ساعة';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return 'قبل $days يوم';
+  }
 }

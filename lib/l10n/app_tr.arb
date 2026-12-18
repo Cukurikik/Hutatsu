@@ -3321,5 +3321,15 @@
 	"pluginDetailEntryHost": "Giriş sunucusu",
 	"pluginDetailHomepage": "Ana sayfa",
 	"pluginDetailArtifactPath": "Artefakt yolu",
-	"pluginDetailEntryPath": "Giriş yolu"
+	"pluginDetailEntryPath": "Giriş yolu",
+	"detailOfflineTitle": "Çevrimdışı — kayıtlı ayrıntılar",
+	"detailOfflineBody": "Kaydedildi {saved}. Yeniden bağlanana kadar bölümler, kısımlar ve ilerleme güncel olmayabilir.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "az önce",
+	"detailOfflineMinutesAgo": "{minutes} dk önce",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} sa önce",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} g önce",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }

@@ -7245,4 +7245,30 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'Giriş yolu';
+
+  @override
+  String get detailOfflineTitle => 'Çevrimdışı — kayıtlı ayrıntılar';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return 'Kaydedildi $saved. Yeniden bağlanana kadar bölümler, kısımlar ve ilerleme güncel olmayabilir.';
+  }
+
+  @override
+  String get detailOfflineJustNow => 'az önce';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes dk önce';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours sa önce';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days g önce';
+  }
 }

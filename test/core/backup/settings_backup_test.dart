@@ -138,6 +138,9 @@ void _driftGuard() {
       'list_status': 'library backup',
       'list_categories': 'library backup',
       'tracker_bindings': 'library backup',
+      // Offline Detail snapshots: identity-scoped cache, re-fetched online;
+      // restoring one onto another device/profile would defeat its gate.
+      'detail_offline_cache': 'identity-scoped offline cache, never restored',
       'my_list_series_groups': 'library backup',
       'reader_overrides': 'per-title, library-shaped',
       'chapter_downloads': 'downloads, not settings',

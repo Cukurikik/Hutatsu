@@ -46,6 +46,7 @@ import '../../core/download/download_size_estimate.dart';
 import '../../core/download/download_prefs.dart';
 import '../../core/storage/storage_info.dart';
 import 'open_related.dart';
+import 'detail_offline_banner.dart';
 import '../../core/ui/episode_unavailable_dialog.dart';
 import '../../core/zmode/playback_resolver.dart';
 import 'episode_sources_sheet.dart';
@@ -442,6 +443,7 @@ class DetailScreen extends StatelessWidget {
         prefs: sl<TitlePrefsStore>(),
         seedMalId: item.malId,
         seedType: item.type,
+        seedAdult: item.isAdult,
         // An explicit preference (opened from a tracker) wins; otherwise a
         // saved title is READ from wherever it was saved, so the page and its
         // label agree instead of one naming AniList over MAL's data.
@@ -996,6 +998,12 @@ class _DetailViewState extends State<_DetailView>
   /// watched on AniList/MAL/Simkl grey out even if never played in-app.
   /// Best-effort and additive — a null result changes nothing on screen.
   void _maybeFetchTrackerProgress(MediaDetail detail) {
+    // Offline snapshot progress greys out watched rows with no network;
+    // the online fetch below replaces it when it lands.
+    final cached = context.read<DetailCubit>().state.cachedProgress;
+    if (cached != null && cached > (_trackerProgress ?? 0)) {
+      _trackerProgress = cached;
+    }
     if (_trackerFetchStarted) return;
     _trackerFetchStarted = true;
     final hub = sl<TrackerHub>();
@@ -1038,6 +1046,7 @@ class _DetailViewState extends State<_DetailView>
             });
             return;
           }
+          context.read<DetailCubit>().noteProgress(p);
           setState(() {
             _tracked = onList;
             _trackerProgress = p;
@@ -2629,7 +2638,20 @@ class _DetailViewState extends State<_DetailView>
                           : context.l10n.failedToLoadThisTitle,
                     );
                   }
-                  return _buildBody(context, state, state.detail!);
+                  final body = _buildBody(context, state, state.detail!);
+                  final savedAt = state.offlineSavedAt;
+                  if (savedAt == null) return body;
+                  return Stack(
+                    children: [
+                      body,
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: DetailOfflineBanner(savedAt: savedAt),
+                      ),
+                    ],
+                  );
                 }
 
                 return AnimatedSwitcher(

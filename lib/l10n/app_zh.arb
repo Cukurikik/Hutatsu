@@ -3170,5 +3170,15 @@
 	"pluginDetailEntryHost": "入口主机",
 	"pluginDetailHomepage": "主页",
 	"pluginDetailArtifactPath": "工件路径",
-	"pluginDetailEntryPath": "入口路径"
+	"pluginDetailEntryPath": "入口路径",
+	"detailOfflineTitle": "离线 — 正在显示已保存的详情",
+	"detailOfflineBody": "保存于 {saved}。重新连接前，剧集、章节和进度可能不是最新的。",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "刚刚",
+	"detailOfflineMinutesAgo": "{minutes} 分钟前",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} 小时前",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} 天前",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }

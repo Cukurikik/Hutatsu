@@ -3322,5 +3322,15 @@
 	"pluginDetailEntryHost": "مضيف نقطة الدخول",
 	"pluginDetailHomepage": "الصفحة الرئيسية",
 	"pluginDetailArtifactPath": "مسار الحزمة",
-	"pluginDetailEntryPath": "مسار الإدخال"
+	"pluginDetailEntryPath": "مسار الإدخال",
+	"detailOfflineTitle": "غير متصل — عرض التفاصيل المحفوظة",
+	"detailOfflineBody": "حُفظ {saved}. قد تكون الحلقات والفصول والتقدم غير محدثة حتى تعود للاتصال.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "الآن",
+	"detailOfflineMinutesAgo": "قبل {minutes} دقيقة",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "قبل {hours} ساعة",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "قبل {days} يوم",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }

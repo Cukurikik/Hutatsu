@@ -7098,4 +7098,30 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'エントリーのパス';
+
+  @override
+  String get detailOfflineTitle => 'オフライン — 保存済みの詳細を表示中';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return '保存日時 $saved。再接続するまで、エピソード・チャプター・進捗が最新でない場合があります。';
+  }
+
+  @override
+  String get detailOfflineJustNow => 'たった今';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes 分前';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours 時間前';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days 日前';
+  }
 }

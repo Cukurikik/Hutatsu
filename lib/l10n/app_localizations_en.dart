@@ -7218,4 +7218,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'Entry path';
+
+  @override
+  String get detailOfflineTitle => 'Offline — showing saved details';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return 'Saved $saved. Episodes, chapters and progress may be out of date until you reconnect.';
+  }
+
+  @override
+  String get detailOfflineJustNow => 'just now';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes min ago';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours h ago';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days d ago';
+  }
 }

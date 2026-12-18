@@ -7035,6 +7035,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => '入口路径';
+
+  @override
+  String get detailOfflineTitle => '离线 — 正在显示已保存的详情';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return '保存于 $saved。重新连接前，剧集、章节和进度可能不是最新的。';
+  }
+
+  @override
+  String get detailOfflineJustNow => '刚刚';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes 分钟前';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours 小时前';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days 天前';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12764,4 +12790,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pluginDetailEntryPath => '入口路徑';
+
+  @override
+  String get detailOfflineTitle => '離線 — 正在顯示已儲存的詳情';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return '儲存於 $saved。重新連線前，集數、章節和進度可能不是最新的。';
+  }
+
+  @override
+  String get detailOfflineJustNow => '剛剛';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes 分鐘前';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours 小時前';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days 天前';
+  }
 }

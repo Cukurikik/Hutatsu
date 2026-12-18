@@ -12573,6 +12573,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Entry path'**
   String get pluginDetailEntryPath;
+
+  /// No description provided for @detailOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — showing saved details'**
+  String get detailOfflineTitle;
+
+  /// No description provided for @detailOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {saved}. Episodes, chapters and progress may be out of date until you reconnect.'**
+  String detailOfflineBody(String saved);
+
+  /// No description provided for @detailOfflineJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get detailOfflineJustNow;
+
+  /// No description provided for @detailOfflineMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min ago'**
+  String detailOfflineMinutesAgo(int minutes);
+
+  /// No description provided for @detailOfflineHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h ago'**
+  String detailOfflineHoursAgo(int hours);
+
+  /// No description provided for @detailOfflineDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} d ago'**
+  String detailOfflineDaysAgo(int days);
 }
 
 class _AppLocalizationsDelegate

@@ -580,6 +580,10 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   bool _tracked = false;
 
   void _maybeFetchTrackerProgress(MediaDetail detail) {
+    final cached = context.read<DetailCubit>().state.cachedProgress;
+    if (cached != null && cached > (_trackerProgress ?? 0)) {
+      _trackerProgress = cached;
+    }
     if (_trackerFetchStarted) return;
     _trackerFetchStarted = true;
     final hub = sl<TrackerHub>();
@@ -602,6 +606,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         .then((e) {
           if (!mounted) return;
           final p = e?.progress;
+          if (p != null && p > 0) {
+            context.read<DetailCubit>().noteProgress(p);
+          }
           setState(() {
             _tracked = e?.onList ?? false;
             if (p != null && p > 0) _trackerProgress = p;
@@ -892,7 +899,20 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             ),
           );
         }
-        return _buildStage(context, state, state.detail!);
+        final stage = _buildStage(context, state, state.detail!);
+        final savedAt = state.offlineSavedAt;
+        if (savedAt == null) return stage;
+        return Stack(
+          children: [
+            stage,
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: DetailOfflineBanner(savedAt: savedAt, tv: true),
+            ),
+          ],
+        );
       },
     );
   }

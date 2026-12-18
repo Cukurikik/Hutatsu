@@ -3322,5 +3322,15 @@
 	"pluginDetailEntryHost": "Host de entrada",
 	"pluginDetailHomepage": "Página inicial",
 	"pluginDetailArtifactPath": "Caminho do artefato",
-	"pluginDetailEntryPath": "Caminho de entrada"
+	"pluginDetailEntryPath": "Caminho de entrada",
+	"detailOfflineTitle": "Offline — detalhes salvos",
+	"detailOfflineBody": "Salvo em {saved}. Episódios, capítulos e progresso podem estar desatualizados até você se reconectar.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "agora mesmo",
+	"detailOfflineMinutesAgo": "há {minutes} min",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "há {hours} h",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "há {days} d",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }

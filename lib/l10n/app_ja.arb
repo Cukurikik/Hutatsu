@@ -3170,5 +3170,15 @@
 	"pluginDetailEntryHost": "エントリーのホスト",
 	"pluginDetailHomepage": "ホームページ",
 	"pluginDetailArtifactPath": "アーティファクトのパス",
-	"pluginDetailEntryPath": "エントリーのパス"
+	"pluginDetailEntryPath": "エントリーのパス",
+	"detailOfflineTitle": "オフライン — 保存済みの詳細を表示中",
+	"detailOfflineBody": "保存日時 {saved}。再接続するまで、エピソード・チャプター・進捗が最新でない場合があります。",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "たった今",
+	"detailOfflineMinutesAgo": "{minutes} 分前",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} 時間前",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} 日前",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }

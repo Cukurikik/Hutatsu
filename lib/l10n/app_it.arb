@@ -3170,5 +3170,15 @@
 	"pluginDetailEntryHost": "Host di ingresso",
 	"pluginDetailHomepage": "Pagina principale",
 	"pluginDetailArtifactPath": "Percorso artefatto",
-	"pluginDetailEntryPath": "Percorso entry"
+	"pluginDetailEntryPath": "Percorso entry",
+	"detailOfflineTitle": "Offline — dettagli salvati",
+	"detailOfflineBody": "Salvato {saved}. Episodi, capitoli e progressi potrebbero non essere aggiornati finché non ti riconnetti.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "proprio ora",
+	"detailOfflineMinutesAgo": "{minutes} min fa",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} h fa",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} g fa",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }

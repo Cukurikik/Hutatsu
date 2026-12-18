@@ -18,6 +18,9 @@ import '../../../core/models/media_detail.dart';
 import '../../../core/models/media_extras.dart';
 import '../../../core/models/provider_info.dart';
 import '../../../core/playback/playback_prefs.dart';
+import '../../../core/privacy/incognito_mode.dart';
+import '../../../core/profiles/viewer_profile.dart';
+import '../detail_offline_cache.dart';
 import '../../../core/playback/title_prefs.dart';
 import '../../../core/repository/catalogue_repository.dart';
 import '../../../core/zmode/metadata_repository.dart';
@@ -55,6 +58,8 @@ class DetailState extends Equatable {
     this.episodesLoading = false,
     this.extrasLoading = false,
     this.badges,
+    this.offlineSavedAt,
+    this.cachedProgress,
   });
 
   /// The age tag and IMDb score for the Overview's top row. Null until found,
@@ -93,6 +98,17 @@ class DetailState extends Equatable {
   /// shows a skeleton instead of "no episodes".
   final bool episodesLoading;
 
+  /// Non-null only while the page on screen is the persisted offline
+  /// snapshot rather than fresh data: when that snapshot was saved. The
+  /// banner labels the page stale from this stamp; fresh data clears it.
+  final DateTime? offlineSavedAt;
+
+  /// Tracker progress as last known (from the offline snapshot, then
+  /// refreshed online). Seeds episode grey-out with no network.
+  final int? cachedProgress;
+
+  bool get showingOfflineCache => offlineSavedAt != null;
+
   DetailState copyWith({
     DetailStatus? status,
     MediaDetail? detail,
@@ -108,13 +124,18 @@ class DetailState extends Equatable {
     bool? episodesLoading,
     bool? extrasLoading,
     TitleBadges? badges,
+    DateTime? offlineSavedAt,
+    bool clearOfflineSavedAt = false,
+    int? cachedProgress,
+    bool clearDetail = false,
+    bool clearError = false,
   }) => DetailState(
     status: status ?? this.status,
-    detail: detail ?? this.detail,
+    detail: clearDetail ? null : (detail ?? this.detail),
     category: category ?? this.category,
     selectedSeason: selectedSeason ?? this.selectedSeason,
     descExpanded: descExpanded ?? this.descExpanded,
-    error: error ?? this.error,
+    error: clearError ? null : (error ?? this.error),
     cast: cast ?? this.cast,
     relations: relations ?? this.relations,
     seasons: seasons ?? this.seasons,
@@ -124,6 +145,9 @@ class DetailState extends Equatable {
     episodesLoading: episodesLoading ?? this.episodesLoading,
     extrasLoading: extrasLoading ?? this.extrasLoading,
     badges: badges ?? this.badges,
+    offlineSavedAt:
+        clearOfflineSavedAt ? null : (offlineSavedAt ?? this.offlineSavedAt),
+    cachedProgress: cachedProgress ?? this.cachedProgress,
   );
 
   @override
@@ -140,6 +164,8 @@ class DetailState extends Equatable {
     seasons,
     cloudflareUrl,
     badges,
+    offlineSavedAt,
+    cachedProgress,
   ];
 }
 
@@ -152,7 +178,11 @@ class DetailCubit extends Cubit<DetailState> {
     MalId? seedMalId,
     ProviderType? seedType,
     this.prefer,
+    DetailOfflineCache? offlineCache,
+    bool seedAdult = false,
   }) : _repo = repo,
+       _offline = offlineCache ?? DetailOfflineCache(),
+       _seedAdult = seedAdult,
        _url = url,
        _sourceId = sourceId,
        _prefs = prefs ?? sl<TitlePrefsStore>(),
@@ -171,6 +201,16 @@ class DetailCubit extends Cubit<DetailState> {
                    : 'sub'),
          ),
        ) {
+    // Live re-gate: a profile switch, Kids toggle or incognito flip while
+    // a cached page is on screen must not leave another identity's (or an
+    // adult) snapshot readable. Fresh pages keep their existing gates.
+    IncognitoMode.notifier.addListener(_regateOffline);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final profiles = sl<ViewerProfileStore>();
+      profiles.active.addListener(_regateOffline);
+      profiles.revision.addListener(_regateOffline);
+      profiles.contextRevision.addListener(_regateOffline);
+    }
     // Prefetch episode metadata using the MAL id we already know from the
     // tapped item, so the AniZip call overlaps the detail fetch and episodes
     // render already-enriched instead of popping in ~0.3s later. Fire-and-
@@ -182,6 +222,97 @@ class DetailCubit extends Cubit<DetailState> {
   }
 
   final CatalogueRepository _repo;
+  final DetailOfflineCache _offline;
+  final bool _seedAdult;
+
+  /// Identity/classification of the snapshot currently on screen, for
+  /// the live re-gate. Null unless [DetailState.showingOfflineCache].
+  String? _cacheIdentity;
+  bool _cacheAdult = false;
+
+  @override
+  Future<void> close() {
+    IncognitoMode.notifier.removeListener(_regateOffline);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final profiles = sl<ViewerProfileStore>();
+      profiles.active.removeListener(_regateOffline);
+      profiles.revision.removeListener(_regateOffline);
+      profiles.contextRevision.removeListener(_regateOffline);
+    }
+    return super.close();
+  }
+
+  void _regateOffline() {
+    if (isClosed || !state.showingOfflineCache) return;
+    final gate = _offline.gate;
+    if (gate.identity == _cacheIdentity && gate.allows(adult: _cacheAdult)) {
+      return;
+    }
+    _cacheIdentity = null;
+    emit(
+      state.copyWith(
+        status: DetailStatus.error,
+        error: 'offline',
+        clearDetail: true,
+        clearOfflineSavedAt: true,
+        episodesLoading: false,
+        cast: const [],
+        relations: const [],
+        seasons: const [],
+      ),
+    );
+  }
+
+  void _showSnapshot(DetailOfflineSnapshot snap, {String? error}) {
+    _cacheIdentity = _offline.gate.identity;
+    _cacheAdult = snap.adult;
+    emit(
+      state.copyWith(
+        status: DetailStatus.success,
+        detail: snap.detail,
+        category: snap.category,
+        selectedSeason: snap.selectedSeason,
+        offlineSavedAt: snap.savedAt,
+        cachedProgress: snap.progress,
+        episodesLoading: false,
+        error: error,
+        clearCloudflareUrl: true,
+      ),
+    );
+  }
+
+  Future<void> _persist(MediaDetail detail, {int? progress}) async {
+    await _offline.write(
+      detail: detail,
+      keySourceId: _sourceId ?? detail.sourceId,
+      keyUrl: _url,
+      category: state.category,
+      selectedSeason: state.selectedSeason,
+      seedAdult: _seedAdult,
+      progress: progress ?? state.cachedProgress,
+    );
+  }
+
+  /// Records tracker progress learned online so the offline snapshot
+  /// greys out watched episodes/chapters with no network. On a cached
+  /// page only the progress field moves — the save stamp stays honest.
+  void noteProgress(int progress) {
+    if (isClosed || progress <= 0) return;
+    if (progress <= (state.cachedProgress ?? 0)) return;
+    emit(state.copyWith(cachedProgress: progress));
+    final detail = state.detail;
+    if (detail == null) return;
+    if (state.showingOfflineCache) {
+      _offline.updateProgress(
+        sourceId: _sourceId ?? detail.sourceId,
+        url: _url,
+        category: state.category,
+        progress: progress,
+      );
+    } else {
+      _persist(detail, progress: progress);
+    }
+  }
 
   /// Read this title from a specific metadata catalogue — set when it was
   /// opened from a tracker that has one, so an AniList library entry opens
@@ -257,24 +388,45 @@ class DetailCubit extends Cubit<DetailState> {
       'load start url=$_url sourceId=${_sourceId ?? "active"} '
       'cat=${state.category} zmVideo=$_zmVideoDetail',
     );
-    emit(
-      state.copyWith(status: DetailStatus.loading, clearCloudflareUrl: true),
+    // Offline-first paint: the persisted snapshot (gate-checked inside
+    // the cache) shows immediately and stays if the fetch then fails;
+    // fresh data replaces it and clears the stale stamp.
+    final snapshot = await _offline.read(
+      sourceId: _sourceId ?? '',
+      url: _url,
+      category: state.category,
     );
+    if (isClosed) return;
+    if (snapshot != null) {
+      _log('load offline snapshot savedAt=${snapshot.savedAt}');
+      _showSnapshot(snapshot);
+    } else {
+      emit(
+        state.copyWith(status: DetailStatus.loading, clearCloudflareUrl: true),
+      );
+    }
     try {
       final detail = await _fetchDetail(
         category: state.category,
         // Metadata titles paint catalogue episodes immediately; source matching
         // is deferred to Play / download / the source row on the Detail screen.
         onPartial: (partial) {
-          if (isClosed || state.status != DetailStatus.loading) return;
+          if (isClosed ||
+              (state.status != DetailStatus.loading &&
+                  !state.showingOfflineCache)) {
+            return;
+          }
           _log(
             'load partial title="${partial.title}" eps=${partial.episodes.length} '
             '${sw.elapsedMilliseconds}ms',
           );
+          _cacheIdentity = null;
           emit(state.copyWith(
             status: DetailStatus.success,
             detail: partial,
             episodesLoading: !_zmVideoDetail,
+            clearOfflineSavedAt: true,
+            clearError: true,
           ));
           // Cast and Relations run off malId/tmdbId/title, all of which are
           // here already — they were waiting on the source match and episode
@@ -300,6 +452,10 @@ class DetailCubit extends Cubit<DetailState> {
       final latched = detail.title.isEmpty ? NovelCloudflare.pendingUrl : null;
       if (latched != null) {
         _log('load cloudflare latched ${sw.elapsedMilliseconds}ms', level: 'W');
+        if (state.showingOfflineCache) {
+          emit(state.copyWith(error: 'load_failed', episodesLoading: false));
+          return;
+        }
         emit(state.copyWith(
           status: DetailStatus.error,
           cloudflareUrl: CloudflareUrl(latched),
@@ -320,11 +476,15 @@ class DetailCubit extends Cubit<DetailState> {
           detail.episodes,
         ),
       );
+      _cacheIdentity = null;
       emit(state.copyWith(
         status: DetailStatus.success,
         detail: carried,
         episodesLoading: false,
+        clearOfflineSavedAt: true,
+        clearError: true,
       ));
+      _persist(carried);
       _enrich(carried);
     } on CloudflareRequiredException catch (e) {
       // The last emit in here without one: a catch is not covered by the
@@ -332,6 +492,10 @@ class DetailCubit extends Cubit<DetailState> {
       // the slow kind somebody backs out of.
       if (isClosed) return;
       _log('load cloudflare required ${e.url} ${sw.elapsedMilliseconds}ms', level: 'W');
+      if (state.showingOfflineCache) {
+        emit(state.copyWith(error: 'load_failed', episodesLoading: false));
+        return;
+      }
       emit(state.copyWith(
         status: DetailStatus.error,
         cloudflareUrl: CloudflareUrl(e.url),
@@ -356,11 +520,17 @@ class DetailCubit extends Cubit<DetailState> {
         level: 'E',
       );
       ErrorReporting.logError(e, st);
+      final reason = limited != null
+          ? 'rate_limited:${limited.seconds}'
+          : (offline ? 'offline' : 'load_failed');
+      if (state.showingOfflineCache) {
+        // The snapshot stays readable; the banner + reason say it is stale.
+        emit(state.copyWith(error: reason, episodesLoading: false));
+        return;
+      }
       emit(state.copyWith(
         status: DetailStatus.error,
-        error: limited != null
-            ? 'rate_limited:${limited.seconds}'
-            : (offline ? 'offline' : 'load_failed'),
+        error: reason,
         episodesLoading: false,
       ));
     }
@@ -403,12 +573,15 @@ class DetailCubit extends Cubit<DetailState> {
             'refresh partial title="${partial.title}" eps=${partial.episodes.length} '
             '${sw.elapsedMilliseconds}ms',
           );
+          _cacheIdentity = null;
           emit(state.copyWith(
             detail: partial.copyWith(
               malId: partial.malId ?? previous?.malId,
               tmdbId: partial.tmdbId ?? previous?.tmdbId,
             ),
             episodesLoading: !_zmVideoDetail,
+            clearOfflineSavedAt: true,
+            clearError: true,
           ));
         },
       );
@@ -434,14 +607,18 @@ class DetailCubit extends Cubit<DetailState> {
         'refresh success title="${merged.title}" eps=${merged.episodes.length} '
         '${sw.elapsedMilliseconds}ms',
       );
+      _cacheIdentity = null;
       emit(
         state.copyWith(
           status: DetailStatus.success,
           detail: merged,
           clearCloudflareUrl: true,
           episodesLoading: false,
+          clearOfflineSavedAt: true,
+          clearError: true,
         ),
       );
+      _persist(merged);
       _enrich(merged, force: true);
     } on CloudflareRequiredException catch (e) {
       if (stale()) return;
@@ -464,12 +641,20 @@ class DetailCubit extends Cubit<DetailState> {
       final limited = aniListRateLimitOf(e);
       final offline = limited == null && await isOfflineErrorConfirmed(e);
       if (stale()) return;
-      emit(state.copyWith(
-        error: limited != null
-            ? 'rate_limited:${limited.seconds}'
-            : (offline ? 'offline' : 'load_failed'),
-        episodesLoading: false,
-      ));
+      final reason = limited != null
+          ? 'rate_limited:${limited.seconds}'
+          : (offline ? 'offline' : 'load_failed');
+      final snapshot = await _offline.read(
+        sourceId: _sourceId ?? '',
+        url: _url,
+        category: state.category,
+      );
+      if (stale()) return;
+      if (snapshot != null) {
+        _showSnapshot(snapshot, error: reason);
+        return;
+      }
+      emit(state.copyWith(error: reason, episodesLoading: false));
     }
   }
 
@@ -555,7 +740,12 @@ class DetailCubit extends Cubit<DetailState> {
   void _patchDetail(MediaDetail Function(MediaDetail) apply) {
     final current = state.detail;
     if (current == null) return;
-    emit(state.copyWith(detail: apply(current)));
+    final patched = apply(current);
+    emit(state.copyWith(detail: patched));
+    // Enrichment-resolved ids belong in the offline snapshot too, so a
+    // later offline open keeps tracker identity. Never over a cached
+    // page: that would freshen its stamp with stale content.
+    if (!state.showingOfflineCache) _persist(patched);
   }
 
   Future<void> _enrichInner(MediaDetail detail, {bool force = false}) async {
@@ -812,12 +1002,42 @@ class DetailCubit extends Cubit<DetailState> {
       if (stale()) return true;
       await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
       if (stale()) return true;
-      emit(state.copyWith(category: cat, detail: detail, selectedSeason: 1));
+      _cacheIdentity = null;
+      emit(state.copyWith(
+        category: cat,
+        detail: detail,
+        selectedSeason: 1,
+        clearOfflineSavedAt: true,
+        clearError: true,
+      ));
+      await _offline.write(
+        detail: detail,
+        keySourceId: _sourceId ?? detail.sourceId,
+        keyUrl: _url,
+        category: cat,
+        selectedSeason: 1,
+        seedAdult: _seedAdult,
+        progress: state.cachedProgress,
+      );
       return true;
     } catch (e, st) {
       if (stale()) return true;
       _log('episode version switch failed: $e', level: 'W');
       ErrorReporting.logError(e, st);
+      // The other version may already be on disk from an earlier visit:
+      // switching sub/dub offline shows that snapshot instead of failing.
+      final snapshot = await _offline.read(
+        sourceId: _sourceId ?? '',
+        url: _url,
+        category: cat,
+      );
+      if (stale()) return true;
+      if (snapshot != null) {
+        await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
+        if (stale()) return true;
+        _showSnapshot(snapshot, error: 'offline');
+        return true;
+      }
       return false;
     } finally {
       _switchingCategory = false;
@@ -827,6 +1047,18 @@ class DetailCubit extends Cubit<DetailState> {
   void selectSeason(int s) {
     if (s == state.selectedSeason) return;
     emit(state.copyWith(selectedSeason: s));
+    final detail = state.detail;
+    if (detail == null) return;
+    if (state.showingOfflineCache) {
+      _offline.updateProgress(
+        sourceId: _sourceId ?? detail.sourceId,
+        url: _url,
+        category: state.category,
+        selectedSeason: s,
+      );
+    } else {
+      _persist(detail);
+    }
   }
 
   void toggleDesc() => emit(state.copyWith(descExpanded: !state.descExpanded));

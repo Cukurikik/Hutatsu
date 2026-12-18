@@ -3170,5 +3170,15 @@
 	"pluginDetailEntryHost": "Hôte d'entrée",
 	"pluginDetailHomepage": "Page d'accueil",
 	"pluginDetailArtifactPath": "Chemin de l'artefact",
-	"pluginDetailEntryPath": "Chemin d'entrée"
+	"pluginDetailEntryPath": "Chemin d'entrée",
+	"detailOfflineTitle": "Hors ligne — détails enregistrés",
+	"detailOfflineBody": "Enregistré {saved}. Les épisodes, chapitres et la progression peuvent être obsolètes jusqu'à la reconnexion.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "à l'instant",
+	"detailOfflineMinutesAgo": "il y a {minutes} min",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "il y a {hours} h",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "il y a {days} j",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }

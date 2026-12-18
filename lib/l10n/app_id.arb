@@ -3404,5 +3404,15 @@
 	"pluginDetailEntryHost": "Host entry",
 	"pluginDetailHomepage": "Halaman utama",
 	"pluginDetailArtifactPath": "Path artefak",
-	"pluginDetailEntryPath": "Path entry"
+	"pluginDetailEntryPath": "Path entry",
+	"detailOfflineTitle": "Luring — menampilkan detail tersimpan",
+	"detailOfflineBody": "Tersimpan {saved}. Episode, chapter, dan progres mungkin belum terbaru sampai kamu terhubung lagi.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "baru saja",
+	"detailOfflineMinutesAgo": "{minutes} mnt lalu",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} jam lalu",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} hari lalu",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }

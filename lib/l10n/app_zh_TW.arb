@@ -3170,5 +3170,15 @@
 	"pluginDetailEntryHost": "入口主機",
 	"pluginDetailHomepage": "主頁",
 	"pluginDetailArtifactPath": "工件路徑",
-	"pluginDetailEntryPath": "入口路徑"
+	"pluginDetailEntryPath": "入口路徑",
+	"detailOfflineTitle": "離線 — 正在顯示已儲存的詳情",
+	"detailOfflineBody": "儲存於 {saved}。重新連線前，集數、章節和進度可能不是最新的。",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "剛剛",
+	"detailOfflineMinutesAgo": "{minutes} 分鐘前",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} 小時前",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} 天前",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
 }
