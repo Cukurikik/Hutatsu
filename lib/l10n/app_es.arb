@@ -3362,5 +3362,8 @@
 	"detailPauseTrailer": "Pausar tráiler",
 	"detailTrailerFullscreen": "Abrir tráiler en pantalla completa",
 	"detailRating": "Valoración {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "Fin de la pista",
+	"echoSleepRemaining": "Dormir en {time}",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

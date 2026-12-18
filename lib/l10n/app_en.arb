@@ -4046,5 +4046,8 @@
 	"detailPauseTrailer": "Pause trailer",
 	"detailTrailerFullscreen": "Open trailer fullscreen",
 	"detailRating": "Rating {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "End of track",
+	"echoSleepRemaining": "Sleep in {time}",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

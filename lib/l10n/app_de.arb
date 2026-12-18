@@ -3362,5 +3362,8 @@
 	"detailPauseTrailer": "Trailer pausieren",
 	"detailTrailerFullscreen": "Trailer im Vollbild öffnen",
 	"detailRating": "Bewertung {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "Ende des Titels",
+	"echoSleepRemaining": "Schlaf in {time}",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

@@ -7942,4 +7942,12 @@ class AppLocalizationsId extends AppLocalizations {
   String detailRating(String value) {
     return 'Rating $value';
   }
+
+  @override
+  String get echoSleepEndOfTrack => 'Akhir trek';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'Tidur dalam $time';
+  }
 }

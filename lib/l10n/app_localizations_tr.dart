@@ -7934,4 +7934,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String detailRating(String value) {
     return 'Puan $value';
   }
+
+  @override
+  String get echoSleepEndOfTrack => 'Parçanın sonu';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return '$time içinde uyku';
+  }
 }

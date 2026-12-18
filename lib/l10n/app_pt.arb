@@ -3514,5 +3514,8 @@
 	"detailPauseTrailer": "Pausar trailer",
 	"detailTrailerFullscreen": "Abrir trailer em tela cheia",
 	"detailRating": "Avaliação {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "Fim da faixa",
+	"echoSleepRemaining": "Dormir em {time}",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

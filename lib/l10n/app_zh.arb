@@ -3362,5 +3362,8 @@
 	"detailPauseTrailer": "暂停预告片",
 	"detailTrailerFullscreen": "全屏打开预告片",
 	"detailRating": "评分 {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "曲目结束",
+	"echoSleepRemaining": "{time}后睡眠",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

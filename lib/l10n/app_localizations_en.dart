@@ -7907,4 +7907,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String detailRating(String value) {
     return 'Rating $value';
   }
+
+  @override
+  String get echoSleepEndOfTrack => 'End of track';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'Sleep in $time';
+  }
 }

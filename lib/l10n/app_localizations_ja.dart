@@ -7775,4 +7775,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String detailRating(String value) {
     return '評価 $value';
   }
+
+  @override
+  String get echoSleepEndOfTrack => '曲の終わり';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return '$time後にスリープ';
+  }
 }

@@ -3362,5 +3362,8 @@
 	"detailPauseTrailer": "トレーラーを一時停止",
 	"detailTrailerFullscreen": "トレーラーを全画面で開く",
 	"detailRating": "評価 {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "曲の終わり",
+	"echoSleepRemaining": "{time}後にスリープ",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

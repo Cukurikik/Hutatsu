@@ -7701,6 +7701,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String detailRating(String value) {
     return '评分 $value';
   }
+
+  @override
+  String get echoSleepEndOfTrack => '曲目结束';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return '$time后睡眠';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14096,5 +14104,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String detailRating(String value) {
     return '評分 $value';
+  }
+
+  @override
+  String get echoSleepEndOfTrack => '曲目結束';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return '$time後睡眠';
   }
 }

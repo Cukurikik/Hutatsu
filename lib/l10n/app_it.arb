@@ -3362,5 +3362,8 @@
 	"detailPauseTrailer": "Metti in pausa il trailer",
 	"detailTrailerFullscreen": "Apri il trailer a schermo intero",
 	"detailRating": "Valutazione {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "Fine del brano",
+	"echoSleepRemaining": "Sonno tra {time}",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

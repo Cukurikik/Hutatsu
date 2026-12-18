@@ -7983,4 +7983,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String detailRating(String value) {
     return 'التقييم $value';
   }
+
+  @override
+  String get echoSleepEndOfTrack => 'نهاية المقطع';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'النوم بعد $time';
+  }
 }

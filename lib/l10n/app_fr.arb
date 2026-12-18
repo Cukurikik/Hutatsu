@@ -3362,5 +3362,8 @@
 	"detailPauseTrailer": "Mettre la bande-annonce en pause",
 	"detailTrailerFullscreen": "Ouvrir la bande-annonce en plein écran",
 	"detailRating": "Note {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "Fin du morceau",
+	"echoSleepRemaining": "Sommeil dans {time}",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

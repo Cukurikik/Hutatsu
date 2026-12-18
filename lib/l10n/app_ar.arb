@@ -3514,5 +3514,8 @@
 	"detailPauseTrailer": "إيقاف المقطع الدعائي مؤقتًا",
 	"detailTrailerFullscreen": "فتح المقطع الدعائي بملء الشاشة",
 	"detailRating": "التقييم {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "نهاية المقطع",
+	"echoSleepRemaining": "النوم بعد {time}",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

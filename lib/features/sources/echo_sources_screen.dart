@@ -638,7 +638,30 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                                   : _player.state ==
                                           EchoPlaybackState.error
                                       ? l10n.echoPlaybackError
-                                      : track.artistLine,
+                                      : [
+                                          if (track
+                                              .artistLine
+                                              .isNotEmpty)
+                                            track.artistLine,
+                                          // Armed sleep timer
+                                          // stays visible on
+                                          // the mini-bar: the
+                                          // remaining countdown
+                                          // or end-of-track.
+                                          if (_player
+                                              .sleepAtEndOfTrack)
+                                            '${l10n.sleepTimer} · '
+                                                '${l10n.echoSleepEndOfTrack}'
+                                          else if (_player
+                                                  .sleepTimerRemaining !=
+                                              null)
+                                            l10n.echoSleepRemaining(
+                                              echoFormatDuration(
+                                                _player
+                                                    .sleepTimerRemaining!,
+                                              ),
+                                            ),
+                                        ].join(' · '),
                               style: AppText.caption,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

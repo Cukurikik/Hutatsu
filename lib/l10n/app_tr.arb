@@ -3513,5 +3513,8 @@
 	"detailPauseTrailer": "Fragmanı duraklat",
 	"detailTrailerFullscreen": "Fragmanı tam ekran aç",
 	"detailRating": "Puan {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "Parçanın sonu",
+	"echoSleepRemaining": "{time} içinde uyku",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

@@ -93,6 +93,7 @@ import '../hayase/hayase_manager.dart';
 import '../echo/echo_library.dart';
 import '../echo/echo_manager.dart';
 import '../echo/echo_player.dart';
+import '../echo/echo_rate_store.dart';
 import '../torrent/torrent_privacy.dart';
 import '../anilist/anilist_api.dart';
 import '../stremio/stremio_manager.dart';
@@ -471,6 +472,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // local data too (ronde 76); purge the deleted bucket.
         if (sl.isRegistered<EchoLibraryStore>()) {
           await sl<EchoLibraryStore>().forgetProfile(id);
+        }
+        // The persisted Echo playback rate is keyed by
+        // owner+profile; purge the deleted profile's rate
+        // so a reused id never resurrects it.
+        if (sl.isRegistered<EchoRateStore>()) {
+          await sl<EchoRateStore>().forgetProfile(owner, id.value);
         }
       },
       deleteAvatar: (url) async {
@@ -1847,9 +1854,26 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     incognito: () => IncognitoMode.on,
   );
   sl.registerSingleton<EchoLibraryStore>(echoLibrary);
+  // Persisted Echo playback rate, per account+profile: the
+  // identity is owner-scoped (torrentIdentity) and null
+  // while unloaded, so nothing reads or writes under an
+  // unknown identity; incognito keeps the rate session-only.
+  // Only the rate number is stored, in the existing
+  // backup-excluded echo_library box.
+  final echoRateStore = EchoRateStore(
+    currentIdentity: () {
+      final profiles = sl<ViewerProfileStore>();
+      return profiles.isLoadedForCurrentUser
+          ? profiles.torrentIdentity
+          : null;
+    },
+    incognito: () => IncognitoMode.on,
+  );
+  sl.registerSingleton<EchoRateStore>(echoRateStore);
   sl.registerLazySingleton<EchoPlayer>(
     () => EchoPlayer(
       manager: echoManager,
+      rateStore: echoRateStore,
       onTrackStarted: (track, profileId) {
         // History records only a track that actually started,
         // under the profile playback started in; the store
@@ -1893,6 +1917,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     } else {
       echoManager.handleNsfwGateReopened();
     }
+  });
+  // Incognito turning on cancels an armed Echo sleep timer
+  // (armed under the old context); playback itself and the
+  // session rate are untouched, and turning it off never
+  // re-arms the timer.
+  IncognitoMode.notifier.addListener(() {
+    if (IncognitoMode.on) echoManager.handleIncognitoGateClosed();
   });
   // DEX trust gate (ronde 52/59): verify installed Echo APKs
   // against their echo: pins in a microtask; changed or

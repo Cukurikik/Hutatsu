@@ -13683,6 +13683,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rating {value}'**
   String detailRating(String value);
+
+  /// No description provided for @echoSleepEndOfTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'End of track'**
+  String get echoSleepEndOfTrack;
+
+  /// No description provided for @echoSleepRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep in {time}'**
+  String echoSleepRemaining(String time);
 }
 
 class _AppLocalizationsDelegate

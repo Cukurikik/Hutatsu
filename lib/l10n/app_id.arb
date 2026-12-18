@@ -3596,5 +3596,8 @@
 	"detailPauseTrailer": "Jeda trailer",
 	"detailTrailerFullscreen": "Buka trailer layar penuh",
 	"detailRating": "Rating {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
+	"echoSleepEndOfTrack": "Akhir trek",
+	"echoSleepRemaining": "Tidur dalam {time}",
+	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

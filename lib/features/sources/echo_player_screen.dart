@@ -305,6 +305,8 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             ),
           ],
         ),
+        const SizedBox(height: 4),
+        Center(child: _sleepTimerButton(context)),
         if (incognito) ...[
           const SizedBox(height: 8),
           Text(
@@ -600,6 +602,86 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
           onPressed: _player.cycleRepeat,
         ),
       ],
+    );
+  }
+
+  /// Sleep-timer control: the label is the honest state —
+  /// off, the remaining countdown (republished every
+  /// second by the player), or end-of-track. The dialog
+  /// offers exactly off / 15 / 30 / 45 / 60 minutes /
+  /// end-of-track, marks the armed choice, and every row
+  /// is a focusable ListTile for TV D-pad.
+  Widget _sleepTimerButton(BuildContext context) {
+    final l10n = context.l10n;
+    final remaining = _player.sleepTimerRemaining;
+    final label = _player.sleepAtEndOfTrack
+        ? '${l10n.sleepTimer} · ${l10n.echoSleepEndOfTrack}'
+        : remaining != null
+        ? l10n.echoSleepRemaining(echoFormatDuration(remaining))
+        : l10n.sleepTimer;
+    return TextButton.icon(
+      onPressed: () => _showSleepTimerDialog(context),
+      icon: Icon(
+        _player.sleepTimerActive
+            ? Icons.bedtime_rounded
+            : Icons.bedtime_outlined,
+        color: _player.sleepTimerActive
+            ? AppColors.accent
+            : AppColors.textSecondary,
+      ),
+      label: Text(label),
+    );
+  }
+
+  Future<void> _showSleepTimerDialog(BuildContext context) async {
+    final l10n = context.l10n;
+    final total = _player.sleepTimerTotal;
+    Widget choice({
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
+      return ListTile(
+        autofocus: _isTv && selected,
+        title: Text(label),
+        trailing: selected
+            ? Icon(Icons.check_rounded, color: AppColors.accent)
+            : null,
+        onTap: () {
+          onTap();
+          Navigator.of(context).pop();
+        },
+      );
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.sleepTimer, style: AppText.headline),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            choice(
+              label: l10n.off,
+              selected: !_player.sleepTimerActive,
+              onTap: _player.cancelSleepTimer,
+            ),
+            for (final minutes in echoSleepTimerMinutes)
+              choice(
+                label: l10n.timerMinutes(minutes),
+                selected: total == Duration(minutes: minutes),
+                onTap: () =>
+                    _player.setSleepTimer(Duration(minutes: minutes)),
+              ),
+            choice(
+              label: l10n.echoSleepEndOfTrack,
+              selected: _player.sleepAtEndOfTrack,
+              onTap: _player.setSleepAtEndOfTrack,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

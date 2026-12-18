@@ -1,0 +1,632 @@
+// Echo lanjutan: sleep timer (timed + end-of-track) and
+// per-account+profile persisted playback rate. Fixtures
+// only; no extension code runs, no stream URL/header/title
+// is stored by either feature.
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/echo/echo_library.dart';
+import 'package:hutatsu/core/echo/echo_manager.dart';
+import 'package:hutatsu/core/echo/echo_player.dart';
+import 'package:hutatsu/core/echo/echo_rate_store.dart';
+import 'package:hutatsu/core/echo/echo_track.dart';
+
+EchoTrack _track(String id, {bool explicit = false}) => EchoTrack(
+  extensionKey: 'repo@alpha',
+  id: id,
+  title: 'Song $id',
+  artists: const ['Fixture Artist'],
+  isExplicit: explicit,
+  trackJson: {'id': id},
+);
+
+class _FakeManager extends EchoManager {
+  _FakeManager() : super(dio: Dio(), androidSupported: false);
+
+  bool playable = true;
+  bool nsfw = true;
+  var resolveCalls = 0;
+  Completer<void>? resolveGate;
+
+  @override
+  bool get nsfwAllowed => nsfw;
+  @override
+  String get currentProfileId => 'default';
+  @override
+  bool isTrackPlayable(EchoTrack track, String? profileId) =>
+      playable && (!track.isExplicit || nsfw);
+  @override
+  Future<List<EchoStream>> resolveStreams(
+    EchoTrack track, {
+    String? profileId,
+  }) async {
+    resolveCalls++;
+    await resolveGate?.future;
+    return [EchoStream(url: 'https://example.test/${track.id}.mp3')];
+  }
+}
+
+class _FakeBackend implements EchoAudioBackend {
+  final List<String> opened = [];
+  final List<double> rates = [];
+  final List<Duration> seeks = [];
+  var plays = 0;
+  var pauses = 0;
+  var stops = 0;
+  var failRate = false;
+  Completer<void>? playGate;
+  final List<Completer<void>> rateGates = [];
+  final completedCtrl = StreamController<bool>.broadcast();
+  final positionCtrl = StreamController<Duration>.broadcast();
+  final durationCtrl = StreamController<Duration>.broadcast();
+
+  @override
+  Future<void> open(EchoStream stream) async => opened.add(stream.url);
+  @override
+  Future<void> play() async {
+    await playGate?.future;
+    plays++;
+  }
+
+  @override
+  Future<void> pause() async => pauses++;
+  @override
+  Future<void> stop() async => stops++;
+  @override
+  Future<void> seek(Duration position) async => seeks.add(position);
+  @override
+  Future<void> setRate(double rate) async {
+    if (failRate) throw StateError('rate failed');
+    if (rateGates.isNotEmpty) await rateGates.removeAt(0).future;
+    rates.add(rate);
+  }
+
+  @override
+  Stream<bool> get completed => completedCtrl.stream;
+  @override
+  Stream<Duration> get position => positionCtrl.stream;
+  @override
+  Stream<Duration> get duration => durationCtrl.stream;
+  @override
+  Future<void> dispose() async {
+    await completedCtrl.close();
+    await positionCtrl.close();
+    await durationCtrl.close();
+  }
+}
+
+/// In-memory rate persistence with the same contract as the
+/// Hive store: identity-scoped, incognito refuses both ways.
+class _FakeRateStore implements EchoRatePersistence {
+  _FakeRateStore({this.identityValue, this.incognito = false});
+
+  String? identityValue;
+  bool incognito;
+  final Map<String, double> stored = {};
+  final List<String> writes = [];
+
+  @override
+  String? get identity => identityValue;
+  @override
+  bool get incognitoOn => incognito;
+  @override
+  double? read() {
+    if (incognito) return null;
+    final current = identityValue;
+    if (current == null) return null;
+    return echoSanitizeRate(stored[current]);
+  }
+
+  @override
+  Future<bool> write(double rate, {required String identity}) async {
+    if (incognito || identity != identityValue) return false;
+    final sanitized = echoSanitizeRate(rate);
+    if (sanitized == null) return false;
+    stored[identity] = sanitized;
+    writes.add('$identity=$sanitized');
+    return true;
+  }
+}
+
+void main() {
+  late _FakeManager manager;
+  late _FakeBackend backend;
+  late EchoPlayer player;
+
+  EchoPlayer makePlayer({EchoRatePersistence? rateStore}) => EchoPlayer(
+    manager: manager,
+    backend: backend,
+    rateStore: rateStore,
+  );
+
+  Future<void> settle([int ms = 30]) =>
+      Future<void>.delayed(Duration(milliseconds: ms));
+
+  setUp(() {
+    manager = _FakeManager();
+    backend = _FakeBackend();
+    player = makePlayer();
+  });
+  tearDown(() => player.dispose());
+
+  group('sleep timer timed', () {
+    test('expiry pauses clean: queue/index/position kept, '
+        'resume re-resolves and seeks back', () async {
+      await player.playQueue([_track('a'), _track('b')], 0);
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(const Duration(seconds: 42));
+      await settle(0);
+      expect(player.setSleepTimer(const Duration(milliseconds: 60)), isTrue);
+      expect(player.sleepTimerActive, isTrue);
+      expect(player.sleepTimerTotal, const Duration(milliseconds: 60));
+      await settle(140);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.sleepTimerActive, isFalse);
+      expect([for (final t in player.queue) t.id], ['a', 'b']);
+      expect(player.index, 0);
+      expect(player.position, const Duration(seconds: 42));
+      expect(player.needsResolve, isTrue);
+      expect(backend.stops, greaterThan(0));
+      final resolvesBefore = manager.resolveCalls;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(manager.resolveCalls, resolvesBefore + 1);
+      expect(backend.seeks, [const Duration(seconds: 42)]);
+      expect(player.position, const Duration(seconds: 42));
+    });
+
+    test('expiry while paused loaded still lands needs-resolve',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      backend.positionCtrl.add(const Duration(seconds: 10));
+      await settle(0);
+      await player.pause();
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      await settle(110);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks, [const Duration(seconds: 10)]);
+    });
+
+    test('expiry while resolving cancels the resolve', () async {
+      manager.resolveGate = Completer<void>();
+      final playing = player.playQueue([_track('a')], 0);
+      await settle(0);
+      expect(player.state, EchoPlaybackState.resolving);
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      await settle(110);
+      expect(player.state, EchoPlaybackState.paused);
+      manager.resolveGate!.complete();
+      await playing;
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(backend.plays, 0);
+      expect(backend.opened, isEmpty);
+    });
+
+    test('expiry on idle/error just disarms, no resurrect', () async {
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      await settle(110);
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.sleepTimerActive, isFalse);
+      expect(backend.plays, 0);
+      expect(backend.stops, 0);
+    });
+
+    test('user off, re-arm replaces, invalid refused', () async {
+      await player.playQueue([_track('a')], 0);
+      expect(player.setSleepTimer(Duration.zero), isFalse);
+      expect(
+        player.setSleepTimer(const Duration(hours: 13)),
+        isFalse,
+      );
+      expect(player.sleepTimerActive, isFalse);
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      player.setSleepTimer(const Duration(minutes: 15));
+      expect(player.sleepTimerTotal, const Duration(minutes: 15));
+      expect(
+        player.sleepTimerRemaining,
+        greaterThan(const Duration(minutes: 14)),
+      );
+      await settle(110);
+      expect(player.state, EchoPlaybackState.playing);
+      player.cancelSleepTimer();
+      expect(player.sleepTimerActive, isFalse);
+      expect(player.sleepTimerRemaining, isNull);
+    });
+
+    test('manual stop disarms', () async {
+      await player.playQueue([_track('a')], 0);
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      await player.stop();
+      expect(player.sleepTimerActive, isFalse);
+      await settle(110);
+      expect(player.state, EchoPlaybackState.idle);
+    });
+
+    test('gate close disarms, playback of clean track kept',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      player.setSleepTimer(const Duration(minutes: 15));
+      manager.nsfw = false;
+      manager.handleNsfwGateClosed();
+      expect(player.sleepTimerActive, isFalse);
+      expect(player.state, EchoPlaybackState.playing);
+    });
+
+    test('gate close on explicit current disarms and hides',
+        () async {
+      await player.playQueue([_track('x', explicit: true), _track('a')], 0);
+      player.setSleepTimer(const Duration(minutes: 15));
+      manager.nsfw = false;
+      manager.handleNsfwGateClosed();
+      expect(player.sleepTimerActive, isFalse);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current!.id, 'a');
+    });
+
+    test('profile context change disarms even when idle-armed',
+        () async {
+      player.setSleepTimer(const Duration(minutes: 15));
+      manager.handleProfileContextChanged();
+      expect(player.sleepTimerActive, isFalse);
+    });
+
+    test('incognito flip disarms, playback untouched', () async {
+      await player.playQueue([_track('a')], 0);
+      player.setSleepTimer(const Duration(minutes: 15));
+      manager.handleIncognitoGateClosed();
+      expect(player.sleepTimerActive, isFalse);
+      expect(player.state, EchoPlaybackState.playing);
+    });
+
+    test('dispose disarms', () async {
+      final other = makePlayer();
+      await other.playQueue([_track('a')], 0);
+      other.setSleepTimer(const Duration(milliseconds: 40));
+      final stopsBefore = backend.stops;
+      other.dispose();
+      await settle(110);
+      expect(backend.stops, stopsBefore);
+    });
+
+    test('expiry races an in-flight resume: paused wins, '
+        'manual resume still works', () async {
+      await player.playQueue([_track('a')], 0);
+      backend.positionCtrl.add(const Duration(seconds: 20));
+      await settle(0);
+      await player.pause();
+      backend.playGate = Completer<void>();
+      final resuming = player.resume();
+      await settle(0);
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      await settle(110);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      backend.playGate!.complete();
+      backend.playGate = null;
+      await resuming;
+      await settle(20);
+      expect(player.state, EchoPlaybackState.paused);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks, contains(const Duration(seconds: 20)));
+    });
+  });
+
+  group('sleep timer end of track', () {
+    test('stops instead of advancing, queue whole', () async {
+      await player.playQueue([_track('a'), _track('b')], 0);
+      player.setSleepAtEndOfTrack();
+      expect(player.sleepAtEndOfTrack, isTrue);
+      expect(player.sleepTimerRemaining, isNull);
+      backend.completedCtrl.add(true);
+      await settle(20);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current!.id, 'a');
+      expect(player.index, 0);
+      expect(player.needsResolve, isTrue);
+      expect(player.sleepTimerActive, isFalse);
+      // Manual resume replays the same track from the start.
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'a');
+      expect(backend.seeks, isEmpty);
+    });
+
+    test('wins over repeat-one', () async {
+      await player.playQueue([_track('a')], 0);
+      player.setRepeat(EchoRepeatMode.one);
+      player.setSleepAtEndOfTrack();
+      final resolvesBefore = manager.resolveCalls;
+      backend.completedCtrl.add(true);
+      await settle(20);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(manager.resolveCalls, resolvesBefore);
+    });
+
+    test('manual next keeps it armed for the chosen track',
+        () async {
+      await player.playQueue([_track('a'), _track('b'), _track('c')], 0);
+      player.setSleepAtEndOfTrack();
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.sleepAtEndOfTrack, isTrue);
+      backend.completedCtrl.add(true);
+      await settle(20);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current!.id, 'b');
+    });
+
+    test('timed arm replaces end-of-track and vice versa',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      player.setSleepAtEndOfTrack();
+      player.setSleepTimer(const Duration(minutes: 30));
+      expect(player.sleepAtEndOfTrack, isFalse);
+      expect(player.sleepTimerTotal, const Duration(minutes: 30));
+      player.setSleepAtEndOfTrack();
+      expect(player.sleepTimerTotal, isNull);
+      expect(player.sleepAtEndOfTrack, isTrue);
+      player.cancelSleepTimer();
+      expect(player.sleepTimerActive, isFalse);
+    });
+  });
+
+  group('persisted rate', () {
+    test('sanitize: corrupt/out-of-range falls back', () {
+      expect(echoSanitizeRate(1.5), 1.5);
+      expect(echoSanitizeRate(1), 1.0);
+      expect(echoSanitizeRate(0.5), 0.5);
+      expect(echoSanitizeRate(2.0), 2.0);
+      expect(echoSanitizeRate(1.1), 1.1);
+      for (final bad in [
+        null,
+        '1.5',
+        true,
+        0.49,
+        2.01,
+        0,
+        -1,
+        double.nan,
+        double.infinity,
+      ]) {
+        expect(echoSanitizeRate(bad), isNull, reason: '$bad');
+      }
+    });
+
+    test('fresh session restores rate, restore stays paused',
+        () async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 1.5;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      expect(player.rate, 1.5);
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('a'), _track('b')],
+          index: 1,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current!.id, 'b');
+      expect(player.rate, 1.5);
+      expect(backend.plays, 0);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.rates, [1.5]);
+    });
+
+    test('chosen rate persists only once confirmed', () async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default');
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      expect(await player.setRate(1.25), isTrue);
+      await settle(0);
+      expect(store.stored['ownerA:default'], 1.25);
+      backend.failRate = true;
+      expect(await player.setRate(2.0), isFalse);
+      await settle(0);
+      expect(store.stored['ownerA:default'], 1.25);
+      expect(player.rate, 1.25);
+    });
+
+    test('incognito: session only, neither read nor written',
+        () async {
+      final store = _FakeRateStore(
+        identityValue: 'ownerA:default',
+        incognito: true,
+      )..stored['ownerA:default'] = 1.5;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      expect(player.rate, 1.0);
+      await player.playQueue([_track('a')], 0);
+      expect(await player.setRate(2.0), isTrue);
+      await settle(0);
+      expect(player.rate, 2.0);
+      expect(store.stored['ownerA:default'], 1.5);
+      expect(store.writes, isEmpty);
+      // Leaving incognito keeps the session choice until the
+      // listener changes it; that change then persists.
+      store.incognito = false;
+      expect(await player.setRate(1.25), isTrue);
+      await settle(0);
+      expect(store.stored['ownerA:default'], 1.25);
+    });
+
+    test('profile switch loads the target profile rate',
+        () async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 1.5
+        ..stored['ownerA:kids'] = 0.75
+        ..stored['ownerB:default'] = 2.0;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      expect(player.rate, 1.5);
+      store.identityValue = 'ownerA:kids';
+      manager.handleProfileContextChanged();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.rate, 0.75);
+      await player.playQueue([_track('b')], 0);
+      expect(backend.rates.last, 0.75);
+      // Account switch: same profile id, other owner.
+      store.identityValue = 'ownerB:default';
+      manager.handleProfileContextChanged();
+      await settle(0);
+      expect(player.rate, 2.0);
+    });
+
+    test('profile switch under incognito loads target rate '
+        'after incognito ends', () async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 1.5
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      expect(player.rate, 1.5);
+      store.incognito = true;
+      store.identityValue = 'ownerA:kids';
+      manager.handleProfileContextChanged();
+      await settle(0);
+      // Session rate kept while incognito, nothing read.
+      expect(player.rate, 1.5);
+      store.incognito = false;
+      await player.playQueue([_track('b')], 0);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+    });
+
+    test('unloaded identity is fail-closed, loads on play',
+        () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:default'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      expect(player.rate, 1.0);
+      expect(await player.setRate(1.5), isTrue);
+      await settle(0);
+      expect(store.writes, isEmpty);
+      store.identityValue = 'ownerA:default';
+      await player.playQueue([_track('a')], 0);
+      expect(player.rate, 0.75);
+      expect(backend.rates, [0.75]);
+    });
+
+    test('corrupt stored value falls back to 1x', () async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 9.0;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      expect(player.rate, 1.0);
+    });
+
+    test('cycle from a restored in-range rate steps up',
+        () async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 1.1;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      expect(player.rate, 1.1);
+      expect(await player.cycleRate(), isTrue);
+      expect(player.rate, 1.25);
+    });
+  });
+
+  group('EchoRateStore (Hive)', () {
+    late Directory dir;
+    String? identity;
+    var incognito = false;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('echo_rate');
+      Hive.init(dir.path);
+      await Hive.openBox<dynamic>(EchoLibraryStore.boxName);
+      identity = 'ownerA:default';
+      incognito = false;
+    });
+    tearDown(() async {
+      await Hive.deleteFromDisk();
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+
+    EchoRateStore store() => EchoRateStore(
+      currentIdentity: () => identity,
+      incognito: () => incognito,
+    );
+
+    test('write/read per identity, only the rate stored',
+        () async {
+      final s = store();
+      expect(s.read(), isNull);
+      expect(await s.write(1.5, identity: 'ownerA:default'), isTrue);
+      expect(s.read(), 1.5);
+      identity = 'ownerB:default';
+      expect(s.read(), isNull);
+      final box = Hive.box<dynamic>(EchoLibraryStore.boxName);
+      expect(box.keys, [EchoRateStore.keyFor('ownerA:default')]);
+      expect(box.get(EchoRateStore.keyFor('ownerA:default')), 1.5);
+    });
+
+    test('identity flip / incognito refuse the write', () async {
+      final s = store();
+      identity = 'ownerB:default';
+      expect(await s.write(1.5, identity: 'ownerA:default'), isFalse);
+      identity = 'ownerA:default';
+      incognito = true;
+      expect(await s.write(1.5, identity: 'ownerA:default'), isFalse);
+      expect(s.read(), isNull);
+      incognito = false;
+      expect(s.read(), isNull);
+    });
+
+    test('corrupt stored values read as fallback', () async {
+      final box = Hive.box<dynamic>(EchoLibraryStore.boxName);
+      final s = store();
+      for (final bad in ['fast', 3.0, 0.2, true]) {
+        await box.put(EchoRateStore.keyFor('ownerA:default'), bad);
+        expect(s.read(), isNull, reason: '$bad');
+      }
+    });
+
+    test('forgetProfile purges only that identity', () async {
+      final s = store();
+      await s.write(1.5, identity: 'ownerA:default');
+      identity = 'ownerA:kids';
+      await s.write(0.75, identity: 'ownerA:kids');
+      await s.forgetProfile('ownerA', 'default');
+      identity = 'ownerA:default';
+      expect(s.read(), isNull);
+      identity = 'ownerA:kids';
+      expect(s.read(), 0.75);
+    });
+
+    test('incognito flip before backend confirm refuses write',
+        () async {
+      final s = store();
+      player.dispose();
+      player = makePlayer(rateStore: s);
+      await player.playQueue([_track('a')], 0);
+      final gate = Completer<void>();
+      backend.rateGates.add(gate);
+      final setting = player.setRate(1.75);
+      await settle(0);
+      incognito = true;
+      gate.complete();
+      expect(await setting, isTrue);
+      await settle(10);
+      incognito = false;
+      expect(s.read(), isNull);
+    });
+  });
+}

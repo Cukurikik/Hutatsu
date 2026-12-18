@@ -162,6 +162,24 @@ class EchoManager extends ChangeNotifier {
   /// gated restores from the snapshot (fix2 LOW).
   void Function()? onAdultGateReopened;
 
+  /// Called when a privacy gate closes over a live sleep
+  /// timer without stopping playback itself (incognito
+  /// turning on): the timer was armed under the old
+  /// context and must not fire into the new one. Wired by
+  /// the player; invoked from the injector's incognito
+  /// listener. Kids/identity flips arrive through
+  /// [onPlaybackMustStop], the 18+ toggle through
+  /// [onAdultGateClosed] — both cancel in the player too.
+  void Function()? onSleepTimerMustCancel;
+
+  /// Incognito turned on: cancel any armed sleep timer.
+  /// Playback itself is untouched (incognito refuses
+  /// recording, it does not silence a track the listener
+  /// started), and turning incognito off never re-arms.
+  void handleIncognitoGateClosed() {
+    onSleepTimerMustCancel?.call();
+  }
+
   /// Profile switch / context change: music started under the
   /// old profile never continues under the new one (R59
   /// review HIGH-2). Resolve also refuses a captured profile

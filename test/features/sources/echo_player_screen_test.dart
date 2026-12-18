@@ -646,6 +646,72 @@ void main() {
       expect(backend.plays, 0);
     });
 
+    testWidgets('sleep timer dialog arms, shows remaining, '
+        'end-of-track and off', (tester) async {
+      await tester.runAsync(
+        () => player.playQueue([_track('a'), _track('b')], 0),
+      );
+      await pumpFull(tester);
+      expect(find.text('Sleep timer'), findsOneWidget);
+      await tester.tap(find.text('Sleep timer'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      for (final label in [
+        'Off',
+        '15 minutes',
+        '30 minutes',
+        '45 minutes',
+        '60 minutes',
+        'End of track',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      await tester.tap(find.text('15 minutes'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(player.sleepTimerTotal, const Duration(minutes: 15));
+      expect(find.text('Sleep in 15:00'), findsOneWidget);
+      await tester.tap(find.text('Sleep in 15:00'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.text('End of track'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(player.sleepAtEndOfTrack, isTrue);
+      expect(
+        find.text('Sleep timer · End of track'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Sleep timer · End of track'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.text('Off'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(player.sleepTimerActive, isFalse);
+      expect(find.text('Sleep timer'), findsOneWidget);
+    });
+
+    testWidgets('mini-bar shows the armed sleep timer',
+        (tester) async {
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      player.setSleepTimer(const Duration(minutes: 30));
+      await pumpSources(tester);
+      expect(
+        find.textContaining('Sleep in 30:00'),
+        findsOneWidget,
+      );
+      player.setSleepAtEndOfTrack();
+      await tester.pump();
+      expect(
+        find.textContaining('Sleep timer · End of track'),
+        findsOneWidget,
+      );
+      player.cancelSleepTimer();
+      await tester.pump();
+      expect(find.textContaining('Sleep'), findsNothing);
+    });
+
     testWidgets('slider drag does not carry to a duplicate '
         'entry or resurface stale', (tester) async {
       await tester.runAsync(
