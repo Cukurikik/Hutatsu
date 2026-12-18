@@ -7359,7 +7359,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      '保存されたタイトルにはこのデバイスに発売年がないため、年のルールではまだ判定できません。';
+      '以前に保存したタイトルや、ソースに発売年がないタイトルは、年のルールでは判定できません。新しく保存するタイトルには、ソースが示す場合に年が記録されます。';
 
   @override
   String get smartPreviewTitle => 'プレビュー';

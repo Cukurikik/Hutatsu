@@ -626,6 +626,11 @@ class TmdbCatalogue implements VideoCatalogue {
             isTv: isTv,
           ),
           score: _score(m['vote_average']),
+          // The namespace's own date: a series states first_air_date,
+          // a film release_date — never the other one's.
+          releaseYear: parseReleaseYear(
+            date: isTv ? m['first_air_date'] : m['release_date'],
+          ),
           isAdult: m['adult'] == true,
         ),
       );

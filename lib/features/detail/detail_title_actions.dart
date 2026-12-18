@@ -92,7 +92,10 @@ class DetailTitleActions {
   Future<void> openListSheet(MediaDetail detail) async {
     await showListStatusSheet(
       contextOf(),
-      item: itemOf(),
+      // Enriched with the detail's explicit year when the row that
+      // was tapped carried none, so the saved copy can be judged
+      // by smart-collection year rules.
+      item: itemOf().withDetailReleaseYear(detail),
       malId: detail.malId ?? itemOf().malId,
       tmdbId: detail.tmdbId ?? itemOf().tmdbId,
       tmdbIsTv: detail.tmdbIsTv,

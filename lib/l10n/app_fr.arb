@@ -3235,7 +3235,7 @@
 	"smartRuleStaleDays": "Non touché depuis des jours",
 	"smartStaleSummary": "Non touché depuis au moins {days} jours",
 	"smartGenreAnyNote": "Un titre correspond s'il a l'un des genres choisis.",
-	"smartYearUnknownNote": "Les titres enregistrés ne portent pas d'année de sortie sur cet appareil, une règle d'année ne peut donc pas encore les juger.",
+	"smartYearUnknownNote": "Les titres enregistrés auparavant, ou sans année de sortie de leur source, ne peuvent pas être jugés par une règle d'année. Les titres nouvellement enregistrés portent leur année quand la source la fournit.",
 	"smartPreviewTitle": "Aperçu",
 	"smartPreviewMatched": "{count} titres correspondent",
 	"smartPreviewUnknown": "{count} titres n'ont pas pu être jugés (données manquantes)",

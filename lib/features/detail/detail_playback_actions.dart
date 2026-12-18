@@ -302,8 +302,11 @@ class DetailPlaybackActions {
           sl<PlaybackPrefs>().autoAddToMyList &&
           !IncognitoMode.on &&
           !myList.contains(itemOf())) {
-        myList.add(itemOf());
-        listStatus.setStatus(itemOf(), WatchStatus.watching);
+        // Saved copy carries the detail's explicit year when the
+        // tapped row had none (smart-collection year rules).
+        final saveItem = itemOf().withDetailReleaseYear(detail);
+        myList.add(saveItem);
+        listStatus.setStatus(saveItem, WatchStatus.watching);
       }
       openReader(episodes, index, detail, peek: peek);
       return;
@@ -316,8 +319,9 @@ class DetailPlaybackActions {
         sl<PlaybackPrefs>().autoAddToMyList &&
         !IncognitoMode.on &&
         !myList.contains(itemOf())) {
-      myList.add(itemOf());
-      listStatus.setStatus(itemOf(), WatchStatus.watching);
+      final saveItem = itemOf().withDetailReleaseYear(detail);
+      myList.add(saveItem);
+      listStatus.setStatus(saveItem, WatchStatus.watching);
     }
 
     // The player uses these counts to offer its own version switch.

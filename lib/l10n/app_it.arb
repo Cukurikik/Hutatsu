@@ -3235,7 +3235,7 @@
 	"smartRuleStaleDays": "Non toccato da giorni",
 	"smartStaleSummary": "Non toccato da almeno {days} giorni",
 	"smartGenreAnyNote": "Un titolo corrisponde se ha uno dei generi scelti.",
-	"smartYearUnknownNote": "I titoli salvati non portano un anno di uscita su questo dispositivo, quindi una regola sull'anno non può ancora giudicarli.",
+	"smartYearUnknownNote": "I titoli salvati in precedenza, o senza anno di uscita dalla loro fonte, non possono essere giudicati da una regola sull'anno. I titoli salvati ora portano il loro anno quando la fonte lo fornisce.",
 	"smartPreviewTitle": "Anteprima",
 	"smartPreviewMatched": "{count} titoli corrispondono",
 	"smartPreviewUnknown": "{count} titoli non hanno potuto essere giudicati (dati mancanti)",

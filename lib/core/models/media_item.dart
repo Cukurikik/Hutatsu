@@ -17,6 +17,77 @@ AnilistId? _anilistIdFromJson(num? value) =>
 TmdbId? _tmdbIdFromJson(num? value) =>
     value == null ? null : TmdbId(value.toInt());
 
+/// The window a release year may live in. Anything outside it is
+/// corrupt metadata (a 0, a timestamp, a typo), never a year a rule
+/// may judge by.
+const int minReleaseYear = 1900;
+const int maxReleaseYear = 2100;
+
+/// [year] when it is a plausible release year, else null.
+int? validReleaseYear(int? year) =>
+    (year != null && year >= minReleaseYear && year <= maxReleaseYear)
+        ? year
+        : null;
+
+/// Persisted [MediaItem.releaseYear], read tolerantly: an integral
+/// number (`2020`, `2020.0` from a JS-shaped payload) or a plain
+/// four-digit year string (`"2020"`) in range survives; anything
+/// else — a bool, a list, `2020.5`, `"20x0"`, a date string, an
+/// out-of-range year — reads as null instead of crashing the row.
+/// Old rows simply have no key and read as null too.
+int? _releaseYearFromJson(Object? value) {
+  if (value is int) return validReleaseYear(value);
+  if (value is double) {
+    return (value.isFinite && value == value.truncateToDouble())
+        ? validReleaseYear(value.toInt())
+        : null;
+  }
+  if (value is String) {
+    final v = value.trim();
+    return RegExp(r'^\d{4}$').hasMatch(v)
+        ? validReleaseYear(int.parse(v))
+        : null;
+  }
+  return null;
+}
+
+/// One explicit metadata value as a release year: a year number or
+/// string, an ISO date/date-time string (`2020-04-01`), a [DateTime],
+/// or a partial-date map (`{'year': 2020}`, AniList's `startDate`).
+/// Anything else is null. A title is never consulted — a year
+/// spelled in a name is decoration, not metadata.
+int? _releaseYearFromMetadata(Object? value) {
+  final strict = _releaseYearFromJson(value);
+  if (strict != null) return strict;
+  if (value is DateTime) return validReleaseYear(value.year);
+  if (value is Map) return _releaseYearFromJson(value['year']);
+  if (value is String) {
+    final m = RegExp(
+      r'^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?(?:[T ].*)?$',
+    ).firstMatch(value.trim());
+    if (m == null) return null;
+    final month = int.parse(m.group(2)!);
+    final day = m.group(3) == null ? 1 : int.parse(m.group(3)!);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    return validReleaseYear(int.parse(m.group(1)!));
+  }
+  return null;
+}
+
+/// The release year explicit catalogue/detail metadata states, in
+/// precedence order: a [year] field (`seasonYear`, Simkl `year`,
+/// [MediaDetail.year]), a release/first-air [date], then a
+/// [startDate] (date string, [DateTime], or partial-date map). The
+/// first value that actually states a valid year wins; an invalid
+/// earlier value does not block a valid later one.
+int? parseReleaseYear({Object? year, Object? date, Object? startDate}) {
+  for (final value in [year, date, startDate]) {
+    final parsed = _releaseYearFromMetadata(value);
+    if (parsed != null) return parsed;
+  }
+  return null;
+}
+
 /// One row in a search / browse listing. The video-native analogue of
 /// Sozo Read's `BookItem`.
 @JsonSerializable()
@@ -134,6 +205,16 @@ final class MediaItem extends Equatable {
   /// without any caller having to ask which kind of row it is holding.
   final int? score;
 
+  /// Release year, when the catalogue/detail that produced this row
+  /// explicitly stated one (AniList `seasonYear`/`startDate`, MAL
+  /// `start_season`/`start_date`, Simkl `year`, TMDB release/first-air
+  /// date). Persisted with the saved row so smart-collection year
+  /// rules can judge it; null on rows saved before this existed and
+  /// on sources that state no year — unknown, never invented from
+  /// the title. See [parseReleaseYear].
+  @JsonKey(fromJson: _releaseYearFromJson)
+  final int? releaseYear;
+
   /// True only when a catalogue explicitly marks this listing adult.
   final bool isAdult;
 
@@ -164,9 +245,15 @@ final class MediaItem extends Equatable {
     this.genres = const [],
     this.status,
     this.score,
+    this.releaseYear,
     this.isAdult = false,
   }) : assert(score == null || (score >= 0 && score <= 100),
             'score is on the 0..100 scale'),
+        assert(
+            releaseYear == null ||
+                (releaseYear >= minReleaseYear &&
+                    releaseYear <= maxReleaseYear),
+            'releaseYear is a year in $minReleaseYear..$maxReleaseYear'),
         assert(subCount == null || subCount >= 0, 'subCount is a count'),
         assert(dubCount == null || dubCount >= 0, 'dubCount is a count'),
         assert(savedAtMs == null || savedAtMs >= 0,
@@ -190,6 +277,7 @@ final class MediaItem extends Equatable {
     ImdbId? imdbId,
     String? savedFrom,
     int? savedAtMs,
+    int? releaseYear,
   }) => MediaItem(
     id: id,
     title: title ?? this.title,
@@ -221,8 +309,24 @@ final class MediaItem extends Equatable {
     genres: genres,
     status: status,
     score: score,
+    releaseYear: releaseYear ?? this.releaseYear,
     isAdult: isAdult,
   );
+
+  /// This row enriched with [detail]'s explicit release year
+  /// ([MediaDetail.year], else its start date) when the row itself
+  /// carries none — the detail page is where a title saved from a
+  /// year-less list row learns its year. A row that already states
+  /// a valid year keeps it; a detail that states none changes
+  /// nothing.
+  MediaItem withDetailReleaseYear(MediaDetail detail) {
+    if (validReleaseYear(releaseYear) != null) return this;
+    final year = parseReleaseYear(
+      year: detail.year,
+      startDate: detail.startDate,
+    );
+    return year == null ? this : copyWith(releaseYear: year);
+  }
 
   /// The one official dedupe identity of a [MediaItem] (round 63).
   ///
@@ -318,6 +422,7 @@ final class MediaItem extends Equatable {
     genres,
     status,
     score,
+    releaseYear,
     isAdult,
   ];
 }

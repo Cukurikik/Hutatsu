@@ -3235,7 +3235,7 @@
 	"smartRuleStaleDays": "日間未使用",
 	"smartStaleSummary": "少なくとも{days}日間未使用",
 	"smartGenreAnyNote": "選択したジャンルのいずれかを持つタイトルが一致します。",
-	"smartYearUnknownNote": "保存されたタイトルにはこのデバイスに発売年がないため、年のルールではまだ判定できません。",
+	"smartYearUnknownNote": "以前に保存したタイトルや、ソースに発売年がないタイトルは、年のルールでは判定できません。新しく保存するタイトルには、ソースが示す場合に年が記録されます。",
 	"smartPreviewTitle": "プレビュー",
 	"smartPreviewMatched": "{count}件のタイトルが一致",
 	"smartPreviewUnknown": "{count}件のタイトルは判定できませんでした（データ不足）",

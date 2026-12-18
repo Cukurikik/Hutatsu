@@ -7538,7 +7538,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Los títulos guardados no llevan año de lanzamiento en este dispositivo, así que una regla de año aún no puede juzgarlos.';
+      'Los títulos guardados antes, o sin año de lanzamiento de su fuente, no pueden ser juzgados por una regla de año. Los títulos guardados ahora llevan su año cuando la fuente lo indica.';
 
   @override
   String get smartPreviewTitle => 'Vista previa';

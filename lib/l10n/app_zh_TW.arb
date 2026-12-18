@@ -3235,7 +3235,7 @@
 	"smartRuleStaleDays": "多日未觸碰",
 	"smartStaleSummary": "至少 {days} 天未觸碰",
 	"smartGenreAnyNote": "如果標題具有所選類型中的任意一種，則符合。",
-	"smartYearUnknownNote": "儲存的標題在此裝置上沒有發行年份，因此年份規則尚無法判斷它們。",
+	"smartYearUnknownNote": "以前儲存的標題，或來源未提供發行年份的標題，無法被年份規則判斷。現在儲存的標題會在來源提供時帶上年份。",
 	"smartPreviewTitle": "預覽",
 	"smartPreviewMatched": "{count} 個標題符合",
 	"smartPreviewUnknown": "{count} 個標題無法判斷（缺少資料）",

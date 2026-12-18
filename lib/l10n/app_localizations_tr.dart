@@ -7510,7 +7510,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Kaydedilen başlıklar bu cihazda çıkış yılı taşımaz, bu yüzden yıl kuralı onları henüz değerlendiremez.';
+      'Daha önce kaydedilen veya kaynağı çıkış yılı vermeyen başlıkları yıl kuralı değerlendiremez. Yeni kaydedilen başlıklar, kaynak verdiğinde yılını taşır.';
 
   @override
   String get smartPreviewTitle => 'Önizleme';

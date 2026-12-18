@@ -3235,7 +3235,7 @@
 	"smartRuleStaleDays": "Sin tocar durante días",
 	"smartStaleSummary": "Sin tocar durante al menos {days} días",
 	"smartGenreAnyNote": "Un título coincide si tiene cualquiera de los géneros elegidos.",
-	"smartYearUnknownNote": "Los títulos guardados no llevan año de lanzamiento en este dispositivo, así que una regla de año aún no puede juzgarlos.",
+	"smartYearUnknownNote": "Los títulos guardados antes, o sin año de lanzamiento de su fuente, no pueden ser juzgados por una regla de año. Los títulos guardados ahora llevan su año cuando la fuente lo indica.",
 	"smartPreviewTitle": "Vista previa",
 	"smartPreviewMatched": "{count} títulos coinciden",
 	"smartPreviewUnknown": "{count} títulos no pudieron juzgarse (faltan datos)",

@@ -390,6 +390,10 @@ class SimklCatalogue implements VideoCatalogue {
           tmdbId: TmdbId(tmdbId),
           tmdbIsTv: isTv,
           score: _score(row['ratings']),
+          // Stated on the trending files and full records; a row
+          // without it stays honestly year-less until its detail
+          // page enriches the saved copy.
+          releaseYear: parseReleaseYear(year: row['year']),
         ),
       );
     }

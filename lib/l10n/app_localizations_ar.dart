@@ -7560,7 +7560,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'العناوين المحفوظة لا تحمل سنة إصدار على هذا الجهاز، لذا لا يمكن لقاعدة السنة الحكم عليها بعد.';
+      'العناوين المحفوظة سابقًا، أو التي لا يذكر مصدرها سنة إصدار، لا يمكن لقاعدة السنة الحكم عليها. العناوين المحفوظة حديثًا تحمل سنتها عندما يذكرها المصدر.';
 
   @override
   String get smartPreviewTitle => 'معاينة';

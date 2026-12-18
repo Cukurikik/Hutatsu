@@ -53,6 +53,7 @@ class _Adapter implements HttpClientAdapter {
 /// One row as the data files actually shape it — both ids present.
 Map<String, dynamic> _row(int tmdb, int simkl, String title) => {
   'title': title,
+  'year': 1999,
   'poster': 'aa/bb',
   'ids': {'simkl_id': simkl, 'tmdb': '$tmdb', 'imdb': 'tt$tmdb'},
   'ratings': {
@@ -119,6 +120,13 @@ void main() {
       // megabyte of somebody's mobile data per refresh.
       expect(adapter.asked.length, afterFirst);
     });
+  });
+
+  test('rows carry the year Simkl states', () async {
+    final adapter = _Adapter((_) => [_row(550, 9911, 'Fight Club')]);
+    final cat = SimklCatalogue(Dio()..httpClientAdapter = adapter);
+    final sections = await cat.home();
+    expect(sections.first.items.single.releaseYear, 1999);
   });
 
   group('browsing a row pages through the file', () {

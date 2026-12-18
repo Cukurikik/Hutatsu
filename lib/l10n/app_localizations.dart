@@ -12943,7 +12943,7 @@ abstract class AppLocalizations {
   /// No description provided for @smartYearUnknownNote.
   ///
   /// In en, this message translates to:
-  /// **'Saved titles do not carry a release year on this device, so a year rule cannot judge them yet.'**
+  /// **'Titles saved earlier, or whose source states no release year, cannot be judged by a year rule. Newly saved titles carry their year when the source provides one.'**
   String get smartYearUnknownNote;
 
   /// No description provided for @smartPreviewTitle.

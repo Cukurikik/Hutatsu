@@ -12,12 +12,21 @@ import 'package:hutatsu/core/zmode/mal_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-Map<String, dynamic> _node(EntityNumericId id, String title, String mediaType) => {
+Map<String, dynamic> _node(
+  EntityNumericId id,
+  String title,
+  String mediaType, {
+  String? startDate,
+  int? seasonYear,
+}) => {
   'node': {
     'id': id,
     'title': title,
     'media_type': mediaType,
     'main_picture': {'large': 'https://x/$id.jpg'},
+    'start_date': ?startDate,
+    if (seasonYear != null)
+      'start_season': {'year': seasonYear, 'season': 'spring'},
   },
 };
 
@@ -31,8 +40,10 @@ void main() {
         lastQuery.add(q);
         return {
           'data': [
-            _node(EntityNumericId(1), 'A Manga', 'manga'),
-            _node(EntityNumericId(2), 'A Light Novel', 'light_novel'),
+            _node(EntityNumericId(1), 'A Manga', 'manga',
+                startDate: '1997-07-22'),
+            _node(EntityNumericId(2), 'A Light Novel', 'light_novel',
+                seasonYear: 2010),
             _node(EntityNumericId(3), 'A Novel', 'novel'),
             _node(EntityNumericId(4), 'A Manhwa', 'manhwa'),
           ],
@@ -63,6 +74,20 @@ void main() {
     final types = rows.expand((r) => r.items).map((i) => i.type).toSet();
 
     expect(types, {ProviderType.novel});
+  });
+
+  test('list rows carry the release year MAL states', () async {
+    // Manga states it through start_date, start_season when present.
+    final manga = await catalogue().search('a', ZKind.manga);
+    expect(manga.first.title, 'A Manga');
+    expect(manga.first.releaseYear, 1997);
+    final novels = await catalogue().search('a', ZKind.novel);
+    expect(
+      novels.firstWhere((i) => i.title == 'A Light Novel').releaseYear,
+      2010,
+    );
+    // And the fields are actually requested.
+    expect(lastQuery.first['fields'], contains('start_season,start_date'));
   });
 
   test('a filtered kind asks for more than it needs', () async {

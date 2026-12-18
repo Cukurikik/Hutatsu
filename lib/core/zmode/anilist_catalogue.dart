@@ -85,7 +85,11 @@ class AniListCatalogue implements AnimeCatalogue {
       'id idMal title{romaji english native} coverImage{large} bannerImage '
       // One int, for the poster's score badge. The rest of the detail fields
       // stay out for the reason above; this one is a number, not a payload.
-      'averageScore genres';
+      // seasonYear/startDate{year}/isAdult ride along for the saved row:
+      // the release year smart-collection year rules judge, and the adult
+      // mark the kids gate needs — _item already read isAdult, but the
+      // list query never asked for it, so every list row claimed safe.
+      'averageScore genres seasonYear startDate{year} isAdult';
 
   static String _type(ZKind k) => k == ZKind.anime ? 'ANIME' : 'MANGA';
   static String _format(ZKind k) => switch (k) {
@@ -468,6 +472,12 @@ class AniListCatalogue implements AnimeCatalogue {
       genres: [for (final g in (m['genres'] as List? ?? const [])) '$g'],
       // Already 0-100 here; the other three scale theirs to match.
       score: m['averageScore'] as int?,
+      // seasonYear is null for plenty of manga/novels; startDate's
+      // year is the same fact stated the other way.
+      releaseYear: parseReleaseYear(
+        year: m['seasonYear'],
+        startDate: m['startDate'],
+      ),
       isAdult: m['isAdult'] == true,
     );
   }

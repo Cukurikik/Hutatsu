@@ -3235,7 +3235,7 @@
 	"smartRuleStaleDays": "Seit Tagen unberührt",
 	"smartStaleSummary": "Seit mindestens {days} Tagen unberührt",
 	"smartGenreAnyNote": "Ein Titel trifft zu, wenn er eines der gewählten Genres hat.",
-	"smartYearUnknownNote": "Gespeicherte Titel tragen auf diesem Gerät kein Erscheinungsjahr, eine Jahresregel kann sie noch nicht beurteilen.",
+	"smartYearUnknownNote": "Früher gespeicherte Titel oder Titel ohne Erscheinungsjahr von ihrer Quelle kann eine Jahresregel nicht beurteilen. Neu gespeicherte Titel tragen ihr Jahr, wenn die Quelle es angibt.",
 	"smartPreviewTitle": "Vorschau",
 	"smartPreviewMatched": "{count} Titel treffen zu",
 	"smartPreviewUnknown": "{count} Titel konnten nicht beurteilt werden (fehlende Daten)",

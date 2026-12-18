@@ -21,6 +21,7 @@ SmartFacts facts({
   ProviderType? type = ProviderType.anime,
   bool isAdult = false,
   bool adultAllowed = true,
+  List<String> identityKeys = const [],
   int? progress,
   bool hasHistory = false,
   int? lastActivityMs,
@@ -38,6 +39,7 @@ SmartFacts facts({
   type: type,
   isAdult: isAdult,
   adultAllowed: adultAllowed,
+  identityKeys: identityKeys,
   progress: progress,
   hasHistory: hasHistory,
   lastActivityMs: lastActivityMs,
@@ -151,6 +153,14 @@ void main() {
       expect(verdict(rule, facts()), SmartVerdict.unknown);
       final future = SmartRule(kind: SmartRuleKind.year, min: 2030);
       expect(verdict(future, facts(year: 2031)), SmartVerdict.yes);
+    });
+    test('year outside 1900..2100 is unknown, even inside the bounds', () {
+      final wide = SmartRule(kind: SmartRuleKind.year, min: 1800, max: 2200);
+      expect(verdict(wide, facts(year: 1899)), SmartVerdict.unknown);
+      expect(verdict(wide, facts(year: 2101)), SmartVerdict.unknown);
+      expect(verdict(wide, facts(year: 0)), SmartVerdict.unknown);
+      expect(verdict(wide, facts(year: 1900)), SmartVerdict.yes);
+      expect(verdict(wide, facts(year: 2100)), SmartVerdict.yes);
     });
   });
 
@@ -311,6 +321,102 @@ void main() {
       expect(r.matched.map((f) => f.key), ['b']);
       expect(r.gatedCount, 1);
       expect(r.unknownCount, 0);
+    });
+
+    test('kids gate: adult evidence on one twin vetoes every twin', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      // The unmarked twin comes FIRST: the veto must not depend on
+      // list order (two passes), and it has no genres, so without
+      // the veto it would count as unknown — vetoed is neither
+      // matched nor unknown.
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'src::1',
+            adultAllowed: false,
+            identityKeys: ['src::1', 'mal:21'],
+          ),
+          facts(
+            key: 'zm::mal:21',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['zm::mal:21', 'mal:21'],
+          ),
+          facts(key: 'src::2', genres: ['Action'], adultAllowed: false),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['src::2']);
+      expect(r.gatedCount, 2);
+      expect(r.unknownCount, 0);
+    });
+
+    test('kids gate: TMDB movie/TV namespaces do not veto each other', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'zm::tmdb:5',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['zm::tmdb:5', 'tmdb:movie:5'],
+          ),
+          // Same number, TV namespace: a different title entirely.
+          facts(
+            key: 'other::5',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['other::5', 'tmdb:tv:5'],
+          ),
+          // Same namespace twin: vetoed.
+          facts(
+            key: 'src::5',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['src::5', 'tmdb:movie:5'],
+          ),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['other::5']);
+      expect(r.gatedCount, 2);
+      expect(r.unknownCount, 0);
+    });
+
+    test('adult allowed: no veto, twins match like anything else', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'src::1',
+            genres: ['Action'],
+            identityKeys: ['src::1', 'mal:21'],
+          ),
+          facts(
+            key: 'zm::mal:21',
+            genres: ['Action'],
+            isAdult: true,
+            identityKeys: ['zm::mal:21', 'mal:21'],
+          ),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['src::1', 'zm::mal:21']);
+      expect(r.gatedCount, 0);
     });
 
     test('member order is sticky via reconcileOrder; new appends', () {

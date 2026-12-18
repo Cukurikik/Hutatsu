@@ -14,6 +14,9 @@ Map<String, dynamic> _media({
   String status = 'FINISHED',
   int? nextEp,
   ImageUrl? banner = const ImageUrl('https://img/banner.jpg'),
+  int? seasonYear = 2009,
+  bool isAdult = false,
+  Map<String, dynamic>? startDate,
 }) => {
   'id': id,
   'idMal': idMal,
@@ -25,7 +28,9 @@ Map<String, dynamic> _media({
   'status': status,
   'genres': ['Action'],
   'description': 'desc',
-  'seasonYear': 2009,
+  'seasonYear': seasonYear,
+  'isAdult': isAdult,
+  'startDate': startDate,
   'studios': {'nodes': [{'name': 'Bones'}]},
   'nextAiringEpisode': nextEp == null ? null : {'episode': nextEp},
 };
@@ -142,6 +147,37 @@ void main() {
   test('a null response yields an empty home, not a throw', () async {
     final cat = AniListCatalogue((q, v) async => null);
     expect(await cat.home(ZKind.anime), isEmpty);
+  });
+
+  test('list rows carry release year and adult mark, and ask for them',
+      () async {
+    late String query;
+    final cat = AniListCatalogue((q, v) async {
+      query = q;
+      return {
+        'Page': {
+          'media': [_media(isAdult: true)],
+        },
+      };
+    });
+    final item = (await cat.search('x', ZKind.anime)).single;
+    expect(item.releaseYear, 2009);
+    expect(item.isAdult, isTrue);
+    // The list query must actually request what _item reads.
+    expect(query, contains('seasonYear startDate{year} isAdult'));
+  });
+
+  test('startDate year fills in when seasonYear is null', () async {
+    final cat = AniListCatalogue((q, v) async => {
+          'Page': {
+            'media': [
+              _media(seasonYear: null, startDate: {'year': 1998}),
+            ],
+          },
+        });
+    final item = (await cat.search('x', ZKind.manga)).single;
+    expect(item.releaseYear, 1998);
+    expect(item.isAdult, isFalse);
   });
 
   test('falls back to the AniList id when there is no MAL id', () async {

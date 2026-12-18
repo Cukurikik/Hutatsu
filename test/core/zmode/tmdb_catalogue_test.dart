@@ -110,6 +110,13 @@ void main() {
     expect(titles.contains('Upcoming'), isTrue);
   });
 
+  test('list rows carry the year of their own namespace date', () async {
+    final cat = TmdbCatalogue((p, q) async => {'results': [_movie(), _tv()]});
+    final r = await cat.search('x');
+    // release_date for the film, first_air_date for the series.
+    expect(r.map((i) => i.releaseYear), [2021, 2011]);
+  });
+
   test('search uses /search/multi and drops people', () async {
     String? path;
     final cat = TmdbCatalogue((p, q) async {

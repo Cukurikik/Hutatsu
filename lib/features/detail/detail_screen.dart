@@ -1055,6 +1055,9 @@ class _DetailViewState extends State<_DetailView>
       malId: item.malId,
       tmdbId: item.tmdbId,
       tmdbIsTv: item.tmdbIsTv,
+      // The row's explicit year, so the fallback page (and a save
+      // from it) does not lose what the catalogue already stated.
+      year: validReleaseYear(item.releaseYear)?.toString(),
     );
   }
 

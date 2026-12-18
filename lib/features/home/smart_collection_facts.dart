@@ -1,5 +1,6 @@
 import '../../core/collections/smart_collection.dart';
 import '../../core/collections/smart_collection_evaluator.dart';
+import '../../core/models/media_item.dart';
 import '../../core/di/injector.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/profiles/viewer_profile.dart';
@@ -17,8 +18,9 @@ import 'cubit/my_list_cubit.dart';
 ///
 /// The tracker entry's updatedAt is deliberately not read here:
 /// "unwatched" and "stale" are about watching/reading, and that
-/// timestamp moves for other reasons. Year stays null — saved
-/// items carry no year and one is never invented.
+/// timestamp moves for other reasons. Year is the saved item's
+/// explicit release year (validated); titles saved before items
+/// carried one stay unknown — a year is never invented.
 class SmartFactsBuilder {
   SmartFactsBuilder({
     required this.adultAllowed,
@@ -37,12 +39,13 @@ class SmartFactsBuilder {
 
   /// From the registered stores, when present (widget tests may
   /// register none — then history is honestly empty and the kids
-  /// gate defaults to allowed, matching a non-kids profile).
+  /// gate FAILS CLOSED: with no profile store there is no evidence
+  /// this viewer may see adult titles, so they stay gated).
   factory SmartFactsBuilder.fromStores() {
     return SmartFactsBuilder(
       adultAllowed: sl.isRegistered<ViewerProfileStore>()
           ? sl<ViewerProfileStore>().adultMetadataAllowed
-          : true,
+          : false,
       watchHistory: sl.isRegistered<WatchHistory>()
           ? sl<WatchHistory>().all()
           : const [],
@@ -88,13 +91,29 @@ class SmartFactsBuilder {
       publicationStatus: item.status,
       catalogueScore: item.score,
       userScore: entry.score,
-      // No year on a saved item: unknown, never invented.
-      year: null,
+      // The item's explicit catalogue/detail year, validated: a
+      // corrupt value is unknown, never judged.
+      year: validReleaseYear(item.releaseYear),
       sourceId: item.sourceId,
       savedFrom: item.savedFrom,
       type: item.type,
       isAdult: item.isAdult,
       adultAllowed: adultAllowed,
+      // Twin identities for the kids gate: this row's member key
+      // plus every tracker identity it carries, TMDB split by its
+      // movie/TV namespace (the link kind wins over the flag — see
+      // MediaItem.tmdbNamespaceIsTv). Corrupt non-positive ids and
+      // a blank IMDb id state no identity and are left out.
+      identityKeys: [
+        key,
+        if (item.malId != null && item.malId! > 0) 'mal:${item.malId}',
+        if (item.anilistId != null && item.anilistId! > 0)
+          'anilist:${item.anilistId}',
+        if (item.tmdbId != null && item.tmdbId! > 0)
+          'tmdb:${item.tmdbNamespaceIsTv ? 'tv' : 'movie'}:${item.tmdbId}',
+        if (item.imdbId != null && item.imdbId!.trim().isNotEmpty)
+          'imdb:${item.imdbId!.trim().toLowerCase()}',
+      ],
       progress: entry.progress,
       hasHistory: watch != null || read != null,
       lastActivityMs: lastActivity,

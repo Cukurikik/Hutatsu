@@ -524,7 +524,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       tmdbId: detail.tmdbId ?? widget.item.tmdbId,
       tmdbIsTv: detail.tmdbIsTv,
       imdbId: detail.imdbId ?? widget.item.imdbId,
-      listItem: widget.item,
+      // Auto-add saves this copy: enriched with the detail's
+      // explicit year when the tapped row carried none.
+      listItem: widget.item.withDetailReleaseYear(detail),
       synopsis: detail.description,
       year: detail.year,
       cast: detail.cast,
@@ -556,7 +558,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   Future<void> _openListSheet(MediaDetail detail) async {
     await showListStatusSheet(
       context,
-      item: widget.item,
+      // Enriched with the detail's explicit year when the row that
+      // was tapped carried none (smart-collection year rules).
+      item: widget.item.withDetailReleaseYear(detail),
       malId: detail.malId ?? widget.item.malId,
       tmdbId: detail.tmdbId ?? widget.item.tmdbId,
       tmdbIsTv: detail.tmdbIsTv,
