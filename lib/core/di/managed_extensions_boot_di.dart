@@ -18,18 +18,22 @@
 /// Seam fetch produksi (rantai primary → mirror →
 /// cache → bawaan, verifikasi tanda tangan/hash,
 /// anti-rollback, cap, 429) diserahkan adapter merge
-/// lewat [registerManagedExtensionsBootFetchAdapter]:
-/// satu panggilan mendaftarkan seam DAN menghidupkan
-/// boot fetch, termasuk bila registrasi terjadi
-/// sesudah panggilan boot (boot yang lebih dulu
-/// melihat seam kosong tidak lagi membuat refresh
-/// latar mati diam-diam). Selama adapter itu belum
-/// dipanggil dengan fetcher produksi, katalog tetap
-/// kosong jujur "index belum diterbitkan" — bukan
-/// klaim live, dan index v2 tidak diklaim live
-/// sebelum diterbitkan. Nol API key/account ID di
-/// aplikasi: adapter hanya menerima callback fetch
-/// publik dari rantai produksi.
+/// lewat [registerManagedExtensionsProductionBootFetch]
+/// dan dikonsumsi init aplikasi lewat
+/// [initManagedExtensionsBootFetchAdapter] (akhir
+/// `initDependencies` + boot sesudah profil
+/// termuat): seam terdaftar DAN boot fetch hidup,
+/// termasuk bila registrasi terjadi sesudah
+/// panggilan boot (boot yang lebih dulu melihat
+/// keadaan belum terkonfigurasi tidak lagi membuat
+/// refresh latar mati diam-diam). Selama rantai
+/// produksi belum diserahkan, init no-op jujur dan
+/// katalog tetap kosong "index belum diterbitkan"
+/// — bukan fetch karangan, bukan klaim live, dan
+/// index v2 tidak diklaim live sebelum diterbitkan.
+/// Nol API key/account ID di aplikasi: adapter
+/// hanya menerima callback fetch publik dari
+/// rantai produksi.
 library;
 
 import 'package:get_it/get_it.dart';
@@ -63,6 +67,9 @@ ManagedExtensionsBootFetcher?
   final getIt = locator ?? sl;
   if (getIt.isRegistered<ManagedExtensionsBootFetcher>()) {
     final existing = getIt<ManagedExtensionsBootFetcher>();
+    // Penjadwal yang lahir sebelum ViewerProfileStore
+    // terdaftar mendapat listener-nya di sini.
+    _attachProfileListener(getIt, existing);
     existing.start(schedule: schedule);
     return existing;
   }
@@ -89,11 +96,7 @@ ManagedExtensionsBootFetcher?
   // hanya memberi tahu; gerbang tetap diperiksa
   // penjadwal + seam sebelum fetch apa pun, dan
   // purge cache profil bukan wilayah ronde ini.
-  if (getIt.isRegistered<ViewerProfileStore>()) {
-    getIt<ViewerProfileStore>().contextRevision.addListener(
-      fetcher.notifyProfileMaybeLoaded,
-    );
-  }
+  _attachProfileListener(getIt, fetcher);
   fetcher.start();
   return fetcher;
 }
@@ -256,5 +259,338 @@ ManagedExtensionsBootFetchAdapterResult?
     source: source,
     fetcher: fetcher,
     seamRegisteredNow: seamRegisteredNow,
+  );
+}
+
+/// Keadaan jujur satu panggilan init adapter boot
+/// fetch. Tertutup: tidak ada pesan mentah/URL.
+enum ManagedExtensionsBootFetchInitStatus {
+  /// Seam fetch terdaftar dan penjadwal boot
+  /// terjadwal; percobaan pertama berjalan di latar
+  /// sesudah jeda awal + gerbang profil terbuka.
+  started,
+
+  /// Rantai fetch/cache produksi belum diserahkan
+  /// ke aplikasi (belum merge/terdaftar): init
+  /// no-op fail-closed, tidak mendaftarkan apa pun,
+  /// katalog tetap kosong jujur "index belum
+  /// diterbitkan". Registrasi produksi sesudahnya
+  /// tetap bisa menghidupkan boot fetch — init
+  /// kosong tidak memasang placeholder yang
+  /// menghalangi adapter produksi.
+  notConfigured,
+
+  /// Sumber katalog non-fetch penulis/ronde lain
+  /// sudah terdaftar: init tidak membajaknya dan
+  /// callback fetch produksi tidak dipanggil.
+  blockedByExistingSource,
+
+  /// Seam fetch terdaftar (bisa di-refresh hub/UI)
+  /// tetapi penjadwal boot gagal terjadwal;
+  /// dilaporkan apa adanya, tidak diklaim berjalan
+  /// dan tidak menjatuhkan init/boot.
+  schedulerFailed,
+}
+
+/// Rantai fetch/cache produksi yang diserahkan
+/// adapter merge ke init aplikasi: callback fetch
+/// index terverifikasi (primary → mirror → cache
+/// terakhir bagus → bawaan, verifikasi
+/// tanda tangan/hash, anti-rollback, cap, 429)
+/// plus callback pasang/toggle milik host.
+///
+/// Nol API key/account ID di sini: hanya callback
+/// publik rantai produksi. Kode arbitrer tidak
+/// dijalankan lapisan ini; komunitas tidak pernah
+/// terpasang otomatis dari boot fetch.
+class ManagedExtensionsProductionBootFetch {
+  const ManagedExtensionsProductionBootFetch({
+    required this.fetch,
+    this.onInstallCommunity,
+    this.onToggleEnabled,
+  });
+
+  /// Seam fetch index produksi terverifikasi.
+  final ManagedExtensionsIndexFetch fetch;
+
+  /// Pasang komunitas manual (pilihan eksplisit
+  /// user + konfirmasi layar), bukan jalur boot.
+  final void Function(HutatsuPluginExtCatalogPlanSource source)?
+      onInstallCommunity;
+
+  /// Toggle aktif/nonaktif sumber katalog.
+  final void Function(
+    HutatsuPluginExtCatalogPlanSource source,
+    bool enable,
+  )?
+      onToggleEnabled;
+}
+
+/// Hasil jujur init adapter boot fetch.
+class ManagedExtensionsBootFetchInitResult {
+  const ManagedExtensionsBootFetchInitResult({
+    required this.status,
+    this.adapterResult,
+    this.productionRegisteredNow = false,
+  });
+
+  final ManagedExtensionsBootFetchInitStatus status;
+
+  /// Hasil adapter bila seam fetch terlibat;
+  /// null pada no-op belum terkonfigurasi dan
+  /// sumber non-fetch yang menghalangi.
+  final ManagedExtensionsBootFetchAdapterResult?
+      adapterResult;
+
+  /// True hanya bila panggilan ini yang
+  /// mendaftarkan rantai produksi. Registrasi
+  /// produksi kedua tidak diadopsi diam-diam:
+  /// fetch pertama yang tetap hidup.
+  final bool productionRegisteredNow;
+
+  /// Penjadwal boot benar-benar terjadwal.
+  bool get bootStarted =>
+      status ==
+      ManagedExtensionsBootFetchInitStatus.started;
+
+  /// Index belum diterbitkan ke aplikasi ini:
+  /// katalog kosong jujur, bukan klaim live.
+  bool get indexNotPublished =>
+      status ==
+      ManagedExtensionsBootFetchInitStatus.notConfigured;
+}
+
+/// Listener profil yang sudah dipasang per
+/// penjadwal, supaya init/boot berulang tidak
+/// menumpuk listener dan penjadwal yang lahir
+/// sebelum [ViewerProfileStore] terdaftar tetap
+/// mendapat listener pada panggilan init/boot
+/// berikutnya (sesudah profil termuat).
+final Expando<bool> _profileListenerAttached =
+    Expando<bool>('managedExtensionsBootProfileListener');
+
+void _attachProfileListener(
+  GetIt getIt,
+  ManagedExtensionsBootFetcher fetcher,
+) {
+  if (_profileListenerAttached[fetcher] ?? false) return;
+  if (!getIt.isRegistered<ViewerProfileStore>()) return;
+  getIt<ViewerProfileStore>().contextRevision.addListener(
+    fetcher.notifyProfileMaybeLoaded,
+  );
+  _profileListenerAttached[fetcher] = true;
+}
+
+/// Init adapter boot fetch: dipanggil init aplikasi
+/// (akhir `initDependencies`) DAN boot sesudah
+/// profil termuat (`hutatsu_app.dart`), sinkron,
+/// tidak pernah melempar, tidak pernah menunggu
+/// fetch. Urutan terhadap registrasi produksi
+/// tidak rapuh:
+///
+/// - rantai produksi sudah terdaftar lewat
+///   [registerManagedExtensionsProductionBootFetch]
+///   → seam fetch didaftarkan dan penjadwal boot
+///   dihidupkan; percobaan pertama lewat timer
+///   jeda awal di belakang gerbang
+///   Kids/incognito/identitas fail-closed, jadi
+///   init/boot/UI pertama tidak ditunda dan
+///   ketukan Retry/Lanjutkan splash tidak berubah
+///   (nol timeout auto-Continue baru);
+/// - seam fetch sudah terdaftar (adapter langsung
+///   lebih dulu) → penjadwal yang sama dipastikan
+///   berjalan, idempoten;
+/// - rantai produksi belum ada di branch/build ini
+///   → no-op jujur [ManagedExtensionsBootFetchInitStatus
+///   .notConfigured] tanpa mendaftarkan placeholder:
+///   katalog tetap "index belum diterbitkan",
+///   bukan fetch karangan dan bukan klaim live,
+///   dan registrasi produksi sesudah init tetap
+///   menghidupkan refresh boot;
+/// - sumber katalog non-fetch sudah terdaftar →
+///   tidak dibajak, fetch produksi nol panggilan.
+///
+/// Status gagal/429/`retryAt` tetap milik snapshot
+/// seam + penjadwal: kegagalan tampil jujur dengan
+/// jadwal retry, bukan layar kosong.
+ManagedExtensionsBootFetchInitResult
+    initManagedExtensionsBootFetchAdapter({
+  ManagedExtensionsTvGate Function()? gateReader,
+  DateTime Function()? now,
+  ManagedExtensionsBootSchedule? schedule,
+  Duration initialDelay = const Duration(seconds: 2),
+  GetIt? locator,
+}) {
+  final getIt = locator ?? sl;
+  try {
+    if (getIt
+        .isRegistered<ManagedExtensionsTvCatalogSource>()) {
+      final existing =
+          getIt<ManagedExtensionsTvCatalogSource>();
+      if (existing
+          is! ManagedExtensionsFetchCatalogSource) {
+        return const ManagedExtensionsBootFetchInitResult(
+          status: ManagedExtensionsBootFetchInitStatus
+              .blockedByExistingSource,
+        );
+      }
+      final fetcher = startManagedExtensionsBootFetch(
+        gateReader: gateReader,
+        now: now,
+        schedule: schedule,
+        initialDelay: initialDelay,
+        locator: getIt,
+      );
+      if (fetcher != null) {
+        _attachProfileListener(getIt, fetcher);
+      }
+      final adapterResult =
+          ManagedExtensionsBootFetchAdapterResult(
+        source: existing,
+        fetcher: fetcher,
+        seamRegisteredNow: false,
+      );
+      return ManagedExtensionsBootFetchInitResult(
+        status: adapterResult.bootStarted
+            ? ManagedExtensionsBootFetchInitStatus.started
+            : ManagedExtensionsBootFetchInitStatus
+                .schedulerFailed,
+        adapterResult: adapterResult,
+      );
+    }
+    if (getIt.isRegistered<ManagedExtensionsBootFetcher>()) {
+      // Penjadwal sudah hidup tanpa sumber katalog
+      // terdaftar (keadaan tak lazim): pastikan
+      // berjalan, jangan laporkan belum terbit.
+      final fetcher = startManagedExtensionsBootFetch(
+        gateReader: gateReader,
+        now: now,
+        schedule: schedule,
+        initialDelay: initialDelay,
+        locator: getIt,
+      );
+      final started = fetcher != null &&
+          fetcher.state !=
+              ManagedExtensionsBootFetchState.idle &&
+          fetcher.state !=
+              ManagedExtensionsBootFetchState.stopped;
+      return ManagedExtensionsBootFetchInitResult(
+        status: started
+            ? ManagedExtensionsBootFetchInitStatus.started
+            : ManagedExtensionsBootFetchInitStatus
+                .schedulerFailed,
+      );
+    }
+    if (!getIt.isRegistered<
+        ManagedExtensionsProductionBootFetch>()) {
+      return const ManagedExtensionsBootFetchInitResult(
+        status: ManagedExtensionsBootFetchInitStatus
+            .notConfigured,
+      );
+    }
+    final production =
+        getIt<ManagedExtensionsProductionBootFetch>();
+    final adapterResult =
+        registerManagedExtensionsBootFetchAdapter(
+      fetch: production.fetch,
+      gateReader: gateReader,
+      onInstallCommunity: production.onInstallCommunity,
+      onToggleEnabled: production.onToggleEnabled,
+      now: now,
+      schedule: schedule,
+      initialDelay: initialDelay,
+      locator: getIt,
+    );
+    if (adapterResult == null) {
+      return const ManagedExtensionsBootFetchInitResult(
+        status: ManagedExtensionsBootFetchInitStatus
+            .blockedByExistingSource,
+      );
+    }
+    final fetcher = adapterResult.fetcher;
+    if (fetcher != null) {
+      _attachProfileListener(getIt, fetcher);
+    }
+    return ManagedExtensionsBootFetchInitResult(
+      status: adapterResult.bootStarted
+          ? ManagedExtensionsBootFetchInitStatus.started
+          : ManagedExtensionsBootFetchInitStatus
+              .schedulerFailed,
+      adapterResult: adapterResult,
+    );
+  } catch (_) {
+    // Init/boot tidak boleh jatuh karena penjadwal
+    // ekstensi; kegagalan dilaporkan jujur.
+    return const ManagedExtensionsBootFetchInitResult(
+      status: ManagedExtensionsBootFetchInitStatus
+          .schedulerFailed,
+    );
+  }
+}
+
+/// Serahkan rantai fetch/cache produksi ke init
+/// aplikasi: SATU panggilan adapter merge (di
+/// `initDependencies` sebelum init adapter di
+/// akhir, atau kapan pun sesudah boot). Mendaftarkan
+/// holder produksi lalu langsung menjalankan init
+/// adapter, jadi registrasi sesudah panggilan
+/// boot/init yang lebih dulu melihat keadaan
+/// belum terkonfigurasi tetap menghidupkan refresh
+/// latar — tidak menunggu boot berikutnya.
+///
+/// Registrasi pertama yang hidup: panggilan kedua
+/// tidak menimpa fetch/callback pertama diam-diam
+/// dan hasilnya menandai
+/// [ManagedExtensionsBootFetchInitResult
+/// .productionRegisteredNow] false. Registrasi
+/// sendiri nol fetch sinkron.
+ManagedExtensionsBootFetchInitResult
+    registerManagedExtensionsProductionBootFetch({
+  required ManagedExtensionsIndexFetch fetch,
+  ManagedExtensionsTvGate Function()? gateReader,
+  void Function(HutatsuPluginExtCatalogPlanSource source)?
+      onInstallCommunity,
+  void Function(
+    HutatsuPluginExtCatalogPlanSource source,
+    bool enable,
+  )?
+      onToggleEnabled,
+  DateTime Function()? now,
+  ManagedExtensionsBootSchedule? schedule,
+  Duration initialDelay = const Duration(seconds: 2),
+  GetIt? locator,
+}) {
+  final getIt = locator ?? sl;
+  var registeredNow = false;
+  try {
+    if (!getIt.isRegistered<
+        ManagedExtensionsProductionBootFetch>()) {
+      getIt.registerSingleton<
+          ManagedExtensionsProductionBootFetch>(
+        ManagedExtensionsProductionBootFetch(
+          fetch: fetch,
+          onInstallCommunity: onInstallCommunity,
+          onToggleEnabled: onToggleEnabled,
+        ),
+      );
+      registeredNow = true;
+    }
+  } catch (_) {
+    return const ManagedExtensionsBootFetchInitResult(
+      status: ManagedExtensionsBootFetchInitStatus
+          .schedulerFailed,
+    );
+  }
+  final result = initManagedExtensionsBootFetchAdapter(
+    gateReader: gateReader,
+    now: now,
+    schedule: schedule,
+    initialDelay: initialDelay,
+    locator: getIt,
+  );
+  return ManagedExtensionsBootFetchInitResult(
+    status: result.status,
+    adapterResult: result.adapterResult,
+    productionRegisteredNow: registeredNow,
   );
 }

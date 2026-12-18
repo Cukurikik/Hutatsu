@@ -152,8 +152,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 124, reason: '113 in initDependencies + 1 seam fetch Ekstensi Terkelola (registerManagedExtensionsFetchSeam, eager) + 1 boot fetcher Ekstensi Terkelola (startManagedExtensionsBootFetch, eager, penjadwal non-blocking sesudah profil termuat; no-op sampai seam fetch produksi terdaftar) (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Cloudflare C5: SyncEngine eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
-      expect(counts.eager, 117);
+      expect(counts.total, 125, reason: '113 in initDependencies + 1 seam fetch Ekstensi Terkelola (registerManagedExtensionsFetchSeam, eager) + 1 boot fetcher Ekstensi Terkelola (startManagedExtensionsBootFetch, eager, penjadwal non-blocking sesudah profil termuat; no-op sampai seam fetch produksi terdaftar) + 1 holder fetch produksi Ekstensi Terkelola (registerManagedExtensionsProductionBootFetch, eager; dikonsumsi init adapter boot di akhir initDependencies + boot sesudah profil termuat, no-op jujur index belum diterbitkan sampai rantai produksi diserahkan) (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Cloudflare C5: SyncEngine eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.eager, 118);
       expect(counts.lazy, 7);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

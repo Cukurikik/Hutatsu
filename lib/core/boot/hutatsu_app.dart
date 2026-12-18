@@ -320,16 +320,19 @@ class _HutatsuAppState extends State<HutatsuApp> {
       displayName: sl<AuthCubit>().state.displayName,
       attemptRemote: false,
     );
-    // Managed-extension index boot fetch: scheduled only now that the
-    // profile is loaded, and purely as a background timer — boot never
-    // waits for the fetch, the splash Retry/Continue gate is unchanged,
-    // and the first UI is not delayed (first attempt after a short
-    // delay). Kids/incognito/unloaded identity fetch nothing. Until
-    // the production fetch seam is registered this is a no-op and the
-    // catalog stays honestly "not published". Guarded so a scheduler
+    // Managed-extension index boot fetch init: consumes the production
+    // fetch chain handed to the app (if any) into the catalog seam +
+    // background scheduler, only now that the profile is loaded, and
+    // purely as a background timer — boot never waits for the fetch,
+    // the splash Retry/Continue gate is unchanged, and the first UI is
+    // not delayed (first attempt after a short delay).
+    // Kids/incognito/unloaded identity fetch nothing. Until the
+    // production fetch chain is registered this is an honest no-op
+    // and the catalog stays "not published"; registering it later
+    // still starts the background refresh. Guarded so a scheduler
     // failure can never trap boot.
     try {
-      startManagedExtensionsBootFetch();
+      initManagedExtensionsBootFetchAdapter();
     } catch (_) {}
     // iOS foreground recovery (ronde 74 fix2 F3): HLS journal
     // + interrupted manual chapters resume only now that the

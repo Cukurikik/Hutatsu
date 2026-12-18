@@ -205,6 +205,7 @@ import '../cast/cast_proxy.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'managed_extensions_boot_di.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -2639,4 +2640,22 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   PlaybackPrefs.analyticsOptOutChanges.addListener(syncFirebaseGates);
   Analytics.onResumeSync = syncFirebaseGates;
   syncFirebaseGates();
+
+  // Ekstensi Terkelola: konsumsi rantai fetch/cache
+  // produksi yang diserahkan adapter merge
+  // (registerManagedExtensionsProductionBootFetch)
+  // menjadi seam katalog + penjadwal boot fetch.
+  // Sinkron dan non-blocking: percobaan pertama
+  // lewat timer jeda awal di belakang gerbang
+  // Kids/incognito/identitas fail-closed, jadi init
+  // dan splash Retry/Lanjutkan tidak ditunda dan
+  // tidak ada timeout auto-Continue baru. Rantai
+  // produksi belum terdaftar di build ini = no-op
+  // jujur "index belum diterbitkan" tanpa
+  // placeholder; registrasi sesudah init/boot tetap
+  // menghidupkan refresh latar. Kegagalan penjadwal
+  // tidak pernah menjatuhkan init.
+  try {
+    initManagedExtensionsBootFetchAdapter();
+  } catch (_) {}
 }
