@@ -626,11 +626,24 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<SavedLinksStore>(
     SavedLinksStore(currentProfileId: currentProfileId),
   );
-  // Personal rating/notes/tags (Detail v2): local per profile,
-  // never synced — its own box beside the saved-links store.
+  // Personal rating/notes/tags (Detail v2): local per
+  // owner+profile, never synced — its own box beside the
+  // saved-links store. Identity is the owner-scoped
+  // torrentIdentity (<owner>:<dataProfileId>), never the bare
+  // profile id: every account has a `default` profile, and keying
+  // by profile alone leaked one account's notes to the next.
+  // Before the profile loads for the current user the identity is
+  // null and the store reads/writes nothing (fail-closed).
   await PersonalTitleStore.init();
   sl.registerSingleton<PersonalTitleStore>(
-    PersonalTitleStore(currentProfileId: currentProfileId),
+    PersonalTitleStore(
+      currentIdentity: () {
+        final profiles = sl<ViewerProfileStore>();
+        return profiles.isLoadedForCurrentUser
+            ? profiles.torrentIdentity
+            : null;
+      },
+    ),
   );
   await SmartCollectionStore.init();
   sl.registerSingleton<SmartCollectionStore>(

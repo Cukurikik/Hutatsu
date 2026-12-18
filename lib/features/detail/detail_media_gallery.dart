@@ -87,8 +87,15 @@ bool detailSensitiveMediaAllowedNow({required bool isAdult}) =>
 Listenable detailSensitiveMediaGateChanges() => Listenable.merge([
   IncognitoMode.notifier,
   PlaybackPrefs.adultMetadataChanges,
-  if (sl.isRegistered<ViewerProfileStore>())
+  if (sl.isRegistered<ViewerProfileStore>()) ...[
     sl<ViewerProfileStore>().active,
+    // Owner/profile identity can land or switch without the active
+    // profile object changing (account switch, guest isolation,
+    // first load): gated surfaces must re-check then too, not only
+    // on a profile-object swap.
+    sl<ViewerProfileStore>().contextRevision,
+    sl<ViewerProfileStore>().identityRevision,
+  ],
 ]);
 
 /// A resolved trailer id, trimmed. Null/blank/whitespace-only metadata

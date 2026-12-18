@@ -1,20 +1,24 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 import '../hive/hive_key.dart';
 import '../hive/safe_box.dart';
 import '../models/media_item.dart';
-import '../profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Personal rating / note / tags for one title (Detail v2).
 ///
 /// Local only by design: this data is never synced, never sent to a
 /// tracker, never included in analytics or a Wrapped share. It lives
-/// in its own Hive box under a profile-scoped key (the house scheme:
-/// default profile = legacy unprefixed key, others `p:<id>::...`), so
-/// one profile's notes can never surface under another — a Kids
-/// profile only ever reads its own bucket.
+/// in its own Hive box under an owner+profile-scoped key
+/// (`o:<owner>:<profile>::...`, the torrentIdentity scheme), so one
+/// account's notes can never surface under another — not even via
+/// the default profile, whose id every account shares. Rows written
+/// before owner scoping (legacy unprefixed / `p:<id>::` keys) carry
+/// no owner and cannot be attributed safely, so they are never
+/// shown to any account (fail-closed) and never deleted silently.
 ///
 /// The rating is the viewer's own 1-10 score. It is deliberately
 /// separate from the tracker score (AniList/MAL/Simkl, edited in the
@@ -29,6 +33,8 @@ class PersonalTitleEntry {
     this.episodeLabels = const {},
     this.isAdult = false,
     this.updatedAtMs = 0,
+    this.sourceId,
+    this.titleId,
   });
 
   /// Own score, 1-10. Null = not rated (never shown as zero).
@@ -57,6 +63,14 @@ class PersonalTitleEntry {
 
   final int updatedAtMs;
 
+  /// Title identity snapshot, written by the store on save. Lets
+  /// statistics re-check the adult classification against the
+  /// current catalogue/My List flag instead of trusting only the
+  /// save-time [isAdult] snapshot. Null on rows written before
+  /// this field existed; those keep the snapshot rule.
+  final SourceId? sourceId;
+  final EntityId? titleId;
+
   bool get isEmpty =>
       rating == null && note.isEmpty && tags.isEmpty && episodeNotes.isEmpty;
 
@@ -68,6 +82,8 @@ class PersonalTitleEntry {
     'episodeLabels': episodeLabels,
     'isAdult': isAdult,
     'updatedAtMs': updatedAtMs,
+    if (sourceId != null) 'sourceId': '$sourceId',
+    if (titleId != null) 'titleId': '$titleId',
   };
 
   /// Anti-crash read: a corrupt or hand-edited payload degrades field
@@ -78,7 +94,12 @@ class PersonalTitleEntry {
   static PersonalTitleEntry? fromMap(Object? raw) {
     if (raw is! Map) return null;
     final ratingRaw = raw['rating'];
-    final rating = ratingRaw is num && ratingRaw == ratingRaw.roundToDouble()
+    // isFinite first: Infinity.roundToDouble()/toInt() throw, and a
+    // corrupt payload must degrade per-field, never crash a read.
+    final rating =
+        ratingRaw is num &&
+            ratingRaw.isFinite &&
+            ratingRaw == ratingRaw.roundToDouble()
         ? personalRatingOrNull(ratingRaw.toInt())
         : null;
     final noteRaw = raw['note'];
@@ -98,11 +119,29 @@ class PersonalTitleEntry {
       // Only an explicit true marks adult; anything else is the
       // catalogue not having marked it, same as MediaItem.isAdult.
       isAdult: raw['isAdult'] == true,
-      updatedAtMs: updatedRaw is num && updatedRaw > 0
+      // Finite and inside DateTime's representable range; an
+      // extreme corrupt value degrades to unknown, never throws
+      // or saturates into a fake far-future timestamp.
+      updatedAtMs:
+          updatedRaw is num &&
+              updatedRaw.isFinite &&
+              updatedRaw > 0 &&
+              updatedRaw <= 8640000000000000
           ? updatedRaw.toInt()
           : 0,
+      sourceId: _idSnapshot<SourceId>(raw['sourceId'], SourceId.new),
+      titleId: _idSnapshot<EntityId>(raw['titleId'], EntityId.new),
     );
     return entry.isEmpty ? null : entry;
+  }
+
+  static T? _idSnapshot<T>(Object? raw, T Function(String) wrap) {
+    if (raw is! String) return null;
+    final clean = raw.trim();
+    if (clean.isEmpty || clean.runes.length > maxEpisodeKeyRunes) {
+      return null;
+    }
+    return wrap(clean);
   }
 
   static Map<String, String> _stringMap(
@@ -115,7 +154,10 @@ class PersonalTitleEntry {
       final key = e.key;
       final value = e.value;
       if (key is! String || value is! String) continue;
-      final cleanKey = key.trim();
+      // Episode keys are ids, never display text: strip the same
+      // control/bidi/zero-width set as note text so a spoofed key
+      // cannot shadow or split a real episode's note.
+      final cleanKey = _sanitizeText(key, maxEpisodeKeyRunes);
       if (cleanKey.isEmpty || cleanKey.runes.length > maxEpisodeKeyRunes) {
         continue;
       }
@@ -153,11 +195,18 @@ String _sanitizeText(String raw, int maxRunes, {bool multiline = false}) {
           (multiline && (r == 0x0a || r == 0x09)) ||
           !(r < 0x20 ||
               (r >= 0x7f && r <= 0x9f) ||
+              r == 0x00ad ||
               r == 0x061c ||
+              r == 0x180e ||
+              r == 0x200b ||
+              r == 0x200c ||
+              // 0x200d (ZWJ) stays: emoji sequences need it.
               r == 0x200e ||
               r == 0x200f ||
               (r >= 0x202a && r <= 0x202e) ||
+              r == 0x2060 ||
               (r >= 0x2066 && r <= 0x2069) ||
+              (r >= 0x206a && r <= 0x206f) ||
               r == 0xfeff),
     ),
   ).trim();
@@ -186,7 +235,9 @@ List<String> sanitizePersonalTags(Iterable<String> raw) {
       tag.replaceAll(RegExp(r'\s+'), ' '),
       maxPersonalTagRunes,
     ).toLowerCase();
-    while (clean.startsWith('#')) {
+    // Strip ASCII and fullwidth hash prefixes before dedupe, so
+    // "#fav", "＃fav" and "fav" are one tag, not three.
+    while (clean.startsWith('#') || clean.startsWith('＃')) {
       clean = clean.substring(1).trim();
     }
     if (clean.isEmpty || !seen.add(clean)) continue;
@@ -254,6 +305,12 @@ class PersonalTitleSummary {
 PersonalTitleSummary summarizePersonalTitles(
   Iterable<PersonalTitleEntry> entries, {
   required bool includeAdult,
+
+  /// Current adult classification, when the caller can look the
+  /// title up (statistics checks My List). OR-ed with the entry's
+  /// save-time snapshot: a title marked adult after the note was
+  /// saved still fails closed, never the reverse.
+  bool Function(PersonalTitleEntry entry)? isAdultNow,
 }) {
   var rated = 0;
   var ratingSum = 0;
@@ -261,7 +318,10 @@ PersonalTitleSummary summarizePersonalTitles(
   var episodeNotes = 0;
   final tagCounts = <String, int>{};
   for (final entry in entries) {
-    if (entry.isAdult && !includeAdult) continue;
+    if ((entry.isAdult || (isAdultNow?.call(entry) ?? false)) &&
+        !includeAdult) {
+      continue;
+    }
     final rating = entry.rating;
     if (rating != null) {
       rated++;
@@ -289,21 +349,35 @@ PersonalTitleSummary summarizePersonalTitles(
   );
 }
 
-/// Per-profile local store for [PersonalTitleEntry]. Own Hive box,
+/// Owner+profile local store for [PersonalTitleEntry]. Own Hive box,
 /// beside the status/category stores and for the same reason: a
 /// cloud pull clears the list box, and a personal note must not be
 /// collateral damage. Nothing here syncs anywhere.
+///
+/// Identity is the owner-scoped `<owner>:<dataProfileId>` string
+/// (ViewerProfileStore.torrentIdentity): profile ids alone collide
+/// across accounts — account A's `default` profile and account B's
+/// `default` profile are different people. A null identity (profile
+/// not loaded for the current user yet) reads and writes nothing:
+/// identity unknown must never fall back to a shared bucket.
 class PersonalTitleStore {
   PersonalTitleStore({
-    ProfileId Function()? currentProfileId,
+    String? Function()? currentIdentity,
     int Function()? nowMs,
-  }) : _currentProfileId = currentProfileId,
+  }) : _currentIdentity = currentIdentity,
        _nowMs = nowMs;
 
-  final ProfileId Function()? _currentProfileId;
+  final String? Function()? _currentIdentity;
   final int Function()? _nowMs;
 
-  ProfileId get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+  /// The live owner+profile identity, or null when it is not known
+  /// yet. Editors bind to the value at open time and refuse to save
+  /// or delete once it changes, so a draft written under profile A
+  /// can never land in profile B's bucket.
+  String? get currentIdentity {
+    final identity = _currentIdentity?.call()?.trim();
+    return identity == null || identity.isEmpty ? null : identity;
+  }
 
   static const String boxName = 'personal_titles';
 
@@ -316,44 +390,64 @@ class PersonalTitleStore {
   /// Bumped on every mutation so Detail/statistics rebuild.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  String _keyFor(ProfileId profileId, SourceId sourceId, EntityId id) =>
-      profileScopedKey(profileId, hiveKey('$sourceId::$id'));
+  /// Per-key write generation. A rollback (gate closed mid-write)
+  /// only restores its own previous value while it is still the
+  /// newest write for that key; if a newer save/delete for the same
+  /// title already landed, the rollback must not clobber it.
+  final Map<String, int> _keyGenerations = {};
 
-  /// The active profile's entry for one title, or null when there is
-  /// none (or the box is not open yet — build must never throw).
+  int _nextGeneration(String key) =>
+      _keyGenerations[key] = (_keyGenerations[key] ?? 0) + 1;
+
+  String _prefixFor(String identity) =>
+      'o:${hiveKey(identity, maxBytes: 96)}::';
+
+  String _keyFor(String identity, SourceId sourceId, EntityId id) {
+    final prefix = _prefixFor(identity);
+    return '$prefix${hiveKey('$sourceId::$id', maxBytes: 255 - utf8.encode(prefix).length)}';
+  }
+
+  /// The active identity's entry for one title, or null when there
+  /// is none (or the box/identity is not ready — build must never
+  /// throw and unknown identity must never read a shared bucket).
   PersonalTitleEntry? entryFor(MediaItem item) =>
       entryForIds(item.sourceId, item.id);
 
   PersonalTitleEntry? entryForIds(SourceId sourceId, EntityId id) {
     final box = _boxOrNull;
-    if (box == null) return null;
+    final identity = currentIdentity;
+    if (box == null || identity == null) return null;
     return PersonalTitleEntry.fromMap(
-      box.get(_keyFor(_profileId, sourceId, id)),
+      box.get(_keyFor(identity, sourceId, id)),
     );
   }
 
-  /// Every entry belonging to the active profile — and only that
-  /// profile. Corrupt rows are skipped, never thrown on.
+  /// Every entry belonging to the active owner+profile — and only
+  /// that identity. Legacy rows without an owner in the key match
+  /// no prefix and are never returned (fail-closed, not deleted).
+  /// Corrupt rows are skipped, never thrown on.
   List<PersonalTitleEntry> all() {
     final box = _boxOrNull;
-    if (box == null) return const [];
-    final profileId = _profileId;
+    final identity = currentIdentity;
+    if (box == null || identity == null) return const [];
+    final prefix = _prefixFor(identity);
     return [
       for (final key in box.keys)
-        if (profileOwnsKey(key, profileId))
+        if (key is String && key.startsWith(prefix))
           PersonalTitleEntry.fromMap(box.get(key)),
     ].whereType<PersonalTitleEntry>().toList();
   }
 
-  /// Saves [entry] for the profile active at call time. Everything
+  /// Saves [entry] for the identity active at call time. Everything
   /// is re-sanitized here, so no caller can persist an out-of-range
   /// rating or an oversized note. An empty entry deletes the row.
   ///
   /// [stillAllowed] is the caller's live privacy gate (profile
-  /// loaded, incognito off, adult gate open, same profile): it is
-  /// checked before the write and again after, and a gate that
-  /// closed mid-write rolls the previous value back, so a flip to
-  /// Kids/incognito during the save cannot leave a persistent write
+  /// loaded, incognito off, adult gate open, same owner+profile as
+  /// when the editor opened): it is checked before the write and
+  /// again after, and a gate that closed mid-write rolls the
+  /// previous value back, so a flip to Kids/incognito or another
+  /// profile during the save cannot leave a persistent write
   /// behind. Returns false when nothing was kept.
   Future<bool> save(
     MediaItem item,
@@ -361,9 +455,10 @@ class PersonalTitleStore {
     required bool Function() stillAllowed,
   }) async {
     final box = _boxOrNull;
-    if (box == null || !stillAllowed()) return false;
-    final profileId = _profileId;
-    final key = _keyFor(profileId, item.sourceId, item.id);
+    final identity = currentIdentity;
+    if (box == null || identity == null || !stillAllowed()) return false;
+    final key = _keyFor(identity, item.sourceId, item.id);
+    final generation = _nextGeneration(key);
     final episodeNotes = PersonalTitleEntry._stringMap(
       entry.episodeNotes,
       sanitizeEpisodeNote,
@@ -381,8 +476,12 @@ class PersonalTitleStore {
         ).entries)
           if (episodeNotes.containsKey(e.key)) e.key: e.value,
       },
-      isAdult: entry.isAdult,
+      // OR, never downgrade: either surface marking the title
+      // adult keeps the entry behind the adult gate.
+      isAdult: entry.isAdult || item.isAdult,
       updatedAtMs: _nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch,
+      sourceId: item.sourceId,
+      titleId: item.id,
     );
     final previous = box.get(key);
     if (clean.isEmpty) {
@@ -390,13 +489,16 @@ class PersonalTitleStore {
     } else {
       await box.put(key, clean.toMap());
     }
-    if (!stillAllowed() || _profileId != profileId) {
-      // The gate closed (or the profile switched) while Hive was
-      // writing: restore exactly what was there before.
-      if (previous == null) {
-        await box.delete(key);
-      } else {
-        await box.put(key, previous);
+    if (!stillAllowed() || currentIdentity != identity) {
+      // The gate closed (or the identity switched) while Hive was
+      // writing: restore exactly what was there before, unless a
+      // newer write for this key has already superseded this one.
+      if (_keyGenerations[key] == generation) {
+        if (previous == null) {
+          await box.delete(key);
+        } else {
+          await box.put(key, previous);
+        }
       }
       revision.value++;
       return false;
@@ -405,20 +507,24 @@ class PersonalTitleStore {
     return true;
   }
 
-  /// Deletes the active profile's entry for one title. Same live
-  /// gate contract as [save]: a closed gate deletes nothing.
+  /// Deletes the active identity's entry for one title. Same live
+  /// gate contract as [save]: a closed gate deletes nothing, and a
+  /// gate closing mid-delete restores the row.
   Future<bool> delete(
     MediaItem item, {
     required bool Function() stillAllowed,
   }) async {
     final box = _boxOrNull;
-    if (box == null || !stillAllowed()) return false;
-    final profileId = _profileId;
-    final key = _keyFor(profileId, item.sourceId, item.id);
+    final identity = currentIdentity;
+    if (box == null || identity == null || !stillAllowed()) return false;
+    final key = _keyFor(identity, item.sourceId, item.id);
+    final generation = _nextGeneration(key);
     final previous = box.get(key);
     await box.delete(key);
-    if (!stillAllowed() || _profileId != profileId) {
-      if (previous != null) await box.put(key, previous);
+    if (!stillAllowed() || currentIdentity != identity) {
+      if (previous != null && _keyGenerations[key] == generation) {
+        await box.put(key, previous);
+      }
       revision.value++;
       return false;
     }

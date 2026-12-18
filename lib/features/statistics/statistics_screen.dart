@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/personal/personal_title_store.dart';
+import '../../core/playback/my_list.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import 'package:hive/hive.dart';
@@ -25,6 +26,7 @@ import '../../core/stats/stats_aggregate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/clock.dart';
 import '../../l10n/l10n.dart';
+import '../detail/detail_media_gallery.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 String statsDurationLabel(AppLocalizations l10n, int ms) {
@@ -110,6 +112,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   DateTime? _since;
   LegacySummary _legacy = const LegacySummary();
 
+  /// Live privacy/profile inputs (same gate listenable Detail
+  /// uses, plus the personal store's revision): flipping to
+  /// Kids/incognito, switching profile/account, or saving a note
+  /// must update or hide the personal card at once, not at the
+  /// next unrelated rebuild.
+  Listenable? _liveChanges;
+  ProfileId? _computedProfileId;
+
   ActivityLedger get _ledger => widget.ledger ?? sl<ActivityLedger>();
 
   ProfileId get _profileId =>
@@ -121,6 +131,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   void initState() {
     super.initState();
+    _liveChanges = Listenable.merge([
+      detailSensitiveMediaGateChanges(),
+      if (sl.isRegistered<ViewerProfileStore>())
+        sl<ViewerProfileStore>().revision,
+      if (sl.isRegistered<PersonalTitleStore>())
+        sl<PersonalTitleStore>().revision,
+    ]);
+    _liveChanges!.addListener(_onLiveChange);
     _compute();
     // Flush pending credit in the background; the numbers above already
     // include it, so the screen never waits on Hive IO. The recording
@@ -129,14 +147,25 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     if (_ledger.hasPending) _ledger.flush();
   }
 
+  void _onLiveChange() {
+    if (!mounted) return;
+    setState(() {
+      // A profile switch also re-bases the ledger numbers; a mere
+      // gate flip only re-reads the personal summary in build.
+      if (_profileId != _computedProfileId) _compute();
+    });
+  }
+
   @override
   void dispose() {
+    _liveChanges?.removeListener(_onLiveChange);
     if (_ledger.hasPending) _ledger.flush();
     super.dispose();
   }
 
   void _compute() {
     final profileId = _profileId;
+    _computedProfileId = profileId;
     final data = _ledger.entriesFor(profileId);
     _since = _ledger.recordingStartedAt(profileId);
     _legacy = widget.legacy ?? _legacyFromHistory();
@@ -227,9 +256,22 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       isKids: sl<ViewerProfileStore>().activeProfile.isKids,
       incognito: IncognitoMode.on,
     );
+    // Re-check adult classification against My List's current
+    // flag when the title is saved there: the entry's save-time
+    // snapshot may predate the title being marked adult, and the
+    // stale snapshot must not let it count under a closed gate.
+    final adultNow = <String>{
+      if (sl.isRegistered<MyListStore>())
+        for (final item in sl<MyListStore>().all())
+          if (item.isAdult) '${item.sourceId}::${item.id}',
+    };
     return summarizePersonalTitles(
       sl<PersonalTitleStore>().all(),
       includeAdult: includeAdult,
+      isAdultNow: (entry) =>
+          entry.sourceId != null &&
+          entry.titleId != null &&
+          adultNow.contains('${entry.sourceId}::${entry.titleId}'),
     );
   }
 

@@ -22,6 +22,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/ui/app_dialog.dart';
+import '../../core/ui/app_toast.dart';
 import '../../l10n/l10n.dart';
 import 'detail_media_gallery.dart';
 
@@ -290,18 +291,31 @@ class DetailPersonalSection extends StatelessWidget {
     PersonalTitleEntry? entry,
   ) async {
     if (!_allowed) return;
+    // Bind the editor to the owner+profile identity it opened
+    // under. If the profile/account switches while the dialog is
+    // open, the draft text is pulled from the tree and save is
+    // refused: profile A's note must never land in profile B's
+    // bucket (or be read by B while typing).
+    final boundIdentity = store.currentIdentity;
+    if (boundIdentity == null) return;
+    bool stillBound() =>
+        _allowed && store.currentIdentity == boundIdentity;
     final editorKey = GlobalKey<_PersonalEditorState>();
     final l10n = context.l10n;
     await AppDialog.show<void>(
       context,
       title: l10n.personalNotesTitle,
       body: AnimatedBuilder(
-        animation: detailSensitiveMediaGateChanges(),
+        animation: Listenable.merge([
+          detailSensitiveMediaGateChanges(),
+          store.revision,
+        ]),
         builder: (context, _) {
-          // Gate closed while the editor is open (async profile
-          // merge landing as Kids, incognito flip): pull the note
-          // text out of the tree at once. Save re-checks too.
-          if (!_allowed) return const SizedBox.shrink();
+          // Gate closed or identity switched while the editor is
+          // open (async profile merge landing as Kids, incognito
+          // flip, account/profile switch): pull the note text out
+          // of the tree at once. Save re-checks too.
+          if (!stillBound()) return const SizedBox.shrink();
           return _PersonalEditor(
             key: editorKey,
             entry: entry,
@@ -322,11 +336,19 @@ class DetailPersonalSection extends StatelessWidget {
           autofocus: true,
           onTap: () async {
             final draft = editorKey.currentState?.draft(isAdult: isAdult);
-            if (draft == null || !_allowed) {
+            if (draft == null || !stillBound()) {
               Navigator.of(context, rootNavigator: true).pop();
               return;
             }
-            await store.save(item, draft, stillAllowed: () => _allowed);
+            try {
+              await store.save(item, draft, stillAllowed: stillBound);
+            } catch (_) {
+              // Hive write failed: say so instead of closing as if
+              // the note had saved.
+              if (context.mounted) {
+                showAppToast(context, l10n.somethingWentWrong);
+              }
+            }
             if (context.mounted) {
               Navigator.of(context, rootNavigator: true).pop();
             }
@@ -341,6 +363,13 @@ class DetailPersonalSection extends StatelessWidget {
     PersonalTitleStore store,
   ) async {
     if (!_allowed) return;
+    // Same identity binding as the editor: confirming a delete
+    // opened under profile A must never delete profile B's entry
+    // after an async switch while the dialog was open.
+    final boundIdentity = store.currentIdentity;
+    if (boundIdentity == null) return;
+    bool stillBound() =>
+        _allowed && store.currentIdentity == boundIdentity;
     final l10n = context.l10n;
     final confirmed = await AppDialog.confirm(
       context,
@@ -349,8 +378,14 @@ class DetailPersonalSection extends StatelessWidget {
       confirmLabel: l10n.delete,
       destructive: true,
     );
-    if (!confirmed || !_allowed) return;
-    await store.delete(item, stillAllowed: () => _allowed);
+    if (!confirmed || !stillBound()) return;
+    try {
+      await store.delete(item, stillAllowed: stillBound);
+    } catch (_) {
+      if (context.mounted) {
+        showAppToast(context, l10n.somethingWentWrong);
+      }
+    }
   }
 }
 

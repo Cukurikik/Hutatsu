@@ -96,6 +96,14 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   /// then cast and relations when the title has them).
   int _section = 0;
 
+  /// Whether the personal section was open/selected at the last
+  /// build. When its gate closes while it is selected, the section
+  /// list shrinks and the AnimatedSwitcher would otherwise fade
+  /// the private notes out over 300 ms; that switch is cut to an
+  /// instant swap instead.
+  bool _personalGateWasOpen = false;
+  bool _personalSectionWasSelected = false;
+
   /// The first screen as last built, and what it was built from. When cast
   /// or relations arrive the page rebuilds; if nothing the first screen
   /// shows has changed, this same widget is reused and its part of the
@@ -1237,6 +1245,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
 
     // The sections behind the pills under the first screen. Cast and
     // Relations only appear when the title has them.
+    final personalAllowed = detailPersonalAllowedNow(
+      isAdult: detail.isAdult || widget.item.isAdult,
+    );
     final sections = <(String, Widget Function())>[
       (
         context.l10n.episodes,
@@ -1299,21 +1310,56 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       // so a closed gate (Kids/incognito/adult toggle off/profile
       // not loaded) leaves no trace of it on the page. Gate flips
       // rebuild this page via _gateChanges, like cast/relations.
-      if (detailPersonalAllowedNow(
-        isAdult: detail.isAdult || widget.item.isAdult,
-      ))
+      if (personalAllowed)
         (
           context.l10n.personalNotesTitle,
           () => DetailPersonalSection(
             item: widget.item,
             isAdult: detail.isAdult || widget.item.isAdult,
             episodes: eps,
-            isReading: false,
+            isReading:
+                detail.type == ProviderType.manga ||
+                detail.type == ProviderType.novel ||
+                widget.item.type == ProviderType.manga ||
+                widget.item.type == ProviderType.novel,
             tv: true,
           ),
         ),
     ];
     final section = _section.clamp(0, sections.length - 1);
+    final personalVanishing =
+        _personalGateWasOpen &&
+        !personalAllowed &&
+        _personalSectionWasSelected;
+    final focusWasInSection =
+        FocusManager.instance.primaryFocus?.ancestors.contains(
+          _sectionBody,
+        ) ??
+        false;
+    _personalGateWasOpen = personalAllowed;
+    _personalSectionWasSelected =
+        personalAllowed && section == sections.length - 1;
+    if (personalVanishing) {
+      _section = section;
+      if (focusWasInSection) {
+        // The focused action is about to leave the tree with the
+        // personal section; hand D-pad focus to the first live
+        // row control instead of stranding it on a dead subtree.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final current = FocusManager.instance.primaryFocus;
+          if (current != null &&
+              current.context != null &&
+              current.canRequestFocus) {
+            return;
+          }
+          _rowsScope.traversalDescendants
+              .where((n) => n.canRequestFocus)
+              .firstOrNull
+              ?.requestFocus();
+        });
+      }
+    }
 
     return Focus(
       onKeyEvent: _onRootBackKey,
@@ -1377,11 +1423,17 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                           child: Focus(
                             focusNode: _sectionBody,
                             child: AnimatedSize(
-                              duration: const Duration(milliseconds: 320),
+                              duration: personalVanishing
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 320),
                               curve: Curves.easeOutCubic,
                               alignment: Alignment.topCenter,
                               child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
+                                // Gate-closed personal section: no
+                                // fade-out of private notes, swap now.
+                                duration: personalVanishing
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 300),
                                 switchInCurve: Curves.easeOutCubic,
                                 switchOutCurve: Curves.easeInCubic,
                                 layoutBuilder: (current, previous) => Stack(

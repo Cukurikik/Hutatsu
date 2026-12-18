@@ -1,3 +1,9 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="companion_pairing.xml"/>
+    <!-- Personal rating/notes/tags (Detail v2) are local-only and
+         must never leave the device via Auto Backup. Hive keeps
+         the box in the Flutter documents dir (files/app_flutter). -->
+    <exclude domain="file" path="app_flutter/personal_titles.hive"/>
+    <exclude domain="file" path="app_flutter/personal_titles.lock"/>
+    <exclude domain="file" path="app_flutter/personal_titles.hive.corrupt"/>
 </full-backup-content>

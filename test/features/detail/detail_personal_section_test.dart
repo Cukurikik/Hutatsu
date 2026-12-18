@@ -7,7 +7,6 @@ import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/personal/personal_title_store.dart';
-import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/detail/detail_personal_section.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
@@ -128,6 +127,50 @@ void main() {
       expect(entry.isAdult, isFalse);
       expect(entry.updatedAtMs, 0);
     });
+
+    test('fromMap survives Infinity/NaN/extreme numerics', () {
+      for (final bad in [
+        double.infinity,
+        double.negativeInfinity,
+        double.nan,
+        1e308,
+        -1e308,
+      ]) {
+        final entry = PersonalTitleEntry.fromMap({
+          'rating': bad,
+          'note': 'kept',
+          'updatedAtMs': bad,
+        });
+        expect(entry, isNotNull, reason: '$bad must degrade, not throw');
+        expect(entry!.rating, isNull);
+        expect(entry.note, 'kept');
+        expect(entry.updatedAtMs, 0);
+      }
+    });
+
+    test('zero-width/format chars stripped, ZWJ emoji kept', () {
+      expect(
+        sanitizePersonalNote('a\u200Bb\u200Cc\u2060d\u00ADe\u180Ef\u206Ag'),
+        'abcdefg',
+      );
+      // Family emoji is ZWJ-joined; stripping ZWJ would split it.
+      const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+      expect(sanitizePersonalNote(family), family);
+    });
+
+    test('fullwidth hash tags dedupe with plain and ASCII hash', () {
+      expect(parsePersonalTags('＃Favorite, #favorite, favorite'), [
+        'favorite',
+      ]);
+    });
+
+    test('episode keys strip bidi/control spoofing chars', () {
+      final entry = PersonalTitleEntry.fromMap({
+        'episodeNotes': {'ep\u202E1\u200B': 'note'},
+        'episodeLabels': {'ep1': 'Episode 1'},
+      });
+      expect(entry!.episodeNotes.keys, ['ep1']);
+    });
   });
 
   group('summarizePersonalTitles', () {
@@ -154,20 +197,38 @@ void main() {
         isNull,
       );
     });
+
+    test('current adult classification overrides stale snapshot', () {
+      const entries = [
+        PersonalTitleEntry(
+          rating: 9,
+          note: 'saved before it was marked adult',
+          sourceId: SourceId('test'),
+          titleId: EntityId('show-1'),
+        ),
+      ];
+      final summary = summarizePersonalTitles(
+        entries,
+        includeAdult: false,
+        isAdultNow: (_) => true,
+      );
+      expect(summary.ratedCount, 0);
+      expect(summary.noteCount, 0);
+    });
   });
 
-  group('PersonalTitleStore (Hive, per profile)', () {
+  group('PersonalTitleStore (Hive, per owner+profile)', () {
     late Directory dir;
-    var profile = kDefaultProfileId;
+    var identity = 'account-a:default';
     late PersonalTitleStore store;
 
     setUp(() async {
       dir = await Directory.systemTemp.createTemp('personal_titles');
       Hive.init(dir.path);
       await PersonalTitleStore.init();
-      profile = kDefaultProfileId;
+      identity = 'account-a:default';
       store = PersonalTitleStore(
-        currentProfileId: () => profile,
+        currentIdentity: () => identity,
         nowMs: () => 1234,
       );
     });
@@ -198,10 +259,10 @@ void main() {
       expect(entry?.episodeLabels, {'ep1': 'Episode 1'});
       expect(entry?.updatedAtMs, 1234);
 
-      profile = const ProfileId('kids-1');
+      identity = 'account-a:kids-1';
       expect(store.entryFor(_item), isNull);
       expect(store.all(), isEmpty);
-      profile = kDefaultProfileId;
+      identity = 'account-a:default';
       expect(store.all().length, 1);
     });
 
@@ -260,18 +321,99 @@ void main() {
       expect(await store.delete(_item, stillAllowed: () => true), isTrue);
       expect(store.entryFor(_item), isNull);
     });
+
+    test('two accounts sharing the default profile stay isolated',
+        () async {
+      await store.save(
+        _item,
+        const PersonalTitleEntry(rating: 9, note: 'account A secret'),
+        stillAllowed: () => true,
+      );
+      // Same profile id, different owner: the legacy default
+      // bucket leak must not surface A's note under B.
+      identity = 'account-b:default';
+      expect(store.entryFor(_item), isNull);
+      expect(store.all(), isEmpty);
+      await store.save(
+        _item,
+        const PersonalTitleEntry(rating: 3, note: 'account B note'),
+        stillAllowed: () => true,
+      );
+      identity = 'account-a:default';
+      expect(store.entryFor(_item)?.note, 'account A secret');
+      identity = 'account-b:default';
+      expect(store.entryFor(_item)?.note, 'account B note');
+      // Unknown identity reads/writes nothing.
+      final unknown = PersonalTitleStore(currentIdentity: () => null);
+      expect(unknown.entryFor(_item), isNull);
+      expect(unknown.all(), isEmpty);
+      expect(
+        await unknown.save(
+          _item,
+          const PersonalTitleEntry(note: 'nowhere'),
+          stillAllowed: () => true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('legacy owner-less rows are invisible to every account',
+        () async {
+      final box = Hive.box(PersonalTitleStore.boxName);
+      // Pre-owner-scoping key shapes: unprefixed default bucket
+      // and p:<profile>:: bucket. No owner = unattributable, so
+      // fail-closed: shown to nobody, deleted by nobody.
+      await box.put('test::show-1', {'note': 'legacy default'});
+      await box.put('p:default::test::show-1', {'note': 'legacy p'});
+      for (final who in ['account-a:default', 'account-b:default', 'local:default']) {
+        identity = who;
+        expect(store.entryFor(_item), isNull, reason: who);
+        expect(store.all(), isEmpty, reason: who);
+      }
+      expect(box.get('test::show-1'), isNotNull);
+      expect(box.get('p:default::test::show-1'), isNotNull);
+    });
+
+    test('rollback does not clobber a newer write for the same title',
+        () async {
+      await store.save(
+        _item,
+        const PersonalTitleEntry(note: 'before'),
+        stillAllowed: () => true,
+      );
+      var firstAllowed = true;
+      final first = store.save(
+        _item,
+        const PersonalTitleEntry(note: 'first (gate closes)'),
+        stillAllowed: () => firstAllowed,
+      );
+      final second = store.save(
+        _item,
+        const PersonalTitleEntry(note: 'second (newer)'),
+        stillAllowed: () => true,
+      );
+      firstAllowed = false;
+      expect(await first, isFalse);
+      expect(await second, isTrue);
+      expect(store.entryFor(_item)?.note, 'second (newer)');
+    });
   });
 
   group('DetailPersonalSection widget', () {
     late Directory dir;
     late PersonalTitleStore store;
     var allowed = true;
+    var identity = 'account-a:default';
 
     setUp(() async {
       dir = await Directory.systemTemp.createTemp('personal_widget');
       Hive.init(dir.path);
       await PersonalTitleStore.init();
-      store = PersonalTitleStore(nowMs: () => 99);
+      identity = 'account-a:default';
+      store = PersonalTitleStore(
+        currentIdentity: () => identity,
+        nowMs: () => 99,
+      );
       allowed = true;
       await store.save(
         _item,
@@ -365,6 +507,102 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('personal-edit')), findsOneWidget);
       expect(find.text('my private note'), findsOneWidget);
+    });
+
+    testWidgets(
+        'profile switch while editor open pulls draft and refuses save',
+        (tester) async {
+      // Profile B already has its own entry for this title.
+      await tester.runAsync(() async {
+        identity = 'account-a:profile-b';
+        await store.save(
+          _item,
+          const PersonalTitleEntry(rating: 2, note: 'B own note'),
+          stillAllowed: () => true,
+        );
+        identity = 'account-a:default';
+      });
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('personal-edit')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.enterText(
+        find.byType(TextField).first,
+        'A draft that must not leak',
+      );
+      // Async profile switch lands while the editor is open; the
+      // revision bump stands in for the profile-change listenable
+      // that fires with it in production.
+      identity = 'account-a:profile-b';
+      store.revision.value++;
+      await tester.pump();
+      expect(find.text('A draft that must not leak'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Save'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+      // B's bucket untouched, A's original entry untouched.
+      expect(store.entryFor(_item)?.note, 'B own note');
+      expect(store.entryFor(_item)?.rating, 2);
+      identity = 'account-a:default';
+      expect(store.entryFor(_item)?.note, 'my private note');
+    });
+
+    testWidgets(
+        'profile switch while delete confirm open deletes nothing',
+        (tester) async {
+      await tester.runAsync(() async {
+        identity = 'account-a:profile-b';
+        await store.save(
+          _item,
+          const PersonalTitleEntry(note: 'B own note'),
+          stillAllowed: () => true,
+        );
+        identity = 'account-a:default';
+      });
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('personal-delete')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      identity = 'account-a:profile-b';
+      store.revision.value++;
+      await tester.pump();
+      await tester.runAsync(() async {
+        // Confirm button in the dialog (the section's own delete
+        // action is behind the barrier).
+        await tester.tap(find.text('Delete').last);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+      expect(store.entryFor(_item)?.note, 'B own note');
+      identity = 'account-a:default';
+      expect(store.entryFor(_item)?.note, 'my private note');
+    });
+  });
+
+  group('Android backup rules (personal box excluded)', () {
+    test('both rules files exclude personal_titles, keep companion', () {
+      for (final path in [
+        'android/app/src/main/res/xml/companion_backup_rules.xml',
+        'android/app/src/main/res/xml/companion_extraction_rules.xml',
+      ]) {
+        final xml = File(path).readAsStringSync();
+        expect(xml, contains('app_flutter/personal_titles.hive'),
+            reason: path);
+        expect(xml, contains('companion_pairing.xml'), reason: path);
+      }
+      final extraction = File(
+        'android/app/src/main/res/xml/companion_extraction_rules.xml',
+      ).readAsStringSync();
+      // Cloud backup and device transfer both carry the exclude.
+      expect(
+        'app_flutter/personal_titles.hive'.allMatches(extraction).length,
+        greaterThanOrEqualTo(2),
+      );
     });
   });
 }
