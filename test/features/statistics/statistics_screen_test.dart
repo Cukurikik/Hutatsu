@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -165,12 +166,21 @@ void main() {
     expect(find.textContaining('2 h 15 min'), findsNothing);
     expect(find.textContaining('Since recording started'), findsOneWidget);
     expect(find.textContaining('content seconds'), findsOneWidget);
+    // fl_chart genre bars: recorded vs estimated stay separate rods,
+    // summarised for screen readers instead of plotted-only.
     await tester.scrollUntilVisible(
-      find.text('Action'),
+      find.byType(BarChart),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Action'), findsOneWidget);
+    expect(find.byType(BarChart), findsOneWidget);
+    // Genre name appears in the top-5 list and as the fl_chart axis label.
+    expect(find.text('Action'), findsNWidgets(2));
+    // Same summary on the top-5 list row and the chart card.
+    expect(
+      find.bySemanticsLabel(RegExp(r'Action:.*1 h 30 min.*45 min')),
+      findsNWidgets(2),
+    );
     // Opening the screen must not share anything.
     expect(shared, isNull);
     await tester.scrollUntilVisible(
@@ -178,6 +188,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Share Wrapped'));
+    await settle(tester);
     await tester.tap(find.text('Share Wrapped'));
     await settle(tester);
     expect(shared, isNotNull);
@@ -266,6 +278,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Share Wrapped'));
+    await settle(tester);
     await tester.tap(find.text('Share Wrapped'));
     await settle(tester);
     expect(shared, contains('Period: all recorded time'));
@@ -285,6 +299,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Share Wrapped'));
+    await settle(tester);
     await tester.tap(find.text('Share Wrapped'));
     await settle(tester);
     expect(shared, contains('Period: this month'));
@@ -464,7 +480,8 @@ void main() {
     expect(tester.takeException(), isNull);
     for (var i = 1; i <= 5; i++) {
       expect(find.text('Title$i'), findsOneWidget, reason: 'Title$i');
-      expect(find.text('Genre$i'), findsOneWidget, reason: 'Genre$i');
+      // Top-5 list row + fl_chart axis label.
+      expect(find.text('Genre$i'), findsNWidgets(2), reason: 'Genre$i');
     }
     expect(find.text('Title6'), findsNothing);
     expect(find.text('Genre6'), findsNothing);
