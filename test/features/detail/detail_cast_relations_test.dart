@@ -151,6 +151,47 @@ void main() {
       expect(out, hasLength(2));
     });
 
+    test('franchise types AniList/MAL rank before recommendations', () {
+      final out = detailRelationsCleaned(const [
+        MediaRelation(title: 'Rec', relation: 'Recommended'),
+        MediaRelation(title: 'Orig', relation: 'SOURCE'),
+        MediaRelation(title: 'Comp', relation: 'Compilation'),
+        MediaRelation(title: 'Inside', relation: 'Contains'),
+        MediaRelation(title: 'Alt', relation: 'Alternative version'),
+        MediaRelation(title: 'Parent', relation: 'Parent story'),
+        MediaRelation(title: 'Full', relation: 'Full story'),
+      ]);
+      expect(out.map((r) => r.title), [
+        'Parent',
+        'Orig',
+        'Alt',
+        'Full',
+        'Comp',
+        'Inside',
+        'Rec',
+      ]);
+    });
+
+    test('merge keeps a real label over a missing one', () {
+      final out = detailRelationsCleaned(const [
+        MediaRelation(title: 'Orig', anilistId: AnilistId(7)),
+        MediaRelation(
+          title: 'Orig',
+          relation: 'Source',
+          anilistId: AnilistId(7),
+        ),
+      ]);
+      expect(out.single.relation, 'Source');
+    });
+
+    test('same title film and series do not merge', () {
+      final out = detailRelationsCleaned(const [
+        MediaRelation(title: 'Dune'),
+        MediaRelation(title: 'Dune', tmdbIsTv: true),
+      ]);
+      expect(out, hasLength(2));
+    });
+
     test('drops blank titles, blank label becomes null', () {
       final out = detailRelationsCleaned(const [
         MediaRelation(title: ' '),

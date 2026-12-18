@@ -446,6 +446,7 @@ class DetailScreen extends StatelessWidget {
         prefs: sl<TitlePrefsStore>(),
         seedMalId: item.malId,
         seedType: item.type,
+        seedIsAdult: item.isAdult,
         // An explicit preference (opened from a tracker) wins; otherwise a
         // saved title is READ from wherever it was saved, so the page and its
         // label agree instead of one naming AniList over MAL's data.
@@ -2994,7 +2995,7 @@ class _DetailViewState extends State<_DetailView>
               genres: detail.genres,
               year: detail.year,
               runtimeMins: detail.durationMins,
-              badges: state.badges,
+              badges: allowed ? state.badges : null,
               onRetryExtras: allowed ? cubit.retryExtras : null,
               score: detail.score,
               // Tappable only on a metadata title, same rule the old

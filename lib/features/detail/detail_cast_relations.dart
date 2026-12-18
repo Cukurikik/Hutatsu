@@ -116,16 +116,21 @@ String? detailRelationLabel(String? raw) {
 int _relationRank(String? label) => switch (_norm(label)) {
   'sequel' => 0,
   'prequel' => 1,
-  'parent' => 2,
-  'side story' => 3,
-  'spin off' || 'spin-off' => 4,
-  'adaptation' => 5,
-  'alternative' => 6,
-  'summary' => 7,
-  'character' => 8,
-  'other' => 9,
-  'recommended' || 'recommendation' => 10,
-  _ => 11,
+  // AniList PARENT / MAL "Parent story"; AniList SOURCE is the manga or
+  // novel a show was adapted from — the most common franchise fact of all.
+  'parent' || 'parent story' => 2,
+  'source' => 3,
+  'side story' => 4,
+  'spin off' || 'spin-off' => 5,
+  'adaptation' => 6,
+  'alternative' || 'alternative version' => 7,
+  'summary' || 'full story' => 8,
+  'compilation' => 9,
+  'contains' => 10,
+  'character' => 11,
+  'other' => 12,
+  'recommended' || 'recommendation' => 13,
+  _ => 14,
 };
 
 /// Relations with blank titles dropped, labels normalised, duplicates
@@ -167,7 +172,12 @@ List<MediaRelation> detailRelationsCleaned(
         title: e.title,
         romaji: e.romaji ?? rel.romaji,
         cover: e.cover ?? rel.cover,
-        relation: _relationRank(e.relation) <= _relationRank(rel.relation)
+        // A missing label never beats a real one; between two real
+        // labels the stronger (lower rank) wins.
+        relation: e.relation == null
+            ? rel.relation
+            : rel.relation == null ||
+                  _relationRank(e.relation) <= _relationRank(rel.relation)
             ? e.relation
             : rel.relation,
         malId: e.malId ?? rel.malId,
@@ -197,6 +207,8 @@ bool _sameRelation(MediaRelation a, MediaRelation b) {
   // No shared strong id: fall back to the title, but never merge across
   // the reading/watching catalogues or over conflicting ids.
   if (a.isReading != b.isReading) return false;
+  // A film and a series sharing a title (Dune / Dune) are different works.
+  if (a.tmdbIsTv != b.tmdbIsTv) return false;
   if (a.anilistId != null && b.anilistId != null) return false;
   if (a.malId != null && b.malId != null) return false;
   if (a.tmdbId != null && b.tmdbId != null) return false;

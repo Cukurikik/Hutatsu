@@ -152,8 +152,10 @@ class DetailCubit extends Cubit<DetailState> {
     TitlePrefsStore? prefs,
     MalId? seedMalId,
     ProviderType? seedType,
+    bool seedIsAdult = false,
     this.prefer,
   }) : _repo = repo,
+       _seedIsAdult = seedIsAdult,
        _url = url,
        _sourceId = sourceId,
        _prefs = prefs ?? sl<TitlePrefsStore>(),
@@ -183,6 +185,13 @@ class DetailCubit extends Cubit<DetailState> {
   }
 
   final CatalogueRepository _repo;
+
+  /// The tapped item's adult flag. A source detail may not carry isAdult
+  /// (CloudStream never sets it) while the item that opened the page —
+  /// My List, a tracker row — knows the title is adult; the extras gate
+  /// must key on the same OR the UI uses, or it would query metadata the
+  /// UI then hides.
+  final bool _seedIsAdult;
 
   /// Read this title from a specific metadata catalogue — set when it was
   /// opened from a tracker that has one, so an AniList library entry opens
@@ -708,8 +717,9 @@ class DetailCubit extends Cubit<DetailState> {
     _log('enrich done ${sw.elapsedMilliseconds}ms');
   }
 
-  bool _extrasAllowed(MediaDetail detail) =>
-      detailSensitiveMediaAllowedNow(isAdult: detail.isAdult);
+  bool _extrasAllowed(MediaDetail detail) => detailSensitiveMediaAllowedNow(
+    isAdult: detail.isAdult || _seedIsAdult,
+  );
 
   /// Fetches Cast + Relations and shows them as soon as they arrive.
   ///
@@ -745,17 +755,32 @@ class DetailCubit extends Cubit<DetailState> {
         state.relations.isNotEmpty) {
       return;
     }
+    if (!_extrasAllowed(d)) return;
+    _extrasRetried = true;
     final wantsExtras =
         d.malId != null ||
         d.tmdbId != null ||
         d.type == ProviderType.anime ||
         d.type == ProviderType.manga ||
         d.type == ProviderType.novel;
-    if (!wantsExtras || !_extrasAllowed(d)) return;
-    _extrasRetried = true;
     emit(state.copyWith(extrasLoading: true));
     try {
-      await _fetchExtras(d);
+      // The gate may have been closed at load and opened since (toggle,
+      // profile load landing): badges/credits were gated then too.
+      if (_wantsBadges(d) && state.badges == null) {
+        unawaited(_fetchBadges(d));
+      }
+      final fetched = wantsExtras && await _fetchExtras(d);
+      // Source-supplied cast/relations were suppressed while the gate was
+      // closed; if metadata gave nothing (or there is nothing to ask),
+      // they are still on the detail — show them now the gate is open.
+      if (!fetched &&
+          !isClosed &&
+          (d.castMembers.isNotEmpty || d.relations.isNotEmpty)) {
+        emit(
+          state.copyWith(cast: d.castMembers, relations: d.relations),
+        );
+      }
     } finally {
       if (!isClosed) emit(state.copyWith(extrasLoading: false));
     }
@@ -764,6 +789,9 @@ class DetailCubit extends Cubit<DetailState> {
   /// Whether there is anything to look up for the year/tag/credits row: movies,
   /// series and anime with an id to ask by. Reading titles have none of it.
   bool _wantsBadges(MediaDetail d) =>
+      // Badges carry director/writer/creator credits — the same sensitive
+      // metadata class as cast on an adult title, same gate.
+      _extrasAllowed(d) &&
       d.type != ProviderType.manga &&
       d.type != ProviderType.novel &&
       (d.tmdbId != null ||
