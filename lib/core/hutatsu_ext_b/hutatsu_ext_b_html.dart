@@ -379,12 +379,17 @@ const Set<String> _specificEndTags = {
 };
 
 /// Tag pembuka blok yang menutup `<p>` dalam button scope.
+/// `table` TIDAK di sini: `<table>` hanya menutup `<p>`
+/// bila dokumen bukan quirks (no-quirks/limited-quirks);
+/// di quirks table masuk ke dalam `<p>` yang tetap
+/// terbuka. Itu diatur kasus `table` di handleStart
+/// dengan bukti doctype, bukan daftar ini.
 const Set<String> _closesParagraph = {
   'address', 'article', 'aside', 'blockquote', 'center', 'details',
   'dialog', 'dir', 'div', 'dl', 'fieldset', 'figcaption', 'figure',
   'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup',
   'hr', 'listing', 'main', 'menu', 'nav', 'ol', 'p', 'plaintext', 'pre',
-  'search', 'section', 'summary', 'table', 'ul', 'xmp',
+  'search', 'section', 'summary', 'ul', 'xmp',
 };
 
 /// Tag breakout konten asing: di dalam SVG/MathML tag
@@ -620,6 +625,118 @@ String _decodeAttrEntities(String value) =>
       return String.fromCharCode(code);
     });
 
+/// Bukti doctype bukan quirks (no-quirks atau
+/// limited-quirks; keduanya membuat `<table>` menutup
+/// `<p>`), fail-closed: hanya bentuk yang persis
+/// menghasilkan token doctype `correct` di tokenizer
+/// package:html DAN lolos syarat quirks fase initial
+/// yang diterima. [start] di `<` dari `<!doctype`
+/// (case-insensitive, sudah diverifikasi pemanggil),
+/// [end] di `>` penutup token (eksklusif; `>` pertama
+/// selalu mengakhiri token doctype, termasuk di dalam
+/// identifier berkuotasi yang lalu force-quirks).
+///
+/// Diterima: nama `html` tanpa identifier, SYSTEM
+/// selain URL IBM transitional (termasuk
+/// `about:legacy-compat`), dan PUBLIC berawalan
+/// whitelist di bawah (4.01 strict, XHTML 1.0/1.1,
+/// HTML 4.0 strict; 4.01 transitional/frameset hanya
+/// dengan system identifier = limited-quirks, tanpa
+/// system = quirks). PUBLIC lain — termasuk daftar
+/// quirks panjang parser (HTML 3.2, 4.0 transitional,
+/// dst.) — tidak terbukti dan diperlakukan quirks,
+/// begitu pula sampah sesudah nama/identifier
+/// (force-quirks). Whitespace sesudah `<!DOCTYPE`
+/// dan sebelum identifier berkuotasi boleh nol:
+/// tokenizer hanya parse-error di situ, token tetap
+/// `correct` (`<!DOCTYPEhtml>` no-quirks).
+bool _doctypeProvesNotQuirks(String html, int start, int end) {
+  bool isWs(int unit) =>
+      unit == 0x20 ||
+      unit == 0x09 ||
+      unit == 0x0a ||
+      unit == 0x0c ||
+      unit == 0x0d;
+  var i = start + 9; // '<!doctype'
+  void skipWs() {
+    while (i < end && isWs(html.codeUnitAt(i))) {
+      i++;
+    }
+  }
+
+  String? readQuoted() {
+    if (i >= end) return null;
+    final quote = html.codeUnitAt(i);
+    if (quote != 0x22 && quote != 0x27) return null;
+    final close = html.indexOf(html[i], i + 1);
+    if (close < 0 || close >= end) return null;
+    final value = html.substring(i + 1, close);
+    i = close + 1;
+    return value;
+  }
+
+  const ibmSystemId =
+      'http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd';
+  skipWs();
+  final nameStart = i;
+  while (i < end && !isWs(html.codeUnitAt(i))) {
+    i++;
+  }
+  if (html.substring(nameStart, i).toLowerCase() != 'html') {
+    return false;
+  }
+  skipWs();
+  if (i >= end) return true;
+  final keywordStart = i;
+  while (i < end) {
+    final unit = html.codeUnitAt(i);
+    final isLetter =
+        (unit >= 0x41 && unit <= 0x5a) || (unit >= 0x61 && unit <= 0x7a);
+    if (!isLetter) break;
+    i++;
+  }
+  final keyword = html.substring(keywordStart, i).toLowerCase();
+  skipWs();
+  if (keyword == 'system') {
+    final systemId = readQuoted();
+    if (systemId == null) return false;
+    skipWs();
+    return i >= end && systemId.toLowerCase() != ibmSystemId;
+  }
+  if (keyword != 'public') return false;
+  final publicId = readQuoted();
+  if (publicId == null) return false;
+  skipWs();
+  String? systemId;
+  if (i < end) {
+    systemId = readQuoted();
+    if (systemId == null) return false;
+    skipWs();
+    if (i < end) return false;
+  }
+  if (systemId != null && systemId.toLowerCase() == ibmSystemId) {
+    return false;
+  }
+  final publicLower = publicId.toLowerCase();
+  const safePublicPrefixes = [
+    '-//w3c//dtd html 4.01//',
+    '-//w3c//dtd html 4.0//',
+    '-//w3c//dtd xhtml 1.0 strict//',
+    '-//w3c//dtd xhtml 1.0 transitional//',
+    '-//w3c//dtd xhtml 1.0 frameset//',
+    '-//w3c//dtd xhtml 1.1//',
+  ];
+  if (safePublicPrefixes.any(publicLower.startsWith)) return true;
+  // Limited-quirks: 4.01 transitional/frameset dengan
+  // system identifier; tanpa system keduanya quirks.
+  const limitedPublicPrefixes = [
+    '-//w3c//dtd html 4.01 transitional//',
+    '-//w3c//dtd html 4.01 frameset//',
+  ];
+  return systemId != null &&
+      limitedPublicPrefixes.any(publicLower.startsWith);
+}
+
 /// Pra-pindai kedalaman sebelum parse apa pun, setia
 /// tokenizer + mode penyisipan yang memengaruhi
 /// kedalaman DOM, fail-closed melewati
@@ -690,7 +807,20 @@ String _decodeAttrEntities(String value) =>
 /// SVG self-closing, div teks di script/komentar,
 /// script di select, script double-escape) tidak
 /// ditolak.
-bool _isHtmlDepthSafe(String html) {
+///
+/// `<table>` menutup `<p>` hanya di luar quirks, jadi
+/// scanner fail-closed: table dianggap TIDAK menutup
+/// p kecuali terbukti bukan quirks — doctype sah di
+/// fase initial (hanya whitespace/komentar/bogus
+/// comment sebelumnya) yang lolos
+/// [_doctypeProvesNotQuirks], atau parse fragment
+/// (compatMode parser tetap no-quirks, doctype di
+/// fragment diabaikan). Menganggap table selalu
+/// menutup p mereset kolam saudara foster ke induk p:
+/// `<p>br x40k<table>br x1000` tanpa doctype lolos
+/// charge padahal parser quirks mem-foster di dalam p
+/// memindai 40k saudara per node (kuadratik).
+bool _isHtmlDepthSafe(String html, {bool fragment = false}) {
   final length = html.length;
   final stack = <_ScanEntry>[];
   final counts = <String, int>{};
@@ -714,6 +844,15 @@ bool _isHtmlDepthSafe(String html) {
   var seenHtml = false;
   var seenHead = false;
   var seenBody = false;
+  // Fase initial parser: doctype hanya menentukan
+  // quirks bila datang sebelum token selain
+  // whitespace/komentar (bogus comment termasuk);
+  // teks non-whitespace/tag pertama membuat dokumen
+  // quirks dan doctype sesudahnya diabaikan.
+  // `<table>` menutup `<p>` hanya bila terbukti bukan
+  // quirks; fragment selalu bukan quirks.
+  var initialPhase = !fragment;
+  var tableClosesParagraph = fragment;
   // Konten yang memaksa body implisit sudah mulai:
   // sesudah ini meta/komentar/title di akar/html/head
   // adalah isi body (saudara pendahulu foster),
@@ -1918,7 +2057,13 @@ bool _isHtmlDepthSafe(String html) {
         formPointer = true;
         return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
       case 'table':
-        if (!closeParagraph()) return _ScanResult.reject;
+        // Hanya di luar quirks table menutup p dalam
+        // button scope; di quirks (atau belum terbukti
+        // bukan quirks) p tetap terbuka dan table anak
+        // p, jadi saudara pendahulu foster-nya isi p.
+        if (tableClosesParagraph && !closeParagraph()) {
+          return _ScanResult.reject;
+        }
         return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
       case 'li':
       case 'dt':
@@ -2404,15 +2549,30 @@ bool _isHtmlDepthSafe(String html) {
     return true;
   }
 
+  // Teks non-whitespace di fase initial membuat
+  // dokumen quirks (anything-else parser); whitespace
+  // saja diabaikan dan doctype sesudahnya tetap sah.
+  void noteInitialText(int start, int end) {
+    if (!initialPhase) return;
+    for (var k = start; k < end; k++) {
+      if (!isWs(html.codeUnitAt(k))) {
+        initialPhase = false;
+        return;
+      }
+    }
+  }
+
   while (i < length) {
     final lt = html.indexOf('<', i);
     if (lt < 0) {
+      noteInitialText(i, length);
       if (!chargeParse(32 + stack.length)) return false;
       if (textReconstructs() && !reconstruct()) return false;
       if (!chargeTextFoster(i, length)) return false;
       break;
     }
     if (lt > i) {
+      noteInitialText(i, lt);
       // Token karakter merekonstruksi active formatting.
       if (!chargeParse(32 + stack.length)) return false;
       if (textReconstructs() && !reconstruct()) return false;
@@ -2482,11 +2642,24 @@ bool _isHtmlDepthSafe(String html) {
     }
     if (next == 0x21 || next == 0x3f) {
       // Doctype/bogus comment: berakhir di `>` pertama,
-      // tetap token DOM yang di-charge.
+      // tetap token DOM yang di-charge. Bogus comment
+      // (`<?...?>`, `<!foo>`) di fase initial adalah
+      // komentar: doctype sesudahnya tetap menentukan
+      // quirks. Doctype pertama di fase initial
+      // menentukan table menutup p atau tidak (hanya
+      // bila terbukti bukan quirks); doctype lain
+      // diabaikan parser.
       if (!chargeParse(128 + stack.length)) return false;
       noteChild(stack.isEmpty ? null : stack.last, isComment: true);
       final end = html.indexOf('>', i + 2);
       if (end < 0) break;
+      if (initialPhase &&
+          next == 0x21 &&
+          i + 9 <= end &&
+          html.substring(i, i + 9).toLowerCase() == '<!doctype') {
+        tableClosesParagraph = _doctypeProvesNotQuirks(html, i, end);
+        initialPhase = false;
+      }
       i = end + 1;
       continue;
     }
@@ -2499,6 +2672,7 @@ bool _isHtmlDepthSafe(String html) {
         final token = parseTag(i, true);
         if (token.eof) return !budgetExceeded;
         if (!chargeParse(128 + stack.length)) return false;
+        initialPhase = false;
         i = token.end;
         final result = handleEnd(token.name);
         if (result == _ScanResult.reject) return false;
@@ -2516,7 +2690,8 @@ bool _isHtmlDepthSafe(String html) {
       continue;
     }
     if (!isLetter) {
-      // `<` teks biasa: token karakter.
+      // `<` teks biasa: token karakter non-whitespace.
+      initialPhase = false;
       if (textReconstructs() && !reconstruct()) return false;
       if (!chargeTextFoster(i, i + 1)) return false;
       i++;
@@ -2525,6 +2700,7 @@ bool _isHtmlDepthSafe(String html) {
     final token = parseTag(i, false);
     if (token.eof) return !budgetExceeded;
     if (!chargeParse(128 + stack.length)) return false;
+    initialPhase = false;
     i = token.end;
     final result = handleStart(token.name, token.selfClosing, token.attrs);
     if (result == _ScanResult.reject) return false;
@@ -2672,7 +2848,7 @@ String? hutatsuExtBDecodeEmbed(String raw) {
   if (text.contains('\\') || _isProtocolRelative(text)) return null;
   final decodedUrl = _canonicalSourceUrl(text);
   if (decodedUrl != null) return decodedUrl;
-  if (!_isHtmlDepthSafe(text)) return null;
+  if (!_isHtmlDepthSafe(text, fragment: true)) return null;
   final doc = html_parser.parseFragment(text);
   if (!_isDomDepthSafe(doc)) return null;
   final iframe = doc.querySelector('iframe');

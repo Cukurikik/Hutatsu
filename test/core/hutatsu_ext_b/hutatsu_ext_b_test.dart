@@ -2110,6 +2110,100 @@ void main() {
       }
     });
 
+    test('MEDIUM table quirks tidak tutup p, doctype sah tutup', () {
+      // `<table>` hanya menutup `<p>` di luar quirks.
+      // Scanner lama selalu menutup p, jadi
+      // `<p>br x40k<table>br x1000` tanpa doctype lolos
+      // charge foster (tabel di akar, saudara pendahulu
+      // 1) padahal parser quirks menaruh table di dalam
+      // p dan mem-foster 1000 node memindai 40k saudara
+      // di p per node. Table kini tidak menutup p
+      // kecuali terbukti bukan quirks: doctype sah di
+      // fase initial (whitespace/komentar/bogus comment
+      // sebelumnya boleh) atau fragment embed.
+      final brs = '<br>' * 40000;
+      final foster = '<table>${'<br>' * 1000}</table>';
+      final shape = '<p>$brs$foster<h1>X</h1>';
+      final vectors = <String, String>{
+        'tanpa doctype': shape,
+        'tanpa doctype p di div': '<div>$shape</div>',
+        'doctype nama lain': '<!DOCTYPE foo>$shape',
+        'doctype tanpa nama': '<!DOCTYPE>$shape',
+        'doctype sampah sesudah nama': '<!DOCTYPE html garbage>$shape',
+        'doctype 4.01 transitional tanpa system quirks':
+            '<!DOCTYPE HTML PUBLIC '
+                '"-//W3C//DTD HTML 4.01 Transitional//EN">$shape',
+        'doctype html 3.2 quirks':
+            '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2//EN" '
+                '"http://www.w3.org/TR/html4/strict.dtd">$shape',
+        'doctype system ibm quirks':
+            '<!DOCTYPE html SYSTEM '
+                '"http://www.ibm.com/data/dtd/v11/'
+                'ibmxhtml1-transitional.dtd">$shape',
+        'doctype sesudah tag': '<br><!DOCTYPE html>$shape',
+        'doctype sesudah teks': 'x<!DOCTYPE html>$shape',
+        'doctype kedua tidak menyelamatkan':
+            '<!DOCTYPE foo><!DOCTYPE html>$shape',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Bentuk sama skala besar dengan doctype terbukti
+      // bukan quirks tetap lolos: table menutup p,
+      // foster di induk p dengan saudara pendahulu
+      // kecil. Limited-quirks (4.01 transitional +
+      // system, XHTML transitional) juga menutup p.
+      final legit = <String, String>{
+        'doctype html': '<!DOCTYPE html>$shape',
+        'doctype html p di div': '<!DOCTYPE html><div>$shape</div>',
+        'komentar whitespace bogus sebelum doctype':
+            '<!--c-->\n<?xml version="1.0"?>\n'
+                '<!doctype html>\n<html><head><title>t</title>'
+                '</head><body>$shape</body></html>',
+        'doctype legacy-compat':
+            '<!DOCTYPE html SYSTEM "about:legacy-compat">$shape',
+        'doctype 4.01 transitional limited':
+            '<!DOCTYPE HTML PUBLIC '
+                '"-//W3C//DTD HTML 4.01 Transitional//EN" '
+                '"http://www.w3.org/TR/html4/loose.dtd">$shape',
+        'doctype xhtml 1.0 transitional limited':
+            '<!DOCTYPE html PUBLIC '
+                '"-//W3C//DTD XHTML 1.0 Transitional//EN" '
+                '"http://www.w3.org/TR/xhtml1/DTD/'
+                'xhtml1-transitional.dtd">$shape',
+        'doctype 4.01 strict':
+            '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" '
+                '"http://www.w3.org/TR/html4/strict.dtd">$shape',
+        // Quirks skala kecil bukan penolakan: foster
+        // kecil di dalam p tetap halaman sah.
+        'quirks foster kecil': '<p><br><table><br></table><h1>X</h1>',
+        'doctype foster kecil':
+            '<!DOCTYPE html><p><br><table><br></table><h1>X</h1>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+      // Fragment embed selalu no-quirks di parser:
+      // table menutup p walau tanpa doctype.
+      expect(
+        hutatsuExtBDecodeEmbed(
+          b64(
+            '<p><br><table><br></table>'
+            '<iframe src="https://embed.example.com/e/1"></iframe>',
+          ),
+        ),
+        'https://embed.example.com/e/1',
+      );
+    });
+
     test('LOW isi head sah tidak ikut kolam saudara body', () {
       // Meta/komentar/title/script sah di head tinggal
       // di head, komentar sebelum <html> anak dokumen,
