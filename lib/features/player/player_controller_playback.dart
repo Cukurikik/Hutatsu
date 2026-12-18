@@ -98,6 +98,7 @@ extension PlayerCubitPlayback on PlayerCubit {
         // Opt-in auto-skip of the opening / ending. Sits here (not in the player
         // UI) so it still fires with the controls hidden or the screen off.
         maybeAutoSkip(p);
+        maybeAbLoop(p);
 
         // Slow safety net for mid-episode subtitle loss with no tracks event
         // (HLS blip): re-apply at most every 30s while position advances.

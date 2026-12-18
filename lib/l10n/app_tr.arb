@@ -4064,5 +4064,28 @@
 	"pluginKindCast": "Yayınla",
 	"pluginCapCastProvide": "Yayın sağla",
 	"suggestedRepoRateLimited": "Hız sınırlı (429)",
-	"suggestedRepoBlocked": "Engellendi"
+	"suggestedRepoBlocked": "Engellendi",
+	"fineSpeed": "İnce hız",
+	"audioEqualizer": "Ekolayzer",
+	"eqPresetFlat": "Düz",
+	"eqPresetBass": "Bas",
+	"eqPresetVoice": "Ses",
+	"eqPresetTreble": "Tiz",
+	"eqPresetNight": "Gece",
+	"eqPresetAnime": "Anime",
+	"eqPresetCustom": "Özel",
+	"abRepeat": "A–B tekrarı",
+	"abRepeatOff": "Bu bölümün seçilen bir kısmını tekrarla.",
+	"abRepeatStartSet": "Başlangıç ayarlandı",
+	"abRepeatSetStart": "Başlangıcı ayarla (A)",
+	"abRepeatSetEnd": "Bitişi ayarla (B)",
+	"abRepeatClear": "Tekrarı temizle",
+	"abRepeatLoops": "{count} tekrar",
+	"@abRepeatLoops": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

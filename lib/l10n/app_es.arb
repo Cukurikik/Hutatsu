@@ -3845,5 +3845,28 @@
 	"pluginKindCast": "Transmitir",
 	"pluginCapCastProvide": "Proporcionar transmisión",
 	"suggestedRepoRateLimited": "Límite de velocidad (429)",
-	"suggestedRepoBlocked": "Bloqueado"
+	"suggestedRepoBlocked": "Bloqueado",
+	"fineSpeed": "Velocidad fina",
+	"audioEqualizer": "Ecualizador",
+	"eqPresetFlat": "Plano",
+	"eqPresetBass": "Graves",
+	"eqPresetVoice": "Voz",
+	"eqPresetTreble": "Agudos",
+	"eqPresetNight": "Noche",
+	"eqPresetAnime": "Anime",
+	"eqPresetCustom": "Personalizado",
+	"abRepeat": "Repetición A–B",
+	"abRepeatOff": "Repite un tramo elegido de este episodio.",
+	"abRepeatStartSet": "Inicio fijado",
+	"abRepeatSetStart": "Fijar inicio (A)",
+	"abRepeatSetEnd": "Fijar fin (B)",
+	"abRepeatClear": "Borrar repetición",
+	"abRepeatLoops": "{count} repeticiones",
+	"@abRepeatLoops": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

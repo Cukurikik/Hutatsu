@@ -3845,5 +3845,28 @@
 	"pluginKindCast": "投屏",
 	"pluginCapCastProvide": "提供投屏",
 	"suggestedRepoRateLimited": "已限流 (429)",
-	"suggestedRepoBlocked": "已屏蔽"
+	"suggestedRepoBlocked": "已屏蔽",
+	"fineSpeed": "精细速度",
+	"audioEqualizer": "均衡器",
+	"eqPresetFlat": "平坦",
+	"eqPresetBass": "低音",
+	"eqPresetVoice": "人声",
+	"eqPresetTreble": "高音",
+	"eqPresetNight": "夜间",
+	"eqPresetAnime": "动漫",
+	"eqPresetCustom": "自定义",
+	"abRepeat": "A–B 循环",
+	"abRepeatOff": "循环播放本集选定的一段。",
+	"abRepeatStartSet": "已设置起点",
+	"abRepeatSetStart": "设置起点 (A)",
+	"abRepeatSetEnd": "设置终点 (B)",
+	"abRepeatClear": "清除循环",
+	"abRepeatLoops": "已循环 {count} 次",
+	"@abRepeatLoops": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

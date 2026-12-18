@@ -26,6 +26,7 @@ import '../../core/theme/app_colors.dart';
 import '../detail/cubit/detail_cubit.dart' show seasonOf, seasonsOf;
 import '../../core/app_mode.dart';
 import 'player_controller.dart';
+import 'player_v2_sheets.dart';
 import 'player_watch_page.dart';
 import 'watch_page_motion.dart';
 import 'watch_page_info.dart';
@@ -450,27 +451,48 @@ extension PlayerScreenStateSheets on PlayerScreenState {
     );
   }
   void openSpeedSheet() {
-    const rates = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0];
-    final current = psC.player.state.rate;
-    // Chips, not a list. Six rows at 52px each came to 388 — on a 393px-tall
-    // landscape phone that's the entire screen, so you were picking a speed
-    // with the video completely hidden behind the sheet. One wrapping row is
-    // about a fifth of that, and you can see what the speed is doing to the
-    // picture while you choose.
+    // Chips for the presets plus a fine slider (Player v2): chips keep the
+    // one-tap path, the slider covers 0.25×–3× in 0.05× steps and applies
+    // on release. The sheet stays open for the slider so the effect on the
+    // picture is visible while choosing; a chip tap closes as before.
     sheet<void>(
-      SheetChips(
-        header: context.l10n.playbackSpeed,
-        labels: [
-          for (final r in rates) r == 1.0 ? context.l10n.normalSpeed : '${r}x',
-        ],
-        selected: rates.indexWhere((r) => (current - r).abs() < 0.01),
-        onSelect: (i) {
+      SpeedSheet(
+        currentRate: psC.player.state.rate,
+        onSelect: (rate) {
           Navigator.pop(context);
-          psC.setRateRemembered(rates[i]);
+          psC.setRateRemembered(rate);
+          bumpControls();
+        },
+        onFineSelect: (rate) {
+          psC.setRateRemembered(rate);
           bumpControls();
         },
       ),
     );
+  }
+  void openEqSheet() {
+    sheet<void>(
+      EqSheet(
+        initialGains: psC.eqGains,
+        initialEnabled: psC.eqEnabled,
+        onBand: (band, gain) => psC.setEqBand(band, gain),
+        onPreset: psC.setEqPreset,
+        onEnabled: psC.setEqEnabled,
+      ),
+    );
+    bumpControls();
+  }
+  void openAbRepeatSheet() {
+    sheet<void>(
+      AbRepeatSheet(
+        abRepeat: psC.abRepeat,
+        onCycle: () {
+          psC.cycleAbRepeat();
+          bumpControls();
+        },
+      ),
+    );
+    bumpControls();
   }
   /// In-player decoder switch (top-right). Applies LIVE — mpv re-inits the
   /// decoder in place, so a stuttering/green/black stream can be fixed without

@@ -3845,5 +3845,28 @@
 	"pluginKindCast": "キャスト",
 	"pluginCapCastProvide": "キャストを提供",
 	"suggestedRepoRateLimited": "レート制限中 (429)",
-	"suggestedRepoBlocked": "ブロック済み"
+	"suggestedRepoBlocked": "ブロック済み",
+	"fineSpeed": "細かい速度",
+	"audioEqualizer": "イコライザー",
+	"eqPresetFlat": "フラット",
+	"eqPresetBass": "低音",
+	"eqPresetVoice": "声",
+	"eqPresetTreble": "高音",
+	"eqPresetNight": "夜間",
+	"eqPresetAnime": "アニメ",
+	"eqPresetCustom": "カスタム",
+	"abRepeat": "A–Bリピート",
+	"abRepeatOff": "このエピソードの選んだ部分を繰り返します。",
+	"abRepeatStartSet": "開始を設定しました",
+	"abRepeatSetStart": "開始を設定 (A)",
+	"abRepeatSetEnd": "終了を設定 (B)",
+	"abRepeatClear": "リピートを解除",
+	"abRepeatLoops": "{count} 回",
+	"@abRepeatLoops": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

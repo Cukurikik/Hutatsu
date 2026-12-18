@@ -544,6 +544,18 @@ class PlaybackPrefs {
   Future<void> setAudioNormalize(bool value) =>
       _box.put('audioNormalize', value);
 
+  /// 10-band audio equalizer (phone player). Stored globally — gains only,
+  /// never a title/URL/profile. Default off + flat, so an untouched install
+  /// adds no mpv filter at all. Encoding lives in player_audio_eq.dart.
+  bool get audioEqEnabled =>
+      _box.get('audioEqEnabled', defaultValue: false) as bool;
+  Future<void> setAudioEqEnabled(bool value) =>
+      _box.put('audioEqEnabled', value);
+  String get audioEqGains =>
+      _box.get('audioEqGains', defaultValue: '') as String;
+  Future<void> setAudioEqGains(String value) =>
+      _box.put('audioEqGains', value);
+
   /// Video decoder mode (labels match the wider ecosystem now):
   ///  • 'copy'   = Hardware+ — MediaCodec decoded into mpv's pipeline
   ///    (`mediacodec-copy`): robust A/V sync, shaders/filters work. DEFAULT.

@@ -15524,6 +15524,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Blocked'**
   String get suggestedRepoBlocked;
+
+  /// No description provided for @fineSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine speed'**
+  String get fineSpeed;
+
+  /// No description provided for @audioEqualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get audioEqualizer;
+
+  /// No description provided for @eqPresetFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get eqPresetFlat;
+
+  /// No description provided for @eqPresetBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get eqPresetBass;
+
+  /// No description provided for @eqPresetVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get eqPresetVoice;
+
+  /// No description provided for @eqPresetTreble.
+  ///
+  /// In en, this message translates to:
+  /// **'Treble'**
+  String get eqPresetTreble;
+
+  /// No description provided for @eqPresetNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get eqPresetNight;
+
+  /// No description provided for @eqPresetAnime.
+  ///
+  /// In en, this message translates to:
+  /// **'Anime'**
+  String get eqPresetAnime;
+
+  /// No description provided for @eqPresetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get eqPresetCustom;
+
+  /// No description provided for @abRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'A–B repeat'**
+  String get abRepeat;
+
+  /// No description provided for @abRepeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop a chosen stretch of this episode.'**
+  String get abRepeatOff;
+
+  /// No description provided for @abRepeatStartSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Start set'**
+  String get abRepeatStartSet;
+
+  /// No description provided for @abRepeatSetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set start (A)'**
+  String get abRepeatSetStart;
+
+  /// No description provided for @abRepeatSetEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Set end (B)'**
+  String get abRepeatSetEnd;
+
+  /// No description provided for @abRepeatClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear repeat'**
+  String get abRepeatClear;
+
+  /// No description provided for @abRepeatLoops.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} loops'**
+  String abRepeatLoops(int count);
 }
 
 class _AppLocalizationsDelegate

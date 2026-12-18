@@ -243,6 +243,9 @@ class SeekRowState extends State<PlayerSeekBar> {
                                       alpha: 0.55,
                                     ),
                                     marks: [
+                                      if (totalMs > 0)
+                                        ...widget.controller.abRepeat.value
+                                            .markerFractions(widget.duration),
                                       if (totalMs > 0 &&
                                           sl<PlaybackPrefs>().skipIntro)
                                         for (final iv

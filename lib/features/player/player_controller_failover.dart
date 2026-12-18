@@ -22,6 +22,10 @@ import 'playback_failover.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'player_controller.dart';
+import 'player_ab_repeat.dart';
+import 'player_audio_eq.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 
 extension PlayerCubitFailover on PlayerCubit {
   /// [pcResolveSources], plus a note on whether this source could produce any
@@ -563,7 +567,105 @@ extension PlayerCubitFailover on PlayerCubit {
   /// native `volume` property (see configureMpv). Only dynaudnorm lives in the
   /// af chain (opt-in normalization).
   String audioFilterChain() {
-    return sl<PlaybackPrefs>().audioNormalize ? 'dynaudnorm' : '';
+    final prefs = sl<PlaybackPrefs>();
+    final parts = <String>[
+      if (prefs.audioNormalize) 'dynaudnorm',
+      if (eqEnabled && eqFilterChain(eqGains).isNotEmpty)
+        eqFilterChain(eqGains),
+    ];
+    return parts.join(',');
+  }
+
+  // ── Audio EQ (Player v2, phone) ──────────────────────────────────────────
+  /// Effective EQ gains: session override wins over persisted prefs.
+  List<double> get eqGains =>
+      eqSessionGains ?? decodeEqGains(sl<PlaybackPrefs>().audioEqGains);
+  bool get eqEnabled =>
+      eqSessionEnabled ?? sl<PlaybackPrefs>().audioEqEnabled;
+
+  /// Persisting EQ is refused in Kids/incognito sessions (fail-closed):
+  /// the change still applies live for this session only.
+  bool get eqPersistAllowed =>
+      !IncognitoMode.on &&
+      !(sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().activeProfile.isKids);
+
+  Future<void> _storeEq(List<double> gains, bool enabled) async {
+    final clean = sanitiseEqGains(gains);
+    if (eqPersistAllowed) {
+      eqSessionGains = null;
+      eqSessionEnabled = null;
+      final prefs = sl<PlaybackPrefs>();
+      await prefs.setAudioEqGains(encodeEqGains(clean));
+      await prefs.setAudioEqEnabled(enabled);
+    } else {
+      eqSessionGains = clean;
+      eqSessionEnabled = enabled;
+    }
+    await applyAudioFilters();
+  }
+
+  Future<void> setEqBand(int band, double gainDb) async {
+    if (band < 0 || band >= kEqBandFrequencies.length) return;
+    final gains = [...eqGains];
+    gains[band] = sanitiseEqGain(gainDb);
+    await _storeEq(gains, true);
+  }
+
+  Future<void> setEqPreset(String presetId) async {
+    final preset = eqPresetById(presetId);
+    if (preset == null) return;
+    await _storeEq(preset.gains, presetId != 'flat');
+  }
+
+  Future<void> setEqEnabled(bool enabled) => _storeEq(eqGains, enabled);
+
+  /// mpv said the equalizer filter is unavailable: drop EQ for this
+  /// session and re-apply the plain chain so audio comes back. Persisted
+  /// prefs are left alone (another device/build may support it), but this
+  /// session never retries the filter.
+  Future<void> disableEqAfterError() async {
+    if (!eqEnabled) return;
+    eqSessionGains = eqGains;
+    eqSessionEnabled = false;
+    await applyAudioFilters();
+  }
+
+  // ── A–B repeat (Player v2, phone) ────────────────────────────────────────
+  /// One tap of the A–B control: off → set A → set B (active) → clear.
+  /// Returns the new state so the UI can toast the right message. Room
+  /// viewers cannot arm a loop (it would desync them from the host).
+  AbRepeat cycleAbRepeat() {
+    if (isRoomViewer) return abRepeat.value;
+    final current = abRepeat.value.forEpisode(state.currentIndex);
+    final next = switch (current.phase) {
+      AbRepeatPhase.off =>
+        current.setStart(lastPos, state.currentIndex, duration: lastDur),
+      AbRepeatPhase.aSet =>
+        current.setEnd(lastPos, state.currentIndex, duration: lastDur),
+      AbRepeatPhase.active => AbRepeat.off,
+    };
+    abRepeat.value = next;
+    return next;
+  }
+
+  void clearAbRepeat() => abRepeat.value = AbRepeat.off;
+
+  /// Position-tick hook: seek back to A when B is reached. Called from the
+  /// position listener next to auto-skip, so it fires with controls hidden.
+  void maybeAbLoop(Duration position) {
+    if (abRepeat.value.shouldDisarm(position, state.currentIndex)) {
+      abRepeat.value = AbRepeat.off;
+      return;
+    }
+    final target = abRepeat.value.loopTarget(
+      position,
+      state.currentIndex,
+      playing: pcPlaying,
+    );
+    if (target == null || isRoomViewer) return;
+    abRepeat.value = abRepeat.value.countedLoop();
+    player.seek(target);
   }
   Future<void> applyAudioFilters() async {
     final p = player.platform;

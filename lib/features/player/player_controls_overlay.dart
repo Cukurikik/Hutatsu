@@ -52,6 +52,10 @@ class ControlsOverlay extends StatelessWidget {
     required this.onEnhance,
     required this.enhanceActive,
     required this.onColorProfile,
+    required this.onEq,
+    required this.eqActive,
+    required this.onAbRepeat,
+    required this.abRepeatActive,
     this.visible = true,
   });
   final PlayerCubit controller;
@@ -118,6 +122,10 @@ class ControlsOverlay extends StatelessWidget {
   final bool enhanceActive;
  // an upscaling preset is currently on
   final VoidCallback onColorProfile;
+  final VoidCallback onEq;
+  final bool eqActive;
+  final VoidCallback onAbRepeat;
+  final bool abRepeatActive;
  // opens the colour-profile picker
   final bool visible;
   /// Shared overflow panel (decoder / enhance / colour / snapshot / sleep /
@@ -139,6 +147,10 @@ class ControlsOverlay extends StatelessWidget {
     required VoidCallback? onSwitchPlayer,
     required bool ambientActive,
     required VoidCallback onAmbientToggle,
+    required VoidCallback onEq,
+    required bool eqActive,
+    required VoidCallback onAbRepeat,
+    required bool abRepeatActive,
     bool animatePortraitEntrance = false,
     VoidCallback? onFullscreen,
   }) {
@@ -247,6 +259,26 @@ class ControlsOverlay extends StatelessWidget {
                                   onTap: () {
                                     Navigator.pop(ctx);
                                     onColorProfile();
+                                  },
+                                ),
+                                MoreRow(
+                                  icon: eqActive
+                                      ? Icons.equalizer_rounded
+                                      : Icons.equalizer_outlined,
+                                  label: ctx.l10n.audioEqualizer,
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    onEq();
+                                  },
+                                ),
+                                MoreRow(
+                                  icon: abRepeatActive
+                                      ? Icons.repeat_one_rounded
+                                      : Icons.repeat_rounded,
+                                  label: ctx.l10n.abRepeat,
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    onAbRepeat();
                                   },
                                 ),
                                 MoreRow(

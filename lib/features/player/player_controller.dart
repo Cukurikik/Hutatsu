@@ -22,6 +22,7 @@ import 'mpv_player_pool.dart';
 import '../../core/zmode/playback_resolver.dart';
 import '../watch_together/model/room_state.dart';
 import 'player_lifecycle.dart';
+import 'player_ab_repeat.dart';
 import 'player_engine_fallback.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'player_controller_setup.dart';
@@ -702,6 +703,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       'libass',
       'ffmpeg-fallback',
       'dynaudnorm',
+      'equalizer',
     ];
     return harmless.any(message.toLowerCase().contains);
   }
@@ -720,6 +722,14 @@ class PlayerCubit extends Cubit<PlayerState> {
   int prefetchNextForIdx = -1;
   /// Interval starts (ms) already auto-skipped for the current episode.
   final Set<int> autoSkipped = <int>{};
+  // ── Player v2 (phone): A–B repeat + audio EQ session state ───────────────
+  /// A–B repeat range, session-only and bound to one episode index.
+  final ValueNotifier<AbRepeat> abRepeat = ValueNotifier(AbRepeat.off);
+  /// Session EQ override: set when the user changes EQ in a Kids/incognito
+  /// session (applied live, never persisted) or after an equalizer error
+  /// forced it off. Null = read the persisted prefs.
+  List<double>? eqSessionGains;
+  bool? eqSessionEnabled;
   // ── Subtitle / audio sync (delay offsets, applied via mpv) ────────────────
   Duration subtitleDelay = Duration.zero;
   Duration audioDelay = Duration.zero;

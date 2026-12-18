@@ -354,6 +354,14 @@ extension PlayerCubitOpen on PlayerCubit {
   /// preserving the live position and the audio kind.
   Future<void> onPlaybackError(String e) async {
     ErrorReporting.debug('[player] error: $e');
+    if (e.toLowerCase().contains('equalizer')) {
+      // The bundled ffmpeg lacks the equalizer filter: drop EQ for this
+      // session and restore the plain audio chain instead of losing audio.
+      // Checked first — video may already be playing (startedThisSource)
+      // while audio is dead, which the early returns below would miss.
+      unawaited(disableEqAfterError());
+      return;
+    }
     if (softwareDecodeRetryInProgress) {
       if (isCurrentSoftwareDecoderRetry(
         retryGeneration: softwareDecodeRetryGeneration ?? -1,

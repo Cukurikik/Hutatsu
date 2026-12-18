@@ -8707,6 +8707,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get suggestedRepoBlocked => '已屏蔽';
+
+  @override
+  String get fineSpeed => '精细速度';
+
+  @override
+  String get audioEqualizer => '均衡器';
+
+  @override
+  String get eqPresetFlat => '平坦';
+
+  @override
+  String get eqPresetBass => '低音';
+
+  @override
+  String get eqPresetVoice => '人声';
+
+  @override
+  String get eqPresetTreble => '高音';
+
+  @override
+  String get eqPresetNight => '夜间';
+
+  @override
+  String get eqPresetAnime => '动漫';
+
+  @override
+  String get eqPresetCustom => '自定义';
+
+  @override
+  String get abRepeat => 'A–B 循环';
+
+  @override
+  String get abRepeatOff => '循环播放本集选定的一段。';
+
+  @override
+  String get abRepeatStartSet => '已设置起点';
+
+  @override
+  String get abRepeatSetStart => '设置起点 (A)';
+
+  @override
+  String get abRepeatSetEnd => '设置终点 (B)';
+
+  @override
+  String get abRepeatClear => '清除循环';
+
+  @override
+  String abRepeatLoops(int count) {
+    return '已循环 $count 次';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -16116,4 +16166,54 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get suggestedRepoBlocked => '已封鎖';
+
+  @override
+  String get fineSpeed => '精細速度';
+
+  @override
+  String get audioEqualizer => '等化器';
+
+  @override
+  String get eqPresetFlat => '平坦';
+
+  @override
+  String get eqPresetBass => '低音';
+
+  @override
+  String get eqPresetVoice => '人聲';
+
+  @override
+  String get eqPresetTreble => '高音';
+
+  @override
+  String get eqPresetNight => '夜間';
+
+  @override
+  String get eqPresetAnime => '動漫';
+
+  @override
+  String get eqPresetCustom => '自訂';
+
+  @override
+  String get abRepeat => 'A–B 循環';
+
+  @override
+  String get abRepeatOff => '循環播放本集選定的一段。';
+
+  @override
+  String get abRepeatStartSet => '已設定起點';
+
+  @override
+  String get abRepeatSetStart => '設定起點 (A)';
+
+  @override
+  String get abRepeatSetEnd => '設定終點 (B)';
+
+  @override
+  String get abRepeatClear => '清除循環';
+
+  @override
+  String abRepeatLoops(int count) {
+    return '已循環 $count 次';
+  }
 }

@@ -4146,5 +4146,28 @@
 	"pluginKindCast": "Cast",
 	"pluginCapCastProvide": "Menyediakan cast",
 	"suggestedRepoRateLimited": "Dibatasi (429)",
-	"suggestedRepoBlocked": "Diblokir"
+	"suggestedRepoBlocked": "Diblokir",
+	"fineSpeed": "Kecepatan halus",
+	"audioEqualizer": "Equalizer",
+	"eqPresetFlat": "Datar",
+	"eqPresetBass": "Bass",
+	"eqPresetVoice": "Suara",
+	"eqPresetTreble": "Treble",
+	"eqPresetNight": "Malam",
+	"eqPresetAnime": "Anime",
+	"eqPresetCustom": "Kustom",
+	"abRepeat": "Ulang A–B",
+	"abRepeatOff": "Ulangi bagian pilihan dari episode ini.",
+	"abRepeatStartSet": "Awal diatur",
+	"abRepeatSetStart": "Atur awal (A)",
+	"abRepeatSetEnd": "Atur akhir (B)",
+	"abRepeatClear": "Hapus ulangan",
+	"abRepeatLoops": "{count} ulangan",
+	"@abRepeatLoops": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }
