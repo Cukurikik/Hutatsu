@@ -161,8 +161,15 @@ class SourceRepository implements CatalogueRepository {
   /// duplicated) if the same guess is scheduled again before it lands.
   final Set<String> _speculativeResolved = {};
   final Set<Future<List<VideoSource>>> _speculativeLookups = {};
-  final Set<Future<List<VideoSource>>> _tombstonedLookups = {};
-  final Map<String, int> _speculativeGenerations = {};
+
+  /// Speculative fast resolves registered SYNCHRONOUSLY, before their
+  /// first await (provider-ready, a prefetch entry, the resolve
+  /// itself). A cancel landing in that window tombstones the state,
+  /// so the late result never refills [_resolved]; re-scheduling the
+  /// same guess revives and joins this future instead of duplicating
+  /// the resolve. Removed when the future settles, so the map only
+  /// ever holds work still in the air — no per-episode residue.
+  final Map<String, _SpeculativeFastState> _speculativeFast = {};
 
   /// Prefetch futures a cancel removed while still in flight, kept only
   /// until they land so re-entering the same guess joins the running
@@ -1345,18 +1352,85 @@ class SourceRepository implements CatalogueRepository {
   Future<List<VideoSource>> sourcesSpeculative(
     EpisodeUrl episodeUrl, {
     SourceId? sourceId,
-  }) => _fastSources(episodeUrl, sourceId: sourceId, speculative: true);
+  }) {
+    if (IncognitoMode.on) return Future.value(const []);
+    final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
+    final pending = _speculativeFast[key];
+    if (pending?.future != null) {
+      // The same guess is already in the air (or was cancelled
+      // underneath it): revive and join it instead of duplicating
+      // the resolve.
+      pending!.cancelled = false;
+      return pending.future!;
+    }
+    // Registered BEFORE the first await inside [_fastSources]: a
+    // cancel landing while the provider is still loading — or while
+    // a prefetch entry is being consumed — must find this state and
+    // tombstone it, or the late result would refill the cache the
+    // cancel just cleared.
+    final state = _SpeculativeFastState();
+    _speculativeFast[key] = state;
+    final future = _fastSources(
+      episodeUrl,
+      sourceId: sourceId,
+      speculative: true,
+      state: state,
+    );
+    state.future = future;
+    unawaited(
+      future.then<void>(
+        (_) => _forgetSpeculativeFast(key, state),
+        onError: (_) => _forgetSpeculativeFast(key, state),
+      ),
+    );
+    return future;
+  }
+
+  void _forgetSpeculativeFast(String key, _SpeculativeFastState state) {
+    if (identical(_speculativeFast[key], state)) {
+      _speculativeFast.remove(key);
+    }
+  }
 
   Future<List<VideoSource>> _fastSources(
     EpisodeUrl episodeUrl, {
     SourceId? sourceId,
     required bool speculative,
+    _SpeculativeFastState? state,
   }) async {
     final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
-    final generation = _speculativeGenerations[key] ?? 0;
-    bool cancelled() =>
-        speculative && (_speculativeGenerations[key] ?? 0) != generation;
+    // A guess cancelled (or incognito-flipped) underneath this call
+    // must neither refill the cache nor hand its streams on — unless
+    // an explicit Play join promoted it meanwhile, in which case it
+    // is the viewer's own resolve now.
+    bool dropped() =>
+        speculative &&
+        !(state?.promoted ?? false) &&
+        ((state?.cancelled ?? false) || IncognitoMode.on);
     if (speculative && IncognitoMode.on) return const [];
+    if (!speculative) {
+      // Explicit Play landing while a guess for this episode is
+      // still in its pre-lookup window promotes that guess
+      // synchronously, before any await: whatever it caches from
+      // here is the viewer's own. Incognito never promotes — it
+      // tombstones the guess instead.
+      final pending = _speculativeFast[key];
+      if (pending != null) {
+        if (IncognitoMode.on) {
+          if (!pending.promoted) pending.cancelled = true;
+        } else {
+          pending.promoted = true;
+          pending.cancelled = false;
+        }
+      }
+    }
+    if (speculative) {
+      // A guess cancelled through [prefetchAndWait] parked its
+      // one-shot entry; re-scheduling through this path revives
+      // that resolve instead of starting a second one.
+      final parked = _cancelledPrefetch.remove(key);
+      if (parked != null) _prefetch.put(key, parked);
+    }
     // 1. One-shot prefetch started on the detail screen.
     final entry = _prefetch.lookup(key);
     _prefetch.remove(key);
@@ -1365,17 +1439,17 @@ class SourceRepository implements CatalogueRepository {
       // Fall through to a fresh resolve only if the prefetch came back empty
       // (or had failed → []), so this is never worse than no prefetch.
       if (cached.isNotEmpty) {
-        if (!cancelled()) {
-          _resolved.put(key, cached);
-          if (speculative) {
-            _speculativeResolved.add(key);
-          } else {
-            _speculativeResolved.remove(key);
-          }
+        if (dropped()) return const [];
+        _resolved.put(key, cached);
+        if (speculative && !(state?.promoted ?? false)) {
+          _speculativeResolved.add(key);
+        } else {
+          _speculativeResolved.remove(key);
         }
         return cached;
       }
     }
+    if (dropped()) return const [];
     // 2. Persistent TTL cache → instant re-open of a recent episode.
     // A guess cached before incognito flipped on is not served to an
     // incognito Play: drop it and resolve fresh for the explicit tap.
@@ -1394,25 +1468,28 @@ class SourceRepository implements CatalogueRepository {
     // 3. Fresh resolve → cache it for the next re-open.
     // The provider is resolved BEFORE the running-lookup check on purpose
     // (see pages()): an await between the check and the registration below
-    // would let a second caller slip past it.
+    // would let a second caller slip past it. A guess cancelled during
+    // that await stops here instead of starting a resolve nobody wants.
     final provider = await _providerReady(EntityId.fromNullable(sourceId));
+    if (dropped()) return const [];
     final running = _fastLookups[key];
     if (running != null) {
       final runningIsGuess = _speculativeLookups.contains(running);
       if (!speculative && IncognitoMode.on && runningIsGuess) {
         // Never join a guess in incognito; tombstone it so its late
         // result cannot refill the cache either, then resolve fresh.
-        _tombstonedLookups.add(running);
+        final pending = _speculativeFast[key];
+        if (pending != null && !pending.promoted) pending.cancelled = true;
       } else {
         if (!speculative) {
           // Explicit join promotes the guess: its result becomes the
           // viewer's own cache and a later cancel must not drop it.
           _speculativeLookups.remove(running);
-          _tombstonedLookups.remove(running);
-        } else if (_tombstonedLookups.remove(running)) {
-          // The same guess re-scheduled after a cancel revives the
-          // running resolve instead of duplicating it.
-          _speculativeLookups.add(running);
+          final pending = _speculativeFast[key];
+          if (pending != null) {
+            pending.promoted = true;
+            pending.cancelled = false;
+          }
         }
         // A shared lookup that failed, found nothing, took too long, or was
         // overtaken by a reload must not decide an explicit call: it falls
@@ -1425,6 +1502,7 @@ class SourceRepository implements CatalogueRepository {
             : await awaitOrEmpty(
                 running,
               ).timeout(fastJoinWait, onTimeout: () => const <VideoSource>[]);
+        if (dropped()) return const [];
         if (joined.isNotEmpty && reloads == _reloads) return joined;
         if (speculative) return const [];
       }
@@ -1439,19 +1517,20 @@ class SourceRepository implements CatalogueRepository {
       // reload just cleared. A cancel tombstones a guess the same way.
       if (fresh.isNotEmpty &&
           identical(_fastLookups[key], future) &&
-          !_tombstonedLookups.contains(future)) {
+          !dropped()) {
         _resolved.put(key, fresh);
-        if (speculative && _speculativeLookups.contains(future)) {
+        if (speculative &&
+            _speculativeLookups.contains(future) &&
+            !(state?.promoted ?? false)) {
           _speculativeResolved.add(key);
         } else {
           _speculativeResolved.remove(key);
         }
       }
-      return fresh;
+      return dropped() ? const [] : fresh;
     } finally {
       if (identical(_fastLookups[key], future)) _fastLookups.remove(key);
       _speculativeLookups.remove(future);
-      _tombstonedLookups.remove(future);
     }
   }
 
@@ -1467,14 +1546,98 @@ class SourceRepository implements CatalogueRepository {
     ChapterUrl chapterUrl, {
     SourceId? sourceId,
     required bool speculative,
+  }) {
+    final key = '${sourceId ?? _active.state}|$chapterUrl';
+    if (!speculative &&
+        !IncognitoMode.on &&
+        _pageListCache.get(key) != null) {
+      // Explicit opening promotes a guessed list synchronously, so a
+      // forget landing during the downloaded-chapter lookup below
+      // cannot drop what the reader is opening.
+      _speculativePages.remove(key);
+    }
+    final existing = _pageFetchStates[key];
+    if (existing?.future != null) {
+      if (!speculative &&
+          IncognitoMode.on &&
+          existing!.speculative &&
+          !existing.promoted) {
+        // Never join a guess in incognito. Tombstone it so its late
+        // result cannot refill the cache, then fetch fresh. The
+        // explicit fetch takes over the slot — a later forget sees
+        // an explicit state and leaves the reader's fetch alone —
+        // while the tombstoned guess keeps its own state object.
+        existing.cancelled = true;
+        final state = _PageFetchState(speculative: false);
+        _pageFetchStates[key] = state;
+        final future = _pagesInner(
+          chapterUrl,
+          sourceId: sourceId,
+          key: key,
+          state: state,
+        );
+        state.future = future;
+        _forgetPageStateOnSettle(key, state, future);
+        return future;
+      }
+      if (!speculative && existing!.speculative) {
+        // Explicit join promotes the guess, even after a cancel: the
+        // reader asked for this chapter, so its list is cached for
+        // real and a later forget must not drop it.
+        existing.promoted = true;
+        existing.cancelled = false;
+        _speculativePages.remove(key);
+      } else if (speculative && existing!.speculative && !existing.promoted) {
+        // The same guess re-scheduled after a cancel revives the
+        // running fetch instead of duplicating an 8–14s request.
+        existing.cancelled = false;
+      }
+      return existing!.future!;
+    }
+    // Registered synchronously, before [_pagesInner]'s first await
+    // (downloaded-chapter lookup, provider load): a forget landing
+    // in that window tombstones this state instead of missing it
+    // and letting the late fetch refill the 10-minute cache.
+    final state = _PageFetchState(speculative: speculative);
+    _pageFetchStates[key] = state;
+    final future = _pagesInner(
+      chapterUrl,
+      sourceId: sourceId,
+      key: key,
+      state: state,
+    );
+    state.future = future;
+    _forgetPageStateOnSettle(key, state, future);
+    return future;
+  }
+
+  void _forgetPageStateOnSettle(
+    String key,
+    _PageFetchState state,
+    Future<List<PageImage>> future,
+  ) {
+    void forget() {
+      if (identical(_pageFetchStates[key], state)) {
+        _pageFetchStates.remove(key);
+      }
+    }
+
+    unawaited(future.then<void>((_) => forget(), onError: (_) => forget()));
+  }
+
+  Future<List<PageImage>> _pagesInner(
+    ChapterUrl chapterUrl, {
+    SourceId? sourceId,
+    required String key,
+    required _PageFetchState state,
   }) async {
+    final speculative = state.speculative;
     // Saved chapter wins, so a download is actually worth having. Local paths
     // come back in `url` with no headers; the reader picks the file loader for
     // anything that isn't http.
     final local = await _localPages(chapterUrl, sourceId);
     if (local != null) return local;
 
-    final key = '${sourceId ?? _active.state}|$chapterUrl';
     final hit = _pageListCache.get(key);
     if (hit != null) {
       if (!speculative &&
@@ -1485,80 +1648,23 @@ class SourceRepository implements CatalogueRepository {
         _pageListCache.remove(key);
         _speculativePages.remove(key);
       } else {
-        // Explicit opening promotes a guessed list: a later prefetch
-        // cancel must not drop what the reader itself is using.
         if (!speculative) _speculativePages.remove(key);
         return hit;
       }
     }
 
-    // Someone is already fetching this exact chapter — wait for THAT request
-    // instead of starting a second one.
-    //
-    // Measured on a real source: a page list took 8-14 SECONDS to come back,
-    // and warming the next chapter meant the reader then asked for the same
-    // chapter again while the first request was still in the air. Both waited
-    // the full time; one of them was pure waste. A finished-result cache can't
-    // help here, because neither request has finished yet.
-    // Resolved BEFORE the in-flight check on purpose: this can await (a TV
-    // loads a provider on demand), and an await between that check and the
-    // registration below would let a second caller slip past it and fetch the
-    // same chapter twice — the exact waste the check exists to stop.
+    // Someone is already fetching this exact chapter — [_pages]
+    // joined that fetch synchronously, so reaching here means this
+    // call owns the slot. The provider load is awaited only now:
+    // the state was registered before it, so a cancel during the
+    // load tombstones the fetch instead of missing it.
     final p = await _providerReady(EntityId.fromNullable(sourceId));
-
-    final inFlight = _pageFetches.peek(key);
-    if (inFlight != null) {
-      final state = _pageFetchStates[key];
-      if (!speculative &&
-          IncognitoMode.on &&
-          state != null &&
-          state.speculative &&
-          !state.promoted) {
-        // Never join a guess in incognito. Tombstone it so its late
-        // result cannot refill the cache, then fetch fresh outside the
-        // single-flight slot the guess still occupies.
-        state.cancelled = true;
-        if (p is! ReadingProvider) {
-          throw UnsupportedError('${p.sourceId} does not support reading content');
-        }
-        return _fetchPages(
-          p as ReadingProvider,
-          key,
-          chapterUrl,
-          state: _PageFetchState(speculative: false),
-        );
-      }
-      if (!speculative && state != null) {
-        // Explicit join promotes the guess, even after a cancel: the
-        // reader asked for this chapter, so its list is cached for real.
-        state.promoted = true;
-        state.cancelled = false;
-        _speculativePages.remove(key);
-      } else if (speculative && state != null && state.speculative) {
-        // The same guess re-scheduled after a cancel revives the
-        // running fetch instead of duplicating an 8–14s request.
-        state.cancelled = false;
-      }
-      return inFlight;
-    }
-
     if (p is! ReadingProvider) {
       throw UnsupportedError('${p.sourceId} does not support reading content');
     }
     // ReadingProvider is deliberately unrelated to BaseProvider (Task 3), so
     // the `is!` check above doesn't statically promote — cast explicitly.
-    final state = _PageFetchState(speculative: speculative);
-    _pageFetchStates[key] = state;
-    try {
-      return await _pageFetches.run(
-        key,
-        () => _fetchPages(p as ReadingProvider, key, chapterUrl, state: state),
-      );
-    } finally {
-      if (identical(_pageFetchStates[key], state)) {
-        _pageFetchStates.remove(key);
-      }
-    }
+    return _fetchPages(p as ReadingProvider, key, chapterUrl, state: state);
   }
 
   Future<List<PageImage>> _fetchPages(
@@ -1579,7 +1685,9 @@ class SourceRepository implements CatalogueRepository {
       '${fetched.length} pages in ${ms}ms · ${_short(WebUrl(chapterUrl))}',
       context: 'reader',
     );
-    if (fetched.isNotEmpty && !(state.cancelled && !state.promoted)) {
+    if (fetched.isNotEmpty &&
+        !(state.cancelled && !state.promoted) &&
+        !(state.speculative && !state.promoted && IncognitoMode.on)) {
       _rememberPages(key, fetched);
       if (state.speculative && !state.promoted) {
         _speculativePages.add(key);
@@ -1589,10 +1697,6 @@ class SourceRepository implements CatalogueRepository {
     }
     return fetched;
   }
-
-  /// Page fetches currently in the air, keyed like [_pageListCache]. Entries
-  /// live only for the length of the request.
-  final _pageFetches = SingleFlight<String, List<PageImage>>();
 
   /// Provenance for speculative (prefetch / next-chapter warm) page
   /// lists, keyed like [_pageListCache], plus the state of each fetch
@@ -1756,14 +1860,24 @@ class SourceRepository implements CatalogueRepository {
   Future<void> prefetchAndWait(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
     final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
     final existing = _prefetch.get(key);
-    if (existing != null) return existing.then((_) {});
+    if (existing != null) return existing.then((_) {}, onError: (_) {});
     final cancelled = _cancelledPrefetch.remove(key);
     if (cancelled != null) {
       _prefetch.put(key, cancelled);
-      return cancelled.then((_) {});
+      return cancelled.then((_) {}, onError: (_) {});
     }
     final resolved = _resolved.get(key);
     if (resolved != null && resolved.isNotEmpty) return Future.value();
+    final pending = _speculativeFast[key];
+    if (pending?.future != null) {
+      // A [sourcesSpeculative] guess for this episode is already in
+      // the air (or was cancelled underneath it): revive and join
+      // it, parking its future as the one-shot entry Play consumes,
+      // instead of resolving the same episode a second time.
+      pending!.cancelled = false;
+      _prefetch.put(key, pending.future!);
+      return pending.future!.then((_) {}, onError: (_) {});
+    }
     final future = _providerFor(EntityId.fromNullable(sourceId))
         .getVideoSources(episodeUrl, fast: true)
         .catchError((_) => <VideoSource>[]);
@@ -1783,27 +1897,30 @@ class SourceRepository implements CatalogueRepository {
   /// never throws away the links playback just proved.
   void cancelPrefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
     final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
-    _speculativeGenerations[key] = (_speculativeGenerations[key] ?? 0) + 1;
-    final entry = _prefetch.remove(key);
-    if (entry != null) {
-      // Kept only while in flight, purely so re-scheduling the same
-      // guess joins this resolve instead of duplicating it; the entry
-      // is gone from [_prefetch], so nothing can consume it meanwhile,
-      // and completion clears the reference so no URLs are retained.
-      _cancelledPrefetch[key] = entry;
-      unawaited(
-        entry.whenComplete(() {
-          if (identical(_cancelledPrefetch[key], entry)) {
-            _cancelledPrefetch.remove(key);
-          }
-        }),
-      );
+    // Tombstone a guess still in its pre-lookup window too: the
+    // state was registered synchronously, so this cancel cannot
+    // miss it and let the late result refill [_resolved]. A guess
+    // Play already promoted is the viewer's own resolve — untouched.
+    final pending = _speculativeFast[key];
+    if (pending != null && !pending.promoted) pending.cancelled = true;
+    if (!(pending?.promoted ?? false)) {
+      final entry = _prefetch.remove(key);
+      if (entry != null) {
+        // Kept only while in flight, purely so re-scheduling the same
+        // guess joins this resolve instead of duplicating it; the entry
+        // is gone from [_prefetch], so nothing can consume it meanwhile,
+        // and completion clears the reference so no URLs are retained.
+        _cancelledPrefetch[key] = entry;
+        unawaited(
+          entry.whenComplete(() {
+            if (identical(_cancelledPrefetch[key], entry)) {
+              _cancelledPrefetch.remove(key);
+            }
+          }),
+        );
+      }
     }
     if (_speculativeResolved.remove(key)) _resolved.remove(key);
-    final running = _fastLookups[key];
-    if (running != null && _speculativeLookups.contains(running)) {
-      _tombstonedLookups.add(running);
-    }
   }
 
   /// Drop a page list [warmPages] fetched on a guess, for the same
@@ -1830,6 +1947,20 @@ class _PageFetchState {
   final bool speculative;
   bool cancelled = false;
   bool promoted = false;
+
+  /// The fetch itself, set synchronously right after registration
+  /// so a second caller joins it instead of fetching twice.
+  Future<List<PageImage>>? future;
+}
+
+/// Provenance of one speculative fast resolve still in the air:
+/// whether a cancel tombstoned it and whether an explicit Play join
+/// promoted it meanwhile. Registered synchronously, before the
+/// resolve's first await, so a cancel in that window cannot miss it.
+class _SpeculativeFastState {
+  bool cancelled = false;
+  bool promoted = false;
+  Future<List<VideoSource>>? future;
 }
 
 /// [SourceRepository.displayName] with its ecosystem in front —

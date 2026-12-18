@@ -579,6 +579,9 @@ class PlaybackResolver {
         }
       }
     }
+    // A speculative winner that already landed is never consumed or
+    // promoted in incognito: drop it and sweep fresh below.
+    _dropSpeculativeWinnerForIncognito(flightKey, zmEpisodeUrl, category);
     // Winner-cache short-circuit, same as [sources]: a replay opens on the
     // cached winner's streams immediately instead of re-sweeping. `fast: true`
     // is what Play passes on that path today (prefetch/TTL/first-link).
@@ -1213,6 +1216,9 @@ class PlaybackResolver {
         // sweep fallback below.
       }
     }
+    // A speculative winner that already landed is never consumed or
+    // promoted in incognito: drop it and sweep fresh below.
+    _dropSpeculativeWinnerForIncognito(key, zmEpisodeUrl, category);
     final hit = _winners[key];
     if (hit != null) {
       final streams = await _sources.sources(
@@ -1235,6 +1241,9 @@ class PlaybackResolver {
     String category = 'sub',
   }) async {
     final key = _winKey(zmEpisodeUrl, category);
+    // Polling a landed speculative winner would promote the guess;
+    // in incognito it is dropped and resolved fresh instead.
+    _dropSpeculativeWinnerForIncognito(key, zmEpisodeUrl, category);
     var winner = _winners[key];
     if (winner == null) {
       await resolveForPlayback(zmEpisodeUrl, category: category);
@@ -1544,6 +1553,28 @@ class PlaybackResolver {
     return out.stream;
   }
 
+  /// In incognito, drop a speculative winner that already landed —
+  /// explicit paths must neither consume its streams nor promote it
+  /// out of guesshood. Tombstones a warm still in flight as well.
+  /// An explicit (or already promoted) winner is untouched.
+  void _dropSpeculativeWinnerForIncognito(
+    String key,
+    EpisodeUrl zmEpisodeUrl,
+    String category,
+  ) {
+    if (!IncognitoMode.on || !_speculativeWinners.contains(key)) return;
+    final winner = _winners[key];
+    cancelPrefetchedMatched(zmEpisodeUrl, category: category);
+    // A promoted warm makes the cancel above a no-op for the winner;
+    // the landed guess still has to go.
+    if (_winners[key] != null && _speculativeWinners.remove(key)) {
+      _winners.remove(key);
+      if (winner != null) {
+        _sources.cancelPrefetch(winner.episodeUrl, sourceId: winner.sourceId);
+      }
+    }
+  }
+
   /// Speculative Detail-prefetch warm for [zmEpisodeUrl] through the
   /// ALREADY MATCHED [sourceId] only — matched-only, fail-closed.
   ///
@@ -1575,16 +1606,18 @@ class PlaybackResolver {
     _speculativeWarms[key] = warm;
     final future = _prefetchMatched(key, zmEpisodeUrl, warm, category);
     warm.future = future;
-    unawaited(
-      future.then<void>(
-        (_) {
-          if (identical(warm.future, future)) warm.future = null;
-        },
-        onError: (_) {
-          if (identical(warm.future, future)) warm.future = null;
-        },
-      ),
-    );
+    void settle() {
+      if (identical(warm.future, future)) warm.future = null;
+      // A cancelled warm leaves no residue once it lands; a landed
+      // guess stays only so its cancel can drop what it created.
+      if (warm.cancelled &&
+          !warm.promoted &&
+          identical(_speculativeWarms[key], warm)) {
+        _speculativeWarms.remove(key);
+      }
+    }
+
+    unawaited(future.then<void>((_) => settle(), onError: (_) => settle()));
     return future;
   }
 
@@ -1596,35 +1629,51 @@ class PlaybackResolver {
   ) async {
     final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p == null) return const [];
-    final winner = _winners[key];
-    if (winner != null) {
-      if (winner.sourceId != warm.sourceId) return const [];
-      warm.episodeUrl = winner.episodeUrl;
+    final winnerAtStart = _winners[key];
+    if (winnerAtStart != null) {
+      if (winnerAtStart.sourceId != warm.sourceId) return const [];
+      warm.episodeUrl = winnerAtStart.episodeUrl;
+      // A speculative winner an earlier warm landed is this warm's
+      // to drop on cancel; an explicit winner never is.
+      warm.wroteWinner = _speculativeWinners.contains(key);
       final streams = await _sources.sourcesSpeculative(
-        winner.episodeUrl,
-        sourceId: winner.sourceId,
+        winnerAtStart.episodeUrl,
+        sourceId: winnerAtStart.sourceId,
       );
       if (warm.cancelled && !warm.promoted) {
         _sources.cancelPrefetch(
-          winner.episodeUrl,
-          sourceId: winner.sourceId,
+          winnerAtStart.episodeUrl,
+          sourceId: winnerAtStart.sourceId,
         );
         return const [];
       }
       return streams;
     }
     final t = await _titleLookup(p.show);
+    // persistGuess: false — a speculative warm must never write a
+    // MatchStore guess: it would persist a viewing trace, and a
+    // match deleted (or a cancel landing) mid-warm would be undone
+    // by the late save. abandoned stops the search itself once the
+    // guess is cancelled underneath it.
     final (match, ep) = await _hasEpisode(
       p,
       warm.sourceId,
       t,
       category: category,
+      abandoned: () => warm.cancelled && !warm.promoted,
+      persistGuess: false,
     );
     // Matched source has no such episode: stop. No sweep, ever, on a
     // speculative warm.
     if (match == null || ep == null) return const [];
     warm.episodeUrl = EpisodeUrl(ep.url);
     if (warm.cancelled && !warm.promoted) return const [];
+    if (_winners[key] != null) {
+      // An explicit sweep (or another warm) landed a winner while
+      // this guess was matching: the warm is redundant now, and
+      // warming on would only risk overwriting that winner.
+      return const [];
+    }
     final streams = await _sources.sourcesSpeculative(
       EpisodeUrl(ep.url),
       sourceId: match.sourceId,
@@ -1634,11 +1683,19 @@ class PlaybackResolver {
       _sources.cancelPrefetch(EpisodeUrl(ep.url), sourceId: match.sourceId);
       return const [];
     }
+    if (_winners[key] != null) {
+      // A winner appeared while the streams resolved. Never
+      // overwrite it and never re-mark it speculative: provenance
+      // stays with whoever wrote it, so cancelling this guess
+      // cannot drop an explicit Play winner (or another warm's).
+      return streams;
+    }
     _winners[key] = (
       episodeUrl: EpisodeUrl(ep.url),
       sourceId: match.sourceId,
       match: match,
     );
+    warm.wroteWinner = true;
     if (warm.promoted) {
       _speculativeWinners.remove(key);
     } else {
@@ -1688,7 +1745,14 @@ class PlaybackResolver {
     if (warm.promoted) return;
     warm.cancelled = true;
     final winner = _winners[key];
-    if (winner != null && _speculativeWinners.remove(key)) {
+    if (warm.wroteWinner &&
+        winner != null &&
+        winner.sourceId == warm.sourceId &&
+        winner.episodeUrl == warm.episodeUrl &&
+        _speculativeWinners.remove(key)) {
+      // Only a winner this very warm wrote (and nobody promoted
+      // since) is dropped. An explicit sweep winner that landed
+      // during the warm — or another warm's guess — survives.
       _winners.remove(key);
       _sources.cancelPrefetch(winner.episodeUrl, sourceId: winner.sourceId);
     } else if (warm.episodeUrl != null) {
@@ -1771,6 +1835,8 @@ class PlaybackResolver {
     SourceId sourceId,
     ({String title, String? alt, MalId? malId}) t, {
     String category = 'sub',
+    bool Function()? abandoned,
+    bool persistGuess = true,
   }) async {
     final match = await _matcher.matchOn(
       p.show,
@@ -1778,6 +1844,8 @@ class PlaybackResolver {
       title: t.title,
       altTitle: t.alt,
       malId: t.malId,
+      abandoned: abandoned,
+      persistGuess: persistGuess,
     );
     if (match == null) return (null, null);
     final eps = await _sources.episodes(
@@ -2021,4 +2089,10 @@ class _SpeculativeWarm {
   Future<List<VideoSource>>? future;
   bool cancelled = false;
   bool promoted = false;
+
+  /// Whether the winner currently cached for this episode is this
+  /// warm's own guess (written by it, or adopted from an earlier
+  /// warm of the same source). Only then may its cancel drop the
+  /// winner; an explicit sweep winner is never this warm's to drop.
+  bool wroteWinner = false;
 }

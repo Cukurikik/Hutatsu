@@ -411,6 +411,167 @@ void main() {
       },
     );
 
+    // Re-review probe: the cancel lands SYNCHRONOUSLY after the warm
+    // is scheduled — before the downloaded-chapter lookup and the
+    // provider load have run, let alone the fetch. The state must
+    // already be registered for the tombstone to land; otherwise
+    // the late fetch refills the 10-minute cache after the cancel.
+    test(
+      'forgetWarmedPages synchronously after warmPages tombstones it',
+      () async {
+        final ani = AniyomiManager();
+        final gate = Completer<List<PageImage>>();
+        final fake = _GatedProvider(SourceId('ani:manga'), gate.future);
+        ani.register(fake);
+        final repo = _repoWith(ani);
+
+        final warm = repo.warmPages(
+          ChapterUrl('c2'),
+          sourceId: SourceId('ani:manga'),
+        );
+        repo.forgetWarmedPages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
+        gate.complete([const PageImage(url: WebUrl('https://img/2.jpg'))]);
+        await warm;
+        await repo.pages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
+        // The cancelled guess never refilled the cache: reader re-fetches.
+        expect(fake.calls, ['c2', 'c2']);
+      },
+    );
+
+    // Same window on the stream side: cancel synchronously after
+    // scheduling, before the provider-ready await settles. The
+    // resolve must not even start, and nothing may be cached.
+    test(
+      'cancelPrefetch synchronously after sourcesSpeculative drops it',
+      () async {
+        final (repo, fake) = harness();
+        fake.videoGate = Completer<List<VideoSource>>();
+        final warm = repo.sourcesSpeculative(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+        );
+        repo.cancelPrefetch(EpisodeUrl('e2'), sourceId: SourceId('ani:manga'));
+        expect(await warm, isEmpty);
+        expect(fake.videoCalls, isEmpty);
+        fake.videoGate = null;
+        final sources = await repo.sources(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+          fast: true,
+        );
+        expect(sources, isNotEmpty);
+        expect(fake.videoCalls, ['e2']);
+      },
+    );
+
+    // Explicit reader join in the same synchronous window promotes
+    // the guess: a forget right after must not drop the chapter the
+    // reader is opening, and both callers share one fetch.
+    test(
+      'explicit pages join synchronously after warmPages promotes it',
+      () async {
+        final ani = AniyomiManager();
+        final gate = Completer<List<PageImage>>();
+        final fake = _GatedProvider(SourceId('ani:manga'), gate.future);
+        ani.register(fake);
+        final repo = _repoWith(ani);
+
+        final warm = repo.warmPages(
+          ChapterUrl('c2'),
+          sourceId: SourceId('ani:manga'),
+        );
+        final opened = repo.pages(
+          ChapterUrl('c2'),
+          sourceId: SourceId('ani:manga'),
+        );
+        repo.forgetWarmedPages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
+        gate.complete([const PageImage(url: WebUrl('https://img/2.jpg'))]);
+        await warm;
+        expect(await opened, isNotEmpty);
+        await repo.pages(ChapterUrl('c2'), sourceId: SourceId('ani:manga'));
+        expect(fake.calls, ['c2']);
+      },
+    );
+
+    // Dedup/revive across the two speculative entries, both ways:
+    // a guess started through one entry and cancelled is revived —
+    // not duplicated — when re-scheduled through the other.
+    test(
+      'cancelled prefetchAndWait revives through sourcesSpeculative',
+      () async {
+        final (repo, fake) = harness();
+        fake.videoGate = Completer<List<VideoSource>>();
+        final first = repo.prefetchAndWait(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+        );
+        await pumpEventQueue();
+        expect(fake.videoCalls, ['e2']);
+        repo.cancelPrefetch(EpisodeUrl('e2'), sourceId: SourceId('ani:manga'));
+        final warm = repo.sourcesSpeculative(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+        );
+        await pumpEventQueue();
+        expect(fake.videoCalls, ['e2']); // revived, not duplicated
+        fake.videoGate!.complete([
+          const VideoSource(url: WebUrl('https://vid/e2'), quality: '720p'),
+        ]);
+        fake.videoGate = null;
+        expect(await warm, isNotEmpty);
+        await first;
+        // Landed as a speculative resolved entry: cancel drops it.
+        repo.cancelPrefetch(EpisodeUrl('e2'), sourceId: SourceId('ani:manga'));
+        await repo.sources(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+          fast: true,
+        );
+        expect(fake.videoCalls, ['e2', 'e2']);
+      },
+    );
+
+    test(
+      'cancelled sourcesSpeculative revives through prefetchAndWait',
+      () async {
+        final (repo, fake) = harness();
+        fake.videoGate = Completer<List<VideoSource>>();
+        final warm = repo.sourcesSpeculative(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+        );
+        await pumpEventQueue();
+        expect(fake.videoCalls, ['e2']);
+        repo.cancelPrefetch(EpisodeUrl('e2'), sourceId: SourceId('ani:manga'));
+        final revived = repo.prefetchAndWait(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+        );
+        await pumpEventQueue();
+        expect(fake.videoCalls, ['e2']); // revived, not duplicated
+        fake.videoGate!.complete([
+          const VideoSource(url: WebUrl('https://vid/e2'), quality: '720p'),
+        ]);
+        fake.videoGate = null;
+        expect(await warm, isNotEmpty);
+        await revived;
+        // Play consumes the revived guess without a second resolve,
+        // and promoting it makes a later cancel keep the entry.
+        await repo.sources(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+          fast: true,
+        );
+        repo.cancelPrefetch(EpisodeUrl('e2'), sourceId: SourceId('ani:manga'));
+        await repo.sources(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+          fast: true,
+        );
+        expect(fake.videoCalls, ['e2']);
+      },
+    );
+
     test('warmPages swallows a source failure', () async {
       final ani = AniyomiManager();
       final repo = _repoWith(ani); // nothing registered — pages() will throw

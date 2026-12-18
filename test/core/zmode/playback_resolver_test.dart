@@ -8,6 +8,7 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/playback/source_health_store.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/playback_resolver.dart';
@@ -25,7 +26,11 @@ class _SweepSrc implements SourceRepository {
     required this.aEps,
     required this.bEps,
     this.hangs = const <String>{},
+    this.emptySources = const <String>{},
   });
+
+  /// Sources whose explicit stream resolve answers empty.
+  final Set<String> emptySources;
 
   final List<Episode> aEps;
   final List<Episode> bEps;
@@ -84,9 +89,22 @@ class _SweepSrc implements SourceRepository {
   @override
   Future<List<VideoSource>> sources(EpisodeUrl episodeUrl, {SourceId? sourceId, bool fast = false}) async {
     log.add('sources:$episodeUrl:$sourceId');
+    if (emptySources.contains(sourceId)) return const [];
     if (sourceId == 'src-a') return const [VideoSource(url: WebUrl('https://a/stream'))];
     if (sourceId == 'src-b') return const [VideoSource(url: WebUrl('https://b/stream'))];
     return const [];
+  }
+
+  @override
+  Future<({List<VideoSource> sources, bool done})> polledSources(
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
+  }) async {
+    log.add('polled:$episodeUrl:$sourceId');
+    return (
+      sources: await sources(episodeUrl, sourceId: sourceId, fast: true),
+      done: true,
+    );
   }
 
   /// Speculative warm calls and cancels, for prefetchMatched tests.
@@ -423,6 +441,142 @@ void main() {
       expect(await second, isNotEmpty);
       // One speculative resolve for both schedules.
       expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+    });
+    // Re-review probe: the warm is gated in flight while an explicit
+    // Play sweep lands a winner on a DIFFERENT source. The warm
+    // landing afterwards must not overwrite that winner or re-mark
+    // it speculative — cancelling the guess keeps the Play winner.
+    test(
+      'warm landing after an explicit sweep keeps the sweep winner',
+      () async {
+        final src = _SweepSrc(
+          aEps: const [
+            Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+            Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
+          ],
+          bEps: const [
+            Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+            Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
+          ],
+          // Explicit resolve on A answers empty, so the sweep's
+          // winner is B while the A guess is still gated.
+          emptySources: const {'src-a'},
+        );
+        src.speculativeGate = Completer<List<VideoSource>>();
+        final r = resolverFor(src);
+        final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+        await pumpEventQueue();
+        expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+
+        final played = await r.resolveForPlayback(EpisodeUrl(_ep2));
+        expect(played.match.sourceId, 'src-b');
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b');
+
+        src.speculativeGate!.complete(const [
+          VideoSource(url: WebUrl('https://a/stream')),
+        ]);
+        expect(await warm, isNotEmpty);
+        // The late guess did not overwrite the explicit winner...
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b');
+        // ...and cancelling it cannot drop the Play winner either.
+        r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b');
+        expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+      },
+    );
+
+    // A speculative warm never persists a MatchStore guess: no
+    // viewing trace, and a match deleted mid-warm stays deleted.
+    test('warm never persists a MatchStore guess', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src);
+      final streams = await r.prefetchMatched(
+        EpisodeUrl(_ep2),
+        SourceId('src-a'),
+      );
+      expect(streams, isNotEmpty);
+      expect(store.get(_show, SourceId('src-a')), isNull);
+    });
+
+    test('match deleted mid-warm is not re-persisted', () async {
+      await store.save(
+        _show,
+        const SourceMatch(
+          sourceId: SourceId('src-a'),
+          showUrl: ShowUrl('https://a/show'),
+          showId: ShowId('a'),
+          showTitle: 'FMA',
+          pinned: false,
+        ),
+      );
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+      await store.forget(_show, SourceId('src-a'));
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await warm, isNotEmpty);
+      expect(store.get(_show, SourceId('src-a')), isNull);
+    });
+
+    // Incognito: a speculative winner that already landed is never
+    // consumed or promoted by an explicit path — it is dropped and
+    // the episode resolves fresh. Checked on all three entry points.
+    Future<PlaybackResolver> landedWarm(_SweepSrc src) async {
+      final r = resolverFor(src);
+      final streams = await r.prefetchMatched(
+        EpisodeUrl(_ep2),
+        SourceId('src-a'),
+      );
+      expect(streams, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      src.log.clear();
+      IncognitoMode.notifier.value = true;
+      addTearDown(() => IncognitoMode.notifier.value = false);
+      return r;
+    }
+
+    test('incognito sources() drops a landed speculative winner', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = await landedWarm(src);
+      final streams = await r.sources(EpisodeUrl(_ep2), fast: true);
+      expect(streams.single.url, 'https://a/stream');
+      // Fresh sweep (search ran), guess cancelled — not consumed.
+      expect(src.log, contains('search:src-a'));
+      expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+      // The winner is explicit now: a prefetch cancel keeps it.
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+    });
+
+    test(
+      'incognito resolveProgressive drops a landed speculative winner',
+      () async {
+        final src = sweepSrc(aHasEp2: true);
+        final r = await landedWarm(src);
+        final first = await r.resolveProgressive(EpisodeUrl(_ep2)).first;
+        expect(first.streams.single.url, 'https://a/stream');
+        expect(src.log, contains('search:src-a'));
+        expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+        r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      },
+    );
+
+    test('incognito polledSources drops a landed speculative winner',
+        () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = await landedWarm(src);
+      final polled = await r.polledSources(EpisodeUrl(_ep2));
+      expect(polled.sources.single.url, 'https://a/stream');
+      expect(src.log, contains('search:src-a'));
+      expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
       expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
     });
   });
