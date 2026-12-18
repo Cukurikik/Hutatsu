@@ -2,7 +2,10 @@
 import '../stremio/stremio_backup.dart';
 
 import '../collections/smart_collection_store.dart';
+import 'dart:typed_data';
+
 import 'backup_payload.dart';
+import 'encrypted_backup.dart';
 import 'sources_backup.dart';
 import 'library_backup.dart';
 import 'notifications_backup.dart';
@@ -27,6 +30,20 @@ class RestoreReport {
   bool get hasFailures => failures.isNotEmpty;
 }
 
+/// Result of an encrypted file export: exact envelope [bytes] to
+/// write, its [sha256Hex] pin to show the user, and how many
+/// credential-shaped fields were excluded at the source.
+class EncryptedBackupExport {
+  const EncryptedBackupExport({
+    required this.bytes,
+    required this.sha256Hex,
+    required this.excludedCredentialFields,
+  });
+  final Uint8List bytes;
+  final String sha256Hex;
+  final int excludedCredentialFields;
+}
+
 class BackupService {
   BackupService(
     this._sources,
@@ -36,15 +53,18 @@ class BackupService {
     Future<void> Function()? authorize,
     StremioBackup Function()? stremio,
     NotificationsBackup? notifications,
+    EncryptedBackup encryptedBackup = const EncryptedBackup(),
   }) : _clock = clock ?? const SystemClock(),
        _authorize = authorize,
        _stremio = stremio,
-       _notifications = notifications;
+       _notifications = notifications,
+       _encrypted = encryptedBackup;
   final StremioBackup Function()? _stremio;
   final SourcesBackup _sources;
   final LibraryBackup _library;
   final SettingsBackup _settings;
   final NotificationsBackup? _notifications;
+  final EncryptedBackup _encrypted;
   final Clock _clock;
   final Future<void> Function()? _authorize;
   bool _authorized = false;
@@ -101,6 +121,74 @@ class BackupService {
       (payload['bundles']['sources'] as Map)['stremio'] = envelope;
     }
     return payload;
+  }
+
+  /// Encrypted file export (`hutatsuEncryptedV1`). The gate is
+  /// checked before any payload is built or authorization consumed,
+  /// so Kids/incognito/unloaded-identity refusals touch no backup
+  /// data. Credential-shaped fields are stripped at the source (and
+  /// counted for the user); the envelope scan still runs on the
+  /// cleaned payload. One [password] protects both the envelope and
+  /// the inner addon envelope, so restore needs that same password.
+  /// The password is never stored or logged here.
+  Future<EncryptedBackupExport> exportEncrypted(
+    Set<BackupBundle> bundles, {
+    required String password,
+    required EncryptedBackupContext context,
+  }) async {
+    _encrypted.ensureGateOpen(context);
+    final payload = await buildProtected(
+      bundles,
+      password: password,
+      forFile: true,
+    );
+    final (cleaned, excluded) =
+        EncryptedBackup.stripCredentialFields(payload);
+    final bytes = await _encrypted.export(
+      cleaned,
+      password: password,
+      context: context,
+    );
+    return EncryptedBackupExport(
+      bytes: bytes,
+      sha256Hex: EncryptedBackup.sha256Hex(bytes),
+      excludedCredentialFields: excluded,
+    );
+  }
+
+  /// Decrypts an encrypted backup file into an UNAPPLIED candidate.
+  /// Nothing is restored until [restoreEncryptedCandidate] is called
+  /// with a fresh gate context and the exact user-confirmed pin.
+  Future<DecryptedBackupCandidate> importEncryptedCandidate(
+    List<int> envelopeBytes, {
+    required String password,
+    required EncryptedBackupContext context,
+  }) =>
+      _encrypted.importCandidate(
+        envelopeBytes,
+        password: password,
+        context: context,
+      );
+
+  /// Applies a decrypted [candidate] only after the fresh-context
+  /// gate and exact SHA-256 pin check pass; a profile/incognito
+  /// flip since decryption therefore still blocks the restore.
+  /// [addonPassword] is the export password (it also unlocks the
+  /// inner addon envelope). Authorization/profile-lock runs inside
+  /// [restore] as usual, after the pin check.
+  Future<RestoreReport> restoreEncryptedCandidate(
+    DecryptedBackupCandidate candidate,
+    Set<BackupBundle> bundles, {
+    required EncryptedBackupContext freshContext,
+    required String userConfirmedSha256Hex,
+    String? addonPassword,
+  }) async {
+    final payload = _encrypted.authorizeApply(
+      candidate,
+      freshContext: freshContext,
+      userConfirmedSha256Hex: userConfirmedSha256Hex,
+    );
+    return restore(payload, bundles, password: addonPassword);
   }
 
   Future<RestoreReport> restore(

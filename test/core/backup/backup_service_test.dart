@@ -3,6 +3,7 @@ import 'package:hutatsu/core/stremio/stremio_backup.dart';
 import 'package:hutatsu/core/stremio/stremio_backup_cipher.dart';
 import 'package:hutatsu/core/backup/backup_payload.dart';
 import 'package:hutatsu/core/backup/backup_service.dart';
+import 'package:hutatsu/core/backup/encrypted_backup.dart';
 import 'package:hutatsu/core/backup/library_backup.dart';
 import 'package:hutatsu/core/collections/smart_collection_store.dart';
 import 'package:hutatsu/core/backup/settings_backup.dart';
@@ -46,13 +47,20 @@ class FakeLibraryBackup implements LibraryBackup {
 
 class FakeSettingsBackup implements SettingsBackup {
   bool mergeCalled = false;
+  bool buildCalled = false;
+  Map<String, dynamic> buildData = {'fake': 'settings'};
+  Map<String, dynamic>? mergedData;
 
   @override
-  Map<String, dynamic> build() => {'fake': 'settings'};
+  Map<String, dynamic> build() {
+    buildCalled = true;
+    return buildData;
+  }
 
   @override
   Future<void> merge(Map<String, dynamic> data) async {
     mergeCalled = true;
+    mergedData = data;
   }
 
   @override
@@ -285,5 +293,151 @@ void main() {
     await service.authorize();
     expect(service.build({BackupBundle.library})['app'], 'zan' 'getsu');
     expect(() => service.build({BackupBundle.library}), throwsStateError);
+  });
+
+  group('encrypted backup wiring', () {
+    const open = EncryptedBackupContext(
+      identityLoaded: true,
+      isKidsProfile: false,
+      incognito: false,
+      userConfirmed: true,
+    );
+
+    test('export -> candidate -> exact pin restores; wrong pin does not',
+        () async {
+      final exported = await service.exportEncrypted(
+        {BackupBundle.settings},
+        password: 'correct horse battery',
+        context: open,
+      );
+      expect(exported.sha256Hex, EncryptedBackup.sha256Hex(exported.bytes));
+      expect(
+        EncryptedBackup.looksLikeEncryptedEnvelope(exported.bytes),
+        isTrue,
+      );
+      final candidate = await service.importEncryptedCandidate(
+        exported.bytes,
+        password: 'correct horse battery',
+        context: open,
+      );
+      expect(fakeSettings.mergeCalled, isFalse);
+      await expectLater(
+        service.restoreEncryptedCandidate(
+          candidate,
+          {BackupBundle.settings},
+          freshContext: open,
+          userConfirmedSha256Hex: '0' * 64,
+        ),
+        throwsA(
+          isA<EncryptedBackupException>().having(
+            (e) => e.reason,
+            'reason',
+            EncryptedBackupReject.pinMismatch,
+          ),
+        ),
+      );
+      expect(fakeSettings.mergeCalled, isFalse);
+      final report = await service.restoreEncryptedCandidate(
+        candidate,
+        {BackupBundle.settings},
+        freshContext: open,
+        userConfirmedSha256Hex: candidate.sha256Hex,
+      );
+      expect(report.restored, contains(BackupBundle.settings));
+      expect(fakeSettings.mergedData, {'fake': 'settings'});
+    });
+
+    test('gate flip to Kids after decryption blocks apply', () async {
+      final exported = await service.exportEncrypted(
+        {BackupBundle.settings},
+        password: 'correct horse battery',
+        context: open,
+      );
+      final candidate = await service.importEncryptedCandidate(
+        exported.bytes,
+        password: 'correct horse battery',
+        context: open,
+      );
+      await expectLater(
+        service.restoreEncryptedCandidate(
+          candidate,
+          {BackupBundle.settings},
+          freshContext: const EncryptedBackupContext(
+            identityLoaded: true,
+            isKidsProfile: true,
+            incognito: false,
+            userConfirmed: true,
+          ),
+          userConfirmedSha256Hex: candidate.sha256Hex,
+        ),
+        throwsA(
+          isA<EncryptedBackupException>().having(
+            (e) => e.reason,
+            'reason',
+            EncryptedBackupReject.kidsProfile,
+          ),
+        ),
+      );
+      expect(fakeSettings.mergeCalled, isFalse);
+    });
+
+    test('closed gate export builds no payload', () async {
+      await expectLater(
+        service.exportEncrypted(
+          {BackupBundle.settings},
+          password: 'correct horse battery',
+          context: const EncryptedBackupContext(),
+        ),
+        throwsA(isA<EncryptedBackupException>()),
+      );
+      expect(fakeSettings.buildCalled, isFalse);
+    });
+
+    test('credential fields stripped at source and counted', () async {
+      fakeSettings.buildData = {
+        'theme': 'dark',
+        'api_token': 'should-not-travel',
+        'nested': {'password': 'nope', 'volume': 3},
+      };
+      final exported = await service.exportEncrypted(
+        {BackupBundle.settings},
+        password: 'correct horse battery',
+        context: open,
+      );
+      expect(exported.excludedCredentialFields, 2);
+      final candidate = await service.importEncryptedCandidate(
+        exported.bytes,
+        password: 'correct horse battery',
+        context: open,
+      );
+      final settings =
+          (candidate.payload['bundles'] as Map)['settings'] as Map;
+      expect(settings, {
+        'theme': 'dark',
+        'nested': {'volume': 3},
+      });
+    });
+
+    test('wrong password candidate fails authentication', () async {
+      final exported = await service.exportEncrypted(
+        {BackupBundle.settings},
+        password: 'correct horse battery',
+        context: open,
+      );
+      await expectLater(
+        service.importEncryptedCandidate(
+          exported.bytes,
+          password: 'wrong password here',
+          context: open,
+        ),
+        throwsA(
+          isA<EncryptedBackupException>().having(
+            (e) => e.reason,
+            'reason',
+            EncryptedBackupReject.authenticationFailed,
+          ),
+        ),
+      );
+    });
   });
 }

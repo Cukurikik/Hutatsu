@@ -162,6 +162,81 @@ class EncryptedBackup {
     }
   }
 
+  /// Throws [EncryptedBackupException] when [context] is closed.
+  /// Hosts call this BEFORE building a payload or prompting for a
+  /// password, so a Kids/incognito/unloaded-identity refusal never
+  /// touches backup data at all. [export]/[importCandidate] re-check.
+  void ensureGateOpen(EncryptedBackupContext context) => _gate(context);
+
+  /// SHA-256 hex of exact envelope [bytes] — the pin shown to the
+  /// user after export and confirmed by them before apply.
+  static String sha256Hex(List<int> bytes) =>
+      crypto.sha256.convert(bytes).toString();
+
+  /// Header sniff only: true when [bytes] parse as a JSON object
+  /// whose `format` is this envelope. Used by the host to route a
+  /// picked file to the encrypted flow vs the legacy plaintext flow;
+  /// it grants nothing — [importCandidate] re-validates everything
+  /// behind the gate. Oversized or unparseable input is not ours.
+  static bool looksLikeEncryptedEnvelope(List<int> bytes) {
+    if (bytes.length > maxEnvelopeBytes) return false;
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+      return decoded is Map && decoded['format'] == format;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool _isCredentialKey(String key) {
+    final normalized = key.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    return _credentialExact.contains(normalized) ||
+        _credentialNeedles.any(normalized.contains);
+  }
+
+  /// Source-side cleaning for export: returns a deep copy of
+  /// [payload] with every credential-shaped key removed (any depth)
+  /// plus how many keys were removed, so the host can tell the user
+  /// credentials were excluded rather than silently carried. This
+  /// never loosens the scan: [export] still rejects anything that
+  /// slips through, and import still rejects foreign payloads.
+  static (Map<String, dynamic>, int) stripCredentialFields(
+    Map<String, dynamic> payload,
+  ) {
+    var removed = 0;
+    Object? clean(Object? node, int depth) {
+      if (depth > 64) {
+        throw const EncryptedBackupException(
+          EncryptedBackupReject.malformedPlaintext,
+        );
+      }
+      if (node is Map) {
+        final out = <String, dynamic>{};
+        for (final entry in node.entries) {
+          final key = entry.key;
+          if (key is! String) {
+            throw const EncryptedBackupException(
+              EncryptedBackupReject.malformedPlaintext,
+            );
+          }
+          if (_isCredentialKey(key)) {
+            removed++;
+            continue;
+          }
+          out[key] = clean(entry.value, depth + 1);
+        }
+        return out;
+      }
+      if (node is List) {
+        return [for (final item in node) clean(item, depth + 1)];
+      }
+      return node;
+    }
+
+    final cleaned = clean(payload, 0) as Map<String, dynamic>;
+    return (cleaned, removed);
+  }
+
   List<int> _passwordBytes(String password) {
     final bytes = utf8.encode(password);
     if (bytes.length < minPasswordBytes ||
@@ -195,10 +270,7 @@ class EncryptedBackup {
             EncryptedBackupReject.malformedPlaintext,
           );
         }
-        final normalized =
-            key.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
-        if (_credentialExact.contains(normalized) ||
-            _credentialNeedles.any(normalized.contains)) {
+        if (_isCredentialKey(key)) {
           throw const EncryptedBackupException(
             EncryptedBackupReject.credentialField,
           );
@@ -252,7 +324,6 @@ class EncryptedBackup {
     required EncryptedBackupContext context,
   }) async {
     _gate(context);
-    final passwordBytes = _passwordBytes(password);
     _rejectCredentials(payload, 0);
     final List<int> plaintext;
     try {
@@ -267,19 +338,25 @@ class EncryptedBackup {
         EncryptedBackupReject.payloadTooLarge,
       );
     }
+    final passwordBytes = _passwordBytes(password);
     final random = Random.secure();
     final salt = List<int>.generate(_saltBytes, (_) => random.nextInt(256));
     final nonce =
         List<int>.generate(_nonceBytes, (_) => random.nextInt(256));
     final saltB64 = base64Encode(salt);
     final nonceB64 = base64Encode(nonce);
-    final key = await _deriveKey(
-      passwordBytes,
-      salt,
-      memoryKiB: kdfMemoryKiB,
-      iterations: kdfIterations,
-      parallelism: kdfParallelism,
-    );
+    final SecretKey key;
+    try {
+      key = await _deriveKey(
+        passwordBytes,
+        salt,
+        memoryKiB: kdfMemoryKiB,
+        iterations: kdfIterations,
+        parallelism: kdfParallelism,
+      );
+    } finally {
+      passwordBytes.fillRange(0, passwordBytes.length, 0);
+    }
     try {
       final box = await Xchacha20.poly1305Aead().encrypt(
         plaintext,
@@ -317,7 +394,6 @@ class EncryptedBackup {
       return Uint8List.fromList(bytes);
     } finally {
       key.destroy();
-      passwordBytes.fillRange(0, passwordBytes.length, 0);
     }
   }
 
@@ -359,7 +435,6 @@ class EncryptedBackup {
     required EncryptedBackupContext context,
   }) async {
     _gate(context);
-    final passwordBytes = _passwordBytes(password);
     if (envelopeBytes.length > maxEnvelopeBytes) {
       throw const EncryptedBackupException(
         EncryptedBackupReject.envelopeTooLarge,
@@ -446,13 +521,19 @@ class EncryptedBackup {
         EncryptedBackupReject.payloadTooLarge,
       );
     }
-    final key = await _deriveKey(
-      passwordBytes,
-      salt,
-      memoryKiB: memoryKiB,
-      iterations: iterations,
-      parallelism: parallelism,
-    );
+    final passwordBytes = _passwordBytes(password);
+    final SecretKey key;
+    try {
+      key = await _deriveKey(
+        passwordBytes,
+        salt,
+        memoryKiB: memoryKiB,
+        iterations: iterations,
+        parallelism: parallelism,
+      );
+    } finally {
+      passwordBytes.fillRange(0, passwordBytes.length, 0);
+    }
     final List<int> plaintext;
     try {
       plaintext = await Xchacha20.poly1305Aead().decrypt(
@@ -472,7 +553,6 @@ class EncryptedBackup {
       );
     } finally {
       key.destroy();
-      passwordBytes.fillRange(0, passwordBytes.length, 0);
     }
     final Object? payload;
     try {
