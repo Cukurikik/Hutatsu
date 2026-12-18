@@ -7750,4 +7750,93 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'When you are signed in with a non-Kids profile, incognito is off, and the Analytics switch above is on, Hutatsu sends Google Firebase Performance Monitoring timing traces with static names only (app startup and screen rendering) plus Firebase\'s automatic app and device performance data. Automatic network-request monitoring is disabled, and titles, searches, URLs, account or profile IDs, and custom attributes are not sent. Guests, Kids profiles, incognito, and turning the Analytics switch off always keep it off; switching to one of those stops collection and discards any trace in progress, but data already sent to Google cannot be recalled from the app. On Apple TV it is unavailable and stays off.';
+
+  @override
+  String get sourceTransparencyTitle => 'Sources & quality';
+
+  @override
+  String get sourceTransparencyBody =>
+      'What each source reports for this episode. Unknown means it has not been checked yet, not that it is missing.';
+
+  @override
+  String get checkSources => 'Check sources';
+
+  @override
+  String get checkingSources => 'Checking sources…';
+
+  @override
+  String get sourceAvailable => 'Available';
+
+  @override
+  String get sourceUnavailable => 'Not available';
+
+  @override
+  String get sourceHealthUnknown => 'Not checked yet';
+
+  @override
+  String get sourceResponding => 'Responding';
+
+  @override
+  String get sourceRespondingSlowly => 'Responding slowly';
+
+  @override
+  String get sourceSkipped => 'Skipped for now';
+
+  @override
+  String get sourceRateLimited => 'Rate-limited — try again later';
+
+  @override
+  String get sourceQualityUnknown => 'Quality unknown';
+
+  @override
+  String sourceQualityList(String qualities) {
+    return 'Quality: $qualities';
+  }
+
+  @override
+  String get sourceSubtitlesUnknown => 'Subtitles unknown';
+
+  @override
+  String get sourceSubtitlesNone => 'No subtitles reported';
+
+  @override
+  String sourceSubtitlesList(String languages) {
+    return 'Subtitles: $languages';
+  }
+
+  @override
+  String get lastSuccessfulSource => 'Last successful source';
+
+  @override
+  String lastSuccessfulSourceValue(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String lastSuccessfulSourceQuality(String name, String quality, String time) {
+    return '$name · $quality · $time';
+  }
+
+  @override
+  String get sourceTransparencyEmpty => 'No sources to show yet';
+
+  @override
+  String sourceTransparencyRetryAt(String time) {
+    return 'Try again after $time';
+  }
+
+  @override
+  String sourceRowSemantic(
+    String name,
+    String status,
+    String quality,
+    String subtitles,
+  ) {
+    return '$name. $status. $quality. $subtitles.';
+  }
+
+  @override
+  String sourceCheckedAt(String time) {
+    return 'Checked $time';
+  }
 }

@@ -7805,4 +7805,93 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Cuando inicias sesión con un perfil que no es Kids, el modo incógnito está desactivado y el interruptor de Analytics de arriba está activado, Hutatsu envía a Google Firebase Performance Monitoring trazas de tiempo solo con nombres estáticos (inicio de la app y renderizado de pantalla) más los datos automáticos de rendimiento de la app y el dispositivo de Firebase. La supervisión automática de solicitudes de red está desactivada, y no se envían títulos, búsquedas, URL, ID de cuenta o perfil ni atributos personalizados. Los invitados, los perfiles Kids, el modo incógnito y desactivar el interruptor de Analytics lo mantienen siempre desactivado; cambiar a uno de ellos detiene la recopilación y descarta cualquier traza en curso, pero los datos ya enviados a Google no se pueden retirar desde la app. En Apple TV no está disponible y permanece desactivado.';
+
+  @override
+  String get sourceTransparencyTitle => 'Fuentes y calidad';
+
+  @override
+  String get sourceTransparencyBody =>
+      'Lo que informa cada fuente para este episodio. Desconocido significa que aún no se ha comprobado, no que falte.';
+
+  @override
+  String get checkSources => 'Comprobar fuentes';
+
+  @override
+  String get checkingSources => 'Comprobando fuentes…';
+
+  @override
+  String get sourceAvailable => 'Disponible';
+
+  @override
+  String get sourceUnavailable => 'No disponible';
+
+  @override
+  String get sourceHealthUnknown => 'Aún no comprobado';
+
+  @override
+  String get sourceResponding => 'Responde';
+
+  @override
+  String get sourceRespondingSlowly => 'Responde lentamente';
+
+  @override
+  String get sourceSkipped => 'Omitido por ahora';
+
+  @override
+  String get sourceRateLimited => 'Límite de velocidad: inténtalo más tarde';
+
+  @override
+  String get sourceQualityUnknown => 'Calidad desconocida';
+
+  @override
+  String sourceQualityList(String qualities) {
+    return 'Calidad: $qualities';
+  }
+
+  @override
+  String get sourceSubtitlesUnknown => 'Subtítulos desconocidos';
+
+  @override
+  String get sourceSubtitlesNone => 'Sin subtítulos informados';
+
+  @override
+  String sourceSubtitlesList(String languages) {
+    return 'Subtítulos: $languages';
+  }
+
+  @override
+  String get lastSuccessfulSource => 'Última fuente exitosa';
+
+  @override
+  String lastSuccessfulSourceValue(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String lastSuccessfulSourceQuality(String name, String quality, String time) {
+    return '$name · $quality · $time';
+  }
+
+  @override
+  String get sourceTransparencyEmpty => 'Aún no hay fuentes para mostrar';
+
+  @override
+  String sourceTransparencyRetryAt(String time) {
+    return 'Inténtalo de nuevo después de $time';
+  }
+
+  @override
+  String sourceRowSemantic(
+    String name,
+    String status,
+    String quality,
+    String subtitles,
+  ) {
+    return '$name. $status. $quality. $subtitles.';
+  }
+
+  @override
+  String sourceCheckedAt(String time) {
+    return 'Comprobado $time';
+  }
 }

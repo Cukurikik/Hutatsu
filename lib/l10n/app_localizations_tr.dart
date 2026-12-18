@@ -7776,4 +7776,93 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Kids olmayan bir profille giriş yaptığınızda, gizli mod kapalıyken ve yukarıdaki Analytics anahtarı açıkken Hutatsu, Google Firebase Performance Monitoring\'e yalnızca statik adlı zaman izleri (uygulama başlatma ve ekran oluşturma) ile Firebase\'in otomatik uygulama ve cihaz performans verilerini gönderir. Otomatik ağ isteği izleme devre dışıdır; başlıklar, aramalar, URL\'ler, hesap veya profil kimlikleri ve özel öznitelikler gönderilmez. Misafirler, Kids profilleri, gizli mod ve Analytics anahtarını kapatmak bunu her zaman kapalı tutar; bunlardan birine geçmek toplamayı durdurur ve devam eden izleri atar, ancak Google\'a zaten gönderilmiş veriler uygulamadan geri alınamaz. Apple TV\'de kullanılamaz ve kapalı kalır.';
+
+  @override
+  String get sourceTransparencyTitle => 'Kaynaklar ve kalite';
+
+  @override
+  String get sourceTransparencyBody =>
+      'Her kaynağın bu bölüm için bildirdikleri. Bilinmiyor, henüz kontrol edilmediği anlamına gelir, eksik olduğu anlamına gelmez.';
+
+  @override
+  String get checkSources => 'Kaynakları kontrol et';
+
+  @override
+  String get checkingSources => 'Kaynaklar kontrol ediliyor…';
+
+  @override
+  String get sourceAvailable => 'Mevcut';
+
+  @override
+  String get sourceUnavailable => 'Mevcut değil';
+
+  @override
+  String get sourceHealthUnknown => 'Henüz kontrol edilmedi';
+
+  @override
+  String get sourceResponding => 'Yanıt veriyor';
+
+  @override
+  String get sourceRespondingSlowly => 'Yavaş yanıt veriyor';
+
+  @override
+  String get sourceSkipped => 'Şimdilik atlandı';
+
+  @override
+  String get sourceRateLimited => 'Hız sınırlı — daha sonra tekrar deneyin';
+
+  @override
+  String get sourceQualityUnknown => 'Kalite bilinmiyor';
+
+  @override
+  String sourceQualityList(String qualities) {
+    return 'Kalite: $qualities';
+  }
+
+  @override
+  String get sourceSubtitlesUnknown => 'Altyazılar bilinmiyor';
+
+  @override
+  String get sourceSubtitlesNone => 'Altyazı bildirilmedi';
+
+  @override
+  String sourceSubtitlesList(String languages) {
+    return 'Altyazılar: $languages';
+  }
+
+  @override
+  String get lastSuccessfulSource => 'Son başarılı kaynak';
+
+  @override
+  String lastSuccessfulSourceValue(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String lastSuccessfulSourceQuality(String name, String quality, String time) {
+    return '$name · $quality · $time';
+  }
+
+  @override
+  String get sourceTransparencyEmpty => 'Henüz gösterilecek kaynak yok';
+
+  @override
+  String sourceTransparencyRetryAt(String time) {
+    return '$time sonrasında tekrar deneyin';
+  }
+
+  @override
+  String sourceRowSemantic(
+    String name,
+    String status,
+    String quality,
+    String subtitles,
+  ) {
+    return '$name. $status. $quality. $subtitles.';
+  }
+
+  @override
+  String sourceCheckedAt(String time) {
+    return 'Kontrol edildi $time';
+  }
 }

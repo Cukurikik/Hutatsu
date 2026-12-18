@@ -49,6 +49,7 @@ import '../ui/streaming_prefs.dart';
 import '../ui/nav_prefs.dart';
 import '../playback/search_source_prefs.dart';
 import '../playback/source_health_store.dart';
+import '../playback/source_transparency.dart';
 import '../../features/player/mpv_player_pool.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
@@ -816,6 +817,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // sources, and backs the "Source health" test screen.
   await SourceHealthStore.init();
   sl.registerSingleton<SourceHealthStore>(SourceHealthStore());
+  // Detail source transparency: per-profile last source that
+  // returned playable links (id/name/quality/time only).
+  await LastSuccessfulSourceStore.init();
+  sl.registerSingleton<LastSuccessfulSourceStore>(
+    LastSuccessfulSourceStore(),
+  );
   final sourceScores = await SourceScoreStore.open();
   sl.registerSingleton<SourceScoreStore>(sourceScores);
 

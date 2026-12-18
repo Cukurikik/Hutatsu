@@ -126,6 +126,9 @@ void _driftGuard() {
       // Carried by the Notifications bundle instead (NotificationsBackup).
       'subscriptions': 'notifications bundle',
       'zmode_matches': 'source ids',
+      // Per-profile last-successful source for Detail transparency:
+      // device-local evidence naming source ids, like zmode_matches.
+      'detail_source_transparency': 'source ids',
       // Installed sources — carried by the separate Sources bundle.
       'provider_settings': 'sources bundle',
       'provider_registry': 'sources bundle',

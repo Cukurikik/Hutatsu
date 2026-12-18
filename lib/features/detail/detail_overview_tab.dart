@@ -31,6 +31,7 @@ class OverviewTab extends StatelessWidget {
     required this.onOpenRelation,
     required this.onOpenPerson,
     required this.details,
+    this.sourceTransparency,
     required this.castLabel,
     required this.synopsis,
     required this.genres,
@@ -68,6 +69,10 @@ class OverviewTab extends StatelessWidget {
   final void Function(MediaRelation) onOpenRelation;
   final void Function(PersonRef) onOpenPerson;
   final Widget details;
+
+  /// Source/quality transparency section, when the title is
+  /// watchable. Null for reading titles.
+  final Widget? sourceTransparency;
   final String castLabel;
 
   /// Cast and relations arrive on their own request after the detail does.
@@ -329,6 +334,7 @@ class OverviewTab extends StatelessWidget {
               relations.isEmpty &&
               seasons.isEmpty)
             RetryOnce(onRetry: onRetryExtras!),
+          ?sourceTransparency,
           _header(context, context.l10n.details),
           details,
         ],

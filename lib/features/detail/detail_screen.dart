@@ -122,6 +122,7 @@ import 'detail_playback_actions.dart';
 import 'detail_player_picker.dart';
 import 'detail_title_actions.dart';
 import 'detail_details_tab.dart';
+import 'detail_source_transparency.dart';
 import 'detail_overview_tab.dart';
 import 'detail_relations_tab.dart';
 import 'detail_tab_widgets.dart';
@@ -1313,6 +1314,14 @@ class _DetailViewState extends State<_DetailView>
               ? (g) => detailBrowseBy(context, MetaFilters(genres: [g]))
               : null,
           castLabel: isReading ? context.l10n.characters : context.l10n.cast,
+          sourceTransparency: isReading
+              ? null
+              : DetailSourceTransparency(
+                  item: item,
+                  detail: detail,
+                  episode: eps.isEmpty ? null : eps[resumeIdx],
+                  category: category,
+                ),
           details: DetailsTab(
             sourceName: sourceName,
             statusStr: statusStr,

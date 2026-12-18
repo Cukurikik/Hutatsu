@@ -1360,6 +1360,22 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                             ),
                           ),
                         ),
+                        // Source transparency sits above Details inside
+                        // the rows scope: Details consumes Down to glide
+                        // its own scroll, so anything below it would be
+                        // unreachable by D-pad.
+                        if (detail.type != ProviderType.manga &&
+                            detail.type != ProviderType.novel)
+                          _TvLater(
+                            delay: const Duration(milliseconds: 600),
+                            child: DetailSourceTransparency(
+                              item: item,
+                              detail: detail,
+                              episode: eps.isEmpty ? null : eps[resumeIdx],
+                              category: category,
+                              isTv: true,
+                            ),
+                          ),
                         // Below the section pills, not one of them: the full
                         // synopsis and every fact about the title.
                         _TvLater(

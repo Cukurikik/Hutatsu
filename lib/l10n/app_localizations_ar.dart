@@ -7825,4 +7825,93 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'عند تسجيل الدخول بملف غير Kids وإيقاف التصفح الخفي وتشغيل مفتاح Analytics أعلاه، يرسل Hutatsu إلى Google Firebase Performance Monitoring آثار توقيت بأسماء ثابتة فقط (بدء تشغيل التطبيق وعرض الشاشة) بالإضافة إلى بيانات أداء التطبيق والجهاز التلقائية من Firebase. المراقبة التلقائية لطلبات الشبكة معطلة، ولا تُرسل العناوين أو عمليات البحث أو عناوين URL أو معرفات الحساب أو الملف الشخصي أو السمات المخصصة. الضيوف وملفات Kids والتصفح الخفي وإيقاف مفتاح Analytics تبقيها مغلقة دائمًا؛ والتبديل إلى أي منها يوقف الجمع ويتجاهل أي أثر قيد التقدم، لكن البيانات المرسلة بالفعل إلى Google لا يمكن استرجاعها من التطبيق. على Apple TV غير متاحة وتبقى مغلقة.';
+
+  @override
+  String get sourceTransparencyTitle => 'المصادر والجودة';
+
+  @override
+  String get sourceTransparencyBody =>
+      'ما يبلغه كل مصدر عن هذه الحلقة. غير معروف يعني لم يتم التحقق بعد، وليس أنه مفقود.';
+
+  @override
+  String get checkSources => 'فحص المصادر';
+
+  @override
+  String get checkingSources => 'جارٍ فحص المصادر…';
+
+  @override
+  String get sourceAvailable => 'متاح';
+
+  @override
+  String get sourceUnavailable => 'غير متاح';
+
+  @override
+  String get sourceHealthUnknown => 'لم يتم الفحص بعد';
+
+  @override
+  String get sourceResponding => 'يستجيب';
+
+  @override
+  String get sourceRespondingSlowly => 'يستجيب ببطء';
+
+  @override
+  String get sourceSkipped => 'تم التخطي حالياً';
+
+  @override
+  String get sourceRateLimited => 'تم تقييد المعدل — حاول لاحقاً';
+
+  @override
+  String get sourceQualityUnknown => 'الجودة غير معروفة';
+
+  @override
+  String sourceQualityList(String qualities) {
+    return 'الجودة: $qualities';
+  }
+
+  @override
+  String get sourceSubtitlesUnknown => 'الترجمات غير معروفة';
+
+  @override
+  String get sourceSubtitlesNone => 'لم يتم الإبلاغ عن ترجمات';
+
+  @override
+  String sourceSubtitlesList(String languages) {
+    return 'الترجمات: $languages';
+  }
+
+  @override
+  String get lastSuccessfulSource => 'آخر مصدر ناجح';
+
+  @override
+  String lastSuccessfulSourceValue(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String lastSuccessfulSourceQuality(String name, String quality, String time) {
+    return '$name · $quality · $time';
+  }
+
+  @override
+  String get sourceTransparencyEmpty => 'لا توجد مصادر لعرضها بعد';
+
+  @override
+  String sourceTransparencyRetryAt(String time) {
+    return 'حاول مرة أخرى بعد $time';
+  }
+
+  @override
+  String sourceRowSemantic(
+    String name,
+    String status,
+    String quality,
+    String subtitles,
+  ) {
+    return '$name. $status. $quality. $subtitles.';
+  }
+
+  @override
+  String sourceCheckedAt(String time) {
+    return 'تم الفحص $time';
+  }
 }

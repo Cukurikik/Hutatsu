@@ -7620,4 +7620,93 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Kids ではないプロフィールでログインし、シークレットがオフで、上記の Analytics スイッチがオンのとき、Hutatsu は Google Firebase Performance Monitoring に静的な名前のみのタイミングトレース（アプリ起動と画面描画）と、Firebase の自動的なアプリおよび端末のパフォーマンスデータを送信します。ネットワークリクエストの自動監視は無効で、タイトル、検索、URL、アカウントやプロフィールの ID、カスタム属性は送信されません。ゲスト、Kids プロフィール、シークレット、Analytics スイッチのオフでは常にオフのままです。これらに切り替えると収集が止まり、進行中のトレースは破棄されますが、すでに Google に送信されたデータはアプリから取り戻せません。Apple TV では利用できず、オフのままです。';
+
+  @override
+  String get sourceTransparencyTitle => 'ソースと画質';
+
+  @override
+  String get sourceTransparencyBody =>
+      'このエピソードについて各ソースが報告する内容です。不明は未確認という意味で、無いという意味ではありません。';
+
+  @override
+  String get checkSources => 'ソースを確認';
+
+  @override
+  String get checkingSources => 'ソースを確認中…';
+
+  @override
+  String get sourceAvailable => '利用可能';
+
+  @override
+  String get sourceUnavailable => '利用不可';
+
+  @override
+  String get sourceHealthUnknown => '未確認';
+
+  @override
+  String get sourceResponding => '応答あり';
+
+  @override
+  String get sourceRespondingSlowly => '応答が遅い';
+
+  @override
+  String get sourceSkipped => '今回はスキップ';
+
+  @override
+  String get sourceRateLimited => 'レート制限中 — 後でもう一度お試しください';
+
+  @override
+  String get sourceQualityUnknown => '画質不明';
+
+  @override
+  String sourceQualityList(String qualities) {
+    return '画質: $qualities';
+  }
+
+  @override
+  String get sourceSubtitlesUnknown => '字幕不明';
+
+  @override
+  String get sourceSubtitlesNone => '字幕の報告なし';
+
+  @override
+  String sourceSubtitlesList(String languages) {
+    return '字幕: $languages';
+  }
+
+  @override
+  String get lastSuccessfulSource => '最後に成功したソース';
+
+  @override
+  String lastSuccessfulSourceValue(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String lastSuccessfulSourceQuality(String name, String quality, String time) {
+    return '$name · $quality · $time';
+  }
+
+  @override
+  String get sourceTransparencyEmpty => '表示するソースはまだありません';
+
+  @override
+  String sourceTransparencyRetryAt(String time) {
+    return '$time 以降にもう一度お試しください';
+  }
+
+  @override
+  String sourceRowSemantic(
+    String name,
+    String status,
+    String quality,
+    String subtitles,
+  ) {
+    return '$name。$status。$quality。$subtitles。';
+  }
+
+  @override
+  String sourceCheckedAt(String time) {
+    return '確認 $time';
+  }
 }

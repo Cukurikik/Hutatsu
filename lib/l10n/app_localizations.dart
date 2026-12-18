@@ -13383,6 +13383,149 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When you are signed in with a non-Kids profile, incognito is off, and the Analytics switch above is on, Hutatsu sends Google Firebase Performance Monitoring timing traces with static names only (app startup and screen rendering) plus Firebase\'s automatic app and device performance data. Automatic network-request monitoring is disabled, and titles, searches, URLs, account or profile IDs, and custom attributes are not sent. Guests, Kids profiles, incognito, and turning the Analytics switch off always keep it off; switching to one of those stops collection and discards any trace in progress, but data already sent to Google cannot be recalled from the app. On Apple TV it is unavailable and stays off.'**
   String get performanceDisclosure;
+
+  /// No description provided for @sourceTransparencyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources & quality'**
+  String get sourceTransparencyTitle;
+
+  /// No description provided for @sourceTransparencyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What each source reports for this episode. Unknown means it has not been checked yet, not that it is missing.'**
+  String get sourceTransparencyBody;
+
+  /// No description provided for @checkSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Check sources'**
+  String get checkSources;
+
+  /// No description provided for @checkingSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking sources…'**
+  String get checkingSources;
+
+  /// No description provided for @sourceAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get sourceAvailable;
+
+  /// No description provided for @sourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get sourceUnavailable;
+
+  /// No description provided for @sourceHealthUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked yet'**
+  String get sourceHealthUnknown;
+
+  /// No description provided for @sourceResponding.
+  ///
+  /// In en, this message translates to:
+  /// **'Responding'**
+  String get sourceResponding;
+
+  /// No description provided for @sourceRespondingSlowly.
+  ///
+  /// In en, this message translates to:
+  /// **'Responding slowly'**
+  String get sourceRespondingSlowly;
+
+  /// No description provided for @sourceSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped for now'**
+  String get sourceSkipped;
+
+  /// No description provided for @sourceRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate-limited — try again later'**
+  String get sourceRateLimited;
+
+  /// No description provided for @sourceQualityUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality unknown'**
+  String get sourceQualityUnknown;
+
+  /// No description provided for @sourceQualityList.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality: {qualities}'**
+  String sourceQualityList(String qualities);
+
+  /// No description provided for @sourceSubtitlesUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles unknown'**
+  String get sourceSubtitlesUnknown;
+
+  /// No description provided for @sourceSubtitlesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No subtitles reported'**
+  String get sourceSubtitlesNone;
+
+  /// No description provided for @sourceSubtitlesList.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles: {languages}'**
+  String sourceSubtitlesList(String languages);
+
+  /// No description provided for @lastSuccessfulSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful source'**
+  String get lastSuccessfulSource;
+
+  /// No description provided for @lastSuccessfulSourceValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {time}'**
+  String lastSuccessfulSourceValue(String name, String time);
+
+  /// No description provided for @lastSuccessfulSourceQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {quality} · {time}'**
+  String lastSuccessfulSourceQuality(String name, String quality, String time);
+
+  /// No description provided for @sourceTransparencyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources to show yet'**
+  String get sourceTransparencyEmpty;
+
+  /// No description provided for @sourceTransparencyRetryAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again after {time}'**
+  String sourceTransparencyRetryAt(String time);
+
+  /// No description provided for @sourceRowSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}. {status}. {quality}. {subtitles}.'**
+  String sourceRowSemantic(
+    String name,
+    String status,
+    String quality,
+    String subtitles,
+  );
+
+  /// No description provided for @sourceCheckedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked {time}'**
+  String sourceCheckedAt(String time);
 }
 
 class _AppLocalizationsDelegate

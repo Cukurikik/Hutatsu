@@ -7784,4 +7784,93 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Saat kamu masuk dengan profil non-Kids, incognito mati, dan sakelar Analytics di atas aktif, Hutatsu mengirim ke Google Firebase Performance Monitoring jejak waktu dengan nama statis saja (startup aplikasi dan render layar) plus data performa otomatis aplikasi dan perangkat dari Firebase. Pemantauan otomatis permintaan jaringan dinonaktifkan, dan judul, pencarian, URL, ID akun atau profil, serta atribut kustom tidak dikirim. Tamu, profil Kids, incognito, dan mematikan sakelar Analytics selalu membuatnya mati; beralih ke salah satunya menghentikan pengumpulan dan membuang jejak yang sedang berjalan, tetapi data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Di Apple TV fitur ini tidak tersedia dan tetap mati.';
+
+  @override
+  String get sourceTransparencyTitle => 'Sumber & kualitas';
+
+  @override
+  String get sourceTransparencyBody =>
+      'Yang dilaporkan tiap sumber untuk episode ini. Tidak diketahui berarti belum diperiksa, bukan berarti tidak ada.';
+
+  @override
+  String get checkSources => 'Periksa sumber';
+
+  @override
+  String get checkingSources => 'Memeriksa sumber…';
+
+  @override
+  String get sourceAvailable => 'Tersedia';
+
+  @override
+  String get sourceUnavailable => 'Tidak tersedia';
+
+  @override
+  String get sourceHealthUnknown => 'Belum diperiksa';
+
+  @override
+  String get sourceResponding => 'Merespons';
+
+  @override
+  String get sourceRespondingSlowly => 'Merespons lambat';
+
+  @override
+  String get sourceSkipped => 'Dilewati untuk saat ini';
+
+  @override
+  String get sourceRateLimited => 'Kena batas laju — coba lagi nanti';
+
+  @override
+  String get sourceQualityUnknown => 'Kualitas tidak diketahui';
+
+  @override
+  String sourceQualityList(String qualities) {
+    return 'Kualitas: $qualities';
+  }
+
+  @override
+  String get sourceSubtitlesUnknown => 'Subtitle tidak diketahui';
+
+  @override
+  String get sourceSubtitlesNone => 'Tidak ada subtitle yang dilaporkan';
+
+  @override
+  String sourceSubtitlesList(String languages) {
+    return 'Subtitle: $languages';
+  }
+
+  @override
+  String get lastSuccessfulSource => 'Sumber terakhir yang berhasil';
+
+  @override
+  String lastSuccessfulSourceValue(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String lastSuccessfulSourceQuality(String name, String quality, String time) {
+    return '$name · $quality · $time';
+  }
+
+  @override
+  String get sourceTransparencyEmpty => 'Belum ada sumber untuk ditampilkan';
+
+  @override
+  String sourceTransparencyRetryAt(String time) {
+    return 'Coba lagi sesudah $time';
+  }
+
+  @override
+  String sourceRowSemantic(
+    String name,
+    String status,
+    String quality,
+    String subtitles,
+  ) {
+    return '$name. $status. $quality. $subtitles.';
+  }
+
+  @override
+  String sourceCheckedAt(String time) {
+    return 'Diperiksa $time';
+  }
 }

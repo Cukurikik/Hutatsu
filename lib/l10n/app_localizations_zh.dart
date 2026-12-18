@@ -7546,6 +7546,94 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       '当您使用非 Kids 个人资料登录、无痕模式关闭且上方 Analytics 开关打开时，Hutatsu 会向 Google Firebase Performance Monitoring 发送仅带静态名称的计时跟踪（应用启动和屏幕渲染）以及 Firebase 的自动应用和设备性能数据。自动网络请求监控已禁用，不会发送标题、搜索、URL、帐户或个人资料 ID 以及自定义属性。访客、Kids 个人资料、无痕模式和关闭 Analytics 开关始终使其保持关闭；切换到其中任一状态会停止收集并丢弃进行中的跟踪，但已发送给 Google 的数据无法从应用中撤回。在 Apple TV 上不可用并保持关闭。';
+
+  @override
+  String get sourceTransparencyTitle => '来源与画质';
+
+  @override
+  String get sourceTransparencyBody => '每个来源对本集的报告。未知表示尚未检查，并不表示缺失。';
+
+  @override
+  String get checkSources => '检查来源';
+
+  @override
+  String get checkingSources => '正在检查来源…';
+
+  @override
+  String get sourceAvailable => '可用';
+
+  @override
+  String get sourceUnavailable => '不可用';
+
+  @override
+  String get sourceHealthUnknown => '尚未检查';
+
+  @override
+  String get sourceResponding => '有响应';
+
+  @override
+  String get sourceRespondingSlowly => '响应缓慢';
+
+  @override
+  String get sourceSkipped => '暂时跳过';
+
+  @override
+  String get sourceRateLimited => '已限速 — 请稍后再试';
+
+  @override
+  String get sourceQualityUnknown => '画质未知';
+
+  @override
+  String sourceQualityList(String qualities) {
+    return '画质：$qualities';
+  }
+
+  @override
+  String get sourceSubtitlesUnknown => '字幕未知';
+
+  @override
+  String get sourceSubtitlesNone => '未报告字幕';
+
+  @override
+  String sourceSubtitlesList(String languages) {
+    return '字幕：$languages';
+  }
+
+  @override
+  String get lastSuccessfulSource => '上次成功的来源';
+
+  @override
+  String lastSuccessfulSourceValue(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String lastSuccessfulSourceQuality(String name, String quality, String time) {
+    return '$name · $quality · $time';
+  }
+
+  @override
+  String get sourceTransparencyEmpty => '暂无可显示的来源';
+
+  @override
+  String sourceTransparencyRetryAt(String time) {
+    return '请在 $time 后重试';
+  }
+
+  @override
+  String sourceRowSemantic(
+    String name,
+    String status,
+    String quality,
+    String subtitles,
+  ) {
+    return '$name。$status。$quality。$subtitles。';
+  }
+
+  @override
+  String sourceCheckedAt(String time) {
+    return '已检查 $time';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13788,4 +13876,92 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get performanceDisclosure =>
       '當您使用非 Kids 個人檔案登入、無痕模式關閉且上方 Analytics 開關開啟時，Hutatsu 會向 Google Firebase Performance Monitoring 傳送僅帶靜態名稱的計時追蹤（應用程式啟動和畫面渲染）以及 Firebase 的自動應用程式和裝置效能資料。自動網路請求監控已停用，不會傳送標題、搜尋、URL、帳戶或個人檔案 ID 以及自訂屬性。訪客、Kids 個人檔案、無痕模式和關閉 Analytics 開關始終使其保持關閉；切換到其中任一狀態會停止收集並丟棄進行中的追蹤，但已傳送給 Google 的資料無法從應用程式中撤回。在 Apple TV 上無法使用並保持關閉。';
+
+  @override
+  String get sourceTransparencyTitle => '來源與畫質';
+
+  @override
+  String get sourceTransparencyBody => '每個來源對本集的報告。未知表示尚未檢查，並不表示缺失。';
+
+  @override
+  String get checkSources => '檢查來源';
+
+  @override
+  String get checkingSources => '正在檢查來源…';
+
+  @override
+  String get sourceAvailable => '可用';
+
+  @override
+  String get sourceUnavailable => '不可用';
+
+  @override
+  String get sourceHealthUnknown => '尚未檢查';
+
+  @override
+  String get sourceResponding => '有回應';
+
+  @override
+  String get sourceRespondingSlowly => '回應緩慢';
+
+  @override
+  String get sourceSkipped => '暫時跳過';
+
+  @override
+  String get sourceRateLimited => '已限速 — 請稍後再試';
+
+  @override
+  String get sourceQualityUnknown => '畫質未知';
+
+  @override
+  String sourceQualityList(String qualities) {
+    return '畫質：$qualities';
+  }
+
+  @override
+  String get sourceSubtitlesUnknown => '字幕未知';
+
+  @override
+  String get sourceSubtitlesNone => '未報告字幕';
+
+  @override
+  String sourceSubtitlesList(String languages) {
+    return '字幕：$languages';
+  }
+
+  @override
+  String get lastSuccessfulSource => '上次成功的來源';
+
+  @override
+  String lastSuccessfulSourceValue(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String lastSuccessfulSourceQuality(String name, String quality, String time) {
+    return '$name · $quality · $time';
+  }
+
+  @override
+  String get sourceTransparencyEmpty => '暫無可顯示的來源';
+
+  @override
+  String sourceTransparencyRetryAt(String time) {
+    return '請在 $time 後重試';
+  }
+
+  @override
+  String sourceRowSemantic(
+    String name,
+    String status,
+    String quality,
+    String subtitles,
+  ) {
+    return '$name。$status。$quality。$subtitles。';
+  }
+
+  @override
+  String sourceCheckedAt(String time) {
+    return '已檢查 $time';
+  }
 }
