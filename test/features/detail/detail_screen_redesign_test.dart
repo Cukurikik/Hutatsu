@@ -98,6 +98,9 @@ class _StubSourceRepository implements SourceRepository {
   void prefetch(EpisodeUrl url, {SourceId? sourceId}) {}
 
   @override
+  Future<void> prefetchAndWait(EpisodeUrl url, {SourceId? sourceId}) async {}
+
+  @override
   void cancelPrefetch(EpisodeUrl url, {SourceId? sourceId}) {}
 
   @override

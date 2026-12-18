@@ -88,6 +88,27 @@ class _SweepSrc implements SourceRepository {
     if (sourceId == 'src-b') return const [VideoSource(url: WebUrl('https://b/stream'))];
     return const [];
   }
+
+  /// Speculative warm calls and cancels, for prefetchMatched tests.
+  final speculativeLog = <String>[];
+  final cancelledSpeculative = <String>[];
+  Completer<List<VideoSource>>? speculativeGate;
+
+  @override
+  Future<List<VideoSource>> sourcesSpeculative(
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
+  }) {
+    speculativeLog.add('speculative:$episodeUrl:$sourceId');
+    final gate = speculativeGate;
+    if (gate != null) return gate.future;
+    return sources(episodeUrl, sourceId: sourceId, fast: true);
+  }
+
+  @override
+  void cancelPrefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
+    cancelledSpeculative.add('cancel:$episodeUrl:$sourceId');
+  }
 }
 
 void main() {
@@ -306,6 +327,104 @@ void main() {
     expect(streams, isEmpty);
     expect(src.log.where((call) => call.startsWith('sources:')), isEmpty);
     expect(src.log.where((call) => call.endsWith(':src-b')), isEmpty);
+  });
+
+  group('prefetchMatched (Detail Z prefetch)', () {
+    _SweepSrc sweepSrc({required bool aHasEp2}) => _SweepSrc(
+      aEps: [
+        const Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
+        if (aHasEp2)
+          const Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://a/2')),
+      ],
+      bEps: const [
+        Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+        Episode(id: EntityId('2'), title: 'Ep 2', number: 2, url: WebUrl('https://b/2')),
+      ],
+    );
+
+    PlaybackResolver resolverFor(_SweepSrc src) {
+      final matcher = SourceMatcher(
+        sources: src,
+        store: store,
+        prefs: prefs,
+        candidates: (_) =>
+            src.loadedSources.map((e) => (id: EntityId(e.id), name: e.name)).toList(),
+      );
+      return resolver(sources: src, matcher: matcher);
+    }
+
+    test('matched source empty: no Auto Resolve sweep (H1)', () async {
+      final src = sweepSrc(aHasEp2: false);
+      final r = resolverFor(src);
+      final streams = await r.prefetchMatched(
+        EpisodeUrl(_ep2),
+        SourceId('src-a'),
+      );
+      expect(streams, isEmpty);
+      // src-b was never searched, listed or resolved on the guess.
+      expect(src.log.where((call) => call.endsWith(':src-b')), isEmpty);
+      expect(src.speculativeLog, isEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+    });
+
+    test('cancel drops the guessed winner and its stream entry (H2)',
+        () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src);
+      final streams = await r.prefetchMatched(
+        EpisodeUrl(_ep2),
+        SourceId('src-a'),
+      );
+      expect(streams, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+      // Dropped under the source's own episode URL, not the zm:// URL.
+      expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+    });
+
+    test('cancel keeps an explicit Play winner', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src);
+      await r.resolveForPlayback(EpisodeUrl(_ep2));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      await r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+    });
+
+    test('cancel in flight: late result writes no winner', () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await warm, isEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+    });
+
+    test('re-prefetch after cancel revives the running warm', () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final first = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      final second = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await first, isNotEmpty);
+      expect(await second, isNotEmpty);
+      // One speculative resolve for both schedules.
+      expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+    });
   });
 
   test('throws EpisodeNotAvailable when episode missing everywhere', () async {

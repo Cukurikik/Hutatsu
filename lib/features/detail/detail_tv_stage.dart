@@ -54,6 +54,7 @@ extension DetailScreenTvStage on DetailScreenTvState {
       genres: [...widget.item.genres, ...detail.genres],
       ageRating: state.badges?.ageRating,
     )) {
+      widget.onPrefetchCancel?.call();
       return const DetailKidsBlocked();
     }
     final item = widget.item;
@@ -68,13 +69,22 @@ extension DetailScreenTvStage on DetailScreenTvState {
     // Resume / play label (mirrors _DetailViewState._buildBody).
     final resume = resumeTarget(eps);
     final resumeIdx = resume.index;
-    if (eps.isNotEmpty &&
-        detail.type != ProviderType.manga &&
-        detail.type != ProviderType.novel) {
+    if (eps.isNotEmpty && detail.type != ProviderType.novel) {
+      // Manga warms the chapter after the READING resume point, same
+      // as the phone: the video resume target knows nothing about
+      // read marks, so it must not decide the chapter guess.
+      final prefetchResumeIdx = detail.type == ProviderType.manga
+          ? readResumeIndex(
+              eps,
+              sourceId: detail.sourceId.isNotEmpty
+                  ? detail.sourceId
+                  : item.sourceId,
+            ).index
+          : resumeIdx;
       widget.onDetailPrefetch?.call(
         DetailPrefetchRequest(
           detail: detail,
-          resumeIndex: resumeIdx,
+          resumeIndex: prefetchResumeIdx,
           category: category,
           ageRating: state.badges?.ageRating,
         ),

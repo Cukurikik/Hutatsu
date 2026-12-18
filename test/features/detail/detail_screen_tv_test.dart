@@ -28,7 +28,10 @@ import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/title_prefs.dart';
 import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/provider/base_provider.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/reading/read_history.dart';
+import 'package:hutatsu/core/reading/read_store.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
@@ -67,6 +70,9 @@ class _StubSourceRepository implements SourceRepository {
 
   @override
   void prefetch(EpisodeUrl url, {SourceId? sourceId}) {}
+
+  @override
+  Future<void> prefetchAndWait(EpisodeUrl url, {SourceId? sourceId}) async {}
 
   @override
   void cancelPrefetch(EpisodeUrl url, {SourceId? sourceId}) {}
@@ -220,6 +226,54 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
     MalId? malId,
     double? episodeNumber,
   }) async => null;
+}
+
+/// ReadStore with chapter c1 finished — read-resume lands on c2.
+class _FakeReadStore implements ReadStore {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  ({int pos, int total})? get(
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId,
+  ) => chapterId == 'c1' ? (pos: 10, total: 10) : null;
+
+  @override
+  bool finished(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
+      chapterId == 'c1';
+}
+
+class _FakeReadHistory implements ReadHistory {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  ReadEntry? get(SourceId sourceId, ShowId showId) => null;
+}
+
+/// Kids profile store for the blocked-page cancel test.
+class _KidsProfileStore implements ViewerProfileStore {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  final ValueNotifier<ViewerProfile?> active = ValueNotifier(
+    const ViewerProfile(id: EntityId('kids'), name: 'Kids', isKids: true),
+  );
+
+  @override
+  final ValueNotifier<int> identityRevision = ValueNotifier(0);
+
+  @override
+  final ValueNotifier<int> contextRevision = ValueNotifier(0);
+
+  @override
+  bool get isLoadedForCurrentUser => true;
+
+  @override
+  ViewerProfile get activeProfile => active.value!;
 }
 
 // ── Test data ─────────────────────────────────────────────────────────────────
@@ -450,6 +504,95 @@ void main() {
           .widgetList<TvFocusable>(find.byType(TvFocusable))
           .toList();
       expect(focusables.length, greaterThanOrEqualTo(7));
+    },
+  );
+
+  testWidgets(
+    'TV manga prefetches from the reading resume point (M2)',
+    (tester) async {
+      sl.registerSingleton<ReadStore>(_FakeReadStore());
+      sl.registerSingleton<ReadHistory>(_FakeReadHistory());
+      const mangaItem = MediaItem(
+        id: EntityId('manga-show'),
+        title: 'Test Manga',
+        url: WebUrl('http://test/manga'),
+        type: ProviderType.manga,
+        sourceId: SourceId('test'),
+      );
+      const mangaDetail = MediaDetail(
+        id: EntityId('manga-show'),
+        title: 'Test Manga',
+        url: WebUrl('http://test/manga'),
+        type: ProviderType.manga,
+        sourceId: SourceId('test'),
+        episodes: [
+          Episode(id: EntityId('c1'), title: 'Chapter 1', url: WebUrl('/c1'), number: 1),
+          Episode(id: EntityId('c2'), title: 'Chapter 2', url: WebUrl('/c2'), number: 2),
+          Episode(id: EntityId('c3'), title: 'Chapter 3', url: WebUrl('/c3'), number: 3),
+        ],
+      );
+      final mangaCubit = DetailCubit(
+        repo: _StubSourceRepository(mangaDetail),
+        url: mangaItem.url,
+        sourceId: mangaItem.sourceId,
+        prefs: _FakeTitlePrefs(),
+      );
+      await mangaCubit.load();
+      addTearDown(mangaCubit.close);
+      final prefetches = <DetailPrefetchRequest>[];
+      await tester.pumpWidget(
+        BlocProvider<DetailCubit>.value(
+          value: mangaCubit,
+          child: MaterialApp(
+            home: DetailScreenTv(
+              item: mangaItem,
+              onDetailPrefetch: prefetches.add,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(prefetches, isNotEmpty);
+      // c1 finished reading → resume is c2 (index 1); the parent warms
+      // the chapter after it. The video resume target would say 0.
+      for (final request in prefetches) {
+        expect(request.resumeIndex, 1);
+        expect(request.detail.type, ProviderType.manga);
+      }
+    },
+  );
+
+  testWidgets(
+    'TV Kids-blocked page cancels the parent prefetch plan (M3)',
+    (tester) async {
+      sl.registerSingleton<ViewerProfileStore>(_KidsProfileStore());
+      final adultDetail = _testDetail.copyWith(
+        genres: const ['Hentai'],
+        isAdult: true,
+      );
+      final adultCubit = DetailCubit(
+        repo: _StubSourceRepository(adultDetail),
+        url: _testItem.url,
+        sourceId: _testItem.sourceId,
+        prefs: _FakeTitlePrefs(),
+      );
+      await adultCubit.load();
+      addTearDown(adultCubit.close);
+      var cancels = 0;
+      await tester.pumpWidget(
+        BlocProvider<DetailCubit>.value(
+          value: adultCubit,
+          child: MaterialApp(
+            home: DetailScreenTv(
+              item: _testItem,
+              onPrefetchCancel: () => cancels++,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(cancels, greaterThan(0));
     },
   );
 

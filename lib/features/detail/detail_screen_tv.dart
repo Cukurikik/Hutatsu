@@ -41,12 +41,22 @@ import 'detail_tv_backdrop.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 class DetailScreenTv extends StatefulWidget {
-  const DetailScreenTv({super.key, required this.item, this.onDetailPrefetch});
+  const DetailScreenTv({
+    super.key,
+    required this.item,
+    this.onDetailPrefetch,
+    this.onPrefetchCancel,
+  });
   final MediaItem item;
 
   /// Predictive-prefetch request sink owned by the parent screen, which
   /// holds the gate and cancel token for the whole Detail visit.
   final ValueChanged<DetailPrefetchRequest>? onDetailPrefetch;
+
+  /// Cancels the parent's prefetch plan (cache included) when this
+  /// page turns Kids-blocked on detail/badge evidence the parent
+  /// could not see from the item alone.
+  final VoidCallback? onPrefetchCancel;
 
   @override
   State<DetailScreenTv> createState() => DetailScreenTvState();
@@ -384,6 +394,7 @@ class DetailScreenTvState extends State<DetailScreenTv> {
         if (kidsClass == DetailKidsClassification.blocked ||
             (kidsClass == DetailKidsClassification.unknown &&
                 state is DetailFailureState)) {
+          widget.onPrefetchCancel?.call();
           return const DetailKidsBlocked();
         }
         if (kidsClass == DetailKidsClassification.unknown &&

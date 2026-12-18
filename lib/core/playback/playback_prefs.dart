@@ -251,6 +251,13 @@ class PlaybackPrefs {
   /// surfaces gated by it (Echo music playback, R59 review
   /// HIGH-1) can stop immediately instead of at next use.
   static final nsfwSourcesChanges = ValueNotifier<int>(0);
+
+  /// Bumped whenever ANY of the three NSFW switches ([nsfwSources],
+  /// [adultMetadata], [showNsfwAniyomi]) changes, so a live gate that
+  /// reads them per ecosystem (Detail predictive prefetch) can cancel
+  /// speculative work the moment its switch flips off, instead of at
+  /// the next rebuild or target boundary.
+  static final nsfwSwitchChanges = ValueNotifier<int>(0);
   static const String boxName = 'playback_prefs';
   static const PlayerId androidPlayerId = PlayerId('zangetsu.android.player');
 
@@ -1111,6 +1118,7 @@ class PlaybackPrefs {
   Future<void> setNsfwSources(bool value) async {
     await _box.put('nsfwSources', value);
     nsfwSourcesChanges.value++;
+    nsfwSwitchChanges.value++;
   }
 
   /// Whether the metadata catalogues may return adult (18+) titles.
@@ -1123,7 +1131,10 @@ class PlaybackPrefs {
   bool get adultMetadata => Hive.isBoxOpen(boxName)
       ? _box.get('adultMetadata', defaultValue: false) == true
       : false;
-  Future<void> setAdultMetadata(bool value) => _box.put('adultMetadata', value);
+  Future<void> setAdultMetadata(bool value) async {
+    await _box.put('adultMetadata', value);
+    nsfwSwitchChanges.value++;
+  }
 
   /// Whether Aniyomi sources flagged as NSFW (18+) are shown in the source
   /// list and switcher. Off by default, like [nsfwSources] (ronde 45); a
@@ -1135,8 +1146,10 @@ class PlaybackPrefs {
   bool get showNsfwAniyomi => Hive.isBoxOpen(boxName)
       ? _box.get('showNsfwAniyomi', defaultValue: false) == true
       : false;
-  Future<void> setShowNsfwAniyomi(bool value) =>
-      _box.put('showNsfwAniyomi', value);
+  Future<void> setShowNsfwAniyomi(bool value) async {
+    await _box.put('showNsfwAniyomi', value);
+    nsfwSwitchChanges.value++;
+  }
 
   /// Whether the iOS Live Activity may show a real title on the Lock
   /// Screen (ronde 72). Off by default; even when on, only titles the

@@ -77,7 +77,9 @@ import '../../core/repository/source_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/trailer/trailer_service.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/zmode/match_store.dart';
+import '../../core/zmode/playback_resolver.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/aniyomi/aniyomi_image_provider.dart';
 import '../../core/kotatsu/kotatsu_image_provider.dart';
@@ -456,6 +458,19 @@ class _DetailViewState extends State<_DetailView>
     // Leaving before the stay-delay elapsed: no viewer is here to warm a menu
     // for, so the pending resolve never starts.
     _scope.addDisposable(_prefetchCoordinator.cancel);
+    // A gate flip AFTER the stay-delay fired (incognito on, profile
+    // switch into Kids, an NSFW switch off) must cancel the plan and
+    // drop its cache at once — not merely stop the next target while
+    // the already-warmed entries stay consumable.
+    void recheckPrefetchGate() => _prefetchCoordinator.recheckGate();
+    _scope.addListener(IncognitoMode.notifier, recheckPrefetchGate);
+    _scope.addListener(PlaybackPrefs.nsfwSwitchChanges, recheckPrefetchGate);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final profiles = sl<ViewerProfileStore>();
+      _scope.addListener(profiles.active, recheckPrefetchGate);
+      _scope.addListener(profiles.identityRevision, recheckPrefetchGate);
+      _scope.addListener(profiles.contextRevision, recheckPrefetchGate);
+    }
     // Back to generic "Browsing" when leaving the detail.
     _scope.addDisposable(() {
       if (sl.isRegistered<DiscordRpc>()) sl<DiscordRpc>().setBrowsing();
@@ -621,15 +636,18 @@ class _DetailViewState extends State<_DetailView>
   /// episode after it (video), or the ONE chapter after the reading
   /// resume point (manga). Bounded, background-lane, and gated
   /// fail-closed — Kids needs proven-safe, incognito warms nothing, an
-  /// adult title needs NSFW allowed, and a source in its fresh
-  /// dead/blacklist window is never probed on a guess.
+  /// adult title needs its own ecosystem's NSFW switch, and a source
+  /// in its fresh search-dead window is never probed on a guess (that
+  /// window proves a hard search error only; a 429/blocked source
+  /// reads as alive in the health store and is not skipped by it).
   ///
   /// Only starts after the viewer has demonstrably stayed on the page.
-  /// Z Mode only warms when a source is already matched, so opening a
-  /// detail page never starts an Auto Resolve sweep. The gate is
-  /// re-read live when the stay-delay fires and before each target, so
-  /// a profile/incognito/NSFW flip during the wait drops the plan;
-  /// leaving the page cancels it and drops anything it cached.
+  /// Z Mode warms through the already-matched source ONLY, via the
+  /// resolver's matched-only prefetch: an empty matched answer never
+  /// falls back to an Auto Resolve sweep. The gate is re-read live
+  /// when the stay-delay fires, before each target, and from the
+  /// incognito/profile/NSFW listeners, so a flip at any point drops
+  /// the plan and its cache; leaving the page does the same.
   void _scheduleDetailPrefetch(DetailPrefetchRequest request) {
     final item = widget.item;
     final detail = request.detail;
@@ -685,12 +703,20 @@ class _DetailViewState extends State<_DetailView>
             detailIsAdult: detail.isAdult,
             genres: [...item.genres, ...detail.genres],
             ageRating: request.ageRating,
-            // Fail closed when prefs are unavailable: adult warms nothing.
+            // Per ecosystem, never an OR across switches: a metadata
+            // title needs adultMetadata plus its resolving source's
+            // switch, an Aniyomi source needs showNsfwAniyomi, every
+            // other source needs nsfwSources. Fail closed when prefs
+            // are unavailable: adult warms nothing.
             nsfwAllowed:
                 prefs != null &&
-                (prefs.nsfwSources ||
-                    prefs.adultMetadata ||
-                    prefs.showNsfwAniyomi),
+                detailPrefetchNsfwAllowed(
+                  titleIsMetadata: zMode,
+                  effectiveSourceId: effectiveSourceId,
+                  nsfwSources: prefs.nsfwSources,
+                  adultMetadata: prefs.adultMetadata,
+                  showNsfwAniyomi: prefs.showNsfwAniyomi,
+                ),
             sourceSkippable:
                 health?.isSkippable(EntityId(effectiveSourceId)) ?? false,
           ) ==
@@ -723,44 +749,62 @@ class _DetailViewState extends State<_DetailView>
               ),
             );
           } else if (zMode) {
+            // Matched-only, fail-closed: the resolver warms exactly
+            // the matched source and an empty answer stops there —
+            // never an Auto Resolve sweep over every candidate.
             // Sequential: the next episode only warms if this one
             // settled and the viewer (and gate) are still here.
+            if (!sl.isRegistered<PlaybackResolver>()) return;
             await ProviderManager.inBackground(
               () => inProviderCaller(
-                () => sl<CatalogueRepository>().sources(
+                () => sl<PlaybackResolver>().prefetchMatched(
                   EpisodeUrl(episode.url),
-                  sourceId: effectiveSourceId,
-                  fast: true,
+                  effectiveSourceId,
+                  category: request.category,
                 ),
                 live,
               ),
             ).catchError((_) => <VideoSource>[]);
           } else {
-            // One-shot 2-minute prefetch entry; the background lane
-            // serialises JS-provider calls behind the viewer's taps,
-            // and a queued call is abandoned if the viewer leaves.
-            ProviderManager.inBackground(() async {
-              await inProviderCaller(() async {
-                sl<SourceRepository>().prefetch(
+            // One-shot 2-minute prefetch entry, awaited so the two
+            // targets warm SEQUENTIALLY: the next guess only starts
+            // once this one settled and the gate is still open. The
+            // background lane serialises JS-provider calls behind the
+            // viewer's taps, and a queued call is abandoned if the
+            // viewer leaves.
+            await ProviderManager.inBackground(
+              () => inProviderCaller(
+                () => sl<SourceRepository>().prefetchAndWait(
                   EpisodeUrl(episode.url),
                   sourceId: effectiveSourceId,
-                );
-              }, live);
-            }).catchError((_) {});
+                ),
+                live,
+              ),
+            ).catchError((_) {});
           }
         }
       },
       onCancel: () {
-        if (!sl.isRegistered<SourceRepository>()) return;
-        final repo = sl<SourceRepository>();
         for (final episode in targetEpisodes) {
           if (isManga) {
-            repo.forgetWarmedPages(
+            if (!sl.isRegistered<SourceRepository>()) return;
+            sl<SourceRepository>().forgetWarmedPages(
               ChapterUrl(episode.url),
               sourceId: effectiveSourceId,
             );
+          } else if (zMode) {
+            // The guess landed under the source's own episode URL
+            // plus the winner map; only the resolver knows both keys.
+            // Explicit Play cache for the same episode survives.
+            if (!sl.isRegistered<PlaybackResolver>()) return;
+            sl<PlaybackResolver>().cancelPrefetchedMatched(
+              EpisodeUrl(episode.url),
+              category: request.category,
+              sourceId: effectiveSourceId,
+            );
           } else {
-            repo.cancelPrefetch(
+            if (!sl.isRegistered<SourceRepository>()) return;
+            sl<SourceRepository>().cancelPrefetch(
               EpisodeUrl(episode.url),
               sourceId: effectiveSourceId,
             );
@@ -1028,6 +1072,9 @@ class _DetailViewState extends State<_DetailView>
         onDetailPrefetch: Platform.isAndroid
             ? _scheduleDetailPrefetch
             : null,
+        // TV Kids-blocked (detail/badge evidence) must cancel the
+        // coordinator the parent owns, cache included.
+        onPrefetchCancel: _prefetchCoordinator.cancel,
       );
     }
     _heroHeight = _heroFor(context);
@@ -1044,6 +1091,7 @@ class _DetailViewState extends State<_DetailView>
       if (pending is DetailFailureState) {
         // Error before classification: blocked, never the opening
         // preview's art/title flash.
+        _prefetchCoordinator.cancel();
         return const DetailKidsBlocked();
       }
       if (pending.detail == null) {
@@ -1066,6 +1114,7 @@ class _DetailViewState extends State<_DetailView>
             genres: [...widget.item.genres, ...openingDetail.genres],
             ageRating: opening.badges?.ageRating,
           )) {
+        _prefetchCoordinator.cancel();
         return const DetailKidsBlocked();
       }
       return _DetailOpeningPreview(item: widget.item, heroHeight: _heroHeight);

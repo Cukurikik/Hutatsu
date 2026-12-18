@@ -91,6 +91,74 @@ void main() {
     });
   });
 
+  group('detailPrefetchNsfwAllowed per ecosystem', () {
+    bool allowed({
+      bool titleIsMetadata = false,
+      String source = 'src-a',
+      bool nsfwSources = false,
+      bool adultMetadata = false,
+      bool showNsfwAniyomi = false,
+    }) => detailPrefetchNsfwAllowed(
+      titleIsMetadata: titleIsMetadata,
+      effectiveSourceId: source,
+      nsfwSources: nsfwSources,
+      adultMetadata: adultMetadata,
+      showNsfwAniyomi: showNsfwAniyomi,
+    );
+
+    test('a general source needs nsfwSources, not the other switches', () {
+      expect(allowed(nsfwSources: true), isTrue);
+      expect(allowed(adultMetadata: true), isFalse);
+      expect(allowed(showNsfwAniyomi: true), isFalse);
+      expect(allowed(), isFalse);
+    });
+
+    test('an Aniyomi source needs showNsfwAniyomi only', () {
+      expect(allowed(source: 'ani:123', showNsfwAniyomi: true), isTrue);
+      expect(allowed(source: 'ani:123', nsfwSources: true), isFalse);
+      expect(allowed(source: 'ani:123', adultMetadata: true), isFalse);
+    });
+
+    test('a metadata title needs adultMetadata AND its source switch', () {
+      expect(
+        allowed(titleIsMetadata: true, adultMetadata: true, nsfwSources: true),
+        isTrue,
+      );
+      expect(allowed(titleIsMetadata: true, nsfwSources: true), isFalse);
+      expect(allowed(titleIsMetadata: true, adultMetadata: true), isFalse);
+      expect(
+        allowed(
+          titleIsMetadata: true,
+          source: 'ani:123',
+          adultMetadata: true,
+          showNsfwAniyomi: true,
+        ),
+        isTrue,
+      );
+      expect(
+        allowed(
+          titleIsMetadata: true,
+          source: 'ani:123',
+          adultMetadata: true,
+          nsfwSources: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('an unknown source fails closed', () {
+      expect(
+        allowed(
+          source: '',
+          nsfwSources: true,
+          adultMetadata: true,
+          showNsfwAniyomi: true,
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('detailPrefetchTargetIndices', () {
     final eps = [_ep(1), _ep(2), _ep(3), _ep(4)];
 
@@ -124,7 +192,11 @@ void main() {
       );
     });
 
-    test('unavailable rows are skipped, never resolved on a guess', () {
+    // Changed from [0, 2] / [2] (review M5): warming BEHIND an
+    // unavailable row spends a resolve on an episode the viewer
+    // cannot reach next, and an unavailable resume means Play has
+    // nothing to start at all.
+    test('unavailable rows are never jumped over or warmed behind', () {
       final mixed = [_ep(1), _ep(2, available: false), _ep(3)];
       expect(
         detailPrefetchTargetIndices(
@@ -132,7 +204,7 @@ void main() {
           resumeIndex: 0,
           type: ProviderType.anime,
         ),
-        [0, 2],
+        [0],
       );
       expect(
         detailPrefetchTargetIndices(
@@ -140,7 +212,16 @@ void main() {
           resumeIndex: 1,
           type: ProviderType.anime,
         ),
-        [2],
+        isEmpty,
+      );
+      // Manga behind an unavailable resume chapter: nothing either.
+      expect(
+        detailPrefetchTargetIndices(
+          episodes: mixed,
+          resumeIndex: 1,
+          type: ProviderType.manga,
+        ),
+        isEmpty,
       );
     });
 
@@ -307,6 +388,57 @@ void main() {
         coordinator.cancel();
         expect(cancels, 1);
     });
+
+    testWidgets('gate flip after start: recheckGate cancels and drops cache',
+      (tester) async {
+        await tester.pumpWidget(const SizedBox());
+        final coordinator = DetailPrefetchCoordinator();
+        var allowed = true;
+        var cancels = 0;
+        coordinator.schedule(
+          key: 'title-a',
+          delay: delay,
+          stillAllowed: () => allowed,
+          run: (_) async {},
+          onCancel: () => cancels++,
+        );
+        await tester.pump(delay); // plan has started and cached
+        expect(coordinator.recheckGate(), isTrue);
+        expect(cancels, 0);
+        // Incognito / Kids / NSFW flip: the listener rechecks at once.
+        allowed = false;
+        expect(coordinator.recheckGate(), isFalse);
+        expect(cancels, 1);
+        expect(coordinator.hasPlan, isFalse);
+        // Idempotent: a second flip notification drops nothing more.
+        expect(coordinator.recheckGate(), isFalse);
+        expect(cancels, 1);
+      });
+
+    testWidgets('same-key rebuild with closed gate cancels a started plan',
+      (tester) async {
+        await tester.pumpWidget(const SizedBox());
+        final coordinator = DetailPrefetchCoordinator();
+        var cancels = 0;
+        coordinator.schedule(
+          key: 'title-a',
+          delay: delay,
+          stillAllowed: () => true,
+          run: (_) async {},
+          onCancel: () => cancels++,
+        );
+        await tester.pump(delay);
+        // Adult badge lands: same plan, gate now closed.
+        coordinator.schedule(
+          key: 'title-a',
+          delay: delay,
+          stillAllowed: () => false,
+          run: (_) async {},
+          onCancel: () => cancels++,
+        );
+        expect(cancels, 1);
+        expect(coordinator.hasPlan, isFalse);
+      });
 
     testWidgets('a failing warm is silent, next plan still runs',
       (tester) async {

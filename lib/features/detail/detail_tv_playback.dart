@@ -17,6 +17,9 @@ import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/watch_history.dart';
+import '../../core/reading/chapter_nav.dart';
+import '../../core/reading/read_history.dart';
+import '../../core/reading/read_store.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../player/tv_playback_launch.dart';
 import 'cubit/detail_cubit.dart';
@@ -128,6 +131,60 @@ extension DetailScreenTvPlayback on DetailScreenTvState {
       for (var j = 0; j < eps.length; j++) {
         final n = eps[j].number?.toInt();
         if (n != null && n > p) return (index: j, hasResume: true);
+      }
+    }
+    return (index: 0, hasResume: false);
+  }
+
+  /// Reading counterpart of [resumeTarget], mirroring the phone's
+  /// read-resume rule: highest chapter carrying a saved reading
+  /// position (advancing past it once finished, staying with its
+  /// scanlation group), else the cloud-synced last-read chapter,
+  /// else chapter 0. TV manga prefetch warms the chapter after this
+  /// point, exactly like the phone.
+  ({int index, bool hasResume}) readResumeIndex(
+    List<Episode> chapters, {
+    required SourceId sourceId,
+  }) {
+    if (chapters.isEmpty) return (index: 0, hasResume: false);
+    if (!sl.isRegistered<ReadStore>()) {
+      return (index: 0, hasResume: false);
+    }
+    final store = sl<ReadStore>();
+    int? highestMarked;
+    for (var j = 0; j < chapters.length; j++) {
+      if (store.get(sourceId, ShowId(widget.item.id), ChapterId(chapters[j].id)) !=
+          null) {
+        highestMarked = j;
+      }
+    }
+    if (highestMarked != null) {
+      if (!store.finished(
+        sourceId,
+        ShowId(widget.item.id),
+        ChapterId(chapters[highestMarked].id),
+      )) {
+        return (index: highestMarked, hasResume: true);
+      }
+      final next =
+          adjacentChapterIndex(chapters, highestMarked, step: 1) ??
+          highestMarked;
+      return (index: next, hasResume: true);
+    }
+    if (!sl.isRegistered<ReadHistory>()) {
+      return (index: 0, hasResume: false);
+    }
+    final entry = sl<ReadHistory>().get(sourceId, ShowId(widget.item.id));
+    if (entry != null) {
+      var idx = chapters.indexWhere((c) => c.id == EntityId(entry.chapterId));
+      if (idx < 0) {
+        idx = chapters.indexWhere((c) => c.url == WebUrl(entry.chapterUrl));
+      }
+      if (idx >= 0) {
+        if (entry.finished) {
+          idx = adjacentChapterIndex(chapters, idx, step: 1) ?? idx;
+        }
+        return (index: idx, hasResume: true);
       }
     }
     return (index: 0, hasResume: false);

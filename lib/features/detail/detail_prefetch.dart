@@ -63,6 +63,34 @@ bool detailPrefetchAdultEvidence({
   return detailAgeRatingIsAdult(ageRating);
 }
 
+/// Whether the NSFW switches allow warming an ADULT title through
+/// [effectiveSourceId], per ecosystem — never an OR across switches.
+///
+/// The three switches guard different ecosystems, so one being on must
+/// not license speculative work in another:
+/// - a metadata (Z Mode) title needs [adultMetadata] for the title
+///   itself AND the switch of the source that will actually resolve;
+/// - an Aniyomi (`ani:`) source needs [showNsfwAniyomi];
+/// - every other source (JS, CloudStream, Mihon, Mangayomi, …) needs
+///   the general [nsfwSources].
+///
+/// Unknown/empty source ids fail closed.
+bool detailPrefetchNsfwAllowed({
+  required bool titleIsMetadata,
+  required String effectiveSourceId,
+  required bool nsfwSources,
+  required bool adultMetadata,
+  required bool showNsfwAniyomi,
+}) {
+  if (effectiveSourceId.trim().isEmpty) return false;
+  final sourceAllowed = effectiveSourceId.startsWith('ani:')
+      ? showNsfwAniyomi
+      : nsfwSources;
+  if (!sourceAllowed) return false;
+  if (titleIsMetadata && !adultMetadata) return false;
+  return true;
+}
+
 /// The fail-closed gate for speculative work.
 ///
 /// - Incognito blocks everything: a background resolve writes stream/page
@@ -72,9 +100,11 @@ bool detailPrefetchAdultEvidence({
 ///   unknown blocks, exactly like adult.
 /// - An adult title additionally needs NSFW allowed; with it off, an
 ///   adult title that reached Detail some other way warms nothing.
-/// - A source inside its fresh dead/blacklist window is never probed
-///   speculatively; that window is also how a 429-ing source is left
-///   alone until its recheck time.
+/// - A source inside its fresh search-dead window is never probed
+///   speculatively. That is ALL [sourceSkippable] proves: the health
+///   store only marks a source dead on a hard search error, so a
+///   429 / Cloudflare-blocked / timed-out source reads as alive there
+///   and is NOT skipped by this gate.
 DetailPrefetchBlock detailPrefetchBlock({
   required bool incognito,
   required bool isKids,
@@ -112,14 +142,19 @@ DetailPrefetchBlock detailPrefetchBlock({
 /// Episode/chapter indices worth warming, in order, at most two.
 ///
 /// Video: the resume episode (what Play opens — the pre-existing warm)
-/// plus the next AVAILABLE episode after it, so finishing one episode
+/// plus the episode immediately after it, so finishing one episode
 /// does not start the next resolve from cold. Unavailable rows (not
-/// aired / not on the matched source) are never resolved speculatively.
+/// aired / not on the matched source) are never resolved speculatively,
+/// and never jumped over either: warming the episode BEHIND an
+/// unavailable one spends a resolve on a guess the viewer cannot reach
+/// next, and an unavailable resume episode means Play itself has
+/// nothing to start, so nothing behind it is warmed at all.
 ///
 /// Manga: only the chapter after the reading resume point, staying with
 /// the scanlation group being read. The resume chapter itself is what
 /// the reader is about to fetch explicitly; warming both would double
-/// an 8–14s page-list fetch for a guess.
+/// an 8–14s page-list fetch for a guess. An unavailable resume chapter
+/// warms nothing behind it, same as video.
 ///
 /// Novel: nothing. Chapter text has no cache to warm into, so a
 /// speculative fetch would spend data and keep nothing.
@@ -132,6 +167,7 @@ List<int> detailPrefetchTargetIndices({
   bool usable(Episode e) => e.available && e.url.trim().isNotEmpty;
   switch (type) {
     case ProviderType.manga:
+      if (!usable(episodes[resumeIndex])) return const [];
       final next = adjacentChapterIndex(episodes, resumeIndex, step: 1);
       if (next == null || !usable(episodes[next])) return const [];
       return [next];
@@ -139,16 +175,13 @@ List<int> detailPrefetchTargetIndices({
       return const [];
     case ProviderType.anime:
     case ProviderType.movie:
-      final targets = <int>[
-        if (usable(episodes[resumeIndex])) resumeIndex,
+      if (!usable(episodes[resumeIndex])) return const [];
+      return [
+        resumeIndex,
+        if (resumeIndex + 1 < episodes.length &&
+            usable(episodes[resumeIndex + 1]))
+          resumeIndex + 1,
       ];
-      for (var i = resumeIndex + 1; i < episodes.length; i++) {
-        if (usable(episodes[i])) {
-          targets.add(i);
-          break;
-        }
-      }
-      return targets;
   }
 }
 
@@ -188,6 +221,10 @@ class DetailPrefetchCoordinator {
       // Same plan, fresher gate evidence (badges, profile, prefs).
       _stillAllowed = stillAllowed;
       _onCancel = onCancel;
+      // Fresher evidence can also CLOSE the gate on a plan that has
+      // already started (an adult badge landing, a Kids flip): drop it
+      // and its cache now instead of at some later target boundary.
+      if (!stillAllowed()) cancel();
       return;
     }
     cancel();
@@ -210,6 +247,26 @@ class DetailPrefetchCoordinator {
       // surface as an error, and explicit Play/Read retries for real.
       unawaited(run(alive).catchError((_) {}));
     });
+  }
+
+  /// Re-read the gate for the current plan, cancelling (and dropping
+  /// its cache) when it has closed since the plan was scheduled.
+  ///
+  /// The screen calls this from its incognito / profile / NSFW-switch
+  /// listeners, so a flip AFTER the stay-delay fired still drops the
+  /// warmed entries instead of only stopping the next target. Returns
+  /// whether a plan remains.
+  bool recheckGate() {
+    if (_key == null) return false;
+    bool allowed;
+    try {
+      allowed = _stillAllowed?.call() ?? false;
+    } catch (_) {
+      allowed = false; // a gate that cannot be read is closed
+    }
+    if (allowed) return true;
+    cancel();
+    return false;
   }
 
   /// Cancel the pending/started plan, if any. Safe to call repeatedly.

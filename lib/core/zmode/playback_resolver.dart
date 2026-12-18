@@ -5,6 +5,7 @@ import '../provider/link_patience.dart';
 import '../models/episode.dart';
 import '../models/video_source.dart';
 import '../playback/source_health_store.dart';
+import '../privacy/incognito_mode.dart';
 import '../di/injector.dart';
 import '../provider/cf_solve_needed.dart';
 import '../provider/cloudstream_provider.dart';
@@ -222,6 +223,18 @@ class PlaybackResolver {
   static String _winKey(EpisodeUrl zmEpisodeUrl, String category) =>
       '$zmEpisodeUrl|$category';
 
+  /// Winner keys a speculative Detail prefetch wrote, plus each warm
+  /// still in flight (or landed and not yet cancelled/promoted).
+  ///
+  /// A prefetch cancel may only drop what its guess created: a winner
+  /// an explicit Play sweep wrote — or a guessed winner Play has since
+  /// consumed and promoted — survives. Cancelling a warm still in
+  /// flight tombstones it, so its late result writes neither the
+  /// winner map nor the resolved-stream cache; re-scheduling the same
+  /// guess revives the running warm instead of duplicating it.
+  final Set<String> _speculativeWinners = {};
+  final Map<String, _SpeculativeWarm> _speculativeWarms = {};
+
   /// In-flight resolves keyed by metadata episode url.
   final Map<String, Future<ResolvedPlayback>> _inFlight = {};
 
@@ -349,6 +362,7 @@ class PlaybackResolver {
     final key = _winKey(zmEpisodeUrl, category);
     (_unplayable[key] ??= <String>{}).add(sourceId);
     _winners.remove(key);
+    _speculativeWinners.remove(key);
     _noSource.remove(key);
     ErrorReporting.debug(
       '[playback] markSourceUnplayable · $sourceId for $zmEpisodeUrl '
@@ -517,6 +531,54 @@ class PlaybackResolver {
       }
       _noSource.remove(flightKey);
     }
+    // A speculative warm for this exact episode is already resolving
+    // the matched source: Play joins it instead of sweeping a second
+    // time, and the join promotes the guess to explicit. In incognito
+    // the guess is cancelled, never joined. An empty warm (matched
+    // source lacks the episode) falls through to the real sweep.
+    final warm = _speculativeWarms[flightKey];
+    if (warm?.future != null) {
+      if (IncognitoMode.on) {
+        cancelPrefetchedMatched(zmEpisodeUrl, category: category);
+      } else {
+        warm!.promoted = true;
+        warm.cancelled = false;
+        List<VideoSource> warmed;
+        try {
+          warmed = await Future.any<List<VideoSource>>([
+            warm.future!,
+            abortFuture.then<List<VideoSource>>(
+              (_) => throw const PlaybackAborted(),
+            ),
+          ]);
+        } on PlaybackAborted {
+          rethrow;
+        } catch (_) {
+          warmed = const []; // guess failed: explicit sweep below
+        }
+        if (gen != _sweepGen) throw const PlaybackAborted();
+        final warmedWinner = _winners[flightKey];
+        if (warmed.isNotEmpty && warmedWinner != null) {
+          _speculativeWinners.remove(flightKey);
+          // Through the explicit path, so the resolved-stream entry
+          // is promoted out of guesshood with the winner.
+          final streams = await _sources.sources(
+            warmedWinner.episodeUrl,
+            sourceId: warmedWinner.sourceId,
+            fast: true,
+          );
+          if (streams.isNotEmpty) {
+            yield ProgressiveResolve(
+              match: warmedWinner.match,
+              episodeUrl: warmedWinner.episodeUrl,
+              streams: streams,
+              done: true,
+            );
+            return;
+          }
+        }
+      }
+    }
     // Winner-cache short-circuit, same as [sources]: a replay opens on the
     // cached winner's streams immediately instead of re-sweeping. `fast: true`
     // is what Play passes on that path today (prefetch/TTL/first-link).
@@ -533,6 +595,8 @@ class PlaybackResolver {
       ]);
       if (gen != _sweepGen) throw const PlaybackAborted();
       if (streams.isNotEmpty) {
+        // Play consumed the winner: explicit now, cancel-proof.
+        _speculativeWinners.remove(flightKey);
         yield ProgressiveResolve(
           match: hit.match,
           episodeUrl: hit.episodeUrl,
@@ -544,6 +608,7 @@ class PlaybackResolver {
       // Stale winner: serves nothing anymore. Drop it and sweep fresh rather
       // than handing playback an empty list.
       _winners.remove(flightKey);
+      _speculativeWinners.remove(flightKey);
     }
     final t = await _titleLookup(p.show);
     // Explicit per-title and kind-wide choices both mean use this source, not
@@ -624,6 +689,7 @@ class PlaybackResolver {
           sourceId: attempt.match.sourceId,
           match: attempt.match,
         );
+        _speculativeWinners.remove(_winKey(zmEpisodeUrl, category));
         if (!attempt.match.pinned) {
           await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
           await _scores?.bump(EntityId(attempt.match.sourceId));
@@ -1045,6 +1111,7 @@ class PlaybackResolver {
           sourceId: attempt.match.sourceId,
           match: attempt.match,
         );
+        _speculativeWinners.remove(_winKey(zmEpisodeUrl, category));
         // Per-title only — remembered for THIS show's own re-ranking (see
         // `_orderedCandidates`). This must never write the kind-wide
         // `ZSourcePrefs` default: that's an explicit, rare user choice (the
@@ -1115,13 +1182,46 @@ class PlaybackResolver {
     bool fast = false,
     String category = 'sub',
   }) async {
-    final hit = _winners[_winKey(zmEpisodeUrl, category)];
+    final key = _winKey(zmEpisodeUrl, category);
+    // Join a speculative warm already resolving this episode (fast
+    // playback only — a download needs every mirror, not the guess's
+    // first links), promoting it to explicit. Incognito never joins
+    // a guess; it cancels it and resolves fresh below.
+    final warm = _speculativeWarms[key];
+    if (fast && warm?.future != null && _winners[key] == null) {
+      if (IncognitoMode.on) {
+        cancelPrefetchedMatched(zmEpisodeUrl, category: category);
+      } else {
+        warm!.promoted = true;
+        warm.cancelled = false;
+        List<VideoSource> warmed;
+        try {
+          warmed = await warm.future!;
+        } catch (_) {
+          warmed = const []; // guess failed: explicit sweep below
+        }
+        final warmedWinner = _winners[key];
+        if (warmed.isNotEmpty && warmedWinner != null) {
+          _speculativeWinners.remove(key);
+          return _sources.sources(
+            warmedWinner.episodeUrl,
+            sourceId: warmedWinner.sourceId,
+            fast: true,
+          );
+        }
+        // Matched source had nothing: the explicit caller keeps its
+        // sweep fallback below.
+      }
+    }
+    final hit = _winners[key];
     if (hit != null) {
-      return _sources.sources(
+      final streams = await _sources.sources(
         hit.episodeUrl,
         sourceId: hit.sourceId,
         fast: fast,
       );
+      if (streams.isNotEmpty) _speculativeWinners.remove(key);
+      return streams;
     }
     return (await resolveForPlayback(
       zmEpisodeUrl,
@@ -1143,6 +1243,8 @@ class PlaybackResolver {
     if (winner == null) {
       return (sources: const <VideoSource>[], done: true);
     }
+    // The player is polling this winner's mirrors: explicit playback.
+    _speculativeWinners.remove(key);
     return _sources.polledSources(winner.episodeUrl, sourceId: winner.sourceId);
   }
 
@@ -1171,6 +1273,7 @@ class PlaybackResolver {
     final misses = _noSource.keys.where(mine).toList();
     for (final k in winners) {
       _winners.remove(k);
+      _speculativeWinners.remove(k);
     }
     for (final k in misses) {
       _noSource.remove(k);
@@ -1210,6 +1313,7 @@ class PlaybackResolver {
     final flights = _inFlight.keys.where((k) => k.startsWith(prefix)).toList();
     for (final k in winners) {
       _winners.remove(k);
+      _speculativeWinners.remove(k);
     }
     for (final k in misses) {
       _noSource.remove(k);
@@ -1440,6 +1544,160 @@ class PlaybackResolver {
     return out.stream;
   }
 
+  /// Speculative Detail-prefetch warm for [zmEpisodeUrl] through the
+  /// ALREADY MATCHED [sourceId] only — matched-only, fail-closed.
+  ///
+  /// Unlike [sources] with a named source, an empty answer here NEVER
+  /// falls back to an Auto Resolve sweep: opening a Detail page must
+  /// not probe every installed candidate on a guess. The streams land
+  /// in the resolved cache under the source's own episode URL and the
+  /// winner map, both marked speculative so [cancelPrefetchedMatched]
+  /// can drop exactly what the guess created. An explicit winner for a
+  /// different source is left alone and nothing is warmed.
+  Future<List<VideoSource>> prefetchMatched(
+    EpisodeUrl zmEpisodeUrl,
+    SourceId sourceId, {
+    String category = 'sub',
+  }) {
+    if (IncognitoMode.on) return Future.value(const []);
+    final key = _winKey(zmEpisodeUrl, category);
+    final existing = _speculativeWarms[key];
+    if (existing != null && existing.future != null) {
+      if (existing.sourceId == sourceId) {
+        // Same guess re-scheduled (cancel/re-enter): revive the
+        // running warm instead of starting a duplicate resolve.
+        existing.cancelled = false;
+        return existing.future!;
+      }
+      _cancelWarm(key, existing);
+    }
+    final warm = _SpeculativeWarm(sourceId);
+    _speculativeWarms[key] = warm;
+    final future = _prefetchMatched(key, zmEpisodeUrl, warm, category);
+    warm.future = future;
+    unawaited(
+      future.then<void>(
+        (_) {
+          if (identical(warm.future, future)) warm.future = null;
+        },
+        onError: (_) {
+          if (identical(warm.future, future)) warm.future = null;
+        },
+      ),
+    );
+    return future;
+  }
+
+  Future<List<VideoSource>> _prefetchMatched(
+    String key,
+    EpisodeUrl zmEpisodeUrl,
+    _SpeculativeWarm warm,
+    String category,
+  ) async {
+    final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
+    if (p == null) return const [];
+    final winner = _winners[key];
+    if (winner != null) {
+      if (winner.sourceId != warm.sourceId) return const [];
+      warm.episodeUrl = winner.episodeUrl;
+      final streams = await _sources.sourcesSpeculative(
+        winner.episodeUrl,
+        sourceId: winner.sourceId,
+      );
+      if (warm.cancelled && !warm.promoted) {
+        _sources.cancelPrefetch(
+          winner.episodeUrl,
+          sourceId: winner.sourceId,
+        );
+        return const [];
+      }
+      return streams;
+    }
+    final t = await _titleLookup(p.show);
+    final (match, ep) = await _hasEpisode(
+      p,
+      warm.sourceId,
+      t,
+      category: category,
+    );
+    // Matched source has no such episode: stop. No sweep, ever, on a
+    // speculative warm.
+    if (match == null || ep == null) return const [];
+    warm.episodeUrl = EpisodeUrl(ep.url);
+    if (warm.cancelled && !warm.promoted) return const [];
+    final streams = await _sources.sourcesSpeculative(
+      EpisodeUrl(ep.url),
+      sourceId: match.sourceId,
+    );
+    if (streams.isEmpty) return const [];
+    if (warm.cancelled && !warm.promoted) {
+      _sources.cancelPrefetch(EpisodeUrl(ep.url), sourceId: match.sourceId);
+      return const [];
+    }
+    _winners[key] = (
+      episodeUrl: EpisodeUrl(ep.url),
+      sourceId: match.sourceId,
+      match: match,
+    );
+    if (warm.promoted) {
+      _speculativeWinners.remove(key);
+    } else {
+      _speculativeWinners.add(key);
+    }
+    return streams;
+  }
+
+  /// Drop what a [prefetchMatched] guess created for [zmEpisodeUrl]:
+  /// its speculative winner and the resolved streams cached under the
+  /// source's own episode URL. A warm still in flight is tombstoned,
+  /// so its late result writes neither. An explicit winner — or a
+  /// guess Play already promoted — survives untouched.
+  void cancelPrefetchedMatched(
+    EpisodeUrl zmEpisodeUrl, {
+    String category = 'sub',
+    SourceId? sourceId,
+  }) {
+    final key = _winKey(zmEpisodeUrl, category);
+    final warm = _speculativeWarms[key];
+    final winner = _winners[key];
+    if (sourceId != null &&
+        warm != null &&
+        warm.sourceId != sourceId &&
+        winner?.sourceId != sourceId) {
+      // A newer plan for a different source owns this episode now;
+      // the old plan's cancel must not drop it.
+      return;
+    }
+    if (warm != null &&
+        (sourceId == null || warm.sourceId == sourceId)) {
+      _cancelWarm(key, warm);
+    } else if (winner != null && _speculativeWinners.remove(key)) {
+      // Old plan's guessed winner, newer warm already running: drop
+      // the winner without tombstoning the newer guess.
+      _winners.remove(key);
+      _sources.cancelPrefetch(winner.episodeUrl, sourceId: winner.sourceId);
+    }
+    if (warm != null &&
+        warm.future == null &&
+        (sourceId == null || warm.sourceId == sourceId)) {
+      _speculativeWarms.remove(key);
+    }
+  }
+
+  void _cancelWarm(String key, _SpeculativeWarm warm) {
+    if (warm.promoted) return;
+    warm.cancelled = true;
+    final winner = _winners[key];
+    if (winner != null && _speculativeWinners.remove(key)) {
+      _winners.remove(key);
+      _sources.cancelPrefetch(winner.episodeUrl, sourceId: winner.sourceId);
+    } else if (warm.episodeUrl != null) {
+      // Explicit winner (kept) or no winner yet: drop only the
+      // speculative stream entry / tombstone the in-flight resolve.
+      _sources.cancelPrefetch(warm.episodeUrl!, sourceId: warm.sourceId);
+    }
+  }
+
   /// Streams for [zmEpisodeUrl] from EXACTLY [sourceId] — no sweep, no
   /// remembered winner.
   ///
@@ -1541,6 +1799,18 @@ class PlaybackResolver {
     if (url == null || m == null) return;
     _noSource.remove(zmEpisodeUrl);
     _winners[zmEpisodeUrl] = (episodeUrl: url, sourceId: m.sourceId, match: m);
+    // A hand-picked source is explicit: no speculative cancel may
+    // drop this winner or a warm Play has now taken over.
+    _speculativeWinners.removeWhere(
+      (k) => k == zmEpisodeUrl || k.startsWith('$zmEpisodeUrl|'),
+    );
+    for (final entry in _speculativeWarms.entries) {
+      if (entry.key == zmEpisodeUrl ||
+          entry.key.startsWith('$zmEpisodeUrl|')) {
+        entry.value.promoted = true;
+        entry.value.cancelled = false;
+      }
+    }
     final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p != null && !m.pinned) {
       await _store.rememberLastPlayed(p.show, m.sourceId);
@@ -1737,4 +2007,18 @@ class SourceProbe {
   /// This source lists the episode. Not a promise that it will play — see
   /// [PlaybackResolver._hasEpisode] for why the check stops there.
   bool get hasEpisode => episodeUrl != null;
+}
+
+
+/// One speculative matched-source warm: which source it guessed, the
+/// source episode URL once known, and whether a cancel tombstoned it
+/// or an explicit Play join promoted it meanwhile.
+class _SpeculativeWarm {
+  _SpeculativeWarm(this.sourceId);
+
+  final SourceId sourceId;
+  EpisodeUrl? episodeUrl;
+  Future<List<VideoSource>>? future;
+  bool cancelled = false;
+  bool promoted = false;
 }
