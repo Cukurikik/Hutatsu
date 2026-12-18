@@ -167,11 +167,12 @@ void main() {
     expect(find.textContaining('Since recording started'), findsOneWidget);
     expect(find.textContaining('content seconds'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Action'),
+      find.byType(BarChart),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Action'), findsOneWidget);
+    // Genre label appears in top-5 list and fl_chart axis: exactly 2.
+    expect(find.text('Action'), findsNWidgets(2));
     // fl_chart genre bars: recorded vs estimated stay separate rods,
     // summarised for screen readers instead of plotted-only.
     await tester.scrollUntilVisible(
@@ -182,7 +183,7 @@ void main() {
     expect(find.byType(BarChart), findsOneWidget);
     expect(
       find.bySemanticsLabel(RegExp(r'Action:.*1 h 30 min.*45 min')),
-      findsOneWidget,
+      findsNWidgets(2),
     );
     // Opening the screen must not share anything.
     expect(shared, isNull);
@@ -483,7 +484,7 @@ void main() {
     expect(tester.takeException(), isNull);
     for (var i = 1; i <= 5; i++) {
       expect(find.text('Title$i'), findsOneWidget, reason: 'Title$i');
-      expect(find.text('Genre$i'), findsOneWidget, reason: 'Genre$i');
+      expect(find.text('Genre$i'), findsNWidgets(2), reason: 'Genre$i');
     }
     expect(find.text('Title6'), findsNothing);
     expect(find.text('Genre6'), findsNothing);
