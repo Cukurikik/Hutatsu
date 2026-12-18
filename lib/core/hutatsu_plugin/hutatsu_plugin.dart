@@ -26,6 +26,8 @@
 library;
 
 export 'cast/hutatsu_plugin_cast.dart';
+export 'extension/hutatsu_plugin_extension_catalog.dart';
+export 'extension/hutatsu_plugin_extension_catalog_plan.dart';
 export 'cast/hutatsu_plugin_cast_session.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_entry.dart';
