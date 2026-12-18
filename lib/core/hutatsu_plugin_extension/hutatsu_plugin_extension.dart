@@ -21,3 +21,5 @@ export 'extension_observability.dart';
 export 'extension_package_resolver.dart';
 export 'extension_signed_index.dart';
 export 'extension_dex_loader.dart';
+export 'extension_offline.dart';
+export 'extension_migration.dart';
