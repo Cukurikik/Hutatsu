@@ -3843,5 +3843,7 @@
 	"pluginExecutorOperationDetail": "詳細",
 	"pluginExecutorOperationEpisodes": "エピソード",
 	"pluginKindCast": "キャスト",
-	"pluginCapCastProvide": "キャストを提供"
+	"pluginCapCastProvide": "キャストを提供",
+	"suggestedRepoRateLimited": "レート制限中 (429)",
+	"suggestedRepoBlocked": "ブロック済み"
 }

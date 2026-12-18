@@ -5233,5 +5233,7 @@
 	"pluginExecutorOperationDetail": "Detail",
 	"pluginExecutorOperationEpisodes": "Episodes",
 	"pluginKindCast": "Cast",
-	"pluginCapCastProvide": "Provide cast"
+	"pluginCapCastProvide": "Provide cast",
+	"suggestedRepoRateLimited": "Rate limited (429)",
+	"suggestedRepoBlocked": "Blocked"
 }

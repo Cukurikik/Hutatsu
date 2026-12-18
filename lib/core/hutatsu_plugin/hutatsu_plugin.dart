@@ -53,5 +53,7 @@ export 'player/hutatsu_plugin_player.dart';
 export 'sideload/hutatsu_plugin_sideload.dart';
 export 'download/hutatsu_plugin_download.dart';
 export 'update/hutatsu_plugin_update.dart';
+export 'search/hutatsu_plugin_search.dart';
+export 'tracker/hutatsu_plugin_tracker.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';

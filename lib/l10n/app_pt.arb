@@ -4062,5 +4062,7 @@
 	"pluginExecutorOperationDetail": "Detalhes",
 	"pluginExecutorOperationEpisodes": "Episódios",
 	"pluginKindCast": "Transmitir",
-	"pluginCapCastProvide": "Fornecer transmissão"
+	"pluginCapCastProvide": "Fornecer transmissão",
+	"suggestedRepoRateLimited": "Limite de taxa (429)",
+	"suggestedRepoBlocked": "Bloqueado"
 }

@@ -3843,5 +3843,7 @@
 	"pluginExecutorOperationDetail": "Détail",
 	"pluginExecutorOperationEpisodes": "Épisodes",
 	"pluginKindCast": "Diffusion",
-	"pluginCapCastProvide": "Fournir la diffusion"
+	"pluginCapCastProvide": "Fournir la diffusion",
+	"suggestedRepoRateLimited": "Limite de débit (429)",
+	"suggestedRepoBlocked": "Bloqué"
 }

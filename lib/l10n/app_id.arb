@@ -4144,5 +4144,7 @@
 	"pluginExecutorOperationDetail": "Detail",
 	"pluginExecutorOperationEpisodes": "Episode",
 	"pluginKindCast": "Cast",
-	"pluginCapCastProvide": "Menyediakan cast"
+	"pluginCapCastProvide": "Menyediakan cast",
+	"suggestedRepoRateLimited": "Dibatasi (429)",
+	"suggestedRepoBlocked": "Diblokir"
 }

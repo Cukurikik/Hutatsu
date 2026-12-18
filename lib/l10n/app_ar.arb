@@ -4062,5 +4062,7 @@
 	"pluginExecutorOperationDetail": "التفاصيل",
 	"pluginExecutorOperationEpisodes": "الحلقات",
 	"pluginKindCast": "بث",
-	"pluginCapCastProvide": "توفير البث"
+	"pluginCapCastProvide": "توفير البث",
+	"suggestedRepoRateLimited": "مقيد المعدل (429)",
+	"suggestedRepoBlocked": "محظور"
 }

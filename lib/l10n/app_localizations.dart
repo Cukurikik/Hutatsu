@@ -15512,6 +15512,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Provide cast'**
   String get pluginCapCastProvide;
+
+  /// No description provided for @suggestedRepoRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate limited (429)'**
+  String get suggestedRepoRateLimited;
+
+  /// No description provided for @suggestedRepoBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get suggestedRepoBlocked;
 }
 
 class _AppLocalizationsDelegate

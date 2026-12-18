@@ -9021,4 +9021,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'توفير البث';
+
+  @override
+  String get suggestedRepoRateLimited => 'مقيد المعدل (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'محظور';
 }

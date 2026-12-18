@@ -4062,5 +4062,7 @@
 	"pluginExecutorOperationDetail": "Ayrıntı",
 	"pluginExecutorOperationEpisodes": "Bölümler",
 	"pluginKindCast": "Yayınla",
-	"pluginCapCastProvide": "Yayın sağla"
+	"pluginCapCastProvide": "Yayın sağla",
+	"suggestedRepoRateLimited": "Hız sınırlı (429)",
+	"suggestedRepoBlocked": "Engellendi"
 }

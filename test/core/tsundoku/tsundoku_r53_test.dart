@@ -773,7 +773,7 @@ void main() {
       );
     });
 
-    test('wasu anti-duplicate + health: index only, 429 unknown', () async {
+    test('wasu anti-duplicate + health: index only, 429 limited', () async {
       final wasu = suggestedReposFor(SuggestedRepoFormat.tsundoku).last;
       final base = suggestedRepoUrlKey(SuggestedRepoFormat.tsundoku, wasu.url);
       for (final variant in [
@@ -822,7 +822,7 @@ void main() {
           ..httpClientAdapter = adapter,
         clock: FakeClock(DateTime.utc(2026, 12, 14)),
       );
-      expect(await checker.check(wasu), SuggestedRepoHealth.unknown);
+      expect(await checker.check(wasu), SuggestedRepoHealth.rateLimited);
     });
 
     test('anti-duplicate key: index.pb spelling equals base', () {
@@ -844,7 +844,7 @@ void main() {
       }
     });
 
-    test('health: pb healthy, 429 unknown, only index fetched', () async {
+    test('health: pb healthy, 429 limited, only index fetched', () async {
       final repo = suggestedReposFor(SuggestedRepoFormat.tsundoku).first;
       var adapter = _FakeAdapter(
         (url) => url.path.endsWith('index.pb')
@@ -867,7 +867,7 @@ void main() {
           ..httpClientAdapter = adapter,
         clock: FakeClock(DateTime.utc(2026, 12, 14)),
       );
-      expect(await checker.check(repo), SuggestedRepoHealth.unknown);
+      expect(await checker.check(repo), SuggestedRepoHealth.rateLimited);
     });
 
     test('profile namespaces exist', () {

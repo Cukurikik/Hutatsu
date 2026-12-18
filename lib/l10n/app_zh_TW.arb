@@ -3843,5 +3843,7 @@
 	"pluginExecutorOperationDetail": "詳情",
 	"pluginExecutorOperationEpisodes": "集數",
 	"pluginKindCast": "投放",
-	"pluginCapCastProvide": "提供投放"
+	"pluginCapCastProvide": "提供投放",
+	"suggestedRepoRateLimited": "已限流 (429)",
+	"suggestedRepoBlocked": "已封鎖"
 }

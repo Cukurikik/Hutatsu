@@ -8701,6 +8701,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => '提供投屏';
+
+  @override
+  String get suggestedRepoRateLimited => '已限流 (429)';
+
+  @override
+  String get suggestedRepoBlocked => '已屏蔽';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -16104,4 +16110,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pluginCapCastProvide => '提供投放';
+
+  @override
+  String get suggestedRepoRateLimited => '已限流 (429)';
+
+  @override
+  String get suggestedRepoBlocked => '已封鎖';
 }

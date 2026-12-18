@@ -9039,4 +9039,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'Fornecer transmissão';
+
+  @override
+  String get suggestedRepoRateLimited => 'Limite de taxa (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Bloqueado';
 }

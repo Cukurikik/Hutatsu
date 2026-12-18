@@ -9003,4 +9003,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'Menyediakan cast';
+
+  @override
+  String get suggestedRepoRateLimited => 'Dibatasi (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Diblokir';
 }

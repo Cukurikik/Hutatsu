@@ -20,25 +20,40 @@ import '../../core/ireader/ireader_repo.dart';
 import '../../core/kotatsu/kotatsu_repo.dart';
 import '../../core/kotatsu/kotatsu_repo_url.dart';
 import '../../core/aniyomi/aniyomi_repo.dart' show AniyomiRepo;
+import '../../core/hutatsu_ext_a/hutatsu_ext_a_catalog.dart'
+    show hutatsuExtABlacklistHosts;
+import '../../core/hutatsu_ext_a/hutatsu_ext_a_url.dart'
+    show hutatsuExtANormalizeHost;
 import 'package:hutatsu/core/types/id_url_types.dart' show RepoUrl;
 
-/// Honest three-state availability of a suggested repository/addon,
-/// proven by fetching its index/manifest only (ronde 48).
+/// Honest availability of a suggested repository/addon, proven by
+/// fetching its index/manifest only (ronde 48; distinct 429/blocked
+/// states added by the managed-extension health round, 1.3).
 ///
-/// * [healthy] — the index/manifest answered 200 and parsed into the
-///   shape its loader needs, with at least one entry.
-/// * [broken] — the index/manifest definitively failed: a 4xx HTTP
-///   status (other than 429), a 200 body that is not the expected
-///   shape, or an index/manifest that no longer meets the suggestion
-///   criteria (a Stremio manifest now declaring adult or
-///   configuration-required, an index whose every entry is
+/// * [healthy] — hidup: the index/manifest answered 200 and parsed
+///   into the shape its loader needs, with at least one entry.
+/// * [broken] — mati: the index/manifest definitively failed: a 4xx
+///   HTTP status other than 401/403/429/451, a 200 body that is not
+///   the expected shape, or an index/manifest that no longer meets
+///   the suggestion criteria (a Stremio manifest now declaring adult
+///   or configuration-required, an index whose every entry is
 ///   NSFW-flagged). The tile badges it; it is never silently removed
 ///   and adding it manually stays possible.
+/// * [rateLimited] — the host answered 429, or is still inside the
+///   cooldown a 429 started: the host is up and asking to be left
+///   alone, which is neither broken nor unknown. No fetch is made
+///   to a cooled host; [SuggestedRepoHealthChecker.retryAtFor]
+///   reports when it may be tried again.
+/// * [blocked] — blacklist: the host is on the owner's permanent
+///   blacklist (animeindo.cloud, myanimeku.com, subdomains included)
+///   and is never fetched at all, or the index/manifest answered
+///   401/403/451 — the site is refusing this client, which per the
+///   owner's rule is a block, not proof the repo is dead.
 /// * [unknown] — health could not be proven either way: not checked
-///   yet, rate-limited (429), a 5xx answer, a timeout, a network
-///   failure, or a parseable but empty index (empty is not proof of
-///   death). Unknown is never displayed as broken.
-enum SuggestedRepoHealth { healthy, broken, unknown }
+///   yet, a 5xx answer, a timeout, a network failure, or a
+///   parseable but empty index (empty is not proof of death).
+///   Unknown is never displayed as broken.
+enum SuggestedRepoHealth { healthy, broken, rateLimited, blocked, unknown }
 
 /// The `behaviorHints` a Stremio manifest actually declared, recorded
 /// when a health check fetched that manifest (ronde 50). Every field
@@ -73,9 +88,11 @@ class StremioManifestHints {
 ///   injected [Clock] (ronde 36): a proven healthy/broken result is
 ///   fresh for [defaultTtl] (24h — repository health changes slowly,
 ///   and re-proving it more often would only hammer small hosts), an
-///   [SuggestedRepoHealth.unknown] result for [defaultUnknownTtl]
-///   (1h, so a transient failure is retried sooner but a dead or
-///   rate-limiting host is not re-hit on every tap). A fresh cached
+///   [SuggestedRepoHealth.unknown]/[SuggestedRepoHealth.rateLimited]
+///   result for [defaultUnknownTtl] (1h, so a transient failure is
+///   retried sooner but a dead or rate-limiting host is not re-hit
+///   on every tap; the host cooldown below still gates the fetch
+///   itself when a 429 asked for longer). A fresh cached
 ///   result means zero fetches, including when the section reopens.
 ///   The cache is in-memory only: an app restart forgets it, which
 ///   the explicit tap makes acceptable — no background schedule
@@ -84,8 +101,12 @@ class StremioManifestHints {
 ///   and entries on the same host are checked strictly one after
 ///   another, so one host never sees a burst from a check run.
 /// * A 429 stops all further fetches to that host for
-///   [defaultHostCooldown] (1h); its remaining entries report
-///   [SuggestedRepoHealth.unknown], never broken.
+///   [defaultHostCooldown] (1h), or for the host's own
+///   `Retry-After` when it asks for longer (capped at
+///   [defaultMaxHostCooldown]); its remaining entries report
+///   [SuggestedRepoHealth.rateLimited], never broken. A host on
+///   the owner's blacklist is never fetched and reports
+///   [SuggestedRepoHealth.blocked] from [peek] alone.
 /// * Every fetch is bounded by [defaultRequestTimeout] on top of the
 ///   Dio profile timeouts; a timeout is unknown, not broken.
 /// * Only index/manifest files are fetched — never an extension,
@@ -158,7 +179,7 @@ class SuggestedRepoHealthChecker {
       ttl: ttl,
       clock: _clock,
     );
-    _cooledHosts = MemoryCache<String, bool>(
+    _cooledHosts = MemoryCache<String, DateTime>(
       capacity: 256,
       ttl: hostCooldown,
       clock: _clock,
@@ -174,6 +195,12 @@ class SuggestedRepoHealthChecker {
   static const Duration defaultTtl = Duration(hours: 24);
   static const Duration defaultUnknownTtl = Duration(hours: 1);
   static const Duration defaultHostCooldown = Duration(hours: 1);
+
+  /// Ceiling on a `Retry-After` cooldown: a host asking for longer
+  /// is left alone for this long, then re-proven by one fetch —
+  /// an unbounded server-chosen silence would badge a repo
+  /// rate-limited forever on a single answer.
+  static const Duration defaultMaxHostCooldown = Duration(days: 7);
   static const Duration defaultRequestTimeout = Duration(seconds: 10);
   static const int defaultMaxConcurrentHosts = 3;
 
@@ -210,7 +237,10 @@ class SuggestedRepoHealthChecker {
   final Clock _clock;
   late final MemoryCache<String, SuggestedRepoHealth> _cache;
   late final MemoryCache<String, StremioManifestHints> _hints;
-  late final MemoryCache<String, bool> _cooledHosts;
+  /// Host -> the moment its 429 cooldown ends. The stored expiry
+  /// is what [retryAtFor] reports; the cache TTL is the same
+  /// duration, so a cooled host simply stops being present.
+  late final MemoryCache<String, DateTime> _cooledHosts;
   final SingleFlight<String, SuggestedRepoHealth?> _inFlight =
       SingleFlight();
 
@@ -218,8 +248,42 @@ class SuggestedRepoHealthChecker {
       suggestedRepoUrlKey(repo.format, repo.url);
 
   /// The fresh cached health of [repo], or null when it has not been
-  /// checked within its TTL. Pure read: never fetches.
-  SuggestedRepoHealth? peek(SuggestedRepo repo) => _cache.peek(_key(repo));
+  /// checked within its TTL. Pure read: never fetches. A repo on
+  /// the owner's blacklist host reports
+  /// [SuggestedRepoHealth.blocked] even unchecked — that is a
+  /// standing fact, not a fetch result, and badging it needs no
+  /// request to the blacklisted host.
+  SuggestedRepoHealth? peek(SuggestedRepo repo) =>
+      _isBlacklistedUrl(repo.url)
+      ? SuggestedRepoHealth.blocked
+      : _cache.peek(_key(repo));
+
+  /// When [repo]'s host may be fetched again after a 429, or null
+  /// when the host is not in cooldown. Pure read: never fetches.
+  DateTime? retryAtFor(SuggestedRepo repo) {
+    final host = Uri.tryParse(repo.url)?.host ?? '';
+    if (host.isEmpty) return null;
+    return _cooledHosts.peek(host);
+  }
+
+  /// Owner blacklist (animeindo.cloud / myanimeku.com) on the
+  /// canonical host, subdomains included — the same set and
+  /// normalisation the extension/plugin gates use. A host that
+  /// does not normalise is not claimed blacklisted here: the
+  /// public-https boundary refuses it as unknown instead, so a
+  /// private/IP-literal repo is never mislabelled a blacklist hit.
+  static bool _isBlacklistedHost(String host) {
+    final normalized = hutatsuExtANormalizeHost(host);
+    if (normalized == null) return false;
+    return hutatsuExtABlacklistHosts.any(
+      (b) => normalized == b || normalized.endsWith('.$b'),
+    );
+  }
+
+  static bool _isBlacklistedUrl(String url) {
+    final host = Uri.tryParse(url)?.host ?? '';
+    return host.isNotEmpty && _isBlacklistedHost(host);
+  }
 
   /// Checks one suggestion, serving a fresh cached result without a
   /// fetch and sharing one in-flight check between concurrent
@@ -230,7 +294,9 @@ class SuggestedRepoHealthChecker {
   /// The fresh cached directory health of [repo], or null when it
   /// has not been checked within its TTL. Pure read: never fetches.
   SuggestedRepoHealth? peekDirectory(SuggestedRepo repo) =>
-      _cache.peek(_directoryKey(repo));
+      _isBlacklistedUrl(repo.url)
+      ? SuggestedRepoHealth.blocked
+      : _cache.peek(_directoryKey(repo));
 
   /// The behaviorHints the last fetched manifest for [repo]
   /// declared, or null when no manifest has been fetched within the
@@ -282,7 +348,11 @@ class SuggestedRepoHealthChecker {
       _cache.put(
         key,
         health,
-        ttl: health == SuggestedRepoHealth.unknown ? unknownTtl : ttl,
+        ttl:
+            health == SuggestedRepoHealth.unknown ||
+                health == SuggestedRepoHealth.rateLimited
+            ? unknownTtl
+            : ttl,
       );
       return health;
     });
@@ -400,12 +470,21 @@ class SuggestedRepoHealthChecker {
     var uri = Uri.tryParse(url);
     for (var hop = 0; ; hop++) {
       if (token?.isCancelled ?? false) throw const _CheckCancelled();
+      // Blacklist first, before the public-https boundary and
+      // before any fetch: a blacklisted host (the curated URL, a
+      // redirect target, or a plugin-list URL repo.json chose) is
+      // never requested, whatever scheme it arrived with.
+      if (uri != null && uri.host.isNotEmpty && _isBlacklistedHost(uri.host)) {
+        return (health: SuggestedRepoHealth.blocked, bytes: null);
+      }
       if (uri == null || !isPublicHttpsUrl(uri)) {
         return (health: SuggestedRepoHealth.unknown, bytes: null);
       }
       final host = uri.host;
-      if (_cooledHosts.peek(host) == true) {
-        return (health: SuggestedRepoHealth.unknown, bytes: null);
+      if (_cooledHosts.peek(host) != null) {
+        // Still inside a 429 cooldown: proven rate-limited, and
+        // the host is left alone until it expires.
+        return (health: SuggestedRepoHealth.rateLimited, bytes: null);
       }
       final Response<ResponseBody> response;
       try {
@@ -433,7 +512,14 @@ class SuggestedRepoHealthChecker {
         if (status == null) {
           return (health: SuggestedRepoHealth.unknown, bytes: null);
         }
-        return (health: _classifyStatus(host, status), bytes: null);
+        return (
+          health: _classifyStatus(
+            host,
+            status,
+            retryAfter: e.response?.headers.value('retry-after'),
+          ),
+          bytes: null,
+        );
       }
       final status = response.statusCode ?? 0;
       if (status >= 300 && status < 400) {
@@ -448,7 +534,14 @@ class SuggestedRepoHealthChecker {
       }
       if (status != 200) {
         unawaited(response.data?.stream.listen((_) {}).cancel());
-        return (health: _classifyStatus(host, status), bytes: null);
+        return (
+          health: _classifyStatus(
+            host,
+            status,
+            retryAfter: response.headers.value('retry-after'),
+          ),
+          bytes: null,
+        );
       }
       final body = response.data;
       if (body == null) {
@@ -504,12 +597,24 @@ class SuggestedRepoHealthChecker {
     return completer.future;
   }
 
-  SuggestedRepoHealth _classifyStatus(String host, int status) {
+  SuggestedRepoHealth _classifyStatus(
+    String host,
+    int status, {
+    String? retryAfter,
+  }) {
     if (status == 429) {
-      // Rate-limited: leave the host alone for the cooldown and
-      // report unknown — 429 proves the host is up, not broken.
-      _cooledHosts.put(host, true);
-      return SuggestedRepoHealth.unknown;
+      // Rate-limited: leave the host alone for the cooldown (the
+      // host's own Retry-After when it asks for longer) and report
+      // rateLimited — 429 proves the host is up, not broken.
+      final cooldown = _cooldownFor(retryAfter);
+      _cooledHosts.put(host, _clock.now().add(cooldown), ttl: cooldown);
+      return SuggestedRepoHealth.rateLimited;
+    }
+    if (status == 401 || status == 403 || status == 451) {
+      // The site is refusing this client (bot wall, auth wall, or
+      // legal block): per the owner's rule a blocking site is
+      // blacklisted, not retried and not called dead.
+      return SuggestedRepoHealth.blocked;
     }
     if (status >= 500) {
       // A server error is transient until proven otherwise (the
@@ -517,6 +622,80 @@ class SuggestedRepoHealthChecker {
       return SuggestedRepoHealth.unknown;
     }
     return SuggestedRepoHealth.broken;
+  }
+
+  /// Cooldown for one 429: [hostCooldown] is the floor, a longer
+  /// `Retry-After` (delta-seconds or HTTP-date) is honoured up to
+  /// [defaultMaxHostCooldown]. A missing, malformed, past, or
+  /// shorter value never shortens the floor — politeness is not
+  /// negotiable downwards by a broken header.
+  Duration _cooldownFor(String? retryAfter) {
+    final asked = _parseRetryAfter(retryAfter);
+    if (asked == null || asked <= hostCooldown) return hostCooldown;
+    return asked > defaultMaxHostCooldown ? defaultMaxHostCooldown : asked;
+  }
+
+  Duration? _parseRetryAfter(String? value) {
+    if (value == null) return null;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return null;
+    final seconds = int.tryParse(trimmed);
+    if (seconds != null) {
+      if (seconds <= 0) return null;
+      // Cap before constructing the Duration: an absurd
+      // delta-seconds would overflow its microsecond count and
+      // wrap negative, silently dropping the cooldown.
+      if (seconds > defaultMaxHostCooldown.inSeconds) {
+        return defaultMaxHostCooldown;
+      }
+      return Duration(seconds: seconds);
+    }
+    final date = _parseHttpDate(trimmed);
+    if (date == null) return null;
+    final delta = date.difference(_clock.now());
+    return delta <= Duration.zero ? null : delta;
+  }
+
+  /// RFC 1123 HTTP-date (`Wed, 21 Oct 2015 07:28:00 GMT`), parsed
+  /// by hand so no dart:io dependency reaches this checker.
+  /// Anything else is malformed and returns null.
+  static DateTime? _parseHttpDate(String value) {
+    final match = RegExp(
+      r'^[A-Za-z]{3}, (\d{2}) ([A-Za-z]{3}) (\d{4}) '
+      r'(\d{2}):(\d{2}):(\d{2}) GMT$',
+    ).firstMatch(value);
+    if (match == null) return null;
+    const months = {
+      'Jan': 1,
+      'Feb': 2,
+      'Mar': 3,
+      'Apr': 4,
+      'May': 5,
+      'Jun': 6,
+      'Jul': 7,
+      'Aug': 8,
+      'Sep': 9,
+      'Oct': 10,
+      'Nov': 11,
+      'Dec': 12,
+    };
+    final month = months[match.group(2)];
+    if (month == null) return null;
+    final day = int.parse(match.group(1)!);
+    final hour = int.parse(match.group(4)!);
+    final minute = int.parse(match.group(5)!);
+    final second = int.parse(match.group(6)!);
+    if (day < 1 || day > 31 || hour > 23 || minute > 59 || second > 60) {
+      return null;
+    }
+    return DateTime.utc(
+      int.parse(match.group(3)!),
+      month,
+      day,
+      hour,
+      minute,
+      second,
+    );
   }
 
   bool _isNonEmptyList(Object? json) => json is List && json.isNotEmpty;
@@ -864,6 +1043,8 @@ class SuggestedRepoHealthChecker {
         ? repo.url.substring(0, repo.url.length - 1)
         : repo.url;
     var sawUnknown = false;
+    var sawRateLimited = false;
+    var sawBlocked = false;
     var sawAllNsfw = false;
     for (final name in const ['index.min.json', 'index.json']) {
       final result = await _fetchJson('$base/$name', token);
@@ -893,16 +1074,28 @@ class SuggestedRepoHealthChecker {
         continue;
       }
       if (result.health == SuggestedRepoHealth.unknown) sawUnknown = true;
+      if (result.health == SuggestedRepoHealth.rateLimited) {
+        sawRateLimited = true;
+      }
+      if (result.health == SuggestedRepoHealth.blocked) sawBlocked = true;
     }
     if (!sawAllNsfw) {
       final pb = await _fetchBytes('$base/index.pb', token);
       if (pb == SuggestedRepoHealth.healthy) return pb;
       if (pb == SuggestedRepoHealth.unknown) sawUnknown = true;
+      if (pb == SuggestedRepoHealth.rateLimited) sawRateLimited = true;
+      if (pb == SuggestedRepoHealth.blocked) sawBlocked = true;
     }
-    // No form proved healthy. Unknown only when some form might
-    // still have answered healthy; an all-NSFW form with every
-    // other form definitively failed is broken (criteria failed),
-    // as is every form definitively failing.
+    // No form proved healthy. A 429 anywhere wins: the host asked
+    // to be left alone, and a later retry may still prove a form
+    // healthy — calling it blocked/broken now would overclaim.
+    // Next a proven block (401/403/451/blacklist on some form, no
+    // form healthy), then unknown when some form might still have
+    // answered healthy; an all-NSFW form with every other form
+    // definitively failed is broken (criteria failed), as is
+    // every form definitively failing.
+    if (sawRateLimited) return SuggestedRepoHealth.rateLimited;
+    if (sawBlocked) return SuggestedRepoHealth.blocked;
     return sawUnknown
         ? SuggestedRepoHealth.unknown
         : SuggestedRepoHealth.broken;

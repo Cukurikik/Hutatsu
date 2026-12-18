@@ -980,7 +980,7 @@ void main() {
       }
     });
 
-    test('health: index only, shape proven, all-nsfw broken, 429 unknown',
+    test('health: index only, shape proven, all-nsfw broken, 429 limited',
         () async {
       final repo = suggestedReposFor(SuggestedRepoFormat.ireader).single;
       SuggestedRepoHealthChecker checkerWith(
@@ -1036,7 +1036,7 @@ void main() {
       expect(
         await checkerWith((_) => (status: 429, body: ''), adapter)
             .check(repo),
-        SuggestedRepoHealth.unknown,
+        SuggestedRepoHealth.rateLimited,
       );
     });
   });

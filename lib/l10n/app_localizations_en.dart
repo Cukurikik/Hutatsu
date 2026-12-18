@@ -8963,4 +8963,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'Provide cast';
+
+  @override
+  String get suggestedRepoRateLimited => 'Rate limited (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Blocked';
 }

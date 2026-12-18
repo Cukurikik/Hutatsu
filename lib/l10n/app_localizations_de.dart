@@ -9045,4 +9045,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'Cast bereitstellen';
+
+  @override
+  String get suggestedRepoRateLimited => 'Ratenbegrenzt (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Blockiert';
 }

@@ -95,6 +95,7 @@ import '../../core/ui/states.dart';
 import '../companion/remote_session.dart';
 import 'cubit/detail_cubit.dart';
 import 'detail_handoff_wiring.dart';
+import 'detail_restoration_wiring.dart';
 import 'wrong_title_sheet.dart';
 import 'detail_release_schedule.dart';
 import '../../l10n/l10n.dart';
@@ -185,6 +186,21 @@ class DetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Local state restoration: a plain reopen (process death,
+    // rotation recreation, navigation away and back) resumes
+    // the tab/season/category/episode/scroll this profile left
+    // the title on. Any explicit initial* intent from the
+    // caller wins wholesale; the gate inside is fail-closed
+    // for Kids/incognito/guest. Restoration only seeds these
+    // initial values — nothing auto-plays.
+    final position = detailInitialPositionFor(
+      item: item,
+      explicitTab: initialTab,
+      explicitSeason: initialSeason,
+      explicitCategory: initialCategory,
+      explicitEpisodeId: initialEpisodeId,
+      explicitScrollFraction: initialScrollFraction,
+    );
     return BlocProvider(
       create: (_) => DetailCubit(
         repo: sl<CatalogueRepository>(),
@@ -198,18 +214,18 @@ class DetailScreen extends StatelessWidget {
         // saved title is READ from wherever it was saved, so the page and its
         // label agree instead of one naming AniList over MAL's data.
         prefer: prefer ?? detailPreferFromName(item.savedFrom),
-        initialSeason: initialSeason,
-        initialCategory: initialCategory,
+        initialSeason: position.season,
+        initialCategory: position.category,
       )..load(),
       child: _DetailView(
         item: item,
         prefer: prefer,
-        initialTab: initialTab,
-        initialSeason: initialSeason,
-        initialCategory: initialCategory,
-        initialEpisodeId: initialEpisodeId,
+        initialTab: position.tab,
+        initialSeason: position.season,
+        initialCategory: position.category,
+        initialEpisodeId: position.episodeId,
         initialEpisodeNumber: initialEpisodeNumber,
-        initialScrollFraction: initialScrollFraction,
+        initialScrollFraction: position.scrollFraction,
       ),
     );
   }
@@ -402,6 +418,11 @@ class _DetailViewState extends State<_DetailView>
   DetailState? _lastDetailState;
   Episode? _handoffEpisode;
 
+  /// Profile active when this page opened; restoration saves
+  /// are dropped if the profile changed underneath the page.
+  final String? _restorationProfileId =
+      detailRestorationGate()?.profileId;
+
   double get _scrollFraction {
     if (!_scrollController.hasClients) return 0;
     final max = _scrollController.position.maxScrollExtent;
@@ -410,8 +431,10 @@ class _DetailViewState extends State<_DetailView>
   }
 
   /// Publishes this Detail position for the viewer's other
-  /// device over C5 sync. Fail-closed inside the service
-  /// (Kids/incognito/guest/unloaded identity publish nothing).
+  /// device over C5 sync and saves the same position locally
+  /// for state restoration on this device. Both are
+  /// fail-closed (Kids/incognito/guest/unloaded identity
+  /// publish and save nothing).
   void _publishHandoff({Episode? episode}) {
     if (episode != null) _handoffEpisode = episode;
     final state = _lastDetailState;
@@ -423,6 +446,26 @@ class _DetailViewState extends State<_DetailView>
       category: state?.category ?? widget.initialCategory ?? 'sub',
       scrollFraction: _scrollFraction,
       episode: _handoffEpisode,
+    );
+    _saveRestoration();
+  }
+
+  /// Local restore point only — no sync, no playback. Called
+  /// on tab change, episode open, scroll end and dispose so
+  /// process death mid-browse still resumes near the last
+  /// settled position.
+  void _saveRestoration() {
+    final state = _lastDetailState;
+    saveDetailRestoration(
+      item: widget.item,
+      detailIsAdult: state?.detail?.isAdult ?? false,
+      tab: _tabController.index,
+      season: state?.selectedSeason ?? widget.initialSeason,
+      category: state?.category ?? widget.initialCategory ?? 'sub',
+      scrollFraction: _scrollFraction,
+      episode: _handoffEpisode,
+      fallbackEpisodeId: widget.initialEpisodeId,
+      expectedProfileId: _restorationProfileId,
     );
   }
 
@@ -477,6 +520,11 @@ class _DetailViewState extends State<_DetailView>
     } else if (n is ScrollEndNotification && _pull.value > 0) {
       _pullFrom = _pull.value;
       _pullBack.forward(from: 0);
+    }
+    if (n is ScrollEndNotification) {
+      // Settled scroll is a restore point: process death
+      // after this resumes here, not at the last tab change.
+      _saveRestoration();
     }
     return false;
   }

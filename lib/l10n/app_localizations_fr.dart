@@ -9042,4 +9042,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'Fournir la diffusion';
+
+  @override
+  String get suggestedRepoRateLimited => 'Limite de débit (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Bloqué';
 }

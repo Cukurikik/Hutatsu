@@ -9033,4 +9033,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'Proporcionar transmisión';
+
+  @override
+  String get suggestedRepoRateLimited => 'Límite de velocidad (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Bloqueado';
 }

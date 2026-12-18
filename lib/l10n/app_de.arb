@@ -3843,5 +3843,7 @@
 	"pluginExecutorOperationDetail": "Details",
 	"pluginExecutorOperationEpisodes": "Episoden",
 	"pluginKindCast": "Cast",
-	"pluginCapCastProvide": "Cast bereitstellen"
+	"pluginCapCastProvide": "Cast bereitstellen",
+	"suggestedRepoRateLimited": "Ratenbegrenzt (429)",
+	"suggestedRepoBlocked": "Blockiert"
 }

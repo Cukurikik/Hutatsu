@@ -8792,4 +8792,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'キャストを提供';
+
+  @override
+  String get suggestedRepoRateLimited => 'レート制限中 (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'ブロック済み';
 }

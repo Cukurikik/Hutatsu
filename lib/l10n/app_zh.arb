@@ -3843,5 +3843,7 @@
 	"pluginExecutorOperationDetail": "详情",
 	"pluginExecutorOperationEpisodes": "剧集",
 	"pluginKindCast": "投屏",
-	"pluginCapCastProvide": "提供投屏"
+	"pluginCapCastProvide": "提供投屏",
+	"suggestedRepoRateLimited": "已限流 (429)",
+	"suggestedRepoBlocked": "已屏蔽"
 }

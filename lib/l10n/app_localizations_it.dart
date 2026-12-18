@@ -9031,4 +9031,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'Fornire il cast';
+
+  @override
+  String get suggestedRepoRateLimited => 'Limite di velocità (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Bloccato';
 }

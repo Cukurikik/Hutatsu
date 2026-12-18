@@ -8986,4 +8986,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginCapCastProvide => 'Yayın sağla';
+
+  @override
+  String get suggestedRepoRateLimited => 'Hız sınırlı (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Engellendi';
 }

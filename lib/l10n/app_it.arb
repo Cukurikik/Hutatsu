@@ -3843,5 +3843,7 @@
 	"pluginExecutorOperationDetail": "Dettaglio",
 	"pluginExecutorOperationEpisodes": "Episodi",
 	"pluginKindCast": "Cast",
-	"pluginCapCastProvide": "Fornire il cast"
+	"pluginCapCastProvide": "Fornire il cast",
+	"suggestedRepoRateLimited": "Limite di velocità (429)",
+	"suggestedRepoBlocked": "Bloccato"
 }
