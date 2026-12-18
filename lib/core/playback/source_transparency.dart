@@ -126,6 +126,15 @@ class SourceTransparencyContext {
   bool get allowed => block == null;
 }
 
+/// Zero-width / format characters (ZWSP, ZWNJ, ZWJ, word
+/// joiner, soft hyphen, invisible operators, deprecated format
+/// controls). They render as nothing, so `example.\u200Bcom`
+/// reads as a host while dodging every textual check; strip
+/// them before checking and from the returned label.
+final RegExp _formatChars = RegExp(
+  '[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]',
+);
+
 /// Strip control/bidi characters, collapse whitespace and cap the
 /// length. Null when nothing displayable remains, or when the
 /// value looks like a URL / carries a query string — a source
@@ -133,7 +142,10 @@ class SourceTransparencyContext {
 /// signed URL must never reach the UI through one of these.
 String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
   if (raw == null) return null;
-  var s = stripUnsafeProfileChars(raw).replaceAll(RegExp(r'\s+'), ' ').trim();
+  var s = stripUnsafeProfileChars(raw)
+      .replaceAll(_formatChars, '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
   if (s.isEmpty || s.length > maxLength) return null;
   final lower = s.toLowerCase();
   if (lower.contains('://') ||
@@ -155,8 +167,9 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
   // Homoglyph dots/slashes (cdn․example․net, example．com／a9f3)
   // are a host/path wearing a unicode costume; a display label
   // never needs them, so refuse outright rather than normalize.
-  if (RegExp('[\u2024\uFF0E\u3002\uFF61\uFF0F\u2215\u29F8\uFF3C\u29F5]')
-      .hasMatch(s)) {
+  if (RegExp(
+    '[\u2024\uFE52\uFF0E\u3002\uFF61\u2044\uFF0F\u2215\u29F8\uFF3C\u29F5]',
+  ).hasMatch(s)) {
     return null;
   }
   // An IP literal is a host, with or without a path/port tail.
@@ -164,17 +177,40 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
   // Domain-shaped token, with or without a path:
   // cdn.example.net, ex.co/a9f3. A dot between letters is the
   // tell; "Mr. Robot" (dot + space) and "5.1" (digits) pass.
-  // The spaced spellings "ex .co" / "ex. co" are the same host
-  // with the dot loosened; "Dr. Stone" (capitalized word after
-  // the dot) still passes.
+  // The spaced spellings "ex .co" / "ex. co" / "example . com"
+  // are the same host with the dot loosened; "Dr. Stone"
+  // (capitalized word after the dot, no space before it) still
+  // passes, while a space on BOTH sides is never an
+  // abbreviation, whatever the case after the dot.
   if (RegExp(r'[A-Za-z0-9-]\.[A-Za-z]{2,}').hasMatch(s)) return null;
   if (RegExp(r'[A-Za-z0-9]\s+\.[A-Za-z]{2,}').hasMatch(s)) return null;
+  if (RegExp(r'[A-Za-z0-9-]\s+\.\s+[A-Za-z]{2,}').hasMatch(s)) {
+    return null;
+  }
   if (RegExp(r'[A-Za-z0-9]\.\s+[a-z]{2,3}(\s|/|$)').hasMatch(s)) {
     return null;
   }
-  // A middle-dot-joined host (cdn·example·net) is domain-shaped
-  // too; a spaced "A · B" separator is not.
-  if (RegExp(r'[A-Za-z0-9]\u00B7[A-Za-z0-9]').hasMatch(s)) return null;
+  // A homoglyph TLD or label is still a domain: a non-ASCII
+  // letter in the segment right after a dot (example.c\u043Em
+  // with a Cyrillic o), or right before one (caf\u00E9.com),
+  // is refused. "Portugu\u00EAs (Brasil)" has no dot and passes;
+  // a spaced abbreviation ("Dr. \u00C9mile") is not contiguous
+  // with the dot and passes too.
+  if (RegExp(r'[A-Za-z0-9]\.[A-Za-z]*[^\x00-\x7F]').hasMatch(s)) {
+    return null;
+  }
+  if (RegExp(r'[^\x00-\x7F][A-Za-z]*\.[A-Za-z]{2,}').hasMatch(s)) {
+    return null;
+  }
+  // A middle-dot/bullet-joined host (cdn·example·net,
+  // cdn\u2022example\u2022net, cdn\u30FBexample\u30FBnet) is
+  // domain-shaped too; a spaced "A · B" separator, or the same
+  // dot between non-ASCII words, is not.
+  if (RegExp(
+    '[A-Za-z0-9][\u00B7\u0387\u16EB\u2022\u2027\u2219\u22C5\u30FB\uFF65][A-Za-z0-9]',
+  ).hasMatch(s)) {
+    return null;
+  }
   // Path-shaped value: a slash whose segments look like a path
   // (dotted segment, known media extension, or a long mixed
   // alphanumeric token segment) is a URL fragment, not a name.
@@ -420,6 +456,10 @@ bool _isStorableSourceId(String id) {
   if (id.contains(RegExp(r'[\s?&=#@\\]')) || id.contains('://')) {
     return false;
   }
+  // An id is stored verbatim, so it cannot be cleaned the way
+  // a label is: a zero-width/format character anywhere in it
+  // (cs:example.\u200Bcom) refuses the whole id.
+  if (_formatChars.hasMatch(id)) return false;
   // One ecosystem prefix (cs:, ani:, …) may precede the id
   // proper; what follows must itself sanitize as a label, which
   // refuses domain/path/IP shapes. A second colon does not

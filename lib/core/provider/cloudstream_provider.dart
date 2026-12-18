@@ -1238,13 +1238,25 @@ class CloudStreamManager extends ChangeNotifier {
   /// A tagged plugin file matches only its own repo's catalog;
   /// a legacy un-tagged file cannot be told apart by repo, so
   /// any repo flagging its internalName flags it (fail-closed
-  /// hiding, never fail-open showing).
+  /// hiding, never fail-open showing). A tagged file whose tag
+  /// matches NO repo on the device (its repo was removed, then
+  /// re-added under a different URL spelling, or it carries the
+  /// `@legacy` tag) is in the same untellable position, so it
+  /// is treated like a legacy file: any repo flagging its
+  /// internalName flags it. Only a tagged file whose tag names
+  /// a present repo is scoped to that repo's catalog, so a
+  /// clean repo's copy is never flagged by another repo.
   Set<SourceId> nsfwSourceIds() {
     final ids = <SourceId>{
       for (final p in _providers.values)
         if (p.isNsfw) p.sourceId,
     };
-    for (final group in repoGroupsAll) {
+    final groups = repoGroupsAll;
+    final knownTags = <String>{
+      for (final group in groups)
+        if (group.url.isNotEmpty) _csRepoTag(RepoUrl(group.url)),
+    };
+    for (final group in groups) {
       final flagged = {
         for (final m in group.catalog)
           if (m.isNsfw) m.internalName.toLowerCase(),
@@ -1260,7 +1272,12 @@ class CloudStreamManager extends ChangeNotifier {
           continue;
         }
         final tagged = '@'.allMatches(sp).length >= 2;
-        if (tagged && (repoTag == null || !sp.endsWith('@$repoTag'))) {
+        // Scoped to its own repo only when the tag names a repo
+        // still on the device; an unmatched tag (removed/re-
+        // spelled repo, `@legacy`) falls back to the legacy
+        // any-repo rule above instead of skipping every group.
+        final tagKnown = tagged && knownTags.contains(sp.split('@').last);
+        if (tagKnown && (repoTag == null || !sp.endsWith('@$repoTag'))) {
           continue;
         }
         ids.add(p.sourceId);

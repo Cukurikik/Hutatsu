@@ -647,6 +647,114 @@ void main() {
     });
   });
 
+  group('fixer-3 regressions', () {
+    test('MED-2: spaced-dot/zero-width/homoglyph host-path labels '
+        'refused, legit labels pass', () {
+      for (final bad in [
+        // Dot loosened with a space on both sides.
+        'example . com',
+        'ex . co',
+        'example . Com',
+        'my-host . net',
+        // Zero-width/format characters hiding the host shape.
+        'example.\u200Bcom',
+        'exam\u200Bple.com',
+        'example\u2060.com',
+        'example.\u00ADcom',
+        'cdn.example\u200B.net/watch',
+        // Homoglyph TLD / label (Cyrillic \u043E, \u00E9).
+        'example.c\u043Em',
+        'example.\u0441om',
+        'caf\u00E9.com',
+        // Confusable dots/slashes outside the old class.
+        'cdn\uFE52example\uFE52net',
+        'example\u2044watch\u2044abc123',
+        'watch\u2044abc123',
+        'cdn\u30FBexample\u30FBnet',
+        'cdn\u2022example\u2022net',
+      ]) {
+        expect(sanitizeTransparencyLabel(bad), isNull, reason: bad);
+      }
+      // A zero-width character in an otherwise clean label is
+      // stripped from the result, not shown.
+      expect(sanitizeTransparencyLabel('Good\u200BName'), 'GoodName');
+      expect(sanitizeTransparencyLabel('Good\u2060 Name'), 'Good Name');
+      for (final good in [
+        'Dr. Stone',
+        'Portugu\u00EAs (Brasil)',
+        'Bahasa Indonesia',
+        'A / B',
+        'pt-BR',
+        'A \u2022 B',
+        '\u30A2\u30CB\u30E1\u30FB\u6620\u753B',
+      ]) {
+        expect(sanitizeTransparencyLabel(good), good, reason: good);
+      }
+      for (final good in [
+        '2160p Dolby Vision',
+        '1080p WEB-DL',
+        '4K HDR',
+        '720p/1080p',
+        '720p',
+        '1080p',
+      ]) {
+        expect(sanitizeQualityLabel(good), good, reason: good);
+      }
+    });
+
+    test('MED-2: host-shaped source ids are not storable', () async {
+      final tmp = await Directory.systemTemp.createTemp('src_transparency3');
+      Hive.init(tmp.path);
+      await LastSuccessfulSourceStore.init();
+      final store = LastSuccessfulSourceStore(
+        clock: FakeClock(DateTime(2026, 12, 18, 12)),
+      );
+      try {
+        for (final badId in [
+          'cs:example . com',
+          'cs:example.\u200Bcom',
+          'cs:example.c\u043Em',
+          'cs:cdn\uFE52example\uFE52net',
+          'cs:example\u2044watch\u2044abc123',
+          'cs:cdn\u30FBexample\u30FBnet',
+          'cs:cdn\u2022example\u2022net',
+          'cs:watch\u2044abc123',
+        ]) {
+          await store.record(
+            'ownerA:default',
+            const ProfileId('default'),
+            'tk-$badId',
+            LastSuccessfulSource(sourceId: EntityId(badId), name: 'Bad'),
+          );
+          expect(
+            store.read('ownerA:default', const ProfileId('default'),
+                'tk-$badId'),
+            isNull,
+            reason: badId,
+          );
+        }
+        await store.record(
+          'ownerA:default',
+          const ProfileId('default'),
+          'tk-good',
+          LastSuccessfulSource(
+            sourceId: EntityId('cs:CleanSource'),
+            name: 'Clean Source',
+          ),
+        );
+        expect(
+          store
+              .read('ownerA:default', const ProfileId('default'), 'tk-good')
+              ?.sourceId,
+          EntityId('cs:CleanSource'),
+        );
+      } finally {
+        await Hive.deleteFromDisk();
+        if (await tmp.exists()) await tmp.delete(recursive: true);
+      }
+    });
+  });
+
   group('fixer-2 regressions', () {
     test('M-3: IP/homoglyph/spaced-domain/short-path labels refused, '
         'legit labels pass', () {

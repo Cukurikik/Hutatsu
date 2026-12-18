@@ -166,4 +166,63 @@ void main() {
     expect(ids, contains(SourceId('cs:LegacyCopy')));
     expect(ids, isNot(contains(SourceId('cs:CleanCopy'))));
   });
+
+  // Fixer-3 MED-1: a tagged file whose tag matches no repo on
+  // the device (repo removed then re-added under a different
+  // URL spelling, so the re-added repo's tag differs from the
+  // file's; or the `@legacy` tag) must not skip every catalog:
+  // like a legacy file, any repo flagging its internalName
+  // flags it. A tagged copy of a present clean repo stays
+  // unflagged even though another repo flags the same name.
+  test('tagged-unmatched and @legacy copies are flagged by any '
+      'repo; tagged clean copy is not', () async {
+    String tag(String url) {
+      final s = url.toLowerCase();
+      var h = 0;
+      for (var i = 0; i < s.length; i++) {
+        h = (31 * h + s.codeUnitAt(i)) & 0xFFFFFFFF;
+      }
+      return h.toRadixString(16);
+    }
+
+    const cleanRepo = 'https://one.example/plugins.json';
+    // Re-added under a different spelling than the one the
+    // orphan file was installed from.
+    const readdedRepo = 'https://two.example/plugins.json/';
+    const removedRepo = 'https://two.example/plugins.json';
+    Map<String, dynamic> repo(String url, List<String> tvTypes) => {
+      'url': url,
+      'name': url,
+      'files': ['Plug@1'],
+      'catalog': [
+        {
+          'internalName': 'Plug',
+          'name': 'Plug',
+          'url': 'https://x.example/Plug.cs3',
+          'version': 1,
+          'tvTypes': tvTypes,
+        },
+      ],
+    };
+    final box = Hive.box(CloudStreamManager.boxName);
+    await box.put('repos', [
+      repo(cleanRepo, const ['Movie']),
+      repo(readdedRepo, const ['NSFW']),
+    ]);
+    final cs = CloudStreamManager();
+    await cs.loadInstalled();
+    cs.rebuildFromForTest([
+      api('CleanCopy', 'Plug@1@${tag(cleanRepo)}', types: const []),
+      api('AdultCopy', 'Plug@1@${tag(readdedRepo)}', types: const []),
+      // Installed from the repo before it was removed/re-spelled:
+      // its tag names no repo now on the device.
+      api('OrphanCopy', 'Plug@1@${tag(removedRepo)}', types: const []),
+      api('LegacyTagCopy', 'Plug@1@legacy', types: const []),
+    ]);
+    final ids = cs.nsfwSourceIds();
+    expect(ids, contains(SourceId('cs:AdultCopy')));
+    expect(ids, contains(SourceId('cs:OrphanCopy')));
+    expect(ids, contains(SourceId('cs:LegacyTagCopy')));
+    expect(ids, isNot(contains(SourceId('cs:CleanCopy'))));
+  });
 }
