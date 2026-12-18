@@ -50,6 +50,7 @@ import '../../core/tv/tv_art.dart';
 import 'detail_handoff_banner.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
+import '../../core/tv/tv_rail_focus.dart';
 import '../../core/ui/list_status_sheet.dart';
 import '../../core/ui/media_info_sheet.dart';
 import '../../core/ui/poster_card.dart';

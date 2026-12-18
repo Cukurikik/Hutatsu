@@ -7,7 +7,7 @@ part of 'home_screen_tv.dart';
 /// A labelled row of D-pad-focusable Continue Watching cards (poster + progress
 /// bar). OK resumes the episode at its saved position. Mirrors the phone home's
 /// Continue Watching row; fed by local [WatchHistory.recent] history.
-class _TvContinueRail extends StatelessWidget {
+class _TvContinueRail extends StatefulWidget {
   const _TvContinueRail({
     required this.history,
     required this.onResume,
@@ -50,8 +50,55 @@ class _TvContinueRail extends StatelessWidget {
   static const double _cardHeight = _cardWidth * 9 / 16;
 
   @override
+  State<_TvContinueRail> createState() => _TvContinueRailState();
+}
+
+class _TvContinueRailState extends State<_TvContinueRail> {
+  /// Last focused card in this row, restored when D-pad Up/Down re-enters
+  /// the row (see [TvRailFocusRegion]).
+  final TvRailFocusMemory _memory = TvRailFocusMemory();
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(_TvContinueRail old) {
+    super.didUpdateWidget(old);
+    _memory.prune(widget.history.length);
+  }
+
+  @override
+  void dispose() {
+    _memory.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Padding(
+    final history = widget.history;
+    final onResume = widget.onResume;
+    final onLongPress = widget.onLongPress;
+    final firstAutofocus = widget.firstAutofocus;
+    final onFocusEntry = widget.onFocusEntry;
+    final focusScrollAlignment = widget.focusScrollAlignment;
+    final focusScrollCurve = widget.focusScrollCurve;
+    final focusScrollDuration = widget.focusScrollDuration;
+    final focusScrollEdgeMargin = widget.focusScrollEdgeMargin;
+    return TvRailFocusRegion(
+      memory: _memory,
+      itemCount: history.length,
+      estimateItemOffset: (index) =>
+          index * (_TvContinueRail._cardWidth + 16),
+      scrollToOffset: (offset) {
+        if (_scroll.hasClients) {
+          _scroll.jumpTo(
+            offset.clamp(
+              _scroll.position.minScrollExtent,
+              _scroll.position.maxScrollExtent,
+            ),
+          );
+        }
+      },
+      child: Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,8 +119,9 @@ class _TvContinueRail extends StatelessWidget {
           // headroom for the focused card's scale-up (Clip.none lets it
           // spill, so no crop).
           SizedBox(
-            height: _cardHeight + 14,
+            height: _TvContinueRail._cardHeight + 14,
             child: ListView.builder(
+              controller: _scroll,
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
               padding: const EdgeInsets.only(left: 4, right: 40),
@@ -84,12 +132,13 @@ class _TvContinueRail extends StatelessWidget {
                     ? context.l10n.continueDotEpisode(e.episodeNumber!.toInt())
                     : context.l10n.continueLabel;
                 final card = _TvLandscapeCard(
+                  focusNode: _memory.nodeFor(index),
                   title: e.showTitle,
                   sub: sub,
                   cover: e.cover,
                   headers: e.coverHeaders,
                   progress: e.progress,
-                  width: _cardWidth,
+                  width: _TvContinueRail._cardWidth,
                   autofocus: firstAutofocus && index == 0,
                   focusScrollAlignment: focusScrollAlignment,
                   focusScrollCurve: focusScrollCurve,
@@ -98,29 +147,30 @@ class _TvContinueRail extends StatelessWidget {
                   onTap: () => onResume(e),
                   onLongPress: onLongPress == null
                       ? null
-                      : () => onLongPress!(e),
+                      : () => onLongPress(e),
                 );
                 final report = onFocusEntry;
                 return Padding(
                   padding: const EdgeInsetsDirectional.only(end: 16),
                   child: SizedBox(
-                    width: _cardWidth,
-                    child: report == null
-                        ? card
-                        : Focus(
-                            canRequestFocus: false,
-                            skipTraversal: true,
-                            onFocusChange: (focused) {
-                              if (focused) report(e);
-                            },
-                            child: card,
-                          ),
+                    width: _TvContinueRail._cardWidth,
+                    child: Focus(
+                      canRequestFocus: false,
+                      skipTraversal: true,
+                      onFocusChange: (focused) {
+                        if (!focused) return;
+                        _memory.noteFocused(index);
+                        report?.call(e);
+                      },
+                      child: card,
+                    ),
                   ),
                 );
               },
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -142,6 +192,7 @@ class _TvLandscapeCard extends StatelessWidget {
     this.headers,
     this.onLongPress,
     this.autofocus = false,
+    this.focusNode,
     this.focusScrollAlignment = 0.5,
     this.focusScrollCurve = Curves.ease,
     this.focusScrollDuration = const Duration(milliseconds: 200),
@@ -169,6 +220,10 @@ class _TvLandscapeCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final bool autofocus;
+
+  /// Stable node from the rail's focus memory, when the card sits in a
+  /// rail that restores its last focused card on re-entry.
+  final FocusNode? focusNode;
   final ImageUrl? cover;
   final Map<String, String>? headers;
 
@@ -182,6 +237,7 @@ class _TvLandscapeCard extends StatelessWidget {
         children: [
           // Only the 16:9 ART gets the float focus (white outline hugs it).
           TvFocusable(
+            focusNode: focusNode,
             autofocus: autofocus,
             variant: TvFocusVariant.float,
             scale: 1.05,
