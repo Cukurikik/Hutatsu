@@ -31,6 +31,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/tv/tv_playback_failure.dart';
 import '../../core/zmode/playback_resolver.dart';
 import '../../core/zmode/source_matcher.dart';
+import '../../core/live_activity/local_live_activity.dart'
+    show provenSafeTitle;
+import 'danmaku_quick_button.dart'
+    show danmakuCanEnableNow, danmakuOptInOn, toggleDanmakuOptIn;
 import 'playback_loading_title.dart' show playbackArtworkHeaders;
 import 'subtitle_font_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -47,6 +51,29 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///
 /// Resolution and persistence stay in Dart. No torrent / DRM / volume boost
 /// on Apple TV.
+/// Danmaku state handed to the Apple TV native player (launch payload
+/// and the `toggleDanmaku` reply). Same fail-closed gate as every
+/// other surface: [canEnable] is the identity half (loaded identity,
+/// non-Kids, incognito off) that decides whether the transport-menu
+/// toggle may turn the opt-in ON; turning OFF is always allowed.
+/// [displayAllowed] additionally requires the opt-in and the content
+/// half (proven-safe title or the 18+ toggle), so a future native
+/// overlay can never show danmaku the Flutter overlay would hide.
+/// The production provider registry is still empty, so even
+/// display-allowed means an honest empty overlay until a real
+/// source is chosen.
+Map<String, bool> appleTvDanmakuPayload({
+  required bool optIn,
+  required bool canEnable,
+  required bool provenSafe,
+  required bool adultToggle,
+}) => {
+  'danmakuEnabled': optIn,
+  'danmakuCanEnable': canEnable,
+  'danmakuDisplayAllowed':
+      optIn && canEnable && (provenSafe || adultToggle),
+};
+
 class TvAvNativePlayer {
   static const _ch = MethodChannel('zangetsu/tv_player');
   static bool _handlerBound = false;
@@ -69,6 +96,8 @@ class TvAvNativePlayer {
   static TvPlaybackTracker? _tracker;
   static List<SubtitleSearchResult> _subResults = const [];
   static String _category = 'sub';
+  static List<String> _showGenres = const [];
+  static bool _showIsAdult = false;
   static ResumeStore? _resume;
   static double _subtitleSkewSeconds = 0;
   static double _subtitleSkewAfterSeconds = 0;
@@ -106,6 +135,8 @@ class TvAvNativePlayer {
     TmdbId? tmdbId,
     bool tmdbIsTv = false,
     ImdbId? imdbId,
+    List<String> showGenres = const [],
+    bool showIsAdult = false,
   }) async {
     if (!Platform.isIOS) return false;
     if (startIndex < 0 || startIndex >= episodes.length) return false;
@@ -131,6 +162,8 @@ class TvAvNativePlayer {
     _skipTmdbId = tmdbId;
     _skipIsTv = tmdbIsTv;
     _category = category;
+    _showGenres = showGenres;
+    _showIsAdult = showIsAdult;
     _resume = resume;
     _tracker = TvPlaybackTracker(
       malId: malId,
@@ -258,6 +291,7 @@ class TvAvNativePlayer {
         'autoSkipRecap': prefs.autoSkipRecap,
         'autoSkipFiller': prefs.autoSkipFiller,
         'fillerFlags': fillerFlags,
+        ..._danmakuState(),
       });
     } on PlatformException catch (e) {
       ErrorReporting.debug('[TvAvNativePlayer] launch failed: $e');
@@ -276,6 +310,38 @@ class TvAvNativePlayer {
     _tracker?.stopLive();
     _announceBrowsing();
     return true;
+  }
+
+  /// Live danmaku state for the native transport menu, recomputed
+  /// from prefs/profile at call time (never cached across a profile
+  /// or incognito flip). The 18+ toggle reads fail-closed.
+  static Map<String, bool> _danmakuState() {
+    bool adultToggle;
+    try {
+      adultToggle =
+          sl.isRegistered<PlaybackPrefs>() &&
+          sl<PlaybackPrefs>().nsfwSources;
+    } on Object {
+      adultToggle = false;
+    }
+    return appleTvDanmakuPayload(
+      optIn: danmakuOptInOn(),
+      canEnable: danmakuCanEnableNow(),
+      provenSafe: provenSafeTitle(
+        genres: _showGenres,
+        isAdult: _showIsAdult,
+      ),
+      adultToggle: adultToggle,
+    );
+  }
+
+  /// Native transport-menu danmaku toggle. Goes through the one
+  /// shared guard ([toggleDanmakuOptIn]): gate re-checked at
+  /// activation, turning off always allowed. Returns the fresh
+  /// state so the menu re-renders from truth, not from a guess.
+  static Future<Map<String, bool>> handleDanmakuToggle() async {
+    await toggleDanmakuOptIn();
+    return _danmakuState();
   }
 
   static Future<dynamic> _onNativeCall(MethodCall call) async {
@@ -347,6 +413,8 @@ class TvAvNativePlayer {
           completed: args['completed'] as bool? ?? false,
         );
         return null;
+      case 'toggleDanmaku':
+        return handleDanmakuToggle();
       case 'setCategory':
         // Same as Android TvNativePlayer: persist the choice and re-fetch via
         // CatalogueRepository so Z Mode's remembered cut updates before the

@@ -249,6 +249,8 @@ Future<void> launchTvPlayback({
         tmdbId: tmdbId,
         tmdbIsTv: tmdbIsTv,
         imdbId: imdbId,
+        showGenres: listItem?.genres ?? const [],
+        showIsAdult: listItem?.isAdult ?? false,
       );
       if (!started && context.mounted) {
         // Dismiss the loading overlay BEFORE showing the error dialog so

@@ -42,6 +42,11 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
     /// Pack skew already baked into fetched cue text (or 0).
     private var providerSubtitleSkewApplied = false
     private var megaSkip = true
+    // Danmaku opt-in state from Dart (fail-closed gate lives there;
+    // this side only renders/toggles). Defaults closed/off.
+    private var danmakuEnabled = false
+    private var danmakuCanEnable = false
+    private var danmakuDisplayAllowed = false
     private var megaSkipSeconds = 85
     private var skipIntro = true
     private var autoSkipOp = false
@@ -510,6 +515,9 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
         availableCategories = args["availableCategories"] as? [String] ?? []
         currentSpeed = Float((args["defaultSpeed"] as? NSNumber)?.doubleValue ?? 1)
         megaSkip = args["megaSkip"] as? Bool ?? true
+        danmakuEnabled = args["danmakuEnabled"] as? Bool ?? false
+        danmakuCanEnable = args["danmakuCanEnable"] as? Bool ?? false
+        danmakuDisplayAllowed = args["danmakuDisplayAllowed"] as? Bool ?? false
         megaSkipSeconds = (args["megaSkipSeconds"] as? NSNumber)?.intValue ?? 85
         skipIntro = args["skipIntro"] as? Bool ?? true
         autoSkipOp = args["autoSkipOp"] as? Bool ?? false
@@ -833,6 +841,29 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
                 self?.seekBy(Int64(secs) * 1000)
             })
         }
+
+        // Danmaku toggle — same opt-in/gate as Settings and the other
+        // players. Off + gate closed renders disabled (honest dead
+        // control); turning off is always allowed. Dart re-checks
+        // the gate at activation and returns the fresh state.
+        let danmakuAction = UIAction(
+            title: "Danmaku",
+            image: UIImage(systemName: danmakuEnabled ? "text.bubble.fill" : "text.bubble"),
+            state: danmakuEnabled ? .on : .off
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.channel.invokeMethod("toggleDanmaku", arguments: nil) { [weak self] result in
+                guard let self, let state = result as? [String: Any] else { return }
+                self.danmakuEnabled = state["danmakuEnabled"] as? Bool ?? self.danmakuEnabled
+                self.danmakuCanEnable = state["danmakuCanEnable"] as? Bool ?? self.danmakuCanEnable
+                self.danmakuDisplayAllowed = state["danmakuDisplayAllowed"] as? Bool ?? false
+                self.rebuildTransportMenus()
+            }
+        }
+        if !danmakuEnabled && !danmakuCanEnable {
+            danmakuAction.attributes = [.disabled]
+        }
+        items.append(danmakuAction)
 
         transportBarCustomMenuItems = items
     }
