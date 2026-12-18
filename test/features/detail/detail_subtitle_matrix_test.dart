@@ -1901,4 +1901,202 @@ void main() {
       }
     });
   });
+
+  group('re-review5 fix6 — region never replaces locale base', () {
+    List<String> codes(String? lang, {String? label, String? provider}) =>
+        normaliseDetailSubtitleLanguages(
+          lang,
+          label: label,
+          providerName: provider,
+        ).map((l) => l.code).toList();
+
+    void table(Map<String, List<String>> cases) {
+      for (final entry in cases.entries) {
+        expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          codes('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    }
+
+    test('M canonical region does not replace the base, single', () {
+      // Every region here is itself a canonical-table language
+      // listed before (or instead of) the base: token matching
+      // returned the region for all of these. The base is the
+      // claim; the region only says where that language is from.
+      table({
+        'ca-ES': ['ca'],
+        'eu-ES': ['eu'],
+        'gl-ES': ['gl'],
+        'ar-ES': ['ar'],
+        'ro-ES': ['ro'],
+        'ms-ID': ['ms'],
+        'fil-ID': ['fil'],
+        'nl-ID': ['nl'],
+        'uk-PL': ['uk'],
+        'uk-RU': ['uk'],
+        'my-TH': ['my'],
+        'lo-TH': ['lo'],
+        'ms-TH': ['ms'],
+        'da-DE': ['da'],
+        'cs-DE': ['cs'],
+        'id-DE': ['id'],
+        'id-ES': ['id'],
+        'sl-IT': ['sl'],
+        'eu-FR': ['eu'],
+        'ca-FR': ['ca'],
+        'gl-PT': ['gl'],
+        'pl-NL': ['pl'],
+        'ms-BN': ['ms'],
+        'pt-AR': ['pt'],
+        // Underscore, parenthesised and decorated unit shapes.
+        'ca_ES': ['ca'],
+        'ms_ID': ['ms'],
+        'ca (ES)': ['ca'],
+        'ms (ID)': ['ms'],
+        'ca-ES (SDH)': ['ca'],
+        'ms-ID [CC]': ['ms'],
+        'sr-Latn-DE': ['sr'],
+        // Same class with a name base.
+        'Catalan-ES': ['ca'],
+        'Malay-ID': ['ms'],
+        'Catalan (ES)': ['ca'],
+        'Malay (Indonesia)': ['ms'],
+        'ca (Spain)': ['ca'],
+      });
+    });
+
+    test('M locale unit in multi spelling resolves its base', () {
+      table({
+        'ca-ES-English': ['ca', 'en'],
+        'ms-ID, English': ['ms', 'en'],
+        'ms_ID-English': ['ms', 'en'],
+        'ca-ES+English': ['ca', 'en'],
+        'ms-ID+English': ['ms', 'en'],
+        'sr-Latn-DE+English': ['sr', 'en'],
+      });
+    });
+
+    test('M matrix favourite both directions: base passes, region not', () {
+      final known = {
+        'e1': const [DetailSubtitleTrackRef(lang: 'ca-ES-English')],
+        'e2': const [DetailSubtitleTrackRef(lang: 'ms_ID-English')],
+        'e3': const [DetailSubtitleTrackRef(lang: 'ms-ID, English')],
+      };
+      final caFav = _matrix(favourite: 'ca', known: known);
+      expect(caFav.rowFor('e1')!.languages.map((l) => l.code), ['ca', 'en']);
+      expect(caFav.rowFor('e1')!.hasLanguage('ca'), isTrue);
+      expect(caFav.rowFor('e1')!.hasLanguage('es'), isFalse);
+      expect(caFav.favouriteCount, 1);
+      final esFav = _matrix(favourite: 'es', known: known);
+      expect(esFav.rowFor('e1')!.hasLanguage('es'), isFalse);
+      expect(esFav.favouriteCount, 0);
+      final msFav = _matrix(favourite: 'ms', known: known);
+      expect(msFav.rowFor('e2')!.languages.map((l) => l.code), ['ms', 'en']);
+      expect(msFav.rowFor('e3')!.hasLanguage('ms'), isTrue);
+      expect(msFav.favouriteCount, 2);
+      final idFav = _matrix(favourite: 'id', known: known);
+      expect(idFav.rowFor('e2')!.hasLanguage('id'), isFalse);
+      expect(idFav.rowFor('e3')!.hasLanguage('id'), isFalse);
+      expect(idFav.favouriteCount, 0);
+      expect(
+        msFav.summary.map((e) => '${e.language.code}:${e.episodeCount}'),
+        ['ms:2', 'ca:1', 'en:3'],
+      );
+    });
+
+    test('L1 hyphenated name phrase beside a separator is multi', () {
+      table({
+        'latin-american+en': ['es', 'en'],
+        'latin-american;ja': ['es', 'ja'],
+        'latin-american+en-CA': ['es', 'en'],
+        'latin-american': ['es'],
+      });
+    });
+
+    test('L2 provider echo segment does not veto the own claim', () {
+      expect(
+        codes('', label: 'English - IndoServer', provider: 'IndoServer'),
+        ['en'],
+      );
+      expect(
+        codes('', label: 'en-CA - IndoServer', provider: 'IndoServer'),
+        ['en'],
+      );
+      // A locale unit beside an unknown companion claims its base
+      // even without provider context, like a full name does.
+      table({
+        'en-CA - IndoServer': ['en'],
+        'ca-ES - Foo': ['ca'],
+        'English - IndoServer': ['en'],
+      });
+      // Glued echo and host companions stay vetoed.
+      for (final raw in ['IndoServer', 'IndoServer HD', 'English IndoServer']) {
+        expect(
+          codes('', label: raw, provider: 'IndoServer'),
+          ['unknown'],
+          reason: 'label+provider $raw',
+        );
+      }
+      table({
+        'English - Server': ['unknown'],
+        'en-CA - Server': ['unknown'],
+        'en - IndoServer': ['unknown'],
+      });
+    });
+
+    test('L3 name/code + parenthesised region beside a separator', () {
+      table({
+        'English (US) + Spanish (ES)': ['en', 'es'],
+        'Portuguese (BR)+English': ['pt', 'en'],
+        'Japanese (Japan)+English': ['ja', 'en'],
+        'en (Canada)+Japanese': ['en', 'ja'],
+        '(en-CA)+Japanese': ['en', 'ja'],
+        'English (US)': ['en'],
+        'en (Canada)': ['en'],
+        'en (canada)': ['en'],
+        '(en-CA)': ['en'],
+        // A lowercase unknown parenthesis is not a region.
+        'en (foo)': ['unknown'],
+        'foo (ID)': ['unknown'],
+        'en-US (foo)': ['unknown'],
+      });
+    });
+
+    test('L4 uppercase CODE-REGION after a name is a locale unit', () {
+      table({
+        'Japanese-EN-CA': ['ja', 'en'],
+        'English-JA-JP': ['en', 'ja'],
+        'Indonesian-MS-MY': ['id', 'ms'],
+        // Ambiguity, locked: a SINGLE uppercase segment after a
+        // name is its region, not a second language. Only the
+        // two-segment CODE-REGION shape above reads as a unit.
+        'Japanese-EN': ['ja'],
+        'English-JA': ['en'],
+        'Indonesian-MS': ['id'],
+      });
+    });
+
+    test('guard old tables stay intact', () {
+      table({
+        'en-CA-Japanese': ['en', 'ja'],
+        'English/Server': ['unknown'],
+        'en-ID': ['en'],
+        'en-ID-ja': ['en'],
+        'English Servers': ['unknown'],
+        'English Hub': ['unknown'],
+        '简体中文': ['zh'],
+        '中文 (SDH)': ['zh'],
+        'en-US (SDH)': ['en'],
+        'zh-Hans (SDH)': ['zh'],
+        'pt-br': ['pt'],
+        'en-id-ja': ['en', 'id', 'ja'],
+        'stream-id': ['unknown'],
+        'foo-ID': ['unknown'],
+        'en-foo': ['unknown'],
+      });
+    });
+  });
 }
