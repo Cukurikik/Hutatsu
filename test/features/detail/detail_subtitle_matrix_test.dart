@@ -2326,4 +2326,177 @@ void main() {
       }
     });
   });
+
+  group('re-review7 fix8 — echo + companion in one segment', () {
+    List<String> codes(String? lang, {String? label, String? provider}) =>
+        normaliseDetailSubtitleLanguages(
+          lang,
+          label: label,
+          providerName: provider,
+        ).map((l) => l.code).toList();
+
+    // Every case carries the provider context the echo needs,
+    // in both the lang and the label spelling.
+    void table(Map<String, List<String>> cases) {
+      for (final entry in cases.entries) {
+        expect(
+          codes(entry.key, provider: 'IndoServer'),
+          entry.value,
+          reason: 'lang ${entry.key}',
+        );
+        expect(
+          codes('', label: entry.key, provider: 'IndoServer'),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    }
+
+    test('MEDIUM echo + vouched companion in one segment is multi', () {
+      // The companion used to be lost (`ca-ES - IndoServer
+      // English` claimed only ca, the locale-unit reduction
+      // dropping the whole segment) or veto the claim
+      // (`ca-ES English - IndoServer Japanese`, the glued
+      // `ca-ES-IndoServer English`). Stripping only the echo
+      // token and keeping the companion with its original
+      // separator claims base + companion in every shape.
+      table({
+        'ca-ES - IndoServer English': ['ca', 'en'],
+        'ca-ES - IndoServer Japanese': ['ca', 'ja'],
+        'ca-ES - IndoServer (English)': ['ca', 'en'],
+        'ca-ES - IndoServer [English]': ['ca', 'en'],
+        'ca-ES/IndoServer English': ['ca', 'en'],
+        'ca-ES | IndoServer English': ['ca', 'en'],
+        'ms-ID - IndoServer English': ['ms', 'en'],
+        'sr-Latn-DE - IndoServer English': ['sr', 'en'],
+        'prs-AF - IndoServer English': ['prs', 'en'],
+        'ca-valencia - IndoServer English': ['ca', 'en'],
+        'Spanish-MX - IndoServer English': ['es', 'en'],
+        'en-US-x-private - IndoServer Japanese': ['en', 'ja'],
+        'ca-ES-IndoServer English': ['ca', 'en'],
+        'ca-ES-IndoServer (English)': ['ca', 'en'],
+        'ca-ES-IndoServer [English]': ['ca', 'en'],
+        'ca-ES English - IndoServer Japanese': ['ca', 'en', 'ja'],
+        // Segment ends with the echo, and echo-first segment.
+        'ca-ES - English IndoServer': ['ca', 'en'],
+        'English IndoServer - ca-ES': ['en', 'ca'],
+        'IndoServer English - ca-ES': ['en', 'ca'],
+        // Companion vouches as multi, unit, code, phrase,
+        // region unit and native name alike.
+        'ca-ES - IndoServer English Japanese': ['ca', 'en', 'ja'],
+        'ca-ES - IndoServer ms-ID': ['ca', 'ms'],
+        'ca-ES - IndoServer en': ['ca', 'en'],
+        'ca-ES - IndoServer Latin American': ['ca', 'es'],
+        'ca-ES - IndoServer ms (MY)': ['ca', 'ms'],
+        'ca-ES - IndoServer 简体中文': ['ca', 'zh'],
+        // Spaced echo spelling, decoration and bracketed echo.
+        'ca-ES - Indo Server English': ['ca', 'en'],
+        'ca-ES - IndoServer HD English': ['ca', 'en'],
+        'ca-ES - HD IndoServer English': ['ca', 'en'],
+        'ca-ES - [IndoServer] English': ['ca', 'en'],
+        'ca-ES - English [IndoServer]': ['ca', 'en'],
+        'ca-ES - IndoServer(English)': ['ca', 'en'],
+        'ca-ES - (English)IndoServer': ['ca', 'en'],
+      });
+    });
+
+    test('LOW doubled echo removal iterates until stable', () {
+      table({
+        'ca-ES English - IndoServer - IndoServer': ['ca', 'en'],
+        'ca-ES English - IndoServer/IndoServer': ['ca', 'en'],
+        'ca-ES - IndoServer - IndoServer English': ['ca', 'en'],
+        'ca-ES - IndoServer English - IndoServer': ['ca', 'en'],
+        'ca-ES - IndoServer IndoServer English': ['ca', 'en'],
+        'ca-ES - IndoServer English IndoServer': ['ca', 'en'],
+      });
+    });
+
+    test('unvouched companion is never laundered by stripping', () {
+      table({
+        'ca-ES Foo - IndoServer': ['unknown'],
+        'ca-ES English Hub - IndoServer': ['unknown'],
+        'ca-ES Servers - IndoServer': ['unknown'],
+        'English Hub - IndoServer': ['unknown'],
+        'English Servers - IndoServer': ['unknown'],
+        'ca-ES - IndoServer English Hub': ['unknown'],
+        'ca-ES - IndoServer Servers': ['unknown'],
+        // A locale unit beside an unknown non-host companion
+        // still claims only its base, exactly like
+        // `ca-ES - Foo`: the companion earns nothing.
+        'ca-ES - IndoServer Foo': ['ca'],
+        'ca-ES - IndoServer English Foo': ['ca'],
+        // Echo glued by spaces with no separator delimiting
+        // its segment stays vetoed, unit/phrase hyphens
+        // included: they are internal, not separators.
+        'IndoServer ca-ES English': ['unknown'],
+        'IndoServer latin-american English': ['unknown'],
+        'IndoServer Spanish-MX English': ['unknown'],
+        'ca-ES English IndoServer': ['unknown'],
+        'English IndoServer': ['unknown'],
+        'IndoServer English': ['unknown'],
+        'IndoServer': ['unknown'],
+      });
+      // Without provider context the echo name is not stripped:
+      // the segment is an unknown companion, not a claim.
+      expect(codes('ca-ES - IndoServer English'), ['ca']);
+    });
+
+    test('matrix favourite: base + companion pass, region does not', () {
+      final known = {
+        'e1': const [
+          DetailSubtitleTrackRef(
+            lang: 'ca-ES - IndoServer English',
+            providerName: 'IndoServer',
+          ),
+        ],
+        'e2': const [
+          DetailSubtitleTrackRef(
+            lang: '',
+            label: 'ms-ID - IndoServer English',
+            providerName: 'IndoServer',
+          ),
+        ],
+        'e3': const [
+          DetailSubtitleTrackRef(
+            lang: 'ca-ES English - IndoServer - IndoServer',
+            providerName: 'IndoServer',
+          ),
+        ],
+      };
+      final caFav = _matrix(favourite: 'ca', known: known);
+      expect(caFav.rowFor('e1')!.hasLanguage('ca'), isTrue);
+      expect(caFav.rowFor('e1')!.hasLanguage('en'), isTrue);
+      expect(caFav.favouriteCount, 2);
+      final enFav = _matrix(favourite: 'en', known: known);
+      expect(enFav.favouriteCount, 3);
+      // The region ES is never a language: no Spanish track.
+      final esFav = _matrix(favourite: 'es', known: known);
+      expect(esFav.rowFor('e1')!.hasLanguage('es'), isFalse);
+      expect(esFav.favouriteCount, 0);
+      final msFav = _matrix(favourite: 'ms', known: known);
+      expect(msFav.favouriteCount, 1);
+      final idFav = _matrix(favourite: 'id', known: known);
+      expect(idFav.rowFor('e2')!.hasLanguage('id'), isFalse);
+      expect(idFav.favouriteCount, 0);
+    });
+
+    test('guard HIGH echo base, companion, plural/hub/zh intact', () {
+      table({
+        'ca-ES - IndoServer': ['ca'],
+        'ms-ID - IndoServer': ['ms'],
+        'English - IndoServer': ['en'],
+        'ca-ES English': ['ca', 'en'],
+        'ms-ID English': ['ms', 'en'],
+        'ca-ES - English Japanese': ['ca', 'en', 'ja'],
+        'English Servers': ['unknown'],
+        'English Hub': ['unknown'],
+        '简体中文': ['zh'],
+        '中文 (SDH)': ['zh'],
+        'en-CA-Japanese': ['en', 'ja'],
+        'en-ID': ['en'],
+        'latin-american - IndoServer': ['es'],
+        'bahasa-indonesia - IndoServer': ['id'],
+      });
+    });
+  });
 }
