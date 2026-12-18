@@ -1,0 +1,26 @@
+/// Fondasi sistem plugin Hutatsu (disetujui owner
+/// 18 Des 2026). Dart murni: manifest ketat, index
+/// fail-closed, verifikasi hash SHA-256 artefak, dan gate
+/// pasang/aktifkan/sideload. Plugin tanpa kredensial,
+/// izin per kemampuan enum tertutup, Kids/incognito
+/// fail-closed. Belum ada seam UI/pemasangan nyata,
+/// nol network/konten nyata.
+///
+/// Di atas fondasi: plugin reader (TTS, kamus, mode
+/// baca) dengan kontrak data minimal — hanya teks
+/// chapter/halaman yang disetujui eksplisit, tanpa
+/// riwayat/profil — dan gate pemanggilan fail-closed.
+/// Plugin sync (tracker/backup) dengan kontrak data
+/// minimal per item yang disetujui + blob backup
+/// terenkripsi saja, tanpa kredensial apa pun, dan
+/// gate pemanggilan fail-closed pola yang sama.
+library;
+
+export 'hutatsu_plugin_artifact.dart';
+export 'hutatsu_plugin_gate.dart';
+export 'hutatsu_plugin_index.dart';
+export 'hutatsu_plugin_manifest.dart';
+export 'hutatsu_plugin_reader.dart';
+export 'hutatsu_plugin_sync.dart';
+export 'hutatsu_plugin_strict_json.dart';
+export 'hutatsu_plugin_url.dart';
