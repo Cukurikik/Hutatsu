@@ -5,6 +5,7 @@ import '../provider/link_patience.dart';
 import '../models/episode.dart';
 import '../models/video_source.dart';
 import '../playback/source_health_store.dart';
+import '../playback/source_transparency.dart';
 import '../di/injector.dart';
 import '../provider/cf_solve_needed.dart';
 import '../provider/cloudstream_provider.dart';
@@ -1330,6 +1331,7 @@ class PlaybackResolver {
         }
         Episode? srcEp;
         SourceMatch? match;
+        Duration? rateLimitRetryAfter;
         // Timed and logged per source: without this the probe was invisible in
         // a device log — a ten-second stall showed up as a gap between two
         // unrelated lines, with nothing saying who was being waited on.
@@ -1349,6 +1351,10 @@ class PlaybackResolver {
           _overBudget[sourceId] = DateTime.now();
           how = 'timeout';
         } catch (e) {
+          // A 429 from the probe must reach the caller as a rate
+          // limit, not collapse into "hasEpisode: false" — the
+          // transparency gate cools the source down from this.
+          rateLimitRetryAfter = sourceProbeRateLimitRetryAfter(e);
           how = 'error: $e';
         }
         ErrorReporting.debug('$sourceId → $how (${sw.elapsedMilliseconds}ms)', context: 'probe');
@@ -1360,6 +1366,8 @@ class PlaybackResolver {
               name: name,
               episodeUrl: EpisodeUrl.fromNullable(srcEp?.url),
               match: match,
+              rateLimited: rateLimitRetryAfter != null,
+              retryAfter: rateLimitRetryAfter,
             ),
           );
         }
@@ -1714,6 +1722,8 @@ class SourceProbe {
     this.skipped = false,
     this.episodeUrl,
     this.match,
+    this.rateLimited = false,
+    this.retryAfter,
   });
 
   final SourceId sourceId;
@@ -1733,6 +1743,12 @@ class SourceProbe {
 
   final EpisodeUrl? episodeUrl;
   final SourceMatch? match;
+
+  /// The probe was rate-limited (429); [retryAfter] is the
+  /// server's ask when it sent one. Callers cooling sources
+  /// down (the transparency gate) record it from here.
+  final bool rateLimited;
+  final Duration? retryAfter;
 
   /// This source lists the episode. Not a promise that it will play — see
   /// [PlaybackResolver._hasEpisode] for why the check stops there.

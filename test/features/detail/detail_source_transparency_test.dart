@@ -11,6 +11,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/detail/detail_source_transparency.dart';
 
 SourceTransparencyContext ctx({
+  String identityKey = 'owner:default',
   bool isKids = false,
   bool isGuest = false,
   bool isIncognito = false,
@@ -25,7 +26,7 @@ SourceTransparencyContext ctx({
   adultToggle18: adultToggle18,
   titleAdult: titleAdult,
   profileId: const ProfileId('default'),
-  identityKey: 'owner:default',
+  identityKey: identityKey,
 );
 
 Widget harness({
@@ -33,6 +34,12 @@ Widget harness({
   required Future<List<VideoSource>> Function(EntityId) resolve,
   Stream<SourceProbeEvent> Function()? probe,
   bool isTv = false,
+  bool detailAdult = false,
+  List<String> genres = const [],
+  Set<EntityId>? nsfwIds,
+  List<({EntityId id, String name})>? candidates,
+  SourceProbeGate? gate,
+  EntityId? autoSource,
 }) {
   final item = MediaItem(
     id: EntityId('show1'),
@@ -54,6 +61,8 @@ Widget harness({
     type: ProviderType.anime,
     sourceId: SourceId('src-a'),
     episodes: [ep],
+    isAdult: detailAdult,
+    genres: genres,
   );
   return MaterialApp(
     home: Scaffold(
@@ -65,14 +74,17 @@ Widget harness({
           category: 'sub',
           isTv: isTv,
           contextOverride: context,
-          candidatesOverride: const [
-            (id: EntityId('src-a'), name: 'Source A'),
-            (id: EntityId('src-b'), name: 'Source B'),
-          ],
-          autoSourceOverride: EntityId('src-a'),
+          candidatesOverride:
+              candidates ??
+              const [
+                (id: EntityId('src-a'), name: 'Source A'),
+                (id: EntityId('src-b'), name: 'Source B'),
+              ],
+          nsfwSourceIdsOverride: nsfwIds,
+          autoSourceOverride: autoSource ?? EntityId('src-a'),
           resolveOverride: resolve,
           probeOverride: probe,
-          gateOverride: SourceProbeGate(),
+          gateOverride: gate ?? SourceProbeGate(),
           storeOverride: LastSuccessfulSourceStore(),
           autoDelay: Duration.zero,
         ),
@@ -129,8 +141,8 @@ void main() {
           VideoSource(url: WebUrl('https://cdn.example/v.m3u8'), quality: '720p'),
         ],
         probe: () => Stream.fromIterable([
-          (id: EntityId('src-a'), checking: false, skipped: false, hasEpisode: true),
-          (id: EntityId('src-b'), checking: false, skipped: false, hasEpisode: false),
+          (id: EntityId('src-a'), checking: false, skipped: false, hasEpisode: true, rateLimited: false, retryAfter: null),
+          (id: EntityId('src-b'), checking: false, skipped: false, hasEpisode: false, rateLimited: false, retryAfter: null),
         ]),
       ),
     );
@@ -178,5 +190,86 @@ void main() {
     await tester.pump();
     // Two rows + the check button.
     expect(find.byType(TvFocusable), findsNWidgets(3));
+  });
+
+  testWidgets('M1: NSFW source filtered while toggle off, never resolved',
+      (tester) async {
+    final resolved = <String>[];
+    await tester.pumpWidget(
+      harness(
+        context: ctx(),
+        nsfwIds: {EntityId('cs:AdultPlug')},
+        candidates: const [
+          (id: EntityId('src-a'), name: 'Source A'),
+          (id: EntityId('cs:AdultPlug'), name: 'AdultPlug'),
+        ],
+        resolve: (id) async {
+          resolved.add(id);
+          return const [];
+        },
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.textContaining('AdultPlug'), findsNothing);
+    expect(resolved, ['src-a']);
+  });
+
+  testWidgets('M5: adult metadata arriving after mount closes section',
+      (tester) async {
+    var resolves = 0;
+    Future<List<VideoSource>> resolve(EntityId id) async {
+      resolves++;
+      return [VideoSource(url: WebUrl('https://cdn.example/v.m3u8'), quality: '720p')];
+    }
+
+    await tester.pumpWidget(harness(context: ctx(), resolve: resolve));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Sources & quality'), findsOneWidget);
+    // Same title, now adult-marked; toggle still off.
+    await tester.pumpWidget(
+      harness(context: ctx(titleAdult: true), resolve: resolve, detailAdult: true),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Sources & quality'), findsNothing);
+    expect(find.textContaining('Source A'), findsNothing);
+    expect(resolves, 1, reason: 'no probe after adult metadata');
+  });
+
+  testWidgets('M4: host-shaped candidate name/id never displayed',
+      (tester) async {
+    await tester.pumpWidget(
+      harness(
+        context: ctx(),
+        candidates: const [
+          (id: EntityId('cdn.example.net/hls/9f3a'), name: 'cdn.example.net/hls/9f3a'),
+        ],
+        autoSource: EntityId('cdn.example.net/hls/9f3a'),
+        resolve: (_) async => const [],
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.textContaining('cdn.example'), findsNothing);
+    expect(find.textContaining('9f3a'), findsNothing);
+  });
+
+  testWidgets('M2: cache does not leak across accounts, same profile id',
+      (tester) async {
+    final gate = SourceProbeGate();
+    var resolves = 0;
+    Future<List<VideoSource>> resolve(EntityId id) async {
+      resolves++;
+      return [VideoSource(url: WebUrl('https://cdn.example/v.m3u8'), quality: '720p')];
+    }
+
+    await tester.pumpWidget(
+      harness(context: ctx(identityKey: 'ownerA:default'), resolve: resolve, gate: gate),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(resolves, 1);
+    await tester.pumpWidget(
+      harness(context: ctx(identityKey: 'ownerB:default'), resolve: resolve, gate: gate),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(resolves, 2, reason: 'account B must not reuse A cache');
   });
 }

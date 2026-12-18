@@ -29,6 +29,7 @@ import '../../core/privacy/adult_genre.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/profile_scope.dart';
 import '../../core/profiles/viewer_profile.dart';
+import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/provider_manager.dart';
 import '../../core/provider/provider_registry.dart';
 import '../../core/repository/catalogue_repository.dart';
@@ -63,6 +64,7 @@ class DetailSourceTransparency extends StatefulWidget {
     this.autoSourceOverride,
     this.gateOverride,
     this.storeOverride,
+    this.nsfwSourceIdsOverride,
     this.autoDelay = const Duration(milliseconds: 700),
   });
 
@@ -85,6 +87,10 @@ class DetailSourceTransparency extends StatefulWidget {
   final EntityId? autoSourceOverride;
   final SourceProbeGate? gateOverride;
   final LastSuccessfulSourceStore? storeOverride;
+
+  /// Test seam: NSFW source ids to filter when the 18+ toggle
+  /// is off. Production reads every ecosystem manager instead.
+  final Set<EntityId>? nsfwSourceIdsOverride;
   final Duration autoDelay;
 
   @override
@@ -120,7 +126,12 @@ class _DetailSourceTransparencyState
     final epHash = ep == null
         ? 'none'
         : sourceTransparencyTitleKey(widget.item.sourceId, ShowUrl(ep.url));
-    return '${ctx.profileId}|$_titleKey|$epHash|${widget.category}';
+    // Owner+profile hash, never profileId alone: profile ids
+    // collide across accounts, cached rows must not.
+    final who = ctx.profileId == null
+        ? 'unknown'
+        : sourceTransparencyIdentityHash(ctx.identityKey, ctx.profileId!);
+    return '$who|$_titleKey|$epHash|${widget.category}';
   }
 
   SourceTransparencyContext _readContext() {
@@ -171,6 +182,18 @@ class _DetailSourceTransparencyState
         if (p is AniyomiProvider && p.info.nsfw) ids.add(EntityId(p.sourceId));
       }
     }
+    // CloudStream: a plugin flagged NSFW in its repo catalog
+    // (or advertising the NSFW TvType) is filtered exactly like
+    // the JS/Aniyomi ones — never shown, never probed, and the
+    // cache/last-successful re-filter through candidates drops
+    // it too while the toggle is off.
+    if (sl.isRegistered<CloudStreamManager>()) {
+      ids.addAll(
+        sl<CloudStreamManager>().nsfwSourceIds().map(EntityId.new),
+      );
+    }
+    final override = widget.nsfwSourceIdsOverride;
+    if (override != null) ids.addAll(override);
     return ids;
   }
 
@@ -196,7 +219,7 @@ class _DetailSourceTransparencyState
               ),
             ];
     }
-    if (ctx.adultToggle18 || override != null) return all;
+    if (ctx.adultToggle18) return all;
     final nsfw = _nsfwSourceIds();
     return [for (final c in all) if (!nsfw.contains(c.id)) c];
   }
@@ -238,7 +261,11 @@ class _DetailSourceTransparencyState
   }
 
   SourceTransparencyRow _initialRow(({EntityId id, String name}) c) {
-    final name = sanitizeTransparencyLabel(c.name) ?? c.id;
+    // Never the raw id: it can be a host/path-shaped string.
+    final name =
+        sanitizeTransparencyLabel(c.name) ??
+        sanitizeTransparencyLabel(c.id) ??
+        '—';
     var health = SourceTransparencyHealth.unknown;
     DateTime? checkedAt;
     if (widget.candidatesOverride == null &&
@@ -276,30 +303,15 @@ class _DetailSourceTransparencyState
   ) {
     final profileId = ctx.profileId;
     if (profileId == null) return null;
-    final stored = _store.read(profileId, _titleKey);
-    if (stored != null) {
-      // A source that is no longer visible (NSFW toggle off,
-      // uninstalled) is not named again.
-      return candidates.any((c) => c.id == stored.sourceId) ? stored : null;
-    }
-    // Legacy winner record: source only, no quality/time claim.
-    if (_isZMode && sl.isRegistered<MatchStore>()) {
-      final canonical = ZmodeIds.parseShow(widget.item.url);
-      final played = canonical == null
-          ? null
-          : sl<MatchStore>().lastPlayed(canonical);
-      if (played != null) {
-        for (final c in candidates) {
-          if (c.id == played) {
-            return LastSuccessfulSource(
-              sourceId: c.id,
-              name: sanitizeTransparencyLabel(c.name) ?? c.id,
-            );
-          }
-        }
-      }
-    }
-    return null;
+    final stored = _store.read(ctx.identityKey, profileId, _titleKey);
+    if (stored == null) return null;
+    // A source that is no longer visible (NSFW toggle off,
+    // uninstalled) is not named again.
+    return candidates.any((c) => c.id == stored.sourceId) ? stored : null;
+    // Deliberately NO legacy MatchStore.lastPlayed fallback:
+    // that record is global (no owner/profile scoping), so it
+    // cannot be proven to belong to the active account/profile
+    // and showing it would leak another viewer's source.
   }
 
   void _reset({required bool scheduleAuto}) {
@@ -378,7 +390,22 @@ class _DetailSourceTransparencyState
   @override
   void didUpdateWidget(DetailSourceTransparency old) {
     super.didUpdateWidget(old);
-    if (old.item.url != widget.item.url ||
+    // Adult context arriving after mount (metadata loads late)
+    // must close the section and cancel any running check, not
+    // leave rows/probes from the pre-adult context on screen.
+    final adultChanged =
+        old.detail.isAdult != widget.detail.isAdult ||
+        old.item.isAdult != widget.item.isAdult ||
+        old.detail.genres.join('\u0001') !=
+            widget.detail.genres.join('\u0001') ||
+        old.contextOverride?.titleAdult !=
+            widget.contextOverride?.titleAdult ||
+        old.contextOverride?.adultToggle18 !=
+            widget.contextOverride?.adultToggle18 ||
+        old.contextOverride?.identityKey !=
+            widget.contextOverride?.identityKey;
+    if (adultChanged ||
+        old.item.url != widget.item.url ||
         old.item.sourceId != widget.item.sourceId ||
         old.episode?.url != widget.episode?.url ||
         old.category != widget.category) {
@@ -432,12 +459,14 @@ class _DetailSourceTransparencyState
     final resolver = sl<PlaybackResolver>();
     final epUrl = EpisodeUrl(widget.episode!.url);
     // probeEach walks its own candidate list; skip everything
-    // this section filtered out (NSFW with the toggle off) so a
-    // forbidden source is never even asked.
+    // this section filtered out (NSFW with the toggle off) AND
+    // every source in 429 cooldown, so a forbidden or cooling
+    // source is never even asked — however often the check
+    // button is tapped.
     final visible = {for (final c in candidates) c.id};
     final skip = {
       for (final c in resolver.candidatesForEpisode(epUrl))
-        if (!visible.contains(c.id)) c.id,
+        if (!visible.contains(c.id) || _gate.isCoolingDown(c.id)) c.id,
     };
     return resolver
         .probeEach(epUrl, wallClock: const Duration(seconds: 15), skip: skip)
@@ -447,6 +476,8 @@ class _DetailSourceTransparencyState
             checking: p.checking,
             skipped: p.skipped,
             hasEpisode: p.hasEpisode,
+            rateLimited: p.rateLimited,
+            retryAfter: p.retryAfter,
           ),
         );
   }
@@ -466,7 +497,10 @@ class _DetailSourceTransparencyState
     bool cancelled() {
       if (!mounted || generation != _generation) return true;
       final now = _readContext();
-      return !now.allowed || now.identityKey != ctx.identityKey;
+      return !now.allowed ||
+          now.identityKey != ctx.identityKey ||
+          now.titleAdult != ctx.titleAdult ||
+          now.adultToggle18 != ctx.adultToggle18;
     }
 
     setState(() {
@@ -495,9 +529,16 @@ class _DetailSourceTransparencyState
         if (cancelled()) return;
         final profileId = ctx.profileId;
         if (profileId == null) return;
+        _last = LastSuccessfulSource(
+          sourceId: row.sourceId,
+          name: row.name,
+          quality: row.qualities?.firstOrNull,
+          at: _gate.now(),
+        );
         unawaited(
           _store
               .record(
+                ctx.identityKey,
                 profileId,
                 _titleKey,
                 LastSuccessfulSource(
@@ -511,13 +552,29 @@ class _DetailSourceTransparencyState
         );
       },
     );
-    if (!mounted || generation != _generation) return;
+    if (!mounted || generation != _generation || cancelled()) {
+      if (mounted && generation == _generation) {
+        setState(() => _checking = false);
+      }
+      return;
+    }
     setState(() {
       _checking = false;
       if (snapshot != null) _rows = _markLast(snapshot.rows);
-      _last = _readLast(ctx, candidates) ?? _last;
+      // Re-validate the remembered source against today's
+      // visible candidates; never resurrect a filtered one.
+      final stored = _readLast(ctx, candidates);
+      final current = _last;
+      _last =
+          stored ??
+          (current != null &&
+                  candidates.any((c) => c.id == current.sourceId)
+              ? current
+              : null);
       _rows = _markLast(_rows);
-      _retryAt = _gate.backoffUntil(_checkKey(ctx));
+      _retryAt =
+          _gate.backoffUntil(_checkKey(ctx)) ??
+          _gate.nextSweepAt(_checkKey(ctx));
     });
   }
 

@@ -276,6 +276,9 @@ class CloudStreamProvider implements BaseProvider {
   /// home source switcher.
   ProviderType get providerType => _providerType;
 
+  /// Whether this loaded source advertises the NSFW TvType.
+  bool get isNsfw => types.any((t) => t.toUpperCase() == 'NSFW');
+
   /// Item-level type. An anime-ONLY source (every advertised type is anime)
   /// serves nothing but anime, so a coarse per-item TvType — many plugins tag
   /// anime as "TvSeries"/"Movie" — must not downgrade it to movie. Mixed and
@@ -1217,6 +1220,33 @@ class CloudStreamManager extends ChangeNotifier {
   List<CloudStreamProvider> get enabled => _providers.values
       .where((p) => _owned(p) && isEnabled(p.sourceId))
       .toList();
+
+  /// Source ids of installed plugins flagged NSFW — by the
+  /// loaded source's own TvTypes or by its repo catalog entry
+  /// ([CsPluginMeta.isNsfw], matched on internalName within the
+  /// owning repo group). Consumers that must hide adult sources
+  /// while the 18+ toggle is off filter these out; absence of a
+  /// flag is not a clean claim (a plugin can lie by omission).
+  Set<SourceId> nsfwSourceIds() {
+    final ids = <SourceId>{
+      for (final p in _providers.values)
+        if (p.isNsfw) p.sourceId,
+    };
+    for (final group in repoGroups) {
+      final flagged = {
+        for (final m in group.catalog)
+          if (m.isNsfw) m.internalName.toLowerCase(),
+      };
+      if (flagged.isEmpty) continue;
+      for (final p in group.sources) {
+        final internal = p.sourcePlugin?.split('@').first.toLowerCase();
+        if (internal != null && flagged.contains(internal)) {
+          ids.add(p.sourceId);
+        }
+      }
+    }
+    return ids;
+  }
 
   /// Provider for a `cs:<name>` source id, or null when not installed.
   BaseProvider? get(SourceId sourceId) => _providers[sourceId];

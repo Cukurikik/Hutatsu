@@ -226,8 +226,8 @@ void main() {
         cancelled: () => false,
         probeStream: () => Stream.fromIterable([
           for (var i = 0; i < 5; i++)
-            (id: EntityId('s$i'), checking: false, skipped: false, hasEpisode: true),
-          (id: EntityId('s5'), checking: false, skipped: true, hasEpisode: false),
+            (id: EntityId('s$i'), checking: false, skipped: false, hasEpisode: true, rateLimited: false, retryAfter: null),
+          (id: EntityId('s5'), checking: false, skipped: true, hasEpisode: false, rateLimited: false, retryAfter: null),
         ]),
         resolveStreams: (id) async {
           resolved.add(id);
@@ -272,7 +272,7 @@ void main() {
         full: true,
         cancelled: () => false,
         probeStream: () => Stream.fromIterable([
-          (id: EntityId('a'), checking: true, skipped: false, hasEpisode: false),
+          (id: EntityId('a'), checking: true, skipped: false, hasEpisode: false, rateLimited: false, retryAfter: null),
         ]),
         resolveStreams: (_) async => [stream('720p')],
       );
@@ -371,6 +371,7 @@ void main() {
       expect(titleKey.contains('secret'), isFalse);
       expect(titleKey.contains('x.example'), isFalse);
       await store.record(
+        'ownerA:default',
         const ProfileId('default'),
         titleKey,
         LastSuccessfulSource(
@@ -380,21 +381,269 @@ void main() {
           at: DateTime(2026, 12, 18, 11),
         ),
       );
-      final read = store.read(const ProfileId('default'), titleKey);
+      final read = store.read('ownerA:default', const ProfileId('default'), titleKey);
       expect(read?.name, 'Source A');
       expect(read?.quality, '1080p');
-      expect(store.read(const ProfileId('other'), titleKey), isNull);
+      expect(store.read('ownerA:other', const ProfileId('other'), titleKey), isNull);
+      // M2: same profile id, different account — no leak.
+      expect(store.read('ownerB:default', const ProfileId('default'), titleKey), isNull);
       await store.record(
+        'guest',
         kGuestProfileId,
         titleKey,
         LastSuccessfulSource(sourceId: EntityId('b'), name: 'B'),
       );
-      expect(store.read(kGuestProfileId, titleKey), isNull);
+      expect(store.read('guest', kGuestProfileId, titleKey), isNull);
       final box = Hive.box(LastSuccessfulSourceStore.boxName);
       for (final v in box.values) {
         expect(v.toString().contains('secret'), isFalse);
         expect(v.toString().contains('http'), isFalse);
       }
+    });
+  });
+
+  group('fixer regressions M3/M4 + LOW', () {
+    test('M4: schemeless/encoded/host-path labels refused, legit pass', () {
+      for (final bad in [
+        'cdn.example.net/hls/9f3a/master.m3u8',
+        'cdn.example.net',
+        'ex.co/a9f3',
+        '%3A%2F%2Fcdn.example.net%2Fhls',
+        'example.com',
+        'host:8080/path',
+        'a@b.example',
+      ]) {
+        expect(sanitizeTransparencyLabel(bad), isNull, reason: bad);
+      }
+      for (final good in [
+        'Source A',
+        'English',
+        'Bahasa Indonesia',
+        'pt-BR',
+        'Mr. Robot Fans',
+        'A / B',
+      ]) {
+        expect(sanitizeTransparencyLabel(good), good, reason: good);
+      }
+      expect(sanitizeQualityLabel('1080p ex.co/a9f3'), isNull);
+      expect(sanitizeQualityLabel('1080p cdn.example.net/hls'), isNull);
+      expect(sanitizeQualityLabel('1080p'), '1080p');
+      expect(sanitizeQualityLabel('720p/1080p'), '720p/1080p');
+      expect(sanitizeQualityLabel('1080p WEB-DL'), '1080p WEB-DL');
+      expect(sanitizeQualityLabel('4K HDR'), '4K HDR');
+    });
+
+    test('M3/LOW: 429 needs status context; huge retry-after capped', () {
+      expect(sourceProbeRateLimitRetryAfter('episode 429 not found'), isNull);
+      expect(sourceProbeRateLimitRetryAfter('id 429 missing'), isNull);
+      expect(
+        sourceProbeRateLimitRetryAfter('HTTP 429'),
+        Duration.zero,
+      );
+      expect(
+        sourceProbeRateLimitRetryAfter('429 Too Many Requests'),
+        Duration.zero,
+      );
+      expect(
+        sourceProbeRateLimitRetryAfter(
+          'status code of 429 retry-after: 99999999999999999999',
+        ),
+        SourceProbeGate.maxRateLimitCooldown,
+      );
+      expect(
+        sourceProbeRateLimitRetryAfter('rate_limited:99999999999999999999'),
+        SourceProbeGate.maxRateLimitCooldown,
+      );
+    });
+
+    test('LOW: gate cache evicts oldest past the bound', () {
+      final clock = FakeClock(DateTime(2026, 12, 18, 12));
+      final gate = SourceProbeGate(clock: clock, maxCacheEntries: 3);
+      for (var i = 0; i < 5; i++) {
+        gate.tryBegin('k$i')!.finish(
+          SourceTransparencySnapshot(
+            rows: [row('a')],
+            checkedAt: gate.now(),
+            complete: true,
+          ),
+        );
+      }
+      expect(gate.cached('k0'), isNull);
+      expect(gate.cached('k1'), isNull);
+      expect(gate.cached('k4'), isNotNull);
+    });
+
+    test('M3: forced sweep honors minimum interval', () {
+      final clock = FakeClock(DateTime(2026, 12, 18, 12));
+      final gate = SourceProbeGate(clock: clock);
+      gate.tryBegin('k', force: true, sweep: true)!.release();
+      expect(gate.tryBegin('k', force: true, sweep: true), isNull);
+      expect(gate.nextSweepAt('k'), isNotNull);
+      clock.advance(const Duration(seconds: 31));
+      expect(gate.tryBegin('k', force: true, sweep: true), isNotNull);
+    });
+
+    test('M3: probe 429 recorded; cooling source verdict ignored; '
+        'stale quality cleared', () async {
+      final clock = FakeClock(DateTime(2026, 12, 18, 12));
+      final gate = SourceProbeGate(clock: clock);
+      final runner = SourceTransparencyRunner(gate: gate);
+      SourceTransparencyRow stale(String id) => SourceTransparencyRow(
+        sourceId: EntityId(id),
+        name: id,
+        health: SourceTransparencyHealth.available,
+        qualities: const ['1080p'],
+        subtitleLanguages: const ['English'],
+      );
+      final snap = await runner.run(
+        key: 'k',
+        initialRows: [stale('a'), stale('b')],
+        full: true,
+        force: true,
+        cancelled: () => false,
+        probeStream: () => Stream.fromIterable([
+          (
+            id: EntityId('a'),
+            checking: false,
+            skipped: false,
+            hasEpisode: false,
+            rateLimited: true,
+            retryAfter: const Duration(hours: 1),
+          ),
+          (
+            id: EntityId('b'),
+            checking: false,
+            skipped: false,
+            hasEpisode: false,
+            rateLimited: false,
+            retryAfter: null,
+          ),
+        ]),
+        resolveStreams: (_) async => [stream('720p')],
+      );
+      expect(gate.isCoolingDown(EntityId('a')), isTrue);
+      expect(snap!.rows[0].health, SourceTransparencyHealth.rateLimited);
+      expect(snap.rows[0].qualities, isNull);
+      expect(snap.rows[0].subtitleLanguages, isNull);
+      expect(snap.rows[1].health, SourceTransparencyHealth.unavailable);
+      expect(snap.rows[1].qualities, isNull);
+
+      // Second forced sweep inside the interval probes nothing,
+      // and even past it the cooling source is not resolved.
+      var resolves = 0;
+      final snap2 = await runner.run(
+        key: 'k',
+        initialRows: [stale('a')],
+        full: true,
+        force: true,
+        cancelled: () => false,
+        probeStream: () => Stream.fromIterable([
+          (
+            id: EntityId('a'),
+            checking: false,
+            skipped: false,
+            hasEpisode: true,
+            rateLimited: false,
+            retryAfter: null,
+          ),
+        ]),
+        resolveStreams: (_) async {
+          resolves++;
+          return [stream('720p')];
+        },
+      );
+      expect(snap2, isNull, reason: 'min sweep interval');
+      clock.advance(const Duration(seconds: 31));
+      final snap3 = await runner.run(
+        key: 'k',
+        initialRows: [stale('a')],
+        full: true,
+        force: true,
+        cancelled: () => false,
+        probeStream: () => Stream.fromIterable([
+          (
+            id: EntityId('a'),
+            checking: false,
+            skipped: false,
+            hasEpisode: true,
+            rateLimited: false,
+            retryAfter: null,
+          ),
+        ]),
+        resolveStreams: (_) async {
+          resolves++;
+          return [stream('720p')];
+        },
+      );
+      expect(resolves, 0, reason: 'cooling source never resolved');
+      expect(snap3!.rows.single.health, SourceTransparencyHealth.rateLimited);
+      expect(snap3.rows.single.qualities, isNull);
+    });
+
+    test('LOW: copyWith can clear, omission keeps', () {
+      final r = SourceTransparencyRow(
+        sourceId: EntityId('a'),
+        name: 'a',
+        qualities: const ['1080p'],
+      );
+      expect(r.copyWith().qualities, ['1080p']);
+      expect(r.copyWith(clearQualities: true).qualities, isNull);
+    });
+  });
+
+  group('fixer regressions M2/M4 store', () {
+    late Directory tmp;
+    late LastSuccessfulSourceStore store;
+    setUp(() async {
+      tmp = await Directory.systemTemp.createTemp('src_transparency2');
+      Hive.init(tmp.path);
+      await LastSuccessfulSourceStore.init();
+      store = LastSuccessfulSourceStore(
+        clock: FakeClock(DateTime(2026, 12, 18, 12)),
+      );
+    });
+    tearDown(() async {
+      await Hive.deleteFromDisk();
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    });
+
+    test('smuggled quality never persisted; corrupt casts safe; '
+        'url-shaped id refused', () async {
+      await store.record(
+        'ownerA:default',
+        const ProfileId('default'),
+        'tk',
+        LastSuccessfulSource(
+          sourceId: EntityId('a'),
+          name: 'Source A',
+          quality: '1080p ex.co/a9f3',
+          at: DateTime(2026, 12, 18, 11),
+        ),
+      );
+      final read = store.read('ownerA:default', const ProfileId('default'), 'tk');
+      expect(read, isNotNull);
+      expect(read!.quality, isNull);
+      await store.record(
+        'ownerA:default',
+        const ProfileId('default'),
+        'tk2',
+        LastSuccessfulSource(
+          sourceId: EntityId('https://cdn.example/x?token=1'),
+          name: 'Bad',
+        ),
+      );
+      expect(store.read('ownerA:default', const ProfileId('default'), 'tk2'), isNull);
+      // Corrupt record shapes must not throw.
+      final box = Hive.box(LastSuccessfulSourceStore.boxName);
+      final key = box.keys.first;
+      await box.put(key, {'sourceId': 42, 'name': 7, 'quality': true, 'atMs': 'x'});
+      expect(store.read('ownerA:default', const ProfileId('default'), 'tk'), isNull);
+      await box.put(key, 'not-a-map');
+      expect(store.read('ownerA:default', const ProfileId('default'), 'tk'), isNull);
+      // Empty identity refused both ways.
+      await store.record('', const ProfileId('default'), 'tk3',
+          LastSuccessfulSource(sourceId: EntityId('a'), name: 'A'));
+      expect(store.read('', const ProfileId('default'), 'tk3'), isNull);
     });
   });
 }

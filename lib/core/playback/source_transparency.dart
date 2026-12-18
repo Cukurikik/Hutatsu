@@ -139,10 +139,55 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
   if (lower.contains('://') ||
       s.contains('?') ||
       s.contains('=') ||
+      s.contains('&') ||
+      s.contains('#') ||
+      s.contains('@') ||
+      s.contains(':') ||
+      s.contains('\\') ||
       lower.contains('token') ||
       lower.contains('signature') ||
       lower.contains('authorization')) {
     return null;
+  }
+  // Percent-encoded payloads (%3A%2F%2F… is a URL in a trench
+  // coat) never belong in a display label.
+  if (RegExp(r'%[0-9A-Fa-f]{2}').hasMatch(s)) return null;
+  // Domain-shaped token, with or without a path:
+  // cdn.example.net, ex.co/a9f3. A dot between letters is the
+  // tell; "Mr. Robot" (dot + space) and "5.1" (digits) pass.
+  if (RegExp(r'[A-Za-z0-9-]\.[A-Za-z]{2,}').hasMatch(s)) return null;
+  // Path-shaped value: a slash whose segments look like a path
+  // (dotted segment, known media extension, or a long mixed
+  // alphanumeric token segment) is a URL fragment, not a name.
+  // A plain "A / B" name still passes.
+  if (s.contains('/')) {
+    for (final seg in s.split('/')) {
+      final t = seg.trim();
+      if (t.contains('.')) return null;
+      if (RegExp(
+        r'\.(m3u8|mp4|mkv|webm|ts|vtt|srt|ass|json|html?)$',
+        caseSensitive: false,
+      ).hasMatch(t)) {
+        return null;
+      }
+      if (t.length >= 8 &&
+          RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(t) &&
+          RegExp(r'[0-9]').hasMatch(t) &&
+          RegExp(r'[A-Za-z]').hasMatch(t) &&
+          !RegExp(r'^\d{3,4}p$', caseSensitive: false).hasMatch(t)) {
+        return null;
+      }
+    }
+  }
+  // A single long mixed alphanumeric token is a hash / signed
+  // token fragment, not a name or language.
+  for (final token in s.split(' ')) {
+    if (token.length >= 20 &&
+        RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(token) &&
+        RegExp(r'[0-9]').hasMatch(token) &&
+        RegExp(r'[A-Za-z]').hasMatch(token)) {
+      return null;
+    }
   }
   return s;
 }
@@ -154,11 +199,35 @@ final RegExp _qualityToken = RegExp(
 );
 
 /// A provider-reported quality, or null when it is missing or not
-/// recognizably a quality. Never invents a resolution.
+/// recognizably a quality. Never invents a resolution. The same
+/// strict label rules apply, so a quality smuggling a host/path
+/// ("1080p ex.co/a9f3") is refused here and therefore never
+/// persisted either — record/read route through this too.
 String? sanitizeQualityLabel(String? raw) {
   final s = sanitizeTransparencyLabel(raw, maxLength: 24);
   if (s == null || !_qualityChars.hasMatch(s)) return null;
   if (!_qualityToken.hasMatch(s)) return null;
+  // A slash is only a quality separator ("720p/1080p"): every
+  // side must itself carry a quality token.
+  if (s.contains('/')) {
+    for (final part in s.split('/')) {
+      if (!_qualityToken.hasMatch(part.trim())) return null;
+    }
+  }
+  // Every space-separated word must look like quality vocabulary,
+  // not a stray host/token fragment riding along.
+  for (final word in s.split(' ')) {
+    final w = word.replaceAll(RegExp(r'[()+]'), '');
+    if (w.isEmpty) continue;
+    if (RegExp(r'^[A-Za-z]+$').hasMatch(w) &&
+        !_qualityToken.hasMatch(w) &&
+        !RegExp(
+          r'^(hdr|dolby|vision|atmos|hevc|avc|x264|x265|h264|h265|remux|proper|repack|internal|limited|extended|uncut)$',
+          caseSensitive: false,
+        ).hasMatch(w)) {
+      return null;
+    }
+  }
   return s;
 }
 
@@ -229,18 +298,24 @@ class SourceTransparencyRow {
   final DateTime? checkedAt;
   final bool isLastSuccessful;
 
+  // Clear flags so a verdict can CLEAR stale quality/subtitles
+  // (null in copyWith means "keep", as usual).
   SourceTransparencyRow copyWith({
     SourceTransparencyHealth? health,
     List<String>? qualities,
     List<String>? subtitleLanguages,
     DateTime? checkedAt,
     bool? isLastSuccessful,
+    bool clearQualities = false,
+    bool clearSubtitleLanguages = false,
   }) => SourceTransparencyRow(
     sourceId: sourceId,
     name: name,
     health: health ?? this.health,
-    qualities: qualities ?? this.qualities,
-    subtitleLanguages: subtitleLanguages ?? this.subtitleLanguages,
+    qualities: clearQualities ? null : (qualities ?? this.qualities),
+    subtitleLanguages: clearSubtitleLanguages
+        ? null
+        : (subtitleLanguages ?? this.subtitleLanguages),
     checkedAt: checkedAt ?? this.checkedAt,
     isLastSuccessful: isLastSuccessful ?? this.isLastSuccessful,
   );
@@ -288,7 +363,20 @@ class LastSuccessfulSource {
 String sourceTransparencyTitleKey(SourceId sourceId, ShowUrl showUrl) =>
     sha256.convert(utf8.encode('$sourceId::$showUrl')).toString();
 
-/// Per-profile persistence for [LastSuccessfulSource].
+/// Hash binding a cache/store key to ONE owner + data profile.
+/// Profile ids alone collide across accounts (every account has
+/// a `default`), so keying by profileId let account B read
+/// account A's cached rows and last-successful record. The
+/// identity key itself is never persisted — only this hash.
+String sourceTransparencyIdentityHash(
+  String identityKey,
+  ProfileId profileId,
+) => sha256.convert(utf8.encode('$identityKey|$profileId')).toString();
+
+/// Per-owner+profile persistence for [LastSuccessfulSource].
+/// Records written by the old profile-only key are deliberately
+/// NOT read back: their owner cannot be proven, so they stay
+/// orphaned rather than leak across accounts.
 class LastSuccessfulSourceStore {
   LastSuccessfulSourceStore({Clock? clock})
     : _clock = clock ?? const SystemClock();
@@ -303,20 +391,41 @@ class LastSuccessfulSourceStore {
 
   Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
 
-  String _key(ProfileId profileId, String titleKey) =>
-      profileScopedKey(profileId, hiveKey('last::$titleKey'));
+  String _key(String identityKey, ProfileId profileId, String titleKey) =>
+      hiveKey(
+        'last2::${sourceTransparencyIdentityHash(identityKey, profileId)}'
+        '::$titleKey',
+      );
 
-  LastSuccessfulSource? read(ProfileId profileId, String titleKey) {
-    if (profileId == kGuestProfileId) return null;
-    final raw = _box?.get(_key(profileId, titleKey));
+  LastSuccessfulSource? read(
+    String identityKey,
+    ProfileId profileId,
+    String titleKey,
+  ) {
+    if (profileId == kGuestProfileId || identityKey.isEmpty) return null;
+    final raw = _box?.get(_key(identityKey, profileId, titleKey));
     if (raw is! Map) return null;
-    final m = Map<String, dynamic>.from(raw);
+    final Map<String, dynamic> m;
+    try {
+      m = Map<String, dynamic>.from(raw);
+    } catch (_) {
+      return null; // corrupt record: unknown, never a crash
+    }
     final id = m['sourceId'];
-    final name = sanitizeTransparencyLabel(m['name'] as String?);
-    if (id is! String || id.isEmpty || id.length > 200 || name == null) {
+    final nameRaw = m['name'];
+    final name = sanitizeTransparencyLabel(
+      nameRaw is String ? nameRaw : null,
+    );
+    if (id is! String ||
+        id.isEmpty ||
+        id.length > 200 ||
+        name == null ||
+        sanitizeTransparencyLabel(id, maxLength: 200) == null &&
+            (id.contains(RegExp(r'[\s?&=#]')) || id.contains('://'))) {
       return null;
     }
-    final atMs = (m['atMs'] as num?)?.toInt();
+    final atRaw = m['atMs'];
+    final atMs = atRaw is num ? atRaw.toInt() : null;
     final at = atMs == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(atMs);
@@ -328,7 +437,9 @@ class LastSuccessfulSourceStore {
     return LastSuccessfulSource(
       sourceId: EntityId(id),
       name: name,
-      quality: sanitizeQualityLabel(m['quality'] as String?),
+      quality: sanitizeQualityLabel(
+        m['quality'] is String ? m['quality'] as String : null,
+      ),
       at: at,
     );
   }
@@ -337,15 +448,26 @@ class LastSuccessfulSourceStore {
   /// that does not sanitize — the record can only ever hold
   /// id, name, quality and time.
   Future<void> record(
+    String identityKey,
     ProfileId profileId,
     String titleKey,
     LastSuccessfulSource value,
   ) async {
     final box = _box;
-    if (box == null || profileId == kGuestProfileId) return;
+    if (box == null || profileId == kGuestProfileId || identityKey.isEmpty) {
+      return;
+    }
     final name = sanitizeTransparencyLabel(value.name);
-    if (name == null || value.sourceId.isEmpty) return;
-    await box.put(_key(profileId, titleKey), {
+    // Bound + refuse URL-shaped ids: an id is an identifier,
+    // never a stream URL with a query string.
+    if (name == null ||
+        value.sourceId.isEmpty ||
+        value.sourceId.length > 200 ||
+        value.sourceId.contains(RegExp(r'[\s?&=#]')) ||
+        value.sourceId.contains('://')) {
+      return;
+    }
+    await box.put(_key(identityKey, profileId, titleKey), {
       'sourceId': value.sourceId,
       'name': name,
       'quality': sanitizeQualityLabel(value.quality),
@@ -361,11 +483,30 @@ class LastSuccessfulSourceStore {
 /// `retry-after: <seconds>` fragment when one is present.
 Duration? sourceProbeRateLimitRetryAfter(Object error) {
   final text = error.toString();
+  Duration capped(String digits) {
+    // A digit run past int64 must not throw: anything that big
+    // is simply "cool down for the maximum".
+    final seconds = digits.length > 9 ? null : int.tryParse(digits);
+    if (seconds == null) return SourceProbeGate.maxRateLimitCooldown;
+    final d = Duration(seconds: seconds);
+    return d > SourceProbeGate.maxRateLimitCooldown
+        ? SourceProbeGate.maxRateLimitCooldown
+        : d;
+  }
+
   final own = RegExp(r'rate_limited:(\d+)').firstMatch(text);
-  if (own != null) return Duration(seconds: int.parse(own.group(1)!));
+  if (own != null) return capped(own.group(1)!);
   final lower = text.toLowerCase();
+  // A bare "429" anywhere (episode 429, id 429, 429p) is NOT a
+  // rate limit. Require status context or the standard phrase.
   final is429 =
-      RegExp(r'\b429\b').hasMatch(text) ||
+      RegExp(
+        r'(status\s*code|statuscode|http|response\s*code)(\s+of)?[:\s]*429\b',
+        caseSensitive: false,
+      ).hasMatch(text) ||
+      RegExp(r'\b429\s+too many requests', caseSensitive: false)
+          .hasMatch(text) ||
+      RegExp(r'"status"\s*:\s*429\b').hasMatch(text) ||
       lower.contains('rate limit') ||
       lower.contains('rate-limit') ||
       lower.contains('too many requests');
@@ -374,9 +515,7 @@ Duration? sourceProbeRateLimitRetryAfter(Object error) {
     r'retry[- ]after[:=]?\s*(\d+)',
     caseSensitive: false,
   ).firstMatch(text);
-  return retry == null
-      ? Duration.zero
-      : Duration(seconds: int.parse(retry.group(1)!));
+  return retry == null ? Duration.zero : capped(retry.group(1)!);
 }
 
 /// Cache + single-flight + concurrency + backoff + 429 cooldown
@@ -387,6 +526,8 @@ class SourceProbeGate {
     Clock? clock,
     this.ttl = const Duration(minutes: 10),
     this.maxConcurrent = 2,
+    this.maxCacheEntries = 64,
+    this.minSweepInterval = const Duration(seconds: 30),
   }) : _clock = clock ?? const SystemClock();
 
   final Clock _clock;
@@ -399,6 +540,15 @@ class SourceProbeGate {
   /// button, rather than queueing a third sweep.
   final int maxConcurrent;
 
+  /// Hard bound on cached snapshots (oldest evicted first), so a
+  /// long browsing session cannot grow the cache without limit.
+  final int maxCacheEntries;
+
+  /// Minimum gap between forced full sweeps of the same key.
+  /// The check button must not become a hammer: repeated taps
+  /// inside this window probe nothing.
+  final Duration minSweepInterval;
+
   /// Minimum cooldown after a 429, whatever Retry-After said.
   static const Duration rateLimitCooldown = Duration(minutes: 15);
 
@@ -410,12 +560,34 @@ class SourceProbeGate {
   final _cooldownUntil = <String, DateTime>{};
   final _failures = <String, int>{};
   final _nextAllowed = <String, DateTime>{};
+  final _lastSweepBegin = <String, DateTime>{};
   var _active = 0;
+
+  void _prune() {
+    final t = now();
+    _cache.removeWhere((_, v) => t.difference(v.checkedAt) >= ttl);
+    _cooldownUntil.removeWhere((_, v) => !v.isAfter(t));
+    _nextAllowed.removeWhere((_, v) => !v.isAfter(t));
+    _lastSweepBegin.removeWhere(
+      (_, v) => t.difference(v) >= minSweepInterval,
+    );
+    // Bound the bookkeeping maps too (insertion-order eviction).
+    while (_cache.length > maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
+    while (_cooldownUntil.length > 256) {
+      _cooldownUntil.remove(_cooldownUntil.keys.first);
+    }
+    while (_failures.length > 256) {
+      _failures.remove(_failures.keys.first);
+    }
+  }
 
   DateTime now() => _clock.now();
 
   /// A fresh cached snapshot for [key], or null.
   SourceTransparencySnapshot? cached(String key) {
+    _prune();
     final hit = _cache[key];
     if (hit == null) return null;
     if (now().difference(hit.checkedAt) >= ttl) return null;
@@ -443,6 +615,7 @@ class SourceProbeGate {
     if (existing == null || until.isAfter(existing)) {
       _cooldownUntil[sourceId] = until;
     }
+    _prune();
   }
 
   /// When a failed check for [key] may run again, or null.
@@ -452,16 +625,33 @@ class SourceProbeGate {
     return until;
   }
 
+  /// When the next forced sweep of [key] may begin, or null.
+  DateTime? nextSweepAt(String key) {
+    final last = _lastSweepBegin[key];
+    if (last == null) return null;
+    final at = last.add(minSweepInterval);
+    return at.isAfter(now()) ? at : null;
+  }
+
   /// Begin a check for [key], or null when one is already
   /// running for it, the concurrency cap is full, a fresh cache
   /// entry exists (unless [force]), or failure backoff applies.
   /// [force] (the check button) bypasses the cache only — never
-  /// single-flight, the cap, backoff or a 429 cooldown.
-  SourceProbeLease? tryBegin(String key, {bool force = false}) {
+  /// single-flight, the cap, backoff or a 429 cooldown. A
+  /// forced [sweep] additionally honors [minSweepInterval]
+  /// since the last sweep of the same key began.
+  SourceProbeLease? tryBegin(
+    String key, {
+    bool force = false,
+    bool sweep = false,
+  }) {
+    _prune();
     if (_inFlight.contains(key)) return null;
     if (_active >= maxConcurrent) return null;
     if (!force && cached(key) != null) return null;
     if (backoffUntil(key) != null) return null;
+    if (sweep && nextSweepAt(key) != null) return null;
+    if (sweep) _lastSweepBegin[key] = now();
     _inFlight.add(key);
     _active++;
     return SourceProbeLease._(this, key);
@@ -473,7 +663,9 @@ class SourceProbeGate {
   }
 
   void _finish(String key, SourceTransparencySnapshot snapshot) {
+    _cache.remove(key); // refresh insertion order for eviction
     _cache[key] = snapshot;
+    _prune();
     _failures.remove(key);
     _nextAllowed.remove(key);
     _end(key);
@@ -528,6 +720,11 @@ typedef SourceProbeEvent = ({
   bool checking,
   bool skipped,
   bool hasEpisode,
+
+  /// The probe itself was rate-limited (429). The runner records
+  /// the cooldown in the gate; [retryAfter] is the server's ask.
+  bool rateLimited,
+  Duration? retryAfter,
 });
 
 /// Orchestrates one transparency check over injected seams, so
@@ -574,7 +771,7 @@ class SourceTransparencyRunner {
     void Function(List<SourceTransparencyRow> rows)? onUpdate,
     void Function(SourceTransparencyRow row)? onSuccess,
   }) async {
-    final lease = gate.tryBegin(key, force: force);
+    final lease = gate.tryBegin(key, force: force, sweep: full && force);
     if (lease == null) return null;
     final rows = <EntityId, SourceTransparencyRow>{
       for (final r in initialRows) r.sourceId: r,
@@ -587,6 +784,20 @@ class SourceTransparencyRunner {
     var anyFailure = false;
     try {
       final available = <EntityId>[];
+      // Cooling-down sources are never probed: mark them up
+      // front, and ignore any probe verdict for them below
+      // (the caller's skip set is the first line, this is the
+      // second, so a stale candidate list cannot re-ask them).
+      for (final id in order) {
+        if (gate.isCoolingDown(id)) {
+          rows[id] = rows[id]!.copyWith(
+            health: SourceTransparencyHealth.rateLimited,
+            clearQualities: true,
+            clearSubtitleLanguages: true,
+            checkedAt: gate.now(),
+          );
+        }
+      }
       if (full && probeStream != null) {
         final done = Completer<void>();
         late final StreamSubscription<SourceProbeEvent> sub;
@@ -594,13 +805,30 @@ class SourceTransparencyRunner {
           (event) {
             final row = rows[event.id];
             if (row == null || cancelled()) return;
-            if (event.checking) {
+            if (event.rateLimited) {
+              gate.noteRateLimited(event.id, retryAfter: event.retryAfter);
+              rows[event.id] = row.copyWith(
+                health: SourceTransparencyHealth.rateLimited,
+                clearQualities: true,
+                clearSubtitleLanguages: true,
+                checkedAt: gate.now(),
+              );
+            } else if (gate.isCoolingDown(event.id)) {
+              rows[event.id] = row.copyWith(
+                health: SourceTransparencyHealth.rateLimited,
+                clearQualities: true,
+                clearSubtitleLanguages: true,
+                checkedAt: gate.now(),
+              );
+            } else if (event.checking) {
               rows[event.id] = row.copyWith(
                 health: SourceTransparencyHealth.checking,
               );
             } else if (event.skipped) {
               rows[event.id] = row.copyWith(
                 health: SourceTransparencyHealth.skipped,
+                clearQualities: true,
+                clearSubtitleLanguages: true,
                 checkedAt: gate.now(),
               );
             } else if (event.hasEpisode) {
@@ -612,6 +840,8 @@ class SourceTransparencyRunner {
             } else {
               rows[event.id] = row.copyWith(
                 health: SourceTransparencyHealth.unavailable,
+                clearQualities: true,
+                clearSubtitleLanguages: true,
                 checkedAt: gate.now(),
               );
             }
@@ -665,6 +895,8 @@ class SourceTransparencyRunner {
         if (gate.isCoolingDown(id)) {
           rows[id] = row.copyWith(
             health: SourceTransparencyHealth.rateLimited,
+            clearQualities: true,
+            clearSubtitleLanguages: true,
             checkedAt: gate.now(),
           );
           publish();
@@ -713,11 +945,15 @@ class SourceTransparencyRunner {
             gate.noteRateLimited(id, retryAfter: retryAfter);
             rows[id] = row.copyWith(
               health: SourceTransparencyHealth.rateLimited,
+              clearQualities: true,
+              clearSubtitleLanguages: true,
               checkedAt: gate.now(),
             );
           } else {
             rows[id] = row.copyWith(
               health: SourceTransparencyHealth.unavailable,
+              clearQualities: true,
+              clearSubtitleLanguages: true,
               checkedAt: gate.now(),
             );
           }
