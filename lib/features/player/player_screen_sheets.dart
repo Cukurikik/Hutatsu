@@ -471,13 +471,21 @@ extension PlayerScreenStateSheets on PlayerScreenState {
     );
   }
   void openEqSheet() {
-    sheet<void>(EqSheet(controller: psC));
+    sheet<void>(
+      EqSheet(
+        initialGains: psC.eqGains,
+        initialEnabled: psC.eqEnabled,
+        onBand: (band, gain) => psC.setEqBand(band, gain),
+        onPreset: psC.setEqPreset,
+        onEnabled: psC.setEqEnabled,
+      ),
+    );
     bumpControls();
   }
   void openAbRepeatSheet() {
     sheet<void>(
       AbRepeatSheet(
-        controller: psC,
+        abRepeat: psC.abRepeat,
         onCycle: () {
           psC.cycleAbRepeat();
           bumpControls();

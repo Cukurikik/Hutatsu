@@ -1,13 +1,96 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'player_ab_repeat.dart';
 import 'player_audio_eq.dart';
-import 'player_controller.dart';
-import 'player_screen.dart' show PlayerScreenState;
-import 'player_sheets_color.dart' show SheetChips;
 import 'player_speed.dart';
+
+/// A sheet whose options are one wrapping row of chips rather than a vertical
+/// list. For short lists of short values — the kind where a full-height list
+/// costs the whole screen for six words. Same grab handle and header as
+/// [SheetColumn] so the two read as the same family.
+class SheetChips extends StatelessWidget {
+  const SheetChips({super.key,     required this.header,
+    required this.labels,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final String header;
+  final List<String> labels;
+  final int selected; // -1 = nothing matches
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surface2,
+                borderRadius: BorderRadius.circular(2),
+              ),
+              child: const SizedBox(width: 36, height: 4),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+          child: Text(header, style: AppText.headline),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < labels.length; i++)
+                Material(
+                  color: i == selected ? AppColors.accent : Colors.transparent,
+                  shape: StadiumBorder(
+                    side: i == selected
+                        ? BorderSide.none
+                        : BorderSide(
+                            color: Colors.white.withValues(alpha: 0.16),
+                          ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onSelect(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Text(
+                        labels[i],
+                        style: AppText.body.copyWith(
+                          color: i == selected
+                              ? Colors.white
+                              : AppColors.textSecondary,
+                          fontWeight: i == selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// Player v2 phone sheets: fine speed, 10-band EQ, A–B repeat. All three
 /// apply live (no Apply button) and are reachable from the More panel and,
@@ -105,17 +188,28 @@ class _SpeedSheetState extends State<SpeedSheet> {
 /// Sliders apply on release (one af-chain write per adjustment, not per
 /// frame) and any manual move switches the preset to Custom.
 class EqSheet extends StatefulWidget {
-  const EqSheet({super.key, required this.controller});
+  const EqSheet({
+    super.key,
+    required this.initialGains,
+    required this.initialEnabled,
+    required this.onBand,
+    required this.onPreset,
+    required this.onEnabled,
+  });
 
-  final PlayerCubit controller;
+  final List<double> initialGains;
+  final bool initialEnabled;
+  final void Function(int band, double gainDb) onBand;
+  final ValueChanged<String> onPreset;
+  final ValueChanged<bool> onEnabled;
 
   @override
   State<EqSheet> createState() => _EqSheetState();
 }
 
 class _EqSheetState extends State<EqSheet> {
-  late List<double> _gains = [...widget.controller.eqGains];
-  late bool _enabled = widget.controller.eqEnabled;
+  late List<double> _gains = [...widget.initialGains];
+  late bool _enabled = widget.initialEnabled;
 
   String _presetLabel(BuildContext context, String id) {
     final l10n = context.l10n;
@@ -153,22 +247,22 @@ class _EqSheetState extends State<EqSheet> {
                 if (presetId == 'custom') _presetLabel(context, 'custom'),
               ],
               selected: kEqPresets.indexWhere((p) => p.id == presetId),
-              onSelect: (i) async {
+              onSelect: (i) {
                 if (i >= kEqPresets.length) return;
                 final preset = kEqPresets[i];
                 setState(() {
                   _gains = [...preset.gains];
                   _enabled = preset.id != 'flat';
                 });
-                await widget.controller.setEqPreset(preset.id);
+                widget.onPreset(preset.id);
               },
             ),
             SwitchListTile(
               title: Text(l10n.audioEqualizer, style: AppText.body),
               value: _enabled,
-              onChanged: (v) async {
+              onChanged: (v) {
                 setState(() => _enabled = v);
-                await widget.controller.setEqEnabled(v);
+                widget.onEnabled(v);
               },
             ),
             for (var i = 0; i < kEqBandFrequencies.length; i++)
@@ -199,7 +293,7 @@ class _EqSheetState extends State<EqSheet> {
                                 )
                               : null,
                           onChangeEnd: _enabled
-                              ? (v) => widget.controller.setEqBand(i, v)
+                              ? (v) => widget.onBand(i, v)
                               : null,
                         ),
                       ),
@@ -233,25 +327,31 @@ class _EqSheetState extends State<EqSheet> {
 class AbRepeatSheet extends StatelessWidget {
   const AbRepeatSheet({
     super.key,
-    required this.controller,
+    required this.abRepeat,
     required this.onCycle,
   });
 
-  final PlayerCubit controller;
+  final ValueListenable<AbRepeat> abRepeat;
   final VoidCallback onCycle;
+
+  static String _fmtDur(Duration d) {
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return d.inHours > 0 ? '${d.inHours}:$m:$s' : '$m:$s';
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return ValueListenableBuilder<AbRepeat>(
-      valueListenable: controller.abRepeat,
+      valueListenable: abRepeat,
       builder: (context, ab, _) {
         final status = switch (ab.phase) {
           AbRepeatPhase.off => l10n.abRepeatOff,
           AbRepeatPhase.aSet =>
-            '${l10n.abRepeatStartSet} · ${PlayerScreenState.fmtDur(ab.start)}',
+            '${l10n.abRepeatStartSet} · ${_fmtDur(ab.start)}',
           AbRepeatPhase.active =>
-            '${PlayerScreenState.fmtDur(ab.start)} – ${PlayerScreenState.fmtDur(ab.end)}'
+            '${_fmtDur(ab.start)} – ${_fmtDur(ab.end)}'
                 '${ab.loops > 0 ? ' · ${l10n.abRepeatLoops(ab.loops)}' : ''}',
         };
         final action = switch (ab.phase) {
