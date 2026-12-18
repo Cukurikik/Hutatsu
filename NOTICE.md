@@ -225,3 +225,11 @@ Accessibility checking (development only)
 accessibility_tools 2.8.0
   https://pub.dev/packages/accessibility_tools
   License: MIT. Development/test dependency only; not shipped in the app.
+
+Home screen quick actions
+  quick_actions 1.1.1 (Flutter Authors), BSD-3-Clause
+  https://pub.dev/packages/quick_actions
+
+Android display refresh rate
+  flutter_displaymode 0.7.0 (Ajin Asokan), MIT
+  https://pub.dev/packages/flutter_displaymode
