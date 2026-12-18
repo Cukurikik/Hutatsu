@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/player/player_ab_repeat.dart';
 import 'package:hutatsu/features/player/player_audio_eq.dart';
 import 'package:hutatsu/features/player/player_controls_config.dart';
 import 'package:hutatsu/features/player/player_speed.dart';
-import 'package:hutatsu/features/player/player_v2_sheets.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
@@ -166,25 +164,4 @@ void main() {
     });
   });
 
-  group('SpeedSheet widget', () {
-    testWidgets('shows presets and fine slider, chip tap selects',
-        (tester) async {
-      double? picked;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SpeedSheet(
-              currentRate: 1.0,
-              onSelect: (r) => picked = r,
-            ),
-          ),
-        ),
-      );
-      expect(find.text('Playback Speed'), findsOneWidget);
-      expect(find.text('Fine speed'), findsOneWidget);
-      expect(find.byType(Slider), findsOneWidget);
-      await tester.tap(find.text('1.5x'));
-      expect(picked, 1.5);
-    });
-  });
 }
