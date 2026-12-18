@@ -138,6 +138,15 @@ const Set<String> _adultGenres = {
   '18andover',
   '18over',
   'ratedx',
+  // PEGI/USK/BBFC 18 and Rated 18 boards, plus the spelled-out
+  // not-safe-for-work / age-restricted labels (space/punctuation
+  // variants join onto these spellings).
+  'pegi18',
+  'usk18',
+  'bbfc18',
+  'rated18',
+  'notsafeforwork',
+  'agerestricted',
   'm18',
   'm18+',
   '18r',
@@ -273,6 +282,9 @@ bool _isAdultGenre(String genre) {
   final folded = _foldInvisible(genre.replaceAll('🔞', ' 18+ '));
   const rawMarkers = [
     '18禁',
+    '18歳以上',
+    '19금',
+    '청불',
     'アダルト',
     '成人',
     '成年',
@@ -290,7 +302,8 @@ bool _isAdultGenre(String genre) {
     'ενήλικ',
     'מבוגר',
   ];
-  if (rawMarkers.any(folded.contains)) return true;
+  final foldedCompact = folded.replaceAll(RegExp(r'\s+'), '');
+  if (rawMarkers.any(foldedCompact.contains)) return true;
   final tokens = _foldDiacritics(folded.toLowerCase())
       .split(RegExp(r'[^a-z0-9+]+'))
       .where((t) => t.isNotEmpty)
@@ -1151,6 +1164,13 @@ const Set<String> _signedParams = {
   'signing_key',
   'session_key',
   'sign_key',
+  'verify_code',
+  'one_time_code',
+  'nonce',
+  'ticket',
+  'service_ticket',
+  'xsrf',
+  'signing',
 };
 
 bool _isSignedParam(String name) {
@@ -1182,6 +1202,15 @@ bool _isSignedParam(String name) {
       .replaceAll('-', '_')
       .replaceAll('.', '_');
   if (n.endsWith('[]')) n = n.substring(0, n.length - 2);
+  // Named brackets judge by every segment: `token[foo]` and
+  // `password[foo]` name the credential before the bracket exactly
+  // like `data[token]` names it inside; `page[foo]` stays innocent.
+  if (n.contains('[')) {
+    final segments = n
+        .split(RegExp(r'[\[\]]'))
+        .where((part) => part.isNotEmpty && int.tryParse(part) == null);
+    if (segments.any(_isSignedParam)) return true;
+  }
   // Indexed spellings (`token[0]`, `token[12]`) judge by the name
   // before the index; bracketed spellings (`data[token]`) judge by
   // the name inside.
@@ -1238,6 +1267,10 @@ bool _isSignedParam(String name) {
     'signed',
     'mfa',
     'totp',
+    'nonce',
+    'ticket',
+    'xsrf',
+    'signing',
   };
   if (parts.any(credentialParts.contains)) return true;
   if (parts.contains('code') &&
@@ -1258,6 +1291,9 @@ bool _isSignedParam(String name) {
         'recovery',
         'backup',
         'authenticator',
+        'verify',
+        'onetime',
+        'one',
       }).isNotEmpty) {
     return true;
   }
@@ -1322,6 +1358,15 @@ bool _isSignedParam(String name) {
     'masterkey',
     'encryptionkey',
     'signingkey',
+    'verifycode',
+    'onetimecode',
+    'nonce',
+    'ticket',
+    'serviceticket',
+    'xsrf',
+    'signing',
+    'tokenhash',
+    'secrethash',
   };
   if (compactExact.contains(compact)) return true;
   // Glued head+tail with no separator and no camelCase to split on
@@ -1369,6 +1414,12 @@ bool _isSignedParam(String name) {
     'masterkey',
     'encryptionkey',
     'signingkey',
+    'nonce',
+    'ticket',
+    'xsrf',
+    'signing',
+    'verifycode',
+    'onetimecode',
   ];
   return compactSuffixes.any(compact.endsWith);
 }
@@ -1433,6 +1484,16 @@ const List<String> _streamExtensions = [
   '.opus',
   '.flac',
   '.wav',
+  '.wma',
+  '.f4v',
+  '.3gpp',
+  '.m2v',
+  '.sub',
+  '.swf',
+  '.rmvb',
+  '.mp2',
+  '.wax',
+  '.smil',
 ];
 
 bool _isStreamPath(String path) {
@@ -1508,13 +1569,16 @@ bool _valueHasCredential(String value) {
     if (_isSignedParam(m.group(1)!)) return true;
   }
   if (RegExp(
-    r'\b(authorization|authorisation)\s+(bearer|basic)\s+\S',
+    r'\b(authorization|authorisation)["'
+    r"']?\s*(?::\s*|\s+)"
+    r'(?!(?:the|is|was|are|a|an|required|missing|failed|error)\b)'
+    r'(?:[A-Za-z][A-Za-z0-9._-]*\s+)?\S',
     caseSensitive: false,
   ).hasMatch(decoded)) {
     return true;
   }
   if (RegExp(
-    r'\b(passwords?|passwd|pwd)\s+is\s*:?\s*\S',
+    r'\b(passwords?|passwd|pwd|tokens?|secrets?|api[_ -]?keys?)\s+is\s*:?\s*\S',
     caseSensitive: false,
   ).hasMatch(decoded)) {
     return true;
@@ -1590,6 +1654,9 @@ const String _credentialProseName =
     r'|totp[_-]?code|two[_-]?factor[_-]?code|recovery[_-]?code'
     r'|backup[_-]?code|authenticator[_-]?code'
     r'|otpCode|pinCode|authCode|accessCode'
+    r'|verify[_-]?code|verifyCode|one[_-]?time[_-]?code|oneTimeCode'
+    r'|token[_-]?hash|tokenHash|secret[_-]?hash|secretHash'
+    r'|service[_-]?ticket|serviceTicket|ticket|nonce|xsrf|signing'
     r'|tokens?|passwords?|passwd|pwd|secrets?|credentials?'
     r'|cookie|session|signature|passcode|passphrase|otp|pin|bearer'
     r'|jwt|hmac|csrf|mfa|totp)';
@@ -1606,23 +1673,28 @@ String _stripCredentialProse(String value) {
   // space-separated; a bare `Digest response="…"` counts too.
   var out = value.replaceAll(
     RegExp(
-      r'''\b(?:(?:proxy-authorization|authorization|authorisation|www-authenticate)["']?\s*(?::\s*|\s+)Digest\b|Digest\b)(?:\s*[\w-]+=(?:"[^"]*"|'[^']*'|[^\s,]+),?)+''',
+      r'''\b(?:(?:proxy-authorization|authorization|authorisation|www-authenticate)["']?\s*(?::\s*|\s+)Digest\b|Digest\b)(?:\s*[\w-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s,]+),?)+''',
       caseSensitive: false,
     ),
     '',
   );
+  // Generic scheme: `Authorization: Token …`, `Authorization ApiKey …`
+  // and any other scheme word carry the credential after them, not
+  // only Bearer/Basic. Stopwords are not schemes, so narrative
+  // `Authorization is required` stands.
   out = out.replaceAll(
     RegExp(
       r'\b(?:proxy-authorization|authorization|authorisation)["'
-      r"']?\s*(?::\s*(?:Bearer|Basic)?\s*|\s+(?:Bearer|Basic)\s+)"
-      r'''(?:"[^"]*"|'[^']*'|\S+)''',
+      r"']?\s*(?::\s*|\s+)"
+      r'(?!(?:the|is|was|are|a|an|required|missing|failed|error)\b)'
+      r'''(?:[A-Za-z][A-Za-z0-9._-]*\s+)?(?:"[^"]*"|'[^']*'|\S+)''',
       caseSensitive: false,
     ),
     '',
   );
   out = out.replaceAll(
     RegExp(
-      '["\']?$_credentialProseName(?:\\[\\d+\\])?["\']?\\s*:\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s,;]+)',
+      '["\']?$_credentialProseName(?:\\[[^\\]\\s]*\\])?["\']?\\s*:\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s,;]+)',
       caseSensitive: false,
     ),
     '',
@@ -1640,17 +1712,18 @@ String _stripCredentialProse(String value) {
   // URL (`live.m3u8?`, `?&page=2`) before that wall ever saw it.
   out = out.replaceAll(
     RegExp(
-      '(?:["\']$_credentialProseName(?:\\[\\d+\\])?["\']\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s&;,]+)'
-      '|$_credentialProseName(?:\\[\\d+\\])?\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\')'
-      '|$_credentialProseName(?:\\[\\d+\\])?(?:\\s+=>\\s*|\\s*=>\\s+|=>|\\s+=\\s*|\\s*=\\s+)(?:[^\\s&;,]+))',
+      '(?:["\']$_credentialProseName(?:\\[[^\\]\\s]*\\])?["\']\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s&;,]+)'
+      '|$_credentialProseName(?:\\[[^\\]\\s]*\\])?\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\')'
+      '|$_credentialProseName(?:\\[[^\\]\\s]*\\])?(?:\\s+=>\\s*|\\s*=>\\s+|=>|\\s+=\\s*|\\s*=\\s+)(?:[^\\s&;,]+))',
       caseSensitive: false,
     ),
     '',
   );
-  // `password is …` is an assignment wearing prose clothes.
+  // `password is …` / `token is …` / `api key is …` are assignments
+  // wearing prose clothes.
   out = out.replaceAll(
     RegExp(
-      r'''\b(?:passwords?|passwd|pwd)\s+is\s*:?\s*(?:"[^"]*"|'[^']*'|\S+)''',
+      r'''\b(?:passwords?|passwd|pwd|tokens?|secrets?|api[_ -]?keys?)\s+is\s*:?\s*(?:"[^"]*"|'[^']*'|\S+)''',
       caseSensitive: false,
     ),
     '',
@@ -1683,11 +1756,11 @@ final _embeddedUrl = RegExp(
   r'|(?:file|javascript|vbscript|intent|content|android-app|chrome|view-source|ftp|ftps|ws|wss|smb|ssh|rtsp|rtmp|rtmps):\S+'
   r'|[a-z][a-z0-9+.-]*://\S+'
   r'|(?:data:|blob:)\S+'
-  r'|#[\w\-~%]+(?:\[\d+\])?=[^\s]*'
-  r'|(?:[\w\-~%.]+)?(?:;[\w\-~%]+(?:\[\d+\])?=[^\s/;]*)+(?:/[^\s]*)?'
+  r'|#[\w\-~%]+(?:\[[^\]\s]*\])?=[^\s]*'
+  r'|(?:[\w\-~%.]+)?(?:;[\w\-~%]+(?:\[[^\]\s]*\])?=[^\s/;]*)+(?:/[^\s]*)?'
   r'|[\w\-~%./:]*%[0-9a-fA-F]{2}[^\s]*'
-  r'|[\w\-~%\u200B-\u200D\u2060\uFEFF\u0000]+(?:\[\d+\])?=[^\s]*'
-  r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|m3u|pls|hls|srt|vtt|ass|ssa|xspf|asx|mpd|m4s|mp4|m4v|mpg|mpeg|mkv|webm|ogv|m2ts|mts|ts|avi|mov|flv|wmv|asf|divx|isma|ismv|ism|3gp|mp3|m4a|aac|ogg|opus|flac|wav)\.*(?:[/?#]\S*)?'
+  r'|[\w\-~%\u200B-\u200D\u2060\uFEFF\u0000]+(?:\[[^\]\s]*\])?=[^\s]*'
+  r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|m3u|pls|hls|srt|vtt|ass|ssa|xspf|asx|mpd|m4s|mp4|m4v|mpg|mpeg|mkv|webm|ogv|m2ts|mts|ts|avi|mov|flv|wmv|asf|divx|isma|ismv|ism|3gpp|3gp|mp3|m4a|aac|ogg|opus|flac|wav|wma|f4v|m2v|sub|swf|rmvb|mp2|wax|smil)\.*(?:[/?#]\S*)?'
   r'|(?:\.{1,2}/|/)[\w\-./%~]*(?:[?#]\S*)?'
   r'|[\w\-~%]+/[\w\-./%~]*[?#]\S+',
   caseSensitive: false,

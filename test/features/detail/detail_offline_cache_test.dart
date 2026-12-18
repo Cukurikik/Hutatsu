@@ -2659,6 +2659,306 @@ void main() {
     }
   });
 
+
+  test('HIGH: setCategory snapshot path re-gates after the prefs await',
+      () async {
+    for (final flip in <DetailOfflineGate Function()>[
+      () => _gate(kids: true),
+      () => _gate(identity: 'other:adult'),
+      () => _gate(nsfw: false),
+      () => _gate(incognito: true),
+    ]) {
+      gate = _gate();
+      store.map.clear();
+      // The dub snapshot from an earlier visit is adult; the switch
+      // fetch fails, so setCategory paints that snapshot, then writes
+      // prefs. A gate flip inside that prefs write must hide it again.
+      await cache.write(
+        detail: _detail(title: 'DubAdult', adult: true),
+        category: 'dub',
+        selectedSeason: 1,
+      );
+      final prefs = _FlipPrefs();
+      final c = DetailCubit(
+        repo: _Repo((cat) async {
+          if (cat == 'dub') throw Exception('offline');
+          return _detail(title: 'Before');
+        }),
+        url: const WebUrl('https://src.example/show/1'),
+        sourceId: const SourceId('src'),
+        prefs: prefs,
+        offlineCache: cache,
+      );
+      await c.load();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(c.state.detail!.title, 'Before');
+      prefs.onSet = () => gate = flip();
+      expect(await c.setCategory('dub'), isTrue);
+      expect(c.state.detail, isNull);
+      expect(c.state.status, DetailStatus.error);
+      expect(c.state.showingOfflineCache, isFalse);
+      await c.close();
+    }
+    // Control: no flip during prefs, the snapshot switch stands.
+    gate = _gate();
+    store.map.clear();
+    await cache.write(
+      detail: _detail(title: 'DubAdult', adult: true),
+      category: 'dub',
+      selectedSeason: 1,
+    );
+    final prefs = _FlipPrefs();
+    final c = DetailCubit(
+      repo: _Repo((cat) async {
+        if (cat == 'dub') throw Exception('offline');
+        return _detail(title: 'Before');
+      }),
+      url: const WebUrl('https://src.example/show/1'),
+      sourceId: const SourceId('src'),
+      prefs: prefs,
+      offlineCache: cache,
+    );
+    await c.load();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(await c.setCategory('dub'), isTrue);
+    expect(c.state.detail!.title, 'DubAdult');
+    expect(c.state.category, 'dub');
+    expect(c.state.showingOfflineCache, isTrue);
+    await c.close();
+    gate = _gate();
+  });
+
+  test('re-review6: rating-board/age genres classify, innocent write',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      'PEGI18',
+      'PEGI 18',
+      'USK18',
+      'USK 18',
+      'BBFC18',
+      'BBFC 18',
+      'Rated18',
+      'Rated 18',
+      '18歳以上',
+      '19금',
+      '청불',
+      'NotSafeForWork',
+      'Not Safe For Work',
+      'AgeRestricted',
+      'Age Restricted',
+      'Adult',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      'PEGI12',
+      'USK12',
+      'BBFC12',
+      'Rated PG',
+      '12歳以上',
+      'Safe For Work',
+      'Age Rating',
+      'Action',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
+  test('re-review6: generic Authorization scheme, code/bracket params',
+      () async {
+    const prose = [
+      'Authorization: Token sekret',
+      'Authorization: ApiKey sekret',
+      'Authorization Token sekret',
+      'Authorization ApiKey sekret',
+      'Authorization: CustomScheme sekret',
+      'authorization: token sekret',
+      'Proxy-Authorization: Token sekret',
+    ];
+    for (final line in prose) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'Episode: 1 $line tail',
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: line);
+      final snap = await read();
+      expect(snap!.detail.description, contains('tail'), reason: line);
+    }
+    // Narrative authorization stands; a nested generic-scheme value
+    // drops its parameter.
+    store.map.clear();
+    final nested = _detail().copyWith(
+      description: 'Authorization is required tail',
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('https://src.example/watch/1'
+              '?next=Authorization%20Token%20sekret&page=2'),
+        ),
+      ],
+    );
+    await cache.write(detail: nested, category: 'sub', selectedSeason: 1);
+    expect(store.map.values.single.contains('sekret'), isFalse);
+    final nestedSnap = await read();
+    expect(nestedSnap!.detail.description,
+        contains('Authorization is required'));
+    expect(nestedSnap.detail.episodes.single.url,
+        'https://src.example/watch/1?page=2');
+    const names = [
+      'verifyCode',
+      'oneTimeCode',
+      'one_time_code',
+      'verifycode',
+      'onetimecode',
+      'token[foo]',
+      'password[foo]',
+      'data[token]',
+      'nonce',
+      'ticket',
+      'serviceTicket',
+      'service_ticket',
+      'xsrf',
+      'signing',
+      'tokenHash',
+      'secretHash',
+    ];
+    for (final name in names) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'see $name=sekret and page=2 end',
+        episodes: [
+          Episode(
+            id: const EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl('https://src.example/watch/1?$name=sekret&page=2'),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: name);
+      final snap = await read();
+      expect(snap!.detail.episodes.single.url,
+          'https://src.example/watch/1?page=2',
+          reason: name);
+      expect(snap.detail.description, contains('page=2'), reason: name);
+    }
+    // Innocent bracket/code parameters stand.
+    store.map.clear();
+    final innocent = _detail().copyWith(
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('https://src.example/watch/1'
+              '?page[foo]=2&author[foo]=x&episodeCode=3'),
+        ),
+      ],
+    );
+    await cache.write(detail: innocent, category: 'sub', selectedSeason: 1);
+    final innocentSnap = await read();
+    expect(innocentSnap!.detail.episodes.single.url, contains('page'));
+    expect(innocentSnap.detail.episodes.single.url, contains('episodeCode'));
+  });
+
+  test('re-review6 LOW: is-prose, hash/nonce/ticket prose, Digest spaces',
+      () async {
+    const prose = [
+      'token is sekret',
+      'secret is sekret',
+      'api key is sekret',
+      'API key is: sekret',
+      'apikey is sekret',
+      'tokenHash: sekret',
+      'secretHash: sekret',
+      'verifyCode: sekret',
+      'oneTimeCode: sekret',
+      'nonce: sekret',
+      'ticket: sekret',
+      'serviceTicket: sekret',
+      'xsrf: sekret',
+      'signing: sekret',
+      'token[foo]: sekret',
+      '"password[foo]": "sekret"',
+      'Digest response = "sekret"',
+      'Digest username = "u", response = "sekret"',
+      'Authorization: Digest username = "u", response = sekret',
+    ];
+    for (final line in prose) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'Episode: 1 Title: Foo $line tail',
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: line);
+      final snap = await read();
+      expect(snap!.detail.description, contains('Episode: 1'), reason: line);
+      expect(snap.detail.description, contains('tail'), reason: line);
+    }
+  });
+
+  test('re-review6 LOW: more stream extensions blank', () async {
+    for (final ext in [
+      'wma',
+      'f4v',
+      '3gpp',
+      'm2v',
+      'sub',
+      'swf',
+      'rmvb',
+      'mp2',
+      'wax',
+      'smil',
+    ]) {
+      final url = 'https://cdn.example/live.$ext';
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'see $url and live.$ext end',
+        episodes: [
+          Episode(
+            id: const EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl(url),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      final snap = await read();
+      expect(snap!.detail.episodes.single.url, '', reason: ext);
+      expect(snap.detail.description, isNot(contains('live.$ext')),
+          reason: ext);
+      expect(snap.detail.description, contains('end'), reason: ext);
+    }
+  });
+
   testWidgets('banner insets body instead of covering it; age ticks',
       (tester) async {
     await tester.pumpWidget(
