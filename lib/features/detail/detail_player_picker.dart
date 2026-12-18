@@ -67,7 +67,7 @@ class DetailPlayerPickerActions {
   final void Function(String) snack;
   final bool Function() stremioSheetOpen;
   final void Function(bool) setStremioSheetOpen;
-  final Future<void> Function(List<Episode>, int, MediaDetail, String, {PlayerChoice? playerOverride, VideoSource? initialSource, DetailFunnelOrigin origin}) openPlayer;
+  final Future<void> Function(List<Episode>, int, MediaDetail, String, {PlayerChoice? playerOverride, VideoSource? initialSource, DetailFunnelOrigin origin, DetailFunnelAttempt? funnelAttempt}) openPlayer;
   final Future<bool> Function(Episode) sweepForEpisode;
 
   // ── Cross-source player launch — PRESERVED EXACTLY ────────────────────────
@@ -238,12 +238,30 @@ class DetailPlayerPickerActions {
         );
         if (mounted) setState(() {});
       case EpisodeAction.pickPlayer:
-        final choice = await showEpisodePlayerSheet(
-          contextOf(),
-          episodeLabel: label,
-          defaultPackage: prefs.externalPlayerPackage,
+        // Choosing "pick a player" is play intent: started here, so
+        // backing out of the sheet settles cancelled exactly like
+        // the in-player mirror/Stremio sheets do.
+        final attempt = DetailFunnelAttempt(
+          action: DetailFunnelAction.play,
+          type: detail.type,
+          surface: DetailFunnelSurface.phone,
+          origin: DetailFunnelOrigin.episode,
         );
-        if (choice == null || !mounted) return;
+        final PlayerChoice? choice;
+        try {
+          choice = await showEpisodePlayerSheet(
+            contextOf(),
+            episodeLabel: label,
+            defaultPackage: prefs.externalPlayerPackage,
+          );
+        } catch (_) {
+          attempt.settle(DetailFunnelOutcome.failure);
+          rethrow;
+        }
+        if (choice == null || !mounted) {
+          attempt.settle(DetailFunnelOutcome.cancelled);
+          return;
+        }
         await openPlayer(
           episodes,
           index,
@@ -251,6 +269,7 @@ class DetailPlayerPickerActions {
           category,
           playerOverride: choice,
           origin: DetailFunnelOrigin.episode,
+          funnelAttempt: attempt,
         );
       case EpisodeAction.reloadLinks:
         // Drop the prefetch too, or the next fast resolve consumes it before
@@ -277,11 +296,28 @@ class DetailPlayerPickerActions {
         showAppToast(contextOf(), contextOf().l10n.linksReloaded);
 
       case EpisodeAction.playMirror:
+        // Same pairing as pickPlayer above: started on intent,
+        // cancelled on sheet back-out, one outcome via the attempt.
+        final attempt = DetailFunnelAttempt(
+          action: DetailFunnelAction.play,
+          type: detail.type,
+          surface: DetailFunnelSurface.phone,
+          origin: DetailFunnelOrigin.episode,
+        );
         if (usesStremioLinks(itemOf().sourceId)) {
           // Always the sheet here, even when a link is remembered: this is
           // how you choose again.
-          final stremioPick = await pickStremioSource(episodes, index, detail);
-          if (!mounted || stremioPick == null) return;
+          final VideoSource? stremioPick;
+          try {
+            stremioPick = await pickStremioSource(episodes, index, detail);
+          } catch (_) {
+            attempt.settle(DetailFunnelOutcome.failure);
+            rethrow;
+          }
+          if (!mounted || stremioPick == null) {
+            attempt.settle(DetailFunnelOutcome.cancelled);
+            return;
+          }
           await openPlayer(
             episodes,
             index,
@@ -289,11 +325,21 @@ class DetailPlayerPickerActions {
             category,
             initialSource: stremioPick,
             origin: DetailFunnelOrigin.episode,
+            funnelAttempt: attempt,
           );
           return;
         }
-        final picked = await pickMirror(ep, label);
-        if (picked == null || !mounted) return;
+        final VideoSource? picked;
+        try {
+          picked = await pickMirror(ep, label);
+        } catch (_) {
+          attempt.settle(DetailFunnelOutcome.failure);
+          rethrow;
+        }
+        if (picked == null || !mounted) {
+          attempt.settle(DetailFunnelOutcome.cancelled);
+          return;
+        }
         rememberPick(picked);
         // The pick applies to this episode and nothing else — no label saved.
         // Remembering it meant re-finding the mirror by label on the next
@@ -307,6 +353,7 @@ class DetailPlayerPickerActions {
           category,
           initialSource: picked,
           origin: DetailFunnelOrigin.episode,
+          funnelAttempt: attempt,
         );
 
       case EpisodeAction.whereToWatch:

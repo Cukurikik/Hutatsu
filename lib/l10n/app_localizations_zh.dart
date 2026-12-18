@@ -7540,7 +7540,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get analyticsDisclosure =>
-      '开启且你以非 Kids 个人资料登录时，Hutatsu 会向 Google Firebase 发送应用屏幕名称（例如 /settings）以及 Firebase 的自动应用、设备和会话数据。还会仅以固定标签发送详情页漏斗阶段（查看/播放/下载/收藏、结果、内容类别、手机/TV、主视觉/剧集）；相同标签可能作为面包屑出现在崩溃报告中。不会发送标题、搜索、帐户名称或 ID 以及个人资料 ID。访客、Kids 个人资料和无痕模式始终关闭。关闭后会停止后续收集并清除此设备上排队的 Analytics 数据；已发送给 Google 的数据无法从应用中撤回。此开关控制 Analytics 和性能监控，不控制崩溃报告或通知。';
+      '开启且你以非 Kids 个人资料登录时，Hutatsu 会向 Google Firebase 发送应用屏幕名称（例如 /settings）以及 Firebase 的自动应用、设备和会话数据。还会仅以固定标签发送详情页漏斗阶段（查看/播放/下载/收藏、结果、内容类别、手机/TV、主视觉/剧集/详情页）；相同标签可能作为面包屑出现在崩溃报告中。不会发送标题、搜索、帐户名称或 ID 以及个人资料 ID。访客、Kids 个人资料和无痕模式始终关闭。关闭后会停止后续收集并清除此设备上排队的 Analytics 数据；已发送给 Google 的数据无法从应用中撤回。开启崩溃报告退出也会停止这些漏斗阶段和面包屑，关闭此开关也会停止崩溃报告中的漏斗面包屑。此开关控制 Analytics 和性能监控，不控制崩溃报告或通知。';
 
   @override
   String get appCheckTitle => '应用完整性检查（监控模式）';
@@ -13906,7 +13906,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get analyticsDisclosure =>
-      '開啟且你以非 Kids 個人檔案登入時，Hutatsu 會向 Google Firebase 傳送應用程式畫面名稱（例如 /settings）以及 Firebase 的自動應用程式、裝置和工作階段資料。還會僅以固定標籤傳送詳細頁面漏斗階段（查看/播放/下載/收藏、結果、內容類別、手機/TV、主視覺/劇集）；相同標籤可能作為麵包屑出現在當機報告中。不會傳送標題、搜尋、帳戶名稱或 ID 以及個人檔案 ID。訪客、Kids 個人檔案和無痕模式始終關閉。關閉後會停止後續收集並清除此裝置上排隊的 Analytics 資料；已傳送給 Google 的資料無法從應用程式中撤回。此開關控制 Analytics 和效能監控，不控制當機報告或通知。';
+      '開啟且你以非 Kids 個人檔案登入時，Hutatsu 會向 Google Firebase 傳送應用程式畫面名稱（例如 /settings）以及 Firebase 的自動應用程式、裝置和工作階段資料。還會僅以固定標籤傳送詳細頁面漏斗階段（查看/播放/下載/收藏、結果、內容類別、手機/TV、主視覺/劇集/詳細頁面）；相同標籤可能作為麵包屑出現在當機報告中。不會傳送標題、搜尋、帳戶名稱或 ID 以及個人檔案 ID。訪客、Kids 個人檔案和無痕模式始終關閉。關閉後會停止後續收集並清除此裝置上排隊的 Analytics 資料；已傳送給 Google 的資料無法從應用程式中撤回。開啟當機報告退出也會停止這些漏斗階段和麵包屑，關閉此開關也會停止當機報告中的漏斗麵包屑。此開關控制 Analytics 和效能監控，不控制當機報告或通知。';
 
   @override
   String get appCheckTitle => '應用程式完整性檢查（監控模式）';

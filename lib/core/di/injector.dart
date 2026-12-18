@@ -2638,11 +2638,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   IncognitoMode.notifier.addListener(syncFirebaseGates);
   // The opt-out switch controls Analytics and Performance (F6).
   PlaybackPrefs.analyticsOptOutChanges.addListener(syncFirebaseGates);
-  // Detail funnel: the Crashlytics opt-out is read live on every
-  // event, so flipping it closes the funnel (both SDKs) immediately
-  // with no gate re-sync needed. Unwired would fail closed.
+  // Detail funnel: the Crashlytics opt-out reader is re-read at
+  // record time and again inside the queued Analytics operation,
+  // and flipping the switch invalidates funnel events still queued,
+  // so a flip stops new and queued funnel events alike (the
+  // breadcrumb is synchronous and never queues). This does not
+  // touch the CrashReports (F1) gate itself. Unwired fails closed.
   DetailFunnel.crashOptedOutReader =
       () => sl<PlaybackPrefs>().crashlyticsOptOut;
+  PlaybackPrefs.crashlyticsOptOutChanges.addListener(
+    DetailFunnel.crashOptOutChanged,
+  );
   Analytics.onResumeSync = syncFirebaseGates;
   syncFirebaseGates();
 }

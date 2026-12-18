@@ -1,6 +1,7 @@
 // Detail funnel: closed-enum events behind both Firebase gates.
 // Guest/unknown/Kids/incognito/either opt-out must emit zero events
 // and touch neither SDK; parameters carry enum names only.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,10 @@ import 'package:hutatsu/core/playback/playback_prefs.dart';
 
 class _FakeBackend implements AnalyticsBackend {
   final List<String> calls = [];
+
+  /// When set, funnel sends block on this gate inside the backend,
+  /// so later funnel events stay queued behind the blocked send.
+  Completer<void>? funnelGate;
 
   @override
   Future<void> setConsent({required bool analytics}) async =>
@@ -28,8 +33,11 @@ class _FakeBackend implements AnalyticsBackend {
   Future<void> logScreenView(String screenName) async =>
       calls.add('screen:$screenName');
   @override
-  Future<void> logDetailFunnel(DetailFunnelEvent event) async =>
-      calls.add('funnel:${event.breadcrumb}');
+  Future<void> logDetailFunnel(DetailFunnelEvent event) async {
+    final gate = funnelGate;
+    if (gate != null) await gate.future;
+    calls.add('funnel:${event.breadcrumb}');
+  }
 
   List<String> get funnelCalls =>
       calls.where((c) => c.startsWith('funnel:')).toList();
@@ -207,6 +215,143 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(backend.funnelCalls, isEmpty);
     });
+
+    // Reviewer probe: backend blocked, event queued behind the
+    // blocked send, Crashlytics opt-out flips, backend released.
+    // The queued event must never reach the backend.
+    test('event queued behind a blocked backend is dropped when the '
+        'crash opt-out flips before release', () async {
+      var crashOptedOut = false;
+      DetailFunnel.crashOptedOutReader = () => crashOptedOut;
+      await Analytics.sync(_gate());
+      backend.funnelGate = Completer<void>();
+      // Blocker: enters the backend and waits there.
+      DetailFunnel.record(_event);
+      await Future<void>.delayed(Duration.zero);
+      // Probe: queued behind the blocker.
+      const probe = DetailFunnelEvent(
+        action: DetailFunnelAction.download,
+        outcome: DetailFunnelOutcome.failure,
+        category: DetailFunnelCategory.anime,
+        surface: DetailFunnelSurface.phone,
+        origin: DetailFunnelOrigin.hero,
+      );
+      DetailFunnel.record(probe);
+      crashOptedOut = true;
+      backend.funnelGate!.complete();
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(backend.funnelCalls, [
+        'funnel:detail_funnel=play:success:anime:phone:hero',
+      ]);
+    });
+
+    test('flip-back before release does not resurrect a queued event',
+        () async {
+      var crashOptedOut = false;
+      DetailFunnel.crashOptedOutReader = () => crashOptedOut;
+      await Analytics.sync(_gate());
+      backend.funnelGate = Completer<void>();
+      DetailFunnel.record(_event);
+      await Future<void>.delayed(Duration.zero);
+      const probe = DetailFunnelEvent(
+        action: DetailFunnelAction.download,
+        outcome: DetailFunnelOutcome.failure,
+        category: DetailFunnelCategory.anime,
+        surface: DetailFunnelSurface.phone,
+        origin: DetailFunnelOrigin.hero,
+      );
+      DetailFunnel.record(probe);
+      // Flip on (injector listener invalidates the queue), then
+      // back off before the backend drains.
+      crashOptedOut = true;
+      DetailFunnel.crashOptOutChanged();
+      crashOptedOut = false;
+      backend.funnelGate!.complete();
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(backend.funnelCalls, [
+        'funnel:detail_funnel=play:success:anime:phone:hero',
+      ]);
+    });
+  });
+
+  group('attempt pairing', () {
+    test('run settles success only after the handoff completes', () async {
+      final outcomes = <DetailFunnelOutcome>[];
+      final attempt = DetailFunnelAttempt.withRecorder(outcomes.add);
+      final gate = Completer<void>();
+      final running = attempt.run(() => gate.future);
+      await Future<void>.delayed(Duration.zero);
+      expect(outcomes, [DetailFunnelOutcome.started]);
+      gate.complete();
+      await running;
+      expect(outcomes, [
+        DetailFunnelOutcome.started,
+        DetailFunnelOutcome.success,
+      ]);
+    });
+
+    test('run throw settles failure alone and rethrows', () async {
+      final outcomes = <DetailFunnelOutcome>[];
+      final attempt = DetailFunnelAttempt.withRecorder(outcomes.add);
+      await expectLater(
+        attempt.run(() async => throw StateError('launch failed')),
+        throwsStateError,
+      );
+      expect(outcomes, [
+        DetailFunnelOutcome.started,
+        DetailFunnelOutcome.failure,
+      ]);
+    });
+
+    test('exactly one terminal outcome: later settles are ignored', () {
+      final outcomes = <DetailFunnelOutcome>[];
+      final attempt = DetailFunnelAttempt.withRecorder(outcomes.add);
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      attempt.settle(DetailFunnelOutcome.success);
+      attempt.settle(DetailFunnelOutcome.failure);
+      expect(outcomes, [
+        DetailFunnelOutcome.started,
+        DetailFunnelOutcome.cancelled,
+      ]);
+      expect(attempt.isSettled, isTrue);
+    });
+
+    test('track settles success only once the enqueue completes', () async {
+      final outcomes = <DetailFunnelOutcome>[];
+      final attempt = DetailFunnelAttempt.withRecorder(outcomes.add);
+      final gate = Completer<void>();
+      attempt.track(gate.future);
+      await Future<void>.delayed(Duration.zero);
+      expect(outcomes, [DetailFunnelOutcome.started]);
+      gate.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(outcomes, [
+        DetailFunnelOutcome.started,
+        DetailFunnelOutcome.success,
+      ]);
+    });
+
+    test('track enqueue throw settles failure alone', () async {
+      final outcomes = <DetailFunnelOutcome>[];
+      final attempt = DetailFunnelAttempt.withRecorder(outcomes.add);
+      final errors = <Object>[];
+      await runZonedGuarded(
+        () async {
+          attempt.track(Future<void>.error(StateError('enqueue failed')));
+          await Future<void>.delayed(Duration.zero);
+        },
+        (error, stack) => errors.add(error),
+      );
+      expect(outcomes, [
+        DetailFunnelOutcome.started,
+        DetailFunnelOutcome.failure,
+      ]);
+      // The error still reaches the zone, as the bare unawaited
+      // enqueue did before.
+      expect(errors, hasLength(1));
+    });
   });
 
   group('crashlytics opt-out pref', () {
@@ -247,13 +392,16 @@ void main() {
             .where((l) => !l.trimLeft().startsWith('//'))
             .join('\n');
         if (code.contains('DetailFunnel.recordDetail') ||
-            code.contains('DetailFunnel.record(')) {
+            code.contains('DetailFunnel.record(') ||
+            code.contains('DetailFunnelAttempt(')) {
           sites.add(f.path.replaceAll(r'\', '/'));
         }
       }
       expect(sites.toSet(), {
+        'lib/core/analytics/detail_funnel.dart',
         'lib/features/detail/detail_download_actions.dart',
         'lib/features/detail/detail_playback_actions.dart',
+        'lib/features/detail/detail_player_picker.dart',
         'lib/features/detail/detail_screen.dart',
         'lib/features/detail/detail_screen_tv.dart',
         'lib/features/detail/detail_title_actions.dart',
@@ -264,13 +412,14 @@ void main() {
       for (final path in [
         'lib/features/detail/detail_download_actions.dart',
         'lib/features/detail/detail_playback_actions.dart',
+        'lib/features/detail/detail_player_picker.dart',
         'lib/features/detail/detail_screen.dart',
         'lib/features/detail/detail_screen_tv.dart',
         'lib/features/detail/detail_title_actions.dart',
       ]) {
         final source = File(path).readAsStringSync();
         for (final m in RegExp(
-          r'DetailFunnel\.recordDetail\(([^)]*)\)',
+          r'(?:DetailFunnel\.recordDetail|DetailFunnelAttempt)\(([^)]*)\)',
           dotAll: true,
         ).allMatches(source)) {
           final args = m.group(1)!;

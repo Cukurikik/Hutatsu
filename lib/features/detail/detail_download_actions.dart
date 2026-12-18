@@ -234,13 +234,11 @@ class DetailDownloadActions {
   /// The main Download button. A single movie/episode goes straight to the
   /// server picker; a multi-episode title opens the batch sheet (season chips +
   /// tappable episode selection + quality).
-  void _funnel(
-    DetailFunnelOutcome outcome,
+  DetailFunnelAttempt _attempt(
     MediaDetail detail,
     DetailFunnelOrigin origin,
-  ) => DetailFunnel.recordDetail(
+  ) => DetailFunnelAttempt(
     action: DetailFunnelAction.download,
-    outcome: outcome,
     type: detail.type,
     surface: DetailFunnelSurface.phone,
     origin: origin,
@@ -253,21 +251,26 @@ class DetailDownloadActions {
     required int initialSeason,
     DetailFunnelOrigin origin = DetailFunnelOrigin.hero,
   }) async {
-    _funnel(DetailFunnelOutcome.started, detail, origin);
+    final attempt = _attempt(detail, origin);
     final total = episodesBySeason.values.fold<int>(0, (a, b) => a + b.length);
     if (total == 0) {
-      _funnel(DetailFunnelOutcome.failure, detail, origin);
+      attempt.settle(DetailFunnelOutcome.failure);
       snack(contextOf().l10n.noEpisodesToDownload);
       return;
     }
     if (total == 1) {
-      await pickSourceAndDownload(
-        episodesBySeason.values.first.first,
-        detail,
-        category,
-        origin: origin,
-        funnelNested: true,
-      );
+      try {
+        await pickSourceAndDownload(
+          episodesBySeason.values.first.first,
+          detail,
+          category,
+          origin: origin,
+          funnelAttempt: attempt,
+        );
+      } catch (_) {
+        attempt.settle(DetailFunnelOutcome.failure);
+        rethrow;
+      }
       return;
     }
     // Sub/Dub the title actually offers; the sheet only shows the toggle when
@@ -277,10 +280,11 @@ class DetailDownloadActions {
       if ((detail.subCount ?? 0) > 0) 'sub',
       if ((detail.dubCount ?? 0) > 0) 'dub',
     ];
-    final res =
-        await showModalBottomSheet<
-          ({String quality, String category, List<Episode> episodes})
-        >(
+    final ({String quality, String category, List<Episode> episodes})? res;
+    try {
+      res = await showModalBottomSheet<
+        ({String quality, String category, List<Episode> episodes})
+      >(
           context: contextOf(),
           backgroundColor: AppColors.surface,
           isScrollControlled: true,
@@ -307,17 +311,22 @@ class DetailDownloadActions {
             resolveEpisodes: episodesByCategory,
           ),
         );
-    if (res == null) {
-      if (mounted) _funnel(DetailFunnelOutcome.cancelled, detail, origin);
+    } catch (_) {
+      // Sheet threw: failure alone, never an orphaned started.
+      attempt.settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
+    if (res == null || !mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
       return;
     }
-    if (!mounted) return;
     startDownload(
       detail,
       res.category,
       res.quality,
       res.episodes,
       origin: origin,
+      funnelAttempt: attempt,
     );
   }
 
@@ -366,21 +375,17 @@ class DetailDownloadActions {
   /// Same thing for a batch — one queue write for the lot rather than one per
   /// chapter, which is what a "download all" on a long series needs.
   Future<void> downloadChapters(List<Episode> eps, MediaDetail detail) async {
-    _funnel(
-      DetailFunnelOutcome.started,
-      detail,
-      DetailFunnelOrigin.episode,
-    );
-    final item = itemOf();
-    // The SOURCE that owns these chapters, not the item's id. A metadata
-    // title's item is the `zm` pseudo-source, and the queue later asks
-    // `pages(chapterUrl, sourceId:)` — with `zm` that reaches the source
-    // registry, which has no such source, so every manga download failed.
-    // The reader already opens with `detail.sourceId` for the same reason.
-    final sourceId = detail.sourceId.isNotEmpty
-        ? detail.sourceId
-        : item.sourceId;
+    final attempt = _attempt(detail, DetailFunnelOrigin.episode);
     try {
+      final item = itemOf();
+      // The SOURCE that owns these chapters, not the item's id. A metadata
+      // title's item is the `zm` pseudo-source, and the queue later asks
+      // `pages(chapterUrl, sourceId:)` — with `zm` that reaches the source
+      // registry, which has no such source, so every manga download failed.
+      // The reader already opens with `detail.sourceId` for the same reason.
+      final sourceId = detail.sourceId.isNotEmpty
+          ? detail.sourceId
+          : item.sourceId;
       await sl<ChapterDownloader>().enqueueMany(
         chapters: eps,
         sourceId: sourceId,
@@ -392,14 +397,10 @@ class DetailDownloadActions {
             : ContentMode.manga,
       );
     } catch (_) {
-      _funnel(
-        DetailFunnelOutcome.failure,
-        detail,
-        DetailFunnelOrigin.episode,
-      );
+      attempt.settle(DetailFunnelOutcome.failure);
       rethrow;
     }
-    _funnel(DetailFunnelOutcome.success, detail, DetailFunnelOrigin.episode);
+    attempt.settle(DetailFunnelOutcome.success);
   }
 
   Future<void> pickSourceAndDownload(
@@ -407,11 +408,13 @@ class DetailDownloadActions {
     MediaDetail detail,
     String category, {
     DetailFunnelOrigin origin = DetailFunnelOrigin.episode,
-    bool funnelNested = false,
+    DetailFunnelAttempt? funnelAttempt,
   }) async {
-    if (!funnelNested) _funnel(DetailFunnelOutcome.started, detail, origin);
+    final attempt = funnelAttempt ?? _attempt(detail, origin);
     final item = itemOf();
-    final res = await showModalBottomSheet<SingleEpisodeDownloadChoice>(
+    final SingleEpisodeDownloadChoice? res;
+    try {
+      res = await showModalBottomSheet<SingleEpisodeDownloadChoice>(
       context: contextOf(),
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
@@ -432,15 +435,20 @@ class DetailDownloadActions {
           sourceId: item.sourceId,
         ),
       ),
-    );
-    if (res == null) {
-      if (mounted) _funnel(DetailFunnelOutcome.cancelled, detail, origin);
+      );
+    } catch (_) {
+      attempt.settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
+    if (res == null || !mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
       return;
     }
-    if (!mounted) return;
-    _funnel(DetailFunnelOutcome.success, detail, origin);
-    unawaited(
-      sl<DownloadManager>().enqueueSource(
+    // Success only once the enqueue future completes; a throw
+    // settles failure alone. Snack timing is unchanged.
+    try {
+      attempt.track(
+        sl<DownloadManager>().enqueueSource(
         sourceId: item.sourceId,
         showId: ShowId(item.id),
         showTitle: detail.title,
@@ -454,8 +462,12 @@ class DetailDownloadActions {
         fallbacks: res.all,
         nowMs: DateTime.now().millisecondsSinceEpoch,
         malId: detail.malId ?? item.malId,
-      ),
-    );
+        ),
+      );
+    } catch (_) {
+      attempt.settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
     snack(contextOf().l10n.addedToDownloads);
   }
 
@@ -465,11 +477,13 @@ class DetailDownloadActions {
     String quality,
     List<Episode> episodes, {
     DetailFunnelOrigin origin = DetailFunnelOrigin.hero,
+    DetailFunnelAttempt? funnelAttempt,
   }) {
-    _funnel(DetailFunnelOutcome.success, detail, origin);
+    final attempt = funnelAttempt ?? _attempt(detail, origin);
     final item = itemOf();
-    unawaited(
-      sl<DownloadManager>().enqueueEpisodes(
+    try {
+      attempt.track(
+        sl<DownloadManager>().enqueueEpisodes(
         sourceId: item.sourceId,
         showId: ShowId(item.id),
         showTitle: detail.title,
@@ -481,8 +495,12 @@ class DetailDownloadActions {
         episodes: episodes,
         nowMs: DateTime.now().millisecondsSinceEpoch,
         malId: detail.malId ?? item.malId,
-      ),
-    );
+        ),
+      );
+    } catch (_) {
+      attempt.settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
     snack(
       episodes.length == 1
           ? contextOf().l10n.addedToDownloads

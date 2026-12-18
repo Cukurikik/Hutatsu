@@ -173,6 +173,11 @@ class Analytics {
   static bool _suspended = false;
   static bool _dirty = false;
   static int _generation = 0;
+  // Detail-funnel-only generation: bumped when the Crashlytics
+  // opt-out flips, so funnel events queued before the flip are
+  // dropped even if it flips back before they land. Screen views
+  // are not funnel events and keep the shared generation above.
+  static int _funnelGeneration = 0;
   static Future<void> _queue = Future<void>.value();
   static String? _lastIdentityKey;
   static final AnalyticsRouteObserver _observer = AnalyticsRouteObserver();
@@ -405,18 +410,36 @@ class Analytics {
     unawaited(operation);
   }
 
+  /// Drop every Detail funnel event still queued. Called when the
+  /// Crashlytics opt-out flips: an event recorded before the flip
+  /// must not land after it, even if the switch flips back first.
+  static void invalidateQueuedDetailFunnel() => _funnelGeneration++;
+
   /// Log one Detail funnel stage. Same serialization contract as
   /// [_logScreenView]: queued with gate transitions and dropped by the
   /// generation check if the gate closed (Kids/incognito/opt-out/
   /// identity change) before it lands, so it can never upload under a
-  /// later identity. Callers go through DetailFunnel, which also
-  /// requires the Crashlytics opt-out to be off; this check is the
-  /// Analytics half, repeated here so no other caller can bypass it.
-  static void logDetailFunnel(DetailFunnelEvent event) {
+  /// later identity. [stillAllowed] is re-read inside the queued
+  /// operation — not just at record time — so a Crashlytics opt-out
+  /// flipped while the event waited in the queue still stops it;
+  /// [invalidateQueuedDetailFunnel] covers the flip-back case.
+  /// Callers go through DetailFunnel; this check is the Analytics
+  /// half, repeated here so no other caller can bypass it.
+  static void logDetailFunnel(
+    DetailFunnelEvent event, {
+    bool Function()? stillAllowed,
+  }) {
     if (!enabled) return;
+    if (stillAllowed != null && !stillAllowed()) return;
     final generation = _generation;
+    final funnelGeneration = _funnelGeneration;
     final operation = _queue.then((_) async {
-      if (generation != _generation || !enabled) return;
+      if (generation != _generation ||
+          funnelGeneration != _funnelGeneration ||
+          !enabled) {
+        return;
+      }
+      if (stillAllowed != null && !stillAllowed()) return;
       try {
         await _backend.logDetailFunnel(event);
       } catch (e) {
@@ -439,6 +462,7 @@ class Analytics {
     _suspended = false;
     _dirty = false;
     _generation = 0;
+    _funnelGeneration = 0;
     _queue = Future<void>.value();
     _lastIdentityKey = null;
     onResumeSync = null;

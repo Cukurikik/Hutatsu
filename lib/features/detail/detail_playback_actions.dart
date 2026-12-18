@@ -93,23 +93,23 @@ class DetailPlaybackActions {
   final bool Function(List<Episode>) hasVideoResume;
   final void Function(Object?) refreshAfterReading;
 
-  void _funnel(
-    DetailFunnelOutcome outcome,
+  DetailFunnelAttempt _attempt(
     MediaDetail detail,
     DetailFunnelOrigin origin,
-  ) => DetailFunnel.recordDetail(
+  ) => DetailFunnelAttempt(
     action: DetailFunnelAction.play,
-    outcome: outcome,
     type: detail.type,
     surface: DetailFunnelSurface.phone,
     origin: origin,
   );
 
-  /// Funnel wrapper: `started` on entry, `failure` if the launch path
-  /// throws (rethrown unchanged). Recursive re-entry after a source/
-  /// mirror pick passes [funnelNested] so one tap counts once;
-  /// `success`/`cancelled` are recorded at the real handoff/back-out
-  /// points inside.
+  /// Funnel wrapper: creating the attempt records `started`; exactly
+  /// one terminal outcome follows (see [DetailFunnelAttempt]).
+  /// Recursive re-entry after a source/mirror pick — and the
+  /// long-press picker sheets — pass the same [funnelAttempt] so one
+  /// tap counts once. A throw settles `failure` alone (rethrown
+  /// unchanged); `success` is settled only after the handoff inside
+  /// actually accepted the launch.
   Future<void> openPlayer(
     List<Episode> episodes,
     int index,
@@ -118,11 +118,9 @@ class DetailPlaybackActions {
     PlayerChoice? playerOverride,
     VideoSource? initialSource,
     DetailFunnelOrigin origin = DetailFunnelOrigin.detail,
-    bool funnelNested = false,
+    DetailFunnelAttempt? funnelAttempt,
   }) async {
-    if (!funnelNested) {
-      _funnel(DetailFunnelOutcome.started, detail, origin);
-    }
+    final attempt = funnelAttempt ?? _attempt(detail, origin);
     try {
       await _openPlayerInner(
         episodes,
@@ -131,12 +129,10 @@ class DetailPlaybackActions {
         category,
         playerOverride: playerOverride,
         initialSource: initialSource,
-        origin: origin,
+        attempt: attempt,
       );
     } catch (_) {
-      if (!funnelNested) {
-        _funnel(DetailFunnelOutcome.failure, detail, origin);
-      }
+      attempt.settle(DetailFunnelOutcome.failure);
       rethrow;
     }
   }
@@ -154,7 +150,7 @@ class DetailPlaybackActions {
     /// A mirror picked from the long-press menu, opened instead of the
     /// adaptive default. One-shot — the cubit clears it after this episode.
     VideoSource? initialSource,
-    DetailFunnelOrigin origin = DetailFunnelOrigin.detail,
+    required DetailFunnelAttempt attempt,
   }) async {
     // Live channels always use the Android player: it decrypts DRM channels and
     // has live controls, mpv has neither. iOS has no other player, so it stays
@@ -180,8 +176,10 @@ class DetailPlaybackActions {
         episodeNumber: ep.number,
       );
       if (dl != null) {
-        if (!mounted) return;
-        _funnel(DetailFunnelOutcome.success, detail, origin);
+        if (!mounted) {
+          attempt.settle(DetailFunnelOutcome.cancelled);
+          return;
+        }
         await launchDownloadedEpisode(
           contextOf(),
           dl,
@@ -198,10 +196,16 @@ class DetailPlaybackActions {
           ),
           playerOverride: playerOverride?.package,
         );
+        // Success only once the launch handoff completed without
+        // throwing; a throw settles failure alone in the wrapper.
+        attempt.settle(DetailFunnelOutcome.success);
         return;
       }
     }
-    if (!mounted) return;
+    if (!mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      return;
+    }
     // Play on TV: the TV resolves and picks its own link, so skip the sheets.
     final toTv = sendsToTv(
       playerOverride: playerOverride,
@@ -221,11 +225,10 @@ class DetailPlaybackActions {
         !stremioRemembered &&
         usesStremioLinks(itemOf().sourceId, initialSource: initialSource)) {
       final picked = await pickStremioSource(episodes, index, detail);
-      if (picked == null) {
-        if (mounted) _funnel(DetailFunnelOutcome.cancelled, detail, origin);
+      if (picked == null || !mounted) {
+        attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }
-      if (!mounted) return;
       await openPlayer(
         episodes,
         index,
@@ -233,8 +236,7 @@ class DetailPlaybackActions {
         category,
         playerOverride: playerOverride,
         initialSource: picked,
-        origin: origin,
-        funnelNested: true,
+        funnelAttempt: attempt,
       );
       return;
     }
@@ -274,11 +276,10 @@ class DetailPlaybackActions {
         ep,
         ep.title.isEmpty ? detail.title : '${detail.title} · ${ep.title}',
       );
-      if (picked == null) {
-        if (mounted) _funnel(DetailFunnelOutcome.cancelled, detail, origin);
+      if (picked == null || !mounted) {
+        attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }
-      if (!mounted) return;
       rememberPick(picked);
       await openPlayer(
         episodes,
@@ -287,8 +288,7 @@ class DetailPlaybackActions {
         category,
         playerOverride: playerOverride,
         initialSource: picked,
-        origin: origin,
-        funnelNested: true,
+        funnelAttempt: attempt,
       );
       return;
     }
@@ -308,20 +308,18 @@ class DetailPlaybackActions {
             detail.type == ProviderType.novel ||
             detail.type == ProviderType.manga,
       );
-      if (!sweep) {
-        if (mounted) _funnel(DetailFunnelOutcome.cancelled, detail, origin);
+      if (!sweep || !mounted) {
+        attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }
-      if (!mounted) return;
       // They asked for it, so do it HERE rather than by dropping them into
       // the player and letting it find out. Falling through only happens once
       // something playable is known to exist — and the resolver caches that
       // winner, so the player then opens straight onto it.
-      if (!await sweepForEpisode(episodes[index])) {
-        if (mounted) _funnel(DetailFunnelOutcome.cancelled, detail, origin);
+      if (!await sweepForEpisode(episodes[index]) || !mounted) {
+        attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }
-      if (!mounted) return;
     }
 
     // Opening something other than where they left off? Offer to look at it
@@ -336,7 +334,10 @@ class DetailPlaybackActions {
     final readingSourceId = readingSourceIdOf(detail);
     if (reading) {
       await loadCloudReadHistory(SourceId(readingSourceId));
-      if (!mounted) return;
+      if (!mounted) {
+        attempt.settle(DetailFunnelOutcome.cancelled);
+        return;
+      }
     }
     final resume = reading
         ? readResumeIndex(episodes, sourceId: SourceId(readingSourceId))
@@ -349,12 +350,11 @@ class DetailPlaybackActions {
       askEnabled: jumpPromptEnabled,
     )) {
       final choice = await showJumpPrompt(contextOf(), reading: reading);
-      if (choice == null) {
+      if (choice == null || !mounted) {
         // dismissed — open nothing
-        if (mounted) _funnel(DetailFunnelOutcome.cancelled, detail, origin);
+        attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }
-      if (!mounted) return;
       peek = choice == JumpChoice.peek;
     }
 
@@ -380,8 +380,8 @@ class DetailPlaybackActions {
         myList.add(itemOf());
         listStatus.setStatus(itemOf(), WatchStatus.watching);
       }
-      _funnel(DetailFunnelOutcome.success, detail, origin);
       openReader(episodes, index, detail, peek: peek);
+      attempt.settle(DetailFunnelOutcome.success);
       return;
     }
 
@@ -431,9 +431,11 @@ class DetailPlaybackActions {
         /* leave as a movie */
       }
     }
-    if (!mounted) return;
+    if (!mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      return;
+    }
 
-    _funnel(DetailFunnelOutcome.success, detail, origin);
     Navigator.of(contextOf())
         .pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
               playerOverride: playerOverride?.package,
@@ -493,6 +495,10 @@ class DetailPlaybackActions {
         // this is the whole fix. The list is a SliverList.builder, so the
         // rebuild touches the visible rows, not the full episode count.
         .then(refreshAfterReading);
+    // The push call returned without throwing: the player route
+    // accepted the handoff. A synchronous throw above settles
+    // failure alone in the wrapper instead.
+    attempt.settle(DetailFunnelOutcome.success);
   }
 
   /// Asks every installed source for this episode and shows them answering.

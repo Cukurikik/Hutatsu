@@ -482,6 +482,17 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     origin: origin,
   );
 
+  DetailFunnelAttempt _attempt(
+    DetailFunnelAction action,
+    MediaDetail detail,
+    DetailFunnelOrigin origin,
+  ) => DetailFunnelAttempt(
+    action: action,
+    type: detail.type,
+    surface: DetailFunnelSurface.tv,
+    origin: origin,
+  );
+
   // ── Player launch (mirrors _DetailViewState._openPlayer exactly) ──────────
   Future<void> _openPlayer(
     List<Episode> episodes,
@@ -490,16 +501,11 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     String category, {
     DetailFunnelOrigin origin = DetailFunnelOrigin.detail,
   }) async {
-    _funnel(DetailFunnelAction.play, DetailFunnelOutcome.started, detail, origin);
+    final attempt = _attempt(DetailFunnelAction.play, detail, origin);
     try {
-      await _openPlayerInner(episodes, index, detail, category, origin: origin);
+      await _openPlayerInner(episodes, index, detail, category, attempt: attempt);
     } catch (_) {
-      _funnel(
-        DetailFunnelAction.play,
-        DetailFunnelOutcome.failure,
-        detail,
-        origin,
-      );
+      attempt.settle(DetailFunnelOutcome.failure);
       rethrow;
     }
   }
@@ -509,7 +515,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     int index,
     MediaDetail detail,
     String category, {
-    DetailFunnelOrigin origin = DetailFunnelOrigin.detail,
+    required DetailFunnelAttempt attempt,
   }) async {
     // Same as the phone screen: a finished download plays from disk first.
     if (index >= 0 && index < episodes.length) {
@@ -523,13 +529,10 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         episodeNumber: ep.number,
       );
       if (dl != null) {
-        if (!mounted) return;
-        _funnel(
-          DetailFunnelAction.play,
-          DetailFunnelOutcome.success,
-          detail,
-          origin,
-        );
+        if (!mounted) {
+          attempt.settle(DetailFunnelOutcome.cancelled);
+          return;
+        }
         await launchDownloadedEpisode(
           context,
           dl,
@@ -541,43 +544,31 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             fast: true,
           ),
         );
+        attempt.settle(DetailFunnelOutcome.success);
         return;
       }
     }
-    if (!mounted) return;
+    if (!mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      return;
+    }
     VideoSource? seed;
     if (usesStremioLinks(widget.item.sourceId)) {
       seed = await _pickStremioSource(episodes, index, detail);
-      if (seed == null) {
-        if (mounted) {
-          _funnel(
-            DetailFunnelAction.play,
-            DetailFunnelOutcome.cancelled,
-            detail,
-            origin,
-          );
-        }
+      if (seed == null || !mounted) {
+        attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }
-      if (!mounted) return;
     }
     // Same as the phone screen: name the source that stops short of this
     // episode and let the viewer choose the sweep rather than imposing it
     // (see [Episode.unavailable]). Re-applied on top of the TV rewrite.
     if (index >= 0 && index < episodes.length && !episodes[index].available) {
       final sweep = await showEpisodeUnavailable(context, episodes[index]);
-      if (!sweep) {
-        if (mounted) {
-          _funnel(
-            DetailFunnelAction.play,
-            DetailFunnelOutcome.cancelled,
-            detail,
-            origin,
-          );
-        }
+      if (!sweep || !mounted) {
+        attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }
-      if (!mounted) return;
     }
     final available = <String>[
       if ((detail.subCount ?? 0) > 0) 'sub',
@@ -604,12 +595,6 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       );
     }
 
-    _funnel(
-      DetailFunnelAction.play,
-      DetailFunnelOutcome.success,
-      detail,
-      origin,
-    );
     await launchTvPlayback(
       context: context,
       sourceId: widget.item.sourceId,
@@ -643,6 +628,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       startPosition: _historyStart(episodes, index),
       startDuration: _history?.duration,
     );
+    // Success only once the launch handoff completed without
+    // throwing; a throw settles failure alone in the wrapper.
+    attempt.settle(DetailFunnelOutcome.success);
     // The play just written new history: read it again on the next build.
     _historyStale = true;
     if (mounted) setState(() {});
@@ -788,56 +776,59 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     required Map<int, List<Episode>> episodesBySeason,
     required int initialSeason,
   }) async {
-    _funnel(
+    final attempt = _attempt(
       DetailFunnelAction.download,
-      DetailFunnelOutcome.started,
       detail,
       DetailFunnelOrigin.hero,
     );
-    if (!await ensureTvPlaybackSourcesOrPrompt(
-      context,
-      showUrl: ShowUrl(widget.item.url),
-    )) {
-      if (mounted) {
-        _funnel(
-          DetailFunnelAction.download,
-          DetailFunnelOutcome.cancelled,
-          detail,
-          DetailFunnelOrigin.hero,
-        );
-      }
+    final bool sourcesReady;
+    try {
+      sourcesReady = await ensureTvPlaybackSourcesOrPrompt(
+        context,
+        showUrl: ShowUrl(widget.item.url),
+      );
+    } catch (_) {
+      attempt.settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
+    if (!sourcesReady) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
       return;
     }
-    if (!mounted) return;
+    if (!mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      return;
+    }
     final total = episodesBySeason.values.fold<int>(0, (a, b) => a + b.length);
     if (total == 0) {
-      _funnel(
-        DetailFunnelAction.download,
-        DetailFunnelOutcome.failure,
-        detail,
-        DetailFunnelOrigin.hero,
-      );
+      attempt.settle(DetailFunnelOutcome.failure);
       _snack(context.l10n.noEpisodesToDownload);
       return;
     }
     if (total == 1) {
-      await _pickSourceAndDownload(
-        episodesBySeason.values.first.first,
-        detail,
-        category,
-        origin: DetailFunnelOrigin.hero,
-        funnelNested: true,
-      );
+      try {
+        await _pickSourceAndDownload(
+          episodesBySeason.values.first.first,
+          detail,
+          category,
+          origin: DetailFunnelOrigin.hero,
+          funnelAttempt: attempt,
+        );
+      } catch (_) {
+        attempt.settle(DetailFunnelOutcome.failure);
+        rethrow;
+      }
       return;
     }
     final availableCategories = <String>[
       if ((detail.subCount ?? 0) > 0) 'sub',
       if ((detail.dubCount ?? 0) > 0) 'dub',
     ];
-    final res =
-        await showModalBottomSheet<
-          ({String quality, String category, List<Episode> episodes})
-        >(
+    final ({String quality, String category, List<Episode> episodes})? res;
+    try {
+      res = await showModalBottomSheet<
+        ({String quality, String category, List<Episode> episodes})
+      >(
           context: context,
           backgroundColor: AppColors.surface,
           isScrollControlled: true,
@@ -859,19 +850,21 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             resolveEpisodes: _episodesByCategory,
           ),
         );
-    if (res == null) {
-      if (mounted) {
-        _funnel(
-          DetailFunnelAction.download,
-          DetailFunnelOutcome.cancelled,
-          detail,
-          DetailFunnelOrigin.hero,
-        );
-      }
+    } catch (_) {
+      attempt.settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
+    if (res == null || !mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
       return;
     }
-    if (!mounted) return;
-    _startDownload(detail, res.category, res.quality, res.episodes);
+    _startDownload(
+      detail,
+      res.category,
+      res.quality,
+      res.episodes,
+      funnelAttempt: attempt,
+    );
   }
 
   Future<Map<int, List<Episode>>> _episodesByCategory(String category) async {
@@ -893,18 +886,14 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     MediaDetail detail,
     String category, {
     DetailFunnelOrigin origin = DetailFunnelOrigin.episode,
-    bool funnelNested = false,
+    DetailFunnelAttempt? funnelAttempt,
   }) async {
-    if (!funnelNested) {
-      _funnel(
-        DetailFunnelAction.download,
-        DetailFunnelOutcome.started,
-        detail,
-        origin,
-      );
-    }
+    final attempt =
+        funnelAttempt ?? _attempt(DetailFunnelAction.download, detail, origin);
     final item = widget.item;
-    final res = await showModalBottomSheet<SingleEpisodeDownloadChoice>(
+    final SingleEpisodeDownloadChoice? res;
+    try {
+      res = await showModalBottomSheet<SingleEpisodeDownloadChoice>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
@@ -925,27 +914,18 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           sourceId: item.sourceId,
         ),
       ),
-    );
-    if (res == null) {
-      if (mounted) {
-        _funnel(
-          DetailFunnelAction.download,
-          DetailFunnelOutcome.cancelled,
-          detail,
-          origin,
-        );
-      }
+      );
+    } catch (_) {
+      attempt.settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
+    if (res == null || !mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
       return;
     }
-    if (!mounted) return;
-    _funnel(
-      DetailFunnelAction.download,
-      DetailFunnelOutcome.success,
-      detail,
-      origin,
-    );
-    unawaited(
-      sl<DownloadManager>().enqueueSource(
+    try {
+      attempt.track(
+        sl<DownloadManager>().enqueueSource(
         sourceId: item.sourceId,
         showId: ShowId(item.id),
         showTitle: detail.title,
@@ -959,8 +939,12 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         fallbacks: res.all,
         nowMs: DateTime.now().millisecondsSinceEpoch,
         malId: detail.malId ?? item.malId,
-      ),
-    );
+        ),
+      );
+    } catch (_) {
+      attempt.settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
     _snack(context.l10n.addedToDownloads);
   }
 
@@ -968,17 +952,16 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     MediaDetail detail,
     String category,
     String quality,
-    List<Episode> episodes,
-  ) {
-    _funnel(
-      DetailFunnelAction.download,
-      DetailFunnelOutcome.success,
-      detail,
-      DetailFunnelOrigin.hero,
-    );
+    List<Episode> episodes, {
+    DetailFunnelAttempt? funnelAttempt,
+  }) {
+    final attempt =
+        funnelAttempt ??
+        _attempt(DetailFunnelAction.download, detail, DetailFunnelOrigin.hero);
     final item = widget.item;
-    unawaited(
-      sl<DownloadManager>().enqueueEpisodes(
+    try {
+      attempt.track(
+        sl<DownloadManager>().enqueueEpisodes(
         sourceId: item.sourceId,
         showId: ShowId(item.id),
         showTitle: detail.title,
@@ -990,8 +973,12 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         episodes: episodes,
         nowMs: DateTime.now().millisecondsSinceEpoch,
         malId: detail.malId ?? item.malId,
-      ),
-    );
+        ),
+      );
+    } catch (_) {
+      attempt.settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
     _snack(
       episodes.length == 1
           ? context.l10n.addedToDownloads

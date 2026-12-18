@@ -922,6 +922,7 @@ class _DetailViewState extends State<_DetailView>
     PlayerChoice? playerOverride,
     VideoSource? initialSource,
     DetailFunnelOrigin origin = DetailFunnelOrigin.detail,
+    DetailFunnelAttempt? funnelAttempt,
   }) => _playbackActions().openPlayer(
     episodes,
     index,
@@ -930,6 +931,7 @@ class _DetailViewState extends State<_DetailView>
     playerOverride: playerOverride,
     initialSource: initialSource,
     origin: origin,
+    funnelAttempt: funnelAttempt,
   );
 
   void _openTrailer(VideoId videoId) =>

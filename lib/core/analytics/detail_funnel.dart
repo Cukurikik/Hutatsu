@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../logging/crash_reports.dart';
@@ -61,11 +63,19 @@ class DetailFunnel {
     );
   }
 
+  /// The Crashlytics opt-out flipped. Queued funnel events recorded
+  /// before the flip are invalidated, so they cannot land after it
+  /// even if the switch flips back before the queue drains. Wired by
+  /// the injector to the pref's change notifier.
+  static void crashOptOutChanged() =>
+      Analytics.invalidateQueuedDetailFunnel();
+
   /// Record one funnel stage. Synchronous and fire-and-forget: the
   /// Analytics side serializes with gate transitions inside
-  /// [Analytics.logDetailFunnel], so an event queued before an
-  /// opt-out/Kids transition is dropped or cleared by the reset, never
-  /// uploaded under the next identity.
+  /// [Analytics.logDetailFunnel] and re-reads the Crashlytics
+  /// opt-out inside the queued operation, so an event queued before
+  /// an opt-out/Kids transition is dropped or cleared by the reset,
+  /// never uploaded under the next identity or after the flip.
   static void record(DetailFunnelEvent event) {
     final decision = decide(
       analyticsGateAllowed: Analytics.gate.mayCollect,
@@ -74,7 +84,7 @@ class DetailFunnel {
       crashReportsEnabled: CrashReports.enabled,
     );
     if (!decision.analytics) return;
-    Analytics.logDetailFunnel(event);
+    Analytics.logDetailFunnel(event, stillAllowed: () => !_crashOptedOut);
     if (decision.breadcrumb) Observability.detailFunnel(event);
   }
 
@@ -99,4 +109,80 @@ class DetailFunnel {
 
   @visibleForTesting
   static void resetForTest() => _crashOptedOutReader = null;
+}
+
+/// One tap, one terminal outcome.
+///
+/// Creating an attempt records `started`; [settle] records exactly
+/// one of success/failure/cancelled and ignores every later call, so
+/// a launch that throws after a handoff — or a sheet that throws, or
+/// the page unmounting mid-flight — can never produce a second,
+/// contradictory outcome, and no `started` is left orphaned by the
+/// paths that settle. `success` is only settled after the handoff
+/// actually accepted the work: [run] awaits it, [track] follows an
+/// unawaited enqueue future, and synchronous handoffs settle after
+/// the push call returns. A throw anywhere before that settles
+/// `failure` alone.
+class DetailFunnelAttempt {
+  DetailFunnelAttempt({
+    required DetailFunnelAction action,
+    required ProviderType type,
+    required DetailFunnelSurface surface,
+    required DetailFunnelOrigin origin,
+  }) : _record = ((outcome) => DetailFunnel.recordDetail(
+         action: action,
+         outcome: outcome,
+         type: type,
+         surface: surface,
+         origin: origin,
+       )) {
+    _record(DetailFunnelOutcome.started);
+  }
+
+  @visibleForTesting
+  DetailFunnelAttempt.withRecorder(this._record) {
+    _record(DetailFunnelOutcome.started);
+  }
+
+  final void Function(DetailFunnelOutcome outcome) _record;
+  bool _settled = false;
+
+  bool get isSettled => _settled;
+
+  /// Record the one terminal outcome. Later calls are ignored.
+  void settle(DetailFunnelOutcome outcome) {
+    assert(outcome != DetailFunnelOutcome.started);
+    if (_settled) return;
+    _settled = true;
+    _record(outcome);
+  }
+
+  /// Await a handoff (player/reader launch, sheet, enqueue):
+  /// `success` only once it completes, `failure` alone if it throws
+  /// (rethrown unchanged).
+  Future<void> run(Future<void> Function() handoff) async {
+    try {
+      await handoff();
+    } catch (_) {
+      settle(DetailFunnelOutcome.failure);
+      rethrow;
+    }
+    settle(DetailFunnelOutcome.success);
+  }
+
+  /// Follow an unawaited enqueue future: `success` only once the
+  /// enqueue completes, `failure` alone if it throws. The error is
+  /// rethrown into the zone exactly as the bare `unawaited(...)`
+  /// call sites did before, so error reporting is unchanged.
+  void track(Future<void> handoff) {
+    unawaited(
+      handoff.then(
+        (_) => settle(DetailFunnelOutcome.success),
+        onError: (Object error, StackTrace stack) {
+          settle(DetailFunnelOutcome.failure);
+          Error.throwWithStackTrace(error, stack);
+        },
+      ),
+    );
+  }
 }
