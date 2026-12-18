@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 import '../cache/index_cache.dart';
+import '../extension_adapter/mangayomi_lnreader_unified_catalog.dart';
 import '../error/exceptions.dart';
 import '../models/source_pref.dart';
 import '../profiles/profile_sources.dart';
@@ -506,3 +507,26 @@ List<MangayomiSource> mangayomiOutdatedSources(
 
 bool mangayomiVersionIsNewer(String available, String installed) =>
     UpdateService.compareVersions(available, installed) > 0;
+
+/// Adapter katalog gabungan Mangayomi+LNReader: permukaan ini yang
+/// memegang tipe bridge, lapisan penyatuan tetap murni deklaratif.
+extension MangayomiUnifiedCatalogEntry on MangayomiSource {
+  UnifiedCatalogEntry get unifiedCatalogEntry => UnifiedCatalogEntry(
+    ecosystem: UnifiedCatalogEcosystem.mangayomi,
+    id: id.toString(),
+    name: name,
+    lang: language,
+    version: version,
+    kind: switch (contentType) {
+      MangayomiContentType.manga => UnifiedCatalogKind.manga,
+      MangayomiContentType.video => UnifiedCatalogKind.anime,
+      MangayomiContentType.novel => UnifiedCatalogKind.novel,
+    },
+    siteUrl: baseUrl.toString(),
+    codeUrl: codeUrl.toString(),
+    iconUrl: iconUrl?.toString(),
+    repositoryUrl: repository.toString(),
+    nsfw: isNsfw,
+    nsfwDeclared: true,
+  );
+}

@@ -233,3 +233,10 @@ Home screen quick actions
 Android display refresh rate
   flutter_displaymode 0.7.0 (Ajin Asokan), MIT
   https://pub.dev/packages/flutter_displaymode
+
+E2E UI testing (dev-only, not shipped in the app)
+  patrol 4.11.0, patrol_finders 3.7.1, patrol_log 0.10.2 and
+  patrol_cli 4.10.0 (LeanCode), Apache-2.0
+  https://pub.dev/packages/patrol
+  dispose_scope 2.1.0 (Robert Odrowaz-Sypniewski), MIT
+  https://pub.dev/packages/dispose_scope

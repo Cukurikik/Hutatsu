@@ -15,14 +15,66 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing is read from android/key.properties (kept out of git). When
-// that file is absent the build falls back to debug signing, so `flutter run`
-// and CI still work without the release keystore.
+// Release signing is read from android/key.properties (kept out of git).
+// Paket 5 preparation, fail-closed:
+//  * A PRESENT but incomplete key.properties (missing/blank key, leftover
+//    YOUR_* placeholder, storeFile that does not exist) fails configuration
+//    immediately, naming the offending KEYS only -- values are never printed.
+//  * With HUTATSU_REQUIRE_RELEASE_SIGNING=1 (or -PrequireReleaseSigning),
+//    which .github/workflows/release.yml sets, an ABSENT key.properties is a
+//    hard error: a release artifact must never silently fall back to the
+//    shared debug key and ship as a "release".
+//  * Without that flag (local `flutter run`, ordinary CI) the debug fallback
+//    still works, but logs a loud warning that the artifact is debug-signed
+//    and not distributable as a release.
+val requireReleaseSigning =
+    System.getenv("HUTATSU_REQUIRE_RELEASE_SIGNING") == "1" ||
+        project.hasProperty("requireReleaseSigning")
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()
+var releaseStoreFile: java.io.File? = null
 if (hasReleaseKeystore) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    val requiredKeys = listOf("storePassword", "keyPassword", "keyAlias", "storeFile")
+    val missingKeys = requiredKeys.filter {
+        (keystoreProperties[it] as String?).isNullOrBlank()
+    }
+    require(missingKeys.isEmpty()) {
+        "android/key.properties is incomplete: missing or blank " +
+            missingKeys.joinToString(", ") +
+            " (see android/key.properties.example; values are never printed)"
+    }
+    val placeholderKeys = requiredKeys.filter {
+        (keystoreProperties[it] as String).trim().startsWith("YOUR_")
+    }
+    require(placeholderKeys.isEmpty()) {
+        "android/key.properties still holds example placeholders for " +
+            placeholderKeys.joinToString(", ") +
+            " -- fill in the real owner keystore values (never commit them)"
+    }
+    val storeFileValue = (keystoreProperties["storeFile"] as String).trim()
+    // Same resolution the signing config used before: relative paths are
+    // relative to android/app, absolute paths are used as-is.
+    releaseStoreFile =
+        if (java.io.File(storeFileValue).isAbsolute) java.io.File(storeFileValue)
+        else java.io.File(projectDir, storeFileValue)
+    require(releaseStoreFile!!.isFile) {
+        "android/key.properties storeFile does not exist -- point it at the " +
+            "owner release keystore (absolute path, no ~)"
+    }
+} else if (requireReleaseSigning) {
+    require(false) {
+        "HUTATSU_REQUIRE_RELEASE_SIGNING=1 but android/key.properties is " +
+            "absent -- refusing to build a release artifact with debug " +
+            "signing (Paket 5: supply the owner keystore + secrets first)"
+    }
+} else {
+    logger.warn(
+        "Hutatsu: android/key.properties absent -- release/profile builds " +
+            "fall back to DEBUG signing and are NOT distributable releases. " +
+            "Set HUTATSU_REQUIRE_RELEASE_SIGNING=1 to fail closed instead."
+    )
 }
 
 // Set HUTATSU_NO_DISCORD=1 (CI nightly) when the proprietary Discord SDK is
@@ -97,11 +149,24 @@ android {
 
     defaultConfig {
         applicationId = "com.hutatsu.app"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Patrol E2E runner; extends AndroidJUnitRunner so the
+        // existing Kotlin androidTest suites run unchanged.
+        testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Universal APK: every ABI Flutter 3.44.7 can actually run in
+        // release (android-arm, android-arm64, android-x64), in ONE APK
+        // with no ABI splits. 32-bit x86 has no Flutter release
+        // engine/AOT target at all, so it is deliberately absent here
+        // and stripped in packaging below: shipping x86 native extras
+        // (libmpv, keyframe thumbs) without libflutter/libapp would let
+        // an x86 device select an incomplete ABI and crash at boot.
+        ndk {
+            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
+        }
         resValue("string", "app_name", if (isNightly) "Hutatsu Nightly" else "Hutatsu")
         manifestPlaceholders["discordApplicationId"] = discordApplicationId
         if (noDiscord) {
@@ -123,13 +188,18 @@ android {
         }
     }
 
-    // Drop x86/x86_64 (emulator-only) native libs from every output — including
-    // the prebuilt plugin lib (libmpv) that abiFilters / --target-platform do
-    // NOT strip. This is the reliable lever for the fat APK + AAB, and it's
-    // harmless to the per-ABI (arm) split builds.
+    // Drop ONLY 32-bit x86 native libs from every output — including the
+    // prebuilt plugin lib (libmpv) that abiFilters / --target-platform do
+    // NOT strip. Flutter release has no android-x86 target (only arm,
+    // arm64, x64), so an x86 lib folder can never contain libflutter/
+    // libapp and must not ship. x86_64 is KEPT: it is a real Flutter
+    // release target and media_kit, nextlib, ML Kit translate and the
+    // keyframe thumbs all ship x86_64 builds; libtorrent gets its
+    // x86_64 artifact in dependencies below. Result: one universal APK
+    // carrying armeabi-v7a + arm64-v8a + x86_64, no ABI splits.
     packaging {
         jniLibs {
-            excludes += listOf("**/x86/**", "**/x86_64/**")
+            excludes += listOf("**/x86/**")
             // Piper voice engine: downloaded on first use (see PiperStore), so it
             // adds nothing to the APK. Names are specific to sherpa-onnx.
             excludes += listOf(
@@ -167,7 +237,7 @@ android {
             create("release") {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = (keystoreProperties["storeFile"] as String?)?.let { file(it) }
+                storeFile = releaseStoreFile
                 storePassword = keystoreProperties["storePassword"] as String
             }
             // Debug signed with the RELEASE key on purpose. A debug build is
@@ -180,7 +250,7 @@ android {
             create("debugWithReleaseKey") {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = (keystoreProperties["storeFile"] as String?)?.let { file(it) }
+                storeFile = releaseStoreFile
                 storePassword = keystoreProperties["storePassword"] as String
             }
         }
@@ -236,6 +306,9 @@ android {
         // Pull Android resources (manifests, res/) into the JVM unit-test
         // classpath so Robolectric can shadow Activity / Application / etc.
         unitTests.isIncludeAndroidResources = true
+        // Patrol runs each Dart test in its own instrumentation process
+        // with package data cleared between tests.
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 }
 
@@ -268,6 +341,7 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestUtil("androidx.test:orchestrator:1.5.1")
     val discordSdk = rootProject.file("discord-sdk/discord_partner_sdk.aar")
     if (noDiscord) {
         logger.warn("HUTATSU_NO_DISCORD: skipping proprietary Discord SDK.")
@@ -354,11 +428,15 @@ dependencies {
     // Translation language models are downloaded by ML Kit after reader consent.
     implementation("com.google.mlkit:translate:17.0.3")
 
-    // Torrent streaming engine (native libtorrent). Per-ABI native libs; the
-    // in-app updater ships the matching per-ABI APK, so no fat-APK bloat.
+    // Torrent streaming engine (native libtorrent). One artifact per ABI;
+    // the universal APK carries every runnable Flutter ABI, so x86_64
+    // must be declared too or torrenting would die on x64 devices. The
+    // x86 artifact exists upstream but is NOT declared: no Flutter
+    // release engine runs on 32-bit x86 (see packaging above).
     implementation("org.libtorrent4j:libtorrent4j:2.1.0-31")
     implementation("org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-31")
     implementation("org.libtorrent4j:libtorrent4j-android-arm:2.1.0-31")
+    implementation("org.libtorrent4j:libtorrent4j-android-x86_64:2.1.0-31")
     // Tiny local HTTP server that streams the downloading file to the player.
     implementation("org.nanohttpd:nanohttpd:2.3.1")
 

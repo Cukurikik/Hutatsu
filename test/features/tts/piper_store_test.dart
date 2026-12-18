@@ -6,7 +6,7 @@ void main() {
   test('picks the engine package from the Dart platform string', () {
     expect(piperAbi('3.12 (stable) on "android_arm64"')?.abi, 'arm64-v8a');
     expect(piperAbi('3.12 (stable) on "android_arm"')?.abi, 'armeabi-v7a');
-    expect(piperAbi('3.12 (stable) on "android_x64"'), isNull);
+    expect(piperAbi('3.12 (stable) on "android_x64"')?.abi, 'x86_64');
     expect(piperAbi('3.12 (stable) on "ios_arm64"'), isNull);
   });
 
