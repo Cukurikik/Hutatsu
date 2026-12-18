@@ -7800,4 +7800,62 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get backdropArtwork => 'Arka plan görseli';
+
+  @override
+  String get personalNotesTitle => 'Notların ve puanın';
+
+  @override
+  String get personalLocalOnly =>
+      'Yalnızca bu cihazda, yalnızca bu profil için. Asla senkronize edilmez veya bir yere gönderilmez.';
+
+  @override
+  String get personalRating => 'Puanın';
+
+  @override
+  String get personalNotRated => 'Henüz puanlanmadı';
+
+  @override
+  String get personalNote => 'Not';
+
+  @override
+  String get personalNoteEmpty =>
+      'Henüz not yok. Bu başlık hakkında hatırlamak istediğini ekle.';
+
+  @override
+  String get personalTags => 'Etiketlerin';
+
+  @override
+  String get personalTagsHint => 'Virgülle ayır, örn. favori, tekrar izle';
+
+  @override
+  String get personalEpisodeNotes => 'Bölüm notları';
+
+  @override
+  String get personalChapterNotes => 'Bölüm notları';
+
+  @override
+  String get personalEdit => 'Notları ve puanı düzenle';
+
+  @override
+  String get personalDeleteConfirm =>
+      'Bu başlık için puanını, notlarını ve etiketlerini silmek istiyor musun? Bu yalnızca bu cihazdaki bu profilden kaldırır.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Puanların ve notların (tüm zamanlar, bu profil)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Puanladığın başlıklar: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Ortalama puanın: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Yazdığın notlar: $count';
+  }
 }

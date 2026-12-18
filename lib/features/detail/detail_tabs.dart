@@ -794,6 +794,7 @@ class _OverviewTab extends StatelessWidget {
     required this.onOpenPerson,
     required this.details,
     required this.castLabel,
+    this.personalSection,
     required this.synopsis,
     required this.genres,
     this.onGenre,
@@ -839,6 +840,11 @@ class _OverviewTab extends StatelessWidget {
   final void Function(PersonRef) onOpenPerson;
   final Widget details;
   final String castLabel;
+
+  /// Personal rating/notes/tags section. It gates itself
+  /// fail-closed (incognito/Kids/adult/profile-load) and renders
+  /// nothing when closed, so Overview passes it unconditionally.
+  final Widget? personalSection;
 
   /// Cast and relations arrive on their own request after the detail does.
   final bool loading;
@@ -996,6 +1002,7 @@ class _OverviewTab extends StatelessWidget {
                 ],
               ),
             ),
+          ?personalSection,
           if (people.isNotEmpty)
             _Reveal(
               key: const ValueKey('ov-cast'),

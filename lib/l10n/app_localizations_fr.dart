@@ -7836,4 +7836,63 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get backdropArtwork => 'Fond';
+
+  @override
+  String get personalNotesTitle => 'Tes notes et ta note';
+
+  @override
+  String get personalLocalOnly =>
+      'Uniquement sur cet appareil, uniquement pour ce profil. Jamais synchronisé ni envoyé où que ce soit.';
+
+  @override
+  String get personalRating => 'Ta note';
+
+  @override
+  String get personalNotRated => 'Pas encore noté';
+
+  @override
+  String get personalNote => 'Note';
+
+  @override
+  String get personalNoteEmpty =>
+      'Aucune note pour le moment. Ajoute ce que tu veux retenir de ce titre.';
+
+  @override
+  String get personalTags => 'Tes étiquettes';
+
+  @override
+  String get personalTagsHint =>
+      'Séparées par des virgules, p. ex. favori, à revoir';
+
+  @override
+  String get personalEpisodeNotes => 'Notes d\'épisodes';
+
+  @override
+  String get personalChapterNotes => 'Notes de chapitres';
+
+  @override
+  String get personalEdit => 'Modifier notes et note';
+
+  @override
+  String get personalDeleteConfirm =>
+      'Supprimer ta note, tes notes et tes étiquettes pour ce titre ? Elles ne seront retirées que de ce profil sur cet appareil.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Tes notes et notes personnelles (depuis toujours, ce profil)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Titres que tu as notés : $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Ta note moyenne : $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Notes que tu as écrites : $count';
+  }
 }

@@ -7773,4 +7773,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backdropArtwork => 'Backdrop artwork';
+
+  @override
+  String get personalNotesTitle => 'Your notes & rating';
+
+  @override
+  String get personalLocalOnly =>
+      'Only on this device, only for this profile. Never synced or sent anywhere.';
+
+  @override
+  String get personalRating => 'Your rating';
+
+  @override
+  String get personalNotRated => 'Not rated yet';
+
+  @override
+  String get personalNote => 'Note';
+
+  @override
+  String get personalNoteEmpty =>
+      'No note yet. Add what you want to remember about this title.';
+
+  @override
+  String get personalTags => 'Your tags';
+
+  @override
+  String get personalTagsHint => 'Separated by commas, e.g. favorite, rewatch';
+
+  @override
+  String get personalEpisodeNotes => 'Episode notes';
+
+  @override
+  String get personalChapterNotes => 'Chapter notes';
+
+  @override
+  String get personalEdit => 'Edit notes & rating';
+
+  @override
+  String get personalDeleteConfirm =>
+      'Delete your rating, notes and tags for this title? This only removes them from this profile on this device.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Your ratings & notes (all time, this profile)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Titles you rated: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Your average rating: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Notes you wrote: $count';
+  }
 }

@@ -86,6 +86,7 @@ import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';
 import 'detail_cast_relations.dart';
 import 'detail_media_gallery.dart';
+import 'detail_personal_section.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/media_extras.dart';
 import '../../core/models/person.dart';
@@ -3010,6 +3011,12 @@ class _DetailViewState extends State<_DetailView>
               castLabel: isReading
                   ? context.l10n.characters
                   : context.l10n.cast,
+              personalSection: DetailPersonalSection(
+                item: widget.item,
+                isAdult: detail.isAdult || widget.item.isAdult,
+                episodes: eps,
+                isReading: isReading,
+              ),
               details: _DetailsTab(
                 sourceName: sourceName,
                 statusStr: statusStr,

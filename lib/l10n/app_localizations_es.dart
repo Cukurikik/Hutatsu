@@ -7828,4 +7828,63 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get backdropArtwork => 'Fondo';
+
+  @override
+  String get personalNotesTitle => 'Tus notas y valoración';
+
+  @override
+  String get personalLocalOnly =>
+      'Solo en este dispositivo, solo para este perfil. Nunca se sincroniza ni se envía a ningún sitio.';
+
+  @override
+  String get personalRating => 'Tu valoración';
+
+  @override
+  String get personalNotRated => 'Aún sin valorar';
+
+  @override
+  String get personalNote => 'Nota';
+
+  @override
+  String get personalNoteEmpty =>
+      'Aún no hay nota. Añade lo que quieras recordar de este título.';
+
+  @override
+  String get personalTags => 'Tus etiquetas';
+
+  @override
+  String get personalTagsHint =>
+      'Separadas por comas, p. ej. favorito, volver a ver';
+
+  @override
+  String get personalEpisodeNotes => 'Notas de episodios';
+
+  @override
+  String get personalChapterNotes => 'Notas de capítulos';
+
+  @override
+  String get personalEdit => 'Editar notas y valoración';
+
+  @override
+  String get personalDeleteConfirm =>
+      '¿Eliminar tu valoración, notas y etiquetas de este título? Solo se eliminarán de este perfil en este dispositivo.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Tus valoraciones y notas (todo el tiempo, este perfil)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Títulos que valoraste: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Tu valoración media: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Notas que escribiste: $count';
+  }
 }

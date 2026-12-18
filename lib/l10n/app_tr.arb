@@ -3471,5 +3471,21 @@
 	"trailer": "Fragman",
 	"gallery": "Galeri",
 	"posterArtwork": "Poster",
-	"backdropArtwork": "Arka plan görseli"
+	"backdropArtwork": "Arka plan görseli",
+	"personalNotesTitle": "Notların ve puanın",
+	"personalLocalOnly": "Yalnızca bu cihazda, yalnızca bu profil için. Asla senkronize edilmez veya bir yere gönderilmez.",
+	"personalRating": "Puanın",
+	"personalNotRated": "Henüz puanlanmadı",
+	"personalNote": "Not",
+	"personalNoteEmpty": "Henüz not yok. Bu başlık hakkında hatırlamak istediğini ekle.",
+	"personalTags": "Etiketlerin",
+	"personalTagsHint": "Virgülle ayır, örn. favori, tekrar izle",
+	"personalEpisodeNotes": "Bölüm notları",
+	"personalChapterNotes": "Bölüm notları",
+	"personalEdit": "Notları ve puanı düzenle",
+	"personalDeleteConfirm": "Bu başlık için puanını, notlarını ve etiketlerini silmek istiyor musun? Bu yalnızca bu cihazdaki bu profilden kaldırır.",
+	"statsPersonalTitle": "Puanların ve notların (tüm zamanlar, bu profil)",
+	"statsPersonalRated": "Puanladığın başlıklar: {count}",
+	"statsPersonalAverage": "Ortalama puanın: {value} / 10",
+	"statsPersonalNotes": "Yazdığın notlar: {count}"
 }

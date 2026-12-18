@@ -3320,5 +3320,21 @@
 	"trailer": "予告編",
 	"gallery": "ギャラリー",
 	"posterArtwork": "ポスター",
-	"backdropArtwork": "背景画像"
+	"backdropArtwork": "背景画像",
+	"personalNotesTitle": "あなたのメモと評価",
+	"personalLocalOnly": "このデバイスのみ、このプロフィールのみ。同期も送信もされません。",
+	"personalRating": "あなたの評価",
+	"personalNotRated": "まだ評価していません",
+	"personalNote": "メモ",
+	"personalNoteEmpty": "まだメモがありません。このタイトルについて覚えておきたいことを追加しましょう。",
+	"personalTags": "あなたのタグ",
+	"personalTagsHint": "カンマ区切り（例：お気に入り、再視聴）",
+	"personalEpisodeNotes": "エピソードメモ",
+	"personalChapterNotes": "チャプターメモ",
+	"personalEdit": "メモと評価を編集",
+	"personalDeleteConfirm": "このタイトルの評価、メモ、タグを削除しますか？このデバイスのこのプロフィールからのみ削除されます。",
+	"statsPersonalTitle": "あなたの評価とメモ（全期間、このプロフィール）",
+	"statsPersonalRated": "評価したタイトル：{count}",
+	"statsPersonalAverage": "あなたの平均評価：{value} / 10",
+	"statsPersonalNotes": "書いたメモ：{count}"
 }

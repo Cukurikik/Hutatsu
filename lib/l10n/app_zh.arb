@@ -3320,5 +3320,21 @@
 	"trailer": "预告片",
 	"gallery": "图库",
 	"posterArtwork": "海报",
-	"backdropArtwork": "背景图"
+	"backdropArtwork": "背景图",
+	"personalNotesTitle": "你的笔记与评分",
+	"personalLocalOnly": "仅在此设备上，仅属于此档案。永不同步或发送到任何地方。",
+	"personalRating": "你的评分",
+	"personalNotRated": "尚未评分",
+	"personalNote": "笔记",
+	"personalNoteEmpty": "还没有笔记。添加你想记住的关于这部作品的内容。",
+	"personalTags": "你的标签",
+	"personalTagsHint": "用逗号分隔，例如：最爱、重温",
+	"personalEpisodeNotes": "剧集笔记",
+	"personalChapterNotes": "章节笔记",
+	"personalEdit": "编辑笔记与评分",
+	"personalDeleteConfirm": "删除你对这部作品的评分、笔记和标签吗？这只会从此设备上的此档案中移除。",
+	"statsPersonalTitle": "你的评分与笔记（全部时间，此档案）",
+	"statsPersonalRated": "你评分过的作品：{count}",
+	"statsPersonalAverage": "你的平均评分：{value} / 10",
+	"statsPersonalNotes": "你写的笔记：{count}"
 }

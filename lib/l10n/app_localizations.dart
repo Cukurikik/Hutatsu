@@ -13443,6 +13443,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backdrop artwork'**
   String get backdropArtwork;
+
+  /// No description provided for @personalNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes & rating'**
+  String get personalNotesTitle;
+
+  /// No description provided for @personalLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this device, only for this profile. Never synced or sent anywhere.'**
+  String get personalLocalOnly;
+
+  /// No description provided for @personalRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating'**
+  String get personalRating;
+
+  /// No description provided for @personalNotRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not rated yet'**
+  String get personalNotRated;
+
+  /// No description provided for @personalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get personalNote;
+
+  /// No description provided for @personalNoteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No note yet. Add what you want to remember about this title.'**
+  String get personalNoteEmpty;
+
+  /// No description provided for @personalTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tags'**
+  String get personalTags;
+
+  /// No description provided for @personalTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas, e.g. favorite, rewatch'**
+  String get personalTagsHint;
+
+  /// No description provided for @personalEpisodeNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode notes'**
+  String get personalEpisodeNotes;
+
+  /// No description provided for @personalChapterNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter notes'**
+  String get personalChapterNotes;
+
+  /// No description provided for @personalEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit notes & rating'**
+  String get personalEdit;
+
+  /// No description provided for @personalDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your rating, notes and tags for this title? This only removes them from this profile on this device.'**
+  String get personalDeleteConfirm;
+
+  /// No description provided for @statsPersonalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ratings & notes (all time, this profile)'**
+  String get statsPersonalTitle;
+
+  /// No description provided for @statsPersonalRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles you rated: {count}'**
+  String statsPersonalRated(int count);
+
+  /// No description provided for @statsPersonalAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your average rating: {value} / 10'**
+  String statsPersonalAverage(String value);
+
+  /// No description provided for @statsPersonalNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes you wrote: {count}'**
+  String statsPersonalNotes(int count);
 }
 
 class _AppLocalizationsDelegate

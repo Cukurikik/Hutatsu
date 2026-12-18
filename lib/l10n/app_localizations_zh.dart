@@ -7571,6 +7571,60 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backdropArtwork => '背景图';
+
+  @override
+  String get personalNotesTitle => '你的笔记与评分';
+
+  @override
+  String get personalLocalOnly => '仅在此设备上，仅属于此档案。永不同步或发送到任何地方。';
+
+  @override
+  String get personalRating => '你的评分';
+
+  @override
+  String get personalNotRated => '尚未评分';
+
+  @override
+  String get personalNote => '笔记';
+
+  @override
+  String get personalNoteEmpty => '还没有笔记。添加你想记住的关于这部作品的内容。';
+
+  @override
+  String get personalTags => '你的标签';
+
+  @override
+  String get personalTagsHint => '用逗号分隔，例如：最爱、重温';
+
+  @override
+  String get personalEpisodeNotes => '剧集笔记';
+
+  @override
+  String get personalChapterNotes => '章节笔记';
+
+  @override
+  String get personalEdit => '编辑笔记与评分';
+
+  @override
+  String get personalDeleteConfirm => '删除你对这部作品的评分、笔记和标签吗？这只会从此设备上的此档案中移除。';
+
+  @override
+  String get statsPersonalTitle => '你的评分与笔记（全部时间，此档案）';
+
+  @override
+  String statsPersonalRated(int count) {
+    return '你评分过的作品：$count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return '你的平均评分：$value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return '你写的笔记：$count';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13837,4 +13891,58 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get backdropArtwork => '背景圖';
+
+  @override
+  String get personalNotesTitle => '你的筆記與評分';
+
+  @override
+  String get personalLocalOnly => '僅在此裝置上，僅屬於此個人檔案。永不同步或傳送到任何地方。';
+
+  @override
+  String get personalRating => '你的評分';
+
+  @override
+  String get personalNotRated => '尚未評分';
+
+  @override
+  String get personalNote => '筆記';
+
+  @override
+  String get personalNoteEmpty => '還沒有筆記。新增你想記住的關於這部作品的內容。';
+
+  @override
+  String get personalTags => '你的標籤';
+
+  @override
+  String get personalTagsHint => '用逗號分隔，例如：最愛、重溫';
+
+  @override
+  String get personalEpisodeNotes => '集數筆記';
+
+  @override
+  String get personalChapterNotes => '章節筆記';
+
+  @override
+  String get personalEdit => '編輯筆記與評分';
+
+  @override
+  String get personalDeleteConfirm => '刪除你對這部作品的評分、筆記和標籤嗎？這只會從此裝置上的此個人檔案中移除。';
+
+  @override
+  String get statsPersonalTitle => '你的評分與筆記（全部時間，此個人檔案）';
+
+  @override
+  String statsPersonalRated(int count) {
+    return '你評分過的作品：$count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return '你的平均評分：$value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return '你寫的筆記：$count';
+  }
 }

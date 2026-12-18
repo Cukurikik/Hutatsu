@@ -3472,5 +3472,21 @@
 	"trailer": "المقطع الدعائي",
 	"gallery": "المعرض",
 	"posterArtwork": "صورة الملصق",
-	"backdropArtwork": "صورة الخلفية"
+	"backdropArtwork": "صورة الخلفية",
+	"personalNotesTitle": "ملاحظاتك وتقييمك",
+	"personalLocalOnly": "على هذا الجهاز فقط، ولهذا الملف الشخصي فقط. لا تتم مزامنته أو إرساله إلى أي مكان أبدًا.",
+	"personalRating": "تقييمك",
+	"personalNotRated": "لم يتم التقييم بعد",
+	"personalNote": "ملاحظة",
+	"personalNoteEmpty": "لا توجد ملاحظة بعد. أضف ما تريد تذكره عن هذا العنوان.",
+	"personalTags": "وسومك",
+	"personalTagsHint": "مفصولة بفواصل، مثل: مفضل، إعادة مشاهدة",
+	"personalEpisodeNotes": "ملاحظات الحلقات",
+	"personalChapterNotes": "ملاحظات الفصول",
+	"personalEdit": "تعديل الملاحظات والتقييم",
+	"personalDeleteConfirm": "حذف تقييمك وملاحظاتك ووسومك لهذا العنوان؟ سيؤدي هذا إلى إزالتها من هذا الملف الشخصي على هذا الجهاز فقط.",
+	"statsPersonalTitle": "تقييماتك وملاحظاتك (كل الوقت، هذا الملف الشخصي)",
+	"statsPersonalRated": "العناوين التي قيّمتها: {count}",
+	"statsPersonalAverage": "متوسط تقييمك: {value} / 10",
+	"statsPersonalNotes": "الملاحظات التي كتبتها: {count}"
 }

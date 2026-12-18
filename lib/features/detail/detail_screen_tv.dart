@@ -1294,6 +1294,24 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           context.l10n.relations,
           () => _TvDetailRelatedRow(related: related, onOpen: _openRelation),
         ),
+      // Personal rating/notes/tags. The section gates itself
+      // fail-closed; the pill only exists while the gate is open,
+      // so a closed gate (Kids/incognito/adult toggle off/profile
+      // not loaded) leaves no trace of it on the page. Gate flips
+      // rebuild this page via _gateChanges, like cast/relations.
+      if (detailPersonalAllowedNow(
+        isAdult: detail.isAdult || widget.item.isAdult,
+      ))
+        (
+          context.l10n.personalNotesTitle,
+          () => DetailPersonalSection(
+            item: widget.item,
+            isAdult: detail.isAdult || widget.item.isAdult,
+            episodes: eps,
+            isReading: false,
+            tv: true,
+          ),
+        ),
     ];
     final section = _section.clamp(0, sections.length - 1);
 

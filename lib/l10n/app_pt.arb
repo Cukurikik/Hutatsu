@@ -3472,5 +3472,21 @@
 	"trailer": "Trailer",
 	"gallery": "Galeria",
 	"posterArtwork": "Pôster",
-	"backdropArtwork": "Imagem de fundo"
+	"backdropArtwork": "Imagem de fundo",
+	"personalNotesTitle": "Suas notas e avaliação",
+	"personalLocalOnly": "Apenas neste dispositivo, apenas para este perfil. Nunca sincronizado nem enviado para lugar nenhum.",
+	"personalRating": "Sua avaliação",
+	"personalNotRated": "Ainda não avaliado",
+	"personalNote": "Nota",
+	"personalNoteEmpty": "Ainda sem nota. Adicione o que você quer lembrar sobre este título.",
+	"personalTags": "Suas tags",
+	"personalTagsHint": "Separadas por vírgulas, ex. favorito, rever",
+	"personalEpisodeNotes": "Notas de episódios",
+	"personalChapterNotes": "Notas de capítulos",
+	"personalEdit": "Editar notas e avaliação",
+	"personalDeleteConfirm": "Excluir sua avaliação, notas e tags deste título? Isso remove apenas deste perfil neste dispositivo.",
+	"statsPersonalTitle": "Suas avaliações e notas (todo o período, este perfil)",
+	"statsPersonalRated": "Títulos que você avaliou: {count}",
+	"statsPersonalAverage": "Sua avaliação média: {value} / 10",
+	"statsPersonalNotes": "Notas que você escreveu: {count}"
 }

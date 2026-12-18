@@ -52,6 +52,7 @@ import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
+import '../personal/personal_title_store.dart';
 import '../widget/continue_widget_service.dart';
 import '../widget/continue_widget_snapshot.dart';
 import '../background/ios_background_tasks.dart';
@@ -624,6 +625,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await SavedLinksStore.init();
   sl.registerSingleton<SavedLinksStore>(
     SavedLinksStore(currentProfileId: currentProfileId),
+  );
+  // Personal rating/notes/tags (Detail v2): local per profile,
+  // never synced — its own box beside the saved-links store.
+  await PersonalTitleStore.init();
+  sl.registerSingleton<PersonalTitleStore>(
+    PersonalTitleStore(currentProfileId: currentProfileId),
   );
   await SmartCollectionStore.init();
   sl.registerSingleton<SmartCollectionStore>(

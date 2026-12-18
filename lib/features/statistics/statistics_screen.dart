@@ -13,6 +13,10 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/models/provider_info.dart';
+import '../../core/personal/personal_title_store.dart';
+import '../../core/playback/playback_prefs.dart';
+import '../../core/privacy/incognito_mode.dart';
+import 'package:hive/hive.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/read_history.dart';
@@ -188,10 +192,52 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     await SharePlus.instance.share(ShareParams(text: text));
   }
 
+  /// Personal ratings/notes aggregate for the active profile,
+  /// read live from the local store. Adult entries count only
+  /// while the same fail-closed gate Detail uses is open
+  /// (adultMetadata && loaded non-Kids profile && !incognito);
+  /// a profile that has not loaded yet counts nothing at all,
+  /// so another profile's bucket is never quoted. Never part of
+  /// the Wrapped share text.
+  PersonalTitleSummary get _personalSummary {
+    if (!sl.isRegistered<PersonalTitleStore>()) {
+      return const PersonalTitleSummary();
+    }
+    final profileLoaded =
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser;
+    if (!profileLoaded || IncognitoMode.on) {
+      return const PersonalTitleSummary();
+    }
+    // A caller naming another profile gets nothing: the store
+    // only ever reads the active profile's bucket.
+    final named = widget.profileId;
+    if (named != null &&
+        named != sl<ViewerProfileStore>().dataProfileId) {
+      return const PersonalTitleSummary();
+    }
+    final includeAdult = personalTitleAllowed(
+      isAdult: true,
+      adultMetadata:
+          sl.isRegistered<PlaybackPrefs>() &&
+              Hive.isBoxOpen(PlaybackPrefs.boxName)
+          ? sl<PlaybackPrefs>().adultMetadata
+          : false,
+      profileLoaded: profileLoaded,
+      isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+      incognito: IncognitoMode.on,
+    );
+    return summarizePersonalTitles(
+      sl<PersonalTitleStore>().all(),
+      includeAdult: includeAdult,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final result = _result;
+    final personal = _personalSummary;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -313,6 +359,50 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       result.topTitles.first.name,
                     ),
                 ],
+                if (!personal.isEmpty)
+                  _card(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.statsPersonalTitle,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.statsPersonalRated(personal.ratedCount),
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        if (personal.averageRating != null)
+                          Text(
+                            l10n.statsPersonalAverage(
+                              personal.averageRating!.toStringAsFixed(1),
+                            ),
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        Text(
+                          l10n.statsPersonalNotes(
+                            personal.noteCount + personal.episodeNoteCount,
+                          ),
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        if (personal.topTags.isNotEmpty)
+                          Text(
+                            personal.topTags
+                                .map((t) => '#${t.tag} (${t.count})')
+                                .join('  '),
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 if (!_legacy.isEmpty) ...[
                   const SizedBox(height: 8),
                   _card(

@@ -7836,4 +7836,63 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backdropArtwork => 'Hintergrundbild';
+
+  @override
+  String get personalNotesTitle => 'Deine Notizen & Bewertung';
+
+  @override
+  String get personalLocalOnly =>
+      'Nur auf diesem Gerät, nur für dieses Profil. Wird nie synchronisiert oder irgendwohin gesendet.';
+
+  @override
+  String get personalRating => 'Deine Bewertung';
+
+  @override
+  String get personalNotRated => 'Noch nicht bewertet';
+
+  @override
+  String get personalNote => 'Notiz';
+
+  @override
+  String get personalNoteEmpty =>
+      'Noch keine Notiz. Füge hinzu, was du dir zu diesem Titel merken möchtest.';
+
+  @override
+  String get personalTags => 'Deine Tags';
+
+  @override
+  String get personalTagsHint =>
+      'Durch Kommas getrennt, z. B. Favorit, nochmal schauen';
+
+  @override
+  String get personalEpisodeNotes => 'Episodennotizen';
+
+  @override
+  String get personalChapterNotes => 'Kapitelnotizen';
+
+  @override
+  String get personalEdit => 'Notizen & Bewertung bearbeiten';
+
+  @override
+  String get personalDeleteConfirm =>
+      'Deine Bewertung, Notizen und Tags für diesen Titel löschen? Sie werden nur aus diesem Profil auf diesem Gerät entfernt.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Deine Bewertungen & Notizen (gesamte Zeit, dieses Profil)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Von dir bewertete Titel: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Deine durchschnittliche Bewertung: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Von dir geschriebene Notizen: $count';
+  }
 }

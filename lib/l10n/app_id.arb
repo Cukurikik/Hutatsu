@@ -3554,5 +3554,21 @@
 	"trailer": "Trailer",
 	"gallery": "Galeri",
 	"posterArtwork": "Gambar poster",
-	"backdropArtwork": "Gambar latar"
+	"backdropArtwork": "Gambar latar",
+	"personalNotesTitle": "Catatan & rating kamu",
+	"personalLocalOnly": "Hanya di perangkat ini, hanya untuk profil ini. Tidak pernah disinkronkan atau dikirim ke mana pun.",
+	"personalRating": "Rating kamu",
+	"personalNotRated": "Belum dirating",
+	"personalNote": "Catatan",
+	"personalNoteEmpty": "Belum ada catatan. Tambahkan hal yang ingin kamu ingat tentang judul ini.",
+	"personalTags": "Tag kamu",
+	"personalTagsHint": "Pisahkan dengan koma, mis. favorit, tonton ulang",
+	"personalEpisodeNotes": "Catatan episode",
+	"personalChapterNotes": "Catatan chapter",
+	"personalEdit": "Ubah catatan & rating",
+	"personalDeleteConfirm": "Hapus rating, catatan, dan tag kamu untuk judul ini? Ini hanya menghapusnya dari profil ini di perangkat ini.",
+	"statsPersonalTitle": "Rating & catatan kamu (sepanjang waktu, profil ini)",
+	"statsPersonalRated": "Judul yang kamu rating: {count}",
+	"statsPersonalAverage": "Rata-rata rating kamu: {value} / 10",
+	"statsPersonalNotes": "Catatan yang kamu tulis: {count}"
 }

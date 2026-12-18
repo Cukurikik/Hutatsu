@@ -7807,4 +7807,63 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get backdropArtwork => 'Gambar latar';
+
+  @override
+  String get personalNotesTitle => 'Catatan & rating kamu';
+
+  @override
+  String get personalLocalOnly =>
+      'Hanya di perangkat ini, hanya untuk profil ini. Tidak pernah disinkronkan atau dikirim ke mana pun.';
+
+  @override
+  String get personalRating => 'Rating kamu';
+
+  @override
+  String get personalNotRated => 'Belum dirating';
+
+  @override
+  String get personalNote => 'Catatan';
+
+  @override
+  String get personalNoteEmpty =>
+      'Belum ada catatan. Tambahkan hal yang ingin kamu ingat tentang judul ini.';
+
+  @override
+  String get personalTags => 'Tag kamu';
+
+  @override
+  String get personalTagsHint =>
+      'Pisahkan dengan koma, mis. favorit, tonton ulang';
+
+  @override
+  String get personalEpisodeNotes => 'Catatan episode';
+
+  @override
+  String get personalChapterNotes => 'Catatan chapter';
+
+  @override
+  String get personalEdit => 'Ubah catatan & rating';
+
+  @override
+  String get personalDeleteConfirm =>
+      'Hapus rating, catatan, dan tag kamu untuk judul ini? Ini hanya menghapusnya dari profil ini di perangkat ini.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Rating & catatan kamu (sepanjang waktu, profil ini)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Judul yang kamu rating: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Rata-rata rating kamu: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Catatan yang kamu tulis: $count';
+  }
 }

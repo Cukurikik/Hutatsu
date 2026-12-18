@@ -7644,4 +7644,59 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backdropArtwork => '背景画像';
+
+  @override
+  String get personalNotesTitle => 'あなたのメモと評価';
+
+  @override
+  String get personalLocalOnly => 'このデバイスのみ、このプロフィールのみ。同期も送信もされません。';
+
+  @override
+  String get personalRating => 'あなたの評価';
+
+  @override
+  String get personalNotRated => 'まだ評価していません';
+
+  @override
+  String get personalNote => 'メモ';
+
+  @override
+  String get personalNoteEmpty => 'まだメモがありません。このタイトルについて覚えておきたいことを追加しましょう。';
+
+  @override
+  String get personalTags => 'あなたのタグ';
+
+  @override
+  String get personalTagsHint => 'カンマ区切り（例：お気に入り、再視聴）';
+
+  @override
+  String get personalEpisodeNotes => 'エピソードメモ';
+
+  @override
+  String get personalChapterNotes => 'チャプターメモ';
+
+  @override
+  String get personalEdit => 'メモと評価を編集';
+
+  @override
+  String get personalDeleteConfirm =>
+      'このタイトルの評価、メモ、タグを削除しますか？このデバイスのこのプロフィールからのみ削除されます。';
+
+  @override
+  String get statsPersonalTitle => 'あなたの評価とメモ（全期間、このプロフィール）';
+
+  @override
+  String statsPersonalRated(int count) {
+    return '評価したタイトル：$count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'あなたの平均評価：$value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return '書いたメモ：$count';
+  }
 }

@@ -7849,4 +7849,62 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get backdropArtwork => 'صورة الخلفية';
+
+  @override
+  String get personalNotesTitle => 'ملاحظاتك وتقييمك';
+
+  @override
+  String get personalLocalOnly =>
+      'على هذا الجهاز فقط، ولهذا الملف الشخصي فقط. لا تتم مزامنته أو إرساله إلى أي مكان أبدًا.';
+
+  @override
+  String get personalRating => 'تقييمك';
+
+  @override
+  String get personalNotRated => 'لم يتم التقييم بعد';
+
+  @override
+  String get personalNote => 'ملاحظة';
+
+  @override
+  String get personalNoteEmpty =>
+      'لا توجد ملاحظة بعد. أضف ما تريد تذكره عن هذا العنوان.';
+
+  @override
+  String get personalTags => 'وسومك';
+
+  @override
+  String get personalTagsHint => 'مفصولة بفواصل، مثل: مفضل، إعادة مشاهدة';
+
+  @override
+  String get personalEpisodeNotes => 'ملاحظات الحلقات';
+
+  @override
+  String get personalChapterNotes => 'ملاحظات الفصول';
+
+  @override
+  String get personalEdit => 'تعديل الملاحظات والتقييم';
+
+  @override
+  String get personalDeleteConfirm =>
+      'حذف تقييمك وملاحظاتك ووسومك لهذا العنوان؟ سيؤدي هذا إلى إزالتها من هذا الملف الشخصي على هذا الجهاز فقط.';
+
+  @override
+  String get statsPersonalTitle =>
+      'تقييماتك وملاحظاتك (كل الوقت، هذا الملف الشخصي)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'العناوين التي قيّمتها: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'متوسط تقييمك: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'الملاحظات التي كتبتها: $count';
+  }
 }

@@ -153,6 +153,10 @@ void _driftGuard() {
       // and never fetched/synced/indexed, so they are not
       // settings and must not ride a settings restore.
       'saved_links': 'local per-profile saved links, never restored',
+      // Detail v2: personal rating/notes/tags are local
+      // per-profile and never synced, so they must not ride a
+      // settings restore into another profile/device.
+      'personal_titles': 'local per-profile personal notes, never restored',
       'torrent_privacy': 'device-local P2P consent, never restored',
       // User data — carried by the library backup, not settings.
       'my_list': 'library backup',

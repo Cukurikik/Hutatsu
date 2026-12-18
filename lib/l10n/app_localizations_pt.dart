@@ -7841,4 +7841,62 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get backdropArtwork => 'Imagem de fundo';
+
+  @override
+  String get personalNotesTitle => 'Suas notas e avaliação';
+
+  @override
+  String get personalLocalOnly =>
+      'Apenas neste dispositivo, apenas para este perfil. Nunca sincronizado nem enviado para lugar nenhum.';
+
+  @override
+  String get personalRating => 'Sua avaliação';
+
+  @override
+  String get personalNotRated => 'Ainda não avaliado';
+
+  @override
+  String get personalNote => 'Nota';
+
+  @override
+  String get personalNoteEmpty =>
+      'Ainda sem nota. Adicione o que você quer lembrar sobre este título.';
+
+  @override
+  String get personalTags => 'Suas tags';
+
+  @override
+  String get personalTagsHint => 'Separadas por vírgulas, ex. favorito, rever';
+
+  @override
+  String get personalEpisodeNotes => 'Notas de episódios';
+
+  @override
+  String get personalChapterNotes => 'Notas de capítulos';
+
+  @override
+  String get personalEdit => 'Editar notas e avaliação';
+
+  @override
+  String get personalDeleteConfirm =>
+      'Excluir sua avaliação, notas e tags deste título? Isso remove apenas deste perfil neste dispositivo.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Suas avaliações e notas (todo o período, este perfil)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Títulos que você avaliou: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Sua avaliação média: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Notas que você escreveu: $count';
+  }
 }

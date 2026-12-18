@@ -3320,5 +3320,21 @@
 	"trailer": "Bande-annonce",
 	"gallery": "Galerie",
 	"posterArtwork": "Affiche",
-	"backdropArtwork": "Fond"
+	"backdropArtwork": "Fond",
+	"personalNotesTitle": "Tes notes et ta note",
+	"personalLocalOnly": "Uniquement sur cet appareil, uniquement pour ce profil. Jamais synchronisé ni envoyé où que ce soit.",
+	"personalRating": "Ta note",
+	"personalNotRated": "Pas encore noté",
+	"personalNote": "Note",
+	"personalNoteEmpty": "Aucune note pour le moment. Ajoute ce que tu veux retenir de ce titre.",
+	"personalTags": "Tes étiquettes",
+	"personalTagsHint": "Séparées par des virgules, p. ex. favori, à revoir",
+	"personalEpisodeNotes": "Notes d'épisodes",
+	"personalChapterNotes": "Notes de chapitres",
+	"personalEdit": "Modifier notes et note",
+	"personalDeleteConfirm": "Supprimer ta note, tes notes et tes étiquettes pour ce titre ? Elles ne seront retirées que de ce profil sur cet appareil.",
+	"statsPersonalTitle": "Tes notes et notes personnelles (depuis toujours, ce profil)",
+	"statsPersonalRated": "Titres que tu as notés : {count}",
+	"statsPersonalAverage": "Ta note moyenne : {value} / 10",
+	"statsPersonalNotes": "Notes que tu as écrites : {count}"
 }
