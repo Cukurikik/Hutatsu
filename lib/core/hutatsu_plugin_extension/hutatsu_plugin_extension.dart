@@ -18,3 +18,4 @@ export 'extension_registry.dart';
 export 'extension_validation.dart';
 export 'extension_catalog.dart';
 export 'extension_observability.dart';
+export 'extension_package_resolver.dart';
