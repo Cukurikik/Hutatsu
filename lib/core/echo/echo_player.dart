@@ -478,6 +478,23 @@ class EchoPlayer extends ChangeNotifier {
   /// already landed the desired rate (re-review-7).
   final Map<int, int> _rateCallsInFlight = {};
 
+  /// Fresh bound for a deferred duplicate failure
+  /// (re-review-8): deferring to a same-intent call still
+  /// draining is only honest while that drain is itself
+  /// bounded. The remaining call may already be past its
+  /// caller bound — its timeout rightly skipped the pause
+  /// when the backend then sounded the pending rate, and
+  /// a stale landing has since changed the sounding rate
+  /// — so no timer is left to evaluate a drain that hangs
+  /// forever. Arming one playTimeout from the deferred
+  /// failure bounds the stale sounding: if
+  /// the drain still has not settled when it expires, on
+  /// the same intent/generation/entry/transport surface
+  /// and with the backend still off the desired rate, the
+  /// track pauses honestly instead of sounding stale
+  /// under the desired label without a bound.
+  Timer? _deferredRateFailureTimer;
+
   /// Last rate a backend call actually landed, in settle
   /// order: the honest value to revert to when the newest
   /// intent (or its re-assertion) fails.
@@ -519,6 +536,11 @@ class EchoPlayer extends ChangeNotifier {
   /// preference across tracks, and a stale rate landing
   /// still re-asserts the newest rate.
   int _invalidateBackend() {
+    // The deferred-failure bound owns only the generation
+    // it was armed on; a replacement surface (next, gate,
+    // sleep expiry, stop) must never be paused by it.
+    _deferredRateFailureTimer?.cancel();
+    _deferredRateFailureTimer = null;
     _pendingSeekTarget = null;
     _seekIntent++;
     _transportIntent++;
@@ -2213,6 +2235,15 @@ class EchoPlayer extends ChangeNotifier {
         } else {
           _pendingRateTarget = desired;
         }
+        if (_rateCallsInFlight.values.contains(intent) &&
+            _backendRate != desired) {
+          // Deferred to a drain that may already be past
+          // its own bound and may hang forever sounding
+          // the stale rate: bound the deferral itself
+          // (re-review-8). A drain settling inside the new
+          // bound keeps the P8 outcome untouched.
+          _armDeferredRateFailureBound(intent, desired);
+        }
         notifyListeners();
         return;
       } else if (_protectedSessionRate != null ||
@@ -2464,6 +2495,97 @@ class EchoPlayer extends ChangeNotifier {
     }
     unawaited(_pauseForUnconfirmedRate(generation: generation));
     return applied;
+  }
+
+  /// Arms the fresh bound described on
+  /// [_deferredRateFailureTimer]. Only a sounding track
+  /// whose backend is off the desired rate, with a
+  /// same-intent call still draining, needs it: a paused
+  /// surface confirms the rate before it sounds again,
+  /// and a backend already at the desired rate is not
+  /// sounding stale.
+  void _armDeferredRateFailureBound(int intent, double desired) {
+    _deferredRateFailureTimer?.cancel();
+    _deferredRateFailureTimer = null;
+    if (_disposed ||
+        intent != _rateIntent ||
+        _backendRate == desired ||
+        _state != EchoPlaybackState.playing ||
+        _transportDesiredPlaying != true ||
+        !_rateCallsInFlight.values.contains(intent)) {
+      return;
+    }
+    final generation = _generation;
+    final entryId = currentEntryId;
+    final transportIntent = _transportIntent;
+    _deferredRateFailureTimer = Timer(_playTimeout, () {
+      _deferredRateFailureTimer = null;
+      if (_disposed ||
+          intent != _rateIntent ||
+          generation != _generation ||
+          entryId != currentEntryId ||
+          transportIntent != _transportIntent) {
+        // A replacement track, a newer rate intent, a
+        // gate/sleep close, or an explicit pause/resume
+        // owns the surface now; the resume/next confirm
+        // applies the desired rate itself, so this bound
+        // must not pause that surface.
+        return;
+      }
+      if (_state != EchoPlaybackState.playing ||
+          _transportDesiredPlaying != true ||
+          _backendRate == desired ||
+          !_rateCallsInFlight.values.contains(intent)) {
+        // Settled inside the bound (the P8 outcome), no
+        // longer sounding, or already at the desired
+        // rate: nothing stale is sounding unbounded.
+        return;
+      }
+      final currentDesired =
+          _pendingRateTarget ??
+          _protectedSessionRate ??
+          _adoptPendingRate ??
+          _rate;
+      if (currentDesired != desired) return;
+      if (_rateConfirmInFlight > 0 ||
+          _rateBoundPending.values.contains(intent)) {
+        // A fresher call for this intent — a confirm or a
+        // re-assertion issued after this bound was armed —
+        // is still inside its own bound and will land the
+        // desired rate or time out into its caller's
+        // honest pause. Give that call its bound instead
+        // of pausing under it; a hung call leaves the
+        // bound-pending set at its timeout, so the
+        // re-armed bound still pauses a drain that never
+        // settles.
+        _armDeferredRateFailureBound(intent, desired);
+        return;
+      }
+      // The drain never settled and the backend still
+      // sounds the stale rate under the desired label:
+      // pause honestly, needs-resolve, position kept —
+      // the listener's newest seek intent above all. The
+      // pending desired rate and, for a listener choice,
+      // its persist identity stay alive, so the late
+      // landing settles for the resume, persists once,
+      // and the resume seeks back at the desired rate.
+      _rate = desired;
+      _pendingRateTarget = desired;
+      if (_protectedSessionRate == null &&
+          _adoptPendingRate != null &&
+          !(_rateStore?.incognitoOn ?? false)) {
+        _rateLoaded = false;
+      }
+      if (intent != _userRateIntent) _ratePersistIdentity = null;
+      final keptPosition = _pendingSeekTarget ?? _position;
+      _position = keptPosition;
+      notifyListeners();
+      if (entryId != null && keptPosition > Duration.zero) {
+        _resumeEntryId = entryId;
+        _resumePosition = keptPosition;
+      }
+      unawaited(_pauseForUnconfirmedRate(generation: generation));
+    });
   }
 
   /// Re-asserts the newest rate intent after a stale call

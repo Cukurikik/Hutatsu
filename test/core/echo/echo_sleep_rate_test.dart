@@ -2192,6 +2192,125 @@ void main() {
       expect(backend.seeks.last, const Duration(seconds: 42));
       expect(h.store.writes, isEmpty);
     });
+    // E (re-review-8): same duplicate refusal, but the
+    // listener call still draining hangs forever. Deferring
+    // the failure must not sound the stale 1.5x under the
+    // 1.25x label without a bound: a fresh playTimeout
+    // bound from the deferred failure pauses honestly
+    // (needs-resolve, position kept, nothing persisted),
+    // the late landing then settles the desired rate and
+    // persists it once, and resume seeks back at 1.25x.
+    test('E duplicate re-assert refused and the user drain '
+        'hangs past the new bound pauses honestly, late '
+        'landing persists once and resume seeks back',
+        () async {
+      final h = await duplicateDesiredCalls();
+      h.reassertGate.completeError(
+        StateError('duplicate re-assert refused'),
+      );
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.5);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+      // Five times the 60ms bound: the drain never settles.
+      await settle(300);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.5);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+      // The hung listener call landing late settles the
+      // desired rate for the resume and persists it once.
+      h.userGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(backend.seeks.last, const Duration(seconds: 42));
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+      await player.next();
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+    });
+
+    // Guard: the deferred-failure bound owns only the
+    // surface it was armed on. A next track confirming
+    // the desired rate is not paused when it expires.
+    test('E guard next confirming the desired rate is not '
+        'paused by the deferred-failure bound', () async {
+      final h = await duplicateDesiredCalls();
+      h.reassertGate.completeError(
+        StateError('duplicate re-assert refused'),
+      );
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.rates.last, 1.5);
+      await player.next();
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      await settle(160);
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      h.userGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+    });
+
+    // Guard: an explicit pause then resume confirms the
+    // desired rate itself; the deferred-failure bound
+    // armed before the pause must not pause the resumed
+    // track when it expires.
+    test('E guard pause and resume confirming the desired '
+        'rate is not paused by the deferred-failure bound',
+        () async {
+      final h = await duplicateDesiredCalls();
+      h.reassertGate.completeError(
+        StateError('duplicate re-assert refused'),
+      );
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.rates.last, 1.5);
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      await settle(160);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(player.position, const Duration(seconds: 42));
+      h.userGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+    });
   });
 
   group('EchoRateStore (Hive)', () {
