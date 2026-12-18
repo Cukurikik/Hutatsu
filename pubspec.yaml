@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23752
+version: 2.3.7+23753
 
 environment:
   sdk: ^3.11.5
@@ -94,6 +94,8 @@ dependencies:
   pointycastle: ^3.9.1
   # Verifikasi tanda tangan Ed25519 index Ekstensi Terkelola (R2.2).
   ed25519_edwards: ^0.3.1
+  # Backup terenkripsi: Argon2id + XChaCha20-Poly1305 (Apache-2.0).
+  cryptography: 2.9.0
 
   # Video playback (libmpv-based). _libs_video bundles the native libs (iOS pod).
   media_kit: ^1.1.11
