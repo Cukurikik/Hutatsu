@@ -25,6 +25,7 @@ HutatsuPluginManifest manifest({
     entryUrl: 'https://plugins.example.com/metadata/entry.json',
     artifactUrl: 'https://cdn.example.com/metadata.zip',
     sha256: fixtureHash,
+    entrySha256: fixtureHash,
     nsfw: nsfw,
     minAppVersion: minAppVersion,
   );
@@ -390,6 +391,7 @@ void main() {
               'https://plugins.example.com/metadata/entry.json',
           'artifact': 'https://cdn.example.com/metadata.zip',
           'sha256': fixtureHash,
+    'entrySha256': fixtureHash,
           'nsfw': false,
           'minAppVersion': '2.3.0',
           if (extra.isNotEmpty) extra: 'rahasia-fixture',

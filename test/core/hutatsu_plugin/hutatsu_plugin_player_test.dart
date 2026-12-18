@@ -25,6 +25,7 @@ HutatsuPluginManifest manifest({
     entryUrl: 'https://plugins.example.com/player/entry.json',
     artifactUrl: 'https://cdn.example.com/player.zip',
     sha256: fixtureHash,
+    entrySha256: fixtureHash,
     nsfw: nsfw,
     minAppVersion: '2.3.0',
   );

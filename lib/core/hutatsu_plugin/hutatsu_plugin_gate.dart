@@ -27,14 +27,15 @@
 /// tidak bisa dipakai ulang,
 /// sehingga kemampuan yang disetujui untuk plugin lain
 /// tidak terbawa.
+/// Entry terikat hash di manifest ([entrySha256] ikut
+/// ikatan persetujuan) dan seam eksekusi memverifikasi
+/// byte entry saat install DAN load.
 /// CAVEAT SEAM: gate tidak bisa membuktikan UI benar
-/// menampilkan manifest itu, sumber (official/community)
-/// masih klaim pemanggil, dan entry remote belum
-/// ter-hash — seam UI/index/pemasangan wajib membuat
-/// binding dari manifest yang ditampilkan ke pengguna,
-/// memverifikasi provenance index, dan mem-pin hash
-/// entry sebelum eksekusi. Fondasi ini tidak mengklaim
-/// ketiganya selesai.
+/// menampilkan manifest itu dan sumber (official/
+/// community) masih klaim pemanggil — seam UI/index/
+/// pemasangan wajib membuat binding dari manifest yang
+/// ditampilkan ke pengguna dan memverifikasi provenance
+/// index. Fondasi ini tidak mengklaim keduanya selesai.
 library;
 
 import 'hutatsu_plugin_artifact.dart';
@@ -74,6 +75,7 @@ enum HutatsuPluginGateDecision {
   hashMissing,
   hashMalformed,
   hashMismatch,
+  entryHashMalformed,
   sideloadHashMissing,
   sideloadHashMalformed,
   sideloadHashMismatch,
@@ -125,6 +127,7 @@ class HutatsuPluginConsentBinding {
     required this.version,
     required this.minAppVersion,
     required this.sha256,
+    required this.entrySha256,
     required this.kind,
     required List<HutatsuPluginCapability> capabilities,
     required this.entryUrl,
@@ -149,6 +152,7 @@ class HutatsuPluginConsentBinding {
       version: manifest.version,
       minAppVersion: manifest.minAppVersion,
       sha256: manifest.sha256,
+      entrySha256: manifest.entrySha256,
       kind: manifest.kind,
       capabilities: manifest.capabilities,
       entryUrl: manifest.entryUrl,
@@ -164,6 +168,10 @@ class HutatsuPluginConsentBinding {
   final String version;
   final String minAppVersion;
   final String sha256;
+
+  /// Hash entry yang disetujui: mengganti entry (atau
+  /// hash-nya) sesudah persetujuan membatalkan binding.
+  final String entrySha256;
   final HutatsuPluginKind kind;
 
   /// Kemampuan manifest yang disetujui, tersortir nama
@@ -182,6 +190,7 @@ class HutatsuPluginConsentBinding {
         version != manifest.version ||
         minAppVersion != manifest.minAppVersion ||
         sha256 != manifest.sha256 ||
+        entrySha256 != manifest.entrySha256 ||
         kind != manifest.kind ||
         entryUrl != manifest.entryUrl ||
         artifactUrl != manifest.artifactUrl ||
@@ -401,6 +410,12 @@ HutatsuPluginGateResult hutatsuPluginGate(
   if (!hutatsuPluginIsSha256(manifest.sha256)) {
     return decide(HutatsuPluginGateDecision.hashMalformed);
   }
+  // Entry wajib terikat hash sah di manifest sebelum
+  // install/aktivasi apa pun; byte entry sendiri
+  // diverifikasi seam eksekusi saat install dan load.
+  if (!hutatsuPluginIsSha256(manifest.entrySha256)) {
+    return decide(HutatsuPluginGateDecision.entryHashMalformed);
+  }
   if (isSideload) {
     final expected = request.sideloadExpectedSha256;
     if (expected == null || expected.isEmpty) {
@@ -494,6 +509,9 @@ String hutatsuPluginGateMessage(HutatsuPluginGateDecision decision) {
       'Hash artefak plugin rusak, pemasangan ditahan.',
     HutatsuPluginGateDecision.hashMismatch =>
       'Hash artefak plugin tidak cocok, pemasangan ditahan.',
+    HutatsuPluginGateDecision.entryHashMalformed =>
+      'Hash entry plugin rusak atau belum terikat di '
+          'manifest, pemasangan ditahan.',
     HutatsuPluginGateDecision.sideloadHashMissing =>
       'Sideload plugin wajib hash SHA-256 eksplisit, '
           'pemasangan ditahan.',

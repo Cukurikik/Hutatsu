@@ -3,8 +3,10 @@
 /// fail-closed, verifikasi hash SHA-256 artefak, dan gate
 /// pasang/aktifkan/sideload. Plugin tanpa kredensial,
 /// izin per kemampuan enum tertutup, Kids/incognito
-/// fail-closed. Belum ada seam UI/pemasangan nyata,
-/// nol network/konten nyata.
+/// fail-closed. Seam eksekusi deklaratif: entry terikat
+/// entrySha256 di manifest, hash artefak+entry diverifikasi
+/// saat install DAN load, runtime non-deklaratif ditolak —
+/// kode pihak ketiga arbitrer tidak dijalankan.
 ///
 /// Di atas fondasi: plugin reader (TTS, kamus, mode
 /// baca) dengan kontrak data minimal — hanya teks
@@ -20,6 +22,8 @@
 library;
 
 export 'hutatsu_plugin_artifact.dart';
+export 'hutatsu_plugin_entry.dart';
+export 'hutatsu_plugin_execution.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
 export 'hutatsu_plugin_manifest.dart';
