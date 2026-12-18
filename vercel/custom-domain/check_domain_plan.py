@@ -7,6 +7,7 @@ redirect www<->apex satu mekanisme, HSTS preload, Supabase
 site_url/allowlist, gerbang owner, dan scan rahasia paket.
 Tidak mengubah DNS, Vercel, Supabase, atau apa pun yang live.
 """
+import datetime
 import ipaddress
 import json
 import re
@@ -136,10 +137,11 @@ def check_plan(plan):
     if plan["dns_provider"] not in (
             "cloudflare", "registrar", "vercel-nameservers", "other"):
         errors.append("dns_provider tidak dikenal")
-    if plan["dns_provider"] == "cloudflare" and plan["cloudflare_proxied"]:
+    if plan["cloudflare_proxied"]:
         errors.append(
-            "Cloudflare harus DNS-only (proxied=false); proxy "
-            "menghalangi verifikasi + tantangan TLS Vercel")
+            "proxy di depan Vercel dilarang (Cloudflare harus "
+            "DNS-only, proxied=false); proxy menghalangi "
+            "verifikasi + tantangan TLS Vercel")
     if plan["dns_provider"] == "vercel-nameservers" \
             and not plan["mx_txt_migrated_ack"]:
         errors.append(
@@ -243,21 +245,28 @@ def check_plan(plan):
                     errors.append(
                         f"allowlist https di luar host canonical: "
                         f"{entry!r}")
-            elif not entry.startswith("hutatsu://"):
-                errors.append(f"allowlist skema tidak dikenal: {entry!r}")
+            elif not re.match(r"^hutatsu://[a-z0-9][a-z0-9/_-]*$",
+                              entry):
+                errors.append(
+                    f"allowlist deep link bentuk salah: {entry!r}")
         legacy = [e for e in allow if isinstance(e, str)
                   and "hutatsu.vercel.app" in e]
         if legacy and not supa["keep_legacy_vercel_allowlist"]:
             errors.append(
                 "entri legacy hutatsu.vercel.app ada tapi "
                 "keep_legacy_vercel_allowlist false")
-        if supa["keep_legacy_vercel_allowlist"] and not (
-                isinstance(supa["legacy_removal_deadline"], str)
-                and re.match(r"^\d{4}-\d{2}-\d{2}$",
-                             supa["legacy_removal_deadline"])):
-            errors.append(
-                "legacy allowlist wajib deadline hapus "
-                "YYYY-MM-DD")
+        if supa["keep_legacy_vercel_allowlist"]:
+            deadline = supa["legacy_removal_deadline"]
+            parsed = None
+            if isinstance(deadline, str):
+                try:
+                    parsed = datetime.date.fromisoformat(deadline)
+                except ValueError:
+                    parsed = None
+            if parsed is None or parsed < datetime.date.today():
+                errors.append(
+                    "legacy allowlist wajib deadline hapus "
+                    "YYYY-MM-DD yang belum lewat")
 
     email = plan["email"]
     if not isinstance(email, dict) or set(email) != {
@@ -309,6 +318,13 @@ def check_redirect_snippet(plan, snippet):
     return errors
 
 
+def check_template_gate(plan, is_example_path):
+    if plan.get("template") and not is_example_path:
+        return ["rencana nyata tidak boleh template:true "
+                "(gerbang owner terlewati)"]
+    return []
+
+
 def scan_secrets(root=HERE):
     hits = []
     for path in sorted(Path(root).rglob("*")):
@@ -333,6 +349,8 @@ def main(argv):
         print(f"FAIL plan tidak terbaca: {exc}")
         return 1
     errors += check_plan(plan)
+    errors += check_template_gate(
+        plan, plan_path.resolve() == (HERE / "plan.example.json").resolve())
     dumped = json.dumps(plan)
     for pattern in SECRET_PATTERNS:
         if pattern.search(dumped):

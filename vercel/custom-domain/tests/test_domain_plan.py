@@ -221,6 +221,32 @@ class TestDomainPlan(unittest.TestCase):
         plan["records"][0]["value"] = 2130706433
         self.assertTrue(chk.check_plan(plan))
 
+    def test_template_gate(self):
+        plan = real_plan()
+        plan["template"] = True
+        self.assertTrue(chk.check_template_gate(plan, False))
+        self.assertEqual(chk.check_template_gate(plan, True), [])
+
+    def test_proxied_any_provider_rejected(self):
+        plan = real_plan()
+        plan["dns_provider"] = "other"
+        plan["cloudflare_proxied"] = True
+        self.assert_bad(plan, "DNS-only")
+
+    def test_legacy_deadline_past_rejected(self):
+        plan = real_plan()
+        plan["supabase"]["keep_legacy_vercel_allowlist"] = True
+        plan["supabase"]["legacy_removal_deadline"] = "2020-01-01"
+        self.assert_bad(plan, "deadline")
+
+    def test_deep_link_shape(self):
+        plan = real_plan()
+        plan["supabase"]["uri_allow_list"].append("hutatsu://open")
+        self.assertEqual(chk.check_plan(plan), [])
+        plan["supabase"]["uri_allow_list"].append(
+            "hutatsu://open?next=https://evil.example")
+        self.assert_bad(plan, "deep link")
+
     def test_secret_scan_clean(self):
         self.assertEqual(chk.scan_secrets(), [])
 
