@@ -30,9 +30,17 @@ Widget detailProfileAware(WidgetBuilder builder) {
   if (!sl.isRegistered<ViewerProfileStore>()) {
     return Builder(builder: builder);
   }
-  return ValueListenableBuilder<ViewerProfile?>(
-    valueListenable: sl<ViewerProfileStore>().active,
-    builder: (context, _, _) => builder(context),
+  final store = sl<ViewerProfileStore>();
+  // Active profile, identity load and profile-context changes all
+  // re-evaluate the gate: an auth-owner switch makes the identity
+  // unloaded (Kids, fail-closed) before any new active profile lands.
+  return AnimatedBuilder(
+    animation: Listenable.merge([
+      store.active,
+      store.identityRevision,
+      store.contextRevision,
+    ]),
+    builder: (context, _) => builder(context),
   );
 }
 
@@ -44,11 +52,43 @@ bool detailAgeRatingIsAdult(String? ageRating) {
   final raw = ageRating?.trim().toUpperCase() ?? '';
   if (raw.isEmpty) return false;
   final compact = raw.replaceAll(RegExp(r'[^A-Z0-9]'), '');
-  if (const {'R', 'NC17', 'TVMA', 'AO', 'X', 'MA15', 'R18'}.contains(compact)) {
+  // Letter-only adult certifications: R/NC-17/TV-MA/AO/X (US),
+  // A (India, adults only), III (Hong Kong), C/D (Mexico).
+  if (const {'R', 'NC17', 'TVMA', 'AO', 'X', 'A', 'III', 'C', 'D'}
+      .contains(compact)) {
     return true;
   }
   if (compact.length > 8) return false;
-  return RegExp(r'(15|16|17|18|21)').hasMatch(compact);
+  // Any two-digit age from 15 to 21, bare or prefixed/suffixed:
+  // 15, 16, 17, 18, 19 (Korea), 20 (Thailand), 21, FSK18, R18, MA15.
+  for (final match in RegExp(r'\d+').allMatches(compact)) {
+    final value = int.tryParse(match.group(0)!);
+    if (value != null && value >= 15 && value <= 21) return true;
+  }
+  return false;
+}
+
+/// Whether an age certification is positively known to be safe for a
+/// Kids profile. An unrecognised rating (NR, Unrated, a local scheme
+/// we do not know) is NOT safe evidence: unknown stays unknown.
+bool detailAgeRatingIsKnownSafe(String? ageRating) {
+  final raw = ageRating?.trim().toUpperCase() ?? '';
+  if (raw.isEmpty || detailAgeRatingIsAdult(raw)) return false;
+  final compact = raw.replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (const {
+    'G', 'PG', 'PG13', 'TVY', 'TVY7', 'TVG', 'TVPG', 'TV14',
+    'U', 'UA', 'ALL', '0', '6', '7', '12', '12A',
+  }.contains(compact)) {
+    return true;
+  }
+  // Bare/prefixed numeric ages below 15 (FSK 12, 7, 6...).
+  if (compact.length > 8) return false;
+  final numbers = RegExp(r'\d+').allMatches(compact).toList();
+  return numbers.isNotEmpty &&
+      numbers.every((m) {
+        final value = int.tryParse(m.group(0)!);
+        return value != null && value < 15;
+      });
 }
 
 bool _isEcchiGenre(String genre) =>
@@ -75,9 +115,11 @@ DetailKidsClassification detailKidsClassification({
 }) {
   if (!isKids) return DetailKidsClassification.allowed;
   if (itemIsAdult || detailIsAdult) return DetailKidsClassification.blocked;
+  const junkGenres = {'unknown', 'n/a', 'na', 'none', '-'};
   final clean = [
     for (final g in genres)
-      if (g.trim().isNotEmpty) g.trim(),
+      if (g.trim().isNotEmpty && !junkGenres.contains(g.trim().toLowerCase()))
+        g.trim(),
   ];
   if (clean.any((g) => isAdultGenreName(g) || _isEcchiGenre(g))) {
     return DetailKidsClassification.blocked;
@@ -86,7 +128,7 @@ DetailKidsClassification detailKidsClassification({
     return DetailKidsClassification.blocked;
   }
   if (clean.isNotEmpty) return DetailKidsClassification.allowed;
-  if ((ageRating?.trim().isNotEmpty ?? false)) {
+  if (detailAgeRatingIsKnownSafe(ageRating)) {
     return DetailKidsClassification.allowed;
   }
   return DetailKidsClassification.unknown;
@@ -131,7 +173,8 @@ String? detailHeroYear(String? year) {
   // Sources emit 0 / 0000 / N/A for "no year"; only a plausible
   // four-digit year is shown, extracted from spellings like
   // "Spring 2026" or "2026-2027" as the first year.
-  final match = RegExp(r'(18|19|20|21)\d\d').firstMatch(value);
+  final match = RegExp(r'(?<![0-9])(18|19|20|21)\d\d(?![0-9])')
+      .firstMatch(value);
   return match?.group(0);
 }
 

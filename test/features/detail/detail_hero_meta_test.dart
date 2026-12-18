@@ -44,6 +44,7 @@ void main() {
       expect(detailHeroYear('N/A'), isNull);
       expect(detailHeroYear(' 2026 '), '2026');
       expect(detailHeroYear('Spring 2026'), '2026');
+      expect(detailHeroYear('12026'), isNull);
     });
 
     test('genres are trimmed, deduped and capped at three', () {
@@ -146,7 +147,7 @@ void main() {
     });
 
     test('international adult age ratings block, younger ones pass', () {
-      for (final rating in ['18', 'FSK 18', 'R18+', 'MA15+', '15', 'TV-MA', 'R']) {
+      for (final rating in ['18', 'FSK 18', 'R18+', 'MA15+', '15', '19', '20', 'A', 'III', 'C', 'D', 'TV-MA', 'R']) {
         expect(detailAgeRatingIsAdult(rating), isTrue, reason: rating);
         expect(
           detailBlockedForKids(
@@ -163,6 +164,29 @@ void main() {
       for (final rating in ['PG-13', 'TV-14', 'TV-PG', '12', null, '']) {
         expect(detailAgeRatingIsAdult(rating), isFalse, reason: '$rating');
       }
+      // Unrecognised ratings are not safe evidence on their own.
+      for (final rating in ['NR', 'Unrated', 'XYZ']) {
+        expect(detailAgeRatingIsKnownSafe(rating), isFalse, reason: rating);
+        expect(
+          detailBlockedForKids(
+            isKids: true,
+            itemIsAdult: false,
+            detailIsAdult: false,
+            ageRating: rating,
+          ),
+          isTrue,
+          reason: rating,
+        );
+      }
+      expect(
+        detailKidsClassification(
+          isKids: true,
+          itemIsAdult: false,
+          detailIsAdult: false,
+          genres: ['Unknown'],
+        ),
+        DetailKidsClassification.unknown,
+      );
     });
   });
 

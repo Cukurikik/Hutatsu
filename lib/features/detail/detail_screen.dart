@@ -940,10 +940,13 @@ class _DetailViewState extends State<_DetailView>
         ) ==
         DetailKidsClassification.unknown) {
       final pending = context.read<DetailCubit>().state;
-      if (pending.status == DetailStatus.loading || pending.detail == null) {
-        if (pending.status != DetailStatus.error) {
-          return const DetailLoading();
-        }
+      if (pending.status == DetailStatus.error) {
+        // Error before classification: blocked, never the opening
+        // preview's art/title flash.
+        return const DetailKidsBlocked();
+      }
+      if (pending.detail == null) {
+        return const DetailLoading();
       }
     }
     if (!_hasEntered) {
