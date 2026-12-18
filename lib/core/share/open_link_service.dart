@@ -170,9 +170,9 @@ class OpenLinkService with WidgetsBindingObserver {
       }
       return;
     }
-    final item = ShareLink.parse(uri);
-    if (item == null) return; // not an open-link (or another handler's link)
-    _open(item);
+    final target = ShareLink.parseTarget(uri);
+    if (target == null) return; // not an open-link (or another handler's link)
+    _open(target);
   }
 
   /// Handles a `hutatsu-remote://remote…` pairing link (the TV's QR code):
@@ -332,10 +332,10 @@ class OpenLinkService with WidgetsBindingObserver {
         // save/search/open under the new identity.
         if (!sharePickupStillValid(gate, _shareGate())) break;
         switch (classifyShareItem(item, gate)) {
-          case ShareOpenDetail(:final item):
+          case ShareOpenDetail(:final target):
             if (!navigated) {
               navigated = true;
-              _open(item, expectedIdentityKey: gate.identityKey);
+              _open(target, expectedIdentityKey: gate.identityKey);
             }
           case ShareSearch(:final query):
             if (!navigated) {
@@ -448,14 +448,21 @@ class OpenLinkService with WidgetsBindingObserver {
 
   /// Waits (briefly, cold-start safe) for the root Navigator to exist, then
   /// either opens the Detail or shows a "source not installed" toast.
-  void _open(MediaItem item, {int attempt = 0, String? expectedIdentityKey}) {
+  /// An exact-episode target opens Detail on the Episodes tab,
+  /// on its season, with that episode highlighted — never
+  /// auto-played: the recipient decides.
+  void _open(
+    ShareTarget target, {
+    int attempt = 0,
+    String? expectedIdentityKey,
+  }) {
     final nav = rootNavigatorKey.currentState;
     if (nav == null) {
       if (attempt < 20) {
         Future.delayed(
           const Duration(milliseconds: 250),
           () => _open(
-            item,
+            target,
             attempt: attempt + 1,
             expectedIdentityKey: expectedIdentityKey,
           ),
@@ -468,19 +475,51 @@ class OpenLinkService with WidgetsBindingObserver {
     // under Kids or incognito it does not open (ronde 73): the
     // index is cleared on profile switch, but a tap can race the
     // clear, and a forged link must not bypass the Kids gate.
-    if (_sensitiveSurfaceBlocked) {
-      ErrorReporting.showError(
-        SiriSpotlightLabels.current().nothingToContinue,
-      );
-      return;
+    // A link that DOES prove the title adult (`ad=1`, or an
+    // adult title marker) additionally needs the viewer's 18+
+    // toggle on; an unregistered prefs store fails closed.
+    final verdict = shareOpenGate(
+      identityLoaded:
+          sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().isLoadedForCurrentUser,
+      isKids:
+          sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().activeProfile.isKids,
+      incognito: IncognitoMode.on,
+      adultToggle18:
+          sl.isRegistered<PlaybackPrefs>() && sl<PlaybackPrefs>().nsfwSources,
+      titleAdult: target.adult,
+    );
+    switch (verdict) {
+      case ShareOpenVerdict.blockedSensitive:
+        ErrorReporting.showError(
+          SiriSpotlightLabels.current().nothingToContinue,
+        );
+        return;
+      case ShareOpenVerdict.blockedAdult:
+        ErrorReporting.showError(
+          'That title is 18+. Turn on 18+ sources in Settings to open it.',
+        );
+        return;
+      case ShareOpenVerdict.allow:
+        break;
     }
+    final item = target.item;
     if (!_sourceInstalled(item.sourceId)) {
       ErrorReporting.showError(
         "That title's source isn't installed. Add it in Settings › Providers.",
       );
       return;
     }
-    nav.pushDetail<void>(DetailRouteArgs(item: item));
+    nav.pushDetail<void>(
+      DetailRouteArgs(
+        item: item,
+        initialTab: target.hasEpisode ? 1 : 0,
+        initialSeason: target.season ?? 1,
+        initialEpisodeId: target.episodeId,
+        initialEpisodeNumber: target.episodeNumber,
+      ),
+    );
   }
 
   bool _sourceInstalled(SourceId sourceId) {

@@ -200,13 +200,13 @@ abstract final class AppRoutes {
       case detail:
         final args = routeSettings.arguments;
         if (args is! DetailRouteArgs) return null;
-        return DetailScreen.route(args.item, prefer: args.prefer, settings: _stamped(routeSettings), initialTab: args.initialTab, initialSeason: args.initialSeason, initialCategory: args.initialCategory, initialEpisodeId: args.initialEpisodeId, initialScrollFraction: args.initialScrollFraction);
+        return DetailScreen.route(args.item, prefer: args.prefer, settings: _stamped(routeSettings), initialTab: args.initialTab, initialSeason: args.initialSeason, initialCategory: args.initialCategory, initialEpisodeId: args.initialEpisodeId, initialEpisodeNumber: args.initialEpisodeNumber, initialScrollFraction: args.initialScrollFraction);
       case detailPlain:
         final args = routeSettings.arguments;
         if (args is! DetailRouteArgs) return null;
         return MaterialPageRoute<void>(
           settings: _stamped(routeSettings),
-          builder: (_) => DetailScreen(item: args.item, prefer: args.prefer, initialTab: args.initialTab, initialSeason: args.initialSeason, initialCategory: args.initialCategory, initialEpisodeId: args.initialEpisodeId, initialScrollFraction: args.initialScrollFraction),
+          builder: (_) => DetailScreen(item: args.item, prefer: args.prefer, initialTab: args.initialTab, initialSeason: args.initialSeason, initialCategory: args.initialCategory, initialEpisodeId: args.initialEpisodeId, initialEpisodeNumber: args.initialEpisodeNumber, initialScrollFraction: args.initialScrollFraction),
         );
       case player:
         final args = routeSettings.arguments;
@@ -743,6 +743,7 @@ class DetailRouteArgs {
     this.initialSeason = 1,
     this.initialCategory,
     this.initialEpisodeId,
+    this.initialEpisodeNumber,
     this.initialScrollFraction = 0,
   });
 
@@ -755,6 +756,11 @@ class DetailRouteArgs {
   final int initialSeason;
   final String? initialCategory;
   final String? initialEpisodeId;
+
+  /// Exact-episode deep link fallback when [initialEpisodeId]
+  /// is absent or belongs to another source's id space: the
+  /// episode/chapter number to highlight in [initialSeason].
+  final double? initialEpisodeNumber;
   final double initialScrollFraction;
 }
 

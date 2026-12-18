@@ -146,6 +146,7 @@ class DetailScreen extends StatelessWidget {
     this.initialSeason = 1,
     this.initialCategory,
     this.initialEpisodeId,
+    this.initialEpisodeNumber,
     this.initialScrollFraction = 0,
   });
   final MediaItem item;
@@ -158,6 +159,7 @@ class DetailScreen extends StatelessWidget {
   final int initialSeason;
   final String? initialCategory;
   final String? initialEpisodeId;
+  final double? initialEpisodeNumber;
   final double initialScrollFraction;
 
   /// Read this title from a specific metadata catalogue. Set when it was
@@ -174,6 +176,7 @@ class DetailScreen extends StatelessWidget {
     int initialSeason = 1,
     String? initialCategory,
     String? initialEpisodeId,
+    double? initialEpisodeNumber,
     double initialScrollFraction = 0,
   }) => _CueDetailRoute(
     pageBuilder: (_, _, _) => DetailScreen(
@@ -183,6 +186,7 @@ class DetailScreen extends StatelessWidget {
       initialSeason: initialSeason,
       initialCategory: initialCategory,
       initialEpisodeId: initialEpisodeId,
+      initialEpisodeNumber: initialEpisodeNumber,
       initialScrollFraction: initialScrollFraction,
     ),
     settings: settings,
@@ -212,6 +216,7 @@ class DetailScreen extends StatelessWidget {
         initialSeason: initialSeason,
         initialCategory: initialCategory,
         initialEpisodeId: initialEpisodeId,
+        initialEpisodeNumber: initialEpisodeNumber,
         initialScrollFraction: initialScrollFraction,
       ),
     );
@@ -264,6 +269,7 @@ class _DetailView extends StatefulWidget {
     this.initialSeason = 1,
     this.initialCategory,
     this.initialEpisodeId,
+    this.initialEpisodeNumber,
     this.initialScrollFraction = 0,
   });
   final MediaItem item;
@@ -271,6 +277,7 @@ class _DetailView extends StatefulWidget {
   final int initialSeason;
   final String? initialCategory;
   final String? initialEpisodeId;
+  final double? initialEpisodeNumber;
   final double initialScrollFraction;
 
   /// The catalogue this title was opened from, so the name matches the data.
@@ -896,8 +903,17 @@ class _DetailViewState extends State<_DetailView>
   Future<void> _openRelation(MediaRelation r) =>
       _titleActions().openRelation(r);
 
-  void _share(MediaDetail detail, String sourceName) =>
-      _titleActions().share(detail, sourceName);
+  void _share(
+    MediaDetail detail,
+    String sourceName, {
+    int? season,
+    Episode? episode,
+  }) => _titleActions().share(
+    detail,
+    sourceName,
+    season: season,
+    episode: episode,
+  );
 
   Future<void> _openSourceSite() => _titleActions().openSourceSite();
 
@@ -1007,6 +1023,7 @@ class _DetailViewState extends State<_DetailView>
         initialSeason: widget.initialSeason,
         initialCategory: widget.initialCategory,
         initialEpisodeId: widget.initialEpisodeId,
+        initialEpisodeNumber: widget.initialEpisodeNumber,
         onPrefetchEpisode: Platform.isAndroid
             ? (episodeUrl) => _maybePrefetch(EpisodeUrl(episodeUrl), widget.item.sourceId)
             : null,
@@ -1488,6 +1505,8 @@ class _DetailViewState extends State<_DetailView>
           nextAiringEpisode: _nextAiringEpisode,
           nextAiringAt: _nextAiringAt,
           initialHighlightEpisodeId: widget.initialEpisodeId,
+          initialHighlightEpisodeNumber: widget.initialEpisodeNumber,
+          initialHighlightSeason: widget.initialSeason,
           onOpen: (fullIndex) {
             if (fullIndex >= 0 && fullIndex < eps.length) {
               _publishHandoff(episode: eps[fullIndex]);
@@ -1810,7 +1829,17 @@ class _DetailViewState extends State<_DetailView>
                         icon: Icons.ios_share_rounded,
                         label: context.l10n.share,
                         tooltip: context.l10n.share,
-                        onTap: () => _share(detail, sourceName),
+                        onTap: () => _share(
+                          detail,
+                          sourceName,
+                          season: currentSeason,
+                          // Pin the share to the episode Continue
+                          // would open (chapter for reading);
+                          // a film has no episode to pin.
+                          episode: (!detail.isFilm && eps.isNotEmpty)
+                              ? eps[resumeIdx]
+                              : null,
+                        ),
                       ),
                       _IconAction(
                         icon: Icons.public_rounded,

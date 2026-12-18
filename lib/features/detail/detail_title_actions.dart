@@ -3,15 +3,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'detail_metadata_provenance.dart';
+import 'detail_share_sheet.dart';
 import 'open_related.dart';
+import '../../core/models/episode.dart';
 import '../../core/di/injector.dart';
 import '../../core/notify/cs_notify.dart';
 import '../../core/notify/notification_service.dart';
 import '../../core/notify/subscription_store.dart';
-import '../../core/share/share_link.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/models/media_detail.dart';
 import '../../core/models/media_item.dart';
@@ -238,12 +239,26 @@ class DetailTitleActions {
         itemOf().type == ProviderType.novel,
   );
 
-  void share(MediaDetail detail, String sourceName) {
-    // Native OS share sheet with a Zangetsu deep link: on tap it opens the app
-    // straight to this title (on its source) if installed, else the Zangetsu
-    // site to download. The link carries the item, so sourceName is unused now.
-    SharePlus.instance.share(
-      ShareParams(text: ShareLink.shareText(itemOf())),
+  /// Share sheet with QR + link for this title, pinned to the
+  /// continue episode when there is one (the viewer can turn
+  /// the pin off in the sheet). The adult marker comes from
+  /// the same evidence Detail renders, so a proven-adult
+  /// title's link carries `ad=1` and gates on the recipient.
+  /// [sourceName] is unused: the link carries the item.
+  void share(
+    MediaDetail detail,
+    String sourceName, {
+    int? season,
+    Episode? episode,
+  }) {
+    final item = itemOf();
+    showDetailShareSheet(
+      contextOf(),
+      item: item,
+      adult: detailTitleAdult(item, detail),
+      season: season,
+      episode: episode,
+      snack: snack,
     );
   }
 

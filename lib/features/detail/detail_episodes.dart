@@ -41,12 +41,24 @@ class _EpisodesTab extends StatefulWidget {
     this.filmTitle,
     this.hasScheduledVideos = false,
     this.initialHighlightEpisodeId,
+    this.initialHighlightEpisodeNumber,
+    this.initialHighlightSeason,
   });
 
   /// Episode/chapter selected on the viewer's other device
   /// (cross-device handoff): outlined on open, exactly like a
   /// jump target, without auto-opening it.
   final String? initialHighlightEpisodeId;
+
+  /// Exact-episode deep link fallback: highlight the episode
+  /// with this number in the current season when the id is
+  /// absent or belongs to another source's id space.
+  final double? initialHighlightEpisodeNumber;
+
+  /// Season the link/handoff pinned. A number-only match is
+  /// only trusted inside that season (multi-season titles):
+  /// episode 7 of the wrong season is the wrong episode.
+  final int? initialHighlightSeason;
 
   /// The catalogue knows episodes exist but none are released yet — the empty
   /// state says "not yet aired" instead of "no episodes". Defaults off so
@@ -151,11 +163,34 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   @override
   void initState() {
     super.initState();
+    _highlightEpId = _resolveHighlight();
     _rangeIndex = _initialRange();
-    final handoffEpisode = widget.initialHighlightEpisodeId;
-    if (handoffEpisode != null) {
-      _highlightEpId = EpisodeId(handoffEpisode);
-    }
+  }
+
+  /// The episode a handoff/deep link asked to land on: exact
+  /// id first, then exact number inside the current season
+  /// (a recipient resolving through another source has
+  /// different ids for the same episode). Null when the list
+  /// has not landed yet or carries neither — the number/id
+  /// stay on the widget, so [didUpdateWidget] re-resolves
+  /// when the episodes arrive.
+  EpisodeId? _resolveHighlight() {
+    final numberTrusted =
+        !widget.hasMultipleSeasons ||
+        widget.initialHighlightSeason == null ||
+        widget.initialHighlightSeason == widget.currentSeason;
+    final resolved = resolveLinkedEpisode(
+      widget.seasonEps,
+      episodeId: widget.initialHighlightEpisodeId,
+      episodeNumber:
+          numberTrusted ? widget.initialHighlightEpisodeNumber : null,
+    );
+    if (resolved != null) return EpisodeId(resolved.id);
+    // Id named but not in this season's list yet (still
+    // loading, or another season): keep it outlined for when
+    // it lands, exactly as the handoff path always did.
+    final id = widget.initialHighlightEpisodeId;
+    return id == null ? null : EpisodeId(id);
   }
 
   @override
@@ -165,18 +200,35 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     // Season switched (or the episode set changed) → reset to the resume chunk.
     if (old.currentSeason != widget.currentSeason ||
         old.seasonEps.length != widget.seasonEps.length) {
+      // A handoff/deep-link episode stays outlined across the
+      // episode list landing (re-resolved by id, then number);
+      // ordinary jump highlights clear.
+      final resolved = _resolveHighlight();
+      final keepHighlight =
+          widget.initialHighlightEpisodeId != null ||
+          widget.initialHighlightEpisodeNumber != null;
+      _highlightEpId = keepHighlight ? resolved : null;
       _rangeIndex = _initialRange();
-      // A handoff-selected episode stays outlined across the
-      // episode list landing; ordinary jump highlights clear.
-      if (_highlightEpId?.value != widget.initialHighlightEpisodeId) {
-        _highlightEpId = null;
-      }
     }
   }
 
-  /// The chunk holding the resume episode, so the tab opens where the user left
+  /// The chunk holding the episode the tab should open on:
+  /// a handoff/deep-link target first (it must be VISIBLE,
+  /// not just outlined in a chunk nobody opened), then the
+  /// resume episode, so the tab opens where the user left
   /// off instead of always at episode 1.
   int _initialRange() {
+    final highlight = _highlightEpId;
+    if (highlight != null && widget.seasonEps.isNotEmpty) {
+      final local = _displayEps.indexWhere((e) => e.id == highlight.value);
+      if (local >= 0) {
+        return episodeRangeIndex(
+          local,
+          total: _displayEps.length,
+          reversed: _reverseList,
+        );
+      }
+    }
     if (!widget.hasAnyMark || widget.seasonEps.isEmpty) return 0;
     final resumeEp = widget.eps[widget.resumeIndex(widget.eps)];
     // Against the filtered display order so reversed lists open at the range
