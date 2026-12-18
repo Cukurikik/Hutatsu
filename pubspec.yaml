@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23736
+version: 2.3.7+23737
 
 environment:
   sdk: ^3.11.5
@@ -101,6 +101,8 @@ dependencies:
   media_kit_libs_video: ^1.0.5
 
   file_picker: ^12.1.2
+  # Parser SRT/VTT/TTML (MIT); ASS/libass lama tidak diganti.
+  subtitle: 0.1.4
 
   # Image caching
   cached_network_image: ^3.4.1
