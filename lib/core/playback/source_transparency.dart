@@ -152,10 +152,29 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
   // Percent-encoded payloads (%3A%2F%2F… is a URL in a trench
   // coat) never belong in a display label.
   if (RegExp(r'%[0-9A-Fa-f]{2}').hasMatch(s)) return null;
+  // Homoglyph dots/slashes (cdn․example․net, example．com／a9f3)
+  // are a host/path wearing a unicode costume; a display label
+  // never needs them, so refuse outright rather than normalize.
+  if (RegExp('[\u2024\uFF0E\u3002\uFF61\uFF0F\u2215\u29F8\uFF3C\u29F5]')
+      .hasMatch(s)) {
+    return null;
+  }
+  // An IP literal is a host, with or without a path/port tail.
+  if (RegExp(r'\b\d{1,3}(\.\d{1,3}){3}\b').hasMatch(s)) return null;
   // Domain-shaped token, with or without a path:
   // cdn.example.net, ex.co/a9f3. A dot between letters is the
   // tell; "Mr. Robot" (dot + space) and "5.1" (digits) pass.
+  // The spaced spellings "ex .co" / "ex. co" are the same host
+  // with the dot loosened; "Dr. Stone" (capitalized word after
+  // the dot) still passes.
   if (RegExp(r'[A-Za-z0-9-]\.[A-Za-z]{2,}').hasMatch(s)) return null;
+  if (RegExp(r'[A-Za-z0-9]\s+\.[A-Za-z]{2,}').hasMatch(s)) return null;
+  if (RegExp(r'[A-Za-z0-9]\.\s+[a-z]{2,3}(\s|/|$)').hasMatch(s)) {
+    return null;
+  }
+  // A middle-dot-joined host (cdn·example·net) is domain-shaped
+  // too; a spaced "A · B" separator is not.
+  if (RegExp(r'[A-Za-z0-9]\u00B7[A-Za-z0-9]').hasMatch(s)) return null;
   // Path-shaped value: a slash whose segments look like a path
   // (dotted segment, known media extension, or a long mixed
   // alphanumeric token segment) is a URL fragment, not a name.
@@ -164,6 +183,23 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
     for (final seg in s.split('/')) {
       final t = seg.trim();
       if (t.contains('.')) return null;
+      // Short path fragments are still paths: watch/abc123,
+      // embed/xyz. A path-word segment, or a short mixed
+      // alphanumeric token segment (abc123), is a URL fragment,
+      // not a name. "A / B" and "720p/1080p" still pass.
+      if (RegExp(
+        r'^(watch|embed|stream|streaming|play|player|video|episode|ep|hls|dash|manifest|master|index|file|files|download|api|v\d+)$',
+        caseSensitive: false,
+      ).hasMatch(t)) {
+        return null;
+      }
+      if (t.length >= 4 &&
+          RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(t) &&
+          RegExp(r'[0-9]').hasMatch(t) &&
+          RegExp(r'[A-Za-z]').hasMatch(t) &&
+          !RegExp(r'^\d{3,4}p$', caseSensitive: false).hasMatch(t)) {
+        return null;
+      }
       if (RegExp(
         r'\.(m3u8|mp4|mkv|webm|ts|vtt|srt|ass|json|html?)$',
         caseSensitive: false,
@@ -214,17 +250,18 @@ String? sanitizeQualityLabel(String? raw) {
       if (!_qualityToken.hasMatch(part.trim())) return null;
     }
   }
-  // Every space-separated word must look like quality vocabulary,
-  // not a stray host/token fragment riding along.
-  for (final word in s.split(' ')) {
+  // Every word must BE quality vocabulary, not a stray
+  // host/token fragment riding along: "1080p abc123",
+  // "1080p example-com" and "1080p cdn1" are refused, while
+  // "2160p Dolby Vision" / "1080p WEB-DL" / "4K HDR" pass.
+  // Alphanumeric and hyphenated words get no free pass.
+  for (final word in s.split(RegExp(r'[ /]+'))) {
     final w = word.replaceAll(RegExp(r'[()+]'), '');
     if (w.isEmpty) continue;
-    if (RegExp(r'^[A-Za-z]+$').hasMatch(w) &&
-        !_qualityToken.hasMatch(w) &&
-        !RegExp(
-          r'^(hdr|dolby|vision|atmos|hevc|avc|x264|x265|h264|h265|remux|proper|repack|internal|limited|extended|uncut)$',
-          caseSensitive: false,
-        ).hasMatch(w)) {
+    if (!RegExp(
+      r'^(\d{3,4}p\d{0,3}|\d{3,4}|4k|8k|uhd|fhd|hd|sd|cam|hdr10|hdr|hlg|sdr|dv|dolby|vision|atmos|hevc|avc|x264|x265|h264|h265|remux|proper|repack|internal|limited|extended|uncut|web|dl|web-dl|webrip|bluray|blu-ray|hdtv|dvdrip|bdrip|brrip|hdrip|dts|aac|ac3|eac3|flac|opus|10bit|8bit|imax|multi|dual|audio|sub|subs|hardsub|softsub)$',
+      caseSensitive: false,
+    ).hasMatch(w)) {
       return null;
     }
   }
@@ -373,6 +410,25 @@ String sourceTransparencyIdentityHash(
   ProfileId profileId,
 ) => sha256.convert(utf8.encode('$identityKey|$profileId')).toString();
 
+/// Whether [id] may be persisted as a source id. An id is an
+/// identifier (cs:Name, ani:123, hayase:tag/ext), never a host
+/// or path: cdn.example.net/path, example.com and a bare IP are
+/// refused, in record() and read() alike, so a smuggled or
+/// corrupt record cannot name a host back to the UI.
+bool _isStorableSourceId(String id) {
+  if (id.isEmpty || id.length > 200) return false;
+  if (id.contains(RegExp(r'[\s?&=#@\\]')) || id.contains('://')) {
+    return false;
+  }
+  // One ecosystem prefix (cs:, ani:, …) may precede the id
+  // proper; what follows must itself sanitize as a label, which
+  // refuses domain/path/IP shapes. A second colon does not
+  // sanitize, so it is refused too.
+  final rest = id.contains(':') ? id.substring(id.indexOf(':') + 1) : id;
+  if (rest.isEmpty) return false;
+  return sanitizeTransparencyLabel(rest, maxLength: 200) != null;
+}
+
 /// Per-owner+profile persistence for [LastSuccessfulSource].
 /// Records written by the old profile-only key are deliberately
 /// NOT read back: their owner cannot be proven, so they stay
@@ -416,15 +472,18 @@ class LastSuccessfulSourceStore {
     final name = sanitizeTransparencyLabel(
       nameRaw is String ? nameRaw : null,
     );
-    if (id is! String ||
-        id.isEmpty ||
-        id.length > 200 ||
-        name == null ||
-        sanitizeTransparencyLabel(id, maxLength: 200) == null &&
-            (id.contains(RegExp(r'[\s?&=#]')) || id.contains('://'))) {
+    if (id is! String || !_isStorableSourceId(id) || name == null) {
       return null;
     }
     final atRaw = m['atMs'];
+    // A non-finite or out-of-DateTime-range timestamp is a
+    // corrupt record: read back null, never throw converting it.
+    if (atRaw != null &&
+        (atRaw is! num ||
+            !atRaw.isFinite ||
+            atRaw.abs() > 8640000000000000)) {
+      return null;
+    }
     final atMs = atRaw is num ? atRaw.toInt() : null;
     final at = atMs == null
         ? null
@@ -458,13 +517,9 @@ class LastSuccessfulSourceStore {
       return;
     }
     final name = sanitizeTransparencyLabel(value.name);
-    // Bound + refuse URL-shaped ids: an id is an identifier,
-    // never a stream URL with a query string.
-    if (name == null ||
-        value.sourceId.isEmpty ||
-        value.sourceId.length > 200 ||
-        value.sourceId.contains(RegExp(r'[\s?&=#]')) ||
-        value.sourceId.contains('://')) {
+    // Bound + refuse host/path-shaped ids (same rule read()
+    // applies): an id is an identifier, never a stream URL.
+    if (name == null || !_isStorableSourceId(value.sourceId)) {
       return;
     }
     await box.put(_key(identityKey, profileId, titleKey), {
@@ -497,24 +552,38 @@ Duration? sourceProbeRateLimitRetryAfter(Object error) {
   final own = RegExp(r'rate_limited:(\d+)').firstMatch(text);
   if (own != null) return capped(own.group(1)!);
   final lower = text.toLowerCase();
-  // A bare "429" anywhere (episode 429, id 429, 429p) is NOT a
-  // rate limit. Require status context or the standard phrase.
-  final is429 =
-      RegExp(
-        r'(status\s*code|statuscode|http|response\s*code)(\s+of)?[:\s]*429\b',
-        caseSensitive: false,
-      ).hasMatch(text) ||
-      RegExp(r'\b429\s+too many requests', caseSensitive: false)
-          .hasMatch(text) ||
-      RegExp(r'"status"\s*:\s*429\b').hasMatch(text) ||
-      lower.contains('rate limit') ||
-      lower.contains('rate-limit') ||
-      lower.contains('too many requests');
-  if (!is429) return null;
   final retry = RegExp(
     r'retry[- ]after[:=]?\s*(\d+)',
     caseSensitive: false,
   ).firstMatch(text);
+  // A bare "429" anywhere (episode 429, id 429, 429p, the slug
+  // http429) is NOT a rate limit. Require reliable status
+  // context: a status phrase with a real separator, an HTTP
+  // status line (HTTP/1.1 429), a JSON status/code field, the
+  // standard phrase — or a Retry-After header on its own, which
+  // only a throttling response carries. The header's value is
+  // honored (the gate applies the 15m floor / 24h cap).
+  final is429 =
+      RegExp(
+        r'(status\s*code|statuscode|response\s*code)(\s+of)?\s*[:=]?\s*429\b',
+        caseSensitive: false,
+      ).hasMatch(text) ||
+      RegExp(r'\bhttp\s*[:=]\s*429\b', caseSensitive: false)
+          .hasMatch(text) ||
+      RegExp(r'\bhttp\s+429\b', caseSensitive: false).hasMatch(text) ||
+      RegExp(r'\bhttp/\d(?:\.\d)?\s+429\b', caseSensitive: false)
+          .hasMatch(text) ||
+      RegExp(r'\b429\s+too many requests', caseSensitive: false)
+          .hasMatch(text) ||
+      RegExp(
+        r'''["'](status|statuscode|status_code|code|httpstatus|http_status)["']\s*:\s*429\b''',
+        caseSensitive: false,
+      ).hasMatch(text) ||
+      lower.contains('rate limit') ||
+      lower.contains('rate-limit') ||
+      lower.contains('too many requests') ||
+      retry != null;
+  if (!is429) return null;
   return retry == null ? Duration.zero : capped(retry.group(1)!);
 }
 
@@ -571,15 +640,29 @@ class SourceProbeGate {
     _lastSweepBegin.removeWhere(
       (_, v) => t.difference(v) >= minSweepInterval,
     );
-    // Bound the bookkeeping maps too (insertion-order eviction).
+    // Bound the bookkeeping maps too. Expired entries went
+    // first (above); past the bound, evict the entry expiring
+    // soonest — never an active 429 cooldown while an expired
+    // or shorter one could go instead, and _nextAllowed /
+    // _lastSweepBegin are bounded like the rest.
     while (_cache.length > maxCacheEntries) {
       _cache.remove(_cache.keys.first);
     }
-    while (_cooldownUntil.length > 256) {
-      _cooldownUntil.remove(_cooldownUntil.keys.first);
-    }
+    _boundByExpiry(_cooldownUntil, 256);
+    _boundByExpiry(_nextAllowed, 256);
+    _boundByExpiry(_lastSweepBegin, 256);
     while (_failures.length > 256) {
       _failures.remove(_failures.keys.first);
+    }
+  }
+
+  static void _boundByExpiry(Map<String, DateTime> map, int max) {
+    while (map.length > max) {
+      var soonest = map.keys.first;
+      for (final e in map.entries) {
+        if (e.value.isBefore(map[soonest]!)) soonest = e.key;
+      }
+      map.remove(soonest);
     }
   }
 
@@ -821,8 +904,12 @@ class SourceTransparencyRunner {
                 checkedAt: gate.now(),
               );
             } else if (event.checking) {
+              // Being re-asked: last check's quality/subtitles
+              // are stale evidence, not this check's answer.
               rows[event.id] = row.copyWith(
                 health: SourceTransparencyHealth.checking,
+                clearQualities: true,
+                clearSubtitleLanguages: true,
               );
             } else if (event.skipped) {
               rows[event.id] = row.copyWith(
@@ -832,8 +919,14 @@ class SourceTransparencyRunner {
                 checkedAt: gate.now(),
               );
             } else if (event.hasEpisode) {
+              // Available, but quality/subtitles are unknown
+              // until links resolve — and past the resolve cap
+              // they stay unknown, never last check's labels
+              // under a fresh checkedAt.
               rows[event.id] = row.copyWith(
                 health: SourceTransparencyHealth.available,
+                clearQualities: true,
+                clearSubtitleLanguages: true,
                 checkedAt: gate.now(),
               );
               if (!available.contains(event.id)) available.add(event.id);
@@ -905,6 +998,8 @@ class SourceTransparencyRunner {
         resolved++;
         rows[id] = row.copyWith(
           health: SourceTransparencyHealth.checking,
+          clearQualities: true,
+          clearSubtitleLanguages: true,
         );
         publish();
         try {

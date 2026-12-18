@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -72,5 +73,97 @@ void main() {
     expect(ids, contains(SourceId('cs:AdultSource')));
     expect(ids, contains(SourceId('cs:TypedAdult')));
     expect(ids, isNot(contains(SourceId('cs:CleanSource'))));
+  });
+  // Fixer-2 M-2: the catalog flag must be seen even when the
+  // repo belongs to another profile than the plugin's owner,
+  // and when a second repo flags a same-internalName plugin.
+  test('repo of profile A flags plugin owned by profile B, '
+      'types empty', () async {
+    await ProfileSources.init();
+    final profiles = ProfileSources(activeProfileId: () => 'profileB');
+    await profiles.setUsesPrimary(const ProfileId('profileA'), false);
+    await profiles.setUsesPrimary(const ProfileId('profileB'), false);
+    const repoUrl = 'https://repo.example/plugins.json';
+    await profiles.addOwner(
+      ProfileSources.nsCsRepo,
+      repoUrl,
+      alreadyOnDevice: false,
+      forProfile: const ProfileId('profileA'),
+    );
+    await profiles.addOwner(
+      ProfileSources.nsCs,
+      'AdultPlug',
+      alreadyOnDevice: false,
+      forProfile: const ProfileId('profileB'),
+    );
+    final box = Hive.box(CloudStreamManager.boxName);
+    await box.put('repos', [
+      {
+        'url': repoUrl,
+        'name': 'Repo',
+        'files': ['AdultPlug@1'],
+        'catalog': [
+          {
+            'internalName': 'AdultPlug',
+            'name': 'AdultPlug',
+            'url': 'https://repo.example/AdultPlug.cs3',
+            'version': 1,
+            'tvTypes': ['NSFW'],
+          },
+        ],
+      },
+    ]);
+    final cs = CloudStreamManager(profiles: profiles);
+    await cs.loadInstalled();
+    cs.rebuildFromForTest([
+      api('AdultSource', 'AdultPlug@1', types: const []),
+    ]);
+    expect(cs.nsfwSourceIds(), contains(SourceId('cs:AdultSource')));
+  });
+
+  test('second repo flagging same internalName is seen; '
+      'tagged clean copy from first repo is not flagged', () async {
+    String tag(String url) {
+      final s = url.toLowerCase();
+      var h = 0;
+      for (var i = 0; i < s.length; i++) {
+        h = (31 * h + s.codeUnitAt(i)) & 0xFFFFFFFF;
+      }
+      return h.toRadixString(16);
+    }
+
+    const repo1 = 'https://one.example/plugins.json';
+    const repo2 = 'https://two.example/plugins.json';
+    Map<String, dynamic> repo(String url, List<String> tvTypes) => {
+      'url': url,
+      'name': url,
+      'files': ['Plug@1'],
+      'catalog': [
+        {
+          'internalName': 'Plug',
+          'name': 'Plug',
+          'url': 'https://x.example/Plug.cs3',
+          'version': 1,
+          'tvTypes': tvTypes,
+        },
+      ],
+    };
+    final box = Hive.box(CloudStreamManager.boxName);
+    await box.put('repos', [
+      repo(repo1, const ['Movie']),
+      repo(repo2, const ['NSFW']),
+    ]);
+    final cs = CloudStreamManager();
+    await cs.loadInstalled();
+    cs.rebuildFromForTest([
+      api('CleanCopy', 'Plug@1@${tag(repo1)}', types: const []),
+      api('AdultCopy', 'Plug@1@${tag(repo2)}', types: const []),
+      api('LegacyCopy', 'Plug@1', types: const []),
+    ]);
+    final ids = cs.nsfwSourceIds();
+    expect(ids, contains(SourceId('cs:AdultCopy')));
+    // Legacy un-tagged cannot be told apart by repo: fail-closed.
+    expect(ids, contains(SourceId('cs:LegacyCopy')));
+    expect(ids, isNot(contains(SourceId('cs:CleanCopy'))));
   });
 }

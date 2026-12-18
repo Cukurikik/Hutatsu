@@ -646,4 +646,274 @@ void main() {
       expect(store.read('', const ProfileId('default'), 'tk3'), isNull);
     });
   });
+
+  group('fixer-2 regressions', () {
+    test('M-3: IP/homoglyph/spaced-domain/short-path labels refused, '
+        'legit labels pass', () {
+      for (final bad in [
+        '192.168.1.1',
+        '192.168.1.1/hls',
+        'cdn\u2024example\u2024net',
+        'example\uFF0Ecom\uFF0Fa9f3',
+        'cdn\u00B7example\u00B7net',
+        'ex .co',
+        'ex. co',
+        'watch/abc123',
+        'embed/xyz',
+        'foo/abc123',
+      ]) {
+        expect(sanitizeTransparencyLabel(bad), isNull, reason: bad);
+      }
+      for (final good in [
+        'Bahasa Indonesia',
+        'Dr. Stone',
+        'Português (Brasil)',
+        'pt-BR',
+        'A / B',
+      ]) {
+        expect(sanitizeTransparencyLabel(good), good, reason: good);
+      }
+    });
+
+    test('M-3: quality words must be quality vocabulary', () {
+      for (final bad in [
+        '1080p abc123',
+        '1080p example-com',
+        '1080p cdn1',
+        '1080p 192.168.1.1',
+      ]) {
+        expect(sanitizeQualityLabel(bad), isNull, reason: bad);
+      }
+      for (final good in [
+        '2160p Dolby Vision',
+        '1080p WEB-DL',
+        '720p/1080p',
+        '4K HDR',
+      ]) {
+        expect(sanitizeQualityLabel(good), good, reason: good);
+      }
+    });
+
+    test('M-4: status-line/JSON/header-only 429 recognized, '
+        'slug/bare 429 not', () {
+      expect(
+        sourceProbeRateLimitRetryAfter('HTTP/1.1 429'),
+        Duration.zero,
+      );
+      expect(
+        sourceProbeRateLimitRetryAfter('HTTP/2 429 Too Many Requests'),
+        Duration.zero,
+      );
+      expect(
+        sourceProbeRateLimitRetryAfter('{"statusCode":429}'),
+        Duration.zero,
+      );
+      expect(
+        sourceProbeRateLimitRetryAfter('{"code":429}'),
+        Duration.zero,
+      );
+      expect(
+        sourceProbeRateLimitRetryAfter('retry-after: 60'),
+        const Duration(seconds: 60),
+      );
+      expect(
+        sourceProbeRateLimitRetryAfter('Retry-After: 999999999'),
+        SourceProbeGate.maxRateLimitCooldown,
+      );
+      expect(sourceProbeRateLimitRetryAfter('http429'), isNull);
+      expect(sourceProbeRateLimitRetryAfter('show http429 slug'), isNull);
+      expect(sourceProbeRateLimitRetryAfter('episode 429'), isNull);
+    });
+
+    test('LOW: prune evicts expired/shortest cooldown first, '
+        'bounds backoff map', () {
+      final clock = FakeClock(DateTime(2026, 12, 18, 12));
+      final gate = SourceProbeGate(clock: clock);
+      // Longest cooldown inserted FIRST: insertion-order
+      // eviction would drop it; expiry-order must keep it.
+      gate.noteRateLimited(
+        EntityId('long'),
+        retryAfter: const Duration(hours: 24),
+      );
+      for (var i = 0; i < 300; i++) {
+        gate.noteRateLimited(EntityId('s$i'));
+      }
+      expect(gate.isCoolingDown(EntityId('long')), isTrue);
+      final cooling = [
+        for (var i = 0; i < 300; i++)
+          if (gate.isCoolingDown(EntityId('s$i'))) i,
+      ];
+      expect(cooling.length, lessThanOrEqualTo(255));
+      // Backoff bookkeeping is bounded too.
+      for (var i = 0; i < 300; i++) {
+        gate.tryBegin('k$i', force: true)?.fail();
+      }
+      gate.cached('prune-trigger');
+      final backingOff = [
+        for (var i = 0; i < 300; i++)
+          if (gate.backoffUntil('k$i') != null) i,
+      ];
+      expect(backingOff.length, lessThanOrEqualTo(256));
+    });
+
+    test('LOW: available past resolve cap and checking clear '
+        'stale quality/subtitles', () async {
+      final clock = FakeClock(DateTime(2026, 12, 18, 12));
+      final gate = SourceProbeGate(clock: clock);
+      final runner = SourceTransparencyRunner(gate: gate);
+      SourceTransparencyRow stale(String id) => SourceTransparencyRow(
+        sourceId: EntityId(id),
+        name: id,
+        health: SourceTransparencyHealth.available,
+        qualities: const ['2160p'],
+        subtitleLanguages: const ['English'],
+        checkedAt: DateTime(2026, 12, 18, 11),
+      );
+      final snap = await runner.run(
+        key: 'k',
+        initialRows: [stale('a'), stale('b'), stale('c'), stale('d')],
+        full: true,
+        force: true,
+        cancelled: () => false,
+        probeStream: () => Stream.fromIterable([
+          for (final id in ['a', 'b', 'c', 'd'])
+            (
+              id: EntityId(id),
+              checking: false,
+              skipped: false,
+              hasEpisode: true,
+              rateLimited: false,
+              retryAfter: null,
+            ),
+        ]),
+        resolveStreams: (_) async => [stream('720p')],
+      );
+      // d is available but past the 3-resolve cap: unknown
+      // quality, not last check's 2160p under a fresh time.
+      final d = snap!.rows[3];
+      expect(d.health, SourceTransparencyHealth.available);
+      expect(d.qualities, isNull);
+      expect(d.subtitleLanguages, isNull);
+      expect(d.checkedAt, DateTime(2026, 12, 18, 12));
+
+      final clock2 = FakeClock(DateTime(2026, 12, 18, 12));
+      final runner2 = SourceTransparencyRunner(
+        gate: SourceProbeGate(clock: clock2),
+      );
+      final snap2 = await runner2.run(
+        key: 'k',
+        initialRows: [stale('a')],
+        full: true,
+        force: true,
+        cancelled: () => false,
+        probeStream: () => Stream.fromIterable([
+          (
+            id: EntityId('a'),
+            checking: true,
+            skipped: false,
+            hasEpisode: false,
+            rateLimited: false,
+            retryAfter: null,
+          ),
+        ]),
+        resolveStreams: (_) async => [stream('720p')],
+      );
+      expect(snap2!.rows.single.health, SourceTransparencyHealth.unknown);
+      expect(snap2.rows.single.qualities, isNull);
+      expect(snap2.rows.single.subtitleLanguages, isNull);
+    });
+  });
+
+  group('fixer-2 store regressions', () {
+    late Directory tmp;
+    late LastSuccessfulSourceStore store;
+    setUp(() async {
+      tmp = await Directory.systemTemp.createTemp('src_transparency3');
+      Hive.init(tmp.path);
+      await LastSuccessfulSourceStore.init();
+      store = LastSuccessfulSourceStore(
+        clock: FakeClock(DateTime(2026, 12, 18, 12)),
+      );
+    });
+    tearDown(() async {
+      await Hive.deleteFromDisk();
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    });
+
+    test('LOW: domain/path sourceId refused in record and read; '
+        'ecosystem ids pass', () async {
+      await store.record(
+        'ownerA:default',
+        const ProfileId('default'),
+        'tk',
+        LastSuccessfulSource(
+          sourceId: EntityId('cdn.example.net/path'),
+          name: 'Bad',
+        ),
+      );
+      expect(
+        store.read('ownerA:default', const ProfileId('default'), 'tk'),
+        isNull,
+      );
+      await store.record(
+        'ownerA:default',
+        const ProfileId('default'),
+        'tk',
+        LastSuccessfulSource(
+          sourceId: EntityId('cs:AdultSource'),
+          name: 'Good',
+          at: DateTime(2026, 12, 18, 11),
+        ),
+      );
+      expect(
+        store
+            .read('ownerA:default', const ProfileId('default'), 'tk')
+            ?.sourceId,
+        EntityId('cs:AdultSource'),
+      );
+      // Pre-seeded corrupt record with a host-shaped id: read
+      // applies the same validation as record.
+      final box = Hive.box(LastSuccessfulSourceStore.boxName);
+      final key = box.keys.first;
+      await box.put(key, {
+        'sourceId': 'cdn.example.net/path',
+        'name': 'Bad',
+        'quality': '1080p',
+        'atMs': DateTime(2026, 12, 18, 11).millisecondsSinceEpoch,
+      });
+      expect(
+        store.read('ownerA:default', const ProfileId('default'), 'tk'),
+        isNull,
+      );
+    });
+
+    test('LOW: non-finite/huge atMs reads back null, never throws',
+        () async {
+      await store.record(
+        'ownerA:default',
+        const ProfileId('default'),
+        'tk',
+        LastSuccessfulSource(
+          sourceId: EntityId('a'),
+          name: 'A',
+          at: DateTime(2026, 12, 18, 11),
+        ),
+      );
+      final box = Hive.box(LastSuccessfulSourceStore.boxName);
+      final key = box.keys.first;
+      for (final badAt in [double.nan, double.infinity, 1e30, -1e30]) {
+        await box.put(key, {
+          'sourceId': 'a',
+          'name': 'A',
+          'quality': '1080p',
+          'atMs': badAt,
+        });
+        expect(
+          store.read('ownerA:default', const ProfileId('default'), 'tk'),
+          isNull,
+          reason: '$badAt',
+        );
+      }
+    });
+  });
 }

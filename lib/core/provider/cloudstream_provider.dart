@@ -1223,26 +1223,47 @@ class CloudStreamManager extends ChangeNotifier {
 
   /// Source ids of installed plugins flagged NSFW — by the
   /// loaded source's own TvTypes or by its repo catalog entry
-  /// ([CsPluginMeta.isNsfw], matched on internalName within the
-  /// owning repo group). Consumers that must hide adult sources
-  /// while the 18+ toggle is off filter these out; absence of a
-  /// flag is not a clean claim (a plugin can lie by omission).
+  /// ([CsPluginMeta.isNsfw], matched on internalName). Consumers
+  /// that must hide adult sources while the 18+ toggle is off
+  /// filter these out; absence of a flag is not a clean claim
+  /// (a plugin can lie by omission).
+  ///
+  /// Enumerated over EVERY repo on the device
+  /// ([repoGroupsAll]), never the active profile's view: an
+  /// NSFW flag is a safety property, not a visibility one. A
+  /// repo owned by profile A whose plugin is owned by profile
+  /// B (types empty) still flags that source for B, and a
+  /// same-internalName plugin flagged in a second repo is
+  /// seen even when the first repo's group claimed the name.
+  /// A tagged plugin file matches only its own repo's catalog;
+  /// a legacy un-tagged file cannot be told apart by repo, so
+  /// any repo flagging its internalName flags it (fail-closed
+  /// hiding, never fail-open showing).
   Set<SourceId> nsfwSourceIds() {
     final ids = <SourceId>{
       for (final p in _providers.values)
         if (p.isNsfw) p.sourceId,
     };
-    for (final group in repoGroups) {
+    for (final group in repoGroupsAll) {
       final flagged = {
         for (final m in group.catalog)
           if (m.isNsfw) m.internalName.toLowerCase(),
       };
       if (flagged.isEmpty) continue;
-      for (final p in group.sources) {
-        final internal = p.sourcePlugin?.split('@').first.toLowerCase();
-        if (internal != null && flagged.contains(internal)) {
-          ids.add(p.sourceId);
+      final repoTag = group.url.isEmpty
+          ? null
+          : _csRepoTag(RepoUrl(group.url));
+      for (final p in _providers.values) {
+        final sp = p.sourcePlugin;
+        if (sp == null) continue;
+        if (!flagged.contains(sp.split('@').first.toLowerCase())) {
+          continue;
         }
+        final tagged = '@'.allMatches(sp).length >= 2;
+        if (tagged && (repoTag == null || !sp.endsWith('@$repoTag'))) {
+          continue;
+        }
+        ids.add(p.sourceId);
       }
     }
     return ids;

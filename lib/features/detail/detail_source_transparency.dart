@@ -37,7 +37,6 @@ import '../../core/stremio/stremio_ref.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
-import '../../core/zmode/match_store.dart';
 import '../../core/zmode/playback_resolver.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
@@ -224,40 +223,59 @@ class _DetailSourceTransparencyState
     return [for (final c in all) if (!nsfw.contains(c.id)) c];
   }
 
-  /// The one source a non-Z-Mode episode resolves through.
-  /// Never the zm pseudo-source: asking the catalogue for
-  /// that sweeps every candidate, which an auto-check must
-  /// never do. A metadata title whose episode URL is not a
-  /// zm URL resolves through its matched source only.
+  /// The one source a non-Z-Mode episode resolves through:
+  /// the detail's own source, else the item's. Never the zm
+  /// pseudo-source (asking the catalogue for that sweeps
+  /// every candidate, which an auto-check must never do),
+  /// and never MatchStore.bestFor: that record is global
+  /// (pin / last-played / any match, no owner+profile
+  /// scoping), so another account's source would become this
+  /// context's candidate and then its recorded
+  /// last-successful — laundering across accounts. A
+  /// metadata title with no direct source simply has no
+  /// direct candidate here.
   SourceId? _directSourceId() {
     final detailId = widget.detail.sourceId;
     if (detailId.isNotEmpty && detailId != ZmodeIds.sourceId) {
       return detailId;
     }
-    if (sl.isRegistered<MatchStore>()) {
-      final canonical = ZmodeIds.parseShow(widget.item.url);
-      final matched = canonical == null
-          ? null
-          : sl<MatchStore>().bestFor(canonical)?.sourceId;
-      if (matched != null && matched.isNotEmpty) return matched;
-    }
     final itemId = widget.item.sourceId;
     return itemId.isNotEmpty && itemId != ZmodeIds.sourceId ? itemId : null;
   }
 
+  /// The one source an auto-check may probe. Non-Z-Mode: the
+  /// current (only) candidate. Z-Mode: only this context's
+  /// own recorded last-successful source, when still a
+  /// visible candidate — that record is owner+profile scoped,
+  /// unlike the global MatchStore bestFor/lastPlayed, which
+  /// must never pick (or become) another viewer's source.
+  /// No scoped record means no auto-probe; the check button's
+  /// full sweep remains available.
   EntityId? _autoSource(List<({EntityId id, String name})> candidates) {
     if (widget.autoSourceOverride != null) return widget.autoSourceOverride;
     if (!_isZMode) {
       return candidates.isEmpty ? null : candidates.first.id;
     }
-    if (!sl.isRegistered<MatchStore>()) return null;
-    final canonical = ZmodeIds.parseShow(widget.item.url);
-    if (canonical == null) return null;
-    final matched = sl<MatchStore>().bestFor(canonical)?.sourceId;
-    if (matched == null) return null;
-    return candidates.any((c) => c.id == EntityId(matched))
-        ? EntityId(matched)
+    final last = _last;
+    if (last == null) return null;
+    return candidates.any((c) => c.id == last.sourceId)
+        ? last.sourceId
         : null;
+  }
+
+  /// Rows for [candidates] in candidate order, reusing the
+  /// existing row for a source still visible and dropping
+  /// rows for sources no longer candidates (filtered out,
+  /// uninstalled, context changed). A check must never run
+  /// on, or resurrect, a stale row set.
+  List<SourceTransparencyRow> _reconcileRows(
+    List<({EntityId id, String name})> candidates,
+    List<SourceTransparencyRow> existing,
+  ) {
+    final byId = {for (final r in existing) r.sourceId: r};
+    return [
+      for (final c in candidates) byId[c.id] ?? _initialRow(c),
+    ];
   }
 
   SourceTransparencyRow _initialRow(({EntityId id, String name}) c) {
@@ -330,15 +348,11 @@ class _DetailSourceTransparencyState
     var rows = [for (final c in candidates) _initialRow(c)];
     final cached = _gate.cached(_checkKey(ctx));
     if (cached != null) {
-      // Re-filter the cache through today's visibility: a row
+      // Reconcile the cache with today's candidates: a row
       // cached while the 18+ toggle was on must not reappear
-      // after it was turned off.
-      final visible = {for (final c in candidates) c.id};
-      rows = [
-        for (final r in cached.rows)
-          if (visible.contains(r.sourceId)) r,
-      ];
-      if (rows.isEmpty) rows = [for (final c in candidates) _initialRow(c)];
+      // after it was turned off, and a candidate added since
+      // gets its own unknown row instead of vanishing.
+      rows = _reconcileRows(candidates, cached.rows);
     }
     _rows = _markLast(rows);
     if (scheduleAuto && cached == null && widget.episode != null) {
@@ -510,9 +524,9 @@ class _DetailSourceTransparencyState
     final runner = SourceTransparencyRunner(gate: _gate);
     final snapshot = await runner.run(
       key: _checkKey(ctx),
-      initialRows: _rows.isEmpty
-          ? [for (final c in candidates) _initialRow(c)]
-          : _rows,
+      // Reconciled against the candidates visible NOW, never
+      // the raw _rows a previous context/candidate set left.
+      initialRows: _reconcileRows(candidates, _rows),
       resolveStreams: _resolveStreams,
       probeStream: full && (_isZMode || widget.probeOverride != null)
           ? () => _probeStream(candidates)!

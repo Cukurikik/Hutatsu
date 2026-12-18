@@ -1,5 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/zmode/match_store.dart';
+import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/media_item.dart';
@@ -272,4 +278,217 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(resolves, 2, reason: 'account B must not reuse A cache');
   });
+  // Fixer-2 M-1: the global MatchStore (pin/last-played/any
+  // match, no owner+profile scoping) must never pick this
+  // context's direct candidate or auto-probe source — that
+  // laundered account A's source into account B's recorded
+  // last-successful. Only the current source, or this
+  // context's own scoped last-successful, may auto-probe.
+  group('M-1 global match never launders across accounts', () {
+    late Directory dir;
+    late MatchStore matchStore;
+
+    Widget zmHarness({
+      required Future<List<VideoSource>> Function(EntityId) resolve,
+      LastSuccessfulSourceStore? store,
+      List<({EntityId id, String name})>? candidates,
+      String itemUrl = 'zm://anime/123',
+      String epUrl = 'zm://anime/123/ep/1',
+      SourceId sourceId = const SourceId('zm'),
+    }) {
+      final item = MediaItem(
+        id: EntityId('show1'),
+        title: 'Show',
+        url: WebUrl(itemUrl),
+        type: ProviderType.anime,
+        sourceId: sourceId,
+      );
+      final ep = Episode(
+        id: EntityId('ep1'),
+        title: 'Episode 1',
+        number: 1,
+        url: WebUrl(epUrl),
+      );
+      final detail = MediaDetail(
+        id: EntityId('show1'),
+        title: 'Show',
+        url: WebUrl(itemUrl),
+        type: ProviderType.anime,
+        sourceId: sourceId,
+        episodes: [ep],
+      );
+      return MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DetailSourceTransparency(
+              item: item,
+              detail: detail,
+              episode: ep,
+              category: 'sub',
+              contextOverride: ctx(identityKey: 'ownerB:default'),
+              candidatesOverride: candidates,
+              resolveOverride: resolve,
+              gateOverride: SourceProbeGate(),
+              storeOverride: store ?? LastSuccessfulSourceStore(),
+              autoDelay: Duration.zero,
+            ),
+          ),
+        ),
+      );
+    }
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('detail_transparency_m1');
+      Hive.init(dir.path);
+      matchStore = await MatchStore.open();
+      // Account A played this title through src-x: the global
+      // record bestFor would have handed to account B.
+      const canonical = ZCanonical(ZKind.anime, EntityId('123'));
+      await matchStore.save(
+        canonical,
+        const SourceMatch(
+          sourceId: SourceId('src-x'),
+          showUrl: ShowUrl('https://x.example/show'),
+          showId: ShowId('x1'),
+          showTitle: 'Show',
+          pinned: false,
+        ),
+      );
+      await matchStore.rememberLastPlayed(
+        canonical,
+        const SourceId('src-x'),
+      );
+      if (sl.isRegistered<MatchStore>()) sl.unregister<MatchStore>();
+      sl.registerSingleton<MatchStore>(matchStore);
+    });
+
+    tearDown(() async {
+      if (sl.isRegistered<MatchStore>()) sl.unregister<MatchStore>();
+      await Hive.close();
+      await dir.delete(recursive: true);
+    });
+
+    testWidgets('zm auto-check probes nothing without a scoped '
+        'last-successful, despite global match', (tester) async {
+      final resolved = <String>[];
+      await tester.pumpWidget(
+        zmHarness(
+          candidates: const [
+            (id: EntityId('src-x'), name: 'Source X'),
+            (id: EntityId('src-y'), name: 'Source Y'),
+          ],
+          resolve: (id) async {
+            resolved.add(id);
+            return [VideoSource(url: WebUrl('https://cdn.example/v.m3u8'), quality: '720p')];
+          },
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump();
+      expect(resolved, isEmpty);
+      expect(find.textContaining('Not checked yet'), findsWidgets);
+    });
+
+    testWidgets('zm auto-check probes only the scoped '
+        'last-successful source', (tester) async {
+      final resolved = <String>[];
+      await tester.pumpWidget(
+        zmHarness(
+          candidates: const [
+            (id: EntityId('src-x'), name: 'Source X'),
+            (id: EntityId('src-y'), name: 'Source Y'),
+          ],
+          store: _ScopedStore(
+            const LastSuccessfulSource(
+              sourceId: EntityId('src-y'),
+              name: 'Source Y',
+            ),
+          ),
+          resolve: (id) async {
+            resolved.add(id);
+            return [VideoSource(url: WebUrl('https://cdn.example/v.m3u8'), quality: '720p')];
+          },
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump();
+      expect(resolved, ['src-y']);
+    });
+
+    testWidgets('direct candidate never comes from the global '
+        'match', (tester) async {
+      final resolved = <String>[];
+      await tester.pumpWidget(
+        zmHarness(
+          // Metadata title, non-zm episode, no direct source:
+          // candidates must be empty, not src-x from bestFor.
+          itemUrl: 'zm://anime/123',
+          epUrl: 'https://x.example/show/ep1',
+          resolve: (id) async {
+            resolved.add(id);
+            return const [];
+          },
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump();
+      expect(resolved, isEmpty);
+      expect(find.textContaining('src-x'), findsNothing);
+      expect(find.textContaining('Source X'), findsNothing);
+    });
+  });
+
+  testWidgets('LOW: check reconciles stale rows against current '
+      'candidates', (tester) async {
+    final gate = SourceProbeGate();
+    Future<List<VideoSource>> resolve(EntityId id) async => [
+      VideoSource(url: WebUrl('https://cdn.example/v.m3u8'), quality: '720p'),
+    ];
+    Stream<SourceProbeEvent> probe() => Stream.fromIterable([
+      (id: EntityId('src-b'), checking: false, skipped: false, hasEpisode: true, rateLimited: false, retryAfter: null),
+      (id: EntityId('src-c'), checking: false, skipped: false, hasEpisode: true, rateLimited: false, retryAfter: null),
+    ]);
+    await tester.pumpWidget(
+      harness(context: ctx(), resolve: resolve, gate: gate),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.textContaining('Source A'), findsWidgets);
+    // Candidate set changes (src-a filtered out, src-c added)
+    // without an item/episode change; the check must run on
+    // the reconciled set, not the stale rows.
+    await tester.pumpWidget(
+      harness(
+        context: ctx(),
+        resolve: resolve,
+        gate: gate,
+        probe: probe,
+        candidates: const [
+          (id: EntityId('src-b'), name: 'Source B'),
+          (id: EntityId('src-c'), name: 'Source C'),
+        ],
+        autoSource: EntityId('src-b'),
+      ),
+    );
+    await tester.tap(find.text('Check sources'));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Source C'), findsWidgets);
+    // No stale src-a ROW (the last-successful banner naming it
+    // is revalidated when the check finishes, separately).
+    expect(find.text('Source A'), findsNothing);
+  });
+}
+
+/// A last-successful store with one scoped record, no Hive.
+class _ScopedStore extends LastSuccessfulSourceStore {
+  _ScopedStore(this.value);
+  final LastSuccessfulSource value;
+
+  @override
+  LastSuccessfulSource? read(
+    String identityKey,
+    ProfileId profileId,
+    String titleKey,
+  ) => value;
 }
