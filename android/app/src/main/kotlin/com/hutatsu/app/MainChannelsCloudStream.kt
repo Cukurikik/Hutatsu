@@ -3,11 +3,13 @@ package com.hutatsu.app
 import android.content.Intent
 import androidx.work.Constraints
 import androidx.work.NetworkType
+import androidx.work.BackoffPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.hutatsu.app.cloudstream.RepoManager
 import com.hutatsu.app.cloudstream.SubscriptionWorker
 import io.flutter.embedding.engine.FlutterEngine
+import java.util.concurrent.TimeUnit
 import io.flutter.plugin.common.MethodChannel
 
 // Extracted from MainActivity (god file ronde 5): extension functions
@@ -242,6 +244,9 @@ internal fun MainActivity.registerCloudStreamChannel(flutterEngine: FlutterEngin
                     runCatching {
                         WorkManager.getInstance(applicationContext).enqueue(
                             OneTimeWorkRequestBuilder<SubscriptionWorker>()
+                                .setBackoffCriteria(
+                                    BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES,
+                                )
                                 .setConstraints(
                                     Constraints.Builder()
                                         .setRequiredNetworkType(NetworkType.CONNECTED)

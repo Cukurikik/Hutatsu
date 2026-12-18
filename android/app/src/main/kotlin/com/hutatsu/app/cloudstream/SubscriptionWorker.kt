@@ -28,8 +28,21 @@ class SubscriptionWorker(ctx: Context, params: WorkerParameters) :
     CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        runCatching { check() }
-        Result.success() // best-effort — never fail/retry-storm on a dead source
+        // Per-source failures are swallowed inside check() (a dead
+        // source must never retry-storm). An unexpected failure of
+        // the run itself (prefs unreadable, host construction) is
+        // transient until proven otherwise: ask WorkManager to
+        // retry with the exponential backoff set on the request,
+        // capped so a permanently broken state gives up instead
+        // of waking the device forever. The next periodic run is
+        // the honest fallback either way — Android decides if and
+        // when any of this runs (Doze / standby / force-stop).
+        val outcome = runCatching { check() }
+        when {
+            outcome.isSuccess -> Result.success()
+            runAttemptCount < MAX_RETRIES -> Result.retry()
+            else -> Result.success()
+        }
     }
 
     private fun check() {
@@ -134,6 +147,7 @@ class SubscriptionWorker(ctx: Context, params: WorkerParameters) :
     }
 
     companion object {
+        const val MAX_RETRIES = 3
         const val CHANNEL = "zangetsu_new_episodes"
         const val PENDING_KEY = "pending_alerts"
     }
