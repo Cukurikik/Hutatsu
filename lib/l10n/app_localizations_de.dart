@@ -7276,7 +7276,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Einige Downloads haben unbekannte Größe; intelligente pausieren, bis Größen bekannt sind oder das Budget steigt. Manuelle gehen weiter.';
+      'Einige Downloads haben unbekannte Größe; intelligente pausieren, bis Größen bekannt sind oder das Budget ausgeschaltet wird. Manuelle gehen weiter.';
 
   @override
   String get smartLimitsNote =>

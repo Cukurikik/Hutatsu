@@ -641,7 +641,11 @@ void main() {
       expect(numbers(p), [6]);
     });
 
-    test('B7 failed and canceled items occupy no budget', () {
+    test('B7 failed/canceled partial bytes occupy budget', () {
+      // Behaviour changed deliberately (review 21:06): a failed or
+      // canceled download leaves real partial bytes on disk (.part
+      // pages / partial MP4), so its measured partial counts toward
+      // the budget instead of reading as 0/free.
       final p = plan(
         prefs: const SmartDownloadPrefs(
             enabled: true, count: 1, budgetBytes: 100),
@@ -653,8 +657,126 @@ void main() {
         ],
         shows: [show(estimates: {'e6.0': 50})],
       );
-      expect(p.budgetUsageBytes, 0);
-      expect(numbers(p), [6]);
+      expect(p.budgetUsageBytes, 19998);
+      expect(p.budgetExceeded, isTrue);
+      expect(p.enqueue, isEmpty);
+      expect(p.holds.values, contains(SmartHoldReason.budgetExceeded));
+      // A small measured partial plus a fitting estimate still starts.
+      final fits = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 100),
+        items: [
+          item(id: 'f', status: SmartItemStatus.failed, bytes: 40,
+              number: 1),
+        ],
+        shows: [show(estimates: {'e6.0': 50})],
+      );
+      expect(fits.budgetUsageBytes, 40);
+      expect(numbers(fits), [6]);
+    });
+
+    test('B7b unmeasured failed/canceled partial is unknown, not free',
+        () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 100000),
+        items: [
+          item(id: 'f', status: SmartItemStatus.failed, bytes: 0,
+              number: 1),
+          item(id: 'x', status: SmartItemStatus.canceled, bytes: 0,
+              number: 2),
+          // Unsupported never landed bytes: still occupies nothing.
+          item(id: 'u', status: SmartItemStatus.unsupported, bytes: 0,
+              number: 3),
+        ],
+        shows: [show(estimates: {'e6.0': 50})],
+      );
+      expect(p.budgetUnknownCount, 2);
+      expect(p.enqueue, isEmpty);
+      expect(
+          p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+      // Without a budget the same items do not hold anything.
+      expect(numbers(plan(items: [
+        item(id: 'f', status: SmartItemStatus.failed, bytes: 0,
+            number: 1),
+      ])), [6, 7, 8]);
+    });
+
+    test('B8 unexecuted eviction is not credited to the budget', () {
+      // The eviction is planned (delete-finished) but the executor
+      // will not run it this cycle (grace stamp / failed delete):
+      // crediting it would let usage 500 + estimate 600 pass a 1000
+      // budget on phantom freed space.
+      final items = [item(id: 'done', bytes: 500, number: 4)];
+      const prefs = SmartDownloadPrefs(
+          enabled: true, count: 1, budgetBytes: 1000,
+          deleteFinished: true);
+      final uncredited = planSmartDownloads(
+        prefs: prefs,
+        activeProfileId: 'default',
+        items: items,
+        shows: [show(estimates: {'e6.0': 600})],
+        network: NetworkGateState.wifi,
+        nowMs: 10000,
+        creditedEvictIds: const {},
+      );
+      expect(uncredited.evict.map((i) => i.id), ['done']);
+      expect(uncredited.budgetUsageBytes, 500);
+      expect(uncredited.enqueue, isEmpty);
+      expect(uncredited.holds.values,
+          contains(SmartHoldReason.budgetExceeded));
+      // Once actually evicted, the same plan credits it and fits.
+      final credited = planSmartDownloads(
+        prefs: prefs,
+        activeProfileId: 'default',
+        items: items,
+        shows: [show(estimates: {'e6.0': 600})],
+        network: NetworkGateState.wifi,
+        nowMs: 10000,
+        creditedEvictIds: const {'done'},
+      );
+      expect(credited.budgetUsageBytes, 0);
+      expect(numbers(credited), [6]);
+    });
+
+    test('B9 int64 overflow saturates usage and projections', () {
+      final usage = smartBudgetUsage([
+        item(id: 'a', bytes: smartMaxBytes - 10, number: 1),
+        item(id: 'b', bytes: 100, number: 2),
+      ]);
+      expect(usage.bytes, smartMaxBytes); // saturated, never wrapped
+      expect(smartSaturatingAdd(smartMaxBytes, smartMaxBytes),
+          smartMaxBytes);
+      expect(
+        smartProjectionExceeds(
+          reservedBytes: smartMaxBytes - 50,
+          estimateBytes: 100,
+          limitBytes: smartMaxBytes,
+        ),
+        isTrue,
+      );
+      expect(
+        smartProjectionExceeds(
+          reservedBytes: smartMaxBytes - 50,
+          estimateBytes: 50,
+          limitBytes: smartMaxBytes,
+        ),
+        isFalse, // exactly at the limit fits
+      );
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: smartMaxBytes),
+        items: [
+          item(id: 'a', origin: DownloadOrigin.manual, profileId: null,
+              bytes: smartMaxBytes - 10, number: 1),
+          item(id: 'b', origin: DownloadOrigin.manual, profileId: null,
+              bytes: 100, number: 2),
+        ],
+        shows: [show(estimates: {'e6.0': 1})],
+      );
+      expect(p.budgetUsageBytes, smartMaxBytes);
+      expect(p.budgetExceeded, isTrue);
+      expect(p.enqueue, isEmpty);
     });
   });
 

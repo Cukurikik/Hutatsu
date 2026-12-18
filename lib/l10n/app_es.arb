@@ -3159,7 +3159,7 @@
 	"smartBudgetUsageNoLimit": "Todas las descargas: {used} (las manuales también cuentan)",
 	"smartBudgetUnknown": "{count} de tamaño desconocido",
 	"smartBudgetExceeded": "Presupuesto alcanzado: las descargas inteligentes están en pausa. Borra algo tú mismo o sube el presupuesto; nada se borra automáticamente. Las manuales siguen funcionando.",
-	"smartBudgetUnknownSize": "Algunas descargas tienen tamaño desconocido; las inteligentes se pausan hasta conocerlo o subir el presupuesto. Las manuales siguen funcionando.",
+	"smartBudgetUnknownSize": "Algunas descargas tienen tamaño desconocido; las inteligentes se pausan hasta conocerlo o desactivar el presupuesto. Las manuales siguen funcionando.",
 	"smartLimitsNote": "Funciona con la app abierta. Los capítulos se descargan de uno en uno en primer plano. Torrent y DASH siguen los mismos límites que las descargas manuales.",
 	"smartPin": "Fijar (conservar)",
 	"smartUnpin": "Desfijar",

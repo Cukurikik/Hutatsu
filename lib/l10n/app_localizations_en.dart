@@ -7218,7 +7218,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is raised. Manual downloads still work.';
+      'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work.';
 
   @override
   String get smartLimitsNote =>

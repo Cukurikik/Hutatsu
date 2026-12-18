@@ -7107,7 +7107,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'サイズ不明のダウンロードがあるため、サイズが分かるか上限を上げるまでスマートダウンロードは保留中です。手動ダウンロードは可能です。';
+      'サイズ不明のダウンロードがあるため、サイズが分かるか上限をオフにするまでスマートダウンロードは保留中です。手動ダウンロードは可能です。';
 
   @override
   String get smartLimitsNote =>

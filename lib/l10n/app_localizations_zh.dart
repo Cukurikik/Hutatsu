@@ -7045,7 +7045,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '已达到下载预算——智能下载已暂停。请自行删除或提高预算；不会自动删除任何文件。手动下载仍可使用。';
 
   @override
-  String get smartBudgetUnknownSize => '部分下载大小未知，在大小确定或提高预算前智能下载暂停。手动下载仍可使用。';
+  String get smartBudgetUnknownSize => '部分下载大小未知，在大小确定或关闭预算前智能下载暂停。手动下载仍可使用。';
 
   @override
   String get smartLimitsNote => '应用打开时运行。章节在前台逐个下载。Torrent 和 DASH 与手动下载遵循相同限制。';
@@ -13392,7 +13392,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '已達到下載預算——智慧下載已暫停。請自行刪除或提高預算；不會自動刪除任何檔案。手動下載仍可使用。';
 
   @override
-  String get smartBudgetUnknownSize => '部分下載大小未知，在大小確定或提高預算前智慧下載暫停。手動下載仍可使用。';
+  String get smartBudgetUnknownSize => '部分下載大小未知，在大小確定或關閉預算前智慧下載暫停。手動下載仍可使用。';
 
   @override
   String get smartLimitsNote =>

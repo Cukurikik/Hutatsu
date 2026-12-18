@@ -3159,7 +3159,7 @@
 	"smartBudgetUsageNoLimit": "全部下载：{used}（手动下载也计入）",
 	"smartBudgetUnknown": "{count} 个大小未知",
 	"smartBudgetExceeded": "已达到下载预算——智能下载已暂停。请自行删除或提高预算；不会自动删除任何文件。手动下载仍可使用。",
-	"smartBudgetUnknownSize": "部分下载大小未知，在大小确定或提高预算前智能下载暂停。手动下载仍可使用。",
+	"smartBudgetUnknownSize": "部分下载大小未知，在大小确定或关闭预算前智能下载暂停。手动下载仍可使用。",
 	"smartLimitsNote": "应用打开时运行。章节在前台逐个下载。Torrent 和 DASH 与手动下载遵循相同限制。",
 	"smartPin": "置顶（保留）",
 	"smartUnpin": "取消置顶",

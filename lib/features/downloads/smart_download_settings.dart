@@ -12,16 +12,31 @@ import '../../l10n/l10n.dart';
 /// "0 GB"). The planner accepts any byte cap; these are just the steps.
 const List<int> smartCapChoicesGb = [0, 1, 2, 5, 10, 20, 50];
 
-int smartCapStepGb(int capBytes, int direction) {
-  final currentGb = capBytes ~/ SmartDownloadPrefs.bytesPerGb;
-  var idx = smartCapChoicesGb.indexOf(currentGb);
-  if (idx < 0) {
-    // A cap set outside the choices (older build): snap to nearest step.
-    idx = smartCapChoicesGb.lastIndexWhere((gb) => gb <= currentGb);
-    if (idx < 0) idx = 0;
+int smartCapStepGb(int capBytes, int direction) =>
+    smartCapStepBytes(capBytes, direction) ~/
+    SmartDownloadPrefs.bytesPerGb;
+
+/// Next cap/budget step in bytes from ANY current value, including
+/// off-choice ones an older build or a restore could leave behind:
+/// minus goes to the largest choice below the current value (a
+/// sub-1GB budget steps down to 0 = off, so it can always be turned
+/// off), plus to the smallest choice above it. At the ends it stays.
+int smartCapStepBytes(int currentBytes, int direction) {
+  final choices = [
+    for (final gb in smartCapChoicesGb)
+      gb * SmartDownloadPrefs.bytesPerGb,
+  ];
+  if (direction < 0) {
+    var below = 0;
+    for (final choice in choices) {
+      if (choice < currentBytes) below = choice;
+    }
+    return below;
   }
-  final next = (idx + direction).clamp(0, smartCapChoicesGb.length - 1);
-  return smartCapChoicesGb[next];
+  for (final choice in choices) {
+    if (choice > currentBytes) return choice;
+  }
+  return choices.last;
 }
 
 /// Smart-download settings section (ronde 68), shared by the phone
@@ -84,14 +99,18 @@ class SmartDownloadSettingsSection extends StatelessWidget {
   Widget _content(BuildContext context) {
     final l10n = context.l10n;
     final enabled = prefs.enabled;
-    final capGb = prefs.clampedCapBytes ~/ SmartDownloadPrefs.bytesPerGb;
+    // Exact GiB choices keep the clean "5 GB"; an off-choice value
+    // (e.g. a sub-1GB budget) shows its real approximate size —
+    // never "0 GB" and never "No limit" while a limit is set.
+    String bytesLabel(int bytes) =>
+        bytes % SmartDownloadPrefs.bytesPerGb == 0
+        ? l10n.smartCapGb(bytes ~/ SmartDownloadPrefs.bytesPerGb)
+        : formatApproxBytes(bytes);
     final livePool = poolOf?.call();
     final effectivePoolBytes = livePool?.poolBytes ?? poolBytes;
     final effectivePoolUnknown =
         livePool?.poolUnknownCount ?? poolUnknownCount;
     final effectiveHold = holdOf != null ? holdOf!() : hold;
-    final budgetGb =
-        prefs.clampedBudgetBytes ~/ SmartDownloadPrefs.bytesPerGb;
     final liveBudget = budgetOf?.call();
     final effectiveBudgetUsage = liveBudget?.usageBytes ?? budgetUsageBytes;
     final effectiveBudgetUnknown =
@@ -102,7 +121,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     var budgetLabel = prefs.clampedBudgetBytes > 0
         ? l10n.smartBudgetUsage(
             formatApproxBytes(effectiveBudgetUsage),
-            l10n.smartCapGb(budgetGb),
+            bytesLabel(prefs.clampedBudgetBytes),
             formatApproxBytes(budgetRemaining),
           )
         : l10n.smartBudgetUsageNoLimit(
@@ -116,21 +135,27 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     final poolLabel = prefs.clampedCapBytes > 0
         ? l10n.smartPoolUsage(
             formatApproxBytes(effectivePoolBytes),
-            l10n.smartCapGb(capGb),
+            bytesLabel(prefs.clampedCapBytes),
           )
         : l10n.smartPoolUsageNoCap(formatApproxBytes(effectivePoolBytes));
-    final holdLabel = switch (effectiveHold) {
-      SmartHoldReason.waitingWifi => l10n.smartWaitingWifi,
-      SmartHoldReason.storageFull => l10n.smartStorageFull,
-      SmartHoldReason.unknownSize => l10n.smartUnknownSize,
-      SmartHoldReason.budgetExceeded => l10n.smartBudgetExceeded,
-      SmartHoldReason.budgetUnknownSize => l10n.smartBudgetUnknownSize,
-      _ => effectiveBudgetUnknown > 0 && prefs.clampedBudgetBytes > 0
-          ? l10n.smartBudgetUnknownSize
-          : effectivePoolUnknown > 0 && prefs.clampedCapBytes > 0
-          ? l10n.smartUnknownSize
-          : null,
-    };
+    // No hold label while smart downloads are off: nothing is being
+    // held, and a stale reason (or an unknown-size fallback) under a
+    // disabled toggle only misleads.
+    final holdLabel = !enabled
+        ? null
+        : switch (effectiveHold) {
+            SmartHoldReason.waitingWifi => l10n.smartWaitingWifi,
+            SmartHoldReason.storageFull => l10n.smartStorageFull,
+            SmartHoldReason.unknownSize => l10n.smartUnknownSize,
+            SmartHoldReason.budgetExceeded => l10n.smartBudgetExceeded,
+            SmartHoldReason.budgetUnknownSize => l10n.smartBudgetUnknownSize,
+            _ => effectiveBudgetUnknown > 0 &&
+                    prefs.clampedBudgetBytes > 0
+                ? l10n.smartBudgetUnknownSize
+                : effectivePoolUnknown > 0 && prefs.clampedCapBytes > 0
+                ? l10n.smartUnknownSize
+                : null,
+          };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,26 +196,24 @@ class SmartDownloadSettingsSection extends StatelessWidget {
           context,
           title:
               '${l10n.smartStorageCap}: '
-              '${prefs.clampedCapBytes == 0 ? l10n.smartNoCap : l10n.smartCapGb(capGb)}',
+              '${prefs.clampedCapBytes == 0 ? l10n.smartNoCap : bytesLabel(prefs.clampedCapBytes)}',
           subtitle: poolLabel,
           enabled: enabled,
           minusKey: const ValueKey('smart-cap-minus'),
           plusKey: const ValueKey('smart-cap-plus'),
-          onMinus: capGb > 0
+          onMinus: prefs.clampedCapBytes > 0
               ? () => onChanged(
                   prefs.copyWith(
-                    capBytes:
-                        smartCapStepGb(prefs.clampedCapBytes, -1) *
-                        SmartDownloadPrefs.bytesPerGb,
+                    capBytes: smartCapStepBytes(prefs.clampedCapBytes, -1),
                   ),
                 )
               : null,
-          onPlus: capGb < smartCapChoicesGb.last
+          onPlus:
+              prefs.clampedCapBytes <
+                  smartCapChoicesGb.last * SmartDownloadPrefs.bytesPerGb
               ? () => onChanged(
                   prefs.copyWith(
-                    capBytes:
-                        smartCapStepGb(prefs.clampedCapBytes, 1) *
-                        SmartDownloadPrefs.bytesPerGb,
+                    capBytes: smartCapStepBytes(prefs.clampedCapBytes, 1),
                   ),
                 )
               : null,
@@ -199,26 +222,32 @@ class SmartDownloadSettingsSection extends StatelessWidget {
           context,
           title:
               '${l10n.smartBudget}: '
-              '${prefs.clampedBudgetBytes == 0 ? l10n.smartNoCap : l10n.smartCapGb(budgetGb)}',
+              '${prefs.clampedBudgetBytes == 0 ? l10n.smartNoCap : bytesLabel(prefs.clampedBudgetBytes)}',
           subtitle: budgetLabel,
           enabled: enabled,
           minusKey: const ValueKey('smart-budget-minus'),
           plusKey: const ValueKey('smart-budget-plus'),
-          onMinus: budgetGb > 0
+          // Any positive budget can step down — a sub-1GB budget
+          // steps to 0 (off), never stuck on with a dead minus.
+          onMinus: prefs.clampedBudgetBytes > 0
               ? () => onChanged(
                   prefs.copyWith(
-                    budgetBytes:
-                        smartCapStepGb(prefs.clampedBudgetBytes, -1) *
-                        SmartDownloadPrefs.bytesPerGb,
+                    budgetBytes: smartCapStepBytes(
+                      prefs.clampedBudgetBytes,
+                      -1,
+                    ),
                   ),
                 )
               : null,
-          onPlus: budgetGb < smartCapChoicesGb.last
+          onPlus:
+              prefs.clampedBudgetBytes <
+                  smartCapChoicesGb.last * SmartDownloadPrefs.bytesPerGb
               ? () => onChanged(
                   prefs.copyWith(
-                    budgetBytes:
-                        smartCapStepGb(prefs.clampedBudgetBytes, 1) *
-                        SmartDownloadPrefs.bytesPerGb,
+                    budgetBytes: smartCapStepBytes(
+                      prefs.clampedBudgetBytes,
+                      1,
+                    ),
                   ),
                 )
               : null,

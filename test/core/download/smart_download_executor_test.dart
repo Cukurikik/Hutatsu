@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/download/chapter_download.dart';
@@ -26,15 +28,17 @@ SmartAnchor testAnchor({
   bool finished = true,
   double number = 5,
   ContentMode mode = ContentMode.anime,
+  String showId = 'show',
+  int updatedAt = 1000,
 }) => SmartAnchor(
   sourceId: 'src',
-  showId: 'show',
-  showUrl: 'https://x/show',
+  showId: showId,
+  showUrl: 'https://x/$showId',
   episodeId: 'e$number',
   episodeUrl: 'https://x/e$number',
   number: number,
   finished: finished,
-  updatedAt: 1000,
+  updatedAt: updatedAt,
   mode: mode,
 );
 
@@ -51,6 +55,7 @@ SmartItem testItem({
   bool isChapter = false,
   int? nextRetryAtMs,
   ContentMode? mode,
+  String showId = 'show',
 }) => SmartItem(
   id: id,
   isChapter: isChapter,
@@ -61,8 +66,8 @@ SmartItem testItem({
   bytes: bytes,
   createdAt: 100,
   sourceId: 'src',
-  showId: 'show',
-  showUrl: 'https://x/show',
+  showId: showId,
+  showUrl: 'https://x/$showId',
   number: number,
   finishedObservedAtMs: finishedObservedAtMs,
   smartAttempts: smartAttempts,
@@ -90,23 +95,35 @@ class FakeHost implements SmartDownloadHost {
   final List<String> stamped = [];
   final List<String> cancelledQueued = [];
   final Set<String> failEvict = {};
+  final Set<String> keepEvict = {}; // evict returns, item stays
   bool manual = false;
   void Function()? onShows;
   void Function()? onItems;
   void Function(SmartItem item)? onEvict;
+  void Function()? onEnqueue;
   int showsCalls = 0;
   Completer<void>? showsBlocker;
   List<SmartAnchor>? anchorsList;
 
-  SmartShowInput makeShow({ContentMode mode = ContentMode.anime}) {
+  SmartShowInput makeShow({
+    ContentMode mode = ContentMode.anime,
+    String showId = 'show',
+    Map<String, int> estimates = const {},
+    int anchorUpdatedAt = 1000,
+  }) {
     final episodes = [for (var i = 1; i <= 10; i++) ep(i.toDouble())];
     return SmartShowInput(
       sourceId: 'src',
-      showId: 'show',
-      showTitle: 'Show',
-      showUrl: 'https://x/show',
+      showId: showId,
+      showTitle: 'Show $showId',
+      showUrl: 'https://x/$showId',
       mode: mode,
-      anchor: testAnchor(),
+      anchor: testAnchor(
+        mode: mode,
+        showId: showId,
+        updatedAt: anchorUpdatedAt,
+      ),
+      estimatedBytesByEpisodeId: estimates,
       episodes: episodes,
       existingByEpisodeId: {
         for (final i in store.values)
@@ -142,7 +159,9 @@ class FakeHost implements SmartDownloadHost {
   @override
   SmartItem? existingFor(SmartShowInput show, Episode episode) {
     for (final i in store.values) {
-      if (i.number == episode.number) return i;
+      if (i.showId == show.showId && i.number == episode.number) {
+        return i;
+      }
     }
     return null;
   }
@@ -159,13 +178,15 @@ class FakeHost implements SmartDownloadHost {
   ) async {
     for (final e in episodes) {
       enqueuedVideo.add(e.id);
-      store['v${e.id}'] = testItem(
-        id: 'v${e.id}',
+      store['${show.showId}-v${e.id}'] = testItem(
+        id: '${show.showId}-v${e.id}',
         status: SmartItemStatus.active,
         number: e.number,
         profileId: profileId,
+        showId: show.showId,
       );
     }
+    onEnqueue?.call();
   }
 
   @override
@@ -176,19 +197,22 @@ class FakeHost implements SmartDownloadHost {
   ) async {
     for (final e in chapters) {
       enqueuedChapters.add(e.id);
-      store['c${e.id}'] = testItem(
-        id: 'c${e.id}',
+      store['${show.showId}-c${e.id}'] = testItem(
+        id: '${show.showId}-c${e.id}',
         status: SmartItemStatus.active,
         number: e.number,
         profileId: profileId,
         isChapter: true,
+        showId: show.showId,
       );
     }
+    onEnqueue?.call();
   }
 
   @override
   Future<void> evict(SmartItem item) async {
     if (failEvict.contains(item.id)) throw StateError('io');
+    if (keepEvict.contains(item.id)) return; // silent no-op delete
     evicted.add(item.id);
     store.remove(item.id);
     onEvict?.call(item);
@@ -209,6 +233,7 @@ class FakeHost implements SmartDownloadHost {
         profileId: i.profileId,
         finishedObservedAtMs: nowMs,
         isChapter: i.isChapter,
+        showId: i.showId,
       );
     }
   }
@@ -499,6 +524,265 @@ void main() {
     service.handleEngineChange();
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(host.enqueuedVideo, ['e6.0', 'e7.0', 'e8.0']);
+  });
+
+  test('M1 budget lowered mid-dispatch holds the next show', () async {
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 1, budgetBytes: 1000);
+    host.showList = [
+      host.makeShow(
+          showId: 'showA', estimates: {'e6.0': 400}, anchorUpdatedAt: 2000),
+      host.makeShow(
+          showId: 'showB', estimates: {'e6.0': 400}, anchorUpdatedAt: 1000),
+    ];
+    host.anchorsList = [
+      testAnchor(showId: 'showA', updatedAt: 2000),
+      testAnchor(showId: 'showB', updatedAt: 1000),
+    ];
+    // User lowers the budget while the first show dispatches. The
+    // reservation for show A (400) + show B estimate (400) no longer
+    // fits 500, even though recorded usage alone would.
+    host.onEnqueue = () {
+      prefs = const SmartDownloadPrefs(
+          enabled: true, count: 1, budgetBytes: 500);
+    };
+    await service.runOnce();
+    expect(host.enqueuedVideo, ['e6.0']); // show A only
+    expect(service.lastHold, SmartHoldReason.budgetExceeded);
+  });
+
+  test('M1 manual download landing mid-dispatch holds the next show',
+      () async {
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 1, budgetBytes: 1000);
+    host.showList = [
+      host.makeShow(
+          showId: 'showA', estimates: {'e6.0': 400}, anchorUpdatedAt: 2000),
+      host.makeShow(
+          showId: 'showB', estimates: {'e6.0': 400}, anchorUpdatedAt: 1000),
+    ];
+    host.anchorsList = [
+      testAnchor(showId: 'showA', updatedAt: 2000),
+      testAnchor(showId: 'showB', updatedAt: 1000),
+    ];
+    host.onEnqueue = () {
+      host.store['manual-big'] = testItem(
+        id: 'manual-big',
+        origin: DownloadOrigin.manual,
+        profileId: null,
+        bytes: 700,
+        number: 99,
+        showId: 'other',
+      );
+    };
+    await service.runOnce();
+    expect(host.enqueuedVideo, ['e6.0']);
+    expect(service.lastHold, SmartHoldReason.budgetExceeded);
+  });
+
+  test('M1 unknown-size item appearing mid-dispatch holds next show',
+      () async {
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 1, budgetBytes: 1000);
+    host.showList = [
+      host.makeShow(
+          showId: 'showA', estimates: {'e6.0': 100}, anchorUpdatedAt: 2000),
+      host.makeShow(
+          showId: 'showB', estimates: {'e6.0': 100}, anchorUpdatedAt: 1000),
+    ];
+    host.anchorsList = [
+      testAnchor(showId: 'showA', updatedAt: 2000),
+      testAnchor(showId: 'showB', updatedAt: 1000),
+    ];
+    host.onEnqueue = () {
+      host.store['manual-unknown'] = testItem(
+        id: 'manual-unknown',
+        origin: DownloadOrigin.manual,
+        profileId: null,
+        bytes: 0,
+        number: 99,
+        showId: 'other',
+      );
+    };
+    await service.runOnce();
+    expect(host.enqueuedVideo, ['e6.0']);
+    expect(service.lastHold, SmartHoldReason.budgetUnknownSize);
+  });
+
+  test('M2 grace-cycle eviction gives no phantom budget credit',
+      () async {
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 1, budgetBytes: 1000,
+        deleteFinished: true);
+    // Finished smart item, first observed this cycle: stamped, kept
+    // for its grace cycle. Its 500 bytes are still on disk, so
+    // 500 + estimate 600 must NOT pass the 1000 budget.
+    host.store['done'] = testItem(
+        id: 'done', bytes: 500, number: 4, finishedObservedAtMs: null);
+    host.showList = [host.makeShow(estimates: {'e6.0': 600})];
+    await service.runOnce();
+    expect(host.stamped, ['done']);
+    expect(host.evicted, isEmpty);
+    expect(host.enqueuedVideo, isEmpty);
+    expect(service.lastHold, SmartHoldReason.budgetExceeded);
+    // Next cycle the eviction really runs and the enqueue fits.
+    await service.runOnce();
+    expect(host.evicted, ['done']);
+    expect(host.enqueuedVideo, ['e6.0']);
+  });
+
+  test('M2 failed eviction gives no phantom budget credit', () async {
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 1, budgetBytes: 1000,
+        deleteFinished: true);
+    host.store['done'] = testItem(id: 'done', bytes: 500, number: 4);
+    host.failEvict.add('done');
+    host.showList = [host.makeShow(estimates: {'e6.0': 600})];
+    await service.runOnce();
+    expect(host.evicted, isEmpty);
+    expect(host.store.containsKey('done'), isTrue);
+    expect(host.enqueuedVideo, isEmpty);
+    expect(service.lastHold, SmartHoldReason.budgetExceeded);
+  });
+
+  test('M2 silent no-op eviction gives no phantom budget credit',
+      () async {
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 1, budgetBytes: 1000,
+        deleteFinished: true);
+    host.store['done'] = testItem(id: 'done', bytes: 500, number: 4);
+    host.keepEvict.add('done');
+    host.showList = [host.makeShow(estimates: {'e6.0': 600})];
+    await service.runOnce();
+    expect(host.store.containsKey('done'), isTrue);
+    expect(host.enqueuedVideo, isEmpty);
+    expect(service.lastHold, SmartHoldReason.budgetExceeded);
+  });
+
+  test('M3 chapter deleted via store revision releases budget hold',
+      () async {
+    final revision = ValueNotifier<int>(0);
+    addTearDown(revision.dispose);
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 3, budgetBytes: 1000);
+    final svc = SmartDownloadService(
+      host: host,
+      prefs: () => prefs,
+      profileId: () => profile,
+      networkGate: gate,
+      clock: clock,
+      storeRevision: revision,
+    );
+    addTearDown(svc.dispose);
+    host.store['chap'] = testItem(
+      id: 'chap',
+      origin: DownloadOrigin.manual,
+      profileId: null,
+      bytes: 0, // unknown size chapter
+      number: 1,
+      isChapter: true,
+      showId: 'other',
+    );
+    await svc.runOnce();
+    expect(host.showsCalls, 0);
+    expect(svc.lastHold, SmartHoldReason.budgetUnknownSize);
+    // User deletes the chapter: ChapterDownloadStore.remove only
+    // bumps its revision listenable, no engine notifier fires, and
+    // the item was never engine-observed before the hold cycle.
+    host.store.remove('chap');
+    revision.value++;
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(host.enqueuedVideo, ['e6.0']);
+  });
+
+  test('M3 bytes-only change unknown to known releases hold', () async {
+    final revision = ValueNotifier<int>(0);
+    addTearDown(revision.dispose);
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 3, budgetBytes: 1000);
+    final svc = SmartDownloadService(
+      host: host,
+      prefs: () => prefs,
+      profileId: () => profile,
+      networkGate: gate,
+      clock: clock,
+      storeRevision: revision,
+    );
+    addTearDown(svc.dispose);
+    host.store['chap'] = testItem(
+      id: 'chap',
+      origin: DownloadOrigin.manual,
+      profileId: null,
+      bytes: 0,
+      number: 1,
+      isChapter: true,
+      showId: 'other',
+    );
+    await svc.runOnce();
+    expect(svc.lastHold, SmartHoldReason.budgetUnknownSize);
+    expect(host.enqueuedVideo, isEmpty);
+    // Same status (done), only the measured size arrives.
+    host.store['chap'] = testItem(
+      id: 'chap',
+      origin: DownloadOrigin.manual,
+      profileId: null,
+      bytes: 100,
+      number: 1,
+      isChapter: true,
+      showId: 'other',
+    );
+    revision.value++;
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(host.enqueuedVideo, ['e6.0']);
+  });
+
+  test('partial bytes measure from progress, unmeasured stays 0', () {
+    DownloadRecord rec({
+      required DownloadStatus status,
+      required double progress,
+      required int bytesTotal,
+    }) => DownloadRecord(
+      id: const EntityId('x'),
+      sourceId: const SourceId('s'),
+      showId: const ShowId('sh'),
+      showTitle: 'T',
+      showUrl: const ShowUrl('u'),
+      episodeId: const EpisodeId('e'),
+      episodeUrl: const EpisodeUrl('eu'),
+      episodeTitle: 'E1',
+      category: 'sub',
+      quality: 'best',
+      createdAt: 1,
+      status: status,
+      progress: progress,
+      bytesTotal: bytesTotal,
+    );
+    expect(
+      smartVideoPartialBytes(
+        rec(status: DownloadStatus.failed, progress: 0.5, bytesTotal: 1000),
+      ),
+      500,
+    );
+    expect(
+      smartVideoPartialBytes(
+        rec(status: DownloadStatus.canceled, progress: 0, bytesTotal: 1000),
+      ),
+      0, // cancel reset progress: unmeasured, budget reads unknown
+    );
+    expect(
+      smartVideoPartialBytes(
+        rec(status: DownloadStatus.failed, progress: 0.5, bytesTotal: 0),
+      ),
+      0,
+    );
+    expect(
+      smartVideoPartialBytes(
+        rec(status: DownloadStatus.failed, progress: 2, bytesTotal: 1000),
+      ),
+      1000, // clamped to the total
+    );
   });
 
   test('chapters enqueue through the chapter path', () async {
@@ -855,6 +1139,26 @@ void main() {
         const SmartDownloadPrefs(enabled: true, budgetBytes: 5 << 30),
       );
       expect(p.smart.budgetBytes, 5 << 30);
+    });
+
+    test('corrupt stored types fail safe to 0/defaults, never crash',
+        () async {
+      final box = Hive.box(DownloadPrefs.boxName);
+      await box.put('smart:budgetBytes', 1.5); // double, not int
+      await box.put('smart:capBytes', '5GB'); // String, not int
+      await box.put('smart:count', 'three');
+      await box.put('smart:enabled', 'yes');
+      await box.put('smart:wifiOnly', 1);
+      await box.put('smart:deleteFinished', 'no');
+      final p = DownloadPrefs();
+      expect(p.smart.budgetBytes, 0);
+      expect(p.smart.capBytes, 0);
+      expect(p.smart.count, 3);
+      expect(p.smart.enabled, isFalse);
+      expect(p.smart.wifiOnly, isTrue);
+      expect(p.smart.deleteFinished, isFalse);
+      await box.put('smart:budgetBytes', '1000000');
+      expect(p.smart.budgetBytes, 0);
     });
   });
 

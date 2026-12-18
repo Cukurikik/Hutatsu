@@ -31,8 +31,11 @@ import '../models/episode.dart';
 ///   is force-deleted and manual downloads stay allowed.
 /// * The download budget (v2) is a TOTAL-storage gate on top of the
 ///   smart-pool cap: every done/active download counts toward it —
-///   manual, smart, any profile — because they all occupy the same
-///   disk. It only ever HOLDS new smart downloads; it never blocks a
+///   manual, smart, any profile — and so do the partial bytes a
+///   failed/canceled download left on disk (`.part` pages, a partial
+///   MP4), because they all occupy the same disk. A failed/canceled
+///   partial that cannot be measured is unknown, never 0. It only
+///   ever HOLDS new smart downloads; it never blocks a
 ///   manual download the user asked for, and it never deletes
 ///   anything by itself (eviction stays governed solely by the
 ///   opt-in cap / delete-after-finished rules above). Unknown sizes
@@ -194,6 +197,11 @@ class SmartItem {
   final SmartItemStatus status;
 
   /// Recorded size; 0 on a done item means UNKNOWN (SAF), never "free".
+  /// On a failed/canceled item this is the partial bytes left on disk
+  /// (chapter `.part` pages, a partial MP4 measured from progress);
+  /// 0 there means the partial could not be measured — also unknown,
+  /// never "free". The host converts a video record's expected total
+  /// into this partial figure for failed/canceled records.
   final int bytes;
   final int createdAt;
   final String sourceId;
@@ -349,13 +357,14 @@ class SmartPlan {
   /// Done smart items whose size is unknown (SAF). Never counted as 0.
   final int poolUnknownCount;
 
-  /// Known bytes of ALL done/active downloads (manual + smart, every
-  /// profile) after this plan's legal evictions. This is the budget
-  /// projection base; unknown sizes are in [budgetUnknownCount],
-  /// never folded in as 0.
+  /// Known bytes of ALL downloads that occupy disk (manual + smart,
+  /// every profile; done/active plus failed/canceled partials) after
+  /// the evictions this plan may credit (see `creditedEvictIds` in
+  /// [planSmartDownloads]). This is the budget projection base;
+  /// unknown sizes are in [budgetUnknownCount], never folded in as 0.
   final int budgetUsageBytes;
 
-  /// Done/active items whose final size is unknown (see
+  /// Items whose size is unknown for the budget gate (see
   /// [smartBudgetSizeUnknown]).
   final int budgetUnknownCount;
 
@@ -524,30 +533,64 @@ List<Episode> smartWindow(List<Episode> episodes, int startIndex, int count) {
   return out;
 }
 
-/// Is [item]'s FINAL size unprovable for the budget gate? A done
-/// item with no recorded size (SAF), an active item with no expected
-/// size, and an active chapter (its recorded bytes are only the
-/// pages fetched so far, so the final size is still unknown).
-/// Failed/canceled/unsupported items occupy no budget.
-bool smartBudgetSizeUnknown(SmartItem item) =>
-    (item.status == SmartItemStatus.done ||
-        item.status == SmartItemStatus.active) &&
-    (item.bytes <= 0 ||
-        (item.isChapter && item.status == SmartItemStatus.active));
+/// Largest int64 value; byte sums saturate here instead of wrapping
+/// negative, which would read as "plenty of room" to every gate.
+const int smartMaxBytes = 9223372036854775807;
 
-/// Total known download usage for the budget gate: every done/active
+/// `a + b` for byte counts, clamped to [smartMaxBytes]. Negative
+/// inputs (corrupt records) count as 0.
+int smartSaturatingAdd(int a, int b) {
+  final x = a < 0 ? 0 : a;
+  final y = b < 0 ? 0 : b;
+  if (x > smartMaxBytes - y) return smartMaxBytes;
+  return x + y;
+}
+
+/// Would reserving [estimateBytes] on top of [reservedBytes] pass
+/// [limitBytes]? Exactly-at-limit fits. Computed by subtraction so
+/// near-int64 values cannot wrap past the gate.
+bool smartProjectionExceeds({
+  required int reservedBytes,
+  required int estimateBytes,
+  required int limitBytes,
+}) {
+  if (estimateBytes <= 0) return reservedBytes > limitBytes;
+  if (reservedBytes >= limitBytes) return true;
+  return estimateBytes > limitBytes - reservedBytes;
+}
+
+/// Is [item]'s size unprovable for the budget gate? A done item with
+/// no recorded size (SAF), an active item with no expected size, an
+/// active chapter (its recorded bytes are only the pages fetched so
+/// far, so the final size is still unknown), and a failed/canceled
+/// item whose partial bytes could not be measured (0 recorded) —
+/// a `.part` folder / partial MP4 is real disk usage, never free.
+/// Unsupported items never started downloading and occupy no budget.
+bool smartBudgetSizeUnknown(SmartItem item) => switch (item.status) {
+  SmartItemStatus.done ||
+  SmartItemStatus.active => item.bytes <= 0 ||
+      (item.isChapter && item.status == SmartItemStatus.active),
+  SmartItemStatus.failed || SmartItemStatus.canceled => item.bytes <= 0,
+  SmartItemStatus.unsupported => false,
+};
+
+/// Does [item] occupy disk for the budget gate? Done/active items
+/// plus failed/canceled partials; unsupported never landed bytes.
+bool smartBudgetCounts(SmartItem item) =>
+    item.status != SmartItemStatus.unsupported;
+
+/// Total known download usage for the budget gate: every counted
 /// item regardless of origin or profile (one shared disk), plus how
-/// many of them have an unknown final size. Recorded bytes of an
-/// active chapter count as usage-so-far AND as unknown-final.
+/// many of them have an unknown size. Recorded bytes of an active
+/// chapter count as usage-so-far AND as unknown-final; recorded
+/// bytes of a failed/canceled item are its measured partial.
+/// The sum saturates at [smartMaxBytes] instead of wrapping.
 ({int bytes, int unknownCount}) smartBudgetUsage(List<SmartItem> items) {
   var bytes = 0;
   var unknown = 0;
   for (final i in items) {
-    if (i.status != SmartItemStatus.done &&
-        i.status != SmartItemStatus.active) {
-      continue;
-    }
-    if (i.bytes > 0) bytes += i.bytes;
+    if (!smartBudgetCounts(i)) continue;
+    if (i.bytes > 0) bytes = smartSaturatingAdd(bytes, i.bytes);
     if (smartBudgetSizeUnknown(i)) unknown++;
   }
   return (bytes: bytes, unknownCount: unknown);
@@ -567,6 +610,16 @@ SmartPlan planSmartDownloads({
   /// without) fetching any provider episode list. Show anchors win on
   /// conflict; both describe the same history row.
   List<SmartAnchor> anchors = const [],
+
+  /// Which of this plan's evictions the budget/cap projections may
+  /// credit as freed space. Null (the pure-plan default) credits
+  /// every planned eviction, because the plan is executed whole:
+  /// evict first, then enqueue. An executor that splits the plan —
+  /// stamp/evict in one pass, enqueue from a replan whose evict list
+  /// it deliberately does NOT execute (grace cycle, failed delete) —
+  /// must pass only the ids it actually evicted this cycle, so a
+  /// phantom credit can never push the real total past the budget.
+  Set<String>? creditedEvictIds,
 }) {
   if (!prefs.enabled) {
     return const SmartPlan();
@@ -610,7 +663,7 @@ SmartPlan planSmartDownloads({
     if (i.sizeUnknown) {
       poolUnknown++;
     } else {
-      poolBytes += i.bytes;
+      poolBytes = smartSaturatingAdd(poolBytes, i.bytes);
     }
   }
 
@@ -635,43 +688,58 @@ SmartPlan planSmartDownloads({
 
   // ── Eviction selection ────────────────────────────────────────────────
   final evict = <SmartItem>[];
-  var remainingBytes = poolBytes;
+  int poolBytesExcluding(Set<String> ids) {
+    var sum = 0;
+    for (final i in pool) {
+      if (ids.contains(i.id) || i.sizeUnknown) continue;
+      sum = smartSaturatingAdd(sum, i.bytes);
+    }
+    return sum;
+  }
+
   if (prefs.deleteFinished) {
     evict.addAll(candidates);
-    for (final i in candidates) {
-      if (!i.sizeUnknown) remainingBytes -= i.bytes;
-    }
-  } else if (cap > 0 && remainingBytes > cap) {
+  } else if (cap > 0 && poolBytes > cap) {
     // Measured candidates first, oldest-finished order, stopping as
     // soon as the measured pool fits. An unknown-size candidate is
     // only evicted when measured evictions cannot reach the cap —
     // deleting it when measured ones already suffice is over-deletion
-    // against the proven need (its real size may be tiny).
+    // against the proven need (its real size may be tiny). Remaining
+    // pool bytes are re-summed (saturating) rather than subtracted,
+    // so near-int64 pools cannot wrap or understate what is left.
+    final selected = <String>{};
     for (final i in candidates.where((c) => !c.sizeUnknown)) {
-      if (remainingBytes <= cap) break; // stop as soon as it fits
+      if (poolBytesExcluding(selected) <= cap) break;
       evict.add(i);
-      remainingBytes -= i.bytes;
+      selected.add(i.id);
     }
-    if (remainingBytes > cap) {
+    if (poolBytesExcluding(selected) > cap) {
       evict.addAll(candidates.where((c) => c.sizeUnknown));
     }
   }
+  // Projections credit only evictions the caller may credit (see
+  // [creditedEvictIds]): an eviction planned here but not executed
+  // this cycle frees nothing yet, for the cap or the budget.
+  final creditedIds = creditedEvictIds == null
+      ? {for (final i in evict) i.id}
+      : {for (final i in evict) if (creditedEvictIds.contains(i.id)) i.id};
+  final remainingBytes = poolBytesExcluding(creditedIds);
   final storageFull = cap > 0 && remainingBytes > cap;
 
-  // ── Budget accounting (ALL downloads, after legal evictions) ─────────
+  // ── Budget accounting (ALL downloads, after credited evictions) ─────
   // The budget itself never adds evictions: only the opt-in cap /
   // delete-after-finished selection above may free space, and the
-  // projection credits exactly those planned evictions.
+  // projection credits exactly the evictions that will (or did)
+  // actually run — never a grace-cycle or failed-delete phantom.
+  // Usage is re-summed without the credited items (saturating)
+  // instead of subtracting from a possibly saturated total.
   final budget = prefs.clampedBudgetBytes;
-  final usage = smartBudgetUsage(items);
-  var budgetUsageBytes = usage.bytes;
-  var budgetUnknownCount = usage.unknownCount;
-  for (final i in evict) {
-    if (i.bytes > 0) budgetUsageBytes -= i.bytes;
-    if (smartBudgetSizeUnknown(i)) budgetUnknownCount--;
-  }
-  if (budgetUsageBytes < 0) budgetUsageBytes = 0;
-  if (budgetUnknownCount < 0) budgetUnknownCount = 0;
+  final usage = smartBudgetUsage([
+    for (final i in items)
+      if (!creditedIds.contains(i.id)) i,
+  ]);
+  final budgetUsageBytes = usage.bytes;
+  final budgetUnknownCount = usage.unknownCount;
   final budgetExceeded = budget > 0 && budgetUsageBytes >= budget;
 
   // ── Enqueue selection ─────────────────────────────────────────────────
@@ -736,7 +804,13 @@ SmartPlan planSmartDownloads({
         continue;
       }
       final estimate = show.estimatedBytesByEpisodeId[ep.id];
-      if (cap > 0 && estimate != null && reservedBytes + estimate > cap) {
+      if (cap > 0 &&
+          estimate != null &&
+          smartProjectionExceeds(
+            reservedBytes: reservedBytes,
+            estimateBytes: estimate,
+            limitBytes: cap,
+          )) {
         // This item doesn't fit even after legal evictions; a smaller
         // item from another show still gets evaluated (no head-of-line
         // blocking). Exactly-at-cap fits.
@@ -754,7 +828,11 @@ SmartPlan planSmartDownloads({
         if (budgetReservedBytes >= budget ||
             (estimate != null &&
                 estimate > 0 &&
-                budgetReservedBytes + estimate > budget)) {
+                smartProjectionExceeds(
+                  reservedBytes: budgetReservedBytes,
+                  estimateBytes: estimate,
+                  limitBytes: budget,
+                ))) {
           // Projection would pass the budget; a smaller item from
           // another show still gets evaluated. Exactly-at-budget fits.
           holds[show.showKey] = SmartHoldReason.budgetExceeded;
@@ -762,8 +840,11 @@ SmartPlan planSmartDownloads({
         }
       }
       if (estimate != null && estimate > 0) {
-        reservedBytes += estimate;
-        budgetReservedBytes += estimate;
+        reservedBytes = smartSaturatingAdd(reservedBytes, estimate);
+        budgetReservedBytes = smartSaturatingAdd(
+          budgetReservedBytes,
+          estimate,
+        );
       } else if (budget > 0) {
         // One unknown-estimate item may start while known usage is
         // provably under the budget; everything after it this cycle

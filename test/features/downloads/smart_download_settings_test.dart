@@ -322,6 +322,91 @@ void main() {
     expect(prefs.budgetBytes, 5 << 30);
   });
 
+  testWidgets('sub-1GB budget shows real size and can be turned off',
+      (tester) async {
+    var prefs = const SmartDownloadPrefs(
+      enabled: true,
+      budgetBytes: 512 << 20, // 512 MB, below the 1 GB step
+    );
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => harness(
+          prefs: prefs,
+          budgetUsageBytes: 100 << 20,
+          onChanged: (v) => setState(() => prefs = v),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Download storage budget: ~512 MB'),
+        findsOneWidget);
+    expect(find.textContaining('0 GB'), findsNothing);
+    // Only the cap row may say No limit; the budget row must not.
+    expect(find.textContaining('No limit'), findsOneWidget);
+    final minus = tester.widget<IconButton>(
+      find.byKey(const ValueKey('smart-budget-minus')),
+    );
+    expect(minus.onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('smart-budget-minus')));
+    await tester.pumpAndSettle();
+    expect(prefs.budgetBytes, 0); // stepped down to off
+    // And plus from a sub-1GB budget goes to the 1 GB step.
+    prefs = prefs.copyWith(budgetBytes: 512 << 20);
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => harness(
+          prefs: prefs,
+          onChanged: (v) => setState(() => prefs = v),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('smart-budget-plus')));
+    await tester.pumpAndSettle();
+    expect(prefs.budgetBytes, 1 << 30);
+  });
+
+  testWidgets('no hold label while smart downloads are off',
+      (tester) async {
+    await tester.pumpWidget(
+      harness(
+        prefs: const SmartDownloadPrefs(
+          enabled: false,
+          budgetBytes: 5 << 30,
+          capBytes: 5 << 30,
+        ),
+        hold: SmartHoldReason.budgetExceeded,
+        budgetUnknownCount: 2,
+        poolUnknownCount: 1,
+        onChanged: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('smart-status')), findsNothing);
+    expect(find.textContaining('Download budget reached'), findsNothing);
+  });
+
+  testWidgets('budget unknown-size text does not promise raising helps',
+      (tester) async {
+    await tester.pumpWidget(
+      harness(
+        prefs: const SmartDownloadPrefs(
+          enabled: true,
+          budgetBytes: 5 << 30,
+        ),
+        hold: SmartHoldReason.budgetUnknownSize,
+        budgetUnknownCount: 1,
+        onChanged: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Raising the budget does NOT release an unknown-size hold;
+    // only known sizes or turning the budget off do.
+    expect(find.textContaining('turned off'), findsOneWidget);
+    expect(find.textContaining('budget is raised'), findsNothing);
+    expect(find.textContaining('raise the budget'), findsNothing);
+  });
+
   test('cap step choices never include a literal 0 GB label path', () {
     expect(smartCapChoicesGb.first, 0);
     expect(smartCapStepGb(0, 1), 1);
@@ -329,5 +414,11 @@ void main() {
     expect(smartCapStepGb(5 << 30, -1), 2);
     expect(smartCapStepGb(50 << 30, 1), 50);
     expect(smartCapStepGb(0, -1), 0);
+    // Off-choice values step to the nearest choice, sub-1GB to off.
+    expect(smartCapStepBytes(512 << 20, -1), 0);
+    expect(smartCapStepBytes(512 << 20, 1), 1 << 30);
+    expect(smartCapStepBytes(3 << 29, -1), 1 << 30); // 1.5 GB -> 1 GB
+    expect(smartCapStepBytes(3 << 29, 1), 2 << 30);
+    expect(smartCapStepBytes(60 << 30, -1), 50 << 30);
   });
 }

@@ -12505,7 +12505,7 @@ abstract class AppLocalizations {
   /// No description provided for @smartBudgetUnknownSize.
   ///
   /// In en, this message translates to:
-  /// **'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is raised. Manual downloads still work.'**
+  /// **'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work.'**
   String get smartBudgetUnknownSize;
 
   /// No description provided for @smartLimitsNote.

@@ -7250,7 +7250,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Sebagian unduhan ukurannya belum diketahui, jadi unduhan pintar ditahan sampai ukurannya diketahui atau budget dinaikkan. Unduhan manual tetap bisa.';
+      'Sebagian unduhan ukurannya belum diketahui, jadi unduhan pintar ditahan sampai ukurannya diketahui atau budget dimatikan. Unduhan manual tetap bisa.';
 
   @override
   String get smartLimitsNote =>

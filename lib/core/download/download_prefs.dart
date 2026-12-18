@@ -110,27 +110,44 @@ class DownloadPrefs {
 
   String _smartKey(String name) => profileScopedKey(_profileId, 'smart:$name');
 
+  /// Stored smart-pref readers that fail safe on a corrupt box: a
+  /// value of the wrong type (double/String from a bad write or a
+  /// hand-edited backup) reads as the safe default — 0 for byte
+  /// limits, so a corrupt budget is NO budget, never a crash and
+  /// never a fabricated limit.
+  bool _storedBool(String key, {required bool fallback}) {
+    final v = _box.get(key);
+    return v is bool ? v : fallback;
+  }
+
+  int? _storedInt(String key) {
+    final v = _box.get(key);
+    return v is int ? v : null;
+  }
+
+  int _storedBytes(String key) {
+    final v = _storedInt(key) ?? 0;
+    return v < 0 ? 0 : v;
+  }
+
   SmartDownloadPrefs get smart {
     if (!Hive.isBoxOpen(boxName)) return const SmartDownloadPrefs();
     return SmartDownloadPrefs(
-      enabled: _box.get(_smartKey('enabled'), defaultValue: false) as bool,
-      count:
-          (_box.get(_smartKey('count')) as int? ?? 3).clamp(
-            SmartDownloadPrefs.countMin,
-            SmartDownloadPrefs.countMax,
-          ),
-      wifiOnly: _box.get(_smartKey('wifiOnly'), defaultValue: true) as bool,
-      capBytes: (_box.get(_smartKey('capBytes')) as int? ?? 0) < 0
-          ? 0
-          : (_box.get(_smartKey('capBytes')) as int? ?? 0),
+      enabled: _storedBool(_smartKey('enabled'), fallback: false),
+      count: (_storedInt(_smartKey('count')) ?? 3).clamp(
+        SmartDownloadPrefs.countMin,
+        SmartDownloadPrefs.countMax,
+      ),
+      wifiOnly: _storedBool(_smartKey('wifiOnly'), fallback: true),
+      capBytes: _storedBytes(_smartKey('capBytes')),
       // Total-storage budget (v2): per profile like the other smart
       // rules, 0 = no budget. Usage counts every download on the
       // device; the budget only holds this profile's smart starts.
-      budgetBytes: (_box.get(_smartKey('budgetBytes')) as int? ?? 0) < 0
-          ? 0
-          : (_box.get(_smartKey('budgetBytes')) as int? ?? 0),
-      deleteFinished:
-          _box.get(_smartKey('deleteFinished'), defaultValue: false) as bool,
+      budgetBytes: _storedBytes(_smartKey('budgetBytes')),
+      deleteFinished: _storedBool(
+        _smartKey('deleteFinished'),
+        fallback: false,
+      ),
     );
   }
 

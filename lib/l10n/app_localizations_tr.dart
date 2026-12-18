@@ -7243,7 +7243,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Bazı indirmelerin boyutu bilinmiyor; boyutlar bilinene veya bütçe artana kadar akıllılar bekletilir. Manuel indirmeler çalışır.';
+      'Bazı indirmelerin boyutu bilinmiyor; boyutlar bilinene veya bütçe kapatılana kadar akıllılar bekletilir. Manuel indirmeler çalışır.';
 
   @override
   String get smartLimitsNote =>

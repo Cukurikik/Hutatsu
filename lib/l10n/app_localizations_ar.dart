@@ -7298,7 +7298,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'بعض التنزيلات حجمها غير معروف، لذا تتوقف الذكية حتى تُعرف الأحجام أو تُرفع الميزانية. اليدوية ما تزال تعمل.';
+      'بعض التنزيلات حجمها غير معروف، لذا تتوقف الذكية حتى تُعرف الأحجام أو تُعطَّل الميزانية. اليدوية ما تزال تعمل.';
 
   @override
   String get smartLimitsNote =>
