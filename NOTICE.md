@@ -197,6 +197,12 @@ HTTP cache (public catalog, pure Dart)
   https://pub.dev/packages/dio_cache_interceptor
   Transitive: http_cache_core 1.2.0 (llfbandit), Apache-2.0.
 
+App icon badge (launcher count)
+  app_badge_plus 1.4.0 (LioLin), MIT
+  https://pub.dev/packages/app_badge_plus
+  Transitive: plugin_platform_interface 2.1.8 (Flutter project
+  authors), BSD-3-Clause.
+
 Connected services logos
   MangaBaka site icon: https://mangabaka.org/images/maomao/96x96.png
   Discord symbol: https://discord.com/branding
