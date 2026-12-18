@@ -25,6 +25,7 @@ HutatsuPluginManifest manifest({
     entryUrl: entryUrl,
     artifactUrl: artifactUrl,
     sha256: hutatsuPluginSha256Hex(utf8.encode('artefak')),
+    entrySha256: 'b' * 64,
     nsfw: false,
     minAppVersion: '2.3.0',
     homepageUrl: homepageUrl,

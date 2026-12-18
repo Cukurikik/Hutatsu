@@ -22,9 +22,10 @@ Map<String, dynamic> manifestJson({
     'version': '1.2.3',
     'kind': 'player',
     'capabilities': ['playbackProvide'],
-    'entry': 'https://plugins.example.com/player/entry.json',
-    'artifact': 'https://cdn.example.com/player.zip',
-    'sha256': fixtureHash,
+    'entry': 'https://plugins.example.com/$id/entry.json',
+    'artifact': 'https://cdn.example.com/$id.zip',
+    'sha256': hutatsuPluginSha256Hex(utf8.encode('artefak-$id')),
+    'entrySha256': 'b' * 64,
     'nsfw': nsfw,
     'minAppVersion': '2.3.0',
   };

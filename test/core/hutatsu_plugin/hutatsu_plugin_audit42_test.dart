@@ -251,6 +251,7 @@ void main() {
           'entry': 'https://plugins.example.com/lain/entry.json',
           'artifact': 'https://cdn.example.com/lain.zip',
           'sha256': entryHash,
+          'entrySha256': 'b' * 64,
         },
       );
       expect(
