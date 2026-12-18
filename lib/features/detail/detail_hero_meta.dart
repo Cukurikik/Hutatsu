@@ -8,15 +8,20 @@ import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'detail_tab_widgets.dart';
 
-/// Whether the active viewer profile is a Kids profile.
+/// Whether the Kids gate applies right now.
 ///
-/// Production registers [ViewerProfileStore] before any Detail route can
-/// open. A missing store only happens in narrow widget harnesses; it is not
-/// evidence of a Kids profile, so the gate below stays inert there while
-/// remaining fail-closed for every real Kids profile.
-bool detailIsKidsProfile() =>
-    sl.isRegistered<ViewerProfileStore>() &&
-    sl<ViewerProfileStore>().activeProfile.isKids;
+/// Production registers [ViewerProfileStore] in the injector before any
+/// route can open, and the profile launch gate defers content until the
+/// identity loads. A registered store whose identity has NOT loaded for
+/// the current user is treated as Kids (fail-closed): the default
+/// profile it reports in that window is not proof of who is looking.
+/// A missing store only happens in narrow widget harnesses that never
+/// boot the injector, so it cannot occur for a real viewer.
+bool detailIsKidsProfile() {
+  if (!sl.isRegistered<ViewerProfileStore>()) return false;
+  final store = sl<ViewerProfileStore>();
+  return !store.isLoadedForCurrentUser || store.activeProfile.isKids;
+}
 
 /// Rebuilds [builder] when the active profile changes, so switching into a
 /// Kids profile while Detail is open re-evaluates the adult gate at once
@@ -31,37 +36,78 @@ Widget detailProfileAware(WidgetBuilder builder) {
   );
 }
 
-const Set<String> _adultAgeRatings = {
-  '18+',
-  '21+',
-  'AO',
-  'NC-17',
-  'R',
-  'TV-MA',
-  'X',
-};
+/// Whether an age certification names adult/older-teen content, across
+/// the spellings sources really emit: US (R, NC-17, TV-MA, AO, X),
+/// numeric (15, 16, 17, 18, 21, with or without a plus), and prefixed
+/// forms (FSK 18, R18+, MA15+). PG-13 / TV-14 and below stay allowed.
+bool detailAgeRatingIsAdult(String? ageRating) {
+  final raw = ageRating?.trim().toUpperCase() ?? '';
+  if (raw.isEmpty) return false;
+  final compact = raw.replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (const {'R', 'NC17', 'TVMA', 'AO', 'X', 'MA15', 'R18'}.contains(compact)) {
+    return true;
+  }
+  if (compact.length > 8) return false;
+  return RegExp(r'(15|16|17|18|21)').hasMatch(compact);
+}
 
-/// Fail-closed Kids gate for a Detail title.
+bool _isEcchiGenre(String genre) =>
+    genre.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '').contains('ecchi');
+
+/// Kids classification of a Detail title.
 ///
-/// Any explicit adult flag, an adult genre name, or an adult age rating is
-/// enough to hide the whole title from a Kids profile. Missing metadata is
-/// not treated as adult by itself: ordinary source titles often carry no
-/// rating or genre, and inventing an adult classification for them would
-/// hide most of a Kids catalogue. The upstream catalogue/source gates are
-/// what keep unclassified adult sources out in the first place.
-bool detailBlockedForKids({
+/// [blocked] is any adult evidence: an explicit flag on the item or the
+/// detail, an adult (or Ecchi) genre from either, or an adult age
+/// rating. [allowed] needs positive safe evidence: at least one genre
+/// and every genre non-adult, or a present non-adult age rating.
+/// Anything else is [unknown] — no classification at all — which the
+/// caller treats as blocked once the detail has loaded, and as a
+/// neutral loading screen (no art, no title) while it is still coming.
+/// Unknown is never silently allowed in a Kids profile.
+enum DetailKidsClassification { allowed, blocked, unknown }
+
+DetailKidsClassification detailKidsClassification({
   required bool isKids,
   required bool itemIsAdult,
   required bool detailIsAdult,
   Iterable<String> genres = const [],
   String? ageRating,
 }) {
-  if (!isKids) return false;
-  if (itemIsAdult || detailIsAdult) return true;
-  if (genres.any(isAdultGenreName)) return true;
-  final rating = ageRating?.trim().toUpperCase();
-  return rating != null && _adultAgeRatings.contains(rating);
+  if (!isKids) return DetailKidsClassification.allowed;
+  if (itemIsAdult || detailIsAdult) return DetailKidsClassification.blocked;
+  final clean = [
+    for (final g in genres)
+      if (g.trim().isNotEmpty) g.trim(),
+  ];
+  if (clean.any((g) => isAdultGenreName(g) || _isEcchiGenre(g))) {
+    return DetailKidsClassification.blocked;
+  }
+  if (detailAgeRatingIsAdult(ageRating)) {
+    return DetailKidsClassification.blocked;
+  }
+  if (clean.isNotEmpty) return DetailKidsClassification.allowed;
+  if ((ageRating?.trim().isNotEmpty ?? false)) {
+    return DetailKidsClassification.allowed;
+  }
+  return DetailKidsClassification.unknown;
 }
+
+/// Convenience for loaded details: unknown blocks, exactly like adult.
+bool detailBlockedForKids({
+  required bool isKids,
+  required bool itemIsAdult,
+  required bool detailIsAdult,
+  Iterable<String> genres = const [],
+  String? ageRating,
+}) =>
+    detailKidsClassification(
+      isKids: isKids,
+      itemIsAdult: itemIsAdult,
+      detailIsAdult: detailIsAdult,
+      genres: genres,
+      ageRating: ageRating,
+    ) !=
+    DetailKidsClassification.allowed;
 
 /// The hero rating on a 0-10 scale, or null when it is honestly unknown.
 ///
@@ -82,8 +128,11 @@ String? detailHeroRating({String? imdbRating, int? score}) {
 /// The hero year, or null when the source did not provide a usable one.
 String? detailHeroYear(String? year) {
   final value = year?.trim() ?? '';
-  if (value.isEmpty || value.toLowerCase() == 'unknown') return null;
-  return value;
+  // Sources emit 0 / 0000 / N/A for "no year"; only a plausible
+  // four-digit year is shown, extracted from spellings like
+  // "Spring 2026" or "2026-2027" as the first year.
+  final match = RegExp(r'(18|19|20|21)\d\d').firstMatch(value);
+  return match?.group(0);
 }
 
 /// Up to three distinct, non-empty genres for the hero line.

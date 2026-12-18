@@ -29,7 +29,9 @@ class _IconAction extends StatelessWidget {
       message: tooltip,
       child: Semantics(
         button: true,
+        selected: active,
         label: tooltip,
+        onTap: onTap,
         child: ExcludeSemantics(
           child: InkResponse(
             onTap: onTap,

@@ -39,7 +39,11 @@ void main() {
       expect(detailHeroYear(null), isNull);
       expect(detailHeroYear('  '), isNull);
       expect(detailHeroYear('unknown'), isNull);
+      expect(detailHeroYear('0'), isNull);
+      expect(detailHeroYear('0000'), isNull);
+      expect(detailHeroYear('N/A'), isNull);
       expect(detailHeroYear(' 2026 '), '2026');
+      expect(detailHeroYear('Spring 2026'), '2026');
     });
 
     test('genres are trimmed, deduped and capped at three', () {
@@ -91,7 +95,7 @@ void main() {
       );
     });
 
-    test('ordinary and unclassified titles are not invented as adult', () {
+    test('ordinary titles with safe evidence are allowed', () {
       expect(
         detailBlockedForKids(
           isKids: true,
@@ -107,9 +111,58 @@ void main() {
           isKids: true,
           itemIsAdult: false,
           detailIsAdult: false,
+          ageRating: 'PG-13',
         ),
         isFalse,
       );
+    });
+
+    test('unclassified titles fail closed in a Kids profile', () {
+      expect(
+        detailKidsClassification(
+          isKids: true,
+          itemIsAdult: false,
+          detailIsAdult: false,
+        ),
+        DetailKidsClassification.unknown,
+      );
+      expect(
+        detailBlockedForKids(
+          isKids: true,
+          itemIsAdult: false,
+          detailIsAdult: false,
+        ),
+        isTrue,
+      );
+      expect(
+        detailBlockedForKids(
+          isKids: true,
+          itemIsAdult: false,
+          detailIsAdult: false,
+          genres: ['Ecchi', 'Comedy'],
+        ),
+        isTrue,
+      );
+    });
+
+    test('international adult age ratings block, younger ones pass', () {
+      for (final rating in ['18', 'FSK 18', 'R18+', 'MA15+', '15', 'TV-MA', 'R']) {
+        expect(detailAgeRatingIsAdult(rating), isTrue, reason: rating);
+        expect(
+          detailBlockedForKids(
+            isKids: true,
+            itemIsAdult: false,
+            detailIsAdult: false,
+            genres: ['Action'],
+            ageRating: rating,
+          ),
+          isTrue,
+          reason: rating,
+        );
+      }
+      for (final rating in ['PG-13', 'TV-14', 'TV-PG', '12', null, '']) {
+        expect(detailAgeRatingIsAdult(rating), isFalse, reason: '$rating');
+      }
     });
   });
 

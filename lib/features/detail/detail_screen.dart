@@ -912,11 +912,13 @@ class _DetailViewState extends State<_DetailView>
   Widget build(BuildContext context) => detailProfileAware(_buildDetail);
 
   Widget _buildDetail(BuildContext context) {
-    if (detailBlockedForKids(
-      isKids: detailIsKidsProfile(),
-      itemIsAdult: widget.item.isAdult,
-      detailIsAdult: false,
-    )) {
+    if (detailKidsClassification(
+          isKids: detailIsKidsProfile(),
+          itemIsAdult: widget.item.isAdult,
+          detailIsAdult: false,
+          genres: widget.item.genres,
+        ) ==
+        DetailKidsClassification.blocked) {
       return const DetailKidsBlocked();
     }
     if (sl<AppMode>().isTv) {
@@ -928,6 +930,22 @@ class _DetailViewState extends State<_DetailView>
       );
     }
     _heroHeight = _heroFor(context);
+    // Kids + no classification evidence yet: a neutral loader, never
+    // the tapped art/title, until the detail proves the title safe.
+    if (detailKidsClassification(
+          isKids: detailIsKidsProfile(),
+          itemIsAdult: widget.item.isAdult,
+          detailIsAdult: false,
+          genres: widget.item.genres,
+        ) ==
+        DetailKidsClassification.unknown) {
+      final pending = context.read<DetailCubit>().state;
+      if (pending.status == DetailStatus.loading || pending.detail == null) {
+        if (pending.status != DetailStatus.error) {
+          return const DetailLoading();
+        }
+      }
+    }
     if (!_hasEntered) {
       final opening = context.read<DetailCubit>().state;
       if (opening.status == DetailStatus.loading) {
@@ -941,7 +959,7 @@ class _DetailViewState extends State<_DetailView>
             isKids: detailIsKidsProfile(),
             itemIsAdult: widget.item.isAdult,
             detailIsAdult: openingDetail.isAdult,
-            genres: openingDetail.genres,
+            genres: [...widget.item.genres, ...openingDetail.genres],
             ageRating: opening.badges?.ageRating,
           )) {
         return const DetailKidsBlocked();
@@ -1084,6 +1102,8 @@ class _DetailViewState extends State<_DetailView>
       malId: item.malId,
       tmdbId: item.tmdbId,
       tmdbIsTv: item.tmdbIsTv,
+      genres: item.genres,
+      isAdult: item.isAdult,
     );
   }
 
@@ -1097,7 +1117,7 @@ class _DetailViewState extends State<_DetailView>
       isKids: detailIsKidsProfile(),
       itemIsAdult: widget.item.isAdult,
       detailIsAdult: detail.isAdult,
-      genres: detail.genres,
+      genres: [...widget.item.genres, ...detail.genres],
       ageRating: state.badges?.ageRating,
     )) {
       return const DetailKidsBlocked();

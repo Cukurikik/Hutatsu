@@ -840,14 +840,28 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   Widget _buildTv(BuildContext context) {
     return BlocBuilder<DetailCubit, DetailState>(
       builder: (context, state) {
-        if (detailBlockedForKids(
+        final kidsClass = detailKidsClassification(
           isKids: detailIsKidsProfile(),
           itemIsAdult: widget.item.isAdult,
           detailIsAdult: state.detail?.isAdult ?? false,
-          genres: state.detail?.genres ?? const [],
+          genres: [
+            ...widget.item.genres,
+            ...?state.detail?.genres,
+          ],
           ageRating: state.badges?.ageRating,
-        )) {
+        );
+        if (kidsClass == DetailKidsClassification.blocked ||
+            (kidsClass == DetailKidsClassification.unknown &&
+                state.status == DetailStatus.error)) {
           return const DetailKidsBlocked();
+        }
+        if (kidsClass == DetailKidsClassification.unknown &&
+            state.status == DetailStatus.loading) {
+          // No art, no title until the detail proves the title safe.
+          return Scaffold(
+            backgroundColor: AppColors.bg,
+            body: const Center(child: CircularProgressIndicator()),
+          );
         }
         if (state.status == DetailStatus.loading) {
           // The title's art, logo and a small spinner while the page loads,
@@ -920,7 +934,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       isKids: detailIsKidsProfile(),
       itemIsAdult: widget.item.isAdult,
       detailIsAdult: detail.isAdult,
-      genres: detail.genres,
+      genres: [...widget.item.genres, ...detail.genres],
       ageRating: state.badges?.ageRating,
     )) {
       return const DetailKidsBlocked();
