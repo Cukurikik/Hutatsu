@@ -37,7 +37,12 @@
 /// secara lokal; mode online/offlineFirst hanya
 /// menghasilkan rencana fetch atas izin eksplisit
 /// per lookup + persetujuan networkFetch, tidak
-/// pernah network diam-diam.
+/// pernah network diam-diam. Plugin mode baca
+/// reader deklaratif: preset tema/tipografi terikat
+/// pin hash entry dengan kontras WCAG AA wajib,
+/// tanpa network dan tanpa teks bacaan menyeberang
+/// ke plugin; batas pengguna menang atas preset dan
+/// penyesuaiannya dilaporkan jujur.
 library;
 
 export 'hutatsu_plugin_artifact.dart';
@@ -53,6 +58,7 @@ export 'download/hutatsu_plugin_download.dart';
 export 'notification/hutatsu_plugin_notification.dart';
 export 'reader/hutatsu_plugin_reader_tts.dart';
 export 'reader/hutatsu_plugin_reader_dictionary.dart';
+export 'reader/hutatsu_plugin_reader_mode.dart';
 export 'update/hutatsu_plugin_update.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';
