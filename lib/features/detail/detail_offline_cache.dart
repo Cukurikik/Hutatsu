@@ -526,7 +526,14 @@ bool _isAdultGenre(String genre) {
   // (`12세 미만 어린이 여러분께서는 이 작품을 시청불가 등급으로
   // 확인하세요`), while bare `청불` and `청소년 시청불가`
   // classify: a minor subject in the same string has already
-  // classified above, before this guard can excuse it.
+  // classified above, before this guard can excuse it. The floor
+  // guard excuses only its own clause: a separator between the
+  // lower-floor subject and `청불` (`12세 미만 시청불가, 별도로
+  // 청불 등급`, `12세 미만 시청불가와 달리 청불`) puts the explicit
+  // label in a separate clause the floor cannot excuse, and a
+  // standalone rating label (`청불 등급`) is adult on its own
+  // unless negated (`청불 등급이 아닙니다`) — the `청불` inside
+  // `시청불가 등급` is not standalone, its tail is `가등급`.
   for (final m in RegExp('청불').allMatches(foldedCompact)) {
     final tail = foldedCompact.substring(m.end);
     if ([
@@ -547,19 +554,44 @@ bool _isAdultGenre(String genre) {
       '는아님',
       '가아님',
       '가는아님',
+      '등급이아닙니다',
+      '등급은아닙니다',
+      '등급아님',
+      '등급이아님',
+      '등급은아님',
+      '등급이아니',
+      '등급은아니',
     ]
         .any(tail.startsWith)) {
       continue;
+    }
+    final inViewingBan = m.start > 0 &&
+        foldedCompact[m.start - 1] == '시' &&
+        tail.startsWith('가');
+    if (!inViewingBan &&
+        (tail.startsWith('등급') ||
+            tail.startsWith('이등급') ||
+            tail.startsWith('은등급') ||
+            tail.startsWith('는등급'))) {
+      return true;
     }
     final before = foldedCompact.substring(
       m.start > 64 ? m.start - 64 : 0,
       m.start,
     );
-    if (RegExp(r'(?:12|15)[세살](?:미만|이하)|(?:열두|열다섯)(?:세|살)?(?:미만|이하)')
-        .hasMatch(before)) {
-      continue;
+    final floors = RegExp(
+      r'(?:12|15)[세살](?:미만|이하)|(?:열두|열다섯)(?:세|살)?(?:미만|이하)',
+    ).allMatches(before).toList();
+    if (floors.isEmpty) return true;
+    final between = before.substring(floors.last.end);
+    if (between.contains('별도') ||
+        RegExp(r'달리(?![며는던])').hasMatch(between)) {
+      return true;
     }
-    return true;
+    if (!inViewingBan &&
+        RegExp(r'[.,;:!?。·・/()\[\]{}<>|]').hasMatch(between)) {
+      return true;
+    }
   }
   final tokens = _foldDiacritics(folded.toLowerCase())
       .split(RegExp(r'[^a-z0-9+]+'))

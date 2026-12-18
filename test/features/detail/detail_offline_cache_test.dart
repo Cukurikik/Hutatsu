@@ -3437,6 +3437,59 @@ void main() {
   });
 
 
+  test('re-review16: floor guard same clause only, standalone 청불 등급',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // Explicit 청불 in a separate clause is not excused by a
+      // lower floor elsewhere in the string.
+      '12세 미만 시청불가, 별도로 청불 등급',
+      '15세 이하 시청불가, 별도로 청불입니다',
+      '12세 미만 시청불가와 달리 청불 등급입니다',
+      '열두 살 미만 시청불가, 달리 청불 등급',
+      '12세 미만 시청불가. 청불',
+      '12세 미만 시청불가, 청불',
+      // Standalone 청불 등급 is adult on its own, floor or not.
+      '12세 미만, 청불 등급',
+      '15세 이하 어린이, 청불 등급으로 확인하세요',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // Long innocent floor sentences still stand.
+      '12세 미만 어린이 여러분께서는 이 작품을 시청불가 등급으로 확인하세요',
+      '15세 이하 어린이 여러분께서는 이 작품을 시청불가 등급으로 확인하세요',
+      '열두 살 미만 어린이 여러분께서는 이 작품의 시청불가 등급을 확인하세요',
+      // Separator before the floor subject does not break the guard.
+      '별도로 12세 미만 시청불가',
+      // Negated standalone rating stands innocent.
+      '청불 등급이 아닙니다',
+      '청불 등급은 아닙니다',
+      '청불 등급 아님',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review10: genre zh full-years and ko cannot-watch', () async {
     gate = _gate(kids: true);
     for (final genre in [
