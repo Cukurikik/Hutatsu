@@ -7970,6 +7970,27 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu başlatıcı widget\'ı ekleyemiyor. Ana ekrana uzun basın ve widget listesinden ekleyin.';
 
   @override
+  String get widgetStatusChecking => 'Yüklü widget\'lar denetleniyor…';
+
+  @override
+  String get widgetStatusUnknown => 'Yüklü widget\'lar: bilinmiyor';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Devam widget\'ı yüklü',
+      one: '$count Devam widget\'ı yüklü',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'Başlatıcıya soruldu — widget\'ı eklemek için orada onaylayın. Henüz yüklü değil.';
+
+  @override
   String get shareExtensionTitle => 'Hutatsu\'ya paylaş';
 
   @override

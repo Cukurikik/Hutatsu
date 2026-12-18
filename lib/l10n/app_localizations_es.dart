@@ -7999,6 +7999,27 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este lanzador no puede añadir el widget. Mantén pulsada la pantalla de inicio y añádelo desde la lista de widgets.';
 
   @override
+  String get widgetStatusChecking => 'Comprobando widgets instalados…';
+
+  @override
+  String get widgetStatusUnknown => 'Widgets instalados: desconocido';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widgets Continuar instalados',
+      one: '$count widget Continuar instalado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'Se pidió al lanzador: confírmalo allí para añadir el widget. Aún no está instalado.';
+
+  @override
   String get shareExtensionTitle => 'Compartir con Hutatsu';
 
   @override

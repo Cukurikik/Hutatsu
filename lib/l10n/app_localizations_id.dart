@@ -7977,6 +7977,27 @@ class AppLocalizationsId extends AppLocalizations {
       'Launcher ini tidak bisa menambah widget. Tekan lama layar utama lalu tambahkan dari daftar widget.';
 
   @override
+  String get widgetStatusChecking => 'Memeriksa widget terpasang…';
+
+  @override
+  String get widgetStatusUnknown => 'Widget terpasang: tidak diketahui';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widget Lanjutkan terpasang',
+      one: '$count widget Lanjutkan terpasang',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'Launcher sudah diminta — konfirmasi di sana untuk menambah widget. Widget belum terpasang.';
+
+  @override
   String get shareExtensionTitle => 'Bagikan ke Hutatsu';
 
   @override

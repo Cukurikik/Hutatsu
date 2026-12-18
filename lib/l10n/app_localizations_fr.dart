@@ -8008,6 +8008,27 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce lanceur ne peut pas ajouter le widget. Appuyez longuement sur l\'écran d\'accueil et ajoutez-le depuis la liste des widgets.';
 
   @override
+  String get widgetStatusChecking => 'Vérification des widgets installés…';
+
+  @override
+  String get widgetStatusUnknown => 'Widgets installés : inconnu';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widgets Continuer installés',
+      one: '$count widget Continuer installé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'Lanceur sollicité — confirmez-y l\'ajout du widget. Il n\'est pas encore installé.';
+
+  @override
   String get shareExtensionTitle => 'Partager vers Hutatsu';
 
   @override

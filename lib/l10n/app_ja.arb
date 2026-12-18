@@ -3466,6 +3466,17 @@
 	"widgetAddTitle": "続きのウィジェットを追加",
 	"widgetAddBody": "ランチャーに続き再生ウィジェットの固定をリクエストします。一部のランチャーは対応しておらず、Kidsプロフィールとシークレットモードでは追加できません。",
 	"widgetAddUnsupported": "このランチャーではウィジェットを追加できません。ホーム画面を長押しして、ウィジェット一覧から追加してください。",
+	"widgetStatusChecking": "インストール済みウィジェットを確認中…",
+	"widgetStatusUnknown": "インストール済みウィジェット: 不明",
+	"widgetInstalledCount": "{count, plural, one {{count} 件の続きウィジェットがインストール済み} other {{count} 件の続きウィジェットがインストール済み}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "ランチャーに依頼しました。そこで確認してウィジェットを追加してください。まだインストールされていません。",
 	"shareExtensionTitle": "Hutatsuへ共有",
 	"shareExtensionBody": "iOSの共有シートからリンクやテキストをHutatsuに送って検索・保存できます。キッズプロフィールは受け取らず、シークレットでは検索のみで保存はできません。",
 	"savedLinksTitle": "保存したリンク",

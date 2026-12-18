@@ -7741,6 +7741,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widgetAddUnsupported => '此启动器无法添加小组件。请长按主屏幕，并从小组件列表中添加。';
 
   @override
+  String get widgetStatusChecking => '正在检查已安装的小部件…';
+
+  @override
+  String get widgetStatusUnknown => '已安装的小部件：未知';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个继续观看小部件已安装',
+      one: '$count 个继续观看小部件已安装',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested => '已向启动器发出请求——请在那里确认添加小部件。它尚未安装。';
+
+  @override
   String get shareExtensionTitle => '分享到 Hutatsu';
 
   @override
@@ -15563,6 +15583,26 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get widgetAddUnsupported => '此啟動器無法新增小工具。請長按主畫面，並從小工具清單中新增。';
+
+  @override
+  String get widgetStatusChecking => '正在檢查已安裝的小工具…';
+
+  @override
+  String get widgetStatusUnknown => '已安裝的小工具：未知';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個繼續觀看小工具已安裝',
+      one: '$count 個繼續觀看小工具已安裝',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested => '已向啟動器提出請求——請在那裡確認新增小工具。它尚未安裝。';
 
   @override
   String get shareExtensionTitle => '分享到 Hutatsu';

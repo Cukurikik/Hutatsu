@@ -8012,6 +8012,27 @@ class AppLocalizationsPt extends AppLocalizations {
       'Este launcher não pode adicionar o widget. Prima longamente o ecrã inicial e adicione-o a partir da lista de widgets.';
 
   @override
+  String get widgetStatusChecking => 'A verificar widgets instalados…';
+
+  @override
+  String get widgetStatusUnknown => 'Widgets instalados: desconhecido';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widgets Continuar instalados',
+      one: '$count widget Continuar instalado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'Iniciador solicitado — confirme lá para adicionar o widget. Ainda não está instalado.';
+
+  @override
   String get shareExtensionTitle => 'Compartilhar com o Hutatsu';
 
   @override

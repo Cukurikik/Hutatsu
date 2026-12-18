@@ -3466,6 +3466,17 @@
 	"widgetAddTitle": "Weiter-ansehen-Widget hinzufügen",
 	"widgetAddBody": "Bitte den Launcher, das Weiter-ansehen-Widget anzupinnen. Manche Launcher unterstützen das nicht; Kids-Profile und Inkognito können es nicht hinzufügen.",
 	"widgetAddUnsupported": "Dieser Launcher kann das Widget nicht hinzufügen. Halte den Startbildschirm gedrückt und füge es aus der Widget-Liste hinzu.",
+	"widgetStatusChecking": "Installierte Widgets werden geprüft…",
+	"widgetStatusUnknown": "Installierte Widgets: unbekannt",
+	"widgetInstalledCount": "{count, plural, one {{count} Weiter-Widget installiert} other {{count} Weiter-Widgets installiert}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "Launcher gefragt — dort bestätigen, um das Widget hinzuzufügen. Es ist noch nicht installiert.",
 	"shareExtensionTitle": "An Hutatsu teilen",
 	"shareExtensionBody": "Erlaubt dem iOS-Teilen-Menü, Links und Text zum Suchen oder Speichern an Hutatsu zu senden. Kinderprofile erhalten nichts; Inkognito kann nur suchen, nie speichern.",
 	"savedLinksTitle": "Gespeicherte Links",

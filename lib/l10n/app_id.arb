@@ -3787,6 +3787,17 @@
 	"widgetAddTitle": "Tambah widget Lanjut",
 	"widgetAddBody": "Minta launcher memasang widget lanjut menonton. Sebagian launcher tidak mendukungnya; profil Kids dan incognito tidak bisa menambahkannya.",
 	"widgetAddUnsupported": "Launcher ini tidak bisa menambah widget. Tekan lama layar utama lalu tambahkan dari daftar widget.",
+	"widgetStatusChecking": "Memeriksa widget terpasang…",
+	"widgetStatusUnknown": "Widget terpasang: tidak diketahui",
+	"widgetInstalledCount": "{count, plural, one {{count} widget Lanjutkan terpasang} other {{count} widget Lanjutkan terpasang}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "Launcher sudah diminta — konfirmasi di sana untuk menambah widget. Widget belum terpasang.",
 	"shareExtensionTitle": "Bagikan ke Hutatsu",
 	"shareExtensionBody": "Izinkan lembar bagikan iOS mengirim tautan dan teks ke Hutatsu untuk dicari atau disimpan. Profil Kids tidak menerima apa pun; incognito hanya bisa mencari, tidak pernah menyimpan.",
 	"savedLinksTitle": "Tautan tersimpan",

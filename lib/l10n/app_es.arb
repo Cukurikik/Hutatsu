@@ -3466,6 +3466,17 @@
 	"widgetAddTitle": "Añadir widget Seguir viendo",
 	"widgetAddBody": "Pide al lanzador que fije el widget de seguir viendo. Algunos lanzadores no lo admiten; los perfiles Kids y el modo incógnito no pueden añadirlo.",
 	"widgetAddUnsupported": "Este lanzador no puede añadir el widget. Mantén pulsada la pantalla de inicio y añádelo desde la lista de widgets.",
+	"widgetStatusChecking": "Comprobando widgets instalados…",
+	"widgetStatusUnknown": "Widgets instalados: desconocido",
+	"widgetInstalledCount": "{count, plural, one {{count} widget Continuar instalado} other {{count} widgets Continuar instalados}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "Se pidió al lanzador: confírmalo allí para añadir el widget. Aún no está instalado.",
 	"shareExtensionTitle": "Compartir con Hutatsu",
 	"shareExtensionBody": "Permite que la hoja de compartir de iOS envíe enlaces y texto a Hutatsu para buscar o guardar. Los perfiles infantiles no reciben nada; el incógnito solo puede buscar, nunca guardar.",
 	"savedLinksTitle": "Enlaces guardados",

@@ -8019,6 +8019,27 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا يستطيع هذا المشغّل إضافة العنصر. اضغط مطولًا على الشاشة الرئيسية وأضفه من قائمة العناصر.';
 
   @override
+  String get widgetStatusChecking => 'جارٍ التحقق من الأدوات المثبتة…';
+
+  @override
+  String get widgetStatusUnknown => 'الأدوات المثبتة: غير معروف';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أدوات متابعة مثبتة',
+      one: '$count أداة متابعة مثبتة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'تم سؤال المشغّل — أكّد هناك لإضافة الأداة. لم تُثبّت بعد.';
+
+  @override
   String get shareExtensionTitle => 'المشاركة إلى Hutatsu';
 
   @override

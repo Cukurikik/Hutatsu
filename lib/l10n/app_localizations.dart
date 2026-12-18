@@ -13726,6 +13726,30 @@ abstract class AppLocalizations {
   /// **'This launcher cannot add the widget. Long-press the home screen and add it from the widget list instead.'**
   String get widgetAddUnsupported;
 
+  /// No description provided for @widgetStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking installed widgets…'**
+  String get widgetStatusChecking;
+
+  /// No description provided for @widgetStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed widgets: unknown'**
+  String get widgetStatusUnknown;
+
+  /// No description provided for @widgetInstalledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} Continue widget installed} other {{count} Continue widgets installed}}'**
+  String widgetInstalledCount(int count);
+
+  /// No description provided for @widgetAddRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Launcher asked — confirm there to add the widget. It is not installed yet.'**
+  String get widgetAddRequested;
+
   /// No description provided for @shareExtensionTitle.
   ///
   /// In en, this message translates to:

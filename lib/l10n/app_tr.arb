@@ -3685,6 +3685,17 @@
 	"widgetAddTitle": "Devam Et widget'ını ekle",
 	"widgetAddBody": "Başlatıcıdan izlemeye devam widget'ını sabitlemesini isteyin. Bazı başlatıcılar bunu desteklemez; Kids profilleri ve gizli mod ekleyemez.",
 	"widgetAddUnsupported": "Bu başlatıcı widget'ı ekleyemiyor. Ana ekrana uzun basın ve widget listesinden ekleyin.",
+	"widgetStatusChecking": "Yüklü widget'lar denetleniyor…",
+	"widgetStatusUnknown": "Yüklü widget'lar: bilinmiyor",
+	"widgetInstalledCount": "{count, plural, one {{count} Devam widget'ı yüklü} other {{count} Devam widget'ı yüklü}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "Başlatıcıya soruldu — widget'ı eklemek için orada onaylayın. Henüz yüklü değil.",
 	"shareExtensionTitle": "Hutatsu'ya paylaş",
 	"shareExtensionBody": "iOS paylaşım sayfasının arama veya kaydetme için Hutatsu'ya bağlantı ve metin göndermesine izin ver. Çocuk profilleri hiçbir şey almaz; gizli mod arayabilir ama asla kaydedemez.",
 	"savedLinksTitle": "Kaydedilen bağlantılar",

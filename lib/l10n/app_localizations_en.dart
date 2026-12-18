@@ -7944,6 +7944,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'This launcher cannot add the widget. Long-press the home screen and add it from the widget list instead.';
 
   @override
+  String get widgetStatusChecking => 'Checking installed widgets…';
+
+  @override
+  String get widgetStatusUnknown => 'Installed widgets: unknown';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Continue widgets installed',
+      one: '$count Continue widget installed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'Launcher asked — confirm there to add the widget. It is not installed yet.';
+
+  @override
   String get shareExtensionTitle => 'Share to Hutatsu';
 
   @override

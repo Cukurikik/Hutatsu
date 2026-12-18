@@ -7813,6 +7813,27 @@ class AppLocalizationsJa extends AppLocalizations {
       'このランチャーではウィジェットを追加できません。ホーム画面を長押しして、ウィジェット一覧から追加してください。';
 
   @override
+  String get widgetStatusChecking => 'インストール済みウィジェットを確認中…';
+
+  @override
+  String get widgetStatusUnknown => 'インストール済みウィジェット: 不明';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の続きウィジェットがインストール済み',
+      one: '$count 件の続きウィジェットがインストール済み',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'ランチャーに依頼しました。そこで確認してウィジェットを追加してください。まだインストールされていません。';
+
+  @override
   String get shareExtensionTitle => 'Hutatsuへ共有';
 
   @override

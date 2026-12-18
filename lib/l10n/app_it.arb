@@ -3466,6 +3466,17 @@
 	"widgetAddTitle": "Aggiungi widget Continua",
 	"widgetAddBody": "Chiedi al launcher di fissare il widget continua a guardare. Alcuni launcher non lo supportano; i profili Kids e la modalità in incognito non possono aggiungerlo.",
 	"widgetAddUnsupported": "Questo launcher non può aggiungere il widget. Tieni premuta la schermata Home e aggiungilo dall'elenco dei widget.",
+	"widgetStatusChecking": "Verifica dei widget installati…",
+	"widgetStatusUnknown": "Widget installati: sconosciuto",
+	"widgetInstalledCount": "{count, plural, one {{count} widget Continua installato} other {{count} widget Continua installati}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "Launcher interpellato: conferma lì per aggiungere il widget. Non è ancora installato.",
 	"shareExtensionTitle": "Condividi con Hutatsu",
 	"shareExtensionBody": "Consenti alla condivisione iOS di inviare link e testo a Hutatsu per cercare o salvare. I profili bambini non ricevono nulla; l'incognito può cercare ma mai salvare.",
 	"savedLinksTitle": "Link salvati",
