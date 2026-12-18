@@ -424,6 +424,24 @@ const Set<String> _noReconstruct = {
   'title', 'track', 'ul',
 };
 
+/// Elemen konteks mode tabel: token lain yang disisipkan
+/// saat elemen ini di puncak tumpukan di-foster-parent
+/// sebelum `<table>` (package:html memindai daftar anak
+/// induk dengan `indexOf(table)` tiap penyisipan, jadi
+/// biayanya kuadratik terhadap node foster sebelumnya).
+const Set<String> _tableModeElements = {
+  'table', 'tbody', 'thead', 'tfoot', 'tr',
+};
+
+/// Tag yang disisipkan di mode tabel tanpa foster
+/// parenting (struktur tabel, script/style/template di
+/// head, form langsung di tabel, html/head/body).
+const Set<String> _fosterExempt = {
+  'caption', 'col', 'colgroup', 'tbody', 'thead', 'tfoot', 'tr', 'td',
+  'th', 'script', 'style', 'template', 'form', 'html', 'head', 'body',
+  'plaintext',
+};
+
 enum _ScanResult { ok, reject, done }
 
 class _ScanEntry {
@@ -436,6 +454,7 @@ class _ScanEntry {
     required this.context,
     required this.selectMode,
     required this.selectInTable,
+    this.table,
   });
 
   final String name;
@@ -454,6 +473,18 @@ class _ScanEntry {
   final String? context;
   final bool selectMode;
   final bool selectInTable;
+
+  /// Elemen `<table>` terdekat (dirinya sendiri untuk
+  /// table), tujuan akuntansi foster parenting.
+  _ScanEntry? table;
+
+  /// Jumlah node yang sudah di-foster sebelum table ini;
+  /// hanya bermakna pada entri table.
+  int fostered = 0;
+
+  /// Node foster terakhir adalah teks (teks foster
+  /// berikutnya menyatu, bukan node saudara baru).
+  bool lastFosterText = false;
 }
 
 class _ActiveFormatting {
@@ -509,9 +540,18 @@ String _decodeNumericEntities(String value) =>
 /// Biaya pindai sendiri dibatasi anggaran kerja:
 /// pencarian tumpukan/active yang berulang melewati
 /// anggaran ditolak sebelum parse, jadi pindai tetap
-/// linear kecil pada input 2 MiB. Halaman sah dangkal
-/// (li/option/tr implisit, path SVG self-closing,
-/// div teks di script/komentar) tidak ditolak.
+/// linear kecil pada input 2 MiB. Komentar dipindai
+/// satu lintasan mencari `--` lalu cek `>`/`!>` (dua
+/// `indexOf` penutup per komentar kuadratik pada
+/// `<!--x-->` berulang) dan di-charge per token.
+/// Amplifikasi parse di-charge ke anggaran yang sama:
+/// tiap klon rekonstruksi formatting dan tiap token
+/// foster-parenting tabel (sebesar node foster
+/// sebelumnya, meniru pindai `indexOf(table)` parser).
+/// Halaman sah dangkal (li/option/tr implisit, path
+/// SVG self-closing, div teks di script/komentar,
+/// script di select, script double-escape) tidak
+/// ditolak.
 bool _isHtmlDepthSafe(String html) {
   final length = html.length;
   final stack = <_ScanEntry>[];
@@ -546,6 +586,26 @@ bool _isHtmlDepthSafe(String html) {
 
   int countOf(String name) => counts[name] ?? 0;
 
+  /// Charge foster parenting: penyisipan node saat
+  /// puncak tumpukan elemen mode tabel membuat parser
+  /// memindai saudara sebelum `<table>` (`indexOf`),
+  /// jadi biayanya sebesar node foster yang sudah ada.
+  /// Tanpa charge ini puluhan ribu token foster lolos
+  /// anggaran token biasa tetapi parse kuadratik.
+  bool chargeFoster(_ScanEntry? top, {bool isText = false}) {
+    if (top == null || !_tableModeElements.contains(top.name)) {
+      return true;
+    }
+    final table = top.table;
+    if (table == null) return true;
+    if (!chargeParse(table.fostered)) return false;
+    if (!isText || !table.lastFosterText) {
+      table.fostered++;
+    }
+    table.lastFosterText = isText;
+    return true;
+  }
+
   bool pushEntry(
     String name, {
     bool foreign = false,
@@ -553,6 +613,9 @@ bool _isHtmlDepthSafe(String html) {
     String? root,
   }) {
     final parent = stack.isEmpty ? null : stack.last;
+    if (!_fosterExempt.contains(name) && !chargeFoster(parent)) {
+      return false;
+    }
     final entry = _ScanEntry(
       name: name,
       id: nextId++,
@@ -572,7 +635,9 @@ bool _isHtmlDepthSafe(String html) {
           ? const {'table', 'tbody', 'thead', 'tfoot', 'tr'}
               .contains(parent?.context)
           : (parent?.selectInTable ?? false),
+      table: parent?.table,
     );
+    if (name == 'table') entry.table = entry;
     stack.add(entry);
     stackIds.add(entry.id);
     counts[name] = countOf(name) + 1;
@@ -662,10 +727,23 @@ bool _isHtmlDepthSafe(String html) {
         !active[start].isMarker &&
         !stackIds.contains(active[start].id)) {
       charge(1);
-      if (budgetExceeded) return false;
+      // Parser memeriksa keanggotaan tumpukan per entri
+      // active yang dipindai: charge sebesar kedalaman.
+      if (!chargeParse(stack.length)) return false;
       start--;
     }
     for (var idx = start + 1; idx < active.length; idx++) {
+      // Tiap klon adalah elemen DOM baru tanpa token
+      // sumber: charge seperti token tag (atribut klon
+      // ikut disalin, dibatasi 1024) supaya siklus
+      // tutup-blok + teks tidak mengklon ratusan elemen
+      // per token murah sampai parse meledak.
+      final signature = active[idx].signature.length;
+      if (!chargeParse(
+        128 + stack.length + (signature > 1024 ? 1024 : signature),
+      )) {
+        return false;
+      }
       if (!pushEntry(active[idx].name)) return false;
       active[idx].id = stack.last.id;
     }
@@ -857,10 +935,226 @@ bool _isHtmlDepthSafe(String html) {
     }
   }
 
+  /// Lompat isi `<script>` setia keadaan tokenizer
+  /// script-data package:html, termasuk double-escape:
+  /// `<!--` masuk escaped, `<script>` di dalamnya masuk
+  /// double-escaped sehingga `</script>` berikutnya
+  /// hanya keluar double-escape (bukan menutup), dan
+  /// `-->` keluar escape ke script-data biasa. Tanpa
+  /// ini div sesudah `</script>` pertama pada pola
+  /// double-escape salah dihitung elemen nyata
+  /// (false-reject), dan sebaliknya pola `<!-->` yang
+  /// langsung keluar escape tidak boleh dianggap masih
+  /// escaped (bypass). Mengembalikan false bila tidak
+  /// ada penutup: sisa dokumen adalah teks script.
+  bool skipScriptText() {
+    // 0 data, 1 less-than, 2 end-tag-open, 3 end-tag-name,
+    // 4 escape-start, 5 escape-start-dash, 6 escaped,
+    // 7 escaped-dash, 8 escaped-dash-dash,
+    // 9 escaped-less-than, 10 escaped-end-tag-open,
+    // 11 escaped-end-tag-name, 12 double-escape-start,
+    // 13 double-escaped, 14 double-dash,
+    // 15 double-dash-dash, 16 double-less-than,
+    // 17 double-escape-end.
+    var state = 0;
+    var nameLength = 0;
+    var nameMatches = true;
+    var tagStart = i;
+    var sinceCharge = 0;
+
+    bool isLetter(int unit) =>
+        (unit >= 0x41 && unit <= 0x5a) || (unit >= 0x61 && unit <= 0x7a);
+    void resetName() {
+      nameLength = 0;
+      nameMatches = true;
+    }
+
+    void addName(int unit) {
+      final lower = unit >= 0x41 && unit <= 0x5a ? unit + 32 : unit;
+      if (nameLength >= 6 || lower != 'script'.codeUnitAt(nameLength)) {
+        nameMatches = false;
+      }
+      nameLength++;
+    }
+
+    bool isScriptName() => nameMatches && nameLength == 6;
+    bool isDelimiter(int unit) =>
+        isWs(unit) || unit == 0x2f || unit == 0x3e;
+
+    var j = i;
+    while (j < length) {
+      if (++sinceCharge >= 4096) {
+        sinceCharge = 0;
+        if (!charge(4096)) return false;
+      }
+      final unit = html.codeUnitAt(j);
+      var advance = true;
+      switch (state) {
+        case 0:
+          if (unit == 0x3c) {
+            tagStart = j;
+            state = 1;
+          }
+        case 1:
+          if (unit == 0x2f) {
+            resetName();
+            state = 2;
+          } else if (unit == 0x21) {
+            state = 4;
+          } else {
+            state = 0;
+            advance = false;
+          }
+        case 2:
+          if (isLetter(unit)) {
+            addName(unit);
+            state = 3;
+          } else {
+            state = 0;
+            advance = false;
+          }
+        case 3:
+          if (isLetter(unit)) {
+            addName(unit);
+          } else if (isScriptName() && isDelimiter(unit)) {
+            i = tagStart;
+            return true;
+          } else {
+            state = 0;
+            advance = false;
+          }
+        case 4:
+          if (unit == 0x2d) {
+            state = 5;
+          } else {
+            state = 0;
+            advance = false;
+          }
+        case 5:
+          if (unit == 0x2d) {
+            state = 8;
+          } else {
+            state = 0;
+            advance = false;
+          }
+        case 6:
+          if (unit == 0x2d) {
+            state = 7;
+          } else if (unit == 0x3c) {
+            tagStart = j;
+            state = 9;
+          }
+        case 7:
+          if (unit == 0x2d) {
+            state = 8;
+          } else if (unit == 0x3c) {
+            tagStart = j;
+            state = 9;
+          } else {
+            state = 6;
+          }
+        case 8:
+          if (unit == 0x2d) {
+            // Tetap dash-dash.
+          } else if (unit == 0x3c) {
+            tagStart = j;
+            state = 9;
+          } else if (unit == 0x3e) {
+            state = 0;
+          } else {
+            state = 6;
+          }
+        case 9:
+          if (unit == 0x2f) {
+            resetName();
+            state = 10;
+          } else if (isLetter(unit)) {
+            resetName();
+            addName(unit);
+            state = 12;
+          } else {
+            state = 6;
+            advance = false;
+          }
+        case 10:
+          if (isLetter(unit)) {
+            addName(unit);
+            state = 11;
+          } else {
+            state = 6;
+            advance = false;
+          }
+        case 11:
+          if (isLetter(unit)) {
+            addName(unit);
+          } else if (isScriptName() && isDelimiter(unit)) {
+            i = tagStart;
+            return true;
+          } else {
+            state = 6;
+            advance = false;
+          }
+        case 12:
+          if (isLetter(unit)) {
+            addName(unit);
+          } else if (isDelimiter(unit)) {
+            state = isScriptName() ? 13 : 6;
+          } else {
+            state = 6;
+            advance = false;
+          }
+        case 13:
+          if (unit == 0x2d) {
+            state = 14;
+          } else if (unit == 0x3c) {
+            state = 16;
+          }
+        case 14:
+          if (unit == 0x2d) {
+            state = 15;
+          } else if (unit == 0x3c) {
+            state = 16;
+          } else {
+            state = 13;
+          }
+        case 15:
+          if (unit == 0x2d) {
+            // Tetap dash-dash.
+          } else if (unit == 0x3c) {
+            state = 16;
+          } else if (unit == 0x3e) {
+            state = 0;
+          } else {
+            state = 13;
+          }
+        case 16:
+          if (unit == 0x2f) {
+            resetName();
+            state = 17;
+          } else {
+            state = 13;
+            advance = false;
+          }
+        case 17:
+          if (isLetter(unit)) {
+            addName(unit);
+          } else if (isDelimiter(unit)) {
+            state = isScriptName() ? 6 : 13;
+          } else {
+            state = 13;
+            advance = false;
+          }
+      }
+      if (advance) j++;
+    }
+    return false;
+  }
+
   /// Lompat isi raw-text/RCDATA ke tag penutup yang
   /// tepat (`</nama` + whitespace/`/`/`>`). Mengembalikan
   /// false bila tidak ada: sisa dokumen adalah teks.
   bool skipRawText(String name) {
+    if (name == 'script') return skipScriptText();
     var from = i;
     while (true) {
       final candidate = html.indexOf('</', from);
@@ -1158,7 +1452,14 @@ bool _isHtmlDepthSafe(String html) {
       case 'svg':
       case 'math':
         if (!reconstruct()) return _ScanResult.reject;
-        if (selfClosing) return _ScanResult.ok;
+        if (selfClosing) {
+          // Elemen asing self-closing tetap disisipkan
+          // (di-foster bila langsung di mode tabel).
+          final current = stack.isEmpty ? null : stack.last;
+          return chargeFoster(current)
+              ? _ScanResult.ok
+              : _ScanResult.reject;
+        }
         return pushEntry(name, foreign: true, root: name)
             ? _ScanResult.ok
             : _ScanResult.reject;
@@ -1266,7 +1567,12 @@ bool _isHtmlDepthSafe(String html) {
       if (name == 'hr' && !closeParagraph()) {
         return _ScanResult.reject;
       }
-      return _ScanResult.ok;
+      // Void tidak masuk tumpukan tetapi tetap node DOM:
+      // di mode tabel ia di-foster seperti elemen lain.
+      final current = stack.isEmpty ? null : stack.last;
+      return chargeFoster(current)
+          ? _ScanResult.ok
+          : _ScanResult.reject;
     }
     if (name == 'a' || name == 'nobr') {
       // Adoption agency awal: a/nobr aktif lama dicabut
@@ -1348,6 +1654,13 @@ bool _isHtmlDepthSafe(String html) {
             return _ScanResult.reject;
           }
           return _ScanResult.ok;
+        case 'script':
+          // Script di select memang dibuka parser dan
+          // ditutup `</script>`-nya; tanpa ini entri
+          // script menumpuk dan halaman sah berisi
+          // banyak script di select ditolak kedalaman.
+          if (stack.last.name == 'script') popTop();
+          return _ScanResult.ok;
         default:
           return _ScanResult.ok; // diabaikan di select
       }
@@ -1371,7 +1684,13 @@ bool _isHtmlDepthSafe(String html) {
     }
 
     if (name == 'br') {
-      return reconstruct() ? _ScanResult.ok : _ScanResult.reject;
+      // `</br>` menyisipkan elemen br (di-foster bila di
+      // mode tabel), bukan sekadar rekonstruksi.
+      if (!reconstruct()) return _ScanResult.reject;
+      final current = stack.isEmpty ? null : stack.last;
+      return chargeFoster(current)
+          ? _ScanResult.ok
+          : _ScanResult.reject;
     }
     if (name == 'body' || name == 'html') {
       return _ScanResult.ok; // tidak mengeluarkan tumpukan
@@ -1428,12 +1747,24 @@ bool _isHtmlDepthSafe(String html) {
       return spliceIndex(index) ? _ScanResult.ok : _ScanResult.reject;
     }
     if (name == 'p') {
-      if (countOf('p') == 0) return _ScanResult.ok;
+      // Tanpa p dalam button scope parser menyisipkan
+      // elemen p kosong lalu menutupnya: di mode tabel
+      // penyisipan itu di-foster.
+      if (countOf('p') == 0) {
+        return chargeFoster(top)
+            ? _ScanResult.ok
+            : _ScanResult.reject;
+      }
       final index = findInScope(
         const {'p'},
         {..._scopeBarriers, 'button'},
       );
-      if (index >= 0 && !popUpToIndex(index)) {
+      if (index < 0) {
+        return chargeFoster(top)
+            ? _ScanResult.ok
+            : _ScanResult.reject;
+      }
+      if (!popUpToIndex(index)) {
         return _ScanResult.reject;
       }
       return _ScanResult.ok;
@@ -1542,19 +1873,40 @@ bool _isHtmlDepthSafe(String html) {
     return true;
   }
 
+  /// Teks non-whitespace langsung di mode tabel
+  /// di-foster sebelum table (whitespace tinggal di
+  /// tabel); teks di dalam elemen foster/klon tidak.
+  bool chargeTextFoster(int start, int end) {
+    final top = stack.isEmpty ? null : stack.last;
+    if (top == null || !_tableModeElements.contains(top.name)) {
+      return true;
+    }
+    for (var k = start; k < end; k++) {
+      if (!isWs(html.codeUnitAt(k))) {
+        return chargeFoster(top, isText: true);
+      }
+    }
+    return true;
+  }
+
   while (i < length) {
     final lt = html.indexOf('<', i);
     if (lt < 0) {
+      if (!chargeParse(32 + stack.length)) return false;
       if (textReconstructs() && !reconstruct()) return false;
+      if (!chargeTextFoster(i, length)) return false;
       break;
     }
     if (lt > i) {
       // Token karakter merekonstruksi active formatting.
       if (!chargeParse(32 + stack.length)) return false;
       if (textReconstructs() && !reconstruct()) return false;
+      if (!chargeTextFoster(i, lt)) return false;
       i = lt;
     }
     if (html.startsWith('<!--', i)) {
+      // Komentar adalah token DOM: charge seperti tag.
+      if (!chargeParse(128 + stack.length)) return false;
       // Komentar: abrupt `<!-->`/`<!--->` selesai
       // seketika; selain itu berakhir di `-->`/`--!>`.
       if (html.startsWith('<!-->', i)) {
@@ -1565,13 +1917,29 @@ bool _isHtmlDepthSafe(String html) {
         i += 6;
         continue;
       }
-      final normalEnd = html.indexOf('-->', i + 4);
-      final bangEnd = html.indexOf('--!>', i + 4);
-      if (normalEnd < 0 && bangEnd < 0) return true;
-      if (bangEnd >= 0 && (normalEnd < 0 || bangEnd < normalEnd)) {
-        i = bangEnd + 4;
-      } else {
-        i = normalEnd + 3;
+      // Satu lintasan mencari `--`, lalu cek `>`/`!>`:
+      // dua indexOf penutup terpisah memindai sisa
+      // dokumen per komentar bila salah satu penutup
+      // tidak ada (`<!--x-->` x40k kuadratik 20 detik).
+      // Kandidat yang bukan penutup maju satu karakter
+      // supaya tumpang-tindih (`--->`, `--!-->`) tetap
+      // ditemukan; posisi pindai monoton, total linear.
+      var scan = i + 4;
+      while (true) {
+        final dash = html.indexOf('--', scan);
+        if (dash < 0) return !budgetExceeded;
+        if (!charge(1)) return false;
+        if (dash + 2 < length && html.codeUnitAt(dash + 2) == 0x3e) {
+          i = dash + 3;
+          break;
+        }
+        if (dash + 3 < length &&
+            html.codeUnitAt(dash + 2) == 0x21 &&
+            html.codeUnitAt(dash + 3) == 0x3e) {
+          i = dash + 4;
+          break;
+        }
+        scan = dash + 1;
       }
       continue;
     }
@@ -1580,10 +1948,11 @@ bool _isHtmlDepthSafe(String html) {
     final isLetter =
         (next >= 0x41 && next <= 0x5a) || (next >= 0x61 && next <= 0x7a);
     if (next == 0x21 && html.startsWith('<![CDATA[', i)) {
+      if (!chargeParse(128 + stack.length)) return false;
       final top = stack.isEmpty ? null : stack.last;
       if (top != null && top.foreign) {
         final end = html.indexOf(']]>', i + 9);
-        if (end < 0) return true;
+        if (end < 0) return !budgetExceeded;
         i = end + 3;
         continue;
       }
@@ -1594,7 +1963,9 @@ bool _isHtmlDepthSafe(String html) {
       continue;
     }
     if (next == 0x21 || next == 0x3f) {
-      // Doctype/bogus comment: berakhir di `>` pertama.
+      // Doctype/bogus comment: berakhir di `>` pertama,
+      // tetap token DOM yang di-charge.
+      if (!chargeParse(128 + stack.length)) return false;
       final end = html.indexOf('>', i + 2);
       if (end < 0) break;
       i = end + 1;
@@ -1607,13 +1978,14 @@ bool _isHtmlDepthSafe(String html) {
               (html.codeUnitAt(i + 2) >= 0x61 &&
                   html.codeUnitAt(i + 2) <= 0x7a))) {
         final token = parseTag(i, true);
-        if (token.eof) return true;
+        if (token.eof) return !budgetExceeded;
         if (!chargeParse(128 + stack.length)) return false;
         i = token.end;
         final result = handleEnd(token.name);
         if (result == _ScanResult.reject) return false;
         continue;
       }
+      if (!chargeParse(128 + stack.length)) return false;
       if (html.startsWith('</>', i)) {
         i += 3;
         continue;
@@ -1626,16 +1998,17 @@ bool _isHtmlDepthSafe(String html) {
     if (!isLetter) {
       // `<` teks biasa: token karakter.
       if (textReconstructs() && !reconstruct()) return false;
+      if (!chargeTextFoster(i, i + 1)) return false;
       i++;
       continue;
     }
     final token = parseTag(i, false);
-    if (token.eof) return true;
+    if (token.eof) return !budgetExceeded;
     if (!chargeParse(128 + stack.length)) return false;
     i = token.end;
     final result = handleStart(token.name, token.selfClosing, token.attrs);
     if (result == _ScanResult.reject) return false;
-    if (result == _ScanResult.done) return true;
+    if (result == _ScanResult.done) return !budgetExceeded;
   }
   return !budgetExceeded;
 }

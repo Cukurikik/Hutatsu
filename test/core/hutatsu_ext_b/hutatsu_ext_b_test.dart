@@ -1430,6 +1430,141 @@ void main() {
       }
     });
 
+    test('MEDIUM komentar 40k linear, klon/foster amplifikasi ditolak',
+        () {
+      // Pra-pindai lama: dua indexOf penutup per komentar
+      // memindai sisa dokumen (`--!>` tidak ada), 40k
+      // komentar kecil ~20 detik. Satu lintasan `--`
+      // membuat halaman ini lolos cepat, bukan ditolak.
+      expect(
+        hutatsuExtBParseDetail('${'<!--x-->' * 40000}<h1>X</h1>', base)
+            .title,
+        'X',
+      );
+      expect(
+        hutatsuExtBParseDetail('${'<!--x--!>' * 40000}<h1>X</h1>', base)
+            .title,
+        'X',
+      );
+      // Penutup tumpang-tindih tetap ditemukan.
+      expect(
+        hutatsuExtBParseDetail('<!-- a ---><h1>X</h1>', base).title,
+        'X',
+      );
+      expect(
+        hutatsuExtBParseDetail('<!-- a --!--><h1>X</h1>', base).title,
+        'X',
+      );
+
+      // Rekonstruksi formatting: 200 entri active beda
+      // atribut diklon ulang tiap siklus div+teks; klon
+      // tanpa token sumber wajib di-charge, hasil kosong
+      // membuktikan penolakan pra-parse.
+      final formatting = StringBuffer('<div>');
+      for (var k = 0; k < 200; k++) {
+        formatting.write('<b class=c$k>');
+      }
+      formatting.write('x</div>');
+      formatting.write('<div>y</div>' * 5000);
+      formatting.write('<h1>X</h1>');
+      expect(
+        hutatsuExtBParseDetail(formatting.toString(), base).title,
+        '',
+      );
+
+      // Foster parenting tabel: tiap node foster membuat
+      // parser memindai saudara sebelum table, jadi
+      // token foster di-charge sebesar node sebelumnya.
+      final foster = <String, String>{
+        'div foster 40000':
+            '<table>${'<div>x</div>' * 40000}</table><h1>X</h1>',
+        'br foster 40000': '<table>${'<br>' * 40000}</table><h1>X</h1>',
+        'teks+br foster 40000':
+            '<table>${'x<br>' * 40000}</table><h1>X</h1>',
+        'svg self-closing foster 40000':
+            '<table>${'<svg/>' * 40000}</table><h1>X</h1>',
+        'tutup p foster 40000':
+            '<table>${'</p>' * 40000}</table><h1>X</h1>',
+        'tutup br foster 40000':
+            '<table>${'</br>' * 40000}</table><h1>X</h1>',
+      };
+      for (final entry in foster.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+
+      // Skala sah yang sama bentuknya tetap lolos:
+      // foster seribu node, rekonstruksi kecil, baris
+      // tabel normal sudah diuji di test skala sah.
+      expect(
+        hutatsuExtBParseDetail(
+          '<table>${'<div>x</div>' * 1000}</table><h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+      expect(
+        hutatsuExtBParseDetail(
+          '<div><b><i>x</div>${'<div>y</div>' * 100}<h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+    });
+
+    test('LOW select script + script double-escape tidak false-reject',
+        () {
+      // Script di select ditutup parser; entri pra-pindai
+      // tidak boleh menumpuk sampai ditolak kedalaman.
+      expect(
+        hutatsuExtBParseDetail(
+          '<select>${'<script>x</script>' * 5000}</select><h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+      // Double-escape: `</script>` pertama hanya keluar
+      // double-escape, div sesudahnya masih teks script.
+      expect(
+        hutatsuExtBParseDetail(
+          '<script><!--<script></script>${'<div>' * 5000}'
+          '</script><h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+      // Sesudah `-->` keluar escape dan `</script>`
+      // menutup, div berikutnya elemen nyata: ditolak.
+      expect(
+        hutatsuExtBParseDetail(
+          '<script><!--<script></script>--></script>'
+          '${'<div>' * 5000}<h1>X</h1>',
+          base,
+        ).title,
+        '',
+      );
+      // `<!-->` langsung keluar escape: `<script>` di
+      // dalamnya teks biasa, `</script>` menutup outer.
+      expect(
+        hutatsuExtBParseDetail(
+          '<script><!--><script></script>${'<div>' * 5000}<h1>X</h1>',
+          base,
+        ).title,
+        '',
+      );
+      // Single-escape: `</script>` tetap menutup.
+      expect(
+        hutatsuExtBParseDetail(
+          '<script><!--</script><h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+    });
+
     test('LOW listing title kosong fallback teks, h1 kedua dipakai', () {
       final items = hutatsuExtBParseListing(
         '<a href="/film/" title="">Judul Teks</a>',
