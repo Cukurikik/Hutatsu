@@ -2681,6 +2681,224 @@ void main() {
               '${watch.elapsedMilliseconds} ms');
     });
 
+    test(r'fix11: separator+pad leading names, innocent-'
+        r'partner compounds and internal-pad leet in every '
+        r'position dropped, innocent counterparts kept',
+        () async {
+      const credentialForms = [
+        // Separator and pad interleaved before the leet
+        // first letter, with a residual tail too.
+        r'$_%ecret',
+        r'@_%uth',
+        r'%_@uth',
+        r'$_%ecret$1',
+        r'@_%uth$live',
+        // Concatenated compounds whose partner is an
+        // innocent whole word, either order, leet and
+        // plural root included.
+        r'secretarytoken',
+        r'authorstoken',
+        r'tokenauthors',
+        r'secretaryauth',
+        r'authsecretary',
+        r'tokensecretary',
+        r'secretarypassword',
+        r'passwordsecretary',
+        r'secretauthors',
+        r'authorssecret',
+        r'tokenizerpassword',
+        r'passwordtokenizer',
+        r's3cretarytoken',
+        r'authorst0ken',
+        r't0kenauthors',
+        r'secretarytokens',
+        r'tokensauthors',
+        // A pad inside a leet spelling: extra pads, a
+        // non-leet pad among the leet symbols, and a pad
+        // symbol dropped from the spelling it interrupts.
+        r'pa%$$word',
+        r'pa$$$word',
+        r'p@%ssword',
+        r'pa$$%word',
+        r'pa$$$$word',
+        r'p@@ssword',
+        r'pa$ssword',
+        r'p@assword',
+        r'pass!word',
+        r'pa%$$word$1',
+        r'pa$$$word$live',
+      ];
+      const innocentForms = [
+        r'$_%ecretary',
+        r'@_%uth0r',
+        r'%_@uth0r',
+        r'secretarytokenizer',
+        r'authorstokenizer',
+        r'tokenizerauthors',
+        r'secretaryauthor',
+        r'authorssecretary',
+        r's3cretarytokenizer',
+        r'pa%$$wordless',
+        r'pa$$$wordless',
+        r'p@%sswordless',
+        r'pa$$%wordless',
+        r'pa$$$$wordless',
+        r'p@@sswordless',
+        r'pa$sswordless',
+        r'p@asswordless',
+        r'pass!wordless',
+      ];
+      const templates = [
+        'FORM=VALUE',
+        'FORM: VALUE',
+        '"FORM": "VALUE"',
+        'FORM VALUE',
+        'FORM',
+        'Song FORM live',
+        'Song FORM VALUE live',
+        'Song FORM->VALUE',
+        'FORM->VALUE',
+        r'${FORM}',
+        '(FORM)',
+        '( FORM )',
+        'Song ( FORM ) Live',
+        r'Song${FORM}Live',
+        r'$FORM',
+        '%FORM',
+        '%FORM=VALUE',
+        'FORM%=VALUE',
+        '(FORM) VALUE',
+      ];
+      final extras = <String, dynamic>{'seed': 'keep-me'};
+      for (var f = 0; f < innocentForms.length; f++) {
+        for (var p = 0; p < templates.length; p++) {
+          extras['innocent${f}_$p'] = templates[p]
+              .replaceAll('FORM', innocentForms[f])
+              .replaceAll('VALUE', 'Fixture Artist');
+        }
+      }
+      // One track per credential form, as in fix9/fix10:
+      // the whole matrix in a single payload would trip
+      // the 512-node cap. The innocent matrix rides the
+      // first track only.
+      for (var f = 0; f < credentialForms.length; f++) {
+        final form = credentialForms[f];
+        final trackExtras =
+            f == 0 ? extras : <String, dynamic>{'seed': 'keep-me'};
+        final trackJson = <String, dynamic>{
+          'id': 'c$f',
+          'title': 'Song C',
+          'extras': trackExtras,
+        };
+        for (var p = 0; p < templates.length; p++) {
+          trackJson['v$p'] = templates[p]
+              .replaceAll('FORM', form)
+              .replaceAll('VALUE', 'abc123value');
+        }
+        // The composed name as a map key is dropped too.
+        trackJson[form] = 'abc123value';
+        final dirty = track('c$f', trackJson: trackJson);
+        expect(await store.toggleFavorite(dirty), isTrue, reason: form);
+        final stored = store.favorites
+            .firstWhere((t) => t.id == 'c$f')
+            .trackJson;
+        expect(stored['extras'], trackExtras, reason: form);
+        for (var p = 0; p < templates.length; p++) {
+          expect(stored.containsKey('v$p'), isFalse,
+              reason: '$form ${templates[p]}');
+        }
+        expect(stored.containsKey(form), isFalse, reason: form);
+      }
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      expect(raw, isNot(contains('abc123value')));
+    });
+
+    test('fix11 HIGH: signed percent pair never throws, '
+        'innocent kept and credential dropped in key and '
+        'value', () {
+      Map<String, dynamic> stored(Map<String, dynamic> raw) =>
+          sanitizeEchoTrackJson(raw)!;
+      // Innocent values carrying a signed, spaced or
+      // non-hex percent pair are literal text and stored
+      // verbatim; before fix11 %-1 parsed as byte -1 and
+      // sanitisation threw.
+      for (final value in [
+        '%-1',
+        'author=%-1',
+        'Song %-1 live',
+        '%-1author=Fixture Artist',
+        '%-fauthor=Fixture Artist',
+        '100%-1',
+        'Song 100%-1 live',
+        '%+1',
+        '%-f',
+        '%zz',
+        'author=%+1',
+        'author=%41rtist',
+      ]) {
+        final result = stored({
+          'id': 'a',
+          'extras': {'seed': 'keep-me'},
+          'v0': value,
+        });
+        expect(result['v0'], value, reason: value);
+      }
+      // The same pairs as innocent map keys are stored.
+      for (final key in ['%-1', '%+1', '%-f', '%zz']) {
+        final result = stored({
+          'id': 'a',
+          'extras': {'seed': 'keep-me'},
+          key: 'Fixture Artist',
+        });
+        expect(result[key], 'Fixture Artist', reason: key);
+      }
+      // A credential carrying the pair is dropped, in
+      // value and key position alike, never thrown.
+      for (final value in [
+        'token=%-1',
+        '%-1token=abc123value',
+        'auth_token=%-1',
+        'Song token=%-1 live',
+        'token=%+1',
+        '%-token=abc123value',
+        '%74oken=abc123value',
+      ]) {
+        final result = stored({
+          'id': 'a',
+          'extras': {'seed': 'keep-me'},
+          'v0': value,
+        });
+        expect(result.containsKey('v0'), isFalse, reason: value);
+      }
+      for (final key in [
+        'token%-1',
+        '%-1token',
+        'token%+1',
+        'auth_token%-1',
+        '%74oken',
+      ]) {
+        final result = stored({
+          'id': 'a',
+          'extras': {'seed': 'keep-me'},
+          key: 'abc123value',
+        });
+        expect(result.containsKey(key), isFalse, reason: key);
+      }
+      // Inside a list the innocent entries survive and
+      // the credential entry is stripped.
+      final listed = stored({
+        'id': 'a',
+        'extras': {
+          'seed': 'keep-me',
+          'notes': ['%-1', 'author=%-1', 'token=%-1'],
+        },
+      });
+      expect((listed['extras'] as Map)['notes'],
+          ['%-1', 'author=%-1']);
+    });
+
     test('fix4 MEDIUM-6: math italic/smallcap/Armenian/Cherokee fold',
         () async {
       final dirty = track(

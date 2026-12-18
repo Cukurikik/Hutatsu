@@ -411,14 +411,33 @@ String? _percentDecodeOnce(String input) {
   input = source;
   final bytes = <int>[];
   var changed = false;
+  bool isHexDigit(String ch) {
+    final unit = ch.codeUnitAt(0);
+    return (unit >= 0x30 && unit <= 0x39) ||
+        (unit >= 0x41 && unit <= 0x46) ||
+        (unit >= 0x61 && unit <= 0x66);
+  }
+
   for (var i = 0; i < input.length; i++) {
     if (input[i] == '%' && i + 2 < input.length) {
-      final hex = int.tryParse(input.substring(i + 1, i + 3), radix: 16);
-      if (hex != null) {
-        bytes.add(hex);
-        i += 2;
-        changed = true;
-        continue;
+      // Fix11 HIGH: only two hex digits are an escape.
+      // int.tryParse alone also accepts a sign, so %-1
+      // parsed as byte -1 and String.fromCharCodes threw
+      // on the fallback path, crashing sanitisation of an
+      // innocent key/value (and of a credential one, which
+      // must be dropped, not thrown). A signed, spaced or
+      // non-hex pair (%-1, %+1, %-f, %zz) is literal text;
+      // a real escape is a byte, 0-255 by construction and
+      // checked as such.
+      final pair = input.substring(i + 1, i + 3);
+      if (isHexDigit(pair[0]) && isHexDigit(pair[1])) {
+        final hex = int.parse(pair, radix: 16);
+        if (hex >= 0 && hex <= 255) {
+          bytes.add(hex);
+          i += 2;
+          changed = true;
+          continue;
+        }
       }
     }
     bytes.addAll(utf8.encode(input[i]));
@@ -675,6 +694,210 @@ bool _isSensitiveTrackKey(String key) {
   return false;
 }
 
+const _credentialSegments = {
+  'auth', 'authorization', 'authentication', 'authenticator',
+  'token', 'secret', 'password', 'passwd', 'passkey',
+  'passphrase', 'credential', 'credentials', 'session',
+  'cookie', 'signature', 'bearer', 'jwt', 'hmac', 'digest',
+  'nonce', 'salt', 'checksum', 'sid', 'hdnea', 'csrf',
+  'xsrf', 'oauth', 'saml', 'otp', 'totp', 'mfa', 'apikey',
+  'privatekey', 'secretkey', 'accesskey', 'signingkey',
+  'sessionkey', 'masterkey', 'encryptionkey', 'phpsessid',
+  'sessionid', 'policy', 'expires', 'expiry', 'sig',
+  'certificate', 'cert', 'encryption', 'cipher', 'decrypt',
+  // Fix11 plural credential segments: tokens=, secrets=
+  // and secretarytokens are the same assignment; a bare
+  // title word Tokens carries no marker and stays.
+  'tokens', 'secrets', 'passwords', 'passwds', 'passkeys',
+  'passphrases', 'sessions', 'cookies', 'signatures',
+  'bearers', 'jwts', 'auths', 'authorizations',
+  'authentications', 'authenticators', 'certificates',
+  'certs', 'encryptions', 'ciphers', 'digests', 'nonces',
+  'salts', 'checksums', 'sids',
+};
+const _joinedCredentialRoots = [
+  'apikey', 'privatekey', 'secretkey', 'accesskey',
+  'signingkey', 'sessionkey', 'masterkey', 'encryptionkey',
+  'authkey', 'tokenkey', 'xamz', 'awsaccesskey',
+];
+const _strongCredentialRoots = [
+  'auth', 'token', 'secret', 'password', 'passwd',
+  'passkey', 'passphrase', 'credential', 'session',
+  'cookie', 'signature', 'bearer', 'jwt',
+  'auths', 'tokens', 'secrets', 'passwords', 'passwds',
+  'passkeys', 'passphrases', 'credentials', 'sessions',
+  'cookies', 'signatures', 'bearers', 'jwts',
+];
+const _knownCompoundWords = {
+  'auth', 'token', 'secret', 'password', 'passwd', 'passkey',
+  'passphrase', 'credential', 'session', 'cookie',
+  'signature', 'bearer', 'jwt', 'access', 'refresh',
+  'client', 'csrf', 'xsrf', 'id', 'api', 'private',
+  'signing', 'master', 'user', 'account', 'hash', 'code',
+  'value', 'key', 'expiry', 'expires', 'cert', 'otp',
+  'totp', 'mfa', 'login', 'proxy', 'aws', 'amz', 'x',
+  'header', 'headers', 'data', 'info', 'my',
+  // Fix10: author is a compound partner like user or
+  // client, so authortoken / auth0rtoken judge as the
+  // credential compound they spell; author alone,
+  // authorship and authortokenizer carry no credential
+  // root-plus-partner shape and stay innocent.
+  'author',
+  // Fix11: the innocent whole words are compound
+  // partners too, so secretarytoken, authorstoken and
+  // tokenauthors judge as the credential compounds they
+  // spell, while secretary, authors, tokenizer,
+  // passwordless, authentic and their innocent compounds
+  // (secretarytokenizer, tokenizerauthors) stay innocent.
+  'authors', 'authorship', 'tokenizer', 'tokenizers',
+  'tokenize', 'secretary', 'secretaries', 'authentic',
+  'authorized', 'authorize', 'passwordless', 'width',
+  'height',
+};
+const _innocentCompoundWords = {
+  'author', 'authors', 'authorship', 'tokenizer',
+  'tokenizers', 'tokenize', 'secretary', 'secretaries',
+  'authentic', 'authorized', 'authorize', 'passwordless',
+  'width', 'height',
+};
+// Fix11 compound segmentation vocabulary: a concatenated
+// name is a credential compound when it segments whole
+// into partner/innocent words plus at least one
+// credential word (secretary|token, token|authors,
+// secretary|authors|token). An innocent whole word is
+// one partner word and never segments into a root plus
+// a fragment (secretary is not secret|ary, tokenizer is
+// not token|izer, authors is not auth|ors, passwordless
+// is not password|less), because no fragment is a word.
+final _credentialWords = <String>{
+  ..._credentialSegments,
+  ..._strongCredentialRoots,
+  ..._joinedCredentialRoots,
+};
+final _partnerWords = <String>{..._knownCompoundWords, ..._innocentCompoundWords}
+  ..removeAll(_credentialWords);
+final _vocabByFirst = () {
+  final vocab = <String, List<(String, bool)>>{};
+  for (final word in _partnerWords) {
+    vocab.putIfAbsent(word[0], () => []).add((word, false));
+  }
+  for (final word in _credentialWords) {
+    vocab.putIfAbsent(word[0], () => []).add((word, true));
+  }
+  return vocab;
+}();
+bool _isCompoundCredential(String joined) {
+  if (joined.length < 6 || joined.length > 96) return false;
+  // dp[pos] is a bitmask of (hasCredential, multiWord)
+  // states reachable by segmenting joined[..pos] whole.
+  final dp = List<int>.filled(joined.length + 1, 0);
+  dp[0] = 1;
+  for (var pos = 0; pos < joined.length; pos++) {
+    if (dp[pos] == 0) continue;
+    for (final entry in _vocabByFirst[joined[pos]] ??
+        const <(String, bool)>[]) {
+      final word = entry.$1;
+      final end = pos + word.length;
+      if (end > joined.length || !joined.startsWith(word, pos)) {
+        continue;
+      }
+      for (var state = 0; state < 4; state++) {
+        if (dp[pos] & (1 << state) == 0) continue;
+        final next = ((state >= 2 || entry.$2) ? 2 : 0) +
+            ((pos > 0 || state.isOdd) ? 1 : 0);
+        dp[end] |= 1 << next;
+      }
+    }
+  }
+  return dp[joined.length] & (1 << 3) != 0;
+}
+
+/// Fix11 pad/leet trie over the segmentation vocabulary,
+/// built once on first use and shared by every judging
+/// call: history recording re-sanitises the whole library
+/// per entry, so rebuilding the vocabulary or trie per
+/// value made that quadratic path time out under suite
+/// concurrency. The const word sets above are compile-time
+/// and free; only these runtime structures needed caching.
+final _credentialTrie = () {
+  final children = <Map<String, int>>[{}];
+  final partnerEnd = <bool>[false];
+  final credentialEnd = <bool>[false];
+  void addWord(String word, bool isCredential) {
+    var node = 0;
+    for (var i = 0; i < word.length; i++) {
+      final ch = word[i];
+      var child = children[node][ch];
+      if (child == null) {
+        child = children.length;
+        children[node][ch] = child;
+        children.add({});
+        partnerEnd.add(false);
+        credentialEnd.add(false);
+      }
+      node = child;
+    }
+    if (isCredential) {
+      credentialEnd[node] = true;
+    } else {
+      partnerEnd[node] = true;
+    }
+  }
+
+  for (final word in _partnerWords) {
+    addWord(word, false);
+  }
+  for (final word in _credentialWords) {
+    addWord(word, true);
+  }
+  return (children, partnerEnd, credentialEnd);
+}();
+
+/// Fix11: the judging patterns are compiled once and
+/// shared, for the same quadratic-history reason as
+/// the cached trie above.
+final _camelHump = RegExp(r'([a-z0-9])([A-Z])');
+final _camelAcronym = RegExp(r'([A-Z]+)([A-Z][a-z])');
+final _nonLetter = RegExp(r'[^a-z]+');
+final _credentialAssignmentPattern = RegExp(
+  r'''(?:^|[\s?&#;,"'(){}\[\]<>/\\|]|(?=[$@%!~*^`]))'''
+  r'''([$@%!~*^`_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+  r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
+  r'''[_.\-$@%!~*^`]*)'''
+  r'''["']?\s*[)\]}>*`]*\s*["']?\s*(?:=>|->|:=|==|[:=])\s*\S''',
+);
+final _credentialMarkerPattern = RegExp(r'[_\.\-0-9$@%!~*^`(\[{<)\]}>]');
+final _credentialHeaderPattern = RegExp(
+  r'(?:^|\n)\s*([\$@%!~*^`(\[{<]*\s*[$@%!~*^`_.\-0-9]*[A-Za-z][A-Za-z0-9]*'
+  r'(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'
+  r'[_.\-$@%!~*^`]*'
+  r'\s*[)\]}>*`]*)[ \t]+\S',
+);
+final _credentialWrappedPattern = RegExp(
+  r'''(\$[\{\[\(]|[#%][\{\[\(]|\{\{|\[\[|[\{\[\(<`*])'''
+  r'''(\s*)([$@%!~*^`]*)(\s*)([$@%!~*^`_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+  r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
+  r'''[_.\-$@%!~*^`]*)'''
+  r'''(\s*)[$@%!~*^`]*(\s*)[)\]}>*`]''',
+);
+final _credentialPaddedPattern = RegExp(
+  r'''([$@%!~*^`][$@%!~*^`_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+  r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
+  r'''[_.\-$@%!~*^`]*)(?![A-Za-z0-9])''',
+);
+final _credentialMidMarkedPattern = RegExp(
+  r'''(?:^|[\s?&#;,"'(){}\[\]<>/\\|=:])'''
+  r'''([$@%!~*^`_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
+  r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
+  r'''[_.\-$@%!~*^`]*)(?![A-Za-z0-9])''',
+);
+final _credentialBarePattern = RegExp(
+  r'^\s*([\$@%!~*^`(\[{<]*\s*[$@%!~*^`_.\-0-9]*[A-Za-z][A-Za-z0-9]*'
+  r'(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'
+  r'[_.\-$@%!~*^`]*'
+  r'\s*[)\]}>*`]*)\s*$',
+);
+
 /// A credential assignment under a compound name (fix4
 /// MEDIUM-6): auth_token=…, x-auth-token: …, client-secret=…,
 /// refresh-token=…, csrf_token=…, secret_key=…,
@@ -745,6 +968,23 @@ bool _isSensitiveTrackKey(String key) {
 /// they contain and the leading-pad readings are a
 /// constant set, so a pad run cannot make judging
 /// quadratic in its length.
+/// Fix11: a separator and a pad interleaved before the
+/// leet first letter ($_%ecret without the space,
+/// @_%uth), a concatenated compound whose partner is an
+/// innocent whole word (secretarytoken, authorstoken,
+/// tokenauthors, and the same shape with any innocent
+/// partner, plural root or third word), and a pad inside
+/// a leet spelling (pa%$$word, pa$$$word) are the same
+/// assignment in every position above, map key included;
+/// the innocent counterparts ($_%ecretary, @_%uth0r,
+/// secretarytokenizer, authorstokenizer,
+/// tokenizerauthors, pa%$$wordless, pa$$$wordless) stay
+/// innocent. The pad/leet reading is judged by a bounded
+/// trie walk (each pad symbol read as its leet letter or
+/// dropped, separators and numbering dropped, letters
+/// consumed whole), so an innocent whole word that merely
+/// contains a root (secretary, tokenizer, authors,
+/// passwordless, authentic) never segments into one.
 bool _hasCredentialAssignment(String rawValue) {
   // Fix10 pad-run bound: a run of more than sixteen pads
   // (or whitespace) carries no more meaning than the
@@ -771,56 +1011,15 @@ bool _hasCredentialAssignment(String rawValue) {
       return distinct.join();
     },
   );
-  const segments = {
-    'auth', 'authorization', 'authentication', 'authenticator',
-    'token', 'secret', 'password', 'passwd', 'passkey',
-    'passphrase', 'credential', 'credentials', 'session',
-    'cookie', 'signature', 'bearer', 'jwt', 'hmac', 'digest',
-    'nonce', 'salt', 'checksum', 'sid', 'hdnea', 'csrf',
-    'xsrf', 'oauth', 'saml', 'otp', 'totp', 'mfa', 'apikey',
-    'privatekey', 'secretkey', 'accesskey', 'signingkey',
-    'sessionkey', 'masterkey', 'encryptionkey', 'phpsessid',
-    'sessionid', 'policy', 'expires', 'expiry', 'sig',
-    'certificate', 'cert', 'encryption', 'cipher', 'decrypt',
-  };
   const keyPartners = {
     'api', 'access', 'secret', 'private', 'signing', 'session',
     'auth', 'client', 'master', 'encryption', 'bearer',
     'refresh', 'public', 'shared', 'consumer',
   };
-  const joinedRoots = [
-    'apikey', 'privatekey', 'secretkey', 'accesskey',
-    'signingkey', 'sessionkey', 'masterkey', 'encryptionkey',
-    'authkey', 'tokenkey', 'xamz', 'awsaccesskey',
-  ];
-  const strongRoots = [
-    'auth', 'token', 'secret', 'password', 'passwd',
-    'passkey', 'passphrase', 'credential', 'session',
-    'cookie', 'signature', 'bearer', 'jwt',
-  ];
-  const knownWords = {
-    'auth', 'token', 'secret', 'password', 'passwd', 'passkey',
-    'passphrase', 'credential', 'session', 'cookie',
-    'signature', 'bearer', 'jwt', 'access', 'refresh',
-    'client', 'csrf', 'xsrf', 'id', 'api', 'private',
-    'signing', 'master', 'user', 'account', 'hash', 'code',
-    'value', 'key', 'expiry', 'expires', 'cert', 'otp',
-    'totp', 'mfa', 'login', 'proxy', 'aws', 'amz', 'x',
-    'header', 'headers', 'data', 'info', 'my',
-    // Fix10: author is a compound partner like user or
-    // client, so authortoken / auth0rtoken judge as the
-    // credential compound they spell; author alone,
-    // authorship and authortokenizer carry no credential
-    // root-plus-partner shape and stay innocent.
-    'author',
-  };
-  final camelHump = RegExp(r'([a-z0-9])([A-Z])');
-  final camelAcronym = RegExp(r'([A-Z]+)([A-Z][a-z])');
-  final nonLetter = RegExp(r'[^a-z]+');
   bool judgeName(String name) {
     final parts = name
-        .replaceAllMapped(camelHump, (m) => '${m[1]} ${m[2]}')
-        .replaceAllMapped(camelAcronym, (m) => '${m[1]} ${m[2]}')
+        .replaceAllMapped(_camelHump, (m) => '${m[1]} ${m[2]}')
+        .replaceAllMapped(_camelAcronym, (m) => '${m[1]} ${m[2]}')
         .toLowerCase()
         // Fix5/Fix6: digits are numbering or padding, never
         // letters of the name, wherever they sit: a digit
@@ -829,25 +1028,30 @@ bool _hasCredentialAssignment(String rawValue) {
         // token123auth) splits the name on the digit run.
         // author1a and tokenizer1a stay innocent because
         // author/tokenizer survive as whole parts.
-        .split(nonLetter)
+        .split(_nonLetter)
         .where((part) => part.isNotEmpty)
         .toList();
     if (parts.isEmpty) return false;
-    if (parts.any(segments.contains)) return true;
+    if (parts.any(_credentialSegments.contains)) return true;
     if (parts.contains('key') &&
         parts.any((part) => part != 'key' && keyPartners.contains(part))) {
       return true;
     }
     final joined = parts.join();
-    if (joinedRoots.any(joined.contains)) return true;
+    if (_joinedCredentialRoots.any(joined.contains)) return true;
     if (parts.length == 1) {
-      for (final root in strongRoots) {
+      // Fix11: secretarytoken / tokenauthors / a triple
+      // compound segments whole into an innocent partner
+      // plus a credential word; secretarytokenizer and
+      // kin segment into innocent words only.
+      if (_isCompoundCredential(joined)) return true;
+      for (final root in _strongCredentialRoots) {
         if (joined.startsWith(root) &&
-            knownWords.contains(joined.substring(root.length))) {
+            _knownCompoundWords.contains(joined.substring(root.length))) {
           return true;
         }
         if (joined.endsWith(root) &&
-            knownWords.contains(
+            _knownCompoundWords.contains(
               joined.substring(0, joined.length - root.length),
             )) {
           return true;
@@ -855,6 +1059,115 @@ bool _hasCredentialAssignment(String rawValue) {
       }
     }
     return false;
+  }
+
+  // Fix11 pad/leet reading: a name whose pads sit inside
+  // the spelling (pa%$$word, pa$$$word, $_%ecret, @_%uth)
+  // is judged by every reading of its pad symbols, in one
+  // bounded trie walk over the segmentation vocabulary:
+  // $ reads as s or drops, @ as a or drops, ! as i or
+  // drops, the other pads and separators drop, a digit
+  // reads as its leet letter or drops as numbering, and
+  // a letter is consumed whole as itself. The name is a
+  // credential when some reading is one credential word
+  // (password, secret, auth) or a compound segmentation
+  // carrying one (secretary|token, author|password); an
+  // innocent whole word (secretary, tokenizer, authors,
+  // passwordless) is a single partner word in the trie
+  // and no reading of it reaches a credential state,
+  // because its root-shaped prefix is not a word boundary
+  // the walk can take (secret|ary, token|izer, auth|ors
+  // and password|less all die on the fragment). The trie
+  // is built once per value, on first use, and the walk
+  // is linear in the name length times the live states,
+  // which the trie shape keeps small; the trie itself is
+  // built once and cached above. A name past 128
+  // characters is judged by its peeled effective form and
+  // the readings below instead.
+  bool dpCredentialReading(String source) {
+    if (source.length > 128) return false;
+    if (!source.contains(RegExp(r'[$@%!~*^`_\-.0-9]'))) {
+      return false;
+    }
+    final (children, partnerEnd, credentialEnd) = _credentialTrie;
+    // State: node * 6 + hasCredential * 3 + wordCountCap,
+    // where wordCountCap caps at 2. A word-end node also
+    // closes epsilon-style to the root with the word
+    // counted, so the next word can start while a longer
+    // word through the same node stays live (token beside
+    // tokenizer, secret beside secretary).
+    Set<int> closure(Set<int> input) {
+      final out = {...input};
+      final stack = [...input];
+      while (stack.isNotEmpty) {
+        final state = stack.removeLast();
+        final node = state ~/ 6;
+        if (node == 0) continue;
+        if (!partnerEnd[node] && !credentialEnd[node]) continue;
+        final rest = state % 6;
+        final hasCredential = rest ~/ 3 == 1 || credentialEnd[node];
+        final count = rest % 3;
+        final rootState =
+            (hasCredential ? 3 : 0) + (count < 2 ? count + 1 : 2);
+        if (out.add(rootState)) stack.add(rootState);
+      }
+      return out;
+    }
+
+    var states = closure({0});
+    for (var i = 0; i < source.length; i++) {
+      final unit = source.codeUnitAt(i);
+      final readings = <String>[];
+      var droppable = false;
+      if ((unit >= 0x41 && unit <= 0x5A) ||
+          (unit >= 0x61 && unit <= 0x7A)) {
+        readings.add(source[i].toLowerCase());
+      } else if (unit >= 0x30 && unit <= 0x39) {
+        droppable = true;
+        switch (source[i]) {
+          case '0':
+            readings.add('o');
+          case '1':
+            readings.addAll(['i', 'l']);
+          case '3':
+            readings.add('e');
+          case '4':
+            readings.add('a');
+          case '5':
+            readings.add('s');
+          case '7':
+            readings.add('t');
+          case '8':
+            readings.add('b');
+        }
+      } else if (source[i] == r'$') {
+        droppable = true;
+        readings.add('s');
+      } else if (source[i] == '@') {
+        droppable = true;
+        readings.add('a');
+      } else if (source[i] == '!') {
+        droppable = true;
+        readings.add('i');
+      } else {
+        droppable = true;
+      }
+      final next = <int>{};
+      for (final state in states) {
+        if (droppable) next.add(state);
+        final node = state ~/ 6;
+        final rest = state % 6;
+        for (final letter in readings) {
+          final child = children[node][letter];
+          if (child != null) next.add(child * 6 + rest);
+        }
+      }
+      if (next.isEmpty) return false;
+      states = closure(next);
+    }
+    return states.any(
+      (state) => state ~/ 6 == 0 && (state % 6) ~/ 3 == 1 && state % 3 >= 1,
+    );
   }
 
   bool nameIsCredential(String name) {
@@ -893,7 +1206,13 @@ bool _hasCredentialAssignment(String rawValue) {
     // the same body. No single reading decides
     // innocence: the exemption below requires that no
     // reading at all judges credential.
-    const padChars = ' \t\r\n\$@%!~*^`([{<';
+    // Fix11: separators interleave with the leading pad
+    // run ($_%ecret, @_%uth without the space), so the
+    // run is pads and separators together and the single
+    // kept $/@ reading reaches $ecret / @uth, while the
+    // innocent $_%ecretary / @_%uth0r reach secretary /
+    // author the same way.
+    const padChars = ' \t\r\n\$@%!~*^`([{<_-.';
     List<String> variants(String s) {
       var i = 0;
       while (i < s.length && padChars.contains(s[i])) {
@@ -1046,6 +1365,13 @@ bool _hasCredentialAssignment(String rawValue) {
       }
     }
     final effective = name.substring(0, peelEnd);
+    // Fix11: the pad/leet trie reading of the whole name,
+    // its peeled effective form and each intermediate
+    // prefix (pa%$$word, pa$$$word, $_%ecret, @_%uth, and
+    // the same with a residual tail peeled off).
+    for (final source in {name, effective, ...intermediates}) {
+      if (dpCredentialReading(source)) return true;
+    }
 
     // Fix9 case: a leet digit reads as a lowercase
     // letter, so an uppercase/mixed name (PASSW0RD,
@@ -1097,7 +1423,7 @@ bool _hasCredentialAssignment(String rawValue) {
     final anyReadingJudges = readings.any(judgeName);
     if (!anyReadingJudges) {
       for (final reading in readings) {
-        final parts = reading.toLowerCase().split(nonLetter)
+        final parts = reading.toLowerCase().split(_nonLetter)
             .where((part) => part.isNotEmpty);
         if (parts.any(
           (part) => innocentLeetWords.any(part.startsWith),
@@ -1129,20 +1455,12 @@ bool _hasCredentialAssignment(String rawValue) {
   // by lookahead, so $ecret=, @uth= and Song$ession=
   // judge the symbol as the leet first letter while
   // $author=, @uth0r$1= and %author= stay innocent.
-  final assignment = RegExp(
-    r'''(?:^|[\s?&#;,"'(){}\[\]<>/\\|]|(?=[$@%!~*^`]))'''
-    r'''([$@%!~*^`]*[_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
-    r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
-    r'''[_.\-$@%!~*^`]*)'''
-    r'''["']?\s*[)\]}>*`]*\s*["']?\s*(?:=>|->|:=|==|[:=])\s*\S''',
-  );
-  for (final match in assignment.allMatches(value)) {
+  for (final match in _credentialAssignmentPattern.allMatches(value)) {
     if (nameIsCredential(match[1]!)) return true;
   }
   // A marker distinguishes a header/reference name from a
   // bare title word: a separator, a digit, padding
   // ($@%!~*^`) or a wrapper bracket.
-  final marker = RegExp(r'[_\.\-0-9$@%!~*^`(\[{<)\]}>]');
   // Fix10: a concatenated credential compound is its
   // own marker. authortoken / authtoken / clientsecret
   // in header, bare or mid-text position is a reference
@@ -1153,26 +1471,20 @@ bool _hasCredentialAssignment(String rawValue) {
   // Secretary, Passwordless, Authentic) is no compound
   // and keeps the marker protection.
   bool hasCompoundMarker(String name) {
-    final joined = name.toLowerCase().replaceAll(nonLetter, '');
+    final joined = name.toLowerCase().replaceAll(_nonLetter, '');
     if (joined.length < 6) return false;
-    if (joinedRoots.any(joined.contains)) return true;
-    for (final root in strongRoots) {
-      if (joined.startsWith(root) &&
-          knownWords.contains(joined.substring(root.length))) {
-        return true;
-      }
-      if (joined.endsWith(root) &&
-          knownWords.contains(
-            joined.substring(0, joined.length - root.length),
-          )) {
-        return true;
-      }
-    }
-    return false;
+    if (_joinedCredentialRoots.any(joined.contains)) return true;
+    // Fix11: the segmentation shape judgeName uses, so
+    // secretarytoken / tokenauthors / a triple compound
+    // is its own marker in header, bare and mid-text
+    // position, while secretarytokenizer, tokenizer and
+    // secretary carry no credential segment and keep the
+    // marker protection.
+    return _isCompoundCredential(joined);
   }
 
   bool isMarked(String name) =>
-      marker.hasMatch(name) || hasCompoundMarker(name);
+      _credentialMarkerPattern.hasMatch(name) || hasCompoundMarker(name);
   // Space-separated header form, marked names only, so a
   // title like "Token Ring" is never an assignment:
   // X-Auth-Token abc…, auth_token abc…, and (fix6) the
@@ -1181,13 +1493,7 @@ bool _hasCredentialAssignment(String rawValue) {
   // auth1token abc… . A bare single word carries no marker
   // and is skipped; $author / 1author headers are judged
   // by name and stay innocent.
-  final header = RegExp(
-    r'(?:^|\n)\s*([\$@%!~*^`(\[{<]*\s*[_.\-0-9]*[A-Za-z][A-Za-z0-9]*'
-    r'(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'
-    r'[_.\-$@%!~*^`]*'
-    r'\s*[)\]}>*`]*)[ \t]+\S',
-  );
-  for (final match in header.allMatches(value)) {
+  for (final match in _credentialHeaderPattern.allMatches(value)) {
     final name = match[1]!;
     if (isMarked(name) && nameIsCredential(name)) {
       return true;
@@ -1206,14 +1512,7 @@ bool _hasCredentialAssignment(String rawValue) {
   // boundary is required before the opener; the spaced /
   // glued innocent forms (Song ( author ) Live,
   // Song${author}Live) stay.
-  final wrapped = RegExp(
-    r'''(\$[\{\[\(]|[#%][\{\[\(]|\{\{|\[\[|[\{\[\(<`*])'''
-    r'''(\s*)([$@%!~*^`]*)(\s*)([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
-    r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
-    r'''[_.\-$@%!~*^`]*)'''
-    r'''(\s*)[$@%!~*^`]*(\s*)[)\]}>*`]''',
-  );
-  for (final match in wrapped.allMatches(value)) {
+  for (final match in _credentialWrappedPattern.allMatches(value)) {
     final opener = match[1]!;
     // Fix9: the inner pad run belongs to the name, so
     // ${$ecret$1} and ( @uth$1 ) judge the leading
@@ -1244,12 +1543,7 @@ bool _hasCredentialAssignment(String rawValue) {
   // Fix9: the pad run is captured into the name, so a
   // padded leading-symbol name ($ecret, $$ecret,
   // %$ecret, @uth) judges whole in nameIsCredential.
-  final padded = RegExp(
-    r'''([$@%!~*^`]+[_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
-    r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
-    r'''[_.\-$@%!~*^`]*)(?![A-Za-z0-9])''',
-  );
-  for (final match in padded.allMatches(value)) {
+  for (final match in _credentialPaddedPattern.allMatches(value)) {
     if (nameIsCredential(match[1]!)) return true;
   }
   // A marked credential name in mid-text with no operator
@@ -1260,13 +1554,7 @@ bool _hasCredentialAssignment(String rawValue) {
   // Song Token Ring stays, as do marked innocent names
   // (Song author_id …, Song author% live, Song author$1
   // live, Song auth0r live, Song width300 live).
-  final midMarked = RegExp(
-    r'''(?:^|[\s?&#;,"'(){}\[\]<>/\\|=:])'''
-    r'''([_.\-0-9]*[A-Za-z][A-Za-z0-9]*'''
-    r'''(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'''
-    r'''[_.\-$@%!~*^`]*)(?![A-Za-z0-9])''',
-  );
-  for (final match in midMarked.allMatches(value)) {
+  for (final match in _credentialMidMarkedPattern.allMatches(value)) {
     final name = match[1]!;
     if (isMarked(name) && nameIsCredential(name)) {
       return true;
@@ -1277,13 +1565,7 @@ bool _hasCredentialAssignment(String rawValue) {
   // %token, token%, `token`, password$1, t0ken. A bare single
   // title word carries no marker and stays, as do marked
   // innocent names (1author, (author), width300).
-  final bare = RegExp(
-    r'^\s*([\$@%!~*^`(\[{<]*\s*[_.\-0-9]*[A-Za-z][A-Za-z0-9]*'
-    r'(?:[_.\-$@%!~*^`]+[A-Za-z0-9]+)*'
-    r'[_.\-$@%!~*^`]*'
-    r'\s*[)\]}>*`]*)\s*$',
-  );
-  final bareMatch = bare.firstMatch(value);
+  final bareMatch = _credentialBarePattern.firstMatch(value);
   if (bareMatch != null) {
     final name = bareMatch[1]!;
     if (isMarked(name) && nameIsCredential(name)) {
