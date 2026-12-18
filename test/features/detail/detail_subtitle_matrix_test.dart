@@ -3057,4 +3057,180 @@ final zhFav = _matrix(favourite: 'zh', known: known);
 expect(zhFav.favouriteCount, 1);
 });
 });
+
+group('re-review11 fix12 — unit tail, wave dash, brackets, glued seps', () {
+List<String> codes(String? lang, {String? label, String? provider}) =>
+normaliseDetailSubtitleLanguages(
+lang,
+label: label,
+providerName: provider,
+).map((l) => l.code).toList();
+
+void table(Map<String, List<String>> cases) {
+for (final entry in cases.entries) {
+expect(
+codes(entry.key, provider: 'IndoServer'),
+entry.value,
+reason: 'lang+provider ${entry.key}',
+);
+expect(
+codes('', label: entry.key, provider: 'IndoServer'),
+entry.value,
+reason: 'label+provider ${entry.key}',
+);
+}
+}
+
+void tablePlain(Map<String, List<String>> cases) {
+for (final entry in cases.entries) {
+expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+expect(
+codes('', label: entry.key),
+entry.value,
+reason: 'label ${entry.key}',
+);
+}
+}
+
+test('HIGH qualifier/region-paren tail claims base alone like SDH', () {
+// The tail rides on the unit: the region segment must
+// never be re-read as a second language (es/id/ca leak).
+tablePlain({
+'ca-ES（字幕）': ['ca'],
+'ms-ID（字幕）': ['ms'],
+'en-CA（字幕）': ['en'],
+'ca-ES（简体）': ['ca'],
+'ca-ES（繁體）': ['ca'],
+'ca-ES[字幕]': ['ca'],
+'ca-ES「字幕」': ['ca'],
+'ca-ES': ['ca'],
+'ca-ES (US)': ['ca'],
+'ca-ES (ES)': ['ca'],
+'ca-ES (SDH)': ['ca'],
+'ms-ID (ID)': ['ms'],
+'en-CA (CA)': ['en'],
+'ca-ES（ 字幕 ）': ['ca'],
+// A bracketed language name is still a companion.
+'ca-ES (English)': ['ca', 'en'],
+'ca-ES（中文）': ['ca', 'zh'],
+'Malay (Indonesia)': ['ms'],
+'Japanese (Japan)': ['ja'],
+});
+table({
+'ca-ES（字幕）': ['ca'],
+'ms-ID (ID)': ['ms'],
+});
+});
+
+test('MEDIUM wave dash and halfwidth ideographic separators', () {
+for (final sep in ['〜', '｡', '､']) {
+table({
+'ca-ES${sep}IndoServer Japanese': ['ca', 'ja'],
+'IndoServer${sep}Japanese': ['ja'],
+'ca-ES - Indo${sep}Server English': ['ca', 'en'],
+});
+tablePlain({
+'ca-ES${sep}English': ['ca', 'en'],
+'ca-ES$sep中文': ['ca', 'zh'],
+'English${sep}Japanese': ['en', 'ja'],
+});
+}
+});
+
+test('MEDIUM bracket companion shapes companion and glued', () {
+for (final pair in [
+('｢', '｣'),
+('｟', '｠'),
+('〖', '〗'),
+('〘', '〙'),
+('〚', '〛'),
+('⟨', '⟩'),
+('⟦', '⟧'),
+('〝', '〞'),
+]) {
+tablePlain({
+'ca-ES · ${pair.$1}中文${pair.$2}': ['ca', 'zh'],
+'ca-ES${pair.$1}中文${pair.$2}': ['ca', 'zh'],
+'ca-ES · ${pair.$1}中文服务器${pair.$2}': ['unknown'],
+'ca-ES${pair.$1}中文服务器${pair.$2}': ['unknown'],
+});
+}
+table({
+'ca-ES · IndoServer ｢中文｣': ['ca', 'zh'],
+'ca-ES · IndoServer ⟨中文⟩': ['ca', 'zh'],
+});
+});
+
+test('LOW glued decorative separators like the middle dot', () {
+for (final sep in [
+'»', '«', '›', '‹', '⁃', '★', '◆', '■', '○', '→',
+'﹣', '−', '‒', '―', '⁄', '⧵', '╱',
+]) {
+table({
+'ca-ES${sep}IndoServer Japanese': ['ca', 'ja'],
+'IndoServer${sep}Japanese': ['ja'],
+'ca-ES - Indo${sep}Server English': ['ca', 'en'],
+});
+tablePlain({
+'ca-ES${sep}English': ['ca', 'en'],
+'ca-ES$sep中文': ['ca', 'zh'],
+'English${sep}Japanese': ['en', 'ja'],
+});
+}
+});
+
+test('LOW CJK track qualifier and spaced bracket qualifier', () {
+tablePlain({
+'한국어（자막）': ['ko'],
+'日本語（吹替）': ['ja'],
+'中文（配音）': ['zh'],
+'中文（ 简体 ）': ['zh'],
+'ca-ES · 한국어（자막）': ['ca', 'ko'],
+'ca-ES · 日本語（吹替）': ['ca', 'ja'],
+'ca-ES · 中文（配音）': ['ca', 'zh'],
+'中文（服务器）': ['unknown'],
+'ca-ES · 简体': ['unknown'],
+});
+});
+
+test('guard fullwidth/CJK/hub/plural and favourite intact', () {
+table({
+'ca-ES〜中文服务器': ['unknown'],
+'ca-ES｡English Hub': ['unknown'],
+'ca-ES､English Servers': ['unknown'],
+'ca-ES»中文服务器': ['unknown'],
+'ca-ES★English Hub': ['unknown'],
+'ca-ES · ｢中文服务器｣': ['unknown'],
+'ca-ES（服务器）': ['unknown'],
+'en-ID': ['en'],
+});
+final known = {
+'e1': const [
+DetailSubtitleTrackRef(
+lang: 'ca-ES（字幕）',
+providerName: 'IndoServer',
+),
+],
+'e2': const [
+DetailSubtitleTrackRef(
+lang: 'ms-ID (ID)',
+providerName: 'IndoServer',
+),
+],
+'e3': const [
+DetailSubtitleTrackRef(
+lang: '',
+label: 'ca-ES〜IndoServer Japanese',
+providerName: 'IndoServer',
+),
+],
+};
+// Base alone: ca/ms favourites pass, region es/id never.
+expect(_matrix(favourite: 'ca', known: known).favouriteCount, 2);
+expect(_matrix(favourite: 'ms', known: known).favouriteCount, 1);
+expect(_matrix(favourite: 'es', known: known).favouriteCount, 0);
+expect(_matrix(favourite: 'id', known: known).favouriteCount, 0);
+expect(_matrix(favourite: 'ja', known: known).favouriteCount, 1);
+});
+});
 }

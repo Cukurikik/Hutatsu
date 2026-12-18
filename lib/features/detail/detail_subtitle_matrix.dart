@@ -723,21 +723,54 @@ String _foldFullwidthPunctuation(String raw) {
       buffer.writeCharCode(unit - 0xfee0);
     } else if (unit == 0x3000) {
       buffer.write(' ');
-    } else if (unit == 0x3001 || unit == 0x3002) {
+    } else if (unit == 0x3001 ||
+        unit == 0x3002 ||
+        unit == 0xff61 ||
+        unit == 0xff64) {
+      // Ideographic comma/full stop and their halfwidth forms
+      // (｡ ､) separate claims exactly like 、/。.
       buffer.write(',');
+    } else if (unit == 0x301c) {
+      // Wave dash 〜 is the CJK tilde: `ca-ES〜English` splits
+      // exactly like `ca-ES~English`, echo segments included.
+      buffer.write('~');
     } else if (unit == 0x3008 ||
         unit == 0x300a ||
         unit == 0x300c ||
         unit == 0x300e ||
         unit == 0x3010 ||
-        unit == 0x3014) {
+        unit == 0x3014 ||
+        unit == 0x3016 ||
+        unit == 0x3018 ||
+        unit == 0x301a ||
+        unit == 0x301d ||
+        unit == 0xff5f ||
+        unit == 0xff62 ||
+        unit == 0x27e6 ||
+        unit == 0x27e8) {
+      // Every bracket pair a companion may wear — corner,
+      // lenticular, tortoise, white, halfwidth corner ｢,
+      // fullwidth white ｟, double prime 〝, mathematical
+      // ⟨ ⟦ — folds to `[`, so `ca-ES · ｢中文｣` and glued
+      // `ca-ES⟨中文⟩` read like `[中文]` and a bracketed
+      // qualifier (`ca-ES｢字幕｣`) rides on its unit. The
+      // content still faces the unvouched-CJK veto, so
+      // `｢中文服务器｣` stays unknown.
       buffer.write('[');
     } else if (unit == 0x3009 ||
         unit == 0x300b ||
         unit == 0x300d ||
         unit == 0x300f ||
         unit == 0x3011 ||
-        unit == 0x3015) {
+        unit == 0x3015 ||
+        unit == 0x3017 ||
+        unit == 0x3019 ||
+        unit == 0x301b ||
+        unit == 0x301e ||
+        unit == 0xff60 ||
+        unit == 0xff63 ||
+        unit == 0x27e7 ||
+        unit == 0x27e9) {
       buffer.write(']');
     } else {
       buffer.writeCharCode(unit);
@@ -750,11 +783,14 @@ String _foldFullwidthPunctuation(String raw) {
 /// multi spelling and delimits a provider-echo segment exactly like
 /// `·` — bullet, hyphenation point, dot operator, katakana middle
 /// dot and its halfwidth form, tilde, equals, backslash and the
-/// rare bullets (‣ ◦ ▪ ●) plus broken bar and division slash included.
+/// rare bullets (‣ ◦ ▪ ●) plus broken bar and division slash included,
+/// and the glued decorative/arrow/dash/slash separators
+/// (» « › ‹ ⁃ ★ ◆ ■ ○ → ﹣ − ‒ ― ⁄ ⧵ ╱) split exactly the same.
 /// Colon and underscore are separators too, but guarded below: a
 /// colon inside a URL/time and an underscore inside a locale unit
 /// (`ms_ID`, `bahasa_melayu`) must never split.
-const String _strongSeparatorChars = '/+,;|&·•‧⋅・･~=\\–—‣◦▪●¦∕';
+const String _strongSeparatorChars =
+    '/+,;|&·•‧⋅・･~=\\–—‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱';
 
 /// Whether the colon at [i] separates two claims (`ca-ES: English`,
 /// `English:IndoServer`, a trailing `ca-ES:`) rather than sitting
@@ -866,12 +902,20 @@ bool _hasUnvouchedCjk(String raw) {
     r'\uac00-\ud7a3\uf900-\ufaff]+',
   ).allMatches(raw);
   for (final run in runs) {
+    var before = run.start - 1;
+    while (before >= 0 && raw[before] == ' ') {
+      before--;
+    }
+    var after = run.end;
+    while (after < raw.length && raw[after] == ' ') {
+      after++;
+    }
     if (_cjkBracketQualifiers.contains(run.group(0)) &&
-        run.start > 0 &&
-        (raw[run.start - 1] == '(' || raw[run.start - 1] == '[') &&
-        run.end < raw.length &&
-        (raw[run.end] == ')' || raw[run.end] == ']')) {
-      // `中文（简体）` / `日本語（字幕）`: the bracketed qualifier
+        before >= 0 &&
+        (raw[before] == '(' || raw[before] == '[') &&
+        after < raw.length &&
+        (raw[after] == ')' || raw[after] == ']')) {
+      // `中文（简体）` / `中文（ 简体 ）` / `日本語（字幕）`: the bracketed qualifier
       // rides on the native base name, it is not a companion.
       continue;
     }
@@ -1049,6 +1093,14 @@ const Set<String> _cjkBracketQualifiers = {
   '繁體中文',
   '繁体中文',
   '字幕',
+  // Track-kind qualifiers in the other CJK spellings:
+  // `한국어（자막）` (subtitles), `日本語（吹替）` (dub),
+  // `中文（配音）` (dub) claim the native base exactly like
+  // `日本語（字幕）`. Only bracketed — bare beside a claim
+  // they vouch nothing, and `中文（服务器）` stays unknown.
+  '자막',
+  '吹替',
+  '配音',
 };
 
 /// Whether parenthesised [rawContent] is a region claim: a region
@@ -1252,6 +1304,47 @@ DetailSubtitleLanguage? _localeUnitLanguage(String raw) {
   return null;
 }
 
+/// The language when the WHOLE value is one locale/base unit
+/// wearing a qualifier or region-paren tail, else null:
+/// `ca-ES（字幕）`, `ms-ID（字幕）`, `en-CA（字幕）`,
+/// `ca-ES（简体）`, `ca-ES[字幕]`, `ca-ES「字幕」`,
+/// `ca-ES【字幕】`, `ca-ES (US)`, `ca-ES (ES)` claim the
+/// BASE alone, exactly like `ca-ES (SDH)` — the tail is part
+/// of the unit, so the hyphen chain must never re-read the
+/// region segment (`ES（字幕）`, `ES (US)`) as a second
+/// language and leak `es`/`id`/`ca` beside the base. A
+/// bracketed LANGUAGE name is a companion, not a tail
+/// (`ca-ES (English)`, `ca-ES（中文）` claim both), and a
+/// spelled-out country stays a region (`Malay (Indonesia)`,
+/// `Japanese (Japan)`), so those keep their readings.
+DetailSubtitleLanguage? _wholeUnitLanguage(String raw) {
+  final unit = _localeUnitLanguage(raw);
+  if (unit == null) return null;
+  final stripped = _stripDecorationTokens(raw.trim());
+  final paren = RegExp(
+    r'^(.+?)\s*[\(\[]([^\)\]]+)[\]\)]$',
+  ).firstMatch(stripped);
+  // Only a bracket tail needs this reading: a bare tag
+  // (`ca-ES`, `Spanish-MX`) already claims its base through
+  // the chain, and a lowercase dual (`en-id`) must keep
+  // claiming both — it is no unit tail.
+  if (paren == null) return null;
+  {
+    final content = paren.group(2)!.trim();
+    // A two-letter ASCII content is a region code, never a
+    // name companion (`en-CA (CA)` is English alone, however
+    // `ca` also spells Catalan); a native name (`中文`) is.
+    if (!_cjkBracketQualifiers.contains(content) &&
+        !_regionCountryNames.contains(content.toLowerCase()) &&
+        (content.length >= 3 ||
+            content.codeUnits.any((unit) => unit > 127)) &&
+        _isKnownNameClaim(content)) {
+      return null;
+    }
+  }
+  return unit;
+}
+
 /// Whether the bare hyphen between [left] (the segment text so
 /// far) and [rightToken] joins one locale/base unit instead of
 /// separating two segments: `ca-ES`, `sr-Latn-DE`,
@@ -1396,11 +1489,11 @@ String _cleanEchoRemainder(String value) {
     out = next;
   }
   out = out.trim();
-  while (out.isNotEmpty && '])}:;,_-–—·•‧⋅・･~=/\\|&+‣◦▪●¦∕'.contains(out[0])) {
+  while (out.isNotEmpty && '])}:;,_-–—·•‧⋅・･~=/\\|&+‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(out[0])) {
     out = out.substring(1).trim();
   }
   while (out.isNotEmpty &&
-      '([{ :;,_-–—·•‧⋅・･~=/\\|&+‣◦▪●¦∕'.contains(out[out.length - 1])) {
+      '([{ :;,_-–—·•‧⋅・･~=/\\|&+‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(out[out.length - 1])) {
     out = out.substring(0, out.length - 1).trim();
   }
   return out;
@@ -1559,7 +1652,7 @@ String? _withoutProviderEchoSegments(String raw, String? providerName) {
 String? _withoutOneProviderEchoSegment(String raw, String? providerName) {
   final provider = _alnumOnly(providerName ?? '');
   if (provider.length < 4) return null;
-  bool isSeparatorChar(String ch) => '-–—·•‧⋅・･~=_\\|/+,;&:‣◦▪●¦∕'.contains(ch);
+  bool isSeparatorChar(String ch) => '-–—·•‧⋅・･~=_\\|/+,;&:‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(ch);
   final segments = <String>[];
   final separators = <String>[]; // separator before each segment
   var start = 0;
@@ -2444,7 +2537,7 @@ List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
       i++;
       continue;
     }
-    if ('/+,;|&·•‧⋅・･~=\\:–—‣◦▪●¦∕'.contains(ch)) return null;
+    if ('/+,;|&·•‧⋅・･~=\\:–—‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(ch)) return null;
     if (ch == '(' || ch == '[' || ch == '{') {
       // The group ends at its matching close, nested pairs
       // included: `[[English]]` and `(English (US))` are one
@@ -2469,7 +2562,7 @@ List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
     } else {
       var end = i;
       while (end < raw.length &&
-          !' \t()[]{} /+,;|&·•‧⋅・･~=\\:–—‣◦▪●¦∕'.contains(raw[end])) {
+          !' \t()[]{} /+,;|&·•‧⋅・･~=\\:–—‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(raw[end])) {
         end++;
       }
       if (end == i) return null;
@@ -2555,6 +2648,14 @@ List<DetailSubtitleLanguage> _normaliseMany(
       _looksLikeHostOrProvider(rawTrim)) {
     return const [];
   }
+  // A whole locale/base unit claims its base before any split
+  // can re-read its region: `ca-ES（字幕）` / `ca-ES (US)`
+  // are Catalan alone like `ca-ES (SDH)`, never ca+es. After
+  // the host veto, so `English (Server)` still dies on
+  // `server`; a bracketed language companion is not a unit
+  // tail and still splits below (`ca-ES (English)`).
+  final wholeUnit = _wholeUnitLanguage(rawTrim);
+  if (wholeUnit != null) return [wholeUnit];
   List<DetailSubtitleLanguage> dedupe(List<DetailSubtitleLanguage> langs) {
     final seen = <String>{};
     return [
