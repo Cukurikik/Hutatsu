@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:alchemist/alchemist.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 /// Runs before every test in the package (Flutter picks this file up by name).
@@ -14,5 +15,18 @@ import 'package:visibility_detector/visibility_detector.dart';
 /// its own interval in main.dart; this only affects tests.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   VisibilityDetectorController.instance.updateInterval = Duration.zero;
-  await testMain();
+  // Alchemist: CI goldens only (Ahem font, text obscured, no shadows) so
+  // goldens are host-independent; platform goldens stay off because their
+  // text rendering differs per OS and would flake across machines.
+  await AlchemistConfig.runWithConfig(
+    config: const AlchemistConfig(
+      platformGoldensConfig: PlatformGoldensConfig(enabled: false),
+      ciGoldensConfig: CiGoldensConfig(
+        enabled: true,
+        obscureText: true,
+        renderShadows: false,
+      ),
+    ),
+    run: testMain,
+  );
 }

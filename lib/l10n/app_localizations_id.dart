@@ -7266,6 +7266,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoSeekForward => 'Maju 10 detik';
 
   @override
+  String get echoLyricsNotFound =>
+      'Lirik sinkron tidak ditemukan untuk trek ini.';
+
+  @override
+  String get echoLyricsRateLimited =>
+      'Pencarian lirik dibatasi. Coba lagi nanti.';
+
+  @override
+  String get echoLyricsUnavailable => 'Lirik tidak tersedia saat ini.';
+
+  @override
   String get echoUpNext => 'Berikutnya dalam antrean';
 
   @override

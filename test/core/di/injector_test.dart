@@ -76,7 +76,7 @@ const _zmodeTypes = [
   'PlaybackResolver',
 ];
 
-/// The eleven registrations that are lazy in production (everything else is an
+/// The twelve registrations that are lazy in production (everything else is an
 /// eager singleton; there are no factories — see the inventory test).
 const _lazyTypes = {
   'TvPairingService',
@@ -99,6 +99,7 @@ const _lazyTypes = {
   // Ronde 59: Echo music player stays lazy so no media
   // engine starts until the music surface opens.
   'EchoPlayer',
+  'EchoLrclibLyricsSource',
 };
 
 ({int total, int eager, int lazy, int factory, Set<String> lazyTypes})
@@ -163,9 +164,9 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 135, reason: '126 in initDependencies (merge gelombang6 plum: DartCastPluginPlanner lazy; gelombang5: AppBadgeService lazy + QuickActionsService/DisplayRefreshRateService eager; PublicHttpCache/DartCastAdapter lazy) + 9 Z Mode');
+      expect(counts.total, 136, reason: '126 in initDependencies (merge gelombang6 plum: DartCastPluginPlanner lazy; gelombang5: AppBadgeService lazy + QuickActionsService/DisplayRefreshRateService eager; PublicHttpCache/DartCastAdapter lazy) + 9 Z Mode');
       expect(counts.eager, 124);
-      expect(counts.lazy, 11);
+      expect(counts.lazy, 12);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
       // expectation must be updated together with a lifetime test for it.

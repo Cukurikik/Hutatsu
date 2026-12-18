@@ -7316,6 +7316,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoSeekForward => 'تقديم 10 ثوانٍ';
 
   @override
+  String get echoLyricsNotFound => 'No synced lyrics found for this track.';
+
+  @override
+  String get echoLyricsRateLimited =>
+      'Lyrics lookup is rate limited. Try again later.';
+
+  @override
+  String get echoLyricsUnavailable => 'Lyrics are unavailable right now.';
+
+  @override
   String get echoUpNext => 'التالي في القائمة';
 
   @override
