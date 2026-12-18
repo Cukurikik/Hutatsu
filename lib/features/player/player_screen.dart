@@ -16,6 +16,7 @@ import '../../core/stremio/stremio_stream_mapping.dart';
 import '../../core/playback/parental_guide_service.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/cast/cast_controller.dart';
+import 'player_dart_cast_panel.dart';
 import '../watch_together/watch_together_controller.dart';
 import '../../core/app_mode.dart';
 import '../companion/remote_session.dart';
@@ -441,6 +442,10 @@ class PlayerScreenState extends State<PlayerScreen> {
   CastState prevCastState = CastState.unavailable;
   // Soft-sub the user picked for the receiver. Null = no captions on the TV.
   Subtitle? castSubtitle;
+  // Additional pure-Dart cast path panel state, kept across panel
+  // open/close so a live session stays controllable. Disconnected
+  // and disposed with the player (no orphan session/proxy).
+  DartCastPanelController? dartCastPanel;
   // TV bar visibility — only used when [AppMode.isTv] is true.
   // Stored here so [PopScope] can gate it at the Scaffold level.
   bool tvBarVisible = true;

@@ -476,6 +476,14 @@ extension PlayerScreenStateSession on PlayerScreenState {
     }
     pipStateSubs.clear();
     sl<CastController>().removeListener(onCastStateChanged);
+    // Pure-Dart cast: no orphan session or LAN proxy after the player
+    // closes (there is no surface outside the player to control it,
+    // and a profile gate change would go unmonitored).
+    final dartCast = dartCastPanel;
+    dartCastPanel = null;
+    if (dartCast != null) {
+      unawaited(dartCast.disconnect().whenComplete(dartCast.dispose));
+    }
     // Disarm auto-PiP so leaving the closed player can't trigger it, and drop
     // the handler so a stray window button can't reach a dead controller.
     if (pipSupported && Platform.isIOS) {

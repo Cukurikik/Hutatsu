@@ -551,6 +551,7 @@ extension PlayerScreenStateWatch on PlayerScreenState {
       onSwitchPlayer: canSwitchToNative ? switchToNativePlayer : null,
       ambientActive: sl<PlaybackPrefs>().ambientPlayer,
       onAmbientToggle: toggleAmbientPlayer,
+      onDartCast: openDartCastPanel,
     );
   }
   /// Flips the "Ambient player screen" setting from the player's own More

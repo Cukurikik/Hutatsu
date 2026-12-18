@@ -2026,6 +2026,58 @@ class AppLocalizationsId extends AppLocalizations {
   String get cast => 'Siaran';
 
   @override
+  String get dartCastTitle => 'Cast (AirPlay / DLNA / Chromecast)';
+
+  @override
+  String get dartCastSearch => 'Cari perangkat';
+
+  @override
+  String get dartCastSearching => 'Mencari perangkat cast…';
+
+  @override
+  String get dartCastNotSearched =>
+      'Perangkat belum dicari. Tidak ada yang terhubung otomatis.';
+
+  @override
+  String get dartCastPickDevice => 'Pilih perangkat untuk mulai cast.';
+
+  @override
+  String get dartCastNoneFound => 'Tidak ada perangkat cast ditemukan.';
+
+  @override
+  String get dartCastUnknown =>
+      'Status perangkat cast tidak diketahui. Cari lagi.';
+
+  @override
+  String get dartCastConnecting => 'Menghubungkan…';
+
+  @override
+  String dartCastActive(String device) {
+    return 'Cast ke $device';
+  }
+
+  @override
+  String get dartCastBlocked =>
+      'Cast tidak tersedia untuk profil atau mode ini.';
+
+  @override
+  String get dartCastAdultBlocked =>
+      'Konten dewasa butuh toggle 18+ sebelum cast.';
+
+  @override
+  String get dartCastNativeActive =>
+      'Cast bawaan sudah aktif. Hentikan dulu sebelum memakai jalur cast ini.';
+
+  @override
+  String get dartCastNoSource => 'Belum ada sumber yang bisa diputar.';
+
+  @override
+  String get dartCastFailed => 'Cast gagal. Coba perangkat atau sumber lain.';
+
+  @override
+  String get dartCastDisconnect => 'Putuskan';
+
+  @override
   String get playbackStats => 'Statistik pemutaran';
 
   @override

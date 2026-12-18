@@ -36,6 +36,7 @@ extension ControlsOverlayBars on ControlsOverlay {
       onSwitchPlayer: onSwitchPlayer,
       ambientActive: ambientActive,
       onAmbientToggle: onAmbientToggle,
+      onDartCast: onDartCast,
     );
   }
   /// Whether [id] sits on any bar. Used so a control that's already placed

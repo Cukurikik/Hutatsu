@@ -588,6 +588,7 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
                           onColorProfile: openColorProfileSheet,
                           ambientActive: sl<PlaybackPrefs>().ambientPlayer,
                           onAmbientToggle: toggleAmbientPlayer,
+                          onDartCast: openDartCastPanel,
                         ),
                       ),
                     )
