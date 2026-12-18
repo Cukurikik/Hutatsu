@@ -111,7 +111,8 @@ void main() {
 
       // Four action buttons (SettingsTile labels).
       expect(find.text('Back up to cloud'), findsOneWidget);
-      expect(find.text('Save to a file'), findsOneWidget);
+      expect(find.text('Save encrypted backup file'), findsOneWidget);
+      expect(find.text('Save legacy plaintext file'), findsOneWidget);
       expect(find.text('Restore from cloud'), findsOneWidget);
       expect(find.text('Restore from a file'), findsOneWidget);
     },

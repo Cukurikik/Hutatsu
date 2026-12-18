@@ -243,3 +243,14 @@ home_widget (Anton Borries)
   License: BSD-3-Clause
   Home-screen widget data transport behind the privacy gate in core/widget.
   Android only until the owner provisions an iOS App Group.
+animations (Flutter team)
+  https://pub.dev/packages/animations
+  License: BSD-3-Clause
+  Material fade-through/shared-axis transitions behind
+  core/ui/motion_transition.dart.
+
+cryptography (Dart)
+  https://pub.dev/packages/cryptography
+  License: Apache-2.0
+  Argon2id key derivation and XChaCha20-Poly1305 AEAD for the
+  encrypted backup envelope (core/backup/encrypted_backup.dart).

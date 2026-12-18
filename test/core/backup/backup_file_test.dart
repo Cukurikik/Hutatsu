@@ -6,6 +6,12 @@ void main() {
     expect(backupFileName(DateTime(2026, 7, 2, 9, 5)),
         'hutatsu-backup-20260702-0905.json');
   });
+  test('encrypted backupFileName is marked but still .json', () {
+    expect(
+      backupFileName(DateTime(2026, 7, 2, 9, 5), encrypted: true),
+      'hutatsu-backup-20260702-0905-encrypted.json',
+    );
+  });
   test('parseBackupJson returns the map / throws on non-object', () {
     expect(parseBackupJson('{"app":"zangetsu"}'), {'app': 'zangetsu'});
     expect(() => parseBackupJson('[1,2]'), throwsA(isA<FormatException>()));
