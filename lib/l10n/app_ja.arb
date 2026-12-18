@@ -3346,5 +3346,10 @@
 	"detailHandoffOpen": "開く",
 	"detailHandoffConflict": "両方のデバイスに異なる位置が保存されています。どちらを使いますか？",
 	"detailHandoffKeepMine": "このデバイスを使う",
-	"detailHandoffKeepOther": "もう一方のデバイスを使う"
+	"detailHandoffKeepOther": "もう一方のデバイスを使う",
+	"webtoonPageGap": "ウェブトゥーンのページ間隔",
+	"findInChapter": "章内を検索",
+	"findInChapterHint": "この章を検索…",
+	"findInChapterNoResults": "この章に結果はありません",
+	"findInChapterResults": "{count} 件の結果"
 }

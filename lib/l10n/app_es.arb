@@ -3346,5 +3346,10 @@
 	"detailHandoffOpen": "Abrir",
 	"detailHandoffConflict": "Ambos dispositivos guardaron un punto distinto. ¿Cuál debe ganar?",
 	"detailHandoffKeepMine": "Usar este dispositivo",
-	"detailHandoffKeepOther": "Usar el otro dispositivo"
+	"detailHandoffKeepOther": "Usar el otro dispositivo",
+	"webtoonPageGap": "Espacio entre páginas webtoon",
+	"findInChapter": "Buscar en el capítulo",
+	"findInChapterHint": "Buscar en este capítulo…",
+	"findInChapterNoResults": "Sin resultados en este capítulo",
+	"findInChapterResults": "{count} resultados"
 }

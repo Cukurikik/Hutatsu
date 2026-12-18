@@ -7672,6 +7672,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => '使用另一台设备';
+
+  @override
+  String get webtoonPageGap => '条漫页面间距';
+
+  @override
+  String get findInChapter => '在章节中查找';
+
+  @override
+  String get findInChapterHint => '搜索本章…';
+
+  @override
+  String get findInChapterNoResults => '本章无结果';
+
+  @override
+  String findInChapterResults(int count) {
+    return '$count 个结果';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14040,4 +14057,21 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get detailHandoffKeepOther => '使用另一台裝置';
+
+  @override
+  String get webtoonPageGap => '條漫頁面間距';
+
+  @override
+  String get findInChapter => '在章節中尋找';
+
+  @override
+  String get findInChapterHint => '搜尋本章…';
+
+  @override
+  String get findInChapterNoResults => '本章無結果';
+
+  @override
+  String findInChapterResults(int count) {
+    return '$count 個結果';
+  }
 }

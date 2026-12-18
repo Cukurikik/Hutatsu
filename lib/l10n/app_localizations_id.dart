@@ -7912,4 +7912,21 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Pakai perangkat lain';
+
+  @override
+  String get webtoonPageGap => 'Jarak halaman webtoon';
+
+  @override
+  String get findInChapter => 'Cari dalam bab';
+
+  @override
+  String get findInChapterHint => 'Cari di bab ini…';
+
+  @override
+  String get findInChapterNoResults => 'Tidak ada hasil di bab ini';
+
+  @override
+  String findInChapterResults(int count) {
+    return '$count hasil';
+  }
 }

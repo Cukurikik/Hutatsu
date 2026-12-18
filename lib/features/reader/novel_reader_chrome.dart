@@ -15,6 +15,8 @@ import 'reader_chrome.dart';
 import 'reader_auto_scroll.dart';
 import 'reader_auto_scroll_ui.dart';
 import '../../l10n/l10n.dart';
+import 'novel_find.dart';
+import 'novel_find_sheet.dart';
 
 
 /// Top/bottom bars and chapter sheet for the novel reader, extracted from the reader state as its own class
@@ -156,6 +158,14 @@ class NovelReaderChrome {
                       onTap: listening ? _leaveListening : _startListening,
                     ),
                   ],
+                  if (_text != null && !listening) ...[
+                    const SizedBox(width: 9),
+                    ReaderPillIconButton(
+                      icon: Icons.search_rounded,
+                      tooltip: contextOf().l10n.findInChapter,
+                      onTap: openFindSheet,
+                    ),
+                  ],
                   const SizedBox(width: 9),
                   ReaderPillIconButton(
                     icon: Icons.more_vert_rounded,
@@ -168,6 +178,43 @@ class NovelReaderChrome {
           ),
         ),
       ),
+    );
+  }
+
+  /// Reader v2: find-in-chapter. Scroll mode jumps to the match's
+  /// fraction of the chapter; paged mode jumps to the exact page. The
+  /// chapter on screen already passed the reader's own gates
+  /// (Kids/incognito/NSFW), and nothing about the search is persisted.
+  void openFindSheet() {
+    final text = _text;
+    if (text == null) return;
+    final paged = sl<ReaderPrefs>().novelPaginated && _pages.isNotEmpty;
+    showNovelFindSheet(
+      contextOf(),
+      plainText: novelPlainText(text.html),
+      pageTexts: paged
+          ? [for (final page in _pages) page.toPlainText()]
+          : null,
+      onJumpFraction: (fraction) {
+        if (!_scrollController.hasClients) return;
+        final position = _scrollController.position;
+        final target = (fraction * position.maxScrollExtent).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        );
+        _scrollController.animateTo(
+          target,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
+        );
+      },
+      onJumpPage: (page) {
+        setState(() => _pageIndex = page);
+        if (_pageController.hasClients) {
+          _pageController.jumpToPage(page);
+        }
+        _saveProgress(flush: true);
+      },
     );
   }
 

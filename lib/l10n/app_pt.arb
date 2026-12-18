@@ -3498,5 +3498,10 @@
 	"detailHandoffOpen": "Abrir",
 	"detailHandoffConflict": "Os dois dispositivos salvaram pontos diferentes. Qual deve valer?",
 	"detailHandoffKeepMine": "Usar este dispositivo",
-	"detailHandoffKeepOther": "Usar o outro dispositivo"
+	"detailHandoffKeepOther": "Usar o outro dispositivo",
+	"webtoonPageGap": "Espaço entre páginas webtoon",
+	"findInChapter": "Pesquisar no capítulo",
+	"findInChapterHint": "Pesquisar neste capítulo…",
+	"findInChapterNoResults": "Sem resultados neste capítulo",
+	"findInChapterResults": "{count} resultados"
 }
