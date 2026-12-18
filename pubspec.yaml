@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23758
+version: 2.3.7+23759
 
 environment:
   sdk: ^3.11.5
@@ -188,6 +188,12 @@ dependencies:
   # Already transitive via flutter_local_notifications; direct so the
   # release-schedule alert can name a UTC instant for zonedSchedule.
   timezone: ^0.9.4
+  # Launcher-icon badge count (Android per-launcher, iOS, macOS; no
+  # tvOS platform declared). Native Kotlin/Swift only, no bundled
+  # .so, so the universal 4-ABI APK is unaffected. Pinned exact;
+  # only ever called through the fail-closed AppBadgeService seam,
+  # which never requests badge/notification permission.
+  app_badge_plus: 1.4.0
   # Discord Rich Presence: gateway WebSocket + secure storage for the
   # retired user-token path (OAuth tokens live in Hive, like trackers).
   web_socket_channel: ^3.0.1
