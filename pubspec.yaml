@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23718
+version: 2.3.7+23719
 
 environment:
   sdk: ^3.11.5
@@ -180,6 +180,14 @@ dependencies:
   firebase_analytics: ^12.4.5
   supabase_flutter: ^2.16.0
   firebase_messaging: ^16.4.3
+  # Remote Config F3 (default OFF/fail-closed, bukan auth). Pin exact
+  # 6.5.5 sama dengan pin F3 yang sudah merge; 7.2.0 menuntut
+  # firebase_core ^5.1.0 di luar keluarga core 4 repo ini. BSD-3-Clause.
+  firebase_remote_config: 6.5.5
+  # Connectivity state saja, belum wiring dan tidak mengubah gate unduh.
+  # Pin exact 7.3.1: 7.3.2 menuntut dbus ^0.8.0 lewat nm, tabrakan
+  # flutter_local_notifications yang butuh dbus ^0.7.8. BSD-3-Clause.
+  connectivity_plus: 7.3.1
   fluttertoast: ^10.0.0
   dynamic_color: ^2.1.0
   local_auth: ^3.0.2
