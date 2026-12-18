@@ -189,3 +189,8 @@ Connected services logos
   MangaBaka site icon: https://mangabaka.org/images/maomao/96x96.png
   Discord symbol: https://discord.com/branding
   The marks belong to their respective owners and identify integrations.
+
+animations (Flutter team)
+  https://pub.dev/packages/animations
+  License: BSD-3-Clause
+  Material fade-through/shared-axis transitions behind core/motion.
