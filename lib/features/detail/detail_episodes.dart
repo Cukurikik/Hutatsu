@@ -40,7 +40,13 @@ class _EpisodesTab extends StatefulWidget {
     this.filmMeta,
     this.filmTitle,
     this.hasScheduledVideos = false,
+    this.initialHighlightEpisodeId,
   });
+
+  /// Episode/chapter selected on the viewer's other device
+  /// (cross-device handoff): outlined on open, exactly like a
+  /// jump target, without auto-opening it.
+  final String? initialHighlightEpisodeId;
 
   /// The catalogue knows episodes exist but none are released yet — the empty
   /// state says "not yet aired" instead of "no episodes". Defaults off so
@@ -146,6 +152,10 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   void initState() {
     super.initState();
     _rangeIndex = _initialRange();
+    final handoffEpisode = widget.initialHighlightEpisodeId;
+    if (handoffEpisode != null) {
+      _highlightEpId = EpisodeId(handoffEpisode);
+    }
   }
 
   @override
@@ -156,7 +166,11 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     if (old.currentSeason != widget.currentSeason ||
         old.seasonEps.length != widget.seasonEps.length) {
       _rangeIndex = _initialRange();
-      _highlightEpId = null;
+      // A handoff-selected episode stays outlined across the
+      // episode list landing; ordinary jump highlights clear.
+      if (_highlightEpId?.value != widget.initialHighlightEpisodeId) {
+        _highlightEpId = null;
+      }
     }
   }
 

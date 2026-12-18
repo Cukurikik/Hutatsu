@@ -7930,4 +7930,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String sourceCheckedAt(String time) {
     return 'تم الفحص $time';
   }
+
+  @override
+  String get detailHandoffOffer => 'تابع من حيث توقفت على جهازك الآخر';
+
+  @override
+  String get detailHandoffFromTv => 'من التلفاز';
+
+  @override
+  String get detailHandoffFromPhone => 'من الهاتف';
+
+  @override
+  String get detailHandoffOpen => 'فتح';
+
+  @override
+  String get detailHandoffConflict =>
+      'حفظ الجهازان موضعين مختلفين. أيهما تريد؟';
+
+  @override
+  String get detailHandoffKeepMine => 'استخدم هذا الجهاز';
+
+  @override
+  String get detailHandoffKeepOther => 'استخدم الجهاز الآخر';
 }

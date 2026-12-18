@@ -7923,4 +7923,27 @@ class AppLocalizationsPt extends AppLocalizations {
   String sourceCheckedAt(String time) {
     return 'Verificado $time';
   }
+
+  @override
+  String get detailHandoffOffer =>
+      'Continue de onde parou no outro dispositivo';
+
+  @override
+  String get detailHandoffFromTv => 'Da sua TV';
+
+  @override
+  String get detailHandoffFromPhone => 'Do seu celular';
+
+  @override
+  String get detailHandoffOpen => 'Abrir';
+
+  @override
+  String get detailHandoffConflict =>
+      'Os dois dispositivos salvaram pontos diferentes. Qual deve valer?';
+
+  @override
+  String get detailHandoffKeepMine => 'Usar este dispositivo';
+
+  @override
+  String get detailHandoffKeepOther => 'Usar o outro dispositivo';
 }

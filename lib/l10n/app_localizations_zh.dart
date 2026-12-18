@@ -7650,6 +7650,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String sourceCheckedAt(String time) {
     return '已检查 $time';
   }
+
+  @override
+  String get detailHandoffOffer => '从你在另一台设备上停下的地方继续';
+
+  @override
+  String get detailHandoffFromTv => '来自你的电视';
+
+  @override
+  String get detailHandoffFromPhone => '来自你的手机';
+
+  @override
+  String get detailHandoffOpen => '打开';
+
+  @override
+  String get detailHandoffConflict => '两台设备保存了不同的位置。应该使用哪一个？';
+
+  @override
+  String get detailHandoffKeepMine => '使用这台设备';
+
+  @override
+  String get detailHandoffKeepOther => '使用另一台设备';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13996,4 +14017,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String sourceCheckedAt(String time) {
     return '已檢查 $time';
   }
+
+  @override
+  String get detailHandoffOffer => '從你在另一台裝置上停下的地方繼續';
+
+  @override
+  String get detailHandoffFromTv => '來自你的電視';
+
+  @override
+  String get detailHandoffFromPhone => '來自你的手機';
+
+  @override
+  String get detailHandoffOpen => '開啟';
+
+  @override
+  String get detailHandoffConflict => '兩台裝置保存了不同的位置。應該使用哪一個？';
+
+  @override
+  String get detailHandoffKeepMine => '使用這台裝置';
+
+  @override
+  String get detailHandoffKeepOther => '使用另一台裝置';
 }

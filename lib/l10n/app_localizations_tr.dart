@@ -7881,4 +7881,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String sourceCheckedAt(String time) {
     return 'Kontrol edildi $time';
   }
+
+  @override
+  String get detailHandoffOffer => 'Diğer cihazında kaldığın yerden devam et';
+
+  @override
+  String get detailHandoffFromTv => 'TV\'nden';
+
+  @override
+  String get detailHandoffFromPhone => 'Telefonundan';
+
+  @override
+  String get detailHandoffOpen => 'Aç';
+
+  @override
+  String get detailHandoffConflict =>
+      'İki cihaz da farklı bir konum kaydetti. Hangisi geçerli olsun?';
+
+  @override
+  String get detailHandoffKeepMine => 'Bu cihazı kullan';
+
+  @override
+  String get detailHandoffKeepOther => 'Diğer cihazı kullan';
 }

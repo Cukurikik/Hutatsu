@@ -7916,4 +7916,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String sourceCheckedAt(String time) {
     return 'Geprüft $time';
   }
+
+  @override
+  String get detailHandoffOffer =>
+      'Mach dort weiter, wo du auf deinem anderen Gerät aufgehört hast';
+
+  @override
+  String get detailHandoffFromTv => 'Von deinem Fernseher';
+
+  @override
+  String get detailHandoffFromPhone => 'Von deinem Handy';
+
+  @override
+  String get detailHandoffOpen => 'Öffnen';
+
+  @override
+  String get detailHandoffConflict =>
+      'Beide Geräte haben eine andere Stelle gespeichert. Welche soll gelten?';
+
+  @override
+  String get detailHandoffKeepMine => 'Dieses Gerät behalten';
+
+  @override
+  String get detailHandoffKeepOther => 'Das andere Gerät verwenden';
 }

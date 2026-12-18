@@ -7725,4 +7725,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String sourceCheckedAt(String time) {
     return '確認 $time';
   }
+
+  @override
+  String get detailHandoffOffer => 'もう一方のデバイスで見ていた続きから';
+
+  @override
+  String get detailHandoffFromTv => 'テレビから';
+
+  @override
+  String get detailHandoffFromPhone => 'スマートフォンから';
+
+  @override
+  String get detailHandoffOpen => '開く';
+
+  @override
+  String get detailHandoffConflict => '両方のデバイスに異なる位置が保存されています。どちらを使いますか？';
+
+  @override
+  String get detailHandoffKeepMine => 'このデバイスを使う';
+
+  @override
+  String get detailHandoffKeepOther => 'もう一方のデバイスを使う';
 }

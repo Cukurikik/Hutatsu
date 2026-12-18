@@ -7855,4 +7855,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String sourceCheckedAt(String time) {
     return 'Checked $time';
   }
+
+  @override
+  String get detailHandoffOffer =>
+      'Continue where you left off on your other device';
+
+  @override
+  String get detailHandoffFromTv => 'From your TV';
+
+  @override
+  String get detailHandoffFromPhone => 'From your phone';
+
+  @override
+  String get detailHandoffOpen => 'Open';
+
+  @override
+  String get detailHandoffConflict =>
+      'Both devices saved a different place. Which one should win?';
+
+  @override
+  String get detailHandoffKeepMine => 'Keep this device';
+
+  @override
+  String get detailHandoffKeepOther => 'Use the other device';
 }

@@ -3339,5 +3339,12 @@
 	"sourceTransparencyEmpty": "Aucune source à afficher pour le moment",
 	"sourceTransparencyRetryAt": "Réessayez après {time}",
 	"sourceRowSemantic": "{name}. {status}. {quality}. {subtitles}.",
-	"sourceCheckedAt": "Vérifié {time}"
+	"sourceCheckedAt": "Vérifié {time}",
+	"detailHandoffOffer": "Reprends là où tu t'étais arrêté sur ton autre appareil",
+	"detailHandoffFromTv": "Depuis ta TV",
+	"detailHandoffFromPhone": "Depuis ton téléphone",
+	"detailHandoffOpen": "Ouvrir",
+	"detailHandoffConflict": "Les deux appareils ont enregistré un endroit différent. Lequel garder ?",
+	"detailHandoffKeepMine": "Garder cet appareil",
+	"detailHandoffKeepOther": "Utiliser l'autre appareil"
 }

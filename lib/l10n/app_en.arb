@@ -4027,5 +4027,12 @@
 	"sourceRowSemantic": "{name}. {status}. {quality}. {subtitles}.",
 	"@sourceRowSemantic": {"placeholders": {"name": {"type": "String"}, "status": {"type": "String"}, "quality": {"type": "String"}, "subtitles": {"type": "String"}}},
 	"sourceCheckedAt": "Checked {time}",
-	"@sourceCheckedAt": {"placeholders": {"time": {"type": "String"}}}
+	"@sourceCheckedAt": {"placeholders": {"time": {"type": "String"}}},
+	"detailHandoffOffer": "Continue where you left off on your other device",
+	"detailHandoffFromTv": "From your TV",
+	"detailHandoffFromPhone": "From your phone",
+	"detailHandoffOpen": "Open",
+	"detailHandoffConflict": "Both devices saved a different place. Which one should win?",
+	"detailHandoffKeepMine": "Keep this device",
+	"detailHandoffKeepOther": "Use the other device"
 }

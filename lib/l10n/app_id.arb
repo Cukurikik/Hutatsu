@@ -3573,5 +3573,12 @@
 	"sourceTransparencyEmpty": "Belum ada sumber untuk ditampilkan",
 	"sourceTransparencyRetryAt": "Coba lagi sesudah {time}",
 	"sourceRowSemantic": "{name}. {status}. {quality}. {subtitles}.",
-	"sourceCheckedAt": "Diperiksa {time}"
+	"sourceCheckedAt": "Diperiksa {time}",
+	"detailHandoffOffer": "Lanjut dari posisi terakhir di perangkat lain",
+	"detailHandoffFromTv": "Dari TV kamu",
+	"detailHandoffFromPhone": "Dari HP kamu",
+	"detailHandoffOpen": "Buka",
+	"detailHandoffConflict": "Kedua perangkat menyimpan posisi berbeda. Mana yang dipakai?",
+	"detailHandoffKeepMine": "Pakai perangkat ini",
+	"detailHandoffKeepOther": "Pakai perangkat lain"
 }

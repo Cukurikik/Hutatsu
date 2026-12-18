@@ -3339,5 +3339,12 @@
 	"sourceTransparencyEmpty": "表示するソースはまだありません",
 	"sourceTransparencyRetryAt": "{time} 以降にもう一度お試しください",
 	"sourceRowSemantic": "{name}。{status}。{quality}。{subtitles}。",
-	"sourceCheckedAt": "確認 {time}"
+	"sourceCheckedAt": "確認 {time}",
+	"detailHandoffOffer": "もう一方のデバイスで見ていた続きから",
+	"detailHandoffFromTv": "テレビから",
+	"detailHandoffFromPhone": "スマートフォンから",
+	"detailHandoffOpen": "開く",
+	"detailHandoffConflict": "両方のデバイスに異なる位置が保存されています。どちらを使いますか？",
+	"detailHandoffKeepMine": "このデバイスを使う",
+	"detailHandoffKeepOther": "もう一方のデバイスを使う"
 }

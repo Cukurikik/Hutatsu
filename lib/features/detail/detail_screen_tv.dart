@@ -16,9 +16,26 @@ part of 'detail_screen.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 class DetailScreenTv extends StatefulWidget {
-  const DetailScreenTv({super.key, required this.item, this.onPrefetchEpisode});
+  const DetailScreenTv({
+    super.key,
+    required this.item,
+    this.onPrefetchEpisode,
+    this.initialTab = 0,
+    this.initialSeason = 1,
+    this.initialCategory,
+    this.initialEpisodeId,
+  });
   final MediaItem item;
   final ValueChanged<String>? onPrefetchEpisode;
+
+  /// Cross-device handoff restore position. Phone tab 1
+  /// (Episodes/Chapters) maps to the TV episodes section;
+  /// season/category/episode ride the cubit seed and the
+  /// publish below.
+  final int initialTab;
+  final int initialSeason;
+  final String? initialCategory;
+  final String? initialEpisodeId;
 
   @override
   State<DetailScreenTv> createState() => _DetailScreenTvState();
@@ -31,6 +48,26 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   // tester literally needed a mouse to escape it. A dialog auto-opens the
   // leanback keyboard, applies on Done/submit, and hands focus back cleanly.
   String _epQuery = '';
+
+  DetailState? _lastDetailState;
+  Episode? _handoffEpisode;
+
+  /// Publishes this Detail position for the viewer's other
+  /// device over C5 sync (fail-closed in the service). TV
+  /// section 0 is Episodes, spelled as phone tab 1.
+  void _publishHandoff({Episode? episode}) {
+    if (episode != null) _handoffEpisode = episode;
+    final state = _lastDetailState;
+    publishDetailHandoff(
+      item: widget.item,
+      detailIsAdult: state?.detail?.isAdult ?? false,
+      tab: _section == 0 ? 1 : 0,
+      season: state?.selectedSeason ?? widget.initialSeason,
+      category: state?.category ?? widget.initialCategory ?? 'sub',
+      scrollFraction: 0,
+      episode: _handoffEpisode,
+    );
+  }
 
   // Filler episode numbers (from Tenrai by MAL id), for the "FILLER" badge —
   // mirrors phone [_DetailViewState._fillerEps].
@@ -239,10 +276,14 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         posterUrl: widget.item.cover,
       );
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _publishHandoff();
+    });
   }
 
   @override
   void dispose() {
+    _publishHandoff();
     if (sl.isRegistered<DiscordRpc>()) sl<DiscordRpc>().setBrowsing();
     _page.dispose();
     _heroScope.dispose();
@@ -838,6 +879,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   Widget build(BuildContext context) {
     return BlocBuilder<DetailCubit, DetailState>(
       builder: (context, state) {
+        _lastDetailState = state;
         if (state.status == DetailStatus.loading) {
           // The title's art, logo and a small spinner while the page loads,
           // instead of a black screen. The backdrop keeps its key, so it
@@ -1227,7 +1269,12 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           hasAnyMark: hasAnyMark,
           resumeIndex: _resumeIndex,
           trackerProgress: _trackerProgress,
-          onOpen: (i) => _openPlayer(eps, i, detail, category),
+          onOpen: (i) {
+            if (i >= 0 && i < eps.length) {
+              _publishHandoff(episode: eps[i]);
+            }
+            _openPlayer(eps, i, detail, category);
+          },
           onDownload: (ep) => _pickSourceAndDownload(ep, detail, category),
           hasScheduledVideos: detail.hasScheduledVideos,
           extraPills: versions,
@@ -1305,7 +1352,10 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                           child: _TvDetailSections(
                             labels: [for (final s in sections) s.$1],
                             selected: section,
-                            onSelect: (i) => setState(() => _section = i),
+                            onSelect: (i) {
+                              setState(() => _section = i);
+                              _publishHandoff();
+                            },
                           ),
                         ),
                         // Switching sections cross-fades the rows with a

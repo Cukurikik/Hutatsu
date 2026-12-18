@@ -200,13 +200,13 @@ abstract final class AppRoutes {
       case detail:
         final args = routeSettings.arguments;
         if (args is! DetailRouteArgs) return null;
-        return DetailScreen.route(args.item, prefer: args.prefer, settings: _stamped(routeSettings));
+        return DetailScreen.route(args.item, prefer: args.prefer, settings: _stamped(routeSettings), initialTab: args.initialTab, initialSeason: args.initialSeason, initialCategory: args.initialCategory, initialEpisodeId: args.initialEpisodeId, initialScrollFraction: args.initialScrollFraction);
       case detailPlain:
         final args = routeSettings.arguments;
         if (args is! DetailRouteArgs) return null;
         return MaterialPageRoute<void>(
           settings: _stamped(routeSettings),
-          builder: (_) => DetailScreen(item: args.item, prefer: args.prefer),
+          builder: (_) => DetailScreen(item: args.item, prefer: args.prefer, initialTab: args.initialTab, initialSeason: args.initialSeason, initialCategory: args.initialCategory, initialEpisodeId: args.initialEpisodeId, initialScrollFraction: args.initialScrollFraction),
         );
       case player:
         final args = routeSettings.arguments;
@@ -736,10 +736,26 @@ abstract final class AppRoutes {
 
 // Arguments for [AppRoutes.detail] and [AppRoutes.detailPlain].
 class DetailRouteArgs {
-  const DetailRouteArgs({required this.item, this.prefer});
+  const DetailRouteArgs({
+    required this.item,
+    this.prefer,
+    this.initialTab = 0,
+    this.initialSeason = 1,
+    this.initialCategory,
+    this.initialEpisodeId,
+    this.initialScrollFraction = 0,
+  });
 
   final MediaItem item;
   final PreferredProvider? prefer;
+
+  /// Cross-device handoff restore position; defaults are the
+  /// ordinary fresh-open behaviour.
+  final int initialTab;
+  final int initialSeason;
+  final String? initialCategory;
+  final String? initialEpisodeId;
+  final double initialScrollFraction;
 }
 
 // Arguments for [AppRoutes.player]: the [PlayerScreen] builder plus the

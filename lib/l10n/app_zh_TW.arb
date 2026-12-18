@@ -3339,5 +3339,12 @@
 	"sourceTransparencyEmpty": "暫無可顯示的來源",
 	"sourceTransparencyRetryAt": "請在 {time} 後重試",
 	"sourceRowSemantic": "{name}。{status}。{quality}。{subtitles}。",
-	"sourceCheckedAt": "已檢查 {time}"
+	"sourceCheckedAt": "已檢查 {time}",
+	"detailHandoffOffer": "從你在另一台裝置上停下的地方繼續",
+	"detailHandoffFromTv": "來自你的電視",
+	"detailHandoffFromPhone": "來自你的手機",
+	"detailHandoffOpen": "開啟",
+	"detailHandoffConflict": "兩台裝置保存了不同的位置。應該使用哪一個？",
+	"detailHandoffKeepMine": "使用這台裝置",
+	"detailHandoffKeepOther": "使用另一台裝置"
 }

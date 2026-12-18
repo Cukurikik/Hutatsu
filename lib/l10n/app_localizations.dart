@@ -13550,6 +13550,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checked {time}'**
   String sourceCheckedAt(String time);
+
+  /// No description provided for @detailHandoffOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue where you left off on your other device'**
+  String get detailHandoffOffer;
+
+  /// No description provided for @detailHandoffFromTv.
+  ///
+  /// In en, this message translates to:
+  /// **'From your TV'**
+  String get detailHandoffFromTv;
+
+  /// No description provided for @detailHandoffFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'From your phone'**
+  String get detailHandoffFromPhone;
+
+  /// No description provided for @detailHandoffOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get detailHandoffOpen;
+
+  /// No description provided for @detailHandoffConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Both devices saved a different place. Which one should win?'**
+  String get detailHandoffConflict;
+
+  /// No description provided for @detailHandoffKeepMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this device'**
+  String get detailHandoffKeepMine;
+
+  /// No description provided for @detailHandoffKeepOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the other device'**
+  String get detailHandoffKeepOther;
 }
 
 class _AppLocalizationsDelegate

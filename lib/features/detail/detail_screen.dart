@@ -103,6 +103,7 @@ import '../../core/ui/states.dart';
 import '../companion/remote_session.dart';
 import '../player/tv_playback_launch.dart';
 import 'cubit/detail_cubit.dart';
+import 'detail_handoff_wiring.dart';
 import 'wrong_title_sheet.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -142,11 +143,22 @@ class DetailScreen extends StatelessWidget {
     required this.item,
     this.prefer,
     this.initialTab = 0,
+    this.initialSeason = 1,
+    this.initialCategory,
+    this.initialEpisodeId,
+    this.initialScrollFraction = 0,
   });
   final MediaItem item;
 
   /// Which page opens first: 0 Overview, 1 Episodes (or Chapters), 2 Comments.
   final int initialTab;
+
+  /// Cross-device handoff restore position (season / sub-dub /
+  /// selected episode / scroll). Defaults are a fresh open.
+  final int initialSeason;
+  final String? initialCategory;
+  final String? initialEpisodeId;
+  final double initialScrollFraction;
 
   /// Read this title from a specific metadata catalogue. Set when it was
   /// opened from a tracker that has one, so an AniList library entry shows
@@ -158,8 +170,21 @@ class DetailScreen extends StatelessWidget {
     MediaItem item, {
     PreferredProvider? prefer,
     RouteSettings? settings,
+    int initialTab = 0,
+    int initialSeason = 1,
+    String? initialCategory,
+    String? initialEpisodeId,
+    double initialScrollFraction = 0,
   }) => _CueDetailRoute(
-    pageBuilder: (_, _, _) => DetailScreen(item: item, prefer: prefer),
+    pageBuilder: (_, _, _) => DetailScreen(
+      item: item,
+      prefer: prefer,
+      initialTab: initialTab,
+      initialSeason: initialSeason,
+      initialCategory: initialCategory,
+      initialEpisodeId: initialEpisodeId,
+      initialScrollFraction: initialScrollFraction,
+    ),
     settings: settings,
   );
 
@@ -177,8 +202,18 @@ class DetailScreen extends StatelessWidget {
         // saved title is READ from wherever it was saved, so the page and its
         // label agree instead of one naming AniList over MAL's data.
         prefer: prefer ?? detailPreferFromName(item.savedFrom),
+        initialSeason: initialSeason,
+        initialCategory: initialCategory,
       )..load(),
-      child: _DetailView(item: item, prefer: prefer, initialTab: initialTab),
+      child: _DetailView(
+        item: item,
+        prefer: prefer,
+        initialTab: initialTab,
+        initialSeason: initialSeason,
+        initialCategory: initialCategory,
+        initialEpisodeId: initialEpisodeId,
+        initialScrollFraction: initialScrollFraction,
+      ),
     );
   }
 }
@@ -222,9 +257,21 @@ class _CueDetailRoute extends PageRouteBuilder<void>
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _DetailView extends StatefulWidget {
-  const _DetailView({required this.item, this.prefer, this.initialTab = 0});
+  const _DetailView({
+    required this.item,
+    this.prefer,
+    this.initialTab = 0,
+    this.initialSeason = 1,
+    this.initialCategory,
+    this.initialEpisodeId,
+    this.initialScrollFraction = 0,
+  });
   final MediaItem item;
   final int initialTab;
+  final int initialSeason;
+  final String? initialCategory;
+  final String? initialEpisodeId;
+  final double initialScrollFraction;
 
   /// The catalogue this title was opened from, so the name matches the data.
   final PreferredProvider? prefer;
@@ -344,6 +391,36 @@ class _DetailViewState extends State<_DetailView>
   }
 
   Timer? _prefetchTimer;
+
+  /// Last cubit state seen in build, for the handoff publish on
+  /// tab change / episode open / dispose (dispose cannot read
+  /// the cubit from context safely).
+  DetailState? _lastDetailState;
+  Episode? _handoffEpisode;
+
+  double get _scrollFraction {
+    if (!_scrollController.hasClients) return 0;
+    final max = _scrollController.position.maxScrollExtent;
+    if (max <= 0) return 0;
+    return (_scrollController.offset / max).clamp(0.0, 1.0);
+  }
+
+  /// Publishes this Detail position for the viewer's other
+  /// device over C5 sync. Fail-closed inside the service
+  /// (Kids/incognito/guest/unloaded identity publish nothing).
+  void _publishHandoff({Episode? episode}) {
+    if (episode != null) _handoffEpisode = episode;
+    final state = _lastDetailState;
+    publishDetailHandoff(
+      item: widget.item,
+      detailIsAdult: state?.detail?.isAdult ?? false,
+      tab: _tabController.index,
+      season: state?.selectedSeason ?? widget.initialSeason,
+      category: state?.category ?? widget.initialCategory ?? 'sub',
+      scrollFraction: _scrollFraction,
+      episode: _handoffEpisode,
+    );
+  }
 
   // Filler episode numbers (from Tenrai by MAL id), for the "Filler" badge in the
   // episode list. Fetched once per malId; empty for non-anime / unlisted shows.
@@ -481,6 +558,23 @@ class _DetailViewState extends State<_DetailView>
     _scope.addListener(ThemeController.revision, _onThemeRevision);
     _scope.addDisposable(_tint.dispose);
     _scope.addDisposable(() => _tabController.dispose());
+    void onTabChanged() {
+      if (!_tabController.indexIsChanging) _publishHandoff();
+    }
+
+    _tabController.addListener(onTabChanged);
+    _scope.addDisposable(
+      () => _tabController.removeListener(onTabChanged),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _publishHandoff();
+      final fraction = widget.initialScrollFraction;
+      if (fraction > 0 && _scrollController.hasClients) {
+        final max = _scrollController.position.maxScrollExtent;
+        if (max > 0) _scrollController.jumpTo(max * fraction.clamp(0.0, 1.0));
+      }
+    });
     // The TV page looks up its own logo and a screen-sized backdrop. Running
     // these too made a TV decode the 4K TMDB original it never shows: about
     // two seconds of stalled frames and 33 MB of memory per title.
@@ -627,6 +721,7 @@ class _DetailViewState extends State<_DetailView>
 
   @override
   void dispose() {
+    if (!sl<AppMode>().isTv) _publishHandoff();
     _scope.dispose();
     super.dispose();
   }
@@ -908,6 +1003,10 @@ class _DetailViewState extends State<_DetailView>
     if (sl<AppMode>().isTv) {
       return DetailScreenTv(
         item: widget.item,
+        initialTab: widget.initialTab,
+        initialSeason: widget.initialSeason,
+        initialCategory: widget.initialCategory,
+        initialEpisodeId: widget.initialEpisodeId,
         onPrefetchEpisode: Platform.isAndroid
             ? (episodeUrl) => _maybePrefetch(EpisodeUrl(episodeUrl), widget.item.sourceId)
             : null,
@@ -937,6 +1036,7 @@ class _DetailViewState extends State<_DetailView>
             type: MaterialType.transparency,
             child: BlocBuilder<DetailCubit, DetailState>(
               builder: (context, state) {
+                _lastDetailState = state;
                 // Loading and loaded are two different screens; crossfade
                 // between them so the page never blinks from one to the other.
                 // Everything after loading shares one key, so ordinary updates
@@ -1387,7 +1487,13 @@ class _DetailViewState extends State<_DetailView>
           trackerProgress: _trackerProgress,
           nextAiringEpisode: _nextAiringEpisode,
           nextAiringAt: _nextAiringAt,
-          onOpen: (fullIndex) => _openPlayer(eps, fullIndex, detail, category),
+          initialHighlightEpisodeId: widget.initialEpisodeId,
+          onOpen: (fullIndex) {
+            if (fullIndex >= 0 && fullIndex < eps.length) {
+              _publishHandoff(episode: eps[fullIndex]);
+            }
+            _openPlayer(eps, fullIndex, detail, category);
+          },
           // Reading has no player to pick, but it does have the marking
           // rows — gating the whole menu on the player is what hid them.
           onEpisodeMenu: (fullIndex) =>

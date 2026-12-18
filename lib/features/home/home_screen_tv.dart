@@ -47,6 +47,7 @@ import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import '../../core/tv/tv_art.dart';
+import 'detail_handoff_banner.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/ui/list_status_sheet.dart';
@@ -1067,6 +1068,9 @@ section.more == null
         // ones, so Up / Down always finds the next row ready.
         scrollCacheExtent: const ScrollCacheExtent.viewport(1),
         slivers: [
+          const SliverToBoxAdapter(
+            child: DetailHandoffBanner(isTv: true),
+          ),
           if (history.isNotEmpty)
             SliverToBoxAdapter(
               child: _TvContinueRail(
@@ -1236,6 +1240,9 @@ section.more == null
       rows: CustomScrollView(
         clipBehavior: Clip.none,
         slivers: [
+          const SliverToBoxAdapter(
+            child: DetailHandoffBanner(isTv: true),
+          ),
           if (history.isNotEmpty)
             SliverToBoxAdapter(
               child: _TvContinueRail(

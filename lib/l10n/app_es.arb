@@ -3339,5 +3339,12 @@
 	"sourceTransparencyEmpty": "Aún no hay fuentes para mostrar",
 	"sourceTransparencyRetryAt": "Inténtalo de nuevo después de {time}",
 	"sourceRowSemantic": "{name}. {status}. {quality}. {subtitles}.",
-	"sourceCheckedAt": "Comprobado {time}"
+	"sourceCheckedAt": "Comprobado {time}",
+	"detailHandoffOffer": "Continúa donde lo dejaste en tu otro dispositivo",
+	"detailHandoffFromTv": "Desde tu TV",
+	"detailHandoffFromPhone": "Desde tu teléfono",
+	"detailHandoffOpen": "Abrir",
+	"detailHandoffConflict": "Ambos dispositivos guardaron un punto distinto. ¿Cuál debe ganar?",
+	"detailHandoffKeepMine": "Usar este dispositivo",
+	"detailHandoffKeepOther": "Usar el otro dispositivo"
 }

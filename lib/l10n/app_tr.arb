@@ -3490,5 +3490,12 @@
 	"sourceTransparencyEmpty": "Henüz gösterilecek kaynak yok",
 	"sourceTransparencyRetryAt": "{time} sonrasında tekrar deneyin",
 	"sourceRowSemantic": "{name}. {status}. {quality}. {subtitles}.",
-	"sourceCheckedAt": "Kontrol edildi {time}"
+	"sourceCheckedAt": "Kontrol edildi {time}",
+	"detailHandoffOffer": "Diğer cihazında kaldığın yerden devam et",
+	"detailHandoffFromTv": "TV'nden",
+	"detailHandoffFromPhone": "Telefonundan",
+	"detailHandoffOpen": "Aç",
+	"detailHandoffConflict": "İki cihaz da farklı bir konum kaydetti. Hangisi geçerli olsun?",
+	"detailHandoffKeepMine": "Bu cihazı kullan",
+	"detailHandoffKeepOther": "Diğer cihazı kullan"
 }

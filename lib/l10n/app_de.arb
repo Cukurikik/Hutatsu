@@ -3339,5 +3339,12 @@
 	"sourceTransparencyEmpty": "Noch keine Quellen anzuzeigen",
 	"sourceTransparencyRetryAt": "Erneut versuchen nach {time}",
 	"sourceRowSemantic": "{name}. {status}. {quality}. {subtitles}.",
-	"sourceCheckedAt": "Geprüft {time}"
+	"sourceCheckedAt": "Geprüft {time}",
+	"detailHandoffOffer": "Mach dort weiter, wo du auf deinem anderen Gerät aufgehört hast",
+	"detailHandoffFromTv": "Von deinem Fernseher",
+	"detailHandoffFromPhone": "Von deinem Handy",
+	"detailHandoffOpen": "Öffnen",
+	"detailHandoffConflict": "Beide Geräte haben eine andere Stelle gespeichert. Welche soll gelten?",
+	"detailHandoffKeepMine": "Dieses Gerät behalten",
+	"detailHandoffKeepOther": "Das andere Gerät verwenden"
 }

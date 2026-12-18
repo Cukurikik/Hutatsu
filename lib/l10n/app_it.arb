@@ -3339,5 +3339,12 @@
 	"sourceTransparencyEmpty": "Nessuna fonte da mostrare per ora",
 	"sourceTransparencyRetryAt": "Riprova dopo {time}",
 	"sourceRowSemantic": "{name}. {status}. {quality}. {subtitles}.",
-	"sourceCheckedAt": "Controllato {time}"
+	"sourceCheckedAt": "Controllato {time}",
+	"detailHandoffOffer": "Continua da dove eri rimasto sull'altro dispositivo",
+	"detailHandoffFromTv": "Dalla tua TV",
+	"detailHandoffFromPhone": "Dal tuo telefono",
+	"detailHandoffOpen": "Apri",
+	"detailHandoffConflict": "Entrambi i dispositivi hanno salvato un punto diverso. Quale deve vincere?",
+	"detailHandoffKeepMine": "Usa questo dispositivo",
+	"detailHandoffKeepOther": "Usa l'altro dispositivo"
 }

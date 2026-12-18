@@ -38,24 +38,28 @@ class ProfileSyncLeaseGate implements SyncLeaseGate {
 
   /// Stable per-install device id, generated once and persisted.
   /// Not an account identifier and never sent anywhere except the
-  /// lease RPCs of the owner's own Supabase project.
+  /// lease RPCs of the owner's own Supabase project and the
+  /// viewer's own synced Detail handoff (to tell "this device"
+  /// from "the other device").
   Future<String> deviceId() async {
     final override = _deviceIdOverride;
     if (override != null) return override;
     final cached = _deviceId;
     if (cached != null) return cached;
+    return _deviceId = await persistedDeviceId();
+  }
+
+  static Future<String> persistedDeviceId() async {
     if (!Hive.isBoxOpen(_boxName)) await openBoxSafely(_boxName);
     final box = Hive.box(_boxName);
     final existing = box.get(_deviceKey);
-    if (existing is String && existing.isNotEmpty) {
-      return _deviceId = existing;
-    }
+    if (existing is String && existing.isNotEmpty) return existing;
     final random = Random.secure();
     final id =
         'dev-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}-'
         '${List.generate(4, (_) => random.nextInt(1 << 32).toRadixString(36)).join()}';
     await box.put(_deviceKey, id);
-    return _deviceId = id;
+    return id;
   }
 
   @override

@@ -3339,5 +3339,12 @@
 	"sourceTransparencyEmpty": "暂无可显示的来源",
 	"sourceTransparencyRetryAt": "请在 {time} 后重试",
 	"sourceRowSemantic": "{name}。{status}。{quality}。{subtitles}。",
-	"sourceCheckedAt": "已检查 {time}"
+	"sourceCheckedAt": "已检查 {time}",
+	"detailHandoffOffer": "从你在另一台设备上停下的地方继续",
+	"detailHandoffFromTv": "来自你的电视",
+	"detailHandoffFromPhone": "来自你的手机",
+	"detailHandoffOpen": "打开",
+	"detailHandoffConflict": "两台设备保存了不同的位置。应该使用哪一个？",
+	"detailHandoffKeepMine": "使用这台设备",
+	"detailHandoffKeepOther": "使用另一台设备"
 }

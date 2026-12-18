@@ -51,6 +51,7 @@ import '../reader/novel_reader_screen.dart';
 import '../update/update_dialog.dart';
 import 'because_you_row.dart';
 import 'continue_section.dart';
+import 'detail_handoff_banner.dart';
 import '../../core/ui/placement_slide.dart';
 import 'my_list_screen.dart';
 import 'tracker_continue_section.dart';
@@ -1369,6 +1370,13 @@ section.more == null
                       // ── Reconnect banner (session lapsed → sync is off) ───────
                       if (needsReconnect)
                         SliverToBoxAdapter(child: _reconnectBanner()),
+
+                      // ── Cross-device Detail handoff offer ────────────────
+                      // Renders nothing unless the other device published
+                      // a position for this profile and the gate is open.
+                      const SliverToBoxAdapter(
+                        child: DetailHandoffBanner(),
+                      ),
 
                       // ── The arrangement ─────────────────────────────────────
                       // state.rows is the merged view of this load: the local

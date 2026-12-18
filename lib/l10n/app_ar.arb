@@ -3491,5 +3491,12 @@
 	"sourceTransparencyEmpty": "لا توجد مصادر لعرضها بعد",
 	"sourceTransparencyRetryAt": "حاول مرة أخرى بعد {time}",
 	"sourceRowSemantic": "{name}. {status}. {quality}. {subtitles}.",
-	"sourceCheckedAt": "تم الفحص {time}"
+	"sourceCheckedAt": "تم الفحص {time}",
+	"detailHandoffOffer": "تابع من حيث توقفت على جهازك الآخر",
+	"detailHandoffFromTv": "من التلفاز",
+	"detailHandoffFromPhone": "من الهاتف",
+	"detailHandoffOpen": "فتح",
+	"detailHandoffConflict": "حفظ الجهازان موضعين مختلفين. أيهما تريد؟",
+	"detailHandoffKeepMine": "استخدم هذا الجهاز",
+	"detailHandoffKeepOther": "استخدم الجهاز الآخر"
 }

@@ -7889,4 +7889,27 @@ class AppLocalizationsId extends AppLocalizations {
   String sourceCheckedAt(String time) {
     return 'Diperiksa $time';
   }
+
+  @override
+  String get detailHandoffOffer =>
+      'Lanjut dari posisi terakhir di perangkat lain';
+
+  @override
+  String get detailHandoffFromTv => 'Dari TV kamu';
+
+  @override
+  String get detailHandoffFromPhone => 'Dari HP kamu';
+
+  @override
+  String get detailHandoffOpen => 'Buka';
+
+  @override
+  String get detailHandoffConflict =>
+      'Kedua perangkat menyimpan posisi berbeda. Mana yang dipakai?';
+
+  @override
+  String get detailHandoffKeepMine => 'Pakai perangkat ini';
+
+  @override
+  String get detailHandoffKeepOther => 'Pakai perangkat lain';
 }

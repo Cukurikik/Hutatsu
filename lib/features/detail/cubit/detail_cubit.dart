@@ -153,6 +153,8 @@ class DetailCubit extends Cubit<DetailState> {
     MalId? seedMalId,
     ProviderType? seedType,
     this.prefer,
+    int initialSeason = 1,
+    String? initialCategory,
   }) : _repo = repo,
        _url = url,
        _sourceId = sourceId,
@@ -165,11 +167,17 @@ class DetailCubit extends Cubit<DetailState> {
        // Default audio = Dub still resolved the sub list.
        super(
          DetailState(
+           // A cross-device handoff restore wins over the
+           // remembered per-title choice: the viewer explicitly
+           // accepted continuing exactly where the other device
+           // left off.
            category:
+               initialCategory ??
                (prefs ?? sl<TitlePrefsStore>()).category(SourceId(sourceId ?? ''), ShowUrl(url)) ??
                (sl.isRegistered<PlaybackPrefs>()
                    ? sl<PlaybackPrefs>().defaultCategory
                    : 'sub'),
+           selectedSeason: initialSeason < 1 ? 1 : initialSeason,
          ),
        ) {
     // Prefetch episode metadata using the MAL id we already know from the
