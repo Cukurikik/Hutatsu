@@ -28,6 +28,8 @@ import '../app_check/app_check_monitor.dart';
 import '../performance/performance_monitor.dart';
 import '../announce/announcement.dart';
 import '../backup/backup_cloud.dart';
+import '../logging/app_logger.dart';
+import '../logging/log_redaction.dart';
 import '../logging/log_report_service.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../announce/announcement_service.dart';
@@ -2941,10 +2943,28 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     );
   }
 
+  // Log privacy gate. Same Kids/incognito inputs as the Firebase
+  // gates: a Kids or incognito session drops log bodies fail-closed
+  // (static tag only) and clears the pre-switch buffer/file, so titles
+  // and queries never reach the log export, the log-intake upload or
+  // Crashlytics. Incognito wins over Kids when both are on; either one
+  // closing is enough.
+  void syncLogPrivacyGate() {
+    final profiles = sl<ViewerProfileStore>();
+    AppLogger.instance.setPrivacyMode(
+      IncognitoMode.on
+          ? LogPrivacyMode.incognito
+          : profiles.activeProfile.isKids
+              ? LogPrivacyMode.kids
+              : LogPrivacyMode.normal,
+    );
+  }
+
   void syncFirebaseGates() {
     syncAnalyticsGate();
     syncAppCheckGate();
     syncPerformanceGate();
+    syncLogPrivacyGate();
   }
 
   sl<AuthCubit>().stream.listen((_) => syncFirebaseGates());
