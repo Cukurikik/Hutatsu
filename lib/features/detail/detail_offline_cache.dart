@@ -349,6 +349,27 @@ bool _isAdultGenre(String genre) {
   ];
   final foldedCompact = folded.replaceAll(RegExp(r'\s+'), '');
   if (rawMarkers.any(foldedCompact.contains)) return true;
+  // Under-age prohibitions generalized past the literal spellings:
+  // `19歲以下禁止`, `18岁以下不得观看`, `18歲以下不得觀看`,
+  // `未成年人不得观看` name the minor's side and a prohibition
+  // verb; a lower floor (`12岁以下禁止`, `未满12岁`) or a bare
+  // age mention carries no such pair and stands.
+  if (RegExp(
+    r'(?:18|19)[歲岁歳](?:以下|未滿|未满|未満).{0,6}(?:禁止|不得|不可|不宜|謝絕|谢绝|拒絕|拒绝|禁|勿)'
+    r'|未成年(?:人|者)?.{0,4}(?:禁止|不得|不可|不宜|禁)',
+  ).hasMatch(foldedCompact)) {
+    return true;
+  }
+  // Korean minors / age floors generalized: `미성년자 관람불가`,
+  // `미성년자 관람금지`, `19세 미만 이용불가`, `청소년 시청불가`.
+  // A lower floor (`12세 미만 이용불가`) and a minors-allowed
+  // label (`미성년자 관람가`) carry none of these pairs.
+  if (RegExp(
+    r'(?:미성년자|청소년).{0,3}(?:관람불가|관람금지|이용불가|이용금지|시청불가|시청금지|금지|불가)'
+    r'|(?:18|19)세미만.{0,3}(?:관람불가|관람금지|이용불가|이용금지|시청불가|시청금지|금지|불가)',
+  ).hasMatch(foldedCompact)) {
+    return true;
+  }
   final tokens = _foldDiacritics(folded.toLowerCase())
       .split(RegExp(r'[^a-z0-9+]+'))
       .where((t) => t.isNotEmpty)
@@ -1230,7 +1251,27 @@ const Set<String> _signedParams = {
   'signing',
 };
 
+/// JSON string escapes decoded for judging: `data[\u0074oken]`,
+/// `data[\"token\"]` and `\u0074oken` name the credential exactly
+/// like their plain spellings. Bounded: one pass over `\uXXXX`,
+/// then any remaining `\x` collapses to `x`.
+String _decodeJsonEscapes(String value) {
+  if (!value.contains(r'\')) return value;
+  final unicode = value.replaceAllMapped(
+    RegExp(r'\\u([0-9a-fA-F]{4})'),
+    (m) => String.fromCharCode(int.parse(m.group(1)!, radix: 16)),
+  );
+  return unicode.replaceAllMapped(
+    RegExp(r'\\(.)', dotAll: true),
+    (m) => m.group(1)!,
+  );
+}
+
 bool _isSignedParam(String name) {
+  // JSON escapes decode before judging (`\u0074oken`, `\"token\"`);
+  // an escaped separator (`token\u003dsekret`) then cuts like a
+  // plain one below.
+  name = _decodeJsonEscapes(name);
   // An encoded equals/colon decoded into the name (`token%3Dsekret`
   // judged as `token=sekret`, `password%3Asekret`) still names the
   // credential before the separator.
@@ -1245,11 +1286,12 @@ bool _isSignedParam(String name) {
   // camelCase → snake_case before lower-casing: accessToken must land on
   // access_token, Key-Pair-Id on key_pair_id.
   var n = _foldInvisible(rawName)
-      // Quoted bracket segments judge by the name inside the quotes:
-      // `data['token']` and `data["token"]` name the credential
+      // Quoted bracket segments judge by the name inside the quotes,
+      // however quoted: `data['token']`, `data["token"]`,
+      // data[`token`], `data[“token”]`, `data[‘token’]` and the
+      // JSON-escaped `data[\"token\"]` all name the credential
       // exactly like `data[token]`; `page['foo']` stays innocent.
-      .replaceAll("'", '')
-      .replaceAll('"', '')
+      .replaceAll(RegExp(r'''['"`‘’“”«»‹›\\]'''), '')
       .replaceAll(RegExp(r'[\s\u0000-\u001f\u007f]'), '')
       // Acronym boundary first: AWSAccessKeyId → AWS_Access_Key_Id.
       .replaceAllMapped(
@@ -1633,6 +1675,17 @@ bool _valueHasCredential(String value) {
   ).allMatches(decoded)) {
     if (_isSignedParam(m.group(1)!)) return true;
   }
+  // Bracketed assignments however spaced/quoted/escaped, colon or
+  // equals: `data[ oauth_token ]: …`, data[`session_token`]=…,
+  // `data[“x-api-key”]: …`, `data[\u0074oken]: …`. The bracket
+  // segment judges by the same wall as a signed parameter, so a
+  // compound segment (`oauth_token`, `sessionToken`) counts
+  // exactly like the bare parameter; `page[ foo ]: 2` stands.
+  for (final m in RegExp(
+    r'''([A-Za-z][A-Za-z0-9_\-]*(?:\s*\[[^\]]*\])+)\\?["'`“”‘’]?\s*(?::|=>|=)\s*\S''',
+  ).allMatches(decoded)) {
+    if (_isSignedParam(m.group(1)!)) return true;
+  }
   if (RegExp(
     r'\b(proxy-authorization|authorization|authorisation)["'
     r"']?\s*(?::\s*|=>\s*|=\s*|\s+)"
@@ -1707,7 +1760,10 @@ Object? _sanitize(Object? value) {
 const String _credentialProseName =
     r'(?:proxy-authorization|authorization|authorisation'
     r'|access[_-]?token|refresh[_-]?token|id[_-]?token|auth[_-]?token'
+    r'|oauth[_-]?token|session[_-]?token|bearer[_-]?token|api[_-]?token'
     r'|csrf[_-]?token|accessToken|refreshToken|idToken|authToken'
+    r'|oauthToken|sessionToken|bearerToken|apiToken'
+    r'|x[_-]?(?:api[_-]?key|auth[_-]?token|access[_-]?token|session[_-]?token)'
     r'|api[_-]?keys?|apiKeys?|client[_-]?secret'
     r'|private[_-]?key|access[_-]?key|secret[_-]?key'
     r'|master[_-]?key|encryption[_-]?key|signing[_-]?key'
@@ -1745,12 +1801,48 @@ const String _credentialProseBracketName =
     '\\[["\']?$_credentialBracketVocab["\']?\\]'
     '(?:\\[[^\\]\\s]*\\])*)';
 
+/// A bracketed name in prose, however spaced/quoted/escaped:
+/// `data[oauth_token]`, `data[ session_token ]`, data[`bearer_token`],
+/// `data[“x-api-key”]`, `data[\"api_token\"]`, `data[\u0074oken]`.
+/// Group 1 is the name; the segment inside the brackets judges by
+/// the same wall as a signed parameter, so compound segments count
+/// exactly like the bare parameter and `page[foo]` stands.
+const String _bracketProseName =
+    r'''[A-Za-z][A-Za-z0-9_\-]*(?:\s*\[[^\]]*\])+''';
+
 /// Strips credential assignments written as prose or JSON rather than
 /// as URL parameters: `Authorization: Bearer …`, `password: …`,
 /// `token: …`, `api_key: …`, `"password": "…"`, `"api_key"="…"`.
 /// Innocent colon prose (`Episode: 1`, `Title: Foo`) stands — only a
 /// credential-shaped name loses its value.
 String _stripCredentialProse(String value) {
+  // Generic bracketed assignments first, judged segment by segment
+  // through the signed-parameter wall (compound segments such as
+  // `oauth_token`/`sessionToken`/`x-api-key`, spaced segments,
+  // backtick/curly-quoted segments and JSON escapes included).
+  // Colon and equals forms alike, URL query included: what remains
+  // re-enters the URL/embedded wall, so a stream address that merely
+  // carried the pair still blanks whole instead of returning
+  // mutilated, and innocent neighbours (`page=2`) survive rebuild.
+  var bracketStripped = value.replaceAllMapped(
+    RegExp(
+      '(?<![A-Za-z0-9_\\-"\'`“”‘’\\\\])(?:\\\\?["\'`“”‘’])?($_bracketProseName)(?:\\\\?["\'`“”‘’])?\\s*:\\s*'
+      '(?:\\\\?"(?:[^"\\\\]|\\\\.)*\\\\?"|"[^"]*"|\'[^\']*\'|[^\\s,;]+)',
+      caseSensitive: false,
+    ),
+    (m) => _isSignedParam(m.group(1)!) ? '' : m.group(0)!,
+  );
+  bracketStripped = bracketStripped.replaceAllMapped(
+    RegExp(
+      '(?<![A-Za-z0-9_\\-"\'`“”‘’\\\\])(?:\\\\?["\'`“”‘’])?($_bracketProseName)(?:\\\\?["\'`“”‘’])?'
+      '(?:\\s*(?:=>|=)\\s*(?:\\\\?"(?:[^"\\\\]|\\\\.)*\\\\?"|"[^"]*"|\'[^\']*\')'
+      '|(?:\\s+=>\\s*|\\s*=>\\s+|=>|\\s+=\\s*|\\s*=\\s+|(?<=\\])=)'
+      '(?:[^\\s&;,]+))',
+      caseSensitive: false,
+    ),
+    (m) => _isSignedParam(m.group(1)!) ? '' : m.group(0)!,
+  );
+  value = bracketStripped;
   // Digest authentication first: the generic Authorization rule below
   // would eat only the word Digest and leave username/response behind.
   // The whole parameter set goes, quoted or not, comma- or
@@ -1911,7 +2003,12 @@ String _sanitizeString(String value) {
     // Colon/JSON credential as a lone token: `password:…`,
     // `"api_key":"…"`, `Authorization:Bearer…`.
     final proseStripped = _stripCredentialProse(trimmed);
-    if (proseStripped != trimmed) return proseStripped.trim();
+    // Re-enter the wall with what remains: a stream address that
+    // merely carried a colon credential (`live.m3u8?next=data[token]:…`)
+    // must still blank whole, not return mutilated.
+    if (proseStripped != trimmed) {
+      return _sanitizeString(proseStripped.trim());
+    }
     // Percent-encoded address (`watch%3Ftoken%3D…&page=3`,
     // `live.M3U8%3F…`): decode first, then run the decoded form
     // through the same wall, so innocent pairs survive decoding.

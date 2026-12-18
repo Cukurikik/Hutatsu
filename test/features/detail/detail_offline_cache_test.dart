@@ -3266,6 +3266,176 @@ void main() {
     gate = _gate();
   });
 
+
+  test('re-review9: compound bracket segment prose colon + query', () async {
+    const segments = [
+      'oauth_token',
+      'session_token',
+      'bearer_token',
+      'api_token',
+      'sessionToken',
+      'oauthToken',
+      'x-api-key',
+    ];
+    for (final segment in segments) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'Episode: 1 data[$segment]: sekret '
+            '$segment: sekret tail',
+        episodes: [
+          Episode(
+            id: const EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl(
+                'https://src.example/watch/1?data[$segment]=sekret&page=2'),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: segment);
+      final snap = await read();
+      expect(snap!.detail.description, contains('tail'), reason: segment);
+      expect(snap.detail.episodes.single.url,
+          'https://src.example/watch/1?page=2',
+          reason: segment);
+    }
+  });
+
+  test('re-review9: bracket space/backtick/curly/JSON-escape prose+query',
+      () async {
+    const prose = [
+      'data[ token ]: sekret',
+      'data[`token`]: sekret',
+      'data[“token”]: sekret',
+      'data[‘token’]: sekret',
+      r'data[\"token\"]: sekret',
+      r'data[\u0074oken]: sekret',
+      r'\"data[token]\": \"sekret\"',
+      'data[ oauth_token ]: sekret',
+      'data[ token ]=sekret',
+      'data[`token`]=sekret',
+      'data[“token”]=sekret',
+      r'data[\"token\"]=sekret',
+      r'data[\u0074oken]=sekret',
+    ];
+    for (final line in prose) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'Episode: 1 $line tail',
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: line);
+      final snap = await read();
+      expect(snap!.detail.description, contains('tail'), reason: line);
+    }
+    const names = [
+      'data[ token ]',
+      'data[`token`]',
+      'data[“token”]',
+      'data[‘token’]',
+      r'data[\"token\"]',
+      r'data[\u0074oken]',
+      'data[ oauth_token ]',
+    ];
+    for (final name in names) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        episodes: [
+          Episode(
+            id: const EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl('https://src.example/watch/1?$name=sekret&page=2'),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: name);
+      final snap = await read();
+      expect(snap!.detail.episodes.single.url,
+          'https://src.example/watch/1?page=2',
+          reason: name);
+    }
+    // Innocent spaced/quoted brackets stand in prose and query; a
+    // spaced bracket credential nested in a value drops its pair.
+    store.map.clear();
+    final detail = _detail().copyWith(
+      description: 'page[ foo ]: 2 and page[`foo`]: 2 tail',
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('https://src.example/watch/1'
+              '?next=data%5B%20token%20%5D%3Asekret&page=2'),
+        ),
+        Episode(
+          id: EntityId('e2'),
+          title: 'Episode 2',
+          number: 2,
+          url: WebUrl('https://src.example/watch/2?page[ foo ]=2'),
+        ),
+      ],
+    );
+    await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+    expect(store.map.values.single.contains('sekret'), isFalse);
+    final snap = await read();
+    expect(snap!.detail.description, contains('page[ foo ]: 2'));
+    expect(snap.detail.episodes[0].url,
+        'https://src.example/watch/1?page=2');
+    expect(snap.detail.episodes[1].url, contains('page'));
+  });
+
+  test('re-review9: under-age genre zh/ko prohibitions generalized',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      '19歲以下禁止',
+      '18岁以下不得观看',
+      '18歲以下不得觀看',
+      '未成年人不得观看',
+      '미성년자 관람불가',
+      '미성년자 관람금지',
+      '미성년자 금지',
+      '19세 미만 이용불가',
+      '18세 미만 이용불가',
+      '청소년 시청불가',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      '12岁以下禁止',
+      '12歲以下禁止',
+      '12세 미만 이용불가',
+      '미성년자 관람가',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   testWidgets('banner insets body instead of covering it; age ticks',
       (tester) async {
     await tester.pumpWidget(
