@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -1022,6 +1023,131 @@ void main() {
           reason: '$badAt',
         );
       }
+    });
+  });
+  group('fixer-4 regressions', () {
+    test('M3: credential and host spellings refused, legit pass', () {
+      for (final bad in [
+        // Credential vocabulary, plain and leet-spelled.
+        'password hunter2',
+        'passw0rd',
+        'my secret source',
+        's3cret',
+        'api-key abc',
+        'apikey',
+        'Bearer abc123',
+        'cookie session',
+        'session-id abc',
+        'private key',
+        'credential file',
+        'pwd abc',
+        'otp 123456',
+        // Fullwidth credential punctuation.
+        'example\uFF1A8080',
+        'user\uFF20example',
+        'a\uFF1Ftoken',
+        // Host shapes: long loosened TLD, one-letter and
+        // hyphenated TLD, underscore-joined, space-joined.
+        'example. museum',
+        'example. info',
+        'example.c',
+        'example.c-om',
+        'my-host.x-yz',
+        'cdn_example_net',
+        'example_com',
+        'example com',
+        'example com.',
+        'www example online',
+        // IP spellings: loosened, hex, bare integer.
+        '192 . 168 . 1 . 1',
+        '0x7f000001',
+        '2130706433',
+      ]) {
+        expect(sanitizeTransparencyLabel(bad), isNull, reason: bad);
+      }
+      for (final good in [
+        'Dr. Stone',
+        'U.S.A',
+        'Anime Online',
+        'Bahasa Indonesia',
+        'Portugu\u00EAs (Brasil)',
+        'Source A',
+        'pt-BR',
+      ]) {
+        expect(sanitizeTransparencyLabel(good), good, reason: good);
+      }
+      expect(sanitizeQualityLabel('1080p'), '1080p');
+      expect(sanitizeQualityLabel('1080p password'), isNull);
+    });
+
+    test('M2: cancelling a sweep cancels its subscription, '
+        'probes nothing more, caches nothing', () async {
+      final gate = SourceProbeGate(
+        clock: FakeClock(DateTime(2026, 12, 18, 12)),
+      );
+      final runner = SourceTransparencyRunner(gate: gate);
+      var cancelled = false;
+      var subscriptionCancelled = false;
+      var resolves = 0;
+      final controller = StreamController<SourceProbeEvent>(
+        onCancel: () => subscriptionCancelled = true,
+      );
+      final run = runner.run(
+        key: 'k',
+        initialRows: [row('a'), row('b')],
+        full: true,
+        cancelled: () => cancelled,
+        probeStream: () => controller.stream,
+        resolveStreams: (id) async {
+          resolves++;
+          return [stream('720p')];
+        },
+      );
+      controller.add(
+        (id: EntityId('a'), checking: false, skipped: false, hasEpisode: true, rateLimited: false, retryAfter: null),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      cancelled = true;
+      // The runner must notice, cancel the sweep subscription
+      // (stopping the underlying probe walk) and return null
+      // promptly — not wait out the 25s probe timeout.
+      final snap = await run.timeout(const Duration(seconds: 5));
+      expect(snap, isNull);
+      expect(subscriptionCancelled, isTrue);
+      expect(resolves, 0);
+      expect(gate.cached('k'), isNull);
+      // Lease released: a later check can begin.
+      expect(gate.tryBegin('k'), isNotNull);
+      await controller.close();
+    });
+
+    test('LOW: probe timeout snapshot is incomplete, not full',
+        () async {
+      final gate = SourceProbeGate(
+        clock: FakeClock(DateTime(2026, 12, 18, 12)),
+      );
+      final runner = SourceTransparencyRunner(
+        gate: gate,
+        probeTimeout: const Duration(milliseconds: 50),
+      );
+      final controller = StreamController<SourceProbeEvent>();
+      final snap = await runner.run(
+        key: 'k',
+        initialRows: [row('a'), row('b')],
+        full: true,
+        cancelled: () => false,
+        probeStream: () => controller.stream,
+        resolveStreams: (id) async => [stream('720p')],
+      );
+      expect(snap, isNotNull);
+      expect(snap!.complete, isFalse);
+      expect(
+        snap.rows.every(
+          (r) => r.health == SourceTransparencyHealth.unknown,
+        ),
+        isTrue,
+      );
+      await controller.close();
     });
   });
 }

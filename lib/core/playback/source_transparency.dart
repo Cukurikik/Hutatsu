@@ -124,6 +124,18 @@ class SourceTransparencyContext {
   }
 
   bool get allowed => block == null;
+
+  SourceTransparencyContext copyWith({bool? titleAdult}) =>
+      SourceTransparencyContext(
+        identityLoaded: identityLoaded,
+        isKids: isKids,
+        isGuest: isGuest,
+        isIncognito: isIncognito,
+        adultToggle18: adultToggle18,
+        titleAdult: titleAdult ?? this.titleAdult,
+        profileId: profileId,
+        identityKey: identityKey,
+      );
 }
 
 /// Zero-width / format characters (ZWSP, ZWNJ, ZWJ, word
@@ -156,10 +168,61 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
       s.contains('@') ||
       s.contains(':') ||
       s.contains('\\') ||
-      lower.contains('token') ||
-      lower.contains('signature') ||
-      lower.contains('authorization')) {
+      // Fullwidth / modifier spellings of the same query,
+      // userinfo and separator punctuation (example\uFF1A8080,
+      // user\uFF20host, a\uFF1Ftoken) are the credential shape
+      // in a unicode costume; a display label never needs them.
+      RegExp('[\uFF03\uFF05\uFF06\uFF1A\uFF1D\uFF1F\uFF20\uA789\u2236]')
+          .hasMatch(s)) {
     return null;
+  }
+  // Credential vocabulary, plain or leet-spelled (passw0rd,
+  // s3cret, t0ken, c00kie): a source/quality/language label
+  // never legitimately carries one, and a leaked addon or
+  // debrid credential must not reach the UI or storage through
+  // a label. Leet folding only feeds this check; the returned
+  // label is never rewritten.
+  final folded = lower
+      .replaceAll('0', 'o')
+      .replaceAll('1', 'i')
+      .replaceAll('3', 'e')
+      .replaceAll('4', 'a')
+      .replaceAll('5', 's')
+      .replaceAll('7', 't')
+      .replaceAll('\$', 's');
+  for (final word in const [
+    'token',
+    'signature',
+    'authorization',
+    'password',
+    'passwd',
+    'passphrase',
+    'secret',
+    'credential',
+    'bearer',
+    'cookie',
+    'apikey',
+    'api-key',
+    'api_key',
+    'api key',
+    'authkey',
+    'auth-key',
+    'privatekey',
+    'private-key',
+    'private key',
+    'sessionid',
+    'session-id',
+    'session id',
+    'clientid',
+    'client-id',
+    'client id',
+  ]) {
+    if (folded.contains(word)) return null;
+  }
+  // Bare credential abbreviations as whole tokens (pwd/otp);
+  // substrings would refuse innocent names containing them.
+  for (final token in folded.split(RegExp(r'[^a-z0-9]+'))) {
+    if (token == 'pwd' || token == 'otp') return null;
   }
   // Percent-encoded payloads (%3A%2F%2F… is a URL in a trench
   // coat) never belong in a display label.
@@ -172,8 +235,15 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
   ).hasMatch(s)) {
     return null;
   }
-  // An IP literal is a host, with or without a path/port tail.
-  if (RegExp(r'\b\d{1,3}(\.\d{1,3}){3}\b').hasMatch(s)) return null;
+  // An IP literal is a host, with or without a path/port tail,
+  // and with the dots loosened by spaces (192 . 168 . 1 . 1).
+  // The hex (0x7f000001) and bare-integer (2130706433)
+  // spellings of an IPv4 address are hosts too.
+  if (RegExp(r'\b\d{1,3}(\s*\.\s*\d{1,3}){3}\b').hasMatch(s)) return null;
+  if (RegExp(r'\b0[xX][0-9A-Fa-f]{6,}\b').hasMatch(s)) return null;
+  for (final token in s.split(' ')) {
+    if (RegExp(r'^\d{8,}$').hasMatch(token)) return null;
+  }
   // Domain-shaped token, with or without a path:
   // cdn.example.net, ex.co/a9f3. A dot between letters is the
   // tell; "Mr. Robot" (dot + space) and "5.1" (digits) pass.
@@ -183,12 +253,62 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
   // passes, while a space on BOTH sides is never an
   // abbreviation, whatever the case after the dot.
   if (RegExp(r'[A-Za-z0-9-]\.[A-Za-z]{2,}').hasMatch(s)) return null;
+  // A one-letter or hyphenated TLD is still a domain
+  // (example.c, example.c-om, my-host.x-yz); the label before
+  // the dot needs two characters so initials (U.S.A) pass.
+  if (RegExp(
+    r'[A-Za-z0-9-]{2,}\.[A-Za-z]([A-Za-z0-9-]*[A-Za-z0-9])?(\s|/|$)',
+  ).hasMatch(s)) {
+    return null;
+  }
   if (RegExp(r'[A-Za-z0-9]\s+\.[A-Za-z]{2,}').hasMatch(s)) return null;
   if (RegExp(r'[A-Za-z0-9-]\s+\.\s+[A-Za-z]{2,}').hasMatch(s)) {
     return null;
   }
-  if (RegExp(r'[A-Za-z0-9]\.\s+[a-z]{2,3}(\s|/|$)').hasMatch(s)) {
+  // Any lowercase TLD length after a loosened dot, not just
+  // 2-3: "example. museum" / "example. info" are hosts, while
+  // "Dr. Stone" (capitalized) still passes.
+  if (RegExp(r'[A-Za-z0-9]\.\s+[a-z]{2,}(\s|/|$)').hasMatch(s)) {
     return null;
+  }
+  // Underscore-joined host (cdn_example_net, example_com):
+  // an underscore segment ending in a known TLD word.
+  if (RegExp(
+    r'\b[A-Za-z0-9-]+(_[A-Za-z0-9-]+)*_'
+    r'(com|net|org|io|co|tv|me|cc|xyz|site|online|info|biz|app|dev|'
+    r'cloud|host|live|stream|pro|top|vip|club|fun|icu)\b',
+    caseSensitive: false,
+  ).hasMatch(s)) {
+    return null;
+  }
+  // Space-joined host words: a known unambiguous TLD word as
+  // the last token ("example com"), or any TLD word after a
+  // host-ish first word ("www example online"). Legit names
+  // ending in an ordinary word ("Anime Online") still pass.
+  final words = s.split(' ');
+  if (words.length >= 2) {
+    const hardTlds = {
+      'com', 'net', 'org', 'io', 'xyz', 'info', 'biz', 'icu', 'top', 'vip',
+    };
+    const softTlds = {
+      'co', 'tv', 'me', 'cc', 'site', 'online', 'app', 'dev', 'cloud',
+      'host', 'live', 'stream', 'pro', 'club', 'fun',
+    };
+    const hostHeads = {
+      'www', 'cdn', 'api', 'stream', 'embed', 'mirror', 'server', 'host',
+    };
+    final last = words.last
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9-].*$'), '');
+    final first = words.first
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9-].*$'), '');
+    final prevOk = RegExp(r'^[A-Za-z0-9-]{2,}$').hasMatch(words[words.length - 2]);
+    if (prevOk &&
+        (hardTlds.contains(last) ||
+            (softTlds.contains(last) && hostHeads.contains(first)))) {
+      return null;
+    }
   }
   // A homoglyph TLD or label is still a domain: a non-ASCII
   // letter in the segment right after a dot (example.c\u043Em
@@ -445,6 +565,15 @@ String sourceTransparencyIdentityHash(
   String identityKey,
   ProfileId profileId,
 ) => sha256.convert(utf8.encode('$identityKey|$profileId')).toString();
+
+/// Hash of the visible candidate id set, in order. Part of the
+/// check cache key: when candidates or their NSFW flags change
+/// (install, uninstall, flag learned late, toggle), the key
+/// changes with them, so a snapshot cached for the old set can
+/// never suppress the auto-check — or resurrect rows — for the
+/// new one. Hashed because an id can be host-shaped.
+String sourceTransparencyCandidatesHash(List<EntityId> ids) =>
+    sha256.convert(utf8.encode(ids.join('|'))).toString();
 
 /// Whether [id] may be persisted as a source id. An id is an
 /// identifier (cs:Name, ani:123, hayase:tag/ext), never a host
@@ -900,11 +1029,18 @@ class SourceTransparencyRunner {
       for (final r in initialRows) r.sourceId: r,
     };
     final order = [for (final r in initialRows) r.sourceId];
-    void publish() => onUpdate?.call(
-      List.unmodifiable([for (final id in order) rows[id]!]),
-    );
+    void publish() {
+      if (cancelled()) return;
+      onUpdate?.call(
+        List.unmodifiable([for (final id in order) rows[id]!]),
+      );
+    }
+
     var anySuccess = false;
     var anyFailure = false;
+    // A sweep that timed out or errored never asked everyone:
+    // its snapshot is partial, however full the request was.
+    var probeIncomplete = false;
     try {
       final available = <EntityId>[];
       // Cooling-down sources are never probed: mark them up
@@ -924,10 +1060,33 @@ class SourceTransparencyRunner {
       if (full && probeStream != null) {
         final done = Completer<void>();
         late final StreamSubscription<SourceProbeEvent> sub;
+        // Cancellation must cancel the sweep subscription
+        // itself, not just ignore its events: the underlying
+        // probeEach keeps scraping sources until its stream
+        // is cancelled (its onCancel stops the walk), so a
+        // viewer who left Detail — or a context that turned
+        // Kids/incognito/adult mid-sweep — would otherwise
+        // keep probing every candidate to the timeout.
+        Timer? cancelWatch;
+        void stopSweep() {
+          cancelWatch?.cancel();
+          if (!done.isCompleted) done.complete();
+        }
+
+        cancelWatch = Timer.periodic(
+          const Duration(milliseconds: 50),
+          (_) {
+            if (cancelled()) stopSweep();
+          },
+        );
         sub = probeStream().listen(
           (event) {
+            if (cancelled()) {
+              stopSweep();
+              return;
+            }
             final row = rows[event.id];
-            if (row == null || cancelled()) return;
+            if (row == null) return;
             if (event.rateLimited) {
               gate.noteRateLimited(event.id, retryAfter: event.retryAfter);
               rows[event.id] = row.copyWith(
@@ -981,19 +1140,24 @@ class SourceTransparencyRunner {
             publish();
           },
           onError: (_) {
-            if (!done.isCompleted) done.complete();
+            probeIncomplete = true;
+            stopSweep();
           },
-          onDone: () {
-            if (!done.isCompleted) done.complete();
-          },
+          onDone: stopSweep,
         );
         try {
           await done.future.timeout(probeTimeout);
         } on TimeoutException {
+          probeIncomplete = true;
           // Remaining candidates stay unknown, not unavailable:
           // the sweep ran out of budget, they never answered.
         } finally {
+          cancelWatch.cancel();
           await sub.cancel();
+        }
+        if (cancelled()) {
+          lease.release();
+          return null;
         }
         // Checking rows that never got a verdict revert to
         // unknown — "being asked" is not an answer.
@@ -1103,7 +1267,7 @@ class SourceTransparencyRunner {
       final snapshot = SourceTransparencySnapshot(
         rows: List.unmodifiable([for (final id in order) rows[id]!]),
         checkedAt: gate.now(),
-        complete: full || order.length <= 1,
+        complete: (full && !probeIncomplete) || order.length <= 1,
       );
       // A check where everything asked failed backs off instead
       // of caching the failure as a fresh answer.

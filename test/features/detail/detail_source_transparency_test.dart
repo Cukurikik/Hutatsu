@@ -3,7 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/aniyomi/aniyomi_provider.dart';
+import 'package:hutatsu/core/aniyomi/aniyomi_source_info.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/profiles/profile_sources.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/models/episode.dart';
@@ -42,6 +46,12 @@ Widget harness({
   bool isTv = false,
   bool detailAdult = false,
   List<String> genres = const [],
+  List<String> itemGenres = const [],
+  List<MediaTag> detailTags = const [],
+  String itemTitle = 'Show',
+  SourceId itemSourceId = const SourceId('src-a'),
+  SourceId detailSourceId = const SourceId('src-a'),
+  bool noCandidatesOverride = false,
   Set<EntityId>? nsfwIds,
   List<({EntityId id, String name})>? candidates,
   SourceProbeGate? gate,
@@ -49,10 +59,11 @@ Widget harness({
 }) {
   final item = MediaItem(
     id: EntityId('show1'),
-    title: 'Show',
+    title: itemTitle,
     url: WebUrl('https://x.example/show'),
     type: ProviderType.anime,
-    sourceId: SourceId('src-a'),
+    sourceId: itemSourceId,
+    genres: itemGenres,
   );
   final ep = Episode(
     id: EntityId('ep1'),
@@ -65,10 +76,11 @@ Widget harness({
     title: 'Show',
     url: WebUrl('https://x.example/show'),
     type: ProviderType.anime,
-    sourceId: SourceId('src-a'),
+    sourceId: detailSourceId,
     episodes: [ep],
     isAdult: detailAdult,
     genres: genres,
+    tags: detailTags,
   );
   return MaterialApp(
     home: Scaffold(
@@ -80,12 +92,13 @@ Widget harness({
           category: 'sub',
           isTv: isTv,
           contextOverride: context,
-          candidatesOverride:
-              candidates ??
-              const [
-                (id: EntityId('src-a'), name: 'Source A'),
-                (id: EntityId('src-b'), name: 'Source B'),
-              ],
+          candidatesOverride: noCandidatesOverride
+              ? null
+              : candidates ??
+                    const [
+                      (id: EntityId('src-a'), name: 'Source A'),
+                      (id: EntityId('src-b'), name: 'Source B'),
+                    ],
           nsfwSourceIdsOverride: nsfwIds,
           autoSourceOverride: autoSource ?? EntityId('src-a'),
           resolveOverride: resolve,
@@ -477,6 +490,214 @@ void main() {
     // No stale src-a ROW (the last-successful banner naming it
     // is revalidated when the check finishes, separately).
     expect(find.text('Source A'), findsNothing);
+  });
+
+  group('fixer-4 regressions', () {
+    testWidgets('M1: adult item genres/tags/title close the '
+        'section without the toggle', (tester) async {
+      for (final variant in [
+        (itemGenres: ['Hentai'], detailTags: <MediaTag>[], itemTitle: 'Show'),
+        (
+          itemGenres: <String>[],
+          detailTags: [const MediaTag(name: 'Erotica')],
+          itemTitle: 'Show',
+        ),
+        (itemGenres: <String>[], detailTags: <MediaTag>[], itemTitle: 'Hentai Show'),
+      ]) {
+        var resolves = 0;
+        await tester.pumpWidget(
+          harness(
+            context: ctx(),
+            itemGenres: variant.itemGenres,
+            detailTags: variant.detailTags,
+            itemTitle: variant.itemTitle,
+            resolve: (id) async {
+              resolves++;
+              return const [];
+            },
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Sources & quality'), findsNothing);
+        expect(resolves, 0);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('M5: stremio candidate filtered, direct stremio '
+        'title hidden', (tester) async {
+      final resolved = <String>[];
+      await tester.pumpWidget(
+        harness(
+          context: ctx(adultToggle18: true),
+          candidates: const [
+            (id: EntityId('stremio'), name: 'Stremio'),
+            (id: EntityId('src-a'), name: 'Source A'),
+          ],
+          resolve: (id) async {
+            resolved.add(id);
+            return [VideoSource(url: WebUrl('https://cdn.example/v.m3u8'), quality: '720p')];
+          },
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining('Stremio'), findsNothing);
+      expect(resolved, ['src-a']);
+      // Direct: detail names stremio even when the item does not.
+      await tester.pumpWidget(
+        harness(
+          context: ctx(adultToggle18: true),
+          detailSourceId: const SourceId('stremio'),
+          noCandidatesOverride: true,
+          resolve: (id) async {
+            resolved.add(id);
+            return const [];
+          },
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Sources & quality'), findsNothing);
+      expect(resolved, ['src-a'], reason: 'no stremio probe');
+    });
+
+    testWidgets('H1: direct source unproven non-NSFW fails '
+        'closed while toggle off, shown when on', (tester) async {
+      var resolves = 0;
+      Future<List<VideoSource>> resolve(EntityId id) async {
+        resolves++;
+        return [VideoSource(url: WebUrl('https://cdn.example/v.m3u8'), quality: '720p')];
+      }
+
+      // src-a is a bare JS id with no repo manifest proving it
+      // non-NSFW (no registry registered here): toggle off
+      // must neither name nor probe it.
+      await tester.pumpWidget(
+        harness(
+          context: ctx(),
+          noCandidatesOverride: true,
+          resolve: resolve,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining('src-a'), findsNothing);
+      expect(resolves, 0);
+      await tester.pumpWidget(
+        harness(
+          context: ctx(adultToggle18: true),
+          noCandidatesOverride: true,
+          resolve: resolve,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(resolves, 1);
+      expect(find.textContaining('Quality: 720p'), findsOneWidget);
+    });
+
+    group('H1/M4 aniyomi allInstalled + flag refresh', () {
+      late Directory dir;
+      late AniyomiManager manager;
+      var activeProfile = 'a';
+
+      AniyomiProvider aniProvider(int id, {bool nsfw = false}) =>
+          AniyomiProvider(
+            info: AniyomiSourceInfo(
+              id: EntityNumericId(id),
+              name: 'Ani $id',
+              lang: 'en',
+              baseUrl: const BaseUrl('https://example.com'),
+              pkg: 'com.test.$id',
+              nsfw: nsfw,
+            ),
+          );
+
+      setUp(() async {
+        dir = await Directory.systemTemp.createTemp('detail_transparency_f4');
+        Hive.init(dir.path);
+        await ProfileSources.init();
+        activeProfile = 'a';
+        final profiles = ProfileSources(
+          activeProfileId: () => activeProfile,
+        );
+        await profiles.setUsesPrimary(const ProfileId('a'), false);
+        await profiles.setUsesPrimary(const ProfileId('b'), false);
+        // Profile A owns the NSFW extension; profile B is active.
+        await profiles.addOwner(
+          ProfileSources.nsAni,
+          'com.test.1',
+          alreadyOnDevice: false,
+        );
+        activeProfile = 'b';
+        manager = AniyomiManager(profiles: profiles)
+          ..register(aniProvider(1, nsfw: true));
+        if (sl.isRegistered<AniyomiManager>()) {
+          sl.unregister<AniyomiManager>();
+        }
+        sl.registerSingleton<AniyomiManager>(manager);
+      });
+
+      tearDown(() async {
+        if (sl.isRegistered<AniyomiManager>()) {
+          sl.unregister<AniyomiManager>();
+        }
+        await Hive.close();
+        await dir.delete(recursive: true);
+      });
+
+      testWidgets('H1: NSFW source owned by another profile is '
+          'filtered (allInstalled, not all)', (tester) async {
+        // The active profile does not own ani:1, so the old
+        // .all enumeration never saw its NSFW flag.
+        expect(manager.all, isEmpty);
+        expect(manager.allInstalled, hasLength(1));
+        final resolved = <String>[];
+        await tester.pumpWidget(
+          harness(
+            context: ctx(),
+            candidates: const [
+              (id: EntityId('ani:1'), name: 'Ani 1'),
+              (id: EntityId('src-a'), name: 'Source A'),
+            ],
+            resolve: (id) async {
+              resolved.add(id);
+              return const [];
+            },
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.textContaining('Ani 1'), findsNothing);
+        expect(resolved, ['src-a']);
+      });
+
+      testWidgets('M4: NSFW flag learned while open refreshes '
+          'candidates', (tester) async {
+        final resolved = <String>[];
+        await tester.pumpWidget(
+          harness(
+            context: ctx(),
+            candidates: const [
+              (id: EntityId('ani:2'), name: 'Ani 2'),
+              (id: EntityId('src-a'), name: 'Source A'),
+            ],
+            resolve: (id) async {
+              resolved.add(id);
+              return const [];
+            },
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.textContaining('Ani 2'), findsWidgets);
+        // The extension registers late, flagged NSFW: the
+        // manager notification must re-filter the rows.
+        manager.register(aniProvider(2, nsfw: true));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.textContaining('Ani 2'), findsNothing);
+        // The candidate set changed, so the refreshed section
+        // re-checks the current source under its new cache
+        // key; ani:2 itself is never probed.
+        expect(resolved, ['src-a', 'src-a']);
+      });
+    });
   });
 }
 
