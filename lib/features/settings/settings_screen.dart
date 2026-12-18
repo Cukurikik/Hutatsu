@@ -97,6 +97,8 @@ import '../sources/sources_screen.dart';
 import 'source_priority_screen.dart';
 import 'player_controls_screen.dart';
 import 'connected_services_screen.dart';
+import 'danmaku_toggle_row.dart';
+import '../player/danmaku_overlay.dart' show danmakuOptInCanEnable;
 import 'settings_adult_gate.dart';
 import 'settings_route.dart';
 import 'settings_search_index.dart';

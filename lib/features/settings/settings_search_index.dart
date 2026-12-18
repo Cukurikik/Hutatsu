@@ -343,6 +343,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.playback),
+    (l) => l.danmakuComments,
+    keywords: 'danmaku bullet comments scrolling overlay',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
     (l) => l.orientationLock,
     keywords: 'rotate portrait landscape default player',
   ),

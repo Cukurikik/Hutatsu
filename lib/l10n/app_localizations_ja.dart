@@ -5901,6 +5901,17 @@ class AppLocalizationsJa extends AppLocalizations {
       'Tinted glow behind the portrait player, matched to the video';
 
   @override
+  String get danmakuComments => 'Danmaku comments';
+
+  @override
+  String get danmakuCommentsSubtitle =>
+      'Scrolling comments over the video. Off by default; never shown for Kids profiles or in incognito.';
+
+  @override
+  String get danmakuCommentsUnavailableSubtitle =>
+      'Unavailable for Kids profiles, in incognito, or before your profile loads.';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override

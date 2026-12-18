@@ -6022,6 +6022,17 @@ class AppLocalizationsId extends AppLocalizations {
       'Tinted glow behind the portrait player, matched to the video';
 
   @override
+  String get danmakuComments => 'Komentar danmaku';
+
+  @override
+  String get danmakuCommentsSubtitle =>
+      'Komentar melayang di atas video. Mati secara default; tidak pernah tampil untuk profil Anak atau mode incognito.';
+
+  @override
+  String get danmakuCommentsUnavailableSubtitle =>
+      'Tidak tersedia untuk profil Anak, mode incognito, atau sebelum profilmu termuat.';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override
