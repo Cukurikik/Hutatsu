@@ -116,8 +116,17 @@ class _DetailOpeningPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The same art as the real hero below it, so the swap does not change picture.
-    final coverUrl =
-        homeHeroArt(item.cover, item.banner ?? item.landscapePoster) ?? '';
+    final previewBackdrop = item.banner ?? item.landscapePoster;
+    final previewTier = previewBackdrop?.trim().isNotEmpty == true
+        ? DetailImageTier.backdrop
+        : DetailImageTier.poster;
+    final coverUrl = detailHeroArtUrl(
+      homeHeroArt(item.cover, previewBackdrop) ?? '',
+      boxWidth: MediaQuery.sizeOf(context).width,
+      boxHeight: heroHeight,
+      dpr: MediaQuery.devicePixelRatioOf(context),
+      tier: previewTier,
+    );
     final topInset = MediaQuery.paddingOf(context).top;
     final titleStyle = AppText.largeTitle.copyWith(fontSize: 28);
 
@@ -139,6 +148,7 @@ class _DetailOpeningPreview extends StatelessWidget {
                       coverUrl: ImageUrl(coverUrl),
                       coverHeaders: item.coverHeaders,
                       hasCover: coverUrl.isNotEmpty,
+                      imageTier: previewTier,
                     ),
                   ),
                 ),
