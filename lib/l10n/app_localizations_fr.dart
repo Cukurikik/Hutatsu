@@ -7828,39 +7828,40 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => 'Comparé à la période précédente';
+  String get statsPrevPeriodTitle =>
+      'Comparé à la même partie de la période précédente';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '$percent % par rapport à la période précédente';
+    return '$percent % de temps total crédité (enregistré + estimé) jusqu\'ici, par rapport à la même partie de la période précédente';
   }
 
   @override
   String get statsPrevNoComparison =>
-      'Pas encore de temps de la période précédente à comparer.';
+      'Pas encore de temps crédité dans la même partie de la période précédente à comparer.';
 
   @override
   String statsPrevRecorded(String duration) {
-    return 'Temps enregistré de la période précédente : $duration';
+    return 'Même partie de la période précédente, temps enregistré : $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return 'Temps estimé de la période précédente : $duration';
+    return 'Même partie de la période précédente, temps estimé : $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return 'Épisodes terminés sur la période précédente : $count';
+    return 'Même partie de la période précédente, épisodes terminés : $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return 'Chapitres terminés sur la période précédente : $count';
+    return 'Même partie de la période précédente, chapitres terminés : $count';
   }
 
   @override
-  String get statsMonthlyTrend => '6 derniers mois';
+  String get statsMonthlyTrend => '6 derniers mois (mois en cours jusqu\'ici)';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7879,7 +7880,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return '$count enregistrements pour adultes ou non vérifiés ont été exclus.';
+    return '$count enregistrements adultes ou non vérifiés de cette période ont été exclus.';
   }
 
   @override

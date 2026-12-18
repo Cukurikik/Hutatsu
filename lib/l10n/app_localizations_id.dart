@@ -7800,39 +7800,41 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => 'Dibandingkan periode sebelumnya';
+  String get statsPrevPeriodTitle =>
+      'Dibandingkan rentang yang sama di periode sebelumnya';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '$percent% dibandingkan periode sebelumnya';
+    return '$percent% total waktu terkredit (tercatat + estimasi) sejauh ini, vs rentang yang sama di periode sebelumnya';
   }
 
   @override
   String get statsPrevNoComparison =>
-      'Belum ada waktu periode sebelumnya untuk dibandingkan.';
+      'Belum ada waktu terkredit pada rentang yang sama di periode sebelumnya untuk dibandingkan.';
 
   @override
   String statsPrevRecorded(String duration) {
-    return 'Waktu tercatat periode sebelumnya: $duration';
+    return 'Rentang yang sama periode sebelumnya, waktu tercatat: $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return 'Waktu estimasi periode sebelumnya: $duration';
+    return 'Rentang yang sama periode sebelumnya, waktu estimasi: $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return 'Episode selesai periode sebelumnya: $count';
+    return 'Rentang yang sama periode sebelumnya, episode selesai: $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return 'Bab selesai periode sebelumnya: $count';
+    return 'Rentang yang sama periode sebelumnya, bab selesai: $count';
   }
 
   @override
-  String get statsMonthlyTrend => '6 bulan terakhir';
+  String get statsMonthlyTrend =>
+      '6 bulan terakhir (bulan berjalan sejauh ini)';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7851,7 +7853,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return '$count catatan dewasa atau belum terverifikasi dikeluarkan.';
+    return '$count catatan dewasa atau belum terverifikasi pada periode ini dikeluarkan.';
   }
 
   @override

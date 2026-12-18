@@ -7766,39 +7766,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => 'Compared with the previous period';
+  String get statsPrevPeriodTitle =>
+      'Compared with the same stretch of the previous period';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '$percent% compared with the previous period';
+    return '$percent% total credited time (recorded + estimated) so far, vs the same stretch of the previous period';
   }
 
   @override
   String get statsPrevNoComparison =>
-      'No previous-period time to compare with yet.';
+      'No credited time in the same stretch of the previous period to compare with yet.';
 
   @override
   String statsPrevRecorded(String duration) {
-    return 'Previous period recorded time: $duration';
+    return 'Same stretch of previous period, recorded time: $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return 'Previous period estimated time: $duration';
+    return 'Same stretch of previous period, estimated time: $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return 'Previous period episodes finished: $count';
+    return 'Same stretch of previous period, episodes finished: $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return 'Previous period chapters finished: $count';
+    return 'Same stretch of previous period, chapters finished: $count';
   }
 
   @override
-  String get statsMonthlyTrend => 'Last 6 months';
+  String get statsMonthlyTrend => 'Last 6 months (current month so far)';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7817,7 +7818,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return '$count adult or unverified records were excluded.';
+    return '$count adult or unverified records in this period were excluded.';
   }
 
   @override

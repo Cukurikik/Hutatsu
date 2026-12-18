@@ -551,6 +551,7 @@ void main() {
       expect(wed.favoriteWeekdayRecordedMs, 500000);
       expect(wed.favoriteWeekdayEstimatedMs, 400000);
       expect(wed.weekdayMs[2], 900000);
+      expect(() => wed.weekdayMs[0] = 1, throwsUnsupportedError);
     });
 
     test('average per active day; zero active days means zero average', () {
@@ -562,8 +563,11 @@ void main() {
         e(localDate: '2026-12-16', showId: 's3', recordedMs: 30000),
       ]);
       expect(r.activeDays, 2);
-      expect(r.averageMsPerActiveDay, 465000);
-      expect(r.averageRecordedMsPerActiveDay, 435000);
+      // Numerator is active days only: (600000 + 300000) / 2. The
+      // inactive 30s day must not raise the average (old definition
+      // counted it: 465000 / 435000).
+      expect(r.averageMsPerActiveDay, 450000);
+      expect(r.averageRecordedMsPerActiveDay, 420000);
       expect(r.averageEstimatedMsPerActiveDay, 30000);
       final inactive = agg([
         e(localDate: '2026-12-16', recordedMs: 30000),
@@ -602,6 +606,64 @@ void main() {
       expect(r.prevRecordedMs, 1000000);
       expect(r.prevEpisodes, 1);
       expect(r.prevDeltaPercent, -50);
+    });
+
+    test('prev window is the same elapsed stretch, not the full period',
+        () {
+      // Now Dec 16: previous side is Nov 1-16. Nov 20 must not count,
+      // or a half-finished December reads as a collapse vs full Nov.
+      final r = agg([
+        e(localDate: '2026-11-10', recordedMs: 600000, completed: true),
+        e(localDate: '2026-11-16', showId: 'edge', recordedMs: 100000),
+        e(localDate: '2026-11-17', showId: 'late', recordedMs: 9000000,
+            completed: true),
+        e(localDate: '2026-11-30', showId: 'later', recordedMs: 9000000),
+        e(localDate: '2026-12-16', showId: 'cur', recordedMs: 700000),
+      ], period: StatsPeriod.month);
+      expect(r.prevRecordedMs, 700000);
+      expect(r.prevEpisodes, 1);
+      expect(r.prevDeltaPercent, 0);
+      // Year: now Jun 15 2026, previous side ends Jun 15 2025.
+      final y = agg([
+        e(localDate: '2025-06-15', recordedMs: 500000),
+        e(localDate: '2025-06-16', showId: 'late', recordedMs: 9000000),
+        e(localDate: '2025-12-31', showId: 'later', recordedMs: 9000000),
+        e(localDate: '2026-06-01', showId: 'cur', recordedMs: 500000),
+      ], period: StatsPeriod.year, now: DateTime(2026, 6, 15));
+      expect(y.prevRecordedMs, 500000);
+      expect(y.prevDeltaPercent, 0);
+    });
+
+    test('prev window clamps month-end and leap day', () {
+      // Mar 31 vs February: whole Feb (28 days in 2026), nothing of Jan.
+      final mar = agg([
+        e(localDate: '2026-01-31', showId: 'jan', recordedMs: 9000000),
+        e(localDate: '2026-02-28', recordedMs: 400000),
+        e(localDate: '2026-03-31', showId: 'cur', recordedMs: 400000),
+      ], period: StatsPeriod.month, now: DateTime(2026, 3, 31));
+      expect(mar.prevRecordedMs, 400000);
+      expect(mar.prevDeltaPercent, 0);
+      // Mar 30 in a leap year: Feb 29 is inside the stretch.
+      final leap = agg([
+        e(localDate: '2028-02-29', recordedMs: 400000),
+        e(localDate: '2028-03-30', showId: 'cur', recordedMs: 200000),
+      ], period: StatsPeriod.month, now: DateTime(2028, 3, 30));
+      expect(leap.prevRecordedMs, 400000);
+      expect(leap.prevDeltaPercent, -50);
+      // Year on Feb 29: previous side ends Feb 28 last year.
+      final feb = agg([
+        e(localDate: '2027-02-28', recordedMs: 400000),
+        e(localDate: '2027-03-01', showId: 'late', recordedMs: 9000000),
+        e(localDate: '2028-02-29', showId: 'cur', recordedMs: 400000),
+      ], period: StatsPeriod.year, now: DateTime(2028, 2, 29));
+      expect(feb.prevRecordedMs, 400000);
+      expect(feb.prevDeltaPercent, 0);
+      // Jan 31 vs December: full December stretch.
+      final jan = agg([
+        e(localDate: '2025-12-31', recordedMs: 400000),
+        e(localDate: '2026-01-31', showId: 'cur', recordedMs: 400000),
+      ], period: StatsPeriod.month, now: DateTime(2026, 1, 31));
+      expect(jan.prevRecordedMs, 400000);
     });
 
     test('delta is null without a previous baseline; all has no prev', () {
@@ -667,7 +729,11 @@ void main() {
           period: StatsPeriod.month, kidsSafeOnly: true);
       expect(r.recordedMs, 1200000);
       expect(r.episodesFinished, 2);
-      expect(r.excludedKidsEntries, 3);
+      // Period-scoped deduped count: the November adult row is gated
+      // out of prev/trend/streak but is not in this month's count.
+      expect(r.excludedKidsEntries, 2);
+      final all = agg(gatedRows(), kidsSafeOnly: true);
+      expect(all.excludedKidsEntries, 3);
       expect(r.topTitles.map((t) => t.name),
           isNot(contains('Judul Dewasa')));
       expect(r.topTitles.map((t) => t.name),
@@ -690,12 +756,61 @@ void main() {
       expect(r.excludedKidsEntries, 0);
     });
 
-    test('gate runs before dedupe: safe copy of a pair still counts', () {
-      final r = agg([
+    test('conflicting duplicate pair is vetoed whole (false+true)', () {
+      // Same date/kind/identity/unit, copies disagree: the clean copy
+      // must not smuggle the title into Kids numbers or top titles.
+      for (final rows in [
+        [
+          e(localDate: '2026-12-16', title: 'Judul Konflik',
+              recordedMs: 600000, completed: true, isAdult: false),
+          e(localDate: '2026-12-16', title: 'Judul Konflik',
+              recordedMs: 900000, completed: true, isAdult: true),
+        ],
+        [
+          e(localDate: '2026-12-16', title: 'Judul Konflik',
+              recordedMs: 900000, completed: true, isAdult: true),
+          e(localDate: '2026-12-16', title: 'Judul Konflik',
+              recordedMs: 600000, completed: true, isAdult: false),
+        ],
+      ]) {
+        final r = agg(rows, kidsSafeOnly: true);
+        expect(r.recordedMs, 0);
+        expect(r.episodesFinished, 0);
+        expect(r.topTitles, isEmpty);
+        expect(r.activeDays, 0);
+        expect(r.currentStreak, 0);
+        // One deduped row excluded, not two raw copies.
+        expect(r.excludedKidsEntries, 1);
+      }
+      // Without the gate the pair still dedupes to max credit once.
+      final open = agg([
         e(localDate: '2026-12-16', recordedMs: 600000, isAdult: false),
         e(localDate: '2026-12-16', recordedMs: 900000, isAdult: true),
+      ]);
+      expect(open.recordedMs, 900000);
+      expect(open.excludedKidsEntries, 0);
+    });
+
+    test('false+null duplicate pair is not proven safe (vetoed)', () {
+      final r = agg([
+        e(localDate: '2026-12-16', title: 'Judul Ragu',
+            recordedMs: 600000, completed: true, isAdult: false),
+        e(localDate: '2026-12-16', title: 'Judul Ragu',
+            recordedMs: 600000, completed: true),
+        // A genuinely proven-safe title still counts.
+        e(localDate: '2026-12-16', showId: 's2', title: 'Judul Aman',
+            recordedMs: 300000, completed: true, isAdult: false),
+        // And a false+false pair is proven safe.
+        e(localDate: '2026-12-15', showId: 's3', title: 'Judul Pasangan',
+            recordedMs: 300000, isAdult: false),
+        e(localDate: '2026-12-15', showId: 's3', title: 'Judul Pasangan',
+            recordedMs: 300000, isAdult: false),
       ], kidsSafeOnly: true);
       expect(r.recordedMs, 600000);
+      expect(r.topTitles.map((t) => t.name),
+          isNot(contains('Judul Ragu')));
+      expect(r.topTitles.map((t) => t.name), contains('Judul Aman'));
+      expect(r.topTitles.map((t) => t.name), contains('Judul Pasangan'));
       expect(r.excludedKidsEntries, 1);
     });
 

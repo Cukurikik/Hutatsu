@@ -7841,39 +7841,39 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => 'مقارنة بالفترة السابقة';
+  String get statsPrevPeriodTitle => 'مقارنة بالجزء نفسه من الفترة السابقة';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '$percent% مقارنة بالفترة السابقة';
+    return '$percent% إجمالي الوقت المحسوب (المسجل + المقدر) حتى الآن، مقابل الجزء نفسه من الفترة السابقة';
   }
 
   @override
   String get statsPrevNoComparison =>
-      'لا يوجد وقت من الفترة السابقة للمقارنة بعد.';
+      'لا يوجد وقت محسوب في الجزء نفسه من الفترة السابقة للمقارنة بعد.';
 
   @override
   String statsPrevRecorded(String duration) {
-    return 'الوقت المسجل في الفترة السابقة: $duration';
+    return 'الجزء نفسه من الفترة السابقة، الوقت المسجل: $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return 'الوقت المقدر في الفترة السابقة: $duration';
+    return 'الجزء نفسه من الفترة السابقة، الوقت المقدر: $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return 'الحلقات المنتهية في الفترة السابقة: $count';
+    return 'الجزء نفسه من الفترة السابقة، الحلقات المنتهية: $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return 'الفصول المنتهية في الفترة السابقة: $count';
+    return 'الجزء نفسه من الفترة السابقة، الفصول المنتهية: $count';
   }
 
   @override
-  String get statsMonthlyTrend => 'آخر 6 أشهر';
+  String get statsMonthlyTrend => 'آخر 6 أشهر (الشهر الحالي حتى الآن)';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7892,7 +7892,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return 'تم استبعاد $count من سجلات البالغين أو غير الموثقة.';
+    return 'تم استبعاد $count من السجلات البالغة أو غير المؤكدة في هذه الفترة.';
   }
 
   @override

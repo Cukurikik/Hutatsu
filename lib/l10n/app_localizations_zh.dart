@@ -7562,38 +7562,38 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => '与上一周期相比';
+  String get statsPrevPeriodTitle => '与上一周期相同时间段相比';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '与上一周期相比 $percent%';
+    return '与上一周期相同时间段相比，至今总计入时间（记录+估计）$percent%';
   }
 
   @override
-  String get statsPrevNoComparison => '尚无上一周期时间可供比较。';
+  String get statsPrevNoComparison => '上一周期相同时间段尚无计入时间可供比较。';
 
   @override
   String statsPrevRecorded(String duration) {
-    return '上一周期记录时间：$duration';
+    return '上一周期相同时间段，记录时间：$duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return '上一周期估计时间：$duration';
+    return '上一周期相同时间段，估计时间：$duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return '上一周期看完的剧集：$count';
+    return '上一周期相同时间段，看完的剧集：$count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return '上一周期看完的章节：$count';
+    return '上一周期相同时间段，看完的章节：$count';
   }
 
   @override
-  String get statsMonthlyTrend => '最近 6 个月';
+  String get statsMonthlyTrend => '最近 6 个月（本月至今）';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7612,7 +7612,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return '已排除 $count 条成人或未验证记录。';
+    return '本周期已排除 $count 条成人或未验证记录。';
   }
 
   @override
@@ -13875,38 +13875,38 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get statsPrevPeriodTitle => '與上一週期相比';
+  String get statsPrevPeriodTitle => '與上一週期相同時間段相比';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '與上一週期相比 $percent%';
+    return '與上一週期相同時間段相比，至今總計入時間（記錄+估計）$percent%';
   }
 
   @override
-  String get statsPrevNoComparison => '尚無上一週期時間可供比較。';
+  String get statsPrevNoComparison => '上一週期相同時間段尚無計入時間可供比較。';
 
   @override
   String statsPrevRecorded(String duration) {
-    return '上一週期記錄時間：$duration';
+    return '上一週期相同時間段，記錄時間：$duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return '上一週期估計時間：$duration';
+    return '上一週期相同時間段，估計時間：$duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return '上一週期看完的劇集：$count';
+    return '上一週期相同時間段，看完的劇集：$count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return '上一週期看完的章節：$count';
+    return '上一週期相同時間段，看完的章節：$count';
   }
 
   @override
-  String get statsMonthlyTrend => '最近 6 個月';
+  String get statsMonthlyTrend => '最近 6 個月（本月至今）';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -13925,7 +13925,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String statsKidsExcluded(int count) {
-    return '已排除 $count 條成人或未驗證記錄。';
+    return '本週期已排除 $count 條成人或未驗證記錄。';
   }
 
   @override

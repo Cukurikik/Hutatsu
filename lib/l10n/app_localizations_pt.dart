@@ -7834,39 +7834,40 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => 'Comparado ao período anterior';
+  String get statsPrevPeriodTitle =>
+      'Comparado ao mesmo trecho do período anterior';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '$percent% em comparação com o período anterior';
+    return '$percent% tempo total creditado (registrado + estimado) até agora, em comparação com o mesmo trecho do período anterior';
   }
 
   @override
   String get statsPrevNoComparison =>
-      'Ainda não há tempo do período anterior para comparar.';
+      'Ainda não há tempo creditado no mesmo trecho do período anterior para comparar.';
 
   @override
   String statsPrevRecorded(String duration) {
-    return 'Tempo registrado do período anterior: $duration';
+    return 'Mesmo trecho do período anterior, tempo registrado: $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return 'Tempo estimado do período anterior: $duration';
+    return 'Mesmo trecho do período anterior, tempo estimado: $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return 'Episódios concluídos no período anterior: $count';
+    return 'Mesmo trecho do período anterior, episódios concluídos: $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return 'Capítulos concluídos no período anterior: $count';
+    return 'Mesmo trecho do período anterior, capítulos concluídos: $count';
   }
 
   @override
-  String get statsMonthlyTrend => 'Últimos 6 meses';
+  String get statsMonthlyTrend => 'Últimos 6 meses (mês atual até agora)';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7885,7 +7886,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return '$count registros adultos ou não verificados foram excluídos.';
+    return '$count registros adultos ou não verificados deste período foram excluídos.';
   }
 
   @override

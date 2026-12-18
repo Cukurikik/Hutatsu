@@ -7820,39 +7820,40 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => 'Rispetto al periodo precedente';
+  String get statsPrevPeriodTitle =>
+      'Rispetto alla stessa parte del periodo precedente';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '$percent% rispetto al periodo precedente';
+    return '$percent% tempo totale accreditato (registrato + stimato) finora, rispetto alla stessa parte del periodo precedente';
   }
 
   @override
   String get statsPrevNoComparison =>
-      'Nessun tempo del periodo precedente con cui confrontare.';
+      'Nessun tempo accreditato nella stessa parte del periodo precedente con cui confrontare.';
 
   @override
   String statsPrevRecorded(String duration) {
-    return 'Tempo registrato del periodo precedente: $duration';
+    return 'Stessa parte del periodo precedente, tempo registrato: $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return 'Tempo stimato del periodo precedente: $duration';
+    return 'Stessa parte del periodo precedente, tempo stimato: $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return 'Episodi completati nel periodo precedente: $count';
+    return 'Stessa parte del periodo precedente, episodi completati: $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return 'Capitoli completati nel periodo precedente: $count';
+    return 'Stessa parte del periodo precedente, capitoli completati: $count';
   }
 
   @override
-  String get statsMonthlyTrend => 'Ultimi 6 mesi';
+  String get statsMonthlyTrend => 'Ultimi 6 mesi (mese corrente finora)';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7871,7 +7872,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return '$count record per adulti o non verificati sono stati esclusi.';
+    return '$count record adulti o non verificati di questo periodo sono stati esclusi.';
   }
 
   @override

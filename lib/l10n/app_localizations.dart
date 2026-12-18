@@ -13411,49 +13411,49 @@ abstract class AppLocalizations {
   /// No description provided for @statsPrevPeriodTitle.
   ///
   /// In en, this message translates to:
-  /// **'Compared with the previous period'**
+  /// **'Compared with the same stretch of the previous period'**
   String get statsPrevPeriodTitle;
 
   /// No description provided for @statsPrevDeltaPercent.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% compared with the previous period'**
+  /// **'{percent}% total credited time (recorded + estimated) so far, vs the same stretch of the previous period'**
   String statsPrevDeltaPercent(String percent);
 
   /// No description provided for @statsPrevNoComparison.
   ///
   /// In en, this message translates to:
-  /// **'No previous-period time to compare with yet.'**
+  /// **'No credited time in the same stretch of the previous period to compare with yet.'**
   String get statsPrevNoComparison;
 
   /// No description provided for @statsPrevRecorded.
   ///
   /// In en, this message translates to:
-  /// **'Previous period recorded time: {duration}'**
+  /// **'Same stretch of previous period, recorded time: {duration}'**
   String statsPrevRecorded(String duration);
 
   /// No description provided for @statsPrevEstimated.
   ///
   /// In en, this message translates to:
-  /// **'Previous period estimated time: {duration}'**
+  /// **'Same stretch of previous period, estimated time: {duration}'**
   String statsPrevEstimated(String duration);
 
   /// No description provided for @statsPrevEpisodes.
   ///
   /// In en, this message translates to:
-  /// **'Previous period episodes finished: {count}'**
+  /// **'Same stretch of previous period, episodes finished: {count}'**
   String statsPrevEpisodes(int count);
 
   /// No description provided for @statsPrevChapters.
   ///
   /// In en, this message translates to:
-  /// **'Previous period chapters finished: {count}'**
+  /// **'Same stretch of previous period, chapters finished: {count}'**
   String statsPrevChapters(int count);
 
   /// No description provided for @statsMonthlyTrend.
   ///
   /// In en, this message translates to:
-  /// **'Last 6 months'**
+  /// **'Last 6 months (current month so far)'**
   String get statsMonthlyTrend;
 
   /// No description provided for @statsTrendMonthLabel.
@@ -13483,7 +13483,7 @@ abstract class AppLocalizations {
   /// No description provided for @statsKidsExcluded.
   ///
   /// In en, this message translates to:
-  /// **'{count} adult or unverified records were excluded.'**
+  /// **'{count} adult or unverified records in this period were excluded.'**
   String statsKidsExcluded(int count);
 
   /// No description provided for @statsIncognitoNote.

@@ -7827,39 +7827,40 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => 'Vergleich mit dem vorherigen Zeitraum';
+  String get statsPrevPeriodTitle =>
+      'Vergleich mit demselben Abschnitt des vorherigen Zeitraums';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '$percent% im Vergleich zum vorherigen Zeitraum';
+    return '$percent% gesamte gutgeschriebene Zeit (aufgezeichnet + geschätzt) bisher, gegenüber demselben Abschnitt des vorherigen Zeitraums';
   }
 
   @override
   String get statsPrevNoComparison =>
-      'Noch keine Zeit aus dem vorherigen Zeitraum zum Vergleichen.';
+      'Noch keine gutgeschriebene Zeit im selben Abschnitt des vorherigen Zeitraums zum Vergleichen.';
 
   @override
   String statsPrevRecorded(String duration) {
-    return 'Aufgezeichnete Zeit im vorherigen Zeitraum: $duration';
+    return 'Derselbe Abschnitt des vorherigen Zeitraums, aufgezeichnete Zeit: $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return 'Geschätzte Zeit im vorherigen Zeitraum: $duration';
+    return 'Derselbe Abschnitt des vorherigen Zeitraums, geschätzte Zeit: $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return 'Im vorherigen Zeitraum beendete Episoden: $count';
+    return 'Derselbe Abschnitt des vorherigen Zeitraums, beendete Episoden: $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return 'Im vorherigen Zeitraum beendete Kapitel: $count';
+    return 'Derselbe Abschnitt des vorherigen Zeitraums, beendete Kapitel: $count';
   }
 
   @override
-  String get statsMonthlyTrend => 'Letzte 6 Monate';
+  String get statsMonthlyTrend => 'Letzte 6 Monate (aktueller Monat bisher)';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7878,7 +7879,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return '$count Datensätze für Erwachsene oder unverifizierte Datensätze wurden ausgeschlossen.';
+    return '$count Erwachsenen- oder unbestätigte Einträge in diesem Zeitraum wurden ausgeschlossen.';
   }
 
   @override

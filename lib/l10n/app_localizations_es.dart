@@ -7821,39 +7821,40 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => 'Comparado con el periodo anterior';
+  String get statsPrevPeriodTitle =>
+      'Comparado con el mismo tramo del periodo anterior';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '$percent% comparado con el periodo anterior';
+    return '$percent% tiempo total acreditado (registrado + estimado) hasta ahora, frente al mismo tramo del periodo anterior';
   }
 
   @override
   String get statsPrevNoComparison =>
-      'Aún no hay tiempo del periodo anterior para comparar.';
+      'Aún no hay tiempo acreditado en el mismo tramo del periodo anterior para comparar.';
 
   @override
   String statsPrevRecorded(String duration) {
-    return 'Tiempo registrado del periodo anterior: $duration';
+    return 'Mismo tramo del periodo anterior, tiempo registrado: $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return 'Tiempo estimado del periodo anterior: $duration';
+    return 'Mismo tramo del periodo anterior, tiempo estimado: $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return 'Episodios terminados en el periodo anterior: $count';
+    return 'Mismo tramo del periodo anterior, episodios terminados: $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return 'Capítulos terminados en el periodo anterior: $count';
+    return 'Mismo tramo del periodo anterior, capítulos terminados: $count';
   }
 
   @override
-  String get statsMonthlyTrend => 'Últimos 6 meses';
+  String get statsMonthlyTrend => 'Últimos 6 meses (mes actual hasta ahora)';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7872,7 +7873,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return 'Se excluyeron $count registros para adultos o sin verificar.';
+    return 'Se excluyeron $count registros adultos o no verificados de este periodo.';
   }
 
   @override

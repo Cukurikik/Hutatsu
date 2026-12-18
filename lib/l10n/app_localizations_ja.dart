@@ -7636,38 +7636,38 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => '前の期間との比較';
+  String get statsPrevPeriodTitle => '前の期間の同じ範囲との比較';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return '前の期間と比べて $percent%';
+    return '前の期間の同じ範囲と比べて、ここまでの合計クレジット時間（記録+推定）は $percent%';
   }
 
   @override
-  String get statsPrevNoComparison => '比較できる前の期間の時間はまだありません。';
+  String get statsPrevNoComparison => '比較できる、前の期間の同じ範囲のクレジット時間はまだありません。';
 
   @override
   String statsPrevRecorded(String duration) {
-    return '前の期間の記録時間: $duration';
+    return '前の期間の同じ範囲、記録時間: $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return '前の期間の推定時間: $duration';
+    return '前の期間の同じ範囲、推定時間: $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return '前の期間に完了したエピソード: $count';
+    return '前の期間の同じ範囲、完了したエピソード: $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return '前の期間に完了したチャプター: $count';
+    return '前の期間の同じ範囲、完了したチャプター: $count';
   }
 
   @override
-  String get statsMonthlyTrend => '直近6か月';
+  String get statsMonthlyTrend => '直近6か月（今月はここまで）';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7686,7 +7686,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return '成人向けまたは未確認の記録 $count 件が除外されました。';
+    return 'この期間の成人向けまたは未確認の記録 $count 件を除外しました。';
   }
 
   @override

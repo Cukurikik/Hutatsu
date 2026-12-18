@@ -7792,39 +7792,41 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get statsPrevPeriodTitle => 'Önceki dönemle karşılaştırma';
+  String get statsPrevPeriodTitle =>
+      'Önceki dönemin aynı bölümüyle karşılaştırma';
 
   @override
   String statsPrevDeltaPercent(String percent) {
-    return 'Önceki döneme göre %$percent';
+    return 'Önceki dönemin aynı bölümüne göre şimdiye kadar toplam kredili süre (kaydedilen + tahmini) %$percent';
   }
 
   @override
   String get statsPrevNoComparison =>
-      'Karşılaştıracak önceki dönem süresi henüz yok.';
+      'Karşılaştıracak, önceki dönemin aynı bölümünde kredili süre henüz yok.';
 
   @override
   String statsPrevRecorded(String duration) {
-    return 'Önceki dönem kaydedilen süre: $duration';
+    return 'Önceki dönemin aynı bölümü, kaydedilen süre: $duration';
   }
 
   @override
   String statsPrevEstimated(String duration) {
-    return 'Önceki dönem tahmini süre: $duration';
+    return 'Önceki dönemin aynı bölümü, tahmini süre: $duration';
   }
 
   @override
   String statsPrevEpisodes(int count) {
-    return 'Önceki dönemde bitirilen bölümler: $count';
+    return 'Önceki dönemin aynı bölümü, bitirilen bölümler: $count';
   }
 
   @override
   String statsPrevChapters(int count) {
-    return 'Önceki dönemde bitirilen kısımlar: $count';
+    return 'Önceki dönemin aynı bölümü, bitirilen kısımlar: $count';
   }
 
   @override
-  String get statsMonthlyTrend => 'Son 6 ay';
+  String get statsMonthlyTrend =>
+      'Son 6 ay (içinde bulunulan ay şimdiye kadar)';
 
   @override
   String statsTrendMonthLabel(String month, String recorded, String estimated) {
@@ -7843,7 +7845,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String statsKidsExcluded(int count) {
-    return '$count yetişkin veya doğrulanmamış kayıt hariç tutuldu.';
+    return 'Bu dönemde $count yetişkin veya doğrulanmamış kayıt hariç tutuldu.';
   }
 
   @override

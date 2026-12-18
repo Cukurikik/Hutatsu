@@ -42,6 +42,23 @@ String _formatLabel(AppLocalizations l10n, String format) =>
       _ => format,
     };
 
+/// Signed percent label for the previous-period delta, locale
+/// decimal separator included. A tiny non-zero delta never rounds
+/// to a signless "0.0": below 0.05 it keeps two decimals, and below
+/// 0.005 it reads as a signed bound ("<+0.01" / "<-0.01").
+String statsDeltaPercentLabel(String localeName, double deltaPercent) {
+  final abs = deltaPercent.abs();
+  final digits = abs != 0 && abs < 0.05 ? 2 : 1;
+  final format = NumberFormat.decimalPattern(localeName)
+    ..minimumFractionDigits = digits
+    ..maximumFractionDigits = digits;
+  if (abs != 0 && abs < 0.005) {
+    return '<${deltaPercent > 0 ? '+' : '-'}${format.format(0.01)}';
+  }
+  final body = format.format(deltaPercent);
+  return deltaPercent > 0 ? '+$body' : body;
+}
+
 /// Recorded/estimated split as one labelled string: the two buckets
 /// are never summed into an unlabelled total anywhere on this screen
 /// or in the share text.
@@ -143,10 +160,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   ActivityLedger get _ledger => widget.ledger ?? sl<ActivityLedger>();
 
   /// Kids gate, fail-closed: the active profile decides unless a test
-  /// override is set. No registered store means no Kids profile.
+  /// override is set. No registered store means the profile is
+  /// unknown, so the gate applies — never fail open into ungated
+  /// adult/unknown titles.
   bool get _isKids =>
       widget.isKidsOverride ??
-      (sl.isRegistered<ViewerProfileStore>() &&
+      (!sl.isRegistered<ViewerProfileStore>() ||
           sl<ViewerProfileStore>().activeProfile.isKids);
 
   bool get _incognito => widget.incognitoOverride ?? IncognitoMode.on;
@@ -588,10 +607,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   Widget _prevCard(AppLocalizations l10n, StatsResult result) {
     final delta = result.prevDeltaPercent;
-    final rounded = delta == null ? null : (delta * 10).round() / 10;
-    final signed = rounded == null
+    final signed = delta == null
         ? null
-        : '${rounded > 0 ? '+' : ''}${rounded.toStringAsFixed(1)}';
+        : statsDeltaPercentLabel(l10n.localeName, delta);
     return _card(
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -659,16 +677,32 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final point in result.monthlyTrend)
+              for (var i = 0; i < result.monthlyTrend.length; i++)
                 Expanded(
                   child: Semantics(
-                    label: l10n.statsTrendMonthLabel(
-                      DateFormat.yMMM(
-                        l10n.localeName,
-                      ).format(DateTime(point.year, point.month)),
-                      statsDurationLabel(l10n, point.recordedMs),
-                      statsDurationLabel(l10n, point.estimatedMs),
-                    ),
+                    // The last bar is the current, unfinished month:
+                    // marked in semantics, outline, and label weight
+                    // so it never reads as a full month.
+                    label:
+                        l10n.statsTrendMonthLabel(
+                          DateFormat.yMMM(l10n.localeName).format(
+                            DateTime(
+                              result.monthlyTrend[i].year,
+                              result.monthlyTrend[i].month,
+                            ),
+                          ),
+                          statsDurationLabel(
+                            l10n,
+                            result.monthlyTrend[i].recordedMs,
+                          ),
+                          statsDurationLabel(
+                            l10n,
+                            result.monthlyTrend[i].estimatedMs,
+                          ),
+                        ) +
+                        (i == result.monthlyTrend.length - 1
+                            ? ' (${l10n.statsMonthlyTrend})'
+                            : ''),
                     child: ExcludeSemantics(
                       child: Column(
                         children: [
@@ -680,27 +714,43 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                                 width: 18,
                                 height: maxMs == 0
                                     ? 2
-                                    : (point.totalMs / maxMs * 64).clamp(
-                                        2,
-                                        64,
-                                      ),
+                                    : (result.monthlyTrend[i].totalMs /
+                                              maxMs *
+                                              64)
+                                          .clamp(2, 64),
                                 decoration: BoxDecoration(
-                                  color: point.totalMs > 0
+                                  color: result.monthlyTrend[i].totalMs > 0
                                       ? AppColors.accent
                                       : AppColors.surface2,
                                   borderRadius: BorderRadius.circular(4),
+                                  border:
+                                      i == result.monthlyTrend.length - 1
+                                      ? Border.all(
+                                          color: AppColors.textPrimary,
+                                          width: 1.5,
+                                        )
+                                      : null,
                                 ),
                               ),
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            DateFormat.MMM(
-                              l10n.localeName,
-                            ).format(DateTime(point.year, point.month)),
+                            DateFormat.MMM(l10n.localeName).format(
+                              DateTime(
+                                result.monthlyTrend[i].year,
+                                result.monthlyTrend[i].month,
+                              ),
+                            ),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: AppColors.textSecondary,
+                              color: i == result.monthlyTrend.length - 1
+                                  ? AppColors.textPrimary
+                                  : AppColors.textSecondary,
+                              fontWeight:
+                                  i == result.monthlyTrend.length - 1
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
                             ),
                           ),
                         ],
