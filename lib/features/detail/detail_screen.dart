@@ -724,25 +724,35 @@ class _DetailViewState extends State<_DetailView>
   /// detail_media_gallery.dart). Unregistered prefs/profile count as a
   /// closed gate, never as permission.
   bool _sensitiveMediaAllowed(MediaDetail detail) =>
-      detailSensitiveMediaAllowed(
+      detailSensitiveMediaAllowedForPrefs(
         isAdult: detail.isAdult || widget.item.isAdult,
         // Box not open yet (early boot/tests) reads as gate closed,
-        // never as a throw in build.
-        nsfwAllowed:
+        // never as a throw in build. The catalogue toggle is
+        // adultMetadata — trailer/gallery art is AniList/TMDB metadata,
+        // not an NSFW source listing.
+        prefs:
             sl.isRegistered<PlaybackPrefs>() &&
-            Hive.isBoxOpen(PlaybackPrefs.boxName) &&
-            sl<PlaybackPrefs>().nsfwSources,
+                    Hive.isBoxOpen(PlaybackPrefs.boxName)
+                ? sl<PlaybackPrefs>()
+                : null,
+        // Unregistered or not-yet-loaded profile counts as closed:
+        // before load lands, activeProfile falls back to a non-Kids
+        // default that must not open the gate for a stored Kids profile.
+        profileLoaded:
+            sl.isRegistered<ViewerProfileStore>() &&
+            sl<ViewerProfileStore>().isLoadedForCurrentUser,
         isKids: sl.isRegistered<ViewerProfileStore>()
             ? sl<ViewerProfileStore>().activeProfile.isKids
             : true,
         incognito: IncognitoMode.on,
       );
 
-  /// Rebuilds gated media the moment a gate flips (incognito, NSFW toggle,
-  /// profile switch) instead of at the next unrelated rebuild.
+  /// Rebuilds gated media the moment a gate flips (incognito,
+  /// adult-metadata toggle, profile switch/load) instead of at the next
+  /// unrelated rebuild.
   Listenable get _mediaGateChanges => Listenable.merge([
     IncognitoMode.notifier,
-    PlaybackPrefs.nsfwSourcesChanges,
+    PlaybackPrefs.adultMetadataChanges,
     if (sl.isRegistered<ViewerProfileStore>())
       sl<ViewerProfileStore>().active,
   ]);
@@ -757,6 +767,18 @@ class _DetailViewState extends State<_DetailView>
       type: detail.type,
       year: detail.year,
     );
+  }
+
+  /// The trailer lookup for a gated subtree builder. A gate flip only
+  /// rebuilds those subtrees (AnimatedBuilder), not the parent build
+  /// that normally calls [_resolveTrailer] — so resolving here is what
+  /// makes a gate that opens after the page built (adult toggle turned
+  /// on in Settings, incognito off, profile load landing) actually
+  /// start the lookup instead of leaving button/autoplay absent until
+  /// an unrelated parent rebuild. Idempotent via `??=` above.
+  Future<String?>? _trailerFutureFor(MediaDetail detail) {
+    _resolveTrailer(detail);
+    return _trailerFuture;
   }
 
   @override
@@ -3164,9 +3186,8 @@ class _DetailViewState extends State<_DetailView>
                               tint: ThemeController.adaptiveColour
                                   ? _tint
                                   : null,
-                              trailer: _sensitiveMediaAllowed(detail)
-                                  ? _trailerFuture
-                                  : null,
+                              trailer: _trailerFutureFor(detail),
+                              trailerAllowed: _sensitiveMediaAllowed(detail),
                               // Pause the trailer once the hero has scrolled past (reuses
                               // the same signal that fades in the app-bar title).
                               collapsed: _showAppBarTitle,
@@ -3364,10 +3385,10 @@ class _DetailViewState extends State<_DetailView>
                             !_sensitiveMediaAllowed(detail)
                             ? const SizedBox.shrink()
                             : FutureBuilder<String?>(
-                                future: _trailerFuture,
+                                future: _trailerFutureFor(detail),
                                 builder: (context, snapshot) {
-                                  final id = snapshot.data;
-                                  if (id == null || id.isEmpty) {
+                                  final id = detailTrailerId(snapshot.data);
+                                  if (id == null) {
                                     return const SizedBox.shrink();
                                   }
                                   return _IconAction(
@@ -3428,6 +3449,7 @@ class _DetailViewState extends State<_DetailView>
                           ),
                           headers: coverHeaders,
                           canOpen: () => _sensitiveMediaAllowed(detail),
+                          gateChanges: _mediaGateChanges,
                         )
                       : const SizedBox.shrink(),
                 ),

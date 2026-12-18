@@ -139,6 +139,8 @@ class _DetailOpeningPreview extends StatelessWidget {
                       coverUrl: ImageUrl(coverUrl),
                       coverHeaders: item.coverHeaders,
                       hasCover: coverUrl.isNotEmpty,
+                      // Opening preview never plays a trailer.
+                      trailerAllowed: false,
                     ),
                   ),
                 ),

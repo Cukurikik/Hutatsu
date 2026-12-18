@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../../core/aniyomi/aniyomi_image_provider.dart';
 import '../../core/kotatsu/kotatsu_image_provider.dart';
 import '../../core/mihon/mihon_image_provider.dart';
+import '../../core/playback/playback_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/types/id_url_types.dart';
@@ -19,15 +20,86 @@ import '../../l10n/l10n.dart';
 /// Fail-closed gate for sensitive (adult) trailer/gallery media.
 ///
 /// Non-adult media is not sensitive and stays available in Kids/incognito.
-/// Adult media needs every gate open at once: the NSFW toggle on, a non-Kids
-/// profile, and incognito off. Any single closed gate hides it entirely —
-/// no autoplay, no button, no gallery thumbnail, no fullscreen open.
+/// Adult media needs every gate open at once: the adult-metadata (18+
+/// catalogue) toggle on, a loaded non-Kids profile, and incognito off.
+/// Any single closed gate hides it entirely — no autoplay, no button, no
+/// gallery thumbnail, no fullscreen open. This is the catalogue toggle
+/// ([PlaybackPrefs.adultMetadata]), NOT the NSFW-sources toggle: trailer
+/// and gallery art come from AniList/TMDB metadata, and every other adult
+/// catalogue gate in the app keys on `adultMetadata && !Kids`.
 bool detailSensitiveMediaAllowed({
   required bool isAdult,
-  required bool nsfwAllowed,
+  required bool adultMetadata,
   required bool isKids,
   required bool incognito,
-}) => !isAdult || (nsfwAllowed && !isKids && !incognito);
+}) => !isAdult || (adultMetadata && !isKids && !incognito);
+
+/// Production wiring of [detailSensitiveMediaAllowed]: reads the
+/// adult-metadata toggle off the real [PlaybackPrefs] (a null [prefs] —
+/// unregistered or box not open yet — counts as closed, never as
+/// permission; the NSFW-sources toggle on the same prefs object is
+/// deliberately not consulted). A profile that has not loaded for the
+/// current user yet also counts as closed: until load lands the active
+/// profile falls back to a non-Kids default, which must not open the
+/// gate for a stored Kids profile.
+bool detailSensitiveMediaAllowedForPrefs({
+  required bool isAdult,
+  required PlaybackPrefs? prefs,
+  required bool profileLoaded,
+  required bool isKids,
+  required bool incognito,
+}) => detailSensitiveMediaAllowed(
+  isAdult: isAdult,
+  adultMetadata: prefs?.adultMetadata ?? false,
+  isKids: !profileLoaded || isKids,
+  incognito: incognito,
+);
+
+/// A resolved trailer id, trimmed. Null/blank/whitespace-only metadata
+/// yields null — no trailer button, no player — instead of a button that
+/// only fails inside the player.
+String? detailTrailerId(String? raw) {
+  final id = raw?.trim();
+  return id == null || id.isEmpty ? null : id;
+}
+
+/// Hero backdrop branch for the gated trailer.
+///
+/// When [allowed] is false (or no lookup exists yet) this returns [cover]
+/// directly WITHOUT mounting a [FutureBuilder]: feeding a null future to
+/// the same FutureBuilder that already resolved an id keeps the stale
+/// snapshot data alive in Flutter, so the player would stay mounted and
+/// autoplaying under a closed gate. Returning the cover branch instead
+/// unmounts the player subtree, which disposes it. Reopening remounts
+/// the FutureBuilder on the same (already resolved) future.
+class DetailGatedTrailerBackdrop extends StatelessWidget {
+  const DetailGatedTrailerBackdrop({
+    super.key,
+    required this.allowed,
+    required this.trailer,
+    required this.cover,
+    required this.playerBuilder,
+  });
+
+  final bool allowed;
+  final Future<String?>? trailer;
+  final Widget cover;
+  final Widget Function(String id) playerBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final future = trailer;
+    if (!allowed || future == null) return cover;
+    return FutureBuilder<String?>(
+      future: future,
+      builder: (context, snapshot) {
+        final id = detailTrailerId(snapshot.data);
+        if (id == null) return cover;
+        return playerBuilder(id);
+      },
+    );
+  }
+}
 
 enum DetailArtKind { poster, backdrop }
 
@@ -65,11 +137,17 @@ class DetailGallerySection extends StatelessWidget {
     required this.art,
     required this.headers,
     required this.canOpen,
+    this.gateChanges,
   });
 
   final List<DetailArt> art;
   final Map<String, String>? headers;
   final bool Function() canOpen;
+
+  /// Fires when the sensitive-media gate may have flipped. Forwarded to
+  /// the fullscreen viewer so an already-open viewer withdraws the art
+  /// the moment the gate closes, instead of at the next swipe/rebuild.
+  final Listenable? gateChanges;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +184,7 @@ class DetailGallerySection extends StatelessWidget {
                             headers: headers,
                             initialIndex: i,
                             canOpen: canOpen,
+                            gateChanges: gateChanges,
                           ),
                         ),
                       );
@@ -142,12 +221,14 @@ class _DetailArtViewer extends StatefulWidget {
     required this.headers,
     required this.initialIndex,
     required this.canOpen,
+    this.gateChanges,
   });
 
   final List<DetailArt> art;
   final Map<String, String>? headers;
   final int initialIndex;
   final bool Function() canOpen;
+  final Listenable? gateChanges;
 
   @override
   State<_DetailArtViewer> createState() => _DetailArtViewerState();
@@ -167,6 +248,19 @@ class _DetailArtViewerState extends State<_DetailArtViewer> {
 
   @override
   Widget build(BuildContext context) {
+    // The pushed route is not rebuilt by the parent section's
+    // AnimatedBuilder, so listen here: a gate flip while the viewer is
+    // open (async profile merge landing as Kids, incognito/adult toggle)
+    // withdraws the art immediately.
+    final changes = widget.gateChanges;
+    if (changes == null) return _buildViewer(context);
+    return AnimatedBuilder(
+      animation: changes,
+      builder: (context, _) => _buildViewer(context),
+    );
+  }
+
+  Widget _buildViewer(BuildContext context) {
     if (!widget.canOpen()) {
       return const Scaffold(backgroundColor: Colors.black);
     }

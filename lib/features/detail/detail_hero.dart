@@ -11,6 +11,7 @@ class _Hero extends StatelessWidget {
     required this.coverUrl,
     required this.coverHeaders,
     required this.hasCover,
+    required this.trailerAllowed,
     this.trailer,
     this.collapsed = false,
     this.onTapFullscreen,
@@ -30,6 +31,13 @@ class _Hero extends StatelessWidget {
 
   /// The lookup is shared across rebuilds; only this hero listens to it.
   final Future<String?>? trailer;
+
+  /// Sensitive-media gate for the trailer. False renders the cover
+  /// branch with no player mounted at all (see
+  /// [DetailGatedTrailerBackdrop]) — passing a null [trailer] to a
+  /// FutureBuilder that already resolved would keep the stale snapshot
+  /// and leave the player autoplaying under a closed gate.
+  final bool trailerAllowed;
 
   /// True once the hero has scrolled past — the trailer pauses while collapsed.
   final bool collapsed;
@@ -80,13 +88,11 @@ class _Hero extends StatelessWidget {
         // Backdrop: autoplaying trailer once an id resolves, else the cover
         // image. The cover image always sits underneath as placeholder/fallback
         // so there's never a blank/black flash.
-        FutureBuilder<String?>(
-          future: trailer,
-          builder: (context, snapshot) {
-            final id = snapshot.data;
-            if (id == null || id.isEmpty) {
-              return _Zoom(pull: pull, child: _coverBackdrop());
-            }
+        DetailGatedTrailerBackdrop(
+          allowed: trailerAllowed,
+          trailer: trailer,
+          cover: _Zoom(pull: pull, child: _coverBackdrop()),
+          playerBuilder: (id) {
             if (defaultTargetPlatform == TargetPlatform.android) {
               return _NativeHeroTrailer(
                 videoId: VideoId(id),

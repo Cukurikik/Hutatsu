@@ -251,6 +251,11 @@ class PlaybackPrefs {
   /// surfaces gated by it (Echo music playback, R59 review
   /// HIGH-1) can stop immediately instead of at next use.
   static final nsfwSourcesChanges = ValueNotifier<int>(0);
+
+  /// Bumped whenever the adult-metadata (18+ catalogue) toggle changes, so
+  /// live surfaces gated by it (Detail trailer/gallery) can close/open
+  /// immediately instead of at next use. Mirrors [nsfwSourcesChanges].
+  static final adultMetadataChanges = ValueNotifier<int>(0);
   static const String boxName = 'playback_prefs';
   static const PlayerId androidPlayerId = PlayerId('zangetsu.android.player');
 
@@ -1120,7 +1125,10 @@ class PlaybackPrefs {
   /// off. Simkl has no such flag, so it is unaffected either way.
   bool get adultMetadata =>
       _box.get('adultMetadata', defaultValue: false) as bool;
-  Future<void> setAdultMetadata(bool value) => _box.put('adultMetadata', value);
+  Future<void> setAdultMetadata(bool value) async {
+    await _box.put('adultMetadata', value);
+    adultMetadataChanges.value++;
+  }
 
   /// Whether Aniyomi sources flagged as NSFW (18+) are shown in the source
   /// list and switcher. Off by default, like [nsfwSources] (ronde 45); a
