@@ -28,6 +28,7 @@ enum HutatsuPluginIndexReject {
   tooManyPlugins,
   badPluginEntry,
   duplicateId,
+  duplicateArtifact,
   badManifest,
 }
 
@@ -145,6 +146,13 @@ HutatsuPluginIndexResult hutatsuPluginParseIndex(
   }
   final plugins = <HutatsuPluginManifest>[];
   final seenIds = <String>{};
+  // Identitas artefak juga unik: dua id berbeda yang
+  // menunjuk entry/artefak/hash yang sama adalah
+  // penyamaran/confusion (persetujuan untuk satu id
+  // terbaca berlaku bagi byte id lain), ditolak.
+  final seenEntries = <String>{};
+  final seenArtifacts = <String>{};
+  final seenHashes = <String>{};
   for (final rawPlugin in rawPlugins) {
     if (rawPlugin is! Map<String, dynamic>) {
       return rejected(HutatsuPluginIndexReject.badPluginEntry);
@@ -159,6 +167,11 @@ HutatsuPluginIndexResult hutatsuPluginParseIndex(
     }
     if (!seenIds.add(manifest.id)) {
       return rejected(HutatsuPluginIndexReject.duplicateId);
+    }
+    if (!seenEntries.add(manifest.entryUrl) ||
+        !seenArtifacts.add(manifest.artifactUrl) ||
+        !seenHashes.add(manifest.sha256)) {
+      return rejected(HutatsuPluginIndexReject.duplicateArtifact);
     }
     plugins.add(manifest);
   }
@@ -200,6 +213,9 @@ String hutatsuPluginIndexRejectMessage(HutatsuPluginIndexReject reject) {
       'Entri index plugin tidak sah, ditolak.',
     HutatsuPluginIndexReject.duplicateId =>
       'Index plugin memuat id duplikat, ditolak.',
+    HutatsuPluginIndexReject.duplicateArtifact =>
+      'Index plugin memuat entry/artefak/hash duplikat '
+          'antar-id, ditolak.',
     HutatsuPluginIndexReject.badManifest =>
       'Manifest plugin di index tidak sah, ditolak.',
   };

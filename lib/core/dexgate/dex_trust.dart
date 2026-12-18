@@ -115,27 +115,36 @@ class DexTrustPin {
     final rawSigners = raw['signers'];
     if (rawSigners is List) {
       for (final s in rawSigners) {
-        final n = normalizeFingerprint('$s');
-        if (n == null) return null;
+        if (s is! String) return null;
+        final n = normalizeFingerprint(s);
+        // Signer duplikat di pin tersimpan = store korup,
+        // bukan kontinuitas yang bisa dipercaya sebagian.
+        if (n == null || signers.contains(n)) return null;
         signers.add(n);
       }
     } else if (rawSigners != null) {
       return null;
     }
     final code = raw['code'];
-    if (code is! num) return null;
+    // Kode wajib int >= 0 (0 = versi lama tak diketahui):
+    // negatif/pecahan dari store korup tidak boleh
+    // melumpuhkan cek downgrade (code < pin.code).
+    if (code is! int || code < 0) return null;
     final origin = DexTrustOrigin.values
         .where((o) => o.name == raw['origin'])
         .firstOrNull;
     if (origin == null) return null;
     final pinnedAtMs = raw['pinnedAtMs'];
+    if (pinnedAtMs != null && (pinnedAtMs is! int || pinnedAtMs < 0)) {
+      return null;
+    }
     return DexTrustPin(
       identity: identity,
       hash: hash,
       signers: signers..sort(),
-      code: code.toInt(),
+      code: code,
       origin: origin,
-      pinnedAtMs: pinnedAtMs is num ? pinnedAtMs.toInt() : 0,
+      pinnedAtMs: pinnedAtMs is int ? pinnedAtMs : 0,
     );
   }
 }
@@ -479,8 +488,17 @@ DexTrustDecision evaluateDexBoot({
 /// become a file path (path traversal probe).
 bool isSafeDexIdentityPart(String value) =>
     value.isNotEmpty &&
+    value.length <= 128 &&
     !value.contains('..') &&
-    RegExp(r'^[A-Za-z0-9_.\-]+$').hasMatch(value);
+    // Wajib mengandung alfanumerik dan diakhiri
+    // alfanumerik: '.', '-', '_' tunggal dan bentuk
+    // berawalan titik bukan identitas dan tidak boleh
+    // menjadi komponen path. Awalan '-' tetap sah:
+    // tag repo Kotatsu adalah hex bertanda yang bisa
+    // berawalan '-' dan sudah tersimpan di perangkat.
+    RegExp(r'[A-Za-z0-9]').hasMatch(value) &&
+    RegExp(r'^[A-Za-z0-9_\-]([A-Za-z0-9_.\-]*[A-Za-z0-9])?$')
+        .hasMatch(value);
 
 String dexIdentity(DexEcosystem ecosystem, String name, {String tag = ''}) =>
     tag.isEmpty
@@ -532,23 +550,34 @@ class ApkTrustInfo {
     if (raw is! Map) return null;
     final signers = <String>[];
     final rawSigners = raw['signers'];
-    if (rawSigners is List) {
+    if (rawSigners != null) {
+      if (rawSigners is! List) return null;
       for (final s in rawSigners) {
-        final n = normalizeFingerprint('$s');
-        if (n != null) signers.add(n);
+        if (s is! String) return null;
+        final n = normalizeFingerprint(s);
+        // Signer malformed tidak dibuang diam-diam: info
+        // yang tidak utuh wajib gagal tertutup, bukan
+        // terbaca sebagai APK tak bertanda tangan.
+        if (n == null || signers.contains(n)) return null;
+        signers.add(n);
       }
     }
     final permissions = <String>[];
     final rawPermissions = raw['permissions'];
-    if (rawPermissions is List) {
+    if (rawPermissions != null) {
+      if (rawPermissions is! List) return null;
       for (final p in rawPermissions) {
-        permissions.add('$p');
+        if (p is! String) return null;
+        permissions.add(p);
       }
     }
     final code = raw['versionCode'];
+    if (code != null && (code is! int || code < 0)) return null;
+    final packageName = raw['packageName'];
+    if (packageName != null && packageName is! String) return null;
     return ApkTrustInfo(
-      packageName: '${raw['packageName'] ?? ''}',
-      code: code is num ? code.toInt() : 0,
+      packageName: packageName is String ? packageName : '',
+      code: code is int ? code : 0,
       signers: signers..sort(),
       permissions: permissions,
     );

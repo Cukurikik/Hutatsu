@@ -1,10 +1,11 @@
 /// Gate pasang/aktifkan/sideload plugin, fail-closed.
 ///
 /// Urutan pemeriksaan: identitas profil belum termuat →
-/// Kids → incognito → manifest rusak struktural / versi
-/// aplikasi terlalu lama → sumber non-https/user-info/
-/// privat (entry, artifact, homepage) → blacklist domain
-/// → NSFW tanpa toggle 18+ → kemampuan sensitif tanpa
+/// Kids → incognito → manifest rusak struktural → NSFW
+/// tanpa toggle 18+ (sebelum URL/hash ditafsirkan) →
+/// versi aplikasi terlalu lama / downgrade → sumber
+/// non-https/user-info/privat (entry, artifact, homepage)
+/// → blacklist domain → kemampuan sensitif tanpa
 /// persetujuan eksplisit per kemampuan → sideload tanpa
 /// peringatan/persetujuan eksplisit → hash artefak belum/
 /// rusak/tidak cocok (sideload: hash eksplisit wajib).
@@ -56,6 +57,8 @@ enum HutatsuPluginGateDecision {
   incognito,
   manifestInvalid,
   appVersionTooOld,
+  downgradeRejected,
+  sameVersionHashChanged,
   nonHttpsUrl,
   privateHost,
   blacklistedHost,
@@ -87,6 +90,9 @@ class HutatsuPluginGateContext {
     required this.adultToggle18,
     required this.currentAppVersion,
     Set<HutatsuPluginCapability> approvedCapabilities = const {},
+    this.installedVersion,
+    this.installedSha256,
+    this.allowRollback = false,
   }) : approvedCapabilities = Set.unmodifiable(approvedCapabilities);
 
   final bool identityLoaded;
@@ -101,6 +107,18 @@ class HutatsuPluginGateContext {
 
   /// Persetujuan eksplisit per kemampuan sensitif.
   final Set<HutatsuPluginCapability> approvedCapabilities;
+
+  /// Versi plugin yang sudah terpasang (null = pasang
+  /// pertama / pemanggil belum tahu). Bila dinyatakan,
+  /// downgrade ditolak kecuali [allowRollback] eksplisit
+  /// (rollback satu versi yang disengaja pengguna), dan
+  /// versi sama dengan hash artefak beda dari
+  /// [installedSha256] ditolak sebagai rebuild senyap.
+  /// Pemanggil lifecycle wajib mengisinya pada update;
+  /// null tidak diklaim sebagai bukti tidak ada downgrade.
+  final String? installedVersion;
+  final String? installedSha256;
+  final bool allowRollback;
 }
 
 /// Ikatan persetujuan ke manifest persis yang disetujui
@@ -125,6 +143,7 @@ class HutatsuPluginConsentBinding {
     required this.version,
     required this.minAppVersion,
     required this.sha256,
+    this.entrySha256,
     required this.kind,
     required List<HutatsuPluginCapability> capabilities,
     required this.entryUrl,
@@ -149,6 +168,7 @@ class HutatsuPluginConsentBinding {
       version: manifest.version,
       minAppVersion: manifest.minAppVersion,
       sha256: manifest.sha256,
+      entrySha256: manifest.entrySha256,
       kind: manifest.kind,
       capabilities: manifest.capabilities,
       entryUrl: manifest.entryUrl,
@@ -164,6 +184,10 @@ class HutatsuPluginConsentBinding {
   final String version;
   final String minAppVersion;
   final String sha256;
+
+  /// Pin hash entry yang disetujui; binding tanpa pin
+  /// tidak cocok dengan manifest ber-pin (dan sebaliknya).
+  final String? entrySha256;
   final HutatsuPluginKind kind;
 
   /// Kemampuan manifest yang disetujui, tersortir nama
@@ -182,6 +206,7 @@ class HutatsuPluginConsentBinding {
         version != manifest.version ||
         minAppVersion != manifest.minAppVersion ||
         sha256 != manifest.sha256 ||
+        entrySha256 != manifest.entrySha256 ||
         kind != manifest.kind ||
         entryUrl != manifest.entryUrl ||
         artifactUrl != manifest.artifactUrl ||
@@ -295,6 +320,31 @@ HutatsuPluginGateResult hutatsuPluginGate(
       manifestReject: structureReject,
     );
   }
+  if (manifest.nsfw && !context.adultToggle18) {
+    return decide(HutatsuPluginGateDecision.nsfwNeedsAdultToggle);
+  }
+  final installedVersion = context.installedVersion;
+  if (installedVersion != null) {
+    final downgradeCompare = hutatsuPluginCompareSemver(
+      manifest.version,
+      installedVersion,
+    );
+    if (downgradeCompare == null) {
+      return HutatsuPluginGateResult(
+        HutatsuPluginGateDecision.manifestInvalid,
+        manifestReject: HutatsuPluginManifestReject.badVersion,
+      );
+    }
+    if (downgradeCompare < 0 && !context.allowRollback) {
+      return decide(HutatsuPluginGateDecision.downgradeRejected);
+    }
+    final installedSha = context.installedSha256;
+    if (downgradeCompare == 0 &&
+        installedSha != null &&
+        installedSha != manifest.sha256) {
+      return decide(HutatsuPluginGateDecision.sameVersionHashChanged);
+    }
+  }
   final versionCompare = hutatsuPluginCompareSemver(
     context.currentAppVersion,
     manifest.minAppVersion,
@@ -338,9 +388,6 @@ HutatsuPluginGateResult hutatsuPluginGate(
     if (hutatsuPluginCanonicalHttpsUrl(url.$1, role: url.$2) != url.$1) {
       return decide(HutatsuPluginGateDecision.nonCanonicalUrl);
     }
-  }
-  if (manifest.nsfw && !context.adultToggle18) {
-    return decide(HutatsuPluginGateDecision.nsfwNeedsAdultToggle);
   }
   final isSideload =
       request.action == HutatsuPluginGateAction.sideload ||
@@ -445,6 +492,12 @@ String hutatsuPluginGateMessage(HutatsuPluginGateDecision decision) {
       'Manifest plugin tidak sah, pemasangan ditahan.',
     HutatsuPluginGateDecision.appVersionTooOld =>
       'Plugin butuh versi aplikasi yang lebih baru, pemasangan ditahan.',
+    HutatsuPluginGateDecision.downgradeRejected =>
+      'Versi plugin lebih lama dari yang terpasang, '
+          'pemasangan ditahan.',
+    HutatsuPluginGateDecision.sameVersionHashChanged =>
+      'Versi plugin sama tetapi hash artefak berubah, '
+          'pemasangan ditahan.',
     HutatsuPluginGateDecision.nonHttpsUrl =>
       'URL sumber plugin wajib HTTPS absolut tanpa user-info, '
           'pemasangan ditahan.',
