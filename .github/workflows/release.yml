@@ -142,8 +142,11 @@ jobs:
         env:
           HUTATSU_NO_DISCORD: "1"
         run: |
-          flutter build appbundle --release
-          flutter build apk --release
+          # Universal: every runnable Flutter release ABI in one
+          # artifact, no ABI splits. 32-bit x86 is not a Flutter
+          # release target and is stripped in packaging (build.gradle).
+          flutter build appbundle --release --target-platform=android-arm,android-arm64,android-x64
+          flutter build apk --release --target-platform=android-arm,android-arm64,android-x64
 
       - name: Verify release signatures
         # A release that is not actually signed must fail here, loudly,
@@ -152,6 +155,18 @@ jobs:
           set -e
           BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/36.0.0"
           "$BUILD_TOOLS/apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk
+          # Universal-ABI proof: libapp.so must exist for every runnable
+          # Flutter release ABI in the single APK (and the AAB base
+          # module), and no incomplete 32-bit x86 folder may ship.
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/$abi/libapp.so" || { echo "::error::universal APK missing lib/$abi/libapp.so"; exit 1; }
+            unzip -l build/app/outputs/bundle/release/app-release.aab | grep -q "base/lib/$abi/libapp.so" || { echo "::error::AAB missing base/lib/$abi/libapp.so"; exit 1; }
+          done
+          if unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/x86/"; then
+            echo "::error::universal APK ships an incomplete 32-bit x86 lib folder (no Flutter x86 release engine)"
+            exit 1
+          fi
+          echo "Universal ABI check passed: armeabi-v7a + arm64-v8a + x86_64, no x86 folder."
           ls -lh build/app/outputs/bundle/release/app-release.aab build/app/outputs/flutter-apk/app-release.apk
 
       - name: Draft GitHub Release

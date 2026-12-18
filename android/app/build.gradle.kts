@@ -105,6 +105,16 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Universal APK: every ABI Flutter 3.44.7 can actually run in
+        // release (android-arm, android-arm64, android-x64), in ONE APK
+        // with no ABI splits. 32-bit x86 has no Flutter release
+        // engine/AOT target at all, so it is deliberately absent here
+        // and stripped in packaging below: shipping x86 native extras
+        // (libmpv, keyframe thumbs) without libflutter/libapp would let
+        // an x86 device select an incomplete ABI and crash at boot.
+        ndk {
+            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
+        }
         resValue("string", "app_name", if (isNightly) "Hutatsu Nightly" else "Hutatsu")
         manifestPlaceholders["discordApplicationId"] = discordApplicationId
         if (noDiscord) {
@@ -126,13 +136,18 @@ android {
         }
     }
 
-    // Drop x86/x86_64 (emulator-only) native libs from every output — including
-    // the prebuilt plugin lib (libmpv) that abiFilters / --target-platform do
-    // NOT strip. This is the reliable lever for the fat APK + AAB, and it's
-    // harmless to the per-ABI (arm) split builds.
+    // Drop ONLY 32-bit x86 native libs from every output — including the
+    // prebuilt plugin lib (libmpv) that abiFilters / --target-platform do
+    // NOT strip. Flutter release has no android-x86 target (only arm,
+    // arm64, x64), so an x86 lib folder can never contain libflutter/
+    // libapp and must not ship. x86_64 is KEPT: it is a real Flutter
+    // release target and media_kit, nextlib, ML Kit translate and the
+    // keyframe thumbs all ship x86_64 builds; libtorrent gets its
+    // x86_64 artifact in dependencies below. Result: one universal APK
+    // carrying armeabi-v7a + arm64-v8a + x86_64, no ABI splits.
     packaging {
         jniLibs {
-            excludes += listOf("**/x86/**", "**/x86_64/**")
+            excludes += listOf("**/x86/**")
             // Piper voice engine: downloaded on first use (see PiperStore), so it
             // adds nothing to the APK. Names are specific to sherpa-onnx.
             excludes += listOf(
@@ -361,11 +376,15 @@ dependencies {
     // Translation language models are downloaded by ML Kit after reader consent.
     implementation("com.google.mlkit:translate:17.0.3")
 
-    // Torrent streaming engine (native libtorrent). Per-ABI native libs; the
-    // in-app updater ships the matching per-ABI APK, so no fat-APK bloat.
+    // Torrent streaming engine (native libtorrent). One artifact per ABI;
+    // the universal APK carries every runnable Flutter ABI, so x86_64
+    // must be declared too or torrenting would die on x64 devices. The
+    // x86 artifact exists upstream but is NOT declared: no Flutter
+    // release engine runs on 32-bit x86 (see packaging above).
     implementation("org.libtorrent4j:libtorrent4j:2.1.0-31")
     implementation("org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-31")
     implementation("org.libtorrent4j:libtorrent4j-android-arm:2.1.0-31")
+    implementation("org.libtorrent4j:libtorrent4j-android-x86_64:2.1.0-31")
     // Tiny local HTTP server that streams the downloading file to the player.
     implementation("org.nanohttpd:nanohttpd:2.3.1")
 
