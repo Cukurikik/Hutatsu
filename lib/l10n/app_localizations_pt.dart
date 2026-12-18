@@ -7946,4 +7946,38 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Usar o outro dispositivo';
+
+  @override
+  String get pluginExecutorTitle => 'Executor de extensão';
+
+  @override
+  String get pluginExecutorDeclarativeOnly =>
+      'Apenas declarativo: a Hutatsu interpreta um plano verificado; código de terceiros nunca é executado.';
+
+  @override
+  String get pluginExecutorStatusIdle => 'Em espera';
+
+  @override
+  String get pluginExecutorStatusRunning => 'Em execução';
+
+  @override
+  String get pluginExecutorStatusSucceeded => 'Concluído';
+
+  @override
+  String get pluginExecutorStatusFailed => 'Falhou';
+
+  @override
+  String get pluginExecutorStatusBlocked => 'Bloqueado';
+
+  @override
+  String get pluginExecutorLastOperation => 'Última operação';
+
+  @override
+  String get pluginExecutorOperationSearch => 'Pesquisar';
+
+  @override
+  String get pluginExecutorOperationDetail => 'Detalhes';
+
+  @override
+  String get pluginExecutorOperationEpisodes => 'Episódios';
 }

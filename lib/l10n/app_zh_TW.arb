@@ -3346,5 +3346,16 @@
 	"detailHandoffOpen": "開啟",
 	"detailHandoffConflict": "兩台裝置保存了不同的位置。應該使用哪一個？",
 	"detailHandoffKeepMine": "使用這台裝置",
-	"detailHandoffKeepOther": "使用另一台裝置"
+	"detailHandoffKeepOther": "使用另一台裝置",
+	"pluginExecutorTitle": "擴充功能執行器",
+	"pluginExecutorDeclarativeOnly": "僅宣告式：由 Hutatsu 解釋已驗證的計劃；從不執行第三方程式碼。",
+	"pluginExecutorStatusIdle": "閒置",
+	"pluginExecutorStatusRunning": "執行中",
+	"pluginExecutorStatusSucceeded": "成功",
+	"pluginExecutorStatusFailed": "失敗",
+	"pluginExecutorStatusBlocked": "已封鎖",
+	"pluginExecutorLastOperation": "上次操作",
+	"pluginExecutorOperationSearch": "搜尋",
+	"pluginExecutorOperationDetail": "詳情",
+	"pluginExecutorOperationEpisodes": "集數"
 }

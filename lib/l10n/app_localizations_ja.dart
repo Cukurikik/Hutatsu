@@ -7746,4 +7746,38 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'もう一方のデバイスを使う';
+
+  @override
+  String get pluginExecutorTitle => '拡張機能エグゼキュータ';
+
+  @override
+  String get pluginExecutorDeclarativeOnly =>
+      '宣言型のみ：検証済みプランをHutatsuが解釈します。サードパーティのコードは実行されません。';
+
+  @override
+  String get pluginExecutorStatusIdle => '待機中';
+
+  @override
+  String get pluginExecutorStatusRunning => '実行中';
+
+  @override
+  String get pluginExecutorStatusSucceeded => '成功';
+
+  @override
+  String get pluginExecutorStatusFailed => '失敗';
+
+  @override
+  String get pluginExecutorStatusBlocked => 'ブロック';
+
+  @override
+  String get pluginExecutorLastOperation => '直近の操作';
+
+  @override
+  String get pluginExecutorOperationSearch => '検索';
+
+  @override
+  String get pluginExecutorOperationDetail => '詳細';
+
+  @override
+  String get pluginExecutorOperationEpisodes => 'エピソード';
 }

@@ -3346,5 +3346,16 @@
 	"detailHandoffOpen": "開く",
 	"detailHandoffConflict": "両方のデバイスに異なる位置が保存されています。どちらを使いますか？",
 	"detailHandoffKeepMine": "このデバイスを使う",
-	"detailHandoffKeepOther": "もう一方のデバイスを使う"
+	"detailHandoffKeepOther": "もう一方のデバイスを使う",
+	"pluginExecutorTitle": "拡張機能エグゼキュータ",
+	"pluginExecutorDeclarativeOnly": "宣言型のみ：検証済みプランをHutatsuが解釈します。サードパーティのコードは実行されません。",
+	"pluginExecutorStatusIdle": "待機中",
+	"pluginExecutorStatusRunning": "実行中",
+	"pluginExecutorStatusSucceeded": "成功",
+	"pluginExecutorStatusFailed": "失敗",
+	"pluginExecutorStatusBlocked": "ブロック",
+	"pluginExecutorLastOperation": "直近の操作",
+	"pluginExecutorOperationSearch": "検索",
+	"pluginExecutorOperationDetail": "詳細",
+	"pluginExecutorOperationEpisodes": "エピソード"
 }

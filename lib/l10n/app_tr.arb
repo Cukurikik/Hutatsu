@@ -3497,5 +3497,16 @@
 	"detailHandoffOpen": "Aç",
 	"detailHandoffConflict": "İki cihaz da farklı bir konum kaydetti. Hangisi geçerli olsun?",
 	"detailHandoffKeepMine": "Bu cihazı kullan",
-	"detailHandoffKeepOther": "Diğer cihazı kullan"
+	"detailHandoffKeepOther": "Diğer cihazı kullan",
+	"pluginExecutorTitle": "Uzantı yürütücü",
+	"pluginExecutorDeclarativeOnly": "Yalnızca bildirimsel: doğrulanmış planı Hutatsu yorumlar; üçüncü taraf kodu asla çalıştırılmaz.",
+	"pluginExecutorStatusIdle": "Beklemede",
+	"pluginExecutorStatusRunning": "Çalışıyor",
+	"pluginExecutorStatusSucceeded": "Başarılı",
+	"pluginExecutorStatusFailed": "Başarısız",
+	"pluginExecutorStatusBlocked": "Engellendi",
+	"pluginExecutorLastOperation": "Son işlem",
+	"pluginExecutorOperationSearch": "Arama",
+	"pluginExecutorOperationDetail": "Ayrıntı",
+	"pluginExecutorOperationEpisodes": "Bölümler"
 }

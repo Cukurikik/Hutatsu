@@ -3498,5 +3498,16 @@
 	"detailHandoffOpen": "Abrir",
 	"detailHandoffConflict": "Os dois dispositivos salvaram pontos diferentes. Qual deve valer?",
 	"detailHandoffKeepMine": "Usar este dispositivo",
-	"detailHandoffKeepOther": "Usar o outro dispositivo"
+	"detailHandoffKeepOther": "Usar o outro dispositivo",
+	"pluginExecutorTitle": "Executor de extensão",
+	"pluginExecutorDeclarativeOnly": "Apenas declarativo: a Hutatsu interpreta um plano verificado; código de terceiros nunca é executado.",
+	"pluginExecutorStatusIdle": "Em espera",
+	"pluginExecutorStatusRunning": "Em execução",
+	"pluginExecutorStatusSucceeded": "Concluído",
+	"pluginExecutorStatusFailed": "Falhou",
+	"pluginExecutorStatusBlocked": "Bloqueado",
+	"pluginExecutorLastOperation": "Última operação",
+	"pluginExecutorOperationSearch": "Pesquisar",
+	"pluginExecutorOperationDetail": "Detalhes",
+	"pluginExecutorOperationEpisodes": "Episódios"
 }

@@ -7671,6 +7671,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => '使用另一台设备';
+
+  @override
+  String get pluginExecutorTitle => '扩展执行器';
+
+  @override
+  String get pluginExecutorDeclarativeOnly =>
+      '仅声明式：由 Hutatsu 解释已验证的计划；从不运行第三方代码。';
+
+  @override
+  String get pluginExecutorStatusIdle => '空闲';
+
+  @override
+  String get pluginExecutorStatusRunning => '运行中';
+
+  @override
+  String get pluginExecutorStatusSucceeded => '成功';
+
+  @override
+  String get pluginExecutorStatusFailed => '失败';
+
+  @override
+  String get pluginExecutorStatusBlocked => '已阻止';
+
+  @override
+  String get pluginExecutorLastOperation => '上次操作';
+
+  @override
+  String get pluginExecutorOperationSearch => '搜索';
+
+  @override
+  String get pluginExecutorOperationDetail => '详情';
+
+  @override
+  String get pluginExecutorOperationEpisodes => '剧集';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14038,4 +14072,38 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get detailHandoffKeepOther => '使用另一台裝置';
+
+  @override
+  String get pluginExecutorTitle => '擴充功能執行器';
+
+  @override
+  String get pluginExecutorDeclarativeOnly =>
+      '僅宣告式：由 Hutatsu 解釋已驗證的計劃；從不執行第三方程式碼。';
+
+  @override
+  String get pluginExecutorStatusIdle => '閒置';
+
+  @override
+  String get pluginExecutorStatusRunning => '執行中';
+
+  @override
+  String get pluginExecutorStatusSucceeded => '成功';
+
+  @override
+  String get pluginExecutorStatusFailed => '失敗';
+
+  @override
+  String get pluginExecutorStatusBlocked => '已封鎖';
+
+  @override
+  String get pluginExecutorLastOperation => '上次操作';
+
+  @override
+  String get pluginExecutorOperationSearch => '搜尋';
+
+  @override
+  String get pluginExecutorOperationDetail => '詳情';
+
+  @override
+  String get pluginExecutorOperationEpisodes => '集數';
 }

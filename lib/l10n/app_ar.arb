@@ -3498,5 +3498,16 @@
 	"detailHandoffOpen": "فتح",
 	"detailHandoffConflict": "حفظ الجهازان موضعين مختلفين. أيهما تريد؟",
 	"detailHandoffKeepMine": "استخدم هذا الجهاز",
-	"detailHandoffKeepOther": "استخدم الجهاز الآخر"
+	"detailHandoffKeepOther": "استخدم الجهاز الآخر",
+	"pluginExecutorTitle": "منفّذ الإضافة",
+	"pluginExecutorDeclarativeOnly": "تصريحي فقط: تفسّر Hutatsu خطة موثّقة؛ لا يُشغَّل كود طرف ثالث أبدًا.",
+	"pluginExecutorStatusIdle": "خامل",
+	"pluginExecutorStatusRunning": "يعمل",
+	"pluginExecutorStatusSucceeded": "نجح",
+	"pluginExecutorStatusFailed": "فشل",
+	"pluginExecutorStatusBlocked": "محظور",
+	"pluginExecutorLastOperation": "آخر عملية",
+	"pluginExecutorOperationSearch": "بحث",
+	"pluginExecutorOperationDetail": "التفاصيل",
+	"pluginExecutorOperationEpisodes": "الحلقات"
 }

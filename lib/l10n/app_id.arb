@@ -3580,5 +3580,16 @@
 	"detailHandoffOpen": "Buka",
 	"detailHandoffConflict": "Kedua perangkat menyimpan posisi berbeda. Mana yang dipakai?",
 	"detailHandoffKeepMine": "Pakai perangkat ini",
-	"detailHandoffKeepOther": "Pakai perangkat lain"
+	"detailHandoffKeepOther": "Pakai perangkat lain",
+	"pluginExecutorTitle": "Executor ekstensi",
+	"pluginExecutorDeclarativeOnly": "Deklaratif saja: rencana terverifikasi ditafsirkan Hutatsu; kode pihak ketiga tidak pernah dijalankan.",
+	"pluginExecutorStatusIdle": "Siaga",
+	"pluginExecutorStatusRunning": "Berjalan",
+	"pluginExecutorStatusSucceeded": "Berhasil",
+	"pluginExecutorStatusFailed": "Gagal",
+	"pluginExecutorStatusBlocked": "Ditahan",
+	"pluginExecutorLastOperation": "Operasi terakhir",
+	"pluginExecutorOperationSearch": "Pencarian",
+	"pluginExecutorOperationDetail": "Detail",
+	"pluginExecutorOperationEpisodes": "Episode"
 }

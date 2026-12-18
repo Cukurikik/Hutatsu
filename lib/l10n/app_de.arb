@@ -3346,5 +3346,16 @@
 	"detailHandoffOpen": "Öffnen",
 	"detailHandoffConflict": "Beide Geräte haben eine andere Stelle gespeichert. Welche soll gelten?",
 	"detailHandoffKeepMine": "Dieses Gerät behalten",
-	"detailHandoffKeepOther": "Das andere Gerät verwenden"
+	"detailHandoffKeepOther": "Das andere Gerät verwenden",
+	"pluginExecutorTitle": "Erweiterungs-Executor",
+	"pluginExecutorDeclarativeOnly": "Nur deklarativ: Hutatsu interpretiert einen geprüften Plan; Code Dritter wird nie ausgeführt.",
+	"pluginExecutorStatusIdle": "Bereit",
+	"pluginExecutorStatusRunning": "Läuft",
+	"pluginExecutorStatusSucceeded": "Erfolgreich",
+	"pluginExecutorStatusFailed": "Fehlgeschlagen",
+	"pluginExecutorStatusBlocked": "Blockiert",
+	"pluginExecutorLastOperation": "Letzte Operation",
+	"pluginExecutorOperationSearch": "Suche",
+	"pluginExecutorOperationDetail": "Details",
+	"pluginExecutorOperationEpisodes": "Episoden"
 }

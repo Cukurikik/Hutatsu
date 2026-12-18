@@ -7933,4 +7933,38 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Usar el otro dispositivo';
+
+  @override
+  String get pluginExecutorTitle => 'Ejecutor de extensión';
+
+  @override
+  String get pluginExecutorDeclarativeOnly =>
+      'Solo declarativo: Hutatsu interpreta un plan verificado; nunca se ejecuta código de terceros.';
+
+  @override
+  String get pluginExecutorStatusIdle => 'En espera';
+
+  @override
+  String get pluginExecutorStatusRunning => 'En curso';
+
+  @override
+  String get pluginExecutorStatusSucceeded => 'Completado';
+
+  @override
+  String get pluginExecutorStatusFailed => 'Falló';
+
+  @override
+  String get pluginExecutorStatusBlocked => 'Bloqueado';
+
+  @override
+  String get pluginExecutorLastOperation => 'Última operación';
+
+  @override
+  String get pluginExecutorOperationSearch => 'Buscar';
+
+  @override
+  String get pluginExecutorOperationDetail => 'Detalle';
+
+  @override
+  String get pluginExecutorOperationEpisodes => 'Episodios';
 }

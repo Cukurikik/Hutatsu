@@ -32,6 +32,7 @@ import 'hutatsu_plugin_artifact.dart';
 import 'hutatsu_plugin_entry.dart';
 import 'hutatsu_plugin_gate.dart';
 import 'hutatsu_plugin_manifest.dart';
+import 'hutatsu_plugin_operations.dart';
 
 enum HutatsuPluginExecutionPhase { install, load }
 
@@ -106,9 +107,13 @@ class HutatsuPluginDeclarativePlan {
     required Set<HutatsuPluginCapability> hooks,
     required Set<HutatsuPluginCapability> capabilities,
     required Map<String, bool> provides,
+    Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
+        operations = const {},
+    this.nsfw = false,
   })  : hooks = Set.unmodifiable(hooks),
         capabilities = Set.unmodifiable(capabilities),
-        provides = Map.unmodifiable(provides);
+        provides = Map.unmodifiable(provides),
+        operations = Map.unmodifiable(operations);
 
   final String pluginId;
   final String version;
@@ -116,6 +121,15 @@ class HutatsuPluginDeclarativePlan {
   final Set<HutatsuPluginCapability> hooks;
   final Set<HutatsuPluginCapability> capabilities;
   final Map<String, bool> provides;
+
+  /// Operasi deklaratif terverifikasi dari entry; executor
+  /// hanya menjalankan operasi di peta ini.
+  final Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
+      operations;
+
+  /// Flag NSFW manifest terverifikasi; executor menahan
+  /// plugin NSFW utuh bila toggle 18+ mati.
+  final bool nsfw;
 
   /// Fail-closed: hook wajib terdaftar di entry DAN di
   /// kemampuan manifest yang disetujui.
@@ -286,6 +300,8 @@ HutatsuPluginExecutionResult hutatsuPluginPrepareExecution(
       hooks: entry.hooks.toSet(),
       capabilities: request.manifest.capabilities.toSet(),
       provides: entry.provides,
+      operations: entry.operations,
+      nsfw: request.manifest.nsfw,
     ),
   );
 }

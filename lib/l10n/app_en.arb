@@ -4034,5 +4034,16 @@
 	"detailHandoffOpen": "Open",
 	"detailHandoffConflict": "Both devices saved a different place. Which one should win?",
 	"detailHandoffKeepMine": "Keep this device",
-	"detailHandoffKeepOther": "Use the other device"
+	"detailHandoffKeepOther": "Use the other device",
+	"pluginExecutorTitle": "Extension executor",
+	"pluginExecutorDeclarativeOnly": "Declarative only: a verified plan is interpreted by Hutatsu; third-party code is never run.",
+	"pluginExecutorStatusIdle": "Idle",
+	"pluginExecutorStatusRunning": "Running",
+	"pluginExecutorStatusSucceeded": "Succeeded",
+	"pluginExecutorStatusFailed": "Failed",
+	"pluginExecutorStatusBlocked": "Blocked",
+	"pluginExecutorLastOperation": "Last operation",
+	"pluginExecutorOperationSearch": "Search",
+	"pluginExecutorOperationDetail": "Detail",
+	"pluginExecutorOperationEpisodes": "Episodes"
 }

@@ -14,6 +14,7 @@ library;
 import 'dart:convert';
 
 import 'hutatsu_plugin_manifest.dart';
+import 'hutatsu_plugin_operations.dart';
 import 'hutatsu_plugin_strict_json.dart';
 
 /// Batas ukuran byte entry deklaratif.
@@ -30,8 +31,11 @@ class HutatsuPluginEntry {
     required this.kind,
     required List<HutatsuPluginCapability> hooks,
     Map<String, bool> provides = const {},
+    Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
+        operations = const {},
   })  : hooks = List.unmodifiable(hooks),
-        provides = Map.unmodifiable(provides);
+        provides = Map.unmodifiable(provides),
+        operations = Map.unmodifiable(operations);
 
   final int schemaVersion;
   final String id;
@@ -45,6 +49,12 @@ class HutatsuPluginEntry {
   /// Deklarasi fitur boolean (mis. poster/rating/lirik);
   /// data saja, tidak pernah dieksekusi.
   final Map<String, bool> provides;
+
+  /// Operasi deklaratif search/detail/episodes (Tahap
+  /// 3.1); kosong berarti entry lama tanpa operasi dan
+  /// executor menolak operasi apa pun fail-closed.
+  final Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
+      operations;
 }
 
 enum HutatsuPluginEntryReject {
@@ -67,6 +77,7 @@ enum HutatsuPluginEntryReject {
   unknownHook,
   credentialHook,
   badProvides,
+  badOperations,
   identityMismatch,
   hookNotInManifest,
 }
@@ -88,6 +99,7 @@ const Set<String> _entryFields = {
   'runtime',
   'hooks',
   'provides',
+  'operations',
 };
 
 const Set<String> _requiredEntryFields = {
@@ -216,6 +228,23 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
       provides[entry.key] = entry.value as bool;
     }
   }
+  var operations =
+      const <HutatsuPluginOperationKind, HutatsuPluginOperationSpec>{};
+  if (map.containsKey('operations')) {
+    // Operasi katalog/pencarian hanya untuk jenis
+    // extension; hook wajibnya diperiksa parser operasi.
+    if (kind != HutatsuPluginKind.extension) {
+      return rejected(HutatsuPluginEntryReject.badOperations);
+    }
+    final parsed = hutatsuPluginParseOperations(
+      map['operations'],
+      hooks,
+    );
+    if (parsed == null) {
+      return rejected(HutatsuPluginEntryReject.badOperations);
+    }
+    operations = parsed;
+  }
   return HutatsuPluginEntryResult.ok(
     HutatsuPluginEntry(
       schemaVersion: schemaVersion,
@@ -224,6 +253,7 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
       kind: kind,
       hooks: hooks,
       provides: provides,
+      operations: operations,
     ),
   );
 }
@@ -290,6 +320,8 @@ String hutatsuPluginEntryRejectMessage(HutatsuPluginEntryReject reject) {
       'Plugin tidak boleh mengakses kredensial atau profil, ditolak.',
     HutatsuPluginEntryReject.badProvides =>
       'Deklarasi provides entry plugin tidak sah, ditolak.',
+    HutatsuPluginEntryReject.badOperations =>
+      'Operasi deklaratif entry plugin tidak sah, ditolak.',
     HutatsuPluginEntryReject.identityMismatch =>
       'Identitas entry plugin tidak sama dengan manifest, ditolak.',
     HutatsuPluginEntryReject.hookNotInManifest =>

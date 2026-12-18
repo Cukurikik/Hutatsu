@@ -13592,6 +13592,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use the other device'**
   String get detailHandoffKeepOther;
+
+  /// No description provided for @pluginExecutorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extension executor'**
+  String get pluginExecutorTitle;
+
+  /// No description provided for @pluginExecutorDeclarativeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Declarative only: a verified plan is interpreted by Hutatsu; third-party code is never run.'**
+  String get pluginExecutorDeclarativeOnly;
+
+  /// No description provided for @pluginExecutorStatusIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle'**
+  String get pluginExecutorStatusIdle;
+
+  /// No description provided for @pluginExecutorStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get pluginExecutorStatusRunning;
+
+  /// No description provided for @pluginExecutorStatusSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Succeeded'**
+  String get pluginExecutorStatusSucceeded;
+
+  /// No description provided for @pluginExecutorStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get pluginExecutorStatusFailed;
+
+  /// No description provided for @pluginExecutorStatusBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get pluginExecutorStatusBlocked;
+
+  /// No description provided for @pluginExecutorLastOperation.
+  ///
+  /// In en, this message translates to:
+  /// **'Last operation'**
+  String get pluginExecutorLastOperation;
+
+  /// No description provided for @pluginExecutorOperationSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get pluginExecutorOperationSearch;
+
+  /// No description provided for @pluginExecutorOperationDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail'**
+  String get pluginExecutorOperationDetail;
+
+  /// No description provided for @pluginExecutorOperationEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get pluginExecutorOperationEpisodes;
 }
 
 class _AppLocalizationsDelegate
