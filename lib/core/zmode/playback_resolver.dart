@@ -151,6 +151,9 @@ class ProgressiveResolve {
   final bool done;
 }
 
+/// One cached winner: the source episode it resolved to and its match.
+typedef _Winner = ({EpisodeUrl episodeUrl, SourceId sourceId, SourceMatch match});
+
 /// Sweeps installed video sources at play time until one can serve streams for
 /// a metadata episode. Winner is cached for [polledSources] and next-episode
 /// prefetch on the same session.
@@ -217,8 +220,7 @@ class PlaybackResolver {
   ///
   /// The winning match is kept too, so [resolveProgressive] can replay it
   /// without re-sweeping.
-  final Map<String, ({EpisodeUrl episodeUrl, SourceId sourceId, SourceMatch match})>
-  _winners = {};
+  final Map<String, _Winner> _winners = {};
 
   static String _winKey(EpisodeUrl zmEpisodeUrl, String category) =>
       '$zmEpisodeUrl|$category';
@@ -234,6 +236,18 @@ class PlaybackResolver {
   /// guess revives the running warm instead of duplicating it.
   final Set<String> _speculativeWinners = {};
   final Map<String, _SpeculativeWarm> _speculativeWarms = {};
+
+  /// Identity of the current winner WRITE per key, plus the explicit
+  /// consumptions of that write. A guessed winner Play promoted
+  /// synchronously gets its provenance back only when the LAST
+  /// in-flight consumption lands nothing usable AND no consumption
+  /// of that same write ever succeeded: an identical winner (same
+  /// episode url, same source) another Play already consumed — or
+  /// an explicit sweep re-wrote — must never be re-marked
+  /// speculative by a slower empty/aborted consumption, or a
+  /// Detail cancel would drop the winner that Play is using.
+  final Map<String, Object> _winnerWriteIds = {};
+  final Map<String, _WinnerConsumption> _winnerConsumptions = {};
 
   /// In-flight resolves keyed by metadata episode url.
   final Map<String, Future<ResolvedPlayback>> _inFlight = {};
@@ -361,8 +375,7 @@ class PlaybackResolver {
   }) {
     final key = _winKey(zmEpisodeUrl, category);
     (_unplayable[key] ??= <String>{}).add(sourceId);
-    _winners.remove(key);
-    _speculativeWinners.remove(key);
+    _dropWinner(key);
     _noSource.remove(key);
     ErrorReporting.debug(
       '[playback] markSourceUnplayable · $sourceId for $zmEpisodeUrl '
@@ -568,13 +581,30 @@ class PlaybackResolver {
         if (gen != _sweepGen) throw const PlaybackAborted();
         final warmedWinner = _winners[flightKey];
         if (warmed.isNotEmpty && warmedWinner != null) {
-          _speculativeWinners.remove(flightKey);
+          final consumption = _beginWinnerConsumption(flightKey);
           // Through the explicit path, so the resolved-stream entry
           // is promoted out of guesshood with the winner.
-          final streams = await _sources.sources(
-            warmedWinner.episodeUrl,
-            sourceId: warmedWinner.sourceId,
-            fast: true,
+          final List<VideoSource> streams;
+          try {
+            streams = await _sources.sources(
+              warmedWinner.episodeUrl,
+              sourceId: warmedWinner.sourceId,
+              fast: true,
+            );
+          } catch (_) {
+            _finishWinnerConsumption(
+              flightKey,
+              warmedWinner,
+              consumption,
+              consumed: false,
+            );
+            rethrow;
+          }
+          _finishWinnerConsumption(
+            flightKey,
+            warmedWinner,
+            consumption,
+            consumed: streams.isNotEmpty,
           );
           if (streams.isNotEmpty) {
             yield ProgressiveResolve(
@@ -601,7 +631,7 @@ class PlaybackResolver {
       // the provenance only after the streams land left a window in
       // which a Detail cancel dropped the winner (and its resolved
       // entry) from underneath the Play that was using it.
-      final wasSpeculative = _speculativeWinners.remove(flightKey);
+      final consumption = _beginWinnerConsumption(flightKey);
       // A cached winner is resolved on the foreground Play path. Race the
       // provider call with the sweep abort so leaving the player does not
       // wait for a slow native/network lookup to return.
@@ -614,15 +644,32 @@ class PlaybackResolver {
           ),
         ]);
       } catch (_) {
-        // Nothing was consumed: hand the provenance back so a later
-        // cancel can still drop the unused guess.
-        if (wasSpeculative) _restoreSpeculativeWinner(flightKey, hit);
+        // Nothing was consumed by THIS Play: provenance returns
+        // only if no other consumption of this winner write is
+        // running or already succeeded (see _finishWinnerConsumption).
+        _finishWinnerConsumption(
+          flightKey,
+          hit,
+          consumption,
+          consumed: false,
+        );
         rethrow;
       }
       if (gen != _sweepGen) {
-        if (wasSpeculative) _restoreSpeculativeWinner(flightKey, hit);
+        _finishWinnerConsumption(
+          flightKey,
+          hit,
+          consumption,
+          consumed: false,
+        );
         throw const PlaybackAborted();
       }
+      _finishWinnerConsumption(
+        flightKey,
+        hit,
+        consumption,
+        consumed: streams.isNotEmpty,
+      );
       if (streams.isNotEmpty) {
         yield ProgressiveResolve(
           match: hit.match,
@@ -634,8 +681,7 @@ class PlaybackResolver {
       }
       // Stale winner: serves nothing anymore. Drop it and sweep fresh rather
       // than handing playback an empty list.
-      _winners.remove(flightKey);
-      _speculativeWinners.remove(flightKey);
+      _dropWinner(flightKey);
     }
     final t = await _titleLookup(p.show);
     // Explicit per-title and kind-wide choices both mean use this source, not
@@ -711,12 +757,15 @@ class PlaybackResolver {
       if (!winnerWritten) {
         winnerWritten = true;
         firstHit = attempt;
-        _winners[_winKey(zmEpisodeUrl, category)] = (
-          episodeUrl: attempt.episodeUrl,
-          sourceId: attempt.match.sourceId,
-          match: attempt.match,
+        _writeWinner(
+          _winKey(zmEpisodeUrl, category),
+          (
+            episodeUrl: attempt.episodeUrl,
+            sourceId: attempt.match.sourceId,
+            match: attempt.match,
+          ),
+          speculative: false,
         );
-        _speculativeWinners.remove(_winKey(zmEpisodeUrl, category));
         if (!attempt.match.pinned) {
           await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
           await _scores?.bump(EntityId(attempt.match.sourceId));
@@ -1133,12 +1182,15 @@ class PlaybackResolver {
         // Written here rather than inside _tryCandidate so an abandoned
         // (timed-out) candidate that finishes later can never overwrite the
         // winner of the source we actually settled on.
-        _winners[_winKey(zmEpisodeUrl, category)] = (
-          episodeUrl: attempt.episodeUrl,
-          sourceId: attempt.match.sourceId,
-          match: attempt.match,
+        _writeWinner(
+          _winKey(zmEpisodeUrl, category),
+          (
+            episodeUrl: attempt.episodeUrl,
+            sourceId: attempt.match.sourceId,
+            match: attempt.match,
+          ),
+          speculative: false,
         );
-        _speculativeWinners.remove(_winKey(zmEpisodeUrl, category));
         // Per-title only — remembered for THIS show's own re-ranking (see
         // `_orderedCandidates`). This must never write the kind-wide
         // `ZSourcePrefs` default: that's an explicit, rare user choice (the
@@ -1237,12 +1289,29 @@ class PlaybackResolver {
         }
         final warmedWinner = _winners[key];
         if (warmed.isNotEmpty && warmedWinner != null) {
-          _speculativeWinners.remove(key);
-          return _sources.sources(
-            warmedWinner.episodeUrl,
-            sourceId: warmedWinner.sourceId,
-            fast: true,
-          );
+          final consumption = _beginWinnerConsumption(key);
+          try {
+            final streams = await _sources.sources(
+              warmedWinner.episodeUrl,
+              sourceId: warmedWinner.sourceId,
+              fast: true,
+            );
+            _finishWinnerConsumption(
+              key,
+              warmedWinner,
+              consumption,
+              consumed: streams.isNotEmpty,
+            );
+            return streams;
+          } catch (_) {
+            _finishWinnerConsumption(
+              key,
+              warmedWinner,
+              consumption,
+              consumed: false,
+            );
+            rethrow;
+          }
         }
         // Matched source had nothing: the explicit caller keeps its
         // sweep fallback below.
@@ -1258,19 +1327,22 @@ class PlaybackResolver {
       // resolve must not drop the winner or its resolved entry.
       // Provenance returns if nothing usable lands, so a later
       // cancel can still drop the unused guess.
-      final wasSpeculative = _speculativeWinners.remove(key);
+      final consumption = _beginWinnerConsumption(key);
       try {
         final streams = await _sources.sources(
           hit.episodeUrl,
           sourceId: hit.sourceId,
           fast: fast,
         );
-        if (streams.isEmpty && wasSpeculative) {
-          _restoreSpeculativeWinner(key, hit);
-        }
+        _finishWinnerConsumption(
+          key,
+          hit,
+          consumption,
+          consumed: streams.isNotEmpty,
+        );
         return streams;
       } catch (_) {
-        if (wasSpeculative) _restoreSpeculativeWinner(key, hit);
+        _finishWinnerConsumption(key, hit, consumption, consumed: false);
         rethrow;
       }
     }
@@ -1298,7 +1370,9 @@ class PlaybackResolver {
       return (sources: const <VideoSource>[], done: true);
     }
     // The player is polling this winner's mirrors: explicit playback.
-    _speculativeWinners.remove(key);
+    // Marked consumed synchronously, so a slower empty consumption
+    // of the same winner write cannot re-mark it speculative.
+    _markWinnerConsumed(key);
     return _sources.polledSources(winner.episodeUrl, sourceId: winner.sourceId);
   }
 
@@ -1326,8 +1400,7 @@ class PlaybackResolver {
     final winners = _winners.keys.where(mine).toList();
     final misses = _noSource.keys.where(mine).toList();
     for (final k in winners) {
-      _winners.remove(k);
-      _speculativeWinners.remove(k);
+      _dropWinner(k);
     }
     for (final k in misses) {
       _noSource.remove(k);
@@ -1346,20 +1419,98 @@ class PlaybackResolver {
     }
   }
 
-  /// Hand speculative provenance back to [hit] after a Play
-  /// consumption that landed nothing usable. Only while the cached
-  /// winner is still that same guess: a winner another sweep wrote
-  /// meanwhile is explicit and must never be re-marked.
-  void _restoreSpeculativeWinner(
+  /// Write [winner] as a new generation for [key]: consumptions of
+  /// an older write (even an identical episode url + source) can
+  /// no longer restore provenance onto this one.
+  void _writeWinner(
     String key,
-    ({EpisodeUrl episodeUrl, SourceId sourceId, SourceMatch match}) hit,
-  ) {
+    _Winner winner, {
+    required bool speculative,
+  }) {
+    _winners[key] = winner;
+    _winnerWriteIds[key] = Object();
+    _winnerConsumptions.remove(key);
+    if (speculative) {
+      _speculativeWinners.add(key);
+    } else {
+      _speculativeWinners.remove(key);
+    }
+  }
+
+  /// Drop the cached winner for [key] with its write identity and
+  /// consumption state. A consumption still in flight finishes
+  /// against a missing/changed write and restores nothing.
+  void _dropWinner(String key) {
+    _winners.remove(key);
+    _speculativeWinners.remove(key);
+    _winnerWriteIds.remove(key);
+    _winnerConsumptions.remove(key);
+  }
+
+  /// Begin an explicit consumption of the winner cached at [key],
+  /// promoting it out of guesshood synchronously (before any
+  /// await) and refcounting it against other consumptions of the
+  /// same write. Every Play path that uses the cached winner —
+  /// [sources], [resolveProgressive] (warm join and hit),
+  /// [polledSources] — goes through here, so a slower empty
+  /// consumption can tell whether another Play is using, or has
+  /// already used, the identical winner.
+  _WinnerConsumption _beginWinnerConsumption(String key) {
+    final writeId = _winnerWriteIds[key] ??= Object();
+    var consumption = _winnerConsumptions[key];
+    if (consumption == null || !identical(consumption.writeId, writeId)) {
+      consumption = _WinnerConsumption(
+        writeId,
+        wasSpeculative: _speculativeWinners.contains(key),
+      );
+      _winnerConsumptions[key] = consumption;
+    }
+    consumption.inFlight++;
+    _speculativeWinners.remove(key);
+    return consumption;
+  }
+
+  /// End one consumption begun by [_beginWinnerConsumption].
+  /// Speculative provenance returns to [hit] only when this was
+  /// the last in-flight consumption of that winner write, no
+  /// consumption of the write ever succeeded, no explicit sweep
+  /// for the key is still running, and the cached winner is
+  /// still that same write — never merely an identical one an
+  /// explicit sweep re-wrote meanwhile.
+  void _finishWinnerConsumption(
+    String key,
+    _Winner hit,
+    _WinnerConsumption consumption, {
+    required bool consumed,
+  }) {
+    consumption.inFlight--;
+    if (consumed) consumption.consumed = true;
+    if (consumption.inFlight > 0 ||
+        consumption.consumed ||
+        !consumption.wasSpeculative ||
+        _inFlight.containsKey(key)) {
+      return;
+    }
     final current = _winners[key];
     if (current != null &&
         current.episodeUrl == hit.episodeUrl &&
-        current.sourceId == hit.sourceId) {
+        current.sourceId == hit.sourceId &&
+        identical(_winnerWriteIds[key], consumption.writeId)) {
       _speculativeWinners.add(key);
     }
+  }
+
+  /// Mark the winner at [key] consumed outright (polling mirrors
+  /// is explicit playback even if the poll itself lands empty),
+  /// so no slower empty consumption can re-mark it speculative.
+  void _markWinnerConsumed(String key) {
+    final winner = _winners[key];
+    if (winner == null) {
+      _speculativeWinners.remove(key);
+      return;
+    }
+    final consumption = _beginWinnerConsumption(key);
+    _finishWinnerConsumption(key, winner, consumption, consumed: true);
   }
 
   /// Drop every cached winner for [c] — the whole show, not one episode.
@@ -1402,8 +1553,7 @@ class PlaybackResolver {
       if (warm.future == null) _speculativeWarms.remove(entry.key);
     }
     for (final k in winners) {
-      _winners.remove(k);
-      _speculativeWinners.remove(k);
+      _dropWinner(k);
     }
     for (final k in misses) {
       _noSource.remove(k);
@@ -1650,8 +1800,8 @@ class PlaybackResolver {
     cancelPrefetchedMatched(zmEpisodeUrl, category: category);
     // A promoted warm makes the cancel above a no-op for the winner;
     // the landed guess still has to go.
-    if (_winners[key] != null && _speculativeWinners.remove(key)) {
-      _winners.remove(key);
+    if (_winners[key] != null && _speculativeWinners.contains(key)) {
+      _dropWinner(key);
       if (winner != null) {
         _sources.cancelPrefetch(winner.episodeUrl, sourceId: winner.sourceId);
       }
@@ -1800,17 +1950,16 @@ class PlaybackResolver {
       // cannot drop an explicit Play winner (or another warm's).
       return streams;
     }
-    _winners[key] = (
-      episodeUrl: EpisodeUrl(ep.url),
-      sourceId: match.sourceId,
-      match: match,
+    _writeWinner(
+      key,
+      (
+        episodeUrl: EpisodeUrl(ep.url),
+        sourceId: match.sourceId,
+        match: match,
+      ),
+      speculative: !warm.promoted,
     );
     warm.wroteWinner = true;
-    if (warm.promoted) {
-      _speculativeWinners.remove(key);
-    } else {
-      _speculativeWinners.add(key);
-    }
     return streams;
   }
 
@@ -1838,10 +1987,10 @@ class PlaybackResolver {
     if (warm != null &&
         (sourceId == null || warm.sourceId == sourceId)) {
       _cancelWarm(key, warm);
-    } else if (winner != null && _speculativeWinners.remove(key)) {
+    } else if (winner != null && _speculativeWinners.contains(key)) {
       // Old plan's guessed winner, newer warm already running: drop
       // the winner without tombstoning the newer guess.
-      _winners.remove(key);
+      _dropWinner(key);
       _sources.cancelPrefetch(winner.episodeUrl, sourceId: winner.sourceId);
     }
     if (warm != null &&
@@ -1859,11 +2008,11 @@ class PlaybackResolver {
         winner != null &&
         winner.sourceId == warm.sourceId &&
         winner.episodeUrl == warm.episodeUrl &&
-        _speculativeWinners.remove(key)) {
+        _speculativeWinners.contains(key)) {
       // Only a winner this very warm wrote (and nobody promoted
       // since) is dropped. An explicit sweep winner that landed
       // during the warm — or another warm's guess — survives.
-      _winners.remove(key);
+      _dropWinner(key);
       _sources.cancelPrefetch(winner.episodeUrl, sourceId: winner.sourceId);
     } else if (warm.wroteWinner &&
         winner != null &&
@@ -1986,12 +2135,21 @@ class PlaybackResolver {
     final m = probe.match;
     if (url == null || m == null) return;
     _noSource.remove(zmEpisodeUrl);
-    _winners[zmEpisodeUrl] = (episodeUrl: url, sourceId: m.sourceId, match: m);
-    // A hand-picked source is explicit: no speculative cancel may
-    // drop this winner or a warm Play has now taken over.
-    _speculativeWinners.removeWhere(
-      (k) => k == zmEpisodeUrl || k.startsWith('$zmEpisodeUrl|'),
+    _writeWinner(
+      zmEpisodeUrl,
+      (episodeUrl: url, sourceId: m.sourceId, match: m),
+      speculative: false,
     );
+    // A hand-picked source is explicit: no speculative cancel may
+    // drop this winner or a warm Play has now taken over. Category
+    // winners for the same episode are marked consumed too, not
+    // merely un-flagged, so a slower empty consumption of an
+    // identical one cannot hand its provenance back.
+    for (final k in {..._winners.keys, ..._speculativeWinners}) {
+      if (k == zmEpisodeUrl || k.startsWith('$zmEpisodeUrl|')) {
+        _markWinnerConsumed(k);
+      }
+    }
     for (final entry in _speculativeWarms.entries) {
       if (entry.key == zmEpisodeUrl ||
           entry.key.startsWith('$zmEpisodeUrl|')) {
@@ -2197,6 +2355,20 @@ class SourceProbe {
   bool get hasEpisode => episodeUrl != null;
 }
 
+
+/// Explicit consumptions of one winner write (see
+/// [PlaybackResolver._beginWinnerConsumption]): how many are
+/// still in flight, whether the write began as a guess, and
+/// whether any consumption of it ever landed usable streams.
+class _WinnerConsumption {
+  _WinnerConsumption(this.writeId, {required this.wasSpeculative});
+
+  /// Identity of the winner write these consumptions belong to.
+  final Object writeId;
+  final bool wasSpeculative;
+  int inFlight = 0;
+  bool consumed = false;
+}
 
 /// One speculative matched-source warm: which source it guessed, the
 /// source episode URL once known, and whether a cancel tombstoned it
