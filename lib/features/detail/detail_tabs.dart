@@ -803,12 +803,20 @@ class _OverviewTab extends StatelessWidget {
     this.score,
     this.onRetryExtras,
     this.loading = false,
+    this.extrasMissing = false,
   });
 
   /// Called once, a moment after loading ends with no cast or relations at all,
   /// so a request that failed gets a second chance. Null in places that do not
   /// want that.
   final VoidCallback? onRetryExtras;
+
+  /// The fetched extras (cast/relations/seasons in state) are all empty.
+  /// Keyed on state, not on the rows drawn: plain source cast names fill
+  /// the cast row without any fetch, and keying retry on the row would
+  /// block the one retry that loads relations/badges after the adult
+  /// gate opens.
+  final bool extrasMissing;
 
   /// The facts for the top row: release year, run time, and — when found — the
   /// age tag and IMDb score. [score] (out of 100, from the anime trackers) stands
@@ -1073,11 +1081,7 @@ class _OverviewTab extends StatelessWidget {
                 ],
               ),
             ),
-          if (!loading &&
-              onRetryExtras != null &&
-              cast.isEmpty &&
-              relations.isEmpty &&
-              seasons.isEmpty)
+          if (!loading && onRetryExtras != null && extrasMissing)
             _RetryOnce(onRetry: onRetryExtras!),
           _header(context, context.l10n.details),
           details,

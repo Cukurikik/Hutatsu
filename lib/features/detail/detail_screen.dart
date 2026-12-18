@@ -2997,6 +2997,10 @@ class _DetailViewState extends State<_DetailView>
               runtimeMins: detail.durationMins,
               badges: allowed ? state.badges : null,
               onRetryExtras: allowed ? cubit.retryExtras : null,
+              extrasMissing:
+                  state.cast.isEmpty &&
+                  state.relations.isEmpty &&
+                  state.seasons.isEmpty,
               score: detail.score,
               // Tappable only on a metadata title, same rule the old
               // Details tab used.

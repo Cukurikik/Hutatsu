@@ -160,11 +160,13 @@ void main() {
         MediaRelation(title: 'Alt', relation: 'Alternative version'),
         MediaRelation(title: 'Parent', relation: 'Parent story'),
         MediaRelation(title: 'Full', relation: 'Full story'),
+        MediaRelation(title: 'AltSet', relation: 'Alternative setting'),
       ]);
       expect(out.map((r) => r.title), [
         'Parent',
         'Orig',
         'Alt',
+        'AltSet',
         'Full',
         'Comp',
         'Inside',

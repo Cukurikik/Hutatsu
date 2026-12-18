@@ -1322,11 +1322,16 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                   // Cast and relations came back empty (the lookup services
                   // refuse or time out now and then): ask once more, like the
                   // phone's Overview does.
+                  // Keyed on fetched state, not the drawn rows: plain
+                  // source cast names fill the row without a fetch and
+                  // must not block the retry that loads relations after
+                  // the adult gate opens.
                   if (extrasAllowed &&
                       !state.extrasLoading &&
                       !state.episodesLoading &&
-                      cast.isEmpty &&
-                      related.isEmpty)
+                      state.cast.isEmpty &&
+                      state.relations.isEmpty &&
+                      state.seasons.isEmpty)
                     _RetryOnce(
                       onRetry: context.read<DetailCubit>().retryExtras,
                     ),
