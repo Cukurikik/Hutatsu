@@ -8,7 +8,6 @@ import '../../features/companion/apple_companion.dart';
 import '../../features/companion/remote_session.dart';
 
 import '../app_intents/app_intent_link.dart';
-import '../models/media_detail.dart';
 import '../playback/playback_prefs.dart';
 import '../playback/resume_store.dart';
 import '../repository/catalogue_repository.dart';
@@ -418,19 +417,32 @@ class OpenLinkService with WidgetsBindingObserver {
     } catch (_) {
       adultAllowed = false;
     }
+    // The source's own NSFW flag, from the same all-ecosystem
+    // set the widget/Spotlight gates read: a flagged source is
+    // adult evidence however clean the detail looks. An
+    // unreadable flag set fails closed as flagged, so the
+    // title then needs its ecosystem switch to autoplay.
+    var sourceNsfw = true;
+    try {
+      sourceNsfw = allEcosystemNsfwSourceIds().contains(sourceId);
+    } catch (_) {
+      sourceNsfw = true;
+    }
     return ContinueGateSnapshot(
       identityLoaded: identityLoaded,
       isKids: isKids,
       incognito: IncognitoMode.on,
       identityKey: identityKey,
       adultAllowed: adultAllowed,
+      sourceNsfw: sourceNsfw,
     );
   }
 
-  /// A classification resolve already in flight: a second
-  /// Continue tap (Siri repeat, widget double-tap) must not
-  /// stack a second player on top of the first.
-  bool _continueResolving = false;
+  /// One external Continue tap at a time, bare and titled
+  /// alike: a second tap while a resolve is in flight (Siri
+  /// repeat, widget double-tap) or while the player a Continue
+  /// tap opened is still up must not stack a second player.
+  final ContinueTapGuard _continueGuard = ContinueTapGuard();
 
   /// "Continue watching" (Siri/Shortcuts, and the home/lock
   /// widget's bare `hutatsu://continue` tap): plays the most
@@ -456,7 +468,7 @@ class OpenLinkService with WidgetsBindingObserver {
       }
       return;
     }
-    if (_continueResolving) return;
+    if (_continueGuard.busy) return;
     final entry = _sensitiveSurfaceBlocked || !sl.isRegistered<WatchHistory>()
         ? null
         : sl<WatchHistory>().recent(limit: 1).firstOrNull;
@@ -466,100 +478,58 @@ class OpenLinkService with WidgetsBindingObserver {
       );
       return;
     }
-    _continueResolving = true;
+    openContinueEntry(entry);
+  }
+
+  /// The titled Continue tap (Android widget resume
+  /// link, routed by Home after it
+  /// matched [entry] in the ACTIVE profile's history): the
+  /// link names a title, which proves nothing — a stale widget
+  /// snapshot or another app can forge it — so it runs the
+  /// exact same resolve as the bare link (fresh classification
+  /// incl. the source's NSFW flag, gate snapshot, ecosystem
+  /// switch), with the same honest Detail fallback. Kids,
+  /// incognito and an unloaded identity open nothing.
+  void openContinueEntry(HistoryEntry entry) {
+    if (rootNavigatorKey.currentState == null) return;
+    if (!_continueGuard.tryBeginResolve()) return;
     unawaited(
-      _resolveContinue(entry).whenComplete(() {
-        _continueResolving = false;
-      }),
+      _resolveContinue(entry).whenComplete(_continueGuard.endResolve),
     );
   }
 
-  /// Resolves [entry]'s classification, then plays, falls back
-  /// to Detail, or opens nothing — re-reading the gate after
-  /// the fetch, so a profile/account/Kids/incognito/adult-
-  /// switch flip during the resolve can never let the play (or
-  /// a Detail naming the previous identity's title) through.
+  /// Resolves [entry]'s classification through the shared
+  /// [resolveContinueTarget], then plays, falls back to
+  /// Detail, or opens nothing. The gate is re-read after the
+  /// fetch inside the resolver, so a profile/account/Kids/
+  /// incognito/adult-switch/NSFW-flag flip during the resolve
+  /// can never let the play (or a Detail naming the previous
+  /// identity's title) through.
   Future<void> _resolveContinue(HistoryEntry entry) async {
-    final gateBefore = _continueGate(entry.sourceId);
-    final entryComplete =
-        entry.showUrl.isNotEmpty &&
-        entry.sourceId.isNotEmpty &&
-        (entry.episodeId.isNotEmpty || entry.episodeNumber != null);
-    final sourceInstalled = _sourceInstalled(entry.sourceId);
-    MediaDetail? detail;
-    var episodeIndex = -1;
-    if (!gateBefore.blocked &&
-        entryComplete &&
-        sourceInstalled &&
-        sl.isRegistered<CatalogueRepository>()) {
-      var timedOut = false;
-      try {
-        detail = await sl<CatalogueRepository>()
-            .detail(
+    final outcome = await resolveContinueTarget(
+      gate: () => _continueGate(entry.sourceId),
+      entryComplete:
+          entry.showUrl.isNotEmpty &&
+          entry.sourceId.isNotEmpty &&
+          (entry.episodeId.isNotEmpty || entry.episodeNumber != null),
+      sourceInstalled: _sourceInstalled(entry.sourceId),
+      playerReady: () => sl.isRegistered<ResumeStore>(),
+      fetchDetail: sl.isRegistered<CatalogueRepository>()
+          ? (abandoned) => sl<CatalogueRepository>().detail(
               WebUrl(entry.showUrl),
               category: entry.category,
               sourceId: entry.sourceId,
-              // A gate flip abandons the queued provider work
-              // instead of holding the serialized queue for an
-              // answer that may no longer open anything.
-              abandoned: () =>
-                  timedOut || _continueGate(entry.sourceId) != gateBefore,
+              abandoned: abandoned,
             )
-            .timeout(
-              const Duration(seconds: 10),
-              onTimeout: () {
-                timedOut = true;
-                throw TimeoutException('continue classification');
-              },
-            );
-        episodeIndex = continueEpisodeIndex(
-          detail.episodes,
-          episodeId: entry.episodeId,
-          episodeNumber: entry.episodeNumber,
-        );
-        // A reading-type detail must never reach the video
-        // player (the Detail guard, mirrored): Detail's own
-        // Continue routes it to the reader. An episode the
-        // catalogue already knows is unavailable likewise
-        // stays on Detail, which offers the source sweep
-        // instead of dropping the viewer into a failing player.
-        if (detail.type == ProviderType.manga ||
-            detail.type == ProviderType.novel ||
-            (episodeIndex >= 0 &&
-                !detail.episodes[episodeIndex].available)) {
-          episodeIndex = -1;
-        }
-      } catch (_) {
-        // Fetch failed or timed out: Detail is the honest
-        // fallback — it shows its own loader and error state.
-        detail = null;
-        episodeIndex = -1;
-      }
-    }
-    final gateAfter = _continueGate(entry.sourceId);
+          : null,
+      episodeId: entry.episodeId,
+      episodeNumber: entry.episodeNumber,
+    );
     final nav = rootNavigatorKey.currentState;
     if (nav == null) return;
-    // The identity/gate moved under the resolve: nothing opens
-    // — not even Detail, which would name the previous
-    // identity's title under the new one.
-    final gateFlipped = gateAfter != gateBefore;
-    final decision = gateFlipped
-        ? ContinueDecision.blocked
-        : decideContinue(
-            gate: gateAfter,
-            classification: detail == null
-                ? ContinueClassification.unknown
-                : classifyContinueTarget(
-                    isAdult: detail.isAdult,
-                    genres: detail.genres,
-                    title: detail.title,
-                    englishTitle: detail.englishTitle,
-                  ),
-            entryComplete: entryComplete,
-            sourceInstalled: sourceInstalled,
-            hasEpisodeMatch: episodeIndex >= 0,
-            playerReady: sl.isRegistered<ResumeStore>(),
-          );
+    final detail = outcome.detail;
+    final episodeIndex = outcome.episodeIndex;
+    final decision = outcome.decision;
     switch (decision) {
       case ContinueDecision.blocked:
         ErrorReporting.showError(
@@ -588,43 +558,45 @@ class OpenLinkService with WidgetsBindingObserver {
       case ContinueDecision.play:
         final resolved = detail!;
         final repo = sl<CatalogueRepository>();
-        nav.pushPlayer<void>(
-          PlayerRouteArgs(
-            builder: (_) => PlayerScreen(
-              sourceId: entry.sourceId,
-              episodes: resolved.episodes,
-              startIndex: episodeIndex,
-              resumeEpisodeId: entry.episodeId,
-              resumeEpisodeNumber: entry.episodeNumber,
-              resumePosition: entry.finished
-                  ? Duration.zero
-                  : entry.position,
-              resume: sl<ResumeStore>(),
-              resolveSources: (u) =>
-                  repo.sources(u, sourceId: entry.sourceId, fast: true),
-              pollSources: (u) =>
-                  repo.polledSources(u, sourceId: entry.sourceId),
-              history: sl<WatchHistory>(),
-              showTitle: resolved.title,
-              showGenres: resolved.genres,
-              showIsAdult: resolved.isAdult,
-              showDescription: resolved.description,
-              cover: resolved.cover ?? entry.cover,
-              coverHeaders: resolved.coverHeaders ?? entry.coverHeaders,
-              showUrl: entry.showUrl,
-              category: entry.category,
-              malId: resolved.malId ?? entry.malId,
-              scrobbleTitle: resolved.type == ProviderType.anime
-                  ? resolved.title
-                  : (entry.malId != null ? entry.showTitle : null),
-              tmdbId: resolved.tmdbId,
-              tmdbIsTv: resolved.tmdbIsTv,
+        _continueGuard.trackPlayer(
+          nav.pushPlayer<void>(
+            PlayerRouteArgs(
+              builder: (_) => PlayerScreen(
+                sourceId: entry.sourceId,
+                episodes: resolved.episodes,
+                startIndex: episodeIndex,
+                resumeEpisodeId: entry.episodeId,
+                resumeEpisodeNumber: entry.episodeNumber,
+                resumePosition: entry.finished
+                    ? Duration.zero
+                    : entry.position,
+                resume: sl<ResumeStore>(),
+                resolveSources: (u) =>
+                    repo.sources(u, sourceId: entry.sourceId, fast: true),
+                pollSources: (u) =>
+                    repo.polledSources(u, sourceId: entry.sourceId),
+                history: sl<WatchHistory>(),
+                showTitle: resolved.title,
+                showGenres: resolved.genres,
+                showIsAdult: resolved.isAdult,
+                showDescription: resolved.description,
+                cover: resolved.cover ?? entry.cover,
+                coverHeaders: resolved.coverHeaders ?? entry.coverHeaders,
+                showUrl: entry.showUrl,
+                category: entry.category,
+                malId: resolved.malId ?? entry.malId,
+                scrobbleTitle: resolved.type == ProviderType.anime
+                    ? resolved.title
+                    : (entry.malId != null ? entry.showTitle : null),
+                tmdbId: resolved.tmdbId,
+                tmdbIsTv: resolved.tmdbIsTv,
+              ),
+              nativeHandoff:
+                  PlatformInfo.system().isAndroid &&
+                  sl.isRegistered<PlaybackPrefs>() &&
+                  sl<PlaybackPrefs>().externalPlayerPackage ==
+                      PlaybackPrefs.androidPlayerId,
             ),
-            nativeHandoff:
-                PlatformInfo.system().isAndroid &&
-                sl.isRegistered<PlaybackPrefs>() &&
-                sl<PlaybackPrefs>().externalPlayerPackage ==
-                    PlaybackPrefs.androidPlayerId,
           ),
         );
     }

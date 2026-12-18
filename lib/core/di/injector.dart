@@ -204,6 +204,56 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 final GetIt sl = GetIt.instance;
 
+// Ronde 74 fix H2: sources PROVEN non-NSFW across every
+// ecosystem that carries a per-source flag. Anything not in
+// this set — NSFW-flagged anywhere, cs:, ecosystems without a
+// proof here, unknown ids — is never checked on iOS.
+Set<SourceId> iosKnownSafeSourceIds() => {
+  if (sl.isRegistered<ProviderRegistry>())
+    ...sl<ProviderRegistry>().knownSafeSourceIds(),
+  if (sl.isRegistered<AniyomiManager>())
+    for (final provider in sl<AniyomiManager>().allInstalled)
+      if (provider is AniyomiProvider && !provider.info.nsfw)
+        provider.sourceId,
+  if (sl.isRegistered<MihonManager>())
+    for (final provider in sl<MihonManager>().allInstalled)
+      if (!provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<KotatsuManager>())
+    for (final provider in sl<KotatsuManager>().allInstalled)
+      if (!provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<IReaderManager>())
+    for (final provider in sl<IReaderManager>().allInstalled)
+      if (!provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<TsundokuManager>())
+    for (final provider in sl<TsundokuManager>().allInstalled)
+      if (!provider.info.nsfw) provider.sourceId,
+};
+// Ronde 75 fix H2: NSFW flags from EVERY ecosystem, so a
+// conflicting flag anywhere vetoes a safe claim elsewhere
+// (widget allowlist, direct-continue classification). Top-
+// level so every surface reads the SAME set instead of
+// rebuilding its own copy and drifting.
+Set<SourceId> allEcosystemNsfwSourceIds() => {
+  if (sl.isRegistered<ProviderRegistry>())
+    ...sl<ProviderRegistry>().nsfwSourceIds(),
+  if (sl.isRegistered<AniyomiManager>())
+    for (final provider in sl<AniyomiManager>().allInstalled)
+      if (provider is AniyomiProvider && provider.info.nsfw)
+        provider.sourceId,
+  if (sl.isRegistered<MihonManager>())
+    for (final provider in sl<MihonManager>().allInstalled)
+      if (provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<KotatsuManager>())
+    for (final provider in sl<KotatsuManager>().allInstalled)
+      if (provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<IReaderManager>())
+    for (final provider in sl<IReaderManager>().allInstalled)
+      if (provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<TsundokuManager>())
+    for (final provider in sl<TsundokuManager>().allInstalled)
+      if (provider.info.nsfw) provider.sourceId,
+};
+
 /// Local sync ownership follows the visible account even while its session
 /// needs reconnecting. An unfinished auth restore may still use the session.
 UserId? localSyncUserId(AuthState state, UserId? sessionUserId) {
@@ -1937,53 +1987,6 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // wrapper over its Hive box, which is opened a few lines below, before any
   // check can run.
   sl.registerSingleton<EpisodeAlertLog>(EpisodeAlertLog(AnnouncementStore()));
-  // Ronde 74 fix H2: sources PROVEN non-NSFW across every
-  // ecosystem that carries a per-source flag. Anything not in
-  // this set — NSFW-flagged anywhere, cs:, ecosystems without a
-  // proof here, unknown ids — is never checked on iOS.
-  Set<SourceId> iosKnownSafeSourceIds() => {
-    if (sl.isRegistered<ProviderRegistry>())
-      ...sl<ProviderRegistry>().knownSafeSourceIds(),
-    if (sl.isRegistered<AniyomiManager>())
-      for (final provider in sl<AniyomiManager>().allInstalled)
-        if (provider is AniyomiProvider && !provider.info.nsfw)
-          provider.sourceId,
-    if (sl.isRegistered<MihonManager>())
-      for (final provider in sl<MihonManager>().allInstalled)
-        if (!provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<KotatsuManager>())
-      for (final provider in sl<KotatsuManager>().allInstalled)
-        if (!provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<IReaderManager>())
-      for (final provider in sl<IReaderManager>().allInstalled)
-        if (!provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<TsundokuManager>())
-      for (final provider in sl<TsundokuManager>().allInstalled)
-        if (!provider.info.nsfw) provider.sourceId,
-  };
-  // Ronde 75 fix H2: NSFW flags from EVERY ecosystem, so a
-  // conflicting flag anywhere vetoes a safe claim elsewhere in
-  // the widget allowlist below.
-  Set<SourceId> allEcosystemNsfwSourceIds() => {
-    if (sl.isRegistered<ProviderRegistry>())
-      ...sl<ProviderRegistry>().nsfwSourceIds(),
-    if (sl.isRegistered<AniyomiManager>())
-      for (final provider in sl<AniyomiManager>().allInstalled)
-        if (provider is AniyomiProvider && provider.info.nsfw)
-          provider.sourceId,
-    if (sl.isRegistered<MihonManager>())
-      for (final provider in sl<MihonManager>().allInstalled)
-        if (provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<KotatsuManager>())
-      for (final provider in sl<KotatsuManager>().allInstalled)
-        if (provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<IReaderManager>())
-      for (final provider in sl<IReaderManager>().allInstalled)
-        if (provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<TsundokuManager>())
-      for (final provider in sl<TsundokuManager>().allInstalled)
-        if (provider.info.nsfw) provider.sourceId,
-  };
   sl.registerSingleton<SubscriptionChecker>(
     SubscriptionChecker(
       sl<CatalogueRepository>(),

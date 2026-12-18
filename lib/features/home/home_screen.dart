@@ -41,6 +41,7 @@ import '../../core/reading/read_history.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/repository/source_repository.dart';
 import '../../core/privacy/incognito_mode.dart';
+import '../../core/share/open_link_service.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/tracker/tracker.dart';
@@ -762,8 +763,14 @@ class _HomeViewState extends State<_HomeView> {
           PlaybackPrefs.androidPlayerId;
 
   // The Continue Watching widget opens zangetsu://resume?s=<source>&id=<show>.
-  // Handled here because this is where Home's own resume lives, so a widget
-  // tap runs the very same path as tapping the card.
+  // Handled here only to match the named entry in the ACTIVE
+  // profile's history; the tap then runs the same gated
+  // resolve as the bare hutatsu://continue link (fresh
+  // classification, gate snapshot, adult switch, NSFW-flagged
+  // source veto, Detail fallback) — never Home's own in-app
+  // card resume, because a titled link proves nothing: a stale
+  // widget snapshot or another app can forge one naming an
+  // adult entry while its switch is off.
   static bool _widgetInitialHandled = false;
   static WebUrl? _lastWidgetLink;
   static DateTime _lastWidgetAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -806,7 +813,9 @@ class _HomeViewState extends State<_HomeView> {
         IncognitoMode.on ||
         !sl.isRegistered<ViewerProfileStore>() ||
         !sl<ViewerProfileStore>().isLoadedForCurrentUser ||
-        sl<ViewerProfileStore>().activeProfile.isKids;
+        sl<ViewerProfileStore>().activeProfile.isKids ||
+        // No gated resolve available: fail closed, naming nothing.
+        !sl.isRegistered<OpenLinkService>();
     if (widgetGateBlocked) {
       ErrorReporting.showError(context.l10n.siriNothingToContinue);
       return;
@@ -817,7 +826,7 @@ class _HomeViewState extends State<_HomeView> {
         .all()
         .where((e) => e.sourceId == source && e.showId == show)
         .firstOrNull;
-    if (entry != null) unawaited(_resume(entry));
+    if (entry != null) sl<OpenLinkService>().openContinueEntry(entry);
   }
 
   /// Resume from Continue Watching. Navigates to the player INSTANTLY; the

@@ -10,12 +10,14 @@ ContinueGateSnapshot gate({
   bool incognito = false,
   String identityKey = 'owner:adult',
   bool adultAllowed = false,
+  bool sourceNsfw = false,
 }) => ContinueGateSnapshot(
   identityLoaded: identityLoaded,
   isKids: isKids,
   incognito: incognito,
   identityKey: identityKey,
   adultAllowed: adultAllowed,
+  sourceNsfw: sourceNsfw,
 );
 
 ContinueDecision decide(
@@ -217,6 +219,7 @@ void main() {
         gate(identityKey: 'owner:other-adult'),
         gate(identityKey: 'other-owner:adult'),
         gate(adultAllowed: true),
+        gate(sourceNsfw: true),
       ]) {
         expect(after, isNot(before));
       }
@@ -273,5 +276,165 @@ void main() {
       );
     });
   });
-}
 
+  group('classifyContinueTarget review regressions', () {
+    ContinueClassification classify(
+      List<String> genres, {
+      bool sourceNsfw = false,
+      String? nativeTitle,
+      List<String> synonyms = const [],
+      List<String> tags = const [],
+    }) => classifyContinueTarget(
+      isAdult: false,
+      genres: genres,
+      title: 'A Show',
+      nativeTitle: nativeTitle,
+      synonyms: synonyms,
+      tags: tags,
+      sourceNsfw: sourceNsfw,
+    );
+
+    test('HIGH-1: NSFW-flagged source is adult however clean '
+        'the detail, and needs its switch to play', () {
+      final c = classify(const ['Action', 'Drama'], sourceNsfw: true);
+      expect(c, ContinueClassification.adult);
+      expect(decide(gate(sourceNsfw: true), c), ContinueDecision.detail);
+      expect(
+        decide(gate(sourceNsfw: true, adultAllowed: true), c),
+        ContinueDecision.play,
+      );
+    });
+
+    test('MEDIUM-1: weak genre evidence alone is unknown', () {
+      for (final genres in const [
+        ['Anime'],
+        ['Ongoing'],
+        ['TV'],
+        ['2024'],
+        ['Other'],
+        ['General'],
+        ['PG-13'],
+        ['16+'],
+        ['Ecchi'],
+        ['Harem'],
+        ['Foobar'],
+        ['Action', 'Foobar'],
+        ['Action', 'Ecchi'],
+        ['Action', '16+'],
+      ]) {
+        expect(
+          classify(genres),
+          ContinueClassification.unknown,
+          reason: '$genres',
+        );
+      }
+    });
+
+    test('MEDIUM-1: adult rating markers in genres are adult', () {
+      for (final genres in const [
+        ['R17+'],
+        ['17+'],
+        ['Rx'],
+        ['TV-MA'],
+        ['R'],
+        ['NC-17'],
+        ['18+'],
+        ['Action', 'R17+'],
+      ]) {
+        expect(
+          classify(genres),
+          ContinueClassification.adult,
+          reason: '$genres',
+        );
+      }
+    });
+
+    test('MEDIUM-1: real clean catalogue genres still prove safe', () {
+      for (final genres in const [
+        ['Action', 'Anime'],
+        ['Action', '2024', 'Ongoing'],
+        ['Action, Adventure'],
+        ['Aksi', 'Petualangan'],
+        ['Sci-Fi'],
+        ['Science Fiction'],
+        ['Slice of Life'],
+        ['Mahou Shoujo'],
+        ['Young Adult'],
+        ['Adult Cast', 'Action'],
+        ['Action', 'PG-13'],
+        ['Animation', 'Family'],
+        ['Shounen', 'Martial Arts'],
+      ]) {
+        expect(
+          classify(genres),
+          ContinueClassification.knownSafe,
+          reason: '$genres',
+        );
+      }
+    });
+
+    test('LOW-1: native title, synonyms and tags are '
+        'marker-checked', () {
+      expect(
+        classify(const ['Action'], nativeTitle: 'Hentai Alias'),
+        ContinueClassification.adult,
+      );
+      expect(
+        classify(const ['Action'], synonyms: const ['Clean', 'Adult Alias']),
+        ContinueClassification.adult,
+      );
+      expect(
+        classify(const ['Action'], tags: const ['Nudity']),
+        ContinueClassification.adult,
+      );
+      expect(
+        classify(const ['Action'], tags: const ['Sexual Content']),
+        ContinueClassification.adult,
+      );
+      expect(
+        classify(const ['Action'], tags: const ['Ecchi']),
+        ContinueClassification.unknown,
+      );
+      expect(
+        classify(const ['Action'], synonyms: const ['Ecchi Days']),
+        ContinueClassification.unknown,
+      );
+    });
+  });
+
+  group('continueEpisodeIndex duplicate ids (LOW-2)', () {
+    final dup = [ep('x', 1), ep('x', 2)];
+
+    test('saved number narrows duplicate ids', () {
+      expect(
+        continueEpisodeIndex(dup,
+            episodeId: const EpisodeId('x'), episodeNumber: 2),
+        1,
+      );
+      expect(
+        continueEpisodeIndex(dup,
+            episodeId: const EpisodeId('x'), episodeNumber: 1),
+        0,
+      );
+    });
+
+    test('ambiguous duplicate id never guesses the first', () {
+      expect(
+        continueEpisodeIndex(dup,
+            episodeId: const EpisodeId('x'), episodeNumber: null),
+        -1,
+      );
+      expect(
+        continueEpisodeIndex(dup,
+            episodeId: const EpisodeId('x'), episodeNumber: 3),
+        -1,
+      );
+      final dupBoth = [ep('x', 1), ep('x', 1)];
+      expect(
+        continueEpisodeIndex(dupBoth,
+            episodeId: const EpisodeId('x'), episodeNumber: 1),
+        -1,
+      );
+    });
+  });
+}
