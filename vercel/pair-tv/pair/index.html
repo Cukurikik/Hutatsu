@@ -28,18 +28,19 @@
       <label for="password">Kata sandi</label>
       <input id="password" name="password" type="password"
              autocomplete="current-password" required>
-      <button type="submit">Masuk</button>
+      <button id="login-submit" type="submit">Masuk</button>
     </form>
   </section>
 
   <section id="pair-section" hidden>
     <form id="code-form">
       <label for="code">Kode dari layar TV</label>
-      <input id="code" name="code" type="text" maxlength="8" required
+      <input id="code" name="code" type="text" maxlength="15" required
              autocomplete="one-time-code" autocapitalize="characters"
              autocorrect="off" spellcheck="false" inputmode="text"
-             pattern="[A-Za-z2-9]{8}">
-      <button type="submit">Periksa perangkat</button>
+             pattern="[A-HJ-NP-Za-hj-np-z2-9]([ -]?[A-HJ-NP-Za-hj-np-z2-9]){7}"
+             title="8 karakter dari layar TV (tanpa huruf I/O dan angka 0/1)">
+      <button id="check-device" type="submit">Periksa perangkat</button>
     </form>
 
     <section id="approve-section" hidden>

@@ -1,6 +1,7 @@
 // Uji perilaku server route pairing (node stdlib saja, tanpa jaringan).
 // Jalankan: node tests/test_pair.mjs  (dari root paket vercel/pair-tv)
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -48,7 +49,7 @@ function fakeFetch(pairResponder, calls) {
         access_token: TOKEN, refresh_token: 'refresh-should-not-leak', expires_in: 3600,
       });
     }
-    if (url.endsWith('/auth/v1/logout')) return jsonRes(true, 204, {});
+    if (url.includes('/auth/v1/logout')) return jsonRes(true, 204, {});
     throw new Error('unexpected url ' + url);
   };
 }
@@ -143,6 +144,8 @@ await check('tanpa login 401; getUser gagal 401', async () => {
     fetch: async () => jsonRes(false, 401, {}), env: ENV,
   });
   assert.equal(res2.statusCode, 401);
+  assert.ok(res2.headers['set-cookie'].includes('Max-Age=0'),
+    'penolakan tegas 401 membersihkan cookie');
 });
 
 await check('env belum terpasang / secret key = fail-closed 503', async () => {
@@ -189,6 +192,140 @@ await check('approve sukses; session; logout membersihkan cookie', async () => {
     { fetch: fakeFetch(() => jsonRes(true, 200, { ok: true }), []), env: ENV });
   assert.equal(out.statusCode, 200);
   assert.ok(out.headers['set-cookie'].includes('Max-Age=0'));
+});
+
+await check('H1 logout scope=local, bukan global', async () => {
+  const calls = [];
+  const res = mockRes();
+  await lib.handleLogout(mockReq({ headers: authed }), res,
+    { fetch: fakeFetch(() => jsonRes(true, 200, { ok: true }), calls), env: ENV });
+  assert.equal(res.statusCode, 200);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.endsWith('/auth/v1/logout?scope=local'),
+    'logout harus scope=local: ' + calls[0].url);
+  assert.ok(!calls[0].url.includes('scope=global'));
+  assert.ok(res.headers['set-cookie'].includes('Max-Age=0'));
+});
+
+await check('M3 gangguan getUser: 503 dan cookie TIDAK dihapus (info/session)', async () => {
+  const gangguan = [
+    async () => jsonRes(false, 500, {}),
+    async () => jsonRes(false, 503, {}),
+    async () => { throw new Error('network down'); },
+    async () => jsonRes(true, 200, {}), // respons cacat tanpa id
+  ];
+  for (const fetchImpl of gangguan) {
+    const res = mockRes();
+    await lib.handleInfo(mockReq({ headers: authed, body: { code: 'ABCD2345' } }), res,
+      { fetch: fetchImpl, env: ENV });
+    assert.equal(res.statusCode, 503);
+    assert.deepEqual(res.json(), { error: 'unavailable' });
+    assert.equal(res.headers['set-cookie'], undefined,
+      'cookie tidak boleh dihapus saat gangguan');
+    const ses = mockRes();
+    await lib.handleSession(mockReq({ method: 'GET', headers: authed }), ses,
+      { fetch: fetchImpl, env: ENV });
+    assert.equal(ses.statusCode, 503);
+    assert.equal(ses.headers['set-cookie'], undefined);
+  }
+  // Bandingkan: penolakan tegas session 401 -> authenticated false + cookie bersih.
+  const ses = mockRes();
+  await lib.handleSession(mockReq({ method: 'GET', headers: authed }), ses,
+    { fetch: async () => jsonRes(false, 401, {}), env: ENV });
+  assert.equal(ses.statusCode, 200);
+  assert.deepEqual(ses.json(), { authenticated: false });
+  assert.ok(ses.headers['set-cookie'].includes('Max-Age=0'));
+});
+
+await check('M3 rate limit IP pair sebelum getUser', async () => {
+  let getUserCalls = 0;
+  const fetchImpl = async (url) => {
+    if (url.endsWith('/auth/v1/user')) { getUserCalls += 1; return jsonRes(true, 200, { id: 'user-1' }); }
+    return jsonRes(false, 404, {});
+  };
+  let last;
+  for (let i = 0; i < 31; i += 1) {
+    last = mockRes();
+    await lib.handleInfo(mockReq({ headers: authed, body: { code: 'ABCD2345' } }),
+      last, { fetch: fetchImpl, env: ENV, now: 2000000 });
+  }
+  assert.equal(last.statusCode, 429);
+  assert.equal(getUserCalls, 30,
+    'permintaan ke-31 (IP) ditolak sebelum getUser, bukan sesudahnya');
+});
+
+await check('M3 rate limit IP session sebelum getUser', async () => {
+  let getUserCalls = 0;
+  const fetchImpl = async () => { getUserCalls += 1; return jsonRes(true, 200, { id: 'user-1' }); };
+  let last;
+  for (let i = 0; i < 61; i += 1) {
+    last = mockRes();
+    await lib.handleSession(mockReq({ method: 'GET', headers: authed }),
+      last, { fetch: fetchImpl, env: ENV, now: 3000000 });
+  }
+  assert.equal(last.statusCode, 429);
+  assert.equal(getUserCalls, 60,
+    'cek sesi ke-61 (IP) ditolak sebelum getUser');
+});
+
+await check('M3 login gangguan upstream 503, kredensial salah tetap 401', async () => {
+  for (const [fetchImpl, want] of [
+    [async () => jsonRes(false, 500, {}), 503],
+    [async () => { throw new Error('down'); }, 503],
+    [async () => jsonRes(false, 400, { error: 'invalid_grant' }), 401],
+  ]) {
+    const res = mockRes();
+    await lib.handleLogin(
+      mockReq({ body: { email: 'a@example.com', password: 'x' } }),
+      res, { fetch: fetchImpl, env: ENV });
+    assert.equal(res.statusCode, want);
+    assert.equal(res.headers['set-cookie'], undefined);
+  }
+});
+
+await check('L2 eviction buang tertua, bukan clear-all', async () => {
+  const now = 4000000;
+  for (let i = 0; i < 5000; i += 1) lib._rateLimited('k' + i, 100, 300000, now);
+  assert.equal(lib._rateLimited('victim', 1, 300000, now), false);
+  assert.equal(lib._rateLimited('victim', 1, 300000, now), true, 'victim kena limit');
+  for (let i = 5000; i < 11000; i += 1) lib._rateLimited('k' + i, 100, 300000, now);
+  assert.ok(lib._rateBucketCount() <= 10000, 'bucket dibatasi');
+  assert.equal(lib._rateLimited('victim', 1, 300000, now), true,
+    'hitungan victim tidak ikut ter-reset eviction (bukan clear-all)');
+  assert.equal(lib._rateLimited('k0', 1, 300000, now), false,
+    'bucket tertua k0 sudah terbuang');
+});
+
+await check('L3 deviceName: bidi/zero-width dibuang', async () => {
+  const res = mockRes();
+  await lib.handleInfo(mockReq({ headers: authed, body: { code: 'ABCD2345' } }), res, {
+    fetch: fakeFetch(() => jsonRes(true, 200, {
+      ok: true,
+      deviceName: 'TV\u202Eevil\u200B\u2066Ruang\uFEFF Tamu\u0007\u061C',
+    }), []),
+    env: ENV,
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json().deviceName, 'TVevilRuang Tamu');
+  assert.equal(lib._sanitizeDeviceName('A\u200CB\u200DC\u2060D\u2028E\u00ADF'),
+    'ABCDEF');
+});
+
+await check('L6 format kode UI konsisten dengan server', async () => {
+  for (const rel of ['../pair/index.html', '../pair/en/index.html']) {
+    const html = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    const pattern = html.match(/pattern="([^"]+)"/)[1];
+    const re = new RegExp('^(?:' + pattern + ')$');
+    for (const good of ['ABCD2345', 'abcd2345', 'ABCD-2345', 'ABCD 2345',
+                        'A B C D 2 3 4 5']) {
+      assert.ok(re.test(good), rel + ' harus menerima ' + good);
+      assert.equal(lib._normalizeCode(good), 'ABCD2345');
+    }
+    for (const bad of ['IO01ABCD', 'ABCDEFG', 'ABCD23456', 'ABCD234!', '']) {
+      assert.ok(!re.test(bad), rel + ' harus menolak ' + JSON.stringify(bad));
+      assert.equal(lib._normalizeCode(bad), null);
+    }
+  }
 });
 
 console.log('PROBE OK', passed);

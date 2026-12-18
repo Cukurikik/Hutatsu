@@ -21,7 +21,9 @@ Isi:
   'none'`, CSP ketat). `frame-ancestors` hanya bekerja lewat header HTTP.
 - `check_pair_tv.py` + `tests/`: checker stdlib, test mutasi negatif
   (auto-approve prefill, secret bocor, error membedakan, tanpa cek Origin,
-  analytics di pair), dan probe perilaku node (`tests/test_pair.mjs`).
+  analytics di pair, logout scope global, approve membaca kolom hidup),
+  probe perilaku server node (`tests/test_pair.mjs`), dan probe perilaku
+  UI snapshot kode (`tests/test_pair_ui.mjs`).
 
 ## Keamanan (ringkas)
 
@@ -35,13 +37,34 @@ Isi:
   browser; nol secret/service-role di paket ini.
 - Kode salah/kedaluwarsa/sudah dipakai/format salah = status 400 + body
   generik yang sama persis. Rate limit anti tebak per IP + per user
-  (pair 10/user dan 30/IP per 5 menit; login 10/email dan 20/IP per
-  5 menit) → 429. Rate limit in-memory per instance function: cukup
-  sebagai lapisan pertama, tambahkan WAF/Upstash saat merge bila trafik
-  menuntut (instance paralel masing-masing punya hitungan sendiri).
+  (pair 10/user dan 30/IP, session 60/IP, login 10/email dan 20/IP, semua
+  per 5 menit) → 429. Rate limit IP dicek **sebelum** `getUser()` di
+  session/info/approve, supaya banjir tanpa login tidak mengamplifikasi
+  panggilan ke Auth upstream. Eviction bucket membuang yang kedaluwarsa
+  lalu tertua satu per satu, bukan clear-all yang mereset semua hitungan.
+  Rate limit in-memory per instance function: cukup sebagai lapisan
+  pertama, tambahkan WAF/Upstash saat merge bila trafik menuntut
+  (instance paralel masing-masing punya hitungan sendiri).
+- Logout memakai `scope=local`: hanya sesi web ini yang dicabut. Default
+  Supabase `scope=global` akan mencabut semua sesi user (HP dan TV yang
+  baru dipairing ikut mati).
+- Penolakan tegas Auth (401/403 dari `getUser()`) dibedakan dari gangguan
+  upstream (5xx/network/timeout/respons cacat): gangguan menjawab
+  `503 unavailable` dan cookie sesi **tidak** dihapus, karena sesi user
+  mungkin masih sah. Login juga begitu: gangguan upstream 503, kredensial
+  salah tetap 401 generik.
 - Prefill `?code=` dari QR hanya mengisi kolom lalu membersihkan URL
   (`replaceState`); mengubah kode membatalkan tampilan approve, jadi nama
-  perangkat yang dilihat selalu milik kode yang disetujui.
+  perangkat yang dilihat selalu milik kode yang disetujui. Info/approve
+  terikat snapshot kode saat request dimulai: respons info yang basi
+  (kode berubah selama request) diabaikan, approve hanya mengirim
+  snapshot yang nama perangkatnya sudah dilihat, dan semua tombol
+  nonaktif selama request berjalan.
+- Nama perangkat disanitasi dari karakter kontrol, bidi control, dan
+  zero-width sebelum tampil, supaya nama TV tidak bisa menyamarkan diri
+  saat user memutuskan approve. Format kode UI dan server konsisten:
+  alfabet 8 karakter tanpa I/O/0/1, bentuk berkelompok (`ABCD-2345`,
+  `ABCD 2345`) diterima dan dinormalisasi sama di kedua sisi.
 - Nol log buatan sendiri: kode, token, email, password tidak dicatat.
   Catatan jujur: URL `/pair?code=...` dari QR bisa terekam log platform
   sebelum halaman membersihkannya; kode sekali-pakai + TTL 5 menit +
@@ -60,6 +83,43 @@ Env belum terpasang/salah bentuk → semua route pair menjawab
 `503 {error:"unavailable"}` dan halaman menampilkan pesan jujur
 "belum tersedia" (fail-closed, bukan sukses palsu).
 
+## Asumsi platform dan gerbang merge (jujur, belum terverifikasi live)
+
+- **L1 asumsi header Vercel:** rate limit per IP membaca
+  `x-forwarded-for` (entri pertama) / `x-real-ip`. Itu hanya aman karena
+  paket ini berjalan di belakang edge Vercel yang menimpa/menambah header
+  tersebut dari koneksi nyata. Bila route ini dipindah ke proxy lain atau
+  diekspos langsung, header itu bisa dipalsukan klien dan rate limit per
+  IP bisa dilewati (rate limit per user/email tetap bekerja). Saat merge,
+  verifikasi di deployment nyata bahwa header kiriman klien tidak lolos
+  apa adanya; jangan deploy paket ini di luar Vercel tanpa meninjau ulang
+  `clientIp()`.
+- **L4 guard analytics saat merge:** paket ini nol analytics dan checker
+  melarang pola analytics di file pair, tetapi itu tidak cukup bila root
+  situs (V6 observability) memasang analytics global lewat layout/script
+  bersama. Saat merge wajib: kecualikan `/pair`, `/pair/en`, dan
+  `/api/pair/*` dari analytics/speed-insights root, lalu verifikasi HTML
+  `/pair` live tidak memuat skrip analytics apa pun. Alasannya bukan
+  sekadar privasi umum: URL prefill `/pair?code=...` bisa terekam sebagai
+  pageview sebelum halaman membersihkannya. CSP `script-src 'self'` di
+  halaman pair adalah lapisan kedua, bukan pengganti pengecualian ini.
+- **M2 captcha:** login web memakai password grant tanpa token captcha.
+  Bila proteksi captcha Supabase Auth (Turnstile/hCaptcha) diaktifkan di
+  dashboard, login web ini akan ditolak Auth dan pairing web tidak bisa
+  dipakai sampai integrasi captcha ditambahkan (site key publik + token
+  dari widget diteruskan server). Gerbang merge: cek pengaturan captcha
+  proyek owner sebelum live; jangan mematikan captcha hanya supaya login
+  ini jalan tanpa keputusan owner — permukaan login publik tanpa captcha
+  adalah permukaan credential stuffing (rate limit per IP/email adalah
+  mitigasi parsial, bukan pengganti captcha/WAF).
+- **M2 MFA/aal:** password grant menghasilkan sesi `aal1`. Akun dengan
+  MFA terdaftar mungkin ditolak Edge Function `pair-tv`/policy yang
+  menuntut `aal2`, dan paket ini belum punya step-up TOTP. Gerbang merge:
+  verifikasi kebutuhan aal di `pair-tv` dan uji akun MFA sungguhan sebelum
+  live. Bila `aal2` dituntut, pairing web untuk akun MFA harus gagal
+  jujur (pesan jelas) atau step-up dibangun — jangan melonggarkan
+  tuntutan aal di `pair-tv` demi paket web ini.
+
 ## Langkah merge ke situs (saat branch situs merge)
 
 1. Salin `pair/` ke root situs (jadi `/pair/`, `/pair/en/`) dan
@@ -69,7 +129,9 @@ Env belum terpasang/salah bentuk → semua route pair menjawab
    proyek Supabase yang sama — sadari sesi/data uji tercampur produksi).
 4. Jalankan `python3 check_pair_tv.py`,
    `python3 -m unittest discover -s tests`, dan bila node ada
-   `node tests/test_pair.mjs`.
+   `node tests/test_pair.mjs` + `node tests/test_pair_ui.mjs`.
+   Kecualikan rute pair dari analytics root situs (lihat L4 di atas) dan
+   selesaikan gerbang captcha/aal (M2) sebelum live.
 5. Sesudah tersalin, kecualikan paket ini dari root deploy bila root
    deploy adalah root repo, supaya checker/test/README tidak ikut
    terpublikasi — tambahkan ke `.vercelignore` root deploy:

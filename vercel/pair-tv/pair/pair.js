@@ -4,6 +4,10 @@
  * Token sesi tidak pernah ada di sini (cookie httpOnly milik server route).
  * Prefill ?code= hanya mengisi kolom: tidak ada info/approve otomatis;
  * persetujuan selalu klik eksplisit sesudah nama perangkat tampil.
+ * M1: info/approve terikat snapshot kode saat request dimulai. Respons
+ * info yang basi (kode sudah diubah selama request) diabaikan, approve
+ * hanya mengirim snapshot yang nama perangkatnya sudah dilihat user, dan
+ * semua tombol nonaktif selama request berjalan (anti klik ganda).
  */
 (function () {
   var STRINGS = {
@@ -43,6 +47,27 @@
   var deviceNameEl = el('device-name');
   var codeInput = el('code');
   var signOutAfter = el('sign-out-after');
+  var loginBtn = el('login-submit');
+  var checkBtn = el('check-device');
+  var approveBtn = el('approve');
+  var logoutBtn = el('logout');
+  // M1: pendingCode = snapshot kode yang info-nya sudah tampil; generation
+  // naik tiap kode berubah/request baru supaya respons basi dikenali.
+  var pendingCode = null;
+  var generation = 0;
+  var busy = false;
+
+  function normalizeCode(value) {
+    // Sama persis dengan server: buang spasi/strip, huruf besar.
+    return String(value || '').replace(/[\s-]/g, '').toUpperCase();
+  }
+  function setBusy(value) {
+    busy = value;
+    loginBtn.disabled = value;
+    checkBtn.disabled = value;
+    approveBtn.disabled = value;
+    logoutBtn.disabled = value;
+  }
 
   function setStatus(message) { statusEl.textContent = message || ''; }
   function show(section) {
@@ -88,19 +113,25 @@
     } catch (_) { /* prefill bersifat opsional */ }
   })();
 
-  // Mengubah kode membatalkan tampilan persetujuan: nama perangkat yang
-  // dilihat harus selalu milik kode yang akan disetujui.
+  // Mengubah kode membatalkan tampilan persetujuan DAN mengikat ulang
+  // snapshot: nama perangkat yang dilihat harus selalu milik kode yang
+  // akan disetujui, respons info untuk kode lama menjadi basi.
   codeInput.addEventListener('input', function () {
+    generation += 1;
+    pendingCode = null;
     approveSection.hidden = true;
   });
 
   el('login-form').addEventListener('submit', function (event) {
     event.preventDefault();
+    if (busy) return;
+    setBusy(true);
     setStatus(t.checking);
     postJson('/api/pair/login', {
       email: el('email').value,
       password: el('password').value
     }).then(function (result) {
+      setBusy(false);
       el('password').value = '';
       if (result.status === 200 && result.data.ok === true) {
         setStatus('');
@@ -110,61 +141,105 @@
         setStatus(errorMessage(result, t.loginFailed));
         show('login');
       }
-    }).catch(function () { setStatus(t.network); });
+    }).catch(function () { setBusy(false); setStatus(t.network); });
   });
 
   el('code-form').addEventListener('submit', function (event) {
     event.preventDefault();
+    if (busy) return;
+    // Snapshot: request ini hanya tentang kode ini, apa pun yang user
+    // ketik sesudahnya. Kolom ditampilkan dalam bentuk kanonis server.
+    var snapshot = normalizeCode(codeInput.value);
+    codeInput.value = snapshot;
+    generation += 1;
+    var seq = generation;
+    pendingCode = null;
     approveSection.hidden = true;
+    setBusy(true);
     setStatus(t.checking);
-    postJson('/api/pair/info', { code: codeInput.value }).then(function (result) {
+    postJson('/api/pair/info', { code: snapshot }).then(function (result) {
+      setBusy(false);
+      // Respons basi: kode berubah selama request -> abaikan sepenuhnya,
+      // jangan tampilkan nama perangkat milik kode lain.
+      if (seq !== generation || normalizeCode(codeInput.value) !== snapshot) return;
       if (result.status === 200 && result.data.ok === true) {
+        pendingCode = snapshot;
         // textContent saja: nama perangkat adalah data dari TV.
         deviceNameEl.textContent = result.data.deviceName || t.genericDevice;
         approveSection.hidden = false;
         setStatus('');
-        el('approve').focus();
+        approveBtn.focus();
       } else if (result.status === 401) {
         setStatus(errorMessage(result, t.loginRequired));
         show('login');
       } else {
         setStatus(errorMessage(result, t.pairingFailed));
       }
-    }).catch(function () { setStatus(t.network); });
+    }).catch(function () {
+      setBusy(false);
+      if (seq !== generation) return;
+      setStatus(t.network);
+    });
   });
 
-  // Satu-satunya jalur approve: klik eksplisit tombol ini.
-  el('approve').addEventListener('click', function () {
+  // Satu-satunya jalur approve: klik eksplisit tombol ini, dan hanya untuk
+  // snapshot pendingCode yang nama perangkatnya sudah dilihat user. Isi
+  // kolom saat klik TIDAK dipercaya: bila berbeda, approve dibatalkan.
+  approveBtn.addEventListener('click', function () {
+    if (busy) return;
+    if (!pendingCode || normalizeCode(codeInput.value) !== pendingCode) {
+      pendingCode = null;
+      approveSection.hidden = true;
+      return;
+    }
+    var snapshot = pendingCode;
+    setBusy(true);
     setStatus(t.checking);
-    postJson('/api/pair/approve', { code: codeInput.value }).then(function (result) {
+    postJson('/api/pair/approve', { code: snapshot }).then(function (result) {
+      setBusy(false);
       if (result.status === 200 && result.data.ok === true) {
+        pendingCode = null;
         approveSection.hidden = true;
-        codeInput.value = '';
+        // Hanya bersihkan kolom bila isinya masih snapshot yang disetujui;
+        // ketikan baru user selama request tidak boleh terhapus.
+        if (normalizeCode(codeInput.value) === snapshot) codeInput.value = '';
         if (signOutAfter.checked) {
+          setBusy(true);
           return postJson('/api/pair/logout', {}).then(function () {
+            setBusy(false);
             setStatus(t.approved + ' ' + t.signedOut);
             show('login');
+          }).catch(function () {
+            setBusy(false);
+            setStatus(t.approved);
           });
         }
         setStatus(t.approved);
         return null;
       }
       if (result.status === 401) {
+        pendingCode = null;
         setStatus(errorMessage(result, t.loginRequired));
         show('login');
-      } else {
+      } else if (normalizeCode(codeInput.value) === snapshot) {
+        pendingCode = null;
         approveSection.hidden = true;
         setStatus(errorMessage(result, t.pairingFailed));
       }
       return null;
-    }).catch(function () { setStatus(t.network); });
+    }).catch(function () { setBusy(false); setStatus(t.network); });
   });
 
-  el('logout').addEventListener('click', function () {
+  logoutBtn.addEventListener('click', function () {
+    if (busy) return;
+    generation += 1;
+    pendingCode = null;
+    setBusy(true);
     postJson('/api/pair/logout', {}).then(function () {
+      setBusy(false);
       setStatus(t.signedOut);
       show('login');
-    }).catch(function () { setStatus(t.network); });
+    }).catch(function () { setBusy(false); setStatus(t.network); });
   });
 
   setStatus(t.checking);
@@ -177,6 +252,9 @@
     .then(function (result) {
       if (result.status === 503) {
         setStatus(t.unavailable);
+        show('login');
+      } else if (result.status === 429) {
+        setStatus(t.tooMany);
         show('login');
       } else if (result.data.authenticated === true) {
         setStatus('');

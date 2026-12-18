@@ -76,6 +76,13 @@ def main() -> int:
         need(rel, "script-src 'self'", "CSP script-src self wajib")
         need(rel, warning, "peringatan hanya TV sendiri wajib")
         need(rel, 'id="approve" type="button"', "tombol approve eksplisit wajib")
+        need(rel, 'id="login-submit" type="submit"', "tombol login ber-id wajib (disable M1)")
+        need(rel, 'id="check-device" type="submit"', "tombol periksa ber-id wajib (disable M1)")
+        # L6: pattern UI = alfabet server (tanpa I/O/0/1), pemisah tunggal
+        # spasi/strip di antara karakter diterima seperti normalisasi server.
+        need(rel, 'pattern="[A-HJ-NP-Za-hj-np-z2-9]([ -]?[A-HJ-NP-Za-hj-np-z2-9]){7}"',
+             "pattern kode UI harus sama dengan alfabet server")
+        need(rel, 'maxlength="15"', "maxlength kode harus menampung bentuk berkelompok")
         need(rel, 'id="approve-section" hidden', "approve tersembunyi sebelum info")
         need(rel, 'id="sign-out-after" type="checkbox"', "keluar sesudah approve opsional")
         need(rel, '<script src="/pair/pair.js" defer></script>', "hanya skrip sendiri")
@@ -89,7 +96,7 @@ def main() -> int:
     need("pair/pair.js", "deviceNameEl.textContent", "nama perangkat via textContent")
     forbid("pair/pair.js", r"innerHTML", "innerHTML terlarang")
     approve_calls = [m.start() for m in re.finditer(r"/api/pair/approve", js)]
-    click_at = js.find("el('approve').addEventListener('click'")
+    click_at = js.find("approveBtn.addEventListener('click'")
     if len(approve_calls) != 1:
         problems.append(f"pair/pair.js: panggilan approve harus tepat 1, ada {len(approve_calls)}")
     elif click_at < 0 or approve_calls[0] < click_at:
@@ -100,6 +107,23 @@ def main() -> int:
     info_calls = [m.start() for m in re.finditer(r"/api/pair/info", js)]
     if len(info_calls) != 1:
         problems.append(f"pair/pair.js: panggilan info harus tepat 1, ada {len(info_calls)}")
+    # M1: info/approve terikat snapshot, respons basi diabaikan, tombol
+    # nonaktif selama request.
+    for needle, why in [
+        ("var pendingCode = null;", "snapshot pendingCode wajib"),
+        ("postJson('/api/pair/info', { code: snapshot })",
+         "info wajib mengirim snapshot, bukan isi kolom hidup"),
+        ("postJson('/api/pair/approve', { code: snapshot })",
+         "approve wajib mengirim snapshot, bukan isi kolom hidup"),
+        ("if (seq !== generation", "respons info basi wajib diabaikan"),
+        ("normalizeCode(codeInput.value) !== pendingCode",
+         "approve wajib batal bila kolom berbeda dari snapshot"),
+        ("approveBtn.disabled = value;", "tombol approve wajib nonaktif selama request"),
+        ("checkBtn.disabled = value;", "tombol periksa wajib nonaktif selama request"),
+        ("loginBtn.disabled = value;", "tombol login wajib nonaktif selama request"),
+        ("logoutBtn.disabled = value;", "tombol keluar wajib nonaktif selama request"),
+    ]:
+        need("pair/pair.js", needle, why)
 
     # Server route.
     lib = "api/pair/_lib.js"
@@ -124,6 +148,14 @@ def main() -> int:
         ("429", "rate limit 429 wajib"),
         ("sanitizeDeviceName(upstream.data.deviceName)",
          "info hanya meneruskan deviceName tersanitasi"),
+        ("'/auth/v1/logout?scope=local'",
+         "H1 logout wajib scope=local, bukan global"),
+        ("SESSION_MAX_PER_IP", "rate limit IP session wajib"),
+        ("rejected: res.status === 401 || res.status === 403",
+         "M3 getUser wajib membedakan penolakan tegas vs gangguan"),
+        (r"\u202a-\u202e", "L3 sanitasi bidi wajib"),
+        (r"\u200b-\u200f", "L3 sanitasi zero-width wajib"),
+        ("evictRateBuckets", "L2 eviction bucket tertua wajib"),
     ]:
         need(lib, needle, why)
     for pattern in DISTINGUISHING_ERRORS:
@@ -139,6 +171,17 @@ def main() -> int:
     if not (0 <= lib_text.find("getUser(cfg, token", pair_at)
             < lib_text.find("/functions/v1/pair-tv", pair_at)):
         problems.append(f"{lib}: getUser harus mendahului panggilan pair-tv")
+    # M3: rate limit IP sebelum getUser di session dan pair.
+    session_at = lib_text.find("handleSession")
+    if not (0 <= lib_text.find("rateLimited('session-ip:'", session_at)
+            < lib_text.find("getUser(cfg, token", session_at)):
+        problems.append(f"{lib}: rate limit IP session harus sebelum getUser")
+    if not (0 <= lib_text.find("rateLimited('pair-ip:'", pair_at)
+            < lib_text.find("getUser(cfg, token", pair_at)):
+        problems.append(f"{lib}: rate limit IP pair harus sebelum getUser")
+    # L2: clear-all hanya boleh untuk reset test, bukan eviction.
+    if lib_text.count("rateBuckets.clear()") != 1:
+        problems.append(f"{lib}: rateBuckets.clear() hanya untuk _resetRate")
 
     # Header snippet merge.
     try:

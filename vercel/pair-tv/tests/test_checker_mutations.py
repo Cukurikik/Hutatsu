@@ -77,6 +77,24 @@ class CheckerMutations(unittest.TestCase):
         result = run_checker(package)
         self.assertNotEqual(result.returncode, 0, result.stdout)
 
+    def test_mutation_logout_global_scope_fails(self):
+        # H1: logout scope=global mencabut semua sesi user, wajib tertangkap.
+        package = self.copy_package()
+        self.mutate(package, "api/pair/_lib.js",
+                    "'/auth/v1/logout?scope=local'",
+                    "'/auth/v1/logout?scope=global'")
+        result = run_checker(package)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_mutation_approve_live_input_fails(self):
+        # M1: approve membaca isi kolom hidup, bukan snapshot, wajib tertangkap.
+        package = self.copy_package()
+        self.mutate(package, "pair/pair.js",
+                    "postJson('/api/pair/approve', { code: snapshot })",
+                    "postJson('/api/pair/approve', { code: codeInput.value })")
+        result = run_checker(package)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
     def test_mutation_analytics_on_pair_fails(self):
         package = self.copy_package()
         self.mutate(package, "pair/index.html",

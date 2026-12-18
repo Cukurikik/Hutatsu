@@ -12,6 +12,11 @@
  * - Respons info disanitasi: hanya deviceName yang diteruskan, field lain
  *   dari upstream dibuang. Secret pairing tidak pernah ke browser.
  * - Error kode salah/kedaluwarsa/sudah dipakai = status + body generik sama.
+ * - Logout scope=local: hanya sesi web ini yang dicabut, sesi HP/TV user
+ *   tidak ikut mati. Rate limit IP dicek sebelum getUser (session/info/
+ *   approve) supaya banjir tanpa login tidak mengamplifikasi upstream.
+ *   getUser ditolak tegas (401/403) != gangguan (5xx/network): gangguan
+ *   menjawab 503 dan cookie sesi TIDAK dihapus.
  * - Env hanya nama publik Supabase URL/publishable. Env belum terpasang atau
  *   salah bentuk = fail-closed 503, bukan sukses palsu.
  * - Nol log buatan sendiri: kode, token, email, password tidak dicatat.
@@ -32,16 +37,37 @@ const PAIR_MAX_PER_IP = 30;
 const LOGIN_WINDOW_MS = 5 * 60 * 1000;
 const LOGIN_MAX_PER_IP = 20;
 const LOGIN_MAX_PER_EMAIL = 10;
+const SESSION_WINDOW_MS = 5 * 60 * 1000;
+const SESSION_MAX_PER_IP = 60;
+const RATE_BUCKET_MAX = 10000;
 const rateBuckets = new Map();
+
+// Eviction L2: buang bucket kedaluwarsa dulu, lalu yang tertua (paling lama
+// tidak dipakai) satu per satu. JANGAN clear-all: itu mereset semua hitungan
+// rate limit sekaligus dan membuka jendela tebak-kode untuk semua penyerang.
+function evictRateBuckets(now) {
+  if (rateBuckets.size <= RATE_BUCKET_MAX) return;
+  for (const [key, hits] of rateBuckets) {
+    if (rateBuckets.size <= RATE_BUCKET_MAX) break;
+    if (!hits.length || now - hits[hits.length - 1] >= SESSION_WINDOW_MS) {
+      rateBuckets.delete(key);
+    }
+  }
+  while (rateBuckets.size > RATE_BUCKET_MAX) {
+    rateBuckets.delete(rateBuckets.keys().next().value);
+  }
+}
 
 function rateLimited(key, max, windowMs, now) {
   let hits = rateBuckets.get(key);
-  if (!hits) { hits = []; rateBuckets.set(key, hits); }
+  if (!hits) { hits = []; }
+  else { rateBuckets.delete(key); } // segarkan urutan: eviction buang tertua
+  rateBuckets.set(key, hits);
   while (hits.length && now - hits[0] >= windowMs) hits.shift();
-  if (hits.length >= max) return true;
-  hits.push(now);
-  if (rateBuckets.size > 10000) rateBuckets.clear(); // jaga memori instance
-  return false;
+  const limited = hits.length >= max;
+  if (!limited) hits.push(now);
+  evictRateBuckets(now);
+  return limited;
 }
 
 function readEnv(env) {
@@ -73,6 +99,10 @@ function sendJson(res, status, body, extraHeaders) {
   res.end(JSON.stringify(body));
 }
 
+// L1 asumsi header platform: x-forwarded-for/x-real-ip hanya dipercaya
+// karena di belakang edge Vercel yang menimpa/menambah header itu dari
+// koneksi nyata. Di luar Vercel (proxy lain/direct) header ini bisa
+// dipalsukan klien dan rate limit per IP bisa dilewati — lihat README.
 function clientIp(req) {
   const xff = req.headers['x-forwarded-for'];
   if (typeof xff === 'string' && xff.trim()) return xff.split(',')[0].trim().slice(0, 64);
@@ -156,19 +186,35 @@ async function upstreamJson(fetchImpl, url, options) {
 }
 
 // Validasi getUser server-side: token dicek ke server Auth, bukan dipercaya
-// dari isi cookie.
+// dari isi cookie. Hasil dibedakan tegas (M3):
+// - { user }                  token sah.
+// - { user: null, rejected }  Auth menolak tegas (401/403): sesi memang
+//                             mati, cookie boleh dihapus.
+// - { user: null, !rejected } gangguan upstream (5xx, network, timeout,
+//                             respons cacat): jawab 503, cookie JANGAN
+//                             dihapus — sesi user mungkin masih sah.
 async function getUser(cfg, token, fetchImpl) {
   const res = await upstreamJson(fetchImpl, cfg.base + '/auth/v1/user', {
     method: 'GET',
     headers: { apikey: cfg.key, Authorization: 'Bearer ' + token },
   });
-  if (!res.ok || !res.data || typeof res.data.id !== 'string' || !res.data.id) return null;
-  return res.data;
+  if (res.ok && res.data && typeof res.data.id === 'string' && res.data.id) {
+    return { user: res.data, rejected: false };
+  }
+  return { user: null, rejected: res.status === 401 || res.status === 403 };
 }
 
 function sanitizeDeviceName(value) {
   if (typeof value !== 'string') return '';
-  return value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
+  // L3: selain kontrol C0/C1, buang bidi control (U+061C, U+200E/F,
+  // U+202A-202E, U+2066-2069), zero-width (U+200B-200D, U+2060, U+FEFF),
+  // pemisah baris/paragraf, soft hyphen, dan U+180E. Nama perangkat adalah
+  // data dari TV: karakter itu bisa menyamarkan nama ("TV\u202E...") persis
+  // saat user memutuskan approve.
+  const clean = value.replace(
+    /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g,
+    '').trim();
+  return [...clean].slice(0, 80).join('');
 }
 
 function normalizeCode(value) {
@@ -210,6 +256,11 @@ async function handleLogin(req, res, deps) {
     });
   const token = upstream.data && upstream.data.access_token;
   if (!upstream.ok || typeof token !== 'string' || !JWT_RE.test(token)) {
+    // Gangguan upstream (5xx/network/respons cacat) bukan kredensial salah:
+    // 503 jujur, jangan salahkan password user.
+    if (upstream.status === 0 || upstream.status >= 500 || upstream.ok) {
+      return sendJson(res, 503, { error: 'unavailable' });
+    }
     // Generik: kredensial salah / email belum konfirmasi tidak dibedakan.
     return sendJson(res, 401, { error: 'login_failed' });
   }
@@ -227,7 +278,9 @@ async function handleLogout(req, res, deps) {
   const cfg = readEnv(env);
   const token = sessionToken(req);
   if (cfg && token) {
-    await upstreamJson(fetchImpl, cfg.base + '/auth/v1/logout', {
+    // H1 scope=local WAJIB: default Supabase scope=global mencabut SEMUA
+    // sesi user (HP, TV yang baru dipairing, dll), bukan hanya sesi web ini.
+    await upstreamJson(fetchImpl, cfg.base + '/auth/v1/logout?scope=local', {
       method: 'POST',
       headers: { apikey: cfg.key, Authorization: 'Bearer ' + token },
     });
@@ -236,18 +289,26 @@ async function handleLogout(req, res, deps) {
 }
 
 async function handleSession(req, res, deps) {
-  const { fetch: fetchImpl, env } = depsOf(deps);
+  const { fetch: fetchImpl, env, now } = depsOf(deps);
   if (req.method !== 'GET') return sendJson(res, 405, { error: 'method_not_allowed' });
   const site = req.headers['sec-fetch-site'];
   if (site && site !== 'same-origin' && site !== 'same-site') {
     return sendJson(res, 403, { error: 'forbidden' });
   }
+  // M3: rate limit IP sebelum getUser, supaya banjir cek sesi tidak
+  // mengamplifikasi panggilan ke Auth upstream.
+  if (rateLimited('session-ip:' + clientIp(req), SESSION_MAX_PER_IP,
+                  SESSION_WINDOW_MS, now)) {
+    return sendJson(res, 429, { error: 'too_many_attempts' }, { 'Retry-After': '300' });
+  }
   const cfg = readEnv(env);
   if (!cfg) return sendJson(res, 503, { error: 'unavailable' });
   const token = sessionToken(req);
   if (!token) return sendJson(res, 200, { authenticated: false });
-  const user = await getUser(cfg, token, fetchImpl);
+  const { user, rejected } = await getUser(cfg, token, fetchImpl);
   if (!user) {
+    // Gangguan upstream: 503, cookie dipertahankan (sesi mungkin masih sah).
+    if (!rejected) return sendJson(res, 503, { error: 'unavailable' });
     return sendJson(res, 200, { authenticated: false },
       { 'Set-Cookie': sessionCookie('', 0) });
   }
@@ -259,17 +320,25 @@ function makePairHandler(action) {
     const { fetch: fetchImpl, env, now } = depsOf(deps);
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'method_not_allowed' });
     if (!originOk(req)) return sendJson(res, 403, { error: 'forbidden' });
+    // M3: rate limit IP SEBELUM getUser. Sebelumnya penyerang tanpa login
+    // bisa membanjiri info/approve dan tiap permintaan tetap memicu
+    // panggilan getUser ke Auth upstream (amplifikasi + kuota).
+    if (rateLimited('pair-ip:' + clientIp(req), PAIR_MAX_PER_IP, PAIR_WINDOW_MS, now)) {
+      return sendJson(res, 429, { error: 'too_many_attempts' }, { 'Retry-After': '300' });
+    }
     const cfg = readEnv(env);
     if (!cfg) return sendJson(res, 503, { error: 'unavailable' });
     const token = sessionToken(req);
     if (!token) return sendJson(res, 401, { error: 'login_required' });
-    const user = await getUser(cfg, token, fetchImpl);
+    const { user, rejected } = await getUser(cfg, token, fetchImpl);
     if (!user) {
+      // Gangguan upstream: 503, cookie dipertahankan. Penolakan tegas
+      // 401/403: sesi mati, cookie dihapus.
+      if (!rejected) return sendJson(res, 503, { error: 'unavailable' });
       return sendJson(res, 401, { error: 'login_required' },
         { 'Set-Cookie': sessionCookie('', 0) });
     }
-    if (rateLimited('pair-ip:' + clientIp(req), PAIR_MAX_PER_IP, PAIR_WINDOW_MS, now) ||
-        rateLimited('pair-user:' + user.id, PAIR_MAX_PER_USER, PAIR_WINDOW_MS, now)) {
+    if (rateLimited('pair-user:' + user.id, PAIR_MAX_PER_USER, PAIR_WINDOW_MS, now)) {
       return sendJson(res, 429, { error: 'too_many_attempts' }, { 'Retry-After': '300' });
     }
     const body = await readBody(req);
@@ -311,4 +380,7 @@ module.exports = {
   _resetRate: () => rateBuckets.clear(),
   _readEnv: readEnv,
   _normalizeCode: normalizeCode,
+  _rateLimited: rateLimited,
+  _rateBucketCount: () => rateBuckets.size,
+  _sanitizeDeviceName: sanitizeDeviceName,
 };
