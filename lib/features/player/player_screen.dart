@@ -35,6 +35,10 @@ import '../../core/download/download_record.dart';
 import '../downloads/episode_download_icon.dart';
 import '../downloads/episode_download_source_sheet.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/live_activity/local_live_activity.dart'
+    show provenSafeTitle;
 import 'subtitle_style.dart';
 import 'subtitle_font_service.dart';
 import 'player_lifecycle.dart';
@@ -83,6 +87,7 @@ import 'watch_page_info.dart';
 import 'player_controls_config.dart';
 import 'player_tv_controls.dart';
 import 'parental_guide_card.dart';
+import 'danmaku_overlay.dart';
 import 'seek_preview.dart';
 import 'color_profiles.dart';
 import 'shader_presets.dart';
@@ -3283,6 +3288,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ),
 
+        // Danmaku layer over the video, under the loading backdrop and
+        // controls. Default OFF/opt-in and fail-closed gated inside
+        // _PlayerDanmakuOverlay; with no danmaku source provider yet it
+        // renders nothing until a feed exists and the user opts in.
+        Positioned.fill(
+          child: _PlayerDanmakuOverlay(
+            playingStream: _c.player.stream.playing,
+            initialPlaying: _c.player.state.playing,
+            provenSafeContent: provenSafeTitle(
+              genres: widget.showGenres,
+              isAdult: widget.showIsAdult,
+            ),
+          ),
+        ),
         Positioned.fill(
           child: StreamBuilder<int?>(
             stream: _c.player.stream.width,

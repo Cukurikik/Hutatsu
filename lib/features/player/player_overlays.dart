@@ -364,4 +364,77 @@ class _InfoOverlayState extends State<_InfoOverlay> {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Danmaku layer — mounts the fail-closed DanmakuOverlay with the real
+// gate state (identity/Kids/incognito/18+ toggle), the persisted opt-in,
+// and the player's playing stream. There is no danmaku source provider
+// yet, so no feed controller is passed: the layer stays empty even when
+// opted in, until a provider ronde plugs one in. Gate/opt-in changes
+// (profile switch, incognito, toggles) rebuild it live via the merged
+// listenables, and DanmakuOverlay itself clears/hides the moment the
+// gate closes.
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _PlayerDanmakuOverlay extends StatelessWidget {
+  const _PlayerDanmakuOverlay({
+    required this.playingStream,
+    required this.initialPlaying,
+    required this.provenSafeContent,
+  });
+
+  final Stream<bool> playingStream;
+  final bool initialPlaying;
+
+  /// The stored 18+ toggle, read fail-closed: a wrong-typed stored
+  /// value must hide danmaku, never crash the player build.
+  static bool _adultToggleOn(PlaybackPrefs? prefs) {
+    try {
+      return prefs?.nsfwSources ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Positive evidence the playing title is non-adult (proven-safe
+  /// rule). False (adult or unknown) requires the 18+ toggle.
+  final bool provenSafeContent;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        IncognitoMode.notifier,
+        PlaybackPrefs.danmakuChanges,
+        PlaybackPrefs.nsfwSourcesChanges,
+        if (store != null) store.active,
+        if (store != null) store.identityRevision,
+      ]),
+      builder: (context, _) {
+        final prefs = sl.isRegistered<PlaybackPrefs>()
+            ? sl<PlaybackPrefs>()
+            : null;
+        final gate = DanmakuGateContext(
+          identityLoaded: store?.isLoadedForCurrentUser ?? false,
+          isKidsProfile: store?.activeProfile.isKids ?? true,
+          incognito: IncognitoMode.on,
+          provenSafeContent: provenSafeContent,
+          adultToggleOn: _adultToggleOn(prefs),
+        );
+        return StreamBuilder<bool>(
+          stream: playingStream,
+          initialData: initialPlaying,
+          builder: (context, snapshot) => DanmakuOverlay(
+            gate: gate,
+            optIn: prefs?.danmakuEnabled ?? false,
+            playing: snapshot.data ?? false,
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Small grouped-section label inside a sheet (e.g. "Version" / "Audio track").

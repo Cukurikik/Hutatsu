@@ -251,6 +251,10 @@ class PlaybackPrefs {
   /// surfaces gated by it (Echo music playback, R59 review
   /// HIGH-1) can stop immediately instead of at next use.
   static final nsfwSourcesChanges = ValueNotifier<int>(0);
+
+  /// Bumped whenever the danmaku opt-in changes, so a live player
+  /// overlay mounts/unmounts immediately instead of at next entry.
+  static final danmakuChanges = ValueNotifier<int>(0);
   static const String boxName = 'playback_prefs';
   static const PlayerId androidPlayerId = PlayerId('zangetsu.android.player');
 
@@ -372,6 +376,21 @@ class PlaybackPrefs {
 
   bool get autoPip => _box.get('autoPip', defaultValue: true) as bool;
   Future<void> setAutoPip(bool value) => _box.put('autoPip', value);
+
+  /// Danmaku (bullet-comment) overlay opt-in. Default OFF; danmaku
+  /// text is unmoderated user content, so it only ever shows after an
+  /// explicit opt-in AND the fail-closed gate in
+  /// lib/features/player/danmaku_overlay.dart (Kids/incognito/
+  /// unloaded identity/unproven-safe content without the 18+ toggle
+  /// all keep it hidden). Fail-closed before the prefs box opens and
+  /// on a wrong-typed stored value.
+  bool get danmakuEnabled => Hive.isBoxOpen(boxName)
+      ? _box.get('danmakuEnabled', defaultValue: false) == true
+      : false;
+  Future<void> setDanmakuEnabled(bool value) async {
+    await _box.put('danmakuEnabled', value);
+    danmakuChanges.value++;
+  }
 
   /// Route TV playback to the fully-native player (TvPlayerActivity, real-window
   /// SurfaceView) instead of the Flutter platform-view player. Default ON on TV:
