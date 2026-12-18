@@ -14,6 +14,7 @@ library;
 import 'dart:convert';
 
 import 'cast/hutatsu_plugin_cast.dart';
+import 'profile_security/hutatsu_plugin_profile_security.dart';
 import 'hutatsu_plugin_manifest.dart';
 import 'hutatsu_plugin_operations.dart';
 import 'hutatsu_plugin_strict_json.dart';
@@ -35,6 +36,7 @@ class HutatsuPluginEntry {
     Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
         operations = const {},
     this.castProfile,
+    this.lockPolicy,
   })  : hooks = List.unmodifiable(hooks),
         provides = Map.unmodifiable(provides),
         operations = Map.unmodifiable(operations);
@@ -62,6 +64,11 @@ class HutatsuPluginEntry {
   /// null untuk jenis lain. Discovery perangkat nyata
   /// tetap milik host, bukan plugin.
   final HutatsuPluginCastProfile? castProfile;
+
+  /// Kebijakan kunci pengetat deklaratif
+  /// (kind=profileSecurity saja); null untuk jenis lain.
+  /// Prompt PIN/biometrik tetap milik aplikasi.
+  final HutatsuPluginLockPolicy? lockPolicy;
 }
 
 enum HutatsuPluginEntryReject {
@@ -86,6 +93,7 @@ enum HutatsuPluginEntryReject {
   badProvides,
   badOperations,
   badCast,
+  badLockPolicy,
   identityMismatch,
   hookNotInManifest,
 }
@@ -109,6 +117,7 @@ const Set<String> _entryFields = {
   'provides',
   'operations',
   'cast',
+  'lockPolicy',
 };
 
 const Set<String> _requiredEntryFields = {
@@ -270,6 +279,31 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
     // nyata; tolak fail-closed, bukan rencana kosong.
     return rejected(HutatsuPluginEntryReject.badCast);
   }
+  if (kind == HutatsuPluginKind.profileSecurity &&
+      (hooks.length != 1 || provides.isNotEmpty)) {
+    // Plugin keamanan profil hanya boleh menyatakan
+    // kebijakan pengetat: hook ekstra (network/notifikasi
+    // dll.) dan provides bebas ditolak supaya tidak ada
+    // permukaan phishing prompt kunci dari plugin ini.
+    return rejected(HutatsuPluginEntryReject.badLockPolicy);
+  }
+  HutatsuPluginLockPolicy? lockPolicy;
+  if (map.containsKey('lockPolicy')) {
+    // Kebijakan kunci hanya untuk kind=profileSecurity;
+    // parser kebijakan mewajibkan hook lockPolicyProvide
+    // dan hanya menerima pengetatan.
+    if (kind != HutatsuPluginKind.profileSecurity) {
+      return rejected(HutatsuPluginEntryReject.badLockPolicy);
+    }
+    lockPolicy = hutatsuPluginParseLockPolicy(map['lockPolicy'], hooks);
+    if (lockPolicy == null) {
+      return rejected(HutatsuPluginEntryReject.badLockPolicy);
+    }
+  } else if (kind == HutatsuPluginKind.profileSecurity) {
+    // Plugin keamanan profil tanpa kebijakan tidak punya
+    // irisan nyata; tolak fail-closed.
+    return rejected(HutatsuPluginEntryReject.badLockPolicy);
+  }
   return HutatsuPluginEntryResult.ok(
     HutatsuPluginEntry(
       schemaVersion: schemaVersion,
@@ -280,6 +314,7 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
       provides: provides,
       operations: operations,
       castProfile: castProfile,
+      lockPolicy: lockPolicy,
     ),
   );
 }
@@ -350,6 +385,8 @@ String hutatsuPluginEntryRejectMessage(HutatsuPluginEntryReject reject) {
       'Operasi deklaratif entry plugin tidak sah, ditolak.',
     HutatsuPluginEntryReject.badCast =>
       'Profil cast deklaratif entry plugin tidak sah, ditolak.',
+    HutatsuPluginEntryReject.badLockPolicy =>
+      'Kebijakan kunci deklaratif entry plugin tidak sah, ditolak.',
     HutatsuPluginEntryReject.identityMismatch =>
       'Identitas entry plugin tidak sama dengan manifest, ditolak.',
     HutatsuPluginEntryReject.hookNotInManifest =>
