@@ -1723,6 +1723,163 @@ void main() {
       }
     });
 
+    test('MEDIUM html/head/body di tabel tidak bypass foster', () {
+      // html/head/body pertama di mode tabel diabaikan
+      // parser; scanner lama mem-push-nya sehingga puncak
+      // bukan elemen mode tabel dan br/template/teks
+      // berikutnya lolos charge foster padahal parser
+      // mem-foster-nya sebelum table (kuadratik).
+      final brs = '<br>' * 40000;
+      final templates = '<template></template>' * 40000;
+      final vectors = <String, String>{
+        // Satu tabel: br/template/teks sesudah token abaian.
+        'body br table': '<table><body>$brs</table><h1>X</h1>',
+        'head template table':
+            '<table><head>$templates</table><h1>X</h1>',
+        'html teks+br table':
+            '<table><html>${'x<br>' * 40000}</table><h1>X</h1>',
+        'body br tbody':
+            '<table><tbody><body>$brs</tbody></table><h1>X</h1>',
+        'head br thead':
+            '<table><thead><head>$brs</thead></table><h1>X</h1>',
+        'html br tfoot':
+            '<table><tfoot><html>$brs</tfoot></table><h1>X</h1>',
+        'body template tr':
+            '<table><tr><body>$templates</tr></table><h1>X</h1>',
+        'html br colgroup':
+            '<table><colgroup><html>$brs</colgroup></table><h1>X</h1>',
+        'body teks+br colgroup':
+            '<table><colgroup><body>${'x<br>' * 40000}'
+                '</colgroup></table><h1>X</h1>',
+        // Saudara induk: satu foster per tabel terdistribusi,
+        // token abaian di tiap tabel tidak mereset charge
+        // saudara pendahulu di induk yang sama.
+        'body br multi-tabel':
+            '${'<table><body><br></table>' * 40000}<h1>X</h1>',
+        'head template multi-tabel':
+            '${'<table><head><template></template></table>' * 40000}'
+                '<h1>X</h1>',
+        'html teks multi-tabel':
+            '${'<table><html>x</table>' * 40000}<h1>X</h1>',
+        // Token abaian di tabel pertama tidak membuka push
+        // html/head sesudah tabel yang mereset saudara.
+        'head tabel lalu head saudara':
+            '<table><head></table>${'<br>' * 40000}'
+                '<head><table>${'<br>' * 1000}</table><h1>X</h1>',
+        'html colgroup lalu html saudara':
+            '<table><colgroup><html></table>${'<br>' * 40000}'
+                '<html><table>${'<br>' * 1000}</table><h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Skala sah bentuk yang sama tetap lolos, termasuk
+      // dokumen normal dan caption/sel berisi token abaian.
+      final legit = <String, String>{
+        'body br table 1000':
+            '<table><body>${'<br>' * 1000}</table><h1>X</h1>',
+        'head template table 1000':
+            '<table><head>${'<template></template>' * 1000}'
+                '</table><h1>X</h1>',
+        'html teks+br table 1000':
+            '<table><html>${'x<br>' * 1000}</table><h1>X</h1>',
+        'body br multi-tabel 1000':
+            '${'<table><body><br></table>' * 1000}<h1>X</h1>',
+        'caption body sah':
+            '<table><caption><body>cap</caption>'
+                '<tr><td>x</td></tr></table><h1>X</h1>',
+        'sel head sah':
+            '<table><tr><td><head>x</td></tr></table><h1>X</h1>',
+        'dokumen normal':
+            '<html><head><title>t</title></head><body><p>x</p>'
+                '<table><tr><td>y</td></tr></table>'
+                '<h1>X</h1></body></html>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('LOW input hidden di tabel tidak false-reject foster', () {
+      // Input type=hidden di mode tabel disisipkan parser
+      // ke tabel/tbody/tr tanpa foster parenting, jadi
+      // skala besar sah; nilai type didekode entitas dan
+      // case-insensitive persis parser.
+      final legit = <String, String>{
+        'hidden table 40000':
+            '<table>${'<input type=hidden>' * 40000}</table><h1>X</h1>',
+        'HIDDEN table 40000':
+            '<table>${'<input type="HIDDEN">' * 40000}</table><h1>X</h1>',
+        'hidden entitas desimal 40000':
+            '<table>${'<input type="hid&#100;en">' * 40000}'
+                '</table><h1>X</h1>',
+        'hidden entitas heksa 40000':
+            "<table>${"<input type='hid&#x64;en'>" * 40000}"
+                '</table><h1>X</h1>',
+        'hidden tak berkuotasi entitas 40000':
+            '<table>${'<input type=hid&#100;en>' * 40000}'
+                '</table><h1>X</h1>',
+        'hidden duplikat pertama menang 40000':
+            '<table>${'<input type=hidden type=text>' * 40000}'
+                '</table><h1>X</h1>',
+        'hidden tbody 40000':
+            '<table><tbody>${'<input type=hidden>' * 40000}'
+                '</tbody></table><h1>X</h1>',
+        'hidden tr 40000':
+            '<table><tr>${'<input type=hidden>' * 40000}'
+                '</tr></table><h1>X</h1>',
+        'hidden colgroup 10000':
+            '<table><colgroup>${'<input type=hidden><col>' * 10000}'
+                '</colgroup></table><h1>X</h1>',
+        // Hidden adalah anak tabel, bukan saudara foster
+        // sebelum tabel: tabel berikutnya dengan foster
+        // kecil tidak membayar hidden tabel sebelumnya.
+        'hidden lalu foster kecil tabel berikut':
+            '<table>${'<input type=hidden>' * 40000}</table>'
+                '<table>${'<br>' * 100}</table><h1>X</h1>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+      // Bukan hidden persis parser tetap di-foster dan
+      // di-charge: type lain, spasi di nilai, entitas
+      // heksa tanpa titik koma yang menelan huruf, dan
+      // duplikat dengan type pertama bukan hidden.
+      final vectors = <String, String>{
+        'text table 40000':
+            '<table>${'<input type=text>' * 40000}</table><h1>X</h1>',
+        'tanpa type table 40000':
+            '<table>${'<input>' * 40000}</table><h1>X</h1>',
+        'hidden spasi table 40000':
+            '<table>${'<input type="hidden ">' * 40000}</table><h1>X</h1>',
+        'hidden entitas heksa rakus 40000':
+            '<table>${'<input type="hid&#x64en">' * 40000}'
+                '</table><h1>X</h1>',
+        'duplikat text pertama 40000':
+            '<table>${'<input type=text type=hidden>' * 40000}'
+                '</table><h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+    });
+
     test('LOW isindex ekspansi di-charge, di form/select tidak', () {
       // Satu isindex mengembang jadi form/hr/label/
       // input/hr: 40k token murah wajib ditolak

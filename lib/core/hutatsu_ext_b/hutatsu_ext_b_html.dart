@@ -442,7 +442,13 @@ const Set<String> _tableModeElements = {
 
 /// Tag yang disisipkan di mode tabel tanpa foster
 /// parenting (struktur tabel, script/style di tabel,
-/// form langsung di tabel, html/head/body). `template`
+/// form langsung di tabel). html/head/body TIDAK di
+/// sini: di mode tabel parser mengabaikannya (lihat
+/// handleStart), jadi tidak pernah di-push; mem-push
+/// yang pertama membuka bypass foster (puncak bukan
+/// lagi elemen mode tabel, br/template/teks berikutnya
+/// lolos tanpa charge padahal parser mem-foster-nya).
+/// `template`
 /// TIDAK exempt: template di table/tbody/thead/tfoot/
 /// tr/colgroup di-foster-parent sebelum `<table>`
 /// persis seperti div/br, jadi wajib di-charge foster;
@@ -451,8 +457,7 @@ const Set<String> _tableModeElements = {
 /// mode tabel.
 const Set<String> _fosterExempt = {
   'caption', 'col', 'colgroup', 'tbody', 'thead', 'tfoot', 'tr', 'td',
-  'th', 'script', 'style', 'form', 'html', 'head', 'body',
-  'plaintext',
+  'th', 'script', 'style', 'form', 'plaintext',
 };
 
 enum _ScanResult { ok, reject, done }
@@ -537,13 +542,15 @@ class _ActiveFormatting {
   bool get isMarker => id < 0;
 }
 
-/// Entitas atribut `encoding` annotation-xml yang bisa
-/// menghasilkan nilai integrasi `text/html` /
-/// `application/xhtml+xml`: numerik desimal/heksadesimal
+/// Entitas atribut yang bisa menghasilkan nilai yang
+/// dibandingkan scanner (`encoding` annotation-xml
+/// `text/html` / `application/xhtml+xml`, dan `type`
+/// input `hidden`): numerik desimal/heksadesimal
 /// (titik koma opsional, tokenizer tetap mendekode
-/// `&#47html`/`&#x2fhtml`) dan named entity `&sol;`
-/// (`/`) / `&plus;` (`+`). Named entity lain tidak ada
-/// yang menghasilkan huruf ASCII/`/`/`+` nilai itu,
+/// `&#47html`/`&#x2fhtml`/`hid&#100;en`) dan named
+/// entity `&sol;` (`/`) / `&plus;` (`+`). Named entity
+/// lain tidak ada yang menghasilkan huruf ASCII/`/`/`+`
+/// nilai itu,
 /// jadi `&` lain (mis. `x&y;`) memang bukan integrasi
 /// dan isinya tetap konten asing persis seperti parser
 /// — bukan fail-closed buta yang akan meremehkan
@@ -552,12 +559,12 @@ class _ActiveFormatting {
 /// Berlaku semua bentuk kuotasi (ganda/tunggal/tak
 /// berkuotasi): tokenizer mendekode entitas di ketiganya
 /// dan [parseTag] menangkap nilai ketiganya.
-final RegExp _encodingEntity = RegExp(
+final RegExp _attrEntity = RegExp(
   r'&(?:#([xX][0-9a-fA-F]+|\d+);?|(sol|plus);)',
 );
 
-String _decodeEncodingEntities(String value) =>
-    value.replaceAllMapped(_encodingEntity, (match) {
+String _decodeAttrEntities(String value) =>
+    value.replaceAllMapped(_attrEntity, (match) {
       final named = match.group(2);
       if (named != null) return named == 'sol' ? '/' : '+';
       final body = match.group(1)!;
@@ -607,7 +614,10 @@ String _decodeEncodingEntities(String value) =>
 /// saat table disisipkan ditambah node foster table
 /// itu, meniru pindai `indexOf(table)` parser —
 /// distribusi satu foster per tabel di banyak tabel
-/// tetap kuadratik), dan ekspansi
+/// tetap kuadratik; html/head/body pertama di mode
+/// tabel diabaikan parser, jadi scanner tidak
+/// mem-push-nya, dan input `type=hidden` di tabel
+/// disisipkan ke tabel tanpa foster), dan ekspansi
 /// `<isindex>` menjadi form/hr/label/input/hr. Nilai
 /// `encoding` annotation-xml didekode entitasnya
 /// (`text&sol;html` adalah titik integrasi).
@@ -970,7 +980,9 @@ bool _isHtmlDepthSafe(String html) {
     }
     final name = html.substring(nameStart, j).toLowerCase();
     final capture = !isClose &&
-        (_formattingElements.contains(name) || name == 'annotation-xml');
+        (_formattingElements.contains(name) ||
+            name == 'annotation-xml' ||
+            name == 'input');
     final attrs = capture ? <String, String>{} : null;
     var selfClosing = false;
     while (true) {
@@ -1062,7 +1074,10 @@ bool _isHtmlDepthSafe(String html) {
           value = html.substring(valueStart, j);
         }
       }
-      if (attrs != null && attrName.isNotEmpty) {
+      if (attrs != null &&
+          attrName.isNotEmpty &&
+          (name != 'input' || attrName == 'type')) {
+        // Atribut duplikat: yang pertama menang (parser).
         attrs.putIfAbsent(attrName, () => value ?? '');
       }
     }
@@ -1363,6 +1378,9 @@ bool _isHtmlDepthSafe(String html) {
           }
           return _ScanResult.ok;
         default:
+          if (name == 'html') seenHtml = true;
+          if (name == 'head') seenHead = true;
+          if (name == 'body') seenBody = true;
           return _ScanResult.ok; // diabaikan parser
       }
     }
@@ -1410,7 +1428,7 @@ bool _isHtmlDepthSafe(String html) {
         // lower-case, tanpa trim — ` text/html ` BUKAN
         // titik integrasi, isinya konten asing dan
         // self-closing/`<option>` bersarang dihitung asing.
-        final encoding = _decodeEncodingEntities(
+        final encoding = _decodeAttrEntities(
           attrs?['encoding'] ?? '',
         ).toLowerCase();
         integration =
@@ -1437,7 +1455,14 @@ bool _isHtmlDepthSafe(String html) {
       if (name == 'template') {
         return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
       }
-      if (name == 'html') return _ScanResult.ok;
+      if (name == 'html') {
+        // Diabaikan parser tanpa menutup colgroup, tetapi
+        // html berikutnya juga diabaikan: seen tetap diset
+        // supaya html sesudah tabel tidak mem-push entri
+        // yang mereset hitungan saudara induk tabel.
+        seenHtml = true;
+        return _ScanResult.ok;
+      }
       popTop(); // colgroup tertutup, proses ulang
       return handleStart(name, selfClosing, attrs);
     }
@@ -1546,8 +1571,35 @@ bool _isHtmlDepthSafe(String html) {
         return _ScanResult.ok;
       }
       if (name == 'plaintext') return _ScanResult.done;
+      if (name == 'html' || name == 'head' || name == 'body') {
+        // Mode tabel mengabaikan html/head/body (body/head
+        // implisit sudah ada); mem-push yang pertama
+        // membuat puncak bukan elemen mode tabel sehingga
+        // br/template/teks berikutnya lolos charge foster
+        // padahal parser mem-foster-nya sebelum table
+        // (`<table><body><br>` x40k kuadratik). Seen tetap
+        // diset: token yang sama sesudah tabel juga
+        // diabaikan parser dan tidak boleh mem-push entri
+        // pereset hitungan saudara.
+        if (name == 'html') seenHtml = true;
+        if (name == 'head') seenHead = true;
+        if (name == 'body') seenBody = true;
+        return _ScanResult.ok;
+      }
       // Selain itu foster parenting: jatuh ke dispatch
       // normal, elemen tetap masuk tumpukan.
+    }
+
+    if ((context == 'caption' || context == 'td' || context == 'th') &&
+        (name == 'html' || name == 'head' || name == 'body')) {
+      // Caption/sel memproses token lain seperti in-body,
+      // tetapi html/head/body tetap diabaikan parser;
+      // mem-push html/head mereset hitungan saudara
+      // caption/sel untuk tabel bersarang berikutnya.
+      if (name == 'html') seenHtml = true;
+      if (name == 'head') seenHead = true;
+      if (name == 'body') seenBody = true;
+      return _ScanResult.ok;
     }
 
     // Struktur tabel di luar tabel: diabaikan, kecuali
@@ -1739,8 +1791,23 @@ bool _isHtmlDepthSafe(String html) {
         return _ScanResult.reject;
       }
       // Void tidak masuk tumpukan tetapi tetap node DOM:
-      // di mode tabel ia di-foster seperti elemen lain.
+      // di mode tabel ia di-foster seperti elemen lain,
+      // kecuali input type=hidden: parser menyisipkannya
+      // ke elemen mode tabel di puncak (table/tbody/tr)
+      // tanpa foster, jadi men-charge-nya false-reject
+      // halaman sah berisi banyak hidden field. Nilai
+      // type didekode entitasnya dan dibandingkan
+      // case-insensitive persis parser (`HIDDEN`,
+      // `hid&#100;en` hidden; `hidden ` bukan).
       final current = stack.isEmpty ? null : stack.last;
+      if (name == 'input' &&
+          current != null &&
+          _tableModeElements.contains(current.name) &&
+          _decodeAttrEntities(attrs?['type'] ?? '').toLowerCase() ==
+              'hidden') {
+        noteChild(current);
+        return _ScanResult.ok;
+      }
       return chargeFoster(current)
           ? _ScanResult.ok
           : _ScanResult.reject;
