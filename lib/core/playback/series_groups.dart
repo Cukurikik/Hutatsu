@@ -2,12 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:hutatsu/core/hive/safe_box.dart';
 
-import '../supabase/cloud_postgrest.dart';
-import '../environment.dart';
-import '../supabase/supabase_service.dart';
+import '../sync/sync_engine.dart';
+import '../sync/sync_rows.dart';
+import '../sync/sync_types.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
@@ -93,33 +92,38 @@ String _uuidV4() {
   return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
 }
 
-/// Reads and writes the cloud table that backs series groups. Thin on
-/// purpose — the store owns the logic, this owns the wire.
+/// Transport seam over the `series_groups` sync collection
+/// (Cloudflare C5). Thin on purpose — the store owns the logic,
+/// this owns the wire.
 class SeriesGroupRemote {
-  SeriesGroupRemote(
-    SupabaseService service, {
-    PostgrestClient? vpsClient,
-    String? Function()? accessToken,
-    bool syncAvailable = Environment.cloudSyncAvailable,
-  }) : _cloud = CloudPostgrest(
-         service,
-         vpsClient: vpsClient,
-         accessToken: accessToken,
-         syncAvailable: syncAvailable,
-       );
+  SeriesGroupRemote({SyncEngine? engine}) : _engine = engine;
 
-  final CloudPostgrest _cloud;
+  final SyncEngine? _engine;
+  SyncEngine get _sync => requireSyncEngine(_engine);
 
   Future<List<Map<String, dynamic>>> groupsFor(String uid) async {
-    final res = await _cloud.from('series_groups').select().eq('user_key', uid);
-    return (res as List).cast<Map<String, dynamic>>();
+    final engine = _sync;
+    await syncOrThrow(engine);
+    return [
+      for (final item in await engine.effectiveItems('series_groups'))
+        if (!item.deleted && item.payload != null) item.payload!,
+    ];
   }
 
-  Future<void> upsertGroup(Map<String, dynamic> row) =>
-      _cloud.from('series_groups').upsert(row);
+  Future<void> upsertGroup(Map<String, dynamic> row) async {
+    await _sync.enqueueUpsert(
+      collection: 'series_groups',
+      itemId: syncItemId(['${row['id']}']),
+      payload: row,
+    );
+  }
 
-  Future<void> deleteGroup(String uid, EntityId id) =>
-      _cloud.from('series_groups').delete().match({'user_key': uid, 'id': id});
+  Future<void> deleteGroup(String uid, EntityId id) async {
+    await _sync.enqueueDelete(
+      collection: 'series_groups',
+      itemId: syncItemId(['$id']),
+    );
+  }
 }
 
 /// The user's series groups for My List. The local box is the read source and
@@ -429,9 +433,42 @@ class SeriesGroupStore {
     }
   }
 
+  /// One-time-per-account C5 seed, mirroring
+  /// CategoryStore.seedCloudIfNeeded: absent-only push of local
+  /// groups before the first replacing pull, so an empty C5 cloud
+  /// cannot wipe them. False = seed incomplete, do not pull.
+  Future<bool> seedCloudIfNeeded() async {
+    final r = _remote, uid = _uid;
+    if (r == null || uid == null) return false;
+    if (!Hive.isBoxOpen(syncMetaBox)) {
+      await openBoxSafely(syncMetaBox);
+    }
+    final meta = Hive.box(syncMetaBox);
+    final flag = 'series_groups_seeded_c5_$uid';
+    if (meta.get(flag) == true) return true;
+    try {
+      final cloudIds = {
+        for (final row in await r.groupsFor(uid)) '${row['id']}',
+      };
+      for (final g in all()) {
+        if (cloudIds.contains(g.id)) continue;
+        await r.upsertGroup(_rowFor(uid, g));
+      }
+    } catch (e) {
+      ErrorReporting.debug(
+        'cloud seed failed: $e',
+        context: 'series_groups',
+      );
+      return false;
+    }
+    await meta.put(flag, true);
+    return true;
+  }
+
   Future<void> pullFromCloud() async {
     final r = _remote, uid = _uid;
     if (r == null || uid == null) return;
+    if (!await seedCloudIfNeeded()) return;
     final List<Map<String, dynamic>> rows;
     try {
       rows = await r.groupsFor(uid);

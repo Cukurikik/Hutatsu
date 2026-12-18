@@ -126,11 +126,12 @@ void main() {
       },
     ];
     await store.pullFromCloudIfStale();
-    expect(remote.listCalls, 1);
-    await store.pullFromCloudIfStale();
-    expect(remote.listCalls, 1);
-    await store.pullFromCloudIfStale(maxAge: Duration.zero);
+    // C5: the first pull also runs the one-time seed read.
     expect(remote.listCalls, 2);
+    await store.pullFromCloudIfStale();
+    expect(remote.listCalls, 2);
+    await store.pullFromCloudIfStale(maxAge: Duration.zero);
+    expect(remote.listCalls, 3);
   });
 
   test('clearLocal drops the groups and the last-pull marker (ronde 15)',

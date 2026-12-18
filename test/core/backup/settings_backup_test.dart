@@ -155,6 +155,11 @@ void _driftGuard() {
       'list_categories': 'library backup',
       'tracker_bindings': 'library backup',
       'my_list_series_groups': 'library backup',
+      // C5 sync state (queue/mirror/conflicts/cursor + device id):
+      // account- and device-scoped engine state, rebuilt by sync;
+      // restoring it onto another device would replay mutations
+      // under the wrong device identity.
+      'cloud_sync_v1': 'sync engine state, device-scoped',
       // Ronde 70: smart collection definitions are backed up by
       // LibraryBackup for the ACTIVE profile only; carrying the
       // whole box in SettingsBackup would duplicate that restore

@@ -49,7 +49,7 @@ class PostgrestProfileLockRemote implements ProfileLockRemote {
   PostgrestProfileLockRemote(
     this._client,
     this._accessToken, {
-    bool syncAvailable = Environment.cloudSyncAvailable,
+    bool syncAvailable = Environment.vpsSyncConfigured,
   }) : _syncAvailable = syncAvailable;
   final PostgrestClient _client;
   final String? Function() _accessToken;
@@ -63,8 +63,11 @@ class PostgrestProfileLockRemote implements ProfileLockRemote {
     String? newPin,
     String? secret,
   }) async {
-    // R61: the previous VPS does not trust owner-project tokens; say so
+    // R61/C5: the profile PIN lock RPC still lives on the previous
+    // VPS, which does not trust owner-project tokens; unless
+    // VPS_SYNC_URL is explicitly configured, say sync_unavailable
     // instead of reporting sign_in_required for a signed-in user.
+    // (Cloud data sync itself moved to the hutatsu-sync Worker.)
     if (!_syncAvailable) {
       throw const ProfileLockException('sync_unavailable');
     }

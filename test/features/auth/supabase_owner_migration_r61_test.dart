@@ -8,8 +8,11 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:hutatsu/core/profiles/profile_lock_remote.dart';
-import 'package:hutatsu/core/supabase/cloud_postgrest.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/sync/sync_engine.dart';
+import 'package:hutatsu/core/sync/sync_store.dart';
+import 'package:hutatsu/core/sync/sync_transport.dart';
+import 'package:hutatsu/core/sync/sync_types.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 
 // R61: sign-in moved to the owner's Supabase project. Fixture-only tests:
@@ -195,23 +198,38 @@ void main() {
     },
   );
 
-  test('cloud sync gate fails honestly without contacting the VPS', () {
-    final cloud = CloudPostgrest(
-      SupabaseService(),
-      vpsClient: PostgrestClient('http://127.0.0.1:1'),
-      accessToken: () => 'fixture-token',
-      syncAvailable: false,
+  test('cloud sync gate fails closed while signed out (C5 engine)',
+      () async {
+    var transportCalls = 0;
+    final engine = SyncEngine(
+      transport: _CountingTransport(() => transportCalls++),
+      store: MemorySyncStateStore(),
+      gate: () => const SyncGateState(
+        userId: null,
+        hasAccessToken: false,
+        identityLoaded: false,
+        isKids: false,
+        incognito: false,
+        isGuest: true,
+      ),
     );
-    expect(
-      () => cloud.from('mylist'),
+    await expectLater(
+      engine.enqueueUpsert(
+        collection: 'mylist',
+        itemId: 'a',
+        payload: {'title': 'A'},
+      ),
       throwsA(
-        isA<StateError>().having(
-          (error) => error.message,
-          'message',
-          contains('Cloud sync is unavailable'),
+        isA<SyncException>().having(
+          (error) => error.code,
+          'code',
+          'sign_in_required',
         ),
       ),
     );
+    final result = await engine.syncNow();
+    expect(result.block, SyncGateBlock.signInRequired);
+    expect(transportCalls, 0);
   });
 
   test('profile lock gate reports sync_unavailable, not sign-in', () async {
@@ -258,4 +276,26 @@ void main() {
       reason: 'tvOS must keep detectSessionInUri off',
     );
   });
+}
+
+
+class _CountingTransport implements SyncTransport {
+  _CountingTransport(this._onCall);
+
+  final void Function() _onCall;
+
+  @override
+  Future<SyncPushResponse> push(List<SyncMutation> chunk) async {
+    _onCall();
+    throw const SyncException('online_required');
+  }
+
+  @override
+  Future<SyncPullResponse> pull({
+    required int sinceSeq,
+    required int limit,
+  }) async {
+    _onCall();
+    throw const SyncException('online_required');
+  }
 }

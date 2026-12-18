@@ -2,15 +2,14 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 
 import '../models/media_item.dart';
 import '../profiles/profile_scope.dart';
-import '../supabase/cloud_postgrest.dart';
-import '../environment.dart';
-import '../supabase/supabase_service.dart';
+import '../sync/sync_engine.dart';
+import '../sync/sync_rows.dart';
+import '../sync/sync_types.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/reconcile_order.dart';
@@ -79,74 +78,95 @@ String _uuidV4() {
 
 /// Reads and writes the two cloud tables that back categories. Thin on
 /// purpose — the store owns the logic, this owns the wire.
+/// Transport seam over the `categories` sync collection
+/// (Cloudflare C5). Categories and title assignments share the
+/// collection, distinguished by item-id prefix and a `_kind`
+/// payload field; profile scope rides in the payload as before.
 class CategoryRemote {
-  CategoryRemote(
-    SupabaseService service, {
-    PostgrestClient? vpsClient,
-    String? Function()? accessToken,
-    bool syncAvailable = Environment.cloudSyncAvailable,
-  }) : _cloud = CloudPostgrest(
-         service,
-         vpsClient: vpsClient,
-         accessToken: accessToken,
-         syncAvailable: syncAvailable,
-       );
+  CategoryRemote({SyncEngine? engine}) : _engine = engine;
 
-  final CloudPostgrest _cloud;
+  final SyncEngine? _engine;
+  SyncEngine get _sync => requireSyncEngine(_engine);
+
+  static String _categoryItemId(String? profileId, Object? id) =>
+      syncItemId(['cat', profileId ?? '', '$id']);
+
+  static String _assignmentItemId(
+    String? profileId,
+    Object? sourceId,
+    Object? itemId,
+    Object? categoryId,
+  ) => syncItemId([
+    'assign',
+    profileId ?? '',
+    '$sourceId',
+    '$itemId',
+    '$categoryId',
+  ]);
 
   Future<List<Map<String, dynamic>>> categoriesFor(
     String uid, {
     ProfileId? profileId,
   }) async {
-    final table = profileId == null
-        ? 'list_categories'
-        : 'profile_list_categories';
-    var query = _cloud.from(table).select().eq('user_key', uid);
-    if (profileId != null) query = query.eq('profile_id', profileId);
-    final res = await query;
-    return (res as List).cast<Map<String, dynamic>>();
+    final engine = _sync;
+    await syncOrThrow(engine);
+    return [
+      for (final item in await engine.effectiveItems('categories'))
+        if (!item.deleted &&
+            item.payload != null &&
+            item.payload!['_kind'] == 'category' &&
+            syncRowInProfile(item.payload!, profileId))
+          item.payload!,
+    ];
   }
 
   Future<List<Map<String, dynamic>>> assignmentsFor(
     String uid, {
     ProfileId? profileId,
   }) async {
-    final table = profileId == null
-        ? 'mylist_categories'
-        : 'profile_mylist_categories';
-    var query = _cloud.from(table).select().eq('user_key', uid);
-    if (profileId != null) query = query.eq('profile_id', profileId);
-    final res = await query;
-    return (res as List).cast<Map<String, dynamic>>();
+    final engine = _sync;
+    await syncOrThrow(engine);
+    return [
+      for (final item in await engine.effectiveItems('categories'))
+        if (!item.deleted &&
+            item.payload != null &&
+            item.payload!['_kind'] == 'assignment' &&
+            syncRowInProfile(item.payload!, profileId))
+          item.payload!,
+    ];
   }
 
-  Future<void> upsertCategory(Map<String, dynamic> row) => _cloud
-      .from(
-        row['profile_id'] == null
-            ? 'list_categories'
-            : 'profile_list_categories',
-      )
-      .upsert(row);
+  Future<void> upsertCategory(Map<String, dynamic> row) async {
+    await _sync.enqueueUpsert(
+      collection: 'categories',
+      itemId: _categoryItemId(row['profile_id'] as String?, row['id']),
+      payload: {...row, '_kind': 'category'},
+    );
+  }
 
-  Future<void> deleteCategory(String uid, EntityId id, {ProfileId? profileId}) =>
-      _cloud
-          .from(
-            profileId == null ? 'list_categories' : 'profile_list_categories',
-          )
-          .delete()
-          .match({
-            'user_key': uid,
-            'id': id,
-            ...?profileId == null ? null : {'profile_id': profileId},
-          });
+  Future<void> deleteCategory(
+    String uid,
+    EntityId id, {
+    ProfileId? profileId,
+  }) async {
+    await _sync.enqueueDelete(
+      collection: 'categories',
+      itemId: _categoryItemId(profileId, id),
+    );
+  }
 
-  Future<void> addAssignment(Map<String, dynamic> row) => _cloud
-      .from(
-        row['profile_id'] == null
-            ? 'mylist_categories'
-            : 'profile_mylist_categories',
-      )
-      .upsert(row);
+  Future<void> addAssignment(Map<String, dynamic> row) async {
+    await _sync.enqueueUpsert(
+      collection: 'categories',
+      itemId: _assignmentItemId(
+        row['profile_id'] as String?,
+        row['source_id'],
+        row['item_id'],
+        row['category_id'],
+      ),
+      payload: {...row, '_kind': 'assignment'},
+    );
+  }
 
   Future<void> removeAssignment(
     String uid,
@@ -154,18 +174,12 @@ class CategoryRemote {
     ItemId itemId,
     CategoryId categoryId, {
     ProfileId? profileId,
-  }) => _cloud
-      .from(
-        profileId == null ? 'mylist_categories' : 'profile_mylist_categories',
-      )
-      .delete()
-      .match({
-        'user_key': uid,
-        'source_id': sourceId,
-        'item_id': itemId,
-        'category_id': categoryId,
-        ...?profileId == null ? null : {'profile_id': profileId},
-      });
+  }) async {
+    await _sync.enqueueDelete(
+      collection: 'categories',
+      itemId: _assignmentItemId(profileId, sourceId, itemId, categoryId),
+    );
+  }
 }
 
 /// The user's own categories for My List, and which titles are in them.
@@ -475,10 +489,97 @@ class CategoryStore {
   ///
   /// A pull that fails leaves the device exactly as it was: nothing is cleared
   /// until the read has succeeded.
+  /// One-time-per-account C5 seed: push local categories and
+  /// assignments the new sync backend has never seen BEFORE the
+  /// first (replacing) [pullFromCloud], so an empty cloud cannot
+  /// wipe them. Absent-only — a category already in the cloud is
+  /// never overwritten. Returns false when the seed could not
+  /// complete; the caller must not pull destructively then.
+  Future<bool> seedCloudIfNeeded() async {
+    final profileId = _profileId;
+    final r = _remote, uid = _uid;
+    if (r == null || uid == null) return false;
+    if (!Hive.isBoxOpen(syncMetaBox)) {
+      await openBoxSafely(syncMetaBox);
+    }
+    final meta = Hive.box(syncMetaBox);
+    final flag = profileScopedKey(
+      profileId,
+      'categories_seeded_${uid}_${_backendNamespace.isEmpty ? 'c5' : _backendNamespace}',
+    );
+    if (meta.get(flag) == true) return true;
+    try {
+      final remoteProfile = ProfileId.fromNullable(
+        _remoteProfileId(EntityId(profileId)),
+      );
+      final cloudCats = await r.categoriesFor(uid, profileId: remoteProfile);
+      final cloudCatIds = {for (final row in cloudCats) '${row['id']}'};
+      for (final cat in _allFor(profileId)) {
+        if (cloudCatIds.contains(cat.id)) continue;
+        await r.upsertCategory({
+          'id': cat.id,
+          'user_key': uid,
+          if (profileId != kDefaultProfileId) 'profile_id': profileId,
+          'name': cat.name,
+          'position': cat.position,
+        });
+      }
+      final cloudLinks = await r.assignmentsFor(
+        uid,
+        profileId: remoteProfile,
+      );
+      final cloudLinkKeys = {
+        for (final row in cloudLinks)
+          '${row['source_id']}::${row['item_id']}::${row['category_id']}',
+      };
+      final prefix = profileId == kDefaultProfileId
+          ? ''
+          : profileScopePrefix(profileId);
+      for (final rawKey in _box.keys.toList()) {
+        final key = '$rawKey';
+        if (!profileOwnsKey(key, profileId) ||
+            key == _categoriesKey(profileId)) {
+          continue;
+        }
+        final legacy = key.startsWith(prefix)
+            ? key.substring(prefix.length)
+            : key;
+        // Hashed oversized keys cannot name their title back; they
+        // were already unreadable as assignments and are skipped,
+        // never guessed.
+        if (legacy.startsWith('h:')) continue;
+        final split = legacy.indexOf('::');
+        if (split <= 0) continue;
+        final sourceId = legacy.substring(0, split);
+        final itemId = legacy.substring(split + 2);
+        final ids = _box.get(key);
+        if (ids is! List) continue;
+        for (final id in ids) {
+          if (cloudLinkKeys.contains('$sourceId::$itemId::$id')) continue;
+          await r.addAssignment({
+            'user_key': uid,
+            if (profileId != kDefaultProfileId) 'profile_id': profileId,
+            'source_id': sourceId,
+            'item_id': itemId,
+            'category_id': '$id',
+          });
+        }
+      }
+    } catch (e) {
+      ErrorReporting.debug('cloud seed failed: $e', context: 'categories');
+      return false;
+    }
+    await meta.put(flag, true);
+    return true;
+  }
+
   Future<void> pullFromCloud() async {
     final profileId = _profileId;
     final r = _remote, uid = _uid;
     if (r == null || uid == null) return;
+    // Never let a first pull against the C5 backend replace local
+    // categories before the seed had its chance to push them.
+    if (!await seedCloudIfNeeded()) return;
     final List<Map<String, dynamic>> catRows;
     final List<Map<String, dynamic>> linkRows;
     try {

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/backup/backup_cloud.dart';
-import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// In-memory fake for [BackupRemote] so [BackupCloud] can be tested without a
@@ -25,7 +24,7 @@ void main() {
 
   setUp(() {
     fake = FakeBackupRemote();
-    backup = BackupCloud(SupabaseService(), remote: fake);
+    backup = BackupCloud(remote: fake);
   });
 
   test('upload then download round-trips the payload map', () async {

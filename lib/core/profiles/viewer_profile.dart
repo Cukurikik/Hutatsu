@@ -2,14 +2,10 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show PostgrestClient, PostgrestException;
-
 import '../hive/safe_box.dart';
 import '../logging/error_reporting.dart';
-import '../supabase/cloud_postgrest.dart';
-import '../environment.dart';
-import '../supabase/supabase_service.dart';
+import '../sync/sync_engine.dart';
+import '../sync/sync_rows.dart';
 import '../theme/theme_controller.dart';
 import 'profile_scope.dart';
 import '../stats/activity_ledger.dart';
@@ -96,64 +92,60 @@ class ViewerProfile {
   );
 }
 
+/// Transport seam over the `viewer_profiles` sync collection
+/// (Cloudflare C5). Profile writes are exclusive operations: their
+/// mutations carry the C4 lease profile id, so the engine pushes
+/// them only while holding that profile's lease. Deletes are
+/// tombstones in the same collection, returned by [listFor] as
+/// `deleted: true` rows exactly as the old deletions table did.
 class ViewerProfileRemote {
-  ViewerProfileRemote(
-    SupabaseService service, {
-    PostgrestClient? vpsClient,
-    String? Function()? accessToken,
-    bool syncAvailable = Environment.cloudSyncAvailable,
-  }) : _cloud = CloudPostgrest(
-         service,
-         vpsClient: vpsClient,
-         accessToken: accessToken,
-         syncAvailable: syncAvailable,
-       );
+  ViewerProfileRemote({SyncEngine? engine}) : _engine = engine;
 
-  final CloudPostgrest _cloud;
+  final SyncEngine? _engine;
+  SyncEngine get _sync => requireSyncEngine(_engine);
 
   Future<List<Map<String, dynamic>>> listFor(UserId userId) async {
-    final rows = await _cloud
-        .from('viewer_profiles')
-        .select()
-        .eq('user_key', userId)
-        .order('created_at');
-    try {
-      final deletions = await _cloud
-          .from('viewer_profile_deletions')
-          .select('profile_id')
-          .eq('user_key', userId);
-      return [
-        ...rows,
-        for (final row in deletions) {...row, 'deleted': true},
-      ];
-    } on PostgrestException catch (error) {
-      if (error.code != 'PGRST205' && error.code != '42P01') rethrow;
-      return rows;
+    final engine = _sync;
+    await syncOrThrow(engine);
+    final rows = <Map<String, dynamic>>[];
+    for (final item in await engine.effectiveItems('viewer_profiles')) {
+      if (item.deleted) {
+        rows.add({'profile_id': item.itemId, 'deleted': true});
+      } else if (item.payload != null) {
+        rows.add(item.payload!);
+      }
     }
+    return rows;
   }
 
   Future<void> upsert(UserId userId, ViewerProfile profile) async {
-    await _cloud.from('viewer_profiles').upsert({
-      'user_key': userId,
-      'profile_id': profile.id,
-      'name': profile.name,
-      'bio': profile.bio,
-      'avatar': profile.avatar,
-      'is_kids': profile.isKids,
-      'photo_url': profile.photoUrl,
-      // NULL means an older client omitted this field; '' means remove it.
-      'cover_url': profile.coverUrl ?? '',
-      'accent_color': profile.accentColor,
-      'material_you': profile.materialYou,
-      'amoled': profile.amoled,
-    });
+    await _sync.enqueueUpsert(
+      collection: 'viewer_profiles',
+      itemId: profile.id,
+      payload: {
+        'user_key': userId,
+        'profile_id': profile.id,
+        'name': profile.name,
+        'bio': profile.bio,
+        'avatar': profile.avatar,
+        'is_kids': profile.isKids,
+        'photo_url': profile.photoUrl,
+        // NULL means an older client omitted this field; '' means remove it.
+        'cover_url': profile.coverUrl ?? '',
+        'accent_color': profile.accentColor,
+        'material_you': profile.materialYou,
+        'amoled': profile.amoled,
+      },
+      leaseProfileId: profile.id,
+    );
   }
 
   Future<void> delete(UserId userId, ProfileId profileId) async {
-    await _cloud.from('viewer_profiles').delete().match({
-      'user_key': userId,
-      'profile_id': profileId,
-    });
+    await _sync.enqueueDelete(
+      collection: 'viewer_profiles',
+      itemId: profileId,
+      leaseProfileId: profileId,
+    );
   }
 }
 
@@ -487,6 +479,13 @@ class ViewerProfileStore {
             _fromRemote(row),
       ];
       final pending = _pending(owner);
+      // C5 first-sync seed: a completely empty cloud (no profile
+      // rows and no deletion tombstones) has never seen this
+      // account — the pre-C5 backend's profiles were never migrated
+      // — so local profiles are unsynced seeds to push, not stale
+      // copies to demote to recoverable. Any tombstone means
+      // another device really deleted profiles; respect that.
+      final seedLocal = rows.isEmpty && local.isNotEmpty;
       final cloudIds = cloud.map((profile) => profile.id).toSet();
       mergedRecoverable = {
         for (final profile in recoverable)
@@ -503,7 +502,8 @@ class ViewerProfileStore {
       final unsynced = [
         for (final profile in local)
           if (!deletedIds.contains(profile.id) &&
-              (pending[profile.id] == _PendingProfileWrite.create ||
+              (seedLocal ||
+                  pending[profile.id] == _PendingProfileWrite.create ||
                   (pending[profile.id] == _PendingProfileWrite.update &&
                       cloudIds.contains(profile.id))))
             profile,

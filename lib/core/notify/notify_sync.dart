@@ -1,17 +1,15 @@
 import 'dart:async';
 
 import 'package:hive/hive.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 
 import '../announce/announcement.dart';
 import '../hive/hive_key.dart';
 import '../mode/content_mode.dart';
-import '../supabase/cloud_postgrest.dart';
-import '../environment.dart';
-import '../supabase/supabase_service.dart';
+import '../sync/sync_engine.dart';
+import '../sync/sync_rows.dart';
+import '../sync/sync_types.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
-import 'package:hutatsu/core/collections/keyset_cursor.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
 
@@ -24,74 +22,61 @@ abstract interface class NotifyRemote {
   Future<void> upsertNotifications(List<Map<String, dynamic>> rows);
 }
 
-/// [NotifyRemote] over the VPS (or Supabase) the app already talks to.
+/// [NotifyRemote] over the `subscriptions` / `notifications` sync
+/// collections (Cloudflare C5). Rows keep their in-payload
+/// `deleted_at` tombstone spelling; the sync item itself is only
+/// deleted by an explicit engine delete, which this remote never
+/// issues — [NotifySync]'s merge rules are unchanged.
 class CloudNotifyRemote implements NotifyRemote {
-  CloudNotifyRemote(
-    SupabaseService service, {
-    PostgrestClient? vpsClient,
-    String? Function()? accessToken,
-    bool syncAvailable = Environment.cloudSyncAvailable,
-  }) : _cloud = CloudPostgrest(
-         service,
-         vpsClient: vpsClient,
-         accessToken: accessToken,
-         syncAvailable: syncAvailable,
-       );
+  CloudNotifyRemote({SyncEngine? engine}) : _engine = engine;
 
-  final CloudPostgrest _cloud;
+  final SyncEngine? _engine;
+  SyncEngine get _sync => requireSyncEngine(_engine);
 
-  static const int _page = 500;
-
-  /// Enumerate a whole table for [uid] by keyset cursor over
-  /// [cursorColumns] (the table's primary key minus `user_key`).
-  /// Offset drift here would make reconcile believe a missed row is
-  /// absent from the cloud and push it again or resurrect a
-  /// tombstone. Subscriptions need `(profile_id, id)`: `id` alone is
-  /// not unique across profiles, so a cursor on `id` only would skip
-  /// a same-id row of another profile at a page boundary.
-  Future<List<Map<String, dynamic>>> _all(
-    String table,
-    String uid,
-    List<String> cursorColumns,
-  ) async {
-    final out = <Map<String, dynamic>>[];
-    List<String>? after;
-    while (true) {
-      var query = _cloud.from(table).select().eq('user_key', uid);
-      if (after != null) {
-        query = query.or(ascTupleOrFilter(cursorColumns, after));
-      }
-      var ordered = query.order(cursorColumns.first, ascending: true);
-      for (final column in cursorColumns.skip(1)) {
-        ordered = ordered.order(column, ascending: true);
-      }
-      final res = await ordered.limit(_page);
-      final rows = (res as List).cast<Map<String, dynamic>>();
-      out.addAll(rows);
-      if (rows.length < _page) return out;
-      final next = ascTupleFromRow(rows.last, cursorColumns);
-      if (next == null || sameAscTuple(after, next)) {
-        throw StateError('$table page has no usable cursor');
-      }
-      after = next;
-    }
+  Future<List<Map<String, dynamic>>> _rows(String collection) async {
+    final engine = _sync;
+    await syncOrThrow(engine);
+    return [
+      for (final item in await engine.effectiveItems(collection))
+        if (!item.deleted && item.payload != null) item.payload!,
+    ];
   }
 
   @override
   Future<List<Map<String, dynamic>>> subscriptions(String uid) =>
-      _all('subscriptions', uid, const ['profile_id', 'id']);
+      _rows('subscriptions');
 
   @override
   Future<List<Map<String, dynamic>>> notifications(String uid) =>
-      _all('notifications', uid, const ['id']);
+      _rows('notifications');
 
   @override
-  Future<void> upsertSubscriptions(List<Map<String, dynamic>> rows) =>
-      _cloud.from('subscriptions').upsert(rows);
+  Future<void> upsertSubscriptions(List<Map<String, dynamic>> rows) async {
+    final engine = _sync;
+    for (final row in rows) {
+      await engine.enqueueUpsert(
+        collection: 'subscriptions',
+        itemId: syncItemId(['${row['profile_id'] ?? ''}', '${row['id']}']),
+        payload: row,
+        kickFlush: false,
+      );
+    }
+    await engine.syncNow();
+  }
 
   @override
-  Future<void> upsertNotifications(List<Map<String, dynamic>> rows) =>
-      _cloud.from('notifications').upsert(rows);
+  Future<void> upsertNotifications(List<Map<String, dynamic>> rows) async {
+    final engine = _sync;
+    for (final row in rows) {
+      await engine.enqueueUpsert(
+        collection: 'notifications',
+        itemId: syncItemId(['${row['id']}']),
+        payload: row,
+        kickFlush: false,
+      );
+    }
+    await engine.syncNow();
+  }
 }
 
 /// Keeps subscribed shows and the Notifications list in step with the account,

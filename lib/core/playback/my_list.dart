@@ -5,45 +5,41 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 
 import '../di/injector.dart';
 import '../tracker/tracker_item_url.dart';
 import '../zmode/metadata_repository.dart';
 import '../zmode/zmode_ids.dart';
 import '../models/media_item.dart';
-import '../supabase/cloud_postgrest.dart';
-import '../environment.dart';
 import '../supabase/supabase_service.dart';
+import '../sync/sync_engine.dart';
+import '../sync/sync_rows.dart';
+import '../sync/sync_types.dart';
 import '../profiles/profile_scope.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// Thin transport seam over the `mylist` cloud table, injectable so
-/// [MyListStore]'s pending-queue/pull-merge logic is unit-testable without a
-/// live backend.
+/// Transport seam over the `mylist` sync collection (Cloudflare
+/// C5): rows are sync items keyed by profile/source/item, pushed
+/// and pulled through the `hutatsu-sync` Worker + C3 RPCs by
+/// [SyncEngine]. The row interface is unchanged so [MyListStore]'s
+/// pending-queue/pull-merge logic stays unit-testable with a fake.
 class MyListRemote {
-  MyListRemote(
-    SupabaseService service, {
-    PostgrestClient? vpsClient,
-    String? Function()? accessToken,
-    bool syncAvailable = Environment.cloudSyncAvailable,
-  }) : _cloud = CloudPostgrest(
-         service,
-         vpsClient: vpsClient,
-         accessToken: accessToken,
-         syncAvailable: syncAvailable,
-       );
+  MyListRemote({SyncEngine? engine}) : _engine = engine;
 
-  final CloudPostgrest _cloud;
-  static const int _pageSize = 500;
-  static const String _listColumns =
-      'sync_id,sync_version,source_id,item_id,title,cover,cover_headers,url,type,status,added_at';
+  final SyncEngine? _engine;
+  SyncEngine get _sync => requireSyncEngine(_engine);
+
+  static String _itemId(String? profileId, Object? sourceId, Object? itemId) =>
+      syncItemId([profileId ?? '', '$sourceId', '$itemId']);
 
   Future<void> upsert(Map<String, dynamic> row) async {
     final profileId = row['profile_id'] as String?;
-    final table = profileId == null ? 'mylist' : 'profile_mylist';
-    await _cloud.from(table).upsert(row);
+    await _sync.enqueueUpsert(
+      collection: 'mylist',
+      itemId: _itemId(profileId, row['source_id'], row['item_id']),
+      payload: row,
+    );
   }
 
   Future<void> deleteRow(
@@ -52,42 +48,44 @@ class MyListRemote {
     ItemId itemId, {
     ProfileId? profileId,
   }) async {
-    final table = profileId == null ? 'mylist' : 'profile_mylist';
-    final filters = <String, Object>{
-      'user_key': userKey,
-      'source_id': sourceId,
-      'item_id': itemId,
-    };
-    if (profileId != null) filters['profile_id'] = profileId;
-    await _cloud.from(table).delete().match(filters);
+    await _sync.enqueueDelete(
+      collection: 'mylist',
+      itemId: _itemId(profileId, sourceId, itemId),
+    );
   }
 
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
     ProfileId? profileId,
   }) async {
-    final table = profileId == null ? 'mylist' : 'profile_mylist';
-    var query = _cloud.from(table).select('sync_id').eq('user_key', userKey);
-    if (profileId != null) query = query.eq('profile_id', profileId);
-    final head = await query.order('sync_id', ascending: false).limit(1);
-    final throughSyncId = (head as List).isEmpty
-        ? 0
-        : ((head.first['sync_id'] as num?)?.toInt() ?? 0);
-    return _listPages(
-      userKey,
-      profileId: profileId,
-      throughSyncId: EntityNumericId(throughSyncId),
-    );
+    final engine = _sync;
+    await syncOrThrow(engine);
+    return [
+      for (final item in await engine.effectiveItems('mylist'))
+        if (!item.deleted &&
+            item.payload != null &&
+            syncRowInProfile(item.payload!, profileId))
+          syncRowOf(item),
+    ];
   }
 
+  /// Highest applied `server_seq` in the mylist collection — the
+  /// change-feed version under the C3 contract.
   Future<int> currentVersion(String userKey, {ProfileId? profileId}) async {
-    final row = await _cloud
-        .from('mylist_sync_clock')
-        .select('version')
-        .eq('user_key', userKey)
-        .eq('profile_scope', profileId ?? '')
-        .maybeSingle();
-    return (row?['version'] as num?)?.toInt() ?? 0;
+    final engine = _sync;
+    await syncOrThrow(engine);
+    var latest = 0;
+    for (final item in await engine.mirrorItems('mylist')) {
+      if (item.payload != null &&
+          !syncRowInProfile(item.payload!, profileId)) {
+        continue;
+      }
+      if (item.deleted && !_tombstoneInProfile(item, profileId)) {
+        continue;
+      }
+      if (item.serverSeq > latest) latest = item.serverSeq;
+    }
+    return latest;
   }
 
   Future<List<Map<String, dynamic>>> changesFor(
@@ -97,156 +95,78 @@ class MyListRemote {
     required int throughVersion,
   }) async {
     if (throughVersion <= afterVersion) return const [];
-    final table = profileId == null ? 'mylist' : 'profile_mylist';
-    final changedRows = await _versionedRows(
-      table,
-      userKey,
-      profileId: profileId,
-      afterVersion: afterVersion,
-      throughVersion: throughVersion,
-    );
-    final removedRows = await _tombstones(
-      userKey,
-      profileId: profileId,
-      afterVersion: afterVersion,
-      throughVersion: throughVersion,
-    );
-    return [
-      for (final row in changedRows)
-        {'sync_version': row['sync_version'], 'deleted': false, 'row': row},
-      for (final row in removedRows) {...row, 'deleted': true},
-    ]..sort(
+    final engine = _sync;
+    await syncOrThrow(engine);
+    final changes = <Map<String, dynamic>>[];
+    for (final item in await engine.mirrorItems('mylist')) {
+      if (item.serverSeq <= afterVersion ||
+          item.serverSeq > throughVersion) {
+        continue;
+      }
+      if (item.deleted) {
+        if (!_tombstoneInProfile(item, profileId)) continue;
+        final parts = item.itemId.split('/');
+        changes.add({
+          'sync_version': item.serverSeq,
+          'deleted': true,
+          // Retained tombstone payload names the item even when
+          // its sync id is a hash of an oversized identity.
+          'source_id':
+              item.payload?['source_id'] ??
+              (parts.length > 1 ? Uri.decodeComponent(parts[1]) : ''),
+          'item_id':
+              item.payload?['item_id'] ??
+              (parts.length > 2 ? Uri.decodeComponent(parts[2]) : ''),
+        });
+      } else if (item.payload != null &&
+          syncRowInProfile(item.payload!, profileId)) {
+        changes.add({
+          'sync_version': item.serverSeq,
+          'deleted': false,
+          'row': {...item.payload!, 'sync_version': item.serverSeq},
+        });
+      }
+    }
+    changes.sort(
       (a, b) => (a['sync_version'] as num).compareTo(b['sync_version'] as num),
     );
+    return changes;
   }
 
   Future<Set<String>> deletedKeysFor(
     String userKey, {
     ProfileId? profileId,
   }) async {
-    final version = await currentVersion(userKey, profileId: profileId);
-    return {
-      for (final row in await _tombstones(
-        userKey,
-        profileId: profileId,
-        afterVersion: 0,
-        throughVersion: version,
-      ))
-        '${row['source_id']}::${row['item_id']}',
-    };
-  }
-
-  Future<List<Map<String, dynamic>>> _listPages(
-    String userKey, {
-    ProfileId? profileId,
-    required EntityNumericId throughSyncId,
-  }) async {
-    final table = profileId == null ? 'mylist' : 'profile_mylist';
-    final rows = <Map<String, dynamic>>[];
-    var afterSyncId = 0;
-    while (true) {
-      var query = _cloud
-          .from(table)
-          .select(_listColumns)
-          .eq('user_key', userKey);
-      if (profileId != null) query = query.eq('profile_id', profileId);
-      final page =
-          (await query
-                      .gt('sync_id', afterSyncId)
-                      .lte('sync_id', throughSyncId)
-                      // ascending is EXPLICIT: postgrest-dart defaults
-                      // order() to DESC, and a DESC page + gt(cursor)
-                      // re-reads the largest rows while the smallest
-                      // in the window are never fetched (R64/R65).
-                      .order('sync_id', ascending: true)
-                      .limit(_pageSize)
-                  as List)
-              .cast<Map<String, dynamic>>();
-      if (page.isEmpty) break;
-      rows.addAll(page);
-      afterSyncId = _advanceCursor(page, 'sync_id', afterSyncId);
-      if (page.length < _pageSize) break;
-    }
-    return rows;
-  }
-
-  Future<List<Map<String, dynamic>>> _versionedRows(
-    String table,
-    String userKey, {
-    ProfileId? profileId,
-    required int afterVersion,
-    required int throughVersion,
-  }) async {
-    final rows = <Map<String, dynamic>>[];
-    var after = afterVersion;
-    while (true) {
-      var query = _cloud
-          .from(table)
-          .select(_listColumns)
-          .eq('user_key', userKey);
-      if (profileId != null) query = query.eq('profile_id', profileId);
-      final page =
-          (await query
-                      .gt('sync_version', after)
-                      .lte('sync_version', throughVersion)
-                      .order('sync_version', ascending: true)
-                      .limit(_pageSize)
-                  as List)
-              .cast<Map<String, dynamic>>();
-      if (page.isEmpty) break;
-      rows.addAll(page);
-      after = _advanceCursor(page, 'sync_version', after);
-      if (page.length < _pageSize) break;
-    }
-    return rows;
-  }
-
-  Future<List<Map<String, dynamic>>> _tombstones(
-    String userKey, {
-    ProfileId? profileId,
-    required int afterVersion,
-    required int throughVersion,
-  }) async {
-    final rows = <Map<String, dynamic>>[];
-    var after = afterVersion;
-    while (true) {
-      final page =
-          (await _cloud
-                      .from('mylist_sync_tombstones')
-                      .select('source_id,item_id,sync_version')
-                      .eq('user_key', userKey)
-                      .eq('profile_scope', profileId ?? '')
-                      .gt('sync_version', after)
-                      .lte('sync_version', throughVersion)
-                      .order('sync_version', ascending: true)
-                      .limit(_pageSize)
-                  as List)
-              .cast<Map<String, dynamic>>();
-      if (page.isEmpty) break;
-      rows.addAll(page);
-      after = _advanceCursor(page, 'sync_version', after);
-      if (page.length < _pageSize) break;
-    }
-    return rows;
-  }
-
-  /// The next page cursor, or a loud refusal. A page whose last
-  /// cursor does not advance past [after] (wrong order direction, a
-  /// server ignoring the gt filter, a null cursor) would otherwise
-  /// loop or silently duplicate/lose rows; failing the pull keeps
-  /// the local copy and the saved cursor honest instead.
-  static int _advanceCursor(
-    List<Map<String, dynamic>> page,
-    String column,
-    int after,
-  ) {
-    final cursor = (page.last[column] as num?)?.toInt();
-    if (cursor == null || cursor <= after) {
-      throw StateError(
-        'MyList paging cursor did not advance: $column=$cursor after $after',
+    final engine = _sync;
+    await syncOrThrow(engine);
+    final keys = <String>{};
+    for (final item in await engine.mirrorItems('mylist')) {
+      if (!item.deleted || !_tombstoneInProfile(item, profileId)) {
+        continue;
+      }
+      final sourceId = item.payload?['source_id'];
+      final itemId = item.payload?['item_id'];
+      if (sourceId != null && itemId != null) {
+        keys.add('$sourceId::$itemId');
+        continue;
+      }
+      final parts = item.itemId.split('/');
+      if (parts.length < 3) continue;
+      keys.add(
+        '${Uri.decodeComponent(parts[1])}::${Uri.decodeComponent(parts[2])}',
       );
     }
-    return cursor;
+    return keys;
+  }
+
+  /// Tombstone profile scope: the retained local payload when
+  /// known, else the item id's first component.
+  bool _tombstoneInProfile(SyncMirrorItem item, ProfileId? profileId) {
+    if (item.payload != null) {
+      return syncRowInProfile(item.payload!, profileId);
+    }
+    final first = item.itemId.split('/').first;
+    return Uri.decodeComponent(first) == (profileId ?? '');
   }
 }
 
@@ -262,7 +182,7 @@ class MyListStore {
     void Function(String key, String? statusName)? onStatusPulled,
     String? Function()? currentProfileId,
     String backendNamespace = '',
-  }) : _remote = remote ?? MyListRemote(service),
+  }) : _remote = remote ?? MyListRemote(),
        _statusOf = statusOf,
        _onStatusPulled = onStatusPulled,
        _currentProfileId = currentProfileId,

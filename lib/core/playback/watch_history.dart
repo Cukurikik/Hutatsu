@@ -5,14 +5,12 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 
 import 'package:hive/hive.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show PostgrestClient, PostgrestQueryBuilder;
-
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
-import '../supabase/cloud_postgrest.dart';
-import '../environment.dart';
 import '../supabase/supabase_service.dart';
+import '../sync/sync_engine.dart';
+import '../sync/sync_rows.dart';
+import '../sync/sync_types.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/keyset_cursor.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
@@ -65,38 +63,33 @@ class HistoryEntry {
       : (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0);
 }
 
-/// Thin transport seam over the cloud `history` table, injectable so
-/// [WatchHistory]'s throttle/flush logic is unit-testable without a live
-/// backend. When no VPS client is supplied, it uses Supabase for rollback builds.
+/// Transport seam over the `history` sync collection (Cloudflare
+/// C5), injectable so [WatchHistory]'s throttle/flush logic is
+/// unit-testable without a live backend. Rows are sync items keyed
+/// by profile/source/show; reads answer from the engine's
+/// effective view after a push+pull run, preserving the old
+/// keyset page order exactly.
 class HistoryRemote {
-  HistoryRemote(
-    SupabaseService service, {
-    PostgrestClient? vpsClient,
-    String? Function()? accessToken,
-    bool syncAvailable = Environment.cloudSyncAvailable,
-  }) : _cloud = CloudPostgrest(
-         service,
-         vpsClient: vpsClient,
-         accessToken: accessToken,
-         syncAvailable: syncAvailable,
-       );
+  HistoryRemote({SyncEngine? engine}) : _engine = engine;
 
-  final CloudPostgrest _cloud;
-
-  PostgrestQueryBuilder _from(String table) => _cloud.from(table);
+  final SyncEngine? _engine;
+  SyncEngine get _sync => requireSyncEngine(_engine);
 
   static const int pageSize = 200;
-  static const int _seedPageSize = 1000;
-  static const String _historyColumns =
-      'source_id,show_id,show_title,cover,cover_headers,show_url,category,episode_id,episode_number,episode_url,position_ms,duration_ms,updated_at,mal_id';
+
+  static String _itemId(String? profileId, Object? sourceId, Object? showId) =>
+      syncItemId([profileId ?? '', '$sourceId', '$showId']);
 
   Future<void> upsert(Map<String, dynamic> row) async {
-    final profileId = row['profile_id'] as String?;
-    final table = profileId == null ? 'history' : 'profile_history';
-    final conflict = profileId == null
-        ? 'user_key,source_id,show_id'
-        : 'user_key,profile_id,source_id,show_id';
-    await _from(table).upsert(row, onConflict: conflict);
+    await _sync.enqueueUpsert(
+      collection: 'history',
+      itemId: _itemId(
+        row['profile_id'] as String?,
+        row['source_id'],
+        row['show_id'],
+      ),
+      payload: row,
+    );
   }
 
   Future<Map<String, dynamic>?> getFor(
@@ -105,15 +98,13 @@ class HistoryRemote {
     required SourceId sourceId,
     required ShowId showId,
   }) async {
-    final table = profileId == null ? 'history' : 'profile_history';
-    var query = _from(table)
-        .select(_historyColumns)
-        .eq('user_key', userKey)
-        .eq('source_id', sourceId)
-        .eq('show_id', showId);
-    if (profileId != null) query = query.eq('profile_id', profileId);
-    final row = await query.maybeSingle();
-    return (row as Map?)?.cast<String, dynamic>();
+    final engine = _sync;
+    await syncOrThrow(engine);
+    final wanted = _itemId(profileId, sourceId, showId);
+    for (final item in await engine.effectiveItems('history')) {
+      if (item.itemId == wanted && !item.deleted) return item.payload;
+    }
+    return null;
   }
 
   Future<void> deleteRow(
@@ -122,92 +113,79 @@ class HistoryRemote {
     ShowId showId, {
     ProfileId? profileId,
   }) async {
-    final table = profileId == null ? 'history' : 'profile_history';
-    await _from(table).delete().match({
-      'user_key': userKey,
-      'source_id': sourceId,
-      'show_id': showId,
-      'profile_id': ?profileId,
-    });
+    await _sync.enqueueDelete(
+      collection: 'history',
+      itemId: _itemId(profileId, sourceId, showId),
+    );
   }
 
   /// Delete EVERY history row for [userKey] — used by "Clear history" so it
-  /// can't sync back on the next pull.
+  /// can't sync back on the next pull. Deletes queue persistently,
+  /// so clearing while offline still tombstones every known row
+  /// when connectivity returns.
   Future<void> deleteAllFor(String userKey, {ProfileId? profileId}) async {
-    final table = profileId == null ? 'history' : 'profile_history';
-    var query = _from(table).delete().eq('user_key', userKey);
-    if (profileId != null) query = query.eq('profile_id', profileId);
-    await query;
+    final engine = _sync;
+    await engine.syncNow();
+    for (final item in await engine.effectiveItems('history')) {
+      if (item.deleted || item.payload == null) continue;
+      if (!syncRowInProfile(item.payload!, profileId)) continue;
+      await engine.enqueueDelete(
+        collection: 'history',
+        itemId: item.itemId,
+        kickFlush: false,
+      );
+    }
+    await engine.syncNow();
   }
 
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
     ProfileId? profileId,
   }) async {
-    final table = profileId == null ? 'history' : 'profile_history';
-    final rows = <Map<String, dynamic>>[];
-    // Keyset over the primary key (source_id, show_id): offset drift
-    // here would make a missed cloud row look absent, letting a stale
-    // local row overwrite a newer cloud one during seeding.
-    List<String>? after;
-    while (true) {
-      var query = _from(
-        table,
-      ).select('source_id,show_id,updated_at').eq('user_key', userKey);
-      if (profileId != null) query = query.eq('profile_id', profileId);
-      if (after != null) {
-        query = query.or(
-          ascTupleOrFilter(const ['source_id', 'show_id'], after),
-        );
-      }
-      final page =
-          (await query
-                      .order('source_id', ascending: true)
-                      .order('show_id', ascending: true)
-                      .limit(_seedPageSize)
-                  as List)
-              .cast<Map<String, dynamic>>();
-      if (page.isEmpty) break;
-      rows.addAll(page);
-      if (page.length < _seedPageSize) break;
-      final next = ascTupleFromRow(page.last, const ['source_id', 'show_id']);
-      if (next == null || (after != null && sameAscTuple(after, next))) {
-        // Cannot name the next position; failing loudly beats looping
-        // or silently enumerating only part of the cloud.
-        throw StateError('history seed page has no usable cursor');
-      }
-      after = next;
-    }
-    return rows;
+    final engine = _sync;
+    await syncOrThrow(engine);
+    return [
+      for (final item in await engine.effectiveItems('history'))
+        if (!item.deleted &&
+            item.payload != null &&
+            syncRowInProfile(item.payload!, profileId))
+          {
+            'source_id': item.payload!['source_id'],
+            'show_id': item.payload!['show_id'],
+            'updated_at': item.payload!['updated_at'],
+          },
+    ];
   }
 
   /// One page of cloud history in the total order
-  /// `updated_at DESC, source_id ASC, show_id ASC`, strictly after the
-  /// keyset cursor [after] (null = first page). See
-  /// `keyset_cursor.dart` for the mutation semantics: rows that move
-  /// in front of the cursor wait for the next pull, stable rows are
-  /// delivered exactly once, and concurrent edits can no longer make
-  /// offset drift skip or duplicate the boundary row.
+  /// `updated_at DESC, source_id ASC, show_id ASC`, strictly after
+  /// the keyset cursor [after] (null = first page) — the same
+  /// order and cursor semantics the table query had, applied to
+  /// the effective view.
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
     ProfileId? profileId,
     HistoryCursor? after,
   }) async {
-    final table = profileId == null ? 'history' : 'profile_history';
-    var query = _from(table).select(_historyColumns).eq('user_key', userKey);
-    if (profileId != null) query = query.eq('profile_id', profileId);
-    if (after != null) {
-      query = query.or(historyCursorOrFilter('updated_at', after));
-    }
-    final page =
-        (await query
-                    .order('updated_at', ascending: false)
-                    .order('source_id', ascending: true)
-                    .order('show_id', ascending: true)
-                    .limit(pageSize)
-                as List)
-            .cast<Map<String, dynamic>>();
-    return page;
+    final engine = _sync;
+    await syncOrThrow(engine);
+    final rows = [
+      for (final item in await engine.effectiveItems('history'))
+        if (!item.deleted &&
+            item.payload != null &&
+            syncRowInProfile(item.payload!, profileId))
+          item.payload!,
+    ];
+    HistoryCursor cursorOf(Map<String, dynamic> row) => HistoryCursor(
+      updated: (row['updated_at'] as num?)?.toInt() ?? 0,
+      sourceId: '${row['source_id']}',
+      showId: '${row['show_id']}',
+    );
+    rows.sort((a, b) => cursorOf(a).compareTo(cursorOf(b)));
+    return [
+      for (final row in rows)
+        if (after == null || cursorOf(row).compareTo(after) > 0) row,
+    ].take(pageSize).toList();
   }
 }
 
@@ -222,7 +200,7 @@ class WatchHistory {
     String? Function()? currentProfileId,
     String backendNamespace = '',
     ActivityLedger? activityLedger,
-  }) : _remote = remote ?? HistoryRemote(service),
+  }) : _remote = remote ?? HistoryRemote(),
        _currentProfileId = currentProfileId,
        _backendNamespace = backendNamespace,
        _activityLedger = activityLedger;
@@ -303,7 +281,7 @@ class WatchHistory {
 
   String _cloudPageKey(UserId userId, ProfileId profileId) => profileScopedKey(
     profileId,
-    '$_cloudPagePrefix${_backendNamespace.isEmpty ? '' : 'vps:'}${hiveKey(userId)}',
+    '$_cloudPagePrefix${_backendNamespace.isEmpty ? '' : '$_backendNamespace:'}${hiveKey(userId)}',
   );
 
   String _pendingMetaKey([ProfileId? profileId]) =>

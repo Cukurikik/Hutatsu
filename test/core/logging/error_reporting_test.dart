@@ -290,12 +290,16 @@ void main() {
       // path in the line), so warning 7 -> 8.
       // Firebase F2: +1 genuine new site (Analytics gate sync
       // failure line, context: 'analytics', no user data), so 392.
-      expect(debug, 392, reason: 'debugPrint sites migrated');
+      // Cloudflare C5: +2 debug sites (category/group seed failure
+      // lines, no payload or token), so 394.
+      expect(debug, 394, reason: 'debugPrint sites migrated');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
       // Firebase F6: +1 info site (Performance monitor status line,
       // context: 'performance', no title/URL/user data), so 49.
-      expect(info, 49, reason: 'info sites');
+      // Cloudflare C5: +3 info sites (sync run/conflict lines,
+      // context: 'sync', collection + error code only), so 52.
+      expect(info, 52, reason: 'info sites');
       expect(warning, 8, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');

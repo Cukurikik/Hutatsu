@@ -169,6 +169,12 @@ class _FakeCategoryStore implements CategoryStore {
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
+  Future<bool> seedCloudIfNeeded() async {
+    calls.add('seed');
+    return true;
+  }
+
+  @override
   Future<void> pullFromCloudIfStale({
     Duration maxAge = const Duration(hours: 12),
   }) async => calls.add('pullStale:$maxAge');
@@ -185,6 +191,12 @@ class _FakeSeriesGroupStore implements SeriesGroupStore {
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  Future<bool> seedCloudIfNeeded() async {
+    calls.add('seed');
+    return true;
+  }
 
   @override
   Future<void> pullFromCloudIfStale({
@@ -415,10 +427,13 @@ void main() {
         'pullStale:${HutatsuAppSyncController.syncFreshness}',
         'retry',
       ]);
+      // C5: categories/groups seed absent-only before pulling.
       expect(categories.calls, [
+        'seed',
         'pullStale:${HutatsuAppSyncController.syncFreshness}',
       ]);
       expect(groups.calls, [
+        'seed',
         'pullStale:${HutatsuAppSyncController.syncFreshness}',
       ]);
     });
@@ -711,7 +726,7 @@ void main() {
       expect(myList.calls, ['seed', 'pull', 'retry']);
       expect(history.calls, ['seed', 'pull', 'retry']);
       expect(reading.calls, ['seed', 'pull', 'retry']);
-      expect(categories.calls, ['pull']);
+      expect(categories.calls, ['seed', 'pull']);
       expect(home.calls, ['load reset=false']);
     });
 

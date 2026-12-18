@@ -2,16 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 
 import '../di/injector.dart' show sl;
 import '../kotatsu/kotatsu_manager.dart';
 import '../models/provider_info.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
-import '../supabase/cloud_postgrest.dart';
-import '../environment.dart';
 import '../supabase/supabase_service.dart';
+import '../sync/sync_engine.dart';
+import '../sync/sync_rows.dart';
+import '../sync/sync_types.dart';
 import '../zmode/zmode_ids.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -178,119 +178,87 @@ class ReadEntry {
       _$ReadEntryFromJson(m);
 }
 
-/// Thin transport seam over the `reading_history` Supabase table, injectable
-/// so [ReadHistory]'s throttle/flush logic is unit-testable without a live
-/// Supabase project. Mirrors [HistoryRemote] in watch_history.dart.
+/// Transport seam over the `reading_history` sync collection
+/// (Cloudflare C5), injectable so [ReadHistory]'s throttle/flush
+/// logic is unit-testable without a live backend. Mirrors
+/// [HistoryRemote] in watch_history.dart.
 class ReadingHistoryRemote {
-  ReadingHistoryRemote(
-    SupabaseService service, {
-    PostgrestClient? vpsClient,
-    String? Function()? accessToken,
-    bool syncAvailable = Environment.cloudSyncAvailable,
-  }) : _cloud = CloudPostgrest(
-         service,
-         vpsClient: vpsClient,
-         accessToken: accessToken,
-         syncAvailable: syncAvailable,
-       );
+  ReadingHistoryRemote({SyncEngine? engine}) : _engine = engine;
 
-  final CloudPostgrest _cloud;
+  final SyncEngine? _engine;
+  SyncEngine get _sync => requireSyncEngine(_engine);
+
   static const int pageSize = 200;
-  static const int _seedPageSize = 1000;
-  static const String _readingColumns =
-      'source_id,show_id,title,cover,chapter_id,chapter_number,chapter_url,pos,total,updated_ms,type';
+
+  static String _itemId(String? profileId, Object? sourceId, Object? showId) =>
+      syncItemId([profileId ?? '', '$sourceId', '$showId']);
 
   Future<void> upsert(Map<String, dynamic> row) async {
-    final profileId = row['profile_id'] as String?;
-    final table = profileId == null
-        ? 'reading_history'
-        : 'profile_reading_history';
-    final conflict = profileId == null
-        ? 'user_key,source_id,show_id'
-        : 'user_key,profile_id,source_id,show_id';
-    await _cloud.from(table).upsert(row, onConflict: conflict);
+    await _sync.enqueueUpsert(
+      collection: 'reading_history',
+      itemId: _itemId(
+        row['profile_id'] as String?,
+        row['source_id'],
+        row['show_id'],
+      ),
+      payload: row,
+    );
   }
 
   Future<List<Map<String, dynamic>>> listFor(
     String userKey, {
     ProfileId? profileId,
   }) async {
-    final table = profileId == null
-        ? 'reading_history'
-        : 'profile_reading_history';
-    final rows = <Map<String, dynamic>>[];
-    // Keyset over the primary key (source_id, show_id), as in
-    // HistoryRemote.listFor: a drift-missed cloud row would look
-    // absent and let a stale local row overwrite a newer cloud one.
-    List<String>? after;
-    while (true) {
-      var query = _cloud
-          .from(table)
-          .select('source_id,show_id,updated_ms')
-          .eq('user_key', userKey);
-      if (profileId != null) query = query.eq('profile_id', profileId);
-      if (after != null) {
-        query = query.or(
-          ascTupleOrFilter(const ['source_id', 'show_id'], after),
-        );
-      }
-      final page =
-          (await query
-                      .order('source_id', ascending: true)
-                      .order('show_id', ascending: true)
-                      .limit(_seedPageSize)
-                  as List)
-              .cast<Map<String, dynamic>>();
-      if (page.isEmpty) break;
-      rows.addAll(page);
-      if (page.length < _seedPageSize) break;
-      final next = ascTupleFromRow(page.last, const ['source_id', 'show_id']);
-      if (next == null || sameAscTuple(after, next)) {
-        throw StateError('reading seed page has no usable cursor');
-      }
-      after = next;
-    }
-    return rows;
+    final engine = _sync;
+    await syncOrThrow(engine);
+    return [
+      for (final item in await engine.effectiveItems('reading_history'))
+        if (!item.deleted &&
+            item.payload != null &&
+            syncRowInProfile(item.payload!, profileId))
+          {
+            'source_id': item.payload!['source_id'],
+            'show_id': item.payload!['show_id'],
+            'updated_ms': item.payload!['updated_ms'],
+          },
+    ];
   }
 
   /// One page of cloud reading history in the total order
-  /// `updated_ms DESC, source_id ASC, show_id ASC`, strictly after the
-  /// keyset cursor [after] (null = first page). Manga and novel page
-  /// independently; legacy rows with a null/foreign `type` read as
-  /// novel. The novel type filter and the cursor filter are two
-  /// separate `or` parameters, which PostgREST ANDs together — the
-  /// URL-capture test in keyset_remote_vps_test.dart locks that both
-  /// are sent, and neither overwrites the other. See
-  /// `keyset_cursor.dart` for the mutation semantics.
+  /// `updated_ms DESC, source_id ASC, show_id ASC`, strictly after
+  /// the keyset cursor [after] (null = first page). Manga and
+  /// novel page independently; legacy rows with a null/foreign
+  /// `type` read as novel — the same semantics the table query
+  /// had, applied to the effective view.
   Future<List<Map<String, dynamic>>> pageFor(
     String userKey, {
     ProfileId? profileId,
     required ProviderType type,
     HistoryCursor? after,
   }) async {
-    final table = profileId == null
-        ? 'reading_history'
-        : 'profile_reading_history';
-    var query = _cloud
-        .from(table)
-        .select(_readingColumns)
-        .eq('user_key', userKey);
-    if (profileId != null) query = query.eq('profile_id', profileId);
-    query = type == ProviderType.manga
-        ? query.eq('type', type.name)
-        : query.or('type.neq.manga,type.is.null');
-    if (after != null) {
-      query = query.or(historyCursorOrFilter('updated_ms', after));
-    }
-    final page =
-        (await query
-                    .order('updated_ms', ascending: false)
-                    .order('source_id', ascending: true)
-                    .order('show_id', ascending: true)
-                    .limit(pageSize)
-                as List)
-            .cast<Map<String, dynamic>>();
-    return page;
+    final engine = _sync;
+    await syncOrThrow(engine);
+    bool typeMatches(Map<String, dynamic> row) => type == ProviderType.manga
+        ? row['type'] == type.name
+        : row['type'] != ProviderType.manga.name;
+    final rows = [
+      for (final item in await engine.effectiveItems('reading_history'))
+        if (!item.deleted &&
+            item.payload != null &&
+            syncRowInProfile(item.payload!, profileId) &&
+            typeMatches(item.payload!))
+          item.payload!,
+    ];
+    HistoryCursor cursorOf(Map<String, dynamic> row) => HistoryCursor(
+      updated: (row['updated_ms'] as num?)?.toInt() ?? 0,
+      sourceId: '${row['source_id']}',
+      showId: '${row['show_id']}',
+    );
+    rows.sort((a, b) => cursorOf(a).compareTo(cursorOf(b)));
+    return [
+      for (final row in rows)
+        if (after == null || cursorOf(row).compareTo(after) > 0) row,
+    ].take(pageSize).toList();
   }
 
   Future<Map<String, dynamic>?> getFor(
@@ -299,18 +267,13 @@ class ReadingHistoryRemote {
     required SourceId sourceId,
     required ShowId showId,
   }) async {
-    final table = profileId == null
-        ? 'reading_history'
-        : 'profile_reading_history';
-    var query = _cloud
-        .from(table)
-        .select(_readingColumns)
-        .eq('user_key', userKey)
-        .eq('source_id', sourceId)
-        .eq('show_id', showId);
-    if (profileId != null) query = query.eq('profile_id', profileId);
-    final row = await query.maybeSingle();
-    return (row as Map?)?.cast<String, dynamic>();
+    final engine = _sync;
+    await syncOrThrow(engine);
+    final wanted = _itemId(profileId, sourceId, showId);
+    for (final item in await engine.effectiveItems('reading_history')) {
+      if (item.itemId == wanted && !item.deleted) return item.payload;
+    }
+    return null;
   }
 
   Future<void> deleteRow(
@@ -319,35 +282,38 @@ class ReadingHistoryRemote {
     ShowId showId, {
     ProfileId? profileId,
   }) async {
-    final table = profileId == null
-        ? 'reading_history'
-        : 'profile_reading_history';
-    await _cloud.from(table).delete().match({
-      'user_key': userKey,
-      'source_id': sourceId,
-      'show_id': showId,
-      'profile_id': ?profileId,
-    });
+    await _sync.enqueueDelete(
+      collection: 'reading_history',
+      itemId: _itemId(profileId, sourceId, showId),
+    );
   }
 
   /// Delete every reading-history row for [userKey] of one kind
-  /// (`'manga'`/`'novel'`) — used by the per-tab "Clear history" so it can't
-  /// sync back, and so clearing manga never touches novel (they share a table).
+  /// (`'manga'`/`'novel'`) — used by the per-tab "Clear history" so
+  /// it can't sync back, and so clearing manga never touches novel
+  /// (they share a collection). Deletes queue persistently.
   Future<void> deleteAllForType(
     String userKey,
     String typeName, {
     ProfileId? profileId,
   }) async {
-    final table = profileId == null
-        ? 'reading_history'
-        : 'profile_reading_history';
-    var query = _cloud
-        .from(table)
-        .delete()
-        .eq('user_key', userKey)
-        .eq('type', typeName);
-    if (profileId != null) query = query.eq('profile_id', profileId);
-    await query;
+    final engine = _sync;
+    await engine.syncNow();
+    for (final item in await engine.effectiveItems('reading_history')) {
+      if (item.deleted || item.payload == null) continue;
+      if (!syncRowInProfile(item.payload!, profileId)) continue;
+      final rowType = item.payload!['type'];
+      final matches = typeName == ProviderType.manga.name
+          ? rowType == typeName
+          : rowType != ProviderType.manga.name;
+      if (!matches) continue;
+      await engine.enqueueDelete(
+        collection: 'reading_history',
+        itemId: item.itemId,
+        kickFlush: false,
+      );
+    }
+    await engine.syncNow();
   }
 }
 
@@ -362,7 +328,7 @@ class ReadHistory {
     String? Function()? currentProfileId,
     String backendNamespace = '',
     ActivityLedger? activityLedger,
-  }) : _remote = remote ?? ReadingHistoryRemote(service),
+  }) : _remote = remote ?? ReadingHistoryRemote(),
        _currentProfileId = currentProfileId,
        _backendNamespace = backendNamespace,
        _activityLedger = activityLedger;

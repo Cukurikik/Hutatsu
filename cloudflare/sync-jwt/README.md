@@ -1,4 +1,4 @@
-# Hutatsu sync door — Cloudflare C2 + C3
+# Hutatsu sync door — Cloudflare C2 + C3 + C5 client
 
 Thin authenticated doorway in front of the Supabase sync RPCs. It verifies
 the caller's Supabase access token locally against the project JWKS,
@@ -14,11 +14,18 @@ The C3 merge RPCs are live in the owner's Supabase project
 (migration `20261218020000_sync_merge.sql`) and wired here:
 `SYNC_RPC_PUSH = "sync_push"`, `SYNC_RPC_PULL = "sync_pull"`, so
 `GET /health` reports `rpc_configured: true, sync_available: true`.
-That means the door + merge exist; **no app client calls them yet**
-(client wiring, local queue, and two-device verification are C5),
-so user data does not sync until C5 ships. Nothing is accepted,
-queued, stored, or merged in the Worker itself — Postgres decides.
-No fake acks, ever.
+The C5 app client now calls them: all 8 sync remotes enqueue
+persistent local mutations, push in chunks of 1–50 with
+backoff+jitter, pull by `server_seq` cursor with tombstones, and
+surface `base_version` mismatches as explicit persisted conflicts
+(per-collection merge rules are still an owner decision, so the
+client never auto-resolves). Exclusive mutations (viewer-profile
+writes, backup upload) push only while holding the C4 profile
+lease; the fencing token is not yet asserted inside the
+`sync_push` transaction. Nothing is accepted, queued, stored, or
+merged in the Worker itself — Postgres decides. No fake acks,
+ever. Two-device verification with a real account token is still
+outstanding.
 
 ## Auth (fail-closed, generic 401)
 
@@ -99,7 +106,7 @@ with no purge — retention is the safe default (grace at least
 per-user monotonic counter allocated inside the push transaction;
 pull cursors never depend on client clocks. The 32 KB mutation cap
 also binds `backups`: oversized backup payloads are rejected
-explicitly, never truncated (chunking is a C5 decision).
+explicitly, never truncated (the C5 client rejects oversized backups explicitly; chunked backup transport is a separate owner decision).
 
 ## Run / test / deploy
 

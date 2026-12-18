@@ -1,0 +1,1001 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+
+import 'package:flutter/foundation.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
+
+import 'sync_lease.dart';
+import 'sync_store.dart';
+import 'sync_transport.dart';
+import 'sync_types.dart';
+
+/// Outcome of one [SyncEngine.syncNow] run, for callers that must
+/// distinguish "queued offline" from "applied" (backup upload).
+class SyncRunResult {
+  const SyncRunResult({
+    required this.pushed,
+    required this.pulled,
+    required this.conflicts,
+    required this.pending,
+    this.errorCode,
+    this.block,
+  });
+
+  final int pushed;
+  final int pulled;
+  final int conflicts;
+  final int pending;
+  final String? errorCode;
+  final SyncGateBlock? block;
+
+  bool get clean => errorCode == null && block == null && pending == 0;
+}
+
+/// Effective (mirror + queued + conflict-local) view of one item,
+/// used by the remotes to answer their old row-list interfaces
+/// without ever presenting a queued/conflicted local edit as if the
+/// server had accepted it, and without a pull snapshot deleting a
+/// local edit that has not reached the server yet.
+class SyncEffectiveItem {
+  const SyncEffectiveItem({
+    required this.itemId,
+    required this.payload,
+    required this.deleted,
+    required this.version,
+    required this.serverSeq,
+    required this.pending,
+    required this.conflicted,
+  });
+
+  final String itemId;
+  final Map<String, dynamic>? payload;
+  final bool deleted;
+  final int version;
+  final int serverSeq;
+  final bool pending;
+  final bool conflicted;
+}
+
+/// Cloudflare C5 sync client engine: persistent mutation queue,
+/// chunked idempotent push to the `hutatsu-sync` Worker, cursor
+/// pull with tombstones, explicit conflicts, backoff with jitter,
+/// and fail-closed gates (signed-in / Kids / incognito / guest).
+///
+/// Invariants:
+/// * A mutation is persisted before any network attempt and, once
+///   attempted, is retried byte-for-byte under the same
+///   `client_mutation_id` (C3 idempotency).
+/// * Chunks hold 1–50 mutations, at most one per item, within the
+///   Worker body budget.
+/// * `base_version` is never rebased over another device's change:
+///   a mismatch becomes a persisted [SyncConflict] holding both
+///   sides. Per-collection merge rules are an undecided owner
+///   decision and are not invented here.
+/// * The pull cursor is the server's `server_seq`, never a client
+///   clock, and pulls are unfiltered so the cursor cannot skip
+///   other collections.
+/// * Gate state is re-read before enqueue, push, and pull.
+class SyncEngine {
+  SyncEngine({
+    required SyncTransport transport,
+    required SyncStateStore store,
+    required SyncGateState Function() gate,
+    SyncLeaseGate? leaseGate,
+    String Function()? mutationIdGenerator,
+    DateTime Function() now = DateTime.now,
+    Future<void> Function(Duration) sleeper = _sleep,
+    Random? random,
+    int maxAttempts = 3,
+  }) : _transport = transport,
+       _store = store,
+       _gate = gate,
+       _leaseGate = leaseGate,
+       _mutationIdGenerator = mutationIdGenerator,
+       _now = now,
+       _sleeper = sleeper,
+       _random = random ?? Random(),
+       _maxAttempts = maxAttempts;
+
+  final SyncTransport _transport;
+  final SyncStateStore _store;
+  final SyncGateState Function() _gate;
+  final SyncLeaseGate? _leaseGate;
+  final String Function()? _mutationIdGenerator;
+  final DateTime Function() _now;
+  final Future<void> Function(Duration) _sleeper;
+  final Random _random;
+  final int _maxAttempts;
+
+  /// The production engine installed by DI. Remotes constructed
+  /// without an explicit engine use this; when it is null they fail
+  /// closed with `sync_unavailable` instead of guessing a backend.
+  static SyncEngine? shared;
+
+  final ValueNotifier<SyncStatus> status = ValueNotifier(const SyncStatus());
+
+  SyncPersistedState? _state;
+  String? _loadedUserId;
+  Future<void> _tail = Future.value();
+  Future<SyncRunResult>? _syncFuture;
+  int _idCounter = 0;
+
+  static Future<void> _sleep(Duration d) => Future<void>.delayed(d);
+
+  // ── gate / state ────────────────────────────────────────────────
+
+  SyncGateState _requireGate() {
+    final gate = _gate();
+    final block = gate.block;
+    if (block != null) {
+      _publish(block: block);
+      throw SyncException(
+        block == SyncGateBlock.signInRequired
+            ? 'sign_in_required'
+            : 'gate_blocked',
+        block: block,
+      );
+    }
+    return gate;
+  }
+
+  Future<SyncPersistedState> _ensureState(String userId) async {
+    if (_state == null || _loadedUserId != userId) {
+      _state = await _store.load(userId);
+      _loadedUserId = userId;
+      _publish();
+    }
+    return _state!;
+  }
+
+  Future<void> _persist() async {
+    final userId = _loadedUserId;
+    final state = _state;
+    if (userId == null || state == null) return;
+    await _store.save(userId, state);
+    _publish();
+  }
+
+  void _publish({String? errorCode, SyncGateBlock? block, bool? running}) {
+    final state = _state;
+    status.value = status.value.copyWith(
+      pending: state?.queue.length ?? 0,
+      conflicts: state?.conflicts.length ?? 0,
+      cursor: state?.cursor ?? 0,
+      running: running,
+      lastErrorCode: errorCode,
+      clearError: errorCode == null && block == null,
+      block: block,
+      clearBlock: block == null,
+    );
+  }
+
+  Future<T> _serialized<T>(Future<T> Function() op) {
+    final run = _tail.then((_) => op());
+    _tail = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  String _nextMutationId() {
+    final custom = _mutationIdGenerator;
+    if (custom != null) return custom();
+    _idCounter++;
+    final random = Random.secure();
+    final suffix = List.generate(
+      3,
+      (_) => random.nextInt(1 << 32).toRadixString(36),
+    ).join();
+    return 'm${_now().millisecondsSinceEpoch.toRadixString(36)}'
+        '-$_idCounter-$suffix';
+  }
+
+  // ── enqueue ─────────────────────────────────────────────────────
+
+  /// Queues an upsert and kicks a flush. Returns once the mutation
+  /// is persisted; delivery is the queue's job (offline edits sync
+  /// on the next successful run). Throws [SyncException] when the
+  /// gate blocks or the payload exceeds the 32 KB cap — explicitly,
+  /// never truncated.
+  Future<void> enqueueUpsert({
+    required String collection,
+    required String itemId,
+    required Map<String, dynamic> payload,
+    String? leaseProfileId,
+    bool kickFlush = true,
+  }) => _enqueue(
+    collection: collection,
+    itemId: itemId,
+    payload: payload,
+    deleted: false,
+    leaseProfileId: leaseProfileId,
+    kickFlush: kickFlush,
+  );
+
+  Future<void> enqueueDelete({
+    required String collection,
+    required String itemId,
+    String? leaseProfileId,
+    bool kickFlush = true,
+  }) => _enqueue(
+    collection: collection,
+    itemId: itemId,
+    payload: null,
+    deleted: true,
+    leaseProfileId: leaseProfileId,
+    kickFlush: kickFlush,
+  );
+
+  Future<void> _enqueue({
+    required String collection,
+    required String itemId,
+    required Map<String, dynamic>? payload,
+    required bool deleted,
+    required String? leaseProfileId,
+    required bool kickFlush,
+  }) async {
+    await _serialized(() async {
+      final key = '$collection/$itemId';
+      final editHash = sha256
+          .convert(
+            utf8.encode(jsonEncode([collection, itemId, deleted, payload])),
+          )
+          .toString();
+      final gate = _gate();
+      if (gate.block == SyncGateBlock.incognito && gate.userId != null) {
+        // Remember this exact edit: store pending queues retry it
+        // after incognito ends, and incognito work must never
+        // sync. A later, different edit to the item clears this.
+        final blockedState = await _ensureState(gate.userId!);
+        blockedState.blockedHashes[key] = editHash;
+        await _persist();
+      }
+      _requireGate();
+      final state = await _ensureState(gate.userId!);
+      if (state.blockedHashes[key] == editHash) {
+        throw const SyncException(
+          'gate_blocked',
+          block: SyncGateBlock.incognito,
+        );
+      }
+      state.blockedHashes.remove(key);
+
+      // An item already in explicit conflict stays conflicted: the
+      // newest local edit replaces the conflict's local side so it
+      // is preserved, but nothing is pushed over the server truth
+      // until a resolution is chosen.
+      // Validate first: an oversized edit must be rejected
+      // explicitly without poisoning the queued/conflicted state.
+      validateSyncMutation(
+        SyncMutation(
+          clientMutationId: 'validate',
+          collection: collection,
+          itemId: itemId,
+          baseVersion: 0,
+          payload: payload,
+          deleted: deleted,
+          enqueuedAtMs: 0,
+        ),
+      );
+      final conflict = state.conflicts[key];
+      if (conflict != null) {
+        state.conflicts[key] = SyncConflict(
+          collection: collection,
+          itemId: itemId,
+          localPayload: payload,
+          localDeleted: deleted,
+          serverPayload: conflict.serverPayload,
+          serverVersion: conflict.serverVersion,
+          serverSeq: conflict.serverSeq,
+          serverDeleted: conflict.serverDeleted,
+          error: conflict.error,
+          detectedAtMs: conflict.detectedAtMs,
+        );
+        await _persist();
+        return;
+      }
+
+      // Coalesce into the last queued mutation for this item while
+      // it has never been attempted: it has no server identity yet,
+      // so replacing its payload cannot break idempotency.
+      for (var i = state.queue.length - 1; i >= 0; i--) {
+        final existing = state.queue[i];
+        if (existing.key != key) continue;
+        if (!existing.attempted) {
+          existing.payload = payload;
+          existing.deleted = deleted;
+          // An exclusive-operation marker is never lost by
+          // coalescing with an earlier plain edit.
+          existing.leaseProfileId ??= leaseProfileId;
+          await _persist();
+          return;
+        }
+        break;
+      }
+
+      final mutation = SyncMutation(
+        clientMutationId: _nextMutationId(),
+        collection: collection,
+        itemId: itemId,
+        baseVersion: state.mirror[key]?.version ?? 0,
+        payload: payload,
+        deleted: deleted,
+        enqueuedAtMs: _now().millisecondsSinceEpoch,
+        leaseProfileId: leaseProfileId,
+      );
+      validateSyncMutation(mutation);
+      state.queue.add(mutation);
+      await _persist();
+    });
+    if (kickFlush) unawaited(syncNow());
+  }
+
+  // ── effective view for remotes ──────────────────────────────────
+
+  /// Mirror overlaid with queued mutations (in order) and conflict
+  /// local sides, for one collection. Callers filter by payload
+  /// fields (profile scope etc.) exactly as they filtered table
+  /// rows before.
+  Future<List<SyncEffectiveItem>> effectiveItems(String collection) {
+    return _serialized(() async {
+      final gate = _requireGate();
+      final state = await _ensureState(gate.userId!);
+      final byId = <String, SyncEffectiveItem>{};
+      for (final item in state.mirror.values) {
+        if (item.collection != collection) continue;
+        byId[item.itemId] = SyncEffectiveItem(
+          itemId: item.itemId,
+          payload: item.payload,
+          deleted: item.deleted,
+          version: item.version,
+          serverSeq: item.serverSeq,
+          pending: false,
+          conflicted: false,
+        );
+      }
+      for (final m in state.queue) {
+        if (m.collection != collection) continue;
+        final prior = byId[m.itemId];
+        byId[m.itemId] = SyncEffectiveItem(
+          itemId: m.itemId,
+          payload: m.payload,
+          deleted: m.deleted,
+          version: prior?.version ?? 0,
+          serverSeq: prior?.serverSeq ?? 0,
+          pending: true,
+          conflicted: false,
+        );
+      }
+      for (final c in state.conflicts.values) {
+        if (c.collection != collection) continue;
+        byId[c.itemId] = SyncEffectiveItem(
+          itemId: c.itemId,
+          payload: c.localPayload,
+          deleted: c.localDeleted,
+          version: c.serverVersion,
+          serverSeq: c.serverSeq,
+          pending: false,
+          conflicted: true,
+        );
+      }
+      return byId.values.toList();
+    });
+  }
+
+  /// Applied server items of one collection (no overlay), for
+  /// change-feed style remotes.
+  Future<List<SyncMirrorItem>> mirrorItems(String collection) {
+    return _serialized(() async {
+      final gate = _requireGate();
+      final state = await _ensureState(gate.userId!);
+      return [
+        for (final item in state.mirror.values)
+          if (item.collection == collection) item,
+      ]..sort((a, b) => a.serverSeq.compareTo(b.serverSeq));
+    });
+  }
+
+  Future<List<SyncConflict>> conflicts() {
+    return _serialized(() async {
+      final gate = _gate();
+      final userId = gate.userId;
+      if (userId == null) return const [];
+      final state = await _ensureState(userId);
+      return state.conflicts.values.toList();
+    });
+  }
+
+  /// Highest applied `server_seq` known for [collection] (or
+  /// overall), the change-feed version the my-list remote exposes.
+  Future<int> latestSeq([String? collection]) {
+    return _serialized(() async {
+      final gate = _requireGate();
+      final state = await _ensureState(gate.userId!);
+      var latest = 0;
+      for (final item in state.mirror.values) {
+        if (collection != null && item.collection != collection) continue;
+        if (item.serverSeq > latest) latest = item.serverSeq;
+      }
+      return latest;
+    });
+  }
+
+  // ── conflict resolution ─────────────────────────────────────────
+
+  /// Keep the local side: re-queue it based on the current server
+  /// version. This is an explicit user/owner resolution, the only
+  /// path that overwrites a conflicted server item.
+  Future<void> resolveConflictKeepLocal(String collection, String itemId) {
+    return _serialized(() async {
+      final gate = _requireGate();
+      final state = await _ensureState(gate.userId!);
+      final key = '$collection/$itemId';
+      final conflict = state.conflicts[key];
+      if (conflict == null) return;
+      final mutation = SyncMutation(
+        clientMutationId: _nextMutationId(),
+        collection: collection,
+        itemId: itemId,
+        baseVersion: conflict.serverVersion,
+        payload: conflict.localPayload,
+        deleted: conflict.localDeleted,
+        enqueuedAtMs: _now().millisecondsSinceEpoch,
+      );
+      // Validate before dropping the conflict: a resolution that
+      // cannot sync (oversized) must leave the conflict intact.
+      validateSyncMutation(mutation);
+      state.conflicts.remove(key);
+      state.queue.add(mutation);
+      await _persist();
+    }).then((_) => syncNow());
+  }
+
+  /// Keep the server side: drop the conflict; the mirror already
+  /// holds the server truth and the next pull presents it.
+  Future<void> resolveConflictKeepServer(String collection, String itemId) {
+    return _serialized(() async {
+      final gate = _requireGate();
+      final state = await _ensureState(gate.userId!);
+      state.conflicts.remove('$collection/$itemId');
+      await _persist();
+    });
+  }
+
+  /// Logout wipe for the currently loaded account. Server data is
+  /// untouched; queued-but-unsent edits of that account are dropped
+  /// with the rest of its local cache, exactly like the stores'
+  /// clearLocal.
+  Future<void> clearLoadedUser() {
+    return _serialized(() async {
+      final userId = _loadedUserId;
+      _state = null;
+      _loadedUserId = null;
+      if (userId != null) await _store.clear(userId);
+      _publish();
+    });
+  }
+
+  // ── sync run ────────────────────────────────────────────────────
+
+  /// Push queued mutations (chunked, backoff+jitter on transient
+  /// failures), then pull by `server_seq` cursor. Concurrent calls
+  /// coalesce. Never throws for network/gate failures — the result
+  /// and [status] carry them, and the queue persists for the next
+  /// run. Callers that need hard failure (backup) inspect the
+  /// result.
+  Future<SyncRunResult> syncNow() {
+    final existing = _syncFuture;
+    if (existing != null) return existing;
+    final future = _serialized(_syncOnce);
+    _syncFuture = future;
+    return future.whenComplete(() {
+      if (identical(_syncFuture, future)) _syncFuture = null;
+    });
+  }
+
+  Future<SyncRunResult> _syncOnce() async {
+    final gate = _gate();
+    final block = gate.block;
+    if (block != null) {
+      _publish(block: block);
+      return SyncRunResult(
+        pushed: 0,
+        pulled: 0,
+        conflicts: _state?.conflicts.length ?? 0,
+        pending: _state?.queue.length ?? 0,
+        block: block,
+        errorCode: block == SyncGateBlock.signInRequired
+            ? 'sign_in_required'
+            : 'gate_blocked',
+      );
+    }
+    final state = await _ensureState(gate.userId!);
+    _publish(running: true);
+    var pushed = 0;
+    var pulled = 0;
+    String? errorCode;
+    SyncGateBlock? runBlock;
+    var leaseHeld = false;
+    try {
+      SyncException? pushError;
+      try {
+        final pushOutcome = await _pushAll(state);
+        pushed = pushOutcome.pushed;
+        leaseHeld = pushOutcome.leaseHeld;
+      } on SyncException catch (e) {
+        // A transient push failure must not starve the pull: the
+        // pull is independent, and it is also how concurrent edits
+        // surface as explicit conflicts. Gate/sign-in failures are
+        // re-checked below and still stop everything.
+        pushError = e;
+      }
+      // Re-read the gate before pulling: a profile switch or
+      // incognito toggle during push must stop the pull.
+      _requireGate();
+      pulled = await _pullAll(state);
+      if (pushError != null) throw pushError;
+      status.value = status.value.copyWith(
+        lastSyncAtMs: _now().millisecondsSinceEpoch,
+      );
+      if (leaseHeld) {
+        // Exclusive mutations remain queued behind another
+        // device's lease; everything else synced. Report it
+        // explicitly instead of claiming a clean run.
+        errorCode = 'lease_held';
+        _publish(errorCode: errorCode);
+      }
+    } on SyncException catch (e) {
+      errorCode = e.code;
+      runBlock = e.block;
+      ErrorReporting.info('run stopped: ${e.code}', context: 'sync');
+    } finally {
+      await _persist();
+      _publish(running: false, errorCode: errorCode, block: runBlock);
+    }
+    return SyncRunResult(
+      pushed: pushed,
+      pulled: pulled,
+      conflicts: state.conflicts.length,
+      pending: state.queue.length,
+      errorCode: errorCode,
+    );
+  }
+
+  Duration _backoff(int attempt) {
+    // 500ms, 1s, 2s, … capped at 30s, ±50% jitter so a fleet of
+    // devices recovering from the same outage does not retry in
+    // lockstep.
+    final baseMs = min(500 << attempt, 30000);
+    final jitter = 0.5 + _random.nextDouble();
+    return Duration(milliseconds: (baseMs * jitter).round());
+  }
+
+  bool _retryable(SyncException e) =>
+      e.code == 'online_required' || e.code == 'sync_unavailable';
+
+  Future<({int pushed, bool leaseHeld})> _pushAll(
+    SyncPersistedState state,
+  ) async {
+    var pushed = 0;
+    var leaseHeld = false;
+    while (state.queue.isNotEmpty) {
+      _requireGate();
+      final chunk = _nextChunk(state);
+      if (chunk.isEmpty) break;
+      try {
+        pushed += await _pushChunkWithRetry(state, chunk);
+      } on SyncException catch (e) {
+        if (e.code != 'lease_held') rethrow;
+        // Exclusive mutations stay queued behind the other
+        // device's lease — reported, never bypassed. Push what
+        // does not need a lease, then stop pushing; the pull
+        // still runs.
+        leaseHeld = true;
+        final rest = [
+          for (final m in state.queue)
+            if (m.leaseProfileId == null) m,
+        ];
+        if (rest.isNotEmpty) {
+          pushed += await _pushChunkWithRetry(state, _chunkFrom(rest));
+        }
+        break;
+      }
+    }
+    return (pushed: pushed, leaseHeld: leaseHeld);
+  }
+
+  /// Next chunk: queue order, at most one mutation per item, at
+  /// most [SyncLimits.maxMutationsPerChunk], within the body
+  /// budget, and lease-marked mutations of a single profile only.
+  List<SyncMutation> _nextChunk(SyncPersistedState state) =>
+      _chunkFrom(state.queue);
+
+  List<SyncMutation> _chunkFrom(List<SyncMutation> queue) {
+    final chunk = <SyncMutation>[];
+    final seenItems = <String>{};
+    String? leaseProfile;
+    var bytes = 16; // {"mutations":[]} framing
+    for (final m in queue) {
+      if (chunk.length >= SyncLimits.maxMutationsPerChunk) break;
+      if (!seenItems.add(m.key)) continue;
+      if (m.leaseProfileId != null) {
+        if (leaseProfile != null && leaseProfile != m.leaseProfileId) {
+          continue;
+        }
+        leaseProfile = m.leaseProfileId;
+      }
+      final size = m.wireBytes + 1;
+      if (chunk.isNotEmpty && bytes + size > SyncLimits.chunkBodyBudgetBytes) {
+        continue;
+      }
+      bytes += size;
+      chunk.add(m);
+    }
+    return chunk;
+  }
+
+  Future<int> _pushChunkWithRetry(
+    SyncPersistedState state,
+    List<SyncMutation> chunk,
+  ) async {
+    // Mark attempted and persist BEFORE the network call: a crash
+    // after the server applied but before the answer arrived must
+    // retry the identical mutation, which the C3 ledger replays.
+    for (final m in chunk) {
+      m.attempted = true;
+    }
+    await _persist();
+
+    SyncException? lastError;
+    for (var attempt = 0; attempt < _maxAttempts; attempt++) {
+      try {
+        final leaseProfile = chunk
+            .map((m) => m.leaseProfileId)
+            .whereType<String>()
+            .firstOrNull;
+        final response = leaseProfile == null || _leaseGate == null
+            ? await _transport.push(chunk)
+            : await _leaseGate.withLease(
+                leaseProfile,
+                () => _transport.push(chunk),
+              );
+        return _applyPushResults(state, chunk, response);
+      } on SyncException catch (e) {
+        lastError = e;
+        if (e.code == 'invalid_request' && chunk.length > 1) {
+          // Isolate a poison mutation instead of letting it block
+          // the whole queue forever.
+          return _pushOneByOne(state, chunk);
+        }
+        if (!_retryable(e) || attempt == _maxAttempts - 1) rethrow;
+        await _sleeper(e.retryAfter ?? _backoff(attempt));
+        _requireGate();
+      }
+    }
+    throw lastError ?? const SyncException('sync_unavailable');
+  }
+
+  Future<int> _pushOneByOne(
+    SyncPersistedState state,
+    List<SyncMutation> chunk,
+  ) async {
+    var pushed = 0;
+    for (final m in chunk) {
+      try {
+        pushed += await _pushChunkWithRetry(state, [m]);
+      } on SyncException catch (e) {
+        if (e.code == 'invalid_request' || e.code == 'payload_too_large') {
+          // Explicit dead-letter as a conflict record: the local
+          // edit is preserved and visible, never silently dropped,
+          // and the rest of the queue keeps moving.
+          _foldIntoConflict(
+            state,
+            m,
+            error: e.code,
+            serverPayload: state.mirror[m.key]?.payload,
+            serverVersion: state.mirror[m.key]?.version ?? 0,
+            serverSeq: state.mirror[m.key]?.serverSeq ?? 0,
+            serverDeleted: state.mirror[m.key]?.deleted ?? false,
+          );
+          await _persist();
+          continue;
+        }
+        rethrow;
+      }
+    }
+    return pushed;
+  }
+
+  int _applyPushResults(
+    SyncPersistedState state,
+    List<SyncMutation> chunk,
+    SyncPushResponse response,
+  ) {
+    final byId = {for (final r in response.results) r.clientMutationId: r};
+    var pushed = 0;
+    for (final m in chunk) {
+      final result = byId[m.clientMutationId];
+      if (result == null) {
+        // Unknown outcome for this mutation: keep it queued,
+        // attempted and unchanged; the idempotent retry decides.
+        throw const SyncException('invalid_response');
+      }
+      state.queue.remove(m);
+      if (result.applied) {
+        pushed++;
+        final version = result.version ?? m.baseVersion + 1;
+        final seq = result.serverSeq ?? 0;
+        state.mirror[m.key] = SyncMirrorItem(
+          collection: m.collection,
+          itemId: m.itemId,
+          // Tombstones retain the last known payload locally so
+          // hashed item ids still map back to their identity.
+          payload: m.deleted ? state.mirror[m.key]?.payload : m.payload,
+          version: version,
+          serverSeq: seq,
+          deleted: m.deleted,
+        );
+        _rebaseSuccessor(state, m, version);
+      } else {
+        // Explicit conflict: mirror takes the server truth (or
+        // drops the item when the server has never seen it), the
+        // local edit moves to the conflict record untouched.
+        if ((result.serverVersion ?? 0) > 0) {
+          state.mirror[m.key] = SyncMirrorItem(
+            collection: m.collection,
+            itemId: m.itemId,
+            payload: result.serverDeleted
+                ? (result.serverPayload ?? state.mirror[m.key]?.payload)
+                : result.serverPayload,
+            version: result.serverVersion!,
+            serverSeq: result.serverSeq ?? 0,
+            deleted: result.serverDeleted,
+          );
+        } else {
+          state.mirror.remove(m.key);
+        }
+        _foldIntoConflict(
+          state,
+          m,
+          error: result.error ?? 'base_version_conflict',
+          serverPayload: result.serverPayload,
+          serverVersion: result.serverVersion ?? 0,
+          serverSeq: result.serverSeq ?? 0,
+          serverDeleted: result.serverDeleted,
+        );
+        ErrorReporting.info(
+          'conflict ${m.collection} '
+          '(${result.error ?? 'base_version_conflict'})',
+          context: 'sync',
+        );
+      }
+    }
+    return pushed;
+  }
+
+  /// After our own queued predecessor applied at [version], the
+  /// next queued edit for the same item may be rebased onto it —
+  /// but only if the mirror still shows exactly that version. A
+  /// newer mirror version means another device interleaved, and
+  /// rebasing would silently overwrite it: conflict instead.
+  void _rebaseSuccessor(
+    SyncPersistedState state,
+    SyncMutation applied,
+    int version,
+  ) {
+    for (final next in state.queue) {
+      if (next.key != applied.key || next.attempted) continue;
+      final mirror = state.mirror[next.key];
+      if (mirror != null && mirror.version == version) {
+        next.baseVersion = version;
+      } else if (mirror != null) {
+        _foldIntoConflict(
+          state,
+          next,
+          error: 'base_version_conflict',
+          serverPayload: mirror.payload,
+          serverVersion: mirror.version,
+          serverSeq: mirror.serverSeq,
+          serverDeleted: mirror.deleted,
+        );
+      }
+      return;
+    }
+  }
+
+  /// Moves [mutation] — and any later queued edits for the same
+  /// item, whose newest payload supersedes it — into an explicit
+  /// conflict record.
+  void _foldIntoConflict(
+    SyncPersistedState state,
+    SyncMutation mutation, {
+    required String error,
+    required Map<String, dynamic>? serverPayload,
+    required int serverVersion,
+    required int serverSeq,
+    required bool serverDeleted,
+  }) {
+    var localPayload = mutation.payload;
+    var localDeleted = mutation.deleted;
+    state.queue.remove(mutation);
+    final successors = [
+      for (final m in state.queue)
+        if (m.key == mutation.key) m,
+    ];
+    for (final s in successors) {
+      localPayload = s.payload;
+      localDeleted = s.deleted;
+      state.queue.remove(s);
+    }
+    state.conflicts[mutation.key] = SyncConflict(
+      collection: mutation.collection,
+      itemId: mutation.itemId,
+      localPayload: localPayload,
+      localDeleted: localDeleted,
+      serverPayload: serverPayload,
+      serverVersion: serverVersion,
+      serverSeq: serverSeq,
+      serverDeleted: serverDeleted,
+      error: error,
+      detectedAtMs: _now().millisecondsSinceEpoch,
+    );
+  }
+
+  Future<int> _pullAll(SyncPersistedState state) async {
+    var pulled = 0;
+    while (true) {
+      _requireGate();
+      final since = state.cursor;
+      SyncPullResponse response;
+      var attempt = 0;
+      while (true) {
+        try {
+          response = await _transport.pull(
+            sinceSeq: since,
+            limit: SyncLimits.pullPageSize,
+          );
+          break;
+        } on SyncException catch (e) {
+          if (!_retryable(e) || attempt >= _maxAttempts - 1) rethrow;
+          await _sleeper(e.retryAfter ?? _backoff(attempt));
+          attempt++;
+          _requireGate();
+        }
+      }
+      for (final item in response.items) {
+        _applyPulledItem(state, item);
+        pulled++;
+      }
+      if (response.nextCursor < since ||
+          (response.hasMore && response.nextCursor == since)) {
+        // A cursor that cannot advance would loop forever or skip
+        // changes; fail the run and keep the old cursor.
+        throw const SyncException('invalid_response');
+      }
+      state.cursor = response.nextCursor;
+      // Persist mirror + cursor per page: a crash mid-pull resumes
+      // from the last fully applied page, and re-applying a page
+      // is idempotent.
+      await _persist();
+      if (!response.hasMore) break;
+    }
+    return pulled;
+  }
+
+  void _applyPulledItem(SyncPersistedState state, SyncMirrorItem item) {
+    final known = state.mirror[item.key];
+    if (known != null && item.serverSeq <= known.serverSeq) {
+      return; // stale replay of a page already applied
+    }
+
+    // A queued, never-attempted edit based on an older version than
+    // the one just pulled is a genuine concurrent edit: explicit
+    // conflict, not a rebase. Attempted mutations are left alone —
+    // their push decides against the ledger, byte-for-byte.
+    final pending = [
+      for (final m in state.queue)
+        if (m.key == item.key) m,
+    ];
+    final firstPending = pending.firstOrNull;
+    if (firstPending != null &&
+        firstPending.baseVersion != item.version &&
+        _sameEdit(pending.last, item)) {
+      // The server already holds this exact edit (another device,
+      // or our own attempt whose outcome was unknown); the queued
+      // copy is reflected there and drops without a spurious
+      // conflict.
+      for (final m in pending) {
+        state.queue.remove(m);
+      }
+    } else if (firstPending != null &&
+        !firstPending.attempted &&
+        firstPending.baseVersion != item.version) {
+      state.mirror[item.key] = item.deleted && item.payload == null
+          ? SyncMirrorItem(
+              collection: item.collection,
+              itemId: item.itemId,
+              payload: known?.payload,
+              version: item.version,
+              serverSeq: item.serverSeq,
+              deleted: true,
+            )
+          : item;
+      _foldIntoConflict(
+        state,
+        firstPending,
+        error: 'base_version_conflict',
+        serverPayload: item.payload,
+        serverVersion: item.version,
+        serverSeq: item.serverSeq,
+        serverDeleted: item.deleted,
+      );
+      ErrorReporting.info(
+        'conflict on pull ${item.collection}',
+        context: 'sync',
+      );
+      return;
+    }
+
+    // Tombstones retain the last known payload locally (identity
+    // mapping for hashed item ids); the server copy is cleared.
+    final effectiveItem = item.deleted && item.payload == null
+        ? SyncMirrorItem(
+            collection: item.collection,
+            itemId: item.itemId,
+            payload: known?.payload,
+            version: item.version,
+            serverSeq: item.serverSeq,
+            deleted: true,
+          )
+        : item;
+
+    // An existing conflict keeps its local side; only the server
+    // truth refreshes.
+    final conflict = state.conflicts[item.key];
+    if (conflict != null) {
+      state.conflicts[item.key] = SyncConflict(
+        collection: item.collection,
+        itemId: item.itemId,
+        localPayload: conflict.localPayload,
+        localDeleted: conflict.localDeleted,
+        serverPayload: effectiveItem.payload,
+        serverVersion: item.version,
+        serverSeq: item.serverSeq,
+        serverDeleted: item.deleted,
+        error: conflict.error,
+        detectedAtMs: conflict.detectedAtMs,
+      );
+    }
+    state.mirror[item.key] = effectiveItem;
+  }
+
+  bool _sameEdit(SyncMutation m, SyncMirrorItem item) {
+    if (m.deleted || item.deleted) return m.deleted == item.deleted;
+    return _deepEquals(m.payload, item.payload);
+  }
+
+  bool _deepEquals(Object? a, Object? b) {
+    if (a is Map && b is Map) {
+      if (a.length != b.length) return false;
+      for (final key in a.keys) {
+        if (!b.containsKey(key) || !_deepEquals(a[key], b[key])) return false;
+      }
+      return true;
+    }
+    if (a is List && b is List) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_deepEquals(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    // jsonb numbers may round-trip int <-> double.
+    if (a is num && b is num) return a == b;
+    return a == b;
+  }
+
+  /// Canonical JSON for diagnostics/tests; never logged with
+  /// payload content in production paths.
+  static String debugEncode(Object? value) => jsonEncode(value);
+}

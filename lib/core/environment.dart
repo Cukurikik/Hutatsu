@@ -26,18 +26,31 @@ class Environment {
   static const String supabaseSessionStorageKey =
       'sb-zibmauudqtmuxfudfuyc-auth-token';
 
-  // Supabase issues auth tokens; app cloud-data sync uses a VPS
-  // PostgREST that must trust the token issuer. The default endpoint
-  // below belongs to the previous backend and does not trust the
-  // owner's project, so cloud sync stays honestly unavailable until
-  // a sync server for this sign-in is configured explicitly via
-  // --dart-define=VPS_SYNC_URL=... (R61). Local data is unaffected.
+  // Cloud data sync (Cloudflare C5): the `hutatsu-sync` Worker
+  // verifies the owner's Supabase JWT against the project JWKS and
+  // forwards it to the sync_push/sync_pull RPCs. Override for
+  // staging with --dart-define=SYNC_WORKER_URL=...; a staging
+  // Supabase override without a matching Worker override keeps
+  // sync honestly unavailable, because the production Worker only
+  // trusts the owner project's tokens.
+  static const ApiUrl syncWorkerUrl = ApiUrl(String.fromEnvironment(
+    'SYNC_WORKER_URL',
+    defaultValue: 'https://hutatsu-sync.njirlah.workers.dev',
+  ));
+  static const bool cloudSyncAvailable =
+      !hasSupabaseOverride || bool.hasEnvironment('SYNC_WORKER_URL');
+
+  // The previous backend's VPS PostgREST does not trust the owner
+  // project's tokens (R61). It remains only as the profile PIN
+  // lock endpoint, and only when explicitly configured via
+  // --dart-define=VPS_SYNC_URL=...; synced profile locks stay
+  // honestly unavailable until that RPC moves to the owner
+  // project. Local data is unaffected.
   static const ApiUrl vpsSyncUrl = ApiUrl(String.fromEnvironment(
     'VPS_SYNC_URL',
     defaultValue: 'https://sync.zangetsu.online',
   ));
-  static const bool cloudSyncAvailable =
-      bool.hasEnvironment('VPS_SYNC_URL');
+  static const bool vpsSyncConfigured = bool.hasEnvironment('VPS_SYNC_URL');
 
   /// Legacy web base (class C): hutatsu.vercel.app does not yet serve
   /// /open/, /pair/ or /tv-connect/ (404 checked 2026-12-16), so

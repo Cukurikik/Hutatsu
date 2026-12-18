@@ -18,6 +18,7 @@ import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/stremio/stremio_sync.dart';
+import 'package:hutatsu/core/sync/sync_engine.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
@@ -248,6 +249,10 @@ class HutatsuAppSyncController {
         sl<MyListStore>().seedCloudIfNeeded(),
         sl<WatchHistory>().seedCloudIfNeeded(),
         sl<ReadHistory>().seedCloudIfNeeded(),
+        // C5: categories/groups seed absent-only before their
+        // replacing pulls, same as the library stores.
+        sl<CategoryStore>().seedCloudIfNeeded(),
+        sl<SeriesGroupStore>().seedCloudIfNeeded(),
       ]).timeout(const Duration(seconds: 8));
       if (!isCurrentUser() || sl<ViewerProfileStore>().activeId != profileId) {
         return;
@@ -317,6 +322,8 @@ class HutatsuAppSyncController {
         await sl<MyListStore>().seedCloudIfNeeded();
         await sl<WatchHistory>().seedCloudIfNeeded();
         await sl<ReadHistory>().seedCloudIfNeeded();
+        await sl<CategoryStore>().seedCloudIfNeeded();
+        await sl<SeriesGroupStore>().seedCloudIfNeeded();
         await sl<MyListStore>().pullFromCloud();
         await sl<WatchHistory>().pullFromCloud();
         await sl<ReadHistory>().pullFromCloud();
@@ -366,6 +373,13 @@ class HutatsuAppSyncController {
       await _wipeStep(() => sl<ReadHistory>().clearLocal());
       await _wipeStep(() => sl<CategoryStore>().clearLocal());
       await _wipeStep(() => sl<SeriesGroupStore>().clearLocal());
+      // The sync queue/mirror/conflicts of the signed-out account
+      // go with its local cache; the server copy is untouched.
+      await _wipeStep(() async {
+        if (sl.isRegistered<SyncEngine>()) {
+          await sl<SyncEngine>().clearLoadedUser();
+        }
+      });
     }
   }
 

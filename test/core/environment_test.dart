@@ -3,7 +3,7 @@ import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/supabase/auth_route.dart';
 
 void main() {
-  test('cloud sync defaults to the production VPS', () {
+  test('profile-lock VPS endpoint keeps its legacy default', () {
     expect(Environment.vpsSyncUrl, 'https://sync.zangetsu.online');
   });
 
@@ -30,12 +30,19 @@ void main() {
     expect(AuthRoute.cloud.generation, 0);
   });
 
-  test('without dart-define overrides sync is honestly unavailable', () {
-    // This test process runs without --dart-define, so the previous
-    // backend's VPS (which does not trust owner-project tokens) must not
-    // be presented as a working cloud sync.
+  test('cloud sync defaults to the hutatsu-sync Worker (C5)', () {
+    // This test process runs without --dart-define: sign-in is the
+    // owner project and the production Worker trusts exactly that
+    // project's tokens, so sync is available. The previous
+    // backend's VPS stays unconfigured, so the profile PIN lock
+    // that still lives there remains honestly unavailable.
     expect(Environment.hasSupabaseOverride, isFalse);
     expect(Environment.hasSupabaseKeyOverride, isFalse);
-    expect(Environment.cloudSyncAvailable, isFalse);
+    expect(
+      Environment.syncWorkerUrl,
+      'https://hutatsu-sync.njirlah.workers.dev',
+    );
+    expect(Environment.cloudSyncAvailable, isTrue);
+    expect(Environment.vpsSyncConfigured, isFalse);
   });
 }

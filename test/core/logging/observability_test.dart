@@ -426,7 +426,10 @@ void main() {
       // Firebase F6: +2 migrated (the Performance monitor's single
       // info/logError helper sites, context: 'performance'); the
       // [tag] queue is unchanged.
-      expect(migrated, 212);
+      // Cloudflare C5: +5 migrated (sync engine run/conflict lines,
+      // context: 'sync'; category/group seed failures, contexts
+      // 'categories'/'series_groups'); the [tag] queue is unchanged.
+      expect(migrated, 217);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

@@ -53,6 +53,12 @@ import '../../features/player/mpv_player_pool.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
+import '../profiles/profile_sync_lease_remote.dart';
+import '../sync/sync_engine.dart';
+import '../sync/sync_lease.dart';
+import '../sync/sync_store.dart';
+import '../sync/sync_transport.dart';
+import '../sync/sync_types.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../widget/continue_widget_service.dart';
@@ -429,7 +435,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         )
       : sl<SupabaseService>().currentUserId();
 
-  // Supabase issues auth tokens; cloud data requests use the VPS client.
+  // The previous backend's VPS client remains only for the
+  // profile PIN lock RPC, and only when VPS_SYNC_URL is explicitly
+  // configured (R61 degradation otherwise).
   final endpoint = Uri.tryParse(Environment.vpsSyncUrl);
   if (endpoint == null ||
       endpoint.scheme != 'https' ||
@@ -444,16 +452,58 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   String? cloudAccessToken() =>
       sl<SupabaseService>().client.auth.currentSession?.accessToken;
-  const backendNamespace = 'vps';
+  // C5 backend: seed flags, pull cursors and last-pull markers from
+  // the VPS era must not carry over — the sync collections start
+  // empty on the new backend, so every store re-seeds local data
+  // before its first destructive pull.
+  const backendNamespace = 'c5';
+
+  // Cloudflare C5 sync engine: persistent queue + mirror +
+  // conflicts, push/pull through the hutatsu-sync Worker, C4
+  // lease for exclusive mutations (viewer profiles, backup).
+  // Gates are fail-closed and re-read on every enqueue/push/pull:
+  // signed-in with a live token, profile identity loaded for this
+  // account, not Kids, not incognito, not guest.
+  await HiveSyncStateStore.init();
+  final syncEngine = SyncEngine(
+    transport: HttpSyncTransport(
+      baseUrl: Uri.parse(Environment.syncWorkerUrl),
+      accessToken: cloudAccessToken,
+    ),
+    store: HiveSyncStateStore(),
+    leaseGate: ProfileSyncLeaseGate(
+      PostgrestProfileSyncLeaseRemote(
+        PostgrestClient(
+          '${Environment.supabaseUrl}/rest/v1',
+          headers: {'apikey': Environment.supabaseAnonKey},
+        ),
+        cloudAccessToken,
+      ),
+    ),
+    gate: () {
+      final profileStore = sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>()
+          : null;
+      final token = cloudAccessToken();
+      return SyncGateState(
+        userId: currentUserId(),
+        hasAccessToken: token != null && token.trim().isNotEmpty,
+        identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
+        isKids: profileStore?.activeProfile.isKids ?? true,
+        incognito: IncognitoMode.on,
+        isGuest:
+            profileStore == null ||
+            profileStore.dataProfileId == kGuestProfileId,
+      );
+    },
+  );
+  SyncEngine.shared = syncEngine;
+  sl.registerSingleton<SyncEngine>(syncEngine);
 
   await ViewerProfileStore.init();
   sl.registerSingleton<ViewerProfileStore>(
     ViewerProfileStore(
-      remote: ViewerProfileRemote(
-        sl<SupabaseService>(),
-        vpsClient: vpsClient,
-        accessToken: cloudAccessToken,
-      ),
+      remote: ViewerProfileRemote(engine: syncEngine),
       currentUserId: currentUserId,
       onProfileDataDeleted: (owner, id) async {
         await sl<ProfileLockStore>().forgetDeletedProfile(owner, id);
@@ -560,11 +610,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     WatchHistory(
       sl<SupabaseService>(),
       currentUserId,
-      remote: HistoryRemote(
-        sl<SupabaseService>(),
-        vpsClient: vpsClient,
-        accessToken: cloudAccessToken,
-      ),
+      remote: HistoryRemote(engine: syncEngine),
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
       activityLedger: activityLedger,
@@ -575,11 +621,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     ReadHistory(
       sl<SupabaseService>(),
       currentUserId,
-      remote: ReadingHistoryRemote(
-        sl<SupabaseService>(),
-        vpsClient: vpsClient,
-        accessToken: cloudAccessToken,
-      ),
+      remote: ReadingHistoryRemote(engine: syncEngine),
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
       activityLedger: activityLedger,
@@ -604,11 +646,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await CategoryStore.init();
   sl.registerSingleton<CategoryStore>(
     CategoryStore(
-      remote: CategoryRemote(
-        sl<SupabaseService>(),
-        vpsClient: vpsClient,
-        accessToken: cloudAccessToken,
-      ),
+      remote: CategoryRemote(engine: syncEngine),
       currentUserId: currentUserId,
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
@@ -633,11 +671,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await SeriesGroupStore.init();
   sl.registerSingleton<SeriesGroupStore>(
     SeriesGroupStore(
-      remote: SeriesGroupRemote(
-        sl<SupabaseService>(),
-        vpsClient: vpsClient,
-        accessToken: cloudAccessToken,
-      ),
+      remote: SeriesGroupRemote(engine: syncEngine),
       currentUserId: currentUserId,
     ),
   );
@@ -646,11 +680,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     MyListStore(
       sl<SupabaseService>(),
       currentUserId,
-      remote: MyListRemote(
-        sl<SupabaseService>(),
-        vpsClient: vpsClient,
-        accessToken: cloudAccessToken,
-      ),
+      remote: MyListRemote(engine: syncEngine),
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
       statusOf: (m) => sl<ListStatusStore>().statusOf(m)?.name,
@@ -659,14 +689,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     ),
   );
   sl.registerSingleton<BackupCloud>(
-    BackupCloud(
-      sl<SupabaseService>(),
-      remote: BackupRemote(
-        sl<SupabaseService>(),
-        vpsClient: vpsClient,
-        accessToken: cloudAccessToken,
-      ),
-    ),
+    BackupCloud(remote: BackupRemote(engine: syncEngine)),
   );
   await TitlePrefsStore.init();
   sl.registerSingleton<TitlePrefsStore>(TitlePrefsStore());
@@ -2004,11 +2027,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // back after a reinstall. Needs both stores above.
   sl.registerSingleton<NotifySync>(
     NotifySync(
-      remote: CloudNotifyRemote(
-        sl<SupabaseService>(),
-        vpsClient: vpsClient,
-        accessToken: cloudAccessToken,
-      ),
+      remote: CloudNotifyRemote(engine: syncEngine),
       subscriptions: sl<SubscriptionStore>(),
       announcements: sl<AnnouncementStore>(),
       currentUserId: currentUserId,
