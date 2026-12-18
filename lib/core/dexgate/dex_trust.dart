@@ -34,6 +34,7 @@ enum DexEcosystem {
   ireader,
   kotatsu,
   echo,
+  hutatsu,
 }
 
 enum DexTrustOrigin { indexVerified, tofu, userConfirmed, legacy }
