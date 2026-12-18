@@ -12463,7 +12463,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginStoreCorrupt.
   ///
   /// In en, this message translates to:
-  /// **'Some saved plugin records are damaged, so plugin changes are paused to protect the saved data.'**
+  /// **'Some saved plugin records are damaged. Installing, updating, and enabling are paused, but disabling and uninstalling still work.'**
   String get pluginStoreCorrupt;
 
   /// No description provided for @pluginNoChange.
@@ -12544,11 +12544,23 @@ abstract class AppLocalizations {
   /// **'Entry host'**
   String get pluginDetailEntryHost;
 
-  /// No description provided for @pluginHiddenInProfile.
+  /// No description provided for @pluginDetailHomepage.
   ///
   /// In en, this message translates to:
-  /// **'Some installed plugins are hidden in this profile.'**
-  String get pluginHiddenInProfile;
+  /// **'Homepage'**
+  String get pluginDetailHomepage;
+
+  /// No description provided for @pluginDetailArtifactPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifact path'**
+  String get pluginDetailArtifactPath;
+
+  /// No description provided for @pluginDetailEntryPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry path'**
+  String get pluginDetailEntryPath;
 }
 
 class _AppLocalizationsDelegate

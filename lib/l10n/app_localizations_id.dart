@@ -7187,7 +7187,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pluginStoreCorrupt =>
-      'Sebagian catatan plugin tersimpan rusak, jadi perubahan plugin dijeda untuk melindungi data tersimpan.';
+      'Sebagian catatan plugin tersimpan rusak. Pemasangan, pembaruan, dan pengaktifan dijeda, tetapi menonaktifkan dan menghapus pemasangan tetap bisa.';
 
   @override
   String get pluginNoChange => 'Plugin ini sudah terbaru.';
@@ -7234,6 +7234,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get pluginDetailEntryHost => 'Host entry';
 
   @override
-  String get pluginHiddenInProfile =>
-      'Sebagian plugin terpasang disembunyikan di profil ini.';
+  String get pluginDetailHomepage => 'Halaman utama';
+
+  @override
+  String get pluginDetailArtifactPath => 'Path artefak';
+
+  @override
+  String get pluginDetailEntryPath => 'Path entry';
 }

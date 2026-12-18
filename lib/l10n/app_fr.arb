@@ -3152,7 +3152,7 @@
 	"pluginDetailAuthor": "Auteur",
 	"pluginUnknownAuthor": "Inconnu",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "Certains enregistrements d'extensions sont endommagés, les modifications d'extensions sont donc suspendues pour protéger les données enregistrées.",
+	"pluginStoreCorrupt": "Certains enregistrements de plugins sont endommagés. L'installation, la mise à jour et l'activation sont en pause, mais la désactivation et la désinstallation fonctionnent toujours.",
 	"pluginNoChange": "Cette extension est déjà à jour.",
 	"pluginConsentNeeded": "Approuvez chaque autorisation sensible pour continuer.",
 	"pluginGateRejected": "Cette extension a été refusée par les contrôles de sécurité. Rien n'a été modifié.",
@@ -3166,5 +3166,7 @@
 	"pluginDisableAction": "Désactiver",
 	"pluginDetailArtifactHost": "Hôte de l'artefact",
 	"pluginDetailEntryHost": "Hôte d'entrée",
-	"pluginHiddenInProfile": "Certaines extensions installées sont masquées dans ce profil."
+	"pluginDetailHomepage": "Page d'accueil",
+	"pluginDetailArtifactPath": "Chemin de l'artefact",
+	"pluginDetailEntryPath": "Chemin d'entrée"
 }

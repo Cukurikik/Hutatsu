@@ -3152,7 +3152,7 @@
 	"pluginDetailAuthor": "Autore",
 	"pluginUnknownAuthor": "Sconosciuto",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "Alcuni record di plugin salvati sono danneggiati, quindi le modifiche ai plugin sono sospese per proteggere i dati salvati.",
+	"pluginStoreCorrupt": "Alcuni record dei plugin salvati sono danneggiati. Installazione, aggiornamento e attivazione sono in pausa, ma disattivazione e disinstallazione funzionano ancora.",
 	"pluginNoChange": "Questo plugin è già aggiornato.",
 	"pluginConsentNeeded": "Approva ogni autorizzazione sensibile per continuare.",
 	"pluginGateRejected": "Questo plugin è stato rifiutato dai controlli di sicurezza. Nulla è stato modificato.",
@@ -3166,5 +3166,7 @@
 	"pluginDisableAction": "Disattiva",
 	"pluginDetailArtifactHost": "Host dell'artefatto",
 	"pluginDetailEntryHost": "Host di ingresso",
-	"pluginHiddenInProfile": "Alcuni plugin installati sono nascosti in questo profilo."
+	"pluginDetailHomepage": "Pagina principale",
+	"pluginDetailArtifactPath": "Percorso artefatto",
+	"pluginDetailEntryPath": "Percorso entry"
 }

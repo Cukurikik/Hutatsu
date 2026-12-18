@@ -124,6 +124,11 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
 
   String _hostOf(String url) => Uri.tryParse(url)?.host ?? url;
 
+  String _pathOf(String url) {
+    final path = Uri.tryParse(url)?.path ?? '';
+    return path.isEmpty ? '/' : path;
+  }
+
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(
@@ -277,8 +282,10 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
     final state = _state;
     // Record NSFW tidak terlihat sama sekali pada
     // konteks Kids/incognito/identitas belum termuat.
+    // Plugin tersembunyi (NSFW di konteks terblokir)
+    // tidak diumumkan sama sekali: banner/teks kosong
+    // khusus akan membocorkan keberadaannya.
     final visible = state?.visibleRecords(gate) ?? const [];
-    final hiddenCount = (state?.records.length ?? 0) - visible.length;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: settingsAppBar(l10n.plugins),
@@ -306,11 +313,6 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
             _Banner(
               icon: Icons.warning_amber_rounded,
               text: l10n.pluginStoreCorrupt,
-            ),
-          if (hiddenCount > 0 && visible.isNotEmpty)
-            _Banner(
-              icon: Icons.visibility_off_outlined,
-              text: l10n.pluginHiddenInProfile,
             ),
           if (_busy)
             Padding(
@@ -349,9 +351,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                       const SizedBox(width: 14),
                       Expanded(
                         child: Text(
-                          hiddenCount > 0
-                              ? l10n.pluginHiddenInProfile
-                              : l10n.pluginInstalledEmpty,
+                          l10n.pluginInstalledEmpty,
                           style: AppText.body,
                         ),
                       ),
@@ -500,13 +500,26 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                   label: l10n.pluginDetailIndexSource,
                   value: record.indexUrl!,
                 ),
+              if (manifest.homepageUrl != null)
+                _DetailRow(
+                  label: l10n.pluginDetailHomepage,
+                  value: manifest.homepageUrl!,
+                ),
               _DetailRow(
                 label: l10n.pluginDetailArtifactHost,
                 value: _hostOf(manifest.artifactUrl),
               ),
               _DetailRow(
+                label: l10n.pluginDetailArtifactPath,
+                value: _pathOf(manifest.artifactUrl),
+              ),
+              _DetailRow(
                 label: l10n.pluginDetailEntryHost,
                 value: _hostOf(manifest.entryUrl),
+              ),
+              _DetailRow(
+                label: l10n.pluginDetailEntryPath,
+                value: _pathOf(manifest.entryUrl),
               ),
               const SizedBox(height: 12),
               Text(l10n.pluginConsentTitle, style: AppText.headline),
@@ -801,13 +814,26 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                       label: l10n.pluginDetailIndexSource,
                       value: indexUrl,
                     ),
+                  if (manifest.homepageUrl != null)
+                    _DetailRow(
+                      label: l10n.pluginDetailHomepage,
+                      value: manifest.homepageUrl!,
+                    ),
                   _DetailRow(
                     label: l10n.pluginDetailArtifactHost,
                     value: _hostOf(manifest.artifactUrl),
                   ),
                   _DetailRow(
+                    label: l10n.pluginDetailArtifactPath,
+                    value: _pathOf(manifest.artifactUrl),
+                  ),
+                  _DetailRow(
                     label: l10n.pluginDetailEntryHost,
                     value: _hostOf(manifest.entryUrl),
+                  ),
+                  _DetailRow(
+                    label: l10n.pluginDetailEntryPath,
+                    value: _pathOf(manifest.entryUrl),
                   ),
                   Text(l10n.pluginConsentBody, style: AppText.caption),
                   const SizedBox(height: 8),

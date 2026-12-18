@@ -30,6 +30,7 @@ HutatsuPluginManifest pluginManifest({
   nsfw: nsfw,
   minAppVersion: '2.3.0',
   author: 'Penulis Contoh',
+  homepageUrl: 'https://example.com/contoh-player',
 );
 
 class FakeStore implements HutatsuPluginInstallStore {
@@ -209,6 +210,14 @@ void main() {
     expect(find.text(indexUrl), findsOneWidget);
     expect(find.text('cdn.example.com'), findsOneWidget);
     expect(find.text('plugins.example.com'), findsOneWidget);
+    // Consent juga menampilkan homepage + path
+    // artefak/entry persis, bukan host saja.
+    expect(
+      find.text('https://example.com/contoh-player'),
+      findsOneWidget,
+    );
+    expect(find.text('/contoh.player.zip'), findsOneWidget);
+    expect(find.text('/contoh.player/entry.json'), findsOneWidget);
     // Fokus awal D-pad di Batal.
     final cancelButton = tester.widget<TextButton>(
       find.widgetWithText(TextButton, 'Cancel'),
@@ -222,6 +231,10 @@ void main() {
       find.widgetWithText(TextButton, 'Install'),
     );
     expect(installButton.onPressed, isNull);
+    await tester.ensureVisible(
+      find.text('Fetch data from the network (Sensitive)'),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.text('Fetch data from the network (Sensitive)'),
     );
@@ -331,9 +344,11 @@ void main() {
       await pumpScreen(tester, manager: manager, context: blocked);
       expect(find.text('Plugin Dewasa Rahasia'), findsNothing);
       expect(find.text('Contoh Player'), findsOneWidget);
+      // Banner plugin tersembunyi tidak tampil: itu
+      // membocorkan keberadaan plugin NSFW.
       expect(
-        find.text('Some installed plugins are hidden in this profile.'),
-        findsOneWidget,
+        find.textContaining('hidden in this profile'),
+        findsNothing,
       );
       // Detail non-NSFW boleh dilihat, uninstall terkunci.
       await tester.tap(find.text('Contoh Player'));
@@ -347,5 +362,41 @@ void main() {
     }
     // Record utuh sesudah semua konteks terblokir.
     expect((await manager.load()).records, hasLength(2));
+  });
+
+  testWidgets('hanya NSFW terpasang + Kids: daftar kosong biasa, '
+      'tanpa bocoran keberadaan', (tester) async {
+    final fetcher = FakeFetcher();
+    fetcher.responses['https://cdn.example.com/contoh.dewasa.zip'] =
+        artifactBytes;
+    fetcher.responses['https://plugins.example.com/contoh.dewasa/entry.json'] =
+        entryBytes;
+    final manager = HutatsuPluginInstallManager(
+      store: FakeStore(),
+      artifacts: FakeArtifacts(),
+      fetcher: fetcher,
+    );
+    await manager.installFromIndex(
+      manifest: pluginManifest(
+        id: 'contoh.dewasa',
+        name: 'Plugin Dewasa Rahasia',
+        nsfw: true,
+      ),
+      indexUrl: indexUrl,
+      approvedCapabilities: const {
+        HutatsuPluginCapability.networkFetch,
+      },
+      context: settingsContext(adultToggle18: true).gateContext,
+    );
+    for (final blocked in [
+      settingsContext(isKids: true),
+      settingsContext(isIncognito: true),
+      settingsContext(identityLoaded: false),
+    ]) {
+      await pumpScreen(tester, manager: manager, context: blocked);
+      expect(find.text('Plugin Dewasa Rahasia'), findsNothing);
+      expect(find.textContaining('hidden'), findsNothing);
+      expect(find.text('No plugins installed yet.'), findsOneWidget);
+    }
   });
 }

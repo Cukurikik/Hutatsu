@@ -3152,7 +3152,7 @@
 	"pluginDetailAuthor": "作者",
 	"pluginUnknownAuthor": "未知",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "一些已保存的插件记录已损坏，因此插件更改已暂停，以保护已保存的数据。",
+	"pluginStoreCorrupt": "部分已保存的插件记录已损坏。安装、更新和启用已暂停，但禁用和卸载仍可使用。",
 	"pluginNoChange": "此插件已是最新。",
 	"pluginConsentNeeded": "批准每个敏感权限以继续。",
 	"pluginGateRejected": "此插件被安全检查拒绝。未做任何更改。",
@@ -3166,5 +3166,7 @@
 	"pluginDisableAction": "关闭",
 	"pluginDetailArtifactHost": "制品主机",
 	"pluginDetailEntryHost": "入口主机",
-	"pluginHiddenInProfile": "一些已安装的插件在此个人资料中被隐藏。"
+	"pluginDetailHomepage": "主页",
+	"pluginDetailArtifactPath": "工件路径",
+	"pluginDetailEntryPath": "入口路径"
 }

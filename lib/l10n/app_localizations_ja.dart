@@ -7043,7 +7043,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pluginStoreCorrupt =>
-      '保存されたプラグイン記録の一部が破損しているため、保存データを守るためにプラグインの変更を一時停止しています。';
+      '保存されたプラグイン記録の一部が破損しています。インストール、更新、有効化は一時停止中ですが、無効化とアンインストールは引き続き使えます。';
 
   @override
   String get pluginNoChange => 'このプラグインはすでに最新です。';
@@ -7085,5 +7085,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pluginDetailEntryHost => 'エントリーのホスト';
 
   @override
-  String get pluginHiddenInProfile => 'インストール済みプラグインの一部はこのプロファイルでは非表示です。';
+  String get pluginDetailHomepage => 'ホームページ';
+
+  @override
+  String get pluginDetailArtifactPath => 'アーティファクトのパス';
+
+  @override
+  String get pluginDetailEntryPath => 'エントリーのパス';
 }

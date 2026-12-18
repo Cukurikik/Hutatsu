@@ -26,9 +26,13 @@
 /// - Record tersimpan yang rusak/tidak cocok pin hash
 ///   manifest-nya dibuang saat dimuat (dihitung, tidak
 ///   diam-diam dianggap terpasang). Selama ada record
-///   rusak, SEMUA mutasi menolak dan dokumen tersimpan
-///   dipertahankan apa adanya, supaya record rusak tidak
-///   terhapus diam-diam oleh mutasi berikutnya.
+///   rusak, install/update/enable menolak
+///   (storeCorrupt), tetapi arah aman tetap jalan:
+///   menonaktifkan dan uninstall record SAH boleh, dan
+///   penulisan ulang dokumen mempertahankan entri rusak
+///   mentah apa adanya (byte persis, urutan sama) supaya
+///   record rusak tidak terhapus diam-diam dan record
+///   sah tidak terkunci selamanya.
 /// - Gate tahap non-hash (versi/URL/NSFW/sensitif/
 ///   sideload ack+hash-vs-manifest) berjalan SEBELUM
 ///   fetch artefak/entry apa pun; hash byte artefak
@@ -389,8 +393,10 @@ enum HutatsuPluginInstallDecision {
   artifactMissingLocal,
   storeFailed,
 
-  /// Dokumen tersimpan mengandung record rusak; mutasi
-  /// ditolak dan dokumen dipertahankan apa adanya.
+  /// Dokumen tersimpan mengandung record rusak;
+  /// install/update/enable ditolak. Menonaktifkan dan
+  /// uninstall record sah tetap boleh dengan entri
+  /// rusak dipertahankan mentah apa adanya.
   storeCorrupt,
 }
 
@@ -477,6 +483,194 @@ bool hutatsuPluginRecordVisibleInContext(
   return !(blocked && record.manifest.nsfw);
 }
 
+/// Satu entri dokumen tersimpan dalam urutan dokumen:
+/// record sah, atau entri rusak yang dipertahankan
+/// mentah ([rawCorrupt] adalah substring persis dari
+/// dokumen tersimpan, byte tidak diubah saat dokumen
+/// ditulis ulang oleh disable/uninstall record sah).
+class _DocumentEntry {
+  const _DocumentEntry.valid(this.record)
+    : rawCorrupt = null,
+      parsedButDropped = null,
+      wasExcess = false;
+
+  const _DocumentEntry.corrupt(
+    this.rawCorrupt, {
+    this.parsedButDropped,
+    this.wasExcess = false,
+  }) : record = null;
+
+  final HutatsuPluginInstalledRecord? record;
+  final String? rawCorrupt;
+
+  /// Record yang ter-parse sah tetapi dibuang saat muat
+  /// karena id-nya duplikat record sah sebelumnya.
+  /// Dipakai guard uninstall: duplikat id yang sama
+  /// dengan plugin yang di-uninstall ikut terhapus
+  /// (persetujuan uninstall id itu), bukan bangkit
+  /// menjadi record sah pada muat berikutnya.
+  final HutatsuPluginInstalledRecord? parsedButDropped;
+
+  /// Entri di luar cap muat 32: tidak di-parse saat
+  /// muat. Guard uninstall hanya mem-parse entri
+  /// batas yang akan masuk cap sesudah penghapusan.
+  final bool wasExcess;
+
+  bool get isCorrupt => record == null;
+}
+
+/// Hasil muat internal: keadaan publik + entri dokumen
+/// berurutan untuk penulisan ulang yang mempertahankan
+/// entri rusak mentah. Dokumen yang rusak menyeluruh
+/// (bukan JSON/skema salah/terlalu besar/gagal baca)
+/// tidak punya entri dan tidak punya record sah, jadi
+/// tidak ada record sah yang terkunci olehnya.
+class _LoadedDocument {
+  const _LoadedDocument(this.state, this.entries);
+
+  final HutatsuPluginInstallState state;
+  final List<_DocumentEntry> entries;
+}
+
+int _skipJsonWhitespace(String source, int index) {
+  var i = index;
+  while (i < source.length &&
+      (source[i] == ' ' ||
+          source[i] == '\n' ||
+          source[i] == '\r' ||
+          source[i] == '\t')) {
+    i++;
+  }
+  return i;
+}
+
+/// Indeks sesudah string JSON yang mulai di [index]
+/// (tanda kutip pembuka), atau null bila tidak tertutup.
+int? _scanJsonString(String source, int index) {
+  var i = index + 1;
+  while (i < source.length) {
+    final char = source[i];
+    if (char == '\\') {
+      i += 2;
+      continue;
+    }
+    if (char == '"') return i + 1;
+    i++;
+  }
+  return null;
+}
+
+/// Indeks sesudah nilai JSON yang mulai di [index].
+/// Dokumen sudah lolos jsonDecode sebelum pemindai ini
+/// dipakai; pemindai hanya mencari batas substring.
+int? _scanJsonValue(String source, int index) {
+  final start = _skipJsonWhitespace(source, index);
+  if (start >= source.length) return null;
+  final char = source[start];
+  if (char == '"') return _scanJsonString(source, start);
+  if (char == '{' || char == '[') {
+    var depth = 0;
+    var i = start;
+    while (i < source.length) {
+      final current = source[i];
+      if (current == '"') {
+        final end = _scanJsonString(source, i);
+        if (end == null) return null;
+        i = end;
+        continue;
+      }
+      if (current == '{' || current == '[') depth++;
+      if (current == '}' || current == ']') {
+        depth--;
+        if (depth == 0) return i + 1;
+      }
+      i++;
+    }
+    return null;
+  }
+  var i = start;
+  while (i < source.length &&
+      !',}] \t\n\r'.contains(source[i])) {
+    i++;
+  }
+  return i > start ? i : null;
+}
+
+/// Substring mentah tiap elemen array `plugins` dalam
+/// urutan dokumen, persis byte aslinya. Null bila
+/// pemindaian gagal/jumlah tidak cocok; pemanggil
+/// jatuh ke jsonEncode nilai ter-decode (isi sama,
+/// format bisa berbeda) — hanya jalur cadangan untuk
+/// dokumen yang sudah lolos jsonDecode+skema.
+List<String>? _pluginEntryRawSpans(
+  String document,
+  int expectedCount,
+) {
+  try {
+    var i = _skipJsonWhitespace(document, 0);
+    if (i >= document.length || document[i] != '{') return null;
+    i++;
+    List<String>? spans;
+    while (true) {
+      i = _skipJsonWhitespace(document, i);
+      if (i < document.length && document[i] == '}') break;
+      if (i >= document.length || document[i] != '"') return null;
+      final keyEnd = _scanJsonString(document, i);
+      if (keyEnd == null) return null;
+      final key = jsonDecode(document.substring(i, keyEnd));
+      i = _skipJsonWhitespace(document, keyEnd);
+      if (i >= document.length || document[i] != ':') return null;
+      i = _skipJsonWhitespace(document, i + 1);
+      if (key == 'plugins' &&
+          i < document.length &&
+          document[i] == '[') {
+        // Kunci duplikat: jsonDecode memakai yang
+        // terakhir, jadi span juga yang terakhir.
+        spans = <String>[];
+        i++;
+        while (true) {
+          i = _skipJsonWhitespace(document, i);
+          if (i < document.length && document[i] == ']') {
+            i++;
+            break;
+          }
+          final end = _scanJsonValue(document, i);
+          if (end == null) return null;
+          spans.add(document.substring(i, end));
+          i = _skipJsonWhitespace(document, end);
+          if (i < document.length && document[i] == ',') {
+            i++;
+            continue;
+          }
+          if (i < document.length && document[i] == ']') {
+            i++;
+            break;
+          }
+          return null;
+        }
+      } else {
+        if (key == 'plugins') spans = null;
+        final end = _scanJsonValue(document, i);
+        if (end == null) return null;
+        i = end;
+      }
+      i = _skipJsonWhitespace(document, i);
+      if (i < document.length && document[i] == ',') {
+        i++;
+        continue;
+      }
+      if (i < document.length && document[i] == '}') break;
+      return null;
+    }
+    if (spans == null || spans.length != expectedCount) {
+      return null;
+    }
+    return spans;
+  } catch (_) {
+    return null;
+  }
+}
+
 class HutatsuPluginInstallManager {
   HutatsuPluginInstallManager({
     required HutatsuPluginInstallStore store,
@@ -503,69 +697,93 @@ class HutatsuPluginInstallManager {
     return result;
   }
 
-  Future<HutatsuPluginInstallState> load() => _serialized(_load);
+  Future<HutatsuPluginInstallState> load() =>
+      _serialized(() async => (await _load()).state);
 
-  Future<HutatsuPluginInstallState> _load() async {
+  Future<_LoadedDocument> _load() async {
     final String? document;
     try {
       document = await _store.read();
     } catch (_) {
-      return const HutatsuPluginInstallState(
-        records: [],
-        droppedRecords: 1,
+      return const _LoadedDocument(
+        HutatsuPluginInstallState(records: [], droppedRecords: 1),
+        [],
       );
     }
     if (document == null || document.isEmpty) {
-      return const HutatsuPluginInstallState(
-        records: [],
-        droppedRecords: 0,
+      return const _LoadedDocument(
+        HutatsuPluginInstallState(records: [], droppedRecords: 0),
+        [],
       );
     }
     if (document.length > hutatsuPluginInstallDocumentMaxChars) {
-      return const HutatsuPluginInstallState(
-        records: [],
-        droppedRecords: 1,
+      return const _LoadedDocument(
+        HutatsuPluginInstallState(records: [], droppedRecords: 1),
+        [],
       );
     }
     Object? decoded;
     try {
       decoded = jsonDecode(document);
     } on FormatException {
-      return const HutatsuPluginInstallState(
-        records: [],
-        droppedRecords: 1,
+      return const _LoadedDocument(
+        HutatsuPluginInstallState(records: [], droppedRecords: 1),
+        [],
       );
     }
     if (decoded is! Map<String, dynamic> ||
         decoded.length != 2 ||
         decoded['schemaVersion'] != 1 ||
         decoded['plugins'] is! List) {
-      return const HutatsuPluginInstallState(
-        records: [],
-        droppedRecords: 1,
+      return const _LoadedDocument(
+        HutatsuPluginInstallState(records: [], droppedRecords: 1),
+        [],
       );
     }
     final rawPlugins = decoded['plugins'] as List;
+    final spans = _pluginEntryRawSpans(document, rawPlugins.length);
     final records = <HutatsuPluginInstalledRecord>[];
+    final entries = <_DocumentEntry>[];
     final seenIds = <String>{};
     // Cap muat sama dengan cap install: kelebihan dari
     // 32 record adalah korup terhitung dan tidak
-    // di-parse lebih jauh.
+    // di-parse lebih jauh. Entri rusak (termasuk
+    // kelebihan cap dan duplikat) dipertahankan mentah
+    // dalam urutan dokumen untuk penulisan ulang oleh
+    // disable/uninstall record sah.
     var dropped = rawPlugins.length > hutatsuPluginMaxInstalled
         ? rawPlugins.length - hutatsuPluginMaxInstalled
         : 0;
-    for (final raw in rawPlugins.take(hutatsuPluginMaxInstalled)) {
-      final record = HutatsuPluginInstalledRecord.fromJson(raw);
+    for (var i = 0; i < rawPlugins.length; i++) {
+      final rawSpan = spans?[i] ?? jsonEncode(rawPlugins[i]);
+      if (i >= hutatsuPluginMaxInstalled) {
+        entries.add(
+          _DocumentEntry.corrupt(rawSpan, wasExcess: true),
+        );
+        continue;
+      }
+      final record =
+          HutatsuPluginInstalledRecord.fromJson(rawPlugins[i]);
       if (record == null || !seenIds.add(record.id)) {
         dropped++;
+        entries.add(
+          _DocumentEntry.corrupt(
+            rawSpan,
+            parsedButDropped: record,
+          ),
+        );
         continue;
       }
       records.add(record);
+      entries.add(_DocumentEntry.valid(record));
     }
     records.sort((a, b) => a.id.compareTo(b.id));
-    return HutatsuPluginInstallState(
-      records: List.unmodifiable(records),
-      droppedRecords: dropped,
+    return _LoadedDocument(
+      HutatsuPluginInstallState(
+        records: List.unmodifiable(records),
+        droppedRecords: dropped,
+      ),
+      List.unmodifiable(entries),
     );
   }
 
@@ -579,11 +797,29 @@ class HutatsuPluginInstallManager {
     );
   }
 
-  /// Mutasi menolak selama dokumen tersimpan mengandung
-  /// record rusak: menulis ulang dari record sah saja
-  /// akan menghapus record rusak diam-diam. Dokumen
-  /// dipertahankan apa adanya sampai diperbaiki/dihapus
-  /// di luar seam ini.
+  /// Tulis ulang dokumen dari entri berurutan: record
+  /// sah di-encode dari bentuk kanoniknya, entri rusak
+  /// disisipkan mentah persis byte aslinya dan urutan
+  /// entri tidak berubah, sehingga klasifikasi muat
+  /// berikutnya (duplikat/cap) tidak bergeser.
+  Future<void> _saveEntries(List<_DocumentEntry> entries) {
+    final parts = [
+      for (final entry in entries)
+        entry.record != null
+            ? jsonEncode(entry.record!.toJson())
+            : entry.rawCorrupt!,
+    ];
+    return _store.write(
+      '{"schemaVersion":1,"plugins":[${parts.join(',')}]}',
+    );
+  }
+
+  /// Install/update/enable menolak selama dokumen
+  /// tersimpan mengandung record rusak. Arah aman
+  /// (menonaktifkan/uninstall record sah) tidak lewat
+  /// penolakan ini: keduanya menulis ulang lewat
+  /// [_saveEntries] yang mempertahankan entri rusak
+  /// mentah apa adanya.
   HutatsuPluginInstallResult? _corruptRefusal(
     HutatsuPluginInstallState state,
   ) {
@@ -628,7 +864,7 @@ class HutatsuPluginInstallManager {
   /// milik data yang bisa dipulihkan.
   Future<int> cleanupOrphanArtifacts() {
     return _serialized(() async {
-      final state = await _load();
+      final state = (await _load()).state;
       if (state.droppedRecords > 0) return 0;
       return _sweepOrphanArtifacts(state.records);
     });
@@ -803,7 +1039,14 @@ class HutatsuPluginInstallManager {
       return HutatsuPluginIndexPreview(
         decision: HutatsuPluginInstallDecision.ok,
         indexUrl: canonical,
-        plugins: index.plugins,
+        // Plugin NSFW tidak ditampilkan di daftar pilih
+        // selama toggle 18+ mati; gate install tetap
+        // menolaknya juga bila manifest diteruskan
+        // lewat jalur lain.
+        plugins: [
+          for (final plugin in index.plugins)
+            if (context.adultToggle18 || !plugin.nsfw) plugin,
+        ],
       );
     });
   }
@@ -951,7 +1194,7 @@ class HutatsuPluginInstallManager {
             HutatsuPluginGateDecision.sensitiveCapabilityNotApproved,
       );
     }
-    final state = await _load();
+    final state = (await _load()).state;
     final corrupt = _corruptRefusal(state);
     if (corrupt != null) return corrupt;
     final existing = state.byId(manifest.id);
@@ -1151,8 +1394,12 @@ class HutatsuPluginInstallManager {
   /// Aktif/nonaktif per profil. Mengaktifkan melewati
   /// gate fondasi dari byte artefak tersimpan + persetujuan
   /// tercatat; Kids/incognito/identitas belum termuat
-  /// tidak bisa mengaktifkan. Menonaktifkan selalu boleh
-  /// (arah aman), termasuk dari profil Anak/incognito.
+  /// tidak bisa mengaktifkan, dan dokumen korup menolak
+  /// pengaktifan (storeCorrupt). Menonaktifkan selalu
+  /// boleh (arah aman), termasuk dari profil
+  /// Anak/incognito dan saat dokumen mengandung entri
+  /// rusak: entri rusak dipertahankan mentah apa adanya
+  /// saat dokumen ditulis ulang.
   Future<HutatsuPluginInstallResult> setEnabled({
     required String pluginId,
     required String profileId,
@@ -1167,9 +1414,12 @@ class HutatsuPluginInstallManager {
           HutatsuPluginInstallDecision.notInstalled,
         );
       }
-      final state = await _load();
-      final corrupt = _corruptRefusal(state);
-      if (corrupt != null) return corrupt;
+      final loaded = await _load();
+      final state = loaded.state;
+      if (enabled) {
+        final corrupt = _corruptRefusal(state);
+        if (corrupt != null) return corrupt;
+      }
       final record = state.byId(pluginId);
       if (record == null) {
         return const HutatsuPluginInstallResult(
@@ -1188,10 +1438,20 @@ class HutatsuPluginInstallManager {
             ..remove(profileId),
         );
         try {
-          await _save([
-            for (final other in state.records)
-              if (other.id == pluginId) updated else other,
-          ]);
+          if (state.droppedRecords == 0) {
+            await _save([
+              for (final other in state.records)
+                if (other.id == pluginId) updated else other,
+            ]);
+          } else {
+            await _saveEntries([
+              for (final entry in loaded.entries)
+                if (entry.record?.id == pluginId)
+                  _DocumentEntry.valid(updated)
+                else
+                  entry,
+            ]);
+          }
         } catch (_) {
           return const HutatsuPluginInstallResult(
             HutatsuPluginInstallDecision.storeFailed,
@@ -1284,6 +1544,70 @@ class HutatsuPluginInstallManager {
     });
   }
 
+  /// Entri dokumen sesudah uninstall [pluginId], atau
+  /// null bila uninstall harus menolak storeCorrupt.
+  /// Simulasi klasifikasi muat berikutnya atas entri
+  /// hasil: entri rusak yang dipertahankan tidak boleh
+  /// berubah menjadi record sah hanya karena
+  /// penghapusan menggeser cap/duplikat. Duplikat sah
+  /// ber-id sama dengan plugin yang di-uninstall ikut
+  /// terhapus (persetujuan uninstall id itu mencakup
+  /// salinannya; membiarkannya berarti plugin bangkit
+  /// lagi). Entri kelebihan cap yang akan masuk cap
+  /// dan ter-parse sah ber-id lain menolak uninstall
+  /// (fail-closed; menonaktifkan tetap boleh), karena
+  /// menghapusnya tanpa persetujuan atau
+  /// mempromosikannya diam-diam sama-sama salah.
+  /// Hanya entri batas yang bergeser masuk cap yang
+  /// di-parse di sini, bukan seluruh kelebihan cap.
+  List<_DocumentEntry>? _entriesAfterUninstall(
+    List<_DocumentEntry> entries,
+    String pluginId,
+  ) {
+    final next = [
+      for (final entry in entries)
+        if (entry.record?.id != pluginId) entry,
+    ];
+    while (true) {
+      final seenIds = <String>{};
+      _DocumentEntry? sameIdDuplicate;
+      var promotesOther = false;
+      final limit = next.length < hutatsuPluginMaxInstalled
+          ? next.length
+          : hutatsuPluginMaxInstalled;
+      for (var i = 0; i < limit; i++) {
+        final entry = next[i];
+        final record = entry.record;
+        if (record != null) {
+          seenIds.add(record.id);
+          continue;
+        }
+        var parsed = entry.parsedButDropped;
+        if (parsed == null && entry.wasExcess) {
+          try {
+            parsed = HutatsuPluginInstalledRecord.fromJson(
+              jsonDecode(entry.rawCorrupt!),
+            );
+          } catch (_) {
+            parsed = null;
+          }
+        }
+        if (parsed == null || seenIds.contains(parsed.id)) {
+          continue;
+        }
+        if (parsed.id == pluginId) {
+          sameIdDuplicate = entry;
+        } else {
+          promotesOther = true;
+        }
+        break;
+      }
+      if (promotesOther) return null;
+      if (sameIdDuplicate == null) return next;
+      next.remove(sameIdDuplicate);
+    }
+  }
+
   /// Uninstall: record dihapus dan disimpan DULU, baru
   /// artefak dihapus. Gagal simpan = tidak ada yang
   /// berubah (record+artefak utuh, status aktif jujur);
@@ -1292,7 +1616,12 @@ class HutatsuPluginInstallManager {
   /// dibersihkan sapuan berikutnya. Wajib konteks gate
   /// tidak terblokir: Kids/incognito/identitas belum
   /// termuat tidak bisa uninstall (menonaktifkan lewat
-  /// [setEnabled] tetap selalu boleh).
+  /// [setEnabled] tetap selalu boleh). Dokumen yang
+  /// mengandung entri rusak tidak mengunci uninstall
+  /// record sah: entri rusak dipertahankan mentah apa
+  /// adanya dan sapuan artefak yatim dilewati selama
+  /// entri rusak masih ada (artefaknya mungkin milik
+  /// data yang bisa dipulihkan).
   Future<HutatsuPluginInstallResult> uninstall(
     String pluginId, {
     required HutatsuPluginGateContext context,
@@ -1305,21 +1634,34 @@ class HutatsuPluginInstallManager {
           gateDecision: block,
         );
       }
-      final state = await _load();
-      final corrupt = _corruptRefusal(state);
-      if (corrupt != null) return corrupt;
+      final loaded = await _load();
+      final state = loaded.state;
       final record = state.byId(pluginId);
       if (record == null) {
         return const HutatsuPluginInstallResult(
           HutatsuPluginInstallDecision.notInstalled,
         );
       }
+      final nextEntries = _entriesAfterUninstall(
+        loaded.entries,
+        pluginId,
+      );
+      if (nextEntries == null) {
+        return HutatsuPluginInstallResult(
+          HutatsuPluginInstallDecision.storeCorrupt,
+          record: record,
+        );
+      }
       final next = [
-        for (final other in state.records)
-          if (other.id != pluginId) other,
+        for (final entry in nextEntries)
+          if (entry.record != null) entry.record!,
       ];
       try {
-        await _save(next);
+        if (state.droppedRecords == 0) {
+          await _save(next);
+        } else {
+          await _saveEntries(nextEntries);
+        }
       } catch (_) {
         return HutatsuPluginInstallResult(
           HutatsuPluginInstallDecision.storeFailed,
@@ -1334,7 +1676,12 @@ class HutatsuPluginInstallManager {
           record: record,
         );
       }
-      await _sweepOrphanArtifacts(next);
+      // Sapuan yatim hanya bila tidak ada entri rusak
+      // tersisa; artefak entri rusak tidak boleh ikut
+      // terhapus diam-diam.
+      if (nextEntries.every((entry) => !entry.isCorrupt)) {
+        await _sweepOrphanArtifacts(next);
+      }
       return HutatsuPluginInstallResult(
         HutatsuPluginInstallDecision.ok,
         record: record,

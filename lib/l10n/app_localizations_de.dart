@@ -7216,7 +7216,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pluginStoreCorrupt =>
-      'Einige gespeicherte Plugin-Einträge sind beschädigt, daher sind Plugin-Änderungen zum Schutz der gespeicherten Daten pausiert.';
+      'Einige gespeicherte Plugin-Einträge sind beschädigt. Installieren, Aktualisieren und Aktivieren sind pausiert, Deaktivieren und Deinstallieren funktionieren weiterhin.';
 
   @override
   String get pluginNoChange => 'Dieses Plugin ist bereits aktuell.';
@@ -7263,6 +7263,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pluginDetailEntryHost => 'Entry-Host';
 
   @override
-  String get pluginHiddenInProfile =>
-      'Einige installierte Plugins sind in diesem Profil ausgeblendet.';
+  String get pluginDetailHomepage => 'Homepage';
+
+  @override
+  String get pluginDetailArtifactPath => 'Artefaktpfad';
+
+  @override
+  String get pluginDetailEntryPath => 'Entry-Pfad';
 }

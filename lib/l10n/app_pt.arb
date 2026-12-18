@@ -3304,7 +3304,7 @@
 	"pluginDetailAuthor": "Autor",
 	"pluginUnknownAuthor": "Desconhecido",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "Alguns registros de plugins salvos estão danificados, por isso as alterações de plugins estão pausadas para proteger os dados salvos.",
+	"pluginStoreCorrupt": "Alguns registros de plugins salvos estão danificados. Instalar, atualizar e ativar estão pausados, mas desativar e desinstalar continuam funcionando.",
 	"pluginNoChange": "Este plugin já está atualizado.",
 	"pluginConsentNeeded": "Aprove cada permissão sensível para continuar.",
 	"pluginGateRejected": "Este plugin foi recusado pelas verificações de segurança. Nada foi alterado.",
@@ -3318,5 +3318,7 @@
 	"pluginDisableAction": "Desativar",
 	"pluginDetailArtifactHost": "Host do artefato",
 	"pluginDetailEntryHost": "Host de entrada",
-	"pluginHiddenInProfile": "Alguns plugins instalados estão ocultos neste perfil."
+	"pluginDetailHomepage": "Página inicial",
+	"pluginDetailArtifactPath": "Caminho do artefato",
+	"pluginDetailEntryPath": "Caminho de entrada"
 }

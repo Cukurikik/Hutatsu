@@ -3152,7 +3152,7 @@
 	"pluginDetailAuthor": "Autor",
 	"pluginUnknownAuthor": "Desconocido",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "Algunos registros de complementos guardados están dañados, por lo que los cambios de complementos están pausados para proteger los datos guardados.",
+	"pluginStoreCorrupt": "Algunos registros de complementos guardados están dañados. La instalación, la actualización y la activación están en pausa, pero desactivar y desinstalar sigue funcionando.",
 	"pluginNoChange": "Este complemento ya está actualizado.",
 	"pluginConsentNeeded": "Aprueba cada permiso sensible para continuar.",
 	"pluginGateRejected": "Las comprobaciones de seguridad rechazaron este complemento. No se cambió nada.",
@@ -3166,5 +3166,7 @@
 	"pluginDisableAction": "Desactivar",
 	"pluginDetailArtifactHost": "Host del artefacto",
 	"pluginDetailEntryHost": "Host de entrada",
-	"pluginHiddenInProfile": "Algunos complementos instalados están ocultos en este perfil."
+	"pluginDetailHomepage": "Página principal",
+	"pluginDetailArtifactPath": "Ruta del artefacto",
+	"pluginDetailEntryPath": "Ruta de entrada"
 }

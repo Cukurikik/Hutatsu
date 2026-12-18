@@ -3791,7 +3791,7 @@
 	"pluginDetailAuthor": "Author",
 	"pluginUnknownAuthor": "Unknown",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "Some saved plugin records are damaged, so plugin changes are paused to protect the saved data.",
+	"pluginStoreCorrupt": "Some saved plugin records are damaged. Installing, updating, and enabling are paused, but disabling and uninstalling still work.",
 	"pluginNoChange": "This plugin is already up to date.",
 	"pluginConsentNeeded": "Approve every sensitive permission to continue.",
 	"pluginGateRejected": "This plugin was refused by the safety checks. Nothing was changed.",
@@ -3805,5 +3805,7 @@
 	"pluginDisableAction": "Switch off",
 	"pluginDetailArtifactHost": "Artifact host",
 	"pluginDetailEntryHost": "Entry host",
-	"pluginHiddenInProfile": "Some installed plugins are hidden in this profile."
+	"pluginDetailHomepage": "Homepage",
+	"pluginDetailArtifactPath": "Artifact path",
+	"pluginDetailEntryPath": "Entry path"
 }

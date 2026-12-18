@@ -6980,7 +6980,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pluginNsfwBadge => '18+';
 
   @override
-  String get pluginStoreCorrupt => '一些已保存的插件记录已损坏，因此插件更改已暂停，以保护已保存的数据。';
+  String get pluginStoreCorrupt => '部分已保存的插件记录已损坏。安装、更新和启用已暂停，但禁用和卸载仍可使用。';
 
   @override
   String get pluginNoChange => '此插件已是最新。';
@@ -7022,7 +7022,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pluginDetailEntryHost => '入口主机';
 
   @override
-  String get pluginHiddenInProfile => '一些已安装的插件在此个人资料中被隐藏。';
+  String get pluginDetailHomepage => '主页';
+
+  @override
+  String get pluginDetailArtifactPath => '工件路径';
+
+  @override
+  String get pluginDetailEntryPath => '入口路径';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12697,7 +12703,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get pluginNsfwBadge => '18+';
 
   @override
-  String get pluginStoreCorrupt => '一些已儲存的外掛程式記錄已損壞，因此外掛程式變更已暫停，以保護已儲存的資料。';
+  String get pluginStoreCorrupt => '部分已儲存的外掛程式記錄已損壞。安裝、更新和啟用已暫停，但停用和解除安裝仍可使用。';
 
   @override
   String get pluginNoChange => '此外掛程式已是最新。';
@@ -12739,5 +12745,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get pluginDetailEntryHost => '入口主機';
 
   @override
-  String get pluginHiddenInProfile => '一些已安裝的外掛程式在此個人檔案中被隱藏。';
+  String get pluginDetailHomepage => '主頁';
+
+  @override
+  String get pluginDetailArtifactPath => '工件路徑';
+
+  @override
+  String get pluginDetailEntryPath => '入口路徑';
 }

@@ -727,8 +727,8 @@ void main() {
       expect(h.artifacts.files, hasLength(2));
     });
 
-    test('M3: dokumen korup menolak semua mutasi, dokumen utuh',
-        () async {
+    test('dokumen korup: install/update/enable menolak nol fetch, '
+        'disable+uninstall sah preserve entri korup mentah', () async {
       final h = Harness();
       await h.install();
       await h.manager.setEnabled(
@@ -737,13 +737,18 @@ void main() {
         enabled: true,
         context: context(),
       );
-      final decoded =
-          jsonDecode(h.store.document!) as Map<String, dynamic>;
-      (decoded['plugins'] as List).add({'rusak': true});
-      h.store.document = jsonEncode(decoded);
-      final preserved = h.store.document;
+      // Entri korup dengan format mentah khas: byte-nya
+      // wajib persis sama sesudah rewrite disable/uninstall.
+      const corruptRaw = '{ "rusak" : true, "z" : [ 1, 2 ] }';
+      final document = h.store.document!;
+      h.store.document =
+          '${document.substring(0, document.length - 2)},'
+          '$corruptRaw]}';
       final state = await h.manager.load();
       expect(state.records, hasLength(1));
+      expect(state.records.single.enabledProfileIds, {
+        'owner:default',
+      });
       expect(state.droppedRecords, 1);
 
       final other = manifest(id: 'contoh.lain');
@@ -756,7 +761,6 @@ void main() {
         (await h.install(plugin: other)).decision,
         HutatsuPluginInstallDecision.storeCorrupt,
       );
-      expect(h.fetcher.fetched.length, fetchedBefore);
       expect(
         (await h.manager.updateFromIndex(
           manifest: manifest(version: '1.3.0'),
@@ -773,26 +777,168 @@ void main() {
         (await h.manager.setEnabled(
           pluginId: 'contoh.player',
           profileId: 'owner:default',
-          enabled: false,
+          enabled: true,
           context: context(),
         )).decision,
         HutatsuPluginInstallDecision.storeCorrupt,
+      );
+      // Nol fetch untuk semua penolakan korup di atas.
+      expect(h.fetcher.fetched.length, fetchedBefore);
+
+      // Arah aman: disable record sah aktif tetap boleh,
+      // entri korup mentah dipertahankan persis.
+      final disabled = await h.manager.setEnabled(
+        pluginId: 'contoh.player',
+        profileId: 'owner:default',
+        enabled: false,
+        context: context(),
+      );
+      expect(disabled.isOk, isTrue);
+      expect(disabled.record!.enabledProfileIds, isEmpty);
+      expect(h.store.document, contains(corruptRaw));
+      final afterDisable = await h.manager.load();
+      expect(afterDisable.records, hasLength(1));
+      expect(afterDisable.records.single.enabledProfileIds, isEmpty);
+      expect(afterDisable.droppedRecords, 1);
+
+      // Install tetap ditolak sesudah disable, nol fetch.
+      expect(
+        (await h.install(plugin: other)).decision,
+        HutatsuPluginInstallDecision.storeCorrupt,
+      );
+      expect(h.fetcher.fetched.length, fetchedBefore);
+
+      // Uninstall record sah tetap boleh; artefaknya
+      // terhapus, entri korup persis tetap ada, artefak
+      // yatim tidak disapu selama entri korup masih ada.
+      h.artifacts.files['yatim.plugin'] = artifactBytes;
+      final uninstalled = await h.manager.uninstall(
+        'contoh.player',
+        context: context(),
+      );
+      expect(uninstalled.isOk, isTrue);
+      expect(h.store.document, contains(corruptRaw));
+      expect(h.artifacts.files.keys, ['yatim.plugin']);
+      final afterUninstall = await h.manager.load();
+      expect(afterUninstall.records, isEmpty);
+      expect(afterUninstall.droppedRecords, 1);
+      // Sapuan yatim tetap menolak dokumen korup.
+      expect(await h.manager.cleanupOrphanArtifacts(), 0);
+      expect(h.artifacts.files.keys, ['yatim.plugin']);
+    });
+
+    test('dokumen korup duplikat id sama: uninstall tidak '
+        'membangkitkan salinan', () async {
+      final h = Harness();
+      await h.install();
+      final decoded =
+          jsonDecode(h.store.document!) as Map<String, dynamic>;
+      final plugins = decoded['plugins'] as List;
+      plugins.add(jsonDecode(jsonEncode(plugins.single)));
+      h.store.document = jsonEncode(decoded);
+      final state = await h.manager.load();
+      expect(state.records, hasLength(1));
+      expect(state.droppedRecords, 1);
+      final result = await h.manager.uninstall(
+        'contoh.player',
+        context: context(),
+      );
+      expect(result.isOk, isTrue);
+      final after = await h.manager.load();
+      expect(after.records, isEmpty);
+      expect(after.droppedRecords, 0);
+      expect(h.artifacts.files, isEmpty);
+    });
+
+    test('dokumen >32: disable sah boleh, uninstall yang '
+        'mempromosikan entri excess menolak', () async {
+      final h = Harness();
+      final records = [
+        for (var i = 0; i < 33; i++)
+          HutatsuPluginInstalledRecord(
+            manifest: manifest(id: 'contoh.p$i'),
+            manifestSha256:
+                hutatsuPluginManifestPin(manifest(id: 'contoh.p$i')),
+            entrySha256: hutatsuPluginSha256Hex(entryBytes),
+            provenance: HutatsuPluginProvenance.community,
+            indexUrl: indexUrl,
+            approvedCapabilities: const {
+              HutatsuPluginCapability.networkFetch,
+            },
+            enabledProfileIds: i == 0
+                ? const {'owner:default'}
+                : const {},
+            installedAt: now,
+            updatedAt: now,
+            sideloadWarningAcknowledged: false,
+          ).toJson(),
+      ];
+      h.store.document = jsonEncode({
+        'schemaVersion': 1,
+        'plugins': records,
+      });
+      final state = await h.manager.load();
+      expect(state.records, hasLength(hutatsuPluginMaxInstalled));
+      expect(state.droppedRecords, 1);
+      // Disable tidak menggeser cap: boleh, excess tetap
+      // korup terhitung.
+      final disabled = await h.manager.setEnabled(
+        pluginId: 'contoh.p0',
+        profileId: 'owner:default',
+        enabled: false,
+        context: context(),
+      );
+      expect(disabled.isOk, isTrue);
+      expect((await h.manager.load()).droppedRecords, 1);
+      // Uninstall akan memasukkan entri ke-33 yang sah
+      // bentuknya ke cap: menolak, dokumen tidak berubah
+      // dan entri excess tidak terpromosi diam-diam.
+      final preserved = h.store.document;
+      final refused = await h.manager.uninstall(
+        'contoh.p0',
+        context: context(),
       );
       expect(
-        (await h.manager.uninstall(
-          'contoh.player',
-          context: context(),
-        )).decision,
+        refused.decision,
         HutatsuPluginInstallDecision.storeCorrupt,
       );
-      // Dokumen persis sama: record rusak tidak terhapus
-      // diam-diam oleh mutasi mana pun.
       expect(h.store.document, preserved);
-      expect(h.artifacts.files.keys, ['contoh.player']);
-      // Sapuan yatim juga menolak dokumen korup.
-      h.artifacts.files['yatim.plugin'] = artifactBytes;
-      expect(await h.manager.cleanupOrphanArtifacts(), 0);
-      expect(h.artifacts.files.keys, contains('yatim.plugin'));
+      expect(
+        (await h.manager.load()).records,
+        hasLength(hutatsuPluginMaxInstalled),
+      );
+    });
+
+    test('preview index: NSFW tersembunyi bila toggle 18+ mati',
+        () async {
+      final h = Harness();
+      final indexJson = jsonEncode({
+        'schemaVersion': 1,
+        'generatedAt': '2026-12-18T11:00:00Z',
+        'plugins': [
+          hutatsuPluginCanonicalManifestMap(manifest()),
+          hutatsuPluginCanonicalManifestMap(
+            manifest(id: 'contoh.dewasa', nsfw: true),
+          ),
+        ],
+      });
+      h.fetcher.responses[indexUrl] = utf8.encode(indexJson);
+      final hidden = await h.manager.previewIndex(
+        indexUrl,
+        context(),
+      );
+      expect(hidden.isOk, isTrue);
+      expect(hidden.plugins.map((plugin) => plugin.id), [
+        'contoh.player',
+      ]);
+      final shown = await h.manager.previewIndex(
+        indexUrl,
+        context(adultToggle18: true),
+      );
+      expect(shown.plugins.map((plugin) => plugin.id), [
+        'contoh.player',
+        'contoh.dewasa',
+      ]);
     });
 
     test('M3: muat >32 record = korup terhitung, cap dokumen', () async {
