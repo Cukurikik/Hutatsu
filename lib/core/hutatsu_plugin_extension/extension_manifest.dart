@@ -241,61 +241,129 @@ final RegExp _languagePattern = RegExp(r'^[a-z]{2,3}(-[A-Z]{2})?$');
 final RegExp _sha256Pattern = RegExp(r'^[0-9a-f]{64}$');
 
 /// Normalisasi confusable untuk deteksi klaim resmi: huruf
-/// Kiril/Yunani mirip Latin + leet digit dipetakan ke Latin,
-/// lalu huruf kecil. `Hut\u0430tsu` (а Kiril) -> `hutatsu`.
+/// Kiril/Yunani mirip Latin, leet digit, dan fullwidth
+/// (Ｈｕｔａｔｓｕ -> Hutatsu) dipetakan ke Latin; karakter
+/// invisible (Off\u180bicial -> Official) dibuang. Kapitalisasi
+/// dipertahankan agar batas camelCase senyawa (OfficialPlugin)
+/// masih terlihat. `Hut\u0430tsu` (а Kiril) -> `Hutatsu`.
 String _normalizeConfusables(String text) {
   const map = <int, String>{
     0x0430: 'a', 0x0435: 'e', 0x043e: 'o', 0x0440: 'p',
     0x0441: 'c', 0x0445: 'x', 0x0443: 'y', 0x0456: 'i',
     0x0458: 'j', 0x0455: 's', 0x04bb: 'h', 0x043a: 'k',
     0x043c: 'm', 0x0442: 't', 0x043d: 'h', 0x0432: 'b',
-    0x0410: 'a', 0x0412: 'b', 0x0415: 'e', 0x041a: 'k',
-    0x041c: 'm', 0x041d: 'h', 0x041e: 'o', 0x0420: 'p',
-    0x0421: 'c', 0x0422: 't', 0x0425: 'x',
+    0x0410: 'A', 0x0412: 'B', 0x0415: 'E', 0x041a: 'K',
+    0x041c: 'M', 0x041d: 'H', 0x041e: 'O', 0x0420: 'P',
+    0x0421: 'C', 0x0422: 'T', 0x0425: 'X',
     0x03b1: 'a', 0x03b5: 'e', 0x03bf: 'o', 0x03c1: 'p',
     0x03c4: 't', 0x03c5: 'u', 0x03c7: 'x', 0x03bc: 'm',
-    0x03b9: 'i', 0x039f: 'o', 0x03a4: 't', 0x039c: 'm',
+    0x03b9: 'i', 0x039f: 'O', 0x03a4: 'T', 0x039c: 'M',
     0x30: 'o', 0x31: 'i', 0x33: 'e', 0x34: 'a',
     0x35: 's', 0x37: 't',
   };
+  // Invisible/format yang dibuang agar tidak memecah kata klaim:
+  // soft hyphen, CGJ, arabic letter mark, hangul filler, ogham
+  // space, khmer inherent, mongolian FVS, zero-width/bidi,
+  // word joiner + format usang, braille blank, variation
+  // selector, BOM, annotation anchor, object replacement.
+  bool invisible(int unit) =>
+      unit == 0x00ad ||
+      unit == 0x034f ||
+      unit == 0x061c ||
+      unit == 0x115f ||
+      unit == 0x1160 ||
+      unit == 0x1680 ||
+      unit == 0x17b4 ||
+      unit == 0x17b5 ||
+      (unit >= 0x180b && unit <= 0x180f) ||
+      (unit >= 0x200b && unit <= 0x200f) ||
+      (unit >= 0x202a && unit <= 0x202e) ||
+      (unit >= 0x2060 && unit <= 0x206f) ||
+      unit == 0x2800 ||
+      unit == 0x3164 ||
+      (unit >= 0xfe00 && unit <= 0xfe0f) ||
+      unit == 0xfeff ||
+      unit == 0xffa0 ||
+      (unit >= 0xfff9 && unit <= 0xfffc);
   final buffer = StringBuffer();
-  for (final unit in text.toLowerCase().codeUnits) {
+  for (final rawUnit in text.codeUnits) {
+    if (invisible(rawUnit)) continue;
+    var unit = rawUnit;
+    // Fullwidth ASCII (！-～) -> ASCII; spasi ideografik -> spasi.
+    if (unit >= 0xff01 && unit <= 0xff5e) unit -= 0xfee0;
+    if (unit == 0x3000) unit = 0x20;
     buffer.write(map[unit] ?? String.fromCharCode(unit));
   }
   return buffer.toString();
 }
 
-bool _claimsOfficial(String text) {
-  final normalized = _normalizeConfusables(text);
-  // Token kata utuh: `Resmiyati` dan `Unofficial` BUKAN klaim
-  // (substring lama false-positive), `Resmi`/`Official` utuh iya.
-  final tokens = normalized
-      .split(RegExp(r'[^a-z]+'))
-      .where((token) => token.isNotEmpty);
-  for (final token in tokens) {
-    if (token == 'official' || token == 'resmi' || token == 'hutatsu') {
-      return true;
+/// Token kata sesudah normalisasi: pisah non-huruf dan batas
+/// camelCase (`OfficialPlugin` -> [official, plugin],
+/// `PluginResmi` -> [plugin, resmi]).
+List<String> _claimTokens(String normalized) {
+  final tokens = <String>[];
+  final buffer = StringBuffer();
+  void flush() {
+    if (buffer.isNotEmpty) {
+      tokens.add(buffer.toString().toLowerCase());
+      buffer.clear();
     }
   }
-  // Tanpa pemisah pun nama Hutatsu tidak boleh menyusup
-  // (`HutatsuFilm`, `teamhutatsu`, `h.u.t.a.t.s.u`).
-  final squashed = normalized.replaceAll(RegExp(r'[^a-z]'), '');
-  return squashed.contains('hutatsu');
+
+  final units = normalized.codeUnits;
+  for (var i = 0; i < units.length; i++) {
+    final unit = units[i];
+    final isUpper = unit >= 0x41 && unit <= 0x5a;
+    final isLower = unit >= 0x61 && unit <= 0x7a;
+    if (!isUpper && !isLower) {
+      flush();
+      continue;
+    }
+    if (buffer.isNotEmpty && isUpper) {
+      final prev = buffer.toString().codeUnits.last;
+      final prevLower = prev >= 0x61 && prev <= 0x7a;
+      final prevUpper = prev >= 0x41 && prev <= 0x5a;
+      final nextIsLower =
+          i + 1 < units.length && units[i + 1] >= 0x61 && units[i + 1] <= 0x7a;
+      if (prevLower || (prevUpper && nextIsLower)) flush();
+    }
+    buffer.writeCharCode(unit);
+  }
+  flush();
+  return tokens;
 }
 
-bool _idClaimsOfficial(String id) {
-  final normalized = _normalizeConfusables(id);
-  final tokens = normalized
-      .split(RegExp(r'[^a-z]+'))
-      .where((token) => token.isNotEmpty);
-  for (final token in tokens) {
+bool _claimsOfficial(String text) {
+  final normalized = _normalizeConfusables(text);
+  // Token kata utuh (termasuk senyawa camelCase): `Official`,
+  // `Resmi`, `Hutatsu`, `OfficialPlugin`, `PluginResmi` klaim;
+  // `Resmiyati` dan `Unofficial` BUKAN klaim.
+  for (final token in _claimTokens(normalized)) {
     if (token == 'official' || token == 'resmi' || token == 'hutatsu') {
       return true;
     }
   }
-  final squashed = normalized.replaceAll(RegExp(r'[^a-z]'), '');
-  return squashed.contains('hutatsu');
+  // Senyawa tanpa pemisah/kapital pun tidak boleh menyusup
+  // (`officialplugin`, `pluginresmi`, `HutatsuFilm`,
+  // `h.u.t.a.t.s.u`, fullwidth sesudah normalisasi). Kata jinak
+  // yang memuat substring klaim dibuang dulu agar tidak
+  // false-positive: unofficial, resmiyati, peresmian/keresmian.
+  var squashed =
+      normalized.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+  for (final benign in const <String>[
+    'unofficial',
+    'resmiyati',
+    'peresmian',
+    'keresmian',
+  ]) {
+    squashed = squashed.replaceAll(benign, '');
+  }
+  return squashed.contains('official') ||
+      squashed.contains('resmi') ||
+      squashed.contains('hutatsu');
 }
+
+bool _idClaimsOfficial(String id) => _claimsOfficial(id);
 
 /// Masalah validasi manifest yang disusun di kode (bukan dari JSON).
 /// Daftar kosong berarti layak dipercaya gate/registry. Urutan:
@@ -319,14 +387,17 @@ List<HutatsuExtPluginManifestReject> hutatsuExtPluginManifestProblems(
       _idClaimsOfficial(manifest.site.siteId)) {
     add(HutatsuExtPluginManifestReject.officialClaim);
   }
+  // Klaim resmi dicek sebelum kebersihan teks: nama menyamar
+  // dengan invisible (Off\u180bicial) dilaporkan officialClaim,
+  // bukan sekadar badName.
+  if (_claimsOfficial(manifest.name) || _claimsOfficial(manifest.author)) {
+    add(HutatsuExtPluginManifestReject.officialClaim);
+  }
   if (!hutatsuExtPluginTextClean(manifest.name, maxLength: 120)) {
     add(HutatsuExtPluginManifestReject.badName);
   }
   if (!hutatsuExtPluginTextClean(manifest.author, maxLength: 120)) {
     add(HutatsuExtPluginManifestReject.badAuthor);
-  }
-  if (_claimsOfficial(manifest.name) || _claimsOfficial(manifest.author)) {
-    add(HutatsuExtPluginManifestReject.officialClaim);
   }
   if (!hutatsuExtPluginIsSemver(manifest.version) ||
       !hutatsuExtPluginIsSemver(manifest.minAppVersion)) {
@@ -770,3 +841,4 @@ HutatsuExtPluginManifest? tryParseHutatsuExtPluginManifest(String jsonText) {
     return null;
   }
 }
+

@@ -56,6 +56,8 @@ bool _astralInvisible(int codePoint) {
   if (codePoint >= 0xe0000 && codePoint <= 0xe01ef) return true;
   // Penanda musik tak terlihat (begin/end beam/tie/slur/phrase).
   if (codePoint >= 0x1d173 && codePoint <= 0x1d17a) return true;
+  // Shorthand format controls (letter overlap dsb, tak terlihat).
+  if (codePoint >= 0x1bca0 && codePoint <= 0x1bca3) return true;
   // Private-use astral.
   if (codePoint >= 0xf0000 && codePoint <= 0xffffd) return true;
   if (codePoint >= 0x100000 && codePoint <= 0x10fffd) return true;
@@ -67,16 +69,22 @@ const Set<int> _invisibleOrBidi = <int>{
   0x034f, // combining grapheme joiner
   0x061c, // arabic letter mark
   0x115f, 0x1160, // hangul filler
+  0x1680, // ogham space mark (spasi tak terlihat sbg pemisah)
   0x17b4, 0x17b5, // khmer inherent aq/aa
+  0x180b, 0x180c, 0x180d, // mongolian free variation selector
   0x180e, // mongolian vowel separator
+  0x180f, // mongolian free variation selector empat
   0x200b, 0x200c, 0x200d, 0x200e, 0x200f, // zwsp/zwnj/zwj/lrm/rlm
   0x202a, 0x202b, 0x202c, 0x202d, 0x202e, // bidi embedding/override
   0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x2065, // word joiner + invisible
   0x2066, 0x2067, 0x2068, 0x2069, // bidi isolates
+  0x206a, 0x206b, 0x206c, 0x206d, 0x206e, 0x206f, // format usang
   0x2800, // braille blank
   0x3164, // hangul filler
   0xfeff, // BOM / zero width no-break space
   0xffa0, // halfwidth hangul filler
+  0xfff9, 0xfffa, 0xfffb, // interlinear annotation anchor
+  0xfffc, // object replacement character
 };
 
 /// Normalisasi nama field untuk deteksi kredensial: huruf kecil,
@@ -89,8 +97,10 @@ const List<String> _credentialNeedles = <String>[
   'credential',
   'password',
   'passwd',
+  'passphrase',
+  'passcode',
+  'passkey',
   'pwd',
-  'secret',
   'apikey',
   'accesskey',
   'authkey',
@@ -99,6 +109,7 @@ const List<String> _credentialNeedles = <String>[
   'masterkey',
   'sessionkey',
   'sessionid',
+  'sessioncookie',
   'accesstoken',
   'refreshtoken',
   'authtoken',
@@ -108,13 +119,18 @@ const List<String> _credentialNeedles = <String>[
   'authorization',
   'signature',
   'cookie',
+  'oauth',
   'jwt',
 ];
 
 const Set<String> _credentialExact = <String>{
   'token',
+  'tokens',
   'auth',
   'pwd',
+  'pass',
+  'otp',
+  'secret',
   'session',
   'bearer',
   'key',
@@ -122,19 +138,137 @@ const Set<String> _credentialExact = <String>{
   'sig',
 };
 
+/// Token kata field: pisah non-alfanumerik, camelCase, dan batas
+/// huruf-digit (`token123` -> [token, 123], `resetPass` ->
+/// [reset, pass], `secretary` tetap satu token jinak).
+List<String> _fieldTokens(String field) {
+  final tokens = <String>[];
+  final buffer = StringBuffer();
+  void flush() {
+    if (buffer.isNotEmpty) {
+      tokens.add(buffer.toString().toLowerCase());
+      buffer.clear();
+    }
+  }
+
+  final units = field.codeUnits;
+  for (var i = 0; i < units.length; i++) {
+    final unit = units[i];
+    final isDigit = unit >= 0x30 && unit <= 0x39;
+    final isUpper = unit >= 0x41 && unit <= 0x5a;
+    final isLower = unit >= 0x61 && unit <= 0x7a;
+    if (!isDigit && !isUpper && !isLower) {
+      flush();
+      continue;
+    }
+    if (buffer.isNotEmpty) {
+      final prev = buffer.toString().codeUnits.last;
+      final prevDigit = prev >= 0x30 && prev <= 0x39;
+      final prevUpper = prev >= 0x41 && prev <= 0x5a;
+      final prevLower = prev >= 0x61 && prev <= 0x7a;
+      // Batas huruf<->digit dan lower->Upper (camelCase). Rangkaian
+      // Upper diikuti lower (OTPValue) dipisah sebelum Upper
+      // terakhir: [OTP, Value].
+      final nextIsLower =
+          i + 1 < units.length && units[i + 1] >= 0x61 && units[i + 1] <= 0x7a;
+      if (prevDigit != isDigit ||
+          (prevLower && isUpper) ||
+          (prevUpper && isUpper && nextIsLower)) {
+        flush();
+      }
+    }
+    buffer.writeCharCode(unit);
+  }
+  flush();
+  return tokens;
+}
+
+/// True bila [normalized] memuat senyawa token kredensial:
+/// `token`/`tokens`/`token123`/`usertoken` iya, kata jinak
+/// `tokenizer`/`tokenize` (token+ize...) tidak.
+bool _hasCredentialTokenCompound(String normalized) {
+  var from = 0;
+  while (true) {
+    final index = normalized.indexOf('token', from);
+    if (index < 0) return false;
+    final rest = normalized.substring(index + 5);
+    if (!rest.startsWith('ize')) return true;
+    from = index + 5;
+  }
+}
+
+/// True bila [normalized] memuat `secret` sebagai kredensial:
+/// persis/berakhiran secret (`clientsecret`), atau secret diikuti
+/// akhiran kredensial/digit (`secretkey`, `secret123`). Kata jinak
+/// `secretary` dan slug `secretinvasion` (secret-invasion /
+/// secret.invasion) BUKAN kredensial.
+bool _hasCredentialSecretCompound(String normalized) {
+  if (normalized == 'secret') return true;
+  if (normalized.length > 6 && normalized.endsWith('secret')) return true;
+  return RegExp(r'secret(?=[0-9]|key|token|code|value|id|hash|salt)')
+      .hasMatch(normalized);
+}
+
 /// True bila nama field/query mengisyaratkan kredensial.
 ///
 /// Nama jinak sengaja TIDAK tertangkap: `author`/`compass`/
-/// `passport`/`monkey`/`pinterest`/`keyboard` sah — jarumnya
-/// senyawa spesifik (`authkey`, bukan `auth`/`key` di tengah kata).
+/// `passport`/`monkey`/`pinterest`/`keyboard`/`tokenizer`/
+/// `secretary` sah — jarumnya senyawa spesifik dan token kata
+/// utuh, bukan substring pendek (`pass`/`otp`/`auth`/`key` hanya
+/// sebagai token utuh, jadi compass/footpath/author/monkey aman).
 bool hutatsuExtPluginFieldIsCredential(String field) {
   final normalized = hutatsuExtPluginNormalizeField(field);
   if (_credentialExact.contains(normalized)) return true;
   for (final needle in _credentialNeedles) {
     if (normalized.contains(needle)) return true;
   }
-  // Senyawa berakhiran token: usertoken, jwttoken, dst.
-  if (normalized.length > 5 && normalized.endsWith('token')) return true;
+  if (_hasCredentialTokenCompound(normalized)) return true;
+  if (_hasCredentialSecretCompound(normalized)) return true;
+  // OTP sebagai awalan/akhiran senyawa (otpcode, myotp); substring
+  // tengah kata jinak (footpath, footprint, hotpot) tidak.
+  if (normalized.startsWith('otp') || normalized.endsWith('otp')) {
+    return true;
+  }
+  // Token kata utuh: pass/otp/auth/key/session/bearer/sig hanya
+  // bila berdiri sendiri sebagai kata (reset_pass, myOtp,
+  // api_key, session_id), bukan di tengah compass/author/monkey.
+  const tokenWords = <String>{
+    'pass',
+    'otp',
+    'auth',
+    'key',
+    'session',
+    'bearer',
+    'sig',
+    'secret',
+    'token',
+    'tokens',
+  };
+  // `secret` sebagai token hanya kredensial bila sendirian atau
+  // diikuti kata kredensial; secret.invasion/secret-invasion
+  // (token [secret, invasion]) adalah slug judul jinak.
+  const secretFollowers = <String>{
+    'key',
+    'token',
+    'tokens',
+    'code',
+    'value',
+    'id',
+    'hash',
+    'salt',
+  };
+  final tokens = _fieldTokens(field);
+  for (var i = 0; i < tokens.length; i++) {
+    final token = tokens[i];
+    if (token == 'secret') {
+      if (tokens.length == 1) return true;
+      if (i + 1 < tokens.length && secretFollowers.contains(tokens[i + 1])) {
+        return true;
+      }
+      continue;
+    }
+    if (tokenWords.contains(token)) return true;
+  }
   return false;
 }
 
@@ -231,11 +365,17 @@ const Set<String> _credentialPathSegments = <String>{
   'credential',
   'credentials',
   'token',
+  'tokens',
   'accesstoken',
   'refreshtoken',
   'authtoken',
   'password',
   'passwd',
+  'passphrase',
+  'passcode',
+  'passkey',
+  'pass',
+  'otp',
   'secret',
   'clientsecret',
   'apikey',
@@ -247,29 +387,68 @@ const Set<String> _credentialPathSegments = <String>{
   'cookie',
   'session',
   'sessionid',
+  'sessioncookie',
   'auth',
   'jwt',
   'signature',
 };
 
 /// Senyawa segmen path dua kata: `api-token`, `user-token`,
-/// `secret-key` ditolak; slug judul `secret-invasion` tidak.
+/// `secret-key`, `password-reset`, `reset-password`,
+/// `session-cookie` ditolak; slug judul `secret-invasion` tidak.
 const Set<String> _credentialPathPairs = <String>{
   'apitoken', 'usertoken', 'accesstoken', 'authtoken',
   'refreshtoken', 'sessiontoken', 'jwttoken', 'bearertoken',
   'secretkey', 'apikey', 'accesskey', 'authkey', 'privatekey',
   'encryptionkey', 'signingkey', 'masterkey', 'sessionkey',
-  'clientsecret', 'awsaccesskeyid',
+  'clientsecret', 'awsaccesskeyid', 'passwordreset',
+  'resetpassword', 'sessioncookie', 'forgotpassword',
+  'changepassword', 'passwordchange', 'otpcode', 'passcode',
+};
+
+/// Ekstensi file yang dibuang dari segmen path sebelum cek:
+/// `credentials.json` == `credentials`, `secret.txt` == `secret`.
+/// Titik lain BUKAN ekstensi: `secret.invasion` diperlakukan sama
+/// seperti slug `secret-invasion` yang jinak.
+const Set<String> _pathFileExtensions = <String>{
+  'json', 'txt', 'xml', 'zip', 'php', 'html', 'htm', 'js', 'css',
+  'vtt', 'srt', 'm3u8', 'mp4', 'jpg', 'jpeg', 'png', 'webp', 'gif',
+  'yaml', 'yml', 'ini', 'env', 'bak', 'sql', 'db',
 };
 
 bool _pathSegmentIsCredential(String decodedSegment) {
-  // Ekstensi dibuang: `credentials.json` == `credentials`.
-  final base = decodedSegment.toLowerCase().split('.').first;
-  final normalized = hutatsuExtPluginNormalizeField(base);
+  final tokens = _fieldTokens(decodedSegment);
+  // Buang ekstensi file di ekor (boleh berlapis: x.json.bak).
+  while (tokens.length > 1 && _pathFileExtensions.contains(tokens.last)) {
+    tokens.removeLast();
+  }
+  final normalized = tokens.join();
   if (_credentialPathSegments.contains(normalized)) return true;
   if (_credentialPathPairs.contains(normalized)) return true;
-  // Senyawa berakhiran token/key dengan awalan dikenal.
-  if (normalized.length > 5 && normalized.endsWith('token')) return true;
+  // Kata kredensial kuat sebagai token kata di segmen mana pun:
+  // password-reset, reset-password, forgot-password, otp-verify,
+  // passphrase-login. Token utuh saja, jadi passport/compass/
+  // secretary/tokenizer tetap jinak.
+  const strongTokens = <String>{
+    'credential',
+    'credentials',
+    'password',
+    'passwd',
+    'passphrase',
+    'passcode',
+    'passkey',
+    'otp',
+  };
+  for (final token in tokens) {
+    if (strongTokens.contains(token)) return true;
+  }
+  // Senyawa token/secret sama seperti field: token123/tokens
+  // ditolak, tokenizer/secretary/secret-invasion/secret.invasion
+  // sah.
+  if (_hasCredentialTokenCompound(normalized)) return true;
+  if (_hasCredentialSecretCompound(normalized)) return true;
+  // secret sebagai token tunggal sesudah ekstensi dibuang sudah
+  // tertangkap set segmen; secret+slug jinak lolos di atas.
   return false;
 }
 
@@ -458,3 +637,4 @@ int? hutatsuExtPluginCompareSemver(String a, String b) {
   }
   return partsA.length.compareTo(partsB.length);
 }
+
