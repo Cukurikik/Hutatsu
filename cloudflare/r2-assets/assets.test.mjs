@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import worker, {
+  FALLBACK_CACHE_CONTROL,
   cacheControlFor,
   chooseOutputFormat,
   configured,
@@ -45,7 +46,7 @@ const env = {
   BILLING_ALERT_CONFIRMED: 'true',
 };
 // Fake Images binding: records the transform, returns fixed bytes.
-function fakeImages({ fail = false } = {}) {
+function fakeImages({ fail = false, status = 200 } = {}) {
   const calls = [];
   return {
     calls,
@@ -59,7 +60,7 @@ function fakeImages({ fail = false } = {}) {
           if (fail) throw new Error('9422 quota');
           return {
             response({ headers }) {
-              return new Response('transformed', { status: 200, headers });
+              return new Response('transformed', { status, headers });
             },
           };
         },
@@ -114,6 +115,9 @@ test('serves allowlisted assets with type, cache, etag; HEAD has no body', async
     headers: { 'If-None-Match': '"abc123"' },
   });
   assert.equal(cond.status, 304);
+  assert.equal(cond.headers.get('Content-Type'), 'image/png');
+  assert.equal(cond.headers.get('X-Hutatsu-Transform'), 'original');
+  assert.equal(cond.headers.get('ETag'), '"abc123"');
 
   const idx = await get('/ext-index/index-v7.json');
   assert.equal(idx.status, 200);
@@ -227,6 +231,142 @@ test('versioned detection drives immutable cache', () => {
   assert.equal(isVersioned('release/release.json'), false);
   assert.match(cacheControlFor('og/landing.png', 'png'), /max-age=3600/);
   assert.match(cacheControlFor('ext-index/index.json', 'json'), /max-age=300/);
+});
+
+// --- Representation honesty (P2 regression): original, variant and
+// fallback-original must never share ETag/cache identity. The asset
+// below is versioned, so the pre-fix code answered fallbacks with
+// the variant ETag + immutable year-long cache, pinning original
+// bytes in caches as if they were the transformed variant.
+
+test('fallback (no binding) on a versioned asset: fallback ETag, short cache, original type', async () => {
+  const res = await get('/og/landing-v2.png?v=w320', env, {
+    headers: { Accept: 'image/avif' },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), 'bytes');
+  assert.equal(res.headers.get('Content-Type'), 'image/png');
+  assert.equal(res.headers.get('X-Hutatsu-Transform'), 'fallback-original');
+  assert.equal(res.headers.get('ETag'), '"abc123-fallback"');
+  assert.equal(res.headers.get('Cache-Control'), FALLBACK_CACHE_CONTROL);
+  assert.match(res.headers.get('Cache-Control'), /must-revalidate/);
+  assert.doesNotMatch(res.headers.get('Cache-Control'), /immutable/);
+});
+
+test('fallback (transform throws / non-ok) on a versioned asset: same honest headers', async () => {
+  for (const images of [fakeImages({ fail: true }), fakeImages({ status: 502 })]) {
+    const res = await get('/og/landing-v2.png?v=w640', { ...env, IMAGES: images }, {
+      headers: { Accept: 'image/webp' },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), 'bytes');
+    assert.equal(res.headers.get('Content-Type'), 'image/png');
+    assert.equal(res.headers.get('X-Hutatsu-Transform'), 'fallback-original');
+    assert.equal(res.headers.get('ETag'), '"abc123-fallback"');
+    assert.equal(res.headers.get('Cache-Control'), FALLBACK_CACHE_CONTROL);
+  }
+});
+
+test('HEAD variant without Images binding reports the fallback, not the variant', async () => {
+  const res = await get('/og/landing-v2.png?v=w320', env, {
+    method: 'HEAD',
+    headers: { Accept: 'image/avif' },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), '');
+  assert.equal(res.headers.get('Content-Type'), 'image/png');
+  assert.equal(res.headers.get('X-Hutatsu-Transform'), 'fallback-original');
+  assert.equal(res.headers.get('ETag'), '"abc123-fallback"');
+  assert.equal(res.headers.get('Cache-Control'), FALLBACK_CACHE_CONTROL);
+  assert.equal(res.headers.get('Content-Length'), '1234');
+});
+
+test('HEAD variant with Images binding reports the variant, still no transform burned', async () => {
+  const images = fakeImages();
+  const res = await get('/og/landing-v2.png?v=w320', { ...env, IMAGES: images }, {
+    method: 'HEAD',
+    headers: { Accept: 'image/webp' },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('Content-Type'), 'image/webp');
+  assert.equal(res.headers.get('X-Hutatsu-Transform'), 'w320');
+  assert.equal(res.headers.get('ETag'), '"abc123-w320-webp"');
+  assert.equal(res.headers.get('Cache-Control'),
+    'public, max-age=31536000, immutable');
+  assert.equal(images.calls.length, 0);
+});
+
+test('304 for a variant describes the variant (type/transform/ETag/cache)', async () => {
+  const images = fakeImages();
+  const res = await get('/og/landing-v2.png?v=w320', { ...env, IMAGES: images }, {
+    headers: { Accept: 'image/webp', 'If-None-Match': '"abc123-w320-webp"' },
+  });
+  assert.equal(res.status, 304);
+  assert.equal(res.headers.get('Content-Type'), 'image/webp');
+  assert.equal(res.headers.get('X-Hutatsu-Transform'), 'w320');
+  assert.equal(res.headers.get('ETag'), '"abc123-w320-webp"');
+  assert.equal(res.headers.get('Cache-Control'),
+    'public, max-age=31536000, immutable');
+  assert.equal(images.calls.length, 0); // 304 must not burn a transform
+});
+
+test('304 for a fallback describes the fallback', async () => {
+  const res = await get('/og/landing-v2.png?v=w320', env, {
+    headers: { Accept: 'image/avif', 'If-None-Match': '"abc123-fallback"' },
+  });
+  assert.equal(res.status, 304);
+  assert.equal(res.headers.get('Content-Type'), 'image/png');
+  assert.equal(res.headers.get('X-Hutatsu-Transform'), 'fallback-original');
+  assert.equal(res.headers.get('ETag'), '"abc123-fallback"');
+  assert.equal(res.headers.get('Cache-Control'), FALLBACK_CACHE_CONTROL);
+});
+
+test('a poisoned variant validator heals: fallback answers 200, not a lying 304', async () => {
+  // Cache entry written by the pre-fix code: original bytes stored
+  // under the variant ETag. Revalidating it against a fallback must
+  // not 304 — the representations differ.
+  const res = await get('/og/landing-v2.png?v=w320', env, {
+    headers: { Accept: 'image/avif', 'If-None-Match': '"abc123-w320-avif"' },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('ETag'), '"abc123-fallback"');
+  assert.equal(res.headers.get('Cache-Control'), FALLBACK_CACHE_CONTROL);
+});
+
+test('fallback validator: 304 while still degraded, 200 variant once recovered', async () => {
+  const degraded = await get(
+    '/og/landing-v2.png?v=w320',
+    { ...env, IMAGES: fakeImages({ fail: true }) },
+    { headers: { Accept: 'image/webp', 'If-None-Match': '"abc123-fallback"' } },
+  );
+  assert.equal(degraded.status, 304);
+  assert.equal(degraded.headers.get('X-Hutatsu-Transform'), 'fallback-original');
+  assert.equal(degraded.headers.get('Content-Type'), 'image/png');
+
+  const recovered = await get(
+    '/og/landing-v2.png?v=w320',
+    { ...env, IMAGES: fakeImages() },
+    { headers: { Accept: 'image/webp', 'If-None-Match': '"abc123-fallback"' } },
+  );
+  assert.equal(recovered.status, 200);
+  assert.equal(await recovered.text(), 'transformed');
+  assert.equal(recovered.headers.get('ETag'), '"abc123-w320-webp"');
+  assert.equal(recovered.headers.get('X-Hutatsu-Transform'), 'w320');
+});
+
+test('Accept q=0 is honoured: refused formats are never served', async () => {
+  assert.equal(chooseOutputFormat('image/avif;q=0,image/webp'), 'image/webp');
+  assert.equal(chooseOutputFormat('image/avif;q=0.0, image/webp;q=0, */*'),
+    'image/jpeg');
+  assert.equal(chooseOutputFormat('image/webp;q=0'), 'image/jpeg');
+  assert.equal(chooseOutputFormat('image/avif;q=0.8'), 'image/avif');
+
+  const res = await get('/og/landing-v2.png?v=w320',
+    { ...env, IMAGES: fakeImages() },
+    { headers: { Accept: 'image/avif;q=0, image/webp' } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('Content-Type'), 'image/webp');
+  assert.equal(res.headers.get('ETag'), '"abc123-w320-webp"');
 });
 
 test('storage failure is a 502, not a crash or a fake 404', async () => {

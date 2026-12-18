@@ -55,10 +55,19 @@ billable bucket.
   `immutable` for a year; JSON revalidates after 300 s, other images
   after 1 h. ETag/`If-None-Match` honoured.
 - `?v=` transforms through the Images binding at the fixed width,
-  format negotiated from `Accept`. Any transform failure (quota
-  9422, bad input) or a missing binding serves the original bytes
-  with `X-Hutatsu-Transform: fallback-original`. HEAD never burns a
-  transform.
+  format negotiated from `Accept` (an explicit `q=0` refusal is
+  honoured). Any transform failure (quota 9422, bad input) or a
+  missing binding serves the original bytes with
+  `X-Hutatsu-Transform: fallback-original`. That fallback is its
+  own representation: original Content-Type, a `-fallback` ETag
+  (never the variant ETag), and a short `max-age=60,
+  must-revalidate` cache (never `immutable`), so a transient
+  transform outage cannot poison caches with untransformed bytes.
+  HEAD never burns a transform and reports the representation a
+  GET would produce — without the Images binding that is the
+  fallback, not the variant. A `304` likewise carries the
+  Content-Type/transform/cache of the representation its ETag
+  names (original, variant, or fallback).
 - `/health` reports `configured`, bucket bound/unbound, billing-alert
   flag, and `images: binding | fallback-original`.
 

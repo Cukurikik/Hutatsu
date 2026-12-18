@@ -28,6 +28,15 @@
  * which is why variants for anything but allowlisted own assets are
  * impossible here.
  *
+ * Representation honesty: original, transformed variant, and
+ * fallback-original are three different representations and never
+ * share validators or cache policy. A fallback (original bytes
+ * served for a ?v= URL) carries a `-fallback` ETag and a short
+ * must-revalidate cache — never the variant ETag, never immutable —
+ * so a transient transform outage cannot poison a year-long cache
+ * entry with untransformed bytes. HEAD and 304 report the
+ * representation they actually describe (see serveAsset).
+ *
  * Bindings (see wrangler.toml):
  *   ASSETS                  R2 bucket binding (hutatsu-public-assets)
  *   IMAGES                  Images binding (transforms; optional —
@@ -35,7 +44,7 @@
  *   BILLING_ALERT_CONFIRMED var — must be exactly "true" to serve
  */
 
-const BUILD = 'c6-1';
+const BUILD = 'c6-2';
 
 /** The only key prefixes that may ever be served. No listing, no
  *  other prefixes — a stray private object in the bucket stays
@@ -143,14 +152,45 @@ export function cacheControlFor(key, ext) {
   return 'public, max-age=3600, must-revalidate';
 }
 
+/** Fallback bytes (original served for a ?v= URL because the Images
+ *  binding is absent or the transform failed) are a degraded,
+ *  hopefully transient representation: cache them only briefly and
+ *  always revalidate, so recovery to the real variant is seen in
+ *  about a minute instead of being masked by an immutable entry. */
+export const FALLBACK_CACHE_CONTROL = 'public, max-age=60, must-revalidate';
+
 /** Output format negotiated from Accept (the Images binding has no
  *  format=auto): avif when the client accepts it, else webp, else
- *  jpeg. Deterministic, so variant+format combos stay bounded. */
+ *  jpeg. Deterministic, so variant+format combos stay bounded.
+ *  An explicit `q=0` means "not acceptable" and is honoured — a
+ *  client that refuses avif must not be served avif just because
+ *  the substring appears in its Accept header. Wildcards alone do
+ *  not opt into avif/webp (a bare wildcard keeps getting jpeg). */
 export function chooseOutputFormat(accept) {
-  const a = String(accept || '').toLowerCase();
-  if (a.includes('image/avif')) return 'image/avif';
-  if (a.includes('image/webp')) return 'image/webp';
+  const quality = new Map();
+  for (const part of String(accept || '').toLowerCase().split(',')) {
+    const [type, ...params] = part.split(';').map((s) => s.trim());
+    if (!type || quality.has(type)) continue;
+    let q = 1;
+    for (const param of params) {
+      const m = /^q=([0-9]*\.?[0-9]+)$/.exec(param);
+      if (m) q = Number(m[1]);
+    }
+    quality.set(type, q);
+  }
+  if (quality.get('image/avif') > 0) return 'image/avif';
+  if (quality.get('image/webp') > 0) return 'image/webp';
   return 'image/jpeg';
+}
+
+/** Derive a representation ETag from the object's own ETag:
+ *  `"abc"` + `w320-webp` -> `"abc-w320-webp"`, + `fallback` ->
+ *  `"abc-fallback"`. Distinct representations, distinct validators. */
+function etagWithSuffix(baseEtag, suffix) {
+  if (!baseEtag) return null;
+  return baseEtag.endsWith('"')
+    ? `${baseEtag.slice(0, -1)}-${suffix}"`
+    : `${baseEtag}-${suffix}`;
 }
 
 export function configured(env) {
@@ -234,41 +274,87 @@ async function serveAsset(request, env, url) {
   const format = variant !== null
     ? chooseOutputFormat(request.headers.get('Accept'))
     : null;
-  const etag = baseEtag && variant !== null
-    ? baseEtag.replace(/"$/, `-${variant}-${format.split('/')[1]}"`)
-    : baseEtag;
-  const headers = {
-    'Content-Type': contentType,
-    'Cache-Control': cacheControlFor(key, ext),
-    'Access-Control-Allow-Origin': '*',
-    'X-Content-Type-Options': 'nosniff',
-    'X-Hutatsu-Transform': 'original',
-    Vary: 'Accept',
+  const hasImages = Boolean(
+    env.IMAGES && typeof env.IMAGES.input === 'function',
+  );
+
+  // Three representations, three identities. The variant ETag names
+  // transformed bytes in one negotiated format; the fallback ETag
+  // names original bytes served for a ?v= URL. They must never be
+  // conflated: answering a fallback under the variant ETag (with
+  // immutable caching on versioned names) would pin untransformed
+  // bytes in caches for a year and make later 304s lie.
+  const variantEtag = variant !== null
+    ? etagWithSuffix(baseEtag, `${variant}-${format.split('/')[1]}`)
+    : null;
+  const fallbackEtag = variant !== null
+    ? etagWithSuffix(baseEtag, 'fallback')
+    : null;
+  // The representation a GET would produce, as far as is knowable
+  // before actually transforming: without the Images binding a
+  // variant request is certainly a fallback; with it, the variant
+  // is expected and a transform failure is handled below.
+  const expected = variant === null
+    ? 'original'
+    : hasImages
+      ? 'variant'
+      : 'fallback';
+  const etagFor = (kind) =>
+    kind === 'variant' ? variantEtag : kind === 'fallback' ? fallbackEtag : baseEtag;
+  const headersFor = (kind) => {
+    const headers = {
+      'Content-Type': kind === 'variant' ? format : contentType,
+      'Cache-Control': kind === 'fallback'
+        ? FALLBACK_CACHE_CONTROL
+        : cacheControlFor(key, ext),
+      'Access-Control-Allow-Origin': '*',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Hutatsu-Transform': kind === 'variant'
+        ? variant
+        : kind === 'fallback'
+          ? 'fallback-original'
+          : 'original',
+      Vary: 'Accept',
+    };
+    if (ext === 'svg') {
+      // SVG is XML that can carry script; served from our own door it
+      // must never execute in this origin.
+      headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
+    }
+    const etag = etagFor(kind);
+    if (etag) headers.ETag = etag;
+    return headers;
   };
-  if (ext === 'svg') {
-    // SVG is XML that can carry script; served from our own door it
-    // must never execute in this origin.
-    headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
-  }
-  if (etag) headers.ETag = etag;
 
   const ifNoneMatch = request.headers.get('If-None-Match');
-  if (etag && ifNoneMatch && ifNoneMatch.split(',').map((s) => s.trim()).includes(etag)) {
-    return new Response(null, { status: 304, headers });
+  const validatorMatches = (candidate) => {
+    if (!candidate || !ifNoneMatch) return false;
+    // Weak comparison, as If-None-Match requires; `*` matches any
+    // current representation of an existing resource.
+    const wanted = candidate.replace(/^W\//, '');
+    return ifNoneMatch
+      .split(',')
+      .map((s) => s.trim().replace(/^W\//, ''))
+      .some((s) => s === '*' || s === wanted);
+  };
+  // A 304 describes the representation its ETag names, so its
+  // Content-Type / transform / cache headers come from that same
+  // representation — a variant 304 must not claim original bytes.
+  if (validatorMatches(etagFor(expected))) {
+    return new Response(null, { status: 304, headers: headersFor(expected) });
   }
   if (request.method === 'HEAD') {
-    // Never burn a transform on HEAD; report the variant that a GET
-    // would produce.
-    if (variant !== null) {
-      headers['Content-Type'] = format;
-      headers['X-Hutatsu-Transform'] = variant;
-    } else if (typeof object.size === 'number') {
+    // Never burn a transform on HEAD; report the representation a
+    // GET would produce. Without the Images binding that is the
+    // fallback (original type/ETag, short cache), not the variant.
+    const headers = headersFor(expected);
+    if (expected !== 'variant' && typeof object.size === 'number') {
       headers['Content-Length'] = String(object.size);
     }
     return new Response(null, { status: 200, headers });
   }
 
-  if (variant !== null && env.IMAGES && typeof env.IMAGES.input === 'function') {
+  if (variant !== null && hasImages) {
     // Tee the body so a failed transform (quota 9422, bad input)
     // can still fall back to the untouched original bytes.
     let original = object.body ?? null;
@@ -280,21 +366,25 @@ async function serveAsset(request, env, url) {
       const result = await env.IMAGES.input(input)
         .transform({ width: VARIANTS[variant] })
         .output({ format });
-      const transformed = result.response({
-        headers: {
-          ...headers,
-          'Content-Type': format,
-          'X-Hutatsu-Transform': variant,
-        },
-      });
+      const transformed = result.response({ headers: headersFor('variant') });
       if (transformed.ok) return transformed;
     } catch {
       // fall through to original bytes
     }
-    headers['X-Hutatsu-Transform'] = 'fallback-original';
+    // Degraded representation: original bytes under the fallback
+    // ETag with a short revalidatable cache — never the variant
+    // ETag, never immutable. A client already holding this exact
+    // fallback may revalidate to a truthful 304.
+    if (validatorMatches(fallbackEtag)) {
+      return new Response(null, { status: 304, headers: headersFor('fallback') });
+    }
+    const headers = headersFor('fallback');
+    if (typeof object.size === 'number') {
+      headers['Content-Length'] = String(object.size);
+    }
     return new Response(original, { status: 200, headers });
   }
-  if (variant !== null) headers['X-Hutatsu-Transform'] = 'fallback-original';
+  const headers = headersFor(expected);
   if (typeof object.size === 'number') {
     headers['Content-Length'] = String(object.size);
   }
