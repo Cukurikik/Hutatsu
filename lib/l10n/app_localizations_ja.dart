@@ -8072,4 +8072,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get managedExtFailureNoSource => '利用できるカタログソースがありません。';
+
+  @override
+  String get managedExtPhoneSearchHint => '拡張機能ソースを検索';
+
+  @override
+  String get managedExtConfirmInstallTitle => '未検証の拡張機能をインストールしますか？';
 }

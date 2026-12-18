@@ -3449,5 +3449,7 @@
 	"managedExtFailureInvalid": "Der Index hat die Prüfung nicht bestanden und wurde abgelehnt.",
 	"managedExtFailureRollback": "Ein älterer Index wurde angeboten und abgelehnt.",
 	"managedExtFailureStaleCache": "Der gespeicherte Katalog war zu alt oder beschädigt.",
-	"managedExtFailureNoSource": "Keine Katalogquelle verfügbar."
+	"managedExtFailureNoSource": "Keine Katalogquelle verfügbar.",
+	"managedExtPhoneSearchHint": "Erweiterungsquellen suchen",
+	"managedExtConfirmInstallTitle": "Nicht verifizierte Erweiterung installieren?"
 }

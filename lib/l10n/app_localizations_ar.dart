@@ -8293,4 +8293,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get managedExtFailureNoSource => 'لا يتوفر مصدر للكتالوج.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'ابحث في مصادر الإضافات';
+
+  @override
+  String get managedExtConfirmInstallTitle => 'تثبيت إضافة غير موثقة؟';
 }

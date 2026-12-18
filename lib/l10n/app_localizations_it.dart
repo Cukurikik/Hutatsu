@@ -8281,4 +8281,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get managedExtFailureNoSource =>
       'Nessuna fonte di catalogo disponibile.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'Cerca fonti di estensioni';
+
+  @override
+  String get managedExtConfirmInstallTitle =>
+      'Installare un\'estensione non verificata?';
 }

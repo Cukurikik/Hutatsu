@@ -3449,5 +3449,7 @@
 	"managedExtFailureInvalid": "索引验证失败，已被拒绝。",
 	"managedExtFailureRollback": "提供的索引较旧，已被拒绝。",
 	"managedExtFailureStaleCache": "保存的目录太旧或已损坏，无法使用。",
-	"managedExtFailureNoSource": "没有可用的目录来源。"
+	"managedExtFailureNoSource": "没有可用的目录来源。",
+	"managedExtPhoneSearchHint": "搜索扩展来源",
+	"managedExtConfirmInstallTitle": "安装未经验证的扩展？"
 }

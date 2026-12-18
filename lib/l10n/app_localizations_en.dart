@@ -8225,4 +8225,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get managedExtFailureNoSource => 'No catalog source is available.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'Search extension sources';
+
+  @override
+  String get managedExtConfirmInstallTitle => 'Install unverified extension?';
 }

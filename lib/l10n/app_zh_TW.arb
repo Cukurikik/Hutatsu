@@ -3449,5 +3449,7 @@
 	"managedExtFailureInvalid": "索引驗證失敗，已被拒絕。",
 	"managedExtFailureRollback": "提供的索引較舊，已被拒絕。",
 	"managedExtFailureStaleCache": "保存的目錄太舊或已損壞，無法使用。",
-	"managedExtFailureNoSource": "沒有可用的目錄來源。"
+	"managedExtFailureNoSource": "沒有可用的目錄來源。",
+	"managedExtPhoneSearchHint": "搜尋擴充功能來源",
+	"managedExtConfirmInstallTitle": "安裝未驗證的擴充功能？"
 }

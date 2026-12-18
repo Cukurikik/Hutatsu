@@ -8248,4 +8248,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get managedExtFailureNoSource => 'Kullanılabilir katalog kaynağı yok.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'Uzantı kaynaklarını ara';
+
+  @override
+  String get managedExtConfirmInstallTitle =>
+      'Doğrulanmamış uzantı kurulsun mu?';
 }

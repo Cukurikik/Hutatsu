@@ -8288,4 +8288,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get managedExtFailureNoSource => 'Keine Katalogquelle verfügbar.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'Erweiterungsquellen suchen';
+
+  @override
+  String get managedExtConfirmInstallTitle =>
+      'Nicht verifizierte Erweiterung installieren?';
 }

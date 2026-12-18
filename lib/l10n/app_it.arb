@@ -3449,5 +3449,7 @@
 	"managedExtFailureInvalid": "L'indice non ha superato la verifica ed è stato rifiutato.",
 	"managedExtFailureRollback": "È stato offerto un indice più vecchio ed è stato rifiutato.",
 	"managedExtFailureStaleCache": "Il catalogo salvato era troppo vecchio o danneggiato.",
-	"managedExtFailureNoSource": "Nessuna fonte di catalogo disponibile."
+	"managedExtFailureNoSource": "Nessuna fonte di catalogo disponibile.",
+	"managedExtPhoneSearchHint": "Cerca fonti di estensioni",
+	"managedExtConfirmInstallTitle": "Installare un'estensione non verificata?"
 }

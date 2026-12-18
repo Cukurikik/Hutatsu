@@ -7994,6 +7994,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get managedExtFailureNoSource => '没有可用的目录来源。';
+
+  @override
+  String get managedExtPhoneSearchHint => '搜索扩展来源';
+
+  @override
+  String get managedExtConfirmInstallTitle => '安装未经验证的扩展？';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14685,4 +14691,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get managedExtFailureNoSource => '沒有可用的目錄來源。';
+
+  @override
+  String get managedExtPhoneSearchHint => '搜尋擴充功能來源';
+
+  @override
+  String get managedExtConfirmInstallTitle => '安裝未驗證的擴充功能？';
 }

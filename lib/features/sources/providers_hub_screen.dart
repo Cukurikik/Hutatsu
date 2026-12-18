@@ -39,6 +39,7 @@ import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
 import 'kotatsu_sources_screen.dart';
+import 'managed_extensions_phone_wiring.dart';
 import 'managed_extensions_tv_wiring.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -267,6 +268,22 @@ class _HubPhoneView extends StatelessWidget {
             const SizedBox(height: 28),
           ],
           const _SectionLabel('STREAMING'),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.extension_rounded,
+            title: context.l10n.managedExtTitle,
+            desc: context.l10n.managedExtOfficialSection,
+            info: managedExtensionsPhoneHubSubtitle(
+              context.l10n,
+              managedExtensionsPhoneGate(),
+              managedExtensionsPhoneCatalogSnapshot(),
+            ),
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(managedExtensionsPhoneRoute()),
+            ),
+          ),
           const SizedBox(height: 12),
           _EcoRow(
             icon: Icons.dns_rounded,

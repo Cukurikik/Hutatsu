@@ -3449,5 +3449,7 @@
 	"managedExtFailureInvalid": "インデックスは検証に失敗し、拒否されました。",
 	"managedExtFailureRollback": "古いインデックスが提示され、拒否されました。",
 	"managedExtFailureStaleCache": "保存されたカタログが古すぎるか破損していました。",
-	"managedExtFailureNoSource": "利用できるカタログソースがありません。"
+	"managedExtFailureNoSource": "利用できるカタログソースがありません。",
+	"managedExtPhoneSearchHint": "拡張機能ソースを検索",
+	"managedExtConfirmInstallTitle": "未検証の拡張機能をインストールしますか？"
 }

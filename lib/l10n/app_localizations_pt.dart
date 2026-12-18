@@ -8297,4 +8297,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get managedExtFailureNoSource =>
       'Nenhuma fonte de catálogo disponível.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'Pesquisar fontes de extensões';
+
+  @override
+  String get managedExtConfirmInstallTitle =>
+      'Instalar extensão não verificada?';
 }

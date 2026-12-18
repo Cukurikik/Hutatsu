@@ -14210,6 +14210,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No catalog source is available.'**
   String get managedExtFailureNoSource;
+
+  /// No description provided for @managedExtPhoneSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search extension sources'**
+  String get managedExtPhoneSearchHint;
+
+  /// No description provided for @managedExtConfirmInstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install unverified extension?'**
+  String get managedExtConfirmInstallTitle;
 }
 
 class _AppLocalizationsDelegate

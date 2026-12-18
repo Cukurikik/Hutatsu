@@ -8258,4 +8258,11 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get managedExtFailureNoSource =>
       'Tidak ada sumber katalog yang tersedia.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'Cari sumber ekstensi';
+
+  @override
+  String get managedExtConfirmInstallTitle =>
+      'Pasang ekstensi belum terverifikasi?';
 }

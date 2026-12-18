@@ -3683,5 +3683,7 @@
 	"managedExtFailureInvalid": "Index gagal verifikasi dan ditolak.",
 	"managedExtFailureRollback": "Index yang lebih tua ditawarkan dan ditolak.",
 	"managedExtFailureStaleCache": "Katalog tersimpan terlalu tua atau rusak untuk dipakai.",
-	"managedExtFailureNoSource": "Tidak ada sumber katalog yang tersedia."
+	"managedExtFailureNoSource": "Tidak ada sumber katalog yang tersedia.",
+	"managedExtPhoneSearchHint": "Cari sumber ekstensi",
+	"managedExtConfirmInstallTitle": "Pasang ekstensi belum terverifikasi?"
 }

@@ -3600,5 +3600,7 @@
 	"managedExtFailureInvalid": "Dizin doğrulamayı geçemedi ve reddedildi.",
 	"managedExtFailureRollback": "Daha eski bir dizin sunuldu ve reddedildi.",
 	"managedExtFailureStaleCache": "Kayıtlı katalog çok eski veya bozuktu.",
-	"managedExtFailureNoSource": "Kullanılabilir katalog kaynağı yok."
+	"managedExtFailureNoSource": "Kullanılabilir katalog kaynağı yok.",
+	"managedExtPhoneSearchHint": "Uzantı kaynaklarını ara",
+	"managedExtConfirmInstallTitle": "Doğrulanmamış uzantı kurulsun mu?"
 }

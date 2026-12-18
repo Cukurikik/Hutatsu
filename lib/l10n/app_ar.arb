@@ -3601,5 +3601,7 @@
 	"managedExtFailureInvalid": "فشل الفهرس في التحقق وتم رفضه.",
 	"managedExtFailureRollback": "تم تقديم فهرس أقدم وتم رفضه.",
 	"managedExtFailureStaleCache": "الكتالوج المحفوظ قديم جدًا أو تالف.",
-	"managedExtFailureNoSource": "لا يتوفر مصدر للكتالوج."
+	"managedExtFailureNoSource": "لا يتوفر مصدر للكتالوج.",
+	"managedExtPhoneSearchHint": "ابحث في مصادر الإضافات",
+	"managedExtConfirmInstallTitle": "تثبيت إضافة غير موثقة؟"
 }

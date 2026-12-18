@@ -4143,5 +4143,7 @@
 	"managedExtFailureInvalid": "The index failed verification and was rejected.",
 	"managedExtFailureRollback": "An older index was offered and rejected.",
 	"managedExtFailureStaleCache": "The saved catalog was too old or damaged to use.",
-	"managedExtFailureNoSource": "No catalog source is available."
+	"managedExtFailureNoSource": "No catalog source is available.",
+	"managedExtPhoneSearchHint": "Search extension sources",
+	"managedExtConfirmInstallTitle": "Install unverified extension?"
 }
