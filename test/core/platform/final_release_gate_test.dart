@@ -8,7 +8,7 @@ import 'package:hutatsu/core/platform/final_release_gate.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23749;
+const int vc = 23750;
 
 FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(
       plannedVersionCode: vc,
@@ -192,26 +192,41 @@ void main() {
       expect(File('android/key.properties').existsSync(), isFalse);
     });
 
-    test('workflow rilis belum pin SHA: pemblokir jujur tercatat', () {
-      final workflow = read('.github/workflows/release.yml');
-      final uses = RegExp(r'uses:\s*(\S+)')
-          .allMatches(workflow)
-          .map((m) => m.group(1)!)
+    test('semua workflow pin SHA penuh: bukan pemblokir lagi', () {
+      final files = Directory('.github/workflows')
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.yml') || f.path.endsWith('.yaml'))
           .toList();
-      expect(uses, isNotEmpty);
-      final pinned = uses.every(
-        (u) => RegExp(r'@[0-9a-f]{40}$').hasMatch(u),
-      );
-      // Hari ini pin masih tag; gerbang wajib menyebutnya pemblokir.
-      // Bila nanti sudah pin SHA, snapshot jujur berubah ikut fakta.
+      expect(files, isNotEmpty);
+      final uses = <String>[];
+      for (final file in files) {
+        uses.addAll(
+          RegExp(r'uses:\s*(\S+)')
+              .allMatches(file.readAsStringSync())
+              .map((m) => m.group(1)!),
+        );
+      }
+      expect(uses.length, greaterThanOrEqualTo(24));
+      // Fail-closed: action eksternal wajib owner/repo@SHA-40 persis.
+      // Tag/branch yang bisa berpindah, SHA pendek, docker://, dan
+      // action lokal tanpa review pin semuanya gagal di sini.
+      for (final use in uses) {
+        expect(
+          RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$')
+              .hasMatch(use),
+          isTrue,
+          reason: 'uses tidak pin SHA penuh: $use',
+        );
+      }
       final verdict = evaluateFinalRelease(
-        FinalReleaseSnapshot(workflowActionsPinnedToSha: pinned),
+        const FinalReleaseSnapshot(workflowActionsPinnedToSha: true),
       );
       expect(
-        verdict.blockers.contains(
-          FinalReleaseBlocker.workflowActionsNotPinnedToSha,
+        verdict.blockers,
+        isNot(
+          contains(FinalReleaseBlocker.workflowActionsNotPinnedToSha),
         ),
-        !pinned,
       );
     });
 

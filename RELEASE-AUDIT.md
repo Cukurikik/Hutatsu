@@ -12,9 +12,15 @@ keystore owner + secret signing belum ada (Paket 5 persiapan saja),
 perangkat belum teruji (server-green bukan device-green), cutover
 platform belum beres, `CHANGELOG.md` rilis belum masuk repo (draft
 Unreleased + riwayat utuh dijaga di luar repo sampai merge final),
-workflow belum pin SHA (masih pin tag yang bisa berpindah), kanal
-rilis (Play Store vs APK langsung) belum diputuskan, dan push/merge
+kanal rilis (Play Store vs APK langsung) belum diputuskan, dan
+push/merge
 final menunggu perintah owner. Debug-signed bukan rilis.
+
+Seluruh `uses:` workflow (24 titik, 7 action) sudah pin SHA commit
+penuh terverifikasi dari repo resmi masing-masing, dijaga test
+`final_release_gate_test.dart` yang gagal bila ada tag/branch/SHA
+pendek kembali masuk. Pin SHA bukan bukti workflow pernah jalan
+hijau di GitHub — itu tetap butuh run nyata sesudah push owner.
 
 ## Checklist artefak persis
 
@@ -35,7 +41,13 @@ final menunggu perintah owner. Debug-signed bukan rilis.
 7. `CHANGELOG.md` di repo: seksi rilis bertanggal di atas, Unreleased
    baru kosong di atasnya, riwayat lama utuh tidak dihapus/ditulis
    ulang. Kategori kosong tidak ditampilkan.
-8. Semua `uses:` workflow rilis pin SHA penuh 40 karakter, bukan tag.
+8. Semua `uses:` di seluruh workflow pin SHA penuh 40 karakter
+   (commit, bukan tag/branch), dengan komentar versi rilis di
+   belakangnya. SHA diverifikasi dari repo resmi action-nya
+   (`git ls-remote` tag rilis, deref `^{}` untuk tag beranotasi)
+   sebelum dipin; memperbarui pin berarti memverifikasi ulang
+   dengan cara yang sama atau lewat PR Dependabot `github-actions`
+   yang direview manual — tidak pernah menebak/mengarang SHA.
 9. Nol secret terlacak git (keystore, `key.properties`, `.env`,
    `google-services.json` di luar git); izin sensitif manifest
    (kamera, mikrofon, lokasi, install packages) terdeklarasi
