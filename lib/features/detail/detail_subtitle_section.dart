@@ -86,13 +86,20 @@ class DetailSubtitleVisit {
   /// The write is keyed to that identity, so a profile flip while it
   /// lands still writes the right bucket; the visible state only
   /// updates when the same identity is still active.
+  ///
+  /// The gate is re-checked immediately before the Hive write, not
+  /// just at tap time: a live incognito/Kids/NSFW flip between the
+  /// tap and the write landing must cancel the write — incognito in
+  /// particular must leave no stored trace of the choice.
   Future<void> setFavourite(
     String? code, {
     required bool Function() stillActive,
+    required bool Function() gateStillOpen,
     required VoidCallback onChanged,
   }) async {
     final identity = _identity;
     if (identity == null) return;
+    if (IncognitoMode.on || !gateStillOpen()) return;
     final clean = detailSubtitleLanguageForCode(code)?.code;
     if (sl.isRegistered<PlaybackPrefs>()) {
       await sl<PlaybackPrefs>().setDetailSubtitleFavouriteFor(
@@ -124,28 +131,19 @@ class DetailSubtitleVisitData {
   bool get gateOpen => block == DetailSubtitleGateBlock.none;
 }
 
-/// Evaluates the gate live (incognito, profile identity, Kids
-/// classification, per-ecosystem NSFW switch) and, only when it opens,
-/// builds the matrix over [episodes] from [knownTracksByKey] (the
-/// parent screen's prefetch captures) merged with finished downloads'
-/// offline subtitle languages for [category]. While blocked this reads
-/// no download record and no stored favourite.
-DetailSubtitleVisitData detailSubtitleVisitData({
-  required DetailSubtitleGateInputs inputs,
-  required List<Episode> episodes,
-  required Map<String, List<DetailSubtitleTrackRef>> knownTracksByKey,
-  required String category,
-  required SourceId sourceId,
-  required ShowId showId,
-  required String? favouriteCode,
-}) {
+/// The live gate verdict for [inputs] alone (no matrix, no download
+/// or favourite read). [detailSubtitleVisitData] builds on it, and
+/// the favourite write re-checks it right before persisting.
+DetailSubtitleGateBlock detailSubtitleGateBlockFor(
+  DetailSubtitleGateInputs inputs,
+) {
   final prefs = sl.isRegistered<PlaybackPrefs>()
       ? sl<PlaybackPrefs>()
       : null;
   final profileLoaded =
       sl.isRegistered<ViewerProfileStore>() &&
       sl<ViewerProfileStore>().isLoadedForCurrentUser;
-  final block = detailSubtitleGateBlock(
+  return detailSubtitleGateBlock(
     incognito: IncognitoMode.on,
     profileLoaded: profileLoaded,
     isKids: detailIsKidsProfile(),
@@ -164,6 +162,31 @@ DetailSubtitleVisitData detailSubtitleVisitData({
         ),
     isReading: inputs.isReading,
   );
+}
+
+/// Whether the matrix gate is open RIGHT NOW for [inputs] (null
+/// inputs fail closed). The pre-write re-check for a favourite tap.
+bool detailSubtitleGateStillOpen(DetailSubtitleGateInputs? inputs) =>
+    inputs != null &&
+    detailSubtitleGateBlockFor(inputs) == DetailSubtitleGateBlock.none &&
+    _detailSubtitleIdentity() != null;
+
+/// Evaluates the gate live (incognito, profile identity, Kids
+/// classification, per-ecosystem NSFW switch) and, only when it opens,
+/// builds the matrix over [episodes] from [knownTracksByKey] (the
+/// parent screen's prefetch captures) merged with finished downloads'
+/// offline subtitle languages for [category]. While blocked this reads
+/// no download record and no stored favourite.
+DetailSubtitleVisitData detailSubtitleVisitData({
+  required DetailSubtitleGateInputs inputs,
+  required List<Episode> episodes,
+  required Map<String, List<DetailSubtitleTrackRef>> knownTracksByKey,
+  required String category,
+  required SourceId sourceId,
+  required ShowId showId,
+  required String? favouriteCode,
+}) {
+  final block = detailSubtitleGateBlockFor(inputs);
   if (block != DetailSubtitleGateBlock.none) {
     return DetailSubtitleVisitData(block: block, matrix: null, identity: null);
   }
@@ -332,8 +355,11 @@ class DetailSubtitleSection extends StatelessWidget {
                               detailSubtitleLanguageLabel(context, favourite),
                             ),
                       selected: onlyFavourite,
+                      // No favourite yet: honestly disabled (not
+                      // focusable, semantics disabled), never a
+                      // focusable no-op the D-pad can land on.
                       onTap: favourite == null
-                          ? () {}
+                          ? null
                           : onToggleOnlyFavourite,
                     );
                   }

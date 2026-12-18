@@ -1,17 +1,24 @@
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/download/download_manager.dart';
+import 'package:hutatsu/core/download/download_record.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/detail/detail_subtitle_matrix.dart';
+import 'package:hutatsu/features/detail/detail_episode_rows.dart';
 import 'package:hutatsu/features/detail/detail_subtitle_section.dart';
+import 'package:hutatsu/features/detail/detail_tv_episode_list.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
 String _code(String? lang, {String? label}) =>
@@ -57,6 +64,37 @@ class _ProfileStore implements ViewerProfileStore {
   @override
   ProfileId get dataProfileId => const ProfileId('p1');
 }
+
+class _CountingDownloadManager implements DownloadManager {
+  int queries = 0;
+  DownloadRecord? record;
+
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  DownloadRecord? recordFor(
+    SourceId sourceId,
+    ShowId showId,
+    EpisodeId episodeId,
+  ) {
+    queries++;
+    // Like the real manager: a record only answers for its episode.
+    return record?.episodeId == episodeId ? record : null;
+  }
+}
+
+class _CountingPrefs extends PlaybackPrefs {
+  int favouriteReads = 0;
+
+  @override
+  String detailSubtitleFavouriteFor(String? identity) {
+    favouriteReads++;
+    return super.detailSubtitleFavouriteFor(identity);
+  }
+}
+
+void _noop() {}
 
 void main() {
   group('normaliseDetailSubtitleLanguage', () {
@@ -594,6 +632,516 @@ void main() {
         _ProfileStore(loaded: true, kids: false),
       );
       expect(data(adult: true).block, DetailSubtitleGateBlock.adultNsfwOff);
+    });
+  });
+
+  group('review fix 18:45 — invented languages', () {
+    test('host-shaped lang/label never names a language, any TLD', () {
+      for (final raw in [
+        'stream.id',
+        'vid.id',
+        'example.en',
+        'animeindo.to',
+        'subs.example.xyz',
+        'en.example.com',
+      ]) {
+        expect(_code(raw), 'unknown', reason: 'lang $raw');
+        expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+      }
+    });
+
+    test('provider name inside lang/label never invents a language', () {
+      String code(String? lang, {String? label, String? provider}) =>
+          normaliseDetailSubtitleLanguage(
+            lang,
+            label: label,
+            providerName: provider,
+          ).code;
+      expect(
+        code('', label: 'IndoServer HD', provider: 'IndoServer'),
+        'unknown',
+      );
+      expect(
+        code('', label: 'EnglishServer', provider: 'EnglishServer'),
+        'unknown',
+      );
+      expect(code('IndoServer', provider: 'IndoServer'), 'unknown');
+      expect(code('stream.id', provider: 'Stream'), 'unknown');
+      // Even without provider context, a language name glued inside a
+      // larger word is not a language label.
+      expect(_code('', label: 'IndoServer HD'), 'unknown');
+      expect(_code('', label: 'EnglishServer'), 'unknown');
+      expect(_code('IndoServer'), 'unknown');
+      expect(_code('', label: 'AnimeIndo'), 'unknown');
+      // Through the source-track path, provider carried as veto.
+      final refs = detailSubtitleTracksOfSources([
+        VideoSource(
+          url: const WebUrl('https://vid.example/e1'),
+          subtitles: const [
+            Subtitle(
+              url: WebUrl('https://vid.example/a.vtt'),
+              lang: 'IndoServer',
+              label: 'IndoServer HD',
+              providerName: 'IndoServer',
+            ),
+            Subtitle(
+              url: WebUrl('https://vid.example/b.vtt'),
+              lang: '',
+              label: 'EnglishServer',
+              providerName: 'EnglishServer',
+            ),
+          ],
+        ),
+      ]);
+      final matrix = _matrix(known: {'e1': refs});
+      expect(matrix.rowFor('e1')!.languages.map((l) => l.code), ['unknown']);
+    });
+
+    test('decorated real labels still resolve', () {
+      expect(_code('', label: 'Indonesia (SDH)'), 'id');
+      expect(_code('', label: 'English [CC]'), 'en');
+      expect(_code('', label: 'English (U.S.)'), 'en');
+      expect(_code('', label: 'Bahasa Melayu (SDH)'), 'ms');
+      expect(_code('', label: 'Tagalog [CC]'), 'fil');
+      expect(_code('', label: 'English HD'), 'en');
+      expect(
+        normaliseDetailSubtitleLanguage(
+          '',
+          label: 'English · IndoServer',
+          providerName: 'IndoServer',
+        ).code,
+        'en',
+      );
+    });
+
+    test('format/quality junk and unknown 2-letter codes stay unknown', () {
+      for (final raw in [
+        'hd',
+        'sd',
+        'fhd',
+        'uhd',
+        '720p',
+        '1080p',
+        'srt',
+        'ass',
+        'vtt',
+        'vid',
+        'sub',
+        'cc',
+        'sdh',
+        'forced',
+        'xx',
+        'xx-yy',
+      ]) {
+        expect(_code(raw), 'unknown', reason: raw);
+        expect(
+          detailSubtitleLanguageForCode(raw),
+          isNull,
+          reason: 'favourite $raw',
+        );
+      }
+      // A known ISO 2-letter code and an unnamed 3-letter code keep
+      // their code; neither is junk.
+      expect(_code('az'), 'az');
+      expect(_code('prs'), 'prs');
+      expect(detailSubtitleLanguageForCode('prs')?.code, 'prs');
+      expect(detailSubtitleLanguageForCode('az')?.code, 'az');
+    });
+
+    test('yue/cmn fold to zh (conscious decision, locked)', () {
+      expect(_code('yue'), 'zh');
+      expect(_code('cmn'), 'zh');
+      expect(_code('Cantonese'), 'zh');
+      expect(_code('Mandarin'), 'zh');
+    });
+  });
+
+  group('review fix 18:45 — gate, sidecars, write veto', () {
+    setUp(() async {
+      await sl.reset();
+      IncognitoMode.notifier.value = false;
+    });
+
+    tearDown(() async {
+      IncognitoMode.notifier.value = false;
+      await sl.reset();
+    });
+
+    DetailSubtitleVisitData data() => detailSubtitleVisitData(
+      inputs: const DetailSubtitleGateInputs(
+        itemIsAdult: false,
+        detailIsAdult: false,
+        genres: ['Action'],
+        ageRating: null,
+        effectiveSourceId: 'test',
+        titleIsMetadata: false,
+        isReading: false,
+      ),
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          url: WebUrl('/e1'),
+          number: 1,
+        ),
+        Episode(
+          id: EntityId('e2'),
+          title: 'Episode 2',
+          url: WebUrl('/e2'),
+          number: 2,
+        ),
+      ],
+      knownTracksByKey: const {
+        '/e1': [DetailSubtitleTrackRef(lang: 'eng')],
+      },
+      category: 'sub',
+      sourceId: const SourceId('test'),
+      showId: const ShowId('show'),
+      favouriteCode: null,
+    );
+
+    DownloadRecord doneRecord() => const DownloadRecord(
+      id: EntityId('d2'),
+      sourceId: SourceId('test'),
+      showId: ShowId('show'),
+      showTitle: 'Show',
+      showUrl: ShowUrl('/show'),
+      episodeId: EpisodeId('e2'),
+      episodeUrl: EpisodeUrl('/e2'),
+      episodeTitle: 'Episode 2',
+      category: 'sub',
+      quality: '1080p',
+      status: DownloadStatus.done,
+      subtitles: [
+        OfflineSubtitle(lang: 'ina', path: '/tmp/e2.id.srt'),
+        OfflineSubtitle(lang: 'eng', path: '/tmp/e2.en.srt'),
+      ],
+      createdAt: 0,
+    );
+
+    test('download sidecars merge into the matrix', () {
+      sl.registerSingleton<ViewerProfileStore>(
+        _ProfileStore(loaded: true, kids: false),
+      );
+      final downloads = _CountingDownloadManager()..record = doneRecord();
+      sl.registerSingleton<DownloadManager>(downloads);
+      final result = data();
+      expect(result.gateOpen, isTrue);
+      // e1 from prefetch, e2 only from its finished download sidecars.
+      expect(
+        result.matrix!.rowFor('/e1')!.languages.map((l) => l.code),
+        ['en'],
+      );
+      expect(
+        result.matrix!.rowFor('/e2')!.languages.map((l) => l.code),
+        ['en', 'id'],
+      );
+      expect(result.matrix!.knownCount, 2);
+    });
+
+    test('blocked gate queries no downloads and reads no favourite', () {
+      sl.registerSingleton<ViewerProfileStore>(
+        _ProfileStore(loaded: true, kids: false),
+      );
+      final downloads = _CountingDownloadManager()..record = doneRecord();
+      sl.registerSingleton<DownloadManager>(downloads);
+      final prefs = _CountingPrefs();
+      sl.registerSingleton<PlaybackPrefs>(prefs);
+      IncognitoMode.notifier.value = true;
+      final result = data();
+      expect(result.block, DetailSubtitleGateBlock.incognito);
+      expect(result.matrix, isNull);
+      final visit = DetailSubtitleVisit()
+        ..onlyFavourite = true
+        ..sync(identity: result.identity, gateOpen: result.gateOpen);
+      expect(visit.onlyFavourite, isFalse);
+      expect(downloads.queries, 0);
+      expect(prefs.favouriteReads, 0);
+    });
+
+    test('favourite write is vetoed when the gate closed after tap',
+        () async {
+      final dir = await Directory.systemTemp.createTemp('subtitle_veto');
+      addTearDown(() async {
+        await Hive.close();
+        await dir.delete(recursive: true);
+      });
+      Hive.init(dir.path);
+      await PlaybackPrefs.init();
+      final prefs = PlaybackPrefs();
+      sl.registerSingleton<PlaybackPrefs>(prefs);
+      final visit = DetailSubtitleVisit()
+        ..sync(identity: 'owner-a:p1', gateOpen: true);
+      var changed = 0;
+      // Gate closed between tap and write: nothing lands.
+      await visit.setFavourite(
+        'id',
+        stillActive: () => true,
+        gateStillOpen: () => false,
+        onChanged: () => changed++,
+      );
+      expect(prefs.detailSubtitleFavouriteFor('owner-a:p1'), '');
+      expect(changed, 0);
+      // Incognito flipped on: also nothing lands, even if the
+      // caller's gate closure is stale.
+      IncognitoMode.notifier.value = true;
+      await visit.setFavourite(
+        'id',
+        stillActive: () => true,
+        gateStillOpen: () => true,
+        onChanged: () => changed++,
+      );
+      expect(prefs.detailSubtitleFavouriteFor('owner-a:p1'), '');
+      expect(changed, 0);
+      // Gate open again: the write lands.
+      IncognitoMode.notifier.value = false;
+      await visit.setFavourite(
+        'id',
+        stillActive: () => true,
+        gateStillOpen: () => true,
+        onChanged: () => changed++,
+      );
+      expect(prefs.detailSubtitleFavouriteFor('owner-a:p1'), 'id');
+      expect(changed, 1);
+    });
+  });
+
+  group('review fix 18:45 — TV section D-pad and disabled pill', () {
+    testWidgets('D-pad moves and OK selects; only-favourite disabled '
+        'without a favourite', (tester) async {
+      tester.view.physicalSize = const Size(1600, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      String? picked = 'unset';
+      var toggled = false;
+      final matrix = _matrix(
+        known: {
+          'e1': const [DetailSubtitleTrackRef(lang: 'ina')],
+        },
+      );
+      await tester.pumpWidget(
+        _app(
+          DetailSubtitleSection(
+            matrix: matrix,
+            onlyFavourite: false,
+            isTv: true,
+            onSelectFavourite: (code) => picked = code,
+            onToggleOnlyFavourite: () => toggled = true,
+          ),
+        ),
+      );
+      // Disabled pill: no Focus inside, semantics honestly disabled.
+      final onlyPill = find.byKey(
+        const ValueKey('tv-subtitle-only-favourite'),
+      );
+      expect(
+        find.descendant(of: onlyPill, matching: find.byType(Focus)),
+        findsNothing,
+      );
+      final semanticsHandle = tester.ensureSemantics();
+      await tester.pump();
+      final semantics = tester.getSemantics(
+        find.bySemanticsLabel('Hanya episode dengan bahasa favorit saya'),
+      );
+      expect(semantics.flagsCollection.isEnabled, Tristate.isFalse);
+      // D-pad: focus the first pill, arrow right, OK.
+      final firstPillText = find.descendant(
+        of: find.byKey(const ValueKey('tv-subtitle-favourite-none')),
+        matching: find.byType(Text),
+      );
+      Focus.of(tester.element(firstPillText.first)).requestFocus();
+      await tester.pump();
+      // Candidates are alphabetical without a favourite: en, id, ja.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(picked, 'id');
+      expect(toggled, isFalse);
+      semanticsHandle.dispose();
+    });
+
+    testWidgets('grid star semantics name the favourite language', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const SizedBox(
+            width: 80,
+            height: 70,
+            child: EpisodeGridTile(
+              number: 1,
+              isWatched: false,
+              isInProgress: false,
+              isResume: false,
+              isFiller: false,
+              highlight: false,
+              fraction: 0,
+              hasFavouriteSubtitle: true,
+              favouriteSubtitleLabel: 'ID · Indonesian',
+              onTap: _noop,
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('Indonesian')),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('review fix 18:45 — TV list filter resets and live flip', () {
+    late Directory dir;
+
+    setUp(() async {
+      await sl.reset();
+      IncognitoMode.notifier.value = false;
+      dir = await Directory.systemTemp.createTemp('subtitle_tv_list');
+      Hive.init(dir.path);
+      await PlaybackPrefs.init();
+      await ResumeStore.init();
+      final prefs = PlaybackPrefs();
+      await prefs.setDetailSubtitleFavouriteFor('owner-a:p1', 'id');
+      sl.registerSingleton<PlaybackPrefs>(prefs);
+      sl.registerSingleton<ViewerProfileStore>(
+        _ProfileStore(loaded: true, kids: false),
+      );
+      sl.registerSingleton<ResumeStore>(ResumeStore());
+    });
+
+    tearDown(() async {
+      IncognitoMode.notifier.value = false;
+      await sl.reset();
+      await Hive.close();
+      await dir.delete(recursive: true);
+    });
+
+    Widget harness({int season = 1, String effectiveSource = 'test'}) {
+      const eps = [
+        Episode(
+          id: EntityId('e1'),
+          title: 'First',
+          url: WebUrl('/e1'),
+          number: 1,
+        ),
+        Episode(
+          id: EntityId('e2'),
+          title: 'Second',
+          url: WebUrl('/e2'),
+          number: 2,
+        ),
+      ];
+      return MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('id'),
+        home: Scaffold(
+          body: TvEpisodeList(
+            eps: eps,
+            seasonEps: eps,
+            fillerEps: const {},
+            hasMultipleSeasons: true,
+            seasonSet: const {1, 2},
+            currentSeason: season,
+            onSelectSeason: (_) {},
+            sourceId: const SourceId('test'),
+            showId: const ShowId('show'),
+            showUrl: const ShowUrl('/show'),
+            coverUrl: const ImageUrl(''),
+            coverHeaders: null,
+            hasAnyMark: false,
+            resumeIndex: (_) => 0,
+            onOpen: (_) {},
+            onDownload: (_) {},
+            subtitleKnownTracks: const {
+              '/e1': [DetailSubtitleTrackRef(lang: 'ina')],
+              '/e2': [DetailSubtitleTrackRef(lang: 'eng')],
+            },
+            subtitleGateInputs: DetailSubtitleGateInputs(
+              itemIsAdult: false,
+              detailIsAdult: false,
+              genres: const ['Action'],
+              ageRating: null,
+              effectiveSourceId: effectiveSource,
+              titleIsMetadata: false,
+              isReading: false,
+            ),
+          ),
+        ),
+      );
+    }
+
+    Future<void> pumpList(
+      WidgetTester tester, {
+      int season = 1,
+      String effectiveSource = 'test',
+    }) async {
+      tester.view.physicalSize = const Size(2200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        harness(season: season, effectiveSource: effectiveSource),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('only-favourite resets on season and effective-source '
+        'change', (tester) async {
+      await pumpList(tester);
+      expect(find.byKey(const ValueKey('tv-ep-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tv-ep-1')), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('tv-subtitle-only-favourite')),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('tv-ep-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tv-ep-1')), findsNothing);
+      // Season change resets the filter.
+      await pumpList(tester, season: 2);
+      expect(find.byKey(const ValueKey('tv-ep-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tv-ep-1')), findsOneWidget);
+      // Filter again, then an in-page effective-source change (the
+      // widget sourceId never changes) resets it too. (Pump past
+      // TvFocusable's 250ms activation dedupe first.)
+      // TvFocusable dedupes activations within 250ms of REAL time
+      // (DateTime.now is not faked), so wait it out for real.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('tv-subtitle-only-favourite')),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('tv-ep-1')), findsNothing);
+      await pumpList(tester, season: 2, effectiveSource: 'other');
+      expect(find.byKey(const ValueKey('tv-ep-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tv-ep-1')), findsOneWidget);
+    });
+
+    testWidgets('live incognito flip pulls the matrix UI at once', (
+      tester,
+    ) async {
+      await pumpList(tester);
+      expect(
+        find.byKey(const ValueKey('detail-subtitle-matrix-summary')),
+        findsOneWidget,
+      );
+      IncognitoMode.notifier.value = true;
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('detail-subtitle-matrix-summary')),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('tv-ep-1')), findsOneWidget);
+      IncognitoMode.notifier.value = false;
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('detail-subtitle-matrix-summary')),
+        findsOneWidget,
+      );
     });
   });
 }

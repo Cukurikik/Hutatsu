@@ -45,6 +45,7 @@ class EpisodeGridTile extends StatelessWidget {
     this.available = true,
     this.bookmarked = false,
     this.hasFavouriteSubtitle = false,
+    this.favouriteSubtitleLabel,
   });
 
   final int number;
@@ -62,6 +63,11 @@ class EpisodeGridTile extends StatelessWidget {
   /// Known to carry the viewer's favourite subtitle language (the
   /// matrix section above the list explains the full picture).
   final bool hasFavouriteSubtitle;
+
+  /// Display label of that favourite language (`ID · Indonesian`),
+  /// so the star's semantics name the language that is present,
+  /// not just that some favourite exists.
+  final String? favouriteSubtitleLabel;
   final VoidCallback onTap;
 
   /// Long-press opens the "play this episode with" sheet. Optional so the
@@ -152,7 +158,10 @@ class EpisodeGridTile extends StatelessWidget {
                   Icons.star_rounded,
                   size: 13,
                   color: isResume ? Colors.white : AppColors.accent,
-                  semanticLabel: context.l10n.detailSubtitleFavourite,
+                  semanticLabel: favouriteSubtitleLabel == null
+                      ? context.l10n.detailSubtitleFavourite
+                      : '${context.l10n.detailSubtitleFavourite}: '
+                            '$favouriteSubtitleLabel',
                 ),
               ),
             if (isInProgress && fraction > 0) ...[

@@ -211,11 +211,26 @@ class _EpisodesTabState extends State<_EpisodesTab> {
       _subtitleVisit.onlyFavourite = false;
       _rangeIndex = 0;
     }
+    // The effective (matched) source changed in-page while
+    // [widget.sourceId] stayed put — a metadata title re-matched to
+    // another extension. The known tracks now belong to a different
+    // source, so the favourite filter must not carry over.
+    if (old.subtitleGateInputs?.effectiveSourceId !=
+            widget.subtitleGateInputs?.effectiveSourceId ||
+        old.downloadSourceId != widget.downloadSourceId) {
+      _subtitleVisit.onlyFavourite = false;
+      _subtitleMatrix = null;
+    }
     // Season switched (or the episode set changed) → reset to the resume chunk.
     if (old.currentSeason != widget.currentSeason ||
         old.seasonEps.length != widget.seasonEps.length) {
       // The matrix is per-season; a stale one would filter the new
-      // season by the old season's rows in _initialRange.
+      // season by the old season's rows in _initialRange. The filter
+      // itself resets on a season change too — it was chosen against
+      // the old season's known rows.
+      if (old.currentSeason != widget.currentSeason) {
+        _subtitleVisit.onlyFavourite = false;
+      }
       _subtitleMatrix = null;
       _rangeIndex = _initialRange();
       _highlightEpId = null;
@@ -538,6 +553,8 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                 _subtitleVisit.setFavourite(
                   code,
                   stillActive: () => mounted,
+                  gateStillOpen: () =>
+                      detailSubtitleGateStillOpen(widget.subtitleGateInputs),
                   onChanged: () {
                     if (!mounted) return;
                     setState(() {
@@ -1043,6 +1060,9 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                   _subtitleVisit.favouriteCode,
                 ) ??
                 false,
+            favouriteSubtitleLabel: detailSubtitleLanguageForCode(
+              _subtitleVisit.favouriteCode,
+            )?.displayLabel,
             highlight: _highlightEpId == EpisodeId(ep.id),
             fraction: st.fraction,
             available: ep.available,

@@ -21,25 +21,36 @@ import 'detail_prefetch.dart';
 /// source actually sent. [label] is the track's own label, never the
 /// provider/source name (callers drop a label that merely repeats it).
 class DetailSubtitleTrackRef {
-  const DetailSubtitleTrackRef({required this.lang, this.label});
+  const DetailSubtitleTrackRef({
+    required this.lang,
+    this.label,
+    this.providerName,
+  });
 
   final String lang;
   final String? label;
+
+  /// The provider that served the track, carried ONLY so a lang/label
+  /// that merely echoes it can be rejected — never read as a language
+  /// itself (a provider called IndoServer does not make a track
+  /// Indonesian).
+  final String? providerName;
 
   @override
   bool operator ==(Object other) =>
       other is DetailSubtitleTrackRef &&
       other.lang == lang &&
-      other.label == label;
+      other.label == label &&
+      other.providerName == providerName;
 
   @override
-  int get hashCode => Object.hash(lang, label);
+  int get hashCode => Object.hash(lang, label, providerName);
 }
 
 /// Track refs for every subtitle on [sources], in source order. The
-/// provider name is deliberately not carried: it must never be read as a
-/// language, and a label that only repeats it is dropped for the same
-/// reason.
+/// provider name rides along only as a veto (see
+/// [DetailSubtitleTrackRef.providerName]): it must never be read as a
+/// language, and a label that only repeats it is dropped outright.
 List<DetailSubtitleTrackRef> detailSubtitleTracksOfSources(
   Iterable<VideoSource> sources,
 ) => [
@@ -54,6 +65,7 @@ List<DetailSubtitleTrackRef> detailSubtitleTracksOfSources(
                     track.providerName!.trim().toLowerCase()
             ? null
             : track.label,
+        providerName: track.providerName,
       ),
 ];
 
@@ -124,6 +136,75 @@ const Set<String> _junkTokens = {
   'zxx',
   'mis',
   'other',
+  // Format / quality / delivery words sources stuff into lang/label.
+  // None of these names a language, and a favourite must never be one.
+  'hd',
+  'sd',
+  'fhd',
+  'uhd',
+  'qhd',
+  '4k',
+  '8k',
+  '360p',
+  '480p',
+  '720p',
+  '1080p',
+  '1440p',
+  '2160p',
+  'srt',
+  'ass',
+  'vtt',
+  'ttml',
+  'dfxp',
+  'vid',
+  'video',
+  'audio',
+  'stream',
+  'server',
+  'embed',
+  'player',
+  'watch',
+  'online',
+  'free',
+  'premium',
+  'vip',
+  'quality',
+  'source',
+  'mirror',
+  'backup',
+  'auto',
+  'original',
+  'hardsub',
+  'softsub',
+  'fansub',
+  'subbed',
+  'dubbed',
+  'webrip',
+  'bluray',
+  'hdrip',
+  'x264',
+  'x265',
+  'h264',
+  'h265',
+  'hevc',
+  'aac',
+  'mp3',
+  'mp4',
+  'mkv',
+  'avi',
+  'mov',
+  'wmv',
+  'flv',
+  'm3u8',
+  'hls',
+  'dash',
+  'main',
+  'alt',
+  'pro',
+  'plus',
+  'max',
+  'ultra',
+  'xx',
 };
 
 /// Languages [kSubtitleLanguages] does not cover, plus the extra
@@ -165,9 +246,13 @@ const Map<String, (String, List<String>)> _extraLanguages = {
   'pa': ('Punjabi', ['pa', 'pan', 'punjabi']),
   'am': ('Amharic', ['am', 'amh', 'amharic']),
   'sw': ('Swahili', ['sw', 'swa', 'swahili']),
-  // Cantonese/Mandarin codes fold into Chinese, matching how
-  // kSubtitleLanguages already aliases both names to `zh` — duplicates
-  // from different sources must merge, not split into two chips.
+  // CONSCIOUS DECISION: Cantonese/Mandarin codes (yue/cmn) fold into
+  // Chinese `zh`, matching how kSubtitleLanguages already aliases both
+  // names to `zh` — duplicates from different sources must merge, not
+  // split into two chips, and a favourite stored as `zh` must keep
+  // matching them. Splitting them out would orphan stored favourites
+  // and contradict the canonical table, so the fold stays and a test
+  // locks it.
   'zh': ('Chinese', ['yue', 'cmn']),
 };
 
@@ -178,9 +263,108 @@ final Map<String, DetailSubtitleLanguage> _extraByAlias = {
 };
 
 final RegExp _codeLike = RegExp(r'^([a-z]{2,3})(?:[-_][a-z0-9]{2,8})*$');
-final RegExp _hostLike = RegExp(
-  r'(://|\b[a-z0-9-]+\.(com|net|org|io|tv|me|cc|xyz|site|online)\b)',
-);
+/// Host-shaped text for ANY TLD: `stream.id`, `example.en`,
+/// `animeindo.to`, a URL. A lang/label shaped like a host names where
+/// the track was served from, never its language — the TLD itself
+/// (`id`, `en`) must not be tokenised into a language. Decorated real
+/// labels survive: `English (U.S.)` has no two-letter run after a dot,
+/// `Pt. Brasileiro` has a space after its dot.
+final RegExp _hostLike = RegExp(r'(://|\b[a-z0-9-]+\.[a-z]{2,}\b)');
+
+/// ISO 639-1 two-letter codes (plus the retired `in`/`iw`/`ji`/`jw`
+/// spellings sources still emit). A bare two-letter code outside this
+/// set (`xx`) is not a language anyone can name; a bare three-letter
+/// code outside the junk list (`prs`) is kept as its code, because
+/// ISO 639-3 has thousands of real ones no table here enumerates.
+const Set<String> _iso6391Codes = {
+  'aa', 'ab', 'ae', 'af', 'ak', 'am', 'an', 'ar', 'as', 'av', 'ay', 'az',
+  'ba', 'be', 'bg', 'bh', 'bi', 'bm', 'bn', 'bo', 'br', 'bs', 'ca', 'ce',
+  'ch', 'co', 'cr', 'cs', 'cu', 'cv', 'cy', 'da', 'de', 'dv', 'dz', 'ee',
+  'el', 'en', 'eo', 'es', 'et', 'eu', 'fa', 'ff', 'fi', 'fj', 'fo', 'fr',
+  'fy', 'ga', 'gd', 'gl', 'gn', 'gu', 'gv', 'ha', 'he', 'hi', 'ho', 'hr',
+  'ht', 'hu', 'hy', 'ia', 'id', 'ie', 'ig', 'ii', 'ik', 'io', 'is', 'it',
+  'iu', 'ja', 'jv', 'ka', 'kg', 'ki', 'kj', 'kk', 'kl', 'km', 'kn', 'ko',
+  'kr', 'ks', 'ku', 'kv', 'kw', 'ky', 'la', 'lb', 'lg', 'li', 'ln', 'lo',
+  'lt', 'lu', 'lv', 'mg', 'mh', 'mi', 'mk', 'ml', 'mn', 'mr', 'ms', 'mt',
+  'my', 'na', 'nb', 'nd', 'ne', 'ng', 'nl', 'nn', 'no', 'nr', 'nv', 'ny',
+  'oc', 'oj', 'om', 'or', 'os', 'pa', 'pi', 'pl', 'ps', 'pt', 'qu', 'rm',
+  'rn', 'ro', 'ru', 'rw', 'sa', 'sc', 'sd', 'se', 'sg', 'si', 'sk', 'sl',
+  'sm', 'sn', 'so', 'sq', 'sr', 'ss', 'st', 'su', 'sv', 'sw', 'ta', 'te',
+  'tg', 'th', 'ti', 'tk', 'tl', 'tn', 'to', 'tr', 'ts', 'tt', 'ty', 'ug',
+  'uk', 'ur', 'uz', 've', 'vi', 'vo', 'wa', 'wo', 'xh', 'yi', 'yo', 'za',
+  'zh', 'zu', 'in', 'iw', 'ji', 'jw',
+};
+
+bool _isKnownBareCode(String code) =>
+    code.length == 3 || _iso6391Codes.contains(code);
+
+String _alnumOnly(String raw) =>
+    raw.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+/// True when [raw] merely echoes [providerName] (case-insensitive,
+/// punctuation/spacing ignored): `IndoServer HD`, `english-server`.
+/// Providers shorter than four alphanumerics are too generic to veto
+/// a label (`EN` must not kill `English`); boundary matching below
+/// already stops a short provider inventing a language on its own.
+bool _echoesProvider(String raw, String? providerName) {
+  final provider = _alnumOnly(providerName ?? '');
+  if (provider.length < 4) return false;
+  return _alnumOnly(raw).contains(provider);
+}
+
+bool _isAsciiLetter(String ch) {
+  final c = ch.codeUnitAt(0);
+  return c >= 0x61 && c <= 0x7a;
+}
+
+/// [needle] occurs in [haystack] (both already lowercased) with no
+/// ASCII letter glued to either side: `english` in `english (sdh)`
+/// yes, in `englishserver` no; `indo` in `indo hd` yes, in
+/// `animeindo` / `indoserver` no. This is the line between a
+/// decorated language label and a provider/host name that happens to
+/// contain a language name.
+bool _containsBounded(String haystack, String needle) {
+  var from = 0;
+  while (true) {
+    final at = haystack.indexOf(needle, from);
+    if (at < 0) return false;
+    final beforeOk = at == 0 || !_isAsciiLetter(haystack[at - 1]);
+    final end = at + needle.length;
+    final afterOk = end >= haystack.length || !_isAsciiLetter(haystack[end]);
+    if (beforeOk && afterOk) return true;
+    from = at + 1;
+  }
+}
+
+/// Canonical-table match with the boundary rule above. Mirrors
+/// `languageOfSource` (whole string, decorated name, standalone
+/// token, first table entry wins) except a name glued inside a
+/// larger word never matches — that substring match is exactly how
+/// `IndoServer`/`EnglishServer` invented languages. Playback's own
+/// matcher is untouched; only the matrix is this strict.
+DetailSubtitleLanguage? _canonicalLanguage(String clean) {
+  final tokens = clean.split(RegExp(r'[^a-z]+')).toSet();
+  for (final lang in kSubtitleLanguages) {
+    final codes = {lang.iso1, lang.iso2, lang.iso2t};
+    final names = [
+      lang.name.toLowerCase(),
+      ...lang.native.map((n) => n.toLowerCase()),
+      ...lang.aliases.map((a) => a.toLowerCase()),
+    ];
+    if (codes.contains(clean) || names.contains(clean)) {
+      return DetailSubtitleLanguage(code: lang.iso1, name: lang.name);
+    }
+    for (final name in names) {
+      if (name.length >= 3 && _containsBounded(clean, name)) {
+        return DetailSubtitleLanguage(code: lang.iso1, name: lang.name);
+      }
+    }
+    if (tokens.any(codes.contains) || tokens.any(names.contains)) {
+      return DetailSubtitleLanguage(code: lang.iso1, name: lang.name);
+    }
+  }
+  return null;
+}
 
 /// The language for a canonical [code] (`id`, `ms`, …), or null when
 /// [code] is not a usable favourite/storage value. Unknown and junk
@@ -197,33 +381,51 @@ DetailSubtitleLanguage? detailSubtitleLanguageForCode(String? code) {
   }
   if (extra != null) return extra;
   // A plausible bare code nobody has a name for is still a real,
-  // storable choice (the matrix can show it as its code).
-  if (RegExp(r'^[a-z]{2,3}$').hasMatch(clean)) {
+  // storable choice (the matrix can show it as its code) — but a
+  // two-letter code must be a known ISO 639-1 code: `xx`/`hd` are
+  // not languages and must never be stored as a favourite.
+  if (RegExp(r'^[a-z]{2,3}$').hasMatch(clean) && _isKnownBareCode(clean)) {
     return DetailSubtitleLanguage(code: clean);
   }
   return null;
 }
 
-DetailSubtitleLanguage? _normaliseOne(String? raw) {
+DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
   final clean = raw?.trim().toLowerCase() ?? '';
   if (_junkTokens.contains(clean)) return null;
+  // Host-shaped for any TLD (`stream.id`, `example.en`) or echoing
+  // the provider (`IndoServer HD` from IndoServer): where the track
+  // came from, never what language it is. Checked on lang AND label.
+  if (_hostLike.hasMatch(clean) || _echoesProvider(clean, providerName)) {
+    return null;
+  }
   // Exact extra alias first: `ina`/`in`/`yue` must win over the
   // canonical table's token matching, which cannot see them.
   final extra = _extraByAlias[clean];
   if (extra != null) return extra;
-  // Canonical table: codes, English/native names and regional aliases,
-  // whole-string, decorated ("English (SDH)") or token ("pt-BR").
-  final canonical = languageOfSource(clean);
-  if (canonical != null) {
-    return DetailSubtitleLanguage(code: canonical.iso1, name: canonical.name);
+  // Canonical table: codes, English/native names and regional
+  // aliases, whole-string, decorated ("English (SDH)",
+  // "Indonesia (SDH)", "English [CC]") or token ("pt-BR") — but a
+  // name glued inside a provider/host word never matches.
+  final canonical = _canonicalLanguage(clean);
+  if (canonical != null) return canonical;
+  // Decorated extra-table names: `Bahasa Melayu (SDH)`, `Tagalog [CC]`.
+  for (final entry in _extraByAlias.entries) {
+    if (entry.key.length >= 3 && _containsBounded(clean, entry.key)) {
+      return entry.value;
+    }
   }
-  // Region/script suffixes on an extra-table code: `ms-my`, `fil-ph`.
+  // Region/script suffixes on an extra-table or bare code:
+  // `ms-my`, `fil-ph`, `prs-x`. A two-letter base must be a known
+  // ISO code (`xx`/`xx-yy` stay unknown); a three-letter base that
+  // is not registered junk keeps its code (`prs`).
   final codeMatch = _codeLike.firstMatch(clean);
   if (codeMatch != null) {
     final base = codeMatch.group(1)!;
     if (_junkTokens.contains(base)) return null;
     final byBase = _extraByAlias[base];
     if (byBase != null) return byBase;
+    if (!_isKnownBareCode(base)) return null;
     return DetailSubtitleLanguage(code: base);
   }
   return null;
@@ -237,15 +439,17 @@ DetailSubtitleLanguage? _normaliseOne(String? raw) {
 DetailSubtitleLanguage normaliseDetailSubtitleLanguage(
   String? lang, {
   String? label,
+  String? providerName,
 }) {
-  final fromLang = _normaliseOne(lang);
+  final fromLang = _normaliseOne(lang, providerName: providerName);
   if (fromLang != null) return fromLang;
   final cleanLabel = label?.trim() ?? '';
-  if (cleanLabel.isNotEmpty && !_hostLike.hasMatch(cleanLabel.toLowerCase())) {
+  if (cleanLabel.isNotEmpty) {
     // A display label may carry "English · Provider"; only the track's
-    // own part before the separator may name a language.
+    // own part before the separator may name a language, and that
+    // part still faces the host/provider vetoes in _normaliseOne.
     final ownPart = cleanLabel.split('·').first;
-    final fromLabel = _normaliseOne(ownPart);
+    final fromLabel = _normaliseOne(ownPart, providerName: providerName);
     if (fromLabel != null) return fromLabel;
   }
   return _unknownLanguage;
@@ -366,6 +570,7 @@ DetailSubtitleMatrix buildDetailSubtitleMatrix({
       final language = normaliseDetailSubtitleLanguage(
         track.lang,
         label: track.label,
+        providerName: track.providerName,
       );
       byCode[language.code] = language;
     }

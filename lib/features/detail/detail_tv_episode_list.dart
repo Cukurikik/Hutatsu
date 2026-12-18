@@ -258,9 +258,22 @@ class TvEpisodeListState extends State<TvEpisodeList> {
       _subtitleVisit.onlyFavourite = false;
       _rangeIndex = 0;
     }
+    // Effective (matched) source changed in-page while
+    // [widget.sourceId] stayed put: the known tracks belong to a
+    // different source now, so the favourite filter resets.
+    if (oldWidget.subtitleGateInputs?.effectiveSourceId !=
+        widget.subtitleGateInputs?.effectiveSourceId) {
+      _subtitleVisit.onlyFavourite = false;
+      _subtitleMatrix = null;
+    }
     if (oldWidget.currentSeason != widget.currentSeason ||
         oldWidget.query != widget.query ||
         oldWidget.seasonEps.length != widget.seasonEps.length) {
+      // A season change also drops the favourite filter: it was
+      // chosen against the old season's known rows.
+      if (oldWidget.currentSeason != widget.currentSeason) {
+        _subtitleVisit.onlyFavourite = false;
+      }
       _subtitleMatrix = null;
       _rangeIndex = _initialRange();
     } else {
@@ -579,6 +592,8 @@ class TvEpisodeListState extends State<TvEpisodeList> {
                 .setFavourite(
                   code,
                   stillActive: () => mounted,
+                  gateStillOpen: () =>
+                      detailSubtitleGateStillOpen(widget.subtitleGateInputs),
                   onChanged: () {
                     if (!mounted) return;
                     setState(() => _rangeIndex = 0);
