@@ -606,13 +606,12 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         .then((e) {
           if (!mounted) return;
           final p = e?.progress;
-          // A lower/reset count is recorded too, not just growth.
-          if (p != null) {
-            context.read<DetailCubit>().noteProgress(p);
-          }
+          // A lower/reset count is recorded too, not just growth; a
+          // removed tracker entry (null) clears the cached count.
+          context.read<DetailCubit>().noteProgress(p);
           setState(() {
             _tracked = e?.onList ?? false;
-            if (p != null) _trackerProgress = p;
+            _trackerProgress = p;
           });
         });
   }

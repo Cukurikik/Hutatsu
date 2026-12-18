@@ -87,16 +87,32 @@ class DetailOfflineGate {
 const Set<String> _adultGenres = {
   'hentai',
   'adult',
+  'adultonly',
+  'adultsonly',
   'nsfw',
   '18+',
+  'r18',
+  'r18+',
   'erotica',
   'erotic',
   'porn',
   'pornographic',
+  'pornography',
+  'mature',
+  'mature18+',
+  'maturecontent',
+  'xxx',
+  'xrated',
 };
 
-bool _isAdultGenre(String genre) =>
-    _adultGenres.contains(genre.trim().toLowerCase().replaceAll(' ', ''));
+bool _isAdultGenre(String genre) => _adultGenres.contains(
+  genre
+      .trim()
+      .toLowerCase()
+      .replaceAll(' ', '')
+      .replaceAll('-', '')
+      .replaceAll('_', ''),
+);
 
 /// Adult classification for cache purposes. The tapped row's flag and the
 /// source's own NSFW flag count too: a source that drops `isAdult` on the
@@ -139,6 +155,7 @@ class DetailOfflineSnapshot {
     required this.selectedSeason,
     required this.adult,
     this.progress,
+    this.identity = '',
   });
 
   final MediaDetail detail;
@@ -151,6 +168,12 @@ class DetailOfflineSnapshot {
   /// Local resume/read progress lives in its own stores and is already
   /// readable offline; this covers the tracker count, which is not.
   final int? progress;
+
+  /// Identity the snapshot was read under. The screen re-gates against
+  /// this before showing it: a flip between the cache read and the paint
+  /// must not display one identity's snapshot under another. Empty (a
+  /// hand-built snapshot) never matches a live identity — fail-closed.
+  final String identity;
 
   Duration ageAt(DateTime now) => now.difference(savedAt);
 }
@@ -229,14 +252,62 @@ class DetailOfflineCache {
 
   /// Serializes persists inside this instance: enrichment, progress and
   /// season writes race each other, and an older payload landing last
-  /// must not overwrite a newer one (the stamp check in [write] is the
-  /// second wall, across instances).
+  /// must not overwrite a newer one. Across instances (every Detail
+  /// cubit builds its own cache over the same Hive box) the atomic
+  /// stamp claim below is the wall — a global queue would let one
+  /// stuck store write block every later persist in the app.
   Future<void> _persistChain = Future<void>.value();
 
   Future<T> _serialized<T>(Future<T> Function() body) {
     final run = _persistChain.then((_) => body());
     _persistChain = run.then<void>((_) {}, onError: (_) {});
     return run;
+  }
+
+  /// Newest payload claimed per key, across all cache instances. The
+  /// claim is taken synchronously (no await between check and claim),
+  /// so it is atomic in Dart's single isolate: a payload older than
+  /// the claim never writes, and a payload that lands after a newer
+  /// claim restores the newer encoded payload instead of leaving its
+  /// own stale bytes on disk. Bounded; evicting the oldest claims only
+  /// reopens the race for keys idle long enough to fall out.
+  static final Map<String, ({int stampMs, String encoded})> _latestClaim =
+      {};
+
+  /// Claims are scoped to the underlying box: Hive-backed instances
+  /// share one scope, an injected store is its own scope.
+  String _claimKey(String key) => _store is HiveDetailOfflineStore
+      ? 'hive|$key'
+      : '${identityHashCode(_store)}|$key';
+
+  void _claim(String key, int stampMs, String encoded) {
+    final claimKey = _claimKey(key);
+    _latestClaim.remove(claimKey);
+    _latestClaim[claimKey] = (stampMs: stampMs, encoded: encoded);
+    while (_latestClaim.length > 1000) {
+      _latestClaim.remove(_latestClaim.keys.first);
+    }
+  }
+
+  /// After writing a payload stamped [stampMs] under [key], restore a
+  /// newer claimed payload if one was claimed while our write was in
+  /// flight (it may have landed and been overwritten by us). Returns
+  /// whether we were superseded.
+  Future<bool> _restoreIfSuperseded(String key, int stampMs) async {
+    var superseded = false;
+    while (true) {
+      final latest = _latestClaim[_claimKey(key)];
+      if (latest == null || latest.stampMs <= stampMs) return superseded;
+      superseded = true;
+      final existing = await _store.read(key);
+      if (existing != null && _savedAtMsOf(existing) >= latest.stampMs) {
+        return superseded;
+      }
+      await _store.write(key, latest.encoded);
+      if (_latestClaim[_claimKey(key)]?.stampMs == latest.stampMs) {
+        return superseded;
+      }
+    }
   }
 
   static String _urlHash(String url) =>
@@ -278,7 +349,7 @@ class DetailOfflineCache {
       final key = _key(g.identity, sourceId, url, category);
       final raw = await _store.read(key);
       if (raw == null) return null;
-      final snap = _decode(raw, sourceId, url, category);
+      final snap = _decode(raw, sourceId, url, category, g.identity);
       if (snap == null) {
         await _store.delete(key);
         return null;
@@ -313,19 +384,33 @@ class DetailOfflineCache {
     bool? sourceAdult,
     int? progress,
     DateTime? savedAt,
+    String? expectedIdentity,
   }) {
     return _serialized(() async {
       try {
         final g0 = gate;
         if (g0.profileLoaded) await _purgeLegacy();
         final srcId = keySourceId ?? detail.sourceId;
-        final srcAdult = sourceAdult ?? _sourceIsAdult(srcId);
+        // Both spellings of the source are checked: keySourceId='' (the
+        // title was opened without a source id) must not skip the NSFW
+        // check for detail.sourceId, the source that served it. An
+        // explicit sourceAdult:false cannot downgrade a flagged source.
+        final srcAdult =
+            (sourceAdult ?? false) ||
+            _sourceIsAdult(srcId) ||
+            _sourceIsAdult(detail.sourceId);
         final adult = detailOfflineIsAdult(
           detail,
           seedAdult: seedAdult,
           sourceAdult: srcAdult,
         );
         final g = gate;
+        // Bound to the identity the fetch started under: a flip while
+        // the fetch (or this queued persist) was in flight must not
+        // write the content into the new identity's bucket.
+        if (expectedIdentity != null && g.identity != expectedIdentity) {
+          return false;
+        }
         if (!g.allows(adult: adult)) return false;
         // A fetch stamp ahead of the clock (clock moved back between
         // fetch and persist) would decode as corrupt; clamp to now.
@@ -345,15 +430,22 @@ class DetailOfflineCache {
         );
         if (utf8.encode(encoded).length > maxEntryBytes) return false;
         final key = _key(g.identity, srcId, keyUrl ?? detail.url, category);
-        // An older payload must not overwrite a newer snapshot (raced
-        // persists, a slow enrichment landing after a refresh).
+        final stampMs = stamp.millisecondsSinceEpoch;
+        // Atomic stamp claim across instances: an older payload must
+        // not overwrite a newer snapshot (raced persists, a slow
+        // enrichment landing after a refresh), even when the newer
+        // payload has claimed but not yet landed.
+        final claimed = _latestClaim[_claimKey(key)];
+        if (claimed != null && claimed.stampMs > stampMs) return false;
+        _claim(key, stampMs, encoded);
         final existing = await _store.read(key);
-        if (existing != null &&
-            _savedAtMsOf(existing) > stamp.millisecondsSinceEpoch) {
+        if (existing != null && _savedAtMsOf(existing) > stampMs) {
           return false;
         }
         await _store.write(key, encoded);
-        await _evict(keepKey: key);
+        if (await _restoreIfSuperseded(key, stampMs)) return false;
+        final kept = await _evict(keepKey: key);
+        if (!kept) return false;
         // Re-gate after the awaits: a profile/Kids/incognito/NSFW flip
         // mid-write must not leave this entry behind for the next read.
         final g2 = gate;
@@ -378,13 +470,42 @@ class DetailOfflineCache {
     required String category,
     int? selectedSeason,
     int? progress,
+    bool clearProgress = false,
   }) async {
     try {
+      // Identity of origin, captured before the read: the update may sit
+      // in the persist queue while the profile/Kids/incognito/NSFW gate
+      // flips, and writing then would file this identity's snapshot
+      // under the new identity's key.
+      final originIdentity = gate.identity;
       final snap = await read(sourceId: sourceId, url: url, category: category);
       if (snap == null) return;
       await _serialized(() async {
+        final key = _key(originIdentity, sourceId, url, category);
         final g = gate;
-        if (!g.allows(adult: snap.adult)) return;
+        if (g.identity != originIdentity || !g.allows(adult: snap.adult)) {
+          // Flip while queued: cancel, and delete the origin entry
+          // rather than leave it written under a gate that just closed
+          // (same fail-closed shape as a flip mid-write). Only the exact
+          // snapshot we read is deleted — a newer entry that replaced
+          // it while we queued is not ours to remove.
+          final existing = await _store.read(key);
+          if (existing != null &&
+              _savedAtMsOf(existing) == snap.savedAt.millisecondsSinceEpoch) {
+            await _store.delete(key);
+          }
+          return;
+        }
+        // A newer snapshot landed (or claimed) while we queued: our
+        // stale copy must not overwrite it with only the progress
+        // field moved.
+        final snapStampMs = snap.savedAt.millisecondsSinceEpoch;
+        final claimed = _latestClaim[_claimKey(key)];
+        if (claimed != null && claimed.stampMs > snapStampMs) return;
+        final existing = await _store.read(key);
+        if (existing != null && _savedAtMsOf(existing) > snapStampMs) {
+          return;
+        }
         final encoded = _encode(
           detail: snap.detail,
           category: category,
@@ -395,7 +516,9 @@ class DetailOfflineCache {
           // a progress-only rewrite.
           seedAdult: snap.adult,
           sourceAdult: snap.adult,
-          progress: progress == null
+          progress: clearProgress
+              ? null
+              : progress == null
               ? snap.progress
               : (progress < 0 ? 0 : progress),
           savedAt: snap.savedAt,
@@ -403,10 +526,13 @@ class DetailOfflineCache {
           keyUrl: url,
         );
         if (utf8.encode(encoded).length > maxEntryBytes) return;
-        final key = _key(g.identity, sourceId, url, category);
+        // Same stamp, newer progress: refresh the claim so a superseded
+        // older write restores this version, not the pre-progress one.
+        _claim(key, snapStampMs, encoded);
         await _store.write(key, encoded);
+        if (await _restoreIfSuperseded(key, snapStampMs)) return;
         final g2 = gate;
-        if (g2.identity != g.identity || !g2.allows(adult: snap.adult)) {
+        if (g2.identity != originIdentity || !g2.allows(adult: snap.adult)) {
           await _store.delete(key);
         }
       });
@@ -420,7 +546,11 @@ class DetailOfflineCache {
   /// Future-stamped, expired and unparseable entries are deleted outright
   /// — their stamps cannot be honestly labelled or ordered. Key bytes
   /// count toward the total cap.
-  Future<void> _evict({required String keepKey}) async {
+  /// Returns whether [keepKey] survived: eviction is strictly
+  /// oldest-first, so a just-written entry carrying an old fetch stamp
+  /// is itself the eviction candidate — newer entries are never
+  /// sacrificed to keep the oldest one.
+  Future<bool> _evict({required String keepKey}) async {
     final all = await _store.readAll();
     final nowMs = _now().millisecondsSinceEpoch;
     final futureLimitMs = nowMs + const Duration(minutes: 5).inMilliseconds;
@@ -435,7 +565,7 @@ class DetailOfflineCache {
           savedAtMs <= 0 ||
           savedAtMs > futureLimitMs ||
           savedAtMs < oldestLimitMs) {
-        if (e.key != keepKey) await _store.delete(e.key);
+        await _store.delete(e.key);
         continue;
       }
       final bytes =
@@ -444,18 +574,22 @@ class DetailOfflineCache {
           .putIfAbsent(parts[1], () => [])
           .add((key: e.key, bytes: bytes, savedAtMs: savedAtMs));
     }
+    var keepSurvives = false;
     for (final entries in byIdentity.values) {
       entries.sort((a, b) => a.savedAtMs.compareTo(b.savedAtMs));
       var count = entries.length;
       var total = entries.fold<int>(0, (sum, e) => sum + e.bytes);
       for (final e in entries) {
-        if (count <= maxEntries && total <= maxTotalBytes) break;
-        if (e.key == keepKey) continue;
+        if (count <= maxEntries && total <= maxTotalBytes) {
+          if (e.key == keepKey) keepSurvives = true;
+          continue;
+        }
         await _store.delete(e.key);
         count--;
         total -= e.bytes;
       }
     }
+    return keepSurvives;
   }
 
   int _savedAtMsOf(String raw) {
@@ -526,6 +660,7 @@ class DetailOfflineCache {
     String sourceId,
     String url,
     String category,
+    String identity,
   ) {
     final Object? decoded;
     try {
@@ -603,7 +738,13 @@ class DetailOfflineCache {
         detailOfflineIsAdult(
           detail,
           seedAdult: seedAdult,
-          sourceAdult: sourceAdult || _sourceIsAdult(sourceId),
+          // The detail's own source counts too: an entry keyed under ''
+          // (opened without a source id) must not skip the NSFW check
+          // for the source that actually served it.
+          sourceAdult:
+              sourceAdult ||
+              _sourceIsAdult(sourceId) ||
+              _sourceIsAdult(detail.sourceId),
         );
     return DetailOfflineSnapshot(
       detail: detail,
@@ -612,6 +753,7 @@ class DetailOfflineCache {
       selectedSeason: season,
       adult: effectiveAdult,
       progress: progress as int?,
+      identity: identity,
     );
   }
 
@@ -636,34 +778,46 @@ class DetailOfflineCache {
 }
 
 final _credentialKey = RegExp(
-  r'(token|secret|password|passwd|credential|authorization|cookie|api[_-]?key|access[_-]?key|private[_-]?key|session|bearer|jwt|signature)',
+  r'(token|secret|password|passwd|credential|authorization|cookie|api[_-]?key|access[_-]?key|private[_-]?key|key[_-]?pair|hdntl|hdnea|hdnts|session|bearer|jwt|signature|signed[_-]?url)',
   caseSensitive: false,
 );
 
 /// Query/matrix parameter names that authenticate or sign a URL, compared
-/// normalized (lower-case, `-`→`_`, trailing `[]` dropped, so `token[]`
-/// and `auth-token` count). Prefixes cover the cloud signers.
+/// normalized (camelCase split, lower-case, `-`/`.`→`_`, trailing `[]`
+/// dropped, so `accessToken`, `auth-token` and `token[]` all count).
+/// Prefixes cover the cloud signers; suffixes cover the long tail of
+/// `*_token` / `*_secret` / `*_signature` spellings.
 const Set<String> _signedParams = {
   'token',
   'auth_token',
   'access_token',
   'refresh_token',
   'id_token',
+  'session_token',
   'jwt',
   'sign',
   'signature',
   'sig',
   'exp',
   'expires',
+  'expires_at',
   'expiry',
+  'expiration',
   'policy',
   'auth',
+  'auth_key',
   'key',
   'api_key',
   'apikey',
+  'access_key',
+  'access_key_id',
+  'aws_access_key_id',
+  'secret_key',
+  'key_pair_id',
   'password',
   'passwd',
   'secret',
+  'client_secret',
   'session',
   'sessionid',
   'cookie',
@@ -671,16 +825,50 @@ const Set<String> _signedParams = {
   'credential',
   'credentials',
   'hmac',
+  'hash',
+  'digest',
+  'csrf',
+  'token_id',
+  'session_id',
+  'auth_id',
+  'access_id',
+  'key_id',
+  'code_verifier',
+  'code_challenge',
+  'otp',
   'hdnea',
+  'hdntl',
   'hdnts',
 };
 
 bool _isSignedParam(String name) {
-  var n = name.trim().toLowerCase().replaceAll('-', '_');
+  // camelCase → snake_case before lower-casing: accessToken must land on
+  // access_token, Key-Pair-Id on key_pair_id.
+  var n = name
+      .trim()
+      // Acronym boundary first: AWSAccessKeyId → AWS_Access_Key_Id.
+      .replaceAllMapped(
+        RegExp(r'([A-Z]+)([A-Z][a-z])'),
+        (m) => '${m.group(1)}_${m.group(2)}',
+      )
+      .replaceAllMapped(
+        RegExp(r'(?<=[a-z0-9])(?=[A-Z])'),
+        (_) => '_',
+      )
+      .toLowerCase()
+      .replaceAll('-', '_')
+      .replaceAll('.', '_');
   if (n.endsWith('[]')) n = n.substring(0, n.length - 2);
   return _signedParams.contains(n) ||
       n.startsWith('x_amz_') ||
-      n.startsWith('x_goog_');
+      n.startsWith('x_goog_') ||
+      n.startsWith('x_oss_') ||
+      n.endsWith('_token') ||
+      n.endsWith('_secret') ||
+      n.endsWith('_signature') ||
+      n.endsWith('_credential') ||
+      n.endsWith('_credentials') ||
+      n.endsWith('_key');
 }
 
 /// Playable-stream extensions. A URL ending in one of these is never
@@ -708,8 +896,32 @@ const List<String> _streamExtensions = [
 ];
 
 bool _isStreamPath(String path) {
-  final p = path.toLowerCase();
+  // Trailing slashes do not launder a stream: /live.m3u8/ is still one.
+  var p = path.toLowerCase();
+  while (p.endsWith('/')) {
+    p = p.substring(0, p.length - 1);
+  }
   return _streamExtensions.any(p.endsWith);
+}
+
+/// Whether a query VALUE smuggles a stream (`?file=video.mp4`,
+/// `?url=https://cdn.example/live.m3u8`, percent-encoded or not).
+bool _valueIsStream(String value) {
+  var v = value;
+  for (var i = 0; i < 2; i++) {
+    try {
+      final decoded = Uri.decodeComponent(v);
+      if (decoded == v) break;
+      v = decoded;
+    } catch (_) {
+      break;
+    }
+  }
+  final lower = v.toLowerCase();
+  if (lower.startsWith('magnet:')) return true;
+  return _streamExtensions.any(
+    (ext) => RegExp('${RegExp.escape(ext)}' r'($|[/?#&])').hasMatch(lower),
+  );
 }
 
 /// Recursive sanitizer: drops credential-shaped keys anywhere in the
@@ -730,31 +942,79 @@ Object? _sanitize(Object? value) {
   return value;
 }
 
-final _embeddedUrl = RegExp(r'(?:https?://|magnet:)\S+', caseSensitive: false);
+/// Embedded links in prose: absolute, protocol-relative and magnet
+/// (any case), plus bare relative stream paths.
+final _embeddedUrl = RegExp(
+  r'(?:https?://|//|magnet:)\S+'
+  r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|mpd|mp4|m4v|mkv|webm|m2ts|ts|avi|mov|flv|wmv|3gp|mp3|aac|ogg|opus|flac|wav)(?:[/?#]\S*)?'
+  r'|(?:\.{1,2}/|/)[\w\-./%~]*(?:[?#]\S*)?'
+  r'|[\w\-~%]+/[\w\-./%~]*[?#]\S+',
+  caseSensitive: false,
+);
 
 String _sanitizeString(String value) {
-  final uri = Uri.tryParse(value);
-  if (uri != null && uri.hasScheme && uri.host.isNotEmpty) {
-    return _sanitizeUrl(uri);
+  final trimmed = value.trim();
+  // A single token is URL-shaped until proven prose: absolute,
+  // protocol-relative (//cdn/…), root-relative (/watch/1?token=…) and
+  // plain relative (watch/1?token=…, ../live.m3u8) all go through the
+  // same wall. Plain words survive it unchanged.
+  if (trimmed.isNotEmpty && !trimmed.contains(RegExp(r'\s'))) {
+    if (trimmed.toLowerCase().startsWith('magnet:')) return '';
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return value;
+    // Only URL-shaped tokens enter the wall. A bare title/genre/date
+    // ('Re:Zero', '18+', '2026-12-18') is prose, not an address, and
+    // rebuilding it as a Uri would corrupt it.
+    final pathPart = trimmed.split(RegExp(r'[?#]')).first;
+    final urlShaped =
+        uri.host.isNotEmpty ||
+        uri.scheme == 'http' ||
+        uri.scheme == 'https' ||
+        trimmed.startsWith('//') ||
+        trimmed.startsWith('/') ||
+        trimmed.startsWith('./') ||
+        trimmed.startsWith('../') ||
+        trimmed.contains('?') ||
+        trimmed.contains('#') ||
+        (trimmed.contains(';') && trimmed.contains('=')) ||
+        _isStreamPath(pathPart);
+    if (!urlShaped) return value;
+    return _sanitizeUrl(uri, original: trimmed);
   }
-  if (uri != null && uri.scheme == 'magnet') return '';
   // Prose (synopses, descriptions): every embedded link goes through the
   // same wall — stream links blank out, signed parameters strip.
-  if (!value.contains('://') && !value.contains('magnet:')) return value;
+  final lower = value.toLowerCase();
+  if (!lower.contains('://') &&
+      !lower.contains('magnet:') &&
+      !lower.contains('//') &&
+      !lower.contains('?') &&
+      !lower.contains('#') &&
+      !_streamExtensions.any(lower.contains)) {
+    return value;
+  }
   return value.replaceAllMapped(_embeddedUrl, (m) {
     final link = m.group(0)!;
     // Trailing sentence punctuation is not part of the link.
     final trail = RegExp(r'[).,;!?]+$').firstMatch(link);
     final core = trail == null ? link : link.substring(0, trail.start);
     final suffix = trail == null ? '' : link.substring(trail.start);
+    if (core.isEmpty) return suffix;
     final parsed = Uri.tryParse(core);
     if (parsed == null) return suffix;
-    return '${_sanitizeUrl(parsed)}$suffix';
+    return '${_sanitizeUrl(parsed, original: core)}$suffix';
   });
 }
 
-String _sanitizeUrl(Uri uri) {
-  if (uri.scheme == 'magnet') return '';
+String _sanitizeUrl(Uri uri, {required String original}) {
+  final scheme = uri.scheme.toLowerCase();
+  if (scheme == 'magnet') return '';
+  // Opaque non-hierarchical URIs (urn:, mailto:) carry no host/query to
+  // strip and are not playable addresses here.
+  if (scheme.isNotEmpty && uri.host.isEmpty && !original.contains('//')) {
+    return _isStreamPath(uri.path) ? '' : original;
+  }
+  // Streaming schemes are playable by definition, extension or not.
+  if (scheme == 'rtsp' || scheme == 'rtmp' || scheme == 'rtmps') return '';
   // Matrix parameters (`/watch;token=…/1`) ride in the path; the segment
   // before the first `;` is the address, the rest can authenticate.
   final segments = [
@@ -762,7 +1022,8 @@ String _sanitizeUrl(Uri uri) {
   ];
   final path = '/${segments.join('/')}';
   // A playable stream (or torrent magnet) is never persisted, wherever a
-  // source chose to put it — episode rows keep page URLs only.
+  // source chose to put it — episode rows keep page URLs only. Relative
+  // and protocol-relative spellings count exactly like absolute ones.
   if (_isStreamPath(path)) return '';
   // Query pairs split on `;` as well as `&`: `?a=1;token=…` is one pair
   // to Uri.queryParameters and would smuggle the token through as a value.
@@ -771,28 +1032,39 @@ String _sanitizeUrl(Uri uri) {
     if (pair.isEmpty) continue;
     final eq = pair.indexOf('=');
     final name = eq < 0 ? pair : pair.substring(0, eq);
-    if (_isSignedParam(Uri.decodeQueryComponent(name))) continue;
-    kept[Uri.decodeQueryComponent(name)] = eq < 0
+    final decodedName = Uri.decodeQueryComponent(name);
+    if (_isSignedParam(decodedName)) continue;
+    final val = eq < 0
         ? ''
         : Uri.decodeQueryComponent(pair.substring(eq + 1));
+    // `?file=video.mp4` is a stream wearing a page URL's clothes.
+    if (_valueIsStream(val)) continue;
+    kept[decodedName] = val;
   }
   final cleanPath = uri.pathSegments.isEmpty ? uri.path : path;
   if (kept.length == uri.queryParameters.length &&
       uri.userInfo.isEmpty &&
       uri.fragment.isEmpty &&
       cleanPath == uri.path &&
-      !uri.query.contains(';')) {
-    return uri.toString();
+      !uri.query.contains(';') &&
+      !_valueIsStream(uri.query)) {
+    return original;
   }
   // Built fresh rather than replace(): replace(fragment: '') leaves a
-  // trailing '#', and the fragment is exactly where tokens hide.
-  return Uri(
-    scheme: uri.scheme,
-    host: uri.host,
+  // trailing '#', and the fragment is exactly where tokens hide. A
+  // protocol-relative URL keeps its `//host` (no scheme is invented);
+  // a root-relative path keeps its leading slash.
+  final rebuilt = Uri(
+    scheme: scheme.isEmpty ? null : scheme,
+    host: uri.host.isEmpty ? null : uri.host,
     port: uri.hasPort ? uri.port : null,
     pathSegments: segments.isEmpty ? null : segments,
     queryParameters: kept.isEmpty ? null : kept,
   ).toString();
+  if (uri.host.isEmpty && uri.path.startsWith('/') && !rebuilt.startsWith('/')) {
+    return '/$rebuilt';
+  }
+  return rebuilt;
 }
 
 /// The live gate, read fresh on every cache access so a profile switch,

@@ -1037,8 +1037,12 @@ class _DetailViewState extends State<_DetailView>
           final p = e?.progress;
           final onList = e?.onList ?? false;
           if (p == null) {
+            // Tracker entry gone: clear the cached count too, or the
+            // offline snapshot keeps greying out episodes forever.
+            context.read<DetailCubit>().noteProgress(null);
             setState(() {
               _tracked = onList;
+              _trackerProgress = null;
               if (ep != null && at != null) {
                 _nextAiringEpisode = ep;
                 _nextAiringAt = at;

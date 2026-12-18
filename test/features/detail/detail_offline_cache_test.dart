@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -42,6 +43,24 @@ class _HookStore extends _MemoryStore {
   }
 }
 
+/// Store that can hold one write open, to queue persists behind it.
+class _BlockingStore extends _MemoryStore {
+  String? blockSubstring;
+  Completer<void>? block;
+  final Completer<void> started = Completer<void>();
+  @override
+  Future<void> write(String key, String value) async {
+    final b = block;
+    if (b != null &&
+        blockSubstring != null &&
+        value.contains(blockSubstring!)) {
+      if (!started.isCompleted) started.complete();
+      await b.future;
+    }
+    await super.write(key, value);
+  }
+}
+
 /// Repo that paints a partial, then fails.
 class _PartialThenFailRepo extends _Repo {
   _PartialThenFailRepo() : super((_) async => throw Exception('unused'));
@@ -54,6 +73,41 @@ class _PartialThenFailRepo extends _Repo {
     bool Function()? abandoned,
   }) async {
     onPartial?.call(_detail(title: 'Partial'));
+    throw Exception('network died mid-fetch');
+  }
+}
+
+/// Repo that paints a partial, waits, then lands the full detail.
+class _PartialThenFullRepo extends _Repo {
+  _PartialThenFullRepo(this.release) : super((_) async => throw Exception('unused'));
+  final Completer<MediaDetail> release;
+  @override
+  Future<MediaDetail> detail(
+    WebUrl url, {
+    String category = 'sub',
+    SourceId? sourceId,
+    void Function(MediaDetail partial)? onPartial,
+    bool Function()? abandoned,
+  }) async {
+    onPartial?.call(_detail(title: 'Partial'));
+    return release.future;
+  }
+}
+
+/// Repo that paints a partial, runs [onFlip], then fails.
+class _PartialFlipFailRepo extends _Repo {
+  _PartialFlipFailRepo(this.onFlip) : super((_) async => throw Exception('unused'));
+  final void Function() onFlip;
+  @override
+  Future<MediaDetail> detail(
+    WebUrl url, {
+    String category = 'sub',
+    SourceId? sourceId,
+    void Function(MediaDetail partial)? onPartial,
+    bool Function()? abandoned,
+  }) async {
+    onPartial?.call(_detail(title: 'Partial'));
+    onFlip();
     throw Exception('network died mid-fetch');
   }
 }
@@ -79,12 +133,13 @@ MediaDetail _detail({
   bool adult = false,
   List<String> genres = const ['Action'],
   String url = 'https://src.example/show/1',
+  String sourceId = 'src',
 }) => MediaDetail(
   id: const EntityId('t1'),
   title: title,
   url: WebUrl(url),
   type: ProviderType.anime,
-  sourceId: const SourceId('src'),
+  sourceId: SourceId(sourceId),
   genres: genres,
   isAdult: adult,
   cover: const ImageUrl('https://img.example/c.jpg?token=sekret&w=400'),
@@ -532,6 +587,439 @@ void main() {
       expect(offline.state.detail!.title, 'Some Title');
       await offline.close();
     });
+
+    test('HIGH-C: flip during fetch, snapshot not restored under new gate',
+        () async {
+      await cache.write(
+        detail: _detail(title: 'Cached'),
+        category: 'sub',
+        selectedSeason: 1,
+      );
+      final c = DetailCubit(
+        repo: _PartialFlipFailRepo(
+          () => gate = _gate(identity: 'other:adult'),
+        ),
+        url: const WebUrl('https://src.example/show/1'),
+        sourceId: const SourceId('src'),
+        prefs: _Prefs(),
+        offlineCache: cache,
+      );
+      await c.load();
+      expect(c.state.showingOfflineCache, isFalse);
+      expect(c.state.offlineSavedAt, isNull);
+      expect(c.state.status, DetailStatus.error);
+      await c.close();
+
+      // Adult snapshot + NSFW flip during the fetch: same refusal.
+      gate = _gate();
+      store.map.clear();
+      await cache.write(
+        detail: _detail(title: 'CachedAdult', adult: true),
+        category: 'sub',
+        selectedSeason: 1,
+      );
+      final c2 = DetailCubit(
+        repo: _PartialFlipFailRepo(() => gate = _gate(nsfw: false)),
+        url: const WebUrl('https://src.example/show/1'),
+        sourceId: const SourceId('src'),
+        prefs: _Prefs(),
+        offlineCache: cache,
+      );
+      await c2.load();
+      expect(c2.state.showingOfflineCache, isFalse);
+      expect(c2.state.detail?.title, isNot('CachedAdult'));
+      await c2.close();
+    });
+
+    test('MEDIUM1: identity flip mid-fetch writes no other bucket',
+        () async {
+      final c = cubit((_) async {
+        gate = _gate(identity: 'other:adult');
+        return _detail();
+      });
+      await c.load();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(store.map, isEmpty);
+      await c.close();
+    });
+
+    test('MEDIUM5: partial paint never overwrites the disk snapshot',
+        () async {
+      await cache.write(
+        detail: _detail(title: 'Cached'),
+        category: 'sub',
+        selectedSeason: 1,
+        progress: 1,
+      );
+      final release = Completer<MediaDetail>();
+      final c = DetailCubit(
+        repo: _PartialThenFullRepo(release),
+        url: const WebUrl('https://src.example/show/1'),
+        sourceId: const SourceId('src'),
+        prefs: _Prefs(),
+        offlineCache: cache,
+      );
+      final loading = c.load();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(c.state.detail!.title, 'Partial');
+      // Season + tracker progress landing during the partial paint must
+      // not persist the partial over the complete snapshot.
+      c.selectSeason(2);
+      c.noteProgress(5);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      var snap = await read();
+      expect(snap!.detail.title, 'Cached');
+      expect(snap.selectedSeason, 1);
+      expect(snap.progress, 1);
+      release.complete(_detail(title: 'Full'));
+      await loading;
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      snap = await read();
+      expect(snap!.detail.title, 'Full');
+      expect(snap.selectedSeason, 2);
+      expect(snap.progress, 5);
+      await c.close();
+    });
+
+    test('MEDIUM6: noteProgress(null) clears state and disk', () async {
+      final c = cubit((_) async => _detail());
+      await c.load();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      c.noteProgress(7);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect((await read())!.progress, 7);
+      c.noteProgress(null);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(c.state.cachedProgress, isNull);
+      expect((await read())!.progress, isNull);
+      await c.close();
+    });
+  });
+
+
+  test('HIGH-A: detail.sourceId NSFW counts even when keySourceId is empty',
+      () async {
+    final nsfwCache = DetailOfflineCache(
+      store: store,
+      gate: () => gate,
+      now: () => now,
+      sourceIsAdult: (id) => id == 'nsfw-src',
+    );
+    final detail = _detail(sourceId: 'nsfw-src');
+    gate = _gate(kids: true);
+    expect(
+      await nsfwCache.write(
+        detail: detail,
+        category: 'sub',
+        selectedSeason: 1,
+        keySourceId: '',
+      ),
+      isFalse,
+    );
+    expect(store.map, isEmpty);
+    gate = _gate();
+    expect(
+      await nsfwCache.write(
+        detail: detail,
+        category: 'sub',
+        selectedSeason: 1,
+        keySourceId: '',
+      ),
+      isTrue,
+    );
+    final snap = await nsfwCache.read(
+      sourceId: '',
+      url: 'https://src.example/show/1',
+      category: 'sub',
+    );
+    expect(snap!.adult, isTrue);
+    // Decode side: written clean, source flagged afterwards, keyed ''.
+    store.map.clear();
+    await cache.write(
+      detail: detail,
+      category: 'sub',
+      selectedSeason: 1,
+      keySourceId: '',
+    );
+    gate = _gate(kids: true);
+    expect(
+      await nsfwCache.read(
+        sourceId: '',
+        url: 'https://src.example/show/1',
+        category: 'sub',
+      ),
+      isNull,
+    );
+  });
+
+  test('HIGH-B: updateProgress flip while queued cancels and deletes',
+      () async {
+    final blocking = _BlockingStore();
+    final c = DetailOfflineCache(
+      store: blocking,
+      gate: () => gate,
+      now: () => now,
+    );
+    await c.write(
+      detail: _detail(),
+      category: 'sub',
+      selectedSeason: 1,
+      progress: 1,
+    );
+    expect(blocking.map.length, 1);
+    blocking.blockSubstring = 'Blocker';
+    blocking.block = Completer<void>();
+    final blocker = c.write(
+      detail: _detail(title: 'Blocker', url: 'https://src.example/show/2'),
+      category: 'sub',
+      selectedSeason: 1,
+    );
+    await blocking.started.future;
+    final update = c.updateProgress(
+      sourceId: 'src',
+      url: 'https://src.example/show/1',
+      category: 'sub',
+      progress: 9,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    gate = _gate(identity: 'other:adult');
+    blocking.block!.complete();
+    await blocker;
+    await update;
+    // Nothing filed under the new identity, origin entry deleted.
+    expect(blocking.map, isEmpty);
+  });
+
+  test('HIGH-D: sanitizer relative/protocol-relative/magnet/camelCase/file=',
+      () async {
+    final detail = _detail(title: 'Re:Zero', genres: const ['Sci-Fi'])
+        .copyWith(
+      cover: const ImageUrl('//img.example/c.jpg?accessToken=sekret&w=400'),
+      description: 'see MAGNET:?xt=urn:sekret and '
+          '//cdn.example/live.m3u8?token=sekret and '
+          '/rel/v.mp4?token=sekret and '
+          '/watch/9?accessToken=sekret&page=9 and '
+          'watch/10?AWSAccessKeyId=sekret&page=10 end',
+      episodes: [
+        const Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('//cdn.example/live.m3u8/?token=sekret'),
+        ),
+        const Episode(
+          id: EntityId('e2'),
+          title: 'Episode 2',
+          number: 2,
+          url: WebUrl(
+            '/watch/1?accessToken=sekret&authToken=sekret'
+            '&Key-Pair-Id=sekret&hdntl=sekret&sessionToken=sekret'
+            '&clientSecret=sekret&x-oss-signature=sekret&page=2',
+          ),
+        ),
+        const Episode(
+          id: EntityId('e3'),
+          title: 'Episode 3',
+          number: 3,
+          url: WebUrl('watch/2?file=video.mp4&page=3'),
+        ),
+        const Episode(
+          id: EntityId('e4'),
+          title: 'Episode 4',
+          number: 4,
+          url: WebUrl('../live.m3u8/'),
+        ),
+        const Episode(
+          id: EntityId('e5'),
+          title: 'Episode 5',
+          number: 5,
+          url: WebUrl(
+            'https://src.example/watch/3'
+            '?file=https%3A%2F%2Fcdn.example%2Fv.mp4%3Ftoken%3Dsekret&page=4',
+          ),
+        ),
+        const Episode(
+          id: EntityId('e6'),
+          title: 'Episode 6',
+          number: 6,
+          url: WebUrl('rtsp://cdn.example/live?token=sekret'),
+        ),
+      ],
+    );
+    await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+    final raw = store.map.values.single;
+    for (final bad in [
+      'sekret',
+      'accessToken',
+      'authToken',
+      'Key-Pair-Id',
+      'hdntl',
+      'sessionToken',
+      'clientSecret',
+      '.m3u8',
+      '.mp4',
+      'MAGNET',
+      'magnet:',
+      'rtsp',
+    ]) {
+      expect(raw.contains(bad), isFalse, reason: bad);
+    }
+    final snap = await read();
+    expect(snap!.detail.title, 'Re:Zero');
+    expect(snap.detail.genres, ['Sci-Fi']);
+    expect(snap.detail.cover, '//img.example/c.jpg?w=400');
+    expect(snap.detail.episodes[0].url, isEmpty);
+    expect(snap.detail.episodes[1].url, '/watch/1?page=2');
+    expect(snap.detail.episodes[2].url, 'watch/2?page=3');
+    expect(snap.detail.episodes[3].url, isEmpty);
+    expect(snap.detail.episodes[4].url, contains('page=4'));
+    expect(snap.detail.episodes[5].url, isEmpty);
+    expect(snap.detail.description, contains('/watch/9?page=9'));
+    expect(snap.detail.description, contains('watch/10?page=10'));
+  });
+
+  test('MEDIUM2: eviction never sacrifices newer for oldest keepKey',
+      () async {
+    final capped = DetailOfflineCache(
+      store: store,
+      gate: () => gate,
+      now: () => now,
+      maxEntries: 2,
+    );
+    now = now.add(const Duration(minutes: 2));
+    await capped.write(
+      detail: _detail(title: 'NewerA', url: 'https://src.example/show/2'),
+      category: 'sub',
+      selectedSeason: 1,
+    );
+    now = now.add(const Duration(minutes: 1));
+    await capped.write(
+      detail: _detail(title: 'NewerB', url: 'https://src.example/show/3'),
+      category: 'sub',
+      selectedSeason: 1,
+    );
+    // Just-written entry carries the oldest fetch stamp: it is the
+    // eviction candidate, not the newer entries.
+    final kept = await capped.write(
+      detail: _detail(title: 'Oldest', url: 'https://src.example/show/1'),
+      category: 'sub',
+      selectedSeason: 1,
+      savedAt: DateTime(2026, 12, 18, 11),
+    );
+    expect(kept, isFalse);
+    expect(store.map.length, 2);
+    for (final i in [2, 3]) {
+      final snap = await capped.read(
+        sourceId: 'src',
+        url: 'https://src.example/show/$i',
+        category: 'sub',
+      );
+      expect(snap, isNotNull, reason: 'show/$i');
+    }
+    expect(await read(), isNull);
+  });
+
+  test('MEDIUM3: cross-instance race, older payload cannot overwrite newer',
+      () async {
+    final blocking = _BlockingStore();
+    final a = DetailOfflineCache(
+      store: blocking,
+      gate: () => gate,
+      now: () => now,
+    );
+    final b = DetailOfflineCache(
+      store: blocking,
+      gate: () => gate,
+      now: () => now,
+    );
+    blocking.blockSubstring = 'OldPayload';
+    blocking.block = Completer<void>();
+    final oldWrite = a.write(
+      detail: _detail(title: 'OldPayload'),
+      category: 'sub',
+      selectedSeason: 1,
+      savedAt: now.subtract(const Duration(hours: 1)),
+    );
+    await blocking.started.future;
+    final newWrite = b.write(
+      detail: _detail(title: 'NewPayload'),
+      category: 'sub',
+      selectedSeason: 1,
+      savedAt: now,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    blocking.block!.complete();
+    await oldWrite;
+    await newWrite;
+    final snap = await b.read(
+      sourceId: 'src',
+      url: 'https://src.example/show/1',
+      category: 'sub',
+    );
+    expect(snap!.detail.title, 'NewPayload');
+  });
+
+  test('MEDIUM6/7: clearProgress and adult genre variants', () async {
+    await cache.write(
+      detail: _detail(),
+      category: 'sub',
+      selectedSeason: 1,
+      progress: 7,
+    );
+    await cache.updateProgress(
+      sourceId: 'src',
+      url: 'https://src.example/show/1',
+      category: 'sub',
+      clearProgress: true,
+    );
+    final snap = await read();
+    expect(snap!.progress, isNull);
+    expect(snap.savedAt, now);
+
+    gate = _gate(kids: true);
+    for (final genre in [
+      'Pornography',
+      'R18',
+      'R-18',
+      'R18+',
+      'Mature',
+      'XXX',
+      'X-Rated',
+      'Adults Only',
+      'Mature Content',
+    ]) {
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+  });
+
+  test('MEDIUM1: write bound to expectedIdentity', () async {
+    expect(
+      await cache.write(
+        detail: _detail(),
+        category: 'sub',
+        selectedSeason: 1,
+        expectedIdentity: 'someone:else',
+      ),
+      isFalse,
+    );
+    expect(store.map, isEmpty);
+    expect(
+      await cache.write(
+        detail: _detail(),
+        category: 'sub',
+        selectedSeason: 1,
+        expectedIdentity: 'owner:adult',
+      ),
+      isTrue,
+    );
   });
 
   test('age label buckets', () {
@@ -875,7 +1363,17 @@ void main() {
     ).readAsStringSync();
     for (final xml in [backup, extraction]) {
       expect(xml, contains('app_flutter/detail_offline_cache.hive'));
+      // The quarantined corrupt box carries the same snapshots.
+      expect(
+        xml,
+        contains('app_flutter/detail_offline_cache.hive.corrupt'),
+      );
     }
+    // Both extraction sections (cloud + device transfer) exclude it.
+    expect(
+      'detail_offline_cache.hive.corrupt'.allMatches(extraction).length,
+      2,
+    );
     expect(extraction, contains('<device-transfer>'));
     expect(extraction, contains('<cloud-backup>'));
   });

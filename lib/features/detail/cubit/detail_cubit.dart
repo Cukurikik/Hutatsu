@@ -248,6 +248,16 @@ class DetailCubit extends Cubit<DetailState> {
   /// offline snapshot never looks fresher than its content.
   DateTime? _contentFetchedAt;
 
+  /// Identity the current fetch started under. Persists are bound to it:
+  /// a profile flip mid-fetch must not file the fetched content into the
+  /// new identity's cache bucket.
+  String? _contentIdentity;
+
+  /// True while a partial paint (metadata/catalogue episodes, source
+  /// match still in flight) is on screen. A partial must never persist
+  /// over the complete snapshot already on disk.
+  bool _partialPaint = false;
+
   @override
   Future<void> close() {
     IncognitoMode.notifier.removeListener(_regateOffline);
@@ -287,11 +297,25 @@ class DetailCubit extends Cubit<DetailState> {
     );
   }
 
-  void _showSnapshot(DetailOfflineSnapshot snap, {String? error}) {
-    _cacheIdentity = _offline.gate.identity;
+  /// Shows [snap] only if the live gate still belongs to the identity
+  /// the snapshot was read under and still allows its classification.
+  /// A flip between the cache read and this paint (the read, a prefs
+  /// write and the fetch all await in between) must not display one
+  /// identity's snapshot under another — and must not stamp the new
+  /// identity as the snapshot's owner, which would disarm the live
+  /// re-gate. Returns whether the snapshot is on screen.
+  bool _showSnapshot(DetailOfflineSnapshot snap, {String? error}) {
+    if (isClosed) return false;
+    final gate = _offline.gate;
+    if (gate.identity != snap.identity ||
+        !gate.allows(adult: snap.adult)) {
+      return false;
+    }
+    _cacheIdentity = snap.identity;
     _cacheAdult = snap.adult;
     _lastSnapshot = snap;
-    _lastSnapshotIdentity = _cacheIdentity;
+    _lastSnapshotIdentity = snap.identity;
+    _partialPaint = false;
     emit(
       state.copyWith(
         status: DetailStatus.success,
@@ -307,6 +331,7 @@ class DetailCubit extends Cubit<DetailState> {
         clearCloudflareUrl: true,
       ),
     );
+    return true;
   }
 
   /// Falls back to the snapshot a partial paint displaced, when the fetch
@@ -320,8 +345,7 @@ class DetailCubit extends Cubit<DetailState> {
         !gate.allows(adult: snap.adult)) {
       return false;
     }
-    _showSnapshot(snap, error: reason);
-    return true;
+    return _showSnapshot(snap, error: reason);
   }
 
   /// The cache key's source component. One spelling everywhere — read,
@@ -330,6 +354,12 @@ class DetailCubit extends Cubit<DetailState> {
   String get _cacheSourceId => _sourceId ?? '';
 
   Future<void> _persist(MediaDetail detail, {int? progress}) async {
+    // A partial paint is not the complete page: persisting it (via an
+    // enrichment patch, a season tap or tracker progress landing early)
+    // would overwrite the complete snapshot on disk with catalogue
+    // episodes and a fresher stamp. The full fetch persists on landing,
+    // carrying whatever season/progress state accumulated meanwhile.
+    if (_partialPaint) return;
     await _offline.write(
       detail: detail,
       keySourceId: _cacheSourceId,
@@ -339,19 +369,28 @@ class DetailCubit extends Cubit<DetailState> {
       seedAdult: _seedAdult,
       progress: progress ?? state.cachedProgress,
       savedAt: _contentFetchedAt,
+      expectedIdentity: _contentIdentity,
     );
   }
 
   /// Records tracker progress learned online so the offline snapshot
   /// greys out watched episodes/chapters with no network. On a cached
   /// page only the progress field moves — the save stamp stays honest.
-  void noteProgress(int progress) {
-    if (isClosed || progress < 0) return;
+  /// [progress] null means the tracker no longer has this title (entry
+  /// removed / progress gone): the cached count is cleared, not left
+  /// greying out episodes from a list entry that no longer exists.
+  void noteProgress(int? progress) {
+    if (isClosed || (progress != null && progress < 0)) return;
     // A decrease is data too: a tracker reset / rewatch / removal must
     // replace the cached count, not leave the old high-water mark
     // greying out episodes forever.
     if (progress == state.cachedProgress) return;
-    emit(state.copyWith(cachedProgress: progress));
+    emit(
+      state.copyWith(
+        cachedProgress: progress,
+        clearCachedProgress: progress == null,
+      ),
+    );
     final detail = state.detail;
     if (detail == null) return;
     if (state.showingOfflineCache) {
@@ -360,7 +399,12 @@ class DetailCubit extends Cubit<DetailState> {
         url: _url,
         category: state.category,
         progress: progress,
+        clearProgress: progress == null,
       );
+    } else if (progress == null) {
+      // _persist's null progress falls back to state, which was just
+      // cleared — so the disk snapshot loses the count too.
+      _persist(detail);
     } else {
       _persist(detail, progress: progress);
     }
@@ -435,6 +479,7 @@ class DetailCubit extends Cubit<DetailState> {
   /// Initial fetch. Emits loading then success/error for the current
   /// [DetailState.category] (the per-title remembered choice, else 'sub').
   Future<void> load() async {
+    _contentIdentity = _offline.gate.identity;
     final sw = Stopwatch()..start();
     _log(
       'load start url=$_url sourceId=${_sourceId ?? "active"} '
@@ -449,9 +494,8 @@ class DetailCubit extends Cubit<DetailState> {
       category: state.category,
     );
     if (isClosed) return;
-    if (snapshot != null) {
+    if (snapshot != null && _showSnapshot(snapshot)) {
       _log('load offline snapshot savedAt=${snapshot.savedAt}');
-      _showSnapshot(snapshot);
     } else {
       emit(
         state.copyWith(status: DetailStatus.loading, clearCloudflareUrl: true),
@@ -473,6 +517,7 @@ class DetailCubit extends Cubit<DetailState> {
             '${sw.elapsedMilliseconds}ms',
           );
           _cacheIdentity = null;
+          _partialPaint = true;
           _contentFetchedAt = _offline.clockNow();
           emit(state.copyWith(
             status: DetailStatus.success,
@@ -533,6 +578,7 @@ class DetailCubit extends Cubit<DetailState> {
       _cacheIdentity = null;
       _lastSnapshot = null;
       _lastSnapshotIdentity = null;
+      _partialPaint = false;
       _contentFetchedAt = _offline.clockNow();
       emit(state.copyWith(
         status: DetailStatus.success,
@@ -611,6 +657,7 @@ class DetailCubit extends Cubit<DetailState> {
   /// so its per-episode metadata has to be fetched again.
   Future<void> refresh({bool dropCache = true}) async {
     if (isClosed) return;
+    _contentIdentity = _offline.gate.identity;
     final revision = _latestCategory.next();
     bool stale() => isClosed || !_latestCategory.isCurrent(revision);
     final sw = Stopwatch()..start();
@@ -635,6 +682,7 @@ class DetailCubit extends Cubit<DetailState> {
             '${sw.elapsedMilliseconds}ms',
           );
           _cacheIdentity = null;
+          _partialPaint = true;
           _contentFetchedAt = _offline.clockNow();
           emit(state.copyWith(
             detail: partial.copyWith(
@@ -673,6 +721,7 @@ class DetailCubit extends Cubit<DetailState> {
       _cacheIdentity = null;
       _lastSnapshot = null;
       _lastSnapshotIdentity = null;
+      _partialPaint = false;
       _contentFetchedAt = _offline.clockNow();
       emit(
         state.copyWith(
@@ -722,8 +771,7 @@ class DetailCubit extends Cubit<DetailState> {
         category: state.category,
       );
       if (stale()) return;
-      if (snapshot != null) {
-        _showSnapshot(snapshot, error: reason);
+      if (snapshot != null && _showSnapshot(snapshot, error: reason)) {
         return;
       }
       emit(state.copyWith(error: reason, episodesLoading: false));
@@ -1067,6 +1115,7 @@ class DetailCubit extends Cubit<DetailState> {
       return true;
     }
     _switchingCategory = true;
+    final fetchIdentity = _offline.gate.identity;
     final revision = _latestCategory.next();
     bool stale() => isClosed || !_latestCategory.isCurrent(revision);
     try {
@@ -1077,6 +1126,8 @@ class DetailCubit extends Cubit<DetailState> {
       _cacheIdentity = null;
       _lastSnapshot = null;
       _lastSnapshotIdentity = null;
+      _partialPaint = false;
+      _contentIdentity = fetchIdentity;
       _contentFetchedAt = _offline.clockNow();
       emit(state.copyWith(
         category: cat,
@@ -1094,6 +1145,7 @@ class DetailCubit extends Cubit<DetailState> {
         seedAdult: _seedAdult,
         progress: state.cachedProgress,
         savedAt: _contentFetchedAt,
+        expectedIdentity: fetchIdentity,
       );
       return true;
     } catch (e, st) {
@@ -1108,10 +1160,8 @@ class DetailCubit extends Cubit<DetailState> {
         category: cat,
       );
       if (stale()) return true;
-      if (snapshot != null) {
+      if (snapshot != null && _showSnapshot(snapshot, error: 'offline')) {
         await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
-        if (stale()) return true;
-        _showSnapshot(snapshot, error: 'offline');
         return true;
       }
       return false;
