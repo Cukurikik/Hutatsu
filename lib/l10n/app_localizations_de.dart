@@ -7800,7 +7800,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get crashReportsDisclosure =>
-      'Wenn Hutatsu abstürzt oder einen schweren Fehler hat, wird ein Bericht an Google Firebase Crashlytics gesendet mit Fehler, Stacktrace, App-Version, Gerätemodell und Betriebssystem sowie statischem Kontext wie aktuellem Bildschirmnamen und Inhaltsmodus. Titel, Suchen, URLs und Konto- oder Profil-IDs werden nicht gesendet. Berichtet wird nur für ein angemeldetes Erwachsenenprofil bei ausgeschaltetem Inkognito; Gast, Kinder und Inkognito berichten nie. Schalte dies aus, um Absturzberichte auf diesem Gerät zu stoppen und nicht gesendete Berichte zu löschen; bereits gesendete Berichte können nicht zurückgeholt werden. Zum Wiedereinschalten ist ein angemeldetes Erwachsenenprofil nötig. Dieser Schalter steuert nur Absturzberichte.';
+      'Wenn Hutatsu abstürzt oder einen schweren Fehler hat, wird ein Bericht an Google Firebase Crashlytics gesendet nur mit Fehlertyp, Stacktrace, App-Version, Gerätemodell und Betriebssystem sowie statischem Kontext wie aktuellem Bildschirmnamen und Inhaltsmodus. Titel, Suchen, URLs und Konto- oder Profil-IDs werden nicht gesendet. Berichtet wird nur für ein angemeldetes Erwachsenenprofil bei ausgeschaltetem Inkognito; Gast, Kinder und Inkognito berichten nie. Schalte dies aus, um Absturzberichte auf diesem Gerät zu stoppen und nicht gesendete Berichte zu löschen; bereits gesendete Berichte können nicht zurückgeholt werden. Zum Wiedereinschalten ist ein angemeldetes Erwachsenenprofil nötig. Dieser Schalter steuert nur Absturzberichte.';
 
   @override
   String get crashReportsStatusActive => 'Aktiv — berichtet für dieses Profil';

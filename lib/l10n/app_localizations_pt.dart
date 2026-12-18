@@ -7806,7 +7806,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get crashReportsDisclosure =>
-      'Se o Hutatsu travar ou tiver um erro grave, um relatório é enviado ao Google Firebase Crashlytics com o erro, stack trace, versão do app, modelo do dispositivo e sistema, e contexto estático como o nome da tela atual e o modo de conteúdo. Títulos, pesquisas, URLs e IDs de conta ou perfil não são enviados. O envio só acontece para um perfil adulto conectado com o modo anônimo desligado; convidado, Crianças e anônimo nunca enviam. Desligue para parar os relatórios neste dispositivo e excluir os não enviados; os já enviados não podem ser retirados. Religar precisa de um perfil adulto conectado. Este interruptor controla apenas relatórios de falhas.';
+      'Se o Hutatsu travar ou tiver um erro grave, um relatório é enviado ao Google Firebase Crashlytics apenas com o tipo de erro, stack trace, versão do app, modelo do dispositivo e sistema, e contexto estático como o nome da tela atual e o modo de conteúdo. Títulos, pesquisas, URLs e IDs de conta ou perfil não são enviados. O envio só acontece para um perfil adulto conectado com o modo anônimo desligado; convidado, Crianças e anônimo nunca enviam. Desligue para parar os relatórios neste dispositivo e excluir os não enviados; os já enviados não podem ser retirados. Religar precisa de um perfil adulto conectado. Este interruptor controla apenas relatórios de falhas.';
 
   @override
   String get crashReportsStatusActive => 'Ativo — relatando para este perfil';

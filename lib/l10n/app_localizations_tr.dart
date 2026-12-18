@@ -7764,7 +7764,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get crashReportsDisclosure =>
-      'Hutatsu kilitlenirse veya ciddi bir hatayla karşılaşırsa hata, yığın izi, uygulama sürümü, cihaz modeli ve işletim sistemi ile geçerli ekran adı ve içerik modu gibi statik bağlam Google Firebase Crashlytics\'e gönderilir. Başlıklar, aramalar, URL\'ler ve hesap veya profil kimlikleri gönderilmez. Raporlama yalnızca gizli mod kapalıyken oturum açmış yetişkin profili için olur; misafir, Çocuklar ve gizli mod asla raporlamaz. Bu cihazda kilitlenme raporlarını durdurmak ve gönderilmemiş raporları silmek için bunu kapatın; gönderilmiş raporlar geri alınamaz. Yeniden açmak oturum açmış yetişkin profili gerektirir. Bu anahtar yalnızca kilitlenme raporlarını denetler.';
+      'Hutatsu kilitlenirse veya ciddi bir hatayla karşılaşırsa yalnızca hata türü, yığın izi, uygulama sürümü, cihaz modeli ve işletim sistemi ile geçerli ekran adı ve içerik modu gibi statik bağlam Google Firebase Crashlytics\'e gönderilir. Başlıklar, aramalar, URL\'ler ve hesap veya profil kimlikleri gönderilmez. Raporlama yalnızca gizli mod kapalıyken oturum açmış yetişkin profili için olur; misafir, Çocuklar ve gizli mod asla raporlamaz. Bu cihazda kilitlenme raporlarını durdurmak ve gönderilmemiş raporları silmek için bunu kapatın; gönderilmiş raporlar geri alınamaz. Yeniden açmak oturum açmış yetişkin profili gerektirir. Bu anahtar yalnızca kilitlenme raporlarını denetler.';
 
   @override
   String get crashReportsStatusActive => 'Etkin — bu profil için raporluyor';

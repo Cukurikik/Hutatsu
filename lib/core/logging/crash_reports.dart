@@ -7,7 +7,6 @@ import 'package:hive/hive.dart';
 import '../hive/safe_box.dart';
 import '../platform/apple_tv.dart';
 import '../platform/platform_info.dart';
-import 'app_logger.dart';
 
 /// Firebase Crashlytics, fail-closed (Firebase F1).
 ///
@@ -35,8 +34,11 @@ import 'app_logger.dart';
 /// Nothing identifying is ever attached: no user id, profile id,
 /// title, search query, or URL. Custom keys and breadcrumbs pass
 /// a static allowlist (see [CrashlyticsService.setKey] /
-/// [CrashlyticsService.note]), and error text is sanitized before
-/// it leaves the device. Firebase is not auth here (Supabase is),
+/// [CrashlyticsService.note]), and a recorded error contributes
+/// only its runtime type plus stack trace — never its message,
+/// which routinely embeds unquoted titles, ids, source names,
+/// UUIDs, bare domains, and slugs no sanitizer can reliably
+/// strip. Firebase is not auth here (Supabase is),
 /// and there is no Firestore/Storage involvement.
 
 /// Set by boot once `Firebase.initializeApp()` has succeeded.
@@ -130,7 +132,7 @@ abstract interface class CrashlyticsBackend {
   Future<void> setCollectionEnabled(bool enabled);
   Future<void> deleteUnsentReports();
   Future<void> recordError(
-    String sanitizedError,
+    String errorType,
     StackTrace? stack, {
     required bool fatal,
   });
@@ -150,10 +152,10 @@ class FirebaseCrashlyticsBackend implements CrashlyticsBackend {
 
   @override
   Future<void> recordError(
-    String sanitizedError,
+    String errorType,
     StackTrace? stack, {
     required bool fatal,
-  }) => _crashlytics.recordError(sanitizedError, stack, fatal: fatal);
+  }) => _crashlytics.recordError(errorType, stack, fatal: fatal);
 
   @override
   Future<void> log(String breadcrumb) => _crashlytics.log(breadcrumb);
@@ -177,32 +179,120 @@ abstract final class CrashlyticsOptOut {
 
   static bool get optedOut => notifier.value;
 
+  /// A persist that failed and is being retried on a timer. While
+  /// this is set the in-memory [notifier] is the honest session
+  /// state, but it is not yet durable — so [set] with the same
+  /// value retries instead of early-returning, and the retry
+  /// keeps running (bounded) until the choice lands on disk.
+  static bool _persistFailed = false;
+  static int _persistAttempts = 0;
+  static Timer? _persistRetryTimer;
+
+  /// Serializes persist attempts so a slow older write can never
+  /// land after a newer choice and leave disk disagreeing with
+  /// the in-memory state.
+  static Future<void> _persistQueue = Future<void>.value();
+
+  static const int _maxPersistAttempts = 6;
+
+  @visibleForTesting
+  static Duration persistRetryDelay = const Duration(seconds: 5);
+
+  /// Test seam: replaces the Hive write so a failing persist can
+  /// be simulated without corrupting a real box.
+  @visibleForTesting
+  static Future<void> Function(bool value)? persistOverrideForTest;
+
+  @visibleForTesting
+  static void resetForTest() {
+    _persistRetryTimer?.cancel();
+    _persistRetryTimer = null;
+    _persistFailed = false;
+    _persistAttempts = 0;
+    _persistQueue = Future<void>.value();
+    persistOverrideForTest = null;
+    persistRetryDelay = const Duration(seconds: 5);
+    notifier.value = true;
+  }
+
   static Future<void> init() async {
     try {
       final box = Hive.isBoxOpen(boxName)
           ? Hive.box(boxName)
           : await openBoxSafely(boxName);
+      if (quarantinedBoxes.contains(boxName)) {
+        // The box file was unreadable this launch and reopened
+        // empty, so a stored opt-out may have been lost with it.
+        // Corruption must never silently re-enable reporting:
+        // fail closed and persist the opt-out into the fresh box
+        // (retried on failure) so the next launch reads it back.
+        notifier.value = true;
+        _persistAttempts = 0;
+        await _tryPersist(true);
+        return;
+      }
       final stored = box.get(_key);
       // Fail closed: only an explicit stored `false` (or nothing
       // stored yet) means "not opted out". A wrong-typed value is
       // corruption, and corruption must not re-enable reporting.
       notifier.value = stored != null && stored != false;
+      _persistFailed = false;
     } catch (_) {
       notifier.value = true;
+      // The box could not even be opened; keep trying to make
+      // the fail-closed state durable instead of forgetting it.
+      _persistAttempts = 0;
+      unawaited(_tryPersist(true));
     }
   }
 
   static Future<void> set(bool value) async {
-    if (value == notifier.value) return;
+    if (value == notifier.value && !_persistFailed) return;
+    _persistRetryTimer?.cancel();
+    _persistRetryTimer = null;
     notifier.value = value;
+    _persistAttempts = 0;
+    await _tryPersist(value);
+  }
+
+  /// One persist attempt. On failure the in-memory choice stands
+  /// (turning the opt-out ON must take effect immediately, never
+  /// wait for disk) and a bounded scheduled retry keeps trying
+  /// to make it durable; a newer [set] supersedes the retry.
+  static Future<void> _tryPersist(bool value) {
+    final run = _persistQueue.then((_) => _persistOnce(value));
+    _persistQueue = run;
+    return run;
+  }
+
+  static Future<void> _persistOnce(bool value) async {
+    if (notifier.value != value) return; // superseded before it ran
+    _persistAttempts++;
     try {
-      final box = Hive.isBoxOpen(boxName)
-          ? Hive.box(boxName)
-          : await openBoxSafely(boxName);
-      await box.put(_key, value);
+      final override = persistOverrideForTest;
+      if (override != null) {
+        await override(value);
+      } else {
+        final box = Hive.isBoxOpen(boxName)
+            ? Hive.box(boxName)
+            : await openBoxSafely(boxName);
+        await box.put(_key, value);
+      }
+      if (notifier.value == value) {
+        _persistFailed = false;
+        _persistAttempts = 0;
+      }
     } catch (_) {
-      // The in-memory choice still applies for this session; a
-      // failed persist must not crash the settings toggle.
+      if (notifier.value != value) return; // superseded by a newer set
+      _persistFailed = true;
+      if (_persistAttempts >= _maxPersistAttempts) return;
+      _persistRetryTimer?.cancel();
+      _persistRetryTimer = Timer(
+        persistRetryDelay * _persistAttempts,
+        () {
+          if (notifier.value == value) unawaited(_tryPersist(value));
+        },
+      );
     }
   }
 }
@@ -211,11 +301,14 @@ class CrashlyticsService {
   CrashlyticsService({
     required CrashlyticsGate Function() gate,
     CrashlyticsBackend? backend,
+    Duration closeRetryDelay = const Duration(seconds: 30),
   }) : _gate = gate,
-       _backend = backend ?? FirebaseCrashlyticsBackend();
+       _backend = backend ?? FirebaseCrashlyticsBackend(),
+       _closeRetryDelay = closeRetryDelay;
 
   final CrashlyticsGate Function() _gate;
   final CrashlyticsBackend _backend;
+  final Duration _closeRetryDelay;
 
   final ValueNotifier<CrashlyticsStatus> status =
       ValueNotifier<CrashlyticsStatus>(CrashlyticsStatus.closed);
@@ -240,6 +333,14 @@ class CrashlyticsService {
   /// The disable-only close for the identity-loading state has
   /// completed; reset once identity is known either way.
   bool _unknownDisabled = false;
+
+  /// Scheduled retry of a failed disable+delete close, so a
+  /// transient SDK failure does not leave unsent reports sitting
+  /// until some unrelated sync happens to run. Bounded; a later
+  /// sync/identity change also retries via [_closedClean].
+  Timer? _closeRetryTimer;
+  int _closeRetryAttempts = 0;
+  static const int _maxCloseRetryAttempts = 5;
 
   /// True only while collection is enabled for a gate-open adult
   /// profile in the foreground.
@@ -290,6 +391,7 @@ class CrashlyticsService {
   /// call this, so a previous session's fatal report can still
   /// upload once the same adult gate opens.
   Future<void> identityContextChanged() => _enqueue(() async {
+    _cancelCloseRetry();
     _enabled = false;
     _closedClean = false;
     _unknownDisabled = false;
@@ -304,11 +406,19 @@ class CrashlyticsService {
     // Never throws: callers fire-and-forget this from listeners,
     // and a throwing gate closure must close the gate, not crash
     // a profile switch.
-    final run = _queue.then((_) => op()).catchError((Object _) {
+    final run = _queue.then((_) => op()).catchError((Object _) async {
       _enabled = false;
       _closedClean = false;
       _unknownDisabled = false;
       status.value = CrashlyticsStatus.closed;
+      // A throwing gate closure must close the gate natively too:
+      // a previous enable's persisted SDK flag would otherwise
+      // keep collecting under a state we can no longer evaluate.
+      // Best-effort — without a Firebase app / on an unsupported
+      // platform this throws and is swallowed.
+      try {
+        await _backend.setCollectionEnabled(false);
+      } catch (_) {}
     });
     _queue = run;
     return run;
@@ -328,6 +438,7 @@ class CrashlyticsService {
       return;
     }
     if (gate.open) {
+      _cancelCloseRetry();
       _closedClean = false;
       _unknownDisabled = false;
       if (_enabled) {
@@ -414,8 +525,9 @@ class CrashlyticsService {
   }
 
   /// Disable, then delete unsent reports. Best-effort per step:
-  /// a failed delete still leaves collection off, and clearing
-  /// [_closedClean] makes the next sync retry the pair.
+  /// a failed delete still leaves collection off, clearing
+  /// [_closedClean] makes the next sync retry the pair, and a
+  /// bounded scheduled retry runs even if no sync comes.
   Future<void> _closeAndDelete() async {
     var ok = true;
     try {
@@ -429,24 +541,54 @@ class CrashlyticsService {
       ok = false;
     }
     _closedClean = ok;
+    if (ok) {
+      _cancelCloseRetry();
+    } else {
+      _scheduleCloseRetry();
+    }
+  }
+
+  void _cancelCloseRetry() {
+    _closeRetryTimer?.cancel();
+    _closeRetryTimer = null;
+    _closeRetryAttempts = 0;
+  }
+
+  void _scheduleCloseRetry() {
+    if (_closeRetryAttempts >= _maxCloseRetryAttempts) return;
+    _closeRetryTimer?.cancel();
+    _closeRetryTimer = Timer(_closeRetryDelay, () {
+      _closeRetryAttempts++;
+      unawaited(
+        _enqueue(() async {
+          if (_closedClean) return;
+          final gate = _gate();
+          // Only retry while the state is still definitively
+          // closed: if the gate opened meanwhile, the unsent
+          // reports belong to the live adult session and must
+          // not be deleted under it. An identity-loading state
+          // defers to the sync that resolves it.
+          if (!gate.supported || !gate.firebaseReady) return;
+          if (gate.open || !_definitivelyClosed(gate)) return;
+          await _closeAndDelete();
+        }),
+      );
+    });
   }
 
   /// Records [error] if collection is live for a gate-open adult
-  /// profile right now; otherwise drops it. The message is
-  /// sanitized (URLs, quoted strings, paths, emails, tokens
-  /// stripped, length capped) and prefixed with the error type,
-  /// so a title/query/URL riding in an exception string does not
-  /// leave the device.
+  /// profile right now; otherwise drops it. Only the error's
+  /// runtime type and the stack trace are sent — never the
+  /// message. Exception strings routinely embed unquoted
+  /// titles, numeric ids, source names, UUIDs, bare domains, and
+  /// slugs, and no sanitizer can reliably tell those from prose,
+  /// so the free text simply never leaves the device.
   void record(Object error, StackTrace? stack, {bool fatal = false}) {
     if (!enabled) return;
     try {
       unawaited(
         _backend
-            .recordError(
-            '${error.runtimeType}: ${sanitizeCrashText(error.toString())}',
-              stack,
-              fatal: fatal,
-            )
+            .recordError('${error.runtimeType}', stack, fatal: fatal)
             .catchError((Object _) {}),
       );
     } catch (_) {
@@ -460,7 +602,13 @@ class CrashlyticsService {
   /// free text, titles, queries — is dropped, never sent.
   void note(String message) {
     if (!enabled) return;
-    if (!_breadcrumbPattern.hasMatch(message)) return;
+    if (message.startsWith('route=')) {
+      // Exact stamped names only: a slug shaped like a route
+      // (`route=/one-piece-episode-1000`) is a title, not a route.
+      if (!_routeNames.contains(message.substring('route='.length))) return;
+    } else if (!_breadcrumbPattern.hasMatch(message)) {
+      return;
+    }
     try {
       unawaited(_backend.log(message).catchError((Object _) {}));
     } catch (_) {
@@ -473,6 +621,17 @@ class CrashlyticsService {
   /// query, or URL can pass this, whatever a call site passes.
   void setKey(String key, Object value) {
     if (!enabled) return;
+    if (key == 'route') {
+      // Same exact set as the route breadcrumb (see [_routeNames]).
+      final text = value.toString();
+      if (!_routeNames.contains(text)) return;
+      try {
+        unawaited(_backend.setCustomKey(key, text).catchError((Object _) {}));
+      } catch (_) {
+        /* best effort */
+      }
+      return;
+    }
     final pattern = _keyPatterns[key];
     if (pattern == null) return;
     final text = value.toString();
@@ -488,7 +647,6 @@ class CrashlyticsService {
     r'^(mode=(anime|manga|novel)'
     r'|ecosystem=(CS|Ani|Mihon|LNReader|Mangayomi|Shosetsu|Kotatsu|Stremio|own)'
     r'|boot_stage=(firebase|appleTv|offlineProbe|mediaKit|hiveSplashBox|supabase):(running|completed|failed)'
-    r'|route=/[a-z-]+'
     r'|bloc_(event|change|error)=[A-Za-z0-9_]+(:[A-Za-z0-9_]+(>[A-Za-z0-9_]+)?)?)$',
   );
 
@@ -500,26 +658,81 @@ class CrashlyticsService {
     'boot_stage': RegExp(
       r'^(firebase|appleTv|offlineProbe|mediaKit|hiveSplashBox|supabase)$',
     ),
-    'route': RegExp(r'^/[a-z-]+$'),
     'profile_kind': RegExp(r'^adult$'),
   };
 
-  /// Strips anything that could carry user data out of an error
-  /// string before it is recorded: URLs, quoted substrings
-  /// (titles/queries ride there), file paths, plus the shared
-  /// log redaction (emails, keys, JWTs, token values). Capped so
-  /// a giant payload cannot become the report.
-  static String sanitizeCrashText(String input) {
-    var out = AppLogger.redact(input);
-    out = out.replaceAll(RegExp(r'https?://\S+'), '<url>');
-    out = out.replaceAll(RegExp(r'www\.\S+'), '<url>');
-    out = out.replaceAll(RegExp(r"'[^']*'"), '<redacted>');
-    out = out.replaceAll(RegExp(r'"[^"]*"'), '<redacted>');
-    out = out.replaceAll(RegExp(r'(?:/[\w.\-]+){2,}'), '<path>');
-    out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (out.length > 300) out = out.substring(0, 300);
-    return out;
-  }
+  /// The exact 63 stamped route names observability may emit,
+  /// duplicated from `Observability._routeNames` (importing it
+  /// here would cycle: observability imports this module). A
+  /// shape-only pattern would accept title slugs, so route
+  /// breadcrumbs and the route key check membership in this set
+  /// and nothing else. Drift between the two copies is locked
+  /// by a sweep test comparing both sets.
+  static const Set<String> _routeNames = {
+    '/detail',
+    '/detail-plain',
+    '/player',
+    '/local-video',
+    '/search',
+    '/see-all',
+    '/see-all-tv',
+    '/settings',
+    '/settings-plain',
+    '/settings-leaf',
+    '/profile-picker',
+    '/pair-tv',
+    '/send-trackers',
+    '/companion',
+    '/person',
+    '/login',
+    '/login-tv',
+    '/signup',
+    '/signup-tv',
+    '/tv-pair',
+    '/backup',
+    '/schedule',
+    '/browse-sources',
+    '/browse-sources-tv',
+    '/browse-source',
+    '/browse-source-tv',
+    '/genres-tv',
+    '/my-list',
+    '/history',
+    '/series',
+    '/arrange-tabs',
+    '/streaming-services',
+    '/streaming-services-tv',
+    '/subscriptions',
+    '/downloads',
+    '/download-location',
+    '/downloaded-chapters',
+    '/downloaded-show',
+    '/reader',
+    '/title-search',
+    '/mangayomi-source-prefs',
+    '/drm-player',
+    '/tv-player',
+    '/trailer',
+    '/onboarding',
+    '/host-choosing',
+    '/viewer-profiles',
+    '/profile-editor',
+    '/tv-sources',
+    '/meta-filters',
+    '/tv-screensaver',
+    '/party-player',
+    '/manage-source',
+    '/hutatsu-sources',
+    '/cloudstream-sources',
+    '/aniyomi-sources',
+    '/mangayomi-sources',
+    '/stremio-sources',
+    '/mihon-sources',
+    '/lnreader-sources',
+    '/source-settings',
+    '/source-prefs',
+    '/providers-hub',
+  };
 }
 
 /// The facade the boot error handlers and observability call.

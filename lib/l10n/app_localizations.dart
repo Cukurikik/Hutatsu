@@ -13363,7 +13363,7 @@ abstract class AppLocalizations {
   /// No description provided for @crashReportsDisclosure.
   ///
   /// In en, this message translates to:
-  /// **'If Hutatsu crashes or hits a serious error, a report is sent to Google Firebase Crashlytics with the error, stack trace, app version, device model and OS, and static context such as the current screen name and content mode. Titles, searches, URLs, and account or profile IDs are not sent. Reporting only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never report. Turn this off to stop crash reporting on this device and delete unsent reports; reports already sent cannot be taken back. Turning it back on needs a signed-in adult profile. This switch controls only crash reports.'**
+  /// **'If Hutatsu crashes or hits a serious error, a report is sent to Google Firebase Crashlytics with only the error type, stack trace, app version, device model and OS, and static context such as the current screen name and content mode. Titles, searches, URLs, and account or profile IDs are not sent. Reporting only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never report. Turn this off to stop crash reporting on this device and delete unsent reports; reports already sent cannot be taken back. Turning it back on needs a signed-in adult profile. This switch controls only crash reports.'**
   String get crashReportsDisclosure;
 
   /// No description provided for @crashReportsStatusActive.

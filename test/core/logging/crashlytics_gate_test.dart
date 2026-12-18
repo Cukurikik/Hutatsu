@@ -4,7 +4,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/logging/crash_reports.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeBackend implements CrashlyticsBackend {
   final List<String> calls = [];
@@ -13,6 +16,8 @@ class _FakeBackend implements CrashlyticsBackend {
   final Map<String, String> keys = {};
   Object? enableError;
   Completer<void>? enableGate;
+  int deleteFailures = 0;
+  final List<StackTrace?> stacks = [];
 
   @override
   Future<void> setCollectionEnabled(bool enabled) async {
@@ -22,7 +27,13 @@ class _FakeBackend implements CrashlyticsBackend {
   }
 
   @override
-  Future<void> deleteUnsentReports() async => calls.add('deleteUnsent');
+  Future<void> deleteUnsentReports() async {
+    calls.add('deleteUnsent');
+    if (deleteFailures > 0) {
+      deleteFailures--;
+      throw StateError('delete failed');
+    }
+  }
 
   @override
   Future<void> recordError(
@@ -32,6 +43,7 @@ class _FakeBackend implements CrashlyticsBackend {
   }) async {
     calls.add('record:$fatal');
     records.add(sanitizedError);
+    stacks.add(stack);
   }
 
   @override
@@ -45,6 +57,19 @@ class _FakeBackend implements CrashlyticsBackend {
     calls.add('key:$key');
     keys[key] = value;
   }
+}
+
+/// A value only an old build could read (typeId 116), used to make
+/// the privacy box unreadable exactly as on a real corrupt device.
+class _Legacy {}
+
+class _LegacyAdapter extends TypeAdapter<_Legacy> {
+  @override
+  final EntityNumericId typeId = EntityNumericId(116);
+  @override
+  _Legacy read(BinaryReader reader) => _Legacy();
+  @override
+  void write(BinaryWriter writer, _Legacy obj) {}
 }
 
 CrashlyticsGate _gate({
@@ -97,7 +122,8 @@ void main() {
   });
 
   group('CrashlyticsService', () {
-    test('gate-open enables and records sanitized fatal/non-fatal', () async {
+    test('gate-open enables and records error type only, fatal/non-fatal',
+        () async {
       final backend = _FakeBackend();
       final service = CrashlyticsService(gate: _gate, backend: backend);
       await service.sync();
@@ -114,14 +140,10 @@ void main() {
       );
       service.record('boom', null, fatal: true);
       await Future<void>.delayed(Duration.zero);
-      expect(backend.records, hasLength(2));
-      final first = backend.records.first;
-      expect(first, contains('StateError'));
-      expect(first, isNot(contains('Secret Title')));
-      expect(first, isNot(contains('example.com')));
-      expect(first, isNot(contains('abc123')));
-      expect(first, isNot(contains('user@mail.com')));
-      expect(first, isNot(contains('/home/user')));
+      // Type only: no fragment of the message may leave, quoted
+      // or not, and the stack trace still rides along.
+      expect(backend.records, ['StateError', 'String']);
+      expect(backend.stacks.first, isNotNull);
       expect(backend.calls, contains('record:true'));
       expect(backend.calls, contains('record:false'));
     });
@@ -311,6 +333,237 @@ void main() {
         'bloc_error=HomeCubit:TimeoutException',
       ]);
       expect(backend.keys, {'profile_kind': 'adult', 'route': '/player', 'mode': 'anime'});
+    });
+    test('unquoted title/id/UUID/domain/slug in message never sent', () async {
+      final backend = _FakeBackend();
+      final service = CrashlyticsService(gate: _gate, backend: backend);
+      await service.sync();
+      // None of these ride in quotes — a sanitizer keyed on
+      // quotes/URLs would pass every one of them through.
+      service.record(
+        StateError(
+          'One Piece Episode 1000 failed on AniWatch source '
+          'id 123456 uuid 550e8400-e29b-41d4-a716-446655440000 '
+          'host secret-source.example.com slug one-piece-episode-1000',
+        ),
+        StackTrace.current,
+        fatal: true,
+      );
+      service.record(
+        ArgumentError('search naruto shippuden returned 404 for user 98765'),
+        null,
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(backend.records, ['StateError', 'ArgumentError']);
+      final sent = backend.records.join(' ');
+      for (final leak in [
+        'One Piece',
+        'AniWatch',
+        '123456',
+        '550e8400',
+        'secret-source.example.com',
+        'one-piece-episode-1000',
+        'naruto',
+        '98765',
+      ]) {
+        expect(sent, isNot(contains(leak)), reason: leak);
+      }
+    });
+
+    test('route slug shaped like a route is dropped, exact names pass',
+        () async {
+      final backend = _FakeBackend();
+      final service = CrashlyticsService(gate: _gate, backend: backend);
+      await service.sync();
+      service.note('route=/one-piece-episode-1000');
+      service.note('route=/home');
+      service.note('route=/cover');
+      service.note('route=/player');
+      service.setKey('route', '/one-piece-episode-1000');
+      service.setKey('route', '/detail-plain');
+      await Future<void>.delayed(Duration.zero);
+      expect(backend.logs, ['route=/player']);
+      expect(backend.keys['route'], '/detail-plain');
+    });
+
+    test('route set in crash_reports matches observability 63 exactly', () {
+      Set<String> routeSetOf(String path) {
+        final text = File(path).readAsStringSync();
+        final match = RegExp(
+          r'static const Set<String> _routeNames = \{([^}]*)\};',
+        ).firstMatch(text);
+        expect(match, isNotNull, reason: path);
+        return RegExp(r"'([^']+)'")
+            .allMatches(match!.group(1)!)
+            .map((m) => m.group(1)!)
+            .toSet();
+      }
+
+      final observability = routeSetOf('lib/core/logging/observability.dart');
+      final crash = routeSetOf('lib/core/logging/crash_reports.dart');
+      expect(observability, hasLength(63));
+      expect(crash, observability);
+    });
+
+    test('failed delete retries on schedule until it lands', () async {
+      final backend = _FakeBackend()..deleteFailures = 2;
+      final service = CrashlyticsService(
+        gate: () => _gate(optedOut: true),
+        backend: backend,
+        closeRetryDelay: const Duration(milliseconds: 10),
+      );
+      await service.sync();
+      expect(
+        backend.calls.where((c) => c == 'deleteUnsent'),
+        hasLength(1),
+      );
+      // No further sync: the scheduled retry must do it alone.
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(
+        backend.calls.where((c) => c == 'deleteUnsent'),
+        hasLength(3),
+      );
+      // Landed: no more retries keep firing.
+      final settled = backend.calls.length;
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(backend.calls, hasLength(settled));
+    });
+
+    test('close retry never deletes under a gate that reopened', () async {
+      var gate = _gate(optedOut: true);
+      final backend = _FakeBackend()..deleteFailures = 1;
+      final service = CrashlyticsService(
+        gate: () => gate,
+        backend: backend,
+        closeRetryDelay: const Duration(milliseconds: 30),
+      );
+      await service.sync();
+      gate = _gate();
+      await service.sync();
+      expect(service.enabled, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+      expect(
+        backend.calls.where((c) => c == 'deleteUnsent'),
+        hasLength(1),
+      );
+    });
+
+    test('throwing gate closure disables collection natively', () async {
+      var throwGate = false;
+      final backend = _FakeBackend();
+      final service = CrashlyticsService(
+        gate: () {
+          if (throwGate) throw StateError('gate blew up');
+          return _gate();
+        },
+        backend: backend,
+      );
+      await service.sync();
+      expect(service.enabled, isTrue);
+      throwGate = true;
+      await service.sync();
+      expect(service.status.value, CrashlyticsStatus.closed);
+      expect(service.enabled, isFalse);
+      expect(backend.calls.last, 'setEnabled:false');
+      service.record('boom', null, fatal: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(backend.records, isEmpty);
+    });
+  });
+
+
+  group('CrashlyticsOptOut', () {
+    late Directory dir;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('crash_optout_test');
+      Hive.init(dir.path);
+      hiveBoxDir = dir.path;
+      quarantinedBoxes.clear();
+      CrashlyticsOptOut.resetForTest();
+    });
+
+    tearDown(() async {
+      CrashlyticsOptOut.resetForTest();
+      await Hive.deleteFromDisk();
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+
+    /// Hive leaves an orphan errored completer behind a failed
+    /// openBox; swallow only that, surface anything real.
+    Future<void> initIgnoringOrphanError() {
+      final done = Completer<void>();
+      runZonedGuarded(() async {
+        try {
+          await CrashlyticsOptOut.init();
+          done.complete();
+        } catch (e, s) {
+          done.completeError(e, s);
+        }
+      }, (_, _) {});
+      return done.future.timeout(const Duration(seconds: 10));
+    }
+
+    test('corrupt privacy box fails closed and persists opt-out', () async {
+      // Seed a box holding an explicit opt-in plus a value this
+      // build cannot read: the whole file is quarantined and
+      // reopened empty, which must not resurrect reporting.
+      if (!Hive.isAdapterRegistered(116)) {
+        Hive.registerAdapter(_LegacyAdapter());
+      }
+      final box = await Hive.openBox(CrashlyticsOptOut.boxName);
+      await box.put('crashlytics_opt_out', false);
+      await box.put('legacy', _Legacy());
+      await box.close();
+      Hive.resetAdapters();
+
+      await initIgnoringOrphanError();
+      expect(quarantinedBoxes, contains(CrashlyticsOptOut.boxName));
+      expect(CrashlyticsOptOut.optedOut, isTrue);
+      // Persisted into the fresh box, so the next launch reads
+      // the opt-out back instead of defaulting to reporting.
+      expect(
+        Hive.box(CrashlyticsOptOut.boxName).get('crashlytics_opt_out'),
+        isTrue,
+      );
+    });
+
+    test('healthy stored opt-in is honoured, wrong type fails closed',
+        () async {
+      final box = await Hive.openBox(CrashlyticsOptOut.boxName);
+      await box.put('crashlytics_opt_out', false);
+      await CrashlyticsOptOut.init();
+      expect(CrashlyticsOptOut.optedOut, isFalse);
+      await box.put('crashlytics_opt_out', 'yes-please');
+      await CrashlyticsOptOut.init();
+      expect(CrashlyticsOptOut.optedOut, isTrue);
+    });
+
+    test('failed persist of opt-out ON retries until durable', () async {
+      CrashlyticsOptOut.persistRetryDelay = const Duration(milliseconds: 10);
+      final persisted = <bool>[];
+      CrashlyticsOptOut.persistOverrideForTest = (value) async {
+        persisted.add(value);
+      };
+      await CrashlyticsOptOut.set(false);
+      expect(CrashlyticsOptOut.optedOut, isFalse);
+
+      var failuresLeft = 2;
+      CrashlyticsOptOut.persistOverrideForTest = (value) async {
+        if (failuresLeft > 0) {
+          failuresLeft--;
+          throw StateError('disk busy');
+        }
+        persisted.add(value);
+      };
+      await CrashlyticsOptOut.set(true);
+      // ON takes effect immediately, disk or no disk...
+      expect(CrashlyticsOptOut.optedOut, isTrue);
+      expect(persisted, [false]);
+      // ...and the scheduled retry makes it durable on its own.
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(persisted, [false, true]);
+      expect(CrashlyticsOptOut.optedOut, isTrue);
     });
   });
 

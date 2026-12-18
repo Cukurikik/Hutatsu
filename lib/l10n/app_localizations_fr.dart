@@ -7799,7 +7799,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get crashReportsDisclosure =>
-      'Si Hutatsu plante ou rencontre une erreur grave, un rapport est envoyé à Google Firebase Crashlytics avec l\'erreur, la trace, la version de l\'app, le modèle d\'appareil et l\'OS, et un contexte statique comme le nom de l\'écran actuel et le mode de contenu. Les titres, recherches, URL et ID de compte ou de profil ne sont pas envoyés. L\'envoi n\'a lieu que pour un profil adulte connecté avec le mode incognito désactivé ; invité, Enfants et incognito n\'envoient jamais. Désactivez ceci pour arrêter les rapports sur cet appareil et supprimer ceux non envoyés ; les rapports déjà envoyés ne peuvent pas être retirés. La réactivation nécessite un profil adulte connecté. Ce commutateur ne contrôle que les rapports de plantage.';
+      'Si Hutatsu plante ou rencontre une erreur grave, un rapport est envoyé à Google Firebase Crashlytics avec uniquement le type d\'erreur, la trace, la version de l\'app, le modèle d\'appareil et l\'OS, et un contexte statique comme le nom de l\'écran actuel et le mode de contenu. Les titres, recherches, URL et ID de compte ou de profil ne sont pas envoyés. L\'envoi n\'a lieu que pour un profil adulte connecté avec le mode incognito désactivé ; invité, Enfants et incognito n\'envoient jamais. Désactivez ceci pour arrêter les rapports sur cet appareil et supprimer ceux non envoyés ; les rapports déjà envoyés ne peuvent pas être retirés. La réactivation nécessite un profil adulte connecté. Ce commutateur ne contrôle que les rapports de plantage.';
 
   @override
   String get crashReportsStatusActive => 'Actif — envoie pour ce profil';

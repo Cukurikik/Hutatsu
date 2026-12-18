@@ -3307,7 +3307,7 @@
 	"remoteConfigStatusFailed": "無法下載 — 正在使用本機預設值",
 	"remoteConfigStatusUnsupported": "此裝置上不可用",
 	"crashReportsTitle": "當機報告",
-	"crashReportsDisclosure": "如果 Hutatsu 當機或出現嚴重錯誤，報告將傳送到 Google Firebase Crashlytics，包含錯誤、堆疊追蹤、應用程式版本、裝置型號和作業系統，以及目前畫面名稱和內容模式等靜態內容。標題、搜尋、URL 以及帳戶或個人檔案 ID 不會傳送。僅當已登入的成人個人檔案且無痕模式關閉時才會報告；訪客、兒童和無痕模式從不報告。關閉此項可停止此裝置上的當機報告並刪除未傳送的報告；已傳送的報告無法撤回。重新開啟需要已登入的成人個人檔案。此開關僅控制當機報告。",
+	"crashReportsDisclosure": "如果 Hutatsu 當機或出現嚴重錯誤，報告將傳送到 Google Firebase Crashlytics，僅包含錯誤類型、堆疊追蹤、應用程式版本、裝置型號和作業系統，以及目前畫面名稱和內容模式等靜態內容。標題、搜尋、URL 以及帳戶或個人檔案 ID 不會傳送。僅當已登入的成人個人檔案且無痕模式關閉時才會報告；訪客、兒童和無痕模式從不報告。關閉此項可停止此裝置上的當機報告並刪除未傳送的報告；已傳送的報告無法撤回。重新開啟需要已登入的成人個人檔案。此開關僅控制當機報告。",
 	"crashReportsStatusActive": "已啟用 — 正在為此個人檔案報告",
 	"crashReportsStatusClosed": "目前關閉 — 不報告任何內容",
 	"crashReportsStatusFailed": "無法啟動 — 不報告任何內容",
