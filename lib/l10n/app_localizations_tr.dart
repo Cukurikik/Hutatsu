@@ -7635,8 +7635,18 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String becauseYouWatched(String title, String genres) {
+    return '$title izlediğin için · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return '$title okuduğun için · $genres';
+  }
+
+  @override
   String get becauseYouToggleSubtitle =>
-      'Bitirdiğin veya takip ettiğin türlerden kişisel seçimler, bu cihazda hesaplanır.';
+      'Bitirdiğin, takip ettiğin veya bıraktığın türlerden kişisel seçimler, bu cihazda hesaplanır.';
 
   @override
   String get liveActivityDownloading => 'İndiriliyor';

@@ -7409,7 +7409,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get becauseYouToggleSubtitle => '根据你看完或正在追的类型，在本机计算的个人推荐。';
+  String becauseYouWatched(String title, String genres) {
+    return '因为你看过$title · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return '因为你读过$title · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle => '根据你看完、正在追或已弃的类型，在本机计算的个人推荐。';
 
   @override
   String get liveActivityDownloading => '正在下载';
@@ -13721,7 +13731,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get becauseYouToggleSubtitle => '根據你看完或正在追的類型，在本機計算的個人推薦。';
+  String becauseYouWatched(String title, String genres) {
+    return '因為你看過$title · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return '因為你讀過$title · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle => '根據你看完、正在追或已棄的類型，在本機計算的個人推薦。';
 
   @override
   String get liveActivityDownloading => '正在下載';

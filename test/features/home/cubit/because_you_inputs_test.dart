@@ -1315,4 +1315,99 @@ void main() {
     expect(picks, hasLength(6));
   });
 
+  test('v2 dropped library title penalises its genre', () async {
+    await seedCompleted();
+    final dropped = _item('DroppedSeed');
+    await addToLibrary(dropped);
+    await status.setStatus(dropped, WatchStatus.dropped);
+    final picks = becauseYouPicks(
+      sections: _sections(_candidates()),
+      kind: ZKind.anime,
+    );
+    expect(picks, hasLength(6));
+    // Completed weight 3 minus dropped weight 2.
+    expect(picks.first.score, 1);
+    expect(picks.every((p) => p.reason.seedTitle == 'Seed'), isTrue);
+  });
+
+  test('v2 dropped genre cancels a watching-only seed', () async {
+    final following = _item('Following');
+    await addToLibrary(following);
+    await status.setStatus(following, WatchStatus.watching);
+    final dropped = _item('DroppedSeed');
+    await addToLibrary(dropped);
+    await status.setStatus(dropped, WatchStatus.dropped);
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      isEmpty,
+    );
+  });
+
+  test('v2 tracker dropped title never suppresses a Kids row', () async {
+    activate('kids-1', isKids: true);
+    final seed = _item('KidsSeed');
+    await Hive.box<Map>(MyListStore.boxName).put(
+      profileScopedKey(
+        const ProfileId('kids-1'),
+        hiveKey('${seed.sourceId}::${seed.id}'),
+      ),
+      seed.toJson(),
+    );
+    myList.revision.value++;
+    await status.setStatus(seed, WatchStatus.completed);
+    final picks = becauseYouPicks(
+      sections: _sections(_candidates()),
+      kind: ZKind.anime,
+      trackerLibrary: [
+        TrackerListItem(
+          item: _item('TrackerDropped'),
+          status: WatchStatus.dropped,
+        ),
+      ],
+    );
+    expect(picks, hasLength(6));
+    expect(picks.first.score, 3);
+    expect(picks.every((p) => p.reason.seedTitle == 'KidsSeed'), isTrue);
+  });
+
+  test('v2 unknown profile (no store) forms no row', () async {
+    await seedCompleted();
+    await sl.unregister<ViewerProfileStore>();
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      isEmpty,
+    );
+  });
+
+  test('v2 ledger reason signal is watched, not finished', () async {
+    final box = Hive.box<Map>(ActivityLedger.boxName);
+    final today = DateTime.now();
+    final localDate =
+        '${today.year.toString().padLeft(4, '0')}-'
+        '${today.month.toString().padLeft(2, '0')}-'
+        '${today.day.toString().padLeft(2, '0')}';
+    await box.put(
+      'ledger-v2',
+      LedgerEntry(
+        profileId: 'default',
+        localDate: localDate,
+        kind: StatsKind.watch,
+        sourceId: 'zm',
+        showId: 'LedgerSeed',
+        title: 'LedgerSeed',
+        genres: const ['Action'],
+        format: 'anime',
+        completed: true,
+        isAdult: false,
+      ).toMap(),
+    );
+    final picks = becauseYouPicks(
+      sections: _sections(_candidates()),
+      kind: ZKind.anime,
+    );
+    expect(picks, hasLength(6));
+    expect(picks.first.reason.seedTitle, 'LedgerSeed');
+    expect(picks.first.reason.seedCompleted, isFalse);
+    expect(picks.first.reason.signal.name, 'watched');
+  });
 }

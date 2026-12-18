@@ -17,12 +17,19 @@ import '../../l10n/l10n.dart';
 String becauseYouReasonText(BuildContext context, BecauseYouReason reason) {
   final l10n = context.l10n;
   final genres = reason.genres.join(', ');
-  if (reason.seedCompleted) {
-    return l10n.becauseYouFinished(reason.seedTitle, genres);
-  }
-  return reason.reading
-      ? l10n.becauseYouReading(reason.seedTitle, genres)
-      : l10n.becauseYouWatching(reason.seedTitle, genres);
+  // The signal is what the seed actually proves: a finished ledger
+  // unit reads watched/read, never finished.
+  return switch (reason.signal) {
+    BecauseYouSignal.finished =>
+      l10n.becauseYouFinished(reason.seedTitle, genres),
+    BecauseYouSignal.watching =>
+      l10n.becauseYouWatching(reason.seedTitle, genres),
+    BecauseYouSignal.reading =>
+      l10n.becauseYouReading(reason.seedTitle, genres),
+    BecauseYouSignal.watched =>
+      l10n.becauseYouWatched(reason.seedTitle, genres),
+    BecauseYouSignal.read => l10n.becauseYouRead(reason.seedTitle, genres),
+  };
 }
 
 /// The phone "Because You…" row (ronde 71): the same poster cards

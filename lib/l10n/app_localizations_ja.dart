@@ -7480,7 +7480,17 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get becauseYouToggleSubtitle => '完走・視聴中のジャンルから、この端末で計算したおすすめです。';
+  String becauseYouWatched(String title, String genres) {
+    return '$titleを視聴したから · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return '$titleを読んだから · $genres';
+  }
+
+  @override
+  String get becauseYouToggleSubtitle => '完走・視聴中・離脱したジャンルから、この端末で計算したおすすめです。';
 
   @override
   String get liveActivityDownloading => 'ダウンロード中';

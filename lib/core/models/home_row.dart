@@ -96,13 +96,32 @@ final class TrackerListHomeRow extends HomeRow {
 /// contributed most to it, whether that seed was finished (or is
 /// still being followed), and the genres the two genuinely share.
 /// Computed with the score, never attached by the UI afterwards.
+
+/// What the quoted seed actually proves about the profile's taste.
+/// [finished] is a library/tracker title marked completed;
+/// [watched]/[read] are ledger titles where a unit (episode/chapter)
+/// was finished — real history, but NOT proof the title was
+/// finished, so the reason must never claim it was.
+enum BecauseYouSignal { finished, watching, reading, watched, read }
+
+/// One pick's explanation: the seed that contributed most, its
+/// signal, and the genres genuinely shared with it.
 final class BecauseYouReason {
   const BecauseYouReason({
     required this.seedTitle,
     required this.seedCompleted,
     required this.genres,
     this.reading = false,
-  });
+    BecauseYouSignal? signal,
+  }) : signal =
+           signal ??
+           (seedCompleted
+               ? BecauseYouSignal.finished
+               : reading
+               ? BecauseYouSignal.reading
+               : BecauseYouSignal.watching);
+
+  final BecauseYouSignal signal;
 
   final String seedTitle;
   final bool seedCompleted;
@@ -119,13 +138,14 @@ final class BecauseYouReason {
       other.seedTitle == seedTitle &&
       other.seedCompleted == seedCompleted &&
       other.reading == reading &&
+      other.signal == signal &&
       other.genres.length == genres.length &&
       [
         for (var i = 0; i < genres.length; i++) other.genres[i] == genres[i],
       ].every((e) => e);
   @override
   int get hashCode =>
-      Object.hash(seedTitle, seedCompleted, reading, Object.hashAll(genres));
+      Object.hash(seedTitle, seedCompleted, reading, signal, Object.hashAll(genres));
 }
 
 /// One ranked "Because You…" recommendation with its reason.

@@ -13138,10 +13138,22 @@ abstract class AppLocalizations {
   /// **'Because you\'re reading {title} · {genres}'**
   String becauseYouReading(String title, String genres);
 
+  /// No description provided for @becauseYouWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you watched {title} · {genres}'**
+  String becauseYouWatched(String title, String genres);
+
+  /// No description provided for @becauseYouRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you read {title} · {genres}'**
+  String becauseYouRead(String title, String genres);
+
   /// No description provided for @becauseYouToggleSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Personal picks from genres you finished or are following, worked out on this device.'**
+  /// **'Personal picks from genres you finished, follow, or dropped, worked out on this device.'**
   String get becauseYouToggleSubtitle;
 
   /// No description provided for @liveActivityDownloading.

@@ -7670,8 +7670,18 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String becauseYouWatched(String title, String genres) {
+    return 'Weil du $title geschaut hast · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return 'Weil du $title gelesen hast · $genres';
+  }
+
+  @override
   String get becauseYouToggleSubtitle =>
-      'Persönliche Empfehlungen aus Genres, die du beendet hast oder verfolgst, auf diesem Gerät berechnet.';
+      'Persönliche Empfehlungen aus Genres, die du beendet hast, verfolgst oder abgebrochen hast, auf diesem Gerät berechnet.';
 
   @override
   String get liveActivityDownloading => 'Wird heruntergeladen';
