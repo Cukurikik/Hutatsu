@@ -208,3 +208,9 @@ anitomy_dart 1.0.1
   https://pub.dev/packages/anitomy_dart
   License: Mozilla Public License 2.0 (MPL-2.0). Used unmodified as a
   library dependency; its source is available at the URL above.
+
+Anime catalog metadata
+  kitsumon 0.3.0 (Nebulino), MIT
+  https://pub.dev/packages/kitsumon
+  jikan_api 3.0.0 (Javier Rosales), MIT
+  https://pub.dev/packages/jikan_api

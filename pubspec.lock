@@ -1396,6 +1396,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.5"
+  jikan_api:
+    dependency: "direct main"
+    description:
+      name: jikan_api
+      sha256: f7ed0640ac090b1b5d30ad2dcdabbcc9859f0049bba093276bb2ce868ff6c610
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.0.0"
   jni:
     dependency: transitive
     description:
@@ -1476,6 +1484,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.1"
+  kitsumon:
+    dependency: "direct main"
+    description:
+      name: kitsumon
+      sha256: "33d52853150fa29113419aadca6f140a5ac0a21072be4ef4bef87dc1edfedde0"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.3.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -2513,6 +2529,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
+  subtitle:
+    dependency: "direct main"
+    description:
+      name: subtitle
+      sha256: "29115fbaa5d87c5909ffa477cbfdeec2c6ee8ac9a5ef3dce9b2db731afc79f26"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.4"
   supabase:
     dependency: transitive
     description:
@@ -2609,6 +2633,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.9"
+  universal_io:
+    dependency: transitive
+    description:
+      name: universal_io
+      sha256: "1722b2dcc462b4b2f3ee7d188dad008b6eb4c40bbd03a3de451d82c78bba9aad"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.2"
   universal_platform:
     dependency: transitive
     description:
