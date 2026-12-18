@@ -1,0 +1,124 @@
+name: Official plugin index republish
+
+# The app refuses an official index whose generatedAt is older than
+# 30 days, so the index must be republished on a schedule even when no
+# plugin changes. Weekly regeneration keeps generatedAt at most ~7 days
+# old, leaving >3 weeks of margin for a failed run to be noticed.
+#
+# Publish target: R2 bucket (vars.R2_BUCKET, default
+# hutatsu-public-assets) prefix ext-index/plugins/, served read-only at
+# https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins/.
+# Required secrets (names only; values never enter the repo or the app):
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+# If any is missing the job FAILS LOUDLY instead of pretending to
+# publish. Cron only runs from the default branch.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: official-plugin-index-republish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  republish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify committed index matches seed (entrySha256 bound)
+        run: dart run tool/generate_official_plugin_index.dart --check
+
+      - name: Report freshness (republish due at 21 days, expiry 30)
+        run: dart run tool/generate_official_plugin_index.dart --check-fresh || true
+
+      - name: Regenerate index with fresh generatedAt
+        run: dart run tool/generate_official_plugin_index.dart
+
+      - name: Verify regenerated index
+        run: dart run tool/generate_official_plugin_index.dart --check
+
+      - name: Publish artifact + entry first, index last
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "${R2_ACCOUNT_ID:-}" ] || missing="$missing R2_ACCOUNT_ID"
+          [ -n "${AWS_ACCESS_KEY_ID:-}" ] || missing="$missing R2_ACCESS_KEY_ID"
+          [ -n "${AWS_SECRET_ACCESS_KEY:-}" ] || missing="$missing R2_SECRET_ACCESS_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Official index NOT published; missing secret(s):$missing"
+            exit 1
+          fi
+          bucket="${R2_BUCKET:-hutatsu-public-assets}"
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          # Upload every seed artifact/entry named by the registry first,
+          # so the index never points at a missing object.
+          python3 - <<'PY' > /tmp/seed-paths.txt
+          import json
+          registry = json.load(open("plugins/official/registry.json"))
+          for plugin in registry["plugins"]:
+              print(plugin["artifactPath"])
+              print(plugin["entryPath"])
+          PY
+          while IFS= read -r path; do
+            aws s3 cp "plugins/official/$path" \
+              "s3://$bucket/ext-index/plugins/$path" \
+              --endpoint-url "$endpoint" \
+              --content-type application/json
+          done < /tmp/seed-paths.txt
+          aws s3 cp plugins/official/index.json \
+            "s3://$bucket/ext-index/plugins/index.json" \
+            --endpoint-url "$endpoint" \
+            --content-type application/json
+
+      - name: Verify live index carries entrySha256 and fresh generatedAt
+        run: |
+          set -euo pipefail
+          curl -fsS -m 30 \
+            https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins/index.json \
+            -o /tmp/live-index.json
+          python3 - <<'PY'
+          import json, sys
+          live = json.load(open("/tmp/live-index.json"))
+          local = json.load(open("plugins/official/index.json"))
+          if live != local:
+              print("live index does not match regenerated index", file=sys.stderr)
+              sys.exit(1)
+          assert live["schemaVersion"] == 2
+          for plugin in live["plugins"]:
+              assert len(plugin["entrySha256"]) == 64
+          print("live official index v2 verified:", live["generatedAt"])
+          PY
+
+      - name: Commit regenerated index
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- plugins/official/index.json; then
+            echo "index unchanged; nothing to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plugins/official/index.json
+          git commit -m "chore(extensions): republish official plugin index v2 [skip ci]"
+          git push

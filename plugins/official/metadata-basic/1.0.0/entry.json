@@ -1,0 +1,8 @@
+{
+  "entrypoint": "declarative",
+  "hooks": [
+    "metadataProvide"
+  ],
+  "id": "app.hutatsu.metadata.basic",
+  "schemaVersion": 1
+}
