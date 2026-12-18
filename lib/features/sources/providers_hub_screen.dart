@@ -35,6 +35,8 @@ import 'nuvio_sources_screen.dart';
 import 'seanime_sources_screen.dart';
 import 'hayase_sources_screen.dart';
 import 'echo_sources_screen.dart';
+import 'hutatsu_plugin_index_hub_screen.dart';
+import 'hutatsu_plugin_index_hub_wiring.dart';
 import 'hutatsu_site_ext_screen.dart';
 import 'hutatsu_site_ext_wiring.dart';
 import '../../core/hutatsu_site_ext/hutatsu_site_ext.dart';
@@ -297,6 +299,25 @@ class _HubPhoneView extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (_) => const HutatsuSiteExtScreen(
                     contextProvider: hutatsuSiteExtRealContext,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.inventory_2_outlined,
+            title: 'Katalog Ekstensi Terkelola',
+            desc: 'Index resmi ekstensi, dikelola otomatis',
+            info: 'Cache offline terakhir bagus',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => HutatsuPluginIndexHubScreen(
+                    loader: hutatsuPluginIndexHub().load,
+                    contextProvider: hutatsuPluginIndexHub().context,
                   ),
                 ),
               ),
@@ -989,6 +1010,22 @@ class _HubTvViewState extends State<_HubTvView> {
                           MaterialPageRoute(
                             builder: (_) => const HutatsuSiteExtScreen(
                               contextProvider: hutatsuSiteExtRealContext,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    row(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Katalog Ekstensi Terkelola',
+                      subtitle: 'Index resmi · cache offline',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => HutatsuPluginIndexHubScreen(
+                              loader: hutatsuPluginIndexHub().load,
+                              contextProvider:
+                                  hutatsuPluginIndexHub().context,
                             ),
                           ),
                         ),
