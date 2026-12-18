@@ -301,6 +301,17 @@ bool _isAdultGenre(String genre) {
     '18岁以上',
     '19岁以上',
     '18岁未满',
+    // Under-age prohibitions phrased from the minor's side, simplified
+    // and traditional: `18岁以下禁止`, `未满18岁禁止`, `未滿18歲`,
+    // `19岁未满`. A lower floor (`未满12岁禁止`) carries none of these.
+    '18岁以下禁止',
+    '19岁以下禁止',
+    '未满18岁',
+    '未满19岁',
+    '未滿18歲',
+    '未滿19歲',
+    '19岁未满',
+    '19歲未滿',
     '未成年人禁止',
     '19금',
     '청불',
@@ -310,6 +321,15 @@ bool _isAdultGenre(String genre) {
     '청소년관람금지',
     '19세이상',
     '18세이상',
+    // Under-age viewing prohibited, however the prohibition is
+    // phrased: `18세 미만 관람불가`, `19세 미만 금지`. A lower floor
+    // (`12세 미만 관람불가`) carries none of these spellings.
+    '18세미만관람불가',
+    '19세미만관람불가',
+    '18세미만금지',
+    '19세미만금지',
+    '18세미만관람금지',
+    '19세미만관람금지',
     'アダルト',
     '成人',
     '成年',
@@ -337,7 +357,19 @@ bool _isAdultGenre(String genre) {
   final joined = tokens.join();
   if (_adultGenres.contains(joined)) return true;
   if (tokens.any(_adultGenres.contains)) return true;
-  return _adultGenres.any((m) => m.length >= 4 && joined.contains(m));
+  // `ab18` is a German age floor only at a token boundary (`ab18`,
+  // `ab 18`, `ab18 Jahren`): as a bare substring it would classify
+  // innocent compounds (`Grab18`, `Lab18`, `ab180`) adult, so it is
+  // judged by token shape and excluded from the substring rule.
+  final ab18 = tokens.any((t) => RegExp(r'^ab18(?![0-9])').hasMatch(t)) ||
+      [
+        for (var i = 0; i + 1 < tokens.length; i++)
+          tokens[i] == 'ab' && tokens[i + 1] == '18',
+      ].any((hit) => hit);
+  if (ab18) return true;
+  return _adultGenres.any(
+    (m) => m.length >= 4 && m != 'ab18' && joined.contains(m),
+  );
 }
 
 /// Adult classification for cache purposes. The tapped row's flag and the
@@ -1213,6 +1245,11 @@ bool _isSignedParam(String name) {
   // camelCase → snake_case before lower-casing: accessToken must land on
   // access_token, Key-Pair-Id on key_pair_id.
   var n = _foldInvisible(rawName)
+      // Quoted bracket segments judge by the name inside the quotes:
+      // `data['token']` and `data["token"]` name the credential
+      // exactly like `data[token]`; `page['foo']` stays innocent.
+      .replaceAll("'", '')
+      .replaceAll('"', '')
       .replaceAll(RegExp(r'[\s\u0000-\u001f\u007f]'), '')
       // Acronym boundary first: AWSAccessKeyId → AWS_Access_Key_Id.
       .replaceAllMapped(
@@ -1581,7 +1618,8 @@ bool _valueIsStream(String value) {
 bool _valueHasCredential(String value) {
   final decoded = _foldInvisible(_decodeRepeated(value));
   for (final m
-      in RegExp(r'([A-Za-z0-9_\-.%\[\]]+)\s*(?:=>|=)').allMatches(decoded)) {
+      in RegExp(r'''([A-Za-z0-9_\-.%\[\]'"]+)\s*(?:=>|=)''')
+          .allMatches(decoded)) {
     if (_isSignedParam(_decodeRepeated(m.group(1)!, query: true))) {
       return true;
     }
@@ -1688,14 +1726,24 @@ const String _credentialProseName =
     r'|cookie|session|signature|passcode|passphrase|otp|pin|bearer'
     r'|jwt|hmac|csrf|mfa|totp)';
 
+/// Bracket-only credential vocabulary: `data[auth]`, `data[oauth]`,
+/// `data[key]`, `data[pass]` and `data[private]` name a credential
+/// inside brackets (the query wall already judges them so), while
+/// bare prose `key:` / `private:` stays narrative.
+const String _credentialBracketVocab =
+    '(?:$_credentialProseName|auth|oauth|key|pass|private)';
+
 /// A credential name wearing bracket segments, however deep:
 /// `token[foo][bar]` names the credential before the brackets,
-/// `data[foo][token][bar]` names it inside one. An innocent
+/// `data[foo][token][bar]` names it inside one, quoted or not
+/// (`data['token']`, `data["token"]`). An innocent
 /// `page[foo][bar]` matches neither shape and stands.
 const String _credentialProseBracketName =
     '(?:$_credentialProseName(?:\\[[^\\]\\s]*\\])*'
+    '|(?:auth|oauth|key|pass|private)(?:\\[[^\\]\\s]*\\])+'
     '|[A-Za-z][A-Za-z0-9_-]*(?:\\[[^\\]\\s]*\\])*'
-    '\\[$_credentialProseName\\](?:\\[[^\\]\\s]*\\])*)';
+    '\\[["\']?$_credentialBracketVocab["\']?\\]'
+    '(?:\\[[^\\]\\s]*\\])*)';
 
 /// Strips credential assignments written as prose or JSON rather than
 /// as URL parameters: `Authorization: Bearer …`, `password: …`,

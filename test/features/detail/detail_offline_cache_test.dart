@@ -3130,6 +3130,142 @@ void main() {
     expect(snap.detail.episodes[1].url, contains('page'));
   });
 
+  test('re-review8: quoted bracket segment + bracket vocab prose/query',
+      () async {
+    const prose = [
+      "data['token']: sekret",
+      'data["token"]: sekret',
+      "data['token'] = sekret",
+      'data["token"]="sekret"',
+      '"data[\'token\']": "sekret"',
+      "data['token']=sekret",
+      'data["token"]=sekret',
+      'data[auth]: sekret',
+      'data[oauth]: sekret',
+      'data[key]: sekret',
+      'data[pass] = sekret',
+      'data[private]: sekret',
+      "data['auth']: sekret",
+      'data["key"]: sekret',
+      'auth[foo]: sekret',
+      'key[foo]: sekret',
+    ];
+    for (final line in prose) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'Episode: 1 $line tail',
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: line);
+      final snap = await read();
+      expect(snap!.detail.description, contains('tail'), reason: line);
+    }
+    const names = [
+      "data['token']",
+      'data["token"]',
+      'data[auth]',
+      'data[oauth]',
+      'data[key]',
+      'data[pass]',
+      'data[private]',
+      "data['auth']",
+    ];
+    for (final name in names) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'see $name=sekret and page=2 end',
+        episodes: [
+          Episode(
+            id: const EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl('https://src.example/watch/1?$name=sekret&page=2'),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: name);
+      final snap = await read();
+      expect(snap!.detail.episodes.single.url,
+          'https://src.example/watch/1?page=2',
+          reason: name);
+      expect(snap.detail.description, contains('page=2'), reason: name);
+    }
+    // A quoted bracket credential nested in a value drops its
+    // parameter; innocent quoted brackets stand in prose and query.
+    store.map.clear();
+    final detail = _detail().copyWith(
+      description: "page['foo']: 2 and page['foo']=2 tail",
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('https://src.example/watch/1'
+              '?next=data%5B%27token%27%5D%3Dsekret&page=2'),
+        ),
+        Episode(
+          id: EntityId('e2'),
+          title: 'Episode 2',
+          number: 2,
+          url: WebUrl('https://src.example/watch/2?page[\'foo\']=2'),
+        ),
+      ],
+    );
+    await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+    expect(store.map.values.single.contains('sekret'), isFalse);
+    final snap = await read();
+    expect(snap!.detail.description, contains("page['foo']: 2"));
+    expect(snap.detail.episodes[0].url,
+        'https://src.example/watch/1?page=2');
+    expect(snap.detail.episodes[1].url, contains('page'));
+  });
+
+  test('re-review8: under-age genre prohibitions, ab18 innocent compounds',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      '18岁以下禁止',
+      '未满18岁禁止',
+      '未滿18歲',
+      '19岁未满',
+      '18세 미만 관람불가',
+      '19세 미만 금지',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      'Grab18',
+      'Lab18',
+      'ab180',
+      '未满12岁禁止',
+      '12세 미만 관람불가',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   testWidgets('banner insets body instead of covering it; age ticks',
       (tester) async {
     await tester.pumpWidget(
