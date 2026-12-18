@@ -8996,6 +8996,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get managedExtTitle => '受管理扩展';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count 个扩展来源';
+  }
+
+  @override
   String get managedExtBlocked => '此个人资料无法使用扩展。';
 
   @override
@@ -9260,6 +9265,79 @@ class AppLocalizationsZh extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return '尚无已检查剧集已知有$language字幕';
   }
+
+  @override
+  String get managedExtIndexLive => '目录已从主索引更新。';
+
+  @override
+  String get managedExtIndexMirror => '主索引无法访问 — 显示备用镜像的目录。';
+
+  @override
+  String get managedExtIndexCache => '离线 — 显示此设备上保存的最近已验证目录。';
+
+  @override
+  String get managedExtIndexBundled => '离线 — 显示应用内置的目录。';
+
+  @override
+  String get managedExtIndexAllFailed => '无法从任何来源加载扩展目录。';
+
+  @override
+  String get managedExtIndexLoading => '正在加载扩展目录…';
+
+  @override
+  String managedExtIndexAgeHours(int hours) {
+    return '目录数据已是 $hours 小时前。';
+  }
+
+  @override
+  String managedExtIndexAgeDays(int days) {
+    return '目录数据已是 $days 天前。';
+  }
+
+  @override
+  String get managedExtIndexStale => '此目录可能已过时。';
+
+  @override
+  String get managedExtRetryIndex => '重试加载目录';
+
+  @override
+  String managedExtRetryInMinutes(int minutes) {
+    return '约 $minutes 分钟后重试。';
+  }
+
+  @override
+  String managedExtRetryInHours(int hours) {
+    return '约 $hours 小时后重试。';
+  }
+
+  @override
+  String get managedExtRetryAutomatic => 'Hutatsu 将自动重试。';
+
+  @override
+  String managedExtQuarantinedCount(int count) {
+    return '$count 个条目已被隔离，验证前隐藏。';
+  }
+
+  @override
+  String get managedExtFailureNetwork => '无法访问索引。';
+
+  @override
+  String get managedExtFailureInvalid => '索引验证失败，已被拒绝。';
+
+  @override
+  String get managedExtFailureRollback => '提供的索引较旧，已被拒绝。';
+
+  @override
+  String get managedExtFailureStaleCache => '保存的目录太旧或已损坏，无法使用。';
+
+  @override
+  String get managedExtFailureNoSource => '没有可用的目录来源。';
+
+  @override
+  String get managedExtPhoneSearchHint => '搜索扩展来源';
+
+  @override
+  String get managedExtConfirmInstallTitle => '安装未经验证的扩展？';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -16863,6 +16941,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get managedExtTitle => '受管理擴充功能';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count 個擴充來源';
+  }
+
+  @override
   String get managedExtBlocked => '此個人資料無法使用擴充功能。';
 
   @override
@@ -17128,4 +17211,77 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return '尚無已檢查劇集已知有$language字幕';
   }
+
+  @override
+  String get managedExtIndexLive => '目錄已從主索引更新。';
+
+  @override
+  String get managedExtIndexMirror => '主索引無法存取 — 顯示備用鏡像的目錄。';
+
+  @override
+  String get managedExtIndexCache => '離線 — 顯示此裝置上保存的最近已驗證目錄。';
+
+  @override
+  String get managedExtIndexBundled => '離線 — 顯示應用程式內建的目錄。';
+
+  @override
+  String get managedExtIndexAllFailed => '無法從任何來源載入擴充功能目錄。';
+
+  @override
+  String get managedExtIndexLoading => '正在載入擴充功能目錄…';
+
+  @override
+  String managedExtIndexAgeHours(int hours) {
+    return '目錄資料已是 $hours 小時前。';
+  }
+
+  @override
+  String managedExtIndexAgeDays(int days) {
+    return '目錄資料已是 $days 天前。';
+  }
+
+  @override
+  String get managedExtIndexStale => '此目錄可能已過時。';
+
+  @override
+  String get managedExtRetryIndex => '重試載入目錄';
+
+  @override
+  String managedExtRetryInMinutes(int minutes) {
+    return '約 $minutes 分鐘後重試。';
+  }
+
+  @override
+  String managedExtRetryInHours(int hours) {
+    return '約 $hours 小時後重試。';
+  }
+
+  @override
+  String get managedExtRetryAutomatic => 'Hutatsu 將自動重試。';
+
+  @override
+  String managedExtQuarantinedCount(int count) {
+    return '$count 個條目已被隔離，驗證前隱藏。';
+  }
+
+  @override
+  String get managedExtFailureNetwork => '無法存取索引。';
+
+  @override
+  String get managedExtFailureInvalid => '索引驗證失敗，已被拒絕。';
+
+  @override
+  String get managedExtFailureRollback => '提供的索引較舊，已被拒絕。';
+
+  @override
+  String get managedExtFailureStaleCache => '保存的目錄太舊或已損壞，無法使用。';
+
+  @override
+  String get managedExtFailureNoSource => '沒有可用的目錄來源。';
+
+  @override
+  String get managedExtPhoneSearchHint => '搜尋擴充功能來源';
+
+  @override
+  String get managedExtConfirmInstallTitle => '安裝未驗證的擴充功能？';
 }

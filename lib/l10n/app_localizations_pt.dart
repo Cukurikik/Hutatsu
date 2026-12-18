@@ -9339,6 +9339,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get managedExtTitle => 'Extensões gerenciadas';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count fontes de extensões';
+  }
+
+  @override
   String get managedExtBlocked =>
       'As extensões não estão disponíveis para este perfil.';
 
@@ -9623,4 +9628,88 @@ class AppLocalizationsPt extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'Nenhum episódio verificado tem legendas em $language ainda';
   }
+
+  @override
+  String get managedExtIndexLive =>
+      'O catálogo está atualizado a partir do índice principal.';
+
+  @override
+  String get managedExtIndexMirror =>
+      'Índice principal inacessível — catálogo do espelho de reserva.';
+
+  @override
+  String get managedExtIndexCache =>
+      'Offline — último catálogo verificado guardado neste dispositivo.';
+
+  @override
+  String get managedExtIndexBundled =>
+      'Offline — catálogo incluído com a aplicação.';
+
+  @override
+  String get managedExtIndexAllFailed =>
+      'Não foi possível carregar o catálogo de extensões de nenhuma fonte.';
+
+  @override
+  String get managedExtIndexLoading => 'A carregar o catálogo de extensões…';
+
+  @override
+  String managedExtIndexAgeHours(int hours) {
+    return 'Os dados do catálogo têm $hours horas.';
+  }
+
+  @override
+  String managedExtIndexAgeDays(int days) {
+    return 'Os dados do catálogo têm $days dias.';
+  }
+
+  @override
+  String get managedExtIndexStale => 'Este catálogo pode estar desatualizado.';
+
+  @override
+  String get managedExtRetryIndex => 'Tentar carregar o catálogo novamente';
+
+  @override
+  String managedExtRetryInMinutes(int minutes) {
+    return 'Próxima tentativa em cerca de $minutes minutos.';
+  }
+
+  @override
+  String managedExtRetryInHours(int hours) {
+    return 'Próxima tentativa em cerca de $hours horas.';
+  }
+
+  @override
+  String get managedExtRetryAutomatic =>
+      'O Hutatsu tentará novamente de forma automática.';
+
+  @override
+  String managedExtQuarantinedCount(int count) {
+    return '$count entradas estão em quarentena e ocultas até serem verificadas.';
+  }
+
+  @override
+  String get managedExtFailureNetwork => 'Não foi possível alcançar o índice.';
+
+  @override
+  String get managedExtFailureInvalid =>
+      'O índice falhou na verificação e foi rejeitado.';
+
+  @override
+  String get managedExtFailureRollback =>
+      'Foi oferecido um índice mais antigo e foi rejeitado.';
+
+  @override
+  String get managedExtFailureStaleCache =>
+      'O catálogo guardado estava demasiado antigo ou danificado.';
+
+  @override
+  String get managedExtFailureNoSource =>
+      'Nenhuma fonte de catálogo disponível.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'Pesquisar fontes de extensões';
+
+  @override
+  String get managedExtConfirmInstallTitle =>
+      'Instalar extensão não verificada?';
 }

@@ -21,6 +21,7 @@ HutatsuPluginManifest _plugin({
     entryUrl: 'https://example.com/$id/entry.json',
     artifactUrl: 'https://example.com/$id/artifact.zip',
     sha256: 'a' * 64,
+    entrySha256: 'b' * 64,
     nsfw: nsfw,
     minAppVersion: '2.0.0',
     author: 'Hutatsu',

@@ -16023,6 +16023,12 @@ abstract class AppLocalizations {
   /// **'Managed extensions'**
   String get managedExtTitle;
 
+  /// No description provided for @managedExtHubCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} extension sources'**
+  String managedExtHubCount(int count);
+
   /// No description provided for @managedExtBlocked.
   ///
   /// In en, this message translates to:
@@ -16532,6 +16538,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No checked episode is known to have {language} subtitles yet'**
   String detailSubtitleNoFavouriteEpisodes(String language);
+
+  /// No description provided for @managedExtIndexLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog is up to date from the main index.'**
+  String get managedExtIndexLive;
+
+  /// No description provided for @managedExtIndexMirror.
+  ///
+  /// In en, this message translates to:
+  /// **'Main index unreachable — showing the catalog from the backup mirror.'**
+  String get managedExtIndexMirror;
+
+  /// No description provided for @managedExtIndexCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — showing the last verified catalog saved on this device.'**
+  String get managedExtIndexCache;
+
+  /// No description provided for @managedExtIndexBundled.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — showing the catalog bundled with the app.'**
+  String get managedExtIndexBundled;
+
+  /// No description provided for @managedExtIndexAllFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension catalog could not be loaded from any source.'**
+  String get managedExtIndexAllFailed;
+
+  /// No description provided for @managedExtIndexLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the extension catalog…'**
+  String get managedExtIndexLoading;
+
+  /// No description provided for @managedExtIndexAgeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog data is {hours} hours old.'**
+  String managedExtIndexAgeHours(int hours);
+
+  /// No description provided for @managedExtIndexAgeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog data is {days} days old.'**
+  String managedExtIndexAgeDays(int days);
+
+  /// No description provided for @managedExtIndexStale.
+  ///
+  /// In en, this message translates to:
+  /// **'This catalog may be out of date.'**
+  String get managedExtIndexStale;
+
+  /// No description provided for @managedExtRetryIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry loading the catalog'**
+  String get managedExtRetryIndex;
+
+  /// No description provided for @managedExtRetryInMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Next retry in about {minutes} minutes.'**
+  String managedExtRetryInMinutes(int minutes);
+
+  /// No description provided for @managedExtRetryInHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Next retry in about {hours} hours.'**
+  String managedExtRetryInHours(int hours);
+
+  /// No description provided for @managedExtRetryAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu will retry automatically.'**
+  String get managedExtRetryAutomatic;
+
+  /// No description provided for @managedExtQuarantinedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries are quarantined and hidden until verified.'**
+  String managedExtQuarantinedCount(int count);
+
+  /// No description provided for @managedExtFailureNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'The index could not be reached.'**
+  String get managedExtFailureNetwork;
+
+  /// No description provided for @managedExtFailureInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The index failed verification and was rejected.'**
+  String get managedExtFailureInvalid;
+
+  /// No description provided for @managedExtFailureRollback.
+  ///
+  /// In en, this message translates to:
+  /// **'An older index was offered and rejected.'**
+  String get managedExtFailureRollback;
+
+  /// No description provided for @managedExtFailureStaleCache.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved catalog was too old or damaged to use.'**
+  String get managedExtFailureStaleCache;
+
+  /// No description provided for @managedExtFailureNoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'No catalog source is available.'**
+  String get managedExtFailureNoSource;
+
+  /// No description provided for @managedExtPhoneSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search extension sources'**
+  String get managedExtPhoneSearchHint;
+
+  /// No description provided for @managedExtConfirmInstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install unverified extension?'**
+  String get managedExtConfirmInstallTitle;
 }
 
 class _AppLocalizationsDelegate

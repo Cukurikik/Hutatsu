@@ -16,6 +16,7 @@ import 'package:hutatsu/core/boot/app_listeners_controller.dart';
 import 'package:hutatsu/core/boot/app_sync_controller.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/di/managed_extensions_boot_di.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/background/ios_background_tasks.dart';
 import 'package:hutatsu/core/download/chapter_downloader.dart';
@@ -242,6 +243,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
     // Ronde 5: the repaint observer registered its own
     // ThemeController.revision listener; release it with the rest.
     _themeRepaint.dispose();
+    stopManagedExtensionsBootFetch();
     _lifecycle.dispose();
     WidgetsBinding.instance.removeObserver(_lifecycle);
     _tvShellGate.dispose();
@@ -317,6 +319,17 @@ class _HutatsuAppState extends State<HutatsuApp> {
       displayName: sl<AuthCubit>().state.displayName,
       attemptRemote: false,
     );
+    // Managed-extension index boot fetch: scheduled only now that the
+    // profile is loaded, and purely as a background timer — boot never
+    // waits for the fetch, the splash Retry/Continue gate is unchanged,
+    // and the first UI is not delayed (first attempt after a short
+    // delay). Kids/incognito/unloaded identity fetch nothing. Until
+    // the production fetch seam is registered this is a no-op and the
+    // catalog stays honestly "not published". Guarded so a scheduler
+    // failure can never trap boot.
+    try {
+      startManagedExtensionsBootFetch();
+    } catch (_) {}
     // iOS foreground recovery (ronde 74 fix2 F3): HLS journal
     // + interrupted manual chapters resume only now that the
     // actual identity is loaded, restricted to this profile —

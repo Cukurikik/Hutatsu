@@ -9320,6 +9320,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get managedExtTitle => 'الامتدادات المُدارة';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count مصدر إضافة';
+  }
+
+  @override
   String get managedExtBlocked => 'الامتدادات غير متاحة لهذا الملف الشخصي.';
 
   @override
@@ -9597,4 +9602,82 @@ class AppLocalizationsAr extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'لا توجد حلقة مفحوصة معروفة بترجمة $language بعد';
   }
+
+  @override
+  String get managedExtIndexLive => 'الكتالوج محدّث من الفهرس الرئيسي.';
+
+  @override
+  String get managedExtIndexMirror =>
+      'تعذّر الوصول إلى الفهرس الرئيسي — يعرض الكتالوج من المرآة الاحتياطية.';
+
+  @override
+  String get managedExtIndexCache =>
+      'غير متصل — يعرض آخر كتالوج موثّق محفوظ على هذا الجهاز.';
+
+  @override
+  String get managedExtIndexBundled =>
+      'غير متصل — يعرض الكتالوج المدمج مع التطبيق.';
+
+  @override
+  String get managedExtIndexAllFailed =>
+      'تعذّر تحميل كتالوج الإضافات من أي مصدر.';
+
+  @override
+  String get managedExtIndexLoading => 'جارٍ تحميل كتالوج الإضافات…';
+
+  @override
+  String managedExtIndexAgeHours(int hours) {
+    return 'بيانات الكتالوج عمرها $hours ساعة.';
+  }
+
+  @override
+  String managedExtIndexAgeDays(int days) {
+    return 'بيانات الكتالوج عمرها $days يوم.';
+  }
+
+  @override
+  String get managedExtIndexStale => 'قد يكون هذا الكتالوج قديمًا.';
+
+  @override
+  String get managedExtRetryIndex => 'إعادة محاولة تحميل الكتالوج';
+
+  @override
+  String managedExtRetryInMinutes(int minutes) {
+    return 'المحاولة التالية بعد نحو $minutes دقيقة.';
+  }
+
+  @override
+  String managedExtRetryInHours(int hours) {
+    return 'المحاولة التالية بعد نحو $hours ساعة.';
+  }
+
+  @override
+  String get managedExtRetryAutomatic => 'سيعيد Hutatsu المحاولة تلقائيًا.';
+
+  @override
+  String managedExtQuarantinedCount(int count) {
+    return '$count إدخال في الحجر ومخفي حتى يتم التحقق منه.';
+  }
+
+  @override
+  String get managedExtFailureNetwork => 'تعذّر الوصول إلى الفهرس.';
+
+  @override
+  String get managedExtFailureInvalid => 'فشل الفهرس في التحقق وتم رفضه.';
+
+  @override
+  String get managedExtFailureRollback => 'تم تقديم فهرس أقدم وتم رفضه.';
+
+  @override
+  String get managedExtFailureStaleCache =>
+      'الكتالوج المحفوظ قديم جدًا أو تالف.';
+
+  @override
+  String get managedExtFailureNoSource => 'لا يتوفر مصدر للكتالوج.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'ابحث في مصادر الإضافات';
+
+  @override
+  String get managedExtConfirmInstallTitle => 'تثبيت إضافة غير موثقة؟';
 }

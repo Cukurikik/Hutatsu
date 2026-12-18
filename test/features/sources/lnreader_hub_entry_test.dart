@@ -164,6 +164,9 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ProvidersHubScreen()));
     await tester.pumpAndSettle();
   }

@@ -9087,6 +9087,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get managedExtTitle => '管理された拡張機能';
 
   @override
+  String managedExtHubCount(int count) {
+    return '拡張機能ソース $count 件';
+  }
+
+  @override
   String get managedExtBlocked => 'このプロフィールでは拡張機能を利用できません。';
 
   @override
@@ -9354,4 +9359,77 @@ class AppLocalizationsJa extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return '$language字幕があると分かっている確認済みエピソードはまだありません';
   }
+
+  @override
+  String get managedExtIndexLive => 'カタログはメインインデックスから最新です。';
+
+  @override
+  String get managedExtIndexMirror => 'メインインデックスに接続できません — バックアップミラーのカタログを表示中。';
+
+  @override
+  String get managedExtIndexCache => 'オフライン — この端末に保存された最後の検証済みカタログを表示中。';
+
+  @override
+  String get managedExtIndexBundled => 'オフライン — アプリ同梱のカタログを表示中。';
+
+  @override
+  String get managedExtIndexAllFailed => 'どのソースからも拡張機能カタログを読み込めませんでした。';
+
+  @override
+  String get managedExtIndexLoading => '拡張機能カタログを読み込み中…';
+
+  @override
+  String managedExtIndexAgeHours(int hours) {
+    return 'カタログデータは$hours時間前のものです。';
+  }
+
+  @override
+  String managedExtIndexAgeDays(int days) {
+    return 'カタログデータは$days日前のものです。';
+  }
+
+  @override
+  String get managedExtIndexStale => 'このカタログは古い可能性があります。';
+
+  @override
+  String get managedExtRetryIndex => 'カタログの読み込みを再試行';
+
+  @override
+  String managedExtRetryInMinutes(int minutes) {
+    return '次の再試行は約$minutes分後です。';
+  }
+
+  @override
+  String managedExtRetryInHours(int hours) {
+    return '次の再試行は約$hours時間後です。';
+  }
+
+  @override
+  String get managedExtRetryAutomatic => 'Hutatsu が自動で再試行します。';
+
+  @override
+  String managedExtQuarantinedCount(int count) {
+    return '$count件が隔離され、検証まで非表示です。';
+  }
+
+  @override
+  String get managedExtFailureNetwork => 'インデックスに接続できませんでした。';
+
+  @override
+  String get managedExtFailureInvalid => 'インデックスは検証に失敗し、拒否されました。';
+
+  @override
+  String get managedExtFailureRollback => '古いインデックスが提示され、拒否されました。';
+
+  @override
+  String get managedExtFailureStaleCache => '保存されたカタログが古すぎるか破損していました。';
+
+  @override
+  String get managedExtFailureNoSource => '利用できるカタログソースがありません。';
+
+  @override
+  String get managedExtPhoneSearchHint => '拡張機能ソースを検索';
+
+  @override
+  String get managedExtConfirmInstallTitle => '未検証の拡張機能をインストールしますか？';
 }

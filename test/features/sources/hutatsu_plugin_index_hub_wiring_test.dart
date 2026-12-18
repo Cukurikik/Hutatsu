@@ -22,6 +22,7 @@ String _indexJson(DateTime generatedAt) {
         'entry': 'https://example.com/resmi/entry.json',
         'artifact': 'https://example.com/resmi/artifact.zip',
         'sha256': 'a' * 64,
+        'entrySha256': 'b' * 64,
         'nsfw': false,
         'minAppVersion': '2.0.0',
       },
