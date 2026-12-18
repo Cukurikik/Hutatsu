@@ -183,6 +183,8 @@ void main() {
       (tester) async {
     await pump(tester);
 
+    await tester.ensureVisible(find.text('LNReader'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('LNReader'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
