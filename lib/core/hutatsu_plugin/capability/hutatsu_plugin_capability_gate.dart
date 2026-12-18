@@ -85,6 +85,7 @@ enum HutatsuPluginHookFamily {
   download,
   notification,
   cast,
+  profileSecurity,
   general,
 }
 
@@ -130,6 +131,8 @@ HutatsuPluginHookFamily hutatsuPluginHookFamily(
     HutatsuPluginCapability.notificationPolicyProvide =>
       HutatsuPluginHookFamily.notification,
     HutatsuPluginCapability.castProvide => HutatsuPluginHookFamily.cast,
+    HutatsuPluginCapability.lockPolicyProvide =>
+      HutatsuPluginHookFamily.profileSecurity,
     HutatsuPluginCapability.networkFetch ||
     HutatsuPluginCapability.ownStorage ||
     HutatsuPluginCapability.downloadWrite ||

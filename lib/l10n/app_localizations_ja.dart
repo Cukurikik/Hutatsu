@@ -8997,4 +8997,232 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get managedExtTitle => '管理された拡張機能';
+
+  @override
+  String get managedExtBlocked => 'このプロフィールでは拡張機能を利用できません。';
+
+  @override
+  String get managedExtOffline => 'オフライン：最後に確認したカタログを表示中。新規インストールは一時停止中です。';
+
+  @override
+  String get managedExtNotPublished => '管理された拡張機能のインデックスはまだ公開されていません。';
+
+  @override
+  String get managedExtEmpty => 'ここにはまだ拡張機能ソースがありません。';
+
+  @override
+  String get managedExtOfficial => '公式 · 自動管理';
+
+  @override
+  String get managedExtUnverified => 'コミュニティ · 未検証';
+
+  @override
+  String get managedExtOfficialFilter => '公式';
+
+  @override
+  String get managedExtCommunityFilter => 'コミュニティ';
+
+  @override
+  String get managedExtOfficialSection => 'サイト別公式 — 自動管理、入力不要';
+
+  @override
+  String get managedExtCommunitySection => 'コミュニティ — 未検証、自分でインストールする場合のみ';
+
+  @override
+  String get managedExtAutoManaged => '自動管理されます';
+
+  @override
+  String get managedExtNotInstalled => '未インストール';
+
+  @override
+  String get managedExtEnabled => '有効';
+
+  @override
+  String get managedExtDisabled => '無効';
+
+  @override
+  String get managedExtInstalling => 'インストール中…';
+
+  @override
+  String get managedExtFailed => 'インストール失敗';
+
+  @override
+  String get managedExtHealthUnknown => '状態不明';
+
+  @override
+  String get managedExtHealthHealthy => '正常';
+
+  @override
+  String get managedExtHealthDegraded => '低下';
+
+  @override
+  String get managedExtHealthDown => '停止中';
+
+  @override
+  String get managedExtHealthBlocked => 'ブロック済み';
+
+  @override
+  String get managedExtSelectInstall => 'OKを押して自分でインストール（未検証）';
+
+  @override
+  String get managedExtSelectUpdate => 'OKを押して自分で更新';
+
+  @override
+  String get managedExtSelectRetry => 'OKを押して再試行';
+
+  @override
+  String get managedExtSelectEnable => 'OKを押して有効化';
+
+  @override
+  String get managedExtSelectDisable => 'OKを押して無効化';
+
+  @override
+  String get managedExtInconsistent => '不整合なソース — 操作は無効です';
+
+  @override
+  String get managedExtDetailTitle => '拡張機能の詳細';
+
+  @override
+  String get managedExtDetailSelect => 'OKで詳細と権限を表示';
+
+  @override
+  String get managedExtTrust => '信頼レベル';
+
+  @override
+  String get managedExtSourceId => 'ソースID';
+
+  @override
+  String get managedExtSiteId => 'サイトID';
+
+  @override
+  String get managedExtIndexHost => 'インデックスのホスト';
+
+  @override
+  String get managedExtIndexUrl => 'インデックスURL';
+
+  @override
+  String get managedExtAdultContent => '成人向けコンテンツ (18+)';
+
+  @override
+  String get managedExtAutoUpdate => '自動アップデート';
+
+  @override
+  String get managedExtManualOnly => '手動インストールのみ';
+
+  @override
+  String get managedExtRefreshHours => '更新間隔（時間）';
+
+  @override
+  String get managedExtPermissions => '権限';
+
+  @override
+  String get managedExtPermissionsUnknown =>
+      '権限不明 — この拡張機能がアクセスできる範囲が宣言されていません。判明するまでインストールはブロックされます。';
+
+  @override
+  String get managedExtPermissionsNone => '宣言された権限はありません。';
+
+  @override
+  String get managedExtPermissionSensitive => '機密';
+
+  @override
+  String get managedExtSensitiveWarning =>
+      '警告: この拡張機能は以下に示す機密権限を要求します。明示的な承認が必要です。';
+
+  @override
+  String get managedExtCommunityWarning =>
+      'コミュニティ拡張機能 — 未検証。Hutatsuは審査していません。提供元を信頼できる場合のみインストールしてください。';
+
+  @override
+  String get managedExtOfficialNote =>
+      'サイト別公式拡張機能 — Hutatsuが検証し自動管理します。入力は不要です。';
+
+  @override
+  String get managedExtActionInstall => '自分でインストール（未検証）';
+
+  @override
+  String get managedExtActionUpdate => '自分でアップデート';
+
+  @override
+  String get managedExtActionRetry => 'インストールを再試行';
+
+  @override
+  String get managedExtActionEnable => '有効化';
+
+  @override
+  String get managedExtActionDisable => '無効化';
+
+  @override
+  String get managedExtPermCatalogProvide => 'カタログを提供';
+
+  @override
+  String get managedExtPermSearchProvide => '検索を提供';
+
+  @override
+  String get managedExtPermMediaResolve => 'メディアリンクを解決';
+
+  @override
+  String get managedExtPermPlaybackProvide => '再生を提供';
+
+  @override
+  String get managedExtPermSubtitleProvide => '字幕を提供';
+
+  @override
+  String get managedExtPermChapterProvide => 'チャプターを提供';
+
+  @override
+  String get managedExtPermPageProvide => 'ページを提供';
+
+  @override
+  String get managedExtPermTtsProvide => 'テキスト読み上げ（現在のテキストを読みます）';
+
+  @override
+  String get managedExtPermDictionaryProvide => '辞書検索（調べた単語を見ます）';
+
+  @override
+  String get managedExtPermReadingModeProvide => '読書モード（読んでいる内容を見ます）';
+
+  @override
+  String get managedExtPermMetadataProvide => 'メタデータを提供';
+
+  @override
+  String get managedExtPermSyncRead => '同期データを読み取る';
+
+  @override
+  String get managedExtPermSyncWrite => '同期データを書き込む';
+
+  @override
+  String get managedExtPermTrackerSyncProvide => 'トラッカー同期（視聴/読書ステータス）';
+
+  @override
+  String get managedExtPermBackupProvide => 'バックアップアクセス（暗号化データ）';
+
+  @override
+  String get managedExtPermNetworkFetch => 'ネットワークアクセス';
+
+  @override
+  String get managedExtPermOwnStorage => '専用ストレージ';
+
+  @override
+  String get managedExtPermDownloadWrite => 'ダウンロードを書き込む';
+
+  @override
+  String get managedExtPermDownloadPolicyProvide =>
+      'Download policy (queue and budget, can only tighten)';
+
+  @override
+  String get managedExtPermNotificationPolicyProvide =>
+      'Notification policy (triggers and quiet hours)';
+
+  @override
+  String get managedExtPermNotificationShow => '通知を表示';
+
+  @override
+  String get managedExtPermCastProvide => 'デバイスへキャスト（メディアとタイトルを送信）';
+
+  @override
+  String get managedExtPermLockPolicyProvide => 'プロフィールロックポリシー（強化のみ）';
 }

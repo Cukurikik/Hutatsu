@@ -29,11 +29,15 @@
 library;
 
 import 'cast/hutatsu_plugin_cast.dart';
+import 'extension/hutatsu_plugin_extension_catalog.dart';
 import 'hutatsu_plugin_artifact.dart';
 import 'hutatsu_plugin_entry.dart';
 import 'hutatsu_plugin_gate.dart';
 import 'hutatsu_plugin_manifest.dart';
 import 'hutatsu_plugin_operations.dart';
+import 'metadata/hutatsu_plugin_poster.dart';
+import 'metadata/hutatsu_plugin_rating.dart';
+import 'profile_security/hutatsu_plugin_profile_security.dart';
 
 enum HutatsuPluginExecutionPhase { install, load }
 
@@ -111,6 +115,10 @@ class HutatsuPluginDeclarativePlan {
     Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
         operations = const {},
     this.castProfile,
+    this.lockPolicy,
+    this.posterProfile,
+    this.ratingProfile,
+    this.extensionCatalogProfile,
     this.nsfw = false,
   })  : hooks = Set.unmodifiable(hooks),
         capabilities = Set.unmodifiable(capabilities),
@@ -133,6 +141,26 @@ class HutatsuPluginDeclarativePlan {
   /// (kind=cast saja); planner sesi cast hanya memakai
   /// profil di rencana ini.
   final HutatsuPluginCastProfile? castProfile;
+
+  /// Kebijakan kunci pengetat terverifikasi dari entry
+  /// (kind=profileSecurity saja); planner kebijakan hanya
+  /// memakai kebijakan di rencana ini.
+  final HutatsuPluginLockPolicy? lockPolicy;
+
+  /// Profil poster/artwork terverifikasi dari entry
+  /// (kind=metadata saja); planner poster hanya memakai
+  /// profil di rencana ini.
+  final HutatsuPluginPosterProfile? posterProfile;
+
+  /// Profil rating terverifikasi dari entry
+  /// (kind=metadata saja); planner rating hanya memakai
+  /// profil di rencana ini.
+  final HutatsuPluginRatingProfile? ratingProfile;
+
+  /// Profil katalog ekstensi terverifikasi dari entry
+  /// (kind=extension saja); planner katalog hanya
+  /// memakai profil di rencana ini.
+  final HutatsuPluginExtCatalogProfile? extensionCatalogProfile;
 
   /// Flag NSFW manifest terverifikasi; executor menahan
   /// plugin NSFW utuh bila toggle 18+ mati.
@@ -309,6 +337,10 @@ HutatsuPluginExecutionResult hutatsuPluginPrepareExecution(
       provides: entry.provides,
       operations: entry.operations,
       castProfile: entry.castProfile,
+      lockPolicy: entry.lockPolicy,
+      posterProfile: entry.posterProfile,
+      ratingProfile: entry.ratingProfile,
+      extensionCatalogProfile: entry.extensionCatalogProfile,
       nsfw: request.manifest.nsfw,
     ),
   );

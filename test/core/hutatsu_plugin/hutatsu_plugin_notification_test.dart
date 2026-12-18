@@ -211,7 +211,7 @@ void main() {
       const cap = HutatsuPluginCapability.notificationPolicyProvide;
       expect(cap.isSensitive, isTrue);
       expect(cap.allowedKinds, {HutatsuPluginKind.notification});
-      expect(hutatsuPluginMaxCapabilities, 22);
+      expect(hutatsuPluginMaxCapabilities, 23);
     });
 
     test('kind notification tanpa network/storage/show sendiri',

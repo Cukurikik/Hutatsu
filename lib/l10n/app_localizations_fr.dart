@@ -9251,4 +9251,247 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get managedExtTitle => 'Extensions gérées';
+
+  @override
+  String get managedExtBlocked =>
+      'Les extensions ne sont pas disponibles pour ce profil.';
+
+  @override
+  String get managedExtOffline =>
+      'Hors ligne : dernier catalogue connu. Nouvelles installations en pause.';
+
+  @override
+  String get managedExtNotPublished =>
+      'L\'index des extensions gérées n\'est pas encore publié.';
+
+  @override
+  String get managedExtEmpty =>
+      'Aucune source d\'extension ici pour le moment.';
+
+  @override
+  String get managedExtOfficial => 'Officiel · géré automatiquement';
+
+  @override
+  String get managedExtUnverified => 'Communauté · non vérifié';
+
+  @override
+  String get managedExtOfficialFilter => 'Officiel';
+
+  @override
+  String get managedExtCommunityFilter => 'Communauté';
+
+  @override
+  String get managedExtOfficialSection =>
+      'Officiel par site — géré automatiquement, rien à saisir';
+
+  @override
+  String get managedExtCommunitySection =>
+      'Communauté — non vérifié, à installer vous-même uniquement';
+
+  @override
+  String get managedExtAutoManaged => 'Géré automatiquement';
+
+  @override
+  String get managedExtNotInstalled => 'Non installé';
+
+  @override
+  String get managedExtEnabled => 'Activé';
+
+  @override
+  String get managedExtDisabled => 'Désactivé';
+
+  @override
+  String get managedExtInstalling => 'Installation…';
+
+  @override
+  String get managedExtFailed => 'Échec de l\'installation';
+
+  @override
+  String get managedExtHealthUnknown => 'État inconnu';
+
+  @override
+  String get managedExtHealthHealthy => 'En bon état';
+
+  @override
+  String get managedExtHealthDegraded => 'Dégradé';
+
+  @override
+  String get managedExtHealthDown => 'Hors service';
+
+  @override
+  String get managedExtHealthBlocked => 'Bloqué';
+
+  @override
+  String get managedExtSelectInstall =>
+      'Appuyez sur OK pour l\'installer vous-même (non vérifié)';
+
+  @override
+  String get managedExtSelectUpdate =>
+      'Appuyez sur OK pour le mettre à jour vous-même';
+
+  @override
+  String get managedExtSelectRetry => 'Appuyez sur OK pour réessayer';
+
+  @override
+  String get managedExtSelectEnable => 'Appuyez sur OK pour activer';
+
+  @override
+  String get managedExtSelectDisable => 'Appuyez sur OK pour désactiver';
+
+  @override
+  String get managedExtInconsistent =>
+      'Source incohérente — actions désactivées';
+
+  @override
+  String get managedExtDetailTitle => 'Détails de l\'extension';
+
+  @override
+  String get managedExtDetailSelect => 'OK pour les détails et autorisations';
+
+  @override
+  String get managedExtTrust => 'Confiance';
+
+  @override
+  String get managedExtSourceId => 'ID de la source';
+
+  @override
+  String get managedExtSiteId => 'ID du site';
+
+  @override
+  String get managedExtIndexHost => 'Hôte de l\'index';
+
+  @override
+  String get managedExtIndexUrl => 'URL de l\'index';
+
+  @override
+  String get managedExtAdultContent => 'Contenu adulte (18+)';
+
+  @override
+  String get managedExtAutoUpdate => 'Mises à jour automatiques';
+
+  @override
+  String get managedExtManualOnly => 'Installation manuelle uniquement';
+
+  @override
+  String get managedExtRefreshHours => 'Intervalle d\'actualisation (heures)';
+
+  @override
+  String get managedExtPermissions => 'Autorisations';
+
+  @override
+  String get managedExtPermissionsUnknown =>
+      'Autorisations inconnues — l\'accès de cette extension n\'a pas été déclaré. L\'installation est bloquée jusqu\'à ce qu\'elles soient connues.';
+
+  @override
+  String get managedExtPermissionsNone => 'Aucune autorisation déclarée.';
+
+  @override
+  String get managedExtPermissionSensitive => 'Sensible';
+
+  @override
+  String get managedExtSensitiveWarning =>
+      'Avertissement : cette extension demande des autorisations sensibles, marquées ci-dessous. Elles nécessitent votre approbation explicite.';
+
+  @override
+  String get managedExtCommunityWarning =>
+      'Extension communautaire — non vérifiée. Hutatsu ne l\'a pas examinée. Installez-la uniquement si vous faites confiance à sa source.';
+
+  @override
+  String get managedExtOfficialNote =>
+      'Extension officielle par site — vérifiée par Hutatsu et gérée automatiquement. Rien à saisir.';
+
+  @override
+  String get managedExtActionInstall => 'L\'installer vous-même (non vérifiée)';
+
+  @override
+  String get managedExtActionUpdate => 'La mettre à jour vous-même';
+
+  @override
+  String get managedExtActionRetry => 'Réessayer l\'installation';
+
+  @override
+  String get managedExtActionEnable => 'Activer';
+
+  @override
+  String get managedExtActionDisable => 'Désactiver';
+
+  @override
+  String get managedExtPermCatalogProvide => 'Fournir le catalogue';
+
+  @override
+  String get managedExtPermSearchProvide => 'Fournir la recherche';
+
+  @override
+  String get managedExtPermMediaResolve => 'Résoudre les liens média';
+
+  @override
+  String get managedExtPermPlaybackProvide => 'Fournir la lecture';
+
+  @override
+  String get managedExtPermSubtitleProvide => 'Fournir les sous-titres';
+
+  @override
+  String get managedExtPermChapterProvide => 'Fournir les chapitres';
+
+  @override
+  String get managedExtPermPageProvide => 'Fournir les pages';
+
+  @override
+  String get managedExtPermTtsProvide =>
+      'Synthèse vocale (lit votre texte actuel)';
+
+  @override
+  String get managedExtPermDictionaryProvide =>
+      'Dictionnaire (voit les mots recherchés)';
+
+  @override
+  String get managedExtPermReadingModeProvide =>
+      'Modes de lecture (voit ce que vous lisez)';
+
+  @override
+  String get managedExtPermMetadataProvide => 'Fournir les métadonnées';
+
+  @override
+  String get managedExtPermSyncRead => 'Lire vos données de synchronisation';
+
+  @override
+  String get managedExtPermSyncWrite => 'Écrire vos données de synchronisation';
+
+  @override
+  String get managedExtPermTrackerSyncProvide =>
+      'Synchroniser les trackers (statut)';
+
+  @override
+  String get managedExtPermBackupProvide => 'Accès aux sauvegardes (chiffrées)';
+
+  @override
+  String get managedExtPermNetworkFetch => 'Accès réseau';
+
+  @override
+  String get managedExtPermOwnStorage => 'Stockage propre';
+
+  @override
+  String get managedExtPermDownloadWrite => 'Écrire les téléchargements';
+
+  @override
+  String get managedExtPermDownloadPolicyProvide =>
+      'Download policy (queue and budget, can only tighten)';
+
+  @override
+  String get managedExtPermNotificationPolicyProvide =>
+      'Notification policy (triggers and quiet hours)';
+
+  @override
+  String get managedExtPermNotificationShow => 'Afficher les notifications';
+
+  @override
+  String get managedExtPermCastProvide =>
+      'Diffuser vers des appareils (média et titre)';
+
+  @override
+  String get managedExtPermLockPolicyProvide =>
+      'Politique de verrouillage du profil (renforcer uniquement)';
 }

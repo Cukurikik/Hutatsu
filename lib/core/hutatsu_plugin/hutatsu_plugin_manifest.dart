@@ -24,6 +24,7 @@ enum HutatsuPluginKind {
   download,
   cast,
   notification,
+  profileSecurity,
 }
 
 /// Kemampuan (izin per kemampuan) plugin: enum tertutup.
@@ -53,6 +54,7 @@ enum HutatsuPluginCapability {
   notificationPolicyProvide,
   notificationShow,
   castProvide,
+  lockPolicyProvide,
 }
 
 extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
@@ -103,6 +105,10 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         // notification) dan tidak punya network/
         // storage; host yang menampilkan.
         HutatsuPluginCapability.notificationPolicyProvide ||
+        // Kebijakan kunci memperketat keamanan profil:
+        // sensitif, wajib persetujuan eksplisit per
+        // kemampuan. Plugin tidak menerima PIN/token.
+        HutatsuPluginCapability.lockPolicyProvide ||
         HutatsuPluginCapability.notificationShow =>
           true,
         _ => false,
@@ -130,6 +136,8 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
           const {HutatsuPluginKind.metadata},
         HutatsuPluginCapability.castProvide =>
           const {HutatsuPluginKind.cast},
+        HutatsuPluginCapability.lockPolicyProvide =>
+          const {HutatsuPluginKind.profileSecurity},
         HutatsuPluginCapability.syncRead ||
         HutatsuPluginCapability.syncWrite ||
         HutatsuPluginCapability.trackerSyncProvide ||
@@ -202,6 +210,8 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
           'Menampilkan notifikasi',
         HutatsuPluginCapability.castProvide =>
           'Mengirim media ke target cast yang disetujui',
+        HutatsuPluginCapability.lockPolicyProvide =>
+          'Memperketat kebijakan kunci profil yang disetujui',
       };
 }
 
@@ -318,7 +328,7 @@ class HutatsuPluginManifestResult {
 
 const int hutatsuPluginManifestMaxBytes = 64 * 1024;
 const int hutatsuPluginManifestSchemaVersion = 1;
-const int hutatsuPluginMaxCapabilities = 22;
+const int hutatsuPluginMaxCapabilities = 23;
 const int hutatsuPluginMaxNameLength = 80;
 const int hutatsuPluginMaxAuthorLength = 80;
 const int hutatsuPluginMaxIdLength = 64;

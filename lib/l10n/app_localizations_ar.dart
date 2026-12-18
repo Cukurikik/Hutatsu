@@ -9230,4 +9230,242 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get managedExtTitle => 'الامتدادات المُدارة';
+
+  @override
+  String get managedExtBlocked => 'الامتدادات غير متاحة لهذا الملف الشخصي.';
+
+  @override
+  String get managedExtOffline =>
+      'غير متصل: يعرض آخر كتالوج معروف. التثبيتات الجديدة متوقفة.';
+
+  @override
+  String get managedExtNotPublished => 'فهرس الامتدادات المُدارة لم يُنشر بعد.';
+
+  @override
+  String get managedExtEmpty => 'لا توجد مصادر امتدادات هنا بعد.';
+
+  @override
+  String get managedExtOfficial => 'رسمي · مُدار تلقائيًا';
+
+  @override
+  String get managedExtUnverified => 'مجتمع · غير مُتحقق منه';
+
+  @override
+  String get managedExtOfficialFilter => 'رسمي';
+
+  @override
+  String get managedExtCommunityFilter => 'مجتمع';
+
+  @override
+  String get managedExtOfficialSection =>
+      'رسمي لكل موقع — يُدار تلقائيًا، لا حاجة لإدخال أي شيء';
+
+  @override
+  String get managedExtCommunitySection =>
+      'مجتمع — غير مُتحقق منه، ثبّته بنفسك فقط';
+
+  @override
+  String get managedExtAutoManaged => 'يُدار تلقائيًا';
+
+  @override
+  String get managedExtNotInstalled => 'غير مثبّت';
+
+  @override
+  String get managedExtEnabled => 'مفعّل';
+
+  @override
+  String get managedExtDisabled => 'معطّل';
+
+  @override
+  String get managedExtInstalling => 'جارٍ التثبيت…';
+
+  @override
+  String get managedExtFailed => 'فشل التثبيت';
+
+  @override
+  String get managedExtHealthUnknown => 'الحالة غير معروفة';
+
+  @override
+  String get managedExtHealthHealthy => 'سليم';
+
+  @override
+  String get managedExtHealthDegraded => 'متدهور';
+
+  @override
+  String get managedExtHealthDown => 'متوقف';
+
+  @override
+  String get managedExtHealthBlocked => 'محظور';
+
+  @override
+  String get managedExtSelectInstall =>
+      'اضغط موافق للتثبيت بنفسك (غير مُتحقق منه)';
+
+  @override
+  String get managedExtSelectUpdate => 'اضغط موافق للتحديث بنفسك';
+
+  @override
+  String get managedExtSelectRetry => 'اضغط موافق لإعادة المحاولة';
+
+  @override
+  String get managedExtSelectEnable => 'اضغط موافق للتفعيل';
+
+  @override
+  String get managedExtSelectDisable => 'اضغط موافق للتعطيل';
+
+  @override
+  String get managedExtInconsistent => 'مصدر غير متسق — الإجراءات معطلة';
+
+  @override
+  String get managedExtDetailTitle => 'تفاصيل الإضافة';
+
+  @override
+  String get managedExtDetailSelect => 'اضغط موافق للتفاصيل والأذونات';
+
+  @override
+  String get managedExtTrust => 'الثقة';
+
+  @override
+  String get managedExtSourceId => 'معرّف المصدر';
+
+  @override
+  String get managedExtSiteId => 'معرّف الموقع';
+
+  @override
+  String get managedExtIndexHost => 'مضيف الفهرس';
+
+  @override
+  String get managedExtIndexUrl => 'رابط الفهرس';
+
+  @override
+  String get managedExtAdultContent => 'محتوى للبالغين (18+)';
+
+  @override
+  String get managedExtAutoUpdate => 'التحديثات التلقائية';
+
+  @override
+  String get managedExtManualOnly => 'التثبيت اليدوي فقط';
+
+  @override
+  String get managedExtRefreshHours => 'فترة التحديث (ساعات)';
+
+  @override
+  String get managedExtPermissions => 'الأذونات';
+
+  @override
+  String get managedExtPermissionsUnknown =>
+      'الأذونات غير معروفة — لم يُعلن ما يمكن لهذه الإضافة الوصول إليه. التثبيت محظور حتى تُعرف.';
+
+  @override
+  String get managedExtPermissionsNone => 'لا توجد أذونات معلنة.';
+
+  @override
+  String get managedExtPermissionSensitive => 'حساس';
+
+  @override
+  String get managedExtSensitiveWarning =>
+      'تحذير: تطلب هذه الإضافة أذونات حساسة، موضحة أدناه. تحتاج إلى موافقتك الصريحة.';
+
+  @override
+  String get managedExtCommunityWarning =>
+      'إضافة مجتمع — غير موثقة. لم يراجعها Hutatsu. ثبّتها فقط إذا كنت تثق بمصدرها.';
+
+  @override
+  String get managedExtOfficialNote =>
+      'إضافة رسمية لكل موقع — موثقة من Hutatsu وتُدار تلقائيًا. لا حاجة لإدخال أي شيء.';
+
+  @override
+  String get managedExtActionInstall => 'ثبّتها بنفسك (غير موثقة)';
+
+  @override
+  String get managedExtActionUpdate => 'حدّثها بنفسك';
+
+  @override
+  String get managedExtActionRetry => 'إعادة محاولة التثبيت';
+
+  @override
+  String get managedExtActionEnable => 'تفعيل';
+
+  @override
+  String get managedExtActionDisable => 'تعطيل';
+
+  @override
+  String get managedExtPermCatalogProvide => 'توفير الكتالوج';
+
+  @override
+  String get managedExtPermSearchProvide => 'توفير البحث';
+
+  @override
+  String get managedExtPermMediaResolve => 'حل روابط الوسائط';
+
+  @override
+  String get managedExtPermPlaybackProvide => 'توفير التشغيل';
+
+  @override
+  String get managedExtPermSubtitleProvide => 'توفير الترجمة';
+
+  @override
+  String get managedExtPermChapterProvide => 'توفير الفصول';
+
+  @override
+  String get managedExtPermPageProvide => 'توفير الصفحات';
+
+  @override
+  String get managedExtPermTtsProvide =>
+      'تحويل النص إلى كلام (يقرأ نصك الحالي)';
+
+  @override
+  String get managedExtPermDictionaryProvide =>
+      'بحث القاموس (يرى الكلمات التي تبحث عنها)';
+
+  @override
+  String get managedExtPermReadingModeProvide => 'أوضاع القراءة (يرى ما تقرأه)';
+
+  @override
+  String get managedExtPermMetadataProvide => 'توفير البيانات الوصفية';
+
+  @override
+  String get managedExtPermSyncRead => 'قراءة بيانات المزامنة الخاصة بك';
+
+  @override
+  String get managedExtPermSyncWrite => 'كتابة بيانات المزامنة الخاصة بك';
+
+  @override
+  String get managedExtPermTrackerSyncProvide =>
+      'المزامنة مع المتتبعات (حالة المشاهدة/القراءة)';
+
+  @override
+  String get managedExtPermBackupProvide =>
+      'الوصول إلى النسخ الاحتياطي (بيانات مشفرة)';
+
+  @override
+  String get managedExtPermNetworkFetch => 'الوصول إلى الشبكة';
+
+  @override
+  String get managedExtPermOwnStorage => 'التخزين الخاص';
+
+  @override
+  String get managedExtPermDownloadWrite => 'كتابة التنزيلات';
+
+  @override
+  String get managedExtPermDownloadPolicyProvide =>
+      'Download policy (queue and budget, can only tighten)';
+
+  @override
+  String get managedExtPermNotificationPolicyProvide =>
+      'Notification policy (triggers and quiet hours)';
+
+  @override
+  String get managedExtPermNotificationShow => 'إظهار الإشعارات';
+
+  @override
+  String get managedExtPermCastProvide =>
+      'البث إلى الأجهزة (يرسل الوسائط والعنوان)';
+
+  @override
+  String get managedExtPermLockPolicyProvide =>
+      'سياسة قفل الملف الشخصي (تشديد فقط)';
 }

@@ -303,8 +303,8 @@ void main() {
         expect(capability.allowedKinds, {HutatsuPluginKind.sync});
         expect(capability.labelId, isNotEmpty);
       }
-      expect(HutatsuPluginCapability.values, hasLength(22));
-      expect(hutatsuPluginMaxCapabilities, 22);
+      expect(HutatsuPluginCapability.values, hasLength(23));
+      expect(hutatsuPluginMaxCapabilities, 23);
       for (final operation in HutatsuPluginSyncOperation.values) {
         expect(
           hutatsuPluginSyncOperationFromWire(operation.wireName),

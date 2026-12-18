@@ -15866,6 +15866,450 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'18+'**
   String get managedExtensionsAdult;
+
+  /// No description provided for @managedExtTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed extensions'**
+  String get managedExtTitle;
+
+  /// No description provided for @managedExtBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions are not available for this profile.'**
+  String get managedExtBlocked;
+
+  /// No description provided for @managedExtOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline: showing the last known catalog. New installs are paused.'**
+  String get managedExtOffline;
+
+  /// No description provided for @managedExtNotPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'The managed extension index is not published yet.'**
+  String get managedExtNotPublished;
+
+  /// No description provided for @managedExtEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No extension sources here yet.'**
+  String get managedExtEmpty;
+
+  /// No description provided for @managedExtOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Official · auto-managed'**
+  String get managedExtOfficial;
+
+  /// No description provided for @managedExtUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Community · unverified'**
+  String get managedExtUnverified;
+
+  /// No description provided for @managedExtOfficialFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Official'**
+  String get managedExtOfficialFilter;
+
+  /// No description provided for @managedExtCommunityFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get managedExtCommunityFilter;
+
+  /// No description provided for @managedExtOfficialSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Official per site — managed automatically, nothing to enter'**
+  String get managedExtOfficialSection;
+
+  /// No description provided for @managedExtCommunitySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Community — unverified, install it yourself only'**
+  String get managedExtCommunitySection;
+
+  /// No description provided for @managedExtAutoManaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed automatically'**
+  String get managedExtAutoManaged;
+
+  /// No description provided for @managedExtNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get managedExtNotInstalled;
+
+  /// No description provided for @managedExtEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get managedExtEnabled;
+
+  /// No description provided for @managedExtDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get managedExtDisabled;
+
+  /// No description provided for @managedExtInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing…'**
+  String get managedExtInstalling;
+
+  /// No description provided for @managedExtFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Install failed'**
+  String get managedExtFailed;
+
+  /// No description provided for @managedExtHealthUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Health unknown'**
+  String get managedExtHealthUnknown;
+
+  /// No description provided for @managedExtHealthHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy'**
+  String get managedExtHealthHealthy;
+
+  /// No description provided for @managedExtHealthDegraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Degraded'**
+  String get managedExtHealthDegraded;
+
+  /// No description provided for @managedExtHealthDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get managedExtHealthDown;
+
+  /// No description provided for @managedExtHealthBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get managedExtHealthBlocked;
+
+  /// No description provided for @managedExtSelectInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to install it yourself (unverified)'**
+  String get managedExtSelectInstall;
+
+  /// No description provided for @managedExtSelectUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to update it yourself'**
+  String get managedExtSelectUpdate;
+
+  /// No description provided for @managedExtSelectRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to retry'**
+  String get managedExtSelectRetry;
+
+  /// No description provided for @managedExtSelectEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to enable'**
+  String get managedExtSelectEnable;
+
+  /// No description provided for @managedExtSelectDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK to disable'**
+  String get managedExtSelectDisable;
+
+  /// No description provided for @managedExtInconsistent.
+  ///
+  /// In en, this message translates to:
+  /// **'Inconsistent source — actions disabled'**
+  String get managedExtInconsistent;
+
+  /// No description provided for @managedExtDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extension details'**
+  String get managedExtDetailTitle;
+
+  /// No description provided for @managedExtDetailSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Press OK for details and permissions'**
+  String get managedExtDetailSelect;
+
+  /// No description provided for @managedExtTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust'**
+  String get managedExtTrust;
+
+  /// No description provided for @managedExtSourceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Source ID'**
+  String get managedExtSourceId;
+
+  /// No description provided for @managedExtSiteId.
+  ///
+  /// In en, this message translates to:
+  /// **'Site ID'**
+  String get managedExtSiteId;
+
+  /// No description provided for @managedExtIndexHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Index host'**
+  String get managedExtIndexHost;
+
+  /// No description provided for @managedExtIndexUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Index URL'**
+  String get managedExtIndexUrl;
+
+  /// No description provided for @managedExtAdultContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Adult content (18+)'**
+  String get managedExtAdultContent;
+
+  /// No description provided for @managedExtAutoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic updates'**
+  String get managedExtAutoUpdate;
+
+  /// No description provided for @managedExtManualOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual install only'**
+  String get managedExtManualOnly;
+
+  /// No description provided for @managedExtRefreshHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh interval (hours)'**
+  String get managedExtRefreshHours;
+
+  /// No description provided for @managedExtPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get managedExtPermissions;
+
+  /// No description provided for @managedExtPermissionsUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions unknown — what this extension can access has not been declared. Installing is blocked until they are known.'**
+  String get managedExtPermissionsUnknown;
+
+  /// No description provided for @managedExtPermissionsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No permissions declared.'**
+  String get managedExtPermissionsNone;
+
+  /// No description provided for @managedExtPermissionSensitive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive'**
+  String get managedExtPermissionSensitive;
+
+  /// No description provided for @managedExtSensitiveWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: this extension requests sensitive permissions, marked below. They need your explicit approval.'**
+  String get managedExtSensitiveWarning;
+
+  /// No description provided for @managedExtCommunityWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Community extension — unverified. Hutatsu has not reviewed it. Install it only if you trust its source.'**
+  String get managedExtCommunityWarning;
+
+  /// No description provided for @managedExtOfficialNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Official per-site extension — verified by Hutatsu and managed automatically. Nothing to enter.'**
+  String get managedExtOfficialNote;
+
+  /// No description provided for @managedExtActionInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install it yourself (unverified)'**
+  String get managedExtActionInstall;
+
+  /// No description provided for @managedExtActionUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update it yourself'**
+  String get managedExtActionUpdate;
+
+  /// No description provided for @managedExtActionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry install'**
+  String get managedExtActionRetry;
+
+  /// No description provided for @managedExtActionEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get managedExtActionEnable;
+
+  /// No description provided for @managedExtActionDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable'**
+  String get managedExtActionDisable;
+
+  /// No description provided for @managedExtPermCatalogProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide catalog'**
+  String get managedExtPermCatalogProvide;
+
+  /// No description provided for @managedExtPermSearchProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide search'**
+  String get managedExtPermSearchProvide;
+
+  /// No description provided for @managedExtPermMediaResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve media links'**
+  String get managedExtPermMediaResolve;
+
+  /// No description provided for @managedExtPermPlaybackProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide playback'**
+  String get managedExtPermPlaybackProvide;
+
+  /// No description provided for @managedExtPermSubtitleProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide subtitles'**
+  String get managedExtPermSubtitleProvide;
+
+  /// No description provided for @managedExtPermChapterProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide chapters'**
+  String get managedExtPermChapterProvide;
+
+  /// No description provided for @managedExtPermPageProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide pages'**
+  String get managedExtPermPageProvide;
+
+  /// No description provided for @managedExtPermTtsProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Text-to-speech (reads your current text)'**
+  String get managedExtPermTtsProvide;
+
+  /// No description provided for @managedExtPermDictionaryProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary lookups (sees words you look up)'**
+  String get managedExtPermDictionaryProvide;
+
+  /// No description provided for @managedExtPermReadingModeProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading modes (sees what you read)'**
+  String get managedExtPermReadingModeProvide;
+
+  /// No description provided for @managedExtPermMetadataProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide metadata'**
+  String get managedExtPermMetadataProvide;
+
+  /// No description provided for @managedExtPermSyncRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read your sync data'**
+  String get managedExtPermSyncRead;
+
+  /// No description provided for @managedExtPermSyncWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your sync data'**
+  String get managedExtPermSyncWrite;
+
+  /// No description provided for @managedExtPermTrackerSyncProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with trackers (watch/read status)'**
+  String get managedExtPermTrackerSyncProvide;
+
+  /// No description provided for @managedExtPermBackupProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup access (encrypted backup data)'**
+  String get managedExtPermBackupProvide;
+
+  /// No description provided for @managedExtPermNetworkFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Network access'**
+  String get managedExtPermNetworkFetch;
+
+  /// No description provided for @managedExtPermOwnStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Own storage'**
+  String get managedExtPermOwnStorage;
+
+  /// No description provided for @managedExtPermDownloadWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write downloads'**
+  String get managedExtPermDownloadWrite;
+
+  /// No description provided for @managedExtPermDownloadPolicyProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Download policy (queue and budget, can only tighten)'**
+  String get managedExtPermDownloadPolicyProvide;
+
+  /// No description provided for @managedExtPermNotificationPolicyProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification policy (triggers and quiet hours)'**
+  String get managedExtPermNotificationPolicyProvide;
+
+  /// No description provided for @managedExtPermNotificationShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show notifications'**
+  String get managedExtPermNotificationShow;
+
+  /// No description provided for @managedExtPermCastProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast to devices (sends media and title)'**
+  String get managedExtPermCastProvide;
+
+  /// No description provided for @managedExtPermLockPolicyProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile lock policy (can only tighten)'**
+  String get managedExtPermLockPolicyProvide;
 }
 
 class _AppLocalizationsDelegate

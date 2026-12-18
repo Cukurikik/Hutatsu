@@ -9211,4 +9211,245 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get managedExtTitle => 'Ekstensi Terkelola';
+
+  @override
+  String get managedExtBlocked => 'Ekstensi tidak tersedia untuk profil ini.';
+
+  @override
+  String get managedExtOffline =>
+      'Offline: menampilkan katalog terakhir yang diketahui. Pemasangan baru dijeda.';
+
+  @override
+  String get managedExtNotPublished =>
+      'Index ekstensi terkelola belum diterbitkan.';
+
+  @override
+  String get managedExtEmpty => 'Belum ada sumber ekstensi di sini.';
+
+  @override
+  String get managedExtOfficial => 'Resmi · terkelola otomatis';
+
+  @override
+  String get managedExtUnverified => 'Komunitas · belum terverifikasi';
+
+  @override
+  String get managedExtOfficialFilter => 'Resmi';
+
+  @override
+  String get managedExtCommunityFilter => 'Komunitas';
+
+  @override
+  String get managedExtOfficialSection =>
+      'Resmi per situs — terkelola otomatis, tidak perlu mengisi apa pun';
+
+  @override
+  String get managedExtCommunitySection =>
+      'Komunitas — belum terverifikasi, pasang sendiri saja';
+
+  @override
+  String get managedExtAutoManaged => 'Dikelola otomatis';
+
+  @override
+  String get managedExtNotInstalled => 'Belum terpasang';
+
+  @override
+  String get managedExtEnabled => 'Aktif';
+
+  @override
+  String get managedExtDisabled => 'Nonaktif';
+
+  @override
+  String get managedExtInstalling => 'Memasang…';
+
+  @override
+  String get managedExtFailed => 'Pemasangan gagal';
+
+  @override
+  String get managedExtHealthUnknown => 'Kesehatan belum diketahui';
+
+  @override
+  String get managedExtHealthHealthy => 'Sehat';
+
+  @override
+  String get managedExtHealthDegraded => 'Menurun';
+
+  @override
+  String get managedExtHealthDown => 'Mati';
+
+  @override
+  String get managedExtHealthBlocked => 'Diblokir';
+
+  @override
+  String get managedExtSelectInstall =>
+      'Tekan OK untuk memasang sendiri (belum terverifikasi)';
+
+  @override
+  String get managedExtSelectUpdate => 'Tekan OK untuk memperbarui sendiri';
+
+  @override
+  String get managedExtSelectRetry => 'Tekan OK untuk mencoba lagi';
+
+  @override
+  String get managedExtSelectEnable => 'Tekan OK untuk mengaktifkan';
+
+  @override
+  String get managedExtSelectDisable => 'Tekan OK untuk menonaktifkan';
+
+  @override
+  String get managedExtInconsistent =>
+      'Sumber tidak konsisten — aksi dimatikan';
+
+  @override
+  String get managedExtDetailTitle => 'Detail ekstensi';
+
+  @override
+  String get managedExtDetailSelect => 'Tekan OK untuk detail dan izin';
+
+  @override
+  String get managedExtTrust => 'Kepercayaan';
+
+  @override
+  String get managedExtSourceId => 'ID sumber';
+
+  @override
+  String get managedExtSiteId => 'ID situs';
+
+  @override
+  String get managedExtIndexHost => 'Host index';
+
+  @override
+  String get managedExtIndexUrl => 'URL index';
+
+  @override
+  String get managedExtAdultContent => 'Konten dewasa (18+)';
+
+  @override
+  String get managedExtAutoUpdate => 'Pembaruan otomatis';
+
+  @override
+  String get managedExtManualOnly => 'Hanya pasang manual';
+
+  @override
+  String get managedExtRefreshHours => 'Interval refresh (jam)';
+
+  @override
+  String get managedExtPermissions => 'Izin';
+
+  @override
+  String get managedExtPermissionsUnknown =>
+      'Izin belum diketahui — akses ekstensi ini belum dinyatakan. Pemasangan diblokir sampai izin diketahui.';
+
+  @override
+  String get managedExtPermissionsNone => 'Tidak ada izin terdeklarasi.';
+
+  @override
+  String get managedExtPermissionSensitive => 'Sensitif';
+
+  @override
+  String get managedExtSensitiveWarning =>
+      'Peringatan: ekstensi ini meminta izin sensitif, ditandai di bawah. Izin itu butuh persetujuan eksplisit Anda.';
+
+  @override
+  String get managedExtCommunityWarning =>
+      'Ekstensi komunitas — belum terverifikasi. Hutatsu belum meninjaunya. Pasang hanya bila Anda percaya sumbernya.';
+
+  @override
+  String get managedExtOfficialNote =>
+      'Ekstensi resmi per-situs — terverifikasi Hutatsu dan terkelola otomatis. Tidak perlu mengisi apa pun.';
+
+  @override
+  String get managedExtActionInstall => 'Pasang sendiri (belum terverifikasi)';
+
+  @override
+  String get managedExtActionUpdate => 'Perbarui sendiri';
+
+  @override
+  String get managedExtActionRetry => 'Coba pasang lagi';
+
+  @override
+  String get managedExtActionEnable => 'Aktifkan';
+
+  @override
+  String get managedExtActionDisable => 'Nonaktifkan';
+
+  @override
+  String get managedExtPermCatalogProvide => 'Menyediakan katalog';
+
+  @override
+  String get managedExtPermSearchProvide => 'Menyediakan pencarian';
+
+  @override
+  String get managedExtPermMediaResolve => 'Menyelesaikan tautan media';
+
+  @override
+  String get managedExtPermPlaybackProvide => 'Menyediakan pemutaran';
+
+  @override
+  String get managedExtPermSubtitleProvide => 'Menyediakan subtitle';
+
+  @override
+  String get managedExtPermChapterProvide => 'Menyediakan bab';
+
+  @override
+  String get managedExtPermPageProvide => 'Menyediakan halaman';
+
+  @override
+  String get managedExtPermTtsProvide =>
+      'Text-to-speech (membaca teks Anda saat ini)';
+
+  @override
+  String get managedExtPermDictionaryProvide =>
+      'Kamus (melihat kata yang Anda cari)';
+
+  @override
+  String get managedExtPermReadingModeProvide =>
+      'Mode baca (melihat yang Anda baca)';
+
+  @override
+  String get managedExtPermMetadataProvide => 'Menyediakan metadata';
+
+  @override
+  String get managedExtPermSyncRead => 'Membaca data sinkronisasi Anda';
+
+  @override
+  String get managedExtPermSyncWrite => 'Menulis data sinkronisasi Anda';
+
+  @override
+  String get managedExtPermTrackerSyncProvide =>
+      'Sinkronisasi tracker (status tonton/baca)';
+
+  @override
+  String get managedExtPermBackupProvide =>
+      'Akses cadangan (data cadangan terenkripsi)';
+
+  @override
+  String get managedExtPermNetworkFetch => 'Akses jaringan';
+
+  @override
+  String get managedExtPermOwnStorage => 'Penyimpanan sendiri';
+
+  @override
+  String get managedExtPermDownloadWrite => 'Menulis unduhan';
+
+  @override
+  String get managedExtPermDownloadPolicyProvide =>
+      'Kebijakan unduhan (antrean dan budget, hanya memperketat)';
+
+  @override
+  String get managedExtPermNotificationPolicyProvide =>
+      'Kebijakan notifikasi (pemicu dan jam tenang)';
+
+  @override
+  String get managedExtPermNotificationShow => 'Menampilkan notifikasi';
+
+  @override
+  String get managedExtPermCastProvide =>
+      'Cast ke perangkat (mengirim media dan judul)';
+
+  @override
+  String get managedExtPermLockPolicyProvide =>
+      'Kebijakan kunci profil (hanya memperketat)';
 }

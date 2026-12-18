@@ -9195,4 +9195,243 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get managedExtTitle => 'Yönetilen uzantılar';
+
+  @override
+  String get managedExtBlocked => 'Uzantılar bu profil için kullanılamıyor.';
+
+  @override
+  String get managedExtOffline =>
+      'Çevrimdışı: bilinen son katalog gösteriliyor. Yeni kurulumlar duraklatıldı.';
+
+  @override
+  String get managedExtNotPublished =>
+      'Yönetilen uzantı dizini henüz yayımlanmadı.';
+
+  @override
+  String get managedExtEmpty => 'Burada henüz uzantı kaynağı yok.';
+
+  @override
+  String get managedExtOfficial => 'Resmi · otomatik yönetilir';
+
+  @override
+  String get managedExtUnverified => 'Topluluk · doğrulanmamış';
+
+  @override
+  String get managedExtOfficialFilter => 'Resmi';
+
+  @override
+  String get managedExtCommunityFilter => 'Topluluk';
+
+  @override
+  String get managedExtOfficialSection =>
+      'Site başına resmi — otomatik yönetilir, bir şey girmeniz gerekmez';
+
+  @override
+  String get managedExtCommunitySection =>
+      'Topluluk — doğrulanmamış, yalnızca kendiniz kurun';
+
+  @override
+  String get managedExtAutoManaged => 'Otomatik yönetilir';
+
+  @override
+  String get managedExtNotInstalled => 'Kurulu değil';
+
+  @override
+  String get managedExtEnabled => 'Etkin';
+
+  @override
+  String get managedExtDisabled => 'Devre dışı';
+
+  @override
+  String get managedExtInstalling => 'Kuruluyor…';
+
+  @override
+  String get managedExtFailed => 'Kurulum başarısız';
+
+  @override
+  String get managedExtHealthUnknown => 'Sağlık bilinmiyor';
+
+  @override
+  String get managedExtHealthHealthy => 'Sağlıklı';
+
+  @override
+  String get managedExtHealthDegraded => 'Bozulmuş';
+
+  @override
+  String get managedExtHealthDown => 'Çalışmıyor';
+
+  @override
+  String get managedExtHealthBlocked => 'Engellendi';
+
+  @override
+  String get managedExtSelectInstall =>
+      'Kendiniz kurmak için OK\'a basın (doğrulanmamış)';
+
+  @override
+  String get managedExtSelectUpdate => 'Kendiniz güncellemek için OK\'a basın';
+
+  @override
+  String get managedExtSelectRetry => 'Yeniden denemek için OK\'a basın';
+
+  @override
+  String get managedExtSelectEnable => 'Etkinleştirmek için OK\'a basın';
+
+  @override
+  String get managedExtSelectDisable => 'Devre dışı bırakmak için OK\'a basın';
+
+  @override
+  String get managedExtInconsistent => 'Tutarsız kaynak — eylemler devre dışı';
+
+  @override
+  String get managedExtDetailTitle => 'Eklenti ayrıntıları';
+
+  @override
+  String get managedExtDetailSelect =>
+      'Ayrıntılar ve izinler için OK\'ye basın';
+
+  @override
+  String get managedExtTrust => 'Güven';
+
+  @override
+  String get managedExtSourceId => 'Kaynak kimliği';
+
+  @override
+  String get managedExtSiteId => 'Site kimliği';
+
+  @override
+  String get managedExtIndexHost => 'Dizin ana bilgisayarı';
+
+  @override
+  String get managedExtIndexUrl => 'Dizin URL\'si';
+
+  @override
+  String get managedExtAdultContent => 'Yetişkin içeriği (18+)';
+
+  @override
+  String get managedExtAutoUpdate => 'Otomatik güncellemeler';
+
+  @override
+  String get managedExtManualOnly => 'Yalnızca elle kurulum';
+
+  @override
+  String get managedExtRefreshHours => 'Yenileme aralığı (saat)';
+
+  @override
+  String get managedExtPermissions => 'İzinler';
+
+  @override
+  String get managedExtPermissionsUnknown =>
+      'İzinler bilinmiyor — bu eklentinin neye erişebileceği bildirilmedi. Bilinene kadar kurulum engellendi.';
+
+  @override
+  String get managedExtPermissionsNone => 'Bildirilen izin yok.';
+
+  @override
+  String get managedExtPermissionSensitive => 'Hassas';
+
+  @override
+  String get managedExtSensitiveWarning =>
+      'Uyarı: bu eklenti aşağıda işaretli hassas izinler istiyor. Açık onayınızı gerektirir.';
+
+  @override
+  String get managedExtCommunityWarning =>
+      'Topluluk eklentisi — doğrulanmamış. Hutatsu incelemedi. Yalnızca kaynağına güveniyorsanız kurun.';
+
+  @override
+  String get managedExtOfficialNote =>
+      'Site başına resmi eklenti — Hutatsu tarafından doğrulandı ve otomatik yönetiliyor. Girilecek bir şey yok.';
+
+  @override
+  String get managedExtActionInstall => 'Kendiniz kurun (doğrulanmamış)';
+
+  @override
+  String get managedExtActionUpdate => 'Kendiniz güncelleyin';
+
+  @override
+  String get managedExtActionRetry => 'Kurulumu yeniden dene';
+
+  @override
+  String get managedExtActionEnable => 'Etkinleştir';
+
+  @override
+  String get managedExtActionDisable => 'Devre dışı bırak';
+
+  @override
+  String get managedExtPermCatalogProvide => 'Katalog sağlama';
+
+  @override
+  String get managedExtPermSearchProvide => 'Arama sağlama';
+
+  @override
+  String get managedExtPermMediaResolve => 'Medya bağlantılarını çözümleme';
+
+  @override
+  String get managedExtPermPlaybackProvide => 'Oynatma sağlama';
+
+  @override
+  String get managedExtPermSubtitleProvide => 'Altyazı sağlama';
+
+  @override
+  String get managedExtPermChapterProvide => 'Bölüm sağlama';
+
+  @override
+  String get managedExtPermPageProvide => 'Sayfa sağlama';
+
+  @override
+  String get managedExtPermTtsProvide => 'Metin okuma (geçerli metninizi okur)';
+
+  @override
+  String get managedExtPermDictionaryProvide =>
+      'Sözlük (aradığınız kelimeleri görür)';
+
+  @override
+  String get managedExtPermReadingModeProvide =>
+      'Okuma modları (okuduğunuzu görür)';
+
+  @override
+  String get managedExtPermMetadataProvide => 'Üst veri sağlama';
+
+  @override
+  String get managedExtPermSyncRead => 'Senkronizasyon verilerinizi okuma';
+
+  @override
+  String get managedExtPermSyncWrite => 'Senkronizasyon verilerinizi yazma';
+
+  @override
+  String get managedExtPermTrackerSyncProvide =>
+      'Takipçilerle senkronizasyon (durum)';
+
+  @override
+  String get managedExtPermBackupProvide => 'Yedek erişimi (şifreli veri)';
+
+  @override
+  String get managedExtPermNetworkFetch => 'Ağ erişimi';
+
+  @override
+  String get managedExtPermOwnStorage => 'Kendi depolaması';
+
+  @override
+  String get managedExtPermDownloadWrite => 'İndirmeleri yazma';
+
+  @override
+  String get managedExtPermDownloadPolicyProvide =>
+      'Download policy (queue and budget, can only tighten)';
+
+  @override
+  String get managedExtPermNotificationPolicyProvide =>
+      'Notification policy (triggers and quiet hours)';
+
+  @override
+  String get managedExtPermNotificationShow => 'Bildirim gösterme';
+
+  @override
+  String get managedExtPermCastProvide =>
+      'Cihazlara yayınlama (medya ve başlık)';
+
+  @override
+  String get managedExtPermLockPolicyProvide =>
+      'Profil kilit ilkesi (yalnızca sıkılaştırma)';
 }
