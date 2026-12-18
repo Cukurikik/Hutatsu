@@ -3725,5 +3725,14 @@
 	"statsTopTitles": "热门作品",
 	"statsKidsGateNote": "Kids 个人资料：仅统计已验证为非成人内容的作品。成人和未验证作品将被排除，设备历史将被隐藏，分享已关闭。",
 	"statsKidsExcluded": "本周期已排除 {count} 条成人或未验证记录。",
-	"statsIncognitoNote": "无痕模式已开启：这些数字来自无痕模式之前，不会记录新内容，分享已关闭。"
+	"statsIncognitoNote": "无痕模式已开启：这些数字来自无痕模式之前，不会记录新内容，分享已关闭。",
+	"echoSleepEndOfTrack": "曲目结束",
+	"echoSleepRemaining": "{time}后睡眠",
+	"@echoSleepRemaining": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	}
 }

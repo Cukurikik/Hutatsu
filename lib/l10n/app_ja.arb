@@ -3725,5 +3725,14 @@
 	"statsTopTitles": "トップタイトル",
 	"statsKidsGateNote": "Kidsプロフィール: 成人向けでないことが確認されたタイトルのみが数えられます。成人向けおよび未確認のタイトルは除外され、デバイスの履歴は非表示になり、共有はオフです。",
 	"statsKidsExcluded": "この期間の成人向けまたは未確認の記録 {count} 件を除外しました。",
-	"statsIncognitoNote": "シークレットモードがオンです: これらの数値はシークレットモード前のもので、新しい記録は行われず、共有はオフです。"
+	"statsIncognitoNote": "シークレットモードがオンです: これらの数値はシークレットモード前のもので、新しい記録は行われず、共有はオフです。",
+	"echoSleepEndOfTrack": "曲の終わり",
+	"echoSleepRemaining": "{time}後にスリープ",
+	"@echoSleepRemaining": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	}
 }

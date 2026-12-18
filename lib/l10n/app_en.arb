@@ -5117,5 +5117,14 @@
 			}
 		}
 	},
-	"statsIncognitoNote": "Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off."
+	"statsIncognitoNote": "Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.",
+	"echoSleepEndOfTrack": "End of track",
+	"echoSleepRemaining": "Sleep in {time}",
+	"@echoSleepRemaining": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	}
 }

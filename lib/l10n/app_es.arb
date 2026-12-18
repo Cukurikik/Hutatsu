@@ -3725,5 +3725,14 @@
 	"statsTopTitles": "Títulos principales",
 	"statsKidsGateNote": "Perfil Kids: solo cuentan los títulos verificados como no para adultos. Los títulos para adultos y sin verificar se excluyen, el historial del dispositivo se oculta y compartir está desactivado.",
 	"statsKidsExcluded": "Se excluyeron {count} registros adultos o no verificados de este periodo.",
-	"statsIncognitoNote": "El modo incógnito está activado: estas cifras son de antes del modo incógnito, no se registra nada nuevo y compartir está desactivado."
+	"statsIncognitoNote": "El modo incógnito está activado: estas cifras son de antes del modo incógnito, no se registra nada nuevo y compartir está desactivado.",
+	"echoSleepEndOfTrack": "Fin de la pista",
+	"echoSleepRemaining": "Dormir en {time}",
+	"@echoSleepRemaining": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	}
 }

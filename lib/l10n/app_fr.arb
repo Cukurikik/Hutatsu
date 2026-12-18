@@ -3725,5 +3725,14 @@
 	"statsTopTitles": "Titres principaux",
 	"statsKidsGateNote": "Profil Kids : seuls les titres vérifiés comme non réservés aux adultes comptent. Les titres pour adultes et non vérifiés sont exclus, l'historique de l'appareil est masqué et le partage est désactivé.",
 	"statsKidsExcluded": "{count} enregistrements adultes ou non vérifiés de cette période ont été exclus.",
-	"statsIncognitoNote": "Le mode incognito est activé : ces chiffres datent d'avant le mode incognito, rien de nouveau n'est enregistré et le partage est désactivé."
+	"statsIncognitoNote": "Le mode incognito est activé : ces chiffres datent d'avant le mode incognito, rien de nouveau n'est enregistré et le partage est désactivé.",
+	"echoSleepEndOfTrack": "Fin du morceau",
+	"echoSleepRemaining": "Sommeil dans {time}",
+	"@echoSleepRemaining": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	}
 }

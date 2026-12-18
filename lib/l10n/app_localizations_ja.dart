@@ -8541,4 +8541,12 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'シークレットモードがオンです: これらの数値はシークレットモード前のもので、新しい記録は行われず、共有はオフです。';
+
+  @override
+  String get echoSleepEndOfTrack => '曲の終わり';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return '$time後にスリープ';
+  }
 }

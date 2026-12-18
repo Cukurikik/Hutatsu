@@ -8729,4 +8729,12 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Gizli mod açık: Bu sayılar gizli moddan öncesine ait, yeni bir şey kaydedilmiyor ve paylaşım kapalı.';
+
+  @override
+  String get echoSleepEndOfTrack => 'Parçanın sonu';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return '$time içinde uyku';
+  }
 }

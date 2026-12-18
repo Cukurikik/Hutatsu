@@ -8704,4 +8704,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.';
+
+  @override
+  String get echoSleepEndOfTrack => 'End of track';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'Sleep in $time';
+  }
 }

@@ -3725,5 +3725,14 @@
 	"statsTopTitles": "Top-Titel",
 	"statsKidsGateNote": "Kids-Profil: Nur als nicht für Erwachsene verifizierte Titel zählen. Titel für Erwachsene und unverifizierte Titel werden ausgeschlossen, der Geräteverlauf ist ausgeblendet und Teilen ist deaktiviert.",
 	"statsKidsExcluded": "{count} Erwachsenen- oder unbestätigte Einträge in diesem Zeitraum wurden ausgeschlossen.",
-	"statsIncognitoNote": "Inkognito ist aktiv: Diese Zahlen stammen aus der Zeit vor dem Inkognito-Modus, es wird nichts Neues aufgezeichnet und Teilen ist deaktiviert."
+	"statsIncognitoNote": "Inkognito ist aktiv: Diese Zahlen stammen aus der Zeit vor dem Inkognito-Modus, es wird nichts Neues aufgezeichnet und Teilen ist deaktiviert.",
+	"echoSleepEndOfTrack": "Ende des Titels",
+	"echoSleepRemaining": "Schlaf in {time}",
+	"@echoSleepRemaining": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	}
 }

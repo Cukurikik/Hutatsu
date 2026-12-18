@@ -15044,6 +15044,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.'**
   String get statsIncognitoNote;
+
+  /// No description provided for @echoSleepEndOfTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'End of track'**
+  String get echoSleepEndOfTrack;
+
+  /// No description provided for @echoSleepRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep in {time}'**
+  String echoSleepRemaining(String time);
 }
 
 class _AppLocalizationsDelegate

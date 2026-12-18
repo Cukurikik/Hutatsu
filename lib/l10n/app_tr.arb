@@ -3944,5 +3944,14 @@
 	"statsTopTitles": "En iyi başlıklar",
 	"statsKidsGateNote": "Kids profili: Yalnızca yetişkin olmadığı doğrulanmış başlıklar sayılır. Yetişkin ve doğrulanmamış başlıklar hariç tutulur, cihaz geçmişi gizlenir ve paylaşım kapalıdır.",
 	"statsKidsExcluded": "Bu dönemde {count} yetişkin veya doğrulanmamış kayıt hariç tutuldu.",
-	"statsIncognitoNote": "Gizli mod açık: Bu sayılar gizli moddan öncesine ait, yeni bir şey kaydedilmiyor ve paylaşım kapalı."
+	"statsIncognitoNote": "Gizli mod açık: Bu sayılar gizli moddan öncesine ait, yeni bir şey kaydedilmiyor ve paylaşım kapalı.",
+	"echoSleepEndOfTrack": "Parçanın sonu",
+	"echoSleepRemaining": "{time} içinde uyku",
+	"@echoSleepRemaining": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	}
 }

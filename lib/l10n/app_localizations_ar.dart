@@ -8765,4 +8765,12 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'وضع التصفح المتخفي مفعّل: هذه الأرقام من قبل وضع التصفح المتخفي، ولا يُسجل شيء جديد، والمشاركة متوقفة.';
+
+  @override
+  String get echoSleepEndOfTrack => 'نهاية المقطع';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'النوم بعد $time';
+  }
 }

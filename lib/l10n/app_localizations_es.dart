@@ -8767,4 +8767,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'El modo incógnito está activado: estas cifras son de antes del modo incógnito, no se registra nada nuevo y compartir está desactivado.';
+
+  @override
+  String get echoSleepEndOfTrack => 'Fin de la pista';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'Dormir en $time';
+  }
 }

@@ -8742,4 +8742,12 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Incognito aktif: angka ini dari sebelum incognito, tidak ada pencatatan baru, dan berbagi dimatikan.';
+
+  @override
+  String get echoSleepEndOfTrack => 'Akhir trek';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'Tidur dalam $time';
+  }
 }

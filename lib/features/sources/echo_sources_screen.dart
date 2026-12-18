@@ -806,13 +806,31 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              _player.state ==
-                                      EchoPlaybackState.resolving
-                                  ? l10n.echoResolving
-                                  : _player.state ==
-                                          EchoPlaybackState.error
-                                      ? l10n.echoPlaybackError
-                                      : track.artistLine,
+                              // Status/artist first, then the
+                              // armed sleep timer — visible
+                              // in every state, resolving and
+                              // error included, never replaced
+                              // by the status text.
+                              [
+                                if (_player.state ==
+                                    EchoPlaybackState.resolving)
+                                  l10n.echoResolving
+                                else if (_player.state ==
+                                    EchoPlaybackState.error)
+                                  l10n.echoPlaybackError
+                                else if (track.artistLine.isNotEmpty)
+                                  track.artistLine,
+                                if (_player.sleepAtEndOfTrack)
+                                  '${l10n.sleepTimer} · '
+                                      '${l10n.echoSleepEndOfTrack}'
+                                else if (_player.sleepTimerRemaining !=
+                                    null)
+                                  l10n.echoSleepRemaining(
+                                    echoFormatDuration(
+                                      _player.sleepTimerRemaining!,
+                                    ),
+                                  ),
+                              ].join(' · '),
                               style: AppText.caption,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

@@ -8775,4 +8775,12 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Inkognito ist aktiv: Diese Zahlen stammen aus der Zeit vor dem Inkognito-Modus, es wird nichts Neues aufgezeichnet und Teilen ist deaktiviert.';
+
+  @override
+  String get echoSleepEndOfTrack => 'Ende des Titels';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'Schlaf in $time';
+  }
 }

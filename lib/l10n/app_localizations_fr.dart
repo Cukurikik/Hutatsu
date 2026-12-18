@@ -8776,4 +8776,12 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Le mode incognito est activé : ces chiffres datent d\'avant le mode incognito, rien de nouveau n\'est enregistré et le partage est désactivé.';
+
+  @override
+  String get echoSleepEndOfTrack => 'Fin du morceau';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'Sommeil dans $time';
+  }
 }

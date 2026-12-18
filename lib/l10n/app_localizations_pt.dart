@@ -8777,4 +8777,12 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'O modo anônimo está ativado: estes números são de antes do modo anônimo, nada novo está sendo registrado e o compartilhamento está desativado.';
+
+  @override
+  String get echoSleepEndOfTrack => 'Fim da faixa';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'Dormir em $time';
+  }
 }

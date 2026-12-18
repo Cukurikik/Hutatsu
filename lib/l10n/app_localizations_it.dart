@@ -8767,4 +8767,12 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'La modalità in incognito è attiva: questi numeri sono di prima della modalità in incognito, non viene registrato nulla di nuovo e la condivisione è disattivata.';
+
+  @override
+  String get echoSleepEndOfTrack => 'Fine del brano';
+
+  @override
+  String echoSleepRemaining(String time) {
+    return 'Sonno tra $time';
+  }
 }
