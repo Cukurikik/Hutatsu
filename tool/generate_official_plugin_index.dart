@@ -9,6 +9,12 @@
 /// Fail-closed: field tak dikenal, path traversal/
 /// absolut, id/path duplikat, artefak/entry hilang atau
 /// tidak cocok registry = exit nonzero, tidak menulis.
+/// baseUrl registry wajib persis turunan konstanta
+/// bawaan aplikasi [hutatsuPluginOfficialIndexUrl]
+/// (host/prefix/port lain ditolak, index resmi tidak
+/// bisa dialihkan registry), dan symlink di mana pun
+/// di bawah plugins/official/ ditolak: byte yang
+/// di-hash/ditulis wajib file reguler di dalam repo.
 ///
 /// Pakai:
 ///   dart run tool/generate_official_plugin_index.dart
@@ -76,6 +82,30 @@ const Set<String> _entryFields = {
 const int _artifactMaxBytes = 16 * 1024 * 1024;
 const int _entryMaxBytes = 1024 * 1024;
 
+/// Cap registry/index JSON sebelum dibaca penuh.
+const int _jsonMaxBytes = 1024 * 1024;
+
+/// baseUrl satu-satunya yang sah: turunan konstanta
+/// bawaan aplikasi, bukan pilihan registry. Sinkron
+/// otomatis karena diimpor dari lib yang sama.
+final String _officialBaseUrl = hutatsuPluginOfficialIndexUrl.substring(
+  0,
+  hutatsuPluginOfficialIndexUrl.length - '/index.json'.length,
+);
+
+/// Allowlist tertutup provides artefak deklaratif.
+const Set<String> _providesAllowed = {
+  'poster',
+  'rating',
+  'lyrics',
+  'recommendations',
+};
+
+/// Path kanonik plugins/official/ sesudah symlink
+/// direktori diverifikasi; semua file wajib ter-resolve
+/// di bawahnya.
+late final String _officialCanonical;
+
 Never _fail(String message) {
   stderr.writeln('generate_official_plugin_index: $message');
   exit(1);
@@ -87,8 +117,33 @@ Directory _repoRoot() {
   return script.parent.parent;
 }
 
-Map<String, dynamic> _readJsonObject(File file, String label) {
-  if (!file.existsSync()) _fail('$label tidak ditemukan: ${file.path}');
+/// Tolak symlink dan bukan-file-reguler, verifikasi
+/// path ter-resolve tetap di bawah plugins/official/,
+/// dan cap ukuran dari stat SEBELUM baca penuh.
+void _requireRegularFile(File file, String label, int maxBytes) {
+  final type = FileSystemEntity.typeSync(file.path, followLinks: false);
+  if (type == FileSystemEntityType.link) {
+    _fail('$label adalah symlink, ditolak: ${file.path}');
+  }
+  if (type != FileSystemEntityType.file) {
+    _fail('$label tidak ditemukan/bukan file reguler: ${file.path}');
+  }
+  final resolved = file.resolveSymbolicLinksSync();
+  if (!resolved.startsWith('$_officialCanonical/')) {
+    _fail('$label ter-resolve di luar plugins/official/: $resolved');
+  }
+  final size = file.statSync().size;
+  if (size > maxBytes) {
+    _fail('$label melebihi cap $maxBytes byte: ${file.path}');
+  }
+}
+
+Map<String, dynamic> _readJsonObject(
+  File file,
+  String label, {
+  int maxBytes = _jsonMaxBytes,
+}) {
+  _requireRegularFile(file, label, maxBytes);
   final raw = file.readAsStringSync();
   final scan = hutatsuPluginScanJsonKeys(raw);
   if (scan == HutatsuPluginJsonKeyScan.duplicate) {
@@ -172,12 +227,9 @@ String _relativePath(String raw, String label) {
 }
 
 List<int> _readBytes(File file, String label, int maxBytes) {
-  if (!file.existsSync()) _fail('$label tidak ditemukan: ${file.path}');
+  _requireRegularFile(file, label, maxBytes);
   final bytes = file.readAsBytesSync();
   if (bytes.isEmpty) _fail('$label kosong: ${file.path}');
-  if (bytes.length > maxBytes) {
-    _fail('$label melebihi cap $maxBytes byte: ${file.path}');
-  }
   return bytes;
 }
 
@@ -199,7 +251,11 @@ void _validateArtifact(
   List<String> capabilities,
 ) {
   final file = File('${officialDir.path}/$artifactPath');
-  final artifact = _readJsonObject(file, 'artefak $artifactPath');
+  final artifact = _readJsonObject(
+    file,
+    'artefak $artifactPath',
+    maxBytes: _artifactMaxBytes,
+  );
   _checkFields(
     artifact,
     _artifactFields,
@@ -217,8 +273,14 @@ void _validateArtifact(
   final provides = artifact['provides'];
   if (provides is! List ||
       provides.isEmpty ||
-      provides.any((item) => item is! String || item.isEmpty)) {
-    _fail('artefak $artifactPath.provides wajib daftar string');
+      provides.any(
+        (item) => item is! String || !_providesAllowed.contains(item),
+      ) ||
+      provides.toSet().length != provides.length) {
+    _fail(
+      'artefak $artifactPath.provides wajib subset allowlist '
+      '$_providesAllowed tanpa duplikat',
+    );
   }
 }
 
@@ -239,8 +301,12 @@ void _validateEntry(
   final hooks = entry['hooks'];
   if (hooks is! List ||
       hooks.isEmpty ||
-      hooks.any((hook) => hook is! String || !capabilities.contains(hook))) {
-    _fail('entry $entryPath.hooks wajib subset capabilities registry');
+      hooks.any((hook) => hook is! String || !capabilities.contains(hook)) ||
+      hooks.toSet().length != hooks.length) {
+    _fail(
+      'entry $entryPath.hooks wajib subset capabilities '
+      'registry tanpa duplikat',
+    );
   }
 }
 
@@ -282,6 +348,17 @@ void main(List<String> args) {
 
   final root = _repoRoot();
   final officialDir = Directory('${root.path}/plugins/official');
+  // Direktori plugins/official sendiri tidak boleh
+  // symlink: path kanoniknya wajib persis di bawah
+  // root repo ter-resolve.
+  final rootCanonical = root.resolveSymbolicLinksSync();
+  _officialCanonical = officialDir.resolveSymbolicLinksSync();
+  if (_officialCanonical != '$rootCanonical/plugins/official') {
+    _fail(
+      'plugins/official ter-resolve di luar repo '
+      '(symlink?): $_officialCanonical',
+    );
+  }
   final registryFile = File('${officialDir.path}/registry.json');
   final indexFile = File('${officialDir.path}/index.json');
 
@@ -291,10 +368,14 @@ void main(List<String> args) {
     _fail('registry.json.schemaVersion wajib 1');
   }
   final baseUrl = _stringField(registry, 'baseUrl', 'registry.json');
-  if (baseUrl.endsWith('/') ||
-      hutatsuPluginClassifyUrl(baseUrl) != HutatsuPluginUrlClass.ok ||
-      hutatsuPluginCanonicalHttpsUrl(baseUrl) != baseUrl) {
-    _fail('registry.json.baseUrl wajib HTTPS kanonik tanpa slash akhir');
+  // Pin persis: host/prefix/port lain (termasuk prefix
+  // lain di host resmi) ditolak, registry tidak bisa
+  // mengalihkan index resmi ke sumber lain.
+  if (baseUrl != _officialBaseUrl) {
+    _fail(
+      'registry.json.baseUrl wajib persis $_officialBaseUrl, '
+      'bukan $baseUrl',
+    );
   }
   final rawPlugins = registry['plugins'];
   if (rawPlugins is! List || rawPlugins.isEmpty) {
@@ -430,10 +511,35 @@ void main(List<String> args) {
   if (!parsedIndex.isOk) {
     _fail('index hasil generate ditolak parser: ${parsedIndex.reject}');
   }
-  // Tulis atomik: index setengah tertulis tidak boleh
-  // ter-commit/terpublish.
-  final temp = File('${indexFile.path}.tmp');
-  temp.writeAsStringSync(encoded);
+  // index.json yang sudah ada tidak boleh symlink:
+  // rename tidak boleh menimpa target di luar repo.
+  final indexType = FileSystemEntity.typeSync(
+    indexFile.path,
+    followLinks: false,
+  );
+  if (indexType == FileSystemEntityType.link) {
+    _fail('index.json adalah symlink, ditolak: ${indexFile.path}');
+  }
+  if (indexType != FileSystemEntityType.file &&
+      indexType != FileSystemEntityType.notFound) {
+    _fail('index.json bukan file reguler: ${indexFile.path}');
+  }
+  // Tulis atomik: temp nama unik dibuat exclusive
+  // (symlink/file yang sudah ada di nama itu gagal,
+  // tidak ditimpa), fsync, lalu rename. Index setengah
+  // tertulis tidak boleh ter-commit/terpublish.
+  final temp = File(
+    '${indexFile.path}.tmp.$pid.'
+    '${DateTime.now().microsecondsSinceEpoch}',
+  );
+  temp.createSync(exclusive: true);
+  final raf = temp.openSync(mode: FileMode.write);
+  try {
+    raf.writeStringSync(encoded);
+    raf.flushSync();
+  } finally {
+    raf.closeSync();
+  }
   temp.renameSync(indexFile.path);
   stdout.writeln(
     'index plugin resmi ditulis: ${manifests.length} plugin, '
