@@ -57,6 +57,7 @@ const DATA_MAX_PER_USER = 30;
 const SESSION_MAX_PER_IP = 60;
 const LOGOUT_MAX_PER_IP = 20;
 const AUDIT_DENIED_UNAUTH_MAX_PER_IP = 5;
+const AUDIT_DENIED_AUTH_MAX = 5;
 const RATE_BUCKET_MAX = 10000;
 const rateBuckets = new Map();
 
@@ -105,8 +106,9 @@ function rateLimited(key, max, windowMs, now) {
   return false;
 }
 
-const SECRET_SHAPED_VALUE_RE = /sb_secret_[A-Za-z0-9_-]{8,}|eyJ[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
-const SECRET_SHAPED_NAME_RE = /(SECRET|SERVICE[_-]?ROLE|PRIVATE[_-]?KEY|PASSWORD|PASSWD)/i;
+const SECRET_SHAPED_VALUE_RE = /sb_secret_[A-Za-z0-9_-]{8,}|sbp_[A-Za-z0-9]{4,}|eyJ[A-Za-z0-9_-]{20,}|sk_live_[A-Za-z0-9]{4,}|sk-proj-[A-Za-z0-9_-]{4,}|sk-ant-[A-Za-z0-9_-]{4,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+const SECRET_SHAPED_NAME_RE = /(SECRET|SERVICE[_-]?ROLE|PRIVATE|PASSWORD|PASSWD|TOKEN|CREDENTIAL|ENCRYPTION|API[_-]?KEY|AUTH)/i;
 
 function readEnv(env) {
   const e = env || {};
@@ -133,6 +135,10 @@ function readEnv(env) {
   }
   // Whitespace di URL/kedua kunci ditolak (parser URL menelan sebagian).
   if (/\s/.test(url) || /\s/.test(key) || /\s/.test(secret)) return null;
+  // Karakter kontrol (NUL, ESC, DEL, ...) di URL/kunci juga ditolak:
+  // parser/header bisa menelan atau memotongnya diam-diam.
+  if (CONTROL_CHAR_RE.test(url) || CONTROL_CHAR_RE.test(key) ||
+      CONTROL_CHAR_RE.test(secret)) return null;
   let parsed;
   try { parsed = new URL(url); } catch (_) { return null; }
   if (parsed.protocol !== 'https:') return null;
@@ -366,6 +372,18 @@ async function writeUnauthDeniedAudit(cfg, fetchImpl, req, now, entry) {
   return writeAudit(cfg, fetchImpl, req, entry);
 }
 
+// Audit denied terautentikasi (MFA gagal, aal1, bukan allowlist) juga
+// masuk bucket ketat terpisah per user DAN per IP (5/5 menit): akun
+// sah yang ditolak tidak bisa membanjiri audit log, dan rotasi IP
+// atau rotasi akun sama-sama mentok. Respons penolakan tidak berubah.
+async function writeAuthDeniedAudit(cfg, fetchImpl, req, now, entry) {
+  if (rateLimited('admin-audit-denied-auth-user:' + entry.actorId,
+      AUDIT_DENIED_AUTH_MAX, WINDOW_MS, now)) return false;
+  if (rateLimited('admin-audit-denied-auth-ip:' + clientIp(req),
+      AUDIT_DENIED_AUTH_MAX, WINDOW_MS, now)) return false;
+  return writeAudit(cfg, fetchImpl, req, entry);
+}
+
 /*
  * Gate penuh untuk pembacaan data. Mengembalikan salah satu:
  * { ok:true, user } | { ok:false, status, error, actorId, auditAction }
@@ -485,7 +503,7 @@ async function handleMfa(req, res, deps) {
   const body = await readBody(req);
   const code = body && typeof body.code === 'string' ? body.code.trim() : '';
   if (!factor || !MFA_CODE_RE.test(code)) {
-    await writeAudit(cfg, fetchImpl, req,
+    await writeAuthDeniedAudit(cfg, fetchImpl, req, now,
       { actorId: user.id, action: 'denied', targetType: 'mfa', result: 'denied' });
     return sendJson(res, 403, { error: 'forbidden' });
   }
@@ -503,7 +521,7 @@ async function handleMfa(req, res, deps) {
     if (challenge.status === 0 || challenge.status >= 500) {
       return sendJson(res, 503, { error: 'unavailable' });
     }
-    await writeAudit(cfg, fetchImpl, req,
+    await writeAuthDeniedAudit(cfg, fetchImpl, req, now,
       { actorId: user.id, action: 'denied', targetType: 'mfa', result: 'denied' });
     return sendJson(res, 403, { error: 'forbidden' });
   }
@@ -521,7 +539,7 @@ async function handleMfa(req, res, deps) {
     if (verify.status === 0 || verify.status >= 500 || verify.ok) {
       return sendJson(res, 503, { error: 'unavailable' });
     }
-    await writeAudit(cfg, fetchImpl, req,
+    await writeAuthDeniedAudit(cfg, fetchImpl, req, now,
       { actorId: user.id, action: 'denied', targetType: 'mfa', result: 'denied' });
     return sendJson(res, 403, { error: 'forbidden' });
   }
@@ -641,7 +659,7 @@ function makeDataHandler(action, load) {
     const gate = await adminGate(cfg, sessionToken(req), fetchImpl, now);
     if (!gate.ok) {
       if (gate.denied) {
-        await writeAudit(cfg, fetchImpl, req, {
+        await writeAuthDeniedAudit(cfg, fetchImpl, req, now, {
           actorId: gate.actorId, action: 'denied',
           targetType: gate.denied, result: 'denied',
         });

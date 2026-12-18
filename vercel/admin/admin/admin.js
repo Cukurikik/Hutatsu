@@ -187,7 +187,7 @@
       email: el('email').value.trim(),
       password: el('password').value,
     }).then(function (r) {
-      clearSensitive();
+      clearAllClient();
       if (r.status === 200) {
         show('mfa');
         statusEl.textContent = '';
@@ -196,7 +196,7 @@
         statusEl.textContent = r.status === 503 ? T.unavailable : T.loginFailed;
       }
     }).catch(function () {
-      clearSensitive();
+      clearAllClient();
       statusEl.textContent = T.unavailable;
     }).then(function () { setBusy(false); });
   });
@@ -207,11 +207,14 @@
     setBusy(true);
     postJson('/api/admin/mfa', { code: el('mfa-code').value.trim() })
       .then(function (r) {
-        clearSensitive();
-        if (r.status === 200) return refreshStage();
+        clearAllClient();
+        if (r.status === 200) {
+          setBusy(false);
+          return refreshStage();
+        }
         statusEl.textContent = r.status === 503 ? T.unavailable : T.mfaFailed;
       }).catch(function () {
-        clearSensitive();
+        clearAllClient();
         statusEl.textContent = T.unavailable;
       }).then(function () { setBusy(false); });
   });

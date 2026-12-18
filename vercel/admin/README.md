@@ -33,11 +33,17 @@ Isi:
   root situs saat merge (`no-store`, `no-referrer`, `frame-ancestors
   'none'`, CSP ketat).
 - `check_admin.py` + `tests/`: checker stdlib (allowlist file persis
-  — file ekstra gagal, isi route delegasi persis, sink DOM/eval
-  terlarang, SQL grant/policy persis + RLS tidak boleh dimatikan, CSP
-  header utuh persis, README/tests dipindai pola secret, env notasi
-  dot+bracket), test mutasi negatif untuk tiap invarian itu, probe
-  perilaku server node (`tests/test_admin.mjs`).
+  — file ekstra gagal, `__pycache__` hanya `tests/__pycache__/*.pyc`,
+  isi route delegasi persis, sink DOM/eval terlarang termasuk
+  bracket/konkatenasi/DOMParser/setTimeout-string/Function, tag
+  script HTML persis satu yang diizinkan, statement SQL allowlist
+  persis utuh — insert/update/delete/alter policy/do/execute
+  terlarang di migrasi, CSP header utuh persis, README/tests dipindai
+  pola secret dengan fixture test persis bukan prefix, env notasi
+  dot+bracket sama dicek — `process['env']`/konkatenasi nama env/
+  Object.assign/JSON.stringify env terlarang), test mutasi negatif
+  untuk tiap invarian itu, probe perilaku server node
+  (`tests/test_admin.mjs`).
 
 ## Gate berlapis (fail-closed, urutan wajib)
 
@@ -66,9 +72,11 @@ Isi:
 5. **Baru sesudah lolos** secret key dipakai membaca data. Secret key
    server-only env `SUPABASE_SECRET_KEY`, Production saja, bertipe
    Secret/Sensitive di Vercel, **tidak dipasang di Preview** — absen
-   atau salah bentuk (termasuk legacy service-role JWT, whitespace di
-   URL/kedua kunci, atau nama/nilai berbentuk secret pada
-   `NEXT_PUBLIC_*` mana pun) → semua route admin 503. Kode juga
+   atau salah bentuk (termasuk legacy service-role JWT, whitespace/
+   karakter kontrol di URL/kedua kunci, atau nama/nilai berbentuk
+   secret pada `NEXT_PUBLIC_*` mana pun — nilai `sk_live_`/`sk-proj-`/
+   `sk-ant_`/`sbp_` dan nama mengandung TOKEN/CREDENTIAL/PRIVATE/
+   API_KEY/AUTH/ENCRYPTION ikut ditolak) → semua route admin 503. Kode juga
    fail-closed kecuali `VERCEL_ENV=production`: Preview/development/
    nilai lain mati walau secret terpasang. Satu-satunya pengecualian
    probe lokal/test eksplisit `HUTATSU_ADMIN_ALLOW_NONPROD=1` saat
@@ -107,8 +115,10 @@ Dicatat: `login`, `mfa_verify`, `logout`, tiap pembacaan data
 (`overview/users/pairings/audit_read`), dan `denied` (login gagal,
 MFA gagal, aal1, bukan allowlist). Audit `denied` tanpa aktor
 terotentikasi (login gagal, logout token tidak valid) dibatasi bucket
-terpisah lebih ketat 5/5 menit/IP agar banjir tidak membanjiri audit
-log; respons penolakan tidak berubah saat bucket itu penuh. Tanpa token/password/IP mentah —
+terpisah lebih ketat 5/5 menit/IP, dan `denied` terautentikasi (MFA
+gagal, aal1, bukan allowlist) dibatasi bucket ketat 5/5 menit per
+user dan per IP, agar banjir tidak membanjiri audit log; respons
+penolakan tidak berubah saat bucket itu penuh. Tanpa token/password/IP mentah —
 IP di-HMAC-SHA256 memakai secret key (tidak bisa di-brute-force dari
 ruang IPv4; rotasi secret mengubah hash, itu wajar), user-agent
 ringkas tersanitasi maks 160 karakter, tanpa body request mentah.

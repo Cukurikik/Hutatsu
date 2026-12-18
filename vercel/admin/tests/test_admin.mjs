@@ -165,6 +165,23 @@ await check('env: secret di nama publik / publishable salah bentuk ditolak', asy
   assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ENV.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY + ' ' }), null);
   assert.equal(lib._readEnv({ ...ENV, SUPABASE_SECRET_KEY: ENV.SUPABASE_SECRET_KEY + '\n' }), null);
   assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_SUPABASE_URL: ' ' + ENV.NEXT_PUBLIC_SUPABASE_URL }), null);
+  // M-3 re-review: nilai secret-shaped penyedia lain di NEXT_PUBLIC_*.
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'sk_' + 'live_' + 'a'.repeat(16) }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'sk-' + 'proj-' + 'a'.repeat(16) }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'sk-' + 'ant-' + 'a'.repeat(16) }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'sbp_' + 'a'.repeat(20) }), null);
+  // M-3: nama NEXT_PUBLIC berbentuk secret ditolak walau nilai jinak.
+  for (const name of ['NEXT_PUBLIC_API_TOKEN', 'NEXT_PUBLIC_CREDENTIAL_X',
+      'NEXT_PUBLIC_PRIVATE_THING', 'NEXT_PUBLIC_API_KEY',
+      'NEXT_PUBLIC_AUTH_URL', 'NEXT_PUBLIC_ENCRYPTION_X']) {
+    assert.equal(lib._readEnv({ ...ENV, [name]: 'nilai-biasa' }), null, name);
+  }
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_AUTHENTICATION_X: 'nilai-biasa' }), null);
+  // M-3: karakter kontrol di URL/kedua kunci ditolak.
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ENV.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY + '\u0000' }), null);
+  assert.equal(lib._readEnv({ ...ENV, SUPABASE_SECRET_KEY: ENV.SUPABASE_SECRET_KEY + '\u007f' }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_SUPABASE_URL: ENV.NEXT_PUBLIC_SUPABASE_URL + '\u0001' }), null);
+  assert.equal(lib._readEnv({ ...ENV, SUPABASE_SECRET_KEY: '\u001b' + ENV.SUPABASE_SECRET_KEY }), null);
 });
 
 await check('tanpa cookie: 401, secret tidak disentuh', async () => {
@@ -409,6 +426,35 @@ await check('audit denied unauth: bucket terpisah maks 5, respons tetap 401', as
     && c.path.startsWith('/rest/v1/admin_audit_log'));
   assert.equal(audits.length, 5, 'audit unauth dibatasi 5/5mnt/IP');
   assert.equal(JSON.parse(audits[0].body).action, 'denied');
+});
+
+await check('audit denied terautentikasi: bucket ketat 5/user+IP, respons tetap 403', async () => {
+  // Non-admin aal2 berulang: audit denied mentok 5 walau 8 percobaan.
+  const data = fakeFetch();
+  for (let i = 0; i < 8; i += 1) {
+    const res = mockRes();
+    await lib.handleOverview(req({ cookie: tokenOther }), res,
+      { fetch: data.fetchImpl, env: ENV });
+    assert.equal(res.statusCode, 403);
+  }
+  const dataAudits = data.calls.filter((c) => c.method === 'POST'
+    && c.path.startsWith('/rest/v1/admin_audit_log'));
+  assert.equal(dataAudits.length, 5, 'audit denied auth dibatasi 5/5mnt');
+  assert.equal(JSON.parse(dataAudits[0].body).actor_user_id, OTHER_ID);
+  // MFA kode salah berulang (bucket sama, user+IP sama): tetap 5.
+  lib._resetRate();
+  const mfa = fakeFetch();
+  for (let i = 0; i < 8; i += 1) {
+    const res = mockRes();
+    await lib.handleMfa(req({
+      method: 'POST', url: '/api/admin/mfa', cookie: tokenAal1,
+      origin: 'https://hutatsu.vercel.app', body: { code: '000000' },
+    }), res, { fetch: mfa.fetchImpl, env: ENV });
+    assert.equal(res.statusCode, 403);
+  }
+  const mfaAudits = mfa.calls.filter((c) => c.method === 'POST'
+    && c.path.startsWith('/rest/v1/admin_audit_log'));
+  assert.equal(mfaAudits.length, 5, 'audit denied MFA dibatasi 5/5mnt');
 });
 
 await check('logout: audit + cookie Strict dibersihkan, scope local', async () => {
