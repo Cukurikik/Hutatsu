@@ -64,6 +64,31 @@ class ChapterDownloader extends ChangeNotifier {
   /// for the next window / foreground resume — unlike
   /// [_cancelled], which deletes both.
   final Set<String> _paused = {};
+
+  /// Ids already taken out of [_live] while their parked/failed
+  /// record is still being measured/persisted (queued pause,
+  /// paused unwind, failure persist). [cancelAll] only sees
+  /// [_live] keys, so without this a cancel-all landing in that
+  /// async window was silently dropped and the record parked
+  /// anyway. Owners are counted: a fresh re-enqueue can reach
+  /// its own park/failure window while the previous attempt's
+  /// park of the same id is still measuring, and the first
+  /// owner finishing must not unmark the second. A cancel-all
+  /// in between marks the id in [_cancelled] and the owner's
+  /// checks discard record + part instead of parking.
+  final Map<String, int> _parking = {};
+
+  void _markParking(String id) =>
+      _parking[id] = (_parking[id] ?? 0) + 1;
+
+  void _unmarkParking(String id) {
+    final left = (_parking[id] ?? 1) - 1;
+    if (left <= 0) {
+      _parking.remove(id);
+    } else {
+      _parking[id] = left;
+    }
+  }
   bool _running = false;
 
   bool _stopped(String id) =>
@@ -246,6 +271,9 @@ class ChapterDownloader extends ChangeNotifier {
         .map((c) => c.id)
         .toList();
     _cancelled.addAll(_live.keys);
+    // Chapters mid-park are out of _live but not done: mark them
+    // too, their owner discards instead of parking (see _parking).
+    _cancelled.addAll(_parking.keys);
     _queue.clear();
     _live.clear();
     notifyListeners();
@@ -270,49 +298,98 @@ class ChapterDownloader extends ChangeNotifier {
     var changed = false;
     for (final rec in _live.values.toList()) {
       if (rec.profileId != null && rec.profileId != profileId) continue;
+      // The snapshot can go stale while an earlier queued entry
+      // is being measured: this entry may have been cancelled
+      // and freshly re-enqueued (a new live object, queued again
+      // or already running with a newer createdAt), or finished
+      // and left _live. Acting on the stale snapshot would
+      // remove/park the FRESH download, so skip it — it was
+      // enqueued after this pause began and owns itself. A
+      // progress emit also swaps the live object, but keeps
+      // createdAt and downloading status: that is the same
+      // download and must still pause.
+      final current = _live[rec.id];
+      if (current == null) continue;
+      if (!identical(current, rec) &&
+          (current.status == ChapterDownloadStatus.queued ||
+              current.createdAt != rec.createdAt)) {
+        continue;
+      }
       _paused.add(rec.id);
       changed = true;
-      if (rec.status == ChapterDownloadStatus.queued) {
+      if (identical(current, rec) &&
+          rec.status == ChapterDownloadStatus.queued) {
         _queue.remove(rec.id);
+        _markParking(rec.id);
         _live.remove(rec.id);
         _paused.remove(rec.id);
-        // A queued retry can still have an old .part from a
-        // previous attempt; measure it before parking, or the
-        // failed record carries the queued snapshot's bytes 0
-        // and reads as unknown-size to the smart budget gate.
-        Directory? partDir;
         try {
-          final dir = await _store.dirFor(rec);
-          partDir =
-              Directory('${dir.path}${ChapterDownloadStore.partSuffix}');
-        } catch (_) {
-          // Staging root unresolvable: park with the snapshot
-          // bytes rather than losing the record entirely.
-        }
-        final partialBytes = await _measureDir(partDir);
-        if (_cancelled.remove(rec.id)) {
-          // User cancelled while measuring: cancel() saw no live
-          // queued record to remove, so discard here instead of
-          // resurrecting a failed record for resume/retry.
-          if (partDir != null) {
-            await ChapterDownloadStore.deleteDir(partDir);
+          // A queued retry can still have an old .part from a
+          // previous attempt; measure it before parking, or the
+          // failed record carries the queued snapshot's bytes 0
+          // and reads as unknown-size to the smart budget gate.
+          Directory? partDir;
+          try {
+            final dir = await _store.dirFor(rec);
+            partDir =
+                Directory('${dir.path}${ChapterDownloadStore.partSuffix}');
+          } catch (_) {
+            // Staging root unresolvable: park with the snapshot
+            // bytes rather than losing the record entirely.
           }
-          await _store.remove(rec.id);
-          continue;
+          final partialBytes = await _measureDir(partDir);
+          if (_cancelled.remove(rec.id)) {
+            // User cancelled while measuring: cancel() saw no
+            // live queued record to remove, so discard here
+            // instead of resurrecting a failed record for
+            // resume/retry.
+            if (partDir != null) {
+              await ChapterDownloadStore.deleteDir(partDir);
+            }
+            await _store.remove(rec.id);
+            continue;
+          }
+          // Re-enqueued while measuring: the new live record
+          // owns the store row now; parking over it would
+          // clobber it.
+          if (_live.containsKey(rec.id)) continue;
+          await _putParked(
+            rec.copyWith(
+              status: ChapterDownloadStatus.failed,
+              bytes: partialBytes > 0 ? partialBytes : rec.bytes,
+              error: () => null,
+            ),
+            partDir,
+          );
+        } finally {
+          _unmarkParking(rec.id);
         }
-        // Re-enqueued while measuring: the new live record owns
-        // the store row now; parking over it would clobber it.
-        if (_live.containsKey(rec.id)) continue;
-        await _store.put(
-          rec.copyWith(
-            status: ChapterDownloadStatus.failed,
-            bytes: partialBytes > 0 ? partialBytes : rec.bytes,
-            error: () => null,
-          ),
-        );
       }
     }
     if (changed) notifyListeners();
+  }
+
+  /// Persist a parked/failed [record], then honour a cancel that
+  /// landed while the put itself was in flight: the pre-put
+  /// checks had already passed and cancel() saw no live queued
+  /// record to remove, so without this re-check the put
+  /// resurrects a record the user explicitly threw away. A live
+  /// entry means the chapter was re-enqueued after the cancel
+  /// (which clears the flag) — that fresh record owns the row
+  /// and must never be deleted here.
+  Future<void> _putParked(
+    ChapterDownload record,
+    Directory? partDir,
+  ) async {
+    await _store.put(record);
+    if (!_cancelled.contains(record.id)) return;
+    if (_live.containsKey(record.id)) return;
+    _cancelled.remove(record.id);
+    _paused.remove(record.id);
+    if (partDir != null) {
+      await ChapterDownloadStore.deleteDir(partDir);
+    }
+    await _store.remove(record.id);
   }
 
   /// Drop every record that failed, and the part files behind them. The
@@ -403,14 +480,26 @@ class ChapterDownloader extends ChangeNotifier {
       // the finally below then discards record + part instead
       // of persisting a failed record for retry.
       if (_cancelled.contains(id)) return;
+      // Re-enqueued while measuring: the live entry is queued
+      // again (this attempt was downloading), so the fresh
+      // record owns the row and the queue slot — removing live
+      // or persisting this failure would kill it. The part
+      // files stay for the fresh attempt to reuse.
+      if (_live[id]?.status == ChapterDownloadStatus.queued) return;
+      _markParking(id);
       _live.remove(id);
-      await _store.put(
-        rec.copyWith(
-          status: ChapterDownloadStatus.failed,
-          bytes: partialBytes > 0 ? partialBytes : rec.bytes,
-          error: () => _humanError(e),
-        ),
-      );
+      try {
+        await _putParked(
+          rec.copyWith(
+            status: ChapterDownloadStatus.failed,
+            bytes: partialBytes > 0 ? partialBytes : rec.bytes,
+            error: () => _humanError(e),
+          ),
+          partDir,
+        );
+      } finally {
+        _unmarkParking(id);
+      }
       notifyListeners();
     } finally {
       if (_cancelled.remove(id)) {
@@ -426,33 +515,39 @@ class ChapterDownloader extends ChangeNotifier {
         // measured .part size is persisted for the same reason
         // as in the catch above (progress writes are throttled,
         // so the stored bytes can lag the files on disk).
-        _live.remove(id);
-        final fresh = _store.get(id) ?? rec;
-        final partialBytes = await _measureDir(partDir);
-        if (_cancelled.remove(id)) {
-          // User cancelled while the .part was being measured:
-          // cancel() saw no live queued record to remove (this
-          // branch already took it out of _live/_paused), so
-          // discard record + part here instead of persisting a
-          // failed record the user explicitly threw away.
-          final doomed = partDir;
-          if (doomed != null) {
-            await ChapterDownloadStore.deleteDir(doomed);
+        _markParking(id);
+        try {
+          _live.remove(id);
+          final fresh = _store.get(id) ?? rec;
+          final partialBytes = await _measureDir(partDir);
+          if (_cancelled.remove(id)) {
+            // User cancelled while the .part was being measured:
+            // cancel() saw no live queued record to remove (this
+            // branch already took it out of _live/_paused), so
+            // discard record + part here instead of persisting a
+            // failed record the user explicitly threw away.
+            final doomed = partDir;
+            if (doomed != null) {
+              await ChapterDownloadStore.deleteDir(doomed);
+            }
+            await _store.remove(id);
+          } else if (!_live.containsKey(id)) {
+            // Not re-enqueued while measuring (a new live record
+            // would own the store row; parking over it would
+            // clobber the fresh download).
+            await _putParked(
+              fresh.copyWith(
+                status: ChapterDownloadStatus.failed,
+                bytes: partialBytes > 0 ? partialBytes : fresh.bytes,
+                error: () => null,
+              ),
+              partDir,
+            );
           }
-          await _store.remove(id);
-        } else if (!_live.containsKey(id)) {
-          // Not re-enqueued while measuring (a new live record
-          // would own the store row; parking over it would
-          // clobber the fresh download).
-          await _store.put(
-            fresh.copyWith(
-              status: ChapterDownloadStatus.failed,
-              bytes: partialBytes > 0 ? partialBytes : fresh.bytes,
-              error: () => null,
-            ),
-          );
+          notifyListeners();
+        } finally {
+          _unmarkParking(id);
         }
-        notifyListeners();
       }
     }
   }

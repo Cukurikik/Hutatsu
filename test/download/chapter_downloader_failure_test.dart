@@ -132,6 +132,54 @@ class _GetHookStore extends ChapterDownloadStore {
   }
 }
 
+/// Blocks the first dirFor for [gateId] until [release]
+/// completes. pauseForProfile removes a queued chapter from
+/// live BEFORE resolving/measuring its .part folder, so arming
+/// this lands a cancel/cancelAll/re-enqueue deterministically
+/// inside that async measurement window.
+class _DirForGateStore extends ChapterDownloadStore {
+  EntityId? gateId;
+  final Completer<void> entered = Completer<void>();
+  final Completer<void> release = Completer<void>();
+  var _used = false;
+
+  @override
+  Future<Directory> dirFor(ChapterDownload d) async {
+    if (!_used && d.id == gateId) {
+      _used = true;
+      entered.complete();
+      await release.future;
+    }
+    return super.dirFor(d);
+  }
+}
+
+/// Blocks the first parked/failed put for [gateId] until
+/// [release] completes, so a test can land a cancel after the
+/// pre-put cancelled check but while the put is still in
+/// flight. [gateOnError] picks the failure-persist put (error
+/// set) instead of a park put (error null).
+class _PutGateStore extends ChapterDownloadStore {
+  EntityId? gateId;
+  var gateOnError = false;
+  final Completer<void> entered = Completer<void>();
+  final Completer<void> release = Completer<void>();
+  var _used = false;
+
+  @override
+  Future<bool> put(ChapterDownload d) async {
+    final matches = d.id == gateId &&
+        d.status == ChapterDownloadStatus.failed &&
+        (gateOnError ? d.error != null : d.error == null);
+    if (!_used && matches) {
+      _used = true;
+      entered.complete();
+      await release.future;
+    }
+    return super.put(d);
+  }
+}
+
 List<Episode> _chapters(int n) => [
   for (var i = 0; i < n; i++)
     Episode(
@@ -201,6 +249,41 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     return check();
+  }
+
+  String chapterId(int i) =>
+      ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c$i'));
+
+  Future<void> enqueueN(int n) => downloader.enqueueMany(
+        chapters: _chapters(n),
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
+        showTitle: 'Show',
+        mode: ContentMode.manga,
+      );
+
+  Future<void> waitDownloading(String id) async {
+    final ok = await waitUntil(
+      () =>
+          downloader.progressOf(EntityId(id))?.status ==
+          ChapterDownloadStatus.downloading,
+    );
+    expect(ok, isTrue, reason: 'chapter $id never started downloading');
+  }
+
+  Future<Directory> seedPart(
+    ChapterDownloadStore store,
+    String id,
+    List<int> bytes,
+  ) async {
+    final rec = store.get(EntityId(id))!;
+    final part = Directory(
+      '${(await store.dirFor(rec)).path}'
+      '${ChapterDownloadStore.partSuffix}',
+    );
+    await part.create(recursive: true);
+    await File('${part.path}/001.jpg').writeAsBytes(bytes, flush: true);
+    return part;
   }
 
   test(
@@ -399,6 +482,229 @@ void main() {
           reason: 'cancel during measurement was ignored and a '
               'failed record was persisted');
       expect(await part.exists(), isFalse);
+    },
+  );
+  test(
+    'cancelAll during queued pause measurement discards record '
+    'and part (re-review3)',
+    () async {
+      // The queued chapter is already out of live while
+      // pauseForProfile measures its old .part; cancelAll used
+      // to mark only live keys, so it was dropped and the
+      // chapter parked as failed anyway.
+      final store = _DirForGateStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id0 = chapterId(0);
+      final id1 = chapterId(1);
+      await enqueueN(2);
+      await waitDownloading(id0);
+      final part1 = await seedPart(store, id1, [1, 2, 3, 4, 5, 6, 7]);
+
+      store.gateId = EntityId(id1);
+      final pauseFuture = downloader.pauseForProfile(ProfileId('default'));
+      await store.entered.future.timeout(const Duration(seconds: 10));
+      await downloader.cancelAll();
+      store.release.complete();
+      await pauseFuture;
+
+      expect(store.get(EntityId(id1)), isNull,
+          reason: 'cancelAll during measurement was ignored and a '
+              'failed record was parked');
+      expect(await part1.exists(), isFalse);
+      adapter.gate.complete();
+      final gone0 = await waitUntil(
+        () => store.get(EntityId(id0)) == null,
+        timeout: const Duration(seconds: 3),
+      );
+      expect(gone0, isTrue, reason: 'running chapter not discarded');
+    },
+  );
+
+  test(
+    'cancelAll during paused unwind measurement discards record '
+    'and part (re-review3)',
+    () async {
+      // Same window on the running chapter: the paused unwind
+      // takes it out of live before measuring, so cancelAll
+      // used to miss it entirely.
+      final store = _GetHookStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id = chapterId(0);
+      await enqueueN(1);
+      await waitDownloading(id);
+      final rec = store.get(EntityId(id))!;
+      final part = Directory(
+        '${(await store.dirFor(rec)).path}'
+        '${ChapterDownloadStore.partSuffix}',
+      );
+      await downloader.pauseForProfile(ProfileId('default'));
+      store.onGet = () {
+        scheduleMicrotask(() => downloader.cancelAll());
+      };
+      adapter.gate.complete();
+      await waitUntil(() => !downloader.isBusy(EntityId(id)));
+      final gone = await waitUntil(
+        () => store.get(EntityId(id)) == null,
+        timeout: const Duration(seconds: 3),
+      );
+      expect(gone, isTrue,
+          reason: 'cancelAll during measurement was ignored and a '
+              'failed record was parked');
+      expect(await part.exists(), isFalse);
+    },
+  );
+
+  test(
+    'cancel during queued park put does not resurrect the record '
+    '(re-review3)',
+    () async {
+      // The cancelled check already passed; the cancel lands
+      // while the park put is in flight and sees no live queued
+      // record to remove, so the put used to resurrect it.
+      final store = _PutGateStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id0 = chapterId(0);
+      final id1 = chapterId(1);
+      await enqueueN(2);
+      await waitDownloading(id0);
+      final part1 = await seedPart(store, id1, [1, 2, 3, 4, 5, 6, 7]);
+
+      store.gateId = EntityId(id1);
+      final pauseFuture = downloader.pauseForProfile(ProfileId('default'));
+      await store.entered.future.timeout(const Duration(seconds: 10));
+      await downloader.cancel(EntityId(id1));
+      store.release.complete();
+      await pauseFuture;
+
+      expect(store.get(EntityId(id1)), isNull,
+          reason: 'cancel during the park put was ignored and the '
+              'failed record was resurrected');
+      expect(await part1.exists(), isFalse);
+      adapter.gate.complete();
+      await waitUntil(() => !downloader.isBusy(EntityId(id0)));
+    },
+  );
+
+  test(
+    'cancel during paused park put does not resurrect the record '
+    '(re-review3)',
+    () async {
+      final store = _PutGateStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id = chapterId(0);
+      await enqueueN(1);
+      await waitDownloading(id);
+      final rec = store.get(EntityId(id))!;
+      final part = Directory(
+        '${(await store.dirFor(rec)).path}'
+        '${ChapterDownloadStore.partSuffix}',
+      );
+      await downloader.pauseForProfile(ProfileId('default'));
+      store.gateId = EntityId(id);
+      adapter.gate.complete();
+      await store.entered.future.timeout(const Duration(seconds: 10));
+      await downloader.cancel(EntityId(id));
+      store.release.complete();
+
+      final gone = await waitUntil(
+        () => store.get(EntityId(id)) == null,
+        timeout: const Duration(seconds: 3),
+      );
+      expect(gone, isTrue,
+          reason: 'cancel during the park put was ignored and the '
+              'failed record was resurrected');
+      expect(await part.exists(), isFalse);
+    },
+  );
+
+  test(
+    'cancelAll during failure persist put discards record and '
+    'part (re-review3)',
+    () async {
+      // The catch path removes the chapter from live before
+      // persisting the failed record; cancelAll in that window
+      // used to miss it and the failed record survived.
+      final store = _PutGateStore()..gateOnError = true;
+      downloader = await buildDownloader(
+        store,
+        adapterOverride: _SecondPage404Adapter(),
+      );
+      final id = chapterId(0);
+      store.gateId = EntityId(id);
+      await enqueueN(1);
+      await store.entered.future.timeout(const Duration(seconds: 10));
+      final rec = store.get(EntityId(id))!;
+      final part = Directory(
+        '${(await store.dirFor(rec)).path}'
+        '${ChapterDownloadStore.partSuffix}',
+      );
+      await downloader.cancelAll();
+      store.release.complete();
+
+      final gone = await waitUntil(
+        () => store.get(EntityId(id)) == null,
+        timeout: const Duration(seconds: 3),
+      );
+      expect(gone, isTrue,
+          reason: 'cancelAll during the failure put was ignored '
+              'and the failed record survived');
+      expect(await part.exists(), isFalse);
+    },
+  );
+
+  test(
+    'stale pause snapshot does not kill a fresh re-enqueue of '
+    'the next entry (re-review3)',
+    () async {
+      // pauseForProfile snapshots [running, A, B] and blocks
+      // measuring A. Meanwhile B is cancelled and freshly
+      // re-enqueued. The stale B snapshot entry used to remove
+      // the fresh live record and park the old one over it.
+      final store = _DirForGateStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id0 = chapterId(0);
+      final id1 = chapterId(1);
+      final id2 = chapterId(2);
+      await enqueueN(3);
+      await waitDownloading(id0);
+
+      store.gateId = EntityId(id1);
+      final pauseFuture = downloader.pauseForProfile(ProfileId('default'));
+      await store.entered.future.timeout(const Duration(seconds: 10));
+      await downloader.cancel(EntityId(id2));
+      await downloader.enqueue(
+        chapter: _chapters(3)[2],
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
+        showTitle: 'Show',
+        mode: ContentMode.manga,
+      );
+      final freshCreatedAt =
+          downloader.progressOf(EntityId(id2))!.createdAt;
+      store.release.complete();
+      await pauseFuture;
+
+      // A parked as interrupted; fresh B still queued live.
+      expect(store.get(EntityId(id1))?.error, isNull);
+      expect(
+        downloader.progressOf(EntityId(id2))?.status,
+        ChapterDownloadStatus.queued,
+        reason: 'stale snapshot removed the fresh re-enqueue',
+      );
+      expect(store.get(EntityId(id2))?.createdAt, freshCreatedAt);
+
+      // And the fresh queue slot really runs to done once the
+      // paused running chapter unwinds.
+      adapter.gate.complete();
+      final done = await waitUntil(
+        () => store.get(EntityId(id2))?.status == ChapterDownloadStatus.done,
+      );
+      expect(done, isTrue, reason: 'fresh re-enqueue never downloaded');
     },
   );
 }
