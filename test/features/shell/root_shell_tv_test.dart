@@ -879,6 +879,75 @@ void main() {
       expect(tester.binding.focusManager.primaryFocus, same(fieldFocus));
     },
   );
+
+  testWidgets(
+    'RootShellTv remembers each tab D-pad position across switches and Back',
+    (tester) async {
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<ActiveSourceCubit>.value(value: activeSource),
+            BlocProvider<AuthCubit>.value(value: authCubit),
+          ],
+          child: MaterialApp(
+            onGenerateRoute: AppRoutes.onGenerateRoute,
+            home: const RootShellTv(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      void tapNav(String label) {
+        tester
+            .widget<TvFocusable>(
+              find.ancestor(
+                of: find.text(label),
+                matching: find.byType(TvFocusable),
+              ),
+            )
+            .onTap();
+      }
+
+      // First visit to Settings lands on its first focusable row.
+      tapNav('Settings');
+      await tester.pumpAndSettle();
+      final firstRow = tester.binding.focusManager.primaryFocus;
+      expect(firstRow?.nearestScope?.debugLabel, 'tv-content-scope');
+
+      // Move to a deeper Settings row; this is the position to remember.
+      // (Directional movement itself is covered by the TvTabFocusMemory
+      // harness tests; here the shell wiring is what is under test.)
+      final contentNodes = firstRow!.nearestScope!.traversalDescendants
+          .where((n) => n.canRequestFocus)
+          .toList();
+      expect(contentNodes.length, greaterThan(3));
+      contentNodes[3].requestFocus();
+      await tester.pumpAndSettle();
+      final deepRow = tester.binding.focusManager.primaryFocus;
+      expect(deepRow, isNotNull);
+      expect(deepRow, isNot(same(firstRow)));
+
+      // Back returns to Home (and must not leave focus in the hidden tab).
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        tester.binding.focusManager.primaryFocus?.nearestScope?.debugLabel,
+        'tv-content-scope',
+      );
+      expect(tester.binding.focusManager.primaryFocus, isNot(same(deepRow)));
+
+      // Returning to Settings restores the deep row, not the first row.
+      tapNav('Settings');
+      await tester.pumpAndSettle();
+      expect(
+        tester.binding.focusManager.primaryFocus,
+        same(deepRow),
+        reason: 'Settings must remember where the viewer left it',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final surface in [const Size(1920, 1080), const Size(3840, 2160)]) {
     for (final reduceMotion in [false, true]) {
       testWidgets('Apple TV viewport $surface supports dock focus and acrylic '
