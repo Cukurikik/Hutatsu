@@ -14,6 +14,7 @@ library;
 import 'dart:convert';
 
 import 'cast/hutatsu_plugin_cast.dart';
+import 'metadata/hutatsu_plugin_poster.dart';
 import 'profile_security/hutatsu_plugin_profile_security.dart';
 import 'hutatsu_plugin_manifest.dart';
 import 'hutatsu_plugin_operations.dart';
@@ -37,6 +38,7 @@ class HutatsuPluginEntry {
         operations = const {},
     this.castProfile,
     this.lockPolicy,
+    this.posterProfile,
   })  : hooks = List.unmodifiable(hooks),
         provides = Map.unmodifiable(provides),
         operations = Map.unmodifiable(operations);
@@ -69,6 +71,12 @@ class HutatsuPluginEntry {
   /// (kind=profileSecurity saja); null untuk jenis lain.
   /// Prompt PIN/biometrik tetap milik aplikasi.
   final HutatsuPluginLockPolicy? lockPolicy;
+
+  /// Profil poster/artwork deklaratif (kind=metadata
+  /// saja, opsional); null berarti entry metadata lama
+  /// tanpa deklarasi artwork dan planner poster menolak
+  /// fail-closed.
+  final HutatsuPluginPosterProfile? posterProfile;
 }
 
 enum HutatsuPluginEntryReject {
@@ -94,6 +102,7 @@ enum HutatsuPluginEntryReject {
   badOperations,
   badCast,
   badLockPolicy,
+  badPoster,
   identityMismatch,
   hookNotInManifest,
 }
@@ -118,6 +127,7 @@ const Set<String> _entryFields = {
   'operations',
   'cast',
   'lockPolicy',
+  'poster',
 };
 
 const Set<String> _requiredEntryFields = {
@@ -304,6 +314,30 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
     // irisan nyata; tolak fail-closed.
     return rejected(HutatsuPluginEntryReject.badLockPolicy);
   }
+  HutatsuPluginPosterProfile? posterProfile;
+  if (map.containsKey('poster')) {
+    // Profil poster hanya untuk kind=metadata; parser
+    // profil mewajibkan hook tunggal metadataProvide
+    // (hook ekstra network/notifikasi/unduhan ditolak).
+    if (kind != HutatsuPluginKind.metadata) {
+      return rejected(HutatsuPluginEntryReject.badPoster);
+    }
+    posterProfile = hutatsuPluginParsePosterProfile(map['poster'], hooks);
+    if (posterProfile == null) {
+      return rejected(HutatsuPluginEntryReject.badPoster);
+    }
+    // Provides tidak boleh mengklaim artwork yang tidak
+    // dinyatakan profil, dan tidak boleh menyatakan
+    // false untuk artwork yang dinyatakan (kontradiksi).
+    final declared = posterProfile.declaredKinds
+        .map((artworkKind) => artworkKind.wireName)
+        .toSet();
+    for (final provide in provides.entries) {
+      if (!declared.contains(provide.key) || !provide.value) {
+        return rejected(HutatsuPluginEntryReject.badPoster);
+      }
+    }
+  }
   return HutatsuPluginEntryResult.ok(
     HutatsuPluginEntry(
       schemaVersion: schemaVersion,
@@ -315,6 +349,7 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
       operations: operations,
       castProfile: castProfile,
       lockPolicy: lockPolicy,
+      posterProfile: posterProfile,
     ),
   );
 }
@@ -387,6 +422,8 @@ String hutatsuPluginEntryRejectMessage(HutatsuPluginEntryReject reject) {
       'Profil cast deklaratif entry plugin tidak sah, ditolak.',
     HutatsuPluginEntryReject.badLockPolicy =>
       'Kebijakan kunci deklaratif entry plugin tidak sah, ditolak.',
+    HutatsuPluginEntryReject.badPoster =>
+      'Profil poster deklaratif entry plugin tidak sah, ditolak.',
     HutatsuPluginEntryReject.identityMismatch =>
       'Identitas entry plugin tidak sama dengan manifest, ditolak.',
     HutatsuPluginEntryReject.hookNotInManifest =>

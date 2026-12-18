@@ -860,6 +860,13 @@ bool _validPosterUrl(String url) {
   return _posterExtensions.contains(extension);
 }
 
+/// Validasi URL poster yang sama dengan dispatcher,
+/// dibuka untuk planner poster deklaratif supaya kandidat
+/// artwork host dinilai dengan aturan persis sama (HTTPS
+/// kanonik, raster, tanpa kredensial/host privat).
+bool hutatsuMetadataIsValidPosterUrl(String url) =>
+    _validPosterUrl(url);
+
 bool _validPosterResult(HutatsuMetadataPosterResult result) {
   if (!_validPosterUrl(result.posterUrl)) return false;
   final width = result.width;

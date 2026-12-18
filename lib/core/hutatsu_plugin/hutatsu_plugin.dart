@@ -38,6 +38,8 @@ export 'hutatsu_plugin_manifest.dart';
 export 'hutatsu_plugin_reader.dart';
 export 'hutatsu_plugin_sync.dart';
 export 'metadata/hutatsu_plugin_metadata.dart';
+export 'metadata/hutatsu_plugin_poster.dart';
+export 'metadata/hutatsu_plugin_poster_plan.dart';
 export 'profile_security/hutatsu_plugin_profile_security.dart';
 export 'profile_security/hutatsu_plugin_profile_security_plan.dart';
 export 'player/hutatsu_plugin_player.dart';
