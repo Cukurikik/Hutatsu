@@ -50,10 +50,16 @@
 /// profil, konten dewasa per panggilan, dan
 /// Kids/incognito/identitas diperiksa paling dulu;
 /// dispatch callback player/metadata memakai gate
-/// yang sama cakupan wholeManifest.
+/// yang sama cakupan wholeManifest. Kuota runtime
+/// (Ekstensi Terkelola 3.3): timeout, cap respons
+/// streaming, rate-limit per ekstensi, konkurensi,
+/// circuit breaker half-open; komunitas belum
+/// terverifikasi lebih ketat, ekstensi hanya bisa
+/// memperketat plafon host.
 library;
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
+export 'runtime_quota/hutatsu_plugin_runtime_quota.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
