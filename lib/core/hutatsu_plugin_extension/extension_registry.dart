@@ -302,6 +302,21 @@ List<T> _cappedSnapshot<T>(List<T> source, int cap) {
   return List<T>.unmodifiable(result);
 }
 
+/// Snapshot URI: string dibaca SEKALI lalu di-parse ulang dan
+/// wajib roundtrip persis, jadi objek Uri subclass/implements
+/// yang host/toString-nya berubah sesudah validasi (mis. baseUrl
+/// mengaku film.example saat install lalu berbalik evil.example
+/// sesudah activate) tidak pernah disimpan/diteruskan: yang
+/// dipakai selalu Uri polos hasil parse string pertama itu.
+/// Null bila string tidak roundtrip persis (bentuk non-kanonik
+/// yang dinormalisasi Uri, atau toString bukan URL sah).
+Uri? _snapshotUri(Uri url) {
+  final text = url.toString();
+  final parsed = Uri.tryParse(text);
+  if (parsed == null || parsed.toString() != text) return null;
+  return parsed;
+}
+
 /// Snapshot manifest dengan list tak termutasi: registry tidak
 /// menyimpan referensi list pemanggil, jadi hook/pemanggil yang
 /// memutasi list aslinya (baseUrls/embedHosts/capabilities)
@@ -309,12 +324,25 @@ List<T> _cappedSnapshot<T>(List<T> source, int cap) {
 /// dibaca SEKALI (subclass getter berubah tidak ikut), list
 /// disalin dengan cap iterasi (baseUrls maks 4, embedHosts maks 8,
 /// capabilities maks 6 menurut validator manifest).
-HutatsuExtPluginManifest _snapshotManifest(
+///
+/// Tiap Uri manifest (baseUrls, entryUrl, artifactUrl) di-
+/// snapshot lewat [_snapshotUri]: objek Uri jahat yang host-nya
+/// berbalik sesudah activate tidak bisa memperluas host situs
+/// yang dipercaya, dan sidik jari/consent terikat string yang
+/// sama persis dengan yang divalidasi gate. Null bila ada Uri
+/// yang tidak roundtrip persis: install/sideload menolaknya.
+HutatsuExtPluginManifest? _snapshotManifest(
   HutatsuExtPluginManifest manifest,
 ) {
   final site = manifest.site;
   final siteId = site.siteId;
-  final baseUrls = _cappedSnapshot<Uri>(site.baseUrls, 4);
+  final rawBaseUrls = _cappedSnapshot<Uri>(site.baseUrls, 4);
+  final baseUrls = <Uri>[];
+  for (final rawBaseUrl in rawBaseUrls) {
+    final baseUrl = _snapshotUri(rawBaseUrl);
+    if (baseUrl == null) return null;
+    baseUrls.add(baseUrl);
+  }
   final embedHosts = _cappedSnapshot<String>(site.embedHosts, 8);
   final language = site.language;
   final category = site.category;
@@ -329,8 +357,10 @@ HutatsuExtPluginManifest _snapshotManifest(
   final minAppVersion = manifest.minAppVersion;
   final capabilities =
       _cappedSnapshot<HutatsuExtPluginCapability>(manifest.capabilities, 6);
-  final entryUrl = manifest.entryUrl;
-  final artifactUrl = manifest.artifactUrl;
+  final entryUrl = _snapshotUri(manifest.entryUrl);
+  if (entryUrl == null) return null;
+  final artifactUrl = _snapshotUri(manifest.artifactUrl);
+  if (artifactUrl == null) return null;
   final sha256 = manifest.sha256;
   final nsfw = manifest.nsfw;
   return HutatsuExtPluginManifest(
@@ -343,7 +373,7 @@ HutatsuExtPluginManifest _snapshotManifest(
     minAppVersion: minAppVersion,
     site: HutatsuExtPluginSite(
       siteId: siteId,
-      baseUrls: baseUrls,
+      baseUrls: List<Uri>.unmodifiable(baseUrls),
       embedHosts: embedHosts,
       language: language,
       category: category,
@@ -416,16 +446,6 @@ HutatsuExtPluginGateContext _snapshotContext(
   );
 }
 
-/// Snapshot URI output: string dibaca sekali lalu di-parse ulang
-/// dan wajib roundtrip persis, jadi objek Uri subclass yang
-/// host/toString-nya berubah sesudah validasi tidak diteruskan.
-Uri? _snapshotUri(Uri url) {
-  final text = url.toString();
-  final parsed = Uri.tryParse(text);
-  if (parsed == null || parsed.toString() != text) return null;
-  return parsed;
-}
-
 /// Registry plugin ekstensi.
 class HutatsuExtPluginRegistry {
   final Map<String, _Entry> _entries = <String, _Entry>{};
@@ -460,7 +480,13 @@ class HutatsuExtPluginRegistry {
     final HutatsuExtPluginGateContext contextSnapshot;
     final HutatsuExtPluginConsent? consentSnapshot;
     try {
-      snapshot = _snapshotManifest(manifest);
+      final manifestSnapshot = _snapshotManifest(manifest);
+      if (manifestSnapshot == null) {
+        // Uri manifest tidak roundtrip persis: tolak fail-closed.
+        return const HutatsuExtPluginRegistryResult(
+            ok: false, reject: HutatsuExtPluginRegistryReject.gateDenied);
+      }
+      snapshot = manifestSnapshot;
       hooksSnapshot = _snapshotHooks(hooks);
       contextSnapshot = _snapshotContext(context);
       consentSnapshot = _snapshotConsent(consent);
@@ -563,7 +589,13 @@ class HutatsuExtPluginRegistry {
     final HutatsuExtPluginGateContext contextSnapshot;
     final HutatsuExtPluginConsent? consentSnapshot;
     try {
-      snapshot = _snapshotManifest(manifest);
+      final manifestSnapshot = _snapshotManifest(manifest);
+      if (manifestSnapshot == null) {
+        // Uri manifest tidak roundtrip persis: tolak fail-closed.
+        return const HutatsuExtPluginRegistryResult(
+            ok: false, reject: HutatsuExtPluginRegistryReject.gateDenied);
+      }
+      snapshot = manifestSnapshot;
       hooksSnapshot = _snapshotHooks(hooks);
       contextSnapshot = _snapshotContext(context);
       consentSnapshot = _snapshotConsent(consent);
@@ -661,7 +693,7 @@ class HutatsuExtPluginRegistry {
     required HutatsuExtPluginCapability capability,
     required HutatsuExtPluginGateContext context,
     Uri? targetUrl,
-    required FutureOr<Object?> Function(_Entry entry) invoke,
+    required FutureOr<Object?> Function(_Entry entry, Uri? target) invoke,
     required T? Function(
         _Entry entry, Object? raw, HutatsuExtPluginGateContext context)
         validate,
@@ -670,9 +702,23 @@ class HutatsuExtPluginRegistry {
     // Konteks dibaca sekali: gate dan validasi output memakai
     // snapshot yang sama. Getter yang melempar = tidak ada hasil.
     final HutatsuExtPluginGateContext contextSnapshot;
+    // Target URL di-snapshot seperti Uri manifest/output: gate
+    // runtime dan input hook memakai Uri polos yang sama persis,
+    // jadi objek Uri jahat yang host-nya berbalik sesudah gate
+    // tidak bisa menyelundupkan host lain ke hook. Snapshot
+    // null (tidak roundtrip) = tidak ada hook dipanggil.
+    final Uri? targetSnapshot;
     try {
       contextSnapshot = _snapshotContext(context);
+      targetSnapshot = targetUrl == null ? null : _snapshotUri(targetUrl);
     } catch (_) {
+      return HutatsuExtPluginDispatchResult<T>(
+        pluginId: null,
+        value: null,
+        diagnostics: diagnostics,
+      );
+    }
+    if (targetUrl != null && targetSnapshot == null) {
       return HutatsuExtPluginDispatchResult<T>(
         pluginId: null,
         value: null,
@@ -704,7 +750,7 @@ class HutatsuExtPluginRegistry {
           source: entry.source,
           consent: entry.consent,
           capability: capability,
-          targetUrl: targetUrl,
+          targetUrl: targetSnapshot,
         ),
       );
       if (!decision.allowed) {
@@ -723,7 +769,7 @@ class HutatsuExtPluginRegistry {
       }
       Object? raw;
       try {
-        raw = await Future<Object?>.sync(() => invoke(entry))
+        raw = await Future<Object?>.sync(() => invoke(entry, targetSnapshot))
             .timeout(entry.timeout);
       } on TimeoutException {
         diagnostics.add(HutatsuExtPluginDiagnostic(entry.manifest.id,
@@ -799,7 +845,7 @@ class HutatsuExtPluginRegistry {
     return _dispatch<List<HutatsuExtPluginItem>>(
       capability: HutatsuExtPluginCapability.catalog,
       context: context,
-      invoke: (entry) =>
+      invoke: (entry, _) =>
           entry.hooks.catalog!(HutatsuExtPluginCatalogInput(page: page)),
       validate: (entry, raw, ctx) => _validateItems(entry, raw, ctx),
     );
@@ -822,7 +868,7 @@ class HutatsuExtPluginRegistry {
     return _dispatch<List<HutatsuExtPluginItem>>(
       capability: HutatsuExtPluginCapability.search,
       context: context,
-      invoke: (entry) => entry.hooks
+      invoke: (entry, _) => entry.hooks
           .search!(HutatsuExtPluginSearchInput(query: query, page: page)),
       validate: (entry, raw, ctx) => _validateItems(entry, raw, ctx),
     );
@@ -838,8 +884,8 @@ class HutatsuExtPluginRegistry {
       capability: HutatsuExtPluginCapability.detail,
       context: context,
       targetUrl: url,
-      invoke: (entry) =>
-          entry.hooks.detail!(HutatsuExtPluginUrlInput(url: url)),
+      invoke: (entry, target) =>
+          entry.hooks.detail!(HutatsuExtPluginUrlInput(url: target!)),
       validate: (entry, raw, ctx) => _validateDetail(entry, raw, ctx),
     );
   }
@@ -854,8 +900,8 @@ class HutatsuExtPluginRegistry {
       capability: HutatsuExtPluginCapability.episodes,
       context: context,
       targetUrl: url,
-      invoke: (entry) =>
-          entry.hooks.episodes!(HutatsuExtPluginUrlInput(url: url)),
+      invoke: (entry, target) =>
+          entry.hooks.episodes!(HutatsuExtPluginUrlInput(url: target!)),
       validate: (entry, raw, ctx) => _validateEpisodes(entry, raw, ctx),
     );
   }
@@ -870,8 +916,8 @@ class HutatsuExtPluginRegistry {
       capability: HutatsuExtPluginCapability.sources,
       context: context,
       targetUrl: url,
-      invoke: (entry) =>
-          entry.hooks.sources!(HutatsuExtPluginUrlInput(url: url)),
+      invoke: (entry, target) =>
+          entry.hooks.sources!(HutatsuExtPluginUrlInput(url: target!)),
       validate: (entry, raw, ctx) => _validateSources(entry, raw, ctx),
     );
   }
@@ -886,8 +932,8 @@ class HutatsuExtPluginRegistry {
       capability: HutatsuExtPluginCapability.subtitles,
       context: context,
       targetUrl: url,
-      invoke: (entry) =>
-          entry.hooks.subtitles!(HutatsuExtPluginUrlInput(url: url)),
+      invoke: (entry, target) =>
+          entry.hooks.subtitles!(HutatsuExtPluginUrlInput(url: target!)),
       validate: (entry, raw, ctx) => _validateSubtitles(entry, raw),
     );
   }

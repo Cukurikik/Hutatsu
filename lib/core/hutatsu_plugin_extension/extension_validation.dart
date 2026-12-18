@@ -44,6 +44,12 @@ bool hutatsuExtPluginTextClean(String text, {int maxLength = 200}) {
     }
     // Private-use BMP.
     if (unit >= 0xe000 && unit <= 0xf8ff) return false;
+    // Noncharacter BMP (FDD0-FDEF, FFFE/FFFF) dan blok Specials
+    // tak terlihat (FFF0-FFF8; FFF9-FFFC ada di set di bawah).
+    // FFFD (replacement character, terlihat) tetap sah.
+    if (unit >= 0xfdd0 && unit <= 0xfdef) return false;
+    if (unit >= 0xfff0 && unit <= 0xfff8) return false;
+    if (unit == 0xfffe || unit == 0xffff) return false;
     // Variation selector BMP (termasuk FE0F).
     if (unit >= 0xfe00 && unit <= 0xfe0f) return false;
     if (_invisibleOrBidi.contains(unit)) return false;
@@ -52,6 +58,11 @@ bool hutatsuExtPluginTextClean(String text, {int maxLength = 200}) {
 }
 
 bool _astralInvisible(int codePoint) {
+  // Noncharacter di semua plane: xxFFFE/xxFFFF untuk tiap plane
+  // (1FFFE/1FFFF, 2FFFE, ..., 10FFFE/10FFFF).
+  if ((codePoint & 0xffff) >= 0xfffe) return true;
+  // Egyptian hieroglyph format controls (joiner tak terlihat).
+  if (codePoint >= 0x13430 && codePoint <= 0x13438) return true;
   // Tag characters + variation selector suplemen.
   if (codePoint >= 0xe0000 && codePoint <= 0xe01ef) return true;
   // Penanda musik tak terlihat (begin/end beam/tie/slur/phrase).
@@ -404,6 +415,12 @@ const Set<String> _credentialPathPairs = <String>{
   'clientsecret', 'awsaccesskeyid', 'passwordreset',
   'resetpassword', 'sessioncookie', 'forgotpassword',
   'changepassword', 'passwordchange', 'otpcode', 'passcode',
+  // Bentuk terbalik/tanpa pemisah dari senyawa yang sama:
+  // cookiesession == cookie-session, resetpass == reset-pass.
+  'cookiesession', 'resetpass', 'passreset', 'cookiejar',
+  'authsession', 'sessionauth', 'cookieauth', 'authcookie',
+  'passauth', 'authpass', 'sessionpass', 'passsession',
+  'cookiepass', 'passcookie',
 };
 
 /// Ekstensi file yang dibuang dari segmen path sebelum cek:
@@ -429,6 +446,13 @@ bool _pathSegmentIsCredential(String decodedSegment) {
   // password-reset, reset-password, forgot-password, otp-verify,
   // passphrase-login. Token utuh saja, jadi passport/compass/
   // secretary/tokenizer tetap jinak.
+  // Token pendek pass/cookie/session/auth juga kredensial bila
+  // berdiri utuh dalam segmen senyawa, urutan apa pun:
+  // cookie-session, reset-pass, pass-reset, cookie-jar,
+  // cookie-session.json (ekstensi sudah dibuang di atas),
+  // user-auth, auth-callback. Token utuh saja: author (auth di
+  // dalam kata), compass/passport (pass), monkey, tokenizer,
+  // secretary, dan slug secret-invasion tetap jinak.
   const strongTokens = <String>{
     'credential',
     'credentials',
@@ -438,6 +462,11 @@ bool _pathSegmentIsCredential(String decodedSegment) {
     'passcode',
     'passkey',
     'otp',
+    'pass',
+    'cookie',
+    'cookies',
+    'session',
+    'auth',
   };
   for (final token in tokens) {
     if (strongTokens.contains(token)) return true;

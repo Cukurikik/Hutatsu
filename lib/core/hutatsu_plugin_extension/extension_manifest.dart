@@ -240,62 +240,265 @@ final RegExp _idPattern = RegExp(r'^[a-z0-9][a-z0-9._-]{1,79}$');
 final RegExp _languagePattern = RegExp(r'^[a-z]{2,3}(-[A-Z]{2})?$');
 final RegExp _sha256Pattern = RegExp(r'^[0-9a-f]{64}$');
 
-/// Normalisasi confusable untuk deteksi klaim resmi: huruf
-/// Kiril/Yunani mirip Latin, leet digit, dan fullwidth
-/// (Ｈｕｔａｔｓｕ -> Hutatsu) dipetakan ke Latin; karakter
-/// invisible (Off\u180bicial -> Official) dibuang. Kapitalisasi
-/// dipertahankan agar batas camelCase senyawa (OfficialPlugin)
-/// masih terlihat. `Hut\u0430tsu` (а Kiril) -> `Hutatsu`.
+/// Normalisasi confusable untuk deteksi klaim resmi, gaya NFKD:
+/// huruf matematis (bold/italic/script/fraktur/double-struck/
+/// sans/monospace, termasuk 𝐎𝐟𝐟𝐢𝐜𝐢𝐚𝐥), enclosed (circled
+/// ⒪ⓕⓕⓘⓒⓘⓐⓛ, parenthesized, squared, regional indicator),
+/// small caps (ᴏꜰꜰɪᴄɪᴀʟ), fullwidth, ligatur (ﬃ -> ffi),
+/// letterlike, Kiril/Yunani mirip Latin, leet digit, dan Latin
+/// berdiakritik (Ófficial, Offïcial, Rèsmi) dilipat ke Latin
+/// polos; combining mark (O + U+0301) dan karakter invisible/
+/// noncharacter (Off\u180bicial, Off\uFFFEicial) dibuang agar
+/// tidak memecah kata klaim. Kapitalisasi dipertahankan agar
+/// batas camelCase senyawa (OfficialPlugin) masih terlihat.
 String _normalizeConfusables(String text) {
+  final buffer = StringBuffer();
+  for (final rune in text.runes) {
+    if (_invisibleRune(rune)) continue;
+    if (_combiningMark(rune)) continue;
+    buffer.write(_foldConfusableRune(rune) ?? String.fromCharCode(rune));
+  }
+  return buffer.toString();
+}
+
+/// Invisible/format yang dibuang agar tidak memecah kata klaim:
+/// soft hyphen, CGJ, arabic letter mark, hangul filler, ogham
+/// space, khmer inherent, mongolian FVS, zero-width/bidi,
+/// word joiner + format usang, braille blank, variation
+/// selector, BOM, annotation anchor, object replacement,
+/// noncharacter semua plane, blok Specials, hieroglyph format
+/// controls, tag/variation selector suplemen, shorthand dan
+/// penanda musik tak terlihat, serta private-use.
+bool _invisibleRune(int rune) =>
+    rune == 0x00ad ||
+    rune == 0x034f ||
+    rune == 0x061c ||
+    rune == 0x115f ||
+    rune == 0x1160 ||
+    rune == 0x1680 ||
+    rune == 0x17b4 ||
+    rune == 0x17b5 ||
+    (rune >= 0x180b && rune <= 0x180f) ||
+    (rune >= 0x200b && rune <= 0x200f) ||
+    (rune >= 0x202a && rune <= 0x202e) ||
+    (rune >= 0x2060 && rune <= 0x206f) ||
+    rune == 0x2800 ||
+    rune == 0x3164 ||
+    (rune >= 0xe000 && rune <= 0xf8ff) ||
+    (rune >= 0xfdd0 && rune <= 0xfdef) ||
+    (rune >= 0xfe00 && rune <= 0xfe0f) ||
+    rune == 0xfeff ||
+    rune == 0xffa0 ||
+    (rune >= 0xfff0 && rune <= 0xfffc) ||
+    rune == 0xfffe ||
+    rune == 0xffff ||
+    (rune >= 0x10000 && (rune & 0xffff) >= 0xfffe) ||
+    (rune >= 0x13430 && rune <= 0x13438) ||
+    (rune >= 0x1bca0 && rune <= 0x1bca3) ||
+    (rune >= 0x1d173 && rune <= 0x1d17a) ||
+    (rune >= 0xe0000 && rune <= 0xe01ef) ||
+    (rune >= 0xf0000 && rune <= 0xffffd) ||
+    (rune >= 0x100000 && rune <= 0x10fffd);
+
+/// Combining mark diakritik Latin dan kawan: dibuang sesudah
+/// huruf dasarnya dilipat (bentuk terurai Ó = O + U+0301 sama
+/// seperti bentuk precomposed Ó).
+bool _combiningMark(int rune) =>
+    (rune >= 0x0300 && rune <= 0x036f) ||
+    (rune >= 0x0483 && rune <= 0x0489) ||
+    (rune >= 0x1ab0 && rune <= 0x1aff) ||
+    (rune >= 0x1dc0 && rune <= 0x1dff) ||
+    (rune >= 0x20d0 && rune <= 0x20ff) ||
+    (rune >= 0xfe20 && rune <= 0xfe2f);
+
+/// Lipat satu code point confusable ke Latin polos; null bila
+/// bukan confusable yang dikenal (karakter diteruskan apa
+/// adanya dan menjadi pemisah token).
+String? _foldConfusableRune(int rune) {
   const map = <int, String>{
+    // Kiril mirip Latin.
     0x0430: 'a', 0x0435: 'e', 0x043e: 'o', 0x0440: 'p',
     0x0441: 'c', 0x0445: 'x', 0x0443: 'y', 0x0456: 'i',
     0x0458: 'j', 0x0455: 's', 0x04bb: 'h', 0x043a: 'k',
     0x043c: 'm', 0x0442: 't', 0x043d: 'h', 0x0432: 'b',
+    0x0454: 'e', 0x0457: 'i', 0x0491: 'r', 0x0493: 'f',
+    0x04d5: 'ae', 0x04d9: 'e', 0x04e9: 'o',
     0x0410: 'A', 0x0412: 'B', 0x0415: 'E', 0x041a: 'K',
     0x041c: 'M', 0x041d: 'H', 0x041e: 'O', 0x0420: 'P',
-    0x0421: 'C', 0x0422: 'T', 0x0425: 'X',
+    0x0421: 'C', 0x0422: 'T', 0x0425: 'X', 0x0404: 'E',
+    0x0406: 'I', 0x0407: 'I', 0x0408: 'J', 0x0405: 'S',
+    0x04ba: 'H', 0x0492: 'F', 0x04d4: 'AE', 0x04d8: 'E',
+    0x04e8: 'O',
+    // Yunani mirip Latin, termasuk bentuk ber-tonos.
     0x03b1: 'a', 0x03b5: 'e', 0x03bf: 'o', 0x03c1: 'p',
     0x03c4: 't', 0x03c5: 'u', 0x03c7: 'x', 0x03bc: 'm',
-    0x03b9: 'i', 0x039f: 'O', 0x03a4: 'T', 0x039c: 'M',
+    0x03b9: 'i', 0x03ba: 'k', 0x03bd: 'v', 0x03c3: 'o',
+    0x03c2: 'c', 0x03c9: 'w', 0x03b7: 'n', 0x03c0: 'n',
+    0x03ac: 'a', 0x03ad: 'e', 0x03ae: 'n', 0x03af: 'i',
+    0x03cc: 'o', 0x03cd: 'u', 0x03ce: 'w', 0x03ca: 'i',
+    0x03cb: 'u', 0x0390: 'i', 0x03b0: 'u',
+    0x0391: 'A', 0x0392: 'B', 0x0395: 'E', 0x0397: 'H',
+    0x0399: 'I', 0x039a: 'K', 0x039c: 'M', 0x039d: 'N',
+    0x039f: 'O', 0x03a1: 'P', 0x03a4: 'T', 0x03a5: 'U',
+    0x03a7: 'X', 0x0396: 'Z', 0x0386: 'A', 0x0388: 'E',
+    0x0389: 'H', 0x038a: 'I', 0x038c: 'O', 0x038e: 'U',
+    // Leet digit.
     0x30: 'o', 0x31: 'i', 0x33: 'e', 0x34: 'a',
     0x35: 's', 0x37: 't',
+    // Letterlike symbols (termasuk lubang alfabet matematis
+    // script/fraktur/double-struck/italic).
+    0x2102: 'C', 0x210d: 'H', 0x2115: 'N', 0x2119: 'P',
+    0x211a: 'Q', 0x211d: 'R', 0x2124: 'Z', 0x212c: 'B',
+    0x2130: 'E', 0x2131: 'F', 0x210b: 'H', 0x2110: 'I',
+    0x2112: 'L', 0x2133: 'M', 0x211b: 'R', 0x212f: 'e',
+    0x210a: 'g', 0x2134: 'o', 0x210e: 'h', 0x212d: 'C',
+    0x210c: 'H', 0x2111: 'I', 0x211c: 'R', 0x2128: 'Z',
+    0x212a: 'K', 0x212b: 'A', 0x211e: 'R', 0x2122: 'TM',
+    0x2116: 'No',
+    // Ligatur Latin.
+    0xfb00: 'ff', 0xfb01: 'fi', 0xfb02: 'fl', 0xfb03: 'ffi',
+    0xfb04: 'ffl', 0xfb05: 'st', 0xfb06: 'st',
+    // Latin yang tidak terurai NFKD (stroke/ligatur/digraph).
+    0x00c6: 'AE', 0x00d0: 'D', 0x00d8: 'O', 0x00de: 'TH',
+    0x00df: 'ss', 0x00e6: 'ae', 0x00f0: 'd', 0x00f8: 'o',
+    0x00fe: 'th', 0x00aa: 'a', 0x00ba: 'o', 0x00b5: 'u',
+    0x0110: 'D', 0x0111: 'd', 0x0126: 'H', 0x0127: 'h',
+    0x0131: 'i', 0x0132: 'IJ', 0x0133: 'ij', 0x0138: 'k',
+    0x013f: 'L', 0x0140: 'l', 0x0141: 'L', 0x0142: 'l',
+    0x0149: 'n', 0x014a: 'N', 0x014b: 'n', 0x0152: 'OE',
+    0x0153: 'oe', 0x0166: 'T', 0x0167: 't',
+    0x0186: 'O', 0x018e: 'E', 0x018f: 'e', 0x0190: 'E',
+    0x0191: 'F', 0x0192: 'f', 0x0196: 'I', 0x0197: 'I',
+    0x019a: 'l', 0x019f: 'O', 0x01a8: 's', 0x01a9: 'S',
+    0x01ae: 'T', 0x01b1: 'U', 0x01b2: 'V', 0x01b5: 'Z',
+    0x01b6: 'z', 0x01dd: 'e', 0x01e2: 'AE', 0x01e3: 'ae',
+    0x01fc: 'AE', 0x01fd: 'ae', 0x01fe: 'O', 0x01ff: 'o',
+    0x01c4: 'DZ', 0x01c5: 'Dz', 0x01c6: 'dz', 0x01c7: 'LJ',
+    0x01c8: 'Lj', 0x01c9: 'lj', 0x01ca: 'NJ', 0x01cb: 'Nj',
+    0x01cc: 'nj', 0x01f1: 'DZ', 0x01f2: 'Dz', 0x01f3: 'dz',
+    0x023a: 'A', 0x023b: 'C', 0x023c: 'c', 0x023d: 'L',
+    0x023e: 'T', 0x023f: 's', 0x0240: 'z', 0x0243: 'B',
+    0x0244: 'U', 0x0245: 'v', 0x0246: 'E', 0x0247: 'e',
+    0x0248: 'J', 0x0249: 'j', 0x024a: 'Q', 0x024b: 'q',
+    0x024c: 'R', 0x024d: 'r', 0x024e: 'Y', 0x024f: 'y',
+    0x1e9a: 'a', 0x1e9c: 's', 0x1e9d: 's', 0x1e9e: 'SS',
+    0x1e9f: 'e', 0x1efa: 'LL', 0x1efb: 'll', 0x1efc: 'V',
+    0x1efd: 'v', 0x1efe: 'Y', 0x1eff: 'y',
+    // Small caps (phonetic extensions): ᴏꜰꜰɪᴄɪᴀʟ -> OFFICIAL.
+    0x1d00: 'A', 0x0299: 'B', 0x1d04: 'C', 0x1d05: 'D',
+    0x1d07: 'E', 0xa730: 'F', 0x0262: 'G', 0x029c: 'H',
+    0x026a: 'I', 0x1d0a: 'J', 0x1d0b: 'K', 0x029f: 'L',
+    0x1d0d: 'M', 0x0274: 'N', 0x1d0f: 'O', 0x1d18: 'P',
+    0xa7af: 'Q', 0x0280: 'R', 0xa731: 'S', 0x1d1b: 'T',
+    0x1d1c: 'U', 0x1d20: 'V', 0x1d21: 'W', 0x028f: 'Y',
+    0x1d22: 'Z', 0x1d01: 'AE', 0x1d06: 'D', 0x1d08: 'E',
+    0x1d09: 'I', 0x1d10: 'O', 0x1d11: 'O', 0x1d19: 'R',
+    0x1d1a: 'R', 0x1d1d: 'U', 0x1d1e: 'M', 0x1d1f: 'M',
+    // IPA mirip Latin.
+    0x0251: 'a', 0x0252: 'a', 0x0254: 'o', 0x0259: 'e',
+    0x025b: 'e', 0x025c: 'e', 0x025e: 'e', 0x0261: 'g',
+    0x0266: 'h', 0x0268: 'i', 0x0269: 'i', 0x026b: 'l',
+    0x0271: 'm', 0x0275: 'o', 0x0279: 'r', 0x027a: 'r',
+    0x027b: 'r', 0x027c: 'r', 0x027d: 'r', 0x027e: 'r',
+    0x0282: 's', 0x0288: 't', 0x0289: 'u', 0x028a: 'U',
+    0x028b: 'v', 0x028c: 'v', 0x0290: 'z',
+    // Modifier/superscript/subscript.
+    0x1d2c: 'A', 0x1d2e: 'B', 0x1d30: 'D', 0x1d31: 'E',
+    0x1d33: 'G', 0x1d34: 'H', 0x1d35: 'I', 0x1d36: 'J',
+    0x1d37: 'K', 0x1d38: 'L', 0x1d39: 'M', 0x1d3a: 'N',
+    0x1d3c: 'O', 0x1d3e: 'P', 0x1d3f: 'R', 0x1d40: 'T',
+    0x1d41: 'U', 0x2c7d: 'V', 0x1d42: 'W',
+    0x1d43: 'a', 0x1d47: 'b', 0x1d48: 'd', 0x1d49: 'e',
+    0x1d4d: 'g', 0x1d4f: 'k', 0x1d50: 'm', 0x1d52: 'o',
+    0x1d56: 'p', 0x1d57: 't', 0x1d58: 'u', 0x1d5b: 'v',
+    0x1d62: 'i', 0x1d63: 'r', 0x1d64: 'u', 0x1d65: 'v',
+    0x02b0: 'h', 0x02b2: 'j', 0x02b3: 'r', 0x02b7: 'w',
+    0x02b8: 'y', 0x02e1: 'l', 0x02e2: 's', 0x02e3: 'x',
+    0x2071: 'i', 0x207f: 'n', 0x2090: 'a', 0x2091: 'e',
+    0x2092: 'o', 0x2093: 'x', 0x2095: 'h', 0x2096: 'k',
+    0x2097: 'l', 0x2098: 'm', 0x2099: 'n', 0x209a: 'p',
+    0x209b: 's', 0x209c: 't',
   };
-  // Invisible/format yang dibuang agar tidak memecah kata klaim:
-  // soft hyphen, CGJ, arabic letter mark, hangul filler, ogham
-  // space, khmer inherent, mongolian FVS, zero-width/bidi,
-  // word joiner + format usang, braille blank, variation
-  // selector, BOM, annotation anchor, object replacement.
-  bool invisible(int unit) =>
-      unit == 0x00ad ||
-      unit == 0x034f ||
-      unit == 0x061c ||
-      unit == 0x115f ||
-      unit == 0x1160 ||
-      unit == 0x1680 ||
-      unit == 0x17b4 ||
-      unit == 0x17b5 ||
-      (unit >= 0x180b && unit <= 0x180f) ||
-      (unit >= 0x200b && unit <= 0x200f) ||
-      (unit >= 0x202a && unit <= 0x202e) ||
-      (unit >= 0x2060 && unit <= 0x206f) ||
-      unit == 0x2800 ||
-      unit == 0x3164 ||
-      (unit >= 0xfe00 && unit <= 0xfe0f) ||
-      unit == 0xfeff ||
-      unit == 0xffa0 ||
-      (unit >= 0xfff9 && unit <= 0xfffc);
-  final buffer = StringBuffer();
-  for (final rawUnit in text.codeUnits) {
-    if (invisible(rawUnit)) continue;
-    var unit = rawUnit;
-    // Fullwidth ASCII (！-～) -> ASCII; spasi ideografik -> spasi.
-    if (unit >= 0xff01 && unit <= 0xff5e) unit -= 0xfee0;
-    if (unit == 0x3000) unit = 0x20;
-    buffer.write(map[unit] ?? String.fromCharCode(unit));
+  final mapped = map[rune];
+  if (mapped != null) return mapped;
+  // Fullwidth ASCII (Ｈｕｔａｔｓｕ) -> ASCII; digit fullwidth
+  // ikut leet di atas. Spasi ideografik -> spasi.
+  if (rune >= 0xff01 && rune <= 0xff5e) {
+    final ascii = rune - 0xfee0;
+    return map[ascii] ?? String.fromCharCode(ascii);
   }
-  return buffer.toString();
+  if (rune == 0x3000) return ' ';
+  // Alfabet matematis + enclosed: tiap rentang 26 huruf
+  // berurutan [awal, 1 = kapital / 0 = kecil]. Lubang tak
+  // ter-assign di script/fraktur/double-struck tetap dipetakan
+  // menurut posisinya (fail-closed, huruf letterlike aslinya
+  // ada di map di atas).
+  const alphabetRanges = <List<int>>[
+    // Matematis: bold, italic, bold italic, script,
+    // bold script, fraktur, double-struck, bold fraktur,
+    // sans, sans bold, sans italic, sans bold italic,
+    // monospace.
+    [0x1d400, 1], [0x1d41a, 0], [0x1d434, 1], [0x1d44e, 0],
+    [0x1d468, 1], [0x1d482, 0], [0x1d49c, 1], [0x1d4b6, 0],
+    [0x1d4d0, 1], [0x1d4ea, 0], [0x1d504, 1], [0x1d51e, 0],
+    [0x1d538, 1], [0x1d552, 0], [0x1d56c, 1], [0x1d586, 0],
+    [0x1d5a0, 1], [0x1d5ba, 0], [0x1d5d4, 1], [0x1d5ee, 0],
+    [0x1d608, 1], [0x1d622, 0], [0x1d63c, 1], [0x1d656, 0],
+    [0x1d670, 1], [0x1d68a, 0],
+    // Enclosed: circled kapital/kecil, parenthesized kecil,
+    // parenthesized/squared/negative-squared/negative-circled
+    // kapital, regional indicator.
+    [0x24b6, 1], [0x24d0, 0], [0x249c, 0],
+    [0x1f110, 1], [0x1f130, 1], [0x1f150, 1], [0x1f170, 1],
+    [0x1f1e6, 1],
+  ];
+  for (final range in alphabetRanges) {
+    final start = range[0];
+    if (rune >= start && rune < start + 26) {
+      final base = range[1] == 1 ? 0x41 : 0x61;
+      return String.fromCharCode(base + rune - start);
+    }
+  }
+  // Digit matematis (bold/double/sans/monospace) -> digit,
+  // lalu leet seperti digit ASCII.
+  if (rune >= 0x1d7ce && rune <= 0x1d7ff) {
+    final digit = 0x30 + (rune - 0x1d7ce) % 10;
+    return map[digit] ?? String.fromCharCode(digit);
+  }
+  return _latinDiacriticFold(rune);
 }
+
+/// Tabel huruf dasar Latin berdiakritik (hasil urai NFKD lalu
+/// combining mark dibuang): satu karakter per code point,
+/// '.' berarti tidak dilipat di sini. Rentang: Latin-1
+/// (00C0-00FF), Latin Extended-A (0100-017F), Extended-B
+/// (0180-024F), Latin Extended Additional (1E00-1EFF).
+/// Ó -> O, ï -> i, è -> e, ṙ -> r, ṣ -> s, ṁ -> m.
+String? _latinDiacriticFold(int rune) {
+  const tables = <List<Object>>[
+    [0x00c0, 'AAAAAA.CEEEEIIII.NOOOOO..UUUUY..aaaaaa.ceeeeiiii.nooooo..uuuuy.y'],
+    [0x0100, 'AaAaAaCcCcCcCcDd..EeEeEeEeEeGgGgGgGgHh..IiIiIiIiI...JjKk.LlLlLl.'
+      '...NnNnNn...OoOoOo..RrRrRrSsSsSsSsTtTt..UuUuUuUuUuUuWwYyYZzZzZzs'],
+    [0x0180, '................................Oo.............Uu...............'
+      '.............AaIiOoUuUuUuUuUu.AaAa....GgKkOoOo..j...Gg..NnAa....'
+      'AaAaEeEeIiIiOoOoRrRrUuUuSsTt..Hh......AaEeOoOoOoOoYy............'
+      '................'],
+    [0x1e00, 'AaBbBbBbCcDdDdDdDdDdEeEeEeEeEeFfGgHhHhHhHhHhIiIiKkKkKkLlLlLlLlMm'
+      'MmMmNnNnNnNnOoOoOoOoPpPpRrRrRrRrSsSsSsSsSsTtTtTtTtUuUuUuUuUuVvVv'
+      'WwWwWwWwWwXxXxYyZzZzZzhtwy.s....AaAaAaAaAaAaAaAaAaAaAaAaEeEeEeEe'
+      'EeEeEeEeIiIiOoOoOoOoOoOoOoOoOoOoOoOoUuUuUuUuUuUuUuYyYyYyYy......'],
+  ];
+  for (final entry in tables) {
+    final start = entry[0] as int;
+    final table = entry[1] as String;
+    if (rune >= start && rune < start + table.length) {
+      final folded = table[rune - start];
+      return folded == '.' ? null : folded;
+    }
+  }
+  return null;
+}
+
 
 /// Token kata sesudah normalisasi: pisah non-huruf dan batas
 /// camelCase (`OfficialPlugin` -> [official, plugin],
@@ -345,13 +548,21 @@ bool _claimsOfficial(String text) {
   }
   // Senyawa tanpa pemisah/kapital pun tidak boleh menyusup
   // (`officialplugin`, `pluginresmi`, `HutatsuFilm`,
-  // `h.u.t.a.t.s.u`, fullwidth sesudah normalisasi). Kata jinak
-  // yang memuat substring klaim dibuang dulu agar tidak
-  // false-positive: unofficial, resmiyati, peresmian/keresmian.
+  // `h.u.t.a.t.s.u`, bentuk terlipat matematis/circled/small
+  // caps/diakritik sesudah normalisasi). Kata jinak yang memuat
+  // substring klaim dibuang dulu agar tidak false-positive:
+  // unofficial, peresmian/keresmian, dan nama orang Resmi*
+  // (Resmiati, Resmiyanti, Resmiana, Resmiyati) — nama orang
+  // itu bukan klaim resmi, tetapi `Resmi`/`PluginResmi`/
+  // `pluginresmi` tetap klaim karena pengecualian hanya nama
+  // utuh di daftar ini.
   var squashed =
       normalized.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
   for (final benign in const <String>[
     'unofficial',
+    'resmiati',
+    'resmiyanti',
+    'resmiana',
     'resmiyati',
     'peresmian',
     'keresmian',
