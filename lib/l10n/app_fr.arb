@@ -3346,5 +3346,10 @@
 	"detailHandoffOpen": "Ouvrir",
 	"detailHandoffConflict": "Les deux appareils ont enregistré un endroit différent. Lequel garder ?",
 	"detailHandoffKeepMine": "Garder cet appareil",
-	"detailHandoffKeepOther": "Utiliser l'autre appareil"
+	"detailHandoffKeepOther": "Utiliser l'autre appareil",
+	"webtoonPageGap": "Écart entre pages webtoon",
+	"findInChapter": "Rechercher dans le chapitre",
+	"findInChapterHint": "Rechercher dans ce chapitre…",
+	"findInChapterNoResults": "Aucun résultat dans ce chapitre",
+	"findInChapterResults": "{count} résultats"
 }

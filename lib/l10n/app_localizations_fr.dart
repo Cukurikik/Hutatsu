@@ -7941,4 +7941,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Utiliser l\'autre appareil';
+
+  @override
+  String get webtoonPageGap => 'Écart entre pages webtoon';
+
+  @override
+  String get findInChapter => 'Rechercher dans le chapitre';
+
+  @override
+  String get findInChapterHint => 'Rechercher dans ce chapitre…';
+
+  @override
+  String get findInChapterNoResults => 'Aucun résultat dans ce chapitre';
+
+  @override
+  String findInChapterResults(int count) {
+    return '$count résultats';
+  }
 }

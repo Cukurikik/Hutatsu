@@ -3498,5 +3498,10 @@
 	"detailHandoffOpen": "فتح",
 	"detailHandoffConflict": "حفظ الجهازان موضعين مختلفين. أيهما تريد؟",
 	"detailHandoffKeepMine": "استخدم هذا الجهاز",
-	"detailHandoffKeepOther": "استخدم الجهاز الآخر"
+	"detailHandoffKeepOther": "استخدم الجهاز الآخر",
+	"webtoonPageGap": "فجوة صفحات الويبتون",
+	"findInChapter": "البحث في الفصل",
+	"findInChapterHint": "ابحث في هذا الفصل…",
+	"findInChapterNoResults": "لا نتائج في هذا الفصل",
+	"findInChapterResults": "{count} نتيجة"
 }

@@ -3497,5 +3497,10 @@
 	"detailHandoffOpen": "Aç",
 	"detailHandoffConflict": "İki cihaz da farklı bir konum kaydetti. Hangisi geçerli olsun?",
 	"detailHandoffKeepMine": "Bu cihazı kullan",
-	"detailHandoffKeepOther": "Diğer cihazı kullan"
+	"detailHandoffKeepOther": "Diğer cihazı kullan",
+	"webtoonPageGap": "Webtoon sayfa aralığı",
+	"findInChapter": "Bölümde ara",
+	"findInChapterHint": "Bu bölümde ara…",
+	"findInChapterNoResults": "Bu bölümde sonuç yok",
+	"findInChapterResults": "{count} sonuç"
 }

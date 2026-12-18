@@ -5,7 +5,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:visibility_detector/visibility_detector.dart';
+import '../../core/di/injector.dart';
 import '../../core/models/page_content.dart';
+import '../../core/reading/reader_prefs.dart';
 import 'manga_reader_models.dart';
 
 
@@ -241,7 +243,7 @@ class MangaReaderVerticalBody {
         : page;
     // What the page counter reads. Cheap — the detector only fires when a
     // page's visible fraction actually changes.
-    return VisibilityDetector(
+    final detector = VisibilityDetector(
       key: ValueKey('manga-page-$index'),
       onVisibilityChanged: (info) {
         if (!mounted) return;
@@ -265,6 +267,19 @@ class MangaReaderVerticalBody {
         _aspect[pages[index].url] = size.height / size.width;
       },
       child: body,
+    );
+    // Reader v2: optional gap between strip pages. Padding sits OUTSIDE
+    // the detector so aspect learning above never measures gap as page
+    // shape, and the last page gets none — the chapter-end footer already
+    // closes the strip. Guarded like the settings sheet: null only in a
+    // test harness that never registered prefs.
+    final gap = sl.isRegistered<ReaderPrefs>()
+        ? sl<ReaderPrefs>().webtoonPageGap
+        : 0.0;
+    if (gap <= 0 || index >= pages.length - 1) return detector;
+    return Padding(
+      padding: EdgeInsets.only(bottom: gap),
+      child: detector,
     );
   }
 

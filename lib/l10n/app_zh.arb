@@ -3346,5 +3346,10 @@
 	"detailHandoffOpen": "打开",
 	"detailHandoffConflict": "两台设备保存了不同的位置。应该使用哪一个？",
 	"detailHandoffKeepMine": "使用这台设备",
-	"detailHandoffKeepOther": "使用另一台设备"
+	"detailHandoffKeepOther": "使用另一台设备",
+	"webtoonPageGap": "条漫页面间距",
+	"findInChapter": "在章节中查找",
+	"findInChapterHint": "搜索本章…",
+	"findInChapterNoResults": "本章无结果",
+	"findInChapterResults": "{count} 个结果"
 }

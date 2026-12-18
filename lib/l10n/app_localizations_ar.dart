@@ -7952,4 +7952,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'استخدم الجهاز الآخر';
+
+  @override
+  String get webtoonPageGap => 'فجوة صفحات الويبتون';
+
+  @override
+  String get findInChapter => 'البحث في الفصل';
+
+  @override
+  String get findInChapterHint => 'ابحث في هذا الفصل…';
+
+  @override
+  String get findInChapterNoResults => 'لا نتائج في هذا الفصل';
+
+  @override
+  String findInChapterResults(int count) {
+    return '$count نتيجة';
+  }
 }

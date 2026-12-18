@@ -389,6 +389,26 @@ class MangaReaderSettingsSheet {
                             ),
                           ),
                           readerSheetRow(
+                            icon: Icons.view_day_outlined,
+                            label: contextOf().l10n.webtoonPageGap,
+                            trailing: Text(
+                              '${prefs.webtoonPageGap.round()}',
+                              style: AppText.caption.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            child: Slider(
+                              key: const ValueKey('reader-webtoon-page-gap'),
+                              value: prefs.webtoonPageGap,
+                              min: 0,
+                              max: 48,
+                              divisions: 24,
+                              activeColor: AppColors.accent,
+                              onChanged: (v) =>
+                                  apply(() => prefs.setWebtoonPageGap(v)),
+                            ),
+                          ),
+                          readerSheetRow(
                             icon: Icons.crop_outlined,
                             label: contextOf().l10n.cropBorders,
                             trailing: Switch(

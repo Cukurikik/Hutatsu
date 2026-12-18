@@ -13592,6 +13592,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use the other device'**
   String get detailHandoffKeepOther;
+
+  /// No description provided for @webtoonPageGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Webtoon page gap'**
+  String get webtoonPageGap;
+
+  /// No description provided for @findInChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Find in chapter'**
+  String get findInChapter;
+
+  /// No description provided for @findInChapterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this chapter…'**
+  String get findInChapterHint;
+
+  /// No description provided for @findInChapterNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results in this chapter'**
+  String get findInChapterNoResults;
+
+  /// No description provided for @findInChapterResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} results'**
+  String findInChapterResults(int count);
 }
 
 class _AppLocalizationsDelegate

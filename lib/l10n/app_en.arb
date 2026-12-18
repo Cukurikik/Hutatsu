@@ -4034,5 +4034,11 @@
 	"detailHandoffOpen": "Open",
 	"detailHandoffConflict": "Both devices saved a different place. Which one should win?",
 	"detailHandoffKeepMine": "Keep this device",
-	"detailHandoffKeepOther": "Use the other device"
+	"detailHandoffKeepOther": "Use the other device",
+	"webtoonPageGap": "Webtoon page gap",
+	"findInChapter": "Find in chapter",
+	"findInChapterHint": "Search this chapter…",
+	"findInChapterNoResults": "No results in this chapter",
+	"findInChapterResults": "{count} results",
+	"@findInChapterResults": {"placeholders": {"count": {"type": "int"}}}
 }

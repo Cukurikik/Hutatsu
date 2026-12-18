@@ -7746,4 +7746,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'もう一方のデバイスを使う';
+
+  @override
+  String get webtoonPageGap => 'ウェブトゥーンのページ間隔';
+
+  @override
+  String get findInChapter => '章内を検索';
+
+  @override
+  String get findInChapterHint => 'この章を検索…';
+
+  @override
+  String get findInChapterNoResults => 'この章に結果はありません';
+
+  @override
+  String findInChapterResults(int count) {
+    return '$count 件の結果';
+  }
 }

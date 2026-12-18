@@ -7903,4 +7903,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Diğer cihazı kullan';
+
+  @override
+  String get webtoonPageGap => 'Webtoon sayfa aralığı';
+
+  @override
+  String get findInChapter => 'Bölümde ara';
+
+  @override
+  String get findInChapterHint => 'Bu bölümde ara…';
+
+  @override
+  String get findInChapterNoResults => 'Bu bölümde sonuç yok';
+
+  @override
+  String findInChapterResults(int count) {
+    return '$count sonuç';
+  }
 }

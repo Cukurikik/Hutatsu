@@ -3580,5 +3580,10 @@
 	"detailHandoffOpen": "Buka",
 	"detailHandoffConflict": "Kedua perangkat menyimpan posisi berbeda. Mana yang dipakai?",
 	"detailHandoffKeepMine": "Pakai perangkat ini",
-	"detailHandoffKeepOther": "Pakai perangkat lain"
+	"detailHandoffKeepOther": "Pakai perangkat lain",
+	"webtoonPageGap": "Jarak halaman webtoon",
+	"findInChapter": "Cari dalam bab",
+	"findInChapterHint": "Cari di bab ini…",
+	"findInChapterNoResults": "Tidak ada hasil di bab ini",
+	"findInChapterResults": "{count} hasil"
 }

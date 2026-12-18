@@ -265,10 +265,16 @@ class ReaderPrefs {
   Future<void> setCropBorders(bool value) => _box.put('cropBorders', value);
 
   /// Gap in logical pixels between pages in webtoon (vertical) mode.
+  /// 0 (the default) is the seamless strip the reader has always drawn;
+  /// the settings slider offers up to 48. Clamped on read too, so a value
+  /// imported from a transfer payload (which allows up to 200) can never
+  /// tear the strip apart.
   double get webtoonPageGap =>
-      (_box.get('webtoonPageGap', defaultValue: 0.0) as num).toDouble();
+      (_box.get('webtoonPageGap', defaultValue: 0.0) as num)
+          .toDouble()
+          .clamp(0.0, 48.0);
   Future<void> setWebtoonPageGap(double value) =>
-      _box.put('webtoonPageGap', value);
+      _box.put('webtoonPageGap', value.clamp(0.0, 48.0));
 
   /// Reading colour filter: 'none' | 'grayscale' | 'invert' | 'sepia'.
   String get colorFilter =>
