@@ -830,6 +830,124 @@ void main() {
       expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
     });
 
+    // Re-review probe (pending restore): the empty consumption
+    // lands while an explicit sweep for the same key is still in
+    // flight, so its provenance restore is deferred by the sweep
+    // guard. The sweep then fails WITHOUT writing a winner: the
+    // deferred restore must close when the sweep settles, or
+    // cancel/incognito no longer recognise the guess. A cancel
+    // mid-sweep must not tombstone the explicit candidate resolve.
+    test(
+      'empty consumption during a failing sweep restores provenance',
+      () async {
+        final src = sweepSrc(aHasEp2: true);
+        final r = await warmSrcA(src);
+        final gateConsume = Completer<List<VideoSource>>();
+        final gateSweepA = Completer<List<VideoSource>>();
+        final gateSweepB = Completer<List<VideoSource>>();
+        src.sourcesGates.addAll([gateConsume, gateSweepA, gateSweepB]);
+        final consume = r.sources(EpisodeUrl(_ep2), fast: true);
+        final sweep = r.resolveForPlayback(EpisodeUrl(_ep2));
+        await pumpEventQueue();
+        gateConsume.complete(const []);
+        expect(await consume, isEmpty);
+        // Mid-sweep cancel: no tombstone on the explicit candidate
+        // resolve, and the winner survives while the sweep runs.
+        r.cancelPrefetchedMatched(
+          EpisodeUrl(_ep2),
+          sourceId: SourceId('src-a'),
+        );
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+        expect(src.cancelledSpeculative, isEmpty);
+        gateSweepA.complete(const []);
+        gateSweepB.complete(const []);
+        await expectLater(sweep, throwsA(isA<EpisodeNotAvailable>()));
+        // Sweep wrote no winner, so provenance is back: the next
+        // cancel drops the unused guess and its stream entry.
+        r.cancelPrefetchedMatched(
+          EpisodeUrl(_ep2),
+          sourceId: SourceId('src-a'),
+        );
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+        expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+      },
+    );
+
+    // Abort variant of the pending-restore probe: the sweep is
+    // abandoned mid-flight and writes no winner either.
+    test(
+      'empty consumption during an aborted sweep restores provenance',
+      () async {
+        final src = sweepSrc(aHasEp2: true);
+        final r = await warmSrcA(src);
+        final gateConsume = Completer<List<VideoSource>>();
+        final gateSweepA = Completer<List<VideoSource>>();
+        final gateSweepB = Completer<List<VideoSource>>();
+        src.sourcesGates.addAll([gateConsume, gateSweepA, gateSweepB]);
+        final consume = r.sources(EpisodeUrl(_ep2), fast: true);
+        final sweep = r.resolveForPlayback(EpisodeUrl(_ep2));
+        await pumpEventQueue();
+        gateConsume.complete(const []);
+        expect(await consume, isEmpty);
+        r.cancelPrefetchedMatched(
+          EpisodeUrl(_ep2),
+          sourceId: SourceId('src-a'),
+        );
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+        expect(src.cancelledSpeculative, isEmpty);
+        r.abortSweeps();
+        await expectLater(sweep, throwsA(isA<PlaybackAborted>()));
+        gateSweepA.complete(const []);
+        gateSweepB.complete(const []);
+        await pumpEventQueue();
+        r.cancelPrefetchedMatched(
+          EpisodeUrl(_ep2),
+          sourceId: SourceId('src-a'),
+        );
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+        expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+      },
+    );
+
+    // Same deferred restore, but the sweep SUCCEEDS and re-writes
+    // the identical winner (same episode url, same source) as a new
+    // explicit write: closing the pending restore must not re-mark
+    // that winner speculative, so the cancel keeps it.
+    test(
+      'sweep success writing identical winner keeps it explicit',
+      () async {
+        final src = sweepSrc(aHasEp2: true);
+        final r = await warmSrcA(src);
+        final gateConsume = Completer<List<VideoSource>>();
+        final gateSweepA = Completer<List<VideoSource>>();
+        final gateSweepB = Completer<List<VideoSource>>();
+        src.sourcesGates.addAll([gateConsume, gateSweepA, gateSweepB]);
+        final consume = r.sources(EpisodeUrl(_ep2), fast: true);
+        final sweep = r.resolveForPlayback(EpisodeUrl(_ep2));
+        await pumpEventQueue();
+        gateConsume.complete(const []);
+        expect(await consume, isEmpty);
+        // Mid-sweep cancel does not tombstone the candidate resolve:
+        // the sweep still lands its winner below.
+        r.cancelPrefetchedMatched(
+          EpisodeUrl(_ep2),
+          sourceId: SourceId('src-a'),
+        );
+        expect(src.cancelledSpeculative, isEmpty);
+        gateSweepA.complete(aStream);
+        gateSweepB.complete(
+          const [VideoSource(url: WebUrl('https://b/stream'))],
+        );
+        expect((await sweep).match.sourceId, 'src-a');
+        r.cancelPrefetchedMatched(
+          EpisodeUrl(_ep2),
+          sourceId: SourceId('src-a'),
+        );
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+        expect(src.cancelledSpeculative, isEmpty);
+      },
+    );
+
     // LOW2 probe: invalidateShow while the warm is still in flight
     // tombstones it — the old source's winner must not return when
     // the guess lands. Re-scheduling afterwards retries fresh.

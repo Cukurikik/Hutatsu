@@ -489,9 +489,26 @@ class PlaybackResolver {
         accept: accept,
       );
     }
-    final f = _resolve(zmEpisodeUrl, fast: fast, category: category)
+    late final Future<ResolvedPlayback> f;
+    f = _resolve(zmEpisodeUrl, fast: fast, category: category)
         .whenComplete(() {
+          // Only the flight still registered for this key closes
+          // the pending restore below. invalidateShow may have
+          // removed this flight (dropping the winner with it) or a
+          // newer sweep may have taken its place; either way this
+          // settling sweep must neither evict that newer flight
+          // nor restore provenance underneath it.
+          if (!identical(_inFlight[flightKey], f)) return;
           _inFlight.remove(flightKey);
+          // A consumption that landed empty while this sweep ran
+          // had its provenance restore deferred by the sweep guard
+          // in _finishWinnerConsumption. If the sweep settled
+          // without writing a winner (failed or aborted), close
+          // that pending restore now, or cancel/incognito would
+          // never recognise the guess again. A sweep that DID
+          // write replaced the write identity, so the check inside
+          // leaves its explicit winner unmarked.
+          _restorePendingWinnerProvenance(flightKey);
         });
     _inFlight[flightKey] = f;
     return f;
@@ -1476,7 +1493,12 @@ class PlaybackResolver {
   /// consumption of the write ever succeeded, no explicit sweep
   /// for the key is still running, and the cached winner is
   /// still that same write — never merely an identical one an
-  /// explicit sweep re-wrote meanwhile.
+  /// explicit sweep re-wrote meanwhile. While a sweep IS running
+  /// the restore is deferred, not dropped: restoring at once
+  /// would let a Detail cancel tombstone the explicit candidate
+  /// resolve, so [resolveForPlayback] closes the pending restore
+  /// via [_restorePendingWinnerProvenance] when that sweep
+  /// settles without writing a winner.
   void _finishWinnerConsumption(
     String key,
     _Winner hit,
@@ -1498,6 +1520,34 @@ class PlaybackResolver {
         identical(_winnerWriteIds[key], consumption.writeId)) {
       _speculativeWinners.add(key);
     }
+  }
+
+  /// Close a provenance restore [_finishWinnerConsumption] had to
+  /// defer while an explicit sweep for [key] was still in flight.
+  ///
+  /// Called when that sweep settles. Provenance returns only if
+  /// the cached winner is still the very write the empty
+  /// consumption belonged to (same write identity — a sweep that
+  /// succeeded re-wrote the winner, even an identical one, and
+  /// cleared the consumption state), no consumption of that write
+  /// is still in flight or ever landed usable streams, the write
+  /// began as a guess, and no newer sweep has taken the key over.
+  /// A consumption still in flight finishes later through
+  /// [_finishWinnerConsumption] itself, by then sweep-free.
+  void _restorePendingWinnerProvenance(String key) {
+    final consumption = _winnerConsumptions[key];
+    if (consumption == null ||
+        consumption.inFlight > 0 ||
+        consumption.consumed ||
+        !consumption.wasSpeculative ||
+        _inFlight.containsKey(key)) {
+      return;
+    }
+    if (_winners[key] == null ||
+        !identical(_winnerWriteIds[key], consumption.writeId)) {
+      return;
+    }
+    _speculativeWinners.add(key);
   }
 
   /// Mark the winner at [key] consumed outright (polling mirrors
