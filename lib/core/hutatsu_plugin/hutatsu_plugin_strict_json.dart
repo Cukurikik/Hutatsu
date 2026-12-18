@@ -229,6 +229,9 @@ const List<String> _credentialNeedles = [
   'bearer',
   'authentication',
   'oauth',
+  'csrf',
+  'xsrf',
+  'verificationcode',
 ];
 
 /// Nama persis yang kredensial walau pendek: hanya
@@ -254,6 +257,9 @@ const Set<String> _credentialExactNames = {
   'totp',
   'mfa',
   'private',
+  'csrf',
+  'xsrf',
+  'nonce',
 };
 
 /// Dekomposisi senyawa nama ternormalisasi persis:
@@ -280,6 +286,9 @@ const List<String> _credentialCores = [
   'password',
   'session',
   'jwt',
+  'csrf',
+  'xsrf',
+  'nonce',
 ];
 const List<String> _credentialSuffixes = [
   'code',
@@ -370,19 +379,42 @@ bool hutatsuPluginIsCredentialName(String name) {
 
 /// True bila struktur JSON terdekode memuat kunci
 /// kredensial di kedalaman mana pun (objek/list bersarang).
+/// Iteratif dengan batas kedalaman 64 (sama dengan pindai
+/// kunci mentah), batas node, dan deteksi siklus identitas:
+/// map buatan manual yang sangat dalam atau siklik wajib
+/// ditolak fail-closed, bukan stack-overflow/hang.
 bool hutatsuPluginHasCredentialField(Object? value) {
-  if (value is Map) {
-    for (final entry in value.entries) {
-      final key = entry.key;
-      if (key is String && hutatsuPluginIsCredentialName(key)) {
-        return true;
-      }
-      if (hutatsuPluginHasCredentialField(entry.value)) return true;
+  // Penanda keluar (depth -1) melepas identitas dari jalur
+  // aktif: sub-struktur bersama (DAG) sah, siklus di jalur
+  // yang sama ditolak.
+  final stack = <(Object?, int)>[(value, 0)];
+  final onPath = <Object>{};
+  var nodes = 0;
+  while (stack.isNotEmpty) {
+    final (current, depth) = stack.removeLast();
+    if (depth < 0) {
+      onPath.remove(current);
+      continue;
     }
-    return false;
-  }
-  if (value is List) {
-    return value.any(hutatsuPluginHasCredentialField);
+    if (depth > 64) return true;
+    if (++nodes > 100000) return true;
+    if (current is Map) {
+      if (!onPath.add(current)) return true;
+      stack.add((current, -1));
+      for (final entry in current.entries) {
+        final key = entry.key;
+        if (key is String && hutatsuPluginIsCredentialName(key)) {
+          return true;
+        }
+        stack.add((entry.value, depth + 1));
+      }
+    } else if (current is List) {
+      if (!onPath.add(current)) return true;
+      stack.add((current, -1));
+      for (final item in current) {
+        stack.add((item, depth + 1));
+      }
+    }
   }
   return false;
 }

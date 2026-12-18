@@ -116,6 +116,38 @@ List<String>? _percentDecodedVariants(
   return variants;
 }
 
+/// Teks URL tidak aman: kontrol, bidi/zero-width/invisible,
+/// pemisah baris/paragraf, tag/variation selector, dan
+/// surrogate tunggal. Bentuk mentah maupun hasil dekode
+/// persen berlapis wajib ditolak: URL tampil tidak boleh
+/// menyamar, dan surrogate tunggal membuat
+/// [Uri.pathSegments] melempar FormatException (crash
+/// parser, bukan penolakan jujur) bila tidak disaring dulu.
+bool _hasUnsafeUrlText(String value) {
+  for (final rune in value.runes) {
+    if (rune < 0x20 || (rune >= 0x7f && rune <= 0x9f)) return true;
+    if (rune == 0x00ad ||
+        rune == 0x034f ||
+        rune == 0x061c ||
+        (rune >= 0x180b && rune <= 0x180e) ||
+        (rune >= 0x200b && rune <= 0x200f) ||
+        rune == 0x2028 ||
+        rune == 0x2029 ||
+        (rune >= 0x202a && rune <= 0x202e) ||
+        (rune >= 0x2060 && rune <= 0x206f) ||
+        (rune >= 0xfff9 && rune <= 0xfffb) ||
+        rune == 0xfeff ||
+        (rune >= 0xfe00 && rune <= 0xfe0f) ||
+        rune == 0xe0001 ||
+        (rune >= 0xe0020 && rune <= 0xe007f) ||
+        (rune >= 0xe0100 && rune <= 0xe01ef) ||
+        (rune >= 0xd800 && rune <= 0xdfff)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool _segmentHasCredential(String segment) {
   for (final part in segment.split(';')) {
     final eq = part.indexOf('=');
@@ -135,13 +167,22 @@ bool _segmentHasCredential(String segment) {
 }
 
 bool _hasCredentialPathSegment(Uri parsed) {
-  for (final segment in parsed.pathSegments) {
+  final List<String> segments;
+  try {
+    segments = parsed.pathSegments;
+  } on FormatException {
+    // Persen-encoding UTF-8 rusak (mis. surrogate
+    // ter-encode %ED%A0%80): tolak jujur, jangan crash.
+    return true;
+  }
+  for (final segment in segments) {
     // pathSegments sudah persen-didekode Uri sekali;
     // varian berikutnya menangkap double-encoding
     // (`%2574oken` -> `%74oken` -> `token`) dan pemisah
     // ter-encode berlapis (`%252F`/`%253B`/`%253D`).
     final variants = _percentDecodedVariants(segment);
     if (variants == null) return true;
+    if (variants.any(_hasUnsafeUrlText)) return true;
     if (variants.any(_segmentHasCredential)) return true;
   }
   return false;
@@ -156,6 +197,7 @@ bool _hasCredentialQuery(Uri parsed) {
   // kredensial kedua; tiap lapis diperiksa.
   final variants = _percentDecodedVariants(rawQuery, query: true);
   if (variants == null) return true;
+  if (variants.any(_hasUnsafeUrlText)) return true;
   for (final decoded in variants) {
     for (final entry in decoded.split(RegExp(r'[&;]'))) {
       if (entry.isEmpty) continue;
@@ -186,8 +228,17 @@ HutatsuPluginUrlClass hutatsuPluginClassifyUrl(
   // Skema bukan https atau user-info selalu kelas pertama,
   // walau hostnya blacklist: urutan gate non-https dulu.
   if (parsed == null ||
+      _hasUnsafeUrlText(raw) ||
       parsed.scheme.toLowerCase() != 'https' ||
       parsed.userInfo.isNotEmpty ||
+      // Port eksplisit non-443 ditolak di semua peran:
+      // entry/artefak/homepage plugin hanya layanan HTTPS
+      // standar, bukan layanan lain di host yang sama
+      // (selaras validator reader/sync/metadata). Port
+      // 443 eksplisit lolos klasifikasi lalu dikanonikkan
+      // hilang; gate manual tetap menolak bentuk :443
+      // sebagai non-kanonik.
+      (parsed.hasPort && parsed.port != 443) ||
       raw.contains('\\') ||
       raw.contains('#') ||
       // Plugin tanpa kredensial: entry/artifact tanpa

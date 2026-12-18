@@ -45,6 +45,7 @@ class ControlsOverlay extends StatelessWidget {
     required this.ambientActive,
     required this.onAmbientToggle,
     this.onChat,
+    this.onDartCast,
     this.onInfo,
     this.infoOpen = false,
     this.showQuality = false,
@@ -108,6 +109,10 @@ class ControlsOverlay extends StatelessWidget {
   final VoidCallback onAmbientToggle;
   final VoidCallback? onChat;
  // in-room chat toggle (null = no active room)
+  /// Opens the additional pure-Dart cast panel (AirPlay/DLNA/
+  /// Chromecast). Null hides the More-panel row; the native cast
+  /// button is separate and unchanged.
+  final VoidCallback? onDartCast;
   final VoidCallback? onInfo;
  // toggle the info panel (null = no fields picked)
   final bool infoOpen;
@@ -153,6 +158,7 @@ class ControlsOverlay extends StatelessWidget {
     required bool abRepeatActive,
     bool animatePortraitEntrance = false,
     VoidCallback? onFullscreen,
+    VoidCallback? onDartCast,
   }) {
     final reduced = MediaQuery.disableAnimationsOf(context);
     onInteract();
@@ -324,6 +330,15 @@ class ControlsOverlay extends StatelessWidget {
                                     onTap: () {
                                       Navigator.pop(ctx);
                                       onSwitchPlayer();
+                                    },
+                                  ),
+                                if (onDartCast != null)
+                                  MoreRow(
+                                    icon: Icons.cast_outlined,
+                                    label: ctx.l10n.dartCastTitle,
+                                    onTap: () {
+                                      Navigator.pop(ctx);
+                                      onDartCast();
                                     },
                                   ),
                                 MoreRow(

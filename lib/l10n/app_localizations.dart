@@ -3874,6 +3874,96 @@ abstract class AppLocalizations {
   /// **'Cast'**
   String get cast;
 
+  /// No description provided for @dartCastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast (AirPlay / DLNA / Chromecast)'**
+  String get dartCastTitle;
+
+  /// No description provided for @dartCastSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for devices'**
+  String get dartCastSearch;
+
+  /// No description provided for @dartCastSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching for cast devices…'**
+  String get dartCastSearching;
+
+  /// No description provided for @dartCastNotSearched.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices have not been searched yet. Nothing connects automatically.'**
+  String get dartCastNotSearched;
+
+  /// No description provided for @dartCastPickDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a device to start casting.'**
+  String get dartCastPickDevice;
+
+  /// No description provided for @dartCastNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No cast devices found.'**
+  String get dartCastNoneFound;
+
+  /// No description provided for @dartCastUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast device status is unknown. Search again.'**
+  String get dartCastUnknown;
+
+  /// No description provided for @dartCastConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get dartCastConnecting;
+
+  /// No description provided for @dartCastActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting to {device}'**
+  String dartCastActive(String device);
+
+  /// No description provided for @dartCastBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting is unavailable for this profile or mode.'**
+  String get dartCastBlocked;
+
+  /// No description provided for @dartCastAdultBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Adult content needs the 18+ toggle before casting.'**
+  String get dartCastAdultBlocked;
+
+  /// No description provided for @dartCastNativeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in casting is already active. Stop it before using this cast path.'**
+  String get dartCastNativeActive;
+
+  /// No description provided for @dartCastNoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'No playable source is loaded yet.'**
+  String get dartCastNoSource;
+
+  /// No description provided for @dartCastFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting failed. Try another device or source.'**
+  String get dartCastFailed;
+
+  /// No description provided for @dartCastDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get dartCastDisconnect;
+
   /// No description provided for @playbackStats.
   ///
   /// In en, this message translates to:

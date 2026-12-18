@@ -708,9 +708,9 @@ void main() {
     test('M2: record NSFW tersembunyi di konteks terblokir', () async {
       final h = Harness();
       await h.install();
-      final dewasa = manifest(id: 'contoh.dewasa', nsfw: true);
+      final dewasa = manifest(id: 'contoh.dewasa', nsfw: true, sha256: hutatsuPluginSha256Hex(utf8.encode('artefak-dewasa')));
       h.fetcher.responses['https://cdn.example.com/contoh.dewasa.zip'] =
-          artifactBytes;
+          utf8.encode('artefak-dewasa');
       h.fetcher.responses['https://plugins.example.com/contoh.dewasa/entry.json'] =
           entryBytes;
       final ok = await h.install(
@@ -940,7 +940,7 @@ void main() {
         'plugins': [
           hutatsuPluginCanonicalManifestMap(manifest()),
           hutatsuPluginCanonicalManifestMap(
-            manifest(id: 'contoh.dewasa', nsfw: true),
+            manifest(id: 'contoh.dewasa', nsfw: true, sha256: hutatsuPluginSha256Hex(utf8.encode('artefak-dewasa'))),
           ),
         ],
       });

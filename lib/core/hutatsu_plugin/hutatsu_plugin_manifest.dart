@@ -261,6 +261,7 @@ class HutatsuPluginManifest {
   /// entry terhadap nilai ini sebelum apa pun dijalankan.
   final String entryUrl;
 
+
   /// URL artefak plugin: HTTPS absolut bersih tanpa user-info.
   final String artifactUrl;
 
@@ -804,6 +805,7 @@ HutatsuPluginManifestReject? hutatsuPluginValidateManifestStructure(
   if (!hutatsuPluginIsSemver(manifest.minAppVersion)) {
     return HutatsuPluginManifestReject.badMinAppVersion;
   }
+  // entrySha256 rusak diputuskan gate sebagai entryHashMalformed spesifik.
   final author = manifest.author;
   if (author != null &&
       !hutatsuPluginIsValidText(
