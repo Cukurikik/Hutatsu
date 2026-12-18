@@ -128,6 +128,12 @@ void _driftGuard() {
       // Per account+profile release opt-ins with scheduled local alerts;
       // restoring them elsewhere would resurrect another profile's alerts.
       'release_subscriptions': 'device-local release alerts',
+      // Per-profile detail restore snapshots: ephemeral UI state with
+      // a freshness window, device-local like release alerts.
+      'detail_restoration': 'device-local detail restore snapshots',
+      // Site-extension hash pins + per-profile enable state must not
+      // resurrect extensions on another device via restore.
+      'hutatsu_site_ext': 'device-local extension pins',
       'zmode_matches': 'source ids',
       // Per-profile last-successful source for Detail transparency:
       // device-local evidence naming source ids, like zmode_matches.

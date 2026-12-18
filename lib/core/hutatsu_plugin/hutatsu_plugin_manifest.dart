@@ -293,7 +293,7 @@ class HutatsuPluginManifestResult {
 
 const int hutatsuPluginManifestMaxBytes = 64 * 1024;
 const int hutatsuPluginManifestSchemaVersion = 1;
-const int hutatsuPluginMaxCapabilities = 20;
+const int hutatsuPluginMaxCapabilities = 21;
 const int hutatsuPluginMaxNameLength = 80;
 const int hutatsuPluginMaxAuthorLength = 80;
 const int hutatsuPluginMaxIdLength = 64;

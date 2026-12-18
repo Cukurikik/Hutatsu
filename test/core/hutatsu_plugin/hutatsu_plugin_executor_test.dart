@@ -99,6 +99,7 @@ HutatsuPluginGateContext context({
   bool adultToggle18 = false,
   Set<HutatsuPluginCapability> approved = const {
     HutatsuPluginCapability.networkFetch,
+    HutatsuPluginCapability.searchProvide,
   },
 }) {
   return HutatsuPluginGateContext(

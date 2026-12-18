@@ -17,7 +17,8 @@
       "nsfw": false,
       "minAppVersion": "2.3.7",
       "author": "Hutatsu",
-      "homepage": "https://hutatsu.vercel.app/"
+      "homepage": "https://hutatsu.vercel.app/",
+      "entrySha256": "54aa7a91fe0c21708f44d9f386397bdca150d5e1438c6516e96a4ba287d33407"
     }
   ]
 }
