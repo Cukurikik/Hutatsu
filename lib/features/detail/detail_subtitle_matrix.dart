@@ -205,6 +205,199 @@ const Set<String> _junkTokens = {
   'max',
   'ultra',
   'xx',
+  // Host/provider words (see _hostWords): standalone they name where
+  // a track was served from, never a language or a favourite.
+  'cdn',
+  'www',
+  'host',
+  'hosting',
+  'node',
+  'edge',
+  'play',
+  'example',
+  'animeindo',
+  'anime',
+  'provider',
+  'domain',
+  'site',
+  'website',
+  'web',
+  'link',
+  'url',
+  'cloud',
+  'api',
+  'download',
+  'streaming',
+  'portal',
+  'proxy',
+  'relay',
+  'primary',
+  'secondary',
+  'tv',
+  'app',
+};
+
+/// Host/provider vocabulary. A lang/label containing one of these as
+/// a token (`English Server`, `stream-id`, `Indo Mirror`,
+/// `Server Indonesia`, `animeindo-id`) names where the track came
+/// from, even when a real language name/code rides along — without
+/// provider context (the download-sidecar path has none) there is no
+/// way to tell `Indo Server HD` the provider from a language claim,
+/// so it fails closed to unknown. Decorated labels survive because
+/// their companions are decoration words (SDH/CC/HD/sub), not these.
+const Set<String> _hostWords = {
+  'server',
+  'stream',
+  'streaming',
+  'mirror',
+  'vid',
+  'video',
+  'www',
+  'example',
+  'cdn',
+  'host',
+  'hosting',
+  'node',
+  'edge',
+  'play',
+  'player',
+  'watch',
+  'animeindo',
+  'anime',
+  'embed',
+  'domain',
+  'site',
+  'website',
+  'web',
+  'link',
+  'url',
+  'cloud',
+  'api',
+  'download',
+  'online',
+  'source',
+  'provider',
+  'portal',
+  'gateway',
+  'proxy',
+  'relay',
+  'origin',
+  'upstream',
+  'backup',
+  'main',
+  'alt',
+  'primary',
+  'secondary',
+  'media',
+  'tv',
+  'app',
+};
+
+/// Decoration vocabulary a real label may carry next to its language:
+/// track kind, format and quality words. These may accompany a name
+/// or code (`English [CC]`, `indo-sub`, `en-hd`) without inventing
+/// anything; anything else in a slug, or next to a bare code, is
+/// treated as a host/provider word the tables do not know.
+const Set<String> _decorationWords = {
+  'sub',
+  'subs',
+  'subtitle',
+  'subtitles',
+  'cc',
+  'sdh',
+  'forced',
+  'full',
+  'dub',
+  'dubbed',
+  'subbed',
+  'hardsub',
+  'softsub',
+  'fansub',
+  'raw',
+  'original',
+  'auto',
+  'default',
+  'hd',
+  'sd',
+  'fhd',
+  'uhd',
+  'qhd',
+  '4k',
+  '8k',
+  '360p',
+  '480p',
+  '720p',
+  '1080p',
+  '1440p',
+  '2160p',
+  'srt',
+  'ass',
+  'vtt',
+  'ttml',
+  'dfxp',
+  'webrip',
+  'bluray',
+  'hdrip',
+  'x264',
+  'x265',
+  'h264',
+  'h265',
+  'hevc',
+  'aac',
+  'mp3',
+  'mp4',
+  'mkv',
+  'avi',
+  'mov',
+  'wmv',
+  'flv',
+  'm3u8',
+  'hls',
+  'dash',
+  'quality',
+  'free',
+  'premium',
+  'vip',
+  'pro',
+  'plus',
+  'max',
+  'ultra',
+};
+
+/// Script subtags a locale tag may carry (`zh-Hans`, `sr-Latn`).
+/// Whitelisted on purpose: an arbitrary four-letter slug segment
+/// (`en-node` is already a host word, `en-zzzz` is nothing) must not
+/// pass as a script just because of its shape.
+const Set<String> _scriptSubtags = {
+  'hans',
+  'hant',
+  'latn',
+  'cyrl',
+  'arab',
+  'hebr',
+  'deva',
+  'thai',
+  'kore',
+  'jpan',
+  'hang',
+  'guru',
+  'beng',
+  'taml',
+  'telu',
+  'knda',
+  'mlym',
+  'gujr',
+  'orya',
+  'khmr',
+  'laoo',
+  'mymr',
+  'sinh',
+  'ethi',
+  'geor',
+  'armn',
+  'grek',
+  'mong',
+  'tibt',
 };
 
 /// Languages [kSubtitleLanguages] does not cover, plus the extra
@@ -262,6 +455,35 @@ final Map<String, DetailSubtitleLanguage> _extraByAlias = {
       alias: DetailSubtitleLanguage(code: entry.key, name: entry.value.$1),
 };
 
+/// Every code spelling the tables actually know: canonical ISO-1/2/2T,
+/// the extra table's short aliases (`ina`, `fil`, `yue`) and ISO 639-1
+/// itself (`az`). A slug base outside this set (`foo-id`, `prs-x`) is
+/// not a locale tag anyone can vouch for, however code-shaped it is.
+final Set<String> _knownLanguageCodes = {
+  for (final lang in kSubtitleLanguages) ...{
+    lang.iso1,
+    lang.iso2,
+    lang.iso2t,
+  },
+  for (final alias in _extraByAlias.keys)
+    if (alias.length <= 3 && !alias.contains(' ')) alias,
+  ..._iso6391Codes,
+}..removeAll(_junkTokens);
+
+/// Every language name/alias phrase the tables know, lowercased:
+/// `english`, `indo`, `bahasa melayu`, `latin american`, …
+final Set<String> _knownLanguageNames = {
+  for (final lang in kSubtitleLanguages) ...{
+    lang.name.toLowerCase(),
+    for (final n in lang.native) n.toLowerCase(),
+    for (final a in lang.aliases) a.toLowerCase(),
+  },
+  for (final entry in _extraLanguages.entries) ...{
+    entry.value.$1.toLowerCase(),
+    for (final a in entry.value.$2) a.toLowerCase(),
+  },
+};
+
 final RegExp _codeLike = RegExp(r'^([a-z]{2,3})(?:[-_][a-z0-9]{2,8})*$');
 /// Host-shaped text for ANY TLD: `stream.id`, `example.en`,
 /// `animeindo.to`, a URL. A lang/label shaped like a host names where
@@ -312,25 +534,25 @@ bool _echoesProvider(String raw, String? providerName) {
   return _alnumOnly(raw).contains(provider);
 }
 
-bool _isAsciiLetter(String ch) {
+bool _isAsciiAlnum(String ch) {
   final c = ch.codeUnitAt(0);
-  return c >= 0x61 && c <= 0x7a;
+  return (c >= 0x61 && c <= 0x7a) || (c >= 0x30 && c <= 0x39);
 }
 
 /// [needle] occurs in [haystack] (both already lowercased) with no
-/// ASCII letter glued to either side: `english` in `english (sdh)`
-/// yes, in `englishserver` no; `indo` in `indo hd` yes, in
-/// `animeindo` / `indoserver` no. This is the line between a
-/// decorated language label and a provider/host name that happens to
-/// contain a language name.
+/// ASCII letter OR digit glued to either side: `english` in
+/// `english (sdh)` yes, in `englishserver` / `english123` no; `indo`
+/// in `indo hd` yes, in `animeindo` / `indoserver` / `indo123` no.
+/// This is the line between a decorated language label and a
+/// provider/host name that happens to contain a language name.
 bool _containsBounded(String haystack, String needle) {
   var from = 0;
   while (true) {
     final at = haystack.indexOf(needle, from);
     if (at < 0) return false;
-    final beforeOk = at == 0 || !_isAsciiLetter(haystack[at - 1]);
+    final beforeOk = at == 0 || !_isAsciiAlnum(haystack[at - 1]);
     final end = at + needle.length;
-    final afterOk = end >= haystack.length || !_isAsciiLetter(haystack[end]);
+    final afterOk = end >= haystack.length || !_isAsciiAlnum(haystack[end]);
     if (beforeOk && afterOk) return true;
     from = at + 1;
   }
@@ -343,7 +565,9 @@ bool _containsBounded(String haystack, String needle) {
 /// `IndoServer`/`EnglishServer` invented languages. Playback's own
 /// matcher is untouched; only the matrix is this strict.
 DetailSubtitleLanguage? _canonicalLanguage(String clean) {
-  final tokens = clean.split(RegExp(r'[^a-z]+')).toSet();
+  // Alnum tokens, so a digit-glued spelling (`english123`, `id2`)
+  // never tokenises back into the name/code it is glued to.
+  final tokens = clean.split(RegExp(r'[^a-z0-9]+')).toSet();
   for (final lang in kSubtitleLanguages) {
     final codes = {lang.iso1, lang.iso2, lang.iso2t};
     final names = [
@@ -390,13 +614,126 @@ DetailSubtitleLanguage? detailSubtitleLanguageForCode(String? code) {
   return null;
 }
 
+/// True when [clean] (lowercased) is shaped like a host/provider
+/// slug or label rather than a language claim, however real the
+/// language token inside it is:
+///
+/// * a host/provider word rides along, spaced, hyphenated,
+///   underscored or dotted (`English Server`, `Indo-Server HD`,
+///   `stream-id`, `stream .id`, `Server Indonesia`, `id_cdn`,
+///   `server2-id`) — the sidecar path has no provider name to veto
+///   against, so the vocabulary itself is the veto;
+/// * a name/code is digit-glued (`English123`, `Indo123`, `id2`,
+///   `en01`) — a numbered server/track, not a decorated label;
+/// * it is a hyphen/underscore slug that is neither a locale tag
+///   with a known base (`id-ID`, `en-US`, `zh-TW`, `pt-BR`,
+///   `es-419`, `zh-Hans`), a hyphenated language phrase
+///   (`bahasa-indonesia`), nor language+decoration (`english-sdh`,
+///   `en-cc`) — `foo-id`, `en-foo`, `english-indoserver` are slugs
+///   naming a source, and an unknown slug base (`prs-x`) is not a
+///   locale tag anyone can vouch for;
+/// * the only language evidence is a bare code token with a
+///   non-decoration companion (`foo id`, `vidio en`) — spaced, that
+///   is the same host slug with the hyphen taken out.
+///
+/// A full language name standing as its own phrase survives an
+/// unknown companion (`English - IndoServer`, like the existing
+/// `English · IndoServer`): the name itself is the claim, and the
+/// companion is not host vocabulary. `English - Server` still
+/// fails: `server` is.
+bool _looksLikeHostOrProvider(String clean) {
+  final tokens = clean
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((t) => t.isNotEmpty)
+      .toList();
+  if (tokens.isEmpty) return false;
+  for (final token in tokens) {
+    // Host word, numbered or not (`server2`, `stream01`).
+    final stem = token.replaceAll(RegExp(r'[0-9]+$'), '');
+    if (_hostWords.contains(stem)) return true;
+    // Digit-glued name/code/host (`english123`, `id2`, `123indo`).
+    // Decoration tokens (`1080p`, `x264`) and version-ish tokens
+    // whose letter run names nothing (`v2`) are not glued claims.
+    if (!_decorationWords.contains(token) &&
+        token.contains(RegExp(r'[0-9]'))) {
+      for (final run in token.split(RegExp(r'[0-9]+'))) {
+        if (run.length >= 2 &&
+            (_knownLanguageNames.contains(run) ||
+                _knownLanguageCodes.contains(run) ||
+                _hostWords.contains(run))) {
+          return true;
+        }
+      }
+    }
+  }
+  // Slug-shaped: every segment must be accounted for.
+  if (RegExp(r'^[a-z0-9]+([-_][a-z0-9]+)+$').hasMatch(clean)) {
+    final segments = clean.split(RegExp(r'[-_]'));
+    // Hyphenated phrase, decoration segments aside:
+    // `bahasa-indonesia`, `bahasa-melayu-sdh`, `latin-american-hd`.
+    final phrase = segments
+        .where((s) => !_decorationWords.contains(s))
+        .join(' ');
+    final isPhrase = _knownLanguageNames.contains(phrase);
+    final isDecoratedSlug = segments.every(
+      (s) =>
+          _decorationWords.contains(s) ||
+          _knownLanguageCodes.contains(s) ||
+          _knownLanguageNames.contains(s),
+    );
+    final isLocaleTag =
+        _knownLanguageCodes.contains(segments.first) &&
+        segments
+            .skip(1)
+            .every((s) => _isLocaleSubtag(s) || _decorationWords.contains(s));
+    if (!isPhrase && !isDecoratedSlug && !isLocaleTag) return true;
+    return false;
+  }
+  // Bare-code evidence with an unknown companion. A name/alias
+  // phrase anywhere is its own evidence and skips this veto.
+  final hasNameEvidence = _knownLanguageNames.any(
+    (name) => name.length >= 4 && _containsBounded(clean, name),
+  );
+  if (!hasNameEvidence &&
+      tokens.any(_knownLanguageCodes.contains) &&
+      tokens.any(
+        (t) =>
+            !_knownLanguageCodes.contains(t) &&
+            !_decorationWords.contains(t) &&
+            !RegExp(r'^[0-9]+$').hasMatch(t),
+      )) {
+    return true;
+  }
+  return false;
+}
+
+/// A locale subtag shape that cannot be a host/provider word:
+/// region (`US`, `419`), whitelisted script (`Hans`), or a
+/// digit-led variant (`1901`). A three-letter segment is only a
+/// subtag when it is itself a known code (`zh-cmn`, via the
+/// decorated-slug path); `en-foo` is a slug, not a locale tag.
+bool _isLocaleSubtag(String segment) {
+  if (_junkTokens.contains(segment) || _hostWords.contains(segment)) {
+    return false;
+  }
+  if (RegExp(r'^[a-z]{2}$').hasMatch(segment)) return true;
+  if (RegExp(r'^[0-9]{3}$').hasMatch(segment)) return true;
+  if (_scriptSubtags.contains(segment)) return true;
+  if (RegExp(r'^[0-9][a-z0-9]{3,7}$').hasMatch(segment)) return true;
+  return false;
+}
+
 DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
   final clean = raw?.trim().toLowerCase() ?? '';
   if (_junkTokens.contains(clean)) return null;
-  // Host-shaped for any TLD (`stream.id`, `example.en`) or echoing
-  // the provider (`IndoServer HD` from IndoServer): where the track
+  // Host-shaped for any TLD (`stream.id`, `example.en`), echoing
+  // the provider (`IndoServer HD` from IndoServer), or carrying
+  // host/provider vocabulary / slug shape (`English Server`,
+  // `stream-id` with no provider context at all): where the track
   // came from, never what language it is. Checked on lang AND label.
-  if (_hostLike.hasMatch(clean) || _echoesProvider(clean, providerName)) {
+  if (_hostLike.hasMatch(clean) ||
+      _echoesProvider(clean, providerName) ||
+      _looksLikeHostOrProvider(clean)) {
     return null;
   }
   // Exact extra alias first: `ina`/`in`/`yue` must win over the
@@ -415,10 +752,33 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
       return entry.value;
     }
   }
+  // Hyphenated/underscored name phrase, decoration aside:
+  // `latin-american`, `latin-american-hd`. The bounded checks above
+  // cannot see a phrase whose space became a hyphen, and no single
+  // segment of it names the language on its own.
+  if (RegExp(r'^[a-z0-9]+([-_][a-z0-9]+)+$').hasMatch(clean)) {
+    final phrase = clean
+        .split(RegExp(r'[-_]'))
+        .where((s) => !_decorationWords.contains(s))
+        .join(' ');
+    for (final lang in kSubtitleLanguages) {
+      final names = [
+        lang.name.toLowerCase(),
+        ...lang.native.map((n) => n.toLowerCase()),
+        ...lang.aliases.map((a) => a.toLowerCase()),
+      ];
+      if (names.contains(phrase)) {
+        return DetailSubtitleLanguage(code: lang.iso1, name: lang.name);
+      }
+    }
+    final byPhrase = _extraByAlias[phrase];
+    if (byPhrase != null) return byPhrase;
+  }
   // Region/script suffixes on an extra-table or bare code:
-  // `ms-my`, `fil-ph`, `prs-x`. A two-letter base must be a known
-  // ISO code (`xx`/`xx-yy` stay unknown); a three-letter base that
-  // is not registered junk keeps its code (`prs`).
+  // `ms-my`, `fil-ph`. A two-letter base must be a known ISO code
+  // (`xx`/`xx-yy` stay unknown); a bare three-letter code that is
+  // not registered junk keeps its code (`prs`), but an unknown
+  // slug base (`prs-x`) was already vetoed above.
   final codeMatch = _codeLike.firstMatch(clean);
   if (codeMatch != null) {
     final base = codeMatch.group(1)!;

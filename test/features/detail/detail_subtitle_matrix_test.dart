@@ -14,6 +14,7 @@ import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/detail/detail_subtitle_matrix.dart';
 import 'package:hutatsu/features/detail/detail_episode_rows.dart';
@@ -930,12 +931,21 @@ void main() {
           ),
         ),
       );
-      // Disabled pill: no Focus inside, semantics honestly disabled.
+      // Disabled pill: the key lands on the disabled pill itself
+      // (exactly one widget), with no Focus/TvFocusable inside it —
+      // the D-pad provably cannot land on it — and semantics
+      // honestly disabled.
       final onlyPill = find.byKey(
         const ValueKey('tv-subtitle-only-favourite'),
       );
+      expect(onlyPill, findsOneWidget);
+      expect(tester.widget<Semantics>(onlyPill).properties.enabled, isFalse);
       expect(
         find.descendant(of: onlyPill, matching: find.byType(Focus)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: onlyPill, matching: find.byType(TvFocusable)),
         findsNothing,
       );
       final semanticsHandle = tester.ensureSemantics();
@@ -1142,6 +1152,232 @@ void main() {
         find.byKey(const ValueKey('detail-subtitle-matrix-summary')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('re-review fix2 — host/provider slugs without provider context', () {
+    // No providerName anywhere below: this is the download-sidecar
+    // path, where nothing vetoes a label that merely repeats the
+    // provider. The vocabulary/shape itself must fail closed.
+    test('host/provider slug lang values stay unknown', () {
+      for (final raw in [
+        'stream-id',
+        'stream_id',
+        'example-en',
+        'vid-id',
+        'animeindo-id',
+        'en-server',
+        'id-server',
+        'www-stream-id',
+        'stream .id',
+        'stream. id',
+        'id_cdn',
+        'cdn-id',
+        'mirror-en',
+        'server2-id',
+        'id-node',
+        'node-en',
+        'edge-id',
+        'play-en',
+        'watch-id',
+        'host-en',
+        'indo-stream',
+        'stream-indo',
+        'english-indoserver',
+        // Slug with a non-language word, either side of the code.
+        'foo-id',
+        'en-foo',
+        // Unknown slug base is not a locale tag (bare prs still is
+        // a plausible code; prs-x vouches for nothing).
+        'prs-x',
+        // Bare code with a spaced unknown companion is the same
+        // host slug with the hyphen taken out; spaced locale
+        // (`en us`) is not accepted either — `en-US` is the tag.
+        'foo id',
+        'vidio en',
+        'en us',
+        'Indo Server',
+      ]) {
+        expect(_code(raw), 'unknown', reason: 'lang $raw');
+        expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+      }
+    });
+
+    test('provider-shaped labels stay unknown without a provider', () {
+      for (final label in [
+        'Indo Server HD',
+        'English Server',
+        'Indo-Server HD',
+        'English-Server',
+        'Indo Mirror',
+        'Server Indonesia',
+        'Indonesia Server',
+        'English Node',
+        'Indo Host',
+        'Anime Indo',
+        'Indo Provider HD',
+        // A separator does not rescue host vocabulary.
+        'English - Server',
+      ]) {
+        expect(_code('', label: label), 'unknown', reason: label);
+      }
+      // Through the matrix, sidecar-shaped refs included.
+      final matrix = _matrix(
+        known: {
+          'e1': const [
+            DetailSubtitleTrackRef(
+              lang: 'stream-id',
+              label: 'Indo Server HD',
+            ),
+            DetailSubtitleTrackRef(lang: 'id_cdn', label: 'English Server'),
+          ],
+        },
+      );
+      expect(matrix.rowFor('e1')!.languages.map((l) => l.code), ['unknown']);
+    });
+
+    test('digit-glued names and codes stay unknown', () {
+      for (final raw in [
+        'English123',
+        'Indo123',
+        'English1',
+        '123English',
+        'indo2',
+        'eng1',
+        'ina2',
+        'id2',
+        'en01',
+      ]) {
+        expect(_code(raw), 'unknown', reason: 'lang $raw');
+        expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+      }
+      // Decoration/version tokens next to a name are not glue.
+      expect(_code('', label: 'English 1080p'), 'en');
+      expect(_code('', label: 'English V2'), 'en');
+    });
+
+    test('decorated labels and locale tags still resolve', () {
+      final cases = <String, String>{
+        'Indonesia (SDH)': 'id',
+        'English [CC]': 'en',
+        'English (U.S.)': 'en',
+        'Bahasa Melayu (SDH)': 'ms',
+        'English HD': 'en',
+        'Indo HD': 'id',
+        'English (US)': 'en',
+        'Portuguese (Brazil)': 'pt',
+        'British English': 'en',
+        // Locale tags are not host slugs.
+        'id-ID': 'id',
+        'en-US': 'en',
+        'zh-TW': 'zh',
+        'pt-BR': 'pt',
+        'es-419': 'es',
+        'zh-Hans': 'zh',
+        'ms-MY': 'ms',
+        'fil-ph': 'fil',
+        'en-US-HD': 'en',
+        // Language+decoration and hyphenated phrases are not slugs
+        // naming a source.
+        'english-sdh': 'en',
+        'en-cc': 'en',
+        'bahasa-indonesia': 'id',
+        'bahasa_melayu': 'ms',
+        'bahasa-indonesia-sdh': 'id',
+        'bahasa_indonesia': 'id',
+        'latin-american': 'es',
+        'latin-american-hd': 'es',
+        'en_US': 'en',
+        'id_ID': 'id',
+        'zh_TW': 'zh',
+        'english_sdh': 'en',
+        'indo_sub': 'id',
+        // Decision: a full language name standing as its own phrase
+        // before a spaced separator names the language, exactly
+        // like `English · IndoServer`; the slug form above does not.
+        'English - IndoServer': 'en',
+        'Indonesia - IndoServer': 'id',
+      };
+      for (final entry in cases.entries) {
+        expect(
+          _code(entry.key),
+          entry.value,
+          reason: 'lang ${entry.key}',
+        );
+        expect(
+          _code('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+      expect(_code('', label: 'English · IndoServer'), 'en');
+    });
+  });
+
+  group('re-review fix2 — phone/TV filter reset decision', () {
+    // The phone episode tab is private to its screen part-file, so
+    // no widget test can pump it without the whole DetailScreen
+    // (cubit, ~20 store fakes, an effective source derived inside
+    // the screen that a test cannot flip). Phone and TV therefore
+    // share this one reset decision; the TV widget tests above pin
+    // the wiring, these pin the decision itself for both.
+    DetailSubtitleVisit visit() {
+      final v = DetailSubtitleVisit()
+        ..favouriteCode = 'id'
+        ..onlyFavourite = true;
+      return v;
+    }
+
+    bool reset(
+      DetailSubtitleVisit v, {
+      bool titleOrSource = false,
+      bool category = false,
+      bool effectiveSource = false,
+      bool season = false,
+    }) => v.resetFilterForContextChange(
+      titleOrSourceChanged: titleOrSource,
+      categoryChanged: category,
+      effectiveSourceChanged: effectiveSource,
+      seasonChanged: season,
+    );
+
+    test('season and effective-source changes reset the filter', () {
+      final bySeason = visit();
+      expect(reset(bySeason, season: true), isTrue);
+      expect(bySeason.onlyFavourite, isFalse);
+      expect(bySeason.favouriteCode, 'id');
+
+      final bySource = visit();
+      expect(reset(bySource, effectiveSource: true), isTrue);
+      expect(bySource.onlyFavourite, isFalse);
+      expect(bySource.favouriteCode, 'id');
+    });
+
+    test('title/source and category changes reset; no change keeps', () {
+      final byTitle = visit();
+      expect(reset(byTitle, titleOrSource: true), isTrue);
+      expect(byTitle.onlyFavourite, isFalse);
+
+      final byCategory = visit();
+      expect(reset(byCategory, category: true), isTrue);
+      expect(byCategory.onlyFavourite, isFalse);
+
+      final unchanged = visit();
+      expect(reset(unchanged), isFalse);
+      expect(unchanged.onlyFavourite, isTrue);
+    });
+
+    test('live gate flip (incognito) drops the filter at once', () {
+      final v = visit();
+      v.sync(identity: 'owner-a:p1', gateOpen: true);
+      v.onlyFavourite = true;
+      // Incognito/Kids/NSFW flip: the phone tab rebuilds from its
+      // notifier listener and syncs with a closed gate.
+      v.sync(identity: 'owner-a:p1', gateOpen: false);
+      expect(v.onlyFavourite, isFalse);
+      // Reopening does not resurrect the filter.
+      v.sync(identity: 'owner-a:p1', gateOpen: true);
+      expect(v.onlyFavourite, isFalse);
     });
   });
 }

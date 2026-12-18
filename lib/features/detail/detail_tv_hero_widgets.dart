@@ -128,7 +128,9 @@ class TvDetailPill extends StatelessWidget {
     required this.onTap,
   });
 
-  /// Key for the focusable chip itself.
+  /// Key for the chip itself: on the focusable chip when enabled,
+  /// on the disabled semantics node when not, so the pill is
+  /// findable (and provably focus-free) in both states.
   final Key? focusKey;
 
   /// The chip's text.
@@ -147,6 +149,7 @@ class TvDetailPill extends StatelessWidget {
     final onTap = this.onTap;
     if (onTap == null) {
       return Semantics(
+        key: focusKey,
         selected: selected,
         enabled: false,
         label: label,

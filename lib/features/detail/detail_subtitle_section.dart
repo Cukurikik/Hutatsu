@@ -76,6 +76,32 @@ class DetailSubtitleVisit {
     favouriteCode = _readFavourite(identity);
   }
 
+  /// Drops the only-favourite filter when the list context it was
+  /// chosen against changed under it: a different title/source, the
+  /// other sub/dub cut, an in-page effective-source re-match (the
+  /// phone tab folds its download-source change into
+  /// [effectiveSourceChanged] too), or a season switch. The phone
+  /// episode tab is private to its screen part-file and the TV list
+  /// is the only one a widget test can pump directly, so both call
+  /// this one decision and the unit tests pin it for both; each
+  /// caller still owns its other reset side effects (range, matrix,
+  /// bulk snapshot). Returns whether the filter was dropped.
+  bool resetFilterForContextChange({
+    required bool titleOrSourceChanged,
+    required bool categoryChanged,
+    required bool effectiveSourceChanged,
+    required bool seasonChanged,
+  }) {
+    if (!titleOrSourceChanged &&
+        !categoryChanged &&
+        !effectiveSourceChanged &&
+        !seasonChanged) {
+      return false;
+    }
+    onlyFavourite = false;
+    return true;
+  }
+
   String? _readFavourite(String? identity) {
     if (identity == null || !sl.isRegistered<PlaybackPrefs>()) return null;
     final stored = sl<PlaybackPrefs>().detailSubtitleFavouriteFor(identity);

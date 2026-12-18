@@ -199,38 +199,47 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   void didUpdateWidget(covariant _EpisodesTab old) {
     super.didUpdateWidget(old);
     if (!widget.canBookmarkChapters) _bookmarkedOnly = false;
-    // A different title/source: the old bulk snapshots belong to it, and
-    // undoing them from here would write into the wrong show.
-    if (old.showId != widget.showId || old.sourceId != widget.sourceId) {
-      _bulkSession = null;
-      _unwatchedOnly = false;
-      _subtitleVisit.onlyFavourite = false;
-      _subtitleMatrix = null;
-    }
-    if (old.subtitleCategory != widget.subtitleCategory) {
-      _subtitleVisit.onlyFavourite = false;
-      _rangeIndex = 0;
-    }
+    final titleOrSourceChanged =
+        old.showId != widget.showId || old.sourceId != widget.sourceId;
+    final categoryChanged = old.subtitleCategory != widget.subtitleCategory;
     // The effective (matched) source changed in-page while
     // [widget.sourceId] stayed put — a metadata title re-matched to
     // another extension. The known tracks now belong to a different
     // source, so the favourite filter must not carry over.
-    if (old.subtitleGateInputs?.effectiveSourceId !=
+    final effectiveSourceChanged =
+        old.subtitleGateInputs?.effectiveSourceId !=
             widget.subtitleGateInputs?.effectiveSourceId ||
-        old.downloadSourceId != widget.downloadSourceId) {
-      _subtitleVisit.onlyFavourite = false;
+        old.downloadSourceId != widget.downloadSourceId;
+    final seasonChanged = old.currentSeason != widget.currentSeason;
+    // One shared reset decision with the TV list (unit-tested there
+    // and here by construction): any of these contexts changing
+    // drops the only-favourite filter.
+    _subtitleVisit.resetFilterForContextChange(
+      titleOrSourceChanged: titleOrSourceChanged,
+      categoryChanged: categoryChanged,
+      effectiveSourceChanged: effectiveSourceChanged,
+      seasonChanged: seasonChanged,
+    );
+    // A different title/source: the old bulk snapshots belong to it, and
+    // undoing them from here would write into the wrong show.
+    if (titleOrSourceChanged) {
+      _bulkSession = null;
+      _unwatchedOnly = false;
+      _subtitleMatrix = null;
+    }
+    if (categoryChanged) {
+      _rangeIndex = 0;
+    }
+    if (effectiveSourceChanged) {
       _subtitleMatrix = null;
     }
     // Season switched (or the episode set changed) → reset to the resume chunk.
-    if (old.currentSeason != widget.currentSeason ||
-        old.seasonEps.length != widget.seasonEps.length) {
+    if (seasonChanged || old.seasonEps.length != widget.seasonEps.length) {
       // The matrix is per-season; a stale one would filter the new
       // season by the old season's rows in _initialRange. The filter
       // itself resets on a season change too — it was chosen against
-      // the old season's known rows.
-      if (old.currentSeason != widget.currentSeason) {
-        _subtitleVisit.onlyFavourite = false;
-      }
+      // the old season's known rows (handled above; an episode-count
+      // change alone does not drop it).
       _subtitleMatrix = null;
       _rangeIndex = _initialRange();
       _highlightEpId = null;

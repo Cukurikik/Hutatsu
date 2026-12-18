@@ -248,32 +248,42 @@ class TvEpisodeListState extends State<TvEpisodeList> {
   @override
   void didUpdateWidget(covariant TvEpisodeList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.showId != widget.showId || oldWidget.sourceId != widget.sourceId) {
-      _bulkSession = null;
-      _unwatchedOnly = false;
-      _subtitleVisit.onlyFavourite = false;
-      _subtitleMatrix = null;
-    }
-    if (oldWidget.subtitleCategory != widget.subtitleCategory) {
-      _subtitleVisit.onlyFavourite = false;
-      _rangeIndex = 0;
-    }
+    final titleOrSourceChanged =
+        oldWidget.showId != widget.showId ||
+        oldWidget.sourceId != widget.sourceId;
+    final categoryChanged =
+        oldWidget.subtitleCategory != widget.subtitleCategory;
     // Effective (matched) source changed in-page while
     // [widget.sourceId] stayed put: the known tracks belong to a
     // different source now, so the favourite filter resets.
-    if (oldWidget.subtitleGateInputs?.effectiveSourceId !=
-        widget.subtitleGateInputs?.effectiveSourceId) {
-      _subtitleVisit.onlyFavourite = false;
+    final effectiveSourceChanged =
+        oldWidget.subtitleGateInputs?.effectiveSourceId !=
+        widget.subtitleGateInputs?.effectiveSourceId;
+    final seasonChanged = oldWidget.currentSeason != widget.currentSeason;
+    // One shared reset decision with the phone tab.
+    _subtitleVisit.resetFilterForContextChange(
+      titleOrSourceChanged: titleOrSourceChanged,
+      categoryChanged: categoryChanged,
+      effectiveSourceChanged: effectiveSourceChanged,
+      seasonChanged: seasonChanged,
+    );
+    if (titleOrSourceChanged) {
+      _bulkSession = null;
+      _unwatchedOnly = false;
       _subtitleMatrix = null;
     }
-    if (oldWidget.currentSeason != widget.currentSeason ||
+    if (categoryChanged) {
+      _rangeIndex = 0;
+    }
+    if (effectiveSourceChanged) {
+      _subtitleMatrix = null;
+    }
+    if (seasonChanged ||
         oldWidget.query != widget.query ||
         oldWidget.seasonEps.length != widget.seasonEps.length) {
       // A season change also drops the favourite filter: it was
-      // chosen against the old season's known rows.
-      if (oldWidget.currentSeason != widget.currentSeason) {
-        _subtitleVisit.onlyFavourite = false;
-      }
+      // chosen against the old season's known rows (handled above;
+      // a query/count change alone does not drop it).
       _subtitleMatrix = null;
       _rangeIndex = _initialRange();
     } else {
