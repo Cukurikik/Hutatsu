@@ -139,6 +139,19 @@ enum NetworkClientProfile {
     responseType: ResponseType.bytes,
     userAgent: _desktopUserAgent,
     validateStatus: _anyStatus,
+  ),
+
+  /// LRCLIB synced-lyrics lookup for Echo: streamed so the
+  /// caller can cap the body, any status inspected (404/429
+  /// classify instead of throwing), app-identifying
+  /// User-Agent as the LRCLIB API asks. Redirects are refused
+  /// per-request by the caller, not followed.
+  lrclibLyrics(
+    connectTimeout: Duration(seconds: 8),
+    receiveTimeout: Duration(seconds: 10),
+    responseType: ResponseType.stream,
+    userAgent: 'Hutatsu (https://github.com/Cukurikik/Hutatsu)',
+    validateStatus: _anyStatus,
   );
 
   const NetworkClientProfile({
