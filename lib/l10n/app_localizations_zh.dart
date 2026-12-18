@@ -7689,6 +7689,267 @@ class AppLocalizationsZh extends AppLocalizations {
   String findInChapterResults(int count) {
     return '$count 个结果';
   }
+
+  @override
+  String get plugins => '插件';
+
+  @override
+  String get pluginsSubtitle => '为此个人资料安装和管理插件';
+
+  @override
+  String get pluginNotRunningYet => '已安装的插件尚不会运行。执行功能将在后续更新中提供；安装仅记录并验证插件。';
+
+  @override
+  String get pluginInstalledEmpty => '尚未安装任何插件。';
+
+  @override
+  String get pluginOfficialRepo => 'Hutatsu 官方仓库';
+
+  @override
+  String get pluginOfficialRepoSubtitle => '由 Hutatsu 发布的插件';
+
+  @override
+  String get pluginAddFromIndex => '从索引添加';
+
+  @override
+  String get pluginSideload => '手动安装';
+
+  @override
+  String get pluginIndexUrlLabel => '索引 URL (https)';
+
+  @override
+  String get pluginFetchIndex => '获取索引';
+
+  @override
+  String get pluginChooseFromIndex => '选择插件';
+
+  @override
+  String get pluginManifestPasteLabel => '粘贴插件清单 (JSON)';
+
+  @override
+  String get pluginExpectedHashLabel => '预期的 SHA-256 哈希';
+
+  @override
+  String get pluginSideloadWarning => '手动安装来自索引之外。仅当您信任来源且哈希与发布者提供的一致时才继续。';
+
+  @override
+  String get pluginSideloadAck => '我了解手动安装的风险';
+
+  @override
+  String get pluginConsentTitle => '插件权限';
+
+  @override
+  String get pluginConsentBody => '此插件请求以下权限。敏感权限需要您逐项明确批准。';
+
+  @override
+  String get pluginSensitive => '敏感';
+
+  @override
+  String get pluginUpdateConsentAck => '我了解此更新会更改插件及其权限，并且它将对所有个人资料关闭。';
+
+  @override
+  String get pluginEnableForProfile => '已为此个人资料启用';
+
+  @override
+  String get pluginDisabled => '已关闭';
+
+  @override
+  String get pluginUninstallTitle => '卸载插件？';
+
+  @override
+  String get pluginUninstallBody => '插件、其已验证的工件及其每个个人资料的开关将被删除。';
+
+  @override
+  String get pluginProvenanceOfficial => '官方索引';
+
+  @override
+  String get pluginProvenanceCommunity => '社区索引';
+
+  @override
+  String get pluginProvenanceSideload => '手动安装';
+
+  @override
+  String get pluginKindExtension => '扩展';
+
+  @override
+  String get pluginKindPlayer => '播放器';
+
+  @override
+  String get pluginKindReader => '阅读器';
+
+  @override
+  String get pluginKindMetadata => '元数据';
+
+  @override
+  String get pluginKindSync => '同步';
+
+  @override
+  String get pluginCapCatalogProvide => '提供目录';
+
+  @override
+  String get pluginCapSearchProvide => '提供搜索';
+
+  @override
+  String get pluginCapMediaResolve => '解析媒体 URL';
+
+  @override
+  String get pluginCapPlaybackProvide => '提供播放';
+
+  @override
+  String get pluginCapSubtitleProvide => '提供字幕';
+
+  @override
+  String get pluginCapChapterProvide => '提供章节';
+
+  @override
+  String get pluginCapPageProvide => '提供页面';
+
+  @override
+  String get pluginCapTtsProvide => '提供文字转语音';
+
+  @override
+  String get pluginCapDictionaryProvide => '提供词典';
+
+  @override
+  String get pluginCapReadingModeProvide => '提供阅读模式';
+
+  @override
+  String get pluginCapMetadataProvide => '提供元数据';
+
+  @override
+  String get pluginCapSyncRead => '读取同步数据';
+
+  @override
+  String get pluginCapSyncWrite => '写入同步数据';
+
+  @override
+  String get pluginCapTrackerSyncProvide => '与追踪器同步';
+
+  @override
+  String get pluginCapBackupProvide => '提供备份';
+
+  @override
+  String get pluginCapNetworkFetch => '从网络获取数据';
+
+  @override
+  String get pluginCapOwnStorage => '使用其自己的存储';
+
+  @override
+  String get pluginCapDownloadWrite => '写入下载';
+
+  @override
+  String get pluginCapNotificationShow => '显示通知';
+
+  @override
+  String get pluginKidsBlocked => '儿童个人资料无法使用插件。';
+
+  @override
+  String get pluginIncognitoBlocked => '隐身模式下无法安装或启用插件。';
+
+  @override
+  String get pluginIdentityBlocked => '您的个人资料尚未加载，因此插件不可用。';
+
+  @override
+  String get pluginAdultToggleNeeded => '此插件面向成人。请先在隐私中打开 18+ 开关。';
+
+  @override
+  String get pluginHashMismatch => '下载的文件与其 SHA-256 哈希不匹配，因此未安装任何内容。';
+
+  @override
+  String get pluginFetchFailed => '无法访问插件来源。未做任何更改。';
+
+  @override
+  String get pluginIndexInvalid => '该索引不是有效的插件索引。未安装任何内容。';
+
+  @override
+  String get pluginManifestInvalid => '该清单无效。未安装任何内容。';
+
+  @override
+  String get pluginAlreadyInstalled => '此插件已安装。';
+
+  @override
+  String get pluginNotInstalled => '此插件未安装。';
+
+  @override
+  String get pluginTooMany => '安装的插件过多。请先卸载一个。';
+
+  @override
+  String get pluginInstalledBadge => '已安装';
+
+  @override
+  String get pluginUpdateBadge => '有可用更新';
+
+  @override
+  String get pluginDetailManifestHash => '清单 SHA-256';
+
+  @override
+  String get pluginDetailArtifactHash => '工件 SHA-256';
+
+  @override
+  String get pluginDetailEntryHash => '入口 SHA-256（已固定）';
+
+  @override
+  String get pluginDetailIndexSource => '索引来源';
+
+  @override
+  String get pluginDetailAuthor => '作者';
+
+  @override
+  String get pluginUnknownAuthor => '未知';
+
+  @override
+  String get pluginNsfwBadge => '18+';
+
+  @override
+  String get pluginStoreCorrupt => '部分已保存的插件记录已损坏。安装、更新和启用已暂停，但禁用和卸载仍可使用。';
+
+  @override
+  String get pluginNoChange => '此插件已是最新。';
+
+  @override
+  String get pluginConsentNeeded => '批准每个敏感权限以继续。';
+
+  @override
+  String get pluginGateRejected => '此插件被安全检查拒绝。未做任何更改。';
+
+  @override
+  String get pluginVersionTooOld => '此插件需要更新版本的 Hutatsu。';
+
+  @override
+  String get pluginUrlRejected => '该地址不是允许的公共 https 地址。';
+
+  @override
+  String get pluginSideloadHashNeeded => '手动安装需要发布者提供的确切 SHA-256 哈希。';
+
+  @override
+  String get pluginWorking => '处理中…';
+
+  @override
+  String get pluginDetailVersion => '版本';
+
+  @override
+  String get pluginDetailKind => '类型';
+
+  @override
+  String get pluginDetailSource => '来源';
+
+  @override
+  String get pluginDisableAction => '关闭';
+
+  @override
+  String get pluginDetailArtifactHost => '制品主机';
+
+  @override
+  String get pluginDetailEntryHost => '入口主机';
+
+  @override
+  String get pluginDetailHomepage => '主页';
+
+  @override
+  String get pluginDetailArtifactPath => '工件路径';
+
+  @override
+  String get pluginDetailEntryPath => '入口路径';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14074,4 +14335,265 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String findInChapterResults(int count) {
     return '$count 個結果';
   }
+
+  @override
+  String get plugins => '外掛程式';
+
+  @override
+  String get pluginsSubtitle => '為此個人檔案安裝和管理外掛程式';
+
+  @override
+  String get pluginNotRunningYet => '已安裝的外掛程式尚不會執行。執行功能將在後續更新中提供；安裝僅記錄並驗證外掛程式。';
+
+  @override
+  String get pluginInstalledEmpty => '尚未安裝任何外掛程式。';
+
+  @override
+  String get pluginOfficialRepo => 'Hutatsu 官方儲存庫';
+
+  @override
+  String get pluginOfficialRepoSubtitle => '由 Hutatsu 發布的外掛程式';
+
+  @override
+  String get pluginAddFromIndex => '從索引新增';
+
+  @override
+  String get pluginSideload => '手動安裝';
+
+  @override
+  String get pluginIndexUrlLabel => '索引 URL (https)';
+
+  @override
+  String get pluginFetchIndex => '取得索引';
+
+  @override
+  String get pluginChooseFromIndex => '選擇外掛程式';
+
+  @override
+  String get pluginManifestPasteLabel => '貼上外掛程式清單 (JSON)';
+
+  @override
+  String get pluginExpectedHashLabel => '預期的 SHA-256 雜湊';
+
+  @override
+  String get pluginSideloadWarning => '手動安裝來自索引之外。僅當您信任來源且雜湊與發布者提供的一致時才繼續。';
+
+  @override
+  String get pluginSideloadAck => '我了解手動安裝的風險';
+
+  @override
+  String get pluginConsentTitle => '外掛程式權限';
+
+  @override
+  String get pluginConsentBody => '此外掛程式請求以下權限。敏感權限需要您逐項明確批准。';
+
+  @override
+  String get pluginSensitive => '敏感';
+
+  @override
+  String get pluginUpdateConsentAck => '我了解此更新會更改外掛程式及其權限，並且它將對所有個人檔案關閉。';
+
+  @override
+  String get pluginEnableForProfile => '已為此個人檔案啟用';
+
+  @override
+  String get pluginDisabled => '已關閉';
+
+  @override
+  String get pluginUninstallTitle => '解除安裝外掛程式？';
+
+  @override
+  String get pluginUninstallBody => '外掛程式、其已驗證的成品及其每個個人檔案的開關將被刪除。';
+
+  @override
+  String get pluginProvenanceOfficial => '官方索引';
+
+  @override
+  String get pluginProvenanceCommunity => '社群索引';
+
+  @override
+  String get pluginProvenanceSideload => '手動安裝';
+
+  @override
+  String get pluginKindExtension => '擴充功能';
+
+  @override
+  String get pluginKindPlayer => '播放器';
+
+  @override
+  String get pluginKindReader => '閱讀器';
+
+  @override
+  String get pluginKindMetadata => '中繼資料';
+
+  @override
+  String get pluginKindSync => '同步';
+
+  @override
+  String get pluginCapCatalogProvide => '提供目錄';
+
+  @override
+  String get pluginCapSearchProvide => '提供搜尋';
+
+  @override
+  String get pluginCapMediaResolve => '解析媒體 URL';
+
+  @override
+  String get pluginCapPlaybackProvide => '提供播放';
+
+  @override
+  String get pluginCapSubtitleProvide => '提供字幕';
+
+  @override
+  String get pluginCapChapterProvide => '提供章節';
+
+  @override
+  String get pluginCapPageProvide => '提供頁面';
+
+  @override
+  String get pluginCapTtsProvide => '提供文字轉語音';
+
+  @override
+  String get pluginCapDictionaryProvide => '提供字典';
+
+  @override
+  String get pluginCapReadingModeProvide => '提供閱讀模式';
+
+  @override
+  String get pluginCapMetadataProvide => '提供中繼資料';
+
+  @override
+  String get pluginCapSyncRead => '讀取同步資料';
+
+  @override
+  String get pluginCapSyncWrite => '寫入同步資料';
+
+  @override
+  String get pluginCapTrackerSyncProvide => '與追蹤器同步';
+
+  @override
+  String get pluginCapBackupProvide => '提供備份';
+
+  @override
+  String get pluginCapNetworkFetch => '從網路取得資料';
+
+  @override
+  String get pluginCapOwnStorage => '使用其自己的儲存空間';
+
+  @override
+  String get pluginCapDownloadWrite => '寫入下載';
+
+  @override
+  String get pluginCapNotificationShow => '顯示通知';
+
+  @override
+  String get pluginKidsBlocked => '兒童個人檔案無法使用外掛程式。';
+
+  @override
+  String get pluginIncognitoBlocked => '無痕模式下無法安裝或啟用外掛程式。';
+
+  @override
+  String get pluginIdentityBlocked => '您的個人檔案尚未載入，因此外掛程式無法使用。';
+
+  @override
+  String get pluginAdultToggleNeeded => '此外掛程式面向成人。請先在隱私中開啟 18+ 開關。';
+
+  @override
+  String get pluginHashMismatch => '下載的檔案與其 SHA-256 雜湊不相符，因此未安裝任何內容。';
+
+  @override
+  String get pluginFetchFailed => '無法存取外掛程式來源。未做任何變更。';
+
+  @override
+  String get pluginIndexInvalid => '該索引不是有效的外掛程式索引。未安裝任何內容。';
+
+  @override
+  String get pluginManifestInvalid => '該清單無效。未安裝任何內容。';
+
+  @override
+  String get pluginAlreadyInstalled => '此外掛程式已安裝。';
+
+  @override
+  String get pluginNotInstalled => '此外掛程式未安裝。';
+
+  @override
+  String get pluginTooMany => '安裝的外掛程式過多。請先解除安裝一個。';
+
+  @override
+  String get pluginInstalledBadge => '已安裝';
+
+  @override
+  String get pluginUpdateBadge => '有可用更新';
+
+  @override
+  String get pluginDetailManifestHash => '清單 SHA-256';
+
+  @override
+  String get pluginDetailArtifactHash => '成品 SHA-256';
+
+  @override
+  String get pluginDetailEntryHash => '入口 SHA-256（已固定）';
+
+  @override
+  String get pluginDetailIndexSource => '索引來源';
+
+  @override
+  String get pluginDetailAuthor => '作者';
+
+  @override
+  String get pluginUnknownAuthor => '未知';
+
+  @override
+  String get pluginNsfwBadge => '18+';
+
+  @override
+  String get pluginStoreCorrupt => '部分已儲存的外掛程式記錄已損壞。安裝、更新和啟用已暫停，但停用和解除安裝仍可使用。';
+
+  @override
+  String get pluginNoChange => '此外掛程式已是最新。';
+
+  @override
+  String get pluginConsentNeeded => '批准每個敏感權限以繼續。';
+
+  @override
+  String get pluginGateRejected => '此外掛程式被安全檢查拒絕。未做任何變更。';
+
+  @override
+  String get pluginVersionTooOld => '此外掛程式需要更新版本的 Hutatsu。';
+
+  @override
+  String get pluginUrlRejected => '該位址不是允許的公共 https 位址。';
+
+  @override
+  String get pluginSideloadHashNeeded => '手動安裝需要發布者提供的確切 SHA-256 雜湊。';
+
+  @override
+  String get pluginWorking => '處理中…';
+
+  @override
+  String get pluginDetailVersion => '版本';
+
+  @override
+  String get pluginDetailKind => '類型';
+
+  @override
+  String get pluginDetailSource => '來源';
+
+  @override
+  String get pluginDisableAction => '關閉';
+
+  @override
+  String get pluginDetailArtifactHost => '成品主機';
+
+  @override
+  String get pluginDetailEntryHost => '入口主機';
+
+  @override
+  String get pluginDetailHomepage => '主頁';
+
+  @override
+  String get pluginDetailArtifactPath => '工件路徑';
+
+  @override
+  String get pluginDetailEntryPath => '入口路徑';
 }

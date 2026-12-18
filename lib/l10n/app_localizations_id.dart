@@ -7929,4 +7929,284 @@ class AppLocalizationsId extends AppLocalizations {
   String findInChapterResults(int count) {
     return '$count hasil';
   }
+
+  @override
+  String get plugins => 'Plugin';
+
+  @override
+  String get pluginsSubtitle => 'Pasang dan kelola plugin untuk profil ini';
+
+  @override
+  String get pluginNotRunningYet =>
+      'Plugin terpasang belum dijalankan. Eksekusi menyusul di pembaruan berikutnya; pemasangan hanya mencatat dan memverifikasi plugin.';
+
+  @override
+  String get pluginInstalledEmpty => 'Belum ada plugin terpasang.';
+
+  @override
+  String get pluginOfficialRepo => 'Repo resmi Hutatsu';
+
+  @override
+  String get pluginOfficialRepoSubtitle => 'Plugin yang diterbitkan Hutatsu';
+
+  @override
+  String get pluginAddFromIndex => 'Tambah dari indeks';
+
+  @override
+  String get pluginSideload => 'Pasang manual (sideload)';
+
+  @override
+  String get pluginIndexUrlLabel => 'URL indeks (https)';
+
+  @override
+  String get pluginFetchIndex => 'Ambil indeks';
+
+  @override
+  String get pluginChooseFromIndex => 'Pilih plugin';
+
+  @override
+  String get pluginManifestPasteLabel => 'Tempel manifest plugin (JSON)';
+
+  @override
+  String get pluginExpectedHashLabel => 'Hash SHA-256 yang diharapkan';
+
+  @override
+  String get pluginSideloadWarning =>
+      'Pemasangan manual berasal dari luar indeks mana pun. Lanjutkan hanya bila Anda percaya sumbernya dan hash-nya sama dengan yang diberikan penerbit.';
+
+  @override
+  String get pluginSideloadAck => 'Saya memahami risiko pemasangan manual';
+
+  @override
+  String get pluginConsentTitle => 'Izin plugin';
+
+  @override
+  String get pluginConsentBody =>
+      'Plugin ini meminta izin di bawah. Izin sensitif butuh persetujuan eksplisit Anda, satu per satu.';
+
+  @override
+  String get pluginSensitive => 'Sensitif';
+
+  @override
+  String get pluginUpdateConsentAck =>
+      'Saya memahami pembaruan ini mengubah plugin dan izinnya, dan plugin akan nonaktif untuk semua profil.';
+
+  @override
+  String get pluginEnableForProfile => 'Aktif untuk profil ini';
+
+  @override
+  String get pluginDisabled => 'Nonaktif';
+
+  @override
+  String get pluginUninstallTitle => 'Copot plugin?';
+
+  @override
+  String get pluginUninstallBody =>
+      'Plugin, artefak terverifikasinya, dan sakelar per profilnya akan dihapus.';
+
+  @override
+  String get pluginProvenanceOfficial => 'Indeks resmi';
+
+  @override
+  String get pluginProvenanceCommunity => 'Indeks komunitas';
+
+  @override
+  String get pluginProvenanceSideload => 'Pemasangan manual';
+
+  @override
+  String get pluginKindExtension => 'Ekstensi';
+
+  @override
+  String get pluginKindPlayer => 'Pemutar';
+
+  @override
+  String get pluginKindReader => 'Pembaca';
+
+  @override
+  String get pluginKindMetadata => 'Metadata';
+
+  @override
+  String get pluginKindSync => 'Sinkron';
+
+  @override
+  String get pluginCapCatalogProvide => 'Menyediakan katalog';
+
+  @override
+  String get pluginCapSearchProvide => 'Menyediakan pencarian';
+
+  @override
+  String get pluginCapMediaResolve => 'Menguraikan URL media';
+
+  @override
+  String get pluginCapPlaybackProvide => 'Menyediakan pemutaran';
+
+  @override
+  String get pluginCapSubtitleProvide => 'Menyediakan subtitle';
+
+  @override
+  String get pluginCapChapterProvide => 'Menyediakan bab';
+
+  @override
+  String get pluginCapPageProvide => 'Menyediakan halaman';
+
+  @override
+  String get pluginCapTtsProvide => 'Menyediakan text-to-speech';
+
+  @override
+  String get pluginCapDictionaryProvide => 'Menyediakan kamus';
+
+  @override
+  String get pluginCapReadingModeProvide => 'Menyediakan mode baca';
+
+  @override
+  String get pluginCapMetadataProvide => 'Menyediakan metadata';
+
+  @override
+  String get pluginCapSyncRead => 'Membaca data sinkronisasi';
+
+  @override
+  String get pluginCapSyncWrite => 'Menulis data sinkronisasi';
+
+  @override
+  String get pluginCapTrackerSyncProvide => 'Sinkron dengan tracker';
+
+  @override
+  String get pluginCapBackupProvide => 'Menyediakan cadangan';
+
+  @override
+  String get pluginCapNetworkFetch => 'Mengambil data dari jaringan';
+
+  @override
+  String get pluginCapOwnStorage => 'Penyimpanan khusus plugin ini';
+
+  @override
+  String get pluginCapDownloadWrite => 'Menulis unduhan';
+
+  @override
+  String get pluginCapNotificationShow => 'Menampilkan notifikasi';
+
+  @override
+  String get pluginKidsBlocked => 'Plugin tidak tersedia untuk profil Anak.';
+
+  @override
+  String get pluginIncognitoBlocked =>
+      'Plugin tidak bisa dipasang atau diaktifkan dalam mode samaran.';
+
+  @override
+  String get pluginIdentityBlocked =>
+      'Profil Anda belum termuat, jadi plugin belum tersedia.';
+
+  @override
+  String get pluginAdultToggleNeeded =>
+      'Plugin ini khusus dewasa. Aktifkan sakelar 18+ di Privasi dulu.';
+
+  @override
+  String get pluginHashMismatch =>
+      'Berkas unduhan tidak cocok dengan hash SHA-256-nya, jadi tidak ada yang dipasang.';
+
+  @override
+  String get pluginFetchFailed =>
+      'Sumber plugin tidak bisa dijangkau. Tidak ada yang diubah.';
+
+  @override
+  String get pluginIndexInvalid =>
+      'Indeks itu bukan indeks plugin yang sah. Tidak ada yang dipasang.';
+
+  @override
+  String get pluginManifestInvalid =>
+      'Manifest itu tidak sah. Tidak ada yang dipasang.';
+
+  @override
+  String get pluginAlreadyInstalled => 'Plugin ini sudah terpasang.';
+
+  @override
+  String get pluginNotInstalled => 'Plugin ini tidak terpasang.';
+
+  @override
+  String get pluginTooMany =>
+      'Terlalu banyak plugin terpasang. Copot satu dulu.';
+
+  @override
+  String get pluginInstalledBadge => 'Terpasang';
+
+  @override
+  String get pluginUpdateBadge => 'Pembaruan tersedia';
+
+  @override
+  String get pluginDetailManifestHash => 'SHA-256 manifest';
+
+  @override
+  String get pluginDetailArtifactHash => 'SHA-256 artefak';
+
+  @override
+  String get pluginDetailEntryHash => 'SHA-256 entry (terpin)';
+
+  @override
+  String get pluginDetailIndexSource => 'Sumber indeks';
+
+  @override
+  String get pluginDetailAuthor => 'Penulis';
+
+  @override
+  String get pluginUnknownAuthor => 'Tidak diketahui';
+
+  @override
+  String get pluginNsfwBadge => '18+';
+
+  @override
+  String get pluginStoreCorrupt =>
+      'Sebagian catatan plugin tersimpan rusak. Pemasangan, pembaruan, dan pengaktifan dijeda, tetapi menonaktifkan dan menghapus pemasangan tetap bisa.';
+
+  @override
+  String get pluginNoChange => 'Plugin ini sudah terbaru.';
+
+  @override
+  String get pluginConsentNeeded =>
+      'Setujui setiap izin sensitif untuk melanjutkan.';
+
+  @override
+  String get pluginGateRejected =>
+      'Plugin ini ditolak pemeriksaan keamanan. Tidak ada yang diubah.';
+
+  @override
+  String get pluginVersionTooOld =>
+      'Plugin ini butuh versi Hutatsu yang lebih baru.';
+
+  @override
+  String get pluginUrlRejected =>
+      'Alamat itu bukan alamat https publik yang diizinkan.';
+
+  @override
+  String get pluginSideloadHashNeeded =>
+      'Pemasangan manual butuh hash SHA-256 persis dari penerbit.';
+
+  @override
+  String get pluginWorking => 'Memproses…';
+
+  @override
+  String get pluginDetailVersion => 'Versi';
+
+  @override
+  String get pluginDetailKind => 'Jenis';
+
+  @override
+  String get pluginDetailSource => 'Sumber';
+
+  @override
+  String get pluginDisableAction => 'Nonaktifkan';
+
+  @override
+  String get pluginDetailArtifactHost => 'Host artefak';
+
+  @override
+  String get pluginDetailEntryHost => 'Host entry';
+
+  @override
+  String get pluginDetailHomepage => 'Halaman utama';
+
+  @override
+  String get pluginDetailArtifactPath => 'Path artefak';
+
+  @override
+  String get pluginDetailEntryPath => 'Path entry';
 }

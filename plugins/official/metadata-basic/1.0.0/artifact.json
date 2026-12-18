@@ -1,0 +1,16 @@
+{
+  "capabilities": [
+    "metadataProvide"
+  ],
+  "id": "app.hutatsu.metadata.basic",
+  "kind": "metadata",
+  "provides": [
+    "poster",
+    "rating",
+    "lyrics",
+    "recommendations"
+  ],
+  "runtime": "declarative",
+  "schemaVersion": 1,
+  "version": "1.0.0"
+}

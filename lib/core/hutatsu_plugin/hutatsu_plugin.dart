@@ -3,7 +3,9 @@
 /// fail-closed, verifikasi hash SHA-256 artefak, dan gate
 /// pasang/aktifkan/sideload. Plugin tanpa kredensial,
 /// izin per kemampuan enum tertutup, Kids/incognito
-/// fail-closed. Belum ada seam UI/pemasangan nyata,
+/// fail-closed. Seam pemasangan (install manager generik
+/// atas kind, provenance, pin hash, aktivasi per profil)
+/// ada di install/; eksekusi kode plugin belum ada,
 /// nol network/konten nyata.
 ///
 /// Di atas fondasi: plugin reader (TTS, kamus, mode
@@ -20,6 +22,7 @@
 library;
 
 export 'hutatsu_plugin_artifact.dart';
+export 'install/hutatsu_plugin_install.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
 export 'hutatsu_plugin_manifest.dart';

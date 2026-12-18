@@ -164,6 +164,7 @@ class SettingsEntriesBuilder {
     required this.storageScreen,
     required this.aboutScreen,
     required this.privacyScreen,
+    required this.pluginsScreen,
   });
 
   final bool isTv;
@@ -188,6 +189,7 @@ class SettingsEntriesBuilder {
   final Widget storageScreen;
   final Widget aboutScreen;
   final Widget privacyScreen;
+  final Widget pluginsScreen;
 
   List<SettingsEntry> build({
     required BuildContext context,
@@ -694,6 +696,20 @@ class SettingsEntriesBuilder {
         );
         onRefresh();
       },
+    ),
+    SettingsEntry(
+      section: SettingsSection.advanced,
+      id: EntityId(LeafParent.plugins),
+      icon: Icons.extension_outlined,
+      title: l10n.plugins,
+      subtitle: l10n.pluginsSubtitle,
+      keywords:
+          'plugin plugins extension player reader metadata sync '
+          'install sideload index permissions',
+      onTapContext: (rowContext) => push(
+        pluginsScreen,
+        originRect: originFor(rowContext),
+      ),
     ),
     SettingsEntry(
       section: SettingsSection.advanced,

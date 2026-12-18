@@ -7763,4 +7763,273 @@ class AppLocalizationsJa extends AppLocalizations {
   String findInChapterResults(int count) {
     return '$count 件の結果';
   }
+
+  @override
+  String get plugins => 'プラグイン';
+
+  @override
+  String get pluginsSubtitle => 'このプロフィールのプラグインを管理';
+
+  @override
+  String get pluginNotRunningYet =>
+      'インストールしたプラグインはまだ実行されません。実行は今後のアップデートで追加されます。インストールは記録と検証のみを行います。';
+
+  @override
+  String get pluginInstalledEmpty => 'インストール済みのプラグインはありません。';
+
+  @override
+  String get pluginOfficialRepo => 'Hutatsu公式リポジトリ';
+
+  @override
+  String get pluginOfficialRepoSubtitle => 'Hutatsuが公開するプラグイン';
+
+  @override
+  String get pluginAddFromIndex => 'インデックスから追加';
+
+  @override
+  String get pluginSideload => '手動でインストール';
+
+  @override
+  String get pluginIndexUrlLabel => 'インデックス URL (https)';
+
+  @override
+  String get pluginFetchIndex => 'インデックスを取得';
+
+  @override
+  String get pluginChooseFromIndex => 'プラグインを選択';
+
+  @override
+  String get pluginManifestPasteLabel => 'プラグインのマニフェストを貼り付け (JSON)';
+
+  @override
+  String get pluginExpectedHashLabel => '期待される SHA-256 ハッシュ';
+
+  @override
+  String get pluginSideloadWarning =>
+      '手動インストールはインデックス外のものです。ソースを信頼でき、ハッシュが発行者のものと一致する場合のみ続行してください。';
+
+  @override
+  String get pluginSideloadAck => '手動インストールのリスクを理解しています';
+
+  @override
+  String get pluginConsentTitle => 'プラグインの権限';
+
+  @override
+  String get pluginConsentBody =>
+      'このプラグインは以下の権限を求めています。機密性の高い権限は1つずつ明示的な承認が必要です。';
+
+  @override
+  String get pluginSensitive => '機密';
+
+  @override
+  String get pluginUpdateConsentAck =>
+      'この更新でプラグインと権限が変更され、すべてのプロフィールでオフになることを理解しています。';
+
+  @override
+  String get pluginEnableForProfile => 'このプロフィールで有効';
+
+  @override
+  String get pluginDisabled => 'オフ';
+
+  @override
+  String get pluginUninstallTitle => 'プラグインをアンインストールしますか？';
+
+  @override
+  String get pluginUninstallBody => 'プラグイン、検証済みアーティファクト、プロフィールごとのスイッチが削除されます。';
+
+  @override
+  String get pluginProvenanceOfficial => '公式インデックス';
+
+  @override
+  String get pluginProvenanceCommunity => 'コミュニティインデックス';
+
+  @override
+  String get pluginProvenanceSideload => '手動インストール';
+
+  @override
+  String get pluginKindExtension => '拡張機能';
+
+  @override
+  String get pluginKindPlayer => 'プレーヤー';
+
+  @override
+  String get pluginKindReader => 'リーダー';
+
+  @override
+  String get pluginKindMetadata => 'メタデータ';
+
+  @override
+  String get pluginKindSync => '同期';
+
+  @override
+  String get pluginCapCatalogProvide => 'カタログを提供';
+
+  @override
+  String get pluginCapSearchProvide => '検索を提供';
+
+  @override
+  String get pluginCapMediaResolve => 'メディア URL を解決';
+
+  @override
+  String get pluginCapPlaybackProvide => '再生を提供';
+
+  @override
+  String get pluginCapSubtitleProvide => '字幕を提供';
+
+  @override
+  String get pluginCapChapterProvide => '章を提供';
+
+  @override
+  String get pluginCapPageProvide => 'ページを提供';
+
+  @override
+  String get pluginCapTtsProvide => 'テキスト読み上げを提供';
+
+  @override
+  String get pluginCapDictionaryProvide => '辞書を提供';
+
+  @override
+  String get pluginCapReadingModeProvide => '読書モードを提供';
+
+  @override
+  String get pluginCapMetadataProvide => 'メタデータを提供';
+
+  @override
+  String get pluginCapSyncRead => '同期データを読み取る';
+
+  @override
+  String get pluginCapSyncWrite => '同期データを書き込む';
+
+  @override
+  String get pluginCapTrackerSyncProvide => 'トラッカーと同期';
+
+  @override
+  String get pluginCapBackupProvide => 'バックアップを提供';
+
+  @override
+  String get pluginCapNetworkFetch => 'ネットワークからデータを取得';
+
+  @override
+  String get pluginCapOwnStorage => '専用ストレージを使用';
+
+  @override
+  String get pluginCapDownloadWrite => 'ダウンロードを書き込む';
+
+  @override
+  String get pluginCapNotificationShow => '通知を表示';
+
+  @override
+  String get pluginKidsBlocked => 'キッズプロフィールではプラグインを利用できません。';
+
+  @override
+  String get pluginIncognitoBlocked => 'シークレットモードではプラグインをインストールしたり有効にしたりできません。';
+
+  @override
+  String get pluginIdentityBlocked => 'プロフィールがまだ読み込まれていないため、プラグインは利用できません。';
+
+  @override
+  String get pluginAdultToggleNeeded =>
+      'このプラグインは成人向けです。まずプライバシーで18+スイッチをオンにしてください。';
+
+  @override
+  String get pluginHashMismatch =>
+      'ダウンロードしたファイルが SHA-256 ハッシュと一致しないため、何もインストールされませんでした。';
+
+  @override
+  String get pluginFetchFailed => 'プラグインのソースに接続できませんでした。何も変更されていません。';
+
+  @override
+  String get pluginIndexInvalid =>
+      'そのインデックスは有効なプラグインインデックスではありません。何もインストールされませんでした。';
+
+  @override
+  String get pluginManifestInvalid => 'そのマニフェストは有効ではありません。何もインストールされませんでした。';
+
+  @override
+  String get pluginAlreadyInstalled => 'このプラグインはすでにインストールされています。';
+
+  @override
+  String get pluginNotInstalled => 'このプラグインはインストールされていません。';
+
+  @override
+  String get pluginTooMany => 'インストール済みプラグインが多すぎます。まず1つアンインストールしてください。';
+
+  @override
+  String get pluginInstalledBadge => 'インストール済み';
+
+  @override
+  String get pluginUpdateBadge => 'アップデートあり';
+
+  @override
+  String get pluginDetailManifestHash => 'マニフェスト SHA-256';
+
+  @override
+  String get pluginDetailArtifactHash => 'アーティファクト SHA-256';
+
+  @override
+  String get pluginDetailEntryHash => 'エントリ SHA-256（固定）';
+
+  @override
+  String get pluginDetailIndexSource => 'インデックスソース';
+
+  @override
+  String get pluginDetailAuthor => '作者';
+
+  @override
+  String get pluginUnknownAuthor => '不明';
+
+  @override
+  String get pluginNsfwBadge => '18+';
+
+  @override
+  String get pluginStoreCorrupt =>
+      '保存されたプラグイン記録の一部が破損しています。インストール、更新、有効化は一時停止中ですが、無効化とアンインストールは引き続き使えます。';
+
+  @override
+  String get pluginNoChange => 'このプラグインはすでに最新です。';
+
+  @override
+  String get pluginConsentNeeded => '続行するにはすべての機密権限を承認してください。';
+
+  @override
+  String get pluginGateRejected => 'このプラグインは安全チェックで拒否されました。何も変更されていません。';
+
+  @override
+  String get pluginVersionTooOld => 'このプラグインには新しいバージョンの Hutatsu が必要です。';
+
+  @override
+  String get pluginUrlRejected => 'そのアドレスは許可された公開 https アドレスではありません。';
+
+  @override
+  String get pluginSideloadHashNeeded => '手動インストールには発行者の正確な SHA-256 ハッシュが必要です。';
+
+  @override
+  String get pluginWorking => '処理中…';
+
+  @override
+  String get pluginDetailVersion => 'バージョン';
+
+  @override
+  String get pluginDetailKind => '種類';
+
+  @override
+  String get pluginDetailSource => 'ソース';
+
+  @override
+  String get pluginDisableAction => 'オフにする';
+
+  @override
+  String get pluginDetailArtifactHost => 'アーティファクトのホスト';
+
+  @override
+  String get pluginDetailEntryHost => 'エントリーのホスト';
+
+  @override
+  String get pluginDetailHomepage => 'ホームページ';
+
+  @override
+  String get pluginDetailArtifactPath => 'アーティファクトのパス';
+
+  @override
+  String get pluginDetailEntryPath => 'エントリーのパス';
 }

@@ -7956,4 +7956,288 @@ class AppLocalizationsDe extends AppLocalizations {
   String findInChapterResults(int count) {
     return '$count Treffer';
   }
+
+  @override
+  String get plugins => 'Plugins';
+
+  @override
+  String get pluginsSubtitle =>
+      'Plugins für dieses Profil installieren und verwalten';
+
+  @override
+  String get pluginNotRunningYet =>
+      'Installierte Plugins laufen noch nicht. Die Ausführung kommt in einem späteren Update; die Installation zeichnet das Plugin nur auf und prüft es.';
+
+  @override
+  String get pluginInstalledEmpty => 'Noch keine Plugins installiert.';
+
+  @override
+  String get pluginOfficialRepo => 'Offizielles Hutatsu-Repository';
+
+  @override
+  String get pluginOfficialRepoSubtitle =>
+      'Von Hutatsu veröffentlichte Plugins';
+
+  @override
+  String get pluginAddFromIndex => 'Aus Index hinzufügen';
+
+  @override
+  String get pluginSideload => 'Manuell installieren (Sideload)';
+
+  @override
+  String get pluginIndexUrlLabel => 'Index-URL (https)';
+
+  @override
+  String get pluginFetchIndex => 'Index laden';
+
+  @override
+  String get pluginChooseFromIndex => 'Plugin auswählen';
+
+  @override
+  String get pluginManifestPasteLabel => 'Plugin-Manifest einfügen (JSON)';
+
+  @override
+  String get pluginExpectedHashLabel => 'Erwarteter SHA-256-Hash';
+
+  @override
+  String get pluginSideloadWarning =>
+      'Manuelle Installationen stammen nicht aus einem Index. Fahren Sie nur fort, wenn Sie der Quelle vertrauen und der Hash mit dem des Herausgebers übereinstimmt.';
+
+  @override
+  String get pluginSideloadAck =>
+      'Ich verstehe das Risiko der manuellen Installation';
+
+  @override
+  String get pluginConsentTitle => 'Plugin-Berechtigungen';
+
+  @override
+  String get pluginConsentBody =>
+      'Dieses Plugin verlangt die folgenden Berechtigungen. Sensible Berechtigungen brauchen Ihre ausdrückliche Zustimmung, einzeln.';
+
+  @override
+  String get pluginSensitive => 'Sensibel';
+
+  @override
+  String get pluginUpdateConsentAck =>
+      'Ich verstehe, dass dieses Update das Plugin und seine Berechtigungen ändert und es für jedes Profil ausgeschaltet wird.';
+
+  @override
+  String get pluginEnableForProfile => 'Für dieses Profil aktiviert';
+
+  @override
+  String get pluginDisabled => 'Aus';
+
+  @override
+  String get pluginUninstallTitle => 'Plugin deinstallieren?';
+
+  @override
+  String get pluginUninstallBody =>
+      'Das Plugin, sein geprüftes Artefakt und seine Schalter pro Profil werden entfernt.';
+
+  @override
+  String get pluginProvenanceOfficial => 'Offizieller Index';
+
+  @override
+  String get pluginProvenanceCommunity => 'Community-Index';
+
+  @override
+  String get pluginProvenanceSideload => 'Manuelle Installation';
+
+  @override
+  String get pluginKindExtension => 'Erweiterung';
+
+  @override
+  String get pluginKindPlayer => 'Player';
+
+  @override
+  String get pluginKindReader => 'Reader';
+
+  @override
+  String get pluginKindMetadata => 'Metadaten';
+
+  @override
+  String get pluginKindSync => 'Sync';
+
+  @override
+  String get pluginCapCatalogProvide => 'Katalog bereitstellen';
+
+  @override
+  String get pluginCapSearchProvide => 'Suche bereitstellen';
+
+  @override
+  String get pluginCapMediaResolve => 'Medien-URLs auflösen';
+
+  @override
+  String get pluginCapPlaybackProvide => 'Wiedergabe bereitstellen';
+
+  @override
+  String get pluginCapSubtitleProvide => 'Untertitel bereitstellen';
+
+  @override
+  String get pluginCapChapterProvide => 'Kapitel bereitstellen';
+
+  @override
+  String get pluginCapPageProvide => 'Seiten bereitstellen';
+
+  @override
+  String get pluginCapTtsProvide => 'Text-to-Speech bereitstellen';
+
+  @override
+  String get pluginCapDictionaryProvide => 'Wörterbuch bereitstellen';
+
+  @override
+  String get pluginCapReadingModeProvide => 'Lesemodi bereitstellen';
+
+  @override
+  String get pluginCapMetadataProvide => 'Metadaten bereitstellen';
+
+  @override
+  String get pluginCapSyncRead => 'Sync-Daten lesen';
+
+  @override
+  String get pluginCapSyncWrite => 'Sync-Daten schreiben';
+
+  @override
+  String get pluginCapTrackerSyncProvide => 'Mit Trackern synchronisieren';
+
+  @override
+  String get pluginCapBackupProvide => 'Sicherung bereitstellen';
+
+  @override
+  String get pluginCapNetworkFetch => 'Daten aus dem Netzwerk laden';
+
+  @override
+  String get pluginCapOwnStorage => 'Eigenen Speicher nutzen';
+
+  @override
+  String get pluginCapDownloadWrite => 'Downloads schreiben';
+
+  @override
+  String get pluginCapNotificationShow => 'Benachrichtigungen anzeigen';
+
+  @override
+  String get pluginKidsBlocked =>
+      'Plugins sind für Kinderprofile nicht verfügbar.';
+
+  @override
+  String get pluginIncognitoBlocked =>
+      'Plugins können im Inkognito-Modus nicht installiert oder eingeschaltet werden.';
+
+  @override
+  String get pluginIdentityBlocked =>
+      'Ihr Profil ist noch nicht geladen, daher sind Plugins nicht verfügbar.';
+
+  @override
+  String get pluginAdultToggleNeeded =>
+      'Dieses Plugin ist für Erwachsene. Aktivieren Sie zuerst die 18+-Schalter in Datenschutz.';
+
+  @override
+  String get pluginHashMismatch =>
+      'Die heruntergeladene Datei stimmt nicht mit ihrem SHA-256-Hash überein, daher wurde nichts installiert.';
+
+  @override
+  String get pluginFetchFailed =>
+      'Die Plugin-Quelle war nicht erreichbar. Nichts wurde geändert.';
+
+  @override
+  String get pluginIndexInvalid =>
+      'Dieser Index ist kein gültiger Plugin-Index. Nichts wurde installiert.';
+
+  @override
+  String get pluginManifestInvalid =>
+      'Dieses Manifest ist ungültig. Nichts wurde installiert.';
+
+  @override
+  String get pluginAlreadyInstalled => 'Dieses Plugin ist bereits installiert.';
+
+  @override
+  String get pluginNotInstalled => 'Dieses Plugin ist nicht installiert.';
+
+  @override
+  String get pluginTooMany =>
+      'Zu viele Plugins sind installiert. Deinstallieren Sie zuerst eines.';
+
+  @override
+  String get pluginInstalledBadge => 'Installiert';
+
+  @override
+  String get pluginUpdateBadge => 'Update verfügbar';
+
+  @override
+  String get pluginDetailManifestHash => 'Manifest-SHA-256';
+
+  @override
+  String get pluginDetailArtifactHash => 'Artefakt-SHA-256';
+
+  @override
+  String get pluginDetailEntryHash => 'Entry-SHA-256 (gepinnt)';
+
+  @override
+  String get pluginDetailIndexSource => 'Index-Quelle';
+
+  @override
+  String get pluginDetailAuthor => 'Autor';
+
+  @override
+  String get pluginUnknownAuthor => 'Unbekannt';
+
+  @override
+  String get pluginNsfwBadge => '18+';
+
+  @override
+  String get pluginStoreCorrupt =>
+      'Einige gespeicherte Plugin-Einträge sind beschädigt. Installieren, Aktualisieren und Aktivieren sind pausiert, Deaktivieren und Deinstallieren funktionieren weiterhin.';
+
+  @override
+  String get pluginNoChange => 'Dieses Plugin ist bereits aktuell.';
+
+  @override
+  String get pluginConsentNeeded =>
+      'Stimmen Sie jeder sensiblen Berechtigung zu, um fortzufahren.';
+
+  @override
+  String get pluginGateRejected =>
+      'Dieses Plugin wurde von den Sicherheitsprüfungen abgelehnt. Nichts wurde geändert.';
+
+  @override
+  String get pluginVersionTooOld =>
+      'Dieses Plugin braucht eine neuere Version von Hutatsu.';
+
+  @override
+  String get pluginUrlRejected =>
+      'Diese Adresse ist keine erlaubte öffentliche https-Adresse.';
+
+  @override
+  String get pluginSideloadHashNeeded =>
+      'Die manuelle Installation braucht den genauen SHA-256-Hash des Herausgebers.';
+
+  @override
+  String get pluginWorking => 'Arbeitet…';
+
+  @override
+  String get pluginDetailVersion => 'Version';
+
+  @override
+  String get pluginDetailKind => 'Typ';
+
+  @override
+  String get pluginDetailSource => 'Quelle';
+
+  @override
+  String get pluginDisableAction => 'Ausschalten';
+
+  @override
+  String get pluginDetailArtifactHost => 'Artefakt-Host';
+
+  @override
+  String get pluginDetailEntryHost => 'Entry-Host';
+
+  @override
+  String get pluginDetailHomepage => 'Homepage';
+
+  @override
+  String get pluginDetailArtifactPath => 'Artefaktpfad';
+
+  @override
+  String get pluginDetailEntryPath => 'Entry-Pfad';
 }

@@ -7963,4 +7963,285 @@ class AppLocalizationsPt extends AppLocalizations {
   String findInChapterResults(int count) {
     return '$count resultados';
   }
+
+  @override
+  String get plugins => 'Plugins';
+
+  @override
+  String get pluginsSubtitle => 'Instale e gerencie plugins para este perfil';
+
+  @override
+  String get pluginNotRunningYet =>
+      'Plugins instalados ainda não são executados. A execução chegará em uma atualização posterior; instalar apenas registra e verifica o plugin.';
+
+  @override
+  String get pluginInstalledEmpty => 'Nenhum plugin instalado ainda.';
+
+  @override
+  String get pluginOfficialRepo => 'Repositório oficial do Hutatsu';
+
+  @override
+  String get pluginOfficialRepoSubtitle => 'Plugins publicados pelo Hutatsu';
+
+  @override
+  String get pluginAddFromIndex => 'Adicionar de um índice';
+
+  @override
+  String get pluginSideload => 'Instalar manualmente';
+
+  @override
+  String get pluginIndexUrlLabel => 'URL do índice (https)';
+
+  @override
+  String get pluginFetchIndex => 'Buscar índice';
+
+  @override
+  String get pluginChooseFromIndex => 'Escolha um plugin';
+
+  @override
+  String get pluginManifestPasteLabel => 'Cole o manifesto do plugin (JSON)';
+
+  @override
+  String get pluginExpectedHashLabel => 'Hash SHA-256 esperado';
+
+  @override
+  String get pluginSideloadWarning =>
+      'Instalações manuais vêm de fora de qualquer índice. Continue apenas se confiar na fonte e o hash corresponder ao do editor.';
+
+  @override
+  String get pluginSideloadAck => 'Entendo o risco da instalação manual';
+
+  @override
+  String get pluginConsentTitle => 'Permissões do plugin';
+
+  @override
+  String get pluginConsentBody =>
+      'Este plugin pede as permissões abaixo. Permissões sensíveis precisam da sua aprovação explícita, uma a uma.';
+
+  @override
+  String get pluginSensitive => 'Sensível';
+
+  @override
+  String get pluginUpdateConsentAck =>
+      'Entendo que esta atualização altera o plugin e suas permissões, e ele será desativado para todos os perfis.';
+
+  @override
+  String get pluginEnableForProfile => 'Ativado para este perfil';
+
+  @override
+  String get pluginDisabled => 'Desativado';
+
+  @override
+  String get pluginUninstallTitle => 'Desinstalar o plugin?';
+
+  @override
+  String get pluginUninstallBody =>
+      'O plugin, seu artefato verificado e seus interruptores por perfil serão removidos.';
+
+  @override
+  String get pluginProvenanceOfficial => 'Índice oficial';
+
+  @override
+  String get pluginProvenanceCommunity => 'Índice da comunidade';
+
+  @override
+  String get pluginProvenanceSideload => 'Instalação manual';
+
+  @override
+  String get pluginKindExtension => 'Extensão';
+
+  @override
+  String get pluginKindPlayer => 'Reprodutor';
+
+  @override
+  String get pluginKindReader => 'Leitor';
+
+  @override
+  String get pluginKindMetadata => 'Metadados';
+
+  @override
+  String get pluginKindSync => 'Sincronização';
+
+  @override
+  String get pluginCapCatalogProvide => 'Fornecer catálogo';
+
+  @override
+  String get pluginCapSearchProvide => 'Fornecer pesquisa';
+
+  @override
+  String get pluginCapMediaResolve => 'Resolver URLs de mídia';
+
+  @override
+  String get pluginCapPlaybackProvide => 'Fornecer reprodução';
+
+  @override
+  String get pluginCapSubtitleProvide => 'Fornecer legendas';
+
+  @override
+  String get pluginCapChapterProvide => 'Fornecer capítulos';
+
+  @override
+  String get pluginCapPageProvide => 'Fornecer páginas';
+
+  @override
+  String get pluginCapTtsProvide => 'Fornecer texto para fala';
+
+  @override
+  String get pluginCapDictionaryProvide => 'Fornecer dicionário';
+
+  @override
+  String get pluginCapReadingModeProvide => 'Fornecer modos de leitura';
+
+  @override
+  String get pluginCapMetadataProvide => 'Fornecer metadados';
+
+  @override
+  String get pluginCapSyncRead => 'Ler dados de sincronização';
+
+  @override
+  String get pluginCapSyncWrite => 'Escrever dados de sincronização';
+
+  @override
+  String get pluginCapTrackerSyncProvide => 'Sincronizar com rastreadores';
+
+  @override
+  String get pluginCapBackupProvide => 'Fornecer backup';
+
+  @override
+  String get pluginCapNetworkFetch => 'Buscar dados da rede';
+
+  @override
+  String get pluginCapOwnStorage => 'Usar seu próprio armazenamento';
+
+  @override
+  String get pluginCapDownloadWrite => 'Escrever downloads';
+
+  @override
+  String get pluginCapNotificationShow => 'Mostrar notificações';
+
+  @override
+  String get pluginKidsBlocked =>
+      'Plugins não estão disponíveis para perfis infantis.';
+
+  @override
+  String get pluginIncognitoBlocked =>
+      'Plugins não podem ser instalados ou ativados no modo anônimo.';
+
+  @override
+  String get pluginIdentityBlocked =>
+      'Seu perfil ainda não foi carregado, então os plugins estão indisponíveis.';
+
+  @override
+  String get pluginAdultToggleNeeded =>
+      'Este plugin é para adultos. Ative primeiro os interruptores 18+ em Privacidade.';
+
+  @override
+  String get pluginHashMismatch =>
+      'O arquivo baixado não corresponde ao seu hash SHA-256, então nada foi instalado.';
+
+  @override
+  String get pluginFetchFailed =>
+      'Não foi possível alcançar a fonte do plugin. Nada foi alterado.';
+
+  @override
+  String get pluginIndexInvalid =>
+      'Esse índice não é um índice de plugins válido. Nada foi instalado.';
+
+  @override
+  String get pluginManifestInvalid =>
+      'Esse manifesto não é válido. Nada foi instalado.';
+
+  @override
+  String get pluginAlreadyInstalled => 'Este plugin já está instalado.';
+
+  @override
+  String get pluginNotInstalled => 'Este plugin não está instalado.';
+
+  @override
+  String get pluginTooMany =>
+      'Muitos plugins estão instalados. Desinstale um primeiro.';
+
+  @override
+  String get pluginInstalledBadge => 'Instalado';
+
+  @override
+  String get pluginUpdateBadge => 'Atualização disponível';
+
+  @override
+  String get pluginDetailManifestHash => 'SHA-256 do manifesto';
+
+  @override
+  String get pluginDetailArtifactHash => 'SHA-256 do artefato';
+
+  @override
+  String get pluginDetailEntryHash => 'SHA-256 de entrada (fixado)';
+
+  @override
+  String get pluginDetailIndexSource => 'Fonte do índice';
+
+  @override
+  String get pluginDetailAuthor => 'Autor';
+
+  @override
+  String get pluginUnknownAuthor => 'Desconhecido';
+
+  @override
+  String get pluginNsfwBadge => '18+';
+
+  @override
+  String get pluginStoreCorrupt =>
+      'Alguns registros de plugins salvos estão danificados. Instalar, atualizar e ativar estão pausados, mas desativar e desinstalar continuam funcionando.';
+
+  @override
+  String get pluginNoChange => 'Este plugin já está atualizado.';
+
+  @override
+  String get pluginConsentNeeded =>
+      'Aprove cada permissão sensível para continuar.';
+
+  @override
+  String get pluginGateRejected =>
+      'Este plugin foi recusado pelas verificações de segurança. Nada foi alterado.';
+
+  @override
+  String get pluginVersionTooOld =>
+      'Este plugin precisa de uma versão mais nova do Hutatsu.';
+
+  @override
+  String get pluginUrlRejected =>
+      'Esse endereço não é um endereço https público permitido.';
+
+  @override
+  String get pluginSideloadHashNeeded =>
+      'A instalação manual precisa do hash SHA-256 exato do editor.';
+
+  @override
+  String get pluginWorking => 'Trabalhando…';
+
+  @override
+  String get pluginDetailVersion => 'Versão';
+
+  @override
+  String get pluginDetailKind => 'Tipo';
+
+  @override
+  String get pluginDetailSource => 'Fonte';
+
+  @override
+  String get pluginDisableAction => 'Desativar';
+
+  @override
+  String get pluginDetailArtifactHost => 'Host do artefato';
+
+  @override
+  String get pluginDetailEntryHost => 'Host de entrada';
+
+  @override
+  String get pluginDetailHomepage => 'Página inicial';
+
+  @override
+  String get pluginDetailArtifactPath => 'Caminho do artefato';
+
+  @override
+  String get pluginDetailEntryPath => 'Caminho de entrada';
 }

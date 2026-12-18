@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-18T07:17:45Z",
+  "plugins": [
+    {
+      "schemaVersion": 1,
+      "id": "app.hutatsu.metadata.basic",
+      "name": "Metadata Dasar Hutatsu",
+      "version": "1.0.0",
+      "kind": "metadata",
+      "capabilities": [
+        "metadataProvide"
+      ],
+      "entry": "https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins/metadata-basic/1.0.0/entry.json",
+      "artifact": "https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins/metadata-basic/1.0.0/artifact.json",
+      "sha256": "0e576dafa193360b567fd139c9ddbdb7d43fac1ea171cf14e09fe275d7ee4dc1",
+      "nsfw": false,
+      "minAppVersion": "2.3.7",
+      "author": "Hutatsu",
+      "homepage": "https://hutatsu.vercel.app/"
+    }
+  ]
+}

@@ -13622,6 +13622,528 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} results'**
   String findInChapterResults(int count);
+
+  /// No description provided for @plugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get plugins;
+
+  /// No description provided for @pluginsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and manage plugins for this profile'**
+  String get pluginsSubtitle;
+
+  /// No description provided for @pluginNotRunningYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed plugins do not run yet. Execution arrives in a later update; installing only records and verifies the plugin.'**
+  String get pluginNotRunningYet;
+
+  /// No description provided for @pluginInstalledEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No plugins installed yet.'**
+  String get pluginInstalledEmpty;
+
+  /// No description provided for @pluginOfficialRepo.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Hutatsu repository'**
+  String get pluginOfficialRepo;
+
+  /// No description provided for @pluginOfficialRepoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins published by Hutatsu'**
+  String get pluginOfficialRepoSubtitle;
+
+  /// No description provided for @pluginAddFromIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from index'**
+  String get pluginAddFromIndex;
+
+  /// No description provided for @pluginSideload.
+  ///
+  /// In en, this message translates to:
+  /// **'Install manually (sideload)'**
+  String get pluginSideload;
+
+  /// No description provided for @pluginIndexUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Index URL (https)'**
+  String get pluginIndexUrlLabel;
+
+  /// No description provided for @pluginFetchIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch index'**
+  String get pluginFetchIndex;
+
+  /// No description provided for @pluginChooseFromIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a plugin'**
+  String get pluginChooseFromIndex;
+
+  /// No description provided for @pluginManifestPasteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste plugin manifest (JSON)'**
+  String get pluginManifestPasteLabel;
+
+  /// No description provided for @pluginExpectedHashLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected SHA-256 hash'**
+  String get pluginExpectedHashLabel;
+
+  /// No description provided for @pluginSideloadWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual installs come from outside any index. Only continue if you trust the source and the hash matches what the publisher gave you.'**
+  String get pluginSideloadWarning;
+
+  /// No description provided for @pluginSideloadAck.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand the risk of manual installation'**
+  String get pluginSideloadAck;
+
+  /// No description provided for @pluginConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin permissions'**
+  String get pluginConsentTitle;
+
+  /// No description provided for @pluginConsentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This plugin asks for the permissions below. Sensitive permissions need your explicit approval, one by one.'**
+  String get pluginConsentBody;
+
+  /// No description provided for @pluginSensitive.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive'**
+  String get pluginSensitive;
+
+  /// No description provided for @pluginUpdateConsentAck.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand this update changes the plugin and its permissions, and it will be switched off for every profile.'**
+  String get pluginUpdateConsentAck;
+
+  /// No description provided for @pluginEnableForProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled for this profile'**
+  String get pluginEnableForProfile;
+
+  /// No description provided for @pluginDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get pluginDisabled;
+
+  /// No description provided for @pluginUninstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall plugin?'**
+  String get pluginUninstallTitle;
+
+  /// No description provided for @pluginUninstallBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The plugin, its verified artifact and its per-profile switches will be removed.'**
+  String get pluginUninstallBody;
+
+  /// No description provided for @pluginProvenanceOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Official index'**
+  String get pluginProvenanceOfficial;
+
+  /// No description provided for @pluginProvenanceCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Community index'**
+  String get pluginProvenanceCommunity;
+
+  /// No description provided for @pluginProvenanceSideload.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual install'**
+  String get pluginProvenanceSideload;
+
+  /// No description provided for @pluginKindExtension.
+  ///
+  /// In en, this message translates to:
+  /// **'Extension'**
+  String get pluginKindExtension;
+
+  /// No description provided for @pluginKindPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get pluginKindPlayer;
+
+  /// No description provided for @pluginKindReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader'**
+  String get pluginKindReader;
+
+  /// No description provided for @pluginKindMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata'**
+  String get pluginKindMetadata;
+
+  /// No description provided for @pluginKindSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get pluginKindSync;
+
+  /// No description provided for @pluginCapCatalogProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide catalogue'**
+  String get pluginCapCatalogProvide;
+
+  /// No description provided for @pluginCapSearchProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide search'**
+  String get pluginCapSearchProvide;
+
+  /// No description provided for @pluginCapMediaResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve media URLs'**
+  String get pluginCapMediaResolve;
+
+  /// No description provided for @pluginCapPlaybackProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide playback'**
+  String get pluginCapPlaybackProvide;
+
+  /// No description provided for @pluginCapSubtitleProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide subtitles'**
+  String get pluginCapSubtitleProvide;
+
+  /// No description provided for @pluginCapChapterProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide chapters'**
+  String get pluginCapChapterProvide;
+
+  /// No description provided for @pluginCapPageProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide pages'**
+  String get pluginCapPageProvide;
+
+  /// No description provided for @pluginCapTtsProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide text-to-speech'**
+  String get pluginCapTtsProvide;
+
+  /// No description provided for @pluginCapDictionaryProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide dictionary'**
+  String get pluginCapDictionaryProvide;
+
+  /// No description provided for @pluginCapReadingModeProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide reading modes'**
+  String get pluginCapReadingModeProvide;
+
+  /// No description provided for @pluginCapMetadataProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide metadata'**
+  String get pluginCapMetadataProvide;
+
+  /// No description provided for @pluginCapSyncRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read sync data'**
+  String get pluginCapSyncRead;
+
+  /// No description provided for @pluginCapSyncWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write sync data'**
+  String get pluginCapSyncWrite;
+
+  /// No description provided for @pluginCapTrackerSyncProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with trackers'**
+  String get pluginCapTrackerSyncProvide;
+
+  /// No description provided for @pluginCapBackupProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide backup'**
+  String get pluginCapBackupProvide;
+
+  /// No description provided for @pluginCapNetworkFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch data from the network'**
+  String get pluginCapNetworkFetch;
+
+  /// No description provided for @pluginCapOwnStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Use its own storage'**
+  String get pluginCapOwnStorage;
+
+  /// No description provided for @pluginCapDownloadWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write downloads'**
+  String get pluginCapDownloadWrite;
+
+  /// No description provided for @pluginCapNotificationShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show notifications'**
+  String get pluginCapNotificationShow;
+
+  /// No description provided for @pluginKidsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins are not available for Kids profiles.'**
+  String get pluginKidsBlocked;
+
+  /// No description provided for @pluginIncognitoBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins cannot be installed or switched on in incognito mode.'**
+  String get pluginIncognitoBlocked;
+
+  /// No description provided for @pluginIdentityBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile is not loaded yet, so plugins are unavailable.'**
+  String get pluginIdentityBlocked;
+
+  /// No description provided for @pluginAdultToggleNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'This plugin is for adults. Turn on the 18+ toggles in Privacy first.'**
+  String get pluginAdultToggleNeeded;
+
+  /// No description provided for @pluginHashMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file does not match its SHA-256 hash, so nothing was installed.'**
+  String get pluginHashMismatch;
+
+  /// No description provided for @pluginFetchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The plugin source could not be reached. Nothing was changed.'**
+  String get pluginFetchFailed;
+
+  /// No description provided for @pluginIndexInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That index is not a valid plugin index. Nothing was installed.'**
+  String get pluginIndexInvalid;
+
+  /// No description provided for @pluginManifestInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That manifest is not valid. Nothing was installed.'**
+  String get pluginManifestInvalid;
+
+  /// No description provided for @pluginAlreadyInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'This plugin is already installed.'**
+  String get pluginAlreadyInstalled;
+
+  /// No description provided for @pluginNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'This plugin is not installed.'**
+  String get pluginNotInstalled;
+
+  /// No description provided for @pluginTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many plugins are installed. Uninstall one first.'**
+  String get pluginTooMany;
+
+  /// No description provided for @pluginInstalledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get pluginInstalledBadge;
+
+  /// No description provided for @pluginUpdateBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available'**
+  String get pluginUpdateBadge;
+
+  /// No description provided for @pluginDetailManifestHash.
+  ///
+  /// In en, this message translates to:
+  /// **'Manifest SHA-256'**
+  String get pluginDetailManifestHash;
+
+  /// No description provided for @pluginDetailArtifactHash.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifact SHA-256'**
+  String get pluginDetailArtifactHash;
+
+  /// No description provided for @pluginDetailEntryHash.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry SHA-256 (pinned)'**
+  String get pluginDetailEntryHash;
+
+  /// No description provided for @pluginDetailIndexSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Index source'**
+  String get pluginDetailIndexSource;
+
+  /// No description provided for @pluginDetailAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get pluginDetailAuthor;
+
+  /// No description provided for @pluginUnknownAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get pluginUnknownAuthor;
+
+  /// No description provided for @pluginNsfwBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'18+'**
+  String get pluginNsfwBadge;
+
+  /// No description provided for @pluginStoreCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'Some saved plugin records are damaged. Installing, updating, and enabling are paused, but disabling and uninstalling still work.'**
+  String get pluginStoreCorrupt;
+
+  /// No description provided for @pluginNoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'This plugin is already up to date.'**
+  String get pluginNoChange;
+
+  /// No description provided for @pluginConsentNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve every sensitive permission to continue.'**
+  String get pluginConsentNeeded;
+
+  /// No description provided for @pluginGateRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'This plugin was refused by the safety checks. Nothing was changed.'**
+  String get pluginGateRejected;
+
+  /// No description provided for @pluginVersionTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This plugin needs a newer version of Hutatsu.'**
+  String get pluginVersionTooOld;
+
+  /// No description provided for @pluginUrlRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'That address is not an allowed public https address.'**
+  String get pluginUrlRejected;
+
+  /// No description provided for @pluginSideloadHashNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual install needs the exact SHA-256 hash from the publisher.'**
+  String get pluginSideloadHashNeeded;
+
+  /// No description provided for @pluginWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get pluginWorking;
+
+  /// No description provided for @pluginDetailVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get pluginDetailVersion;
+
+  /// No description provided for @pluginDetailKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get pluginDetailKind;
+
+  /// No description provided for @pluginDetailSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get pluginDetailSource;
+
+  /// No description provided for @pluginDisableAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off'**
+  String get pluginDisableAction;
+
+  /// No description provided for @pluginDetailArtifactHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifact host'**
+  String get pluginDetailArtifactHost;
+
+  /// No description provided for @pluginDetailEntryHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry host'**
+  String get pluginDetailEntryHost;
+
+  /// No description provided for @pluginDetailHomepage.
+  ///
+  /// In en, this message translates to:
+  /// **'Homepage'**
+  String get pluginDetailHomepage;
+
+  /// No description provided for @pluginDetailArtifactPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifact path'**
+  String get pluginDetailArtifactPath;
+
+  /// No description provided for @pluginDetailEntryPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry path'**
+  String get pluginDetailEntryPath;
 }
 
 class _AppLocalizationsDelegate
