@@ -7359,7 +7359,41 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Bazı akıllı indirmelerin boyutu bilinmiyor (özel klasör); boyutlar bilinene kadar yenileri bekletilir.';
+      'Bazı akıllı indirmelerin boyutu bilinmiyor (özel klasör); boyutlar bilinene kadar yenileri bekletilir. Bekletmeyi kaldırmak için boyutu bilinmeyen indirmeyi silin.';
+
+  @override
+  String get smartBudget => 'İndirme depolama bütçesi';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Tüm indirmeler: $budget içinde $used ($remaining kaldı, manuel de sayılır)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Tüm indirmeler: $used (manuel de sayılır)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count tanesinin boyutu bilinmiyor';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'İndirme bütçesine ulaşıldı — akıllı indirmeler bekletiliyor. Kendin bir şey sil veya bütçeyi artır; hiçbir şey otomatik silinmez. Manuel indirmeler çalışır.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Bazı indirmelerin boyutu bilinmiyor; boyutlar bilinene veya bütçe kapatılana kadar akıllılar bekletilir. Manuel indirmeler çalışır. Bekletmeyi kaldırmak için boyutu bilinmeyen indirmeyi silin.';
+
+  @override
+  String get smartCapCorrupt =>
+      'Kaydedilen akıllı depolama sınırı okunamadı, bu yüzden akıllı indirmeler bekletiliyor. Yeni sınır ayarlamak veya kapatmak için − / + düğmelerini kullanın. Manuel indirmeler çalışır.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Kaydedilen indirme bütçesi okunamadı, bu yüzden akıllı indirmeler bekletiliyor. Yeni bütçe ayarlamak veya kapatmak için − / + düğmelerini kullanın. Manuel indirmeler çalışır.';
 
   @override
   String get smartLimitsNote =>

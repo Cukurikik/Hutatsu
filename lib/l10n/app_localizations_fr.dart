@@ -7395,7 +7395,41 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Certains téléchargements intelligents ont une taille inconnue (dossier personnalisé) ; les nouveaux sont en pause jusqu\'à connaître les tailles.';
+      'Certains téléchargements intelligents ont une taille inconnue (dossier personnalisé) ; les nouveaux sont en pause jusqu\'à connaître les tailles. Supprimez le téléchargement de taille inconnue pour lever la pause.';
+
+  @override
+  String get smartBudget => 'Budget de stockage des téléchargements';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Tous les téléchargements : $used sur $budget ($remaining restants, les manuels comptent aussi)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Tous les téléchargements : $used (les manuels comptent aussi)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count de taille inconnue';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Budget atteint — téléchargements intelligents en pause. Supprimez vous-même ou augmentez le budget ; rien n\'est supprimé automatiquement. Les manuels fonctionnent toujours.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Certains téléchargements ont une taille inconnue ; les intelligents sont en pause jusqu\'à la connaître ou désactiver le budget. Les manuels fonctionnent toujours. Supprimez le téléchargement de taille inconnue pour lever la pause.';
+
+  @override
+  String get smartCapCorrupt =>
+      'La limite de stockage intelligente enregistrée est illisible, les téléchargements intelligents sont donc en pause. Utilisez les boutons − / + pour définir une nouvelle limite ou la désactiver. Les téléchargements manuels fonctionnent toujours.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Le budget de téléchargement enregistré est illisible, les téléchargements intelligents sont donc en pause. Utilisez les boutons − / + pour définir un nouveau budget ou le désactiver. Les téléchargements manuels fonctionnent toujours.';
 
   @override
   String get smartLimitsNote =>

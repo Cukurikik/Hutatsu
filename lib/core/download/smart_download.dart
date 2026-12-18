@@ -29,6 +29,30 @@ import '../models/episode.dart';
 ///   first, and stops as soon as the pool is at or under the cap. If the
 ///   pool stays over the cap, smart enqueueing stops with a label — nothing
 ///   is force-deleted and manual downloads stay allowed.
+/// * The download budget (v2) is a TOTAL-storage gate on top of the
+///   smart-pool cap: every done/active download counts toward it —
+///   manual, smart, any profile — and so do the partial bytes a
+///   failed/canceled download left on disk (`.part` pages, a partial
+///   MP4), because they all occupy the same disk. A failed/canceled
+///   partial that cannot be measured is unknown, never 0. It only
+///   ever HOLDS new smart downloads; it never blocks a
+///   manual download the user asked for, and it never deletes
+///   anything by itself (eviction stays governed solely by the
+///   opt-in cap / delete-after-finished rules above). Unknown sizes
+///   fail safe: while any done/active item's final size is unknown,
+///   or one unknown-estimate item was already reserved this cycle,
+///   further smart downloads hold with an explicit reason instead of
+///   pretending the projection fits. At most one unknown-estimate
+///   item starts per cycle, and only while known usage is provably
+///   under the budget, so an unknown size can never stack up. The
+///   one exception is a single DUE smart retry per cycle: an
+///   unmeasured partial (its own, or a manual failed/canceled one)
+///   must not lock that retry — and with it all smart downloads —
+///   forever, so one due retry may start through the unknown hold
+///   while known usage is provably under the limit; every other
+///   smart item still holds. Without a due retry the hold is
+///   fail-safe as before. A retry's budget projection is
+///   max(partial already counted, estimate), never their sum.
 /// * The Wi-Fi gate is a START gate: a download already running is not
 ///   killed when the network turns metered (the three engines have no
 ///   uniform pause). Unknown network = held, fail-safe.
@@ -62,7 +86,10 @@ class SmartDownloadPrefs {
     this.count = 3,
     this.wifiOnly = true,
     this.capBytes = 0,
+    this.budgetBytes = 0,
     this.deleteFinished = false,
+    this.capCorrupt = false,
+    this.budgetCorrupt = false,
   });
 
   /// Opt-in. Default OFF — smart downloads never start unasked.
@@ -79,10 +106,27 @@ class SmartDownloadPrefs {
   /// This is NOT a disk cap and does not count manual downloads.
   final int capBytes;
 
+  /// Total download-storage budget in bytes. 0 = no budget (default).
+  /// Unlike [capBytes] this counts ALL downloads (manual + smart,
+  /// every profile, done + active); exceeding it only holds new
+  /// smart downloads — manual downloads are never blocked and no
+  /// file is ever deleted to satisfy the budget.
+  final int budgetBytes;
+
   /// Delete a smart item once it is inferred finished, without waiting
   /// for the cap. Separate toggle, default OFF. Pin/manual/other-profile
   /// protections still apply.
   final bool deleteFinished;
+
+  /// The stored cap/budget value was present but unreadable (wrong
+  /// type or negative — a bad write or hand-edited backup). The byte
+  /// value reads 0, but that must NOT silently mean "no limit":
+  /// while corrupt, smart starts hold explicitly (unknown-size)
+  /// until the user sets a real value or turns the limit off in
+  /// settings, which rewrites the stored value. Fail-safe toward
+  /// holding, never fail-open toward unlimited.
+  final bool capCorrupt;
+  final bool budgetCorrupt;
 
   static const int countMin = 1;
   static const int countMax = 10;
@@ -90,19 +134,26 @@ class SmartDownloadPrefs {
 
   int get clampedCount => count.clamp(0, countMax);
   int get clampedCapBytes => capBytes < 0 ? 0 : capBytes;
+  int get clampedBudgetBytes => budgetBytes < 0 ? 0 : budgetBytes;
 
   SmartDownloadPrefs copyWith({
     bool? enabled,
     int? count,
     bool? wifiOnly,
     int? capBytes,
+    int? budgetBytes,
     bool? deleteFinished,
+    bool? capCorrupt,
+    bool? budgetCorrupt,
   }) => SmartDownloadPrefs(
     enabled: enabled ?? this.enabled,
     count: count ?? this.count,
     wifiOnly: wifiOnly ?? this.wifiOnly,
     capBytes: capBytes ?? this.capBytes,
+    budgetBytes: budgetBytes ?? this.budgetBytes,
     deleteFinished: deleteFinished ?? this.deleteFinished,
+    capCorrupt: capCorrupt ?? this.capCorrupt,
+    budgetCorrupt: budgetCorrupt ?? this.budgetCorrupt,
   );
 }
 
@@ -118,6 +169,16 @@ enum SmartHoldReason {
   retryExhausted,
   unsupported,
   manualFirst,
+
+  /// Known total download usage already reaches the user's budget,
+  /// or this item's solid estimate would push the projection past
+  /// it. Manual downloads still work; nothing is auto-deleted.
+  budgetExceeded,
+
+  /// The budget projection cannot be proven: a done/active item's
+  /// final size is unknown, or an unknown-estimate item was already
+  /// reserved this cycle. Fail-safe hold, never counted as 0 bytes.
+  budgetUnknownSize,
 }
 
 /// Broad lifecycle bucket the planner reasons about. `finalizing` and
@@ -160,6 +221,11 @@ class SmartItem {
   final SmartItemStatus status;
 
   /// Recorded size; 0 on a done item means UNKNOWN (SAF), never "free".
+  /// On a failed/canceled item this is the partial bytes left on disk
+  /// (chapter `.part` pages, a partial MP4 measured from progress);
+  /// 0 there means the partial could not be measured — also unknown,
+  /// never "free". The host converts a video record's expected total
+  /// into this partial figure for failed/canceled records.
   final int bytes;
   final int createdAt;
   final String sourceId;
@@ -290,8 +356,13 @@ class SmartPlan {
     this.holds = const {},
     this.poolBytes = 0,
     this.poolUnknownCount = 0,
+    this.budgetUsageBytes = 0,
+    this.budgetUnknownCount = 0,
+    this.budgetExceeded = false,
     this.storageFull = false,
     this.waitingWifi = false,
+    this.capCorrupt = false,
+    this.budgetCorrupt = false,
   });
 
   /// Ordered: most-recently-progressed show first, episode order within.
@@ -312,11 +383,31 @@ class SmartPlan {
   /// Done smart items whose size is unknown (SAF). Never counted as 0.
   final int poolUnknownCount;
 
+  /// Known bytes of ALL downloads that occupy disk (manual + smart,
+  /// every profile; done/active plus failed/canceled partials) after
+  /// the evictions this plan may credit (see `creditedEvictIds` in
+  /// [planSmartDownloads]). This is the budget projection base;
+  /// unknown sizes are in [budgetUnknownCount], never folded in as 0.
+  final int budgetUsageBytes;
+
+  /// Items whose size is unknown for the budget gate (see
+  /// [smartBudgetSizeUnknown]).
+  final int budgetUnknownCount;
+
+  /// A budget is set and known usage already reaches it, so no new
+  /// smart download can provably fit.
+  final bool budgetExceeded;
+
   /// Pool still over the cap after every legal eviction.
   final bool storageFull;
 
   /// Enqueueing held by the Wi-Fi gate this cycle.
   final bool waitingWifi;
+
+  /// Stored cap/budget unreadable: starts hold explicitly instead
+  /// of reading as "no limit" (see [SmartDownloadPrefs.capCorrupt]).
+  final bool capCorrupt;
+  final bool budgetCorrupt;
 
   bool get isEmpty =>
       enqueue.isEmpty && evict.isEmpty && stampFinishedIds.isEmpty;
@@ -393,6 +484,29 @@ bool smartAnchorMatchesItem(SmartItem item, SmartAnchor anchor) {
   }
   // Failed-and-due or canceled smart record of this profile: re-enqueue.
   return (blocked: false, reason: null);
+}
+
+/// Is [item] a smart retry that is due right now for
+/// [activeProfileId]? The one item class allowed through an
+/// unknown-size hold (one per cycle): a failed/canceled smart
+/// record of this profile whose bounded retry is due. Shared by
+/// the planner, the executor's pre-fetch gate (which must not
+/// return before fetching when a due retry could use the slot),
+/// and dispatch revalidation.
+bool smartIsDueRetry(
+  SmartItem item, {
+  required String activeProfileId,
+  required int nowMs,
+}) {
+  if (item.status != SmartItemStatus.failed &&
+      item.status != SmartItemStatus.canceled) {
+    return false;
+  }
+  return !smartExistingVerdict(
+    existing: item,
+    activeProfileId: activeProfileId,
+    nowMs: nowMs,
+  ).blocked;
 }
 
 /// Is [item] inferred finished for [anchor]? Same source and show (id or
@@ -473,6 +587,69 @@ List<Episode> smartWindow(List<Episode> episodes, int startIndex, int count) {
   return out;
 }
 
+/// Largest int64 value; byte sums saturate here instead of wrapping
+/// negative, which would read as "plenty of room" to every gate.
+const int smartMaxBytes = 9223372036854775807;
+
+/// `a + b` for byte counts, clamped to [smartMaxBytes]. Negative
+/// inputs (corrupt records) count as 0.
+int smartSaturatingAdd(int a, int b) {
+  final x = a < 0 ? 0 : a;
+  final y = b < 0 ? 0 : b;
+  if (x > smartMaxBytes - y) return smartMaxBytes;
+  return x + y;
+}
+
+/// Would reserving [estimateBytes] on top of [reservedBytes] pass
+/// [limitBytes]? Exactly-at-limit fits. Computed by subtraction so
+/// near-int64 values cannot wrap past the gate.
+bool smartProjectionExceeds({
+  required int reservedBytes,
+  required int estimateBytes,
+  required int limitBytes,
+}) {
+  if (estimateBytes <= 0) return reservedBytes > limitBytes;
+  if (reservedBytes >= limitBytes) return true;
+  return estimateBytes > limitBytes - reservedBytes;
+}
+
+/// Is [item]'s size unprovable for the budget gate? A done item with
+/// no recorded size (SAF), an active item with no expected size, an
+/// active chapter (its recorded bytes are only the pages fetched so
+/// far, so the final size is still unknown), and a failed/canceled
+/// item whose partial bytes could not be measured (0 recorded) —
+/// a `.part` folder / partial MP4 is real disk usage, never free.
+/// Unsupported items never started downloading and occupy no budget.
+bool smartBudgetSizeUnknown(SmartItem item) => switch (item.status) {
+  SmartItemStatus.done ||
+  SmartItemStatus.active => item.bytes <= 0 ||
+      (item.isChapter && item.status == SmartItemStatus.active),
+  SmartItemStatus.failed || SmartItemStatus.canceled => item.bytes <= 0,
+  SmartItemStatus.unsupported => false,
+};
+
+/// Does [item] occupy disk for the budget gate? Done/active items
+/// plus failed/canceled partials; unsupported never landed bytes.
+bool smartBudgetCounts(SmartItem item) =>
+    item.status != SmartItemStatus.unsupported;
+
+/// Total known download usage for the budget gate: every counted
+/// item regardless of origin or profile (one shared disk), plus how
+/// many of them have an unknown size. Recorded bytes of an active
+/// chapter count as usage-so-far AND as unknown-final; recorded
+/// bytes of a failed/canceled item are its measured partial.
+/// The sum saturates at [smartMaxBytes] instead of wrapping.
+({int bytes, int unknownCount}) smartBudgetUsage(List<SmartItem> items) {
+  var bytes = 0;
+  var unknown = 0;
+  for (final i in items) {
+    if (!smartBudgetCounts(i)) continue;
+    if (i.bytes > 0) bytes = smartSaturatingAdd(bytes, i.bytes);
+    if (smartBudgetSizeUnknown(i)) unknown++;
+  }
+  return (bytes: bytes, unknownCount: unknown);
+}
+
 /// Plans one smart-download cycle. Pure: same inputs, same plan.
 SmartPlan planSmartDownloads({
   required SmartDownloadPrefs prefs,
@@ -487,6 +664,16 @@ SmartPlan planSmartDownloads({
   /// without) fetching any provider episode list. Show anchors win on
   /// conflict; both describe the same history row.
   List<SmartAnchor> anchors = const [],
+
+  /// Which of this plan's evictions the budget/cap projections may
+  /// credit as freed space. Null (the pure-plan default) credits
+  /// every planned eviction, because the plan is executed whole:
+  /// evict first, then enqueue. An executor that splits the plan —
+  /// stamp/evict in one pass, enqueue from a replan whose evict list
+  /// it deliberately does NOT execute (grace cycle, failed delete) —
+  /// must pass only the ids it actually evicted this cycle, so a
+  /// phantom credit can never push the real total past the budget.
+  Set<String>? creditedEvictIds,
 }) {
   if (!prefs.enabled) {
     return const SmartPlan();
@@ -530,7 +717,7 @@ SmartPlan planSmartDownloads({
     if (i.sizeUnknown) {
       poolUnknown++;
     } else {
-      poolBytes += i.bytes;
+      poolBytes = smartSaturatingAdd(poolBytes, i.bytes);
     }
   }
 
@@ -555,28 +742,59 @@ SmartPlan planSmartDownloads({
 
   // ── Eviction selection ────────────────────────────────────────────────
   final evict = <SmartItem>[];
-  var remainingBytes = poolBytes;
+  int poolBytesExcluding(Set<String> ids) {
+    var sum = 0;
+    for (final i in pool) {
+      if (ids.contains(i.id) || i.sizeUnknown) continue;
+      sum = smartSaturatingAdd(sum, i.bytes);
+    }
+    return sum;
+  }
+
   if (prefs.deleteFinished) {
     evict.addAll(candidates);
-    for (final i in candidates) {
-      if (!i.sizeUnknown) remainingBytes -= i.bytes;
-    }
-  } else if (cap > 0 && remainingBytes > cap) {
+  } else if (cap > 0 && poolBytes > cap) {
     // Measured candidates first, oldest-finished order, stopping as
     // soon as the measured pool fits. An unknown-size candidate is
     // only evicted when measured evictions cannot reach the cap —
     // deleting it when measured ones already suffice is over-deletion
-    // against the proven need (its real size may be tiny).
+    // against the proven need (its real size may be tiny). Remaining
+    // pool bytes are re-summed (saturating) rather than subtracted,
+    // so near-int64 pools cannot wrap or understate what is left.
+    final selected = <String>{};
     for (final i in candidates.where((c) => !c.sizeUnknown)) {
-      if (remainingBytes <= cap) break; // stop as soon as it fits
+      if (poolBytesExcluding(selected) <= cap) break;
       evict.add(i);
-      remainingBytes -= i.bytes;
+      selected.add(i.id);
     }
-    if (remainingBytes > cap) {
+    if (poolBytesExcluding(selected) > cap) {
       evict.addAll(candidates.where((c) => c.sizeUnknown));
     }
   }
+  // Projections credit only evictions the caller may credit (see
+  // [creditedEvictIds]): an eviction planned here but not executed
+  // this cycle frees nothing yet, for the cap or the budget.
+  final creditedIds = creditedEvictIds == null
+      ? {for (final i in evict) i.id}
+      : {for (final i in evict) if (creditedEvictIds.contains(i.id)) i.id};
+  final remainingBytes = poolBytesExcluding(creditedIds);
   final storageFull = cap > 0 && remainingBytes > cap;
+
+  // ── Budget accounting (ALL downloads, after credited evictions) ─────
+  // The budget itself never adds evictions: only the opt-in cap /
+  // delete-after-finished selection above may free space, and the
+  // projection credits exactly the evictions that will (or did)
+  // actually run — never a grace-cycle or failed-delete phantom.
+  // Usage is re-summed without the credited items (saturating)
+  // instead of subtracting from a possibly saturated total.
+  final budget = prefs.clampedBudgetBytes;
+  final usage = smartBudgetUsage([
+    for (final i in items)
+      if (!creditedIds.contains(i.id)) i,
+  ]);
+  final budgetUsageBytes = usage.bytes;
+  final budgetUnknownCount = usage.unknownCount;
+  final budgetExceeded = budget > 0 && budgetUsageBytes >= budget;
 
   // ── Enqueue selection ─────────────────────────────────────────────────
   final holds = <String, SmartHoldReason>{};
@@ -594,6 +812,12 @@ SmartPlan planSmartDownloads({
   });
 
   var reservedBytes = remainingBytes;
+  var budgetReservedBytes = budgetUsageBytes;
+  var budgetReservedUnknown = false;
+  // The single unknown-hold slot for a due smart retry this cycle
+  // (see the header): consumed by the first due retry that starts
+  // through an unknown hold; everything else still holds.
+  var unknownRetrySlotUsed = false;
   for (final show in orderedShows) {
     final anchor = show.anchor;
     if (anchor == null) {
@@ -628,24 +852,120 @@ SmartPlan planSmartDownloads({
         holds[show.showKey] = SmartHoldReason.waitingWifi;
         continue;
       }
-      if (cap > 0 && poolUnknown > 0) {
-        // Cannot prove the pool is under the cap; fail safe.
+      // A corrupt stored limit holds explicitly; it never reads
+      // as "no limit" (fail-safe toward holding).
+      if (prefs.capCorrupt) {
         holds[show.showKey] = SmartHoldReason.unknownSize;
         continue;
+      }
+      if (prefs.budgetCorrupt) {
+        holds[show.showKey] = SmartHoldReason.budgetUnknownSize;
+        continue;
+      }
+      final estimate = show.estimatedBytesByEpisodeId[ep.id];
+      final isRetry =
+          existing != null &&
+          smartIsDueRetry(
+            existing,
+            activeProfileId: activeProfileId,
+            nowMs: nowMs,
+          );
+      // A retry's measured partial is ALREADY in budgetUsageBytes,
+      // so the budget projection adds only the growth past it:
+      // max(partial, estimate), never partial + estimate. The cap
+      // pool counts done items only, so there the full estimate
+      // is the projection.
+      final partialBytes = isRetry && existing.bytes > 0
+          ? existing.bytes
+          : 0;
+      final budgetAdditional = estimate != null && estimate > 0
+          ? (estimate > partialBytes ? estimate - partialBytes : 0)
+          : null;
+      final capUnknownBlocked = cap > 0 && poolUnknown > 0;
+      final budgetUnknownBlocked =
+          budget > 0 && (budgetUnknownCount > 0 || budgetReservedUnknown);
+      var useUnknownSlot = false;
+      if (capUnknownBlocked || budgetUnknownBlocked) {
+        // One due smart retry may start through the unknown hold
+        // while known usage is provably under the limit (or the
+        // retry provably does not grow usage); an unmeasured
+        // partial — its own or a manual one — must not lock smart
+        // downloads forever. Every other item still holds, and
+        // without a due retry the hold stays fail-safe.
+        final canUseSlot =
+            isRetry &&
+            !unknownRetrySlotUsed &&
+            !budgetReservedUnknown &&
+            (budget <= 0 ||
+                budgetReservedBytes < budget ||
+                budgetAdditional == 0) &&
+            (cap <= 0 || reservedBytes <= cap);
+        if (!canUseSlot) {
+          holds[show.showKey] = capUnknownBlocked
+              ? SmartHoldReason.unknownSize
+              : SmartHoldReason.budgetUnknownSize;
+          continue;
+        }
+        useUnknownSlot = true;
       }
       if (storageFull) {
         holds[show.showKey] = SmartHoldReason.storageFull;
         continue;
       }
-      final estimate = show.estimatedBytesByEpisodeId[ep.id];
-      if (cap > 0 && estimate != null && reservedBytes + estimate > cap) {
+      if (cap > 0 &&
+          estimate != null &&
+          smartProjectionExceeds(
+            reservedBytes: reservedBytes,
+            estimateBytes: estimate,
+            limitBytes: cap,
+          )) {
         // This item doesn't fit even after legal evictions; a smaller
         // item from another show still gets evaluated (no head-of-line
         // blocking). Exactly-at-cap fits.
         holds[show.showKey] = SmartHoldReason.storageFull;
         continue;
       }
-      if (estimate != null) reservedBytes += estimate;
+      if (budget > 0) {
+        if (budgetAdditional == null) {
+          if (budgetReservedBytes >= budget) {
+            holds[show.showKey] = SmartHoldReason.budgetExceeded;
+            continue;
+          }
+        } else if (budgetAdditional > 0 &&
+            smartProjectionExceeds(
+              reservedBytes: budgetReservedBytes,
+              estimateBytes: budgetAdditional,
+              limitBytes: budget,
+            )) {
+          // Projection would pass the budget; a smaller item from
+          // another show still gets evaluated. Exactly-at-budget
+          // fits, and a retry that does not grow usage
+          // (budgetAdditional == 0) always fits.
+          holds[show.showKey] = SmartHoldReason.budgetExceeded;
+          continue;
+        }
+      }
+      if (estimate != null && estimate > 0) {
+        reservedBytes = smartSaturatingAdd(reservedBytes, estimate);
+      }
+      if (budgetAdditional != null && budgetAdditional > 0) {
+        budgetReservedBytes = smartSaturatingAdd(
+          budgetReservedBytes,
+          budgetAdditional,
+        );
+      }
+      if (useUnknownSlot) {
+        unknownRetrySlotUsed = true;
+        // Nothing else starts this cycle behind the slot: the
+        // unknown that was bypassed is still unknown.
+        if (budget > 0) budgetReservedUnknown = true;
+      } else if (budget > 0 &&
+          (estimate == null || estimate <= 0)) {
+        // One unknown-estimate item may start while known usage is
+        // provably under the budget; everything after it this cycle
+        // holds as budgetUnknownSize until its size is known.
+        budgetReservedUnknown = true;
+      }
       enqueue.add(SmartEnqueue(show: show, episode: ep));
     }
   }
@@ -657,7 +977,12 @@ SmartPlan planSmartDownloads({
     holds: holds,
     poolBytes: poolBytes,
     poolUnknownCount: poolUnknown,
+    budgetUsageBytes: budgetUsageBytes,
+    budgetUnknownCount: budgetUnknownCount,
+    budgetExceeded: budgetExceeded,
     storageFull: storageFull,
     waitingWifi: wifiHeld && holds.values.contains(SmartHoldReason.waitingWifi),
+    capCorrupt: prefs.capCorrupt,
+    budgetCorrupt: prefs.budgetCorrupt,
   );
 }

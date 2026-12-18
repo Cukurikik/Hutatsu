@@ -7396,7 +7396,41 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Einige intelligente Downloads haben unbekannte Größe (eigener Ordner); neue pausieren, bis Größen bekannt sind.';
+      'Einige intelligente Downloads haben unbekannte Größe (eigener Ordner); neue pausieren, bis Größen bekannt sind. Lösche den Download unbekannter Größe, um die Pause aufzuheben.';
+
+  @override
+  String get smartBudget => 'Download-Speicherbudget';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Alle Downloads: $used von $budget ($remaining frei, manuelle zählen mit)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Alle Downloads: $used (manuelle zählen mit)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count mit unbekannter Größe';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Download-Budget erreicht — intelligente Downloads pausieren. Lösche selbst etwas oder erhöhe das Budget; nichts wird automatisch gelöscht. Manuelle Downloads gehen weiter.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Einige Downloads haben unbekannte Größe; intelligente pausieren, bis Größen bekannt sind oder das Budget ausgeschaltet wird. Manuelle gehen weiter. Lösche den Download unbekannter Größe, um die Pause aufzuheben.';
+
+  @override
+  String get smartCapCorrupt =>
+      'Das gespeicherte Speicherlimit für intelligente Downloads konnte nicht gelesen werden; sie pausieren. Mit den Tasten − / + ein neues Limit setzen oder ausschalten. Manuelle Downloads gehen weiter.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Das gespeicherte Download-Budget konnte nicht gelesen werden; intelligente Downloads pausieren. Mit den Tasten − / + ein neues Budget setzen oder ausschalten. Manuelle Downloads gehen weiter.';
 
   @override
   String get smartLimitsNote =>

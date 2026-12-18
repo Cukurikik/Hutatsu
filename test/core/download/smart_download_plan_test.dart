@@ -540,6 +540,439 @@ void main() {
     });
   });
 
+  group('budget storage gate (v2)', () {
+    test('B1 budget counts manual, other-profile and active downloads', () {
+      final items = [
+        item(id: 'm', origin: DownloadOrigin.manual, profileId: null,
+            bytes: 600, number: 1),
+        item(id: 'o', profileId: 'kid', bytes: 300, number: 2),
+        item(id: 'a', origin: DownloadOrigin.manual, profileId: null,
+            status: SmartItemStatus.active, bytes: 100, number: 3),
+      ];
+      final full = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1000),
+        items: items,
+        shows: [show(estimates: {'e6.0': 1})],
+      );
+      expect(full.budgetUsageBytes, 1000);
+      expect(full.budgetExceeded, isTrue);
+      expect(full.enqueue, isEmpty);
+      expect(full.evict, isEmpty);
+      expect(full.holds.values, contains(SmartHoldReason.budgetExceeded));
+      // Exactly-at-budget fits; the next item would pass it and holds.
+      final fits = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1100),
+        items: items,
+        shows: [show(estimates: {'e6.0': 100, 'e7.0': 100})],
+      );
+      expect(numbers(fits), [6]);
+      expect(fits.holds.values, contains(SmartHoldReason.budgetExceeded));
+    });
+
+    test('B2 unknown done size fails safe only while a budget is set', () {
+      final unknown = item(
+          id: 'u', origin: DownloadOrigin.manual, profileId: null,
+          bytes: 0, number: 1);
+      final held = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1000),
+        items: [unknown],
+      );
+      expect(held.enqueue, isEmpty);
+      expect(held.budgetUnknownCount, 1);
+      expect(
+          held.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+      expect(numbers(plan(items: [unknown])), [6, 7, 8]);
+    });
+
+    test('B3 one unknown-estimate item starts, the rest hold', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1000),
+        items: [
+          item(id: 'm', origin: DownloadOrigin.manual, profileId: null,
+              bytes: 100, number: 1),
+        ],
+      );
+      expect(numbers(p), [6]);
+      expect(p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+    });
+
+    test('B4 active chapter partial bytes are unknown-final', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1000),
+        items: [
+          item(id: 'c', origin: DownloadOrigin.manual, profileId: null,
+              isChapter: true, status: SmartItemStatus.active,
+              bytes: 50, number: 1),
+        ],
+        shows: [show(estimates: {'e6.0': 10})],
+      );
+      expect(p.budgetUsageBytes, 50);
+      expect(p.budgetUnknownCount, 1);
+      expect(p.enqueue, isEmpty);
+      expect(p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+    });
+
+    test('B5 budget alone never evicts, even finished smart items', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100),
+        items: [item(id: 'done', bytes: 500, number: 4)],
+      );
+      expect(p.evict, isEmpty);
+      expect(p.enqueue, isEmpty);
+      expect(p.holds.values, contains(SmartHoldReason.budgetExceeded));
+    });
+
+    test('B6 legal opt-in eviction frees budget room in projection', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 100,
+            deleteFinished: true),
+        items: [item(id: 'done', bytes: 500, number: 4)],
+        shows: [show(estimates: {'e6.0': 50})],
+      );
+      expect(p.evict.map((i) => i.id), ['done']);
+      expect(p.budgetUsageBytes, 0);
+      expect(numbers(p), [6]);
+    });
+
+    test('B7 failed/canceled partial bytes occupy budget', () {
+      // Behaviour changed deliberately (review 21:06): a failed or
+      // canceled download leaves real partial bytes on disk (.part
+      // pages / partial MP4), so its measured partial counts toward
+      // the budget instead of reading as 0/free.
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 100),
+        items: [
+          item(id: 'f', status: SmartItemStatus.failed, bytes: 9999,
+              number: 1),
+          item(id: 'x', status: SmartItemStatus.canceled, bytes: 9999,
+              number: 2),
+        ],
+        shows: [show(estimates: {'e6.0': 50})],
+      );
+      expect(p.budgetUsageBytes, 19998);
+      expect(p.budgetExceeded, isTrue);
+      expect(p.enqueue, isEmpty);
+      expect(p.holds.values, contains(SmartHoldReason.budgetExceeded));
+      // A small measured partial plus a fitting estimate still starts.
+      final fits = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 100),
+        items: [
+          item(id: 'f', status: SmartItemStatus.failed, bytes: 40,
+              number: 1),
+        ],
+        shows: [show(estimates: {'e6.0': 50})],
+      );
+      expect(fits.budgetUsageBytes, 40);
+      expect(numbers(fits), [6]);
+    });
+
+    test('B7b unmeasured failed/canceled partial is unknown, not free',
+        () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 100000),
+        items: [
+          item(id: 'f', status: SmartItemStatus.failed, bytes: 0,
+              number: 1),
+          item(id: 'x', status: SmartItemStatus.canceled, bytes: 0,
+              number: 2),
+          // Unsupported never landed bytes: still occupies nothing.
+          item(id: 'u', status: SmartItemStatus.unsupported, bytes: 0,
+              number: 3),
+        ],
+        shows: [show(estimates: {'e6.0': 50})],
+      );
+      expect(p.budgetUnknownCount, 2);
+      expect(p.enqueue, isEmpty);
+      expect(
+          p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+      // Without a budget the same items do not hold anything.
+      expect(numbers(plan(items: [
+        item(id: 'f', status: SmartItemStatus.failed, bytes: 0,
+            number: 1),
+      ])), [6, 7, 8]);
+    });
+
+    test('B8 unexecuted eviction is not credited to the budget', () {
+      // The eviction is planned (delete-finished) but the executor
+      // will not run it this cycle (grace stamp / failed delete):
+      // crediting it would let usage 500 + estimate 600 pass a 1000
+      // budget on phantom freed space.
+      final items = [item(id: 'done', bytes: 500, number: 4)];
+      const prefs = SmartDownloadPrefs(
+          enabled: true, count: 1, budgetBytes: 1000,
+          deleteFinished: true);
+      final uncredited = planSmartDownloads(
+        prefs: prefs,
+        activeProfileId: 'default',
+        items: items,
+        shows: [show(estimates: {'e6.0': 600})],
+        network: NetworkGateState.wifi,
+        nowMs: 10000,
+        creditedEvictIds: const {},
+      );
+      expect(uncredited.evict.map((i) => i.id), ['done']);
+      expect(uncredited.budgetUsageBytes, 500);
+      expect(uncredited.enqueue, isEmpty);
+      expect(uncredited.holds.values,
+          contains(SmartHoldReason.budgetExceeded));
+      // Once actually evicted, the same plan credits it and fits.
+      final credited = planSmartDownloads(
+        prefs: prefs,
+        activeProfileId: 'default',
+        items: items,
+        shows: [show(estimates: {'e6.0': 600})],
+        network: NetworkGateState.wifi,
+        nowMs: 10000,
+        creditedEvictIds: const {'done'},
+      );
+      expect(credited.budgetUsageBytes, 0);
+      expect(numbers(credited), [6]);
+    });
+
+    test('B9 int64 overflow saturates usage and projections', () {
+      final usage = smartBudgetUsage([
+        item(id: 'a', bytes: smartMaxBytes - 10, number: 1),
+        item(id: 'b', bytes: 100, number: 2),
+      ]);
+      expect(usage.bytes, smartMaxBytes); // saturated, never wrapped
+      expect(smartSaturatingAdd(smartMaxBytes, smartMaxBytes),
+          smartMaxBytes);
+      expect(
+        smartProjectionExceeds(
+          reservedBytes: smartMaxBytes - 50,
+          estimateBytes: 100,
+          limitBytes: smartMaxBytes,
+        ),
+        isTrue,
+      );
+      expect(
+        smartProjectionExceeds(
+          reservedBytes: smartMaxBytes - 50,
+          estimateBytes: 50,
+          limitBytes: smartMaxBytes,
+        ),
+        isFalse, // exactly at the limit fits
+      );
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: smartMaxBytes),
+        items: [
+          item(id: 'a', origin: DownloadOrigin.manual, profileId: null,
+              bytes: smartMaxBytes - 10, number: 1),
+          item(id: 'b', origin: DownloadOrigin.manual, profileId: null,
+              bytes: 100, number: 2),
+        ],
+        shows: [show(estimates: {'e6.0': 1})],
+      );
+      expect(p.budgetUsageBytes, smartMaxBytes);
+      expect(p.budgetExceeded, isTrue);
+      expect(p.enqueue, isEmpty);
+    });
+
+    test('B10 manual unknown partial does not lock a due smart retry', () {
+      // Reviewer probe: one failed MANUAL download with an
+      // unmeasured partial (HLS/torrent/canceled) plus a due smart
+      // retry whose own partial is also unmeasured. The retry gets
+      // the one unknown slot; every other smart item still holds.
+      final manualUnknown = item(
+        id: 'm',
+        origin: DownloadOrigin.manual,
+        profileId: null,
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 1,
+      );
+      final retry = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 6,
+        smartAttempts: 1,
+        nextRetryAtMs: 5000,
+      );
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100000),
+        items: [manualUnknown, retry],
+        shows: [
+          show(
+            existing: {'e6.0': retry},
+            estimates: {'e6.0': 500, 'e7.0': 500, 'e8.0': 500},
+          ),
+        ],
+      );
+      expect(p.budgetUnknownCount, 2);
+      expect(numbers(p), [6]); // the retry only
+      expect(p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+    });
+
+    test('B10b without a due retry the unknown hold stays fail-safe', () {
+      final manualUnknown = item(
+        id: 'm',
+        origin: DownloadOrigin.manual,
+        profileId: null,
+        status: SmartItemStatus.canceled,
+        bytes: 0,
+        number: 1,
+      );
+      // Retry still in backoff: no slot, nothing starts.
+      final backoff = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 6,
+        smartAttempts: 1,
+        nextRetryAtMs: 20000,
+      );
+      final held = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100000),
+        items: [manualUnknown, backoff],
+        shows: [
+          show(
+            existing: {'e6.0': backoff},
+            estimates: {'e6.0': 500, 'e7.0': 500, 'e8.0': 500},
+          ),
+        ],
+      );
+      expect(held.enqueue, isEmpty);
+      expect(held.holds.values,
+          contains(SmartHoldReason.budgetUnknownSize));
+      // Exhausted retry: also no slot.
+      final exhausted = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 6,
+        smartAttempts: 3,
+      );
+      final held2 = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100000),
+        items: [manualUnknown, exhausted],
+        shows: [
+          show(
+            existing: {'e6.0': exhausted},
+            estimates: {'e6.0': 500, 'e7.0': 500, 'e8.0': 500},
+          ),
+        ],
+      );
+      expect(held2.enqueue, isEmpty);
+    });
+
+    test('B10c only ONE due retry uses the unknown slot per cycle', () {
+      SmartItem due(String id, double n) => item(
+            id: id,
+            status: SmartItemStatus.failed,
+            bytes: 0,
+            number: n,
+            smartAttempts: 1,
+            nextRetryAtMs: 5000,
+          );
+      final r6 = due('f6', 6);
+      final r7 = due('f7', 7);
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100000),
+        items: [r6, r7],
+        shows: [
+          show(
+            existing: {'e6.0': r6, 'e7.0': r7},
+            estimates: {'e6.0': 500, 'e7.0': 500, 'e8.0': 500},
+          ),
+        ],
+      );
+      expect(numbers(p), [6]);
+      expect(p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+    });
+
+    test('B11 retry projection is max(partial, estimate), not the sum',
+        () {
+      // Reviewer probe: measured partial 40 already in usage,
+      // estimate 50, budget 80. Final size 50 fits; 40 + 50 = 90
+      // double-counts the same item and must not hold.
+      final retry = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 40,
+        number: 6,
+        smartAttempts: 1,
+        nextRetryAtMs: 5000,
+      );
+      final fits = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 80),
+        items: [retry],
+        shows: [
+          show(existing: {'e6.0': retry}, estimates: {'e6.0': 50}),
+        ],
+      );
+      expect(fits.budgetUsageBytes, 40);
+      expect(numbers(fits), [6]);
+      // A final size that truly passes the budget still holds.
+      final tooBig = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 45),
+        items: [retry],
+        shows: [
+          show(existing: {'e6.0': retry}, estimates: {'e6.0': 50}),
+        ],
+      );
+      expect(tooBig.enqueue, isEmpty);
+      expect(tooBig.holds.values,
+          contains(SmartHoldReason.budgetExceeded));
+    });
+
+    test('B12 corrupt cap/budget holds explicitly, never unlimited', () {
+      final budgetCorrupt = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetCorrupt: true),
+        shows: [show(estimates: {'e6.0': 1, 'e7.0': 1, 'e8.0': 1})],
+      );
+      expect(budgetCorrupt.enqueue, isEmpty);
+      expect(budgetCorrupt.budgetCorrupt, isTrue);
+      expect(budgetCorrupt.holds.values,
+          contains(SmartHoldReason.budgetUnknownSize));
+      final capCorrupt = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, capCorrupt: true),
+        shows: [show(estimates: {'e6.0': 1, 'e7.0': 1, 'e8.0': 1})],
+      );
+      expect(capCorrupt.enqueue, isEmpty);
+      expect(capCorrupt.capCorrupt, isTrue);
+      expect(capCorrupt.holds.values,
+          contains(SmartHoldReason.unknownSize));
+      // Even a due retry gets no slot through a corrupt limit.
+      final retry = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 6,
+        smartAttempts: 1,
+        nextRetryAtMs: 5000,
+      );
+      final retryHeld = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetCorrupt: true),
+        items: [retry],
+        shows: [
+          show(existing: {'e6.0': retry}, estimates: {'e6.0': 1}),
+        ],
+      );
+      expect(retryHeld.enqueue, isEmpty);
+    });
+  });
+
   group('priority, retry, opt-in, idempotent, profile', () {
     test('P1 most recently progressed show enqueues first', () {
       final p = plan(

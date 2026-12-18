@@ -7414,7 +7414,41 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'بعض التنزيلات الذكية حجمها غير معروف (مجلد مخصص)، لذا تتوقف الجديدة حتى تُعرف الأحجام.';
+      'بعض التنزيلات الذكية حجمها غير معروف (مجلد مخصص)، لذا تتوقف الجديدة حتى تُعرف الأحجام. احذف التنزيل غير معروف الحجم لإلغاء التوقف.';
+
+  @override
+  String get smartBudget => 'ميزانية تخزين التنزيلات';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'كل التنزيلات: $used من $budget (المتبقي $remaining، وتُحسب اليدوية أيضًا)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'كل التنزيلات: $used (تُحسب اليدوية أيضًا)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count بحجم غير معروف';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'تم بلوغ ميزانية التنزيلات — التنزيلات الذكية متوقفة. احذف شيئًا بنفسك أو ارفع الميزانية؛ لا يُحذف شيء تلقائيًا. اليدوية ما تزال تعمل.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'بعض التنزيلات حجمها غير معروف، لذا تتوقف الذكية حتى تُعرف الأحجام أو تُعطَّل الميزانية. اليدوية ما تزال تعمل. احذف التنزيل غير معروف الحجم لإلغاء التوقف.';
+
+  @override
+  String get smartCapCorrupt =>
+      'تعذّرت قراءة حد تخزين التنزيلات الذكية المحفوظ، لذا تتوقف التنزيلات الذكية. استخدم زري − / + لتعيين حد جديد أو إيقافه. التنزيلات اليدوية ما تزال تعمل.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'تعذّرت قراءة ميزانية التنزيل المحفوظة، لذا تتوقف التنزيلات الذكية. استخدم زري − / + لتعيين ميزانية جديدة أو إيقافها. التنزيلات اليدوية ما تزال تعمل.';
 
   @override
   String get smartLimitsNote =>

@@ -7334,7 +7334,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known.';
+      'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known. Delete the unknown-size download to clear the hold.';
+
+  @override
+  String get smartBudget => 'Download storage budget';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'All downloads: $used of $budget ($remaining left, manual downloads count too)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'All downloads: $used (manual downloads count too)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count with unknown size';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Download budget reached — smart downloads are held. Delete something yourself or raise the budget; nothing is deleted automatically. Manual downloads still work.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work. Delete the unknown-size download to clear the hold.';
+
+  @override
+  String get smartCapCorrupt =>
+      'The saved smart storage limit could not be read, so smart downloads are held. Use the − / + buttons to set a new limit or turn it off. Manual downloads still work.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'The saved download budget could not be read, so smart downloads are held. Use the − / + buttons to set a new budget or turn it off. Manual downloads still work.';
 
   @override
   String get smartLimitsNote =>

@@ -33,6 +33,10 @@
 /// deklaratif terikat pin hash entry; plugin hanya
 /// bisa memperketat batas pengguna, host yang
 /// menjalankan unduhan.
+/// fail-closed pola yang sama. Profil rekomendasi
+/// deklaratif (P10): plugin menyerahkan bobot/aturan
+/// genre saja, host memeringkat kandidat lokalnya;
+/// tidak ada data pengguna yang menyeberang ke plugin.
 library;
 
 export 'cast/hutatsu_plugin_cast.dart';
@@ -49,6 +53,7 @@ export 'hutatsu_plugin_manifest.dart';
 export 'hutatsu_plugin_reader.dart';
 export 'hutatsu_plugin_sync.dart';
 export 'metadata/hutatsu_plugin_metadata.dart';
+export 'metadata/hutatsu_plugin_recommendation.dart';
 export 'player/hutatsu_plugin_player.dart';
 export 'sideload/hutatsu_plugin_sideload.dart';
 export 'download/hutatsu_plugin_download.dart';

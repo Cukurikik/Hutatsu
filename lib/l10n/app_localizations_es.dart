@@ -7385,7 +7385,41 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Algunas descargas inteligentes tienen tamaño desconocido (carpeta personalizada); las nuevas se pausan hasta conocerlo.';
+      'Algunas descargas inteligentes tienen tamaño desconocido (carpeta personalizada); las nuevas se pausan hasta conocerlo. Elimina la descarga de tamaño desconocido para quitar la pausa.';
+
+  @override
+  String get smartBudget => 'Presupuesto de almacenamiento';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Todas las descargas: $used de $budget (quedan $remaining, las manuales también cuentan)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Todas las descargas: $used (las manuales también cuentan)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count de tamaño desconocido';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Presupuesto alcanzado: las descargas inteligentes están en pausa. Borra algo tú mismo o sube el presupuesto; nada se borra automáticamente. Las manuales siguen funcionando.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Algunas descargas tienen tamaño desconocido; las inteligentes se pausan hasta conocerlo o desactivar el presupuesto. Las manuales siguen funcionando. Elimina la descarga de tamaño desconocido para quitar la pausa.';
+
+  @override
+  String get smartCapCorrupt =>
+      'No se pudo leer el límite de almacenamiento inteligente guardado, así que las descargas inteligentes están en pausa. Usa los botones − / + para fijar un límite nuevo o desactivarlo. Las manuales siguen funcionando.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'No se pudo leer el presupuesto de descargas guardado, así que las inteligentes están en pausa. Usa los botones − / + para fijar un presupuesto nuevo o desactivarlo. Las manuales siguen funcionando.';
 
   @override
   String get smartLimitsNote =>

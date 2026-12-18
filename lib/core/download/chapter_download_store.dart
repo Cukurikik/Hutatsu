@@ -208,7 +208,30 @@ class ChapterDownloadStore {
   /// deletion after the record is best-effort — an orphan folder
   /// is worth less than a record pointing at deleted files.
   /// False when the box is closed before the record delete.
-  Future<bool> remove(EntityId id) => _serialized(() async {
+  Future<bool> remove(EntityId id) =>
+      _serialized(() => _removeLocked(id));
+
+  /// Like [remove], but only when the row still present is the
+  /// record identified by [createdAt]. The identity check runs
+  /// inside the mutation lock, so it is atomic against a fresh
+  /// re-enqueue's put/putAll: either the fresh row lands first
+  /// and this remove skips it (false), or this remove lands
+  /// first and the fresh row is written after it. A stale
+  /// park/discard owner can therefore never delete a fresh
+  /// attempt's row, however the two interleave (re-review4).
+  Future<bool> removeIfMatches(
+    EntityId id, {
+    required int createdAt,
+  }) =>
+      _serialized(() async {
+        final current = get(id);
+        if (current == null || current.createdAt != createdAt) {
+          return false;
+        }
+        return _removeLocked(id);
+      });
+
+  Future<bool> _removeLocked(EntityId id) async {
     _cache = null;
     _cacheBox = null;
     final box = _openBoxOrNull;
@@ -252,7 +275,7 @@ class ChapterDownloadStore {
       }
     }
     return true;
-  });
+  }
 
   /// The published folder that belongs to this chapter ALONE, or null when it
   /// shares one with other chapters.

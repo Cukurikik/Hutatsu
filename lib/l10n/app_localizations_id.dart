@@ -7366,7 +7366,41 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Sebagian unduhan pintar ukurannya belum diketahui (folder khusus), jadi unduhan pintar baru ditahan sampai ukurannya diketahui.';
+      'Sebagian unduhan pintar ukurannya belum diketahui (folder khusus), jadi unduhan pintar baru ditahan sampai ukurannya diketahui. Hapus unduhan yang ukurannya belum diketahui untuk melepas tahanannya.';
+
+  @override
+  String get smartBudget => 'Budget penyimpanan unduhan';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Semua unduhan: $used dari $budget (sisa $remaining, unduhan manual ikut dihitung)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Semua unduhan: $used (unduhan manual ikut dihitung)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count ukurannya belum diketahui';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Budget unduhan tercapai — unduhan pintar ditahan. Hapus sendiri atau naikkan budget; tidak ada yang dihapus otomatis. Unduhan manual tetap bisa.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Sebagian unduhan ukurannya belum diketahui, jadi unduhan pintar ditahan sampai ukurannya diketahui atau budget dimatikan. Unduhan manual tetap bisa. Hapus unduhan yang ukurannya belum diketahui untuk melepas tahanannya.';
+
+  @override
+  String get smartCapCorrupt =>
+      'Batas penyimpanan pintar tersimpan tidak bisa dibaca, jadi unduhan pintar ditahan. Pakai tombol − / + untuk memasang batas baru atau mematikannya. Unduhan manual tetap bisa.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Budget unduhan tersimpan tidak bisa dibaca, jadi unduhan pintar ditahan. Pakai tombol − / + untuk memasang budget baru atau mematikannya. Unduhan manual tetap bisa.';
 
   @override
   String get smartLimitsNote =>

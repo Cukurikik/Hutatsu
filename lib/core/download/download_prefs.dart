@@ -110,21 +110,54 @@ class DownloadPrefs {
 
   String _smartKey(String name) => profileScopedKey(_profileId, 'smart:$name');
 
+  /// Stored smart-pref readers that fail safe on a corrupt box: a
+  /// value of the wrong type (double/String from a bad write or a
+  /// hand-edited backup) reads as the safe default and never
+  /// crashes. For byte limits the value reads 0 BUT flagged
+  /// corrupt: a corrupt budget/cap must hold smart starts
+  /// explicitly, never silently become "no limit" (fail-open).
+  /// Setting a real value (or off) in settings rewrites the key
+  /// and clears the flag.
+  bool _storedBool(String key, {required bool fallback}) {
+    final v = _box.get(key);
+    return v is bool ? v : fallback;
+  }
+
+  int? _storedInt(String key) {
+    final v = _box.get(key);
+    return v is int ? v : null;
+  }
+
+  ({int bytes, bool corrupt}) _storedBytes(String key) {
+    final raw = _box.get(key);
+    if (raw == null) return (bytes: 0, corrupt: false);
+    if (raw is int && raw >= 0) return (bytes: raw, corrupt: false);
+    // Present but unreadable (wrong type or negative): corrupt.
+    return (bytes: 0, corrupt: true);
+  }
+
   SmartDownloadPrefs get smart {
     if (!Hive.isBoxOpen(boxName)) return const SmartDownloadPrefs();
+    final cap = _storedBytes(_smartKey('capBytes'));
+    final budget = _storedBytes(_smartKey('budgetBytes'));
     return SmartDownloadPrefs(
-      enabled: _box.get(_smartKey('enabled'), defaultValue: false) as bool,
-      count:
-          (_box.get(_smartKey('count')) as int? ?? 3).clamp(
-            SmartDownloadPrefs.countMin,
-            SmartDownloadPrefs.countMax,
-          ),
-      wifiOnly: _box.get(_smartKey('wifiOnly'), defaultValue: true) as bool,
-      capBytes: (_box.get(_smartKey('capBytes')) as int? ?? 0) < 0
-          ? 0
-          : (_box.get(_smartKey('capBytes')) as int? ?? 0),
-      deleteFinished:
-          _box.get(_smartKey('deleteFinished'), defaultValue: false) as bool,
+      enabled: _storedBool(_smartKey('enabled'), fallback: false),
+      count: (_storedInt(_smartKey('count')) ?? 3).clamp(
+        SmartDownloadPrefs.countMin,
+        SmartDownloadPrefs.countMax,
+      ),
+      wifiOnly: _storedBool(_smartKey('wifiOnly'), fallback: true),
+      capBytes: cap.bytes,
+      capCorrupt: cap.corrupt,
+      // Total-storage budget (v2): per profile like the other smart
+      // rules, 0 = no budget. Usage counts every download on the
+      // device; the budget only holds this profile's smart starts.
+      budgetBytes: budget.bytes,
+      budgetCorrupt: budget.corrupt,
+      deleteFinished: _storedBool(
+        _smartKey('deleteFinished'),
+        fallback: false,
+      ),
     );
   }
 
@@ -169,7 +202,16 @@ class DownloadPrefs {
       ),
     );
     await _box.put(_smartKey('wifiOnly'), value.wifiOnly);
-    await _box.put(_smartKey('capBytes'), value.clampedCapBytes);
+    // A corrupt stored limit is left untouched until the user
+    // explicitly sets that limit (the settings steppers clear the
+    // flag): rewriting it as 0 on an unrelated toggle would
+    // silently turn the corrupt limit into "no limit".
+    if (!value.capCorrupt) {
+      await _box.put(_smartKey('capBytes'), value.clampedCapBytes);
+    }
+    if (!value.budgetCorrupt) {
+      await _box.put(_smartKey('budgetBytes'), value.clampedBudgetBytes);
+    }
     await _box.put(_smartKey('deleteFinished'), value.deleteFinished);
   }
 }

@@ -7386,7 +7386,41 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Alcuni download intelligenti hanno dimensione sconosciuta (cartella personalizzata); i nuovi sono in pausa finché non è nota.';
+      'Alcuni download intelligenti hanno dimensione sconosciuta (cartella personalizzata); i nuovi sono in pausa finché non è nota. Elimina il download di dimensione sconosciuta per sbloccare.';
+
+  @override
+  String get smartBudget => 'Budget di archiviazione download';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Tutti i download: $used di $budget ($remaining liberi, anche i manuali contano)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Tutti i download: $used (anche i manuali contano)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count di dimensione sconosciuta';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Budget raggiunto — download intelligenti in pausa. Elimina qualcosa tu stesso o alza il budget; nulla viene eliminato automaticamente. I manuali funzionano ancora.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Alcuni download hanno dimensione sconosciuta; gli intelligenti sono in pausa finché non è nota o il budget viene disattivato. I manuali funzionano ancora. Elimina il download di dimensione sconosciuta per sbloccare.';
+
+  @override
+  String get smartCapCorrupt =>
+      'Il limite di archiviazione intelligente salvato non è leggibile, quindi i download intelligenti sono in pausa. Usa i pulsanti − / + per impostare un nuovo limite o disattivarlo. I manuali funzionano ancora.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Il budget di download salvato non è leggibile, quindi i download intelligenti sono in pausa. Usa i pulsanti − / + per impostare un nuovo budget o disattivarlo. I download manuali funzionano ancora.';
 
   @override
   String get smartLimitsNote =>

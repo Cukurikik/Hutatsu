@@ -7397,7 +7397,41 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Alguns downloads inteligentes têm tamanho desconhecido (pasta personalizada); novos ficam pausados até saber os tamanhos.';
+      'Alguns downloads inteligentes têm tamanho desconhecido (pasta personalizada); novos ficam pausados até saber os tamanhos. Exclua o download de tamanho desconhecido para liberar.';
+
+  @override
+  String get smartBudget => 'Orçamento de armazenamento';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Todos os downloads: $used de $budget ($remaining livres, manuais também contam)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Todos os downloads: $used (manuais também contam)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count de tamanho desconhecido';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Orçamento atingido — downloads inteligentes pausados. Apague algo você mesmo ou aumente o orçamento; nada é apagado automaticamente. Manuais continuam funcionando.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Alguns downloads têm tamanho desconhecido; os inteligentes pausam até saber os tamanhos ou desativar o orçamento. Manuais continuam funcionando. Exclua o download de tamanho desconhecido para liberar.';
+
+  @override
+  String get smartCapCorrupt =>
+      'Não foi possível ler o limite de armazenamento inteligente salvo, então os downloads inteligentes estão pausados. Use os botões − / + para definir um novo limite ou desativá-lo. Manuais continuam funcionando.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Não foi possível ler o orçamento de downloads salvo, então os inteligentes estão pausados. Use os botões − / + para definir um novo orçamento ou desativá-lo. Downloads manuais continuam funcionando.';
 
   @override
   String get smartLimitsNote =>

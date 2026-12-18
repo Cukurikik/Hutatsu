@@ -175,11 +175,22 @@ class SmartDownloadService extends ChangeNotifier {
     required NetworkGate networkGate,
     Clock clock = const SystemClock(),
     bool Function()? workAllowed,
+
+    /// Chapter-store revision listenable (production:
+    /// `ChapterDownloadStore.listenable()`). Chapter records are
+    /// removed/updated through the store without touching either
+    /// engine notifier, so without this subscription deleting a
+    /// chapter (or its bytes becoming known) never released a
+    /// budget/storage hold until some unrelated trigger ran.
+    Listenable? storeRevision,
   }) : _prefs = prefs,
        _profileId = profileId,
        _networkGate = networkGate,
        _clock = clock,
-       _workAllowed = workAllowed;
+       _workAllowed = workAllowed,
+       _storeRevision = storeRevision {
+    _storeRevision?.addListener(handleEngineChange);
+  }
 
   final SmartDownloadHost host;
   final SmartDownloadPrefs Function() _prefs;
@@ -197,6 +208,7 @@ class SmartDownloadService extends ChangeNotifier {
   /// transition, Kids, or incognito. Null (Android / tests)
   /// keeps the existing behaviour.
   final bool Function()? _workAllowed;
+  final Listenable? _storeRevision;
 
   SmartPlan? _lastPlan;
   SmartHoldReason? _lastHold;
@@ -231,6 +243,31 @@ class SmartDownloadService extends ChangeNotifier {
   final Map<String, List<Episode>> _freshBySourceUrl = {};
   final Map<String, SmartItemStatus> _prevStatus = {};
 
+  /// Last observed budget-relevant state per item id, seeded by every
+  /// cycle and engine change. A hold can only release on a change
+  /// this map can see: an item deleted, an unknown size becoming
+  /// known, or recorded bytes dropping — including changes with no
+  /// status transition (a chapter store `remove`, a size measured
+  /// after the fact). Without the cycle seeding, an item that was
+  /// never engine-observed could be deleted and the hold would
+  /// never notice.
+  final Map<String, ({SmartItemStatus status, int bytes, bool unknown})>
+  _prevBudgetState = {};
+
+  void _observeBudgetItems(List<SmartItem> items) {
+    _prevBudgetState
+      ..clear()
+      ..addEntries(
+        items.map(
+          (i) => MapEntry(i.id, (
+            status: i.status,
+            bytes: i.bytes,
+            unknown: smartBudgetSizeUnknown(i),
+          )),
+        ),
+      );
+  }
+
   SmartPlan? get lastPlan => _lastPlan;
   SmartHoldReason? get lastHold => _lastHold;
   SmartDownloadPrefs get prefs => _prefs();
@@ -249,13 +286,27 @@ class SmartDownloadService extends ChangeNotifier {
       if (i.sizeUnknown) {
         unknown++;
       } else {
-        bytes += i.bytes;
+        bytes = smartSaturatingAdd(bytes, i.bytes);
       }
     }
     return (
       poolBytes: bytes,
       poolUnknownCount: unknown,
       capBytes: _prefs().clampedCapBytes,
+    );
+  }
+
+  /// Live total-budget snapshot for the settings label: known bytes
+  /// of ALL downloads occupying disk (manual + smart, every profile;
+  /// done/active plus failed/canceled partials), how many sizes are
+  /// unknown, and this profile's budget.
+  ({int usageBytes, int unknownCount, int budgetBytes})
+  get budgetSnapshot {
+    final usage = smartBudgetUsage(host.items());
+    return (
+      usageBytes: usage.bytes,
+      unknownCount: usage.unknownCount,
+      budgetBytes: _prefs().clampedBudgetBytes,
     );
   }
 
@@ -350,10 +401,12 @@ class SmartDownloadService extends ChangeNotifier {
       return;
     }
     final anchors = host.anchors();
+    final cycleItems = host.items();
+    _observeBudgetItems(cycleItems);
     final plan = planSmartDownloads(
       prefs: prefs,
       activeProfileId: profile,
-      items: host.items(),
+      items: cycleItems,
       shows: const [],
       anchors: anchors,
       network: network,
@@ -363,8 +416,16 @@ class SmartDownloadService extends ChangeNotifier {
     final wifiHeld = prefs.wifiOnly && network != NetworkGateState.wifi;
     _lastHold = wifiHeld
         ? SmartHoldReason.waitingWifi
+        : plan.capCorrupt
+        ? SmartHoldReason.unknownSize
         : plan.storageFull
         ? SmartHoldReason.storageFull
+        : plan.budgetCorrupt
+        ? SmartHoldReason.budgetUnknownSize
+        : plan.budgetExceeded
+        ? SmartHoldReason.budgetExceeded
+        : prefs.clampedBudgetBytes > 0 && plan.budgetUnknownCount > 0
+        ? SmartHoldReason.budgetUnknownSize
         : null;
     notifyListeners();
 
@@ -410,10 +471,19 @@ class SmartDownloadService extends ChangeNotifier {
     }
 
     // Evict in planner order, revalidating each item right before delete.
+    // Only evictions that actually ran may be credited by the enqueue
+    // replan below; a skipped (pinned meanwhile) or failed delete
+    // frees nothing this cycle.
+    final executedEvictIds = <String>{};
     for (final item in plan.evict) {
       if (!stillCandidate(item, needStamp: true)) continue;
       try {
         await host.evict(host.itemById(item.id)!);
+        // Credit only a delete that actually landed: a store remove
+        // that quietly no-ops (box closed) frees nothing.
+        if (host.itemById(item.id) == null) {
+          executedEvictIds.add(item.id);
+        }
       } catch (_) {
         // Delete failed (IO/SAF): skip this item, try the next candidate.
         // No loop, no force.
@@ -439,13 +509,42 @@ class SmartDownloadService extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (plan.storageFull) {
+    // A due smart retry gets one unknown-hold slot in the planner;
+    // the pre-fetch gates below must not return before fetching
+    // when such a retry exists, or an unmeasured partial (its own
+    // or a manual failed/canceled one) would lock smart downloads
+    // forever. Without a due retry every gate stays fail-safe.
+    final hasDueRetry = host.items().any(
+      (i) => smartIsDueRetry(i, activeProfileId: profile, nowMs: _nowMs),
+    );
+    // Corrupt stored limits hold explicitly before any fetch; they
+    // never read as "no limit", and no retry slot bypasses an
+    // unreadable limit.
+    if (_prefs().capCorrupt) {
+      _lastHold = SmartHoldReason.unknownSize;
+      if (!suppressRetryTimer) _scheduleRetryTimer(profile);
+      notifyListeners();
+      return;
+    }
+    if (_prefs().budgetCorrupt) {
+      _lastHold = SmartHoldReason.budgetUnknownSize;
+      if (!suppressRetryTimer) _scheduleRetryTimer(profile);
+      notifyListeners();
+      return;
+    }
+    // Storage-full is re-read from the ACTUAL pool after eviction,
+    // against current prefs: the first plan credited evictions that
+    // may have been skipped or failed, and crediting those phantom
+    // frees here would enqueue past the cap.
+    final currentCap = _prefs().clampedCapBytes;
+    if (currentCap > 0 && poolSnapshot.poolBytes > currentCap) {
       _lastHold = SmartHoldReason.storageFull;
       if (!suppressRetryTimer) _scheduleRetryTimer(profile);
       notifyListeners();
       return;
     }
-    if (prefs.clampedCapBytes > 0 &&
+    if (currentCap > 0 &&
+        !hasDueRetry &&
         host.items().any(
           (i) =>
               i.origin == DownloadOrigin.smart &&
@@ -454,11 +553,31 @@ class SmartDownloadService extends ChangeNotifier {
         )) {
       // Re-read after eviction: an unknown-size candidate evicted above
       // no longer blocks; one still present holds enqueue (never
-      // counted as 0 bytes).
+      // counted as 0 bytes) — unless a due retry may use its one
+      // slot, which the planner decides per item.
       _lastHold = SmartHoldReason.unknownSize;
       if (!suppressRetryTimer) _scheduleRetryTimer(profile);
       notifyListeners();
       return;
+    }
+    // Budget gate before any provider fetch, re-read after eviction
+    // (an evicted unknown/over-budget item no longer blocks) and
+    // against the CURRENT prefs, so lowering the budget mid-cycle
+    // holds the very next start. The budget never deletes anything
+    // and never blocks manual downloads — it only holds smart ones.
+    // A due retry proceeds to the planner, which applies the one
+    // unknown slot / max(partial, estimate) projection per item.
+    final budget = _prefs().clampedBudgetBytes;
+    if (budget > 0 && !hasDueRetry) {
+      final usage = smartBudgetUsage(host.items());
+      if (usage.unknownCount > 0 || usage.bytes >= budget) {
+        _lastHold = usage.unknownCount > 0
+            ? SmartHoldReason.budgetUnknownSize
+            : SmartHoldReason.budgetExceeded;
+        if (!suppressRetryTimer) _scheduleRetryTimer(profile);
+        notifyListeners();
+        return; // engine-change trigger replans when usage drops
+      }
     }
     if (host.manualQueued) {
       _lastHold = SmartHoldReason.manualFirst;
@@ -474,6 +593,10 @@ class SmartDownloadService extends ChangeNotifier {
     // Replan enqueueing on fresh items/prefs. This plan's stamp/evict
     // lists are deliberately NOT executed: stamp/evict already ran
     // above, and an item stamped this cycle must keep its grace cycle.
+    // Its projections therefore credit ONLY the evictions executed
+    // above — never this plan's own evict list, whose grace-cycle /
+    // failed-delete entries freed nothing and must not let the real
+    // total pass the budget (or the cap) on a phantom credit.
     final enqueuePlan = planSmartDownloads(
       prefs: _prefs(),
       activeProfileId: profile,
@@ -482,12 +605,21 @@ class SmartDownloadService extends ChangeNotifier {
       anchors: host.anchors(),
       network: network,
       nowMs: _nowMs,
+      creditedEvictIds: executedEvictIds,
     );
     _lastPlan = enqueuePlan;
     _lastHold = enqueuePlan.waitingWifi
         ? SmartHoldReason.waitingWifi
         : enqueuePlan.storageFull
         ? SmartHoldReason.storageFull
+        : enqueuePlan.holds.values.contains(
+            SmartHoldReason.budgetExceeded,
+          )
+        ? SmartHoldReason.budgetExceeded
+        : enqueuePlan.holds.values.contains(
+            SmartHoldReason.budgetUnknownSize,
+          )
+        ? SmartHoldReason.budgetUnknownSize
         : enqueuePlan.holds.values.contains(SmartHoldReason.unknownSize)
         ? SmartHoldReason.unknownSize
         : null;
@@ -499,6 +631,26 @@ class SmartDownloadService extends ChangeNotifier {
       final entry = byShow.putIfAbsent(e.show.showKey, () => (e.show, []));
       entry.$2.add(e.episode);
     }
+    // Reservations for items already dispatched THIS cycle. The plan
+    // reserved their estimates once, but the world can move between
+    // shows — cap or budget lowered in settings, a big manual
+    // download finishing, an unknown-size item appearing — so every
+    // show's dispatch revalidates BOTH the cap (pool + reservations)
+    // and the budget (usage + reservations) against current prefs,
+    // and holds explicitly (storageFull / unknownSize /
+    // budgetExceeded / budgetUnknownSize) when it no longer fits.
+    // Reservations are recorded even while no limit is set, in case
+    // one is set mid-dispatch. Cap and budget reservations differ
+    // for a retry: the pool will count its full final size, the
+    // budget already counts its partial, so the budget reservation
+    // is max(partial, estimate).
+    var dispatchedCapReservedBytes = 0;
+    var dispatchedBudgetReservedBytes = 0;
+    var dispatchedReservedUnknown = false;
+    var unknownRetrySlotUsed = false;
+    final dispatchedCapEstimateById = <String, int>{};
+    final dispatchedBudgetEstimateById = <String, int>{};
+    SmartHoldReason? dispatchHold;
     for (final (show, episodes) in byShow.values) {
       // Revalidate the world before each show's dispatch.
       if (_stopped || !_prefs().enabled || _profileId() != profile) {
@@ -518,7 +670,7 @@ class SmartDownloadService extends ChangeNotifier {
       // Same verdict as the planner: a record that turned unsupported,
       // exhausted its retries, entered backoff, or belongs to another
       // profile between planning and dispatch is not re-enqueued.
-      final fresh = episodes
+      var fresh = episodes
           .where(
             (ep) => !smartExistingVerdict(
               existing: host.existingFor(show, ep),
@@ -528,6 +680,202 @@ class SmartDownloadService extends ChangeNotifier {
           )
           .toList();
       if (fresh.isEmpty) continue;
+      // Cap + budget revalidation for THIS show, on current
+      // prefs/pool/usage. Items dispatched earlier this cycle are
+      // excluded from pool/usage (their reservations below stand in
+      // for them; an active chapter's partial bytes or a
+      // not-yet-measured video would otherwise read as unknown and
+      // hold every later show), except any size they revealed
+      // beyond their estimate, which is real usage the reservation
+      // did not cover.
+      final dispatchPrefs = _prefs();
+      if (dispatchPrefs.capCorrupt || dispatchPrefs.budgetCorrupt) {
+        // A limit became unreadable mid-dispatch: hold explicitly,
+        // never dispatch as if there were no limit.
+        dispatchHold ??= dispatchPrefs.capCorrupt
+            ? SmartHoldReason.unknownSize
+            : SmartHoldReason.budgetUnknownSize;
+        continue;
+      }
+      final dispatchCap = dispatchPrefs.clampedCapBytes;
+      final dispatchBudget = dispatchPrefs.clampedBudgetBytes;
+      final kept = <Episode>[];
+      // Per-episode reservation figures for the kept items, applied
+      // to the dispatched totals after the enqueue runs.
+      final keptReservations =
+          <
+            Episode,
+            ({int capBytes, int budgetBytes, bool unknown, bool slot})
+          >{};
+      if (dispatchCap > 0 || dispatchBudget > 0) {
+        final currentItems = host.items();
+        final usage = smartBudgetUsage([
+          for (final i in currentItems)
+            if (!dispatchedBudgetEstimateById.containsKey(i.id)) i,
+        ]);
+        var budgetReserved = smartSaturatingAdd(
+          usage.bytes,
+          dispatchedBudgetReservedBytes,
+        );
+        var poolBytes = 0;
+        var poolUnknown = 0;
+        for (final i in currentItems) {
+          if (dispatchedBudgetEstimateById.containsKey(i.id)) continue;
+          if (i.origin == DownloadOrigin.smart &&
+              i.profileId == profile &&
+              i.status == SmartItemStatus.done) {
+            if (i.sizeUnknown) {
+              poolUnknown++;
+            } else {
+              poolBytes = smartSaturatingAdd(poolBytes, i.bytes);
+            }
+          }
+        }
+        var capReserved = smartSaturatingAdd(
+          poolBytes,
+          dispatchedCapReservedBytes,
+        );
+        for (final i in currentItems) {
+          final budgetEstimate = dispatchedBudgetEstimateById[i.id];
+          if (budgetEstimate != null && i.bytes > budgetEstimate) {
+            budgetReserved = smartSaturatingAdd(
+              budgetReserved,
+              i.bytes - budgetEstimate,
+            );
+          }
+          final capEstimate = dispatchedCapEstimateById[i.id];
+          if (capEstimate != null && i.bytes > capEstimate) {
+            capReserved = smartSaturatingAdd(
+              capReserved,
+              i.bytes - capEstimate,
+            );
+          }
+        }
+        var reservedUnknown = dispatchedReservedUnknown;
+        for (final ep in fresh) {
+          final existing = host.existingFor(show, ep);
+          final isRetry =
+              existing != null &&
+              smartIsDueRetry(
+                existing,
+                activeProfileId: profile,
+                nowMs: _nowMs,
+              );
+          final estimate = show.estimatedBytesByEpisodeId[ep.id];
+          final partialBytes = isRetry && existing.bytes > 0
+              ? existing.bytes
+              : 0;
+          final budgetAdditional = estimate != null && estimate > 0
+              ? (estimate > partialBytes ? estimate - partialBytes : 0)
+              : null;
+          final capUnknownBlocked = dispatchCap > 0 && poolUnknown > 0;
+          final budgetUnknownBlocked =
+              dispatchBudget > 0 &&
+              (usage.unknownCount > 0 || reservedUnknown);
+          var useUnknownSlot = false;
+          if (capUnknownBlocked || budgetUnknownBlocked) {
+            // Same one due-retry slot as the planner, revalidated
+            // on the dispatch-time world.
+            final canUseSlot =
+                isRetry &&
+                !unknownRetrySlotUsed &&
+                !reservedUnknown &&
+                (dispatchBudget <= 0 ||
+                    budgetReserved < dispatchBudget ||
+                    budgetAdditional == 0) &&
+                (dispatchCap <= 0 || capReserved <= dispatchCap);
+            if (!canUseSlot) {
+              dispatchHold ??= capUnknownBlocked
+                  ? SmartHoldReason.unknownSize
+                  : SmartHoldReason.budgetUnknownSize;
+              continue;
+            }
+            useUnknownSlot = true;
+          }
+          if (dispatchCap > 0 &&
+              (capReserved > dispatchCap ||
+                  (estimate != null &&
+                      estimate > 0 &&
+                      smartProjectionExceeds(
+                        reservedBytes: capReserved,
+                        estimateBytes: estimate,
+                        limitBytes: dispatchCap,
+                      )))) {
+            // Cap lowered mid-dispatch (or the pool grew): this
+            // show no longer fits the smart pool. Explicit hold,
+            // a smaller later show may still fit.
+            dispatchHold = SmartHoldReason.storageFull;
+            continue;
+          }
+          if (dispatchBudget > 0 &&
+              (budgetAdditional == null
+                  ? budgetReserved >= dispatchBudget
+                  : budgetAdditional > 0 &&
+                        smartProjectionExceeds(
+                          reservedBytes: budgetReserved,
+                          estimateBytes: budgetAdditional,
+                          limitBytes: dispatchBudget,
+                        ))) {
+            dispatchHold = SmartHoldReason.budgetExceeded;
+            continue;
+          }
+          kept.add(ep);
+          final capBytes = estimate != null && estimate > 0 ? estimate : 0;
+          // Budget reservation for a dispatched retry replaces its
+          // partial in usage, so it is max(partial, estimate);
+          // with no estimate the measured partial is the floor.
+          final budgetBytes = budgetAdditional == null
+              ? partialBytes
+              : partialBytes + budgetAdditional;
+          keptReservations[ep] = (
+            capBytes: capBytes,
+            budgetBytes: budgetBytes,
+            unknown: estimate == null || estimate <= 0,
+            slot: useUnknownSlot,
+          );
+          capReserved = smartSaturatingAdd(capReserved, capBytes);
+          if (budgetAdditional != null && budgetAdditional > 0) {
+            budgetReserved = smartSaturatingAdd(
+              budgetReserved,
+              budgetAdditional,
+            );
+          }
+          if (useUnknownSlot) {
+            unknownRetrySlotUsed = true;
+            if (dispatchBudget > 0) reservedUnknown = true;
+          } else if (dispatchBudget > 0 &&
+              (estimate == null || estimate <= 0)) {
+            reservedUnknown = true;
+          }
+        }
+        fresh = kept;
+        if (fresh.isEmpty) continue; // a smaller later show may fit
+      } else {
+        // No limit set at dispatch time: still record reservations
+        // in case one is set before the next show.
+        for (final ep in fresh) {
+          final existing = host.existingFor(show, ep);
+          final isRetry =
+              existing != null &&
+              smartIsDueRetry(
+                existing,
+                activeProfileId: profile,
+                nowMs: _nowMs,
+              );
+          final estimate = show.estimatedBytesByEpisodeId[ep.id];
+          final partialBytes = isRetry && existing.bytes > 0
+              ? existing.bytes
+              : 0;
+          keptReservations[ep] = (
+            capBytes: estimate != null && estimate > 0 ? estimate : 0,
+            budgetBytes: estimate != null && estimate > 0
+                ? (estimate > partialBytes ? estimate : partialBytes)
+                : partialBytes,
+            unknown: estimate == null || estimate <= 0,
+            slot: false,
+          );
+        }
+      }
       try {
         if (show.isChapter) {
           await host.enqueueChapters(show, fresh, profile);
@@ -536,9 +884,44 @@ class SmartDownloadService extends ChangeNotifier {
         }
       } catch (_) {
         // Enqueue failure is recorded by the engine as a failed record;
-        // the failure transition schedules the bounded retry.
+        // the failure transition schedules the bounded retry. The
+        // reservation below still counts this cycle: a partial may
+        // already be on disk.
+      }
+      for (final ep in fresh) {
+        final reservation = keptReservations[ep];
+        if (reservation == null) continue;
+        dispatchedCapReservedBytes = smartSaturatingAdd(
+          dispatchedCapReservedBytes,
+          reservation.capBytes,
+        );
+        dispatchedBudgetReservedBytes = smartSaturatingAdd(
+          dispatchedBudgetReservedBytes,
+          reservation.budgetBytes,
+        );
+        // Record the unknown reservation even when THIS show
+        // dispatched with no budget set: a budget installed
+        // before the next show must still see it and hold the
+        // rest, or every unknown-estimate show starts under a
+        // budget that was meant to fail safe on unknown sizes.
+        if (reservation.slot || reservation.unknown) {
+          dispatchedReservedUnknown = true;
+        }
+        if (reservation.slot) unknownRetrySlotUsed = true;
+        final dispatched = host.existingFor(show, ep);
+        if (dispatched != null) {
+          dispatchedCapEstimateById[dispatched.id] = reservation.capBytes;
+          dispatchedBudgetEstimateById[dispatched.id] =
+              reservation.budgetBytes;
+        }
       }
     }
+    if (dispatchHold != null) {
+      // A show held at dispatch is the honest final label, even if a
+      // smaller later show still dispatched.
+      _lastHold = dispatchHold;
+    }
+    _observeBudgetItems(host.items());
     if (!suppressRetryTimer) _scheduleRetryTimer(profile);
     notifyListeners();
   }
@@ -619,6 +1002,7 @@ class SmartDownloadService extends ChangeNotifier {
   void onProfileChanged() {
     _freshBySourceUrl.clear();
     _prevStatus.clear();
+    _prevBudgetState.clear();
     unawaited(_triggerRunOnce());
   }
 
@@ -636,9 +1020,44 @@ class SmartDownloadService extends ChangeNotifier {
   void handleEngineChange() {
     var replan = false;
     final profile = _profileId();
-    for (final item in host.items()) {
+    final items = host.items();
+    // A budget/storage hold depends on EVERY download (manual
+    // included): any item finishing/failing or being deleted can
+    // free or reveal room, so it replans. So can a change with NO
+    // status transition — a chapter deleted through the store
+    // (revision listenable), an unknown size becoming known, or
+    // recorded bytes dropping. Progress-only notifies (same status,
+    // bytes only growing, still unknown) do not: they cannot
+    // release a hold and must not spin cycles per progress tick.
+    final usageHeld =
+        _lastHold == SmartHoldReason.budgetExceeded ||
+        _lastHold == SmartHoldReason.budgetUnknownSize ||
+        _lastHold == SmartHoldReason.storageFull ||
+        _lastHold == SmartHoldReason.unknownSize;
+    final currentIds = {for (final i in items) i.id};
+    if (usageHeld &&
+        _prevBudgetState.keys.any((id) => !currentIds.contains(id))) {
+      replan = true; // something was deleted: usage may have dropped
+    }
+    if (usageHeld) {
+      for (final item in items) {
+        final prev = _prevBudgetState[item.id];
+        if (prev == null) continue;
+        final unknown = smartBudgetSizeUnknown(item);
+        if (prev.unknown != unknown || item.bytes < prev.bytes) {
+          replan = true; // size revealed / usage dropped, same status
+          break;
+        }
+      }
+    }
+    _observeBudgetItems(items);
+    _prevStatus.removeWhere((id, _) => !currentIds.contains(id));
+    for (final item in items) {
       final prev = _prevStatus[item.id];
       _prevStatus[item.id] = item.status;
+      if (usageHeld && prev != null && prev != item.status) {
+        replan = true; // manual/other-profile transitions count too
+      }
       if (item.origin != DownloadOrigin.smart) continue;
       // Another profile's bookkeeping is not this profile's to change:
       // its failures are recorded when that profile is active.
@@ -697,8 +1116,28 @@ class SmartDownloadService extends ChangeNotifier {
   @override
   void dispose() {
     _retryTimer?.cancel();
+    _storeRevision?.removeListener(handleEngineChange);
     super.dispose();
   }
+}
+
+/// Measured partial bytes a failed/canceled video record left on
+/// disk: recorded progress × expected total, clamped to the total,
+/// or the figure captured at cancel time ([DownloadRecord.partialBytes],
+/// since cancel resets progress). 0 when neither figure exists
+/// (HLS/torrent with no known total, a resolve failure) — the
+/// budget gate reads that 0 as UNKNOWN, never as free space; the
+/// planner's one due-retry slot keeps it from locking smart
+/// downloads forever.
+int smartVideoPartialBytes(DownloadRecord r) {
+  var partial = r.partialBytes > 0 ? r.partialBytes : 0;
+  if (r.bytesTotal > 0 && r.progress > 0) {
+    final fraction = r.progress > 1 ? 1.0 : r.progress;
+    final measured = (r.bytesTotal * fraction).round();
+    final clamped = measured > r.bytesTotal ? r.bytesTotal : measured;
+    if (clamped > partial) partial = clamped;
+  }
+  return partial;
 }
 
 /// Production [SmartDownloadHost] over the real engines and histories.
@@ -742,7 +1181,14 @@ class EngineSmartDownloadHost implements SmartDownloadHost {
     profileId: r.profileId,
     pinned: r.pinned,
     status: _videoStatus(r.status),
-    bytes: r.bytesTotal,
+    // Failed/canceled: the partial MP4 on disk, measured from the
+    // recorded progress — not the expected total, and not 0/free
+    // when it cannot be measured (0 = unknown to the budget gate).
+    bytes: switch (r.status) {
+      DownloadStatus.failed ||
+      DownloadStatus.canceled => smartVideoPartialBytes(r),
+      _ => r.bytesTotal,
+    },
     createdAt: r.createdAt,
     sourceId: r.sourceId,
     showId: r.showId,
@@ -1133,6 +1579,11 @@ SmartDownloadService buildSmartDownloadService({
     profileId: () => profileId(),
     networkGate: networkGate ?? PlatformNetworkGate(),
     workAllowed: workAllowed,
+    // Chapter add/update/delete through the store (including the
+    // user deleting a chapter) must reach the service: neither
+    // engine notifier fires for a store-only remove, and a budget
+    // hold would otherwise never release.
+    storeRevision: chapterStore.listenable(),
   );
   manager.addListener(service.handleEngineChange);
   chapterDownloader.addListener(service.handleEngineChange);

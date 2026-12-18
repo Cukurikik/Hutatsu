@@ -12739,8 +12739,56 @@ abstract class AppLocalizations {
   /// No description provided for @smartUnknownSize.
   ///
   /// In en, this message translates to:
-  /// **'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known.'**
+  /// **'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known. Delete the unknown-size download to clear the hold.'**
   String get smartUnknownSize;
+
+  /// No description provided for @smartBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Download storage budget'**
+  String get smartBudget;
+
+  /// No description provided for @smartBudgetUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'All downloads: {used} of {budget} ({remaining} left, manual downloads count too)'**
+  String smartBudgetUsage(String used, String budget, String remaining);
+
+  /// No description provided for @smartBudgetUsageNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'All downloads: {used} (manual downloads count too)'**
+  String smartBudgetUsageNoLimit(String used);
+
+  /// No description provided for @smartBudgetUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} with unknown size'**
+  String smartBudgetUnknown(int count);
+
+  /// No description provided for @smartBudgetExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Download budget reached — smart downloads are held. Delete something yourself or raise the budget; nothing is deleted automatically. Manual downloads still work.'**
+  String get smartBudgetExceeded;
+
+  /// No description provided for @smartBudgetUnknownSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work. Delete the unknown-size download to clear the hold.'**
+  String get smartBudgetUnknownSize;
+
+  /// No description provided for @smartCapCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved smart storage limit could not be read, so smart downloads are held. Use the − / + buttons to set a new limit or turn it off. Manual downloads still work.'**
+  String get smartCapCorrupt;
+
+  /// No description provided for @smartBudgetCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved download budget could not be read, so smart downloads are held. Use the − / + buttons to set a new budget or turn it off. Manual downloads still work.'**
+  String get smartBudgetCorrupt;
 
   /// No description provided for @smartLimitsNote.
   ///
