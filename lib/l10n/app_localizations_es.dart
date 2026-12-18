@@ -9737,4 +9737,164 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get managedExtConfirmInstallTitle =>
       '¿Instalar extensión no verificada?';
+
+  @override
+  String get backupKidsClosed =>
+      'La exportación y la restauración de copias de seguridad están cerradas en un perfil infantil.';
+
+  @override
+  String get backupIncognitoClosed =>
+      'Desactiva el modo incógnito para exportar o restaurar una copia de seguridad.';
+
+  @override
+  String get backupProfileStillLoading =>
+      'Tu perfil aún se está cargando. Inténtalo de nuevo en un momento.';
+
+  @override
+  String get backupWrongPasswordOrChanged =>
+      'Contraseña incorrecta, o el archivo de copia de seguridad fue modificado. No se restauró nada.';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored =>
+      'La huella no coincidió. No se restauró nada.';
+
+  @override
+  String get backupContainsCredentialFieldsRefused =>
+      'La copia de seguridad contiene campos de credenciales y fue rechazada.';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed =>
+      'Esa copia de seguridad cifrada no se pudo usar. No se cambió nada.';
+
+  @override
+  String get encryptedBackupSavedTitle => 'Copia de seguridad cifrada guardada';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      'Guarda esta huella SHA-256 con el archivo. Al restaurar se te pedirá que la escribas exactamente.';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Se excluyeron $count campos de credenciales de la copia de seguridad.',
+      one: 'Se excluyó $count campo de credenciales de la copia de seguridad.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged =>
+      'No se pudo guardar la copia de seguridad. Tus datos actuales no cambiaron.';
+
+  @override
+  String get saveLegacyPlaintextTitle =>
+      '¿Guardar copia de seguridad antigua en texto plano?';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      'Este archivo NO está cifrado: cualquiera que lo obtenga puede leer tus fuentes, lista y ajustes. Usa la copia de seguridad cifrada salvo que necesites el formato antiguo.';
+
+  @override
+  String get savePlaintextLabel => 'Guardar en texto plano';
+
+  @override
+  String get restoreLegacyPlaintextTitle =>
+      '¿Restaurar copia de seguridad antigua en texto plano?';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      'Este es un archivo de copia de seguridad antiguo sin cifrar. Restáuralo solo si lo creaste tú y confías en su origen.';
+
+  @override
+  String get restoreLabel => 'Restaurar';
+
+  @override
+  String get createBackupSection => 'Crear una copia de seguridad';
+
+  @override
+  String get saveEncryptedBackupFile =>
+      'Guardar archivo de copia de seguridad cifrada';
+
+  @override
+  String get saveEncryptedBackupSubtitle =>
+      'Archivo protegido con contraseña y huella SHA-256 para verificar al restaurar';
+
+  @override
+  String get saveLegacyPlaintextFile =>
+      'Guardar archivo antiguo en texto plano';
+
+  @override
+  String get saveLegacyPlaintextSubtitle =>
+      'Formato antiguo sin cifrar: cualquiera con el archivo puede leerlo';
+
+  @override
+  String get restoreBackupSection => 'Restaurar una copia de seguridad';
+
+  @override
+  String get passwordsDoNotMatch => 'Las contraseñas no coinciden.';
+
+  @override
+  String get encryptedBackupPasswordTitle =>
+      'Contraseña de la copia de seguridad cifrada';
+
+  @override
+  String get unlockEncryptedBackupTitle =>
+      'Desbloquear copia de seguridad cifrada';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      'Esta contraseña cifra todo el archivo de copia de seguridad. Hutatsu no la guarda y no puede recuperarla: sin ella la copia no se puede restaurar.';
+
+  @override
+  String get unlockEncryptedBackupBody =>
+      'Introduce la contraseña usada cuando se guardó esta copia de seguridad cifrada. Aún no se restaura nada.';
+
+  @override
+  String get confirmPasswordLabel => 'Confirmar contraseña';
+
+  @override
+  String get backupPinMismatchError =>
+      'Eso no coincide con la huella de la copia de seguridad. No se restauró nada.';
+
+  @override
+  String get backupPinFieldLabel => 'Escribe la huella SHA-256 para aplicar';
+
+  @override
+  String get confirmEncryptedBackupTitle =>
+      'Confirmar copia de seguridad cifrada';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      'La copia de seguridad se descifró pero NO se aplicó. Compara esta huella SHA-256 con la mostrada cuando se creó la copia y luego escríbela exactamente para restaurar.';
+
+  @override
+  String get protectAddonBackupTitle =>
+      'Proteger copia de seguridad de complementos';
+
+  @override
+  String get unlockAddonBackupTitle =>
+      'Desbloquear copia de seguridad de complementos';
+
+  @override
+  String get protectAddonBackupBody =>
+      'Las URL de complementos pueden contener tokens privados de la cuenta. Guarda esta contraseña para restaurarlos en otro dispositivo.';
+
+  @override
+  String get unlockAddonBackupBody =>
+      'Introduce la contraseña usada cuando se guardó esta copia de seguridad.';
+
+  @override
+  String get backupFormatNotHutatsu =>
+      'Esta no es una copia de seguridad de Hutatsu.';
+
+  @override
+  String get backupFormatNewerVersion =>
+      'Creada por una versión más nueva de Hutatsu.';
+
+  @override
+  String get backupFormatAddonUnsupported =>
+      'Esta compilación no puede restaurar la copia de seguridad de complementos.';
 }

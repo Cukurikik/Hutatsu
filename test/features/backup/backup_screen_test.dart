@@ -17,6 +17,7 @@ import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/backup/backup_screen.dart';
+import 'package:hutatsu/l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -111,7 +112,9 @@ void main() {
 
       // Four action buttons (SettingsTile labels).
       expect(find.text('Back up to cloud'), findsOneWidget);
-      expect(find.text('Save to a file'), findsOneWidget);
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l10n.saveEncryptedBackupFile), findsOneWidget);
+      expect(find.text(l10n.saveLegacyPlaintextFile), findsOneWidget);
       expect(find.text('Restore from cloud'), findsOneWidget);
       expect(find.text('Restore from a file'), findsOneWidget);
     },

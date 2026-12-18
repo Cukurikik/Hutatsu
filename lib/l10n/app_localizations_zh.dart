@@ -9367,6 +9367,140 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get managedExtConfirmInstallTitle => '安装未经验证的扩展？';
+
+  @override
+  String get backupKidsClosed => '儿童资料中无法导出和恢复备份。';
+
+  @override
+  String get backupIncognitoClosed => '请关闭无痕模式以导出或恢复备份。';
+
+  @override
+  String get backupProfileStillLoading => '你的资料仍在加载中。请稍后再试。';
+
+  @override
+  String get backupWrongPasswordOrChanged => '密码错误，或备份文件已被更改。未恢复任何内容。';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored => '指纹不匹配。未恢复任何内容。';
+
+  @override
+  String get backupContainsCredentialFieldsRefused => '该备份包含凭据字段，已被拒绝。';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed => '无法使用该加密备份。未更改任何内容。';
+
+  @override
+  String get encryptedBackupSavedTitle => '加密备份已保存';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      '请将此 SHA-256 指纹与文件一起保存。恢复时会要求你准确输入它。';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已从备份中排除 $count 个凭据字段。',
+      one: '已从备份中排除 $count 个凭据字段。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged => '无法保存备份。你当前的数据未更改。';
+
+  @override
+  String get saveLegacyPlaintextTitle => '保存旧版明文备份？';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      '此文件未加密：任何获得它的人都可以读取你的来源、列表和设置。除非你需要旧格式，否则请使用加密备份。';
+
+  @override
+  String get savePlaintextLabel => '保存明文';
+
+  @override
+  String get restoreLegacyPlaintextTitle => '恢复旧版明文备份？';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      '这是一个未加密的旧备份文件。仅当你亲自创建它并信任其来源时才恢复它。';
+
+  @override
+  String get restoreLabel => '恢复';
+
+  @override
+  String get createBackupSection => '创建备份';
+
+  @override
+  String get saveEncryptedBackupFile => '保存加密备份文件';
+
+  @override
+  String get saveEncryptedBackupSubtitle => '受密码保护的文件，带有用于恢复时验证的 SHA-256 指纹';
+
+  @override
+  String get saveLegacyPlaintextFile => '保存旧版明文文件';
+
+  @override
+  String get saveLegacyPlaintextSubtitle => '未加密的旧格式——任何拥有该文件的人都可以读取它';
+
+  @override
+  String get restoreBackupSection => '恢复备份';
+
+  @override
+  String get passwordsDoNotMatch => '两次输入的密码不一致。';
+
+  @override
+  String get encryptedBackupPasswordTitle => '加密备份密码';
+
+  @override
+  String get unlockEncryptedBackupTitle => '解锁加密备份';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      '此密码会加密整个备份文件。Hutatsu 不会存储它，也无法找回它——没有它就无法恢复备份。';
+
+  @override
+  String get unlockEncryptedBackupBody => '输入保存此加密备份时使用的密码。尚未恢复任何内容。';
+
+  @override
+  String get confirmPasswordLabel => '确认密码';
+
+  @override
+  String get backupPinMismatchError => '这与备份指纹不匹配。未恢复任何内容。';
+
+  @override
+  String get backupPinFieldLabel => '输入 SHA-256 指纹以应用';
+
+  @override
+  String get confirmEncryptedBackupTitle => '确认加密备份';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      '备份已解密但尚未应用。请将此 SHA-256 指纹与创建备份时显示的指纹核对，然后准确输入它以恢复。';
+
+  @override
+  String get protectAddonBackupTitle => '保护插件备份';
+
+  @override
+  String get unlockAddonBackupTitle => '解锁插件备份';
+
+  @override
+  String get protectAddonBackupBody =>
+      '插件 URL 可能包含私人帐户令牌。请保存此密码，以便在另一台设备上恢复它们。';
+
+  @override
+  String get unlockAddonBackupBody => '输入保存此备份时使用的密码。';
+
+  @override
+  String get backupFormatNotHutatsu => '这不是 Hutatsu 备份。';
+
+  @override
+  String get backupFormatNewerVersion => '由更新版本的 Hutatsu 创建。';
+
+  @override
+  String get backupFormatAddonUnsupported => '此版本无法恢复插件备份。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -17342,4 +17476,138 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get managedExtConfirmInstallTitle => '安裝未驗證的擴充功能？';
+
+  @override
+  String get backupKidsClosed => '兒童設定檔中無法匯出和還原備份。';
+
+  @override
+  String get backupIncognitoClosed => '請關閉無痕模式以匯出或還原備份。';
+
+  @override
+  String get backupProfileStillLoading => '你的設定檔仍在載入中。請稍後再試。';
+
+  @override
+  String get backupWrongPasswordOrChanged => '密碼錯誤，或備份檔案已被變更。未還原任何內容。';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored => '指紋不相符。未還原任何內容。';
+
+  @override
+  String get backupContainsCredentialFieldsRefused => '該備份包含憑證欄位，已被拒絕。';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed => '無法使用該加密備份。未變更任何內容。';
+
+  @override
+  String get encryptedBackupSavedTitle => '加密備份已儲存';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      '請將此 SHA-256 指紋與檔案一起保存。還原時會要求你準確輸入它。';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已從備份中排除 $count 個憑證欄位。',
+      one: '已從備份中排除 $count 個憑證欄位。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged => '無法儲存備份。你目前的資料未變更。';
+
+  @override
+  String get saveLegacyPlaintextTitle => '儲存舊版明文備份？';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      '此檔案未加密：任何取得它的人都可以讀取你的來源、清單和設定。除非你需要舊格式，否則請使用加密備份。';
+
+  @override
+  String get savePlaintextLabel => '儲存明文';
+
+  @override
+  String get restoreLegacyPlaintextTitle => '還原舊版明文備份？';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      '這是一個未加密的舊備份檔案。僅當你親自建立它並信任其來源時才還原它。';
+
+  @override
+  String get restoreLabel => '還原';
+
+  @override
+  String get createBackupSection => '建立備份';
+
+  @override
+  String get saveEncryptedBackupFile => '儲存加密備份檔案';
+
+  @override
+  String get saveEncryptedBackupSubtitle => '受密碼保護的檔案，帶有供還原時驗證的 SHA-256 指紋';
+
+  @override
+  String get saveLegacyPlaintextFile => '儲存舊版明文檔案';
+
+  @override
+  String get saveLegacyPlaintextSubtitle => '未加密的舊格式——任何擁有該檔案的人都可以讀取它';
+
+  @override
+  String get restoreBackupSection => '還原備份';
+
+  @override
+  String get passwordsDoNotMatch => '兩次輸入的密碼不一致。';
+
+  @override
+  String get encryptedBackupPasswordTitle => '加密備份密碼';
+
+  @override
+  String get unlockEncryptedBackupTitle => '解鎖加密備份';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      '此密碼會加密整個備份檔案。Hutatsu 不會儲存它，也無法找回它——沒有它就無法還原備份。';
+
+  @override
+  String get unlockEncryptedBackupBody => '輸入儲存此加密備份時使用的密碼。尚未還原任何內容。';
+
+  @override
+  String get confirmPasswordLabel => '確認密碼';
+
+  @override
+  String get backupPinMismatchError => '這與備份指紋不相符。未還原任何內容。';
+
+  @override
+  String get backupPinFieldLabel => '輸入 SHA-256 指紋以套用';
+
+  @override
+  String get confirmEncryptedBackupTitle => '確認加密備份';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      '備份已解密但尚未套用。請將此 SHA-256 指紋與建立備份時顯示的指紋核對，然後準確輸入它以還原。';
+
+  @override
+  String get protectAddonBackupTitle => '保護外掛備份';
+
+  @override
+  String get unlockAddonBackupTitle => '解鎖外掛備份';
+
+  @override
+  String get protectAddonBackupBody =>
+      '外掛 URL 可能包含私人帳戶權杖。請保存此密碼，以便在另一台裝置上還原它們。';
+
+  @override
+  String get unlockAddonBackupBody => '輸入儲存此備份時使用的密碼。';
+
+  @override
+  String get backupFormatNotHutatsu => '這不是 Hutatsu 備份。';
+
+  @override
+  String get backupFormatNewerVersion => '由更新版本的 Hutatsu 建立。';
+
+  @override
+  String get backupFormatAddonUnsupported => '此版本無法還原外掛備份。';
 }

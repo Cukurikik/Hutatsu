@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:background_downloader/background_downloader.dart';
 import 'package:file_picker/file_picker.dart';
@@ -11,14 +12,16 @@ import '../platform/app_paths.dart';
 
 // ── Pure helpers (tested) ─────────────────────────────────────────────────────
 
-/// Returns a file name like `hutatsu-backup-20260702-0905.json`.
-String backupFileName(DateTime now) {
+/// Returns a file name like `hutatsu-backup-20260702-0905.json`, or
+/// `hutatsu-backup-20260702-0905-encrypted.json` for an encrypted
+/// envelope — still `.json` so pickers and the TV local scan list it.
+String backupFileName(DateTime now, {bool encrypted = false}) {
   final y  = now.year.toString().padLeft(4, '0');
   final mo = now.month.toString().padLeft(2, '0');
   final d  = now.day.toString().padLeft(2, '0');
   final h  = now.hour.toString().padLeft(2, '0');
   final mi = now.minute.toString().padLeft(2, '0');
-  return 'hutatsu-backup-$y$mo$d-$h$mi.json';
+  return 'hutatsu-backup-$y$mo$d-$h$mi${encrypted ? '-encrypted' : ''}.json';
 }
 
 /// Decodes [raw] as JSON and asserts it is a JSON object.
@@ -46,11 +49,33 @@ class BackupFile {
   Future<String?> export(
     Map<String, dynamic> payload, {
     bool keepLocalCopy = false,
+  }) =>
+      _saveBytes(
+        backupFileName(DateTime.now()),
+        utf8.encode(jsonEncode(payload)),
+        keepLocalCopy: keepLocalCopy,
+      );
+
+  /// Saves exact encrypted-envelope [bytes] (never re-encoded, so the
+  /// SHA-256 pin shown to the user matches the file byte for byte).
+  Future<String?> exportEncrypted(
+    Uint8List bytes, {
+    bool keepLocalCopy = false,
+  }) =>
+      _saveBytes(
+        backupFileName(DateTime.now(), encrypted: true),
+        bytes,
+        keepLocalCopy: keepLocalCopy,
+      );
+
+  Future<String?> _saveBytes(
+    String name,
+    List<int> bytes, {
+    bool keepLocalCopy = false,
   }) async {
-    final name    = backupFileName(DateTime.now());
     final tmpDir  = await getTemporaryDirectory();
     final file    = File('${tmpDir.path}/$name');
-    await file.writeAsString(jsonEncode(payload));
+    await file.writeAsBytes(bytes, flush: true);
 
     // TV boxes usually have no document-picker UI, so restore-from-file can't
     // browse public Downloads. Keep an app-private, always-readable copy (no
@@ -126,6 +151,9 @@ class BackupFile {
   Future<Map<String, dynamic>> readBackup(File file) async =>
       parseBackupJson(await file.readAsString());
 
+  /// Exact bytes of a backup [file] (encrypted envelope or legacy).
+  Future<Uint8List> readBackupBytes(File file) => file.readAsBytes();
+
   /// Opens the system file picker (JSON filter), reads the chosen file, and
   /// returns the parsed map. Returns `null` if the user cancels.
   Future<Map<String, dynamic>?> import() async {
@@ -145,5 +173,16 @@ class BackupFile {
       content = utf8.decode(await picked.readAsBytes());
     }
     return parseBackupJson(content);
+  }
+
+  /// Like [import] but returns the exact picked bytes, so the caller
+  /// can route an encrypted envelope vs a legacy plaintext backup
+  /// without re-encoding (the SHA-256 pin must match the file).
+  /// Returns `null` if the user cancels.
+  Future<Uint8List?> importRaw() async {
+    final picked = await FilePicker.pickFile();
+    if (picked == null) return null;
+    if (picked.path != null) return File(picked.path!).readAsBytes();
+    return picked.readAsBytes();
   }
 }

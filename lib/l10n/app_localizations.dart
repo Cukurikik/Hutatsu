@@ -16706,6 +16706,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Install unverified extension?'**
   String get managedExtConfirmInstallTitle;
+
+  /// No description provided for @backupKidsClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup export and restore are closed on a Kids profile.'**
+  String get backupKidsClosed;
+
+  /// No description provided for @backupIncognitoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off incognito to export or restore a backup.'**
+  String get backupIncognitoClosed;
+
+  /// No description provided for @backupProfileStillLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile is still loading. Try again in a moment.'**
+  String get backupProfileStillLoading;
+
+  /// No description provided for @backupWrongPasswordOrChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password, or the backup file was changed. Nothing was restored.'**
+  String get backupWrongPasswordOrChanged;
+
+  /// No description provided for @backupFingerprintMismatchNothingRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'The fingerprint did not match. Nothing was restored.'**
+  String get backupFingerprintMismatchNothingRestored;
+
+  /// No description provided for @backupContainsCredentialFieldsRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup contains credential fields and was refused.'**
+  String get backupContainsCredentialFieldsRefused;
+
+  /// No description provided for @backupEncryptedCouldNotBeUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'That encrypted backup could not be used. Nothing was changed.'**
+  String get backupEncryptedCouldNotBeUsed;
+
+  /// No description provided for @encryptedBackupSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup saved'**
+  String get encryptedBackupSavedTitle;
+
+  /// No description provided for @encryptedBackupKeepFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this SHA-256 fingerprint with the file. Restoring will ask you to type it exactly.'**
+  String get encryptedBackupKeepFingerprint;
+
+  /// No description provided for @backupCredentialFieldsExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} credential field was excluded from the backup.} other {{count} credential fields were excluded from the backup.}}'**
+  String backupCredentialFieldsExcluded(int count);
+
+  /// No description provided for @backupCouldNotSaveUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the backup. Your current data is unchanged.'**
+  String get backupCouldNotSaveUnchanged;
+
+  /// No description provided for @saveLegacyPlaintextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save legacy plaintext backup?'**
+  String get saveLegacyPlaintextTitle;
+
+  /// No description provided for @saveLegacyPlaintextWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is NOT encrypted: anyone who gets it can read your sources, list and settings. Use the encrypted backup unless you need the old format.'**
+  String get saveLegacyPlaintextWarning;
+
+  /// No description provided for @savePlaintextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Save plaintext'**
+  String get savePlaintextLabel;
+
+  /// No description provided for @restoreLegacyPlaintextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore legacy plaintext backup?'**
+  String get restoreLegacyPlaintextTitle;
+
+  /// No description provided for @restoreLegacyPlaintextWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an old unencrypted backup file. Only restore it if you created it yourself and trust where it came from.'**
+  String get restoreLegacyPlaintextWarning;
+
+  /// No description provided for @restoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreLabel;
+
+  /// No description provided for @createBackupSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a backup'**
+  String get createBackupSection;
+
+  /// No description provided for @saveEncryptedBackupFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save encrypted backup file'**
+  String get saveEncryptedBackupFile;
+
+  /// No description provided for @saveEncryptedBackupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password-protected file with a SHA-256 fingerprint to verify on restore'**
+  String get saveEncryptedBackupSubtitle;
+
+  /// No description provided for @saveLegacyPlaintextFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save legacy plaintext file'**
+  String get saveLegacyPlaintextFile;
+
+  /// No description provided for @saveLegacyPlaintextSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Old unencrypted format — anyone with the file can read it'**
+  String get saveLegacyPlaintextSubtitle;
+
+  /// No description provided for @restoreBackupSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get restoreBackupSection;
+
+  /// No description provided for @passwordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match.'**
+  String get passwordsDoNotMatch;
+
+  /// No description provided for @encryptedBackupPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup password'**
+  String get encryptedBackupPasswordTitle;
+
+  /// No description provided for @unlockEncryptedBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock encrypted backup'**
+  String get unlockEncryptedBackupTitle;
+
+  /// No description provided for @encryptedBackupPasswordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This password encrypts the whole backup file. Hutatsu does not store it and cannot recover it — without it the backup cannot be restored.'**
+  String get encryptedBackupPasswordBody;
+
+  /// No description provided for @unlockEncryptedBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the password used when this encrypted backup was saved. Nothing is restored yet.'**
+  String get unlockEncryptedBackupBody;
+
+  /// No description provided for @confirmPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPasswordLabel;
+
+  /// No description provided for @backupPinMismatchError.
+  ///
+  /// In en, this message translates to:
+  /// **'That does not match the backup fingerprint. Nothing was restored.'**
+  String get backupPinMismatchError;
+
+  /// No description provided for @backupPinFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the SHA-256 fingerprint to apply'**
+  String get backupPinFieldLabel;
+
+  /// No description provided for @confirmEncryptedBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm encrypted backup'**
+  String get confirmEncryptedBackupTitle;
+
+  /// No description provided for @confirmEncryptedBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup was decrypted but NOT applied. Check this SHA-256 fingerprint against the one shown when the backup was created, then type it exactly to restore.'**
+  String get confirmEncryptedBackupBody;
+
+  /// No description provided for @protectAddonBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect addon backup'**
+  String get protectAddonBackupTitle;
+
+  /// No description provided for @unlockAddonBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock addon backup'**
+  String get unlockAddonBackupTitle;
+
+  /// No description provided for @protectAddonBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Addon URLs may contain private account tokens. Keep this password to restore them on another device.'**
+  String get protectAddonBackupBody;
+
+  /// No description provided for @unlockAddonBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the password used when this backup was saved.'**
+  String get unlockAddonBackupBody;
+
+  /// No description provided for @backupFormatNotHutatsu.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t a Hutatsu backup.'**
+  String get backupFormatNotHutatsu;
+
+  /// No description provided for @backupFormatNewerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by a newer version of Hutatsu.'**
+  String get backupFormatNewerVersion;
+
+  /// No description provided for @backupFormatAddonUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This build cannot restore the addon backup.'**
+  String get backupFormatAddonUnsupported;
 }
 
 class _AppLocalizationsDelegate
