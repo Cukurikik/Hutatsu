@@ -31,7 +31,13 @@
 /// gender, laju, nada, cap ujaran) terikat pin hash
 /// entry tanpa network; host memisah teks yang
 /// disetujui menjadi ujaran dan mensintesis lokal,
-/// profil hanya memperketat batas pengguna.
+/// profil hanya memperketat batas pengguna. Plugin
+/// kamus reader deklaratif: leksikon offline terikat
+/// pin hash entry, host melookup kata/frasa pilihan
+/// secara lokal; mode online/offlineFirst hanya
+/// menghasilkan rencana fetch atas izin eksplisit
+/// per lookup + persetujuan networkFetch, tidak
+/// pernah network diam-diam.
 library;
 
 export 'hutatsu_plugin_artifact.dart';
@@ -46,6 +52,7 @@ export 'sideload/hutatsu_plugin_sideload.dart';
 export 'download/hutatsu_plugin_download.dart';
 export 'notification/hutatsu_plugin_notification.dart';
 export 'reader/hutatsu_plugin_reader_tts.dart';
+export 'reader/hutatsu_plugin_reader_dictionary.dart';
 export 'update/hutatsu_plugin_update.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';
