@@ -57,6 +57,7 @@ class _FakeBackend implements EchoAudioBackend {
   final List<Duration> seeks = [];
   final List<String> events = [];
   var plays = 0;
+  var pauses = 0;
   var stops = 0;
   var failRate = false;
   var failSeek = false;
@@ -66,6 +67,8 @@ class _FakeBackend implements EchoAudioBackend {
   final Map<String, Completer<void>> openGates = {};
   final List<Completer<void>> rateGates = [];
   final List<Completer<void>> seekGates = [];
+  final List<Completer<void>> pauseGates = [];
+  final List<Completer<void>> playGates = [];
   final Set<String> hangOpenUrls = {};
   final completedCtrl = StreamController<bool>.broadcast();
   final positionCtrl = StreamController<Duration>.broadcast();
@@ -84,13 +87,18 @@ class _FakeBackend implements EchoAudioBackend {
 
   @override
   Future<void> play() async {
+    if (playGates.isNotEmpty) await playGates.removeAt(0).future;
     await playGate?.future;
     plays++;
     events.add('play');
   }
 
   @override
-  Future<void> pause() async {}
+  Future<void> pause() async {
+    if (pauseGates.isNotEmpty) await pauseGates.removeAt(0).future;
+    pauses++;
+    events.add('pause');
+  }
   @override
   Future<void> stop() async {
     stops++;
@@ -103,6 +111,7 @@ class _FakeBackend implements EchoAudioBackend {
     if (failSeek) throw StateError('seek failed');
     if (seekGates.isNotEmpty) await seekGates.removeAt(0).future;
     seeks.add(position);
+    events.add('seek:${position.inSeconds}');
   }
 
   @override
@@ -110,6 +119,7 @@ class _FakeBackend implements EchoAudioBackend {
     if (failRate) throw StateError('rate failed');
     if (rateGates.isNotEmpty) await rateGates.removeAt(0).future;
     rates.add(rate);
+    events.add('rate:$rate');
   }
 
   @override
@@ -414,20 +424,32 @@ void main() {
       gate.complete();
     });
 
-    test('a stale rate landing never overwrites a newer intent',
-        () async {
+    test('a stale rate landing re-asserts the newest intent '
+        'on the backend (reverse completion)', () async {
       await player.playQueue([_track('a')], 0);
       final g1 = Completer<void>();
       final g2 = Completer<void>();
       backend.rateGates.addAll([g1, g2]);
       final f1 = player.setRate(1.5);
       final f2 = player.setRate(2.0);
+      // The pending intent is visible at once, before any
+      // backend call settles.
+      expect(player.rate, 2.0);
       g2.complete();
       expect(await f2, isTrue);
       expect(player.rate, 2.0);
+      expect(backend.rates.last, 2.0);
+      // The older call lands last on the backend: the
+      // newest intent must be re-asserted after it, so the
+      // backend's final rate is the intent, not the stale
+      // landing.
       g1.complete();
       expect(await f1, isFalse);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
       expect(player.rate, 2.0);
+      expect(backend.rates, [2.0, 1.5, 2.0]);
+      expect(backend.rates.last, player.rate);
     });
 
     test('rapid cycleRate taps coalesce to the final rate', () async {
@@ -442,7 +464,8 @@ void main() {
       expect(backend.rates, [1.75]);
     });
 
-    test('a stale seek landing never drags position back', () async {
+    test('a stale seek landing re-asserts the newest target '
+        'on the backend (reverse completion)', () async {
       await player.playQueue([_track('a')], 0);
       backend.durationCtrl.add(const Duration(minutes: 3));
       await Future<void>.delayed(Duration.zero);
@@ -454,9 +477,20 @@ void main() {
       g2.complete();
       await s2;
       expect(player.position, const Duration(seconds: 50));
+      expect(backend.seeks.last, const Duration(seconds: 50));
+      // Older seek lands last on the backend: newest target
+      // is re-asserted after it.
       g1.complete();
       await s1;
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
       expect(player.position, const Duration(seconds: 50));
+      expect(backend.seeks, [
+        const Duration(seconds: 50),
+        const Duration(seconds: 10),
+        const Duration(seconds: 50),
+      ]);
+      expect(backend.seeks.last, player.position);
     });
 
     test('quick seekBy presses accumulate', () async {
@@ -513,6 +547,206 @@ void main() {
       await player.resume();
       expect(player.state, EchoPlaybackState.error);
       expect(backend.stops, greaterThanOrEqualTo(1));
+    });
+  });
+
+  group('R79 re-review intent races', () {
+    Future<void> flush() async {
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('slow cycleRate taps a frame apart accumulate from '
+        'the pending intent', () async {
+      await player.playQueue([_track('a')], 0);
+      final g1 = Completer<void>();
+      backend.rateGates.add(g1);
+      final c1 = player.cycleRate();
+      // Let the coalescing microtask fire and the backend
+      // call go in flight: a realistic next tap arrives
+      // after this, not inside the same microtask.
+      await Future<void>.delayed(Duration.zero);
+      expect(player.rate, 1.25);
+      final c2 = player.cycleRate();
+      await Future<void>.delayed(Duration.zero);
+      // Accumulated from the pending 1.25, not re-read from
+      // the confirmed 1.0.
+      expect(player.rate, 1.5);
+      expect(await c2, isTrue);
+      expect(backend.rates.last, 1.5);
+      // First tap's backend call lands last: re-assert.
+      g1.complete();
+      expect(await c1, isFalse);
+      await flush();
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+    });
+
+    test('seekBy accumulates while an older seek is still '
+        'in flight after the newest settled', () async {
+      await player.playQueue([_track('a')], 0);
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      await Future<void>.delayed(Duration.zero);
+      final g1 = Completer<void>();
+      final g2 = Completer<void>();
+      backend.seekGates.addAll([g1, g2]);
+      final s1 = player.seek(const Duration(seconds: 10));
+      final s2 = player.seek(const Duration(seconds: 50));
+      g2.complete();
+      await s2;
+      expect(player.position, const Duration(seconds: 50));
+      // Pending target stays alive (older seek in flight),
+      // so +10 accumulates from 50, not from a cleared
+      // pending or the stale position.
+      await player.seekBy(const Duration(seconds: 10));
+      expect(player.position, const Duration(seconds: 60));
+      expect(backend.seeks.last, const Duration(seconds: 60));
+      g1.complete();
+      await s1;
+      await flush();
+      expect(player.position, const Duration(seconds: 60));
+      expect(backend.seeks.last, const Duration(seconds: 60));
+    });
+
+    test('setRate while resolving is applied to the backend',
+        () async {
+      final gate = Completer<void>();
+      backend.openGates['https://example.test/a.mp3'] = gate;
+      final playing = player.playQueue([_track('a')], 0);
+      await untilOpened('https://example.test/a.mp3');
+      expect(player.state, EchoPlaybackState.resolving);
+      expect(await player.setRate(1.5), isTrue);
+      expect(backend.rates, contains(1.5));
+      expect(player.rate, 1.5);
+      gate.complete();
+      await playing;
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+    });
+
+    test('pause landing after resume re-asserts playing',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      final gate = Completer<void>();
+      backend.pauseGates.add(gate);
+      final pausing = player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.transportWantsPlaying, isFalse);
+      // Resume while the pause is still in flight.
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.transportWantsPlaying, isTrue);
+      final playsAfterResume = backend.plays;
+      // Hung pause finally lands on the backend.
+      gate.complete();
+      await pausing;
+      await flush();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(backend.plays, greaterThan(playsAfterResume));
+      expect(backend.events.last, 'play');
+    });
+
+    test('pause timeout after resume does not stop the '
+        'resumed playback; its late landing re-asserts play',
+        () async {
+      player.dispose();
+      player = makePlayer(playTimeout: const Duration(milliseconds: 50));
+      await player.playQueue([_track('a')], 0);
+      final gate = Completer<void>();
+      backend.pauseGates.add(gate);
+      final pausing = player.pause();
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      final stopsAfterResume = backend.stops;
+      // Pause caller times out: stale failure must not
+      // stop, error or needs-resolve the newer intent.
+      await pausing;
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(backend.stops, stopsAfterResume);
+      // The raw pause lands after the timeout.
+      gate.complete();
+      await flush();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.events.last, 'play');
+      expect(backend.stops, stopsAfterResume);
+    });
+
+    test('pause failure after resume does not stop playback',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      final gate = Completer<void>();
+      backend.pauseGates.add(gate);
+      final pausing = player.pause();
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      final stopsAfterResume = backend.stops;
+      gate.completeError(StateError('pause failed'));
+      await pausing;
+      await flush();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(backend.stops, stopsAfterResume);
+      expect(backend.events.last, 'play');
+    });
+
+    test('pause during an in-flight resume is honoured',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      final gate = Completer<void>();
+      backend.playGates.add(gate);
+      final resuming = player.resume();
+      await Future<void>.delayed(Duration.zero);
+      // Published state is still paused, but the intent
+      // wants playing — pause must not be lost.
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.transportWantsPlaying, isTrue);
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.transportWantsPlaying, isFalse);
+      // Resume play lands after the pause.
+      gate.complete();
+      await resuming;
+      await flush();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isFalse);
+      expect(backend.events.last, 'pause');
+    });
+
+    test('toggle is consistent during in-flight transport',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      // Toggle during in-flight pause resumes.
+      final pauseGate = Completer<void>();
+      backend.pauseGates.add(pauseGate);
+      final pausing = player.pause();
+      expect(player.transportWantsPlaying, isFalse);
+      await player.toggle();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.transportWantsPlaying, isTrue);
+      pauseGate.complete();
+      await pausing;
+      await flush();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.events.last, 'play');
+      // Toggle during in-flight resume pauses.
+      await player.pause();
+      final playGate = Completer<void>();
+      backend.playGates.add(playGate);
+      final resuming = player.resume();
+      await Future<void>.delayed(Duration.zero);
+      expect(player.transportWantsPlaying, isTrue);
+      final toggling = player.toggle();
+      expect(player.transportWantsPlaying, isFalse);
+      playGate.complete();
+      await Future.wait([resuming, toggling]);
+      await flush();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(backend.events.last, 'pause');
     });
   });
 }

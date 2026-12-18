@@ -84,10 +84,15 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
 
   // Mini-bar slider drag value (ronde 79): one seek on
   // release, never a stream of backend seeks while dragging.
-  // Keyed to its track so a track/state change mid-drag
-  // cannot leave a stuck value behind (LOW).
+  // Keyed to the queue entry occurrence it started on —
+  // a duplicate entry shares the track identity, not the
+  // occurrence — and cleared outright when that entry or
+  // seekability goes away, so no stale value resurfaces.
   double? _miniDragValue;
-  String? _miniDragTrackKey;
+  int? _miniDragEntryId;
+  // A drag invalidated by a track/state change stays dead
+  // until release: it must not seek the replacing track.
+  bool _miniDragInvalidated = false;
 
   // Double-tap guard for opening the full player (LOW):
   // the mini-bar title and its open button both push the
@@ -590,11 +595,20 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
             !_player.needsResolve &&
             (_player.state == EchoPlaybackState.playing ||
                 _player.state == EchoPlaybackState.paused);
-        final miniDrag =
-            seekable &&
-                _miniDragTrackKey == echoTrackIdentity(track)
-            ? _miniDragValue
-            : null;
+        if (!seekable || _miniDragEntryId != _player.currentEntryId) {
+          if (_miniDragValue != null) _miniDragInvalidated = true;
+          _miniDragValue = null;
+          _miniDragEntryId = null;
+        }
+        final miniDrag = _miniDragValue;
+        // Pause affordance follows the newest transport
+        // intent (LOW): resolving tap is a pause-cancel and
+        // an in-flight resume is already heading to playing,
+        // so both show pause like the full player.
+        final showPause =
+            _player.isPlaying ||
+            _player.state == EchoPlaybackState.resolving ||
+            _player.transportWantsPlaying;
         return Container(
           color: AppColors.surface,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -658,9 +672,9 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     onPressed: () => _player.previous(),
                   ),
                   IconButton(
-                    tooltip: _player.isPlaying ? l10n.pause : l10n.play,
+                    tooltip: showPause ? l10n.pause : l10n.play,
                     icon: Icon(
-                      _player.isPlaying
+                      showPause
                           ? Icons.pause_rounded
                           : Icons.play_arrow_rounded,
                     ),
@@ -710,22 +724,33 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                               .toDouble())
                       .clamp(0.0, duration.inMilliseconds.toDouble()),
                   max: duration.inMilliseconds.toDouble(),
+                  onChangeStart: seekable
+                      ? (_) => _miniDragInvalidated = false
+                      : null,
                   onChanged: seekable
-                      ? (value) => setState(() {
-                          _miniDragValue = value;
-                          _miniDragTrackKey =
-                              echoTrackIdentity(track);
-                        })
+                      ? (value) {
+                          if (_miniDragInvalidated) return;
+                          setState(() {
+                            _miniDragValue = value;
+                            _miniDragEntryId = _player.currentEntryId;
+                          });
+                        }
                       : null,
                   onChangeEnd: seekable
                       ? (value) {
+                          final valid = !_miniDragInvalidated &&
+                              _miniDragEntryId ==
+                                  _player.currentEntryId;
                           setState(() {
                             _miniDragValue = null;
-                            _miniDragTrackKey = null;
+                            _miniDragEntryId = null;
+                            _miniDragInvalidated = false;
                           });
-                          _player.seek(
-                            Duration(milliseconds: value.round()),
-                          );
+                          if (valid) {
+                            _player.seek(
+                              Duration(milliseconds: value.round()),
+                            );
+                          }
                         }
                       : null,
                 ),
@@ -1009,6 +1034,12 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         listenable: _player,
         builder: (context, _) {
           final queue = _player.queue;
+          // Same rules as the full player screen (LOW):
+          // only upcoming rows move/remove, move-up stops
+          // at the current-track boundary, clear-upcoming
+          // is disabled when nothing is upcoming, and the
+          // move tooltips say which way.
+          final hasUpcoming = _player.index + 1 < queue.length;
           final body = SizedBox(
             width: double.maxFinite,
             child: Column(
@@ -1023,6 +1054,12 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     itemBuilder: (context, i) {
                       final track = queue[i];
                       final current = i == _player.index;
+                      final upcoming = i > _player.index;
+                      // Fail-closed like every Echo surface: a
+                      // gated explicit row renders nothing.
+                      if (!_library.isVisible(track)) {
+                        return const SizedBox.shrink();
+                      }
                       return ListTile(
                         leading: Icon(
                           current
@@ -1040,41 +1077,54 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: l10n.move,
-                              visualDensity: VisualDensity.compact,
-                              icon: const Icon(
-                                Icons.keyboard_arrow_up_rounded,
-                              ),
-                              onPressed: i == 0
-                                  ? null
-                                  : () => _player.moveInQueue(i, i - 1),
-                            ),
-                            IconButton(
-                              tooltip: l10n.move,
-                              visualDensity: VisualDensity.compact,
-                              icon: const Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                              ),
-                              onPressed: i + 1 >= queue.length
-                                  ? null
-                                  : () => _player.moveInQueue(i, i + 1),
-                            ),
-                            IconButton(
-                              tooltip: l10n.echoRemoveFromQueue,
-                              visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () => _player.removeFromQueue(i),
-                            ),
-                          ],
-                        ),
-                        onTap: () {
-                          Navigator.of(dialog).pop();
-                          _player.jumpTo(i);
-                        },
+                        trailing: upcoming
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: l10n.echoMoveUp,
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_up_rounded,
+                                    ),
+                                    onPressed: i <= _player.index + 1
+                                        ? null
+                                        : () => _player.moveInQueue(
+                                            i,
+                                            i - 1,
+                                          ),
+                                  ),
+                                  IconButton(
+                                    tooltip: l10n.echoMoveDown,
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                    ),
+                                    onPressed: i + 1 >= queue.length
+                                        ? null
+                                        : () => _player.moveInQueue(
+                                            i,
+                                            i + 1,
+                                          ),
+                                  ),
+                                  IconButton(
+                                    tooltip: l10n.echoRemoveFromQueue,
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                    ),
+                                    onPressed: () =>
+                                        _player.removeFromQueue(i),
+                                  ),
+                                ],
+                              )
+                            : null,
+                        onTap: current
+                            ? null
+                            : () {
+                                Navigator.of(dialog).pop();
+                                _player.jumpTo(i);
+                              },
                       );
                     },
                   ),
@@ -1087,10 +1137,14 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                   title: l10n.echoQueue,
                   body: body,
                   actions: [
-                    TvAlertAction(
-                      label: l10n.echoClearUpcoming,
-                      onTap: _player.clearUpcoming,
-                    ),
+                    // TvAlertAction has no disabled state, so
+                    // an empty upcoming omits the action
+                    // instead of offering a lying no-op.
+                    if (hasUpcoming)
+                      TvAlertAction(
+                        label: l10n.echoClearUpcoming,
+                        onTap: _player.clearUpcoming,
+                      ),
                     TvAlertAction(
                       label: l10n.close,
                       primary: true,
@@ -1104,7 +1158,9 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                   content: body,
                   actions: [
                     TextButton(
-                      onPressed: _player.clearUpcoming,
+                      onPressed: hasUpcoming
+                          ? _player.clearUpcoming
+                          : null,
                       child: Text(l10n.echoClearUpcoming),
                     ),
                     FilledButton(

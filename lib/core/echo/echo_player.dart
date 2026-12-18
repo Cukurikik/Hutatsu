@@ -274,42 +274,118 @@ class EchoPlayer extends ChangeNotifier {
   /// not stop it. Only the owner stops the backend.
   int _backendOwner = 0;
 
-  /// Latest rate/seek intent (R79 review MEDIUM-2): a slow
-  /// backend call from an older intent must never overwrite
-  /// a newer intent's rate or position when it lands.
+  /// Latest rate/seek/transport intent (R79 re-review
+  /// MEDIUM-1/2): intent is not just a Dart field. A slow
+  /// backend call from an older intent can land after the
+  /// newer intent's call and physically overwrite it, so
+  /// every backend call is tracked until it truly settles
+  /// (even past its caller timeout) and a stale landing
+  /// re-asserts the newest intent on the backend. The
+  /// pending target stays alive while any call is in
+  /// flight, so realistic UI taps separated by microtasks
+  /// or frames keep accumulating from the intent, never
+  /// from the not-yet-updated confirmed value.
   int _rateIntent = 0;
   int _seekIntent = 0;
+  int _transportIntent = 0;
 
-  /// Coalesced cycleRate target: rapid taps accumulate here
-  /// and reach the backend once, at the final rate, instead
-  /// of racing reads of the not-yet-updated [_rate].
-  double? _pendingCycleRate;
+  /// Newest rate intent not yet settled on the backend;
+  /// null once every rate call has settled at the intent.
+  double? _pendingRateTarget;
+  int _rateInFlight = 0;
+
+  /// Last rate a backend call actually landed, in settle
+  /// order: the honest value to revert to when the newest
+  /// intent (or its re-assertion) fails.
+  double _backendRate = 1.0;
+
+  /// Coalesced cycleRate batch: taps inside one microtask
+  /// reach the backend once, at the final rate. The batch
+  /// target is separate from [_pendingRateTarget], which
+  /// outlives the batch while the backend call is in
+  /// flight, so the next tap — a frame later — still
+  /// accumulates from the pending intent.
+  double? _cycleTarget;
+  int _cycleIntent = 0;
   Future<bool>? _cycleFuture;
 
-  /// Target of the seek currently in flight, so seekBy
-  /// presses accumulate from where the listener is heading,
-  /// not from the stale reported position.
+  /// Newest seek intent not yet settled on the backend, so
+  /// seekBy presses accumulate from where the listener is
+  /// heading while any seek is in flight.
   Duration? _pendingSeekTarget;
+  int _seekInFlight = 0;
+  Duration _backendSeekTarget = Duration.zero;
+
+  /// Newest transport intent: true = wants playing, false
+  /// = wants paused, null = no live intent (idle/error).
+  /// Pause/resume/toggle decide from this, not only from
+  /// the published state, so a pause during an in-flight
+  /// resume (state still paused) and a resume during an
+  /// in-flight pause are both honoured instead of lost.
+  bool? _transportDesiredPlaying;
+  int _transportInFlight = 0;
 
   /// Invalidates every in-flight resolve/open/play and
   /// claims backend ownership for the new generation.
   /// Returns the new generation, which is also the owner
-  /// token for [_stopBackend].
+  /// token for [_stopBackend]. Seek and transport intents
+  /// are superseded too: their stale backend landings are
+  /// re-evaluated against whatever intent replaces them.
+  /// The rate intent survives: rate is a session
+  /// preference across tracks, and a stale rate landing
+  /// still re-asserts the newest rate.
   int _invalidateBackend() {
     _pendingSeekTarget = null;
+    _seekIntent++;
+    _transportIntent++;
+    _transportDesiredPlaying = null;
     _backendOwner = ++_generation;
     return _generation;
   }
 
-  /// Bounded backend stop, owner-only: a stale generation
-  /// completing late never stops the newer generation's
-  /// backend, and a hung native stop never pins the caller
-  /// (state is always published before this is awaited).
+  /// Bounded backend stop, owner-only at issue time: a
+  /// stale generation completing late never issues a stop
+  /// over the newer generation's backend, and a hung
+  /// native stop never pins the caller (state is always
+  /// published before this is awaited). The raw stop is
+  /// still tracked until it settles: one issued for a
+  /// failed/timed-out pause (or a pause-cancel) can land
+  /// after a resume already started sounding, and then
+  /// the newest transport intent is re-asserted instead
+  /// of the stale stop silently winning (MEDIUM-2).
   Future<void> _stopBackend({required int owner}) async {
     if (owner != _backendOwner) return;
+    final raw = Future<void>.sync(() => _backend.stop());
+    unawaited(
+      raw.then(
+        (_) => _stopBackendSettled(),
+        onError: (Object _) {},
+      ),
+    );
     try {
-      await _backend.stop().timeout(_stopTimeout);
+      await raw.timeout(_stopTimeout);
     } catch (_) {}
+  }
+
+  void _stopBackendSettled() {
+    if (_disposed) return;
+    if (_transportDesiredPlaying != true ||
+        _state != EchoPlaybackState.playing ||
+        _transportInFlight > 0) {
+      return;
+    }
+    final track = current;
+    if (track == null || !_manager.isTrackPlayable(track, _profileId)) {
+      return;
+    }
+    unawaited(
+      _applyTransport(
+        playing: true,
+        intent: _transportIntent,
+        generation: _generation,
+        primary: true,
+      ),
+    );
   }
 
   EchoPlaybackState get state => _state;
@@ -323,7 +399,25 @@ class EchoPlayer extends ChangeNotifier {
   bool get isPlaying => _state == EchoPlaybackState.playing;
   bool get shuffle => _shuffle;
   EchoRepeatMode get repeat => _repeat;
-  double get rate => _rate;
+
+  /// The rate the listener last asked for: the pending
+  /// intent while a backend call is in flight (the label
+  /// follows the taps and reverts honestly if the backend
+  /// refuses), else the confirmed rate.
+  double get rate => _pendingRateTarget ?? _rate;
+
+  /// Unique id of the current queue entry occurrence, so
+  /// surfaces can key per-track state (slider drag) to
+  /// this occurrence even when the same track is queued
+  /// twice. Null with no current entry.
+  int? get currentEntryId =>
+      _index >= 0 && _index < _entries.length ? _entries[_index].id : null;
+
+  /// True while the newest transport intent wants playing
+  /// — including a resume still in flight, whose published
+  /// state is still paused. Surfaces show the pause
+  /// affordance for it, and toggle pauses it.
+  bool get transportWantsPlaying => _transportDesiredPlaying == true;
   bool get needsResolve => _needsResolve;
   int get hiddenCount => _hidden.length;
   bool get hasNext =>
@@ -359,6 +453,7 @@ class EchoPlayer extends ChangeNotifier {
     _position = Duration.zero;
     _duration = Duration.zero;
     _queueChanged();
+    _transportDesiredPlaying = false;
     _setState(EchoPlaybackState.paused);
     await _stopBackend(owner: owner);
   }
@@ -691,9 +786,11 @@ class EchoPlayer extends ChangeNotifier {
       // All gated: old queue cleared above by installation,
       // hidden entries retained for gate reopen.
       _needsResolve = true;
+      _transportDesiredPlaying = null;
       _setState(EchoPlaybackState.idle);
     } else {
       _needsResolve = true;
+      _transportDesiredPlaying = false;
       _setState(EchoPlaybackState.paused);
     }
   }
@@ -979,6 +1076,7 @@ class EchoPlayer extends ChangeNotifier {
       _needsResolve = true;
       _position = Duration.zero;
       _duration = Duration.zero;
+      _transportDesiredPlaying = false;
       _setState(EchoPlaybackState.paused);
       await _stopBackend(owner: owner);
     }
@@ -1067,8 +1165,10 @@ class EchoPlayer extends ChangeNotifier {
       return;
     }
     final generation = _invalidateBackend();
+    _transportDesiredPlaying = true;
     _position = Duration.zero;
     _duration = Duration.zero;
+    _backendSeekTarget = Duration.zero;
     _setState(EchoPlaybackState.resolving);
     try {
       // Arbitration: TTS/video yield before music starts, so
@@ -1129,13 +1229,24 @@ class EchoPlayer extends ChangeNotifier {
         _handleAdultGateClosed();
         return;
       }
-      if (_rate != 1.0) {
-        try {
-          await _backend.setRate(_rate).timeout(_playTimeout);
-        } catch (_) {
-          // Rate is a preference, never a reason to fail the
-          // track; the fresh open is at 1x, so say so.
+      // Re-apply the newest rate intent after the fresh
+      // open (mpv may reset it, and a rate set while
+      // resolving must land on this stream, LOW): through
+      // the same tracked path as a user setRate, so a
+      // slower older rate call landing afterwards
+      // re-asserts this intent instead of overwriting it.
+      final desiredRate = _pendingRateTarget ?? _rate;
+      if (desiredRate != 1.0 || desiredRate != _backendRate) {
+        final rateIntent = _rateIntent;
+        final applied = await _applyRate(desiredRate, rateIntent);
+        if (!applied &&
+            rateIntent == _rateIntent &&
+            _pendingRateTarget == null &&
+            desiredRate != 1.0) {
+          // Rate is a preference, never a reason to fail
+          // the track; the fresh open is at 1x, so say so.
           _rate = 1.0;
+          _backendRate = 1.0;
         }
         if (generation != _generation || _disposed) {
           await _stopBackend(owner: generation);
@@ -1146,11 +1257,22 @@ class EchoPlayer extends ChangeNotifier {
           return;
         }
       }
-      await _backend.play().timeout(_playTimeout);
+      // The explicit play press is tracked like any
+      // transport call: if it lands late, after a
+      // pause-cancel/stop/next, its settle re-asserts the
+      // newest transport intent instead of sounding over
+      // it (MEDIUM-2).
+      final played = await _applyTransport(
+        playing: true,
+        intent: _transportIntent,
+        generation: generation,
+        primary: false,
+      );
       if (generation != _generation || _disposed) {
         await _stopBackend(owner: generation);
         return;
       }
+      if (!played) throw StateError('play failed');
       _setState(EchoPlaybackState.playing);
       _onTrackStarted?.call(track, _profileId);
     } catch (_) {
@@ -1159,64 +1281,177 @@ class EchoPlayer extends ChangeNotifier {
       // error means silence. Publish the honest error first,
       // then stop as owner — a hung stop must not pin the
       // surface in resolving (MEDIUM-1).
+      _transportDesiredPlaying = null;
       _setState(EchoPlaybackState.error);
       await _stopBackend(owner: generation);
     }
   }
 
+  /// One tracked backend rate call. Returns true only when
+  /// this intent is still the newest and the backend
+  /// confirmed within the bound. The raw call is tracked
+  /// until it truly settles — past the caller timeout too
+  /// — so a stale landing re-asserts the newest intent on
+  /// the backend itself, not just in a Dart field
+  /// (re-review MEDIUM-1).
+  Future<bool> _applyRate(double target, int intent) async {
+    _rateInFlight++;
+    final raw = Future<void>.sync(() => _backend.setRate(target));
+    unawaited(
+      raw.then(
+        (_) => _rateBackendSettled(target, intent, success: true),
+        onError: (Object _) =>
+            _rateBackendSettled(target, intent, success: false),
+      ),
+    );
+    try {
+      await raw.timeout(_playTimeout);
+    } on TimeoutException {
+      // Unknown, not refused: the call may still land. The
+      // pending target and the in-flight count stay alive
+      // until the raw call settles; its settle handler
+      // then confirms or re-asserts the newest intent.
+      return false;
+    } catch (_) {
+      return false;
+    }
+    return !_disposed && intent == _rateIntent;
+  }
+
+  void _rateBackendSettled(
+    double target,
+    int intent, {
+    required bool success,
+  }) {
+    _rateInFlight--;
+    if (_disposed) return;
+    if (success) _backendRate = target;
+    if (intent == _rateIntent) {
+      if (success) {
+        _rate = target;
+        if (_rateInFlight == 0) _pendingRateTarget = null;
+      } else {
+        // The newest intent was refused: revert honestly
+        // to the rate the backend last actually landed.
+        // While an older call is still in flight the
+        // reverted target stays pending, so its stale
+        // landing re-asserts the honest rate.
+        _rate = _backendRate;
+        _pendingRateTarget = _rateInFlight == 0 ? null : _rate;
+      }
+      notifyListeners();
+      return;
+    }
+    // Stale landing. A refused stale call changed nothing
+    // on the backend. A landed one overwrote the newest
+    // intent — unless a newer call is still in flight and
+    // will land after it. Re-assert the newest intent on
+    // the backend until it is the last thing applied.
+    if (!success) {
+      if (_rateInFlight == 0) _pendingRateTarget = null;
+      return;
+    }
+    if (_rateInFlight > 0) return;
+    final desired = _pendingRateTarget ?? _rate;
+    if (desired == target) {
+      _rate = target;
+      _pendingRateTarget = null;
+      notifyListeners();
+      return;
+    }
+    if (_state == EchoPlaybackState.idle ||
+        _state == EchoPlaybackState.error) {
+      // Nothing loaded: the next fresh open re-applies the
+      // desired rate; poking a stopped backend is noise.
+      // Keep the intent as the session preference.
+      _rate = desired;
+      _pendingRateTarget = null;
+      notifyListeners();
+      return;
+    }
+    _pendingRateTarget = desired;
+    unawaited(_applyRate(desired, _rateIntent));
+  }
+
   /// Sets the playback rate to one of [echoPlaybackRates].
   /// Anything else (including NaN/infinity) is refused and
-  /// the current rate kept. A backend failure likewise keeps
-  /// the previous rate instead of claiming a rate that is
-  /// not actually playing; the track itself never fails for
-  /// a rate change.
+  /// the current rate kept. A backend failure likewise
+  /// reverts to the rate actually playing instead of
+  /// claiming one that is not; the track itself never
+  /// fails for a rate change. While resolving the rate is
+  /// applied to the backend at once and re-applied after
+  /// the open lands, so the label never claims a rate the
+  /// stream will not play at (LOW).
   Future<bool> setRate(double rate) async {
     if (!echoPlaybackRates.contains(rate)) return false;
-    // A direct set supersedes any coalesced cycle still
-    // waiting to apply, and any slower backend call from an
-    // older intent landing later must not overwrite this
-    // one (MEDIUM-2).
-    _pendingCycleRate = null;
+    // A direct set supersedes any coalesced cycle batch
+    // still waiting to apply.
+    _cycleTarget = null;
     final intent = ++_rateIntent;
-    if (rate == _rate) return true;
-    if (_state == EchoPlaybackState.playing ||
-        _state == EchoPlaybackState.paused) {
-      if (_needsResolve) {
-        // Nothing loaded yet; the rate applies on the fresh
-        // resolve, so recording it now is exact.
-        _rate = rate;
-        notifyListeners();
-        return true;
-      }
-      try {
-        await _backend.setRate(rate).timeout(_playTimeout);
-      } catch (_) {
-        return false;
-      }
-      if (_disposed || intent != _rateIntent) return false;
+    _pendingRateTarget = rate;
+    notifyListeners();
+    final loaded =
+        !_needsResolve &&
+        (_state == EchoPlaybackState.playing ||
+            _state == EchoPlaybackState.paused ||
+            _state == EchoPlaybackState.resolving);
+    if (!loaded) {
+      // Nothing loaded yet (idle/error/restored): the rate
+      // applies on the fresh resolve, so recording it now
+      // is exact. A stale call still in flight keeps the
+      // pending target alive until it settles.
+      _rate = rate;
+      if (_rateInFlight == 0) _pendingRateTarget = null;
+      notifyListeners();
+      return true;
     }
-    _rate = rate;
-    if (!_disposed) notifyListeners();
-    return true;
+    if (rate == _rate && _rateInFlight == 0) {
+      _pendingRateTarget = null;
+      notifyListeners();
+      return true;
+    }
+    return _applyRate(rate, intent);
   }
 
   /// Cycles to the next offered rate, wrapping to the
-  /// slowest. Rapid taps coalesce (MEDIUM-2): they
-  /// accumulate on the pending target and reach the backend
-  /// once, at the final rate, instead of every tap reading
-  /// the same not-yet-updated rate and landing on the same
-  /// next step.
+  /// slowest. Taps inside one microtask coalesce to one
+  /// backend call at the final rate; taps a frame apart —
+  /// while the previous backend call is still in flight —
+  /// accumulate from the pending intent, which stays alive
+  /// until the backend settles, instead of every tap
+  /// reading the same not-yet-updated rate and landing on
+  /// the same next step (re-review MEDIUM-1).
   Future<bool> cycleRate() {
-    final base = _pendingCycleRate ?? _rate;
+    final base = _pendingRateTarget ?? _rate;
     final at = echoPlaybackRates.indexOf(base);
-    _pendingCycleRate =
+    final target =
         echoPlaybackRates[(at + 1) % echoPlaybackRates.length];
+    if (_cycleTarget == null) _cycleIntent = ++_rateIntent;
+    _cycleTarget = target;
+    _pendingRateTarget = target;
+    notifyListeners();
     return _cycleFuture ??= Future.microtask(() async {
-      final target = _pendingCycleRate;
-      _pendingCycleRate = null;
       _cycleFuture = null;
-      if (target == null) return false;
-      return setRate(target);
+      final batch = _cycleTarget;
+      _cycleTarget = null;
+      if (batch == null) return false;
+      final loaded =
+          !_needsResolve &&
+          (_state == EchoPlaybackState.playing ||
+              _state == EchoPlaybackState.paused ||
+              _state == EchoPlaybackState.resolving);
+      if (!loaded) {
+        _rate = batch;
+        if (_rateInFlight == 0) _pendingRateTarget = null;
+        notifyListeners();
+        return true;
+      }
+      if (batch == _rate && _rateInFlight == 0) {
+        _pendingRateTarget = null;
+        notifyListeners();
+        return true;
+      }
+      return _applyRate(batch, _cycleIntent);
     });
   }
 
@@ -1237,6 +1472,153 @@ class EchoPlayer extends ChangeNotifier {
     await _playCurrent();
   }
 
+  /// One tracked backend transport call (play or pause).
+  /// Returns true only when the backend confirmed within
+  /// the bound. Like rate/seek, the raw call is tracked
+  /// until it truly settles: a stale landing — a hung
+  /// pause landing after resume, a resume play landing
+  /// after pause — re-asserts the newest transport intent
+  /// on the backend instead of silently winning
+  /// (re-review MEDIUM-2). A primary call's failure or
+  /// timeout applies the honest failure state only while
+  /// its intent is still the newest; a stale failure never
+  /// stops or errors the newer intent.
+  Future<bool> _applyTransport({
+    required bool playing,
+    required int intent,
+    required int generation,
+    required bool primary,
+  }) async {
+    _transportInFlight++;
+    final raw = Future<void>.sync(
+      () => playing ? _backend.play() : _backend.pause(),
+    );
+    unawaited(
+      raw.then(
+        (_) => _transportBackendSettled(
+          playing: playing,
+          intent: intent,
+          generation: generation,
+          success: true,
+        ),
+        onError: (Object _) => _transportBackendSettled(
+          playing: playing,
+          intent: intent,
+          generation: generation,
+          success: false,
+        ),
+      ),
+    );
+    try {
+      await raw.timeout(_playTimeout);
+      return true;
+    } catch (_) {
+      if (primary) {
+        await _transportFailed(
+          playing: playing,
+          intent: intent,
+          generation: generation,
+        );
+      }
+      return false;
+    }
+  }
+
+  /// Honest failure state for a transport intent that is
+  /// still the newest: an unconfirmed pause silences via
+  /// stop and makes resume resolve fresh; an unconfirmed
+  /// resume lands in error with the backend stopped. A
+  /// stale intent's failure touches nothing.
+  Future<void> _transportFailed({
+    required bool playing,
+    required int intent,
+    required int generation,
+  }) async {
+    if (_disposed || intent != _transportIntent) return;
+    if (playing) {
+      _transportDesiredPlaying = null;
+      _setState(EchoPlaybackState.error);
+    } else {
+      _transportDesiredPlaying = false;
+      _needsResolve = true;
+      _setState(EchoPlaybackState.paused);
+    }
+    await _stopBackend(owner: generation);
+  }
+
+  void _transportBackendSettled({
+    required bool playing,
+    required int intent,
+    required int generation,
+    required bool success,
+  }) {
+    _transportInFlight--;
+    if (_disposed || !success) return;
+    final wanted = _transportDesiredPlaying ?? false;
+    if (playing == wanted) {
+      // A stale play landing while a newer track is still
+      // resolving could sound the old loaded stream before
+      // the open lands: silence it; the fresh play press
+      // after the open starts the new track, and if this
+      // correction lands after that press its own settle
+      // re-asserts playing.
+      if (playing &&
+          generation != _generation &&
+          _state == EchoPlaybackState.resolving &&
+          _transportInFlight == 0) {
+        unawaited(
+          _applyTransport(
+            playing: false,
+            intent: _transportIntent,
+            generation: _generation,
+            primary: true,
+          ),
+        );
+      }
+      return;
+    }
+    // The backend now sits in the stale state. A newer
+    // transport call still in flight lands after this one
+    // and its settle re-evaluates; otherwise re-assert the
+    // newest intent on the backend now.
+    if (_transportInFlight > 0) return;
+    if (wanted) {
+      if (_state == EchoPlaybackState.resolving) {
+        // The fresh play press after the open lands after
+        // this stale pause and starts the track.
+        return;
+      }
+      if (_state != EchoPlaybackState.playing) return;
+      final track = current;
+      if (track == null ||
+          !_manager.isTrackPlayable(track, _profileId)) {
+        return;
+      }
+      unawaited(
+        _applyTransport(
+          playing: true,
+          intent: _transportIntent,
+          generation: _generation,
+          primary: true,
+        ),
+      );
+    } else if (_state == EchoPlaybackState.paused) {
+      unawaited(
+        _applyTransport(
+          playing: false,
+          intent: _transportIntent,
+          generation: _generation,
+          primary: true,
+        ),
+      );
+    } else if (_state == EchoPlaybackState.idle ||
+        _state == EchoPlaybackState.error) {
+      // A stale play landing over a stopped surface must
+      // not sound: stop the backend again as its owner.
+      unawaited(_stopBackend(owner: _backendOwner));
+    }
+  }
+
   Future<void> pause() async {
     if (_state == EchoPlaybackState.resolving) {
       // A pause tap while resolving cancels the resolve and
@@ -1247,38 +1629,45 @@ class EchoPlayer extends ChangeNotifier {
       // late loads paused and never stops a later track.
       final owner = _invalidateBackend();
       _needsResolve = true;
+      _transportDesiredPlaying = false;
       _setState(EchoPlaybackState.paused);
       await _stopBackend(owner: owner);
       return;
     }
-    if (_state != EchoPlaybackState.playing) return;
-    final generation = _generation;
-    // Publish the listener's intent before awaiting the
-    // backend (MEDIUM-1); a hung pause must not keep the
-    // surface claiming to play.
-    _setState(EchoPlaybackState.paused);
-    try {
-      await _backend.pause().timeout(_playTimeout);
-    } catch (_) {
-      if (generation != _generation || _disposed) return;
-      // Pause never confirmed: silence honestly instead of
-      // claiming paused over a possibly sounding backend,
-      // and make resume resolve fresh.
-      _needsResolve = true;
-      await _stopBackend(owner: generation);
+    // Pause is honoured from playing and from an in-flight
+    // resume (published state still paused, intent wants
+    // playing); a duplicate pause is a no-op.
+    if (_transportDesiredPlaying == false &&
+        _state == EchoPlaybackState.paused) {
       return;
     }
-    if (generation != _generation || _disposed) {
-      // Stop/next won the race: the backend belongs to the
-      // newer generation, whose own stop/open already
-      // ordered after this pause natively. Never stop it
-      // from this stale completion.
-      await _stopBackend(owner: generation);
+    if (_state != EchoPlaybackState.playing &&
+        !(_state == EchoPlaybackState.paused &&
+            _transportDesiredPlaying == true)) {
+      return;
     }
+    final intent = ++_transportIntent;
+    _transportDesiredPlaying = false;
+    final generation = _generation;
+    // Publish the listener's intent before awaiting the
+    // backend; a hung pause must not keep the surface
+    // claiming to play.
+    _setState(EchoPlaybackState.paused);
+    await _applyTransport(
+      playing: false,
+      intent: intent,
+      generation: generation,
+      primary: true,
+    );
   }
 
   Future<void> resume() async {
+    // Resume is honoured from paused — including while a
+    // pause is still in flight (intent wants paused) — and
+    // a duplicate resume while one is in flight is a
+    // no-op, never a second play press.
     if (_state != EchoPlaybackState.paused) return;
+    if (_transportDesiredPlaying == true) return;
     final track = current;
     if (track == null || !_manager.isTrackPlayable(track, _profileId)) {
       // Profile switched, extension disabled, or the 18+
@@ -1287,6 +1676,9 @@ class EchoPlayer extends ChangeNotifier {
       await stop();
       return;
     }
+    final intent = ++_transportIntent;
+    _transportDesiredPlaying = true;
+    notifyListeners();
     if (_needsResolve) {
       // Restored queue: nothing is loaded in the backend, so
       // resume is a fresh resolve, never a bare play press.
@@ -1296,9 +1688,12 @@ class EchoPlayer extends ChangeNotifier {
     }
     final generation = _generation;
     await _onBeforePlay?.call();
-    if (generation != _generation ||
-        _disposed ||
+    if (_disposed ||
+        intent != _transportIntent ||
+        generation != _generation ||
         _state != EchoPlaybackState.paused) {
+      // A pause (or stop/next) superseded this resume
+      // during arbitration: its intent owns the backend.
       return;
     }
     // Gates re-checked after the arbitration await too: the
@@ -1307,31 +1702,154 @@ class EchoPlayer extends ChangeNotifier {
       await stop(clearPersistedQueue: false);
       return;
     }
-    try {
-      await _backend.play().timeout(_playTimeout);
-    } catch (_) {
-      if (generation != _generation || _disposed) return;
-      _setState(EchoPlaybackState.error);
-      await _stopBackend(owner: generation);
-      return;
-    }
-    if (generation != _generation || _disposed) {
-      await _stopBackend(owner: generation);
-      return;
-    }
+    final played = await _applyTransport(
+      playing: true,
+      intent: intent,
+      generation: generation,
+      primary: true,
+    );
+    if (!played || _disposed || intent != _transportIntent) return;
     _setState(EchoPlaybackState.playing);
   }
 
-  Future<void> toggle() => isPlaying ||
-          _state == EchoPlaybackState.resolving
-      ? pause()
-      : switch (_state) {
-          EchoPlaybackState.paused => resume(),
-          // The play button in the error state is a retry,
-          // not a dead press (ronde 79).
-          EchoPlaybackState.error => retry(),
-          _ => Future.value(),
-        };
+  /// Toggle decides from the newest transport intent, so
+  /// tapping during an in-flight resume pauses and tapping
+  /// during an in-flight pause resumes — the button never
+  /// repeats the intent already on its way to the backend.
+  Future<void> toggle() {
+    if (_state == EchoPlaybackState.resolving ||
+        _transportDesiredPlaying == true ||
+        isPlaying) {
+      return pause();
+    }
+    return switch (_state) {
+      EchoPlaybackState.paused => resume(),
+      // The play button in the error state is a retry,
+      // not a dead press (ronde 79).
+      EchoPlaybackState.error => retry(),
+      _ => Future.value(),
+    };
+  }
+
+  /// One tracked backend seek call, tracked until it truly
+  /// settles like rate/transport: a stale seek landing
+  /// after the newest intent re-asserts the newest target
+  /// on the backend, and the pending target stays alive
+  /// while any seek is in flight so seekBy keeps
+  /// accumulating (re-review MEDIUM-1).
+  Future<void> _applySeek(
+    Duration target,
+    int intent,
+    int generation, {
+    bool reassert = false,
+  }) async {
+    _seekInFlight++;
+    final raw = Future<void>.sync(() => _backend.seek(target));
+    unawaited(
+      raw.then(
+        (_) => _seekBackendSettled(
+          target,
+          intent,
+          generation,
+          success: true,
+          reassert: reassert,
+        ),
+        onError: (Object _) => _seekBackendSettled(
+          target,
+          intent,
+          generation,
+          success: false,
+          reassert: reassert,
+        ),
+      ),
+    );
+    try {
+      await raw.timeout(_playTimeout);
+    } catch (_) {
+      // Explicit failure or timeout: the settle handler
+      // owns the honest position/pending bookkeeping; a
+      // timed-out call may still land and is re-evaluated
+      // when it does. A failed seek never throws into the
+      // surface and never changes the playing state.
+    }
+  }
+
+  void _seekBackendSettled(
+    Duration target,
+    int intent,
+    int generation, {
+    required bool success,
+    bool reassert = false,
+  }) {
+    _seekInFlight--;
+    if (_disposed) return;
+    if (success) _backendSeekTarget = target;
+    if (intent == _seekIntent && generation == _generation) {
+      if (success) {
+        if (_state == EchoPlaybackState.playing ||
+            _state == EchoPlaybackState.paused) {
+          _position = target;
+          if (_seekInFlight == 0) _pendingSeekTarget = null;
+          // Re-publish so the media session position
+          // follows a seek while paused (R59 review LOW-3).
+          _setState(_state);
+        } else if (_seekInFlight == 0) {
+          _pendingSeekTarget = null;
+        }
+      } else {
+        // The newest seek was refused: keep the honest
+        // position. While an older seek is still in flight
+        // the honest position stays pending, so its stale
+        // landing re-asserts it instead of dragging the
+        // backend to the old target. A refused re-assertion
+        // leaves the backend at the stale target that
+        // landed, so say that position instead.
+        if (reassert) _position = _backendSeekTarget;
+        _pendingSeekTarget = _seekInFlight == 0 ? null : _position;
+        if (reassert) _setState(_state);
+      }
+      return;
+    }
+    // Stale landing: a refused stale seek changed nothing;
+    // a landed one dragged the backend to the old target.
+    if (!success) {
+      if (_seekInFlight == 0) _pendingSeekTarget = null;
+      return;
+    }
+    if (_seekInFlight > 0) return;
+    if (_state == EchoPlaybackState.resolving) {
+      // The fresh track starts at zero; a stale seek
+      // landing over its open must not drag it.
+      unawaited(
+        _applySeek(Duration.zero, _seekIntent, _generation, reassert: true),
+      );
+      return;
+    }
+    if ((_state != EchoPlaybackState.playing &&
+            _state != EchoPlaybackState.paused) ||
+        _needsResolve) {
+      _pendingSeekTarget = null;
+      return;
+    }
+    var desired = _pendingSeekTarget ?? _position;
+    // While playing the honest position only advances; a
+    // reverted pending target from before the stale
+    // landing must not drag playback backwards.
+    if (_state == EchoPlaybackState.playing &&
+        _position > desired) {
+      desired = _position;
+    }
+    if (desired == target) {
+      _position = target;
+      _pendingSeekTarget = null;
+      _setState(_state);
+      return;
+    }
+    _pendingSeekTarget = desired;
+    unawaited(
+      _applySeek(desired, _seekIntent, _generation, reassert: true),
+    );
+  }
 
   Future<void> seek(Duration position) async {
     if (_state != EchoPlaybackState.playing &&
@@ -1349,35 +1867,14 @@ class EchoPlayer extends ChangeNotifier {
     final generation = _generation;
     final intent = ++_seekIntent;
     _pendingSeekTarget = target;
-    try {
-      await _backend.seek(target).timeout(_playTimeout);
-    } catch (_) {
-      // A failed seek keeps the honest position and the
-      // playing state; it never throws into the surface.
-      if (intent == _seekIntent) _pendingSeekTarget = null;
-      return;
-    }
-    // A newer seek, track change or stop superseded this
-    // one while it was in flight: its late landing must not
-    // drag the published position back (MEDIUM-2).
-    if (generation != _generation ||
-        _disposed ||
-        intent != _seekIntent ||
-        (_state != EchoPlaybackState.playing &&
-            _state != EchoPlaybackState.paused)) {
-      return;
-    }
-    _pendingSeekTarget = null;
-    _position = target;
-    // Re-publish so the media session position follows a
-    // seek while paused (R59 review LOW-3).
-    _setState(_state);
+    await _applySeek(target, intent, generation);
   }
 
   /// Relative seek for the full player's -10s/+10s controls;
   /// clamping and failure isolation are [seek]'s. Presses
-  /// accumulate from the in-flight seek target, so two
-  /// quick +10s presses land +20s, not +10s twice.
+  /// accumulate from the pending seek intent, which stays
+  /// alive while any seek is in flight, so quick presses
+  /// land summed, not repeated.
   Future<void> seekBy(Duration delta) =>
       seek((_pendingSeekTarget ?? _position) + delta);
 
@@ -1569,6 +2066,7 @@ class EchoPlayer extends ChangeNotifier {
     _duration = Duration.zero;
     _queueChanged();
     unawaited(_stopBackend(owner: owner));
+    _transportDesiredPlaying = _entries.isEmpty ? null : false;
     _setState(
       _entries.isEmpty
           ? EchoPlaybackState.idle
@@ -1608,6 +2106,7 @@ class EchoPlayer extends ChangeNotifier {
       _duration = Duration.zero;
       _queueChanged();
       unawaited(_stopBackend(owner: owner));
+      _transportDesiredPlaying = _entries.isEmpty ? null : false;
       _setState(
         _entries.isEmpty
             ? EchoPlaybackState.idle
@@ -1642,6 +2141,7 @@ class EchoPlayer extends ChangeNotifier {
       _position = Duration.zero;
       _duration = Duration.zero;
       _queueChanged();
+      _transportDesiredPlaying = false;
       _setState(EchoPlaybackState.paused);
       return;
     }

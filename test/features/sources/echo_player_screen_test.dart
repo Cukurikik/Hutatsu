@@ -71,6 +71,8 @@ class _FakeManager extends EchoManager {
 class _FakeBackend implements EchoAudioBackend {
   final List<Duration> seeks = [];
   final List<double> rates = [];
+  var plays = 0;
+  var pauses = 0;
   final completedCtrl = StreamController<bool>.broadcast();
   final positionCtrl = StreamController<Duration>.broadcast();
   final durationCtrl = StreamController<Duration>.broadcast();
@@ -78,9 +80,9 @@ class _FakeBackend implements EchoAudioBackend {
   @override
   Future<void> open(EchoStream stream) async {}
   @override
-  Future<void> play() async {}
+  Future<void> play() async => plays++;
   @override
-  Future<void> pause() async {}
+  Future<void> pause() async => pauses++;
   @override
   Future<void> stop() async {}
   @override
@@ -334,8 +336,10 @@ void main() {
       }
     });
 
-    testWidgets('safe cover renders without a disk cache; '
-        'incognito fetches nothing', (tester) async {
+    testWidgets('safe cover is Image.network only (memory '
+        'cache, no CachedNetworkImage/disk cache); incognito '
+        'renders the placeholder and no Image at all',
+        (tester) async {
       await tester.runAsync(
         () => player.playQueue(
           [_track('a', coverUrl: 'https://cdn.example.com/cover.jpg')],
@@ -343,11 +347,28 @@ void main() {
         ),
       );
       await pumpFull(tester);
-      expect(find.byType(Image), findsOneWidget);
+      final image = tester.widget<Image>(find.byType(Image));
+      // cacheWidth wraps the NetworkImage in a ResizeImage;
+      // the underlying provider is still the plain network
+      // provider, never a disk-cache provider.
+      expect(image.image, isA<ResizeImage>());
+      final provider = (image.image as ResizeImage).imageProvider;
+      expect(provider, isA<NetworkImage>());
+      expect(
+        (provider as NetworkImage).url,
+        'https://cdn.example.com/cover.jpg',
+      );
       expect(find.byType(CachedNetworkImage), findsNothing);
       IncognitoMode.notifier.value = true;
       await tester.pump();
+      // No image widget at all under incognito: nothing is
+      // fetched, and the placeholder stands in its place.
       expect(find.byType(Image), findsNothing);
+      expect(find.byType(CachedNetworkImage), findsNothing);
+      expect(find.byIcon(Icons.music_note_rounded), findsWidgets);
+      IncognitoMode.notifier.value = false;
+      await tester.pump();
+      expect(find.byType(Image), findsOneWidget);
       expect(find.byType(CachedNetworkImage), findsNothing);
     });
 
@@ -555,6 +576,118 @@ void main() {
         find.text('Now playing', skipOffstage: false),
         findsOneWidget,
       );
+    });
+    testWidgets('mini-bar queue dialog follows the full '
+        'player rules: only upcoming moves/removes', (tester) async {
+      await tester.runAsync(
+        () => player.playQueue(
+          [_track('a'), _track('b'), _track('c'), _track('d')],
+          1,
+        ),
+      );
+      await pumpSources(tester);
+      await tester.tap(find.byTooltip('Queue'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      // Current (b) and played (a) rows carry no move or
+      // remove; only upcoming c/d do, with directional
+      // tooltips.
+      expect(find.byTooltip('Remove from queue'), findsNWidgets(2));
+      expect(find.byTooltip('Move up'), findsNWidgets(2));
+      expect(find.byTooltip('Move down'), findsNWidgets(2));
+      expect(find.byTooltip('Move'), findsNothing);
+      final moveUps = tester
+          .widgetList<IconButton>(find.byType(IconButton))
+          .where((b) => b.tooltip == 'Move up')
+          .toList();
+      // First upcoming cannot cross the current track.
+      expect(moveUps[0].onPressed, isNull);
+      expect(moveUps[1].onPressed, isNotNull);
+      final moveDowns = tester
+          .widgetList<IconButton>(find.byType(IconButton))
+          .where((b) => b.tooltip == 'Move down')
+          .toList();
+      expect(moveDowns[0].onPressed, isNotNull);
+      expect(moveDowns[1].onPressed, isNull);
+      // Clear upcoming, then it disables when empty.
+      final clear = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Clear upcoming'),
+      );
+      expect(clear.onPressed, isNotNull);
+      await tester.tap(find.text('Clear upcoming'));
+      await tester.pump();
+      expect([for (final t in player.queue) t.id], ['a', 'b']);
+      final clearAfter = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Clear upcoming'),
+      );
+      expect(clearAfter.onPressed, isNull);
+      expect(find.byTooltip('Remove from queue'), findsNothing);
+      expect(find.byTooltip('Move up'), findsNothing);
+    });
+
+    testWidgets('mini-bar resolving shows pause-cancel '
+        'icon and tooltip, and tapping cancels', (tester) async {
+      manager.resolveGate = Completer<void>();
+      final playing = player.playQueue([_track('a')], 0);
+      await pumpSources(tester);
+      expect(player.state, EchoPlaybackState.resolving);
+      expect(find.byTooltip('Pause'), findsOneWidget);
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      expect(find.byTooltip('Play'), findsNothing);
+      await tester.tap(find.byTooltip('Pause'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      manager.resolveGate!.complete();
+      await tester.runAsync(() => playing);
+      await tester.pump();
+      // Cancelled resolve never started sounding.
+      expect(player.state, EchoPlaybackState.paused);
+      expect(backend.plays, 0);
+    });
+
+    testWidgets('slider drag does not carry to a duplicate '
+        'entry or resurface stale', (tester) async {
+      await tester.runAsync(
+        () => player.playQueue([_track('a'), _track('a')], 0),
+      );
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(const Duration(seconds: 30));
+      await pumpFull(tester);
+      final firstEntry = player.currentEntryId;
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(Slider)),
+      );
+      await gesture.moveBy(const Offset(150, 0));
+      await tester.pump();
+      final dragged = tester.widget<Slider>(find.byType(Slider)).value;
+      expect(dragged, greaterThan(30000));
+      // Same track, next occurrence: the drag belongs to
+      // the first entry and must not paint onto its twin.
+      await tester.runAsync(() => player.next());
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(const Duration(seconds: 30));
+      await tester.pump();
+      expect(player.currentEntryId, isNot(firstEntry));
+      expect(player.current!.id, 'a');
+      expect(
+        tester.widget<Slider>(find.byType(Slider)).value,
+        30000,
+      );
+      await gesture.cancel();
+      await tester.pump();
+      // Back to the first entry: the stale drag value was
+      // cleared, not merely hidden, so it cannot resurface.
+      await tester.runAsync(() => player.jumpTo(0));
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      backend.positionCtrl.add(const Duration(seconds: 30));
+      await tester.pump();
+      expect(player.currentEntryId, firstEntry);
+      expect(
+        tester.widget<Slider>(find.byType(Slider)).value,
+        30000,
+      );
+      expect(backend.seeks, isEmpty);
     });
   });
 }

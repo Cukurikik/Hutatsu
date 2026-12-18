@@ -71,11 +71,17 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
 
   // Slider drag value: seeking happens once, on release,
   // never as a stream of backend seeks while dragging.
-  // Keyed to the track it started on, so a track change or
-  // a state that makes seeking a no-op mid-drag can never
-  // leave a stuck drag value on the next track (LOW).
+  // Keyed to the queue entry occurrence it started on —
+  // not the track identity, which a duplicate queue entry
+  // shares — and cleared outright when that entry or
+  // seekability goes away mid-drag, so a stale value can
+  // never resurface on the next (or a returning) track.
   double? _dragValue;
-  String? _dragTrackKey;
+  int? _dragEntryId;
+  // A drag invalidated by a track/state change stays dead
+  // until release: its remaining moves and its release
+  // must not seek the track that replaced it.
+  bool _dragInvalidated = false;
 
   EchoPlayer get _player => widget.player ?? sl<EchoPlayer>();
   EchoLibraryStore get _library =>
@@ -419,7 +425,12 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         borderRadius: BorderRadius.circular(28),
         // Image.network keeps only the in-memory cache: no
         // cover URL — credentialed or not — ever lands in a
-        // disk cache from this screen.
+        // disk cache from this screen. Caveat, app-wide
+        // pattern: the image loader follows redirects, so a
+        // validated cover URL could redirect elsewhere;
+        // refusing redirects needs a shared no-redirect
+        // image path (CDN covers legitimately redirect), so
+        // it is not invented for this screen alone.
         child: Image.network(
           url,
           width: size,
@@ -445,13 +456,16 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     final position = _player.position;
     final maxMs = known ? duration.inMilliseconds.toDouble() : 1.0;
     final seekable = known && _seekable;
-    // A drag value only counts for the track it started on
-    // and only while seeking is actually possible; anything
-    // else is a stuck value from a previous track/state.
-    final drag =
-        seekable && _dragTrackKey == echoTrackIdentity(_player.current!)
-        ? _dragValue
-        : null;
+    // A drag value only counts for the entry occurrence it
+    // started on and only while seeking is actually
+    // possible; anything else is stale and is cleared, not
+    // merely ignored, so it cannot resurface later.
+    if (!seekable || _dragEntryId != _player.currentEntryId) {
+      if (_dragValue != null) _dragInvalidated = true;
+      _dragValue = null;
+      _dragEntryId = null;
+    }
+    final drag = _dragValue;
     final value = (drag ??
             position.inMilliseconds.clamp(0, known ? duration.inMilliseconds : 0).toDouble())
         .clamp(0.0, maxMs);
@@ -460,19 +474,30 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         Slider(
           value: value,
           max: maxMs,
+          onChangeStart: seekable
+              ? (_) => _dragInvalidated = false
+              : null,
           onChanged: seekable
-              ? (v) => setState(() {
-                  _dragValue = v;
-                  _dragTrackKey = echoTrackIdentity(_player.current!);
-                })
+              ? (v) {
+                  if (_dragInvalidated) return;
+                  setState(() {
+                    _dragValue = v;
+                    _dragEntryId = _player.currentEntryId;
+                  });
+                }
               : null,
           onChangeEnd: seekable
               ? (v) {
+                  final valid = !_dragInvalidated &&
+                      _dragEntryId == _player.currentEntryId;
                   setState(() {
                     _dragValue = null;
-                    _dragTrackKey = null;
+                    _dragEntryId = null;
+                    _dragInvalidated = false;
                   });
-                  _player.seek(Duration(milliseconds: v.round()));
+                  if (valid) {
+                    _player.seek(Duration(milliseconds: v.round()));
+                  }
                 }
               : null,
         ),
@@ -500,6 +525,11 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
   Widget _transport(BuildContext context) {
     final l10n = context.l10n;
     final resolving = _player.state == EchoPlaybackState.resolving;
+    // Pause affordance follows the newest transport
+    // intent: resolving (tap cancels) and an in-flight
+    // resume both show pause, matching what toggle does.
+    final showPause =
+        _player.isPlaying || resolving || _player.transportWantsPlaying;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -528,13 +558,11 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
               : null,
         ),
         IconButton(
-          tooltip: _player.isPlaying || resolving
-              ? l10n.pause
-              : l10n.play,
+          tooltip: showPause ? l10n.pause : l10n.play,
           iconSize: 56,
           autofocus: _isTv,
           icon: Icon(
-            _player.isPlaying || resolving
+            showPause
                 ? Icons.pause_circle_filled_rounded
                 : Icons.play_circle_filled_rounded,
             color: AppColors.accent,
