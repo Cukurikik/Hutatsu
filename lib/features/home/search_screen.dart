@@ -257,7 +257,11 @@ class _SearchScreenState extends State<SearchScreen> {
         // An initial query (e.g. "see all results" from Home) runs the
         // full search straight away rather than waiting for the user to
         // type.
-        if (q != null && q.isNotEmpty) bloc.add(SearchRunRequested(q));
+        if (q != null && q.isNotEmpty) {
+          bloc.add(
+            SearchRunRequested(q, !(widget.initialFilters?.adult ?? false)),
+          );
+        }
         return bloc;
       },
       // On Android TV, hand off to the D-pad-optimised layout. The
@@ -523,7 +527,9 @@ class _SearchViewState extends State<_SearchView>
         text: query,
         selection: TextSelection.collapsed(offset: query.length),
       );
-      context.read<SearchBloc>().add(SearchRunRequested(query));
+      context.read<SearchBloc>().add(
+        SearchRunRequested(query, !_metaFilters.adult),
+      );
     } catch (error) {
       if (!mounted ||
           request != _voiceRequest ||
@@ -555,7 +561,9 @@ class _SearchViewState extends State<_SearchView>
       selection: TextSelection.collapsed(offset: q.length),
     );
     FocusScope.of(context).unfocus();
-    context.read<SearchBloc>().add(SearchRunRequested(q));
+    context.read<SearchBloc>().add(
+      SearchRunRequested(q, !_metaFilters.adult),
+    );
   }
 
   void _clear() {
@@ -1001,7 +1009,7 @@ null)).then((_) {
                     onTap: () {
                       FocusScope.of(context).unfocus();
                       context.read<SearchBloc>().add(
-                        SearchRunRequested(_controller.text),
+                        SearchRunRequested(_controller.text, !_metaFilters.adult),
                       );
                     },
                     child: Padding(
@@ -1029,7 +1037,7 @@ null)).then((_) {
                       onSubmitted: (text) {
                         FocusScope.of(context).unfocus();
                         context.read<SearchBloc>().add(
-                          SearchRunRequested(text),
+                          SearchRunRequested(text, !_metaFilters.adult),
                         );
                       },
                       style: AppText.body.copyWith(
@@ -1515,7 +1523,8 @@ null)).then((_) {
           p.contentFilter != c.contentFilter ||
           p.audioFilter != c.audioFilter ||
           p.genreFilter != c.genreFilter ||
-          p.statusFilter != c.statusFilter,
+          p.statusFilter != c.statusFilter ||
+          p.ratingFilter != c.ratingFilter,
       builder: (context, state) {
         if (state.currentSourceOnly) {
           if (state.status != SearchStatus.success) {
@@ -1585,6 +1594,7 @@ null)).then((_) {
           p.audioFilter != c.audioFilter ||
           p.genreFilter != c.genreFilter ||
           p.statusFilter != c.statusFilter ||
+          p.ratingFilter != c.ratingFilter ||
           p.currentSourceOnly != c.currentSourceOnly ||
           (_stremioSearch && p.query != c.query),
       builder: (context, state) => ListenableBuilder(
@@ -1884,6 +1894,7 @@ null)).then((_) {
           p.audioFilter != c.audioFilter ||
           p.genreFilter != c.genreFilter ||
           p.statusFilter != c.statusFilter ||
+          p.ratingFilter != c.ratingFilter ||
           p.ecosystem != c.ecosystem ||
           p.suggestions != c.suggestions ||
           p.status != c.status,

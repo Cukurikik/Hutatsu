@@ -210,7 +210,9 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
         text: text,
         selection: TextSelection.collapsed(offset: text.length),
       );
-      context.read<SearchBloc>().add(SearchRunRequested(text));
+      context.read<SearchBloc>().add(
+        SearchRunRequested(text, !_metaFilters.adult),
+      );
     } catch (_) {
       // Recogniser cancelled / unavailable — nothing to do.
     }
@@ -344,14 +346,19 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
   /// Records submitted drafts without navigating away from inline search.
   Future<void> _recordNewSearch(String query) async {
     if (!_isLibrary && query.trim().isNotEmpty) {
-      context.read<SearchBloc>().add(SearchRunRequested(query));
+      context.read<SearchBloc>().add(
+        SearchRunRequested(query, !_metaFilters.adult),
+      );
     }
-    await widget.history?.add(query);
+    // Adult-mode query is sensitive: never stored (bloc run above neither).
+    if (!_metaFilters.adult) await widget.history?.add(query);
     if (mounted) setState(() {});
   }
 
   void _openNewSearchDetail(MediaItem item) {
-    if (!_isLibrary) widget.history?.add(_controller.text);
+    if (!_isLibrary && !_metaFilters.adult) {
+      widget.history?.add(_controller.text);
+    }
     _openDetail(item);
   }
 
@@ -1158,7 +1165,9 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
     final query = _controller.text.trim().isNotEmpty
         ? _controller.text.trim()
         : bloc.state.query.trim();
-    if (query.isNotEmpty) bloc.add(SearchRunRequested(query));
+    if (query.isNotEmpty) {
+      bloc.add(SearchRunRequested(query, !_metaFilters.adult));
+    }
     setState(() => _sourcesRevision++);
   }
 
@@ -1244,7 +1253,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
     bloc.add(SearchPinnedSourceChanged(sourceId));
     final draft = _controller.text.trim();
     if (draft.isNotEmpty && draft != bloc.state.query.trim()) {
-      bloc.add(SearchRunRequested(draft));
+      bloc.add(SearchRunRequested(draft, !_metaFilters.adult));
     }
   }
 
@@ -1342,7 +1351,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
                             ),
                             onSubmitted: (text) => context
                                 .read<SearchBloc>()
-                                .add(SearchRunRequested(text)),
+                                .add(SearchRunRequested(text, !_metaFilters.adult)),
                             style: AppText.title.copyWith(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.w400,
@@ -1584,7 +1593,9 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
                   text: q,
                   selection: TextSelection.collapsed(offset: q.length),
                 );
-                context.read<SearchBloc>().add(SearchRunRequested(q));
+                context.read<SearchBloc>().add(
+                  SearchRunRequested(q, !_metaFilters.adult),
+                );
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -1797,7 +1808,9 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
                 text: s,
                 selection: TextSelection.collapsed(offset: s.length),
               );
-              context.read<SearchBloc>().add(SearchRunRequested(s));
+              context.read<SearchBloc>().add(
+                SearchRunRequested(s, !_metaFilters.adult),
+              );
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

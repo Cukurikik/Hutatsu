@@ -3734,5 +3734,75 @@
 				"type": "String"
 			}
 		}
-	}
+	},
+	"ratingUpper": "NOTE",
+	"sortHighestRated": "Mieux notés",
+	"searchRatingUnknownNote": "certains résultats n'ont pas de note",
+	"profileEditProfile": "Modifier le profil",
+	"profileKidsProfile": "Profil enfant",
+	"profileAddBio": "Ajouter une bio",
+	"profileInProgress": "En cours",
+	"profileRemote": "Télécommande",
+	"profileRemoteHint": "Contrôlez votre TV avec ce téléphone",
+	"profileSwitchProfile": "Changer de profil : {name}",
+	"@profileSwitchProfile": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
+	"profileAvatarSemantics": "Avatar de {name}",
+	"@profileAvatarSemantics": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
+	"profileMyListHint": "Ouvrir votre liste enregistrée",
+	"profileHistoryHint": "Ouvrir votre historique de visionnage et de lecture",
+	"profileChooseAvatar": "Choisir un avatar",
+	"profileChangeAvatar": "Changer d'avatar",
+	"profileRemoveAvatar": "Supprimer l'avatar",
+	"profileAvatarLabel": "Avatar du profil",
+	"profilePhotoFromGallery": "Photo de la galerie",
+	"profilePhotoFromGallerySubtitle": "Choisissez une image sur cet appareil",
+	"profileAnimatedGifFile": "Fichier GIF animé",
+	"profileAnimatedGifFileSubtitle": "Choisissez un GIF sur cet appareil",
+	"profileSearchGifs": "Rechercher des GIF",
+	"profileSearchGifsSubtitle": "Trouvez un avatar animé en ligne",
+	"profileAddProfile": "Ajouter un profil",
+	"profileNewProfile": "Nouveau profil",
+	"profileUploading": "Téléversement…",
+	"profileBio": "Bio",
+	"profileBioHint": "Ajoutez une courte bio",
+	"profileBioTooLong": "La bio est trop longue",
+	"profileCover": "Couverture du profil",
+	"profileCoverSubtitle": "Image facultative pour votre profil",
+	"profileAddCover": "Ajouter une couverture",
+	"profileChangeCover": "Changer la couverture",
+	"profileRemoveCover": "Supprimer la couverture",
+	"profileKidsSubtitle": "Masquer les titres du catalogue classés pour adultes",
+	"profileUsePrimarySources": "Utiliser les sources principales",
+	"profileUsePrimarySourcesOnSubtitle": "Partage les sources du profil principal. Lui seul peut les ajouter ou les supprimer.",
+	"profileUsePrimarySourcesOffSubtitle": "Ce profil conserve sa propre liste de sources, initialement vide.",
+	"profileKidsDisclaimer": "Les profils enfant masquent les titres du catalogue classés pour adultes uniquement lorsque les classifications sont disponibles. Ce n'est pas un verrou parental.",
+	"profileDeleteProfile": "Supprimer le profil",
+	"profileLockRequiredSubtitle": "Code PIN requis pour ouvrir ce profil",
+	"profileCouldNotUpdateAccountName": "Impossible de mettre à jour le nom du compte",
+	"profileCouldNotUpdateProfileName": "Impossible de mettre à jour le nom du profil",
+	"profileCouldNotRestoreAccountName": "Impossible de restaurer le nom du compte ; vérifiez votre connexion",
+	"profileSavedOnDeviceSyncRetry": "Enregistré sur cet appareil ; la synchronisation cloud réessaiera.",
+	"profileGifTooLarge": "Ce GIF est trop volumineux pour être optimisé en toute sécurité. Essayez un fichier plus petit.",
+	"profileGifProcessFailed": "Impossible de traiter ou de téléverser ce GIF. Essayez un fichier plus petit ou vérifiez votre connexion.",
+	"profileGifReadFailed": "Impossible de lire ce fichier GIF.",
+	"profilePhotoUploadFailed": "Impossible de téléverser la photo",
+	"profileCoverSignIn": "Connectez-vous pour téléverser une couverture",
+	"profileCoverUploadFailed": "Impossible de téléverser la couverture. Essayez une autre image.",
+	"profileActionChangeAvatar": "changer un avatar de profil",
+	"profileActionUploadAvatar": "téléverser un avatar de profil",
+	"profileActionUploadCover": "téléverser une couverture de profil",
+	"profileLock": "Verrouillage du profil",
+	"profileLockSubtitle": "Demander un code PIN avant d'ouvrir ce profil"
 }

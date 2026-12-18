@@ -78,6 +78,7 @@ import '../onboarding/how_it_works.dart';
 import 'player_controls_screen.dart';
 import 'connected_services_screen.dart';
 import 'plugin_settings_screen.dart';
+import 'settings_adult_gate.dart';
 import 'settings_route.dart';
 import 'settings_search_index.dart';
 import 'cubit/settings_cubit.dart';
@@ -1153,7 +1154,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// entries survive; sections that end up empty are dropped, and an empty
   /// result shows a "no matches" line.
   List<Widget> _buildSettingsList(List<SettingsEntry> entries, String query) {
-    final q = query.toLowerCase();
+    final q = query.trim().toLowerCase();
     final out = <Widget>[];
     var first = true;
     // Settings that live inside a sub-page aren't in [entries], so a search
@@ -1212,7 +1213,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       l10n.signIn,
       l10n.logOut,
       'cloud sync library upload backup restore account',
-    ].any((label) => label.toLowerCase().contains(q))) {
+    ].any((label) => settingsSearchMatches(q, label))) {
       out.insert(
         0,
         BlocBuilder<AuthCubit, AuthState>(

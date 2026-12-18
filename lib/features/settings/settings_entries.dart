@@ -104,9 +104,12 @@ class SettingsEntry {
   final VoidCallback? onTap;
   final void Function(BuildContext rowContext)? onTapContext;
 
-  /// [q] is already lower-cased by the caller.
-  bool matches(String q) =>
-      '$title ${subtitle ?? ''} $keywords $section'.toLowerCase().contains(q);
+  /// [q] is already lower-cased by the caller. Token/typo/diacritic
+  /// matching is shared with the leaf index (settings_search_index).
+  bool matches(String q) => settingsSearchMatches(
+    q,
+    '$title ${subtitle ?? ''} $keywords $section',
+  );
 
   Widget toTile({bool iconAccent = false, bool autofocus = false}) {
     if (onTapContext == null) {

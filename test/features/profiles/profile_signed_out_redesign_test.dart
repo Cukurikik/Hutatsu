@@ -64,7 +64,7 @@ void main() {
       (tester) async {
     await pumpSignedOut(tester);
 
-    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Profil'), findsOneWidget);
     expect(find.text('Belum masuk'), findsOneWidget);
     expect(
       find.text('Sinkronkan daftar, riwayat & melanjutkan menonton'),

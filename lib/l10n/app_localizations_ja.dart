@@ -784,10 +784,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profile => 'プロフィール';
 
   @override
-  String get profileLock => 'Profile lock';
+  String get profileLock => 'プロフィールロック';
 
   @override
-  String get profileLockSubtitle => 'Ask for a PIN before opening this profile';
+  String get profileLockSubtitle => 'このプロフィールを開く前にPINを要求';
 
   @override
   String get unlockProfile => 'Unlock profile';
@@ -8549,4 +8549,175 @@ class AppLocalizationsJa extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return '$time後にスリープ';
   }
+
+  @override
+  String get ratingUpper => '評価';
+
+  @override
+  String get sortHighestRated => '評価順';
+
+  @override
+  String get searchRatingUnknownNote => '評価のない結果もあります';
+
+  @override
+  String get profileEditProfile => 'プロフィールを編集';
+
+  @override
+  String get profileKidsProfile => 'キッズプロフィール';
+
+  @override
+  String get profileAddBio => '自己紹介を追加';
+
+  @override
+  String get profileInProgress => '進行中';
+
+  @override
+  String get profileRemote => 'リモコン';
+
+  @override
+  String get profileRemoteHint => 'このスマートフォンでテレビを操作';
+
+  @override
+  String profileSwitchProfile(String name) {
+    return 'プロフィールを切り替え: $name';
+  }
+
+  @override
+  String profileAvatarSemantics(String name) {
+    return '$nameのアバター';
+  }
+
+  @override
+  String get profileMyListHint => '保存したリストを開く';
+
+  @override
+  String get profileHistoryHint => '視聴・読書履歴を開く';
+
+  @override
+  String get profileChooseAvatar => 'アバターを選択';
+
+  @override
+  String get profileChangeAvatar => 'アバターを変更';
+
+  @override
+  String get profileRemoveAvatar => 'アバターを削除';
+
+  @override
+  String get profileAvatarLabel => 'プロフィールアバター';
+
+  @override
+  String get profilePhotoFromGallery => 'ギャラリーから写真';
+
+  @override
+  String get profilePhotoFromGallerySubtitle => 'このデバイスの画像を選択';
+
+  @override
+  String get profileAnimatedGifFile => 'アニメーションGIFファイル';
+
+  @override
+  String get profileAnimatedGifFileSubtitle => 'このデバイスのGIFを選択';
+
+  @override
+  String get profileSearchGifs => 'GIFを検索';
+
+  @override
+  String get profileSearchGifsSubtitle => 'オンラインでアニメーションアバターを探す';
+
+  @override
+  String get profileAddProfile => 'プロフィールを追加';
+
+  @override
+  String get profileNewProfile => '新しいプロフィール';
+
+  @override
+  String get profileUploading => 'アップロード中…';
+
+  @override
+  String get profileBio => '自己紹介';
+
+  @override
+  String get profileBioHint => '短い自己紹介を追加';
+
+  @override
+  String get profileBioTooLong => '自己紹介が長すぎます';
+
+  @override
+  String get profileCover => 'プロフィールカバー';
+
+  @override
+  String get profileCoverSubtitle => 'プロフィールの任意の画像';
+
+  @override
+  String get profileAddCover => 'カバーを追加';
+
+  @override
+  String get profileChangeCover => 'カバーを変更';
+
+  @override
+  String get profileRemoveCover => 'カバーを削除';
+
+  @override
+  String get profileKidsSubtitle => '成人向け評価のカタログタイトルを非表示';
+
+  @override
+  String get profileUsePrimarySources => 'メインのソースを使用';
+
+  @override
+  String get profileUsePrimarySourcesOnSubtitle =>
+      'メインプロフィールのソースを共有します。追加・削除できるのはメインプロフィールだけです。';
+
+  @override
+  String get profileUsePrimarySourcesOffSubtitle =>
+      'このプロフィールは独自のソースリストを持ち、最初は空です。';
+
+  @override
+  String get profileKidsDisclaimer =>
+      'キッズプロフィールは、評価がある場合にのみ成人向け評価のカタログタイトルを非表示にします。これは保護者ロックではありません。';
+
+  @override
+  String get profileDeleteProfile => 'プロフィールを削除';
+
+  @override
+  String get profileLockRequiredSubtitle => 'このプロフィールを開くにはPINが必要です';
+
+  @override
+  String get profileCouldNotUpdateAccountName => 'アカウント名を更新できませんでした';
+
+  @override
+  String get profileCouldNotUpdateProfileName => 'プロフィール名を更新できませんでした';
+
+  @override
+  String get profileCouldNotRestoreAccountName =>
+      'アカウント名を復元できませんでした。接続を確認してください';
+
+  @override
+  String get profileSavedOnDeviceSyncRetry => 'このデバイスに保存されました。クラウド同期を再試行します。';
+
+  @override
+  String get profileGifTooLarge => 'このGIFは安全に最適化するには大きすぎます。小さいファイルを試してください。';
+
+  @override
+  String get profileGifProcessFailed =>
+      'このGIFを処理またはアップロードできませんでした。小さいファイルを試すか、接続を確認してください。';
+
+  @override
+  String get profileGifReadFailed => 'そのGIFファイルを読み取れませんでした。';
+
+  @override
+  String get profilePhotoUploadFailed => '写真をアップロードできませんでした';
+
+  @override
+  String get profileCoverSignIn => 'カバーをアップロードするにはサインインしてください';
+
+  @override
+  String get profileCoverUploadFailed => 'カバーをアップロードできませんでした。別の画像を試してください。';
+
+  @override
+  String get profileActionChangeAvatar => 'プロフィールアバターを変更';
+
+  @override
+  String get profileActionUploadAvatar => 'プロフィールアバターをアップロード';
+
+  @override
+  String get profileActionUploadCover => 'プロフィールカバーをアップロード';
 }

@@ -895,7 +895,20 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     TorrentDownloadService(privacy: torrentPrivacy),
   );
   await SearchHistory.init();
-  sl.registerSingleton<SearchHistory>(SearchHistory());
+  sl.registerSingleton<SearchHistory>(
+    SearchHistory(
+      // Fail-closed history gate, live on every add/read: identity not
+      // loaded yet, a kids profile, or the isolated guest bucket records
+      // and shows NOTHING. Profile switch re-gates with no rewiring.
+      canRecord: () {
+        if (!sl.isRegistered<ViewerProfileStore>()) return false;
+        final store = sl<ViewerProfileStore>();
+        return store.isLoadedForCurrentUser &&
+            store.adultMetadataAllowed &&
+            store.dataProfileId != kGuestProfileId;
+      },
+    ),
+  );
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on

@@ -20,8 +20,104 @@
 /// a rendered setting isn't indexed, so this can't quietly rot.
 library;
 
+import '../../core/models/media_item.dart';
 import '../../l10n/app_localizations.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+/// Whether [query] matches [haystack] for "Search settings".
+///
+/// Both sides are split into tokens and folded with [normalizeTitle]
+/// (case, accents, and fullwidth Latin all fold, so "cafe", "café",
+/// and "ｃａｆｅ" are the same token). Every query token must be
+/// present, in any order: "episode autoplay" finds "Autoplay next
+/// episode". A token matches when it appears inside a haystack token
+/// ("op" in "opening", "auto" in "autoplay"); tokens of 4+ characters
+/// also tolerate one typo edit (insert, delete, substitute, or an
+/// adjacent transposition), so "autoplau" still finds autoplay.
+/// Short tokens never blur — "dub" must not match "sub".
+///
+/// An empty query matches everything (the unfiltered list); a query
+/// of only symbols matches nothing instead of everything.
+bool settingsSearchMatches(String query, String haystack) {
+  final queryTokens = _settingsSearchTokens(query).toSet();
+  if (queryTokens.isEmpty) return query.trim().isEmpty;
+  final haystackTokens = _settingsSearchTokens(haystack);
+  if (haystackTokens.isEmpty) return false;
+  return queryTokens.every(
+    (q) => haystackTokens.any((h) => _settingsTokenMatches(q, h)),
+  );
+}
+
+final _settingsTokenSplit = RegExp(r'[^\p{L}\p{N}\p{M}]+', unicode: true);
+final _settingsAmpersand = RegExp(r'[&＆﹠]');
+
+/// Tokenization cache: search re-runs on every keystroke over the
+/// same ~150 leaf/entry haystacks, and [normalizeTitle] per token is
+/// the expensive part. Bounded — cleared wholesale past the cap, so
+/// distinct queries cannot grow it without limit.
+final _settingsTokenCache = <String, List<String>>{};
+
+/// Tokens of [s], folded. `&` is spelled out first, mirroring
+/// [normalizeTitle], so "above & below" and "above and below" agree.
+List<String> _settingsSearchTokens(String s) {
+  final cached = _settingsTokenCache[s];
+  if (cached != null) return cached;
+  final tokens = [
+    for (final piece in s
+        .replaceAll(_settingsAmpersand, ' and ')
+        .split(_settingsTokenSplit))
+      if (piece.isNotEmpty) normalizeTitle(piece),
+  ].where((t) => t.isNotEmpty).toList(growable: false);
+  if (_settingsTokenCache.length >= 512) _settingsTokenCache.clear();
+  _settingsTokenCache[s] = tokens;
+  return tokens;
+}
+
+bool _settingsTokenMatches(String query, String haystack) {
+  if (haystack.contains(query)) return true;
+  final q = query.runes.toList();
+  if (q.length < 4) return false;
+  final h = haystack.runes.toList();
+  if ((h.length - q.length).abs() > 1) return false;
+  return _withinOneEdit(q, h);
+}
+
+/// True when [a] and [b] differ by at most one insert, delete,
+/// substitute, or adjacent transposition.
+bool _withinOneEdit(List<int> a, List<int> b) {
+  if (a.length == b.length) {
+    var first = -1;
+    var second = -1;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] == b[i]) continue;
+      if (first < 0) {
+        first = i;
+      } else if (second < 0) {
+        second = i;
+      } else {
+        return false;
+      }
+    }
+    if (second < 0) return true;
+    return second == first + 1 && a[first] == b[second] && a[second] == b[first];
+  }
+  final short = a.length < b.length ? a : b;
+  final long = a.length < b.length ? b : a;
+  var i = 0;
+  var j = 0;
+  var skipped = false;
+  while (i < short.length && j < long.length) {
+    if (short[i] == long[j]) {
+      i++;
+      j++;
+    } else {
+      if (skipped) return false;
+      skipped = true;
+      j++;
+    }
+  }
+  return true;
+}
 
 /// Category rows that own a sub-page with searchable settings inside.
 abstract final class LeafParent {
@@ -58,12 +154,8 @@ class SettingsLeaf {
   /// English search, while the localized [title] carries every other language.
   final String keywords;
 
-  static final _spacing = RegExp(r'[\s-]+');
-
-  bool matches(String q, AppLocalizations l10n) => '${title(l10n)} $keywords'
-      .toLowerCase()
-      .replaceAll(_spacing, ' ')
-      .contains(q.replaceAll(_spacing, ' '));
+  bool matches(String q, AppLocalizations l10n) =>
+      settingsSearchMatches(q, '${title(l10n)} $keywords');
 }
 
 /// Every setting reachable one level below the category rows.

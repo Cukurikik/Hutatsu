@@ -13,6 +13,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart' show ProfileAccountSection;
+import '../../l10n/l10n.dart';
 import '../settings/settings_route.dart';
 import 'viewer_profile_editor_screen.dart';
 import 'viewer_profiles_screen.dart';
@@ -147,7 +148,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   IconButton(
-                                    tooltip: 'Edit profile',
+                                    tooltip: context.l10n.profileEditProfile,
                                     onPressed: () => openViewerProfileEditor(
                                       context,
                                       _profiles,
@@ -161,22 +162,42 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                                 ],
                               ),
                               if (profile.isKids)
-                                Text('Kids profile', style: AppText.caption),
-                              GestureDetector(
-                                onTap: () => openViewerProfileEditor(
-                                  context,
-                                  _profiles,
-                                  profile: profile,
-                                ),
-                                child: Text(
-                                  profile.bio.isEmpty
-                                      ? 'Add a bio'
-                                      : profile.bio,
-                                  style: AppText.body.copyWith(
-                                    fontSize: 14,
-                                    color: profile.bio.isEmpty
-                                        ? AppColors.textTertiary
-                                        : AppColors.textSecondary,
+                                Text(context.l10n.profileKidsProfile, style: AppText.caption),
+                              Semantics(
+                                container: true,
+                                button: true,
+                                label: profile.bio.isEmpty
+                                    ? context.l10n.profileAddBio
+                                    : profile.bio,
+                                hint: context.l10n.profileEditProfile,
+                                child: InkWell(
+                                  key: const ValueKey('profile-bio-entry'),
+                                  onTap: () => openViewerProfileEditor(
+                                    context,
+                                    _profiles,
+                                    profile: profile,
+                                  ),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minHeight: 48,
+                                    ),
+                                    child: Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: ExcludeSemantics(
+                                        child: Text(
+                                          profile.bio.isEmpty
+                                              ? context.l10n.profileAddBio
+                                              : profile.bio,
+                                          style: AppText.body.copyWith(
+                                            fontSize: 14,
+                                            color: profile.bio.isEmpty
+                                                ? AppColors.textTertiary
+                                                : AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -184,7 +205,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 26),
-                        _stats(saved.length, inProgress, completed),
+                        _stats(context, saved.length, inProgress, completed),
                         const SizedBox(height: 30),
                         Divider(height: 1, color: AppColors.hairline),
                         const SizedBox(height: 22),
@@ -208,11 +229,11 @@ class ViewerProfileHomeScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
           child: Row(
             children: [
-              Text('Profile', style: AppText.title),
+              Text(context.l10n.profile, style: AppText.title),
               const Spacer(),
               Builder(
                 builder: (btnContext) => IconButton(
-                  tooltip: 'Settings',
+                  tooltip: context.l10n.settingsTooltip,
                   onPressed: () => _openSettings(btnContext),
                   style: IconButton.styleFrom(
                     foregroundColor: AppColors.textPrimary,
@@ -303,8 +324,13 @@ class ViewerProfileHomeScreen extends StatelessWidget {
             right: 20,
             child: Row(
               children: [
-                Material(
-                  color: AppColors.bg.withValues(alpha: 0.65),
+                Semantics(
+                  container: true,
+                  button: true,
+                  label: context.l10n.profileSwitchProfile(profile.name),
+                  child: ExcludeSemantics(
+                    child: Material(
+                      color: AppColors.bg.withValues(alpha: 0.65),
                   borderRadius: BorderRadius.circular(24),
                   child: InkWell(
                     key: const ValueKey('profile-home-switch'),
@@ -335,12 +361,14 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                      ),
+                    ),
                   ),
                 ),
                 const Spacer(),
                 Builder(
                   builder: (btnContext) => IconButton(
-                    tooltip: 'Settings',
+                    tooltip: context.l10n.settingsTooltip,
                     onPressed: () => _openSettings(btnContext),
                     style: IconButton.styleFrom(
                       foregroundColor: AppColors.textPrimary,
@@ -361,7 +389,7 @@ class ViewerProfileHomeScreen extends StatelessWidget {
               switchInCurve: Curves.easeOutCubic,
               child: Semantics(
                 key: ValueKey(profile.id),
-                label: '${profile.name} avatar',
+                label: context.l10n.profileAvatarSemantics(profile.name),
                 child: Container(
                   width: 90,
                   height: 90,
@@ -388,11 +416,38 @@ class ViewerProfileHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _stats(int saved, int inProgress, int completed) => Row(
+  Widget _stats(
+    BuildContext context,
+    int saved,
+    int inProgress,
+    int completed,
+  ) => Row(
     children: [
-      _stat('$saved', 'My List'),
-      _stat('$inProgress', 'In progress'),
-      _stat('$completed', 'Completed'),
+      _stat(
+        context,
+        key: const ValueKey('profile-stat-saved'),
+        value: saved,
+        label: context.l10n.myList,
+        onTap: () => Navigator.of(context).pushMyList<void>(const MyListRouteArgs()),
+      ),
+      _stat(
+        context,
+        key: const ValueKey('profile-stat-in-progress'),
+        value: inProgress,
+        label: context.l10n.profileInProgress,
+        onTap: () => Navigator.of(context).pushMyList<void>(
+          const MyListRouteArgs(initialStatus: WatchStatus.watching),
+        ),
+      ),
+      _stat(
+        context,
+        key: const ValueKey('profile-stat-completed'),
+        value: completed,
+        label: context.l10n.statusCompleted,
+        onTap: () => Navigator.of(context).pushMyList<void>(
+          const MyListRouteArgs(initialStatus: WatchStatus.completed),
+        ),
+      ),
     ],
   );
 
@@ -406,9 +461,23 @@ class ViewerProfileHomeScreen extends StatelessWidget {
     _ProfileFeature(
       key: const ValueKey('profile-remote-entry'),
       icon: Icons.settings_remote_rounded,
-      label: 'Remote',
-      hint: 'Control your TV with this phone',
+      label: context.l10n.profileRemote,
+      hint: context.l10n.profileRemoteHint,
       onTap: () => _openRemote(context),
+    ),
+    _ProfileFeature(
+      key: const ValueKey('profile-mylist-entry'),
+      icon: Icons.bookmark_rounded,
+      label: context.l10n.myList,
+      hint: context.l10n.profileMyListHint,
+      onTap: () => Navigator.of(context).pushMyList<void>(const MyListRouteArgs()),
+    ),
+    _ProfileFeature(
+      key: const ValueKey('profile-history-entry'),
+      icon: Icons.history_rounded,
+      label: context.l10n.history,
+      hint: context.l10n.profileHistoryHint,
+      onTap: () => Navigator.of(context).pushHistory<void>(),
     ),
   ];
 
@@ -513,14 +582,40 @@ class ViewerProfileHomeScreen extends StatelessWidget {
     ),
   );
 
-  Widget _stat(String value, String label) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value, style: AppText.title),
-        const SizedBox(height: 3),
-        Text(label, style: AppText.caption),
-      ],
+  Widget _stat(
+    BuildContext context, {
+    required Key key,
+    required int value,
+    required String label,
+    required VoidCallback onTap,
+  }) => Expanded(
+    child: Semantics(
+      container: true,
+      button: true,
+      label: '$label: $value',
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: ExcludeSemantics(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$value', style: AppText.title),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }

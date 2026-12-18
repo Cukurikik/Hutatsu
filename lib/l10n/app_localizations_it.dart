@@ -801,10 +801,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get profile => 'Profilo';
 
   @override
-  String get profileLock => 'Profile lock';
+  String get profileLock => 'Blocco profilo';
 
   @override
-  String get profileLockSubtitle => 'Ask for a PIN before opening this profile';
+  String get profileLockSubtitle =>
+      'Chiedi un PIN prima di aprire questo profilo';
 
   @override
   String get unlockProfile => 'Unlock profile';
@@ -8775,4 +8776,185 @@ class AppLocalizationsIt extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return 'Sonno tra $time';
   }
+
+  @override
+  String get ratingUpper => 'VALUTAZIONE';
+
+  @override
+  String get sortHighestRated => 'Più votati';
+
+  @override
+  String get searchRatingUnknownNote =>
+      'alcuni risultati non hanno una valutazione';
+
+  @override
+  String get profileEditProfile => 'Modifica profilo';
+
+  @override
+  String get profileKidsProfile => 'Profilo bambini';
+
+  @override
+  String get profileAddBio => 'Aggiungi una bio';
+
+  @override
+  String get profileInProgress => 'In corso';
+
+  @override
+  String get profileRemote => 'Telecomando';
+
+  @override
+  String get profileRemoteHint => 'Controlla la tua TV con questo telefono';
+
+  @override
+  String profileSwitchProfile(String name) {
+    return 'Cambia profilo: $name';
+  }
+
+  @override
+  String profileAvatarSemantics(String name) {
+    return 'Avatar di $name';
+  }
+
+  @override
+  String get profileMyListHint => 'Apri la tua lista salvata';
+
+  @override
+  String get profileHistoryHint => 'Apri la cronologia di visione e lettura';
+
+  @override
+  String get profileChooseAvatar => 'Scegli avatar';
+
+  @override
+  String get profileChangeAvatar => 'Cambia avatar';
+
+  @override
+  String get profileRemoveAvatar => 'Rimuovi avatar';
+
+  @override
+  String get profileAvatarLabel => 'Avatar del profilo';
+
+  @override
+  String get profilePhotoFromGallery => 'Foto dalla galleria';
+
+  @override
+  String get profilePhotoFromGallerySubtitle =>
+      'Scegli un\'immagine su questo dispositivo';
+
+  @override
+  String get profileAnimatedGifFile => 'File GIF animato';
+
+  @override
+  String get profileAnimatedGifFileSubtitle =>
+      'Scegli un GIF su questo dispositivo';
+
+  @override
+  String get profileSearchGifs => 'Cerca GIF';
+
+  @override
+  String get profileSearchGifsSubtitle => 'Trova un avatar animato online';
+
+  @override
+  String get profileAddProfile => 'Aggiungi profilo';
+
+  @override
+  String get profileNewProfile => 'Nuovo profilo';
+
+  @override
+  String get profileUploading => 'Caricamento…';
+
+  @override
+  String get profileBio => 'Bio';
+
+  @override
+  String get profileBioHint => 'Aggiungi una breve bio';
+
+  @override
+  String get profileBioTooLong => 'La bio è troppo lunga';
+
+  @override
+  String get profileCover => 'Copertina del profilo';
+
+  @override
+  String get profileCoverSubtitle => 'Immagine facoltativa per il tuo profilo';
+
+  @override
+  String get profileAddCover => 'Aggiungi copertina';
+
+  @override
+  String get profileChangeCover => 'Cambia copertina';
+
+  @override
+  String get profileRemoveCover => 'Rimuovi copertina';
+
+  @override
+  String get profileKidsSubtitle =>
+      'Nascondi i titoli del catalogo vietati ai minori';
+
+  @override
+  String get profileUsePrimarySources => 'Usa le fonti principali';
+
+  @override
+  String get profileUsePrimarySourcesOnSubtitle =>
+      'Condivide le fonti del profilo principale. Solo esso può aggiungerle o rimuoverle.';
+
+  @override
+  String get profileUsePrimarySourcesOffSubtitle =>
+      'Questo profilo mantiene il proprio elenco di fonti, inizialmente vuoto.';
+
+  @override
+  String get profileKidsDisclaimer =>
+      'I profili bambini nascondono i titoli del catalogo vietati ai minori solo quando le classificazioni sono disponibili. Questo non è un blocco parentale.';
+
+  @override
+  String get profileDeleteProfile => 'Elimina profilo';
+
+  @override
+  String get profileLockRequiredSubtitle =>
+      'PIN richiesto per aprire questo profilo';
+
+  @override
+  String get profileCouldNotUpdateAccountName =>
+      'Impossibile aggiornare il nome dell\'account';
+
+  @override
+  String get profileCouldNotUpdateProfileName =>
+      'Impossibile aggiornare il nome del profilo';
+
+  @override
+  String get profileCouldNotRestoreAccountName =>
+      'Impossibile ripristinare il nome dell\'account; controlla la connessione';
+
+  @override
+  String get profileSavedOnDeviceSyncRetry =>
+      'Salvato su questo dispositivo; la sincronizzazione cloud riproverà.';
+
+  @override
+  String get profileGifTooLarge =>
+      'Questo GIF è troppo grande per essere ottimizzato in sicurezza. Prova un file più piccolo.';
+
+  @override
+  String get profileGifProcessFailed =>
+      'Impossibile elaborare o caricare questo GIF. Prova un file più piccolo o controlla la connessione.';
+
+  @override
+  String get profileGifReadFailed => 'Impossibile leggere quel file GIF.';
+
+  @override
+  String get profilePhotoUploadFailed => 'Impossibile caricare la foto';
+
+  @override
+  String get profileCoverSignIn => 'Accedi per caricare una copertina';
+
+  @override
+  String get profileCoverUploadFailed =>
+      'Impossibile caricare la copertina. Prova un\'altra immagine.';
+
+  @override
+  String get profileActionChangeAvatar => 'cambiare un avatar del profilo';
+
+  @override
+  String get profileActionUploadAvatar => 'caricare un avatar del profilo';
+
+  @override
+  String get profileActionUploadCover => 'caricare una copertina del profilo';
 }

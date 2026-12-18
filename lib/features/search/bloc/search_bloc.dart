@@ -58,6 +58,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     on<SearchAudioFilterChanged>(_onAudioFilterChanged);
     on<SearchGenreFilterChanged>(_onGenreFilterChanged);
     on<SearchStatusFilterChanged>(_onStatusFilterChanged);
+    on<SearchRatingFilterChanged>(_onRatingFilterChanged);
     on<SearchRunRequested>(_onRunRequested);
     on<SearchSubmitted>(_onSubmitted);
     on<SearchSourceFiltersApplied>(_onSourceFiltersApplied);
@@ -238,12 +239,17 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       (f) => f.name == prefs.statusFilterName,
       orElse: () => SearchStatusFilter.any,
     );
+    final ratingFilter = SearchRatingFilter.values.firstWhere(
+      (f) => f.name == prefs.ratingFilterName,
+      orElse: () => SearchRatingFilter.any,
+    );
     return SearchState(
       contentFilter: content,
       sort: sort,
       audioFilter: audio,
       genreFilter: prefs.genre,
       statusFilter: statusFilter,
+      ratingFilter: ratingFilter,
       currentSourceOnly: prefs.currentSourceOnly,
     );
   }
@@ -445,6 +451,16 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     _prefs.setStatusFilterName(event.filter.name);
   }
 
+  void _onRatingFilterChanged(
+    SearchRatingFilterChanged event,
+    Emitter<SearchState> emit,
+  ) {
+    emit(
+      state.copyWith(ratingFilter: event.filter, sourceFilter: kAllSources),
+    );
+    _prefs.setRatingFilterName(event.filter.name);
+  }
+
   /// The single entry point for the heavy search. Sets [query] when provided
   /// (suggestion taps), cancels any pending autocomplete, clears suggestions,
   /// and runs the cross-source search.
@@ -469,7 +485,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         ecosystem: SearchEcosystem.all,
       ),
     );
-    await _runSearch(q, emit);
+    await _runSearch(q, emit, recordHistory: event.recordHistory);
   }
 
   /// Re-runs the CURRENT query without resetting filters/sort — used by the
@@ -483,16 +499,23 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     final q = state.query.trim();
     if (q.isEmpty) return;
     emit(state.copyWith(suggestions: const []));
-    await _runSearch(q, emit);
+    await _runSearch(q, emit, recordHistory: event.recordHistory);
   }
 
   /// Searches every selected source concurrently and emits each source's
   /// results as soon as they arrive (fast sources show first; one slow/broken
   /// source never blocks the rest).
-  Future<void> _runSearch(String q, Emitter<SearchState> emit) async {
+  /// [recordHistory] only for an explicit user run that is not sensitive;
+  /// internal re-runs (scope/source/provider/retry) never record, so they
+  /// cannot resurrect a query the original run kept out of history.
+  Future<void> _runSearch(
+    String q,
+    Emitter<SearchState> emit, {
+    bool recordHistory = false,
+  }) async {
     final gen = ++_runGen; // this run is superseded once a newer one starts
     _lastRunQuery = q;
-    _history.add(q);
+    if (recordHistory) _history.add(q);
 
     emit(
       state.copyWith(

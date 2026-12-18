@@ -3734,5 +3734,75 @@
 				"type": "String"
 			}
 		}
-	}
+	},
+	"ratingUpper": "評分",
+	"sortHighestRated": "評分最高",
+	"searchRatingUnknownNote": "部分結果沒有評分",
+	"profileEditProfile": "編輯個人檔案",
+	"profileKidsProfile": "兒童檔案",
+	"profileAddBio": "新增簡介",
+	"profileInProgress": "進行中",
+	"profileRemote": "遙控器",
+	"profileRemoteHint": "用這支手機控制您的電視",
+	"profileSwitchProfile": "切換個人檔案：{name}",
+	"@profileSwitchProfile": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
+	"profileAvatarSemantics": "{name}的大頭貼",
+	"@profileAvatarSemantics": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
+	"profileMyListHint": "開啟您儲存的清單",
+	"profileHistoryHint": "開啟您的觀看與閱讀紀錄",
+	"profileChooseAvatar": "選擇大頭貼",
+	"profileChangeAvatar": "更換大頭貼",
+	"profileRemoveAvatar": "移除大頭貼",
+	"profileAvatarLabel": "個人檔案大頭貼",
+	"profilePhotoFromGallery": "從相簿選擇照片",
+	"profilePhotoFromGallerySubtitle": "選擇此裝置上的圖片",
+	"profileAnimatedGifFile": "動畫 GIF 檔案",
+	"profileAnimatedGifFileSubtitle": "選擇此裝置上的 GIF",
+	"profileSearchGifs": "搜尋 GIF",
+	"profileSearchGifsSubtitle": "線上尋找動畫大頭貼",
+	"profileAddProfile": "新增個人檔案",
+	"profileNewProfile": "新個人檔案",
+	"profileUploading": "上傳中…",
+	"profileBio": "簡介",
+	"profileBioHint": "新增簡短簡介",
+	"profileBioTooLong": "簡介太長",
+	"profileCover": "個人檔案封面",
+	"profileCoverSubtitle": "個人檔案的選用圖片",
+	"profileAddCover": "新增封面",
+	"profileChangeCover": "更換封面",
+	"profileRemoveCover": "移除封面",
+	"profileKidsSubtitle": "隱藏成人分級的目錄標題",
+	"profileUsePrimarySources": "使用主要來源",
+	"profileUsePrimarySourcesOnSubtitle": "共用主要個人檔案的來源。只有主要個人檔案可以新增或移除它們。",
+	"profileUsePrimarySourcesOffSubtitle": "此個人檔案保留自己的來源清單，初始為空。",
+	"profileKidsDisclaimer": "兒童檔案僅在有分級資訊時隱藏成人分級的目錄標題。這不是家長鎖。",
+	"profileDeleteProfile": "刪除個人檔案",
+	"profileLockRequiredSubtitle": "開啟此個人檔案需要 PIN",
+	"profileCouldNotUpdateAccountName": "無法更新帳戶名稱",
+	"profileCouldNotUpdateProfileName": "無法更新個人檔案名稱",
+	"profileCouldNotRestoreAccountName": "無法還原帳戶名稱；請檢查您的連線",
+	"profileSavedOnDeviceSyncRetry": "已儲存在此裝置上；雲端同步將重試。",
+	"profileGifTooLarge": "此 GIF 太大，無法安全最佳化。請嘗試較小的檔案。",
+	"profileGifProcessFailed": "無法處理或上傳此 GIF。請嘗試較小的檔案或檢查您的連線。",
+	"profileGifReadFailed": "無法讀取該 GIF 檔案。",
+	"profilePhotoUploadFailed": "無法上傳照片",
+	"profileCoverSignIn": "登入以上傳封面",
+	"profileCoverUploadFailed": "無法上傳封面。請嘗試其他圖片。",
+	"profileActionChangeAvatar": "變更個人檔案大頭貼",
+	"profileActionUploadAvatar": "上傳個人檔案大頭貼",
+	"profileActionUploadCover": "上傳個人檔案封面",
+	"profileLock": "個人檔案鎖",
+	"profileLockSubtitle": "開啟此個人檔案前要求輸入 PIN"
 }

@@ -173,6 +173,12 @@ class _FakeSearchPrefs extends ChangeNotifier implements SearchPrefs {
   String? get genre => null;
 
   @override
+  String? get ratingFilterName => null;
+
+  @override
+  Future<void> setRatingFilterName(String name) async {}
+
+  @override
   int? get decade => null;
 
   @override

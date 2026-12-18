@@ -3734,5 +3734,75 @@
 				"type": "String"
 			}
 		}
-	}
+	},
+	"ratingUpper": "評価",
+	"sortHighestRated": "評価順",
+	"searchRatingUnknownNote": "評価のない結果もあります",
+	"profileEditProfile": "プロフィールを編集",
+	"profileKidsProfile": "キッズプロフィール",
+	"profileAddBio": "自己紹介を追加",
+	"profileInProgress": "進行中",
+	"profileRemote": "リモコン",
+	"profileRemoteHint": "このスマートフォンでテレビを操作",
+	"profileSwitchProfile": "プロフィールを切り替え: {name}",
+	"@profileSwitchProfile": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
+	"profileAvatarSemantics": "{name}のアバター",
+	"@profileAvatarSemantics": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
+	"profileMyListHint": "保存したリストを開く",
+	"profileHistoryHint": "視聴・読書履歴を開く",
+	"profileChooseAvatar": "アバターを選択",
+	"profileChangeAvatar": "アバターを変更",
+	"profileRemoveAvatar": "アバターを削除",
+	"profileAvatarLabel": "プロフィールアバター",
+	"profilePhotoFromGallery": "ギャラリーから写真",
+	"profilePhotoFromGallerySubtitle": "このデバイスの画像を選択",
+	"profileAnimatedGifFile": "アニメーションGIFファイル",
+	"profileAnimatedGifFileSubtitle": "このデバイスのGIFを選択",
+	"profileSearchGifs": "GIFを検索",
+	"profileSearchGifsSubtitle": "オンラインでアニメーションアバターを探す",
+	"profileAddProfile": "プロフィールを追加",
+	"profileNewProfile": "新しいプロフィール",
+	"profileUploading": "アップロード中…",
+	"profileBio": "自己紹介",
+	"profileBioHint": "短い自己紹介を追加",
+	"profileBioTooLong": "自己紹介が長すぎます",
+	"profileCover": "プロフィールカバー",
+	"profileCoverSubtitle": "プロフィールの任意の画像",
+	"profileAddCover": "カバーを追加",
+	"profileChangeCover": "カバーを変更",
+	"profileRemoveCover": "カバーを削除",
+	"profileKidsSubtitle": "成人向け評価のカタログタイトルを非表示",
+	"profileUsePrimarySources": "メインのソースを使用",
+	"profileUsePrimarySourcesOnSubtitle": "メインプロフィールのソースを共有します。追加・削除できるのはメインプロフィールだけです。",
+	"profileUsePrimarySourcesOffSubtitle": "このプロフィールは独自のソースリストを持ち、最初は空です。",
+	"profileKidsDisclaimer": "キッズプロフィールは、評価がある場合にのみ成人向け評価のカタログタイトルを非表示にします。これは保護者ロックではありません。",
+	"profileDeleteProfile": "プロフィールを削除",
+	"profileLockRequiredSubtitle": "このプロフィールを開くにはPINが必要です",
+	"profileCouldNotUpdateAccountName": "アカウント名を更新できませんでした",
+	"profileCouldNotUpdateProfileName": "プロフィール名を更新できませんでした",
+	"profileCouldNotRestoreAccountName": "アカウント名を復元できませんでした。接続を確認してください",
+	"profileSavedOnDeviceSyncRetry": "このデバイスに保存されました。クラウド同期を再試行します。",
+	"profileGifTooLarge": "このGIFは安全に最適化するには大きすぎます。小さいファイルを試してください。",
+	"profileGifProcessFailed": "このGIFを処理またはアップロードできませんでした。小さいファイルを試すか、接続を確認してください。",
+	"profileGifReadFailed": "そのGIFファイルを読み取れませんでした。",
+	"profilePhotoUploadFailed": "写真をアップロードできませんでした",
+	"profileCoverSignIn": "カバーをアップロードするにはサインインしてください",
+	"profileCoverUploadFailed": "カバーをアップロードできませんでした。別の画像を試してください。",
+	"profileActionChangeAvatar": "プロフィールアバターを変更",
+	"profileActionUploadAvatar": "プロフィールアバターをアップロード",
+	"profileActionUploadCover": "プロフィールカバーをアップロード",
+	"profileLock": "プロフィールロック",
+	"profileLockSubtitle": "このプロフィールを開く前にPINを要求"
 }

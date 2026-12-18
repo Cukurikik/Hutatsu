@@ -113,4 +113,53 @@ void main() {
       expect(autoplay.matches(autoplay.title(fr).toLowerCase(), fr), isTrue);
     });
   });
+
+  group('settingsSearchMatches', () {
+    test('tokens match in any order, all of them required', () {
+      expect(
+        settingsSearchMatches('episode autoplay', 'Autoplay next episode'),
+        isTrue,
+      );
+      expect(
+        settingsSearchMatches('autoplay zzz', 'Autoplay next episode'),
+        isFalse,
+      );
+      expect(settingsSearchMatches('auto play', 'Autoplay'), isTrue);
+    });
+
+    test('diacritics and fullwidth fold both ways', () {
+      expect(settingsSearchMatches('cafe', 'Café mode'), isTrue);
+      expect(settingsSearchMatches('café', 'Cafe mode'), isTrue);
+      expect(settingsSearchMatches('ＡＵＴＯＰＬＡＹ', 'Autoplay'), isTrue);
+      expect(settingsSearchMatches('autoplay', 'Ａｕｔｏｐｌａｙ'), isTrue);
+      expect(settingsSearchMatches('1080', '１０８０ｐ quality'), isTrue);
+    });
+
+    test('one typo edit in a 4+ token still matches', () {
+      // substitute, insert, delete, transpose
+      expect(settingsSearchMatches('autoplau', 'Autoplay'), isTrue);
+      expect(settingsSearchMatches('autoplayy', 'Autoplay'), isTrue);
+      expect(settingsSearchMatches('autoply', 'Autoplay'), isTrue);
+      expect(settingsSearchMatches('autpolay', 'Autoplay'), isTrue);
+      // two edits do not
+      expect(settingsSearchMatches('autoplzz', 'Autoplay'), isFalse);
+      expect(settingsSearchMatches('autoplayzz', 'Autoplay'), isFalse);
+    });
+
+    test('short tokens never blur, but still match as substrings', () {
+      expect(settingsSearchMatches('dub', 'sub'), isFalse);
+      expect(settingsSearchMatches('op', 'up next'), isFalse);
+      expect(settingsSearchMatches('op', 'opening'), isTrue);
+      expect(settingsSearchMatches('pip', 'pip floating window'), isTrue);
+      expect(settingsSearchMatches('18', 'sources marked 18+'), isTrue);
+    });
+
+    test('empty query matches, symbol-only query matches nothing', () {
+      expect(settingsSearchMatches('', 'Autoplay'), isTrue);
+      expect(settingsSearchMatches('   ', 'Autoplay'), isTrue);
+      expect(settingsSearchMatches('!!!', 'Autoplay'), isFalse);
+      expect(settingsSearchMatches('---', 'Autoplay'), isFalse);
+      expect(settingsSearchMatches('autoplay', ''), isFalse);
+    });
+  });
 }

@@ -29,6 +29,7 @@ class SearchPrefs extends ChangeNotifier {
   static const String _statusFilterKey = 'statusFilter';
   static const String _sortKey = 'sort';
   static const String _genreKey = 'genre';
+  static const String _ratingFilterKey = 'ratingFilter';
   static const String _decadeKey = 'decade';
   static const String _currentSourceOnlyKey = 'currentSourceOnly';
 
@@ -112,6 +113,15 @@ class SearchPrefs extends ChangeNotifier {
   }
 
   Future<void> setGenre(String? genre) => _box.put(_genreKey, genre ?? '');
+
+  /// Stored by enum name, same pattern as [contentFilterName].
+  // Box-open guard: older test doubles subclass SearchPrefs without
+  // overriding this newer getter and never open the Hive box.
+  String? get ratingFilterName =>
+      Hive.isBoxOpen(boxName) ? _box.get(_ratingFilterKey) as String? : null;
+  Future<void> setRatingFilterName(String name) async {
+    if (Hive.isBoxOpen(boxName)) await _box.put(_ratingFilterKey, name);
+  }
 
   /// A decade start year (e.g. 2020 means 2020–2029) or null for "Any".
   ///
