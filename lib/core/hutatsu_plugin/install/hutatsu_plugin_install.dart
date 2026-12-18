@@ -16,8 +16,8 @@
 /// - Provenance tercatat apa adanya: index yang dimasukkan
 ///   pengguna adalah community, sideload manual adalah
 ///   sideload. Official hanya untuk index resmi bawaan
-///   aplikasi ([hutatsuPluginOfficialIndexUrls], saat ini
-///   kosong) — pengguna tidak bisa mengklaim official.
+///   aplikasi ([hutatsuPluginOfficialIndexUrl]) —
+///   pengguna tidak bisa mengklaim official.
 /// - Update = manifest baru: bila ikatan persetujuan
 ///   berubah (versi/kemampuan/hash/URL/nama/author/
 ///   minAppVersion/NSFW/jenis), wajib persetujuan eksplisit
@@ -65,10 +65,22 @@ extension HutatsuPluginProvenanceInfo on HutatsuPluginProvenance {
       };
 }
 
-/// Index resmi bawaan aplikasi. Kosong sampai Hutatsu
-/// menerbitkan index plugin resmi; selama kosong tidak
-/// ada jalur install berprovenance official.
-const Set<String> hutatsuPluginOfficialIndexUrls = <String>{};
+/// Index plugin resmi Hutatsu yang diterbitkan dari
+/// sumber `plugins/official/` di repo (registry +
+/// generator `tool/generate_official_plugin_index.dart`,
+/// publish ke R2 prefix `ext-index/plugins/`; runbook
+/// `plugins/official/README.md`). Satu-satunya URL
+/// berprovenance official; index URL dari pengguna
+/// selalu community walau host/path-nya mirip.
+const String hutatsuPluginOfficialIndexUrl =
+    'https://hutatsu-assets.njirlah.workers.dev'
+    '/ext-index/plugins/index.json';
+
+/// Himpunan index resmi bawaan aplikasi (persis
+/// [hutatsuPluginOfficialIndexUrl]).
+const Set<String> hutatsuPluginOfficialIndexUrls = <String>{
+  hutatsuPluginOfficialIndexUrl,
+};
 
 /// Maks plugin terpasang (selaras maks registry modul
 /// player/metadata 32).

@@ -630,7 +630,28 @@ void main() {
         h.manager.provenanceForIndex(indexUrl),
         HutatsuPluginProvenance.community,
       );
-      expect(hutatsuPluginOfficialIndexUrls, isEmpty);
+      // Index resmi bawaan persis satu URL terbitan
+      // plugins/official/; hanya URL persis itu yang
+      // berprovenance official, varian mirip (query,
+      // host/path lain) tetap community.
+      expect(hutatsuPluginOfficialIndexUrls, {
+        hutatsuPluginOfficialIndexUrl,
+      });
+      expect(
+        hutatsuPluginOfficialIndexUrl,
+        'https://hutatsu-assets.njirlah.workers.dev'
+        '/ext-index/plugins/index.json',
+      );
+      expect(
+        h.manager.provenanceForIndex(hutatsuPluginOfficialIndexUrl),
+        HutatsuPluginProvenance.official,
+      );
+      expect(
+        h.manager.provenanceForIndex(
+          '$hutatsuPluginOfficialIndexUrl?x=1',
+        ),
+        HutatsuPluginProvenance.community,
+      );
       // Record tersimpan yang mengklaim official dari
       // index bukan bawaan dibuang saat muat.
       await h.install();

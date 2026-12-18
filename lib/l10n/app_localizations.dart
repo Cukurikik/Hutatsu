@@ -12106,6 +12106,18 @@ abstract class AppLocalizations {
   /// **'No plugins installed yet.'**
   String get pluginInstalledEmpty;
 
+  /// No description provided for @pluginOfficialRepo.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Hutatsu repository'**
+  String get pluginOfficialRepo;
+
+  /// No description provided for @pluginOfficialRepoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins published by Hutatsu'**
+  String get pluginOfficialRepoSubtitle;
+
   /// No description provided for @pluginAddFromIndex.
   ///
   /// In en, this message translates to:

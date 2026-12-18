@@ -7048,6 +7048,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pluginInstalledEmpty => 'لا توجد إضافات مثبتة بعد.';
 
   @override
+  String get pluginOfficialRepo => 'مستودع Hutatsu الرسمي';
+
+  @override
+  String get pluginOfficialRepoSubtitle => 'إضافات منشورة من Hutatsu';
+
+  @override
   String get pluginAddFromIndex => 'إضافة من فهرس';
 
   @override

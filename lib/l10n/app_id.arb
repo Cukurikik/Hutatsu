@@ -3327,6 +3327,8 @@
 	"pluginsSubtitle": "Pasang dan kelola plugin untuk profil ini",
 	"pluginNotRunningYet": "Plugin terpasang belum dijalankan. Eksekusi menyusul di pembaruan berikutnya; pemasangan hanya mencatat dan memverifikasi plugin.",
 	"pluginInstalledEmpty": "Belum ada plugin terpasang.",
+	"pluginOfficialRepo": "Repo resmi Hutatsu",
+	"pluginOfficialRepoSubtitle": "Plugin yang diterbitkan Hutatsu",
 	"pluginAddFromIndex": "Tambah dari indeks",
 	"pluginSideload": "Pasang manual (sideload)",
 	"pluginIndexUrlLabel": "URL indeks (https)",

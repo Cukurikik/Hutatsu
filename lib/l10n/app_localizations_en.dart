@@ -6966,6 +6966,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pluginInstalledEmpty => 'No plugins installed yet.';
 
   @override
+  String get pluginOfficialRepo => 'Official Hutatsu repository';
+
+  @override
+  String get pluginOfficialRepoSubtitle => 'Plugins published by Hutatsu';
+
+  @override
   String get pluginAddFromIndex => 'Add from index';
 
   @override

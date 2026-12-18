@@ -3093,6 +3093,8 @@
 	"pluginsSubtitle": "為此個人檔案安裝和管理外掛程式",
 	"pluginNotRunningYet": "已安裝的外掛程式尚不會執行。執行功能將在後續更新中提供；安裝僅記錄並驗證外掛程式。",
 	"pluginInstalledEmpty": "尚未安裝任何外掛程式。",
+	"pluginOfficialRepo": "Hutatsu 官方儲存庫",
+	"pluginOfficialRepoSubtitle": "由 Hutatsu 發布的外掛程式",
 	"pluginAddFromIndex": "從索引新增",
 	"pluginSideload": "手動安裝",
 	"pluginIndexUrlLabel": "索引 URL (https)",

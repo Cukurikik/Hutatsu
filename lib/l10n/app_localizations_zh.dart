@@ -6803,6 +6803,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pluginInstalledEmpty => '尚未安装任何插件。';
 
   @override
+  String get pluginOfficialRepo => 'Hutatsu 官方仓库';
+
+  @override
+  String get pluginOfficialRepoSubtitle => '由 Hutatsu 发布的插件';
+
+  @override
   String get pluginAddFromIndex => '从索引添加';
 
   @override
@@ -12524,6 +12530,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pluginInstalledEmpty => '尚未安裝任何外掛程式。';
+
+  @override
+  String get pluginOfficialRepo => 'Hutatsu 官方儲存庫';
+
+  @override
+  String get pluginOfficialRepoSubtitle => '由 Hutatsu 發布的外掛程式';
 
   @override
   String get pluginAddFromIndex => '從索引新增';

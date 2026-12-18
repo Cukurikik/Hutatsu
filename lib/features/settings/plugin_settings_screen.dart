@@ -372,9 +372,18 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
           SettingsCard(
             children: [
               SettingsTile(
+                icon: Icons.verified_outlined,
+                title: l10n.pluginOfficialRepo,
+                subtitle: l10n.pluginOfficialRepoSubtitle,
+                autofocus: state == null || visible.isEmpty,
+                onTap: pluginContext.blocked || _busy
+                    ? null
+                    : () =>
+                        _addFromIndexUrl(hutatsuPluginOfficialIndexUrl),
+              ),
+              SettingsTile(
                 icon: Icons.cloud_download_outlined,
                 title: l10n.pluginAddFromIndex,
-                autofocus: state == null || visible.isEmpty,
                 onTap: pluginContext.blocked || _busy
                     ? null
                     : _addFromIndex,
@@ -607,12 +616,21 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
   }
 
   Future<void> _addFromIndex() async {
-    final l10n = context.l10n;
     final indexUrl = await showDialog<String>(
       context: context,
       builder: (_) => const _IndexUrlDialog(),
     );
     if (!mounted || indexUrl == null || indexUrl.isEmpty) return;
+    await _addFromIndexUrl(indexUrl);
+  }
+
+  /// Preview + pilih + consent dari satu index URL.
+  /// Tile repo resmi dan dialog URL community memakai
+  /// jalur yang sama persis: gate Kids/incognito/
+  /// identitas, provenance (official hanya untuk URL
+  /// index bawaan), dan consent tidak berbeda.
+  Future<void> _addFromIndexUrl(String indexUrl) async {
+    final l10n = context.l10n;
     setState(() => _busy = true);
     final preview = await _manager.previewIndex(
       indexUrl,

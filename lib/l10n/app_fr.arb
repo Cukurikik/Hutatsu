@@ -3093,6 +3093,8 @@
 	"pluginsSubtitle": "Installer et gérer les extensions de ce profil",
 	"pluginNotRunningYet": "Les extensions installées ne s'exécutent pas encore. L'exécution arrivera dans une mise à jour ultérieure ; l'installation ne fait qu'enregistrer et vérifier l'extension.",
 	"pluginInstalledEmpty": "Aucune extension installée pour le moment.",
+	"pluginOfficialRepo": "Dépôt officiel Hutatsu",
+	"pluginOfficialRepoSubtitle": "Plugins publiés par Hutatsu",
 	"pluginAddFromIndex": "Ajouter depuis un index",
 	"pluginSideload": "Installer manuellement",
 	"pluginIndexUrlLabel": "URL de l'index (https)",

@@ -7025,6 +7025,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune extension installée pour le moment.';
 
   @override
+  String get pluginOfficialRepo => 'Dépôt officiel Hutatsu';
+
+  @override
+  String get pluginOfficialRepoSubtitle => 'Plugins publiés par Hutatsu';
+
+  @override
   String get pluginAddFromIndex => 'Ajouter depuis un index';
 
   @override

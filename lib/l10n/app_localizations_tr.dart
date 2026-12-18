@@ -6993,6 +6993,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pluginInstalledEmpty => 'Henüz yüklü eklenti yok.';
 
   @override
+  String get pluginOfficialRepo => 'Resmi Hutatsu deposu';
+
+  @override
+  String get pluginOfficialRepoSubtitle =>
+      'Hutatsu tarafından yayınlanan eklentiler';
+
+  @override
   String get pluginAddFromIndex => 'Dizinden ekle';
 
   @override

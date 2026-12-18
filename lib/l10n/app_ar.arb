@@ -3245,6 +3245,8 @@
 	"pluginsSubtitle": "ثبّت الإضافات وأدرها لهذا الملف",
 	"pluginNotRunningYet": "الإضافات المثبتة لا تعمل بعد. سيأتي التشغيل في تحديث لاحق؛ التثبيت يسجّل الإضافة ويتحقق منها فقط.",
 	"pluginInstalledEmpty": "لا توجد إضافات مثبتة بعد.",
+	"pluginOfficialRepo": "مستودع Hutatsu الرسمي",
+	"pluginOfficialRepoSubtitle": "إضافات منشورة من Hutatsu",
 	"pluginAddFromIndex": "إضافة من فهرس",
 	"pluginSideload": "تثبيت يدوي",
 	"pluginIndexUrlLabel": "رابط الفهرس (https)",

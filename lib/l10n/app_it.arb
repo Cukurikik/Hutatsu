@@ -3093,6 +3093,8 @@
 	"pluginsSubtitle": "Installa e gestisci i plugin per questo profilo",
 	"pluginNotRunningYet": "I plugin installati non vengono ancora eseguiti. L'esecuzione arriverà in un aggiornamento successivo; l'installazione registra e verifica solo il plugin.",
 	"pluginInstalledEmpty": "Nessun plugin installato.",
+	"pluginOfficialRepo": "Repository ufficiale Hutatsu",
+	"pluginOfficialRepoSubtitle": "Plugin pubblicati da Hutatsu",
 	"pluginAddFromIndex": "Aggiungi da indice",
 	"pluginSideload": "Installa manualmente",
 	"pluginIndexUrlLabel": "URL indice (https)",

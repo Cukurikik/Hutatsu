@@ -3244,6 +3244,8 @@
 	"pluginsSubtitle": "Bu profil için eklentileri yükleyin ve yönetin",
 	"pluginNotRunningYet": "Yüklenen eklentiler henüz çalışmıyor. Çalıştırma sonraki bir güncellemeyle gelecek; yükleme yalnızca eklentiyi kaydeder ve doğrular.",
 	"pluginInstalledEmpty": "Henüz yüklü eklenti yok.",
+	"pluginOfficialRepo": "Resmi Hutatsu deposu",
+	"pluginOfficialRepoSubtitle": "Hutatsu tarafından yayınlanan eklentiler",
 	"pluginAddFromIndex": "Dizinden ekle",
 	"pluginSideload": "Elle yükle",
 	"pluginIndexUrlLabel": "Dizin URL'si (https)",

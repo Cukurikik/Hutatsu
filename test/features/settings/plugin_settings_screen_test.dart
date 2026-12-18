@@ -93,6 +93,26 @@ class FakeFetcher implements HutatsuPluginFetcher {
   }
 }
 
+HutatsuPluginManifest officialManifest() => HutatsuPluginManifest(
+  schemaVersion: 1,
+  id: 'app.hutatsu.metadata.basic',
+  name: 'Metadata Dasar Hutatsu',
+  version: '1.0.0',
+  kind: HutatsuPluginKind.metadata,
+  capabilities: const [HutatsuPluginCapability.metadataProvide],
+  entryUrl:
+      'https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins'
+      '/metadata-basic/1.0.0/entry.json',
+  artifactUrl:
+      'https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins'
+      '/metadata-basic/1.0.0/artifact.json',
+  sha256: artifactHash,
+  nsfw: false,
+  minAppVersion: '2.3.7',
+  author: 'Hutatsu',
+  homepageUrl: 'https://hutatsu.vercel.app/',
+);
+
 HutatsuPluginInstallManager fakeManager() => HutatsuPluginInstallManager(
   store: FakeStore(),
   artifacts: FakeArtifacts(),
@@ -143,8 +163,65 @@ void main() {
       find.textContaining('Installed plugins do not run yet'),
       findsOneWidget,
     );
+    expect(find.text('Official Hutatsu repository'), findsOneWidget);
+    expect(
+      find.text('Plugins published by Hutatsu'),
+      findsOneWidget,
+    );
     expect(find.text('Add from index'), findsOneWidget);
     expect(find.text('Install manually (sideload)'), findsOneWidget);
+  });
+
+  testWidgets('tile repo resmi: satu ketuk preview official, '
+      'install provenance official', (tester) async {
+    final fetcher = FakeFetcher();
+    fetcher.responses[hutatsuPluginOfficialIndexUrl] = utf8.encode(
+      jsonEncode({
+        'schemaVersion': 1,
+        'generatedAt': DateTime.now().toUtc().toIso8601String(),
+        'plugins': [
+          hutatsuPluginCanonicalManifestMap(officialManifest()),
+        ],
+      }),
+    );
+    fetcher.responses[officialManifest().artifactUrl] = artifactBytes;
+    fetcher.responses[officialManifest().entryUrl] = entryBytes;
+    final manager = HutatsuPluginInstallManager(
+      store: FakeStore(),
+      artifacts: FakeArtifacts(),
+      fetcher: fetcher,
+    );
+    await pumpScreen(tester, manager: manager);
+    await tester.tap(find.text('Official Hutatsu repository'));
+    await tester.pumpAndSettle();
+    // Langsung preview index resmi tanpa dialog URL;
+    // provenance tampil official.
+    expect(find.text('Fetch index'), findsNothing);
+    expect(find.text('Choose a plugin'), findsOneWidget);
+    expect(find.textContaining('Official index'), findsOneWidget);
+    expect(
+      find.textContaining(hutatsuPluginOfficialIndexUrl),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Metadata Dasar Hutatsu'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Plugin permissions'), findsOneWidget);
+    expect(find.text('Official index'), findsOneWidget);
+    expect(find.text(hutatsuPluginOfficialIndexUrl), findsOneWidget);
+    final installButton = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Install'),
+    );
+    expect(installButton.onPressed, isNotNull);
+    await tester.tap(find.text('Install'));
+    await tester.pumpAndSettle();
+    expect(find.text('Metadata Dasar Hutatsu'), findsOneWidget);
+    expect(find.textContaining('Official index'), findsOneWidget);
+    final state = await manager.load();
+    expect(
+      state.records.single.provenance,
+      HutatsuPluginProvenance.official,
+    );
+    expect(state.records.single.enabledProfileIds, isEmpty);
   });
 
   testWidgets('Kids fail-closed: banner tampil, tambah nonaktif', (
@@ -159,6 +236,9 @@ void main() {
       find.text('Plugins are not available for Kids profiles.'),
       findsOneWidget,
     );
+    await tester.tap(find.text('Official Hutatsu repository'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a plugin'), findsNothing);
     await tester.tap(find.text('Add from index'));
     await tester.pumpAndSettle();
     expect(find.text('Fetch index'), findsNothing);

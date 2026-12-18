@@ -3093,6 +3093,8 @@
 	"pluginsSubtitle": "このプロフィールのプラグインを管理",
 	"pluginNotRunningYet": "インストールしたプラグインはまだ実行されません。実行は今後のアップデートで追加されます。インストールは記録と検証のみを行います。",
 	"pluginInstalledEmpty": "インストール済みのプラグインはありません。",
+	"pluginOfficialRepo": "Hutatsu公式リポジトリ",
+	"pluginOfficialRepoSubtitle": "Hutatsuが公開するプラグイン",
 	"pluginAddFromIndex": "インデックスから追加",
 	"pluginSideload": "手動でインストール",
 	"pluginIndexUrlLabel": "インデックス URL (https)",

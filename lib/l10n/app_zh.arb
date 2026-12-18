@@ -3093,6 +3093,8 @@
 	"pluginsSubtitle": "为此个人资料安装和管理插件",
 	"pluginNotRunningYet": "已安装的插件尚不会运行。执行功能将在后续更新中提供；安装仅记录并验证插件。",
 	"pluginInstalledEmpty": "尚未安装任何插件。",
+	"pluginOfficialRepo": "Hutatsu 官方仓库",
+	"pluginOfficialRepoSubtitle": "由 Hutatsu 发布的插件",
 	"pluginAddFromIndex": "从索引添加",
 	"pluginSideload": "手动安装",
 	"pluginIndexUrlLabel": "索引 URL (https)",

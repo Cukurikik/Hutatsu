@@ -6997,6 +6997,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get pluginInstalledEmpty => 'Belum ada plugin terpasang.';
 
   @override
+  String get pluginOfficialRepo => 'Repo resmi Hutatsu';
+
+  @override
+  String get pluginOfficialRepoSubtitle => 'Plugin yang diterbitkan Hutatsu';
+
+  @override
   String get pluginAddFromIndex => 'Tambah dari indeks';
 
   @override

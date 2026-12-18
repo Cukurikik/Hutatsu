@@ -545,6 +545,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.plugins),
+    (l) => l.pluginOfficialRepo,
+    keywords: 'plugin official repository hutatsu install metadata',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.plugins),
     (l) => l.pluginAddFromIndex,
     keywords: 'plugin index repository install community official',
   ),

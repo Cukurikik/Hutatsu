@@ -7024,6 +7024,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pluginInstalledEmpty => 'Noch keine Plugins installiert.';
 
   @override
+  String get pluginOfficialRepo => 'Offizielles Hutatsu-Repository';
+
+  @override
+  String get pluginOfficialRepoSubtitle =>
+      'Von Hutatsu veröffentlichte Plugins';
+
+  @override
   String get pluginAddFromIndex => 'Aus Index hinzufügen';
 
   @override
