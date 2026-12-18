@@ -11,13 +11,18 @@
 /// 7. nsfw tanpa toggle 18+ eksplisit;
 /// 8. capability sensitif (semua capability ekstensi) tanpa
 ///    persetujuan eksplisit terikat manifest persis;
-/// 9. sideload tanpa peringatan + persetujuan + hash eksplisit;
-/// 10. hash artefak belum diverifikasi / rusak / tidak cocok /
-///     artefak terlalu besar.
+/// 9. sideload (mode ATAU sumber) tanpa peringatan + persetujuan
+///    + hash eksplisit — di semua mode, termasuk install/runtime;
+/// 10. byte artefak belum diberikan / hash rusak / tidak cocok /
+///     artefak terlalu besar. Gate memverifikasi byte SENDIRI;
+///     tidak ada verdict honor-system dari pemanggil.
 ///
 /// Terpasang bukan berarti aktif: mode [HutatsuExtPluginGateMode.install]
-/// tidak menuntut persetujuan capability, tetapi plugin hasil install
-/// tidak boleh di-dispatch sampai activate/sideload lolos.
+/// dari index tidak menuntut persetujuan capability, tetapi plugin
+/// hasil install tidak boleh di-dispatch sampai activate/sideload
+/// lolos. Install dari sumber sideload tetap menuntut persetujuan
+/// penuh + peringatan + pengakuan hash. Mode runtime wajib
+/// menyebut capability yang akan di-dispatch.
 library;
 
 import 'extension_artifact.dart';
@@ -125,7 +130,7 @@ class HutatsuExtPluginGateRequest {
     required this.context,
     required this.source,
     this.consent,
-    this.hashVerdict,
+    this.artifactBytes,
     this.capability,
     this.targetUrl,
   });
@@ -138,10 +143,14 @@ class HutatsuExtPluginGateRequest {
   /// Wajib untuk activate/sideload/runtime.
   final HutatsuExtPluginConsent? consent;
 
-  /// Hasil verifikasi hash; wajib untuk install/activate/sideload.
-  final HutatsuExtPluginHashVerdict? hashVerdict;
+  /// Byte artefak persis yang akan dipasang/diaktifkan; wajib
+  /// untuk install/activate/sideload. Gate menghitung SHA-256
+  /// sendiri terhadap manifest — pemanggil tidak bisa mengaku
+  /// "hash cocok" tanpa menyerahkan byte-nya.
+  final List<int>? artifactBytes;
 
-  /// Capability yang akan di-dispatch (mode runtime).
+  /// Capability yang akan di-dispatch; WAJIB di mode runtime
+  /// (tanpa capability = ditolak, bukan fail-open).
   final HutatsuExtPluginCapability? capability;
 
   /// URL target hook (mode runtime): host-nya wajib host situs
@@ -163,8 +172,20 @@ HutatsuExtPluginGateDecision _deny(
         HutatsuExtPluginGateReason reason, String message) =>
     HutatsuExtPluginGateDecision(reason, message);
 
-/// Evaluasi gate. Tidak pernah melempar untuk input tidak layak.
+/// Evaluasi gate. Tidak pernah melempar untuk input tidak layak:
+/// pengecualian tak terduga apa pun menjadi penolakan fail-closed.
 HutatsuExtPluginGateDecision evaluateHutatsuExtPluginGate(
+  HutatsuExtPluginGateRequest request,
+) {
+  try {
+    return _evaluateGate(request);
+  } catch (_) {
+    return _deny(HutatsuExtPluginGateReason.manifestInvalid,
+        'Manifest plugin tidak bisa dievaluasi dengan aman, ditolak.');
+  }
+}
+
+HutatsuExtPluginGateDecision _evaluateGate(
   HutatsuExtPluginGateRequest request,
 ) {
   final context = request.context;
@@ -222,7 +243,10 @@ HutatsuExtPluginGateDecision evaluateHutatsuExtPluginGate(
         'eksplisit di profil dewasa.');
   }
 
-  final needsConsent = request.mode != HutatsuExtPluginGateMode.install;
+  // Sumber sideload menuntut persetujuan penuh di SEMUA mode
+  // (install/runtime termasuk); mode install dari index tidak.
+  final needsConsent = request.mode != HutatsuExtPluginGateMode.install ||
+      request.source == HutatsuExtPluginSource.sideload;
   if (needsConsent) {
     final consent = request.consent;
     if (consent == null || !consent.sensitiveCapabilitiesApproved) {
@@ -238,8 +262,7 @@ HutatsuExtPluginGateDecision evaluateHutatsuExtPluginGate(
   }
 
   final isSideload = request.mode == HutatsuExtPluginGateMode.sideload ||
-      request.source == HutatsuExtPluginSource.sideload &&
-          request.mode == HutatsuExtPluginGateMode.activate;
+      request.source == HutatsuExtPluginSource.sideload;
   if (isSideload) {
     final consent = request.consent;
     if (consent == null ||
@@ -252,10 +275,13 @@ HutatsuExtPluginGateDecision evaluateHutatsuExtPluginGate(
   }
 
   if (request.mode != HutatsuExtPluginGateMode.runtime) {
-    switch (request.hashVerdict) {
-      case null:
-        return _deny(HutatsuExtPluginGateReason.hashMissing,
-            'Hash artefak belum diverifikasi, ditolak.');
+    final bytes = request.artifactBytes;
+    if (bytes == null) {
+      return _deny(HutatsuExtPluginGateReason.hashMissing,
+          'Byte artefak belum diberikan untuk diverifikasi, ditolak.');
+    }
+    // Verifikasi sendiri dari byte, bukan verdict pemanggil.
+    switch (verifyHutatsuExtPluginArtifact(bytes, manifest)) {
       case HutatsuExtPluginHashVerdict.malformedExpected:
         return _deny(HutatsuExtPluginGateReason.hashMalformed,
             'Hash artefak di manifest rusak, ditolak.');
@@ -272,7 +298,12 @@ HutatsuExtPluginGateDecision evaluateHutatsuExtPluginGate(
 
   if (request.mode == HutatsuExtPluginGateMode.runtime) {
     final capability = request.capability;
-    if (capability != null && !manifest.hasCapability(capability)) {
+    if (capability == null) {
+      return _deny(HutatsuExtPluginGateReason.capabilityNotDeclared,
+          'Mode runtime wajib menyebut capability yang di-dispatch, '
+          'ditolak.');
+    }
+    if (!manifest.hasCapability(capability)) {
       return _deny(HutatsuExtPluginGateReason.capabilityNotDeclared,
           'Capability ${capability.name} tidak dideklarasikan '
           'manifest, ditolak.');

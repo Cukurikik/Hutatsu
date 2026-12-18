@@ -316,8 +316,8 @@ void main() {
       HutatsuExtPluginGateContext? ctx,
       HutatsuExtPluginSource source = HutatsuExtPluginSource.officialIndex,
       HutatsuExtPluginConsent? consentValue,
-      HutatsuExtPluginHashVerdict? hash =
-          HutatsuExtPluginHashVerdict.match,
+      List<int>? bytes,
+      bool withBytes = true,
       bool withConsent = true,
     }) {
       final manifestValue = m ?? manifest();
@@ -328,7 +328,7 @@ void main() {
         source: source,
         consent: consentValue ??
             (withConsent ? consent(manifestValue) : null),
-        hashVerdict: hash,
+        artifactBytes: withBytes ? bytes ?? fixtureArtifactBytes : null,
       ));
     }
 
@@ -446,16 +446,17 @@ void main() {
       );
     });
 
-    test('hash belum diverifikasi/rusak/tidak cocok/besar ditolak', () {
-      expect(evaluate(hash: null).reason,
+    test('byte artefak hilang/tidak cocok/besar ditolak gate sendiri',
+        () {
+      expect(evaluate(withBytes: false).reason,
           HutatsuExtPluginGateReason.hashMissing);
-      expect(
-          evaluate(hash: HutatsuExtPluginHashVerdict.malformedExpected)
-              .reason,
-          HutatsuExtPluginGateReason.hashMalformed);
-      expect(evaluate(hash: HutatsuExtPluginHashVerdict.mismatch).reason,
+      expect(evaluate(bytes: const <int>[9, 9, 9]).reason,
           HutatsuExtPluginGateReason.hashMismatch);
-      expect(evaluate(hash: HutatsuExtPluginHashVerdict.tooLarge).reason,
+      expect(
+          evaluate(
+                  bytes: List<int>.filled(
+                      hutatsuExtPluginArtifactMaxBytes + 1, 0))
+              .reason,
           HutatsuExtPluginGateReason.artifactTooLarge);
     });
 

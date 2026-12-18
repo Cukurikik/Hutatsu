@@ -23,7 +23,6 @@ library;
 
 import 'dart:async';
 
-import 'extension_artifact.dart';
 import 'extension_gate.dart';
 import 'extension_manifest.dart';
 import 'extension_validation.dart';
@@ -284,6 +283,39 @@ class _Entry {
   HutatsuExtPluginConsent? consent;
 }
 
+/// Snapshot manifest dengan list tak termutasi: registry tidak
+/// menyimpan referensi list pemanggil, jadi hook/pemanggil yang
+/// memutasi list aslinya (baseUrls/embedHosts/capabilities)
+/// sesudah install tidak bisa memperluas kepercayaan.
+HutatsuExtPluginManifest _snapshotManifest(
+  HutatsuExtPluginManifest manifest,
+) {
+  return HutatsuExtPluginManifest(
+    schemaVersion: manifest.schemaVersion,
+    kind: manifest.kind,
+    id: manifest.id,
+    name: manifest.name,
+    author: manifest.author,
+    version: manifest.version,
+    minAppVersion: manifest.minAppVersion,
+    site: HutatsuExtPluginSite(
+      siteId: manifest.site.siteId,
+      baseUrls: List<Uri>.unmodifiable(manifest.site.baseUrls),
+      embedHosts: List<String>.unmodifiable(manifest.site.embedHosts),
+      language: manifest.site.language,
+      category: manifest.site.category,
+      mechanism: manifest.site.mechanism,
+      subtitleMode: manifest.site.subtitleMode,
+    ),
+    capabilities: List<HutatsuExtPluginCapability>.unmodifiable(
+        manifest.capabilities),
+    entryUrl: manifest.entryUrl,
+    artifactUrl: manifest.artifactUrl,
+    sha256: manifest.sha256,
+    nsfw: manifest.nsfw,
+  );
+}
+
 /// Registry plugin ekstensi.
 class HutatsuExtPluginRegistry {
   final Map<String, _Entry> _entries = <String, _Entry>{};
@@ -299,25 +331,31 @@ class HutatsuExtPluginRegistry {
 
   /// Pasang plugin dalam keadaan TIDAK aktif. Gate install tetap
   /// dievaluasi (identitas/Kids/incognito/manifest/URL/blacklist/
-  /// nsfw/hash); persetujuan capability dituntut saat activate.
+  /// nsfw/byte artefak diverifikasi sendiri); persetujuan
+  /// capability dituntut saat activate — kecuali sumber sideload,
+  /// yang menuntut persetujuan penuh + peringatan + pengakuan
+  /// hash sejak install ([consent]).
   HutatsuExtPluginRegistryResult install({
     required HutatsuExtPluginManifest manifest,
     required HutatsuExtPluginHooks hooks,
     required HutatsuExtPluginGateContext context,
     required HutatsuExtPluginSource source,
-    required HutatsuExtPluginHashVerdict? hashVerdict,
+    required List<int>? artifactBytes,
+    HutatsuExtPluginConsent? consent,
     int priority = 0,
     Duration timeout = hutatsuExtPluginMaxHookTimeout,
   }) {
-    final shape = _checkShape(manifest, hooks, priority, timeout);
+    final snapshot = _snapshotManifest(manifest);
+    final shape = _checkShape(snapshot, hooks, priority, timeout);
     if (shape != null) return shape;
     final decision = evaluateHutatsuExtPluginGate(
       HutatsuExtPluginGateRequest(
         mode: HutatsuExtPluginGateMode.install,
-        manifest: manifest,
+        manifest: snapshot,
         context: context,
         source: source,
-        hashVerdict: hashVerdict,
+        consent: consent,
+        artifactBytes: artifactBytes,
       ),
     );
     if (!decision.allowed) {
@@ -327,8 +365,8 @@ class HutatsuExtPluginRegistry {
         gateDecision: decision,
       );
     }
-    _entries[manifest.id] = _Entry(
-      manifest: manifest,
+    _entries[snapshot.id] = _Entry(
+      manifest: snapshot,
       hooks: hooks,
       priority: priority,
       timeout: timeout,
@@ -342,7 +380,7 @@ class HutatsuExtPluginRegistry {
     required String pluginId,
     required HutatsuExtPluginGateContext context,
     required HutatsuExtPluginConsent? consent,
-    required HutatsuExtPluginHashVerdict? hashVerdict,
+    required List<int>? artifactBytes,
   }) {
     final entry = _entries[pluginId];
     if (entry == null) {
@@ -360,7 +398,7 @@ class HutatsuExtPluginRegistry {
         context: context,
         source: entry.source,
         consent: consent,
-        hashVerdict: hashVerdict,
+        artifactBytes: artifactBytes,
       ),
     );
     if (!decision.allowed) {
@@ -382,20 +420,21 @@ class HutatsuExtPluginRegistry {
     required HutatsuExtPluginHooks hooks,
     required HutatsuExtPluginGateContext context,
     required HutatsuExtPluginConsent? consent,
-    required HutatsuExtPluginHashVerdict? hashVerdict,
+    required List<int>? artifactBytes,
     int priority = 0,
     Duration timeout = hutatsuExtPluginMaxHookTimeout,
   }) {
-    final shape = _checkShape(manifest, hooks, priority, timeout);
+    final snapshot = _snapshotManifest(manifest);
+    final shape = _checkShape(snapshot, hooks, priority, timeout);
     if (shape != null) return shape;
     final decision = evaluateHutatsuExtPluginGate(
       HutatsuExtPluginGateRequest(
         mode: HutatsuExtPluginGateMode.sideload,
-        manifest: manifest,
+        manifest: snapshot,
         context: context,
         source: HutatsuExtPluginSource.sideload,
         consent: consent,
-        hashVerdict: hashVerdict,
+        artifactBytes: artifactBytes,
       ),
     );
     if (!decision.allowed) {
@@ -406,7 +445,7 @@ class HutatsuExtPluginRegistry {
       );
     }
     final entry = _Entry(
-      manifest: manifest,
+      manifest: snapshot,
       hooks: hooks,
       priority: priority,
       timeout: timeout,
@@ -414,7 +453,7 @@ class HutatsuExtPluginRegistry {
     )
       ..active = true
       ..consent = consent;
-    _entries[manifest.id] = entry;
+    _entries[snapshot.id] = entry;
     return const HutatsuExtPluginRegistryResult(ok: true);
   }
 
@@ -479,8 +518,18 @@ class HutatsuExtPluginRegistry {
     required T? Function(_Entry entry, Object? raw) validate,
   }) async {
     final diagnostics = <HutatsuExtPluginDiagnostic>[];
+    // Entry hanya boleh di-dispatch bila MASIH entry yang sama
+    // terdaftar dan aktif: hook plugin lain (atau dirinya) bisa
+    // uninstall/deactivate di tengah dispatch.
+    bool stillDispatchable(_Entry entry) =>
+        identical(_entries[entry.manifest.id], entry) && entry.active;
     for (final entry in _orderedActive()) {
       if (!entry.manifest.hasCapability(capability)) continue;
+      if (!stillDispatchable(entry)) {
+        diagnostics.add(HutatsuExtPluginDiagnostic(entry.manifest.id,
+            HutatsuExtPluginDiagnosticKind.notActive));
+        continue;
+      }
       final decision = evaluateHutatsuExtPluginGate(
         HutatsuExtPluginGateRequest(
           mode: HutatsuExtPluginGateMode.runtime,
@@ -512,6 +561,13 @@ class HutatsuExtPluginRegistry {
       } catch (_) {
         diagnostics.add(HutatsuExtPluginDiagnostic(entry.manifest.id,
             HutatsuExtPluginDiagnosticKind.hookError));
+        continue;
+      }
+      // Sesudah await: uninstall/deactivate selama hook berjalan
+      // membatalkan hasilnya, walau outputnya sah.
+      if (!stillDispatchable(entry)) {
+        diagnostics.add(HutatsuExtPluginDiagnostic(entry.manifest.id,
+            HutatsuExtPluginDiagnosticKind.notActive));
         continue;
       }
       final value = validate(entry, raw);
@@ -697,13 +753,24 @@ class HutatsuExtPluginRegistry {
         !hutatsuExtPluginTextClean(description, maxLength: 2000)) {
       return null;
     }
-    if (raw.genres.length > 16) return null;
-    for (final genre in raw.genres) {
+    // Snapshot genres sebelum validasi: objek asli hook tidak
+    // diteruskan, mutasi sesudahnya tidak mengubah hasil.
+    final genres = List<String>.unmodifiable(raw.genres);
+    if (genres.length > 16) return null;
+    for (final genre in genres) {
       if (!hutatsuExtPluginTextClean(genre, maxLength: 40)) return null;
     }
     if (!_yearOk(raw.year)) return null;
     if (raw.nsfw && !context.adultToggleEnabled) return null;
-    return raw;
+    return HutatsuExtPluginDetail(
+      title: raw.title,
+      url: raw.url,
+      coverUrl: raw.coverUrl,
+      description: raw.description,
+      genres: genres,
+      nsfw: raw.nsfw,
+      year: raw.year,
+    );
   }
 
   List<HutatsuExtPluginEpisode>? _validateEpisodes(

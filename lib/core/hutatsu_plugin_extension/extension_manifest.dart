@@ -155,25 +155,36 @@ class HutatsuExtPluginManifest {
       capabilities.contains(capability);
 
   /// Sidik jari kanonik manifest untuk ikatan persetujuan: semua
-  /// field kepercayaan ikut, urutan capability/host dinormalisasi.
+  /// field kepercayaan ikut (termasuk name/author yang dilihat
+  /// pengguna saat menyetujui). Urutan baseUrls TIDAK
+  /// dinormalisasi — yang pertama adalah primary, urutan berbeda
+  /// berarti kepercayaan berbeda. Capability/embedHost adalah
+  /// himpunan, urutannya dinormalisasi.
   String get fingerprint {
+    String lp(String value) => '${value.length}:$value';
+    // Tiap elemen list di-panjang-prefiks sendiri + jumlah elemen:
+    // satu URL berisi koma tidak bisa bertabrakan dengan dua URL
+    // terpisah (join(',') lama tabrakan).
+    String lpList(List<String> values) =>
+        '${values.length}[${values.map(lp).join(',')}]';
     final caps = capabilities.map((c) => c.name).toList()..sort();
-    final bases = site.baseUrls.map((u) => u.toString()).toList()..sort();
     final embeds = List<String>.of(site.embedHosts)..sort();
     final parts = <String>[
       'v$schemaVersion',
       kind.name,
       id,
+      name,
+      author,
       version,
       minAppVersion,
       site.siteId,
-      bases.join(','),
-      embeds.join(','),
+      lpList(site.baseUrls.map((u) => u.toString()).toList()),
+      lpList(embeds),
       site.language,
       site.category.name,
       site.mechanism.name,
       site.subtitleMode.name,
-      caps.join(','),
+      lpList(caps),
       entryUrl.toString(),
       artifactUrl.toString(),
       sha256,
@@ -181,7 +192,7 @@ class HutatsuExtPluginManifest {
     ];
     // Panjang-prefiks agar pemisah di dalam nilai tidak bisa
     // menggeser batas field (tabrakan sidik jari).
-    return parts.map((part) => '${part.length}:$part').join('|');
+    return parts.map(lp).join('|');
   }
 }
 
@@ -229,22 +240,61 @@ final RegExp _idPattern = RegExp(r'^[a-z0-9][a-z0-9._-]{1,79}$');
 final RegExp _languagePattern = RegExp(r'^[a-z]{2,3}(-[A-Z]{2})?$');
 final RegExp _sha256Pattern = RegExp(r'^[0-9a-f]{64}$');
 
+/// Normalisasi confusable untuk deteksi klaim resmi: huruf
+/// Kiril/Yunani mirip Latin + leet digit dipetakan ke Latin,
+/// lalu huruf kecil. `Hut\u0430tsu` (а Kiril) -> `hutatsu`.
+String _normalizeConfusables(String text) {
+  const map = <int, String>{
+    0x0430: 'a', 0x0435: 'e', 0x043e: 'o', 0x0440: 'p',
+    0x0441: 'c', 0x0445: 'x', 0x0443: 'y', 0x0456: 'i',
+    0x0458: 'j', 0x0455: 's', 0x04bb: 'h', 0x043a: 'k',
+    0x043c: 'm', 0x0442: 't', 0x043d: 'h', 0x0432: 'b',
+    0x0410: 'a', 0x0412: 'b', 0x0415: 'e', 0x041a: 'k',
+    0x041c: 'm', 0x041d: 'h', 0x041e: 'o', 0x0420: 'p',
+    0x0421: 'c', 0x0422: 't', 0x0425: 'x',
+    0x03b1: 'a', 0x03b5: 'e', 0x03bf: 'o', 0x03c1: 'p',
+    0x03c4: 't', 0x03c5: 'u', 0x03c7: 'x', 0x03bc: 'm',
+    0x03b9: 'i', 0x039f: 'o', 0x03a4: 't', 0x039c: 'm',
+    0x30: 'o', 0x31: 'i', 0x33: 'e', 0x34: 'a',
+    0x35: 's', 0x37: 't',
+  };
+  final buffer = StringBuffer();
+  for (final unit in text.toLowerCase().codeUnits) {
+    buffer.write(map[unit] ?? String.fromCharCode(unit));
+  }
+  return buffer.toString();
+}
+
 bool _claimsOfficial(String text) {
-  final normalized = text.toLowerCase();
-  return normalized.contains('official') ||
-      normalized.contains('resmi') ||
-      normalized.contains('hutatsu team') ||
-      normalized.contains('tim hutatsu') ||
-      normalized.contains('hutatsu official');
+  final normalized = _normalizeConfusables(text);
+  // Token kata utuh: `Resmiyati` dan `Unofficial` BUKAN klaim
+  // (substring lama false-positive), `Resmi`/`Official` utuh iya.
+  final tokens = normalized
+      .split(RegExp(r'[^a-z]+'))
+      .where((token) => token.isNotEmpty);
+  for (final token in tokens) {
+    if (token == 'official' || token == 'resmi' || token == 'hutatsu') {
+      return true;
+    }
+  }
+  // Tanpa pemisah pun nama Hutatsu tidak boleh menyusup
+  // (`HutatsuFilm`, `teamhutatsu`, `h.u.t.a.t.s.u`).
+  final squashed = normalized.replaceAll(RegExp(r'[^a-z]'), '');
+  return squashed.contains('hutatsu');
 }
 
 bool _idClaimsOfficial(String id) {
-  final normalized = id.toLowerCase();
-  return normalized.contains('official') ||
-      normalized.contains('resmi') ||
-      normalized.startsWith('hutatsu.') ||
-      normalized.startsWith('hutatsu-') ||
-      normalized.startsWith('hutatsu_');
+  final normalized = _normalizeConfusables(id);
+  final tokens = normalized
+      .split(RegExp(r'[^a-z]+'))
+      .where((token) => token.isNotEmpty);
+  for (final token in tokens) {
+    if (token == 'official' || token == 'resmi' || token == 'hutatsu') {
+      return true;
+    }
+  }
+  final squashed = normalized.replaceAll(RegExp(r'[^a-z]'), '');
+  return squashed.contains('hutatsu');
 }
 
 /// Masalah validasi manifest yang disusun di kode (bukan dari JSON).
@@ -265,7 +315,8 @@ List<HutatsuExtPluginManifestReject> hutatsuExtPluginManifestProblems(
   if (!_idPattern.hasMatch(manifest.id)) {
     add(HutatsuExtPluginManifestReject.badId);
   }
-  if (_idClaimsOfficial(manifest.id)) {
+  if (_idClaimsOfficial(manifest.id) ||
+      _idClaimsOfficial(manifest.site.siteId)) {
     add(HutatsuExtPluginManifestReject.officialClaim);
   }
   if (!hutatsuExtPluginTextClean(manifest.name, maxLength: 120)) {

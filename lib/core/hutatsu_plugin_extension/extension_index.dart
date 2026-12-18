@@ -100,7 +100,41 @@ const Set<String> _indexFields = <String>{
   'entries',
 };
 
-final RegExp _timezoneSuffix = RegExp(r'(Z|[+-]\d{2}:?\d{2})$');
+/// generatedAt kanonik ketat: `YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM)`.
+/// Bentuk longgar DateTime.parse (spasi, tanpa titik dua offset,
+/// tanggal overflow yang dinormalisasi diam-diam) ditolak.
+final RegExp _generatedAtPattern = RegExp(
+  r'^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})'
+  r'(?:\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$',
+);
+
+DateTime? _parseGeneratedAtStrict(String raw) {
+  final match = _generatedAtPattern.firstMatch(raw);
+  if (match == null) return null;
+  final year = int.parse(match.group(1)!);
+  final month = int.parse(match.group(2)!);
+  final day = int.parse(match.group(3)!);
+  final hour = int.parse(match.group(4)!);
+  final minute = int.parse(match.group(5)!);
+  final second = int.parse(match.group(6)!);
+  if (month < 1 || month > 12) return null;
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  final leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+  const daysInMonth = <int>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  final maxDay = month == 2 && leap ? 29 : daysInMonth[month - 1];
+  if (day < 1 || day > maxDay) return null;
+  final zone = match.group(7)!;
+  if (zone != 'Z') {
+    final offsetHour = int.parse(zone.substring(1, 3));
+    final offsetMinute = int.parse(zone.substring(4, 6));
+    if (offsetMinute > 59) return null;
+    // Offset nyata: -12:00..+14:00.
+    final total = offsetHour * 60 + offsetMinute;
+    if (zone.startsWith('+') && total > 14 * 60) return null;
+    if (zone.startsWith('-') && total > 12 * 60) return null;
+  }
+  return DateTime.tryParse(raw);
+}
 
 /// Parse + validasi index plugin ekstensi. Tidak pernah crash:
 /// pelanggaran menjadi [HutatsuExtPluginIndexException].
@@ -166,15 +200,14 @@ HutatsuExtPluginIndex parseHutatsuExtPluginIndex(
     }
 
     final generatedAtRaw = root['generatedAt'];
-    if (generatedAtRaw is! String ||
-        !_timezoneSuffix.hasMatch(generatedAtRaw.trim())) {
+    if (generatedAtRaw is! String) {
       _reject(HutatsuExtPluginIndexReject.badGeneratedAt,
-          'generatedAt wajib ISO-8601 dengan zona waktu');
+          'generatedAt wajib ISO-8601 kanonik dengan zona waktu');
     }
-    final generatedAt = DateTime.tryParse(generatedAtRaw.trim());
+    final generatedAt = _parseGeneratedAtStrict(generatedAtRaw);
     if (generatedAt == null) {
       _reject(HutatsuExtPluginIndexReject.badGeneratedAt,
-          'generatedAt tidak terbaca: "$generatedAtRaw"');
+          'generatedAt tidak kanonik: "$generatedAtRaw"');
     }
     final effectiveNow = now ?? DateTime.now();
     if (generatedAt
@@ -202,6 +235,7 @@ HutatsuExtPluginIndex parseHutatsuExtPluginIndex(
     final entries = <HutatsuExtPluginManifest>[];
     final seenIds = <String>{};
     final seenSites = <String>{};
+    final seenBaseHosts = <String>{};
     for (var i = 0; i < rawEntries.length; i++) {
       HutatsuExtPluginManifest manifest;
       try {
@@ -218,6 +252,14 @@ HutatsuExtPluginIndex parseHutatsuExtPluginIndex(
       if (!seenSites.add(manifest.site.siteId)) {
         _reject(HutatsuExtPluginIndexReject.duplicateSite,
             'entries[$i]: siteId duplikat "${manifest.site.siteId}"');
+      }
+      // Satu host base hanya boleh diklaim satu entri: dua plugin
+      // berebut situs yang sama = ambiguitas kepercayaan.
+      for (final host in manifest.site.baseHosts) {
+        if (!seenBaseHosts.add(host)) {
+          _reject(HutatsuExtPluginIndexReject.duplicateSite,
+              'entries[$i]: host base duplikat antar-entri "$host"');
+        }
       }
       entries.add(manifest);
     }

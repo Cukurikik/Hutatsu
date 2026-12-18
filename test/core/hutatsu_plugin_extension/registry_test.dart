@@ -75,7 +75,7 @@ HutatsuExtPluginRegistry activeRegistry({
     hooks: pluginHooks ?? hooks(),
     context: context(),
     source: HutatsuExtPluginSource.officialIndex,
-    hashVerdict: HutatsuExtPluginHashVerdict.match,
+    artifactBytes: fixtureArtifactBytes,
     priority: priority,
     timeout: timeout,
   );
@@ -84,7 +84,7 @@ HutatsuExtPluginRegistry activeRegistry({
     pluginId: manifestValue.id,
     context: context(),
     consent: consent(manifestValue),
-    hashVerdict: HutatsuExtPluginHashVerdict.match,
+    artifactBytes: fixtureArtifactBytes,
   );
   expect(activated.ok, isTrue);
   return registry;
@@ -103,7 +103,7 @@ void main() {
               hooks: hooks(),
               context: context(),
               source: HutatsuExtPluginSource.officialIndex,
-              hashVerdict: HutatsuExtPluginHashVerdict.match,
+              artifactBytes: fixtureArtifactBytes,
             )
             .ok,
         isTrue,
@@ -118,7 +118,7 @@ void main() {
               pluginId: m.id,
               context: context(),
               consent: consent(m),
-              hashVerdict: HutatsuExtPluginHashVerdict.match,
+              artifactBytes: fixtureArtifactBytes,
             )
             .ok,
         isTrue,
@@ -135,7 +135,7 @@ void main() {
         hooks: hooks(),
         context: context(isKids: true),
         source: HutatsuExtPluginSource.officialIndex,
-        hashVerdict: HutatsuExtPluginHashVerdict.match,
+        artifactBytes: fixtureArtifactBytes,
       );
       expect(kids.ok, isFalse);
       expect(kids.gateDecision!.reason,
@@ -145,7 +145,7 @@ void main() {
         hooks: hooks(),
         context: context(),
         source: HutatsuExtPluginSource.officialIndex,
-        hashVerdict: HutatsuExtPluginHashVerdict.mismatch,
+        artifactBytes: const <int>[1, 2, 3],
       );
       expect(hash.ok, isFalse);
       expect(registry.installedCount, 0);
@@ -165,7 +165,7 @@ void main() {
             hooks: pluginHooks ?? hooks(),
             context: context(),
             source: HutatsuExtPluginSource.officialIndex,
-            hashVerdict: HutatsuExtPluginHashVerdict.match,
+            artifactBytes: fixtureArtifactBytes,
             priority: priority,
             timeout: timeout,
           );
@@ -203,7 +203,7 @@ void main() {
           hooks: const HutatsuExtPluginHooks(catalog: _emptyCatalog),
           context: context(),
           source: HutatsuExtPluginSource.officialIndex,
-          hashVerdict: HutatsuExtPluginHashVerdict.match,
+          artifactBytes: fixtureArtifactBytes,
         );
         expect(result.ok, isTrue, reason: 'plugin-$i');
       }
@@ -219,7 +219,7 @@ void main() {
               hooks: const HutatsuExtPluginHooks(catalog: _emptyCatalog),
               context: context(),
               source: HutatsuExtPluginSource.officialIndex,
-              hashVerdict: HutatsuExtPluginHashVerdict.match,
+              artifactBytes: fixtureArtifactBytes,
             )
             .reject,
         HutatsuExtPluginRegistryReject.registryFull,
@@ -235,7 +235,7 @@ void main() {
         hooks: hooks(),
         context: context(),
         consent: consent(m),
-        hashVerdict: HutatsuExtPluginHashVerdict.match,
+        artifactBytes: fixtureArtifactBytes,
       );
       expect(denied.ok, isFalse);
       expect(denied.gateDecision!.reason,
@@ -245,7 +245,7 @@ void main() {
         hooks: hooks(),
         context: context(),
         consent: consent(m, sideloadWarning: true, hashAck: true),
-        hashVerdict: HutatsuExtPluginHashVerdict.match,
+        artifactBytes: fixtureArtifactBytes,
       );
       expect(ok.ok, isTrue);
       expect(registry.isActive(m.id), isTrue);
@@ -372,7 +372,7 @@ void main() {
                 ),
                 context: context(),
                 source: HutatsuExtPluginSource.officialIndex,
-                hashVerdict: HutatsuExtPluginHashVerdict.match,
+                artifactBytes: fixtureArtifactBytes,
                 priority: priority,
               )
               .ok,
@@ -384,7 +384,7 @@ void main() {
                 pluginId: id,
                 context: context(),
                 consent: consent(m),
-                hashVerdict: HutatsuExtPluginHashVerdict.match,
+                artifactBytes: fixtureArtifactBytes,
               )
               .ok,
           isTrue,
@@ -416,7 +416,7 @@ void main() {
           hooks: HutatsuExtPluginHooks(catalog: hook),
           context: context(),
           source: HutatsuExtPluginSource.officialIndex,
-          hashVerdict: HutatsuExtPluginHashVerdict.match,
+          artifactBytes: fixtureArtifactBytes,
           priority: priority,
           timeout: timeout,
         );
@@ -424,7 +424,7 @@ void main() {
           pluginId: id,
           context: context(),
           consent: consent(m),
-          hashVerdict: HutatsuExtPluginHashVerdict.match,
+          artifactBytes: fixtureArtifactBytes,
         );
       }
 

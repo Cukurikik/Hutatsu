@@ -18,30 +18,65 @@ bool hutatsuExtPluginTextClean(String text, {int maxLength = 200}) {
   if (text != text.trim()) return false;
   final units = text.codeUnits;
   for (var i = 0; i < units.length; i++) {
-    final unit = units[i];
-    if (unit < 0x20 || unit == 0x7f) return false;
+    var unit = units[i];
     if (unit >= 0xd800 && unit <= 0xdbff) {
       if (i + 1 >= units.length) return false;
       final next = units[i + 1];
       if (next < 0xdc00 || next > 0xdfff) return false;
+      // Code point astral utuh: tag, variation selector suplemen,
+      // private-use, dan penanda musik tak terlihat ditolak.
+      unit = 0x10000 + ((unit - 0xd800) << 10) + (next - 0xdc00);
       i++;
+      if (_astralInvisible(unit)) return false;
       continue;
     }
     if (unit >= 0xdc00 && unit <= 0xdfff) return false;
+    // C0 + DEL + C1.
+    if (unit < 0x20 || (unit >= 0x7f && unit <= 0x9f)) return false;
+    // Spasi non-ASCII (NBSP, en/em space, ideographic, dst):
+    // hanya spasi ASCII yang sah sebagai pemisah tampil.
+    if (unit == 0x00a0 ||
+        (unit >= 0x2000 && unit <= 0x200a) ||
+        unit == 0x202f ||
+        unit == 0x205f ||
+        unit == 0x3000) {
+      return false;
+    }
+    // Private-use BMP.
+    if (unit >= 0xe000 && unit <= 0xf8ff) return false;
+    // Variation selector BMP (termasuk FE0F).
+    if (unit >= 0xfe00 && unit <= 0xfe0f) return false;
     if (_invisibleOrBidi.contains(unit)) return false;
   }
   return true;
 }
 
+bool _astralInvisible(int codePoint) {
+  // Tag characters + variation selector suplemen.
+  if (codePoint >= 0xe0000 && codePoint <= 0xe01ef) return true;
+  // Penanda musik tak terlihat (begin/end beam/tie/slur/phrase).
+  if (codePoint >= 0x1d173 && codePoint <= 0x1d17a) return true;
+  // Private-use astral.
+  if (codePoint >= 0xf0000 && codePoint <= 0xffffd) return true;
+  if (codePoint >= 0x100000 && codePoint <= 0x10fffd) return true;
+  return false;
+}
+
 const Set<int> _invisibleOrBidi = <int>{
   0x00ad, // soft hyphen
+  0x034f, // combining grapheme joiner
   0x061c, // arabic letter mark
+  0x115f, 0x1160, // hangul filler
+  0x17b4, 0x17b5, // khmer inherent aq/aa
   0x180e, // mongolian vowel separator
   0x200b, 0x200c, 0x200d, 0x200e, 0x200f, // zwsp/zwnj/zwj/lrm/rlm
   0x202a, 0x202b, 0x202c, 0x202d, 0x202e, // bidi embedding/override
-  0x2060, 0x2061, 0x2062, 0x2063, 0x2064, // word joiner + invisible ops
+  0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0x2065, // word joiner + invisible
   0x2066, 0x2067, 0x2068, 0x2069, // bidi isolates
+  0x2800, // braille blank
+  0x3164, // hangul filler
   0xfeff, // BOM / zero width no-break space
+  0xffa0, // halfwidth hangul filler
 };
 
 /// Normalisasi nama field untuk deteksi kredensial: huruf kecil,
@@ -54,8 +89,16 @@ const List<String> _credentialNeedles = <String>[
   'credential',
   'password',
   'passwd',
+  'pwd',
   'secret',
   'apikey',
+  'accesskey',
+  'authkey',
+  'encryptionkey',
+  'signingkey',
+  'masterkey',
+  'sessionkey',
+  'sessionid',
   'accesstoken',
   'refreshtoken',
   'authtoken',
@@ -63,28 +106,54 @@ const List<String> _credentialNeedles = <String>[
   'privatekey',
   'clientsecret',
   'authorization',
+  'signature',
   'cookie',
+  'jwt',
 ];
 
-/// True bila nama field/query/path mengisyaratkan kredensial.
+const Set<String> _credentialExact = <String>{
+  'token',
+  'auth',
+  'pwd',
+  'session',
+  'bearer',
+  'key',
+  'jwt',
+  'sig',
+};
+
+/// True bila nama field/query mengisyaratkan kredensial.
 ///
-/// `author` sengaja TIDAK tertangkap: jarumnya senyawa spesifik
-/// (`authtoken`, bukan `auth` telanjang).
+/// Nama jinak sengaja TIDAK tertangkap: `author`/`compass`/
+/// `passport`/`monkey`/`pinterest`/`keyboard` sah — jarumnya
+/// senyawa spesifik (`authkey`, bukan `auth`/`key` di tengah kata).
 bool hutatsuExtPluginFieldIsCredential(String field) {
   final normalized = hutatsuExtPluginNormalizeField(field);
-  if (normalized == 'token' ||
-      normalized == 'auth' ||
-      normalized == 'pwd' ||
-      normalized == 'session' ||
-      normalized == 'bearer') {
-    return true;
-  }
+  if (_credentialExact.contains(normalized)) return true;
   for (final needle in _credentialNeedles) {
     if (normalized.contains(needle)) return true;
   }
   // Senyawa berakhiran token: usertoken, jwttoken, dst.
   if (normalized.length > 5 && normalized.endsWith('token')) return true;
   return false;
+}
+
+/// Decode persen berulang sampai stabil (maks 4 lapis) agar
+/// double-encoding (`%2561pi_key`, `/%2574oken/`) tidak lolos.
+/// Null bila encoding rusak / masih ter-encode sesudah 4 lapis.
+String? _fullyDecode(String value) {
+  var current = value;
+  for (var round = 0; round < 4; round++) {
+    if (!RegExp(r'%[0-9a-fA-F]{2}').hasMatch(current)) return current;
+    try {
+      current = Uri.decodeComponent(current);
+    } on ArgumentError {
+      return null;
+    } on FormatException {
+      return null;
+    }
+  }
+  return RegExp(r'%[0-9a-fA-F]{2}').hasMatch(current) ? null : current;
 }
 
 final RegExp _hostLabelPattern = RegExp(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?$');
@@ -170,12 +239,39 @@ const Set<String> _credentialPathSegments = <String>{
   'secret',
   'clientsecret',
   'apikey',
+  'accesskey',
+  'authkey',
+  'encryptionkey',
   'privatekey',
   'authorization',
   'cookie',
   'session',
+  'sessionid',
   'auth',
+  'jwt',
+  'signature',
 };
+
+/// Senyawa segmen path dua kata: `api-token`, `user-token`,
+/// `secret-key` ditolak; slug judul `secret-invasion` tidak.
+const Set<String> _credentialPathPairs = <String>{
+  'apitoken', 'usertoken', 'accesstoken', 'authtoken',
+  'refreshtoken', 'sessiontoken', 'jwttoken', 'bearertoken',
+  'secretkey', 'apikey', 'accesskey', 'authkey', 'privatekey',
+  'encryptionkey', 'signingkey', 'masterkey', 'sessionkey',
+  'clientsecret', 'awsaccesskeyid',
+};
+
+bool _pathSegmentIsCredential(String decodedSegment) {
+  // Ekstensi dibuang: `credentials.json` == `credentials`.
+  final base = decodedSegment.toLowerCase().split('.').first;
+  final normalized = hutatsuExtPluginNormalizeField(base);
+  if (_credentialPathSegments.contains(normalized)) return true;
+  if (_credentialPathPairs.contains(normalized)) return true;
+  // Senyawa berakhiran token/key dengan awalan dikenal.
+  if (normalized.length > 5 && normalized.endsWith('token')) return true;
+  return false;
+}
 
 /// Alasan URL ditolak; null berarti kanonik.
 enum HutatsuExtPluginUrlProblem {
@@ -223,22 +319,28 @@ HutatsuExtPluginUrlProblem? hutatsuExtPluginUrlProblem(
     return HutatsuExtPluginUrlProblem.badHost;
   }
   for (final segment in url.pathSegments) {
-    final decoded = segment.toLowerCase();
-    if (decoded == '.' || decoded == '..') {
+    // Decode berulang: `%2574oken` -> `%74oken` -> `token`;
+    // `%252e%252e` -> `..` (dot-segment tersamar).
+    final decoded = _fullyDecode(segment);
+    if (decoded == null) {
+      return HutatsuExtPluginUrlProblem.credentialPath;
+    }
+    final lowered = decoded.toLowerCase();
+    if (lowered == '.' || lowered == '..') {
       return HutatsuExtPluginUrlProblem.dotSegment;
     }
-    // Segmen path hanya ditolak bila SELURUH segmen adalah kata
-    // kredensial (slug judul seperti `secret-invasion` bukan
-    // kredensial).
-    if (_credentialPathSegments
-        .contains(hutatsuExtPluginNormalizeField(segment))) {
+    // Segmen path hanya ditolak bila SELURUH segmen (tanpa
+    // ekstensi) adalah kata/senyawa kredensial (slug judul
+    // seperti `secret-invasion` bukan kredensial).
+    if (_pathSegmentIsCredential(decoded)) {
       return HutatsuExtPluginUrlProblem.credentialPath;
     }
   }
   if (url.hasQuery) {
     if (!allowQuery) return HutatsuExtPluginUrlProblem.queryNotAllowed;
     for (final key in url.queryParametersAll.keys) {
-      if (hutatsuExtPluginFieldIsCredential(key)) {
+      final decoded = _fullyDecode(key);
+      if (decoded == null || hutatsuExtPluginFieldIsCredential(decoded)) {
         return HutatsuExtPluginUrlProblem.credentialQuery;
       }
     }
@@ -272,6 +374,19 @@ Uri? hutatsuExtPluginParseCanonicalUrl(
   final authority = afterScheme.substring(0, authorityEnd);
   if (authority.isEmpty || authority != authority.toLowerCase()) return null;
   if (authority.contains('@')) return null;
+  // Port eksplisit apa pun ditolak di teks mentah, termasuk :443
+  // yang dinormalisasi hilang oleh Uri (hasPort jadi false).
+  if (authority.contains(':')) return null;
+  // Dot-segment di teks mentah ditolak sebelum Uri
+  // menormalisasikannya hilang (`/a/../b`, `/%2e%2e/b`).
+  final rawPath = afterScheme.substring(authorityEnd).split('?').first;
+  for (final segment in rawPath.split('/')) {
+    if (segment.isEmpty) continue;
+    final decoded = _fullyDecode(segment);
+    if (decoded == null) return null;
+    final lowered = decoded.toLowerCase();
+    if (lowered == '.' || lowered == '..') return null;
+  }
   final uri = Uri.tryParse(raw);
   if (uri == null) return null;
   if (hutatsuExtPluginUrlProblem(uri, allowQuery: allowQuery) != null) {
@@ -291,16 +406,29 @@ final RegExp hutatsuExtPluginSemverPattern = RegExp(
 bool hutatsuExtPluginIsSemver(String value) =>
     value.length <= 64 && hutatsuExtPluginSemverPattern.hasMatch(value);
 
+/// Bandingkan dua bilangan desimal tanpa leading zero (pola
+/// semver menjaminnya) lewat panjang lalu leksikografik — tidak
+/// pernah overflow/crash untuk komponen raksasa (60 digit).
+int _compareNumericString(String a, String b) {
+  if (a.length != b.length) return a.length.compareTo(b.length);
+  return a.compareTo(b);
+}
+
+bool _isNumericString(String value) =>
+    value.isNotEmpty && value.codeUnits.every((u) => u >= 0x30 && u <= 0x39);
+
 /// Bandingkan dua semver ketat: negatif bila [a] < [b]. Prerelease
 /// lebih rendah dari rilis; build metadata diabaikan. Mengembalikan
-/// null bila salah satu bukan semver ketat.
+/// null bila salah satu bukan semver ketat. Tidak pernah melempar,
+/// termasuk komponen numerik raksasa.
 int? hutatsuExtPluginCompareSemver(String a, String b) {
+  if (a.length > 64 || b.length > 64) return null;
   final matchA = hutatsuExtPluginSemverPattern.firstMatch(a);
   final matchB = hutatsuExtPluginSemverPattern.firstMatch(b);
   if (matchA == null || matchB == null) return null;
   for (var i = 1; i <= 3; i++) {
-    final cmp = int.parse(matchA.group(i)!)
-        .compareTo(int.parse(matchB.group(i)!));
+    final cmp =
+        _compareNumericString(matchA.group(i)!, matchB.group(i)!);
     if (cmp != 0) return cmp;
   }
   final preA = matchA.group(4);
@@ -314,14 +442,14 @@ int? hutatsuExtPluginCompareSemver(String a, String b) {
   for (var i = 0; i < length; i++) {
     final partA = partsA[i];
     final partB = partsB[i];
-    final numA = int.tryParse(partA);
-    final numB = int.tryParse(partB);
+    final numA = _isNumericString(partA);
+    final numB = _isNumericString(partB);
     int cmp;
-    if (numA != null && numB != null) {
-      cmp = numA.compareTo(numB);
-    } else if (numA != null) {
+    if (numA && numB) {
+      cmp = _compareNumericString(partA, partB);
+    } else if (numA) {
       cmp = -1;
-    } else if (numB != null) {
+    } else if (numB) {
       cmp = 1;
     } else {
       cmp = partA.compareTo(partB);

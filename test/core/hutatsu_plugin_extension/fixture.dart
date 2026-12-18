@@ -3,8 +3,12 @@ import 'dart:convert';
 import 'package:hutatsu/core/hutatsu_plugin_extension/hutatsu_plugin_extension.dart';
 
 // Fixture buatan sendiri, domain .example, nol situs/konten nyata.
+/// SHA-256 persis dari [fixtureArtifactBytes] — gate/registry
+/// memverifikasi byte sendiri, fixture harus byte-nyata.
 const String fixtureSha =
-    'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    'dcd22167f3ab965bf7a07fd2dd6a6dda553357bc1810049d35cd223026cb20a5';
+
+List<int> get fixtureArtifactBytes => utf8.encode('fixture-artifact');
 
 Map<String, Object?> manifestJson({
   String id = 'contoh-film',
