@@ -41,6 +41,43 @@ library;
 
 export 'cast/hutatsu_plugin_cast.dart';
 export 'cast/hutatsu_plugin_cast_session.dart';
+/// menjalankan unduhan. Plugin notifikasi: rencana
+/// deklaratif pemicu rilis episode/bab, jam tenang,
+/// dan cap frekuensi terikat pin hash entry, tanpa
+/// network; judul dewasa tidak pernah masuk kontrak
+/// dan selalu generik, opt-in per profil. Plugin
+/// reader TTS deklaratif: profil suara (locale,
+/// gender, laju, nada, cap ujaran) terikat pin hash
+/// entry tanpa network; host memisah teks yang
+/// disetujui menjadi ujaran dan mensintesis lokal,
+/// profil hanya memperketat batas pengguna. Plugin
+/// kamus reader deklaratif: leksikon offline terikat
+/// pin hash entry, host melookup kata/frasa pilihan
+/// secara lokal; mode online/offlineFirst hanya
+/// menghasilkan rencana fetch atas izin eksplisit
+/// per lookup + persetujuan networkFetch, tidak
+/// pernah network diam-diam. Plugin mode baca
+/// reader deklaratif: preset tema/tipografi terikat
+/// pin hash entry dengan kontras WCAG AA wajib,
+/// tanpa network dan tanpa teks bacaan menyeberang
+/// ke plugin; batas pengguna menang atas preset dan
+/// penyesuaiannya dilaporkan jujur. Capability gate
+/// per hook (Ekstensi Terkelola 3.2): satu pintu
+/// keputusan fail-closed sebelum host menafsirkan
+/// hook deklaratif player/reader/metadata/sync/
+/// extension, dengan pin entrySha256, opt-in per
+/// profil, konten dewasa per panggilan, dan
+/// Kids/incognito/identitas diperiksa paling dulu;
+/// dispatch callback player/metadata memakai gate
+/// yang sama cakupan wholeManifest. Kuota runtime
+/// (Ekstensi Terkelola 3.3): timeout, cap respons
+/// streaming, rate-limit per ekstensi, konkurensi,
+/// circuit breaker half-open; komunitas belum
+/// terverifikasi lebih ketat, ekstensi hanya bisa
+/// memperketat plafon host.
+
+export 'capability/hutatsu_plugin_capability_gate.dart';
+export 'runtime_quota/hutatsu_plugin_runtime_quota.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'install/hutatsu_plugin_install.dart';
 export 'hutatsu_plugin_entry.dart';
@@ -57,6 +94,10 @@ export 'metadata/hutatsu_plugin_recommendation.dart';
 export 'player/hutatsu_plugin_player.dart';
 export 'sideload/hutatsu_plugin_sideload.dart';
 export 'download/hutatsu_plugin_download.dart';
+export 'notification/hutatsu_plugin_notification.dart';
+export 'reader/hutatsu_plugin_reader_tts.dart';
+export 'reader/hutatsu_plugin_reader_dictionary.dart';
+export 'reader/hutatsu_plugin_reader_mode.dart';
 export 'update/hutatsu_plugin_update.dart';
 export 'search/hutatsu_plugin_search.dart';
 export 'tracker/hutatsu_plugin_tracker.dart';

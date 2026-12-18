@@ -23,6 +23,7 @@ enum HutatsuPluginKind {
   sync,
   download,
   cast,
+  notification,
 }
 
 /// Kemampuan (izin per kemampuan) plugin: enum tertutup.
@@ -49,6 +50,7 @@ enum HutatsuPluginCapability {
   ownStorage,
   downloadWrite,
   downloadPolicyProvide,
+  notificationPolicyProvide,
   notificationShow,
   castProvide,
 }
@@ -92,6 +94,15 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         // perangkat lain di jaringan: sensitif, wajib
         // persetujuan eksplisit per kemampuan.
         HutatsuPluginCapability.castProvide ||
+        // Kebijakan notifikasi mengatur pemicu/jam
+        // tenang/frekuensi notifikasi pengguna:
+        // sensitif, wajib persetujuan eksplisit per
+        // kemampuan. Plugin kebijakan tidak
+        // menampilkan notifikasi sendiri
+        // (notificationShow bukan untuk kind
+        // notification) dan tidak punya network/
+        // storage; host yang menampilkan.
+        HutatsuPluginCapability.notificationPolicyProvide ||
         HutatsuPluginCapability.notificationShow =>
           true,
         _ => false,
@@ -131,10 +142,22 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
           },
         HutatsuPluginCapability.downloadPolicyProvide =>
           const {HutatsuPluginKind.download},
+        HutatsuPluginCapability.notificationPolicyProvide =>
+          const {HutatsuPluginKind.notification},
+        // Kind notification sengaja dikecualikan dari
+        // kemampuan umum: kebijakan deklaratifnya
+        // tanpa network, tanpa storage, dan tanpa
+        // menampilkan notifikasi sendiri.
         HutatsuPluginCapability.networkFetch ||
         HutatsuPluginCapability.ownStorage ||
-        HutatsuPluginCapability.notificationShow =>
-          HutatsuPluginKind.values.toSet(),
+        HutatsuPluginCapability.notificationShow => const {
+            HutatsuPluginKind.extension,
+            HutatsuPluginKind.player,
+            HutatsuPluginKind.reader,
+            HutatsuPluginKind.metadata,
+            HutatsuPluginKind.sync,
+            HutatsuPluginKind.download,
+          },
       };
 
   String get labelId => switch (this) {
@@ -173,6 +196,8 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
           'Menulis unduhan',
         HutatsuPluginCapability.downloadPolicyProvide =>
           'Mengatur kebijakan antrean dan budget unduhan',
+        HutatsuPluginCapability.notificationPolicyProvide =>
+          'Mengatur kebijakan notifikasi rilis episode/bab',
         HutatsuPluginCapability.notificationShow =>
           'Menampilkan notifikasi',
         HutatsuPluginCapability.castProvide =>
@@ -293,7 +318,7 @@ class HutatsuPluginManifestResult {
 
 const int hutatsuPluginManifestMaxBytes = 64 * 1024;
 const int hutatsuPluginManifestSchemaVersion = 1;
-const int hutatsuPluginMaxCapabilities = 21;
+const int hutatsuPluginMaxCapabilities = 22;
 const int hutatsuPluginMaxNameLength = 80;
 const int hutatsuPluginMaxAuthorLength = 80;
 const int hutatsuPluginMaxIdLength = 64;

@@ -44,6 +44,7 @@ library;
 
 import 'dart:async';
 
+import '../capability/hutatsu_plugin_capability_gate.dart';
 import '../hutatsu_plugin_gate.dart';
 import '../hutatsu_plugin_manifest.dart';
 import '../hutatsu_plugin_strict_json.dart';
@@ -358,12 +359,17 @@ class _Registration {
     required this.hooks,
     required this.priority,
     required this.timeout,
+    required this.consentBinding,
   });
 
   final HutatsuPluginManifest manifest;
   final HutatsuMetadataPluginHooks hooks;
   final int priority;
   final Duration timeout;
+
+  /// Binding persetujuan saat pendaftaran, dicek
+  /// ulang capability gate tiap dispatch.
+  final HutatsuPluginConsentBinding? consentBinding;
 }
 
 /// Hasil dispatch satu jenis hook: nilai pemenang
@@ -482,6 +488,7 @@ class HutatsuMetadataPluginRegistry {
       hooks: hooks,
       priority: priority,
       timeout: timeout,
+      consentBinding: gateRequest.consentBinding,
     );
     return const HutatsuMetadataRegisterResult.ok();
   }
@@ -525,17 +532,32 @@ class HutatsuMetadataPluginRegistry {
     if (!identical(_byId[registration.manifest.id], registration)) {
       return false;
     }
-    final manifest = registration.manifest;
-    final versionCompare = hutatsuPluginCompareSemver(
-      context.currentAppVersion,
-      manifest.minAppVersion,
-    );
-    if (versionCompare == null || versionCompare < 0) {
-      return false;
-    }
-    if (manifest.nsfw && !context.adultToggle18) return false;
-    return manifest.sensitiveCapabilities
-        .every(context.approvedCapabilities.contains);
+    // Capability gate per hook tahap 3.2 dicek ulang
+    // tiap dispatch: konteks terkini, manifest/URL/
+    // blacklist/kanonik, NSFW vs toggle 18+, binding
+    // persetujuan tersimpan, dan persetujuan sensitif.
+    // Callback dalam proses tidak bisa dibuktikan
+    // hanya memakai satu kemampuan, jadi cakupannya
+    // wholeManifest (pencabutan kemampuan sensitif
+    // mana pun mematikan plugin, perilaku lama).
+    // Registry callback tidak memuat entry deklaratif,
+    // jadi pin entry tidak dituntut di jalur ini dan
+    // hook terdeklarasi adalah kemampuan manifest
+    // yang sudah lolos gate pendaftaran.
+    return hutatsuPluginCapabilityGate(
+      context,
+      HutatsuPluginCapabilityGateRequest(
+        manifest: registration.manifest,
+        hook: HutatsuPluginCapability.metadataProvide,
+        declaredEntryHooks:
+            registration.manifest.capabilities.toSet(),
+        enabledForProfile: true,
+        consentBinding: registration.consentBinding,
+        requireEntryPin: false,
+        approvalScope:
+            HutatsuPluginApprovalScope.wholeManifest,
+      ),
+    ).isAllowed;
   }
 
   Future<HutatsuMetadataDispatchResult<HutatsuMetadataPosterResult>>

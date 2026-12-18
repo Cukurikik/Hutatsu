@@ -30,6 +30,7 @@ library;
 
 import 'dart:async';
 
+import '../capability/hutatsu_plugin_capability_gate.dart';
 import '../hutatsu_plugin_gate.dart';
 import '../hutatsu_plugin_manifest.dart';
 
@@ -247,12 +248,17 @@ class _Registration {
     required this.hooks,
     required this.priority,
     required this.timeout,
+    required this.consentBinding,
   });
 
   final HutatsuPluginManifest manifest;
   final HutatsuPlayerPluginHooks hooks;
   final int priority;
   final Duration timeout;
+
+  /// Binding persetujuan saat pendaftaran, dicek
+  /// ulang capability gate tiap dispatch.
+  final HutatsuPluginConsentBinding? consentBinding;
 }
 
 /// Hasil dispatch satu jenis hook: nilai pemenang
@@ -378,6 +384,7 @@ class HutatsuPlayerPluginRegistry {
       hooks: hooks,
       priority: priority,
       timeout: timeout,
+      consentBinding: gateRequest.consentBinding,
     );
     return const HutatsuPlayerRegisterResult.ok();
   }
@@ -415,6 +422,7 @@ class HutatsuPlayerPluginRegistry {
   bool _activeInContext(
     _Registration registration,
     HutatsuPluginGateContext context,
+    HutatsuPluginCapability hook,
   ) {
     // Hook yang mencabut plugin (termasuk dirinya) di
     // tengah dispatch menghentikan plugin itu pada
@@ -422,17 +430,32 @@ class HutatsuPlayerPluginRegistry {
     if (!identical(_byId[registration.manifest.id], registration)) {
       return false;
     }
-    final manifest = registration.manifest;
-    final versionCompare = hutatsuPluginCompareSemver(
-      context.currentAppVersion,
-      manifest.minAppVersion,
-    );
-    if (versionCompare == null || versionCompare < 0) {
-      return false;
-    }
-    if (manifest.nsfw && !context.adultToggle18) return false;
-    return manifest.sensitiveCapabilities
-        .every(context.approvedCapabilities.contains);
+    // Capability gate per hook tahap 3.2 dicek ulang
+    // tiap dispatch: konteks terkini, manifest/URL/
+    // blacklist/kanonik, NSFW vs toggle 18+, binding
+    // persetujuan tersimpan, dan persetujuan sensitif.
+    // Callback dalam proses tidak bisa dibuktikan
+    // hanya memakai satu kemampuan, jadi cakupannya
+    // wholeManifest (pencabutan kemampuan sensitif
+    // mana pun mematikan plugin, perilaku lama).
+    // Registry callback tidak memuat entry deklaratif,
+    // jadi pin entry tidak dituntut di jalur ini dan
+    // hook terdeklarasi adalah kemampuan manifest
+    // yang sudah lolos gate pendaftaran.
+    return hutatsuPluginCapabilityGate(
+      context,
+      HutatsuPluginCapabilityGateRequest(
+        manifest: registration.manifest,
+        hook: hook,
+        declaredEntryHooks:
+            registration.manifest.capabilities.toSet(),
+        enabledForProfile: true,
+        consentBinding: registration.consentBinding,
+        requireEntryPin: false,
+        approvalScope:
+            HutatsuPluginApprovalScope.wholeManifest,
+      ),
+    ).isAllowed;
   }
 
   Future<HutatsuPlayerDispatchResult<HutatsuPlayerSubtitleResult>>
@@ -455,7 +478,12 @@ class HutatsuPlayerPluginRegistry {
     final diagnostics = <HutatsuPlayerHookDiagnostic>[];
     for (final registration in _ordered()) {
       final hook = registration.hooks.subtitle;
-      if (hook == null || !_activeInContext(registration, context)) {
+      if (hook == null ||
+          !_activeInContext(
+            registration,
+            context,
+            HutatsuPluginCapability.subtitleProvide,
+          )) {
         continue;
       }
       final outcome = await _runHook<HutatsuPlayerSubtitleResult>(
@@ -515,7 +543,12 @@ class HutatsuPlayerPluginRegistry {
     final contributors = <String>[];
     for (final registration in _ordered()) {
       final hook = registration.hooks.skipSegments;
-      if (hook == null || !_activeInContext(registration, context)) {
+      if (hook == null ||
+          !_activeInContext(
+            registration,
+            context,
+            HutatsuPluginCapability.playbackProvide,
+          )) {
         continue;
       }
       final outcome = await _runHook<HutatsuPlayerSkipResult>(
@@ -588,7 +621,12 @@ class HutatsuPlayerPluginRegistry {
     final diagnostics = <HutatsuPlayerHookDiagnostic>[];
     for (final registration in _ordered()) {
       final hook = registration.hooks.equalizer;
-      if (hook == null || !_activeInContext(registration, context)) {
+      if (hook == null ||
+          !_activeInContext(
+            registration,
+            context,
+            HutatsuPluginCapability.playbackProvide,
+          )) {
         continue;
       }
       final outcome = await _runHook<HutatsuPlayerEqResult>(
