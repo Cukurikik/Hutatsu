@@ -19,6 +19,9 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'player_screen.dart';
 import 'player_controls_overlay.dart';
+import 'player_overlays.dart';
+import '../../core/live_activity/local_live_activity.dart'
+    show provenSafeTitle;
 import 'player_episodes_panel.dart';
 import 'player_sheets_color.dart';
 
@@ -251,6 +254,22 @@ extension PlayerScreenStateWatch on PlayerScreenState {
           ),
         ),
 
+        // Danmaku layer over the video, under the loading backdrop and
+        // controls. Default OFF/opt-in and fail-closed gated inside
+        // PlayerDanmakuOverlay; with no danmaku source provider yet it
+        // renders nothing until a feed exists and the user opts in.
+        // (Merge gelombang5: wiring dipindah dari player_screen.dart
+        // monolit lama ke buildVideoSurface hasil god-file split.)
+        Positioned.fill(
+          child: PlayerDanmakuOverlay(
+            playingStream: psC.player.stream.playing,
+            initialPlaying: psC.player.state.playing,
+            provenSafeContent: provenSafeTitle(
+              genres: widget.showGenres,
+              isAdult: widget.showIsAdult,
+            ),
+          ),
+        ),
         Positioned.fill(
           child: StreamBuilder<int?>(
             stream: psC.player.stream.width,
