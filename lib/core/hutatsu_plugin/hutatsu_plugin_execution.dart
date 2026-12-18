@@ -28,6 +28,7 @@
 /// Provenance sumber tetap klaim pemanggil (lihat gate).
 library;
 
+import 'cast/hutatsu_plugin_cast.dart';
 import 'hutatsu_plugin_artifact.dart';
 import 'hutatsu_plugin_entry.dart';
 import 'hutatsu_plugin_gate.dart';
@@ -109,6 +110,7 @@ class HutatsuPluginDeclarativePlan {
     required Map<String, bool> provides,
     Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
         operations = const {},
+    this.castProfile,
     this.nsfw = false,
   })  : hooks = Set.unmodifiable(hooks),
         capabilities = Set.unmodifiable(capabilities),
@@ -126,6 +128,11 @@ class HutatsuPluginDeclarativePlan {
   /// hanya menjalankan operasi di peta ini.
   final Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
       operations;
+
+  /// Profil target cast terverifikasi dari entry
+  /// (kind=cast saja); planner sesi cast hanya memakai
+  /// profil di rencana ini.
+  final HutatsuPluginCastProfile? castProfile;
 
   /// Flag NSFW manifest terverifikasi; executor menahan
   /// plugin NSFW utuh bila toggle 18+ mati.
@@ -301,6 +308,7 @@ HutatsuPluginExecutionResult hutatsuPluginPrepareExecution(
       capabilities: request.manifest.capabilities.toSet(),
       provides: entry.provides,
       operations: entry.operations,
+      castProfile: entry.castProfile,
       nsfw: request.manifest.nsfw,
     ),
   );

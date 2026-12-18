@@ -25,6 +25,8 @@
 /// fail-closed pola yang sama.
 library;
 
+export 'cast/hutatsu_plugin_cast.dart';
+export 'cast/hutatsu_plugin_cast_session.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_entry.dart';
 export 'hutatsu_plugin_execution.dart';

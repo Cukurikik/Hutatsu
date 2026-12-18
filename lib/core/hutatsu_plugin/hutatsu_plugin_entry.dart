@@ -13,6 +13,7 @@ library;
 
 import 'dart:convert';
 
+import 'cast/hutatsu_plugin_cast.dart';
 import 'hutatsu_plugin_manifest.dart';
 import 'hutatsu_plugin_operations.dart';
 import 'hutatsu_plugin_strict_json.dart';
@@ -33,6 +34,7 @@ class HutatsuPluginEntry {
     Map<String, bool> provides = const {},
     Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
         operations = const {},
+    this.castProfile,
   })  : hooks = List.unmodifiable(hooks),
         provides = Map.unmodifiable(provides),
         operations = Map.unmodifiable(operations);
@@ -55,6 +57,11 @@ class HutatsuPluginEntry {
   /// executor menolak operasi apa pun fail-closed.
   final Map<HutatsuPluginOperationKind, HutatsuPluginOperationSpec>
       operations;
+
+  /// Profil target cast deklaratif (kind=cast saja);
+  /// null untuk jenis lain. Discovery perangkat nyata
+  /// tetap milik host, bukan plugin.
+  final HutatsuPluginCastProfile? castProfile;
 }
 
 enum HutatsuPluginEntryReject {
@@ -78,6 +85,7 @@ enum HutatsuPluginEntryReject {
   credentialHook,
   badProvides,
   badOperations,
+  badCast,
   identityMismatch,
   hookNotInManifest,
 }
@@ -100,6 +108,7 @@ const Set<String> _entryFields = {
   'hooks',
   'provides',
   'operations',
+  'cast',
 };
 
 const Set<String> _requiredEntryFields = {
@@ -245,6 +254,22 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
     }
     operations = parsed;
   }
+  HutatsuPluginCastProfile? castProfile;
+  if (map.containsKey('cast')) {
+    // Profil cast hanya untuk kind=cast; parser profil
+    // mewajibkan hook castProvide terdeklarasi.
+    if (kind != HutatsuPluginKind.cast) {
+      return rejected(HutatsuPluginEntryReject.badCast);
+    }
+    castProfile = hutatsuPluginParseCastProfile(map['cast'], hooks);
+    if (castProfile == null) {
+      return rejected(HutatsuPluginEntryReject.badCast);
+    }
+  } else if (kind == HutatsuPluginKind.cast) {
+    // Plugin cast tanpa profil target tidak punya irisan
+    // nyata; tolak fail-closed, bukan rencana kosong.
+    return rejected(HutatsuPluginEntryReject.badCast);
+  }
   return HutatsuPluginEntryResult.ok(
     HutatsuPluginEntry(
       schemaVersion: schemaVersion,
@@ -254,6 +279,7 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
       hooks: hooks,
       provides: provides,
       operations: operations,
+      castProfile: castProfile,
     ),
   );
 }
@@ -322,6 +348,8 @@ String hutatsuPluginEntryRejectMessage(HutatsuPluginEntryReject reject) {
       'Deklarasi provides entry plugin tidak sah, ditolak.',
     HutatsuPluginEntryReject.badOperations =>
       'Operasi deklaratif entry plugin tidak sah, ditolak.',
+    HutatsuPluginEntryReject.badCast =>
+      'Profil cast deklaratif entry plugin tidak sah, ditolak.',
     HutatsuPluginEntryReject.identityMismatch =>
       'Identitas entry plugin tidak sama dengan manifest, ditolak.',
     HutatsuPluginEntryReject.hookNotInManifest =>

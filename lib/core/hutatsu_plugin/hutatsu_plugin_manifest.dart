@@ -15,7 +15,7 @@ import '../hutatsu_ext_a/hutatsu_ext_a_index.dart';
 import 'hutatsu_plugin_strict_json.dart';
 import 'hutatsu_plugin_url.dart';
 
-enum HutatsuPluginKind { extension, player, reader, metadata, sync }
+enum HutatsuPluginKind { extension, player, reader, metadata, sync, cast }
 
 /// Kemampuan (izin per kemampuan) plugin: enum tertutup.
 /// Kemampuan sensitif wajib persetujuan eksplisit per
@@ -41,6 +41,7 @@ enum HutatsuPluginCapability {
   ownStorage,
   downloadWrite,
   notificationShow,
+  castProvide,
 }
 
 extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
@@ -66,6 +67,10 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         HutatsuPluginCapability.backupProvide ||
         HutatsuPluginCapability.networkFetch ||
         HutatsuPluginCapability.downloadWrite ||
+        // Cast mengirim media + judul (non-dewasa) ke
+        // perangkat lain di jaringan: sensitif, wajib
+        // persetujuan eksplisit per kemampuan.
+        HutatsuPluginCapability.castProvide ||
         HutatsuPluginCapability.notificationShow =>
           true,
         _ => false,
@@ -91,6 +96,8 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
           const {HutatsuPluginKind.reader},
         HutatsuPluginCapability.metadataProvide =>
           const {HutatsuPluginKind.metadata},
+        HutatsuPluginCapability.castProvide =>
+          const {HutatsuPluginKind.cast},
         HutatsuPluginCapability.syncRead ||
         HutatsuPluginCapability.syncWrite ||
         HutatsuPluginCapability.trackerSyncProvide ||
@@ -143,6 +150,8 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
           'Menulis unduhan',
         HutatsuPluginCapability.notificationShow =>
           'Menampilkan notifikasi',
+        HutatsuPluginCapability.castProvide =>
+          'Mengirim media ke target cast yang disetujui',
       };
 }
 
@@ -259,7 +268,7 @@ class HutatsuPluginManifestResult {
 
 const int hutatsuPluginManifestMaxBytes = 64 * 1024;
 const int hutatsuPluginManifestSchemaVersion = 1;
-const int hutatsuPluginMaxCapabilities = 19;
+const int hutatsuPluginMaxCapabilities = 20;
 const int hutatsuPluginMaxNameLength = 80;
 const int hutatsuPluginMaxAuthorLength = 80;
 const int hutatsuPluginMaxIdLength = 64;
