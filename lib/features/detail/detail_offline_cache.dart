@@ -278,6 +278,65 @@ String _foldDiacritics(String value) {
   return buf.toString();
 }
 
+/// Korean minor-prohibition, structural rather than enumerated: a
+/// minor subject (`미성년`, `청소년`, `18|19세/살 미만/이하`, spelled
+/// `열아홉`/`열여덟`/`십구`/`십팔` likewise) and a prohibition word
+/// (`불가`, `금지`, `허용되지`, `금하`, `안돼`/`안됩`/`안됨`, `못`,
+/// `수없`) in the same genre string within a bounded window, in
+/// either order, with free filler between them, classify adult —
+/// however the sentence between them is phrased
+/// (`미성년자 여러분께서는 이 작품을 시청하실 수 없습니다`,
+/// `관람불가 (미성년자)`). A negated prohibition stands innocent
+/// (`금지되지 않습니다`, `금지하지는 않습니다`, `금지가 아닙니다`,
+/// `불가하지 않습니다`, `불가가 아닙니다`, `수없지 않습니다`,
+/// `금하지 않습니다`), and a lower floor (`12세 미만 관람불가`,
+/// `15세 이하 시청금지`, `열두 살 미만 관람불가`) carries no minor
+/// subject. A spelled age floor (`열아홉세 이상`) is adult outright,
+/// like `19세 이상`.
+bool _koMinorProhibition(String compact) {
+  if (RegExp(r'(?:열아홉|열여덟|십구|십팔)(?:세|살)?이상').hasMatch(compact)) {
+    return true;
+  }
+  final subjects = RegExp(
+    r'미성년|청소년|(?:18|19)[세살](?:미만|이하)'
+    r'|(?:열아홉|열여덟|십구|십팔)(?:세|살)?(?:미만|이하)',
+  ).allMatches(compact).toList();
+  if (subjects.isEmpty) return false;
+  const negations = {
+    '불가': ['하지않', '하지는', '하지아니', '가아닙니다', '아닙니다', '가아니'],
+    '금지': [
+      '하지않',
+      '하지는',
+      '하지아니',
+      '되지않',
+      '가아닙니다',
+      '아닙니다',
+      '가아니',
+    ],
+    '금하': ['지않', '지는', '지아니'],
+    '안돼': ['지않', '지는'],
+    '안됩': ['지않', '지는'],
+    '안됨': ['이아닙니다', '아닙니다'],
+    '못': ['하지않', '하지는', '지않'],
+    '수없': ['지않', '지는', '지아니'],
+  };
+  for (final ban in RegExp(
+    r'불가|금지|허용되지|금하|금합|안돼|안됩|안됨|못|수없',
+  ).allMatches(compact)) {
+    final tail = compact.substring(ban.end);
+    final negated = (negations[ban.group(0)] ?? const <String>[])
+        .any(tail.startsWith);
+    if (negated) continue;
+    for (final subject in subjects) {
+      final gap = ban.start >= subject.end
+          ? ban.start - subject.end
+          : subject.start - ban.end;
+      if (gap <= 24) return true;
+    }
+  }
+  return false;
+}
+
 bool _isAdultGenre(String genre) {
   // Zero-width/null/fullwidth spellings fold first (`Ｅｃｃｈｉ`,
   // `Ec\u200Bchi`, `１８禁`); the non-Latin markers are checked on the
@@ -333,11 +392,8 @@ bool _isAdultGenre(String genre) {
     '19歲未滿',
     '未成年人禁止',
     '19금',
-    '청불',
     // Korean youth-viewing-prohibited rating and age floors:
     // `청소년 관람불가`, `19세 이상`, `18세 이상` (`살` likewise).
-    '청소년관람불가',
-    '청소년관람금지',
     '19세이상',
     '18세이상',
     '19살이상',
@@ -345,12 +401,6 @@ bool _isAdultGenre(String genre) {
     // Under-age viewing prohibited, however the prohibition is
     // phrased: `18세 미만 관람불가`, `19세 미만 금지`. A lower floor
     // (`12세 미만 관람불가`) carries none of these spellings.
-    '18세미만관람불가',
-    '19세미만관람불가',
-    '18세미만금지',
-    '19세미만금지',
-    '18세미만관람금지',
-    '19세미만관람금지',
     'アダルト',
     '成人',
     '成年',
@@ -422,9 +472,9 @@ bool _isAdultGenre(String genre) {
     r'(?:미성년자?|청소년|(?:18|19)[세살](?:미만|이하)자?'
     r'|(?<!\d[세살])(?:미만자|이하자))'
     r'(?:인자|인분들|인분|분들|분|들)?'
-    r'(?:.{0,3}(?:관람불가|관람금지(?!하지않)|이용불가|이용금지(?!하지않)'
-    r'|시청불가|시청금지(?!하지않)|금지(?!하지않)|불가|금합니다|안됩니다'
-    r'|(?:관람|시청|이용|재생|열람|감상|볼)(?:할|을|하실)?수없|하실수없)'
+    r'(?:.{0,3}(?:관람불가(?!하지않|하지는|가아닙니다|아닙니다)|관람금지(?!하지않|하지는|되지않|가아닙니다|아닙니다)|이용불가(?!하지않|하지는|가아닙니다|아닙니다)|이용금지(?!하지않|하지는|되지않|가아닙니다|아닙니다)'
+    r'|시청불가(?!하지않|하지는|가아닙니다|아닙니다)|시청금지(?!하지않|하지는|되지않|가아닙니다|아닙니다)|금지(?!하지않|하지는|되지않|가아닙니다|아닙니다)|불가(?!하지않|하지는|가아닙니다|아닙니다)|금합니다|안됩니다'
+    r'|(?:관람|시청|이용|재생|열람|감상|볼)(?:할|을|하실)?수없(?!지않|지는)|하실수없(?!지않|지는))'
     r'|(?:께서는|께서|에게는|에게|은|는|이|가|도|만|의|을|를|조차|까지'
     r'|하시면|하셔도|하면|해도|해서는|하셔서는'
     r'|절대(?:적으로|로)?|엄격(?:히|하게)?|엄중(?:히|하게)?|전면(?:적으로)?'
@@ -436,9 +486,39 @@ bool _isAdultGenre(String genre) {
     r'|절대(?:적으로|로)?|엄격(?:히|하게)?|엄중(?:히|하게)?|전면(?:적으로)?'
     r'|일체|일절|결코'
     r'|[:：,，、·・\-—–_/()\[\]{}<>「」『』!！?？.。~…;；"“”‘’`\u0027|•*※»▶]){0,6})?'
-    r'(?:불가|금지(?!하지않)|금합니다|안됩니다'
-    r'|(?:할|을|하실)?수없|하실수없))',
+    r'(?:불가(?!하지않|하지는|가아닙니다|아닙니다)|금지(?!하지않|하지는|되지않|가아닙니다|아닙니다)|금합니다|안됩니다'
+    r'|(?:할|을|하실)?수없(?!지않|지는)|하실수없(?!지않|지는)))',
   ).hasMatch(foldedCompact)) {
+    return true;
+  }
+  if (_koMinorProhibition(foldedCompact)) return true;
+  // `청불` (youth-prohibited rating) also hides inside `시청불가`
+  // whatever the subject, so it is judged with the same negation
+  // and lower-floor guards instead of as a bare raw marker:
+  // `미성년자 시청 불가하지 않습니다` and `12세 미만 시청불가`
+  // stand, bare `청불` and `청소년 시청불가` classify.
+  for (final m in RegExp('청불').allMatches(foldedCompact)) {
+    final tail = foldedCompact.substring(m.end);
+    if ([
+      '가하지않',
+      '가하지는',
+      '가가아닙니다',
+      '가아닙니다',
+      '하지않',
+      '하지는',
+      '아닙니다',
+    ]
+        .any(tail.startsWith)) {
+      continue;
+    }
+    final before = foldedCompact.substring(
+      m.start > 16 ? m.start - 16 : 0,
+      m.start,
+    );
+    if (RegExp(r'(?:12|15)[세살](?:미만|이하)|(?:열두|열다섯)(?:세|살)?(?:미만|이하)')
+        .hasMatch(before)) {
+      continue;
+    }
     return true;
   }
   final tokens = _foldDiacritics(folded.toLowerCase())

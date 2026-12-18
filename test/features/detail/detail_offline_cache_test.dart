@@ -3717,6 +3717,86 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review14: genre ko structural minor + prohibition window',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // Free filler between subject and ban, however phrased.
+      '미성년자 여러분께서는 이 작품을 시청하실 수 없습니다',
+      '청소년 여러분의 관람을 금합니다',
+      '미성년자는 어떤 경우에도 관람이 허용되지 않습니다',
+      '청소년은 시청하면 안돼요',
+      '미성년자는 관람 못합니다',
+      '19세 미만인 분들은 절대로 이 영상을 재생하실 수 없습니다',
+      '청소년 여러분께서는 입장하실 수 없습니다',
+      '미성년자 관람 허용되지 않음',
+      '18살 미만은 다운로드 못해요',
+      '미성년자 ★ 시청이 불가합니다',
+      '청소년에게는 이 콘텐츠의 이용이 금지되어 있습니다',
+      // Ban before subject.
+      '관람불가 (미성년자)',
+      '금지: 청소년 관람',
+      '시청할 수 없습니다 — 미성년자',
+      // Spelled-out age floors 열아홉/열여덟/십구.
+      '열아홉 살 미만 관람불가',
+      '열여덟세 미만 시청금지',
+      '십구세 미만 이용불가',
+      '열아홉 미만자 관람이 불가합니다',
+      '열여덟 살 이하 시청할 수 없습니다',
+      '십구세 이하 청소년 관람 금지',
+      '열아홉세 이상 관람가',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // Negated bans stand innocent.
+      '미성년자 시청이 금지되지 않습니다',
+      '청소년 관람을 금지하지는 않습니다',
+      '청소년 관람 금지가 아닙니다',
+      '미성년자 시청 불가하지 않습니다',
+      '청소년 시청 불가가 아닙니다',
+      '미성년자는 관람할 수없지 않습니다',
+      '청소년 관람을 금하지는 않습니다',
+      '미성년자 시청을 금하지 않습니다',
+      '청소년 관람금지되지 않습니다',
+      '19세 미만 관람불가하지 않습니다',
+      // Lower floors 12/15 stand, digits and spelled alike.
+      '12세 미만 관람불가',
+      '15세 이하 시청금지',
+      '12세 미만 이용불가, 15세 이하 관람금지',
+      '열두 살 미만 관람불가',
+      '12세 미만 시청불가',
+      '15세 이하 시청불가',
+      '열다섯세 이하 시청이 불가합니다',
+      // No ban / can-watch labels stand.
+      '청소년 드라마',
+      '미성년자 관람가',
+      '청소년은 관람할 수 있습니다',
+      '미성년자는 시청이 가능합니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review10: 40KB unclosed-bracket description does not freeze',
       () async {
     final payloads = <String, String>{
