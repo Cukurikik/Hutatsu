@@ -29,6 +29,7 @@ export 'hutatsu_plugin_index_bundled.dart';
 export 'hutatsu_plugin_index_cache.dart';
 export 'hutatsu_plugin_index_fetch.dart';
 export 'hutatsu_plugin_index_http_transport.dart';
+export 'hutatsu_plugin_index_retry.dart';
 export 'hutatsu_plugin_manifest.dart';
 export 'hutatsu_plugin_reader.dart';
 export 'hutatsu_plugin_sync.dart';

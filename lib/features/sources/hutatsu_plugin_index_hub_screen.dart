@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/hutatsu_plugin/hutatsu_plugin_gate.dart';
@@ -37,6 +39,7 @@ class HutatsuPluginIndexHubScreen extends StatefulWidget {
     this.loader,
     this.contextProvider,
     this.now,
+    this.retryResults,
   });
 
   /// Injeksi untuk test/produksi; tanpa loader layar jujur
@@ -51,6 +54,13 @@ class HutatsuPluginIndexHubScreen extends StatefulWidget {
   /// Jam suntikan untuk status retry; bawaan jam perangkat.
   final DateTime Function()? now;
 
+  /// Hasil retry terjadwal latar dari hub; layar yang
+  /// terbuka memperbarui daftar/status jujur saat retry
+  /// selesai, tanpa menunggu muat manual pengguna dan
+  /// tanpa memasang apa pun (komunitas tidak masuk
+  /// index ini dan tidak dipasang otomatis).
+  final Stream<HutatsuPluginIndexFetchResult>? retryResults;
+
   @override
   State<HutatsuPluginIndexHubScreen> createState() =>
       _HutatsuPluginIndexHubScreenState();
@@ -61,6 +71,30 @@ class _HutatsuPluginIndexHubScreenState
   HutatsuPluginIndexFetchResult? _result;
   bool _loading = false;
   int _loadGeneration = 0;
+  StreamSubscription<HutatsuPluginIndexFetchResult>?
+  _retrySubscription;
+
+  void _onRetryResult(
+    HutatsuPluginIndexFetchResult result,
+  ) {
+    if (!mounted) return;
+    // Hasil retry latar menggantikan status lama;
+    // visibilitas tetap dievaluasi dari konteks segar
+    // setiap build, jadi flip Kids/incognito sesudah
+    // ini tetap menyembunyikan nama entri.
+    _loadGeneration++;
+    setState(() {
+      _result = result;
+      _loading = false;
+    });
+  }
+
+  void _subscribeRetry() {
+    _retrySubscription?.cancel();
+    _retrySubscription = widget.retryResults?.listen(
+      _onRetryResult,
+    );
+  }
 
   HutatsuPluginGateContext _context() {
     final injected = widget.contextProvider;
@@ -93,11 +127,26 @@ class _HutatsuPluginIndexHubScreenState
     super.initState();
     IncognitoMode.notifier.addListener(_onGateSignal);
     PlaybackPrefs.nsfwSourcesChanges.addListener(_onGateSignal);
+    _subscribeRetry();
     _load();
   }
 
   @override
+  void didUpdateWidget(
+    HutatsuPluginIndexHubScreen oldWidget,
+  ) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(
+      oldWidget.retryResults,
+      widget.retryResults,
+    )) {
+      _subscribeRetry();
+    }
+  }
+
+  @override
   void dispose() {
+    _retrySubscription?.cancel();
     IncognitoMode.notifier.removeListener(_onGateSignal);
     PlaybackPrefs.nsfwSourcesChanges.removeListener(_onGateSignal);
     super.dispose();
