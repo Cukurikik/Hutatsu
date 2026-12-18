@@ -1765,6 +1765,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.2"
+  photo_view_pro:
+    dependency: "direct main"
+    description:
+      name: photo_view_pro
+      sha256: "368f0a22fda187bd7b3c83debf43e7645d2f47af775c14ba4302b73ec9ab943d"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.1"
   platform:
     dependency: transitive
     description:
