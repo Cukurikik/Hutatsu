@@ -1587,4 +1587,173 @@ void main() {
       }
     });
   });
+
+  group('re-review3 fix4 — plural host veto, multi separators', () {
+    List<String> codes(String? lang, {String? label}) =>
+        normaliseDetailSubtitleLanguages(lang, label: label)
+            .map((l) => l.code)
+            .toList();
+
+    test('M plural/numbered old host words stay unknown', () {
+      // Every old host word, pluralised: the singular stem veto
+      // (s/es/ies, digits either end) covers the whole table,
+      // not a plural patch list.
+      for (final plural in [
+        'Servers', 'Streams', 'Mirrors', 'Videos', 'Hosts',
+        'Players', 'Domains', 'Sites', 'Links', 'Clouds',
+        'Downloads', 'Sources', 'Providers', 'Portals',
+        'Gateways', 'Proxies', 'Relays', 'Backups', 'Apps',
+        'Embeds', 'Nodes', 'Edges', 'Websites', 'APIs', 'CDNs',
+        'TVs', 'Origins', 'Upstreams', 'Streamings', 'Hostings',
+        'Medias',
+        // Junk plurals stem to junk the same way; the decoration
+        // whitelist is exact (`subs` passes below, `dubs`/`hds`
+        // do not).
+        'Audios', 'Others', 'Unknowns', 'Multis', 'Dubs', 'HDs',
+      ]) {
+        for (final raw in ['English $plural', plural]) {
+          expect(_code(raw), 'unknown', reason: 'lang $raw');
+          expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+        }
+        expect(
+          detailSubtitleLanguageForCode(plural.toLowerCase()),
+          isNull,
+          reason: 'favourite $plural',
+        );
+      }
+      for (final raw in [
+        'Servers English',
+        'Indonesian Servers',
+        'Latin American Servers',
+        'English (SDH) Servers',
+        'English/Indonesian Servers',
+        'English Servers2',
+        'English 2Servers',
+        'English 2Servers2',
+        'English Server2s',
+        'tvs',
+        'TVs',
+      ]) {
+        expect(_code(raw), 'unknown', reason: 'lang $raw');
+        expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+        expect(codes(raw), ['unknown'], reason: 'plural $raw');
+      }
+      expect(detailSubtitleLanguageForCode('tvs'), isNull);
+      // Through the matrix, sidecar-shaped refs included.
+      final matrix = _matrix(
+        known: {
+          'e1': const [
+            DetailSubtitleTrackRef(lang: 'English Servers'),
+            DetailSubtitleTrackRef(lang: '', label: 'Indonesian Servers'),
+          ],
+        },
+      );
+      expect(matrix.rowFor('e1')!.languages.map((l) => l.code), ['unknown']);
+    });
+
+    test('regression: legit s-ending labels still resolve', () {
+      // Singularisation only feeds the veto lookup: names and
+      // companions ending in `s` whose stem is in neither veto
+      // table survive, exact decoration spellings included.
+      final cases = <String, String>{
+        'Bahasa Indonesia': 'id',
+        'Bahasa Melayu (SDH)': 'ms',
+        'Nederlands': 'nl',
+        'Français': 'fr',
+        'Português': 'pt',
+        'English Subs': 'en',
+        'English Subtitles': 'en',
+        'English Series': 'en',
+        'English Movies': 'en',
+        'English Glass': 'en',
+        'English (SDH)': 'en',
+        'Indonesia (SDH)': 'id',
+        'en-US': 'en',
+        'pt-BR': 'pt',
+        'latin-american': 'es',
+        'bahasa-indonesia': 'id',
+        'English - IndoServer': 'en',
+        'prs': 'prs',
+        'es': 'es',
+        'ms': 'ms',
+        'yue': 'zh',
+      };
+      for (final entry in cases.entries) {
+        expect(_code(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          _code('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+      for (final raw in ['es', 'ms', 'prs']) {
+        expect(detailSubtitleLanguageForCode(raw)?.code, raw, reason: raw);
+      }
+      for (final raw in [
+        'stream-id',
+        'foo-id',
+        'en-foo',
+        'English Server',
+        'English123',
+        'id2',
+        'en us',
+        'prs-x',
+        'stream.id',
+      ]) {
+        expect(_code(raw), 'unknown', reason: 'lang $raw');
+        expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+      }
+    });
+
+    test('L multi separators contribute every language', () {
+      expect(codes('en+id'), ['en', 'id']);
+      expect(codes('English + Indonesian'), ['en', 'id']);
+      expect(codes('English+Indonesian'), ['en', 'id']);
+      expect(codes('English, Indonesian'), ['en', 'id']);
+      expect(codes('en, id'), ['en', 'id']);
+      expect(codes('en,id'), ['en', 'id']);
+      expect(codes('en-id-ja'), ['en', 'id', 'ja']);
+      expect(codes('English-Indonesian-Japanese'), ['en', 'id', 'ja']);
+      expect(codes('en+id+ja'), ['en', 'id', 'ja']);
+      expect(codes('English, Indonesian, Japanese'), ['en', 'id', 'ja']);
+      expect(codes('English - Indonesian'), ['en', 'id']);
+      expect(codes('en - id'), ['en', 'id']);
+      expect(codes('', label: 'English + Indonesian'), ['en', 'id']);
+      expect(codes('', label: 'en, id'), ['en', 'id']);
+      expect(codes('', label: 'en-id-ja'), ['en', 'id', 'ja']);
+      // Locale tags and name phrases stay single; a host side
+      // still kills the whole claim.
+      expect(codes('en-ID'), ['en']);
+      expect(codes('en-ID-ja'), ['en']);
+      expect(codes('ms-MY'), ['ms']);
+      expect(codes('pt-BR'), ['pt']);
+      expect(codes('zh-Hans-CN'), ['zh']);
+      expect(codes('latin-american'), ['es']);
+      expect(codes('bahasa-indonesia'), ['id']);
+      expect(codes('English - IndoServer'), ['en']);
+      for (final raw in [
+        'English/Server',
+        'English + Server',
+        'English, Servers',
+        'en+servers',
+        'English-Indonesian-Servers',
+        'English - Server',
+      ]) {
+        expect(codes(raw), ['unknown'], reason: raw);
+      }
+      // Matrix: one multi track fills every chip it claims.
+      final matrix = _matrix(
+        favourite: 'id',
+        known: {
+          'e1': const [DetailSubtitleTrackRef(lang: 'en+id')],
+          'e2': const [
+            DetailSubtitleTrackRef(lang: '', label: 'English, Indonesian'),
+          ],
+        },
+      );
+      expect(matrix.rowFor('e1')!.languages.map((l) => l.code), ['id', 'en']);
+      expect(matrix.rowFor('e2')!.languages.map((l) => l.code), ['id', 'en']);
+      expect(matrix.favouriteCount, 2);
+    });
+  });
 }

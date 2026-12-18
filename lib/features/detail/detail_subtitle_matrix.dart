@@ -706,10 +706,15 @@ DetailSubtitleLanguage? _canonicalLanguage(String clean) {
 
 /// The language for a canonical [code] (`id`, `ms`, …), or null when
 /// [code] is not a usable favourite/storage value. Unknown and junk
-/// codes are null: a favourite must name a real language.
+/// codes are null: a favourite must name a real language. A plural
+/// or numbered junk/host spelling is junk too (`tvs`, `hds` — see
+/// [_isVetoToken]); real codes ending in `s` (`es`, `ms`, `prs`)
+/// stem to nothing in the veto tables and stay storable.
 DetailSubtitleLanguage? detailSubtitleLanguageForCode(String? code) {
   final clean = code?.trim().toLowerCase() ?? '';
-  if (clean.isEmpty || _junkTokens.contains(clean)) return null;
+  if (clean.isEmpty || _junkTokens.contains(clean) || _isVetoToken(clean)) {
+    return null;
+  }
   final extra = _extraByAlias[clean];
   if (extra != null && extra.code == clean) return extra;
   for (final lang in kSubtitleLanguages) {
@@ -754,6 +759,51 @@ String _stripDecorationTokens(String raw) {
   return out;
 }
 
+/// Singular stems of one alnum [token], digit numbering stripped
+/// from either end: `servers`, `servers2`, `2servers` and
+/// `server2s` all stem to `server`; `boxes` to `box`, `proxies`
+/// to `proxy`, `caches` to `cache` (both the `-s` and `-es`
+/// readings are kept, because English plural spelling is
+/// ambiguous: `sites` is `site` + s, `boxes` is `box` + es).
+/// Only ever used for the veto lookup below, never to match a
+/// language: a legit word ending in `s` (`nederlands`, `series`,
+/// `glass`; `bahasa` has no plural ending to strip) stems to
+/// something in neither veto table and survives untouched.
+Set<String> _tokenStems(String token) {
+  String undigit(String value) => value
+      .replaceAll(RegExp(r'^[0-9]+'), '')
+      .replaceAll(RegExp(r'[0-9]+$'), '');
+  final core = undigit(token);
+  final stems = <String>{core};
+  if (core.endsWith('ies') && core.length > 3) {
+    stems.add('${core.substring(0, core.length - 3)}y');
+  }
+  if (core.endsWith('es') && core.length > 2) {
+    stems.add(core.substring(0, core.length - 2));
+  }
+  if (core.endsWith('s') && core.length > 1) {
+    stems.add(core.substring(0, core.length - 1));
+  }
+  return stems.map(undigit).where((stem) => stem.isNotEmpty).toSet();
+}
+
+/// True when [token] is host/provider or junk vocabulary in any
+/// numbered/plural spelling (`servers`, `2servers`, `tvs`,
+/// `audios`): pluralising or numbering a veto word does not
+/// launder it into a language claim. Systematic over every
+/// [_hostWords]/[_junkTokens] entry via [_tokenStems], instead
+/// of a plural patch list that the next host word would slip
+/// past. The one exemption is an exact decoration spelling
+/// (`hd`, `cc`, `subs`, `subtitles`): those are whitelisted
+/// companions a real label may carry (`English [CC]`), and the
+/// whitelist is exact — `hds`/`dubs` stem to junk and veto.
+bool _isVetoToken(String token) {
+  if (_decorationWords.contains(token)) return false;
+  return _tokenStems(
+    token,
+  ).any((stem) => _hostWords.contains(stem) || _junkTokens.contains(stem));
+}
+
 /// True when [clean] (lowercased) is shaped like a host/provider
 /// slug or label rather than a language claim, however real the
 /// language token inside it is:
@@ -761,8 +811,10 @@ String _stripDecorationTokens(String raw) {
 /// * a host/provider word rides along, spaced, hyphenated,
 ///   underscored or dotted (`English Server`, `Indo-Server HD`,
 ///   `stream-id`, `stream .id`, `Server Indonesia`, `id_cdn`,
-///   `server2-id`) — the sidecar path has no provider name to veto
-///   against, so the vocabulary itself is the veto;
+///   `server2-id`), in any plural/numbered spelling (`English
+///   Servers`, `English 2Servers`, a bare `tvs` — see
+///   [_isVetoToken]) — the sidecar path has no provider name to
+///   veto against, so the vocabulary itself is the veto;
 /// * a name/code is digit-glued (`English123`, `Indo123`, `id2`,
 ///   `en01`) — a numbered server/track, not a decorated label;
 /// * it is a hyphen/underscore slug that is neither a locale tag
@@ -788,19 +840,20 @@ bool _looksLikeHostOrProvider(String clean) {
       .toList();
   if (tokens.isEmpty) return false;
   for (final token in tokens) {
-    // Host word, numbered or not (`server2`, `stream01`).
-    final stem = token.replaceAll(RegExp(r'[0-9]+$'), '');
-    if (_hostWords.contains(stem)) return true;
-    // Digit-glued name/code/host (`english123`, `id2`, `123indo`).
-    // Decoration tokens (`1080p`, `x264`) and version-ish tokens
-    // whose letter run names nothing (`v2`) are not glued claims.
+    // Host/junk word, plural or numbered or not (`servers`,
+    // `server2`, `2servers`, `stream01`, a bare `tvs`).
+    if (_isVetoToken(token)) return true;
+    // Digit-glued name/code/host (`english123`, `id2`, `123indo`,
+    // `foo2servers`). Decoration tokens (`1080p`, `x264`) and
+    // version-ish tokens whose letter run names nothing (`v2`)
+    // are not glued claims.
     if (!_decorationWords.contains(token) &&
         token.contains(RegExp(r'[0-9]'))) {
       for (final run in token.split(RegExp(r'[0-9]+'))) {
         if (run.length >= 2 &&
             (_knownLanguageNames.contains(run) ||
                 _knownLanguageCodes.contains(run) ||
-                _hostWords.contains(run))) {
+                _isVetoToken(run))) {
           return true;
         }
       }
@@ -877,7 +930,9 @@ bool _looksLikeHostOrProvider(String clean) {
 /// subtag when it is itself a known code (`zh-cmn`, via the
 /// decorated-slug path); `en-foo` is a slug, not a locale tag.
 bool _isLocaleSubtag(String segment) {
-  if (_junkTokens.contains(segment) || _hostWords.contains(segment)) {
+  if (_junkTokens.contains(segment) ||
+      _hostWords.contains(segment) ||
+      _isVetoToken(segment)) {
     return false;
   }
   if (RegExp(r'^[a-z]{2}$').hasMatch(segment)) return true;
@@ -997,26 +1052,31 @@ bool _isKnownLanguagePart(String part) {
 /// Every language one raw lang/label value claims, in listed
 /// order, deduplicated — empty when it claims nothing usable.
 ///
-/// A bilingual track really does carry two languages, and the
-/// matrix merges all of them per episode, so `en-id`, `id-en`,
-/// `en/id` and `English/Indonesian` yield both instead of
+/// A multi-language track really does carry several languages,
+/// and the matrix merges all of them per episode, so `en-id`,
+/// `id-en`, `en/id`, `en+id`, `en, id`, `en-id-ja` and
+/// `English-Indonesian-Japanese` yield every language instead of
 /// whichever the canonical table happens to list first. The
 /// separators are read strictly:
 ///
-/// * `/` is never a locale separator, so slash pairs split at any
-///   case (`EN/ID`), but every side must be a vouched language
-///   part — `English/Server` and `en/hub` already died on the
-///   host veto, `and/or` on the companion veto.
-/// * `-` splits only a two-part spelling whose sides are both
-///   vouched parts, and a code+code pair only when both codes are
-///   named in the tables AND written lowercase: BCP-47 locale
-///   tags capitalise the region, so `en-ID`, `ms-MY` and `pt-BR`
-///   stay single-language locale tags, while lowercase `en-id`
-///   is the dual spelling sources emit. (Caveat, accepted: a
-///   sloppy lowercase locale tag whose region is also a named
-///   language code — `ms-my`, `en-ca` — reads as dual. The
-///   capitalised tag is the unambiguous locale spelling and the
-///   one the tables/tests lock.)
+/// * `/`, `+` and `,` are never locale separators, so those
+///   lists split at any case (`EN/ID`, `English + Indonesian`),
+///   but every side must be a vouched language part (a
+///   decoration-only side is dropped like decoration anywhere:
+///   `en, SDH, id`) — `English/Server`, `English + Servers`
+///   and `en/hub` already died on the host veto, `and/or` on
+///   the companion veto.
+/// * `-` splits a hyphen chain whose sides are all vouched
+///   parts, spaced or not (`English - Indonesian`), and an
+///   all-code chain only when every code is named in the tables
+///   AND written lowercase: BCP-47 locale tags capitalise the
+///   region, so `en-ID`, `ms-MY`, `pt-BR` and `en-ID-ja` stay
+///   single-language locale tags, while lowercase `en-id` /
+///   `en-id-ja` is the multi spelling sources emit. (Caveat,
+///   accepted: a sloppy lowercase locale tag whose region is
+///   also a named language code — `ms-my`, `en-ca` — reads as
+///   dual. The capitalised tag is the unambiguous locale
+///   spelling and the one the tables/tests lock.)
 /// * Name phrases never split on their own hyphen:
 ///   `latin-american` (neither side vouches alone) and
 ///   `bahasa-indonesia` fall through to the phrase reading.
@@ -1042,49 +1102,56 @@ List<DetailSubtitleLanguage> _normaliseMany(
     ];
   }
 
-  if (clean.contains('/')) {
-    final parts = clean
-        .split('/')
-        .map((p) => p.trim())
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.length >= 2) {
-      final langs = <DetailSubtitleLanguage>[];
-      var vouched = true;
-      for (final part in parts) {
-        final lang = _normaliseOne(part, providerName: providerName);
-        if (lang == null || !_isKnownLanguagePart(part)) {
-          vouched = false;
-          break;
-        }
-        langs.add(lang);
-      }
-      if (vouched) return dedupe(langs);
+  // Languages for one separator side, or null when the side
+  // vouches nothing: a vouched single part, or a strict multi
+  // split of its own (`en-id` inside `en-id+ja`). A side that
+  // merely contains a name with an unknown companion
+  // (`english-foo`) vouches nothing here, however the single
+  // reading of the whole label would treat it. Sides are proper
+  // substrings of the whole, so the recursion terminates.
+  List<DetailSubtitleLanguage>? partLanguages(String part) {
+    final langs = _normaliseMany(part, providerName: providerName);
+    if (langs.length >= 2) return langs;
+    if (langs.length == 1 && _isKnownLanguagePart(part)) return langs;
+    return null;
+  }
+
+  List<DetailSubtitleLanguage>? splitParts(List<String> parts) {
+    if (parts.length < 2) return null;
+    final langs = <DetailSubtitleLanguage>[];
+    for (final part in parts) {
+      final partLangs = partLanguages(part);
+      if (partLangs == null) return null;
+      langs.addAll(partLangs);
     }
+    return dedupe(langs);
+  }
+
+  if (clean.contains(RegExp(r'[/+,]'))) {
+    final parts = clean
+        .split(RegExp(r'[/+,]'))
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty && _stripDecorationTokens(p).isNotEmpty)
+        .toList();
+    final langs = splitParts(parts);
+    if (langs != null) return langs;
   }
   final coreRaw = _stripDecorationTokens(rawTrim);
   final core = coreRaw.toLowerCase();
-  if (core.contains('-') && !core.contains(' ') && !core.contains('/')) {
-    final parts = core.split('-');
-    final rawParts = coreRaw.split('-');
-    if (parts.length == 2 && parts.every((p) => p.isNotEmpty)) {
-      final first = _normaliseOne(parts[0], providerName: providerName);
-      final second = _normaliseOne(parts[1], providerName: providerName);
-      if (first != null &&
-          second != null &&
-          _isKnownLanguagePart(parts[0]) &&
-          _isKnownLanguagePart(parts[1])) {
+  if (core.contains('-')) {
+    final rawParts = coreRaw.split('-').map((p) => p.trim()).toList();
+    final parts = rawParts.map((p) => p.toLowerCase()).toList();
+    if (parts.length >= 2 && parts.every((p) => p.isNotEmpty)) {
+      final langs = splitParts(parts);
+      if (langs != null) {
         final codeShaped = RegExp(r'^[a-z]{2,3}$');
-        final codePair =
-            codeShaped.hasMatch(parts[0]) && codeShaped.hasMatch(parts[1]);
-        final lowercaseNamedPair =
-            rawParts[0] == parts[0] &&
-            rawParts[1] == parts[1] &&
-            _namedLanguageCodes.contains(parts[0]) &&
-            _namedLanguageCodes.contains(parts[1]);
-        if (!codePair || lowercaseNamedPair) {
-          return dedupe([first, second]);
-        }
+        final codeChain = parts.every(codeShaped.hasMatch);
+        final lowercaseNamedChain = parts.asMap().entries.every(
+          (entry) =>
+              rawParts[entry.key] == entry.value &&
+              _namedLanguageCodes.contains(entry.value),
+        );
+        if (!codeChain || lowercaseNamedChain) return langs;
       }
     }
   }
