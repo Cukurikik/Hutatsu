@@ -1,0 +1,318 @@
+/**
+ * Hutatsu public assets door (Cloudflare C6: R2 + Images).
+ *
+ * Serves ONLY Hutatsu's own public assets from the R2 bucket
+ * `hutatsu-public-assets`: landing/OG images, extension icons + index,
+ * release.json mirror, placeholder covers. Nothing user-bound ever
+ * lives here — avatars and user data stay in Supabase (RLS-bound),
+ * and external covers are NOT mass-mirrored (copyright + staleness +
+ * the 10 GB free tier). See README.md for the runbook.
+ *
+ * Honest degradation: R2 is the one Cloudflare product that BILLS
+ * past its free tier instead of pausing, so this Worker refuses to
+ * serve (503, configured:false) until BOTH the R2 binding exists AND
+ * BILLING_ALERT_CONFIRMED="true" proves a billing alert is enabled
+ * (verified live 2026-12-18: Default budget alert, $10 threshold,
+ * email mechanism, enabled — see README).
+ *
+ * No zone exists on this account (0 zones; skom.id is in another
+ * account), so there is no R2 custom domain and no /cdn-cgi/image/
+ * endpoint. The lawful path is this Worker + a PRIVATE R2 binding
+ * (the bucket is never opened via r2.dev) + the Images binding for
+ * transforms: at most two fixed variants (w320, w640), output
+ * format negotiated from Accept (avif > webp > jpeg — the binding
+ * has no format=auto), own raster assets only. Free tier is 5,000
+ * unique transforms/month; past it transforms error (9422) and this
+ * Worker falls back to the original bytes instead of failing.
+ * Transforming every external cover would blow the quota mid-month,
+ * which is why variants for anything but allowlisted own assets are
+ * impossible here.
+ *
+ * Bindings (see wrangler.toml):
+ *   ASSETS                  R2 bucket binding (hutatsu-public-assets)
+ *   IMAGES                  Images binding (transforms; optional —
+ *                           absent = originals with fallback header)
+ *   BILLING_ALERT_CONFIRMED var — must be exactly "true" to serve
+ */
+
+const BUILD = 'c6-1';
+
+/** The only key prefixes that may ever be served. No listing, no
+ *  other prefixes — a stray private object in the bucket stays
+ *  unreachable through this door. */
+export const ALLOWED_PREFIXES = [
+  'og/',
+  'icons/',
+  'ext-index/',
+  'release/',
+  'placeholder/',
+];
+
+/** Extension -> Content-Type. The type is derived from the key,
+ *  never trusted from stored metadata alone (see stored-type check
+ *  in serveAsset). Anything not listed is refused. */
+const CONTENT_TYPES = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  gif: 'image/gif',
+  svg: 'image/svg+xml',
+  ico: 'image/x-icon',
+  json: 'application/json',
+};
+
+/** JSON belongs to the machine-readable prefixes; images to the
+ *  visual ones. An .html/.js upload can never be served at all. */
+const JSON_PREFIXES = ['ext-index/', 'release/'];
+
+/** The only transform variants that exist. Fixed widths keep the
+ *  unique-transform count bounded (5,000/month free). */
+export const VARIANTS = { w320: 320, w640: 640 };
+/** Raster formats worth transforming; svg/ico/gif/json serve as-is. */
+const TRANSFORMABLE = new Set(['png', 'jpg', 'jpeg', 'webp', 'avif']);
+
+/** A public asset bigger than this is a publishing mistake, not a
+ *  cover/OG/index — refuse instead of streaming it. */
+const MAX_ASSET_BYTES = 25 * 1024 * 1024;
+
+/** Key charset: plain ASCII path segments. No %-encoding at all, so
+ *  encoded traversal (%2e%2e, %2f, %5c, double-encoded %252e) has
+ *  nothing to decode into — it is simply refused. */
+const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+
+function json(body, status, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...extraHeaders,
+    },
+  });
+}
+
+/**
+ * Validate a request pathname into an R2 key, or return null.
+ * Rejects: backslash (raw or encoded), any %-encoding, control
+ * chars, empty segments (//), dot segments (. / ..), trailing
+ * slash, non-allowlisted prefix, non-allowlisted extension, and
+ * image/json prefix mismatches.
+ */
+export function validateKey(pathname) {
+  if (typeof pathname !== 'string' || !pathname.startsWith('/')) return null;
+  const key = pathname.slice(1);
+  if (key.length === 0 || key.length > 512) return null;
+  if (key.includes('\\') || key.includes('%')) return null;
+  if (!KEY_RE.test(key)) return null;
+  if (key.endsWith('/') || key.includes('//')) return null;
+  for (const segment of key.split('/')) {
+    if (segment === '.' || segment === '..' || segment.startsWith('.')) {
+      return null;
+    }
+  }
+  const prefix = ALLOWED_PREFIXES.find((p) => key.startsWith(p));
+  if (!prefix) return null;
+  const rest = key.slice(prefix.length);
+  if (rest.length === 0) return null;
+  const dot = key.lastIndexOf('.');
+  if (dot <= key.lastIndexOf('/')) return null;
+  const ext = key.slice(dot + 1).toLowerCase();
+  if (!(ext in CONTENT_TYPES)) return null;
+  const isJson = ext === 'json';
+  if (isJson !== JSON_PREFIXES.includes(prefix)) return null;
+  return { key, prefix, ext, contentType: CONTENT_TYPES[ext] };
+}
+
+/** Versioned file names (…-v3.png, …/v3/…, …-<8+ hex>.png,
+ *  …-1.2.3.json) may be cached forever; everything else gets a
+ *  short, revalidatable cache so a republish is seen quickly. */
+export function isVersioned(key) {
+  return (
+    /[-_/]v\d+([._/-]|$)/.test(key) ||
+    /[-_][0-9a-f]{8,}\.[a-z0-9]+$/i.test(key) ||
+    /[-_]\d+\.\d+\.\d+\.[a-z0-9]+$/i.test(key)
+  );
+}
+
+export function cacheControlFor(key, ext) {
+  if (isVersioned(key)) return 'public, max-age=31536000, immutable';
+  if (ext === 'json') return 'public, max-age=300, must-revalidate';
+  return 'public, max-age=3600, must-revalidate';
+}
+
+/** Output format negotiated from Accept (the Images binding has no
+ *  format=auto): avif when the client accepts it, else webp, else
+ *  jpeg. Deterministic, so variant+format combos stay bounded. */
+export function chooseOutputFormat(accept) {
+  const a = String(accept || '').toLowerCase();
+  if (a.includes('image/avif')) return 'image/avif';
+  if (a.includes('image/webp')) return 'image/webp';
+  return 'image/jpeg';
+}
+
+export function configured(env) {
+  return Boolean(
+    env &&
+      env.ASSETS &&
+      typeof env.ASSETS.get === 'function' &&
+      typeof env.ASSETS.head === 'function' &&
+      env.BILLING_ALERT_CONFIRMED === 'true',
+  );
+}
+
+function health(env) {
+  const ok = configured(env);
+  return json(
+    {
+      ok,
+      configured: ok,
+      build: BUILD,
+      bucket: env && env.ASSETS ? 'bound' : 'unbound',
+      billingAlertConfirmed:
+        Boolean(env) && env.BILLING_ALERT_CONFIRMED === 'true',
+      images:
+        env && env.IMAGES && typeof env.IMAGES.input === 'function'
+          ? 'binding'
+          : 'fallback-original',
+    },
+    ok ? 200 : 503,
+  );
+}
+
+async function serveAsset(request, env, url) {
+  const parsed = validateKey(url.pathname);
+  if (!parsed) return json({ error: 'not_found' }, 404);
+  const { key, ext, contentType } = parsed;
+
+  // Only ?v=w320|w640 may ride along; any other query is refused so
+  // cache keys and transform counts cannot be fragmented by callers.
+  let variant = null;
+  for (const [name, value] of url.searchParams) {
+    if (name !== 'v' || variant !== null) {
+      return json({ error: 'bad_query' }, 400);
+    }
+    variant = value;
+  }
+  if (variant !== null) {
+    if (!(variant in VARIANTS)) return json({ error: 'bad_variant' }, 400);
+    if (!TRANSFORMABLE.has(ext)) {
+      return json({ error: 'variant_not_applicable' }, 400);
+    }
+  }
+
+  let object;
+  try {
+    object =
+      request.method === 'HEAD'
+        ? await env.ASSETS.head(key)
+        : await env.ASSETS.get(key);
+  } catch {
+    return json({ error: 'storage_unavailable' }, 502);
+  }
+  if (!object) return json({ error: 'not_found' }, 404);
+  if (typeof object.size === 'number' && object.size > MAX_ASSET_BYTES) {
+    return json({ error: 'asset_too_large' }, 502);
+  }
+  // Stored metadata must agree with the allowlisted type derived
+  // from the key; a mislabelled upload (e.g. HTML stored as .png)
+  // is refused rather than sniffed into something executable.
+  const stored =
+    object.httpMetadata && object.httpMetadata.contentType
+      ? String(object.httpMetadata.contentType).split(';')[0].trim().toLowerCase()
+      : null;
+  if (stored && stored !== contentType) {
+    // image/jpg is a common alias writers use for JPEG.
+    if (!(contentType === 'image/jpeg' && stored === 'image/jpg')) {
+      return json({ error: 'content_type_mismatch' }, 502);
+    }
+  }
+
+  const baseEtag = object.httpEtag || (object.etag ? `"${object.etag}"` : null);
+  const format = variant !== null
+    ? chooseOutputFormat(request.headers.get('Accept'))
+    : null;
+  const etag = baseEtag && variant !== null
+    ? baseEtag.replace(/"$/, `-${variant}-${format.split('/')[1]}"`)
+    : baseEtag;
+  const headers = {
+    'Content-Type': contentType,
+    'Cache-Control': cacheControlFor(key, ext),
+    'Access-Control-Allow-Origin': '*',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Hutatsu-Transform': 'original',
+    Vary: 'Accept',
+  };
+  if (ext === 'svg') {
+    // SVG is XML that can carry script; served from our own door it
+    // must never execute in this origin.
+    headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
+  }
+  if (etag) headers.ETag = etag;
+
+  const ifNoneMatch = request.headers.get('If-None-Match');
+  if (etag && ifNoneMatch && ifNoneMatch.split(',').map((s) => s.trim()).includes(etag)) {
+    return new Response(null, { status: 304, headers });
+  }
+  if (request.method === 'HEAD') {
+    // Never burn a transform on HEAD; report the variant that a GET
+    // would produce.
+    if (variant !== null) {
+      headers['Content-Type'] = format;
+      headers['X-Hutatsu-Transform'] = variant;
+    } else if (typeof object.size === 'number') {
+      headers['Content-Length'] = String(object.size);
+    }
+    return new Response(null, { status: 200, headers });
+  }
+
+  if (variant !== null && env.IMAGES && typeof env.IMAGES.input === 'function') {
+    // Tee the body so a failed transform (quota 9422, bad input)
+    // can still fall back to the untouched original bytes.
+    let original = object.body ?? null;
+    let input = original;
+    if (original && typeof original.tee === 'function') {
+      [input, original] = original.tee();
+    }
+    try {
+      const result = await env.IMAGES.input(input)
+        .transform({ width: VARIANTS[variant] })
+        .output({ format });
+      const transformed = result.response({
+        headers: {
+          ...headers,
+          'Content-Type': format,
+          'X-Hutatsu-Transform': variant,
+        },
+      });
+      if (transformed.ok) return transformed;
+    } catch {
+      // fall through to original bytes
+    }
+    headers['X-Hutatsu-Transform'] = 'fallback-original';
+    return new Response(original, { status: 200, headers });
+  }
+  if (variant !== null) headers['X-Hutatsu-Transform'] = 'fallback-original';
+  if (typeof object.size === 'number') {
+    headers['Content-Length'] = String(object.size);
+  }
+  return new Response(object.body ?? null, { status: 200, headers });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET, HEAD' });
+    }
+    if (url.pathname === '/health') return health(env);
+    if (!configured(env)) {
+      // Bucket unbound or billing alert unproven: say so honestly
+      // instead of serving from a billable bucket nobody watches.
+      return json({ error: 'not_configured', configured: false }, 503);
+    }
+    return serveAsset(request, env, url);
+  },
+};

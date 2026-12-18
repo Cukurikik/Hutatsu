@@ -40,6 +40,19 @@ class Environment {
   static const bool cloudSyncAvailable =
       !hasSupabaseOverride || bool.hasEnvironment('SYNC_WORKER_URL');
 
+  // Public assets (Cloudflare C6): base URL of the `hutatsu-assets`
+  // Worker over the private R2 bucket hutatsu-public-assets (own
+  // OG/icons/ext-index/release/placeholder only; avatars/user data
+  // stay in Supabase). Live since 2026-12-18 after the billing alert
+  // was verified enabled; no zone yet, so workers.dev is the door
+  // until the domain gate (cloudflare/r2-assets/README.md).
+  // Override for staging: --dart-define=PUBLIC_ASSETS_BASE_URL=...
+  // (empty value disables the seam).
+  static const String publicAssetsBaseUrl = String.fromEnvironment(
+    'PUBLIC_ASSETS_BASE_URL',
+    defaultValue: 'https://hutatsu-assets.njirlah.workers.dev',
+  );
+
   // The previous backend's VPS PostgREST does not trust the owner
   // project's tokens (R61). It remains only as the profile PIN
   // lock endpoint, and only when explicitly configured via

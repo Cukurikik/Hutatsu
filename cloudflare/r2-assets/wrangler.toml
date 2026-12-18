@@ -1,0 +1,38 @@
+# Hutatsu public assets door (Cloudflare C6: R2 + Images).
+# Serves only Hutatsu's own public assets (OG/landing images,
+# extension icons + index, release.json mirror, placeholder covers)
+# from the private R2 bucket hutatsu-public-assets. Avatars/user
+# data stay in Supabase; external covers are not mass-mirrored.
+# See README.md.
+#
+# The account has 0 zones (skom.id is in another account), so there
+# is no R2 custom domain and no /cdn-cgi/image/ endpoint: this
+# Worker + private R2 binding is the door, and the Images binding
+# does the two fixed transform variants (w320/w640). The bucket is
+# never opened via r2.dev.
+#
+# BILLING_ALERT_CONFIRMED is "true" because the alert was verified
+# live 2026-12-18 (Default budget alert, billing_budget_alert, $10
+# threshold, email mechanism, enabled). R2 bills past its free tier
+# instead of pausing — if that alert is ever disabled, flip this to
+# "false" and redeploy; the Worker then answers 503 configured:false.
+#
+# Deploy:  wrangler deploy   (from this directory)
+name = "hutatsu-assets"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+account_id = "f42c984dced6af826814bc3cf0dd42da"
+
+[observability]
+enabled = true
+
+[vars]
+BILLING_ALERT_CONFIRMED = "true"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "hutatsu-public-assets"
+
+[images]
+binding = "IMAGES"
