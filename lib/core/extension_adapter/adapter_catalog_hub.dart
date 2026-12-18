@@ -35,7 +35,7 @@ import 'dart:async';
 
 import '../hutatsu_ext/hutatsu_ext_catalog.dart';
 import '../hutatsu_plugin/hutatsu_plugin_url.dart';
-import 'mangayomi_lnreader_catalog.dart';
+import 'mangayomi_lnreader_community_catalog.dart';
 import 'shosetsu_catalog.dart';
 
 /// Ekosistem yang dikenal hub. [aniyomi] dan [cloudstream]
