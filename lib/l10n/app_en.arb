@@ -4950,5 +4950,70 @@
 	"bulkMarkUndone": "Bulk mark undone",
 	"undoBulkMarkUnavailable": "Undo is no longer available for that mark",
 	"allEpisodesWatched": "All episodes watched",
-	"allChaptersRead": "All chapters read"
+	"allChaptersRead": "All chapters read",
+	"remoteConfigTitle": "Remote configuration",
+	"remoteConfigDisclosure": "Hutatsu can download non-personal feature flags and kill switches (for example a maintenance switch) from Firebase Remote Config. No account, profile, title, or search data is sent, and nothing is targeted at you personally. Downloading only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never download. Firebase receives the app installation and basic device details needed to serve the configuration. Turn this off to stop downloads on this device — the app then uses safe local defaults. Turning it back on needs a signed-in adult profile. This switch controls only Remote Config, not crash reports or notifications.",
+	"remoteConfigStatusActive": "Active — checked for this profile",
+	"remoteConfigStatusClosed": "Off right now — local defaults in use",
+	"remoteConfigStatusFetching": "Checking for updates…",
+	"remoteConfigStatusFailed": "Couldn't download — local defaults in use",
+	"remoteConfigStatusUnsupported": "Not available on this device",
+	"crashReportsTitle": "Crash reports",
+	"crashReportsDisclosure": "If Hutatsu crashes or hits a serious error, a report is sent to Google Firebase Crashlytics with only the error type, stack trace, app version, device model and OS, and static context such as the current screen name and content mode. Titles, searches, URLs, and account or profile IDs are not sent. Reporting only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never report. Turn this off to stop crash reporting on this device and delete unsent reports; reports already sent cannot be taken back. Turning it back on needs a signed-in adult profile. This switch controls only crash reports.",
+	"crashReportsStatusActive": "Active — reporting for this profile",
+	"crashReportsStatusClosed": "Off right now — nothing is reported",
+	"crashReportsStatusFailed": "Couldn't start — nothing is reported",
+	"crashReportsStatusUnsupported": "Not available on this device",
+	"pushNotificationsTitle": "Push notifications",
+	"pushNotificationsDisclosure": "Hutatsu can receive broadcast notifications (news and updates) through Firebase Cloud Messaging. This device subscribes to a general announcements topic; no account, profile, title, or search data is sent, and notifications are not targeted at you personally. Firebase receives the app installation and basic device details needed to deliver notifications. Subscribing only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never subscribe, and switching to them unsubscribes this device and deletes its notification token. Turn this off to stop broadcast notifications on this device. Turning it back on needs a signed-in adult profile. This switch controls only broadcast notifications, not episode alerts, crash reports, or Remote Config.",
+	"pushNotificationsStatusActive": "Active — subscribed for this profile",
+	"pushNotificationsStatusClosed": "Off right now — not subscribed",
+	"pushNotificationsStatusPermissionDenied": "Blocked — notification permission is denied in system settings",
+	"pushNotificationsStatusFailed": "Couldn't start — not subscribed",
+	"pushNotificationsStatusUnsupported": "Not available on this device",
+	"releaseScheduleTitle": "Release schedule",
+	"releaseScheduleUnknown": "No confirmed release schedule from the source yet.",
+	"releaseScheduleNext": "Episode {episode} · {when}",
+	"@releaseScheduleNext": {
+		"placeholders": {
+			"episode": {
+				"type": "int"
+			},
+			"when": {
+				"type": "String"
+			}
+		}
+	},
+	"releaseScheduleIn": "in {countdown}",
+	"@releaseScheduleIn": {
+		"placeholders": {
+			"countdown": {
+				"type": "String"
+			}
+		}
+	},
+	"releaseScheduleReleased": "Already released — the next schedule is not known yet.",
+	"releaseScheduleSource": "Source: {source}",
+	"@releaseScheduleSource": {
+		"placeholders": {
+			"source": {
+				"type": "String"
+			}
+		}
+	},
+	"releaseScheduleStale": "This schedule data may be out of date.",
+	"releaseScheduleFreshnessUnknown": "How fresh this schedule is is unknown.",
+	"releaseScheduleNotify": "Notify me at release",
+	"releaseScheduleNotifyOn": "Release notification on for this profile.",
+	"releaseScheduleNotifyOff": "Release notification off.",
+	"releaseScheduleNotifyUnavailable": "Sign in with a non-Kids profile and incognito off to get release notifications.",
+	"releaseScheduleGenericTitle": "A subscribed episode is out",
+	"releaseScheduleBody": "Episode {episode} is out now",
+	"@releaseScheduleBody": {
+		"placeholders": {
+			"episode": {
+				"type": "int"
+			}
+		}
+	}
 }

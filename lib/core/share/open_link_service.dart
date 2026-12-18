@@ -9,6 +9,10 @@ import '../../features/companion/remote_session.dart';
 
 import '../app_intents/app_intent_link.dart';
 import '../playback/playback_prefs.dart';
+import '../playback/resume_store.dart';
+import '../repository/catalogue_repository.dart';
+import '../../features/player/player_screen.dart';
+import 'continue_direct.dart';
 import 'saved_links_store.dart';
 import 'share_inbox.dart';
 import '../app_intents/spotlight_index.dart' show SiriSpotlightLabels;
@@ -378,11 +382,81 @@ class OpenLinkService with WidgetsBindingObserver {
           sl<ViewerProfileStore>().isLoadedForCurrentUser &&
           sl<ViewerProfileStore>().torrentIdentity == expectedIdentityKey);
 
-  /// "Continue watching" (Siri/Shortcuts): opens the Detail of the
-  /// most recent unfinished history entry. History entries carry
-  /// no genre/rating, so under Kids or incognito the title is not
-  /// proven safe and nothing opens — a generic toast instead of
-  /// leaking what was watched. The link itself names no title.
+  /// One reading of every gate a direct continue depends on,
+  /// fail-closed on any unreadable piece (unregistered store,
+  /// unopened prefs box): an unreadable gate is a closed gate.
+  /// [sourceId] picks which adult switch governs (see
+  /// [continueAdultAllowedForSource]).
+  ContinueGateSnapshot _continueGate(SourceId sourceId) {
+    var identityLoaded = false;
+    var isKids = true;
+    var identityKey = '';
+    try {
+      if (sl.isRegistered<ViewerProfileStore>()) {
+        final profiles = sl<ViewerProfileStore>();
+        identityLoaded = profiles.isLoadedForCurrentUser;
+        isKids = profiles.activeProfile.isKids;
+        identityKey = profiles.torrentIdentity;
+      }
+    } catch (_) {
+      identityLoaded = false;
+      isKids = true;
+      identityKey = '';
+    }
+    var adultAllowed = false;
+    try {
+      if (sl.isRegistered<PlaybackPrefs>()) {
+        final prefs = sl<PlaybackPrefs>();
+        adultAllowed = continueAdultAllowedForSource(
+          sourceId,
+          nsfwSources: prefs.nsfwSources,
+          adultMetadata: prefs.adultMetadata,
+          showNsfwAniyomi: prefs.showNsfwAniyomi,
+        );
+      }
+    } catch (_) {
+      adultAllowed = false;
+    }
+    // The source's own NSFW flag, from the same all-ecosystem
+    // set the widget/Spotlight gates read: a flagged source is
+    // adult evidence however clean the detail looks. An
+    // unreadable flag set fails closed as flagged, so the
+    // title then needs its ecosystem switch to autoplay.
+    var sourceNsfw = true;
+    try {
+      sourceNsfw = allEcosystemNsfwSourceIds().contains(sourceId);
+    } catch (_) {
+      sourceNsfw = true;
+    }
+    return ContinueGateSnapshot(
+      identityLoaded: identityLoaded,
+      isKids: isKids,
+      incognito: IncognitoMode.on,
+      identityKey: identityKey,
+      adultAllowed: adultAllowed,
+      sourceNsfw: sourceNsfw,
+    );
+  }
+
+  /// One external Continue tap at a time, bare and titled
+  /// alike: a second tap while a resolve is in flight (Siri
+  /// repeat, widget double-tap) or while the player a Continue
+  /// tap opened is still up must not stack a second player.
+  final ContinueTapGuard _continueGuard = ContinueTapGuard();
+
+  /// "Continue watching" (Siri/Shortcuts, and the home/lock
+  /// widget's bare `hutatsu://continue` tap): plays the most
+  /// recent unfinished history entry directly at its saved
+  /// episode and position — one stop fewer than Detail — but
+  /// only once a fresh detail fetch proves the classification
+  /// (see [decideContinue]). History entries carry no
+  /// genre/rating, so under Kids, incognito, or an identity
+  /// that has not finished loading, the title is not proven
+  /// safe and nothing opens: a generic toast instead of
+  /// leaking what was watched. An unknown classification, an
+  /// adult title with its switch off, a gone source, or a
+  /// saved episode the fresh list no longer contains falls
+  /// back to Detail honestly. The link itself names no title.
   void _openContinue([int attempt = 0]) {
     final nav = rootNavigatorKey.currentState;
     if (nav == null) {
@@ -394,6 +468,7 @@ class OpenLinkService with WidgetsBindingObserver {
       }
       return;
     }
+    if (_continueGuard.busy) return;
     final entry = _sensitiveSurfaceBlocked || !sl.isRegistered<WatchHistory>()
         ? null
         : sl<WatchHistory>().recent(limit: 1).firstOrNull;
@@ -403,19 +478,128 @@ class OpenLinkService with WidgetsBindingObserver {
       );
       return;
     }
-    nav.pushDetail<void>(
-      DetailRouteArgs(
-        item: MediaItem(
-          id: EntityId(entry.showId),
-          title: entry.showTitle,
-          url: WebUrl(entry.showUrl),
-          type: ProviderType.anime,
-          sourceId: entry.sourceId,
-          cover: entry.cover,
-          coverHeaders: entry.coverHeaders,
-        ),
-      ),
+    openContinueEntry(entry);
+  }
+
+  /// The titled Continue tap (Android widget resume
+  /// link, routed by Home after it
+  /// matched [entry] in the ACTIVE profile's history): the
+  /// link names a title, which proves nothing — a stale widget
+  /// snapshot or another app can forge it — so it runs the
+  /// exact same resolve as the bare link (fresh classification
+  /// incl. the source's NSFW flag, gate snapshot, ecosystem
+  /// switch), with the same honest Detail fallback. Kids,
+  /// incognito and an unloaded identity open nothing.
+  void openContinueEntry(HistoryEntry entry) {
+    if (rootNavigatorKey.currentState == null) return;
+    if (!_continueGuard.tryBeginResolve()) return;
+    unawaited(
+      _resolveContinue(entry).whenComplete(_continueGuard.endResolve),
     );
+  }
+
+  /// Resolves [entry]'s classification through the shared
+  /// [resolveContinueTarget], then plays, falls back to
+  /// Detail, or opens nothing. The gate is re-read after the
+  /// fetch inside the resolver, so a profile/account/Kids/
+  /// incognito/adult-switch/NSFW-flag flip during the resolve
+  /// can never let the play (or a Detail naming the previous
+  /// identity's title) through.
+  Future<void> _resolveContinue(HistoryEntry entry) async {
+    final outcome = await resolveContinueTarget(
+      gate: () => _continueGate(entry.sourceId),
+      entryComplete:
+          entry.showUrl.isNotEmpty &&
+          entry.sourceId.isNotEmpty &&
+          (entry.episodeId.isNotEmpty || entry.episodeNumber != null),
+      sourceInstalled: _sourceInstalled(entry.sourceId),
+      playerReady: () => sl.isRegistered<ResumeStore>(),
+      fetchDetail: sl.isRegistered<CatalogueRepository>()
+          ? (abandoned) => sl<CatalogueRepository>().detail(
+              WebUrl(entry.showUrl),
+              category: entry.category,
+              sourceId: entry.sourceId,
+              abandoned: abandoned,
+            )
+          : null,
+      episodeId: entry.episodeId,
+      episodeNumber: entry.episodeNumber,
+    );
+    final nav = rootNavigatorKey.currentState;
+    if (nav == null) return;
+    final detail = outcome.detail;
+    final episodeIndex = outcome.episodeIndex;
+    final decision = outcome.decision;
+    switch (decision) {
+      case ContinueDecision.blocked:
+        ErrorReporting.showError(
+          SiriSpotlightLabels.current().nothingToContinue,
+        );
+      case ContinueDecision.detail:
+        nav.pushDetail<void>(
+          DetailRouteArgs(
+            item: MediaItem(
+              id: EntityId(entry.showId),
+              title: entry.showTitle,
+              englishTitle: detail?.englishTitle,
+              url: WebUrl(entry.showUrl),
+              type: detail?.type ?? ProviderType.anime,
+              sourceId: entry.sourceId,
+              cover: entry.cover,
+              coverHeaders: entry.coverHeaders,
+              genres: detail?.genres ?? const [],
+              isAdult: detail?.isAdult ?? false,
+              malId: detail?.malId ?? entry.malId,
+              tmdbId: detail?.tmdbId,
+              tmdbIsTv: detail?.tmdbIsTv ?? false,
+            ),
+          ),
+        );
+      case ContinueDecision.play:
+        final resolved = detail!;
+        final repo = sl<CatalogueRepository>();
+        _continueGuard.trackPlayer(
+          nav.pushPlayer<void>(
+            PlayerRouteArgs(
+              builder: (_) => PlayerScreen(
+                sourceId: entry.sourceId,
+                episodes: resolved.episodes,
+                startIndex: episodeIndex,
+                resumeEpisodeId: entry.episodeId,
+                resumeEpisodeNumber: entry.episodeNumber,
+                resumePosition: entry.finished
+                    ? Duration.zero
+                    : entry.position,
+                resume: sl<ResumeStore>(),
+                resolveSources: (u) =>
+                    repo.sources(u, sourceId: entry.sourceId, fast: true),
+                pollSources: (u) =>
+                    repo.polledSources(u, sourceId: entry.sourceId),
+                history: sl<WatchHistory>(),
+                showTitle: resolved.title,
+                showGenres: resolved.genres,
+                showIsAdult: resolved.isAdult,
+                showDescription: resolved.description,
+                cover: resolved.cover ?? entry.cover,
+                coverHeaders: resolved.coverHeaders ?? entry.coverHeaders,
+                showUrl: entry.showUrl,
+                category: entry.category,
+                malId: resolved.malId ?? entry.malId,
+                scrobbleTitle: resolved.type == ProviderType.anime
+                    ? resolved.title
+                    : (entry.malId != null ? entry.showTitle : null),
+                tmdbId: resolved.tmdbId,
+                tmdbIsTv: resolved.tmdbIsTv,
+              ),
+              nativeHandoff:
+                  PlatformInfo.system().isAndroid &&
+                  sl.isRegistered<PlaybackPrefs>() &&
+                  sl<PlaybackPrefs>().externalPlayerPackage ==
+                      PlaybackPrefs.androidPlayerId,
+            ),
+          ),
+        );
+    }
   }
 
   /// "Search titles" (Siri/Shortcuts): the plain search screen,

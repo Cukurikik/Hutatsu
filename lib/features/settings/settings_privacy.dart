@@ -36,6 +36,121 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       sl<AuthCubit>().state.isLoggedIn &&
       !sl<AuthCubit>().state.needsReconnect;
 
+  bool get _remoteConfigOn => !RemoteConfigOptOut.optedOut;
+
+  /// Turning Remote Config back on undoes a device-wide opt-out,
+  /// so it needs a loaded, signed-in, non-Kids profile (the F2
+  /// rule): a Kids or guest session must not re-enable downloads
+  /// an adult turned off. Turning it off is always allowed.
+  bool get _canUndoRemoteConfigOptOut =>
+      sl.isRegistered<ViewerProfileStore>() &&
+      sl.isRegistered<AuthCubit>() &&
+      sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+      sl<AuthCubit>().state.isLoggedIn &&
+      !sl<AuthCubit>().state.needsReconnect &&
+      !sl<ViewerProfileStore>().activeProfile.isKids;
+
+  Future<void> _onRemoteConfigChanged(bool value) async {
+    if (value && !_canUndoRemoteConfigOptOut) {
+      if (mounted) setState(() {});
+      return;
+    }
+    await RemoteConfigOptOut.set(!value);
+    if (sl.isRegistered<RemoteConfigService>()) {
+      unawaited(sl<RemoteConfigService>().sync());
+    }
+    if (mounted) setState(() {});
+  }
+
+  bool get _crashReportsOn => !CrashlyticsOptOut.optedOut;
+
+  /// Turning crash reports back on undoes a device-wide opt-out,
+  /// so it needs a loaded, signed-in, non-Kids profile (the F2
+  /// rule): a Kids or guest session must not re-enable reporting
+  /// an adult turned off. Turning it off is always allowed.
+  bool get _canUndoCrashReportsOptOut =>
+      sl.isRegistered<ViewerProfileStore>() &&
+      sl.isRegistered<AuthCubit>() &&
+      sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+      sl<AuthCubit>().state.isLoggedIn &&
+      !sl<AuthCubit>().state.needsReconnect &&
+      !sl<ViewerProfileStore>().activeProfile.isKids;
+
+  Future<void> _onCrashReportsChanged(bool value) async {
+    if (value && !_canUndoCrashReportsOptOut) {
+      if (mounted) setState(() {});
+      return;
+    }
+    await CrashlyticsOptOut.set(!value);
+    if (sl.isRegistered<CrashlyticsService>()) {
+      unawaited(sl<CrashlyticsService>().sync());
+    }
+    if (mounted) setState(() {});
+  }
+
+  bool get _pushNotificationsOn => !PushOptOut.optedOut;
+
+  /// Turning push notifications back on undoes a device-wide
+  /// opt-out, so it needs a loaded, signed-in, non-Kids
+  /// profile (the F2 rule): a Kids or guest session must not
+  /// re-enable notifications an adult turned off. Turning it
+  /// off is always allowed.
+  bool get _canUndoPushOptOut =>
+      sl.isRegistered<ViewerProfileStore>() &&
+      sl.isRegistered<AuthCubit>() &&
+      PushGate(
+        supported: pushPlatformSupported,
+        firebaseReady: pushFirebaseReady.value,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        signedInHealthy:
+            sl<AuthCubit>().state.isLoggedIn &&
+            !sl<AuthCubit>().state.needsReconnect,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        incognito: IncognitoMode.on,
+        optedOut: PushOptOut.optedOut,
+      ).canUndoOptOut;
+
+  Future<void> _onPushNotificationsChanged(bool value) async {
+    if (value && !_canUndoPushOptOut) {
+      if (mounted) setState(() {});
+      return;
+    }
+    await PushOptOut.set(!value);
+    if (sl.isRegistered<PushService>()) {
+      unawaited(sl<PushService>().sync());
+    }
+    if (mounted) setState(() {});
+  }
+
+  String _pushNotificationsStatusText(PushStatus status) => switch (status) {
+    PushStatus.active => context.l10n.pushNotificationsStatusActive,
+    PushStatus.closed => context.l10n.pushNotificationsStatusClosed,
+    PushStatus.permissionDenied =>
+      context.l10n.pushNotificationsStatusPermissionDenied,
+    PushStatus.failed => context.l10n.pushNotificationsStatusFailed,
+    PushStatus.unsupported => context.l10n.pushNotificationsStatusUnsupported,
+  };
+
+  String _crashReportsStatusText(CrashlyticsStatus status) => switch (status) {
+    CrashlyticsStatus.active => context.l10n.crashReportsStatusActive,
+    CrashlyticsStatus.closed => context.l10n.crashReportsStatusClosed,
+    CrashlyticsStatus.failed => context.l10n.crashReportsStatusFailed,
+    CrashlyticsStatus.unsupported =>
+      context.l10n.crashReportsStatusUnsupported,
+  };
+
+  String _remoteConfigStatusText(RemoteConfigStatus status) =>
+      switch (status) {
+        RemoteConfigStatus.active => context.l10n.remoteConfigStatusActive,
+        RemoteConfigStatus.closed => context.l10n.remoteConfigStatusClosed,
+        RemoteConfigStatus.fetching =>
+          context.l10n.remoteConfigStatusFetching,
+        RemoteConfigStatus.fetchFailed =>
+          context.l10n.remoteConfigStatusFailed,
+        RemoteConfigStatus.unsupported =>
+          context.l10n.remoteConfigStatusUnsupported,
+      };
+
   /// Continue widget exists on Android + iPhone (ronde 75).
   bool get _widgetTileVisible =>
       localLiveActivityPlatformSupported ||
@@ -279,12 +394,53 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                       : null,
                 ),
               ),
+              SettingsTile(
+                icon: Icons.tune_outlined,
+                title: context.l10n.remoteConfigTitle,
+                subtitle: sl.isRegistered<RemoteConfigService>()
+                    ? null
+                    : context.l10n.remoteConfigStatusUnsupported,
+                onTap: remoteConfigPlatformSupported
+                    ? () => _onRemoteConfigChanged(!_remoteConfigOn)
+                    : null,
+                trailing: ValueListenableBuilder<bool>(
+                  valueListenable: RemoteConfigOptOut.notifier,
+                  builder: (_, optedOut, _) => Switch.adaptive(
+                    value: !optedOut,
+                    activeTrackColor: AppColors.accent,
+                    activeThumbColor: AppColors.textPrimary,
+                    inactiveTrackColor: AppColors.surface2,
+                    inactiveThumbColor: AppColors.textSecondary,
+                    onChanged: remoteConfigPlatformSupported
+                        ? _onRemoteConfigChanged
+                        : null,
+                  ),
+                ),
+              ),
+              if (sl.isRegistered<RemoteConfigService>())
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: ValueListenableBuilder<RemoteConfigStatus>(
+                    valueListenable: sl<RemoteConfigService>().status,
+                    builder: (_, status, _) => Text(
+                      _remoteConfigStatusText(status),
+                      style: AppText.caption,
+                    ),
+                  ),
+                ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Text(
               context.l10n.analyticsDisclosure,
+              style: AppText.caption,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.remoteConfigDisclosure,
               style: AppText.caption,
             ),
           ),
@@ -383,6 +539,97 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Text(
               context.l10n.performanceDisclosure,
+              style: AppText.caption,
+            ),
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.bug_report_outlined,
+                title: context.l10n.crashReportsTitle,
+                subtitle: sl.isRegistered<CrashlyticsService>()
+                    ? null
+                    : context.l10n.crashReportsStatusUnsupported,
+                onTap: crashlyticsPlatformSupported
+                    ? () => _onCrashReportsChanged(!_crashReportsOn)
+                    : null,
+                trailing: ValueListenableBuilder<bool>(
+                  valueListenable: CrashlyticsOptOut.notifier,
+                  builder: (_, optedOut, _) => Switch.adaptive(
+                    value: !optedOut,
+                    activeTrackColor: AppColors.accent,
+                    activeThumbColor: AppColors.textPrimary,
+                    inactiveTrackColor: AppColors.surface2,
+                    inactiveThumbColor: AppColors.textSecondary,
+                    onChanged: crashlyticsPlatformSupported
+                        ? _onCrashReportsChanged
+                        : null,
+                  ),
+                ),
+              ),
+              if (sl.isRegistered<CrashlyticsService>())
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: ValueListenableBuilder<CrashlyticsStatus>(
+                    valueListenable: sl<CrashlyticsService>().status,
+                    builder: (_, status, _) => Text(
+                      _crashReportsStatusText(status),
+                      style: AppText.caption,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.crashReportsDisclosure,
+              style: AppText.caption,
+            ),
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.notifications_outlined,
+                title: context.l10n.pushNotificationsTitle,
+                subtitle: sl.isRegistered<PushService>()
+                    ? null
+                    : context.l10n.pushNotificationsStatusUnsupported,
+                onTap: pushPlatformSupported
+                    ? () =>
+                          _onPushNotificationsChanged(!_pushNotificationsOn)
+                    : null,
+                trailing: ValueListenableBuilder<bool>(
+                  valueListenable: PushOptOut.notifier,
+                  builder: (_, optedOut, _) => Switch.adaptive(
+                    value: !optedOut,
+                    activeTrackColor: AppColors.accent,
+                    activeThumbColor: AppColors.textPrimary,
+                    inactiveTrackColor: AppColors.surface2,
+                    inactiveThumbColor: AppColors.textSecondary,
+                    onChanged: pushPlatformSupported
+                        ? _onPushNotificationsChanged
+                        : null,
+                  ),
+                ),
+              ),
+              if (sl.isRegistered<PushService>())
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: ValueListenableBuilder<PushStatus>(
+                    valueListenable: sl<PushService>().status,
+                    builder: (_, status, _) => Text(
+                      _pushNotificationsStatusText(status),
+                      style: AppText.caption,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.pushNotificationsDisclosure,
               style: AppText.caption,
             ),
           ),

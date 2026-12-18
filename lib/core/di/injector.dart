@@ -61,6 +61,9 @@ import '../sync/sync_lease.dart';
 import '../sync/sync_store.dart';
 import '../sync/sync_transport.dart';
 import '../sync/sync_types.dart';
+import '../remote_config/remote_config_service.dart';
+import '../logging/crash_reports.dart';
+import '../notify/push_service.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../personal/personal_title_store.dart';
@@ -173,6 +176,9 @@ import '../torrent/torrent_download_service.dart';
 import '../torrent/torrent_prefs.dart';
 import '../torrent/torrent_service.dart';
 import '../notify/subscription_store.dart';
+import '../schedule/release_subscription_store.dart';
+import '../schedule/release_schedule.dart';
+import '../notify/notification_service.dart';
 import '../notify/subscription_checker.dart';
 import '../discord/discord_rpc.dart';
 import '../aniyomi/aniyomi_extension_service.dart';
@@ -210,6 +216,56 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 final GetIt sl = GetIt.instance;
+
+// Ronde 74 fix H2: sources PROVEN non-NSFW across every
+// ecosystem that carries a per-source flag. Anything not in
+// this set — NSFW-flagged anywhere, cs:, ecosystems without a
+// proof here, unknown ids — is never checked on iOS.
+Set<SourceId> iosKnownSafeSourceIds() => {
+  if (sl.isRegistered<ProviderRegistry>())
+    ...sl<ProviderRegistry>().knownSafeSourceIds(),
+  if (sl.isRegistered<AniyomiManager>())
+    for (final provider in sl<AniyomiManager>().allInstalled)
+      if (provider is AniyomiProvider && !provider.info.nsfw)
+        provider.sourceId,
+  if (sl.isRegistered<MihonManager>())
+    for (final provider in sl<MihonManager>().allInstalled)
+      if (!provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<KotatsuManager>())
+    for (final provider in sl<KotatsuManager>().allInstalled)
+      if (!provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<IReaderManager>())
+    for (final provider in sl<IReaderManager>().allInstalled)
+      if (!provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<TsundokuManager>())
+    for (final provider in sl<TsundokuManager>().allInstalled)
+      if (!provider.info.nsfw) provider.sourceId,
+};
+// Ronde 75 fix H2: NSFW flags from EVERY ecosystem, so a
+// conflicting flag anywhere vetoes a safe claim elsewhere
+// (widget allowlist, direct-continue classification). Top-
+// level so every surface reads the SAME set instead of
+// rebuilding its own copy and drifting.
+Set<SourceId> allEcosystemNsfwSourceIds() => {
+  if (sl.isRegistered<ProviderRegistry>())
+    ...sl<ProviderRegistry>().nsfwSourceIds(),
+  if (sl.isRegistered<AniyomiManager>())
+    for (final provider in sl<AniyomiManager>().allInstalled)
+      if (provider is AniyomiProvider && provider.info.nsfw)
+        provider.sourceId,
+  if (sl.isRegistered<MihonManager>())
+    for (final provider in sl<MihonManager>().allInstalled)
+      if (provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<KotatsuManager>())
+    for (final provider in sl<KotatsuManager>().allInstalled)
+      if (provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<IReaderManager>())
+    for (final provider in sl<IReaderManager>().allInstalled)
+      if (provider.info.nsfw) provider.sourceId,
+  if (sl.isRegistered<TsundokuManager>())
+    for (final provider in sl<TsundokuManager>().allInstalled)
+      if (provider.info.nsfw) provider.sourceId,
+};
 
 /// Local sync ownership follows the visible account even while its session
 /// needs reconnecting. An unfinished auth restore may still use the session.
@@ -528,6 +584,21 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<EchoLibraryStore>()) {
           await sl<EchoLibraryStore>().forgetProfile(id);
         }
+        // Release-schedule opt-ins are per account+profile; a deleted
+        // profile's rows and scheduled alerts must not outlive it.
+        if (sl.isRegistered<ReleaseSubscriptionStore>()) {
+          final removed = await sl<ReleaseSubscriptionStore>()
+              .forgetProfile(owner, id);
+          for (final row in removed) {
+            await NotificationService.instance.cancelReleaseAlert(
+              EntityNumericId(
+                releaseNotificationId(
+                  '${row.owner}|${row.profileId}|${row.sourceId}|${row.url}',
+                ),
+              ),
+            );
+          }
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -821,6 +892,16 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
+  // Remote Config device-wide opt-out must be loaded before the
+  // service below can sync, or a first sync could fetch for a
+  // device that opted out.
+  await RemoteConfigOptOut.init();
+  // Crashlytics device-wide opt-out likewise, before its gate
+  // service below can sync.
+  await CrashlyticsOptOut.init();
+  // Push (FCM) device-wide opt-out likewise, before its gate
+  // service below can sync.
+  await PushOptOut.init();
   await PinnedSources.init(); // favourite sources pinned atop the source picker
   await SearchSourcePrefs.init();
   sl.registerSingleton<SearchSourcePrefs>(SearchSourcePrefs());
@@ -2042,57 +2123,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // launch/resume.
   await SubscriptionStore.init();
   sl.registerSingleton<SubscriptionStore>(SubscriptionStore());
+  // Per-title release-schedule opt-ins (Detail), local per account+profile.
+  await ReleaseSubscriptionStore.init();
+  sl.registerSingleton<ReleaseSubscriptionStore>(ReleaseSubscriptionStore());
   // The alert log writes into the Notifications list. The store is only a
   // wrapper over its Hive box, which is opened a few lines below, before any
   // check can run.
   sl.registerSingleton<EpisodeAlertLog>(EpisodeAlertLog(AnnouncementStore()));
-  // Ronde 74 fix H2: sources PROVEN non-NSFW across every
-  // ecosystem that carries a per-source flag. Anything not in
-  // this set — NSFW-flagged anywhere, cs:, ecosystems without a
-  // proof here, unknown ids — is never checked on iOS.
-  Set<SourceId> iosKnownSafeSourceIds() => {
-    if (sl.isRegistered<ProviderRegistry>())
-      ...sl<ProviderRegistry>().knownSafeSourceIds(),
-    if (sl.isRegistered<AniyomiManager>())
-      for (final provider in sl<AniyomiManager>().allInstalled)
-        if (provider is AniyomiProvider && !provider.info.nsfw)
-          provider.sourceId,
-    if (sl.isRegistered<MihonManager>())
-      for (final provider in sl<MihonManager>().allInstalled)
-        if (!provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<KotatsuManager>())
-      for (final provider in sl<KotatsuManager>().allInstalled)
-        if (!provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<IReaderManager>())
-      for (final provider in sl<IReaderManager>().allInstalled)
-        if (!provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<TsundokuManager>())
-      for (final provider in sl<TsundokuManager>().allInstalled)
-        if (!provider.info.nsfw) provider.sourceId,
-  };
-  // Ronde 75 fix H2: NSFW flags from EVERY ecosystem, so a
-  // conflicting flag anywhere vetoes a safe claim elsewhere in
-  // the widget allowlist below.
-  Set<SourceId> allEcosystemNsfwSourceIds() => {
-    if (sl.isRegistered<ProviderRegistry>())
-      ...sl<ProviderRegistry>().nsfwSourceIds(),
-    if (sl.isRegistered<AniyomiManager>())
-      for (final provider in sl<AniyomiManager>().allInstalled)
-        if (provider is AniyomiProvider && provider.info.nsfw)
-          provider.sourceId,
-    if (sl.isRegistered<MihonManager>())
-      for (final provider in sl<MihonManager>().allInstalled)
-        if (provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<KotatsuManager>())
-      for (final provider in sl<KotatsuManager>().allInstalled)
-        if (provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<IReaderManager>())
-      for (final provider in sl<IReaderManager>().allInstalled)
-        if (provider.info.nsfw) provider.sourceId,
-    if (sl.isRegistered<TsundokuManager>())
-      for (final provider in sl<TsundokuManager>().allInstalled)
-        if (provider.info.nsfw) provider.sourceId,
-  };
   sl.registerSingleton<SubscriptionChecker>(
     SubscriptionChecker(
       sl<CatalogueRepository>(),
@@ -2298,6 +2335,118 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // previous account/profile left behind; the contextRevision
   // listener below rebuilds once the real identity loads.
   unawaited(sl<SpotlightIndexService>().clearAndRefresh());
+
+  // Firebase Remote Config (F3): non-personal feature flags and
+  // kill switches behind the same fail-closed gate as Analytics
+  // (F2) — loaded identity, signed in and healthy, non-Kids,
+  // incognito off, no device-wide opt-out. Guest/unknown/Kids/
+  // incognito/opt-out never touch the SDK; the first sync below
+  // runs before identity loads, so it closes without fetching.
+  RemoteConfigGate remoteConfigGate() => RemoteConfigGate(
+    supported: remoteConfigPlatformSupported,
+    firebaseReady: remoteConfigFirebaseReady.value,
+    identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    signedInHealthy:
+        sl<AuthCubit>().state.isLoggedIn &&
+        !sl<AuthCubit>().state.needsReconnect,
+    isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+    optedOut: RemoteConfigOptOut.optedOut,
+  );
+  sl.registerSingleton<RemoteConfigService>(
+    RemoteConfigService(gate: remoteConfigGate),
+  );
+  void syncRemoteConfig() => unawaited(sl<RemoteConfigService>().sync());
+  // Every input of the gate re-evaluates it: identity load/switch,
+  // profile edit, incognito, opt-out, Firebase readiness, and any
+  // auth emission (login/logout/reconnect flag).
+  sl<ViewerProfileStore>().contextRevision.addListener(syncRemoteConfig);
+  sl<ViewerProfileStore>().identityRevision.addListener(syncRemoteConfig);
+  sl<ViewerProfileStore>().active.addListener(syncRemoteConfig);
+  IncognitoMode.notifier.addListener(syncRemoteConfig);
+  RemoteConfigOptOut.notifier.addListener(syncRemoteConfig);
+  remoteConfigFirebaseReady.addListener(syncRemoteConfig);
+  sl<AuthCubit>().stream.listen((_) => syncRemoteConfig());
+  syncRemoteConfig();
+
+  // Firebase Crashlytics (F1): crash reporting behind the same
+  // fail-closed gate as Analytics (F2) / Remote Config (F3) —
+  // loaded identity, signed in and healthy, non-Kids, incognito
+  // off, no device-wide opt-out, non-debug. Native collection
+  // defaults off; the service enables it only gate-open, and a
+  // definitively closed state disables + deletes unsent reports.
+  CrashlyticsGate crashlyticsGate() => CrashlyticsGate(
+    supported: crashlyticsPlatformSupported,
+    firebaseReady: crashlyticsFirebaseReady.value,
+    identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    signedInHealthy:
+        sl<AuthCubit>().state.isLoggedIn &&
+        !sl<AuthCubit>().state.needsReconnect,
+    isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+    optedOut: CrashlyticsOptOut.optedOut,
+    debugBuild: kDebugMode,
+  );
+  final crashlyticsService = CrashlyticsService(gate: crashlyticsGate);
+  sl.registerSingleton<CrashlyticsService>(crashlyticsService);
+  CrashReports.attach(crashlyticsService);
+  void syncCrashlytics() => unawaited(crashlyticsService.sync());
+  // Every gate input re-evaluates it. A profile/account context
+  // change additionally closes + deletes the previous context's
+  // unsent reports before re-evaluating.
+  sl<ViewerProfileStore>().contextRevision.addListener(
+    () => unawaited(crashlyticsService.identityContextChanged()),
+  );
+  sl<ViewerProfileStore>().identityRevision.addListener(syncCrashlytics);
+  sl<ViewerProfileStore>().active.addListener(syncCrashlytics);
+  IncognitoMode.notifier.addListener(syncCrashlytics);
+  CrashlyticsOptOut.notifier.addListener(syncCrashlytics);
+  crashlyticsFirebaseReady.addListener(syncCrashlytics);
+  sl<AuthCubit>().stream.listen((_) => syncCrashlytics());
+  syncCrashlytics();
+
+  // Firebase Cloud Messaging (F4): broadcast push behind the
+  // same fail-closed gate as Analytics (F2) / Remote Config
+  // (F3) / Crashlytics (F1) — loaded identity, signed in and
+  // healthy, non-Kids, incognito off, no device-wide opt-out.
+  // Native auto-init defaults off; the service asks permission
+  // and subscribes to the broadcast topic only gate-open, and
+  // a definitively closed state unsubscribes + deletes the
+  // token a previous session (or a pre-F4 build) left behind.
+  PushGate pushGate() => PushGate(
+    supported: pushPlatformSupported,
+    firebaseReady: pushFirebaseReady.value,
+    identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    signedInHealthy:
+        sl<AuthCubit>().state.isLoggedIn &&
+        !sl<AuthCubit>().state.needsReconnect,
+    isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+    optedOut: PushOptOut.optedOut,
+  );
+  final pushService = PushService(
+    gate: pushGate,
+    // Readable even if the gate closure throws, so the
+    // protective close can guard its SDK contact.
+    supportedProbe: () => pushPlatformSupported,
+    firebaseReadyProbe: () => pushFirebaseReady.value,
+  );
+  sl.registerSingleton<PushService>(pushService);
+  void syncPush() => unawaited(pushService.sync());
+  // Every gate input re-evaluates it. A profile/account
+  // context change additionally closes the previous context's
+  // subscription definitively before re-evaluating.
+  sl<ViewerProfileStore>().contextRevision.addListener(
+    () => unawaited(pushService.identityContextChanged()),
+  );
+  sl<ViewerProfileStore>().identityRevision.addListener(syncPush);
+  sl<ViewerProfileStore>().active.addListener(syncPush);
+  IncognitoMode.notifier.addListener(syncPush);
+  PushOptOut.notifier.addListener(syncPush);
+  pushFirebaseReady.addListener(syncPush);
+  sl<AuthCubit>().stream.listen((_) => syncPush());
+  syncPush();
+
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     // Profile switch / logout / account transition: clear the
     // previous identity's index first, then rebuild under the new.

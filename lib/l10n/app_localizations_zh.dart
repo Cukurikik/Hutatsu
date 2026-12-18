@@ -8261,6 +8261,119 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get allChaptersRead => '全部话已阅读';
+
+  @override
+  String get remoteConfigTitle => '远程配置';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu 可以从 Firebase Remote Config 下载非个人化的功能开关和紧急停用开关（例如维护开关）。不会发送任何账户、个人资料、标题或搜索数据，也没有任何针对你个人的内容。只有在隐身模式关闭且已登录的成人资料下才会下载；访客、儿童和隐身模式永不下载。Firebase 会收到提供配置所需的应用程序安装信息和基本设备详情。关闭此项可停止此设备上的下载——应用将使用安全的本地默认值。重新开启需要已登录的成人资料。此开关仅控制 Remote Config，不控制崩溃报告或通知。';
+
+  @override
+  String get remoteConfigStatusActive => '已启用 — 已为此资料检查';
+
+  @override
+  String get remoteConfigStatusClosed => '当前已关闭 — 正在使用本地默认值';
+
+  @override
+  String get remoteConfigStatusFetching => '正在检查更新…';
+
+  @override
+  String get remoteConfigStatusFailed => '无法下载 — 正在使用本地默认值';
+
+  @override
+  String get remoteConfigStatusUnsupported => '此设备上不可用';
+
+  @override
+  String get crashReportsTitle => '崩溃报告';
+
+  @override
+  String get crashReportsDisclosure =>
+      '如果 Hutatsu 崩溃或出现严重错误，报告将发送到 Google Firebase Crashlytics，仅包含错误类型、堆栈跟踪、应用版本、设备型号和操作系统，以及当前屏幕名称和内容模式等静态上下文。标题、搜索、URL 以及账户或资料 ID 不会发送。仅当已登录的成人资料且无痕模式关闭时才会报告；访客、儿童和无痕模式从不报告。关闭此项可停止此设备上的崩溃报告并删除未发送的报告；已发送的报告无法撤回。重新开启需要已登录的成人资料。此开关仅控制崩溃报告。';
+
+  @override
+  String get crashReportsStatusActive => '已启用 — 正在为此资料报告';
+
+  @override
+  String get crashReportsStatusClosed => '当前关闭 — 不报告任何内容';
+
+  @override
+  String get crashReportsStatusFailed => '无法启动 — 不报告任何内容';
+
+  @override
+  String get crashReportsStatusUnsupported => '此设备上不可用';
+
+  @override
+  String get pushNotificationsTitle => '推送通知';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu 可以通过 Firebase Cloud Messaging 接收广播通知（新闻和更新）。此设备订阅一个通用公告主题；不会发送帐户、资料、标题或搜索数据，通知也不会针对你个人。Firebase 会接收投递通知所需的应用安装信息和基本设备详情。只有在隐身模式关闭且已登录的成人资料下才会订阅；访客、儿童和隐身模式永远不会订阅，切换到它们会取消此设备的订阅并删除其通知令牌。关闭此项可停止此设备上的广播通知。重新打开需要已登录的成人资料。此开关仅控制广播通知，不控制剧集提醒、崩溃报告或 Remote Config。';
+
+  @override
+  String get pushNotificationsStatusActive => '已启用 — 正在为此资料订阅';
+
+  @override
+  String get pushNotificationsStatusClosed => '当前关闭 — 未订阅';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied => '已阻止 — 系统设置中已拒绝通知权限';
+
+  @override
+  String get pushNotificationsStatusFailed => '无法启动 — 未订阅';
+
+  @override
+  String get pushNotificationsStatusUnsupported => '此设备上不可用';
+
+  @override
+  String get releaseScheduleTitle => '播出时间表';
+
+  @override
+  String get releaseScheduleUnknown => '来源尚未提供确认的播出时间表。';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return '第$episode集 · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return '还有$countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased => '已播出——下一集时间表尚不清楚。';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return '来源：$source';
+  }
+
+  @override
+  String get releaseScheduleStale => '此时间表数据可能已过期。';
+
+  @override
+  String get releaseScheduleFreshnessUnknown => '此时间表的新鲜程度未知。';
+
+  @override
+  String get releaseScheduleNotify => '播出时通知我';
+
+  @override
+  String get releaseScheduleNotifyOn => '已为此个人资料开启播出通知。';
+
+  @override
+  String get releaseScheduleNotifyOff => '播出通知已关闭。';
+
+  @override
+  String get releaseScheduleNotifyUnavailable => '使用非儿童个人资料登录并关闭无痕模式，即可接收播出通知。';
+
+  @override
+  String get releaseScheduleGenericTitle => '您订阅的一集已播出';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return '第$episode集已播出';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -15218,4 +15331,117 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get allChaptersRead => '全部話已閱讀';
+
+  @override
+  String get remoteConfigTitle => '遠端設定';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu 可以從 Firebase Remote Config 下載非個人化的功能開關和緊急停用開關（例如維護開關）。不會傳送任何帳戶、個人檔案、標題或搜尋資料，也沒有任何針對你個人的內容。只有在無痕模式關閉且已登入的成人檔案下才會下載；訪客、兒童和無痕模式永不下載。Firebase 會收到提供設定所需的應用程式安裝資訊和基本裝置詳情。關閉此項可停止此裝置上的下載——應用程式將使用安全的本機預設值。重新開啟需要已登入的成人檔案。此開關僅控制 Remote Config，不控制當機報告或通知。';
+
+  @override
+  String get remoteConfigStatusActive => '已啟用 — 已為此檔案檢查';
+
+  @override
+  String get remoteConfigStatusClosed => '目前已關閉 — 正在使用本機預設值';
+
+  @override
+  String get remoteConfigStatusFetching => '正在檢查更新…';
+
+  @override
+  String get remoteConfigStatusFailed => '無法下載 — 正在使用本機預設值';
+
+  @override
+  String get remoteConfigStatusUnsupported => '此裝置上不可用';
+
+  @override
+  String get crashReportsTitle => '當機報告';
+
+  @override
+  String get crashReportsDisclosure =>
+      '如果 Hutatsu 當機或出現嚴重錯誤，報告將傳送到 Google Firebase Crashlytics，僅包含錯誤類型、堆疊追蹤、應用程式版本、裝置型號和作業系統，以及目前畫面名稱和內容模式等靜態內容。標題、搜尋、URL 以及帳戶或個人檔案 ID 不會傳送。僅當已登入的成人個人檔案且無痕模式關閉時才會報告；訪客、兒童和無痕模式從不報告。關閉此項可停止此裝置上的當機報告並刪除未傳送的報告；已傳送的報告無法撤回。重新開啟需要已登入的成人個人檔案。此開關僅控制當機報告。';
+
+  @override
+  String get crashReportsStatusActive => '已啟用 — 正在為此個人檔案報告';
+
+  @override
+  String get crashReportsStatusClosed => '目前關閉 — 不報告任何內容';
+
+  @override
+  String get crashReportsStatusFailed => '無法啟動 — 不報告任何內容';
+
+  @override
+  String get crashReportsStatusUnsupported => '此裝置上不可用';
+
+  @override
+  String get pushNotificationsTitle => '推播通知';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu 可以透過 Firebase Cloud Messaging 接收廣播通知（新聞和更新）。此裝置訂閱一個通用公告主題；不會傳送帳戶、個人檔案、標題或搜尋資料，通知也不會針對你個人。Firebase 會接收傳遞通知所需的應用程式安裝資訊和基本裝置詳情。只有在無痕模式關閉且已登入的成人個人檔案下才會訂閱；訪客、兒童和無痕模式永遠不會訂閱，切換到它們會取消此裝置的訂閱並刪除其通知權杖。關閉此項可停止此裝置上的廣播通知。重新開啟需要已登入的成人個人檔案。此開關僅控制廣播通知，不控制集數提醒、當機報告或 Remote Config。';
+
+  @override
+  String get pushNotificationsStatusActive => '已啟用 — 正在為此個人檔案訂閱';
+
+  @override
+  String get pushNotificationsStatusClosed => '目前關閉 — 未訂閱';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied => '已封鎖 — 系統設定中已拒絕通知權限';
+
+  @override
+  String get pushNotificationsStatusFailed => '無法啟動 — 未訂閱';
+
+  @override
+  String get pushNotificationsStatusUnsupported => '此裝置上不可用';
+
+  @override
+  String get releaseScheduleTitle => '播出時間表';
+
+  @override
+  String get releaseScheduleUnknown => '來源尚未提供確認的播出時間表。';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return '第$episode集 · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return '還有$countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased => '已播出——下一集時間表尚不清楚。';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return '來源：$source';
+  }
+
+  @override
+  String get releaseScheduleStale => '此時間表資料可能已過期。';
+
+  @override
+  String get releaseScheduleFreshnessUnknown => '此時間表的新鮮程度未知。';
+
+  @override
+  String get releaseScheduleNotify => '播出時通知我';
+
+  @override
+  String get releaseScheduleNotifyOn => '已為此個人檔案開啟播出通知。';
+
+  @override
+  String get releaseScheduleNotifyOff => '播出通知已關閉。';
+
+  @override
+  String get releaseScheduleNotifyUnavailable => '使用非兒童個人檔案登入並關閉無痕模式，即可接收播出通知。';
+
+  @override
+  String get releaseScheduleGenericTitle => '您訂閱的一集已播出';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return '第$episode集已播出';
+  }
 }

@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import 'package:hutatsu/core/analytics/analytics.dart';
 import 'package:hutatsu/core/app_check/app_check_monitor.dart';
 import 'package:hutatsu/core/performance/performance_monitor.dart';
+import 'package:hutatsu/core/remote_config/remote_config_service.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/boot/boot_progress.dart';
 import 'package:hutatsu/core/boot/boot_gate.dart';
@@ -27,6 +28,7 @@ import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/supabase/auth_route.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/logging/crash_reports.dart';
+import 'package:hutatsu/core/notify/push_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
@@ -59,7 +61,7 @@ Future<bool> _initFirebase() async {
     await init.timeout(const Duration(seconds: 8));
   } catch (e, st) {
     // A timeout does not cancel native initialization. If it lands
-    // late, the gate must still be applied (reset first) instead of
+    // late, the gates must still be applied (reset first) instead of
     // leaving an orphan SDK collecting under persisted state.
     unawaited(
       init.then(
@@ -67,11 +69,17 @@ Future<bool> _initFirebase() async {
           await Analytics.markFirebaseReady();
           await AppCheckMonitor.markFirebaseReady();
           await PerformanceMonitor.markFirebaseReady();
+          remoteConfigFirebaseReady.value = true;
+          crashlyticsFirebaseReady.value = true;
+          pushFirebaseReady.value = true;
         },
         onError: (Object _) async {
           await Analytics.markFirebaseUnavailable();
           await AppCheckMonitor.markFirebaseUnavailable();
           await PerformanceMonitor.markFirebaseUnavailable();
+          remoteConfigFirebaseReady.value = false;
+          crashlyticsFirebaseReady.value = false;
+          pushFirebaseReady.value = false;
         },
       ),
     );
@@ -81,6 +89,9 @@ Future<bool> _initFirebase() async {
         .timeout(const Duration(seconds: 3), onTimeout: () {});
     await PerformanceMonitor.markFirebaseUnavailable()
         .timeout(const Duration(seconds: 3), onTimeout: () {});
+    remoteConfigFirebaseReady.value = false;
+    crashlyticsFirebaseReady.value = false;
+    pushFirebaseReady.value = false;
     ErrorReporting.logError(e, st);
     return false;
   }
@@ -104,14 +115,20 @@ Future<bool> _initFirebase() async {
   // opt-out (injector sync). Never gates boot.
   await PerformanceMonitor.markFirebaseReady()
       .timeout(const Duration(seconds: 3), onTimeout: () {});
-  try {
-    // After initializeApp, and only if it worked — a build with no
-    // google-services.json has no Firebase to report to. A
-    // Crashlytics failure must not revoke Analytics gate state.
-    await CrashReports.enable();
-  } catch (e, st) {
-    ErrorReporting.logError(e, st);
-  }
+  // Remote Config may only fetch once Firebase is really up;
+  // until this flips its gate stays closed on local defaults.
+  remoteConfigFirebaseReady.value = true;
+  // Crashlytics (F1) is NOT enabled here: native collection
+  // defaults off and the gate service enables it only for a
+  // loaded, signed-in, non-Kids, non-incognito, non-opted-out
+  // profile. This flag only says the SDK may be touched.
+  crashlyticsFirebaseReady.value = true;
+  // Push (F4) likewise is NOT started here: native auto-init
+  // defaults off and the gate service asks permission and
+  // subscribes only for a loaded, signed-in, non-Kids,
+  // non-incognito, non-opted-out profile. This flag only
+  // says the SDK may be touched.
+  pushFirebaseReady.value = true;
   return true;
 }
 

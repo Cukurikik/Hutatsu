@@ -35,6 +35,7 @@ class OverviewTab extends StatelessWidget {
     this.sourceTransparency,
     required this.castLabel,
     this.personalSection,
+    this.releaseSchedule,
     required this.synopsis,
     required this.genres,
     this.onGenre,
@@ -89,6 +90,9 @@ class OverviewTab extends StatelessWidget {
   /// fail-closed (incognito/Kids/adult/profile-load) and renders
   /// nothing when closed, so Overview passes it unconditionally.
   final Widget? personalSection;
+
+  /// Next-release schedule section, or null to omit it entirely.
+  final Widget? releaseSchedule;
 
   /// Cast and relations arrive on their own request after the detail does.
   final bool loading;
@@ -257,6 +261,7 @@ class OverviewTab extends StatelessWidget {
                 ],
               ),
             ),
+          ?releaseSchedule,
           ?personalSection,
           if (people.isNotEmpty)
             _Reveal(

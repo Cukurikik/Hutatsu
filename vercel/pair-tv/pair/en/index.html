@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>Connect your TV — Hutatsu</title>
+<link rel="alternate" hreflang="id" href="/pair/">
+<link rel="alternate" hreflang="en" href="/pair/en/">
+<link rel="stylesheet" href="/pair/pair.css">
+</head>
+<body>
+<main>
+  <h1>Connect your TV</h1>
+  <p>Sign in with your Hutatsu account, then enter the 8-character code
+     shown on your TV screen.</p>
+  <p class="warning"><strong>Only approve if this code is shown on your own
+     TV.</strong> Never approve a code someone else sent you — approving
+     gives that TV access to your account.</p>
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <section id="login-section" hidden>
+    <form id="login-form">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password"
+             autocomplete="current-password" required>
+      <button id="login-submit" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="pair-section" hidden>
+    <form id="code-form">
+      <label for="code">Code from your TV screen</label>
+      <input id="code" name="code" type="text" maxlength="15" required
+             autocomplete="one-time-code" autocapitalize="characters"
+             autocorrect="off" spellcheck="false" inputmode="text"
+             pattern="[A-HJ-NP-Za-hj-np-z2-9]([ \-]?[A-HJ-NP-Za-hj-np-z2-9]){7}"
+             title="8 characters from your TV screen (no letter I/O or digit 0/1)">
+      <button id="check-device" type="submit">Check device</button>
+    </form>
+
+    <section id="approve-section" hidden>
+      <p>The device that will sign in with your account:
+         <strong id="device-name"></strong></p>
+      <p class="warning">Make sure this device name and code match what is
+         shown on your own TV before approving.</p>
+      <label class="check">
+        <input id="sign-out-after" type="checkbox">
+        Sign out of this web session after approving
+      </label>
+      <button id="approve" type="button">Approve this device</button>
+    </section>
+
+    <button id="logout" type="button" class="quiet">Sign out</button>
+  </section>
+
+  <noscript><p>This page needs JavaScript to connect your TV.</p></noscript>
+  <p class="lang"><a href="/pair/" hreflang="id">Bahasa Indonesia</a></p>
+</main>
+<script src="/pair/pair.js" defer></script>
+</body>
+</html>

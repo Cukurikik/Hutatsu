@@ -8562,4 +8562,124 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'تمت قراءة كل الفصول';
+
+  @override
+  String get remoteConfigTitle => 'التكوين عن بُعد';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'يمكن لـ Hutatsu تنزيل أعلام ميزات ومفاتيح إيقاف غير شخصية (مثل مفتاح الصيانة) من Firebase Remote Config. لا تُرسل أي بيانات حساب أو ملف شخصي أو عنوان أو بحث، ولا شيء يستهدفك شخصيًا. يحدث التنزيل فقط لملف بالغ مسجّل الدخول مع إيقاف وضع التخفي؛ الضيف والأطفال والتخفي لا ينزّلون أبدًا. يتلقى Firebase تثبيت التطبيق وتفاصيل الجهاز الأساسية اللازمة لتقديم التكوين. أوقف هذا لإيقاف التنزيلات على هذا الجهاز — سيستخدم التطبيق قيمًا محلية آمنة. إعادة تشغيله تتطلب ملف بالغ مسجّل الدخول. يتحكم هذا المفتاح في Remote Config فقط، وليس تقارير الأعطال أو الإشعارات.';
+
+  @override
+  String get remoteConfigStatusActive => 'نشط — تم التحقق لهذا الملف';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'متوقف الآن — القيم المحلية قيد الاستخدام';
+
+  @override
+  String get remoteConfigStatusFetching => 'جارٍ التحقق من التحديثات…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'تعذّر التنزيل — القيم المحلية قيد الاستخدام';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'غير متاح على هذا الجهاز';
+
+  @override
+  String get crashReportsTitle => 'تقارير الأعطال';
+
+  @override
+  String get crashReportsDisclosure =>
+      'إذا تعطّل Hutatsu أو واجه خطأً خطيرًا، يُرسل تقرير إلى Google Firebase Crashlytics يتضمن نوع الخطأ فقط وتتبّع المكدس وإصدار التطبيق وطراز الجهاز ونظام التشغيل وسياقًا ثابتًا مثل اسم الشاشة الحالية ووضع المحتوى. لا تُرسل العناوين أو عمليات البحث أو عناوين URL أو معرّفات الحساب أو الملف الشخصي. يحدث الإبلاغ فقط لملف شخصي بالغ مسجّل الدخول مع إيقاف وضع التخفي؛ الضيف والأطفال والتخفي لا يبلّغون أبدًا. أوقف هذا لإيقاف تقارير الأعطال على هذا الجهاز وحذف التقارير غير المرسلة؛ لا يمكن استرجاع التقارير المرسلة. إعادة التشغيل تحتاج ملفًا شخصيًا بالغًا مسجّل الدخول. هذا المفتاح يتحكم في تقارير الأعطال فقط.';
+
+  @override
+  String get crashReportsStatusActive => 'نشط — يبلّغ لهذا الملف الشخصي';
+
+  @override
+  String get crashReportsStatusClosed => 'متوقف الآن — لا يُبلَّغ عن شيء';
+
+  @override
+  String get crashReportsStatusFailed => 'تعذّر البدء — لا يُبلَّغ عن شيء';
+
+  @override
+  String get crashReportsStatusUnsupported => 'غير متاح على هذا الجهاز';
+
+  @override
+  String get pushNotificationsTitle => 'الإشعارات الفورية';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'يمكن لـ Hutatsu تلقي إشعارات البث (الأخبار والتحديثات) عبر Firebase Cloud Messaging. يشترك هذا الجهاز في موضوع إعلانات عام؛ لا تُرسل أي بيانات حساب أو ملف شخصي أو عنوان أو بحث، ولا تُوجَّه الإشعارات إليك شخصيًا. يتلقى Firebase تثبيت التطبيق وتفاصيل الجهاز الأساسية اللازمة لتوصيل الإشعارات. لا يحدث الاشتراك إلا لملف شخصي بالغ مسجّل الدخول مع إيقاف وضع التخفي؛ فالضيف والأطفال ووضع التخفي لا يشتركون أبدًا، والتبديل إليهم يلغي اشتراك هذا الجهاز ويحذف رمز الإشعارات الخاص به. أوقف هذا لإيقاف إشعارات البث على هذا الجهاز. إعادة تشغيله تحتاج إلى ملف شخصي بالغ مسجّل الدخول. يتحكم هذا المفتاح في إشعارات البث فقط، لا تنبيهات الحلقات أو تقارير الأعطال أو Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive => 'نشط — مشترك لهذا الملف الشخصي';
+
+  @override
+  String get pushNotificationsStatusClosed => 'متوقف الآن — غير مشترك';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'محظور — إذن الإشعارات مرفوض في إعدادات النظام';
+
+  @override
+  String get pushNotificationsStatusFailed => 'تعذّر البدء — غير مشترك';
+
+  @override
+  String get pushNotificationsStatusUnsupported => 'غير متاح على هذا الجهاز';
+
+  @override
+  String get releaseScheduleTitle => 'جدول الإصدار';
+
+  @override
+  String get releaseScheduleUnknown => 'لا يوجد جدول إصدار مؤكد من المصدر بعد.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'الحلقة $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'خلال $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'صدر بالفعل — الجدول التالي غير معروف بعد.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'المصدر: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'قد تكون بيانات هذا الجدول قديمة.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'مدى حداثة هذا الجدول غير معروف.';
+
+  @override
+  String get releaseScheduleNotify => 'أعلمني عند الإصدار';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'إشعار الإصدار مفعّل لهذا الملف الشخصي.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'إشعار الإصدار متوقف.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'سجّل الدخول بملف غير مخصص للأطفال مع إيقاف وضع التخفي لتلقي إشعارات الإصدار.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'صدرت حلقة مشترك فيها';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'الحلقة $episode صدرت الآن';
+  }
 }

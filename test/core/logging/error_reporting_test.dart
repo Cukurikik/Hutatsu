@@ -307,9 +307,16 @@ void main() {
       // failure line, no title/user data), so 15.
       expect(error, 15, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
-      expect(logError, 29, reason: 'log-only error sites (F2: +1 CrashReports enable failure, separated so it cannot revoke the Analytics gate; F5: +1 App Check monitor failure helper, fail-open; F6: +1 Performance monitor failure helper, fail-closed)');
+      // Firebase F3: +4 logError sites in remote_config_service
+      // (opt-out init/persist, sync guard, fetch failure; all
+      // context: 'remote_config'/'remote_config_opt_out', no
+      // account/profile/title data), so logError 26 -> 30.
+      // Firebase F4 fix: +1 logError site in push_service (the
+      // message-handler failure line, context: 'push', no
+      // message body or token), so logError 30 -> 31.
+      expect(logError, 33, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
-      expect(showError, 17, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast)');
+      expect(showError, 19, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast; continue-direct: +1 blocked/flipped-gate toast in open_link_service, +1 widget-resume gate toast in home_screen — both generic, naming no title)');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {

@@ -125,6 +125,9 @@ void _driftGuard() {
       'pinned_sources': 'source ids',
       // Carried by the Notifications bundle instead (NotificationsBackup).
       'subscriptions': 'notifications bundle',
+      // Per account+profile release opt-ins with scheduled local alerts;
+      // restoring them elsewhere would resurrect another profile's alerts.
+      'release_subscriptions': 'device-local release alerts',
       'zmode_matches': 'source ids',
       // Per-profile last-successful source for Detail transparency:
       // device-local evidence naming source ids, like zmode_matches.

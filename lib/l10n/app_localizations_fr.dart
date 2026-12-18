@@ -8565,4 +8565,131 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'Tous les chapitres sont lus';
+
+  @override
+  String get remoteConfigTitle => 'Configuration à distance';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu peut télécharger des indicateurs de fonctionnalités et des interrupteurs d\'arrêt non personnels (par exemple un interrupteur de maintenance) depuis Firebase Remote Config. Aucune donnée de compte, de profil, de titre ou de recherche n\'est envoyée, et rien ne vous cible personnellement. Le téléchargement n\'a lieu que pour un profil adulte connecté avec le mode navigation privée désactivé ; invité, Enfants et navigation privée ne téléchargent jamais. Firebase reçoit l\'installation de l\'application et les informations de base de l\'appareil nécessaires pour fournir la configuration. Désactivez ceci pour arrêter les téléchargements sur cet appareil : l\'application utilisera des valeurs locales sûres. Le réactiver nécessite un profil adulte connecté. Cet interrupteur ne contrôle que Remote Config, pas les rapports de plantage ni les notifications.';
+
+  @override
+  String get remoteConfigStatusActive => 'Actif — vérifié pour ce profil';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Désactivé pour l\'instant — valeurs locales utilisées';
+
+  @override
+  String get remoteConfigStatusFetching => 'Recherche de mises à jour…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'Téléchargement impossible — valeurs locales utilisées';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'Non disponible sur cet appareil';
+
+  @override
+  String get crashReportsTitle => 'Rapports de plantage';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Si Hutatsu plante ou rencontre une erreur grave, un rapport est envoyé à Google Firebase Crashlytics avec uniquement le type d\'erreur, la trace, la version de l\'app, le modèle d\'appareil et l\'OS, et un contexte statique comme le nom de l\'écran actuel et le mode de contenu. Les titres, recherches, URL et ID de compte ou de profil ne sont pas envoyés. L\'envoi n\'a lieu que pour un profil adulte connecté avec le mode incognito désactivé ; invité, Enfants et incognito n\'envoient jamais. Désactivez ceci pour arrêter les rapports sur cet appareil et supprimer ceux non envoyés ; les rapports déjà envoyés ne peuvent pas être retirés. La réactivation nécessite un profil adulte connecté. Ce commutateur ne contrôle que les rapports de plantage.';
+
+  @override
+  String get crashReportsStatusActive => 'Actif — envoie pour ce profil';
+
+  @override
+  String get crashReportsStatusClosed =>
+      'Désactivé pour le moment — rien n\'est envoyé';
+
+  @override
+  String get crashReportsStatusFailed =>
+      'Démarrage impossible — rien n\'est envoyé';
+
+  @override
+  String get crashReportsStatusUnsupported => 'Non disponible sur cet appareil';
+
+  @override
+  String get pushNotificationsTitle => 'Notifications push';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu peut recevoir des notifications diffusées (actualités et mises à jour) via Firebase Cloud Messaging. Cet appareil s\'abonne à un sujet d\'annonces général ; aucune donnée de compte, de profil, de titre ou de recherche n\'est envoyée, et les notifications ne vous visent pas personnellement. Firebase reçoit l\'installation de l\'application et les informations de base sur l\'appareil nécessaires à la livraison. L\'abonnement n\'a lieu que pour un profil adulte connecté avec le mode incognito désactivé ; invité, Enfants et incognito ne s\'abonnent jamais, et basculer vers eux désabonne cet appareil et supprime son jeton de notification. Désactivez ceci pour arrêter les notifications diffusées sur cet appareil. La réactivation nécessite un profil adulte connecté. Cet interrupteur ne contrôle que les notifications diffusées, pas les alertes d\'épisodes, les rapports de plantage ni Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive => 'Actif — abonné pour ce profil';
+
+  @override
+  String get pushNotificationsStatusClosed =>
+      'Désactivé pour le moment — non abonné';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Bloqué — l\'autorisation de notification est refusée dans les réglages du système';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Démarrage impossible — non abonné';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Non disponible sur cet appareil';
+
+  @override
+  String get releaseScheduleTitle => 'Calendrier de sortie';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Aucun calendrier de sortie confirmé par la source pour le moment.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Épisode $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'dans $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Déjà sorti — le prochain calendrier n\'est pas encore connu.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Source : $source';
+  }
+
+  @override
+  String get releaseScheduleStale =>
+      'Ces données de calendrier sont peut-être périmées.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'L\'actualité de ce calendrier est inconnue.';
+
+  @override
+  String get releaseScheduleNotify => 'Me prévenir à la sortie';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Notification de sortie activée pour ce profil.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Notification de sortie désactivée.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Connectez-vous avec un profil non-Enfant, navigation privée désactivée, pour les notifications de sortie.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'Un épisode suivi est sorti';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'L\'épisode $episode est sorti';
+  }
 }

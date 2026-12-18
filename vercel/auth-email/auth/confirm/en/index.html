@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>Confirm link — Hutatsu</title>
+<link rel="alternate" hreflang="id" href="/auth/confirm/">
+<link rel="alternate" hreflang="en" href="/auth/confirm/en/">
+<link rel="stylesheet" href="/auth/auth.css">
+</head>
+<body data-page="confirm">
+<main>
+  <h1>One more step</h1>
+  <p class="warning">Only continue if you just requested this link yourself. An email link is a one-time key to your account; never forward it to anyone.</p>
+  <p id="status" role="status" aria-live="polite"></p>
+  <p id="confirm-intro">Checking the link…</p>
+    <button id="confirm-submit" type="button">Continue</button>
+    <p><a href="/auth/forgot-password/en/">Request a new link</a></p>
+  <noscript><p>This page needs JavaScript to finish the email link. Open this link in a regular browser, or request a new link.</p></noscript>
+</main>
+<script src="/auth/auth.js" defer></script>
+</body>
+</html>

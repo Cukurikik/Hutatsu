@@ -5,6 +5,7 @@ import '../../core/announce/announcement.dart';
 import '../../core/announce/announcement_service.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/network/public_https_url.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart' show TvFocusClaim;
@@ -146,7 +147,16 @@ class _AnnouncementSheetState extends State<_AnnouncementSheet> {
                           ),
                         ],
                       ),
-                      if (a.imageUrl != null && a.imageUrl!.isNotEmpty) ...[
+                      // Payload/feed-chosen image: only a public
+                      // https URL is ever fetched for display, so
+                      // a stored private/loopback/metadata image
+                      // (old push row, restored backup) is never
+                      // requested by this device.
+                      if (a.imageUrl != null &&
+                          a.imageUrl!.isNotEmpty &&
+                          isPublicHttpsUrl(
+                            Uri.tryParse(a.imageUrl!) ?? Uri(),
+                          )) ...[
                         const SizedBox(height: 16),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),

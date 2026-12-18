@@ -53,6 +53,10 @@ MediaDetail _$MediaDetailFromJson(Map<String, dynamic> json) => MediaDetail(
       ? null
       : DateTime.parse(json['airingAt'] as String),
   nextEpisode: (json['nextEpisode'] as num?)?.toInt(),
+  scheduleSource: json['scheduleSource'] as String?,
+  scheduleFetchedAt: json['scheduleFetchedAt'] == null
+      ? null
+      : DateTime.parse(json['scheduleFetchedAt'] as String),
   tags:
       (json['tags'] as List<dynamic>?)
           ?.map((e) => MediaTag.fromJson(e as Map<String, dynamic>))
@@ -105,6 +109,8 @@ Map<String, dynamic> _$MediaDetailToJson(MediaDetail instance) =>
       'durationMins': instance.durationMins,
       'airingAt': instance.airingAt?.toIso8601String(),
       'nextEpisode': instance.nextEpisode,
+      'scheduleSource': instance.scheduleSource,
+      'scheduleFetchedAt': instance.scheduleFetchedAt?.toIso8601String(),
       'tags': instance.tags.map((e) => e.toJson()).toList(),
       'startDate': instance.startDate?.toIso8601String(),
       'endDate': instance.endDate?.toIso8601String(),

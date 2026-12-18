@@ -14720,6 +14720,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All chapters read'**
   String get allChaptersRead;
+
+  /// No description provided for @remoteConfigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote configuration'**
+  String get remoteConfigTitle;
+
+  /// No description provided for @remoteConfigDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu can download non-personal feature flags and kill switches (for example a maintenance switch) from Firebase Remote Config. No account, profile, title, or search data is sent, and nothing is targeted at you personally. Downloading only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never download. Firebase receives the app installation and basic device details needed to serve the configuration. Turn this off to stop downloads on this device — the app then uses safe local defaults. Turning it back on needs a signed-in adult profile. This switch controls only Remote Config, not crash reports or notifications.'**
+  String get remoteConfigDisclosure;
+
+  /// No description provided for @remoteConfigStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active — checked for this profile'**
+  String get remoteConfigStatusActive;
+
+  /// No description provided for @remoteConfigStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Off right now — local defaults in use'**
+  String get remoteConfigStatusClosed;
+
+  /// No description provided for @remoteConfigStatusFetching.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get remoteConfigStatusFetching;
+
+  /// No description provided for @remoteConfigStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download — local defaults in use'**
+  String get remoteConfigStatusFailed;
+
+  /// No description provided for @remoteConfigStatusUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get remoteConfigStatusUnsupported;
+
+  /// No description provided for @crashReportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports'**
+  String get crashReportsTitle;
+
+  /// No description provided for @crashReportsDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'If Hutatsu crashes or hits a serious error, a report is sent to Google Firebase Crashlytics with only the error type, stack trace, app version, device model and OS, and static context such as the current screen name and content mode. Titles, searches, URLs, and account or profile IDs are not sent. Reporting only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never report. Turn this off to stop crash reporting on this device and delete unsent reports; reports already sent cannot be taken back. Turning it back on needs a signed-in adult profile. This switch controls only crash reports.'**
+  String get crashReportsDisclosure;
+
+  /// No description provided for @crashReportsStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active — reporting for this profile'**
+  String get crashReportsStatusActive;
+
+  /// No description provided for @crashReportsStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Off right now — nothing is reported'**
+  String get crashReportsStatusClosed;
+
+  /// No description provided for @crashReportsStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start — nothing is reported'**
+  String get crashReportsStatusFailed;
+
+  /// No description provided for @crashReportsStatusUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get crashReportsStatusUnsupported;
+
+  /// No description provided for @pushNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications'**
+  String get pushNotificationsTitle;
+
+  /// No description provided for @pushNotificationsDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu can receive broadcast notifications (news and updates) through Firebase Cloud Messaging. This device subscribes to a general announcements topic; no account, profile, title, or search data is sent, and notifications are not targeted at you personally. Firebase receives the app installation and basic device details needed to deliver notifications. Subscribing only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never subscribe, and switching to them unsubscribes this device and deletes its notification token. Turn this off to stop broadcast notifications on this device. Turning it back on needs a signed-in adult profile. This switch controls only broadcast notifications, not episode alerts, crash reports, or Remote Config.'**
+  String get pushNotificationsDisclosure;
+
+  /// No description provided for @pushNotificationsStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active — subscribed for this profile'**
+  String get pushNotificationsStatusActive;
+
+  /// No description provided for @pushNotificationsStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Off right now — not subscribed'**
+  String get pushNotificationsStatusClosed;
+
+  /// No description provided for @pushNotificationsStatusPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked — notification permission is denied in system settings'**
+  String get pushNotificationsStatusPermissionDenied;
+
+  /// No description provided for @pushNotificationsStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start — not subscribed'**
+  String get pushNotificationsStatusFailed;
+
+  /// No description provided for @pushNotificationsStatusUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get pushNotificationsStatusUnsupported;
+
+  /// No description provided for @releaseScheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Release schedule'**
+  String get releaseScheduleTitle;
+
+  /// No description provided for @releaseScheduleUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'No confirmed release schedule from the source yet.'**
+  String get releaseScheduleUnknown;
+
+  /// No description provided for @releaseScheduleNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {episode} · {when}'**
+  String releaseScheduleNext(int episode, String when);
+
+  /// No description provided for @releaseScheduleIn.
+  ///
+  /// In en, this message translates to:
+  /// **'in {countdown}'**
+  String releaseScheduleIn(String countdown);
+
+  /// No description provided for @releaseScheduleReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Already released — the next schedule is not known yet.'**
+  String get releaseScheduleReleased;
+
+  /// No description provided for @releaseScheduleSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String releaseScheduleSource(String source);
+
+  /// No description provided for @releaseScheduleStale.
+  ///
+  /// In en, this message translates to:
+  /// **'This schedule data may be out of date.'**
+  String get releaseScheduleStale;
+
+  /// No description provided for @releaseScheduleFreshnessUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'How fresh this schedule is is unknown.'**
+  String get releaseScheduleFreshnessUnknown;
+
+  /// No description provided for @releaseScheduleNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me at release'**
+  String get releaseScheduleNotify;
+
+  /// No description provided for @releaseScheduleNotifyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notification on for this profile.'**
+  String get releaseScheduleNotifyOn;
+
+  /// No description provided for @releaseScheduleNotifyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notification off.'**
+  String get releaseScheduleNotifyOff;
+
+  /// No description provided for @releaseScheduleNotifyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a non-Kids profile and incognito off to get release notifications.'**
+  String get releaseScheduleNotifyUnavailable;
+
+  /// No description provided for @releaseScheduleGenericTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A subscribed episode is out'**
+  String get releaseScheduleGenericTitle;
+
+  /// No description provided for @releaseScheduleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {episode} is out now'**
+  String releaseScheduleBody(int episode);
 }
 
 class _AppLocalizationsDelegate

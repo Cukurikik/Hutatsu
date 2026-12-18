@@ -8562,4 +8562,133 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'Alle Kapitel gelesen';
+
+  @override
+  String get remoteConfigTitle => 'Remote-Konfiguration';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu kann nicht-personenbezogene Feature-Flags und Kill-Switches (zum Beispiel einen Wartungsschalter) aus Firebase Remote Config herunterladen. Es werden keine Konto-, Profil-, Titel- oder Suchdaten gesendet, und nichts ist persönlich auf dich zugeschnitten. Heruntergeladen wird nur für ein angemeldetes Erwachsenenprofil bei ausgeschaltetem Inkognito-Modus; Gast, Kinder und Inkognito laden nie herunter. Firebase erhält die App-Installation und grundlegende Gerätedetails, die zum Bereitstellen der Konfiguration nötig sind. Schalte dies aus, um Downloads auf diesem Gerät zu stoppen — die App nutzt dann sichere lokale Standardwerte. Zum Wiedereinschalten ist ein angemeldetes Erwachsenenprofil nötig. Dieser Schalter steuert nur Remote Config, nicht Absturzberichte oder Benachrichtigungen.';
+
+  @override
+  String get remoteConfigStatusActive => 'Aktiv — für dieses Profil geprüft';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Gerade aus — lokale Standardwerte aktiv';
+
+  @override
+  String get remoteConfigStatusFetching => 'Suche nach Updates…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'Download fehlgeschlagen — lokale Standardwerte aktiv';
+
+  @override
+  String get remoteConfigStatusUnsupported =>
+      'Auf diesem Gerät nicht verfügbar';
+
+  @override
+  String get crashReportsTitle => 'Absturzberichte';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Wenn Hutatsu abstürzt oder einen schweren Fehler hat, wird ein Bericht an Google Firebase Crashlytics gesendet nur mit Fehlertyp, Stacktrace, App-Version, Gerätemodell und Betriebssystem sowie statischem Kontext wie aktuellem Bildschirmnamen und Inhaltsmodus. Titel, Suchen, URLs und Konto- oder Profil-IDs werden nicht gesendet. Berichtet wird nur für ein angemeldetes Erwachsenenprofil bei ausgeschaltetem Inkognito; Gast, Kinder und Inkognito berichten nie. Schalte dies aus, um Absturzberichte auf diesem Gerät zu stoppen und nicht gesendete Berichte zu löschen; bereits gesendete Berichte können nicht zurückgeholt werden. Zum Wiedereinschalten ist ein angemeldetes Erwachsenenprofil nötig. Dieser Schalter steuert nur Absturzberichte.';
+
+  @override
+  String get crashReportsStatusActive => 'Aktiv — berichtet für dieses Profil';
+
+  @override
+  String get crashReportsStatusClosed => 'Derzeit aus — nichts wird berichtet';
+
+  @override
+  String get crashReportsStatusFailed =>
+      'Start fehlgeschlagen — nichts wird berichtet';
+
+  @override
+  String get crashReportsStatusUnsupported =>
+      'Auf diesem Gerät nicht verfügbar';
+
+  @override
+  String get pushNotificationsTitle => 'Push-Benachrichtigungen';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu kann Broadcast-Benachrichtigungen (Neuigkeiten und Updates) über Firebase Cloud Messaging erhalten. Dieses Gerät abonniert ein allgemeines Ankündigungsthema; es werden keine Konto-, Profil-, Titel- oder Suchdaten gesendet, und Benachrichtigungen sind nicht persönlich an dich gerichtet. Firebase erhält die App-Installation und grundlegende Gerätedetails, die für die Zustellung nötig sind. Abonniert wird nur für ein angemeldetes Erwachsenenprofil mit ausgeschaltetem Inkognito-Modus; Gast, Kinder und Inkognito abonnieren nie, und ein Wechsel dorthin meldet dieses Gerät ab und löscht sein Benachrichtigungs-Token. Schalte dies aus, um Broadcast-Benachrichtigungen auf diesem Gerät zu stoppen. Zum Wiedereinschalten ist ein angemeldetes Erwachsenenprofil nötig. Dieser Schalter steuert nur Broadcast-Benachrichtigungen, nicht Episodenwarnungen, Absturzberichte oder Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive =>
+      'Aktiv — für dieses Profil abonniert';
+
+  @override
+  String get pushNotificationsStatusClosed => 'Derzeit aus — nicht abonniert';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Blockiert — Benachrichtigungsberechtigung ist in den Systemeinstellungen verweigert';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Start fehlgeschlagen — nicht abonniert';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Auf diesem Gerät nicht verfügbar';
+
+  @override
+  String get releaseScheduleTitle => 'Veröffentlichungsplan';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Noch kein bestätigter Veröffentlichungsplan von der Quelle.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Folge $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'in $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Bereits veröffentlicht — der nächste Termin ist noch nicht bekannt.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Quelle: $source';
+  }
+
+  @override
+  String get releaseScheduleStale =>
+      'Diese Plandaten sind möglicherweise veraltet.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'Wie aktuell dieser Plan ist, ist unbekannt.';
+
+  @override
+  String get releaseScheduleNotify => 'Bei Veröffentlichung benachrichtigen';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Veröffentlichungsbenachrichtigung für dieses Profil aktiv.';
+
+  @override
+  String get releaseScheduleNotifyOff =>
+      'Veröffentlichungsbenachrichtigung aus.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Melde dich mit einem Nicht-Kids-Profil und ohne Inkognito an, um Veröffentlichungsbenachrichtigungen zu erhalten.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'Eine abonnierte Folge ist da';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'Folge $episode ist jetzt da';
+  }
 }

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>Reset password — Hutatsu</title>
+<link rel="alternate" hreflang="id" href="/auth/forgot-password/">
+<link rel="alternate" hreflang="en" href="/auth/forgot-password/en/">
+<link rel="stylesheet" href="/auth/auth.css">
+</head>
+<body data-page="forgot">
+<main>
+  <h1>Reset password / confirm email</h1>
+  <p>Enter your Hutatsu account email. We will send a password reset link, or resend the email confirmation link if the account is not confirmed yet.</p>
+  <p class="warning">Hutatsu never asks for your password by email. Ignore reset/confirmation emails you did not request.</p>
+  <p id="status" role="status" aria-live="polite"></p>
+  <form id="mail-form">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+      <button id="reset-submit" type="submit">Send reset link</button>
+      <button id="resend-submit" type="button" class="quiet">Resend confirmation</button>
+    </form>
+  <noscript><p>This page needs JavaScript to request an email link.</p></noscript>
+  <p class="lang"><a href="/auth/forgot-password/" hreflang="id">Bahasa Indonesia</a></p>
+</main>
+<script src="/auth/auth.js" defer></script>
+</body>
+</html>

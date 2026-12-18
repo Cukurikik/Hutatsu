@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>Admin Hutatsu</title>
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
+</head>
+<body data-lang="id">
+<main class="shell">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Hutatsu · panel owner</p>
+      <h1>Admin</h1>
+      <p class="sub">Hanya-baca. Data termasking, setiap pembacaan tercatat di audit log. Tidak ada tombol ubah/hapus di panel ini.</p>
+    </div>
+    <button id="logout" type="button" hidden>Keluar</button>
+  </header>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <section id="login-section" class="card" hidden>
+    <h2>Masuk</h2>
+    <p class="hint">Masuk dengan akun owner, lalu verifikasi kode MFA (TOTP). Sesi password saja tidak membuka data admin.</p>
+    <form id="login-form">
+      <label>Email <input id="email" type="email" autocomplete="username" required maxlength="254"></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+      <button id="login-submit" type="submit">Masuk</button>
+    </form>
+  </section>
+
+  <section id="mfa-section" class="card" hidden>
+    <h2>Verifikasi MFA</h2>
+    <p class="hint">Masukkan kode 6 digit dari aplikasi authenticator akun owner.</p>
+    <form id="mfa-form">
+      <label>Kode MFA <input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6"></label>
+      <button id="mfa-submit" type="submit">Verifikasi</button>
+    </form>
+  </section>
+
+  <section id="denied-section" class="card" hidden>
+    <h2>Akses ditolak</h2>
+    <p class="hint">Akun ini tidak ada di allowlist admin, atau MFA belum terverifikasi. Percobaan ini tercatat. Keluar lalu masuk dengan akun owner.</p>
+  </section>
+
+  <div id="data-section" hidden>
+    <section class="card">
+      <div class="row"><h2>Ringkasan</h2><button id="refresh" type="button">Muat ulang</button></div>
+      <dl id="overview" class="stats"></dl>
+    </section>
+    <section class="card">
+      <h2>Pengguna &amp; profil (termasking)</h2>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>Email</th><th>Dibuat</th><th>Login terakhir</th><th>Konfirmasi</th></tr></thead><tbody id="users-body"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Profil</th><th>Nama</th><th>Dibuat</th></tr></thead><tbody id="profiles-body"></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>Pairing TV (tanpa secret)</h2>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>Status</th><th>Perangkat</th><th>Pengguna</th><th>Dibuat</th></tr></thead><tbody id="pairings-body"></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>Audit log terbaru</h2>
+      <div class="scroll"><table><thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Hasil</th><th>IP (hash)</th></tr></thead><tbody id="audit-body"></tbody></table></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

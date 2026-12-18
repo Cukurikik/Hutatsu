@@ -7,7 +7,7 @@
 /// a router: only the two hosts below exist, only `q` is read, the
 /// query is length-capped and stripped of control characters, and
 /// nothing in the link can name a source, a URL, or a screen other
-/// than Search / the continue-watching detail the app itself picks
+/// than Search / the continue-watching entry the app itself picks
 /// from local history. Spotlight items reuse the older
 /// `hutatsu://open?…` share link (see ShareLink), which is gated
 /// separately at open time.
@@ -16,8 +16,10 @@ sealed class AppIntentLink {
 }
 
 /// "Continue watching": the app resolves the most recent unfinished
-/// history entry itself; the link carries no title identity at all,
-/// so a forged link can at most open what the user was watching.
+/// history entry itself and plays it directly once its
+/// classification is proven (Detail is the fallback); the link
+/// carries no title identity at all, so a forged link can at most
+/// resume what the user was watching, under the live profile gate.
 final class ContinueIntentLink extends AppIntentLink {
   const ContinueIntentLink();
 }

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../models/episode.dart';
 import '../models/home_section.dart';
 import '../models/media_detail.dart';
+import '../schedule/release_schedule.dart';
 import '../anilist/anilist_network_policy.dart';
 import '../anilist/anilist_title.dart';
 import '../models/media_item.dart';
@@ -349,6 +350,14 @@ class AniListCatalogue implements AnimeCatalogue {
       durationMins: map['duration'] as int?,
       airingAt: _airingAt(map['nextAiringEpisode']),
       nextEpisode: (map['nextAiringEpisode'] as Map?)?['episode'] as int?,
+      // Provenance for the Detail release schedule: only AniList
+      // publishes a real next-airing instant here, so only this path may
+      // name a source. MAL's derived nextEpisode stays dateless/unknown.
+      scheduleSource:
+          _airingAt(map['nextAiringEpisode']) == null ? null : 'AniList',
+      scheduleFetchedAt: _airingAt(map['nextAiringEpisode']) == null
+          ? null
+          : DateTime.now().toUtc(),
       tags: _tags(map['tags']),
       startDate: _date(map['startDate']),
       endDate: _date(map['endDate']),
@@ -378,10 +387,11 @@ class AniListCatalogue implements AnimeCatalogue {
   }
 
   static DateTime? _airingAt(Object? node) {
-    final secs = (node is Map) ? node['airingAt'] as int? : null;
-    return secs == null
-        ? null
-        : DateTime.fromMillisecondsSinceEpoch(secs * 1000);
+    // Epoch seconds are an absolute instant; keep it UTC end to end and
+    // let only the display layer convert to the device zone. A non-int
+    // or out-of-range value is unknown, never coerced.
+    final secs = (node is Map) ? node['airingAt'] : null;
+    return ReleaseSchedule.parseEpochSeconds(secs);
   }
 
   /// AniList reports a partial date as nulls in the parts it does not know, so

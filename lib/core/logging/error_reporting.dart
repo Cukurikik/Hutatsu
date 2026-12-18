@@ -36,7 +36,8 @@ import 'crash_reports.dart';
 ///
 /// Privacy: nothing here adds user data to a log or a crash report. Text
 /// is redacted inside [AppLogger] (emails, keys, JWTs, `token:` values)
-/// exactly as before, and [CrashReports.record] redacts the same way. Do
+/// exactly as before, and [CrashReports.record] sends only the error's
+/// runtime type plus stack trace, never its message. Do
 /// not pass tokens, content ids, message bodies, or user file paths to
 /// these methods unless the call site already did.
 class ErrorReporting {

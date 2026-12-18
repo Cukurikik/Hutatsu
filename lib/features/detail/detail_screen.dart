@@ -95,6 +95,7 @@ import '../companion/remote_session.dart';
 import 'cubit/detail_cubit.dart';
 import 'detail_handoff_wiring.dart';
 import 'wrong_title_sheet.dart';
+import 'detail_release_schedule.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
@@ -1754,6 +1755,13 @@ class _DetailViewState extends State<_DetailView>
                       episode: eps.isEmpty ? null : eps[resumeIdx],
                       category: category,
                     ),
+              releaseSchedule: DetailReleaseScheduleSection(
+                detail: detail,
+                itemTitle: widget.item.title,
+                sourceId: widget.item.sourceId,
+                url: widget.item.url,
+                isAdult: detail.isAdult || widget.item.isAdult,
+              ),
               personalSection: DetailPersonalSection(
                 item: widget.item,
                 isAdult: detail.isAdult || widget.item.isAdult,

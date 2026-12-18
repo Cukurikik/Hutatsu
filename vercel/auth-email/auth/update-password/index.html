@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>Kata sandi baru — Hutatsu</title>
+<link rel="alternate" hreflang="id" href="/auth/update-password/">
+<link rel="alternate" hreflang="en" href="/auth/update-password/en/">
+<link rel="stylesheet" href="/auth/auth.css">
+</head>
+<body data-page="update-password">
+<main>
+  <h1>Buat kata sandi baru</h1>
+  <p>Sesi reset ini singkat. Buat kata sandi baru minimal 8 karakter; sesudah tersimpan, sesi di perangkat lain dicabut bila pencabutan berhasil dan Anda masuk lagi di aplikasi.</p>
+  <p class="warning">Jangan memakai kata sandi yang sama dengan layanan lain.</p>
+  <p id="status" role="status" aria-live="polite"></p>
+  <form id="update-form">
+      <label for="password">Kata sandi baru</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="256">
+      <label for="password-repeat">Ulangi kata sandi baru</label>
+      <input id="password-repeat" name="password-repeat" type="password" autocomplete="new-password" required minlength="8" maxlength="256">
+      <button id="update-submit" type="submit">Simpan kata sandi baru</button>
+    </form>
+    <p><a href="/auth/forgot-password/">Minta tautan reset baru</a></p>
+  <noscript><p>Halaman ini membutuhkan JavaScript untuk menyimpan kata sandi baru.</p></noscript>
+  <p class="lang"><a href="/auth/update-password/en/" hreflang="en">English</a></p>
+</main>
+<script src="/auth/auth.js" defer></script>
+</body>
+</html>

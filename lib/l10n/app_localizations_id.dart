@@ -8528,4 +8528,133 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'Semua chapter sudah dibaca';
+
+  @override
+  String get remoteConfigTitle => 'Konfigurasi jarak jauh';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu dapat mengunduh feature flag dan kill switch non-personal (misalnya sakelar pemeliharaan) dari Firebase Remote Config. Tidak ada data akun, profil, judul, atau pencarian yang dikirim, dan tidak ada yang ditargetkan ke kamu secara pribadi. Pengunduhan hanya terjadi untuk profil dewasa yang masuk dengan mode penyamaran mati; tamu, Anak, dan penyamaran tidak pernah mengunduh. Firebase menerima instalasi aplikasi dan detail perangkat dasar yang dibutuhkan untuk menyajikan konfigurasi. Matikan untuk menghentikan unduhan di perangkat ini — aplikasi lalu memakai nilai bawaan lokal yang aman. Menyalakannya kembali butuh profil dewasa yang masuk. Sakelar ini hanya mengontrol Remote Config, bukan laporan crash atau notifikasi.';
+
+  @override
+  String get remoteConfigStatusActive =>
+      'Aktif — sudah diperiksa untuk profil ini';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Mati saat ini — nilai bawaan lokal dipakai';
+
+  @override
+  String get remoteConfigStatusFetching => 'Memeriksa pembaruan…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'Gagal mengunduh — nilai bawaan lokal dipakai';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'Tidak tersedia di perangkat ini';
+
+  @override
+  String get crashReportsTitle => 'Laporan crash';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Jika Hutatsu crash atau mengalami error serius, laporan dikirim ke Google Firebase Crashlytics berisi jenis error saja, stack trace, versi aplikasi, model perangkat dan OS, serta konteks statis seperti nama layar saat ini dan mode konten. Judul, pencarian, URL, dan ID akun atau profil tidak dikirim. Pelaporan hanya terjadi untuk profil dewasa yang masuk dengan mode penyamaran mati; tamu, Anak, dan penyamaran tidak pernah melapor. Matikan untuk menghentikan laporan crash di perangkat ini dan menghapus laporan yang belum terkirim; laporan yang sudah terkirim tidak bisa ditarik. Menyalakannya kembali butuh profil dewasa yang masuk. Sakelar ini hanya mengontrol laporan crash.';
+
+  @override
+  String get crashReportsStatusActive => 'Aktif — melapor untuk profil ini';
+
+  @override
+  String get crashReportsStatusClosed =>
+      'Mati saat ini — tidak ada yang dilaporkan';
+
+  @override
+  String get crashReportsStatusFailed =>
+      'Gagal mulai — tidak ada yang dilaporkan';
+
+  @override
+  String get crashReportsStatusUnsupported => 'Tidak tersedia di perangkat ini';
+
+  @override
+  String get pushNotificationsTitle => 'Notifikasi push';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu dapat menerima notifikasi siaran (berita dan pembaruan) melalui Firebase Cloud Messaging. Perangkat ini berlangganan topik pengumuman umum; tidak ada data akun, profil, judul, atau pencarian yang dikirim, dan notifikasi tidak ditargetkan ke kamu secara pribadi. Firebase menerima instalasi aplikasi dan detail perangkat dasar yang diperlukan untuk mengirim notifikasi. Berlangganan hanya terjadi untuk profil dewasa yang masuk dengan mode penyamaran mati; tamu, Anak, dan penyamaran tidak pernah berlangganan, dan beralih ke sana membatalkan langganan perangkat ini serta menghapus token notifikasinya. Matikan untuk menghentikan notifikasi siaran di perangkat ini. Menyalakannya kembali butuh profil dewasa yang masuk. Sakelar ini hanya mengontrol notifikasi siaran, bukan peringatan episode, laporan crash, atau Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive =>
+      'Aktif — berlangganan untuk profil ini';
+
+  @override
+  String get pushNotificationsStatusClosed =>
+      'Mati saat ini — tidak berlangganan';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Terblokir — izin notifikasi ditolak di pengaturan sistem';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Gagal mulai — tidak berlangganan';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Tidak tersedia di perangkat ini';
+
+  @override
+  String get releaseScheduleTitle => 'Jadwal rilis';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Belum ada jadwal rilis terkonfirmasi dari sumber.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Episode $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'dalam $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Sudah rilis — jadwal berikutnya belum diketahui.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Sumber: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'Data jadwal ini mungkin sudah basi.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'Kesegaran jadwal ini tidak diketahui.';
+
+  @override
+  String get releaseScheduleNotify => 'Beri tahu saya saat rilis';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Notifikasi rilis aktif untuk profil ini.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Notifikasi rilis mati.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Masuk dengan profil non-Anak dan mode penyamaran mati untuk notifikasi rilis.';
+
+  @override
+  String get releaseScheduleGenericTitle =>
+      'Episode yang kamu langgani sudah rilis';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'Episode $episode sudah rilis';
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../di/injector.dart';
 import '../models/media_item.dart';
 import '../mode/content_mode.dart';
@@ -47,4 +49,36 @@ Future<void> openShowFromNotification(String? payload) async {
         cover: sub?.cover,
         coverHeaders: sub?.coverHeaders,
       )));
+}
+
+/// Open the in-app destination a tapped push broadcast asked
+/// for (Firebase F4). [route] has already passed the payload
+/// allowlist in `push_service.dart` (`pushRouteAllowlist`):
+/// exact names only, every one argument-free in the route
+/// table. The switch is the second lock — a name outside it
+/// opens nothing, and no payload value is ever passed as a
+/// route argument or URL.
+void openPushRoute(String route) {
+  final nav = rootNavigatorKey.currentState;
+  if (nav == null) return;
+  switch (route) {
+    case AppRoutes.search:
+      unawaited(nav.pushSearch());
+    case AppRoutes.settings:
+      unawaited(nav.pushSettings());
+    case AppRoutes.myList:
+      unawaited(nav.pushMyList());
+    case AppRoutes.history:
+      unawaited(nav.pushHistory());
+    case AppRoutes.subscriptions:
+      unawaited(nav.pushSubscriptions());
+    case AppRoutes.downloads:
+      unawaited(nav.pushDownloads());
+    case AppRoutes.schedule:
+      unawaited(nav.pushSchedule());
+    case AppRoutes.browseSources:
+      unawaited(nav.pushBrowseSources());
+    default:
+      return;
+  }
 }

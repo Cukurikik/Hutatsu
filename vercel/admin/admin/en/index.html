@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>Admin Hutatsu</title>
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
+</head>
+<body data-lang="en">
+<main class="shell">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Hutatsu · owner panel</p>
+      <h1>Admin</h1>
+      <p class="sub">Read-only. Masked data, every read is recorded in the audit log. There are no edit/delete buttons in this panel.</p>
+    </div>
+    <button id="logout" type="button" hidden>Sign out</button>
+  </header>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <section id="login-section" class="card" hidden>
+    <h2>Sign in</h2>
+    <p class="hint">Sign in with the owner account, then verify an MFA (TOTP) code. A password-only session does not open admin data.</p>
+    <form id="login-form">
+      <label>Email <input id="email" type="email" autocomplete="username" required maxlength="254"></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+      <button id="login-submit" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="mfa-section" class="card" hidden>
+    <h2>MFA verification</h2>
+    <p class="hint">Enter the 6-digit code from the owner account authenticator app.</p>
+    <form id="mfa-form">
+      <label>MFA code <input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6"></label>
+      <button id="mfa-submit" type="submit">Verify</button>
+    </form>
+  </section>
+
+  <section id="denied-section" class="card" hidden>
+    <h2>Access denied</h2>
+    <p class="hint">This account is not on the admin allowlist, or MFA is not verified. This attempt is recorded. Sign out and sign in with the owner account.</p>
+  </section>
+
+  <div id="data-section" hidden>
+    <section class="card">
+      <div class="row"><h2>Overview</h2><button id="refresh" type="button">Reload</button></div>
+      <dl id="overview" class="stats"></dl>
+    </section>
+    <section class="card">
+      <h2>Users &amp; profiles (masked)</h2>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>Email</th><th>Created</th><th>Last sign-in</th><th>Confirmed</th></tr></thead><tbody id="users-body"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Profile</th><th>Name</th><th>Created</th></tr></thead><tbody id="profiles-body"></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>TV pairings (no secrets)</h2>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>Status</th><th>Device</th><th>User</th><th>Created</th></tr></thead><tbody id="pairings-body"></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>Latest audit log</h2>
+      <div class="scroll"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Result</th><th>IP (hash)</th></tr></thead><tbody id="audit-body"></tbody></table></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

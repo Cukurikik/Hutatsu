@@ -8344,4 +8344,119 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'すべての話を既読';
+
+  @override
+  String get remoteConfigTitle => 'リモート設定';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu は Firebase Remote Config から、個人情報ではない機能フラグやキルスイッチ（例：メンテナンス用スイッチ）をダウンロードできます。アカウント、プロフィール、タイトル、検索のデータは送信されず、個人を対象にしたものもありません。ダウンロードは、シークレットモードがオフでサインイン済みの大人プロフィールでのみ行われます。ゲスト、キッズ、シークレットモードでは決してダウンロードしません。Firebase は、設定を提供するために必要なアプリのインストール情報と基本的なデバイス情報を受け取ります。これをオフにするとこのデバイスでのダウンロードが止まり、安全なローカル既定値が使われます。再びオンにするにはサインイン済みの大人プロフィールが必要です。このスイッチは Remote Config のみを制御し、クラッシュレポートや通知は制御しません。';
+
+  @override
+  String get remoteConfigStatusActive => '有効 — このプロフィール用に確認済み';
+
+  @override
+  String get remoteConfigStatusClosed => '現在オフ — ローカル既定値を使用中';
+
+  @override
+  String get remoteConfigStatusFetching => '更新を確認中…';
+
+  @override
+  String get remoteConfigStatusFailed => 'ダウンロードできません — ローカル既定値を使用中';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'このデバイスでは利用できません';
+
+  @override
+  String get crashReportsTitle => 'クラッシュレポート';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Hutatsu がクラッシュしたり重大なエラーが発生したりすると、エラーの種類のみ、スタックトレース、アプリのバージョン、端末モデルと OS、現在の画面名やコンテンツモードなどの静的な情報が Google Firebase Crashlytics に送信されます。タイトル、検索、URL、アカウントやプロフィールの ID は送信されません。送信は、シークレットモードがオフでサインイン中の大人プロフィールでのみ行われます。ゲスト、キッズ、シークレットモードでは送信されません。これをオフにすると、この端末でのクラッシュレポートが停止し、未送信のレポートが削除されます。送信済みのレポートは取り消せません。再度オンにするにはサインイン中の大人プロフィールが必要です。このスイッチはクラッシュレポートのみを制御します。';
+
+  @override
+  String get crashReportsStatusActive => '有効 — このプロフィールで送信中';
+
+  @override
+  String get crashReportsStatusClosed => '現在オフ — 何も送信されません';
+
+  @override
+  String get crashReportsStatusFailed => '開始できません — 何も送信されません';
+
+  @override
+  String get crashReportsStatusUnsupported => 'このデバイスでは利用できません';
+
+  @override
+  String get pushNotificationsTitle => 'プッシュ通知';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'HutatsuはFirebase Cloud Messagingを通じてブロードキャスト通知（ニュースと更新）を受け取ることができます。このデバイスは一般的なお知らせトピックを購読します。アカウント、プロフィール、タイトル、検索のデータは送信されず、通知があなた個人に向けられることはありません。Firebaseは通知の配信に必要なアプリのインストール情報と基本的なデバイス情報を受け取ります。購読は、シークレットモードがオフでサインイン済みの成人プロフィールでのみ行われます。ゲスト、キッズ、シークレットモードでは決して購読せず、それらに切り替えるとこのデバイスの購読が解除され、通知トークンが削除されます。これをオフにすると、このデバイスでのブロードキャスト通知が停止します。再度オンにするにはサインイン済みの成人プロフィールが必要です。このスイッチはブロードキャスト通知のみを制御し、エピソードアラート、クラッシュレポート、Remote Configは制御しません。';
+
+  @override
+  String get pushNotificationsStatusActive => '有効 — このプロフィールで購読中';
+
+  @override
+  String get pushNotificationsStatusClosed => '現在オフ — 購読していません';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'ブロック中 — システム設定で通知の許可が拒否されています';
+
+  @override
+  String get pushNotificationsStatusFailed => '開始できません — 購読していません';
+
+  @override
+  String get pushNotificationsStatusUnsupported => 'このデバイスでは利用できません';
+
+  @override
+  String get releaseScheduleTitle => '配信スケジュール';
+
+  @override
+  String get releaseScheduleUnknown => 'ソースから確認済みの配信スケジュールはまだありません。';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return '第$episode話 · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'あと$countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased => '配信済みです。次回のスケジュールはまだ不明です。';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return '出典: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'このスケジュール情報は古い可能性があります。';
+
+  @override
+  String get releaseScheduleFreshnessUnknown => 'このスケジュールの鮮度は不明です。';
+
+  @override
+  String get releaseScheduleNotify => '配信時に通知する';
+
+  @override
+  String get releaseScheduleNotifyOn => 'このプロフィールで配信通知が有効です。';
+
+  @override
+  String get releaseScheduleNotifyOff => '配信通知はオフです。';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      '配信通知には、キッズ以外のプロフィールでサインインし、シークレットモードをオフにしてください。';
+
+  @override
+  String get releaseScheduleGenericTitle => '登録したエピソードが配信されました';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return '第$episode話が配信されました';
+  }
 }

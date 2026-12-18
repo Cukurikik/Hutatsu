@@ -8521,4 +8521,127 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'Tüm bölümler okundu';
+
+  @override
+  String get remoteConfigTitle => 'Uzaktan yapılandırma';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu, Firebase Remote Config\'den kişisel olmayan özellik bayrakları ve acil durdurma anahtarları (örneğin bir bakım anahtarı) indirebilir. Hesap, profil, başlık veya arama verisi gönderilmez ve hiçbir şey kişisel olarak sana hedeflenmez. İndirme yalnızca gizli mod kapalıyken oturum açmış bir yetişkin profili için olur; misafir, Çocuk ve gizli mod asla indirmez. Firebase, yapılandırmayı sunmak için gereken uygulama kurulumunu ve temel cihaz ayrıntılarını alır. Bu cihazdaki indirmeleri durdurmak için bunu kapat — uygulama güvenli yerel varsayılanları kullanır. Geri açmak oturum açmış bir yetişkin profili gerektirir. Bu anahtar yalnızca Remote Config\'i kontrol eder, çökme raporlarını veya bildirimleri değil.';
+
+  @override
+  String get remoteConfigStatusActive => 'Etkin — bu profil için denetlendi';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Şu an kapalı — yerel varsayılanlar kullanılıyor';
+
+  @override
+  String get remoteConfigStatusFetching => 'Güncellemeler denetleniyor…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'İndirilemedi — yerel varsayılanlar kullanılıyor';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'Bu cihazda kullanılamıyor';
+
+  @override
+  String get crashReportsTitle => 'Kilitlenme raporları';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Hutatsu kilitlenirse veya ciddi bir hatayla karşılaşırsa yalnızca hata türü, yığın izi, uygulama sürümü, cihaz modeli ve işletim sistemi ile geçerli ekran adı ve içerik modu gibi statik bağlam Google Firebase Crashlytics\'e gönderilir. Başlıklar, aramalar, URL\'ler ve hesap veya profil kimlikleri gönderilmez. Raporlama yalnızca gizli mod kapalıyken oturum açmış yetişkin profili için olur; misafir, Çocuklar ve gizli mod asla raporlamaz. Bu cihazda kilitlenme raporlarını durdurmak ve gönderilmemiş raporları silmek için bunu kapatın; gönderilmiş raporlar geri alınamaz. Yeniden açmak oturum açmış yetişkin profili gerektirir. Bu anahtar yalnızca kilitlenme raporlarını denetler.';
+
+  @override
+  String get crashReportsStatusActive => 'Etkin — bu profil için raporluyor';
+
+  @override
+  String get crashReportsStatusClosed =>
+      'Şu anda kapalı — hiçbir şey raporlanmıyor';
+
+  @override
+  String get crashReportsStatusFailed =>
+      'Başlatılamadı — hiçbir şey raporlanmıyor';
+
+  @override
+  String get crashReportsStatusUnsupported => 'Bu cihazda kullanılamıyor';
+
+  @override
+  String get pushNotificationsTitle => 'Anlık bildirimler';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu, Firebase Cloud Messaging üzerinden yayın bildirimleri (haberler ve güncellemeler) alabilir. Bu cihaz genel bir duyuru konusuna abone olur; hesap, profil, başlık veya arama verisi gönderilmez ve bildirimler kişisel olarak size hedeflenmez. Firebase, bildirimleri iletmek için gereken uygulama kurulumunu ve temel cihaz ayrıntılarını alır. Abonelik yalnızca gizli mod kapalıyken oturum açmış bir yetişkin profili için gerçekleşir; misafir, Çocuklar ve gizli mod asla abone olmaz ve bunlara geçmek bu cihazın aboneliğini iptal edip bildirim belirtecini siler. Bu cihazdaki yayın bildirimlerini durdurmak için bunu kapatın. Yeniden açmak, oturum açmış bir yetişkin profili gerektirir. Bu anahtar yalnızca yayın bildirimlerini denetler; bölüm uyarılarını, kilitlenme raporlarını veya Remote Config\'i denetlemez.';
+
+  @override
+  String get pushNotificationsStatusActive => 'Etkin — bu profil için abone';
+
+  @override
+  String get pushNotificationsStatusClosed => 'Şu anda kapalı — abone değil';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Engellendi — bildirim izni sistem ayarlarında reddedilmiş';
+
+  @override
+  String get pushNotificationsStatusFailed => 'Başlatılamadı — abone değil';
+
+  @override
+  String get pushNotificationsStatusUnsupported => 'Bu cihazda kullanılamıyor';
+
+  @override
+  String get releaseScheduleTitle => 'Yayın takvimi';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Kaynaktan henüz onaylanmış bir yayın takvimi yok.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Bölüm $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return '$countdown içinde';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Zaten yayınlandı — sonraki takvim henüz bilinmiyor.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Kaynak: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'Bu takvim verileri güncel olmayabilir.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'Bu takvimin ne kadar güncel olduğu bilinmiyor.';
+
+  @override
+  String get releaseScheduleNotify => 'Yayınlandığında bildir';
+
+  @override
+  String get releaseScheduleNotifyOn => 'Bu profil için yayın bildirimi açık.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Yayın bildirimi kapalı.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Yayın bildirimleri için Çocuk olmayan bir profille ve gizli mod kapalıyken giriş yapın.';
+
+  @override
+  String get releaseScheduleGenericTitle =>
+      'Abone olduğunuz bir bölüm yayınlandı';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'Bölüm $episode yayınlandı';
+  }
 }

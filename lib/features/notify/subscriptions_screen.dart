@@ -8,6 +8,7 @@ import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
+import '../../core/network/public_https_url.dart';
 import '../../core/notify/cs_notify.dart';
 import '../../core/notify/notification_router.dart';
 import '../../core/repository/catalogue_repository.dart';
@@ -247,7 +248,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       backgroundColor: tint.withValues(alpha: 0.14),
       child: Icon(icon, color: tint, size: 20),
     );
-    final hasImage = a.imageUrl != null && a.imageUrl!.isNotEmpty;
+    // Announcement/push images are payload-chosen: only a
+    // public https URL is fetched for the thumbnail. Episode
+    // covers are the show's own artwork and keep their path.
+    final hasImage =
+        a.imageUrl != null &&
+        a.imageUrl!.isNotEmpty &&
+        (a.isEpisodeAlert ||
+            isPublicHttpsUrl(Uri.tryParse(a.imageUrl!) ?? Uri()));
     final tile = ListTile(
       // A new-episode alert opens that show; anything else re-opens the full
       // message (with its action button) in the sheet.

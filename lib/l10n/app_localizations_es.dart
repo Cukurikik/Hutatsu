@@ -8553,4 +8553,134 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'Todos los capítulos leídos';
+
+  @override
+  String get remoteConfigTitle => 'Configuración remota';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu puede descargar indicadores de funciones e interruptores de emergencia no personales (por ejemplo, un interruptor de mantenimiento) desde Firebase Remote Config. No se envían datos de cuenta, perfil, títulos ni búsquedas, y nada está dirigido a ti personalmente. La descarga solo ocurre con un perfil adulto con sesión iniciada y el modo incógnito desactivado; invitado, Niños e incógnito nunca descargan. Firebase recibe la instalación de la app y los datos básicos del dispositivo necesarios para servir la configuración. Desactívalo para detener las descargas en este dispositivo: la app usará valores locales seguros. Volver a activarlo requiere un perfil adulto con sesión iniciada. Este interruptor solo controla Remote Config, no los informes de fallos ni las notificaciones.';
+
+  @override
+  String get remoteConfigStatusActive => 'Activo: comprobado para este perfil';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Desactivado ahora: valores locales en uso';
+
+  @override
+  String get remoteConfigStatusFetching => 'Buscando actualizaciones…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'No se pudo descargar: valores locales en uso';
+
+  @override
+  String get remoteConfigStatusUnsupported =>
+      'No disponible en este dispositivo';
+
+  @override
+  String get crashReportsTitle => 'Informes de fallos';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Si Hutatsu se cierra o sufre un error grave, se envía un informe a Google Firebase Crashlytics solo con el tipo de error, la traza, la versión de la app, el modelo del dispositivo y el sistema, y contexto estático como el nombre de la pantalla actual y el modo de contenido. No se envían títulos, búsquedas, URL ni ID de cuenta o perfil. Solo se informa con un perfil adulto con sesión iniciada y el modo incógnito desactivado; invitado, Niños e incógnito nunca informan. Desactívalo para detener los informes en este dispositivo y borrar los no enviados; los ya enviados no se pueden retirar. Reactivarlo necesita un perfil adulto con sesión iniciada. Este interruptor controla solo los informes de fallos.';
+
+  @override
+  String get crashReportsStatusActive => 'Activo — informa para este perfil';
+
+  @override
+  String get crashReportsStatusClosed =>
+      'Desactivado ahora — no se informa nada';
+
+  @override
+  String get crashReportsStatusFailed =>
+      'No se pudo iniciar — no se informa nada';
+
+  @override
+  String get crashReportsStatusUnsupported =>
+      'No disponible en este dispositivo';
+
+  @override
+  String get pushNotificationsTitle => 'Notificaciones push';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu puede recibir notificaciones de difusión (noticias y novedades) mediante Firebase Cloud Messaging. Este dispositivo se suscribe a un tema general de anuncios; no se envían datos de cuenta, perfil, títulos ni búsquedas, y las notificaciones no están dirigidas a ti personalmente. Firebase recibe la instalación de la app y los datos básicos del dispositivo necesarios para entregar las notificaciones. La suscripción solo ocurre con un perfil adulto con sesión iniciada y el modo incógnito desactivado; invitado, Niños e incógnito nunca se suscriben, y cambiar a ellos cancela la suscripción de este dispositivo y elimina su token de notificaciones. Desactívalo para detener las notificaciones de difusión en este dispositivo. Volver a activarlo necesita un perfil adulto con sesión iniciada. Este interruptor controla solo las notificaciones de difusión, no las alertas de episodios, los informes de fallos ni Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive =>
+      'Activo — suscrito para este perfil';
+
+  @override
+  String get pushNotificationsStatusClosed =>
+      'Desactivado ahora — sin suscripción';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Bloqueado — el permiso de notificaciones está denegado en los ajustes del sistema';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'No se pudo iniciar — sin suscripción';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'No disponible en este dispositivo';
+
+  @override
+  String get releaseScheduleTitle => 'Calendario de estreno';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Aún no hay un calendario de estreno confirmado de la fuente.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Episodio $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'en $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Ya se estrenó: aún no se conoce el próximo calendario.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Fuente: $source';
+  }
+
+  @override
+  String get releaseScheduleStale =>
+      'Estos datos del calendario pueden estar desactualizados.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'No se sabe qué tan actualizado está este calendario.';
+
+  @override
+  String get releaseScheduleNotify => 'Avísame al estrenarse';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Notificación de estreno activada para este perfil.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Notificación de estreno desactivada.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Inicia sesión con un perfil que no sea infantil y sin incógnito para recibir notificaciones de estreno.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'Un episodio suscrito ya salió';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'El episodio $episode ya salió';
+  }
 }

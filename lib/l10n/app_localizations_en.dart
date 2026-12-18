@@ -8495,4 +8495,129 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'All chapters read';
+
+  @override
+  String get remoteConfigTitle => 'Remote configuration';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu can download non-personal feature flags and kill switches (for example a maintenance switch) from Firebase Remote Config. No account, profile, title, or search data is sent, and nothing is targeted at you personally. Downloading only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never download. Firebase receives the app installation and basic device details needed to serve the configuration. Turn this off to stop downloads on this device — the app then uses safe local defaults. Turning it back on needs a signed-in adult profile. This switch controls only Remote Config, not crash reports or notifications.';
+
+  @override
+  String get remoteConfigStatusActive => 'Active — checked for this profile';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Off right now — local defaults in use';
+
+  @override
+  String get remoteConfigStatusFetching => 'Checking for updates…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'Couldn\'t download — local defaults in use';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'Not available on this device';
+
+  @override
+  String get crashReportsTitle => 'Crash reports';
+
+  @override
+  String get crashReportsDisclosure =>
+      'If Hutatsu crashes or hits a serious error, a report is sent to Google Firebase Crashlytics with only the error type, stack trace, app version, device model and OS, and static context such as the current screen name and content mode. Titles, searches, URLs, and account or profile IDs are not sent. Reporting only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never report. Turn this off to stop crash reporting on this device and delete unsent reports; reports already sent cannot be taken back. Turning it back on needs a signed-in adult profile. This switch controls only crash reports.';
+
+  @override
+  String get crashReportsStatusActive => 'Active — reporting for this profile';
+
+  @override
+  String get crashReportsStatusClosed => 'Off right now — nothing is reported';
+
+  @override
+  String get crashReportsStatusFailed =>
+      'Couldn\'t start — nothing is reported';
+
+  @override
+  String get crashReportsStatusUnsupported => 'Not available on this device';
+
+  @override
+  String get pushNotificationsTitle => 'Push notifications';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu can receive broadcast notifications (news and updates) through Firebase Cloud Messaging. This device subscribes to a general announcements topic; no account, profile, title, or search data is sent, and notifications are not targeted at you personally. Firebase receives the app installation and basic device details needed to deliver notifications. Subscribing only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never subscribe, and switching to them unsubscribes this device and deletes its notification token. Turn this off to stop broadcast notifications on this device. Turning it back on needs a signed-in adult profile. This switch controls only broadcast notifications, not episode alerts, crash reports, or Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive =>
+      'Active — subscribed for this profile';
+
+  @override
+  String get pushNotificationsStatusClosed => 'Off right now — not subscribed';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Blocked — notification permission is denied in system settings';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Couldn\'t start — not subscribed';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Not available on this device';
+
+  @override
+  String get releaseScheduleTitle => 'Release schedule';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'No confirmed release schedule from the source yet.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Episode $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'in $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Already released — the next schedule is not known yet.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String get releaseScheduleStale => 'This schedule data may be out of date.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'How fresh this schedule is is unknown.';
+
+  @override
+  String get releaseScheduleNotify => 'Notify me at release';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Release notification on for this profile.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Release notification off.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Sign in with a non-Kids profile and incognito off to get release notifications.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'A subscribed episode is out';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'Episode $episode is out now';
+  }
 }

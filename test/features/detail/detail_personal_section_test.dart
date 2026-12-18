@@ -718,13 +718,19 @@ void main() {
       ('root', 'app_flutter/personal_titles.hive.corrupt'),
     ];
     const companion = ('sharedpref', 'companion_pairing.xml');
+    // Release-schedule opt-ins (merge union): same root domain,
+    // per account+profile rows must not ride backup either.
+    const release = [
+      ('root', 'app_flutter/release_subscriptions.hive'),
+      ('root', 'app_flutter/release_subscriptions.lock'),
+    ];
 
     test('backup rules: exact domains and paths', () {
       expect(
         excludesOf(
           'android/app/src/main/res/xml/companion_backup_rules.xml',
         ).toSet(),
-        {companion, ...personal},
+        {companion, ...personal, ...release},
       );
     });
 
@@ -734,10 +740,10 @@ void main() {
       );
       // Each exclude appears once per section (cloud-backup and
       // device-transfer), companion included, nothing else.
-      for (final pair in [companion, ...personal]) {
+      for (final pair in [companion, ...personal, ...release]) {
         expect(excludes.where((e) => e == pair).length, 2, reason: '$pair');
       }
-      expect(excludes.length, 8);
+      expect(excludes.length, 12);
     });
   });
 }

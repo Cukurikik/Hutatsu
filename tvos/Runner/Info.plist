@@ -2,6 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Firebase Crashlytics (F1): collection defaults OFF. Dart
+	     enables it only for a loaded, signed-in, non-Kids,
+	     non-incognito, non-opted-out profile. -->
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
+	<!-- Firebase Cloud Messaging (F4): auto-init defaults OFF,
+	     so no FCM token is created before Dart evaluates the
+	     privacy gate. Dart enables it only for a loaded,
+	     signed-in, non-Kids, non-incognito, non-opted-out
+	     profile. -->
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect your phone and TV to control Hutatsu and continue playback.</string>
 	<key>NSBonjourServices</key>

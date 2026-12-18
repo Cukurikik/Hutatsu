@@ -436,7 +436,13 @@ void main() {
       // 'categories'/'series_groups'); the [tag] queue is unchanged.
       // Detail funnel: +1 migrated (the funnel log failure line,
       // context: 'analytics'); the [tag] queue is unchanged.
-      expect(migrated, 218);
+      
+      // Firebase F3: +4 migrated (the remote_config_service
+      // logError sites above); the [tag] queue is unchanged.
+      // Firebase F4 fix: +1 migrated (the push message-handler
+      // failure line, context: 'push'); the [tag] queue is
+      // unchanged.
+      expect(migrated, 223);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

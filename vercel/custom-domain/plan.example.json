@@ -1,0 +1,47 @@
+{
+    "apex_domain": "hutatsu.example",
+    "canonical": "apex",
+    "cloudflare_proxied": false,
+    "dns_provider": "cloudflare",
+    "domain_owned_by_owner": false,
+    "email": {
+        "click_tracking_off_ack": false,
+        "spf_dkim_dmarc_ack": false,
+        "uses_domain_for_smtp": false
+    },
+    "hsts_include_subdomains_audited": false,
+    "hsts_preload": false,
+    "hsts_preload_acknowledged_permanent": false,
+    "mx_txt_migrated_ack": false,
+    "owner_dns_account_confirmed": false,
+    "records": [
+        {
+            "name": "@",
+            "ttl": 300,
+            "type": "A",
+            "value": "76.76.21.21"
+        },
+        {
+            "name": "www",
+            "ttl": 300,
+            "type": "CNAME",
+            "value": "cname.vercel-dns.com"
+        }
+    ],
+    "redirect_mechanism": "vercel-domain",
+    "rollback": {
+        "keep_vercel_app_alias": true,
+        "record_old_values": true
+    },
+    "supabase": {
+        "keep_legacy_vercel_allowlist": false,
+        "legacy_removal_deadline": null,
+        "site_url": "https://hutatsu.example",
+        "uri_allow_list": [
+            "https://hutatsu.example/auth/update-password/",
+            "https://hutatsu.example/auth/confirmed/"
+        ]
+    },
+    "template": true,
+    "txt_verification_required": false
+}

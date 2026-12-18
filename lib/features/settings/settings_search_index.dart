@@ -506,6 +506,22 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.remoteConfigTitle,
+    keywords: 'remote config firebase feature flag kill switch maintenance opt out',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
+    (l) => l.crashReportsTitle,
+    keywords: 'crash crashlytics firebase error report opt out diagnostics',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
+    (l) => l.pushNotificationsTitle,
+    keywords:
+        'push notification notifications fcm firebase broadcast announcement opt out',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.liveActivityShowTitles,
     keywords: 'live activity dynamic island lock screen title ios',
     iosOnly: true,

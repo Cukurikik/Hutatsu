@@ -8553,4 +8553,134 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'Tutti i capitoli letti';
+
+  @override
+  String get remoteConfigTitle => 'Configurazione remota';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu può scaricare flag di funzionalità e interruttori di emergenza non personali (ad esempio un interruttore di manutenzione) da Firebase Remote Config. Non vengono inviati dati di account, profilo, titoli o ricerche, e nulla è mirato personalmente a te. Il download avviene solo per un profilo adulto con accesso effettuato e modalità in incognito disattivata; ospite, Bambini e incognito non scaricano mai. Firebase riceve l\'installazione dell\'app e i dettagli di base del dispositivo necessari per fornire la configurazione. Disattiva per fermare i download su questo dispositivo: l\'app userà valori locali sicuri. Per riattivarlo serve un profilo adulto con accesso effettuato. Questo interruttore controlla solo Remote Config, non i rapporti sugli arresti anomali né le notifiche.';
+
+  @override
+  String get remoteConfigStatusActive =>
+      'Attivo — verificato per questo profilo';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Disattivato ora — valori locali in uso';
+
+  @override
+  String get remoteConfigStatusFetching => 'Controllo aggiornamenti…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'Download non riuscito — valori locali in uso';
+
+  @override
+  String get remoteConfigStatusUnsupported =>
+      'Non disponibile su questo dispositivo';
+
+  @override
+  String get crashReportsTitle => 'Rapporti di arresto anomalo';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Se Hutatsu si arresta o incontra un errore grave, viene inviato un rapporto a Google Firebase Crashlytics solo con il tipo di errore, stack trace, versione dell\'app, modello del dispositivo e sistema operativo e contesto statico come nome della schermata attuale e modalità contenuto. Titoli, ricerche, URL e ID account o profilo non vengono inviati. La segnalazione avviene solo per un profilo adulto connesso con incognito disattivato; ospite, Bambini e incognito non segnalano mai. Disattiva per fermare i rapporti su questo dispositivo ed eliminare quelli non inviati; quelli già inviati non possono essere ritirati. Per riattivare serve un profilo adulto connesso. Questo interruttore controlla solo i rapporti di arresto anomalo.';
+
+  @override
+  String get crashReportsStatusActive => 'Attivo — segnala per questo profilo';
+
+  @override
+  String get crashReportsStatusClosed =>
+      'Disattivato ora — nulla viene segnalato';
+
+  @override
+  String get crashReportsStatusFailed =>
+      'Avvio non riuscito — nulla viene segnalato';
+
+  @override
+  String get crashReportsStatusUnsupported =>
+      'Non disponibile su questo dispositivo';
+
+  @override
+  String get pushNotificationsTitle => 'Notifiche push';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu può ricevere notifiche broadcast (notizie e aggiornamenti) tramite Firebase Cloud Messaging. Questo dispositivo si iscrive a un argomento annunci generale; non vengono inviati dati di account, profilo, titoli o ricerche e le notifiche non sono mirate a te personalmente. Firebase riceve l\'installazione dell\'app e i dettagli di base del dispositivo necessari per recapitare le notifiche. L\'iscrizione avviene solo per un profilo adulto con accesso effettuato e modalità in incognito disattivata; ospite, Bambini e incognito non si iscrivono mai, e passare a essi annulla l\'iscrizione di questo dispositivo ed elimina il suo token di notifica. Disattiva per interrompere le notifiche broadcast su questo dispositivo. Riattivarlo richiede un profilo adulto con accesso effettuato. Questo interruttore controlla solo le notifiche broadcast, non gli avvisi degli episodi, i rapporti di arresto anomalo o Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive =>
+      'Attivo — iscritto per questo profilo';
+
+  @override
+  String get pushNotificationsStatusClosed => 'Disattivato ora — non iscritto';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Bloccato — l\'autorizzazione alle notifiche è negata nelle impostazioni di sistema';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Avvio non riuscito — non iscritto';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Non disponibile su questo dispositivo';
+
+  @override
+  String get releaseScheduleTitle => 'Calendario di uscita';
+
+  @override
+  String get releaseScheduleUnknown =>
+      'Nessun calendario di uscita confermato dalla fonte.';
+
+  @override
+  String releaseScheduleNext(int episode, String when) {
+    return 'Episodio $episode · $when';
+  }
+
+  @override
+  String releaseScheduleIn(String countdown) {
+    return 'tra $countdown';
+  }
+
+  @override
+  String get releaseScheduleReleased =>
+      'Già uscito: il prossimo calendario non è ancora noto.';
+
+  @override
+  String releaseScheduleSource(String source) {
+    return 'Fonte: $source';
+  }
+
+  @override
+  String get releaseScheduleStale =>
+      'Questi dati del calendario potrebbero essere obsoleti.';
+
+  @override
+  String get releaseScheduleFreshnessUnknown =>
+      'Non si sa quanto sia aggiornato questo calendario.';
+
+  @override
+  String get releaseScheduleNotify => 'Avvisami all\'uscita';
+
+  @override
+  String get releaseScheduleNotifyOn =>
+      'Notifica di uscita attiva per questo profilo.';
+
+  @override
+  String get releaseScheduleNotifyOff => 'Notifica di uscita disattivata.';
+
+  @override
+  String get releaseScheduleNotifyUnavailable =>
+      'Accedi con un profilo non-Bambini e incognito disattivato per le notifiche di uscita.';
+
+  @override
+  String get releaseScheduleGenericTitle => 'Un episodio seguito è uscito';
+
+  @override
+  String releaseScheduleBody(int episode) {
+    return 'L\'episodio $episode è uscito';
+  }
 }

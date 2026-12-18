@@ -23,7 +23,6 @@ import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/notify/notification_service.dart';
-import 'package:hutatsu/core/notify/push_service.dart';
 import 'package:hutatsu/core/ui/route_observer.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
@@ -392,10 +391,11 @@ class _HutatsuAppState extends State<HutatsuApp> {
         } catch (_) {}
       });
     }
-    // FCM broadcasts: subscribe every device to the `all` topic so we can push
-    // a custom notification to all users from the Firebase Console. Independent
-    // of onboarding + fire-and-forget so it never delays launch.
-    unawaited(PushService.instance.init());
+    // FCM broadcasts (F4) are gate-owned by PushService in the
+    // injector: permission + topic subscription happen only
+    // for a loaded, signed-in, non-Kids, non-incognito,
+    // non-opted-out profile, re-evaluated on every gate input.
+    // Nothing starts here, so launch is never delayed by push.
     if (sl.isRegistered<ContinueWidgetService>()) {
       unawaited(sl<ContinueWidgetService>().init());
     }
