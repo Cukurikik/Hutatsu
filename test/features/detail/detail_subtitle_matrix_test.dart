@@ -1756,4 +1756,149 @@ void main() {
       expect(matrix.favouriteCount, 2);
     });
   });
+
+  group('re-review4 fix5 — locale region/script unit, separators', () {
+    List<String> codes(String? lang, {String? label}) =>
+        normaliseDetailSubtitleLanguages(lang, label: label)
+            .map((l) => l.code)
+            .toList();
+
+    test('M locale unit in hyphen chain: region/script never second', () {
+      final cases = <String, List<String>>{
+        'en-CA-Japanese': ['en', 'ja'],
+        'ms-MY-English': ['ms', 'en'],
+        'en-IN-Japanese': ['en', 'ja'],
+        'fr-CA-English': ['fr', 'en'],
+        'English-ms-MY': ['en', 'ms'],
+        'English-en-CA': ['en'],
+        'pt-BR-English': ['pt', 'en'],
+        'en-GB-English': ['en'],
+        'zh-Hans-English': ['zh', 'en'],
+        'en-US-Indonesian': ['en', 'id'],
+        'ja-JP-English': ['ja', 'en'],
+        // Same unit rule, script+region and numeric region.
+        'zh-Hans-CN-English': ['zh', 'en'],
+        'sr-Latn-English': ['sr', 'en'],
+        'es-419-English': ['es', 'en'],
+        // Region after a name is a region, not Catalan/Burmese.
+        'English-CA': ['en'],
+        'French-CA': ['fr'],
+        'Malay-MY': ['ms'],
+      };
+      for (final entry in cases.entries) {
+        expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          codes('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    });
+
+    test('M locale unit beside strong separator, raw case intact', () {
+      final cases = <String, List<String>>{
+        'en-CA+Japanese': ['en', 'ja'],
+        'en-ID+Japanese': ['en', 'ja'],
+        'en-ID, Japanese': ['en', 'ja'],
+        'ms-MY, en': ['ms', 'en'],
+        'English+ms-MY': ['en', 'ms'],
+        'zh-Hans+en': ['zh', 'en'],
+        'en-CA/Japanese': ['en', 'ja'],
+      };
+      for (final entry in cases.entries) {
+        expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          codes('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    });
+
+    test('M matrix: favourite ca does not pass en-CA-Japanese', () {
+      final matrix = _matrix(
+        favourite: 'ca',
+        known: {
+          'e1': const [DetailSubtitleTrackRef(lang: 'en-CA-Japanese')],
+          'e2': const [DetailSubtitleTrackRef(lang: 'en-CA')],
+        },
+      );
+      expect(matrix.rowFor('e1')!.languages.map((l) => l.code), [
+        'en',
+        'ja',
+      ]);
+      expect(matrix.rowFor('e1')!.hasLanguage('ca'), isFalse);
+      expect(matrix.rowFor('e1')!.hasLanguage('en'), isTrue);
+      expect(matrix.rowFor('e1')!.hasLanguage('ja'), isTrue);
+      expect(matrix.favouriteCount, 0);
+      expect(
+        matrix.summary.map((e) => '${e.language.code}:${e.episodeCount}'),
+        ['en:2', 'ja:1'],
+      );
+    });
+
+    test('L separators ; | & en/em dash and SDH hyphen segment', () {
+      final cases = <String, List<String>>{
+        'en;id': ['en', 'id'],
+        'en|id': ['en', 'id'],
+        'en&id': ['en', 'id'],
+        'English & Indonesian': ['en', 'id'],
+        'English; Indonesian': ['en', 'id'],
+        'English | Indonesian': ['en', 'id'],
+        'English – Indonesian': ['en', 'id'],
+        'English—Indonesian': ['en', 'id'],
+        'en;id;ja': ['en', 'id', 'ja'],
+        'en|id|ja': ['en', 'id', 'ja'],
+        'English & Indonesian & Japanese': ['en', 'id', 'ja'],
+        'en;id+ja': ['en', 'id', 'ja'],
+        'en-SDH-id': ['en', 'id'],
+        'English-SDH-Indonesian': ['en', 'id'],
+      };
+      for (final entry in cases.entries) {
+        expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          codes('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    });
+
+    test('guard host/locale + regression plural/decoration/hub/zh', () {
+      for (final raw in [
+        'English/Server',
+        'English;Server',
+        'English & Server',
+        'en;server',
+        'English - Server',
+        'English Servers',
+        'English Hub',
+      ]) {
+        expect(codes(raw), ['unknown'], reason: 'lang $raw');
+        expect(codes('', label: raw), ['unknown'], reason: 'label $raw');
+      }
+      final cases = <String, List<String>>{
+        'en-ID': ['en'],
+        'en-ID-ja': ['en'],
+        'English - IndoServer': ['en'],
+        'en-US (SDH)': ['en'],
+        'zh-Hans (SDH)': ['zh'],
+        '简体中文': ['zh'],
+        '中文 (SDH)': ['zh'],
+        'latin-american': ['es'],
+        'bahasa-indonesia': ['id'],
+        'pt-br': ['pt'],
+        'en-id-ja': ['en', 'id', 'ja'],
+        'English+Indonesian': ['en', 'id'],
+      };
+      for (final entry in cases.entries) {
+        expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          codes('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    });
+  });
 }

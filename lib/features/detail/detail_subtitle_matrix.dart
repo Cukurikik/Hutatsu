@@ -833,6 +833,64 @@ bool _isVetoToken(String token) {
 /// `English · IndoServer`): the name itself is the claim, and the
 /// companion is not host vocabulary. `English - Server` still
 /// fails: `server` is.
+/// Whether every hyphen/underscore [segments] (lowercased) of a slug
+/// is accounted for by a language claim: decoration, a known name
+/// phrase spanning segments (`latin-american`), a known code/name,
+/// or a locale unit whose script/region/variant subtags ride on a
+/// known code base (`zh-hans-english`, `es-419-english`,
+/// `en-ca-japanese` — the region/script segment is part of the
+/// locale unit, never a second language, and the name after it is).
+/// Anything else (`foo-id`, `en-foo`, `zh-hans-foo`,
+/// `english-indoserver`) is a host/provider slug segment nobody can
+/// vouch for.
+bool _slugSegmentsAccounted(List<String> segments) {
+  final memo = <int, bool>{};
+  bool from(int i) {
+    if (i >= segments.length) return true;
+    final cached = memo[i];
+    if (cached != null) return cached;
+    var ok = false;
+    final segment = segments[i];
+    if (_decorationWords.contains(segment)) ok = from(i + 1);
+    if (!ok) {
+      for (var span = 3; span >= 2 && !ok; span--) {
+        if (i + span <= segments.length &&
+            _knownLanguageNames.contains(
+              segments.sublist(i, i + span).join(' '),
+            )) {
+          ok = from(i + span);
+        }
+      }
+    }
+    if (!ok &&
+        (_knownLanguageCodes.contains(segment) ||
+            _knownLanguageNames.contains(segment))) {
+      ok = from(i + 1);
+      if (!ok && _knownLanguageCodes.contains(segment)) {
+        var j = i + 1;
+        if (j < segments.length && _scriptSubtags.contains(segments[j])) {
+          j++;
+        }
+        if (j < segments.length &&
+            (RegExp(r'^[a-z]{2}$').hasMatch(segments[j]) ||
+                RegExp(r'^[0-9]{3}$').hasMatch(segments[j])) &&
+            !_isVetoToken(segments[j])) {
+          j++;
+        }
+        if (j < segments.length &&
+            RegExp(r'^[0-9][a-z0-9]{3,7}$').hasMatch(segments[j])) {
+          j++;
+        }
+        if (j > i + 1) ok = from(j);
+      }
+    }
+    memo[i] = ok;
+    return ok;
+  }
+
+  return from(0);
+}
+
 bool _looksLikeHostOrProvider(String clean) {
   final tokens = clean
       .split(RegExp(r'[^a-z0-9]+'))
@@ -869,24 +927,10 @@ bool _looksLikeHostOrProvider(String clean) {
   // Slug-shaped: every segment must be accounted for.
   if (RegExp(r'^[a-z0-9]+([-_][a-z0-9]+)+$').hasMatch(stripped)) {
     final segments = stripped.split(RegExp(r'[-_]'));
-    // Hyphenated phrase, decoration segments aside:
-    // `bahasa-indonesia`, `bahasa-melayu-sdh`, `latin-american-hd`.
-    final phrase = segments
-        .where((s) => !_decorationWords.contains(s))
-        .join(' ');
-    final isPhrase = _knownLanguageNames.contains(phrase);
-    final isDecoratedSlug = segments.every(
-      (s) =>
-          _decorationWords.contains(s) ||
-          _knownLanguageCodes.contains(s) ||
-          _knownLanguageNames.contains(s),
-    );
-    final isLocaleTag =
-        _knownLanguageCodes.contains(segments.first) &&
-        segments
-            .skip(1)
-            .every((s) => _isLocaleSubtag(s) || _decorationWords.contains(s));
-    if (!isPhrase && !isDecoratedSlug && !isLocaleTag) return true;
+    // Every segment accounted for as decoration, a name phrase, a
+    // known code/name, or a locale unit (base + script/region):
+    // `bahasa-indonesia`, `en-ca-japanese`, `zh-hans-english`.
+    if (!_slugSegmentsAccounted(segments)) return true;
     return false;
   }
   // Parenthesised region/script on a known code: `en (US)`,
@@ -912,14 +956,33 @@ bool _looksLikeHostOrProvider(String clean) {
     (name) => name.length >= 4 && _containsBounded(stripped, name),
   );
   if (!hasNameEvidence &&
-      strippedTokens.any(_knownLanguageCodes.contains) &&
-      strippedTokens.any(
-        (t) =>
-            !_knownLanguageCodes.contains(t) &&
-            !_decorationWords.contains(t) &&
-            !RegExp(r'^[0-9]+$').hasMatch(t),
-      )) {
-    return true;
+      strippedTokens.any(_knownLanguageCodes.contains)) {
+    // A hyphen-joined locale tag is one unit, so its script/region
+    // segment is not an unknown companion: `zh-hans+en` and
+    // `ms-my, en` pass, while spaced `en us` (no hyphen, no unit)
+    // and `en-us blah` (unit removed, `blah` left unaccounted)
+    // still fail.
+    final withoutLocaleUnits = stripped.replaceAllMapped(
+      RegExp(
+        '\\b([a-z]{2,3})[-_](?:${_scriptSubtags.join('|')}'
+        '|[a-z]{2}|[0-9]{3}|[0-9][a-z0-9]{3,7})'
+        '(?:[-_](?:[a-z]{2}|[0-9]{3}|[0-9][a-z0-9]{3,7}))?\\b',
+      ),
+      (match) =>
+          _knownLanguageCodes.contains(match.group(1)) ? ' ' : match.group(0)!,
+    );
+    final remainingTokens = withoutLocaleUnits
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((t) => t.isNotEmpty);
+    if (remainingTokens.any(
+      (t) =>
+          !_knownLanguageCodes.contains(t) &&
+          !_decorationWords.contains(t) &&
+          !_knownLanguageNames.contains(t) &&
+          !RegExp(r'^[0-9]+$').hasMatch(t),
+    )) {
+      return true;
+    }
   }
   return false;
 }
@@ -1026,22 +1089,33 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
 }
 
 /// Whether one side of a dual-language spelling (`en` / `id` in
-/// `en/id`, `English` / `Indonesian`, `en-US` in `en-US/id`) is a
-/// language claim the tables can vouch for: a known name/alias
-/// phrase (decoration aside), a named code, or a locale tag with a
-/// named base. An unnamed-but-plausible code (`br`, `prs`) does
-/// not vouch for a second language.
+/// `en/id`, `English` / `Indonesian`, `en-CA` in `en-CA+Japanese`)
+/// is a language claim the tables can vouch for: a known name/alias
+/// phrase (decoration aside), a named code, or a locale tag whose
+/// base is a known code (`en-CA`, `zh-Hans`, `en (US)` — the
+/// capitalised region/script is part of the tag, never a second
+/// language). A bare unnamed-but-plausible code (`br`, `prs`) does
+/// not vouch for a second language on its own. [part] arrives in
+/// its raw case; judging lowercases a copy.
 bool _isKnownLanguagePart(String part) {
-  final stripped = _stripDecorationTokens(part);
+  final stripped = _stripDecorationTokens(part.trim()).toLowerCase();
   if (_knownLanguageNames.contains(stripped) ||
       _namedLanguageCodes.contains(stripped)) {
     return true;
   }
   final phrase = stripped.replaceAll(RegExp(r'[-_]'), ' ');
   if (_knownLanguageNames.contains(phrase)) return true;
+  final parenRegion = RegExp(
+    r'^([a-z]{2,3})\s*[\(\[]([a-z]{2}|[0-9]{3}|[a-z]{4})[\)\]]$',
+  ).firstMatch(stripped);
+  if (parenRegion != null &&
+      _knownLanguageCodes.contains(parenRegion.group(1)) &&
+      _isLocaleSubtag(parenRegion.group(2)!)) {
+    return true;
+  }
   if (RegExp(r'^[a-z0-9]+([-_][a-z0-9]+)+$').hasMatch(stripped)) {
     final segments = stripped.split(RegExp(r'[-_]'));
-    return _namedLanguageCodes.contains(segments.first) &&
+    return _knownLanguageCodes.contains(segments.first) &&
         segments
             .skip(1)
             .every((s) => _isLocaleSubtag(s) || _decorationWords.contains(s));
@@ -1059,27 +1133,42 @@ bool _isKnownLanguagePart(String part) {
 /// whichever the canonical table happens to list first. The
 /// separators are read strictly:
 ///
-/// * `/`, `+` and `,` are never locale separators, so those
-///   lists split at any case (`EN/ID`, `English + Indonesian`),
-///   but every side must be a vouched language part (a
-///   decoration-only side is dropped like decoration anywhere:
-///   `en, SDH, id`) — `English/Server`, `English + Servers`
-///   and `en/hub` already died on the host veto, `and/or` on
-///   the companion veto.
-/// * `-` splits a hyphen chain whose sides are all vouched
-///   parts, spaced or not (`English - Indonesian`), and an
-///   all-code chain only when every code is named in the tables
-///   AND written lowercase: BCP-47 locale tags capitalise the
-///   region, so `en-ID`, `ms-MY`, `pt-BR` and `en-ID-ja` stay
-///   single-language locale tags, while lowercase `en-id` /
-///   `en-id-ja` is the multi spelling sources emit. (Caveat,
-///   accepted: a sloppy lowercase locale tag whose region is
-///   also a named language code — `ms-my`, `en-ca` — reads as
-///   dual. The capitalised tag is the unambiguous locale
-///   spelling and the one the tables/tests lock.)
+/// * `/`, `+`, `,`, `;`, `|`, `&` and the en/em dashes are never
+///   locale separators, so those lists split at any case
+///   (`EN/ID`, `English + Indonesian`, `en;id`, `English &
+///   Indonesian`, `English—Indonesian`) — but the split runs on
+///   the RAW value, case intact, so a locale tag on either side
+///   stays one unit: `en-CA+Japanese` is English+Japanese, never
+///   English+Catalan+Japanese, and `English+ms-MY` never leaks
+///   Burmese from the region. Every side must be a vouched
+///   language part (a decoration-only side is dropped like
+///   decoration anywhere: `en, SDH, id`) — `English/Server`,
+///   `English + Servers` and `en/hub` already died on the host
+///   veto, `and/or` on the companion veto.
+/// * `-` splits a hyphen chain, spaced or not (`English -
+///   Indonesian`), but the chain is first tokenised into units
+///   from the raw case: a locale tag (lowercase known code +
+///   capitalised region and/or whitelisted script: `en-CA`,
+///   `zh-Hans`, `zh-Hans-CN`, `es-419`), a known name phrase
+///   (`latin-american`, `bahasa-melayu`), a name/code, with
+///   decoration segments dropped (`en-SDH-id`,
+///   `English-SDH-Indonesian`). A region/script segment after a
+///   language unit is absorbed, never read as a second language
+///   (`English-CA`, `Malay-MY`, `en-CA-Japanese` →
+///   English+Japanese), and a bare code right after a locale
+///   unit reads as its variant, not a second language
+///   (`en-ID-ja` stays single). An all-code chain splits only
+///   when every code is named in the tables AND written
+///   lowercase: `en-ID`, `ms-MY`, `pt-BR` stay single-language
+///   locale tags, while lowercase `en-id` / `en-id-ja` is the
+///   multi spelling sources emit. (Caveat, accepted: a sloppy
+///   lowercase locale tag whose region is also a named language
+///   code — `ms-my`, `en-ca` — reads as dual. The capitalised
+///   tag is the unambiguous locale spelling and the one the
+///   tables/tests lock.)
 /// * Name phrases never split on their own hyphen:
 ///   `latin-american` (neither side vouches alone) and
-///   `bahasa-indonesia` fall through to the phrase reading.
+///   `bahasa-indonesia` are one phrase unit.
 ///
 /// Anything else is the single-language reading of [_normaliseOne].
 List<DetailSubtitleLanguage> _normaliseMany(
@@ -1127,31 +1216,145 @@ List<DetailSubtitleLanguage> _normaliseMany(
     return dedupe(langs);
   }
 
-  if (clean.contains(RegExp(r'[/+,]'))) {
-    final parts = clean
-        .split(RegExp(r'[/+,]'))
+  // Strong separators split the RAW value, case intact: lowering
+  // first would turn the locale tag in `en-CA+Japanese` into the
+  // dual-looking `en-ca` and leak Catalan as a second language.
+  final strongSeparator = RegExp(r'[/+,;|&–—]');
+  if (rawTrim.contains(strongSeparator)) {
+    final parts = rawTrim
+        .split(strongSeparator)
         .map((p) => p.trim())
-        .where((p) => p.isNotEmpty && _stripDecorationTokens(p).isNotEmpty)
+        .where(
+          (p) =>
+              p.isNotEmpty &&
+              RegExp(
+                r'[\p{L}\p{N}]',
+                unicode: true,
+              ).hasMatch(_stripDecorationTokens(p)),
+        )
         .toList();
     final langs = splitParts(parts);
     if (langs != null) return langs;
   }
-  final coreRaw = _stripDecorationTokens(rawTrim);
-  final core = coreRaw.toLowerCase();
-  if (core.contains('-')) {
-    final rawParts = coreRaw.split('-').map((p) => p.trim()).toList();
-    final parts = rawParts.map((p) => p.toLowerCase()).toList();
-    if (parts.length >= 2 && parts.every((p) => p.isNotEmpty)) {
-      final langs = splitParts(parts);
-      if (langs != null) {
-        final codeShaped = RegExp(r'^[a-z]{2,3}$');
-        final codeChain = parts.every(codeShaped.hasMatch);
-        final lowercaseNamedChain = parts.asMap().entries.every(
-          (entry) =>
-              rawParts[entry.key] == entry.value &&
-              _namedLanguageCodes.contains(entry.value),
-        );
-        if (!codeChain || lowercaseNamedChain) return langs;
+  if (rawTrim.contains('-')) {
+    final rawSegments = rawTrim.split('-').map((s) => s.trim()).toList();
+    if (rawSegments.every((s) => s.isNotEmpty)) {
+      // Decoration segments ride along and are dropped, case of
+      // the rest preserved: `en-SDH-id` → [en, id],
+      // `en-US (SDH) - Japanese` → [en, US, Japanese].
+      final segments = <String>[
+        for (final segment in rawSegments)
+          if (RegExp(
+            r'[\p{L}\p{N}]',
+            unicode: true,
+          ).hasMatch(_stripDecorationTokens(segment)))
+            _stripDecorationTokens(segment),
+      ];
+      bool isRegionSegment(String segment) =>
+          (RegExp(r'^[A-Z]{2}$').hasMatch(segment) &&
+              !_isVetoToken(segment.toLowerCase())) ||
+          RegExp(r'^[0-9]{3}$').hasMatch(segment);
+      bool isVariantSegment(String segment) =>
+          RegExp(r'^[0-9][a-zA-Z0-9]{3,7}$').hasMatch(segment) &&
+          !_decorationWords.contains(segment.toLowerCase());
+      // Tokenise into units before splitting: locale tag, name
+      // phrase, or single name/code segment.
+      final units = <String>[];
+      final unitKinds = <String>[];
+      var i = 0;
+      while (i < segments.length) {
+        var phraseSpan = 0;
+        for (var span = 3; span >= 2; span--) {
+          if (i + span <= segments.length &&
+              _knownLanguageNames.contains(
+                segments
+                    .sublist(i, i + span)
+                    .map((s) => s.toLowerCase())
+                    .join(' '),
+              )) {
+            phraseSpan = span;
+            break;
+          }
+        }
+        if (phraseSpan > 0) {
+          units.add(segments.sublist(i, i + phraseSpan).join('-'));
+          unitKinds.add('phrase');
+          i += phraseSpan;
+          continue;
+        }
+        final segment = segments[i];
+        final lower = segment.toLowerCase();
+        var j = i + 1;
+        if (segment == lower &&
+            _knownLanguageCodes.contains(lower) &&
+            j < segments.length) {
+          if (_scriptSubtags.contains(segments[j].toLowerCase())) {
+            j++;
+            if (j < segments.length && isRegionSegment(segments[j])) j++;
+          } else if (isRegionSegment(segments[j]) ||
+              isVariantSegment(segments[j])) {
+            j++;
+          }
+          if (j > i + 1 &&
+              j < segments.length &&
+              isVariantSegment(segments[j])) {
+            j++;
+          }
+        }
+        if (j > i + 1) {
+          units.add(segments.sublist(i, j).join('-'));
+          unitKinds.add('locale');
+          i = j;
+        } else {
+          units.add(segment);
+          unitKinds.add('part');
+          i++;
+        }
+      }
+      // Absorb what can only be a subtag of the unit before it: a
+      // capitalised region / script / numeric region after a
+      // language (`English-CA`, `Malay-MY`), and a bare code right
+      // after a locale unit or an absorbed region (`en-ID-ja`).
+      // A region is never a second language.
+      final kept = <String>[];
+      final keptKinds = <String>[];
+      var regionAbsorbed = false;
+      for (var u = 0; u < units.length; u++) {
+        final unit = units[u];
+        final kind = unitKinds[u];
+        final lower = unit.toLowerCase();
+        if (kept.isNotEmpty &&
+            kind == 'part' &&
+            (isRegionSegment(unit) || _scriptSubtags.contains(lower))) {
+          regionAbsorbed = true;
+          continue;
+        }
+        final isBareCode =
+            kind == 'part' &&
+            RegExp(r'^[a-z]{2,3}$').hasMatch(unit) &&
+            _knownLanguageCodes.contains(lower);
+        if (isBareCode &&
+            kept.isNotEmpty &&
+            (keptKinds.last == 'locale' || regionAbsorbed)) {
+          continue;
+        }
+        kept.add(unit);
+        keptKinds.add(kind);
+        regionAbsorbed = false;
+      }
+      if (kept.length >= 2) {
+        final langs = splitParts(kept);
+        if (langs != null) {
+          final codeChain = kept.every(
+            RegExp(r'^[A-Za-z]{2,3}$').hasMatch,
+          );
+          final lowercaseNamedChain = kept.every(
+            (part) =>
+                part == part.toLowerCase() &&
+                _namedLanguageCodes.contains(part),
+          );
+          if (!codeChain || lowercaseNamedChain) return langs;
+        }
       }
     }
   }
