@@ -316,9 +316,15 @@ class EchoPlayer extends ChangeNotifier {
   /// the next open/resume/next instead of reverting to the
   /// previous identity's rate, and nothing sounds at the
   /// unconfirmed identity rate. A user-chosen rate clears
-  /// it only once that choice itself is confirmed (or
-  /// recorded while nothing is loaded); incognito never
-  /// reads it into a write and plays its session rate.
+  /// it only once that choice itself is confirmed with
+  /// nothing stale left in flight (or recorded while
+  /// nothing is loaded); while a stale adopt call still
+  /// drains, a confirmed choice moves this pending rate
+  /// to itself, like the protected session rate, so the
+  /// stale landing's hold cannot revert the label or the
+  /// resume confirm to the superseded adopt rate
+  /// (re-review-6 MEDIUM-1). Incognito never reads it
+  /// into a write and plays its session rate.
   double? _adoptPendingRate;
 
   /// The adopt-pending rate is still waiting for a fresh
@@ -436,6 +442,22 @@ class EchoPlayer extends ChangeNotifier {
   /// null once every rate call has settled at the intent.
   double? _pendingRateTarget;
   int _rateInFlight = 0;
+
+  /// Rate calls whose caller bound has not passed yet, by
+  /// call id to rate intent. A stale landing may
+  /// early-return only while a call for the newest intent
+  /// is still inside its bound: that call lands after the
+  /// stale one, or times out and its guarded handler
+  /// evaluates the sounding rate. Once the newest intent
+  /// has already timed out — its handler may rightly have
+  /// skipped the honest pause because the backend then
+  /// sounded the pending rate — a stale landing after the
+  /// bound changes the sounding rate with nothing left to
+  /// evaluate it, so the settle must re-assert, hold, or
+  /// pause instead of early-returning and sounding stale
+  /// without a bound (re-review-6 MEDIUM-2).
+  final Map<int, int> _rateBoundPending = {};
+  int _rateCallSeq = 0;
 
   /// Last rate a backend call actually landed, in settle
   /// order: the honest value to revert to when the newest
@@ -2035,6 +2057,8 @@ class EchoPlayer extends ChangeNotifier {
   /// (re-review MEDIUM-1).
   Future<bool> _applyRate(double target, int intent) async {
     _rateInFlight++;
+    final callId = ++_rateCallSeq;
+    _rateBoundPending[callId] = intent;
     final raw = Future<void>.sync(() => _backend.setRate(target));
     unawaited(
       raw.then(
@@ -2049,11 +2073,17 @@ class EchoPlayer extends ChangeNotifier {
       // Unknown, not refused: the call may still land. The
       // pending target and the in-flight count stay alive
       // until the raw call settles; its settle handler
-      // then confirms or re-asserts the newest intent.
+      // then confirms or re-asserts the newest intent. The
+      // bound itself has passed, though: a stale landing
+      // from here must be evaluated, not early-returned
+      // past (re-review-6 MEDIUM-2).
+      _rateBoundPending.remove(callId);
       return false;
     } catch (_) {
+      _rateBoundPending.remove(callId);
       return false;
     }
+    _rateBoundPending.remove(callId);
     return !_disposed && intent == _rateIntent;
   }
 
@@ -2084,11 +2114,21 @@ class EchoPlayer extends ChangeNotifier {
           _adoptAwaitingOpen = false;
           _protectedSessionRate = null;
           _protectedAwaitingOpen = false;
-        } else if (intent == _userRateIntent &&
-            _protectedSessionRate != null) {
+        } else if (intent == _userRateIntent) {
           // A confirmed listener choice moves the protected
-          // desired rate with it while stale calls drain.
-          _protectedSessionRate = target;
+          // and adopt-pending desired rates with it while
+          // stale calls drain: the choice superseded the
+          // adopt, so the stale adopt landing must hold or
+          // re-assert the confirmed rate, never revert the
+          // label, the persisted choice, or the resume
+          // confirm to the adopt rate (re-review-6
+          // MEDIUM-1).
+          if (_protectedSessionRate != null) {
+            _protectedSessionRate = target;
+          }
+          if (_adoptPendingRate != null) {
+            _adoptPendingRate = target;
+          }
         }
         _persistConfirmedRate(target);
       } else if (_protectedSessionRate != null ||
@@ -2168,7 +2208,16 @@ class EchoPlayer extends ChangeNotifier {
       }
       return;
     }
-    if (_rateInFlight > 0) return;
+    if (_rateInFlight > 0 &&
+        _rateBoundPending.values.contains(_rateIntent)) {
+      // A call for the newest intent is still inside its
+      // bound and will land after this stale one or time
+      // out and evaluate it. Past that bound (the newest
+      // intent already timed out, or already settled while
+      // other stale calls drain) this landing is evaluated
+      // below instead of sounding stale without a bound.
+      return;
+    }
     final desired =
         _pendingRateTarget ??
         _protectedSessionRate ??
@@ -2184,6 +2233,12 @@ class EchoPlayer extends ChangeNotifier {
         // the open: not confirmation for the fresh stream,
         // which may reset the rate. Keep the rate pending
         // for the after-open confirm.
+        _pendingRateTarget = desired;
+      } else if (_rateInFlight > 0) {
+        // Landed on the desired rate, but other calls still
+        // drain past their bound: keep the desired rate
+        // pending so their stale landings are evaluated
+        // against it instead of winning silently.
         _pendingRateTarget = desired;
       } else {
         _pendingRateTarget = null;
@@ -2206,11 +2261,12 @@ class EchoPlayer extends ChangeNotifier {
       // stopped backend now can only be refused, and the
       // refusal must not revert the desired rate to this
       // stale one. The after-open confirm applies the
-      // desired rate over whatever landed here.
-      final pending =
-          _protectedSessionRate ?? _adoptPendingRate!;
-      _rate = pending;
-      _pendingRateTarget = pending;
+      // desired rate over whatever landed here. The held
+      // rate is that desired rate itself — a confirmed
+      // listener choice above all — never the superseded
+      // adopt rate it replaced (re-review-6 MEDIUM-1).
+      _rate = desired;
+      _pendingRateTarget = desired;
       notifyListeners();
       return;
     }
@@ -2223,7 +2279,10 @@ class EchoPlayer extends ChangeNotifier {
       // adopt-pending rate awaiting that open.
       _rate = desired;
       _pendingRateTarget =
-          _protectedSessionRate != null ? desired : null;
+          (_protectedSessionRate != null ||
+                  _adoptPendingRate != null)
+              ? desired
+              : null;
       if (_adoptPendingRate != null) _adoptAwaitingOpen = true;
       if (_protectedSessionRate != null) {
         _protectedAwaitingOpen = true;

@@ -1830,6 +1830,166 @@ void main() {
     });
   });
 
+
+  group('re-review-6 late landing regressions', () {
+    // MEDIUM-1: kids adopt 0.75x and the listener's 1.5x
+    // override both hang while playing at 1.0x; the user
+    // call times out into the honest pause. The user call
+    // then lands first and confirms + persists 1.5x for
+    // kids, and only afterwards does the stale adopt land.
+    // The R1 hold on that stale landing must keep the
+    // confirmed choice as the desired rate, not revert the
+    // label (and the resume confirm) to the adopt 0.75x.
+    test('X confirmed user landing before the stale adopt '
+        'keeps the confirmed rate through the hold and '
+        'resume, persisted once', () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(
+        rateStore: store,
+        playTimeout: const Duration(milliseconds: 60),
+      );
+      await player.playQueue([_track('a'), _track('b')], 0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      await player.seek(const Duration(seconds: 42));
+      store.identityValue = 'ownerA:kids';
+      final adoptGate = Completer<void>();
+      final userGate = Completer<void>();
+      backend.rateGates.addAll([adoptGate, userGate]);
+      final setting = player.setRate(1.5);
+      await settle(0);
+      expect(
+        backend.rateAttempts.sublist(
+          backend.rateAttempts.length - 2,
+        ),
+        [0.75, 1.5],
+      );
+      expect(player.rate, 1.5);
+      expect(await setting, isFalse);
+      await settle(0);
+      // Timeout over the unconfirmed adopt: honest pause,
+      // label is the listener's desired rate, position kept.
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.5);
+      expect(player.position, const Duration(seconds: 42));
+      expect(store.writes, isEmpty);
+      // The listener's call lands first: confirmed and
+      // persisted once for kids while the adopt still hangs.
+      userGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+      expect(store.writes, ['ownerA:kids=1.5']);
+      // The stale adopt lands last, held for the fresh open:
+      // it must not revert the confirmed choice.
+      adoptGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.5);
+      expect(player.position, const Duration(seconds: 42));
+      expect(store.writes, ['ownerA:kids=1.5']);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+      expect(backend.seeks.last, const Duration(seconds: 42));
+      expect(store.writes, ['ownerA:kids=1.5']);
+    });
+
+    // MEDIUM-2: an old 1.5x call hangs, the kids identity
+    // confirms its adopt 0.75x on the next track (adopt
+    // still pending while the stale call is in flight), and
+    // the listener's 1.25x hangs past its bound. At the
+    // bound the backend already sounds the adopt-pending
+    // rate, so no pause; but when the stale 1.5x then lands
+    // over it, the newest intent has already timed out and
+    // nothing is left to evaluate the landing. It must
+    // re-assert (or pause honestly), not early-return and
+    // sound 1.5x under a 1.25x label without a bound.
+    test('Y stale landing after the newest intent timed '
+        'out re-asserts the desired rate instead of '
+        'sounding stale without a bound', () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(
+        rateStore: store,
+        playTimeout: const Duration(milliseconds: 60),
+      );
+      await player.playQueue(
+        [_track('a'), _track('b'), _track('c')],
+        0,
+      );
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      final staleGate = Completer<void>();
+      backend.rateGates.add(staleGate);
+      final staleSetting = player.setRate(1.5);
+      await settle(0);
+      expect(backend.rateAttempts.last, 1.5);
+      store.identityValue = 'ownerA:kids';
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      await player.seek(const Duration(seconds: 42));
+      // setRate re-checks the identity first, so its adopt
+      // re-apply takes the first gate and lands 0.75x; the
+      // listener's own 1.25x call takes the second and hangs.
+      final readoptGate = Completer<void>();
+      final userGate = Completer<void>();
+      backend.rateGates.addAll([readoptGate, userGate]);
+      final setting = player.setRate(1.25);
+      await settle(0);
+      expect(backend.rateAttempts.last, 1.25);
+      expect(player.rate, 1.25);
+      readoptGate.complete();
+      await settle(0);
+      expect(backend.rates.last, 0.75);
+      expect(await setting, isFalse);
+      await settle(0);
+      // Bound reached sounding the adopt-pending rate: the
+      // skip is right here, label is the desired 1.25x.
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 0.75);
+      expect(player.position, const Duration(seconds: 42));
+      expect(store.writes, isEmpty);
+      // The stale 1.5x lands after that bound: re-evaluate
+      // the landing and re-assert the desired rate.
+      staleGate.complete();
+      expect(await staleSetting, isFalse);
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'b');
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(player.position, const Duration(seconds: 42));
+      expect(store.writes, ['ownerA:kids=1.25']);
+      // The timed-out listener call landing last confirms
+      // the same rate and persists nothing twice.
+      userGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(store.writes, ['ownerA:kids=1.25']);
+      await player.next();
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(store.writes, ['ownerA:kids=1.25']);
+    });
+  });
+
   group('EchoRateStore (Hive)', () {
     late Directory dir;
     String? identity;
