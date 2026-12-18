@@ -7253,6 +7253,32 @@ class AppLocalizationsFr extends AppLocalizations {
       'Certains téléchargements intelligents ont une taille inconnue (dossier personnalisé) ; les nouveaux sont en pause jusqu\'à connaître les tailles.';
 
   @override
+  String get smartBudget => 'Budget de stockage des téléchargements';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Tous les téléchargements : $used sur $budget ($remaining restants, les manuels comptent aussi)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Tous les téléchargements : $used (les manuels comptent aussi)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count de taille inconnue';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Budget atteint — téléchargements intelligents en pause. Supprimez vous-même ou augmentez le budget ; rien n\'est supprimé automatiquement. Les manuels fonctionnent toujours.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Certains téléchargements ont une taille inconnue ; les intelligents sont en pause jusqu\'à la connaître ou augmenter le budget. Les manuels fonctionnent toujours.';
+
+  @override
   String get smartLimitsNote =>
       'Fonctionne app ouverte. Les chapitres se téléchargent un par un au premier plan. Torrent et DASH suivent les mêmes limites que les téléchargements manuels.';
 

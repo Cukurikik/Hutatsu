@@ -29,7 +29,9 @@ int smartCapStepGb(int capBytes, int direction) {
 /// persistence and calls the service on every change.
 ///
 /// Honest labels: the pool figure is the smart pool only (manual downloads
-/// are not counted), unknown sizes are called out instead of shown as 0,
+/// are not counted there), while the budget figure counts ALL downloads
+/// (manual included) against the total-storage budget; unknown sizes are
+/// called out instead of shown as 0,
 /// and the Wi-Fi gate is described as a start gate. Sub-controls stay
 /// visible but disabled while the opt-in is off.
 class SmartDownloadSettingsSection extends StatelessWidget {
@@ -39,10 +41,13 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     required this.onChanged,
     this.poolBytes = 0,
     this.poolUnknownCount = 0,
+    this.budgetUsageBytes = 0,
+    this.budgetUnknownCount = 0,
     this.hold,
     this.tv = false,
     this.statusListenable,
     this.poolOf,
+    this.budgetOf,
     this.holdOf,
   });
 
@@ -50,6 +55,11 @@ class SmartDownloadSettingsSection extends StatelessWidget {
   final ValueChanged<SmartDownloadPrefs> onChanged;
   final int poolBytes;
   final int poolUnknownCount;
+
+  /// Known bytes of ALL downloads (manual + smart) and how many final
+  /// sizes are unknown, for the total-storage budget row.
+  final int budgetUsageBytes;
+  final int budgetUnknownCount;
   final SmartHoldReason? hold;
   final bool tv;
 
@@ -58,6 +68,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
   /// the snapshot the sheet/dialog opened with.
   final Listenable? statusListenable;
   final ({int poolBytes, int poolUnknownCount}) Function()? poolOf;
+  final ({int usageBytes, int unknownCount}) Function()? budgetOf;
   final SmartHoldReason? Function()? holdOf;
 
   @override
@@ -79,6 +90,29 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     final effectivePoolUnknown =
         livePool?.poolUnknownCount ?? poolUnknownCount;
     final effectiveHold = holdOf != null ? holdOf!() : hold;
+    final budgetGb =
+        prefs.clampedBudgetBytes ~/ SmartDownloadPrefs.bytesPerGb;
+    final liveBudget = budgetOf?.call();
+    final effectiveBudgetUsage = liveBudget?.usageBytes ?? budgetUsageBytes;
+    final effectiveBudgetUnknown =
+        liveBudget?.unknownCount ?? budgetUnknownCount;
+    final budgetRemaining = prefs.clampedBudgetBytes > effectiveBudgetUsage
+        ? prefs.clampedBudgetBytes - effectiveBudgetUsage
+        : 0;
+    var budgetLabel = prefs.clampedBudgetBytes > 0
+        ? l10n.smartBudgetUsage(
+            formatApproxBytes(effectiveBudgetUsage),
+            l10n.smartCapGb(budgetGb),
+            formatApproxBytes(budgetRemaining),
+          )
+        : l10n.smartBudgetUsageNoLimit(
+            formatApproxBytes(effectiveBudgetUsage),
+          );
+    if (effectiveBudgetUnknown > 0) {
+      budgetLabel =
+          '$budgetLabel \u00b7 '
+          '${l10n.smartBudgetUnknown(effectiveBudgetUnknown)}';
+    }
     final poolLabel = prefs.clampedCapBytes > 0
         ? l10n.smartPoolUsage(
             formatApproxBytes(effectivePoolBytes),
@@ -89,7 +123,11 @@ class SmartDownloadSettingsSection extends StatelessWidget {
       SmartHoldReason.waitingWifi => l10n.smartWaitingWifi,
       SmartHoldReason.storageFull => l10n.smartStorageFull,
       SmartHoldReason.unknownSize => l10n.smartUnknownSize,
-      _ => effectivePoolUnknown > 0 && prefs.clampedCapBytes > 0
+      SmartHoldReason.budgetExceeded => l10n.smartBudgetExceeded,
+      SmartHoldReason.budgetUnknownSize => l10n.smartBudgetUnknownSize,
+      _ => effectiveBudgetUnknown > 0 && prefs.clampedBudgetBytes > 0
+          ? l10n.smartBudgetUnknownSize
+          : effectivePoolUnknown > 0 && prefs.clampedCapBytes > 0
           ? l10n.smartUnknownSize
           : null,
     };
@@ -152,6 +190,34 @@ class SmartDownloadSettingsSection extends StatelessWidget {
                   prefs.copyWith(
                     capBytes:
                         smartCapStepGb(prefs.clampedCapBytes, 1) *
+                        SmartDownloadPrefs.bytesPerGb,
+                  ),
+                )
+              : null,
+        ),
+        _stepperRow(
+          context,
+          title:
+              '${l10n.smartBudget}: '
+              '${prefs.clampedBudgetBytes == 0 ? l10n.smartNoCap : l10n.smartCapGb(budgetGb)}',
+          subtitle: budgetLabel,
+          enabled: enabled,
+          minusKey: const ValueKey('smart-budget-minus'),
+          plusKey: const ValueKey('smart-budget-plus'),
+          onMinus: budgetGb > 0
+              ? () => onChanged(
+                  prefs.copyWith(
+                    budgetBytes:
+                        smartCapStepGb(prefs.clampedBudgetBytes, -1) *
+                        SmartDownloadPrefs.bytesPerGb,
+                  ),
+                )
+              : null,
+          onPlus: budgetGb < smartCapChoicesGb.last
+              ? () => onChanged(
+                  prefs.copyWith(
+                    budgetBytes:
+                        smartCapStepGb(prefs.clampedBudgetBytes, 1) *
                         SmartDownloadPrefs.bytesPerGb,
                   ),
                 )

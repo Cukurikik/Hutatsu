@@ -29,6 +29,19 @@ import '../models/episode.dart';
 ///   first, and stops as soon as the pool is at or under the cap. If the
 ///   pool stays over the cap, smart enqueueing stops with a label — nothing
 ///   is force-deleted and manual downloads stay allowed.
+/// * The download budget (v2) is a TOTAL-storage gate on top of the
+///   smart-pool cap: every done/active download counts toward it —
+///   manual, smart, any profile — because they all occupy the same
+///   disk. It only ever HOLDS new smart downloads; it never blocks a
+///   manual download the user asked for, and it never deletes
+///   anything by itself (eviction stays governed solely by the
+///   opt-in cap / delete-after-finished rules above). Unknown sizes
+///   fail safe: while any done/active item's final size is unknown,
+///   or one unknown-estimate item was already reserved this cycle,
+///   further smart downloads hold with an explicit reason instead of
+///   pretending the projection fits. At most one unknown-estimate
+///   item starts per cycle, and only while known usage is provably
+///   under the budget, so an unknown size can never stack up.
 /// * The Wi-Fi gate is a START gate: a download already running is not
 ///   killed when the network turns metered (the three engines have no
 ///   uniform pause). Unknown network = held, fail-safe.
@@ -62,6 +75,7 @@ class SmartDownloadPrefs {
     this.count = 3,
     this.wifiOnly = true,
     this.capBytes = 0,
+    this.budgetBytes = 0,
     this.deleteFinished = false,
   });
 
@@ -79,6 +93,13 @@ class SmartDownloadPrefs {
   /// This is NOT a disk cap and does not count manual downloads.
   final int capBytes;
 
+  /// Total download-storage budget in bytes. 0 = no budget (default).
+  /// Unlike [capBytes] this counts ALL downloads (manual + smart,
+  /// every profile, done + active); exceeding it only holds new
+  /// smart downloads — manual downloads are never blocked and no
+  /// file is ever deleted to satisfy the budget.
+  final int budgetBytes;
+
   /// Delete a smart item once it is inferred finished, without waiting
   /// for the cap. Separate toggle, default OFF. Pin/manual/other-profile
   /// protections still apply.
@@ -90,18 +111,21 @@ class SmartDownloadPrefs {
 
   int get clampedCount => count.clamp(0, countMax);
   int get clampedCapBytes => capBytes < 0 ? 0 : capBytes;
+  int get clampedBudgetBytes => budgetBytes < 0 ? 0 : budgetBytes;
 
   SmartDownloadPrefs copyWith({
     bool? enabled,
     int? count,
     bool? wifiOnly,
     int? capBytes,
+    int? budgetBytes,
     bool? deleteFinished,
   }) => SmartDownloadPrefs(
     enabled: enabled ?? this.enabled,
     count: count ?? this.count,
     wifiOnly: wifiOnly ?? this.wifiOnly,
     capBytes: capBytes ?? this.capBytes,
+    budgetBytes: budgetBytes ?? this.budgetBytes,
     deleteFinished: deleteFinished ?? this.deleteFinished,
   );
 }
@@ -118,6 +142,16 @@ enum SmartHoldReason {
   retryExhausted,
   unsupported,
   manualFirst,
+
+  /// Known total download usage already reaches the user's budget,
+  /// or this item's solid estimate would push the projection past
+  /// it. Manual downloads still work; nothing is auto-deleted.
+  budgetExceeded,
+
+  /// The budget projection cannot be proven: a done/active item's
+  /// final size is unknown, or an unknown-estimate item was already
+  /// reserved this cycle. Fail-safe hold, never counted as 0 bytes.
+  budgetUnknownSize,
 }
 
 /// Broad lifecycle bucket the planner reasons about. `finalizing` and
@@ -290,6 +324,9 @@ class SmartPlan {
     this.holds = const {},
     this.poolBytes = 0,
     this.poolUnknownCount = 0,
+    this.budgetUsageBytes = 0,
+    this.budgetUnknownCount = 0,
+    this.budgetExceeded = false,
     this.storageFull = false,
     this.waitingWifi = false,
   });
@@ -311,6 +348,20 @@ class SmartPlan {
 
   /// Done smart items whose size is unknown (SAF). Never counted as 0.
   final int poolUnknownCount;
+
+  /// Known bytes of ALL done/active downloads (manual + smart, every
+  /// profile) after this plan's legal evictions. This is the budget
+  /// projection base; unknown sizes are in [budgetUnknownCount],
+  /// never folded in as 0.
+  final int budgetUsageBytes;
+
+  /// Done/active items whose final size is unknown (see
+  /// [smartBudgetSizeUnknown]).
+  final int budgetUnknownCount;
+
+  /// A budget is set and known usage already reaches it, so no new
+  /// smart download can provably fit.
+  final bool budgetExceeded;
 
   /// Pool still over the cap after every legal eviction.
   final bool storageFull;
@@ -473,6 +524,35 @@ List<Episode> smartWindow(List<Episode> episodes, int startIndex, int count) {
   return out;
 }
 
+/// Is [item]'s FINAL size unprovable for the budget gate? A done
+/// item with no recorded size (SAF), an active item with no expected
+/// size, and an active chapter (its recorded bytes are only the
+/// pages fetched so far, so the final size is still unknown).
+/// Failed/canceled/unsupported items occupy no budget.
+bool smartBudgetSizeUnknown(SmartItem item) =>
+    (item.status == SmartItemStatus.done ||
+        item.status == SmartItemStatus.active) &&
+    (item.bytes <= 0 ||
+        (item.isChapter && item.status == SmartItemStatus.active));
+
+/// Total known download usage for the budget gate: every done/active
+/// item regardless of origin or profile (one shared disk), plus how
+/// many of them have an unknown final size. Recorded bytes of an
+/// active chapter count as usage-so-far AND as unknown-final.
+({int bytes, int unknownCount}) smartBudgetUsage(List<SmartItem> items) {
+  var bytes = 0;
+  var unknown = 0;
+  for (final i in items) {
+    if (i.status != SmartItemStatus.done &&
+        i.status != SmartItemStatus.active) {
+      continue;
+    }
+    if (i.bytes > 0) bytes += i.bytes;
+    if (smartBudgetSizeUnknown(i)) unknown++;
+  }
+  return (bytes: bytes, unknownCount: unknown);
+}
+
 /// Plans one smart-download cycle. Pure: same inputs, same plan.
 SmartPlan planSmartDownloads({
   required SmartDownloadPrefs prefs,
@@ -578,6 +658,22 @@ SmartPlan planSmartDownloads({
   }
   final storageFull = cap > 0 && remainingBytes > cap;
 
+  // ── Budget accounting (ALL downloads, after legal evictions) ─────────
+  // The budget itself never adds evictions: only the opt-in cap /
+  // delete-after-finished selection above may free space, and the
+  // projection credits exactly those planned evictions.
+  final budget = prefs.clampedBudgetBytes;
+  final usage = smartBudgetUsage(items);
+  var budgetUsageBytes = usage.bytes;
+  var budgetUnknownCount = usage.unknownCount;
+  for (final i in evict) {
+    if (i.bytes > 0) budgetUsageBytes -= i.bytes;
+    if (smartBudgetSizeUnknown(i)) budgetUnknownCount--;
+  }
+  if (budgetUsageBytes < 0) budgetUsageBytes = 0;
+  if (budgetUnknownCount < 0) budgetUnknownCount = 0;
+  final budgetExceeded = budget > 0 && budgetUsageBytes >= budget;
+
   // ── Enqueue selection ─────────────────────────────────────────────────
   final holds = <String, SmartHoldReason>{};
   final enqueue = <SmartEnqueue>[];
@@ -594,6 +690,8 @@ SmartPlan planSmartDownloads({
   });
 
   var reservedBytes = remainingBytes;
+  var budgetReservedBytes = budgetUsageBytes;
+  var budgetReservedUnknown = false;
   for (final show in orderedShows) {
     final anchor = show.anchor;
     if (anchor == null) {
@@ -645,7 +743,33 @@ SmartPlan planSmartDownloads({
         holds[show.showKey] = SmartHoldReason.storageFull;
         continue;
       }
-      if (estimate != null) reservedBytes += estimate;
+      if (budget > 0) {
+        if (budgetUnknownCount > 0 || budgetReservedUnknown) {
+          // Cannot prove the projection fits: an existing final size
+          // is unknown, or one unknown-estimate item is already
+          // reserved this cycle. Fail safe, explicit reason.
+          holds[show.showKey] = SmartHoldReason.budgetUnknownSize;
+          continue;
+        }
+        if (budgetReservedBytes >= budget ||
+            (estimate != null &&
+                estimate > 0 &&
+                budgetReservedBytes + estimate > budget)) {
+          // Projection would pass the budget; a smaller item from
+          // another show still gets evaluated. Exactly-at-budget fits.
+          holds[show.showKey] = SmartHoldReason.budgetExceeded;
+          continue;
+        }
+      }
+      if (estimate != null && estimate > 0) {
+        reservedBytes += estimate;
+        budgetReservedBytes += estimate;
+      } else if (budget > 0) {
+        // One unknown-estimate item may start while known usage is
+        // provably under the budget; everything after it this cycle
+        // holds as budgetUnknownSize until its size is known.
+        budgetReservedUnknown = true;
+      }
       enqueue.add(SmartEnqueue(show: show, episode: ep));
     }
   }
@@ -657,6 +781,9 @@ SmartPlan planSmartDownloads({
     holds: holds,
     poolBytes: poolBytes,
     poolUnknownCount: poolUnknown,
+    budgetUsageBytes: budgetUsageBytes,
+    budgetUnknownCount: budgetUnknownCount,
+    budgetExceeded: budgetExceeded,
     storageFull: storageFull,
     waitingWifi: wifiHeld && holds.values.contains(SmartHoldReason.waitingWifi),
   );

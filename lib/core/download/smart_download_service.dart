@@ -259,6 +259,19 @@ class SmartDownloadService extends ChangeNotifier {
     );
   }
 
+  /// Live total-budget snapshot for the settings label: known bytes
+  /// of ALL done/active downloads (manual + smart, every profile),
+  /// how many final sizes are unknown, and this profile's budget.
+  ({int usageBytes, int unknownCount, int budgetBytes})
+  get budgetSnapshot {
+    final usage = smartBudgetUsage(host.items());
+    return (
+      usageBytes: usage.bytes,
+      unknownCount: usage.unknownCount,
+      budgetBytes: _prefs().clampedBudgetBytes,
+    );
+  }
+
   int get _nowMs => _clock.now().millisecondsSinceEpoch;
 
   /// One planning cycle. Concurrent triggers collapse into the running
@@ -365,6 +378,10 @@ class SmartDownloadService extends ChangeNotifier {
         ? SmartHoldReason.waitingWifi
         : plan.storageFull
         ? SmartHoldReason.storageFull
+        : plan.budgetExceeded
+        ? SmartHoldReason.budgetExceeded
+        : prefs.clampedBudgetBytes > 0 && plan.budgetUnknownCount > 0
+        ? SmartHoldReason.budgetUnknownSize
         : null;
     notifyListeners();
 
@@ -460,6 +477,23 @@ class SmartDownloadService extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    // Budget gate before any provider fetch, re-read after eviction
+    // (an evicted unknown/over-budget item no longer blocks) and
+    // against the CURRENT prefs, so lowering the budget mid-cycle
+    // holds the very next start. The budget never deletes anything
+    // and never blocks manual downloads — it only holds smart ones.
+    final budget = _prefs().clampedBudgetBytes;
+    if (budget > 0) {
+      final usage = smartBudgetUsage(host.items());
+      if (usage.unknownCount > 0 || usage.bytes >= budget) {
+        _lastHold = usage.unknownCount > 0
+            ? SmartHoldReason.budgetUnknownSize
+            : SmartHoldReason.budgetExceeded;
+        if (!suppressRetryTimer) _scheduleRetryTimer(profile);
+        notifyListeners();
+        return; // engine-change trigger replans when usage drops
+      }
+    }
     if (host.manualQueued) {
       _lastHold = SmartHoldReason.manualFirst;
       if (!suppressRetryTimer) _scheduleRetryTimer(profile);
@@ -488,6 +522,14 @@ class SmartDownloadService extends ChangeNotifier {
         ? SmartHoldReason.waitingWifi
         : enqueuePlan.storageFull
         ? SmartHoldReason.storageFull
+        : enqueuePlan.holds.values.contains(
+            SmartHoldReason.budgetExceeded,
+          )
+        ? SmartHoldReason.budgetExceeded
+        : enqueuePlan.holds.values.contains(
+            SmartHoldReason.budgetUnknownSize,
+          )
+        ? SmartHoldReason.budgetUnknownSize
         : enqueuePlan.holds.values.contains(SmartHoldReason.unknownSize)
         ? SmartHoldReason.unknownSize
         : null;
@@ -636,9 +678,26 @@ class SmartDownloadService extends ChangeNotifier {
   void handleEngineChange() {
     var replan = false;
     final profile = _profileId();
-    for (final item in host.items()) {
+    final items = host.items();
+    // A budget hold depends on EVERY download (manual included):
+    // any item finishing/failing or being deleted can free or
+    // reveal budget room, so it replans. Progress-only notifies
+    // (same status) do not.
+    final budgetHeld =
+        _lastHold == SmartHoldReason.budgetExceeded ||
+        _lastHold == SmartHoldReason.budgetUnknownSize;
+    final currentIds = {for (final i in items) i.id};
+    if (budgetHeld &&
+        _prevStatus.keys.any((id) => !currentIds.contains(id))) {
+      replan = true; // something was deleted: usage may have dropped
+    }
+    _prevStatus.removeWhere((id, _) => !currentIds.contains(id));
+    for (final item in items) {
       final prev = _prevStatus[item.id];
       _prevStatus[item.id] = item.status;
+      if (budgetHeld && prev != null && prev != item.status) {
+        replan = true; // manual/other-profile transitions count too
+      }
       if (item.origin != DownloadOrigin.smart) continue;
       // Another profile's bookkeeping is not this profile's to change:
       // its failures are recorded when that profile is active.

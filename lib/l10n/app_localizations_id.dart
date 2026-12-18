@@ -7227,6 +7227,32 @@ class AppLocalizationsId extends AppLocalizations {
       'Sebagian unduhan pintar ukurannya belum diketahui (folder khusus), jadi unduhan pintar baru ditahan sampai ukurannya diketahui.';
 
   @override
+  String get smartBudget => 'Budget penyimpanan unduhan';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Semua unduhan: $used dari $budget (sisa $remaining, unduhan manual ikut dihitung)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Semua unduhan: $used (unduhan manual ikut dihitung)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count ukurannya belum diketahui';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Budget unduhan tercapai — unduhan pintar ditahan. Hapus sendiri atau naikkan budget; tidak ada yang dihapus otomatis. Unduhan manual tetap bisa.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Sebagian unduhan ukurannya belum diketahui, jadi unduhan pintar ditahan sampai ukurannya diketahui atau budget dinaikkan. Unduhan manual tetap bisa.';
+
+  @override
   String get smartLimitsNote =>
       'Berjalan saat aplikasi terbuka. Chapter diunduh satu per satu di latar depan. Sumber torrent dan DASH mengikuti batas yang sama seperti unduhan manual.';
 

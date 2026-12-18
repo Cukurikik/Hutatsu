@@ -7195,6 +7195,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known.';
 
   @override
+  String get smartBudget => 'Download storage budget';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'All downloads: $used of $budget ($remaining left, manual downloads count too)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'All downloads: $used (manual downloads count too)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count with unknown size';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Download budget reached — smart downloads are held. Delete something yourself or raise the budget; nothing is deleted automatically. Manual downloads still work.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is raised. Manual downloads still work.';
+
+  @override
   String get smartLimitsNote =>
       'Runs while the app is open. Chapters download one at a time in the foreground. Torrent and DASH sources follow the same limits as manual downloads.';
 

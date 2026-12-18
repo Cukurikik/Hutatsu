@@ -825,6 +825,8 @@ class _TvSmartDownloadsDialogState extends State<_TvSmartDownloadsDialog> {
             tv: true,
             poolBytes: service?.poolSnapshot.poolBytes ?? 0,
             poolUnknownCount: service?.poolSnapshot.poolUnknownCount ?? 0,
+            budgetUsageBytes: service?.budgetSnapshot.usageBytes ?? 0,
+            budgetUnknownCount: service?.budgetSnapshot.unknownCount ?? 0,
             hold: service?.lastHold,
             statusListenable: service,
             poolOf: service == null
@@ -834,6 +836,15 @@ class _TvSmartDownloadsDialogState extends State<_TvSmartDownloadsDialog> {
                     return (
                       poolBytes: s.poolBytes,
                       poolUnknownCount: s.poolUnknownCount,
+                    );
+                  },
+            budgetOf: service == null
+                ? null
+                : () {
+                    final s = service.budgetSnapshot;
+                    return (
+                      usageBytes: s.usageBytes,
+                      unknownCount: s.unknownCount,
                     );
                   },
             holdOf: service == null ? null : () => service.lastHold,

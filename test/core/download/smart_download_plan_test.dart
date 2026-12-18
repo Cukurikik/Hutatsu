@@ -540,6 +540,124 @@ void main() {
     });
   });
 
+  group('budget storage gate (v2)', () {
+    test('B1 budget counts manual, other-profile and active downloads', () {
+      final items = [
+        item(id: 'm', origin: DownloadOrigin.manual, profileId: null,
+            bytes: 600, number: 1),
+        item(id: 'o', profileId: 'kid', bytes: 300, number: 2),
+        item(id: 'a', origin: DownloadOrigin.manual, profileId: null,
+            status: SmartItemStatus.active, bytes: 100, number: 3),
+      ];
+      final full = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1000),
+        items: items,
+        shows: [show(estimates: {'e6.0': 1})],
+      );
+      expect(full.budgetUsageBytes, 1000);
+      expect(full.budgetExceeded, isTrue);
+      expect(full.enqueue, isEmpty);
+      expect(full.evict, isEmpty);
+      expect(full.holds.values, contains(SmartHoldReason.budgetExceeded));
+      // Exactly-at-budget fits; the next item would pass it and holds.
+      final fits = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1100),
+        items: items,
+        shows: [show(estimates: {'e6.0': 100, 'e7.0': 100})],
+      );
+      expect(numbers(fits), [6]);
+      expect(fits.holds.values, contains(SmartHoldReason.budgetExceeded));
+    });
+
+    test('B2 unknown done size fails safe only while a budget is set', () {
+      final unknown = item(
+          id: 'u', origin: DownloadOrigin.manual, profileId: null,
+          bytes: 0, number: 1);
+      final held = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1000),
+        items: [unknown],
+      );
+      expect(held.enqueue, isEmpty);
+      expect(held.budgetUnknownCount, 1);
+      expect(
+          held.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+      expect(numbers(plan(items: [unknown])), [6, 7, 8]);
+    });
+
+    test('B3 one unknown-estimate item starts, the rest hold', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1000),
+        items: [
+          item(id: 'm', origin: DownloadOrigin.manual, profileId: null,
+              bytes: 100, number: 1),
+        ],
+      );
+      expect(numbers(p), [6]);
+      expect(p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+    });
+
+    test('B4 active chapter partial bytes are unknown-final', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 1000),
+        items: [
+          item(id: 'c', origin: DownloadOrigin.manual, profileId: null,
+              isChapter: true, status: SmartItemStatus.active,
+              bytes: 50, number: 1),
+        ],
+        shows: [show(estimates: {'e6.0': 10})],
+      );
+      expect(p.budgetUsageBytes, 50);
+      expect(p.budgetUnknownCount, 1);
+      expect(p.enqueue, isEmpty);
+      expect(p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+    });
+
+    test('B5 budget alone never evicts, even finished smart items', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100),
+        items: [item(id: 'done', bytes: 500, number: 4)],
+      );
+      expect(p.evict, isEmpty);
+      expect(p.enqueue, isEmpty);
+      expect(p.holds.values, contains(SmartHoldReason.budgetExceeded));
+    });
+
+    test('B6 legal opt-in eviction frees budget room in projection', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 100,
+            deleteFinished: true),
+        items: [item(id: 'done', bytes: 500, number: 4)],
+        shows: [show(estimates: {'e6.0': 50})],
+      );
+      expect(p.evict.map((i) => i.id), ['done']);
+      expect(p.budgetUsageBytes, 0);
+      expect(numbers(p), [6]);
+    });
+
+    test('B7 failed and canceled items occupy no budget', () {
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 100),
+        items: [
+          item(id: 'f', status: SmartItemStatus.failed, bytes: 9999,
+              number: 1),
+          item(id: 'x', status: SmartItemStatus.canceled, bytes: 9999,
+              number: 2),
+        ],
+        shows: [show(estimates: {'e6.0': 50})],
+      );
+      expect(p.budgetUsageBytes, 0);
+      expect(numbers(p), [6]);
+    });
+  });
+
   group('priority, retry, opt-in, idempotent, profile', () {
     test('P1 most recently progressed show enqueues first', () {
       final p = plan(

@@ -454,6 +454,42 @@ void main() {
     expect(host.store['c']!.nextRetryAtMs, isNull);
   });
 
+  test('budget reached by manual downloads holds smart before fetch',
+      () async {
+    prefs = const SmartDownloadPrefs(enabled: true, count: 3,
+        budgetBytes: 100);
+    host.store['m'] = testItem(
+        id: 'm', origin: DownloadOrigin.manual, profileId: null,
+        bytes: 150, number: 1);
+    await service.runOnce();
+    expect(host.showsCalls, 0);
+    expect(host.enqueuedVideo, isEmpty);
+    expect(host.evicted, isEmpty);
+    expect(service.lastHold, SmartHoldReason.budgetExceeded);
+    expect(service.budgetSnapshot.usageBytes, 150);
+    expect(service.budgetSnapshot.budgetBytes, 100);
+  });
+
+  test('budget unknown size holds, deleting it replans via engine change',
+      () async {
+    prefs = const SmartDownloadPrefs(enabled: true, count: 3,
+        budgetBytes: 1000);
+    host.store['m'] = testItem(
+        id: 'm', origin: DownloadOrigin.manual, profileId: null,
+        bytes: 0, number: 1);
+    await service.runOnce();
+    expect(host.showsCalls, 0);
+    expect(host.enqueuedVideo, isEmpty);
+    expect(service.lastHold, SmartHoldReason.budgetUnknownSize);
+    service.handleEngineChange(); // observe the manual item
+    host.store.remove('m'); // user deletes it themselves
+    service.handleEngineChange();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    // One unknown-estimate item starts; the rest hold this cycle.
+    expect(host.enqueuedVideo, ['e6.0']);
+  });
+
   test('manual queued goes first: smart dispatch waits', () async {
     host.manual = true;
     await service.runOnce();
@@ -779,6 +815,7 @@ void main() {
       expect(p.smart.wifiOnly, isTrue);
       expect(p.smart.count, 3);
       expect(p.smart.capBytes, 0);
+      expect(p.smart.budgetBytes, 0);
       expect(p.smart.deleteFinished, isFalse);
     });
 
@@ -808,10 +845,16 @@ void main() {
     test('count and cap clamp on write', () async {
       final p = DownloadPrefs();
       await p.setSmart(
-        const SmartDownloadPrefs(enabled: true, count: 99, capBytes: -5),
+        const SmartDownloadPrefs(
+            enabled: true, count: 99, capBytes: -5, budgetBytes: -7),
       );
       expect(p.smart.count, SmartDownloadPrefs.countMax);
       expect(p.smart.capBytes, 0);
+      expect(p.smart.budgetBytes, 0);
+      await p.setSmart(
+        const SmartDownloadPrefs(enabled: true, budgetBytes: 5 << 30),
+      );
+      expect(p.smart.budgetBytes, 5 << 30);
     });
   });
 

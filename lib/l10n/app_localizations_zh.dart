@@ -7023,6 +7023,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get smartUnknownSize => '部分智能下载大小未知（自定义文件夹），在大小确定前暂停新的智能下载。';
 
   @override
+  String get smartBudget => '下载存储预算';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return '全部下载：$used / $budget（剩余 $remaining，手动下载也计入）';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return '全部下载：$used（手动下载也计入）';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count 个大小未知';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      '已达到下载预算——智能下载已暂停。请自行删除或提高预算；不会自动删除任何文件。手动下载仍可使用。';
+
+  @override
+  String get smartBudgetUnknownSize => '部分下载大小未知，在大小确定或提高预算前智能下载暂停。手动下载仍可使用。';
+
+  @override
   String get smartLimitsNote => '应用打开时运行。章节在前台逐个下载。Torrent 和 DASH 与手动下载遵循相同限制。';
 
   @override
@@ -13343,6 +13368,31 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get smartUnknownSize => '部分智慧下載大小未知（自訂資料夾），在大小確定前暫停新的智慧下載。';
+
+  @override
+  String get smartBudget => '下載儲存預算';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return '全部下載：$used / $budget（剩餘 $remaining，手動下載也計入）';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return '全部下載：$used（手動下載也計入）';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count 個大小未知';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      '已達到下載預算——智慧下載已暫停。請自行刪除或提高預算；不會自動刪除任何檔案。手動下載仍可使用。';
+
+  @override
+  String get smartBudgetUnknownSize => '部分下載大小未知，在大小確定或提高預算前智慧下載暫停。手動下載仍可使用。';
 
   @override
   String get smartLimitsNote =>

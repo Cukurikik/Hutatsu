@@ -123,6 +123,12 @@ class DownloadPrefs {
       capBytes: (_box.get(_smartKey('capBytes')) as int? ?? 0) < 0
           ? 0
           : (_box.get(_smartKey('capBytes')) as int? ?? 0),
+      // Total-storage budget (v2): per profile like the other smart
+      // rules, 0 = no budget. Usage counts every download on the
+      // device; the budget only holds this profile's smart starts.
+      budgetBytes: (_box.get(_smartKey('budgetBytes')) as int? ?? 0) < 0
+          ? 0
+          : (_box.get(_smartKey('budgetBytes')) as int? ?? 0),
       deleteFinished:
           _box.get(_smartKey('deleteFinished'), defaultValue: false) as bool,
     );
@@ -170,6 +176,7 @@ class DownloadPrefs {
     );
     await _box.put(_smartKey('wifiOnly'), value.wifiOnly);
     await _box.put(_smartKey('capBytes'), value.clampedCapBytes);
+    await _box.put(_smartKey('budgetBytes'), value.clampedBudgetBytes);
     await _box.put(_smartKey('deleteFinished'), value.deleteFinished);
   }
 }

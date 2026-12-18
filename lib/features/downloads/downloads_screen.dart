@@ -364,6 +364,14 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                             .poolSnapshot
                             .poolUnknownCount
                       : 0,
+                  budgetUsageBytes: sl.isRegistered<SmartDownloadService>()
+                      ? sl<SmartDownloadService>().budgetSnapshot.usageBytes
+                      : 0,
+                  budgetUnknownCount: sl.isRegistered<SmartDownloadService>()
+                      ? sl<SmartDownloadService>()
+                            .budgetSnapshot
+                            .unknownCount
+                      : 0,
                   hold: sl.isRegistered<SmartDownloadService>()
                       ? sl<SmartDownloadService>().lastHold
                       : null,
@@ -376,6 +384,16 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                           return (
                             poolBytes: s.poolBytes,
                             poolUnknownCount: s.poolUnknownCount,
+                          );
+                        }
+                      : null,
+                  budgetOf: sl.isRegistered<SmartDownloadService>()
+                      ? () {
+                          final s =
+                              sl<SmartDownloadService>().budgetSnapshot;
+                          return (
+                            usageBytes: s.usageBytes,
+                            unknownCount: s.unknownCount,
                           );
                         }
                       : null,

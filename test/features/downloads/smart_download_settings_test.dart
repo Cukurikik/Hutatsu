@@ -12,6 +12,8 @@ Widget harness({
   SmartHoldReason? hold,
   int poolBytes = 0,
   int poolUnknownCount = 0,
+  int budgetUsageBytes = 0,
+  int budgetUnknownCount = 0,
   bool tv = false,
   Locale locale = const Locale('en'),
   Listenable? statusListenable,
@@ -35,6 +37,8 @@ Widget harness({
           hold: hold,
           poolBytes: poolBytes,
           poolUnknownCount: poolUnknownCount,
+          budgetUsageBytes: budgetUsageBytes,
+          budgetUnknownCount: budgetUnknownCount,
           tv: tv,
           statusListenable: statusListenable,
           poolOf: poolOf,
@@ -64,7 +68,8 @@ void main() {
     expect(plus.onPressed, isNull);
     // Defaults are shown, not hidden: next 3, no limit (never "0 GB").
     expect(find.text('Keep next 3'), findsOneWidget);
-    expect(find.textContaining('No limit'), findsOneWidget);
+    // Both the smart-pool cap and the total budget default to no limit.
+    expect(find.textContaining('No limit'), findsNWidgets(2));
     expect(find.textContaining('0 GB'), findsNothing);
   });
 
@@ -280,6 +285,41 @@ void main() {
     notifier.value++;
     await tester.pumpAndSettle();
     expect(find.text('Waiting for Wi-Fi'), findsOneWidget);
+  });
+
+  testWidgets('budget row shows total usage, remaining and unknown count',
+      (tester) async {
+    var prefs = const SmartDownloadPrefs(
+      enabled: true,
+      budgetBytes: 5 << 30,
+    );
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => harness(
+          prefs: prefs,
+          budgetUsageBytes: 2 << 30,
+          budgetUnknownCount: 1,
+          hold: SmartHoldReason.budgetExceeded,
+          onChanged: (v) => setState(() => prefs = v),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Download storage budget: 5 GB'),
+        findsOneWidget);
+    expect(find.textContaining('All downloads:'), findsOneWidget);
+    expect(find.textContaining('manual downloads count too'),
+        findsOneWidget);
+    expect(find.textContaining('1 with unknown size'), findsOneWidget);
+    expect(find.textContaining('Download budget reached'), findsOneWidget);
+    expect(find.textContaining('nothing is deleted automatically'),
+        findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('smart-budget-plus')));
+    await tester.pumpAndSettle();
+    expect(prefs.budgetBytes, 10 << 30);
+    await tester.tap(find.byKey(const ValueKey('smart-budget-minus')));
+    await tester.pumpAndSettle();
+    expect(prefs.budgetBytes, 5 << 30);
   });
 
   test('cap step choices never include a literal 0 GB label path', () {

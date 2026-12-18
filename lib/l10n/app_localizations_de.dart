@@ -7253,6 +7253,32 @@ class AppLocalizationsDe extends AppLocalizations {
       'Einige intelligente Downloads haben unbekannte Größe (eigener Ordner); neue pausieren, bis Größen bekannt sind.';
 
   @override
+  String get smartBudget => 'Download-Speicherbudget';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Alle Downloads: $used von $budget ($remaining frei, manuelle zählen mit)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Alle Downloads: $used (manuelle zählen mit)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count mit unbekannter Größe';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'Download-Budget erreicht — intelligente Downloads pausieren. Lösche selbst etwas oder erhöhe das Budget; nichts wird automatisch gelöscht. Manuelle Downloads gehen weiter.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Einige Downloads haben unbekannte Größe; intelligente pausieren, bis Größen bekannt sind oder das Budget steigt. Manuelle gehen weiter.';
+
+  @override
   String get smartLimitsNote =>
       'Läuft, solange die App offen ist. Kapitel laden einzeln im Vordergrund. Torrent- und DASH-Quellen folgen denselben Grenzen wie manuelle Downloads.';
 

@@ -12472,6 +12472,42 @@ abstract class AppLocalizations {
   /// **'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known.'**
   String get smartUnknownSize;
 
+  /// No description provided for @smartBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Download storage budget'**
+  String get smartBudget;
+
+  /// No description provided for @smartBudgetUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'All downloads: {used} of {budget} ({remaining} left, manual downloads count too)'**
+  String smartBudgetUsage(String used, String budget, String remaining);
+
+  /// No description provided for @smartBudgetUsageNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'All downloads: {used} (manual downloads count too)'**
+  String smartBudgetUsageNoLimit(String used);
+
+  /// No description provided for @smartBudgetUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} with unknown size'**
+  String smartBudgetUnknown(int count);
+
+  /// No description provided for @smartBudgetExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Download budget reached — smart downloads are held. Delete something yourself or raise the budget; nothing is deleted automatically. Manual downloads still work.'**
+  String get smartBudgetExceeded;
+
+  /// No description provided for @smartBudgetUnknownSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is raised. Manual downloads still work.'**
+  String get smartBudgetUnknownSize;
+
   /// No description provided for @smartLimitsNote.
   ///
   /// In en, this message translates to:

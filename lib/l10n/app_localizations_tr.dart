@@ -7220,6 +7220,32 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bazı akıllı indirmelerin boyutu bilinmiyor (özel klasör); boyutlar bilinene kadar yenileri bekletilir.';
 
   @override
+  String get smartBudget => 'İndirme depolama bütçesi';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'Tüm indirmeler: $budget içinde $used ($remaining kaldı, manuel de sayılır)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'Tüm indirmeler: $used (manuel de sayılır)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count tanesinin boyutu bilinmiyor';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'İndirme bütçesine ulaşıldı — akıllı indirmeler bekletiliyor. Kendin bir şey sil veya bütçeyi artır; hiçbir şey otomatik silinmez. Manuel indirmeler çalışır.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'Bazı indirmelerin boyutu bilinmiyor; boyutlar bilinene veya bütçe artana kadar akıllılar bekletilir. Manuel indirmeler çalışır.';
+
+  @override
   String get smartLimitsNote =>
       'Uygulama açıkken çalışır. Kısımlar ön planda tek tek indirilir. Torrent ve DASH, manuel indirmelerle aynı sınırlara tabidir.';
 

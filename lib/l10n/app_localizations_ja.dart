@@ -7084,6 +7084,32 @@ class AppLocalizationsJa extends AppLocalizations {
       '一部のスマートダウンロードはサイズ不明（カスタムフォルダ）のため、サイズが分かるまで新規は一時停止します。';
 
   @override
+  String get smartBudget => 'ダウンロード容量の上限';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return '全ダウンロード：$used / $budget（残り $remaining、手動も含む）';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return '全ダウンロード：$used（手動も含む）';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return 'サイズ不明 $count 件';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      '容量の上限に達しました。スマートダウンロードは保留中です。自分で削除するか上限を上げてください。自動削除はしません。手動ダウンロードは可能です。';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'サイズ不明のダウンロードがあるため、サイズが分かるか上限を上げるまでスマートダウンロードは保留中です。手動ダウンロードは可能です。';
+
+  @override
   String get smartLimitsNote =>
       'アプリを開いている間動作します。チャプターはフォアグラウンドで1つずつダウンロードします。TorrentとDASHは手動ダウンロードと同じ制限に従います。';
 

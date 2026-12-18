@@ -7275,6 +7275,32 @@ class AppLocalizationsAr extends AppLocalizations {
       'بعض التنزيلات الذكية حجمها غير معروف (مجلد مخصص)، لذا تتوقف الجديدة حتى تُعرف الأحجام.';
 
   @override
+  String get smartBudget => 'ميزانية تخزين التنزيلات';
+
+  @override
+  String smartBudgetUsage(String used, String budget, String remaining) {
+    return 'كل التنزيلات: $used من $budget (المتبقي $remaining، وتُحسب اليدوية أيضًا)';
+  }
+
+  @override
+  String smartBudgetUsageNoLimit(String used) {
+    return 'كل التنزيلات: $used (تُحسب اليدوية أيضًا)';
+  }
+
+  @override
+  String smartBudgetUnknown(int count) {
+    return '$count بحجم غير معروف';
+  }
+
+  @override
+  String get smartBudgetExceeded =>
+      'تم بلوغ ميزانية التنزيلات — التنزيلات الذكية متوقفة. احذف شيئًا بنفسك أو ارفع الميزانية؛ لا يُحذف شيء تلقائيًا. اليدوية ما تزال تعمل.';
+
+  @override
+  String get smartBudgetUnknownSize =>
+      'بعض التنزيلات حجمها غير معروف، لذا تتوقف الذكية حتى تُعرف الأحجام أو تُرفع الميزانية. اليدوية ما تزال تعمل.';
+
+  @override
   String get smartLimitsNote =>
       'يعمل أثناء فتح التطبيق. تُنزَّل الفصول واحدًا تلو الآخر في المقدمة. يخضع التورنت وDASH لنفس حدود التنزيلات اليدوية.';
 
