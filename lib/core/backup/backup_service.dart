@@ -208,6 +208,7 @@ class BackupService {
       if (_stremio == null || envelope is! Map) {
         throw const BackupFormatException(
           'This build cannot restore the addon backup.',
+          code: BackupFormatException.addonUnsupported,
         );
       }
       restoreAddons = _stremio().guardedRestore();

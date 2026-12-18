@@ -9525,4 +9525,159 @@ class AppLocalizationsAr extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'لا توجد حلقة مفحوصة معروفة بترجمة $language بعد';
   }
+
+  @override
+  String get backupKidsClosed =>
+      'تصدير النسخة الاحتياطية واستعادتها مغلقان في ملف الأطفال.';
+
+  @override
+  String get backupIncognitoClosed =>
+      'أوقف وضع التصفح الخفي لتصدير نسخة احتياطية أو استعادتها.';
+
+  @override
+  String get backupProfileStillLoading =>
+      'ما زال ملفك الشخصي يُحمَّل. حاول مرة أخرى بعد لحظة.';
+
+  @override
+  String get backupWrongPasswordOrChanged =>
+      'كلمة المرور خاطئة، أو تم تغيير ملف النسخة الاحتياطية. لم يتم استعادة أي شيء.';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored =>
+      'البصمة غير متطابقة. لم يتم استعادة أي شيء.';
+
+  @override
+  String get backupContainsCredentialFieldsRefused =>
+      'تحتوي النسخة الاحتياطية على حقول بيانات اعتماد وتم رفضها.';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed =>
+      'تعذّر استخدام تلك النسخة الاحتياطية المشفرة. لم يتغيّر أي شيء.';
+
+  @override
+  String get encryptedBackupSavedTitle => 'تم حفظ النسخة الاحتياطية المشفرة';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      'احتفظ ببصمة SHA-256 هذه مع الملف. ستطلب الاستعادة كتابتها تمامًا كما هي.';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم استبعاد $count حقل بيانات اعتماد من النسخة الاحتياطية.',
+      many: 'تم استبعاد $count حقل بيانات اعتماد من النسخة الاحتياطية.',
+      few: 'تم استبعاد $count حقول بيانات اعتماد من النسخة الاحتياطية.',
+      two: 'تم استبعاد حقلا بيانات اعتماد من النسخة الاحتياطية.',
+      one: 'تم استبعاد حقل بيانات اعتماد واحد من النسخة الاحتياطية.',
+      zero: 'تم استبعاد $count حقل بيانات اعتماد من النسخة الاحتياطية.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged =>
+      'تعذّر حفظ النسخة الاحتياطية. بياناتك الحالية لم تتغيّر.';
+
+  @override
+  String get saveLegacyPlaintextTitle => 'حفظ نسخة احتياطية قديمة بنص عادي؟';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      'هذا الملف غير مشفر: أي شخص يحصل عليه يمكنه قراءة مصادرك وقائمتك وإعداداتك. استخدم النسخة الاحتياطية المشفرة ما لم تحتج إلى الصيغة القديمة.';
+
+  @override
+  String get savePlaintextLabel => 'حفظ بنص عادي';
+
+  @override
+  String get restoreLegacyPlaintextTitle =>
+      'استعادة نسخة احتياطية قديمة بنص عادي؟';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      'هذا ملف نسخة احتياطية قديم غير مشفر. لا تستعده إلا إذا أنشأته بنفسك وتثق بمصدره.';
+
+  @override
+  String get restoreLabel => 'استعادة';
+
+  @override
+  String get createBackupSection => 'إنشاء نسخة احتياطية';
+
+  @override
+  String get saveEncryptedBackupFile => 'حفظ ملف نسخة احتياطية مشفرة';
+
+  @override
+  String get saveEncryptedBackupSubtitle =>
+      'ملف محمي بكلمة مرور مع بصمة SHA-256 للتحقق عند الاستعادة';
+
+  @override
+  String get saveLegacyPlaintextFile => 'حفظ ملف قديم بنص عادي';
+
+  @override
+  String get saveLegacyPlaintextSubtitle =>
+      'صيغة قديمة غير مشفرة — أي شخص لديه الملف يمكنه قراءته';
+
+  @override
+  String get restoreBackupSection => 'استعادة نسخة احتياطية';
+
+  @override
+  String get passwordsDoNotMatch => 'كلمتا المرور غير متطابقتين.';
+
+  @override
+  String get encryptedBackupPasswordTitle =>
+      'كلمة مرور النسخة الاحتياطية المشفرة';
+
+  @override
+  String get unlockEncryptedBackupTitle => 'فتح النسخة الاحتياطية المشفرة';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      'تشفّر كلمة المرور هذه ملف النسخة الاحتياطية بالكامل. لا يخزّنها Hutatsu ولا يمكنه استعادتها — وبدونها لا يمكن استعادة النسخة الاحتياطية.';
+
+  @override
+  String get unlockEncryptedBackupBody =>
+      'أدخل كلمة المرور المستخدمة عند حفظ هذه النسخة الاحتياطية المشفرة. لم يتم استعادة أي شيء بعد.';
+
+  @override
+  String get confirmPasswordLabel => 'تأكيد كلمة المرور';
+
+  @override
+  String get backupPinMismatchError =>
+      'هذا لا يطابق بصمة النسخة الاحتياطية. لم يتم استعادة أي شيء.';
+
+  @override
+  String get backupPinFieldLabel => 'اكتب بصمة SHA-256 للتطبيق';
+
+  @override
+  String get confirmEncryptedBackupTitle => 'تأكيد النسخة الاحتياطية المشفرة';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      'تم فك تشفير النسخة الاحتياطية لكن لم يتم تطبيقها. قارن بصمة SHA-256 هذه بالبصمة التي ظهرت عند إنشاء النسخة الاحتياطية، ثم اكتبها تمامًا كما هي للاستعادة.';
+
+  @override
+  String get protectAddonBackupTitle => 'حماية نسخة الإضافات الاحتياطية';
+
+  @override
+  String get unlockAddonBackupTitle => 'فتح نسخة الإضافات الاحتياطية';
+
+  @override
+  String get protectAddonBackupBody =>
+      'قد تحتوي عناوين URL للإضافات على رموز حساب خاصة. احتفظ بكلمة المرور هذه لاستعادتها على جهاز آخر.';
+
+  @override
+  String get unlockAddonBackupBody =>
+      'أدخل كلمة المرور المستخدمة عند حفظ هذه النسخة الاحتياطية.';
+
+  @override
+  String get backupFormatNotHutatsu => 'هذه ليست نسخة احتياطية من Hutatsu.';
+
+  @override
+  String get backupFormatNewerVersion =>
+      'تم إنشاؤها بواسطة إصدار أحدث من Hutatsu.';
+
+  @override
+  String get backupFormatAddonUnsupported =>
+      'لا يمكن لهذا الإصدار استعادة نسخة الإضافات الاحتياطية.';
 }

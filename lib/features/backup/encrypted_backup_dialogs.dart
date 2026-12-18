@@ -32,7 +32,7 @@ class _EncryptedBackupPasswordDialogState
     final error = bytes < 8 || bytes > 1024 || password.trim().isEmpty
         ? context.l10n.passwordMustBeAtLeast8Characters
         : widget.confirm && password != _confirmation.text
-        ? 'Passwords do not match.'
+        ? context.l10n.passwordsDoNotMatch
         : null;
     if (error != null) {
       setState(() => _error = error);
@@ -71,24 +71,21 @@ class _EncryptedBackupPasswordDialogState
   @override
   Widget build(BuildContext context) => TvAlertDialog(
     title: widget.confirm
-        ? 'Encrypted backup password'
-        : 'Unlock encrypted backup',
+        ? context.l10n.encryptedBackupPasswordTitle
+        : context.l10n.unlockEncryptedBackupTitle,
     body: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           widget.confirm
-              ? 'This password encrypts the whole backup file. Hutatsu '
-                    'cannot recover it — without it the backup cannot '
-                    'be restored.'
-              : 'Enter the password used when this encrypted backup '
-                    'was saved. Nothing is restored yet.',
+              ? context.l10n.encryptedBackupPasswordBody
+              : context.l10n.unlockEncryptedBackupBody,
         ),
         const SizedBox(height: 12),
         _field(_password, context.l10n.password),
         if (widget.confirm) ...[
           const SizedBox(height: 12),
-          _field(_confirmation, 'Confirm password'),
+          _field(_confirmation, context.l10n.confirmPasswordLabel),
         ],
       ],
     ),
@@ -102,7 +99,7 @@ class _EncryptedBackupPasswordDialogState
         },
       ),
       TvAlertAction(
-        label: 'Continue',
+        label: context.l10n.continueLabel,
         primary: true,
         autofocus: true,
         onTap: _submit,
@@ -140,9 +137,7 @@ class _EncryptedBackupPinDialogState extends State<EncryptedBackupPinDialog> {
     final entered = _pin.text.trim().toLowerCase();
     if (entered != widget.sha256Hex) {
       setState(
-        () => _error =
-            'That does not match the backup fingerprint. '
-            'Nothing was restored.',
+        () => _error = context.l10n.backupPinMismatchError,
       );
       return;
     }
@@ -153,7 +148,7 @@ class _EncryptedBackupPinDialogState extends State<EncryptedBackupPinDialog> {
   @override
   Widget build(BuildContext context) {
     final decoration = InputDecoration(
-      labelText: 'Type the SHA-256 fingerprint to apply',
+      labelText: context.l10n.backupPinFieldLabel,
       errorText: _error,
     );
     final field = sl.isRegistered<AppMode>() && sl<AppMode>().isTv
@@ -172,16 +167,12 @@ class _EncryptedBackupPinDialogState extends State<EncryptedBackupPinDialog> {
             onSubmitted: (_) => _submit(),
           );
     return TvAlertDialog(
-      title: 'Confirm encrypted backup',
+      title: context.l10n.confirmEncryptedBackupTitle,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'The backup was decrypted but NOT applied. Check this '
-            'SHA-256 fingerprint against the one shown when the '
-            'backup was created, then type it exactly to restore.',
-          ),
+          Text(context.l10n.confirmEncryptedBackupBody),
           const SizedBox(height: 12),
           SelectableText(widget.sha256Hex),
           const SizedBox(height: 12),
@@ -197,7 +188,7 @@ class _EncryptedBackupPinDialogState extends State<EncryptedBackupPinDialog> {
           },
         ),
         TvAlertAction(
-          label: 'Restore',
+          label: context.l10n.restoreLabel,
           primary: true,
           autofocus: true,
           onTap: _submit,

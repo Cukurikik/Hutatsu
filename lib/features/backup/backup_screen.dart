@@ -133,10 +133,10 @@ class _BackupScreenState extends State<BackupScreen> {
     } on EncryptedBackupException catch (e) {
       return switch (e.reason) {
         EncryptedBackupReject.kidsProfile =>
-          'Backup export and restore are closed on a Kids profile.',
+          context.l10n.backupKidsClosed,
         EncryptedBackupReject.incognito =>
-          'Turn off incognito to export or restore a backup.',
-        _ => 'Your profile is still loading. Try again in a moment.',
+          context.l10n.backupIncognitoClosed,
+        _ => context.l10n.backupProfileStillLoading,
       };
     }
   }
@@ -153,20 +153,30 @@ class _BackupScreenState extends State<BackupScreen> {
   String _encryptedErrorText(EncryptedBackupReject reason) =>
       switch (reason) {
         EncryptedBackupReject.authenticationFailed =>
-          'Wrong password, or the backup file was changed. '
-              'Nothing was restored.',
+          context.l10n.backupWrongPasswordOrChanged,
         EncryptedBackupReject.weakPassword =>
-          'Use a backup password with at least 8 characters.',
+          context.l10n.passwordMustBeAtLeast8Characters,
         EncryptedBackupReject.pinMismatch =>
-          'The fingerprint did not match. Nothing was restored.',
+          context.l10n.backupFingerprintMismatchNothingRestored,
         EncryptedBackupReject.kidsProfile =>
-          'Backup export and restore are closed on a Kids profile.',
+          context.l10n.backupKidsClosed,
         EncryptedBackupReject.incognito =>
-          'Turn off incognito to export or restore a backup.',
+          context.l10n.backupIncognitoClosed,
         EncryptedBackupReject.credentialField =>
-          'The backup contains credential fields and was refused.',
-        _ => 'That encrypted backup could not be used. '
-            'Nothing was changed.',
+          context.l10n.backupContainsCredentialFieldsRefused,
+        _ => context.l10n.backupEncryptedCouldNotBeUsed,
+      };
+
+  /// Localized text for a [BackupFormatException]; the English
+  /// message stays in the exception for logs, the code drives UI.
+  String _backupFormatText(BackupFormatException e) => switch (e.code) {
+        BackupFormatException.notHutatsu =>
+          context.l10n.backupFormatNotHutatsu,
+        BackupFormatException.newerVersion =>
+          context.l10n.backupFormatNewerVersion,
+        BackupFormatException.addonUnsupported =>
+          context.l10n.backupFormatAddonUnsupported,
+        _ => context.l10n.somethingWentWrong,
       };
 
   Future<void> _saveEncryptedToFile() async {
@@ -203,22 +213,20 @@ class _BackupScreenState extends State<BackupScreen> {
       }
       await AppDialog.alert(
         context,
-        title: 'Encrypted backup saved',
+        title: context.l10n.encryptedBackupSavedTitle,
         body: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Keep this SHA-256 fingerprint with the file. '
-              'Restoring will ask you to type it exactly.',
-            ),
+            Text(context.l10n.encryptedBackupKeepFingerprint),
             const SizedBox(height: 12),
             SelectableText(exported.sha256Hex),
             if (exported.excludedCredentialFields > 0) ...[
               const SizedBox(height: 12),
               Text(
-                '${exported.excludedCredentialFields} credential '
-                'field(s) were excluded from the backup.',
+                context.l10n.backupCredentialFieldsExcluded(
+                  exported.excludedCredentialFields,
+                ),
               ),
             ],
           ],
@@ -233,11 +241,7 @@ class _BackupScreenState extends State<BackupScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Could not save the backup. Your current data is unchanged.',
-            ),
-          ),
+          SnackBar(content: Text(context.l10n.backupCouldNotSaveUnchanged)),
         );
       }
     } finally {
@@ -253,12 +257,9 @@ class _BackupScreenState extends State<BackupScreen> {
     if (_refuseIfGateClosed()) return;
     final confirmed = await AppDialog.confirm(
       context,
-      title: 'Save legacy plaintext backup?',
-      message:
-          'This file is NOT encrypted: anyone who gets it can read '
-          'your sources, list and settings. Use the encrypted '
-          'backup unless you need the old format.',
-      confirmLabel: 'Save plaintext',
+      title: context.l10n.saveLegacyPlaintextTitle,
+      message: context.l10n.saveLegacyPlaintextWarning,
+      confirmLabel: context.l10n.savePlaintextLabel,
     );
     if (!mounted || !confirmed) return;
     String? password;
@@ -297,11 +298,7 @@ class _BackupScreenState extends State<BackupScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Could not save the backup. Your current data is unchanged.',
-            ),
-          ),
+          SnackBar(content: Text(context.l10n.backupCouldNotSaveUnchanged)),
         );
       }
     } finally {
@@ -452,7 +449,7 @@ class _BackupScreenState extends State<BackupScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(e.message)));
+        ).showSnackBar(SnackBar(content: Text(_backupFormatText(e))));
       }
     } catch (e) {
       if (mounted) {
@@ -490,11 +487,9 @@ class _BackupScreenState extends State<BackupScreen> {
     }
     final confirmed = await AppDialog.confirm(
       context,
-      title: 'Restore legacy plaintext backup?',
-      message:
-          'This is an old unencrypted backup file. Only restore it '
-          'if you created it yourself and trust where it came from.',
-      confirmLabel: 'Restore',
+      title: context.l10n.restoreLegacyPlaintextTitle,
+      message: context.l10n.restoreLegacyPlaintextWarning,
+      confirmLabel: context.l10n.restoreLabel,
     );
     if (!mounted || !confirmed) return;
     String? password;
@@ -516,7 +511,7 @@ class _BackupScreenState extends State<BackupScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      ).showSnackBar(SnackBar(content: Text(_backupFormatText(e))));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -696,9 +691,7 @@ class _BackupScreenState extends State<BackupScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                 child: Text(
-                  'Save your sources, list and settings — to a file on your '
-                  'device or to your Hutatsu account. Restoring only adds '
-                  'things back; it never deletes what you already have.',
+                  context.l10n.backupScreenBlurb,
                   style: AppText.caption,
                 ),
               ),
@@ -727,24 +720,20 @@ class _BackupScreenState extends State<BackupScreen> {
                   ),
                 ],
               ),
-              const SettingsSectionLabel('Create a backup'),
+              SettingsSectionLabel(context.l10n.createBackupSection),
               SettingsCard(
                 children: [
                   SettingsTile(
                     autofocus: true,
                     icon: Icons.lock_outline,
-                    title: 'Save encrypted backup file',
-                    subtitle:
-                        'Password-protected file with a SHA-256 '
-                        'fingerprint to verify on restore',
+                    title: context.l10n.saveEncryptedBackupFile,
+                    subtitle: context.l10n.saveEncryptedBackupSubtitle,
                     onTap: _busy ? null : _saveEncryptedToFile,
                   ),
                   SettingsTile(
                     icon: Icons.save_alt_outlined,
-                    title: 'Save legacy plaintext file',
-                    subtitle:
-                        'Old unencrypted format — anyone with the '
-                        'file can read it',
+                    title: context.l10n.saveLegacyPlaintextFile,
+                    subtitle: context.l10n.saveLegacyPlaintextSubtitle,
                     onTap: _busy ? null : _saveToFile,
                   ),
                   SettingsTile(
@@ -755,7 +744,7 @@ class _BackupScreenState extends State<BackupScreen> {
                   ),
                 ],
               ),
-              const SettingsSectionLabel('Restore a backup'),
+              SettingsSectionLabel(context.l10n.restoreBackupSection),
               SettingsCard(
                 children: [
                   SettingsTile(
@@ -783,7 +772,7 @@ class _BackupScreenState extends State<BackupScreen> {
                           ? context.l10n.never
                           : _fmtDt(dt);
                       return Text(
-                        'Last cloud backup: $label',
+                        context.l10n.lastCloudBackup(label),
                         style: AppText.caption,
                       );
                     },

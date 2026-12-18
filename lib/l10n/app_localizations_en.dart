@@ -9472,4 +9472,152 @@ class AppLocalizationsEn extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'No checked episode is known to have $language subtitles yet';
   }
+
+  @override
+  String get backupKidsClosed =>
+      'Backup export and restore are closed on a Kids profile.';
+
+  @override
+  String get backupIncognitoClosed =>
+      'Turn off incognito to export or restore a backup.';
+
+  @override
+  String get backupProfileStillLoading =>
+      'Your profile is still loading. Try again in a moment.';
+
+  @override
+  String get backupWrongPasswordOrChanged =>
+      'Wrong password, or the backup file was changed. Nothing was restored.';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored =>
+      'The fingerprint did not match. Nothing was restored.';
+
+  @override
+  String get backupContainsCredentialFieldsRefused =>
+      'The backup contains credential fields and was refused.';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed =>
+      'That encrypted backup could not be used. Nothing was changed.';
+
+  @override
+  String get encryptedBackupSavedTitle => 'Encrypted backup saved';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      'Keep this SHA-256 fingerprint with the file. Restoring will ask you to type it exactly.';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count credential fields were excluded from the backup.',
+      one: '$count credential field was excluded from the backup.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged =>
+      'Could not save the backup. Your current data is unchanged.';
+
+  @override
+  String get saveLegacyPlaintextTitle => 'Save legacy plaintext backup?';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      'This file is NOT encrypted: anyone who gets it can read your sources, list and settings. Use the encrypted backup unless you need the old format.';
+
+  @override
+  String get savePlaintextLabel => 'Save plaintext';
+
+  @override
+  String get restoreLegacyPlaintextTitle => 'Restore legacy plaintext backup?';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      'This is an old unencrypted backup file. Only restore it if you created it yourself and trust where it came from.';
+
+  @override
+  String get restoreLabel => 'Restore';
+
+  @override
+  String get createBackupSection => 'Create a backup';
+
+  @override
+  String get saveEncryptedBackupFile => 'Save encrypted backup file';
+
+  @override
+  String get saveEncryptedBackupSubtitle =>
+      'Password-protected file with a SHA-256 fingerprint to verify on restore';
+
+  @override
+  String get saveLegacyPlaintextFile => 'Save legacy plaintext file';
+
+  @override
+  String get saveLegacyPlaintextSubtitle =>
+      'Old unencrypted format — anyone with the file can read it';
+
+  @override
+  String get restoreBackupSection => 'Restore a backup';
+
+  @override
+  String get passwordsDoNotMatch => 'Passwords do not match.';
+
+  @override
+  String get encryptedBackupPasswordTitle => 'Encrypted backup password';
+
+  @override
+  String get unlockEncryptedBackupTitle => 'Unlock encrypted backup';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      'This password encrypts the whole backup file. Hutatsu does not store it and cannot recover it — without it the backup cannot be restored.';
+
+  @override
+  String get unlockEncryptedBackupBody =>
+      'Enter the password used when this encrypted backup was saved. Nothing is restored yet.';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get backupPinMismatchError =>
+      'That does not match the backup fingerprint. Nothing was restored.';
+
+  @override
+  String get backupPinFieldLabel => 'Type the SHA-256 fingerprint to apply';
+
+  @override
+  String get confirmEncryptedBackupTitle => 'Confirm encrypted backup';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      'The backup was decrypted but NOT applied. Check this SHA-256 fingerprint against the one shown when the backup was created, then type it exactly to restore.';
+
+  @override
+  String get protectAddonBackupTitle => 'Protect addon backup';
+
+  @override
+  String get unlockAddonBackupTitle => 'Unlock addon backup';
+
+  @override
+  String get protectAddonBackupBody =>
+      'Addon URLs may contain private account tokens. Keep this password to restore them on another device.';
+
+  @override
+  String get unlockAddonBackupBody =>
+      'Enter the password used when this backup was saved.';
+
+  @override
+  String get backupFormatNotHutatsu => 'This isn\'t a Hutatsu backup.';
+
+  @override
+  String get backupFormatNewerVersion => 'Made by a newer version of Hutatsu.';
+
+  @override
+  String get backupFormatAddonUnsupported =>
+      'This build cannot restore the addon backup.';
 }
