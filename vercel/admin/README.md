@@ -20,28 +20,36 @@ Isi:
 - `admin/admin.js`, `admin/admin.css`: aset same-origin halaman admin.
 - `api/admin/{login,mfa,logout,session,overview,users,pairings,audit}.js`
   + `_lib.js`: server route. Login diproksi server; access token hanya
-  di cookie `__Host-hutatsu_admin` httpOnly+Secure+SameSite=Lax maks
+  di cookie `__Host-hutatsu_admin` httpOnly+Secure+SameSite=Strict maks
   1 jam, refresh token tidak disimpan, token tak pernah ke JS browser.
-  Logout `scope=local` (sesi HP/TV owner tidak ikut tercabut).
+  Logout `scope=local` (sesi HP/TV owner tidak ikut tercabut),
+  rate-limit 20/IP/5 menit dan tercatat audit `logout`. Client
+  membersihkan password/kode MFA/email + DOM data sesudah logout,
+  gagal login/MFA, dan tahap bukan-ready.
 - `sql/20261218_admin_users_audit.sql`: migrasi `admin_users` +
   `admin_audit_log` + RLS. **Belum diterapkan live** (gerbang cutover
   di bawah); sebelum diterapkan panel fail-closed 503.
 - `headers.vercel.json`: snippet header untuk digabung ke `vercel.json`
   root situs saat merge (`no-store`, `no-referrer`, `frame-ancestors
   'none'`, CSP ketat).
-- `check_admin.py` + `tests/`: checker stdlib, test mutasi negatif
-  (gate aal2 dilepas, allowlist pakai secret, secret absen tidak
-  fail-closed, kolom secret pairing di-select, email tak termasking,
-  audit denied hilang, IP mentah, analytics, innerHTML, mutasi
-  upstream, RLS audit dilemahkan, noindex hilang), probe perilaku
-  server node (`tests/test_admin.mjs`).
+- `check_admin.py` + `tests/`: checker stdlib (allowlist file persis
+  — file ekstra gagal, isi route delegasi persis, sink DOM/eval
+  terlarang, SQL grant/policy persis + RLS tidak boleh dimatikan, CSP
+  header utuh persis, README/tests dipindai pola secret, env notasi
+  dot+bracket), test mutasi negatif untuk tiap invarian itu, probe
+  perilaku server node (`tests/test_admin.mjs`).
 
 ## Gate berlapis (fail-closed, urutan wajib)
 
 1. Rate limit IP **sebelum** panggilan upstream (data 60/IP + 30/user,
    login 20/IP + 10/email-ter-hash, MFA 20/IP + 10/user, session 60/IP,
-   semua per 5 menit) → 429. In-memory per instance: lapisan pertama,
-   tambahkan WAF/Upstash saat merge bila trafik menuntut.
+   logout 20/IP, semua per 5 menit) → 429. Eviction bucket hanya yang
+   kedaluwarsa/tidak terkunci — bucket yang sedang 429 tidak ter-reset
+   oleh banjir bucket baru; cap keras 10.000 bucket penuh terkunci =
+   kunci baru fail-closed 429. **In-memory per instance dan tidak
+   terdistribusi**: ini lapisan pertama saja, rate-limit
+   terdistribusi/WAF tetap gerbang cutover sebelum live (belum ada di
+   paket ini, jangan diklaim selesai).
 2. `getUser()` server-side ke `/auth/v1/user` memvalidasi token cookie.
    Penolakan tegas 401/403 dibedakan dari gangguan upstream: gangguan
    menjawab 503 dan cookie **tidak** dihapus.
@@ -58,15 +66,21 @@ Isi:
 5. **Baru sesudah lolos** secret key dipakai membaca data. Secret key
    server-only env `SUPABASE_SECRET_KEY`, Production saja, bertipe
    Secret/Sensitive di Vercel, **tidak dipasang di Preview** — absen
-   atau salah bentuk (termasuk legacy service-role JWT, atau secret
-   menyamar di nama `NEXT_PUBLIC_*`) → semua route admin 503.
+   atau salah bentuk (termasuk legacy service-role JWT, whitespace di
+   URL/kedua kunci, atau nama/nilai berbentuk secret pada
+   `NEXT_PUBLIC_*` mana pun) → semua route admin 503. Kode juga
+   fail-closed kecuali `VERCEL_ENV=production`: Preview/development/
+   nilai lain mati walau secret terpasang. Satu-satunya pengecualian
+   probe lokal/test eksplisit `HUTATSU_ADMIN_ALLOW_NONPROD=1` saat
+   `VERCEL_ENV` absen/`development`/`test` — flag itu tidak membuka
+   Preview dan jangan dipasang di Vercel.
    Satu-satunya pemakaian secret sesudah keputusan gate adalah insert
    audit log (termasuk `denied`): keputusan otorisasi tidak pernah
    memakai secret, dan data tidak pernah dibaca untuk request ditolak.
 
 Anti-CSRF: POST wajib `Origin` same-host + `Sec-Fetch-Site`
 same-origin/same-site; GET data menolak `Sec-Fetch-Site` lintas situs.
-Cookie `SameSite=Lax` lapisan kedua.
+Cookie `SameSite=Strict` lapisan kedua.
 
 ## Data read-only termasking
 
@@ -89,9 +103,12 @@ Cookie `SameSite=Lax` lapisan kedua.
 
 `admin_audit_log` insert-only (RLS aktif, nol grant klien; server hanya
 insert+select, update/delete/truncate dicabut dari `service_role`).
-Dicatat: `login`, `mfa_verify`, tiap pembacaan data
+Dicatat: `login`, `mfa_verify`, `logout`, tiap pembacaan data
 (`overview/users/pairings/audit_read`), dan `denied` (login gagal,
-MFA gagal, aal1, bukan allowlist). Tanpa token/password/IP mentah —
+MFA gagal, aal1, bukan allowlist). Audit `denied` tanpa aktor
+terotentikasi (login gagal, logout token tidak valid) dibatasi bucket
+terpisah lebih ketat 5/5 menit/IP agar banjir tidak membanjiri audit
+log; respons penolakan tidak berubah saat bucket itu penuh. Tanpa token/password/IP mentah —
 IP di-HMAC-SHA256 memakai secret key (tidak bisa di-brute-force dari
 ruang IPv4; rotasi secret mengubah hash, itu wajar), user-agent
 ringkas tersanitasi maks 160 karakter, tanpa body request mentah.
@@ -107,6 +124,10 @@ ringkas tersanitasi maks 160 karakter, tanpa body request mentah.
   tandai Secret/Sensitive di Vercel. Jangan pasang di Preview:
   preview memakai proyek Supabase produksi yang sama, dan admin harus
   mati fail-closed di sana.
+- `VERCEL_ENV` — diisi platform Vercel; admin hanya hidup saat
+  `VERCEL_ENV=production` (lihat gate di atas).
+- `HUTATSU_ADMIN_ALLOW_NONPROD=1` — hanya probe lokal/test, jangan
+  dipasang di Vercel; tidak membuka Preview.
 
 Env hilang/salah bentuk → 503 generik dan halaman menampilkan pesan
 jujur "belum tersedia".
@@ -125,7 +146,9 @@ jujur "belum tersedia".
    panel ini satu-satunya konsumennya.
 4. Verifikasi live: akun non-admin → 403 + tercatat `denied`; owner
    `aal1` → ditolak; sesudah TOTP `aal2` → masuk; cabut baris
-   allowlist → request berikutnya langsung ditolak; Preview → 503;
+   allowlist → request berikutnya langsung ditolak; Preview → 503
+   (termasuk bila flag probe ikut terpasang); WAF/rate-limit
+   terdistribusi terpasang dan terbukti membatasi lintas instance;
    bundle/respons/log tanpa secret key dan tanpa kolom secret pairing;
    email termasking di daftar.
 5. Cek pengaturan captcha Supabase Auth sebelum live (login password
@@ -134,10 +157,16 @@ jujur "belum tersedia".
 
 ## Asumsi platform dan gerbang merge (jujur, belum terverifikasi live)
 
-- **Header IP Vercel:** rate limit + `ip_hash` membaca
-  `x-forwarded-for`/`x-real-ip`, hanya aman di belakang edge Vercel.
-  Verifikasi di deployment nyata; jangan deploy di luar Vercel tanpa
-  meninjau ulang `clientIp()`.
+- **Header IP Vercel:** rate limit + `ip_hash` mendahulukan
+  `x-vercel-forwarded-for` (diisi edge Vercel), lalu `x-real-ip`, baru
+  `x-forwarded-for`; nilai bukan-IP diabaikan. Hanya aman di belakang
+  edge Vercel. Verifikasi di deployment nyata; jangan deploy di luar
+  Vercel tanpa meninjau ulang `clientIp()`.
+- **Rate limit belum terdistribusi:** bucket in-memory per instance
+  serverless, jadi batas efektif bisa lebih longgar lintas instance
+  dan reset saat instance berganti. Pasang WAF/rate-limit
+  terdistribusi (mis. aturan WAF Vercel/Upstash) sebagai gerbang
+  cutover sebelum panel live; paket ini belum menyediakannya.
 - **Analytics root wajib mengecualikan** `/admin`, `/admin/en`,
   `/api/admin/*` saat merge situs (V6), lalu verifikasi HTML live
   tanpa skrip analytics. CSP `script-src 'self'` lapisan kedua.

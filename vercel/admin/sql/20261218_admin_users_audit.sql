@@ -51,7 +51,7 @@ create table if not exists public.admin_audit_log (
   id bigint generated always as identity primary key,
   actor_user_id uuid references auth.users(id) on delete set null,
   action text not null check (action in (
-    'login', 'mfa_verify', 'overview_read', 'users_read',
+    'login', 'mfa_verify', 'logout', 'overview_read', 'users_read',
     'pairings_read', 'audit_read', 'denied'
   )),
   target_type text check (target_type is null or target_type in (

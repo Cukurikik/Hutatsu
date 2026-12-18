@@ -9,6 +9,7 @@ const ADMIN_ID = '11111111-2222-3333-4444-555555555555';
 const OTHER_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const FACTOR_ID = '99999999-8888-7777-6666-555555555555';
 const ENV = {
+  VERCEL_ENV: 'production',
   NEXT_PUBLIC_SUPABASE_URL: 'https://hutatsutest.supabase.co',
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_testkey123456',
   SUPABASE_SECRET_KEY: 'sb_secret_testkey123456789',
@@ -31,16 +32,17 @@ function mockRes() {
     json() { return JSON.parse(this.body); },
   };
 }
-function req({ method = 'GET', url = '/api/admin/overview', cookie, body, origin } = {}) {
+function req({ method = 'GET', url = '/api/admin/overview', cookie, body, origin, headers: extra } = {}) {
   const headers = { host: 'hutatsu.vercel.app', 'user-agent': 'probe-agent/1.0' };
   if (cookie) headers.cookie = '__Host-hutatsu_admin=' + cookie;
   if (origin) headers.origin = origin;
   if (body !== undefined) headers['content-type'] = 'application/json';
+  if (extra) Object.assign(headers, extra);
   return { method, url, headers, body, socket: { remoteAddress: '203.0.113.7' } };
 }
 
 // Upstream palsu mencatat semua panggilan untuk asersi urutan/secret.
-function fakeFetch({ allowlist = [ADMIN_ID], auditOk = true, userFactors = true } = {}) {
+function fakeFetch({ allowlist = [ADMIN_ID], auditOk = true, userFactors = true, loginOk = true } = {}) {
   const calls = [];
   const fetchImpl = async (url, options = {}) => {
     const u = new URL(url);
@@ -96,6 +98,7 @@ function fakeFetch({ allowlist = [ADMIN_ID], auditOk = true, userFactors = true 
       }]);
     }
     if (u.pathname === '/auth/v1/token') {
+      if (!loginOk) return reply(400, {});
       return reply(200, { access_token: tokenAal1, expires_in: 3600, refresh_token: 'refresh-rahasia' });
     }
     if (u.pathname.endsWith('/challenge')) return reply(200, { id: FACTOR_ID });
@@ -134,6 +137,34 @@ await check('env: secret di nama publik / publishable salah bentuk ditolak', asy
   assert.equal(lib._readEnv({ ...ENV, SUPABASE_SECRET_KEY: 'eyJlegacyservice' }), null);
   assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_SUPABASE_URL: 'https://hutatsutest.supabase.co:8443' }), null);
   assert.ok(lib._readEnv(ENV));
+  // M2: fail-closed kecuali production; flag probe hanya lokal/test.
+  const noVercel = { ...ENV };
+  delete noVercel.VERCEL_ENV;
+  assert.equal(lib._readEnv(noVercel), null, 'tanpa VERCEL_ENV/flag mati');
+  assert.ok(lib._readEnv({ ...noVercel, HUTATSU_ADMIN_ALLOW_NONPROD: '1' }),
+    'probe lokal eksplisit hidup');
+  assert.ok(lib._readEnv({ ...ENV, VERCEL_ENV: 'development', HUTATSU_ADMIN_ALLOW_NONPROD: '1' }));
+  assert.ok(lib._readEnv({ ...ENV, VERCEL_ENV: 'test', HUTATSU_ADMIN_ALLOW_NONPROD: '1' }));
+  assert.equal(lib._readEnv({ ...ENV, VERCEL_ENV: 'preview' }), null);
+  assert.equal(lib._readEnv({ ...ENV, VERCEL_ENV: 'preview', HUTATSU_ADMIN_ALLOW_NONPROD: '1' }),
+    null, 'flag probe tidak membuka Preview');
+  assert.equal(lib._readEnv({ ...ENV, VERCEL_ENV: 'staging', HUTATSU_ADMIN_ALLOW_NONPROD: '1' }), null);
+  assert.equal(lib._readEnv({ ...ENV, VERCEL_ENV: 'production ' }), null);
+  assert.equal(lib._readEnv({ ...noVercel, HUTATSU_ADMIN_ALLOW_NONPROD: ' 1' }), null);
+  assert.equal(lib._readEnv({ ...ENV, VERCEL_ENV: 'development' }), null);
+  // M2: secret-shaped di NEXT_PUBLIC_* mana pun ditolak.
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: ENV.SUPABASE_SECRET_KEY }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_API_SECRET: 'nilai-biasa' }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_SERVICE_ROLE: 'nilai-biasa' }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'eyJ' + 'a'.repeat(24) }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'sk-' + 'a'.repeat(20) }), null);
+  assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'nilai-publik-biasa' }),
+    'NEXT_PUBLIC jinak tetap boleh');
+  // M2: whitespace URL/kedua kunci ditolak.
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ' ' + ENV.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ENV.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY + ' ' }), null);
+  assert.equal(lib._readEnv({ ...ENV, SUPABASE_SECRET_KEY: ENV.SUPABASE_SECRET_KEY + '\n' }), null);
+  assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_SUPABASE_URL: ' ' + ENV.NEXT_PUBLIC_SUPABASE_URL }), null);
 });
 
 await check('tanpa cookie: 401, secret tidak disentuh', async () => {
@@ -244,7 +275,8 @@ await check('login: cookie __Host- httpOnly maks 1 jam, token/refresh tak ke bod
   assert.equal(res.statusCode, 200);
   const cookie = res.headers['set-cookie'];
   assert.ok(cookie.startsWith('__Host-hutatsu_admin='));
-  assert.ok(cookie.includes('HttpOnly; Secure; SameSite=Lax'));
+  assert.ok(cookie.includes('HttpOnly; Secure; SameSite=Strict'));
+  assert.ok(!cookie.includes('SameSite=Lax'));
   assert.ok(cookie.includes('Max-Age=3600'));
   assert.ok(!res.body.includes(tokenAal1));
   assert.ok(!res.body.includes('refresh-rahasia'));
@@ -314,6 +346,104 @@ await check('masking unit + rate limit data IP sebelum upstream', async () => {
   }
   assert.equal(last.statusCode, 429);
   assert.equal(calls.length, 0, 'tanpa cookie tidak ada upstream, termasuk saat 429');
+});
+
+await check('clientIp: x-vercel > x-real-ip > x-forwarded-for > socket', async () => {
+  const base = { socket: { remoteAddress: '203.0.113.7' } };
+  assert.equal(lib._clientIp({ ...base, headers: {
+    'x-vercel-forwarded-for': '198.51.100.1, 10.0.0.1',
+    'x-real-ip': '198.51.100.2', 'x-forwarded-for': '198.51.100.3',
+  } }), '198.51.100.1');
+  assert.equal(lib._clientIp({ ...base, headers: {
+    'x-real-ip': '198.51.100.2', 'x-forwarded-for': '198.51.100.3',
+  } }), '198.51.100.2');
+  assert.equal(lib._clientIp({ ...base, headers: {
+    'x-vercel-forwarded-for': 'bukan-ip',
+    'x-forwarded-for': '198.51.100.3, 10.0.0.9',
+  } }), '198.51.100.3', 'nilai bukan-IP jatuh ke header berikut');
+  assert.equal(lib._clientIp({ ...base, headers: {
+    'x-forwarded-for': '999.1.1.1',
+  } }), '203.0.113.7');
+  assert.equal(lib._clientIp({ ...base, headers: {} }), '203.0.113.7');
+});
+
+await check('eviction: bucket 429 tidak ter-reset banjir bucket baru', async () => {
+  const now = 1000000;
+  assert.equal(lib._rateLimited('korban', 2, 300000, now), false);
+  assert.equal(lib._rateLimited('korban', 2, 300000, now), false);
+  assert.equal(lib._rateLimited('korban', 2, 300000, now), true, 'korban terkunci');
+  for (let i = 0; i < 10050; i += 1) {
+    lib._rateLimited('banjir-' + i, 10, 300000, now);
+  }
+  assert.ok(lib._rateBucketCount() <= 10000, 'cap keras bucket');
+  assert.equal(lib._rateLimited('korban', 2, 300000, now), true,
+    'bucket terkunci tidak di-evict/reset');
+});
+
+await check('cap keras penuh terkunci: kunci baru fail-closed 429', async () => {
+  const now = 2000000;
+  for (let i = 0; i < 10000; i += 1) {
+    assert.equal(lib._rateLimited('kunci-' + i, 1, 300000, now), false);
+  }
+  assert.equal(lib._rateBucketCount(), 10000);
+  assert.equal(lib._rateLimited('pendatang-baru', 1, 300000, now), true,
+    'penuh terkunci = fail-closed, bukan evict bucket 429');
+  assert.equal(lib._rateBucketCount(), 10000);
+  assert.equal(lib._rateLimited('kunci-0', 1, 300000, now), true);
+  // Sesudah jendela lewat bucket kedaluwarsa boleh di-evict.
+  assert.equal(lib._rateLimited('pendatang-baru', 1, 300000, now + 300001), false);
+});
+
+await check('audit denied unauth: bucket terpisah maks 5, respons tetap 401', async () => {
+  const { fetchImpl, calls } = fakeFetch({ loginOk: false });
+  for (let i = 0; i < 8; i += 1) {
+    const res = mockRes();
+    await lib.handleLogin(req({
+      method: 'POST', url: '/api/admin/login',
+      origin: 'https://hutatsu.vercel.app',
+      body: { email: 'gagal' + i + '@example.com', password: 'salah' },
+    }), res, { fetch: fetchImpl, env: ENV });
+    assert.equal(res.statusCode, 401);
+  }
+  const audits = calls.filter((c) => c.method === 'POST'
+    && c.path.startsWith('/rest/v1/admin_audit_log'));
+  assert.equal(audits.length, 5, 'audit unauth dibatasi 5/5mnt/IP');
+  assert.equal(JSON.parse(audits[0].body).action, 'denied');
+});
+
+await check('logout: audit + cookie Strict dibersihkan, scope local', async () => {
+  const { fetchImpl, calls } = fakeFetch();
+  const res = mockRes();
+  await lib.handleLogout(req({
+    method: 'POST', url: '/api/admin/logout', cookie: tokenAal2,
+    origin: 'https://hutatsu.vercel.app', body: {},
+  }), res, { fetch: fetchImpl, env: ENV });
+  assert.equal(res.statusCode, 200);
+  assert.ok(res.headers['set-cookie'].includes('SameSite=Strict'));
+  assert.ok(res.headers['set-cookie'].includes('Max-Age=0'));
+  assert.ok(calls.some((c) => c.path.startsWith('/auth/v1/logout?scope=local')));
+  const audit = calls.find((c) => c.method === 'POST'
+    && c.path.startsWith('/rest/v1/admin_audit_log'));
+  assert.ok(audit, 'audit logout wajib');
+  const payload = JSON.parse(audit.body);
+  assert.equal(payload.action, 'logout');
+  assert.equal(payload.actor_user_id, ADMIN_ID);
+  assert.equal(payload.result, 'ok');
+});
+
+await check('logout rate-limit 20/IP lalu 429 + cookie tetap dibersihkan', async () => {
+  const { fetchImpl, calls } = fakeFetch();
+  let last;
+  for (let i = 0; i < 21; i += 1) {
+    last = mockRes();
+    await lib.handleLogout(req({
+      method: 'POST', url: '/api/admin/logout',
+      origin: 'https://hutatsu.vercel.app', body: {},
+    }), last, { fetch: fetchImpl, env: ENV });
+  }
+  assert.equal(last.statusCode, 429);
+  assert.ok(last.headers['set-cookie'].includes('Max-Age=0'));
+  assert.equal(calls.length, 0, 'logout tanpa token nol upstream');
 });
 
 console.log('PROBE OK', passed + '/' + passed);

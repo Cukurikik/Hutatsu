@@ -90,6 +90,23 @@
     el('overview').appendChild(wrap);
   }
 
+  function clearNode(id) {
+    var node = el(id);
+    while (node && node.firstChild) node.removeChild(node.firstChild);
+  }
+  // Bersihkan password/kode MFA + DOM data termasking sesudah logout,
+  // gagal, atau tahap bukan ready: tidak ada sisa data di halaman.
+  function clearSensitive() {
+    el('password').value = '';
+    el('mfa-code').value = '';
+    ['overview', 'users-body', 'profiles-body', 'pairings-body',
+      'audit-body'].forEach(clearNode);
+  }
+  function clearAllClient() {
+    clearSensitive();
+    el('email').value = '';
+  }
+
   function loadData() {
     if (busy) return Promise.resolve();
     setBusy(true);
@@ -102,6 +119,7 @@
     ]).then(function (results) {
       var failed = results.some(function (r) { return r.status !== 200; });
       if (failed) {
+        clearSensitive();
         var denied = results.some(function (r) { return r.status === 403; });
         show(denied ? 'denied' : 'login');
         statusEl.textContent = denied ? T.denied : T.unavailable;
@@ -137,6 +155,7 @@
       show('ready');
       statusEl.textContent = T.ready;
     }).catch(function () {
+      clearSensitive();
       statusEl.textContent = T.unavailable;
     }).then(function () { setBusy(false); });
   }
@@ -144,14 +163,17 @@
   function refreshStage() {
     return request('/api/admin/session').then(function (r) {
       if (r.status !== 200) {
+        clearSensitive();
         show('login');
         statusEl.textContent = T.unavailable;
         return;
       }
+      if (r.body.stage !== 'ready') clearSensitive();
       show(r.body.stage || 'login');
       if (r.body.stage === 'ready') return loadData();
       statusEl.textContent = r.body.stage === 'denied' ? T.denied : '';
     }).catch(function () {
+      clearSensitive();
       show('login');
       statusEl.textContent = T.unavailable;
     });
@@ -165,7 +187,7 @@
       email: el('email').value.trim(),
       password: el('password').value,
     }).then(function (r) {
-      el('password').value = '';
+      clearSensitive();
       if (r.status === 200) {
         show('mfa');
         statusEl.textContent = '';
@@ -174,6 +196,7 @@
         statusEl.textContent = r.status === 503 ? T.unavailable : T.loginFailed;
       }
     }).catch(function () {
+      clearSensitive();
       statusEl.textContent = T.unavailable;
     }).then(function () { setBusy(false); });
   });
@@ -184,10 +207,11 @@
     setBusy(true);
     postJson('/api/admin/mfa', { code: el('mfa-code').value.trim() })
       .then(function (r) {
-        el('mfa-code').value = '';
+        clearSensitive();
         if (r.status === 200) return refreshStage();
         statusEl.textContent = r.status === 503 ? T.unavailable : T.mfaFailed;
       }).catch(function () {
+        clearSensitive();
         statusEl.textContent = T.unavailable;
       }).then(function () { setBusy(false); });
   });
@@ -197,10 +221,13 @@
     if (busy) return;
     setBusy(true);
     postJson('/api/admin/logout', {}).then(function () {
+      clearAllClient();
       show('login');
       statusEl.textContent = '';
     }).catch(function () {
+      clearAllClient();
       show('login');
+      statusEl.textContent = '';
     }).then(function () { setBusy(false); });
   });
 

@@ -26,13 +26,18 @@
  * (IP di-HMAC memakai secret key), user-agent ringkas tersanitasi.
  * Gagal menulis audit untuk pembacaan data = 503, data tidak diberikan.
  *
- * Login pola V3: token hanya cookie __Host- httpOnly+Secure+SameSite=Lax
+ * Login pola V3: token hanya cookie __Host- httpOnly+Secure+SameSite=Strict
  * maks 1 jam, refresh tidak disimpan, token tak pernah ke JS browser.
  * Env publik hanya NEXT_PUBLIC_SUPABASE_URL + ..._PUBLISHABLE_KEY;
- * salah bentuk / secret di nama publik = fail-closed 503.
+ * salah bentuk / secret-shaped di NEXT_PUBLIC_* mana pun = 503.
+ * Fail-closed kecuali VERCEL_ENV=production; flag probe lokal/test
+ * HUTATSU_ADMIN_ALLOW_NONPROD=1 tidak membuka Preview.
+ * Rate limit in-memory per instance, TIDAK terdistribusi: WAF/rate
+ * limit terdistribusi tetap gerbang cutover (lihat README).
  * Nol log buatan sendiri: token, email, password, kode MFA tidak dicatat.
  */
 const crypto = require('node:crypto');
+const net = require('node:net');
 
 const COOKIE_NAME = '__Host-hutatsu_admin';
 const JWT_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -50,45 +55,84 @@ const MFA_MAX_PER_USER = 10;
 const DATA_MAX_PER_IP = 60;
 const DATA_MAX_PER_USER = 30;
 const SESSION_MAX_PER_IP = 60;
+const LOGOUT_MAX_PER_IP = 20;
+const AUDIT_DENIED_UNAUTH_MAX_PER_IP = 5;
 const RATE_BUCKET_MAX = 10000;
 const rateBuckets = new Map();
 
-// Eviction: buang kedaluwarsa dulu, lalu tertua satu per satu.
-// JANGAN clear-all (mereset semua hitungan sekaligus).
-function evictRateBuckets(now) {
-  if (rateBuckets.size <= RATE_BUCKET_MAX) return;
-  for (const [key, hits] of rateBuckets) {
-    if (rateBuckets.size <= RATE_BUCKET_MAX) break;
-    if (!hits.length || now - hits[hits.length - 1] >= WINDOW_MS) {
-      rateBuckets.delete(key);
-    }
+function pruneRateBucket(bucket, now) {
+  while (bucket.hits.length && now - bucket.hits[0] >= bucket.windowMs) {
+    bucket.hits.shift();
   }
-  while (rateBuckets.size > RATE_BUCKET_MAX) {
-    rateBuckets.delete(rateBuckets.keys().next().value);
+}
+
+// Eviction hanya bucket kedaluwarsa, lalu tertua yang TIDAK terkunci.
+// Bucket yang sedang 429 tidak pernah di-reset oleh eviction (penyerang
+// tidak bisa membanjiri bucket baru untuk membuka kunci bucketnya).
+// JANGAN clear-all. Bila cap keras penuh bucket terkunci, kunci baru
+// fail-closed 429. In-memory per instance: tidak terdistribusi.
+function makeRateRoom(now) {
+  if (rateBuckets.size < RATE_BUCKET_MAX) return true;
+  for (const [key, bucket] of rateBuckets) {
+    pruneRateBucket(bucket, now);
+    if (!bucket.hits.length) rateBuckets.delete(key);
   }
+  if (rateBuckets.size < RATE_BUCKET_MAX) return true;
+  for (const [key, bucket] of rateBuckets) {
+    if (rateBuckets.size < RATE_BUCKET_MAX) break;
+    if (bucket.hits.length < bucket.max) rateBuckets.delete(key);
+  }
+  return rateBuckets.size < RATE_BUCKET_MAX;
 }
 
 function rateLimited(key, max, windowMs, now) {
-  let hits = rateBuckets.get(key);
-  if (!hits) { hits = []; }
-  else { rateBuckets.delete(key); }
-  rateBuckets.set(key, hits);
-  while (hits.length && now - hits[0] >= windowMs) hits.shift();
-  const limited = hits.length >= max;
-  if (!limited) hits.push(now);
-  evictRateBuckets(now);
-  return limited;
+  const existing = rateBuckets.get(key);
+  if (existing) {
+    rateBuckets.delete(key);
+    existing.max = max;
+    existing.windowMs = windowMs;
+    pruneRateBucket(existing, now);
+    if (existing.hits.length) {
+      rateBuckets.set(key, existing);
+      const limited = existing.hits.length >= max;
+      if (!limited) existing.hits.push(now);
+      return limited;
+    }
+    // Kedaluwarsa penuh: jatuh ke jalur bucket baru di bawah.
+  }
+  if (!makeRateRoom(now)) return true; // cap keras penuh: fail-closed 429
+  rateBuckets.set(key, { hits: [now], max, windowMs });
+  return false;
 }
+
+const SECRET_SHAPED_VALUE_RE = /sb_secret_[A-Za-z0-9_-]{8,}|eyJ[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+const SECRET_SHAPED_NAME_RE = /(SECRET|SERVICE[_-]?ROLE|PRIVATE[_-]?KEY|PASSWORD|PASSWD)/i;
 
 function readEnv(env) {
   const e = env || {};
-  // Secret tidak boleh menyamar di nama publik (ter-inline ke browser).
-  if (e.NEXT_PUBLIC_SUPABASE_SECRET_KEY || e.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY) {
-    return null;
+  // Fail-closed kecuali Production Vercel. Flag probe hanya membuka
+  // lokal/test (VERCEL_ENV absen/development/test); Preview dan nilai
+  // lain tetap mati walau flag ikut terpasang.
+  const probeAllowed = e.HUTATSU_ADMIN_ALLOW_NONPROD === '1' &&
+    (e.VERCEL_ENV === undefined || e.VERCEL_ENV === 'development' ||
+      e.VERCEL_ENV === 'test');
+  if (e.VERCEL_ENV !== 'production' && !probeAllowed) return null;
+  const url = e.NEXT_PUBLIC_SUPABASE_URL;
+  const key = e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const secret = e.SUPABASE_SECRET_KEY;
+  if (typeof url !== 'string' || typeof key !== 'string' ||
+      typeof secret !== 'string') return null;
+  // Secret tidak boleh menyamar di nama publik mana pun (ter-inline ke
+  // browser): nama berbentuk secret atau nilai berbentuk secret pada
+  // NEXT_PUBLIC_* apa pun ditolak, bukan hanya dua nama Supabase.
+  for (const [name, value] of Object.entries(e)) {
+    if (!name.startsWith('NEXT_PUBLIC_')) continue;
+    if (SECRET_SHAPED_NAME_RE.test(name)) return null;
+    if (typeof value === 'string' && value &&
+        (value === secret || SECRET_SHAPED_VALUE_RE.test(value))) return null;
   }
-  const url = e.NEXT_PUBLIC_SUPABASE_URL || '';
-  const key = e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
-  const secret = e.SUPABASE_SECRET_KEY || '';
+  // Whitespace di URL/kedua kunci ditolak (parser URL menelan sebagian).
+  if (/\s/.test(url) || /\s/.test(key) || /\s/.test(secret)) return null;
   let parsed;
   try { parsed = new URL(url); } catch (_) { return null; }
   if (parsed.protocol !== 'https:') return null;
@@ -101,7 +145,7 @@ function readEnv(env) {
   // Secret key server-only: hanya bentuk sb_secret_ (legacy service-role
   // JWT ditolak), wajib ada — absen di Preview => admin mati 503.
   if (!secret.startsWith('sb_secret_') || secret.length <= 20) return null;
-  if (/\s/.test(secret) || secret === key) return null;
+  if (secret === key) return null;
   return { base: parsed.origin, key, secret };
 }
 
@@ -120,17 +164,25 @@ function sendJson(res, status, body, extraHeaders) {
   res.end(JSON.stringify(body));
 }
 
-// x-forwarded-for hanya dipercaya di belakang edge Vercel (lihat README).
+function ipFromHeader(value) {
+  if (typeof value !== 'string') return null;
+  const first = value.split(',')[0].trim();
+  if (!first || first.length > 45) return null;
+  return net.isIP(first) ? first : null;
+}
+
+// Header platform didahulukan: x-vercel-forwarded-for diisi edge
+// Vercel, lalu x-real-ip, baru x-forwarded-for. Nilai bukan-IP
+// diabaikan ke header berikutnya. Hanya aman di belakang edge Vercel.
 function clientIp(req) {
-  const xff = req.headers['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.trim()) return xff.split(',')[0].trim().slice(0, 64);
-  const real = req.headers['x-real-ip'];
-  if (typeof real === 'string' && real.trim()) return real.trim().slice(0, 64);
-  return (req.socket && req.socket.remoteAddress) || 'unknown';
+  return ipFromHeader(req.headers['x-vercel-forwarded-for']) ||
+    ipFromHeader(req.headers['x-real-ip']) ||
+    ipFromHeader(req.headers['x-forwarded-for']) ||
+    (req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
 // Anti-CSRF POST: Origin wajib ada dan same-host; Sec-Fetch-Site bila
-// ada wajib same-origin/same-site. Cookie SameSite=Lax lapisan kedua.
+// ada wajib same-origin/same-site. Cookie SameSite=Strict lapisan kedua.
 function originOk(req) {
   const site = req.headers['sec-fetch-site'];
   if (site && site !== 'same-origin' && site !== 'same-site') return false;
@@ -191,7 +243,7 @@ function sessionToken(req) {
 
 function sessionCookie(value, maxAgeSeconds) {
   return COOKIE_NAME + '=' + value +
-    '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + maxAgeSeconds;
+    '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + maxAgeSeconds;
 }
 
 async function upstreamJson(fetchImpl, url, options) {
@@ -305,6 +357,15 @@ async function writeAudit(cfg, fetchImpl, req, entry) {
   return res.ok;
 }
 
+// Audit denied tanpa aktor terotentikasi dibatasi bucket terpisah yang
+// lebih ketat (5/5 menit/IP) agar banjir login gagal tidak membanjiri
+// audit log; respons penolakan sendiri tidak berubah saat bucket penuh.
+async function writeUnauthDeniedAudit(cfg, fetchImpl, req, now, entry) {
+  if (rateLimited('admin-audit-denied-unauth-ip:' + clientIp(req),
+      AUDIT_DENIED_UNAUTH_MAX_PER_IP, WINDOW_MS, now)) return false;
+  return writeAudit(cfg, fetchImpl, req, entry);
+}
+
 /*
  * Gate penuh untuk pembacaan data. Mengembalikan salah satu:
  * { ok:true, user } | { ok:false, status, error, actorId, auditAction }
@@ -379,7 +440,7 @@ async function handleLogin(req, res, deps) {
     if (upstream.status === 0 || upstream.status >= 500 || upstream.ok) {
       return sendJson(res, 503, { error: 'unavailable' });
     }
-    await writeAudit(cfg, fetchImpl, req,
+    await writeUnauthDeniedAudit(cfg, fetchImpl, req, now,
       { actorId: null, action: 'denied', targetType: 'login', result: 'denied' });
     return sendJson(res, 401, { error: 'login_failed' });
   }
@@ -479,17 +540,29 @@ async function handleMfa(req, res, deps) {
 }
 
 async function handleLogout(req, res, deps) {
-  const { fetch: fetchImpl, env } = depsOf(deps);
+  const { fetch: fetchImpl, env, now } = depsOf(deps);
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'method_not_allowed' });
   if (!originOk(req)) return sendJson(res, 403, { error: 'forbidden' });
+  if (rateLimited('admin-logout-ip:' + clientIp(req), LOGOUT_MAX_PER_IP, WINDOW_MS, now)) {
+    return sendJson(res, 429, { error: 'too_many_attempts' },
+      { 'Retry-After': '300', 'Set-Cookie': sessionCookie('', 0) });
+  }
   const cfg = readEnv(env);
   const token = sessionToken(req);
   if (cfg && token) {
+    const { user } = await getUser(cfg, token, fetchImpl);
     // scope=local wajib: sesi HP/TV owner tidak ikut tercabut.
     await upstreamJson(fetchImpl, cfg.base + '/auth/v1/logout?scope=local', {
       method: 'POST',
       headers: { apikey: cfg.key, Authorization: 'Bearer ' + token },
     });
+    // Audit logout tidak memblokir pembersihan cookie bila gagal.
+    const entry = {
+      actorId: user ? user.id : null, action: 'logout',
+      result: user ? 'ok' : 'denied',
+    };
+    if (user) await writeAudit(cfg, fetchImpl, req, entry);
+    else await writeUnauthDeniedAudit(cfg, fetchImpl, req, now, entry);
   }
   return sendJson(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie('', 0) });
 }
@@ -697,4 +770,6 @@ module.exports = {
   _maskName: maskName,
   _jwtClaims: jwtClaims,
   _rateBucketCount: () => rateBuckets.size,
+  _clientIp: clientIp,
+  _rateLimited: rateLimited,
 };
