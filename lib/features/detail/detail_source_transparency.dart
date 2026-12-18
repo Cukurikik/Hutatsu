@@ -29,6 +29,7 @@ import '../../core/hayase/hayase_manager.dart';
 import '../../core/hayase/hayase_ref.dart';
 import '../../core/ireader/ireader_manager.dart';
 import '../../core/kotatsu/kotatsu_manager.dart';
+import '../../core/lnreader/lnreader_extension_service.dart';
 import '../../core/mangayomi/mangayomi_manager.dart';
 import '../../core/mihon/mihon_manager.dart';
 import '../../core/nuvio/nuvio_manager.dart';
@@ -228,86 +229,110 @@ class _DetailSourceTransparencyState
     );
   }
 
-  /// NSFW-flagged source ids from EVERY ecosystem that carries
-  /// a flag, enumerated over everything installed on the
-  /// device (allInstalled / allRepos), never the active
-  /// profile's view: an NSFW flag is a safety property, not a
-  /// visibility one, and a direct title opened from another
-  /// profile's source must be filtered exactly like a
-  /// candidate. A manager whose store cannot be read right
-  /// now contributes nothing here — [_provenNonNsfw] is the
-  /// fail-closed half that then refuses its candidates.
-  Set<EntityId> _nsfwSourceIds() {
-    final ids = <EntityId>{};
+  /// One pass over every ecosystem that carries an NSFW
+  /// flag, enumerated over everything installed on the device
+  /// (allInstalled / allRepos / known-safe manifests, never
+  /// the active profile's view): an NSFW flag is a safety
+  /// property, not a visibility one, and a direct title opened
+  /// from another profile's source must be filtered exactly
+  /// like a candidate. Each ecosystem is read ONCE per
+  /// candidate computation — knownSafe/allRepos/allInstalled
+  /// are never re-walked per candidate.
+  ///
+  /// Returns the flagged ids plus the ids PROVEN non-NSFW by
+  /// their own ecosystem. While the 18+ toggle is off that
+  /// proof is required of every production candidate, direct
+  /// or sweep: an uninstalled, unknown, unreadable or
+  /// unflagged-ecosystem source cannot be proven safe, so it
+  /// is neither named nor probed (fail-closed, the iOS
+  /// known-safe allowlist rule). LNReader/Nuvio carry no NSFW
+  /// flag at all, and Shosetsu's is only a name/file-name
+  /// signal (its index has no flag, so false never means
+  /// clean) — none of the three can prove a source, however
+  /// clean it looks; Shosetsu's flagged ids are still
+  /// collected so a signalled script stays hidden. A manager
+  /// whose store cannot be read right now contributes
+  /// neither flags nor proof: its candidates fail closed.
+  ({Set<EntityId> nsfw, Set<EntityId> proven}) _proofSnapshot() {
+    final nsfw = <EntityId>{};
+    final proven = <EntityId>{};
     void collect(void Function() read) {
       try {
         read();
       } catch (_) {
-        // Unreadable ecosystem: no flags learned; proof below
-        // fails closed for its candidates instead.
+        // Unreadable ecosystem: no flags learned and no proof
+        // granted; its candidates fail closed instead.
       }
     }
 
     if (sl.isRegistered<ProviderRegistry>()) {
-      collect(
-        () => ids.addAll(
-          sl<ProviderRegistry>().nsfwSourceIds().map(EntityId.new),
-        ),
-      );
+      collect(() {
+        final registry = sl<ProviderRegistry>();
+        // Flags first: if reading them throws, the known-safe
+        // set is never granted either.
+        nsfw.addAll(registry.nsfwSourceIds().map(EntityId.new));
+        proven.addAll(registry.knownSafeSourceIds().map(EntityId.new));
+      });
     }
     if (sl.isRegistered<AniyomiManager>()) {
       collect(() {
         for (final p in sl<AniyomiManager>().allInstalled) {
-          if (p is AniyomiProvider && p.info.nsfw) {
-            ids.add(EntityId(p.sourceId));
-          }
+          if (p is! AniyomiProvider) continue;
+          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
         }
       });
     }
     // CloudStream: a plugin flagged NSFW in its repo catalog
-    // (or advertising the NSFW TvType) is filtered exactly like
-    // the JS/Aniyomi ones — never shown, never probed, and the
-    // cache/last-successful re-filter through candidates drops
-    // it too while the toggle is off.
+    // (or advertising the NSFW TvType) is filtered exactly
+    // like the JS/Aniyomi ones. The loaded provider's own
+    // isNsfw is NOT the whole proof — catalog-flagged plugins
+    // can load clean-typed — so proof requires the catalog
+    // enumeration too, and if nsfwSourceIds() throws, no CS
+    // source is proven at all (fail-closed, never fail-open
+    // on the provider flag alone).
     if (sl.isRegistered<CloudStreamManager>()) {
-      collect(
-        () => ids.addAll(
-          sl<CloudStreamManager>().nsfwSourceIds().map(EntityId.new),
-        ),
-      );
+      collect(() {
+        final manager = sl<CloudStreamManager>();
+        final flagged = manager.nsfwSourceIds().map(EntityId.new).toSet();
+        nsfw.addAll(flagged);
+        for (final p in manager.all) {
+          final id = EntityId(p.sourceId);
+          if (!p.isNsfw && !flagged.contains(id)) proven.add(id);
+        }
+      });
     }
     if (sl.isRegistered<MihonManager>()) {
       collect(() {
         for (final p in sl<MihonManager>().allInstalled) {
-          if (p.info.nsfw) ids.add(EntityId(p.sourceId));
+          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
         }
       });
     }
     if (sl.isRegistered<TsundokuManager>()) {
       collect(() {
         for (final p in sl<TsundokuManager>().allInstalled) {
-          if (p.info.nsfw) ids.add(EntityId(p.sourceId));
+          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
         }
       });
     }
     if (sl.isRegistered<IReaderManager>()) {
       collect(() {
         for (final p in sl<IReaderManager>().allInstalled) {
-          if (p.info.nsfw) ids.add(EntityId(p.sourceId));
+          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
         }
       });
     }
     if (sl.isRegistered<KotatsuManager>()) {
       collect(() {
         for (final p in sl<KotatsuManager>().allInstalled) {
-          if (p.info.nsfw) ids.add(EntityId(p.sourceId));
+          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
         }
       });
     }
     if (sl.isRegistered<MangayomiManager>()) {
       collect(() {
         for (final i in sl<MangayomiManager>().allInstalled) {
-          if (i.source.isNsfw) ids.add(EntityId(i.source.key));
+          (i.source.isNsfw ? nsfw : proven).add(EntityId(i.source.key));
         }
       });
     }
@@ -315,9 +340,9 @@ class _DetailSourceTransparencyState
       collect(() {
         for (final repo in sl<HayaseManager>().allRepos) {
           for (final ext in repo.extensions) {
-            if (ext.isNsfw) {
-              ids.add(EntityId(hayaseSourceId(repo.tag, ext.id)));
-            }
+            (ext.isNsfw ? nsfw : proven).add(
+              EntityId(hayaseSourceId(repo.tag, ext.id)),
+            );
           }
         }
       });
@@ -326,9 +351,9 @@ class _DetailSourceTransparencyState
       collect(() {
         for (final repo in sl<SeanimeManager>().allRepos) {
           for (final ext in repo.extensions) {
-            if (ext.isNsfw) {
-              ids.add(EntityId(seanimeSourceId(repo.tag, ext.id)));
-            }
+            (ext.isNsfw ? nsfw : proven).add(
+              EntityId(seanimeSourceId(repo.tag, ext.id)),
+            );
           }
         }
       });
@@ -337,112 +362,37 @@ class _DetailSourceTransparencyState
       collect(() {
         for (final repo in sl<ShosetsuManager>().allRepos) {
           for (final script in repo.scripts) {
+            // Flagged ids only: !isNsfw is a missing name
+            // signal, not authoritative proof (see above).
             if (script.isNsfw) {
-              ids.add(EntityId(shosetsuSourceId(repo.tag, script.id)));
+              nsfw.add(EntityId(shosetsuSourceId(repo.tag, script.id)));
             }
           }
         }
       });
     }
     final override = widget.nsfwSourceIdsOverride;
-    if (override != null) ids.addAll(override);
-    return ids;
+    if (override != null) nsfw.addAll(override);
+    proven.removeAll(nsfw);
+    return (nsfw: nsfw, proven: proven);
   }
 
-  /// Whether [id] is PROVEN non-NSFW by its own ecosystem,
-  /// over everything installed on the device. While the 18+
-  /// toggle is off this proof is required of every production
-  /// candidate — direct or sweep: an uninstalled, unknown,
-  /// unreadable or unflagged-ecosystem (LNReader/Nuvio carry
-  /// no NSFW flag at all) source cannot be proven safe, so it
-  /// is neither named nor probed (fail-closed, the iOS
-  /// known-safe allowlist rule). JS sources prove themselves
-  /// through the repo-manifest known-safe set, which already
-  /// excludes anything any manifest flags.
-  bool _provenNonNsfw(EntityId id, Set<EntityId> nsfw) {
-    if (nsfw.contains(id)) return false;
+  /// Label for the direct candidate. detailSourceLabel reads
+  /// the registry/CS manager unguarded, and its ani: branch
+  /// reads SourceRepository unguarded too — before they
+  /// register (early boot) any of those lookups throws, so
+  /// the friendly id is the label until every reader the
+  /// branch needs is present, and a throwing lookup still
+  /// falls back instead of crashing Detail.
+  String _directLabel(SourceId id) {
+    if (!sl.isRegistered<ProviderRegistry>() ||
+        !sl.isRegistered<CloudStreamManager>()) {
+      return friendlyDetailSourceId(id);
+    }
     try {
-      if (id.startsWith('ani:')) {
-        if (!sl.isRegistered<AniyomiManager>()) return false;
-        return sl<AniyomiManager>().allInstalled.any(
-          (p) =>
-              '${p.sourceId}' == '$id' && p is AniyomiProvider && !p.info.nsfw,
-        );
-      }
-      if (id.startsWith('cs:')) {
-        if (!sl.isRegistered<CloudStreamManager>()) return false;
-        final p = sl<CloudStreamManager>().get(SourceId(id));
-        return p is CloudStreamProvider && !p.isNsfw;
-      }
-      if (id.startsWith('mihon:')) {
-        if (!sl.isRegistered<MihonManager>()) return false;
-        return sl<MihonManager>().allInstalled.any(
-          (p) => '${p.sourceId}' == '$id' && !p.info.nsfw,
-        );
-      }
-      if (id.startsWith('tsun:')) {
-        if (!sl.isRegistered<TsundokuManager>()) return false;
-        return sl<TsundokuManager>().allInstalled.any(
-          (p) => '${p.sourceId}' == '$id' && !p.info.nsfw,
-        );
-      }
-      if (id.startsWith('iread:')) {
-        if (!sl.isRegistered<IReaderManager>()) return false;
-        return sl<IReaderManager>().allInstalled.any(
-          (p) => '${p.sourceId}' == '$id' && !p.info.nsfw,
-        );
-      }
-      if (id.startsWith('kota:')) {
-        if (!sl.isRegistered<KotatsuManager>()) return false;
-        return sl<KotatsuManager>().allInstalled.any(
-          (p) => '${p.sourceId}' == '$id' && !p.info.nsfw,
-        );
-      }
-      if (id.startsWith('mg:')) {
-        if (!sl.isRegistered<MangayomiManager>()) return false;
-        return sl<MangayomiManager>().allInstalled.any(
-          (i) => i.source.key == '$id' && !i.source.isNsfw,
-        );
-      }
-      if (id.startsWith(hayaseSourcePrefix)) {
-        if (!sl.isRegistered<HayaseManager>()) return false;
-        return sl<HayaseManager>().allRepos.any(
-          (repo) => repo.extensions.any(
-            (ext) =>
-                '${hayaseSourceId(repo.tag, ext.id)}' == '$id' && !ext.isNsfw,
-          ),
-        );
-      }
-      if (id.startsWith(seanimeSourcePrefix)) {
-        if (!sl.isRegistered<SeanimeManager>()) return false;
-        return sl<SeanimeManager>().allRepos.any(
-          (repo) => repo.extensions.any(
-            (ext) =>
-                '${seanimeSourceId(repo.tag, ext.id)}' == '$id' && !ext.isNsfw,
-          ),
-        );
-      }
-      if (id.startsWith(shosetsuSourcePrefix)) {
-        if (!sl.isRegistered<ShosetsuManager>()) return false;
-        return sl<ShosetsuManager>().allRepos.any(
-          (repo) => repo.scripts.any(
-            (script) =>
-                shosetsuSourceId(repo.tag, script.id) == '$id' &&
-                !script.isNsfw,
-          ),
-        );
-      }
-      // Any other prefixed id (lnr:, nuvio:, echo:, metadata
-      // catalogues, unknown ecosystems) carries no proof here.
-      if (id.contains(':')) return false;
-      // Bare id: a JS provider, proven only by a repo manifest
-      // that lists it without an NSFW flag.
-      if (!sl.isRegistered<ProviderRegistry>()) return false;
-      return sl<ProviderRegistry>()
-          .knownSafeSourceIds()
-          .contains(SourceId(id));
+      return detailSourceLabel(id, url: widget.item.url);
     } catch (_) {
-      return false;
+      return friendlyDetailSourceId(id);
     }
   }
 
@@ -467,11 +417,7 @@ class _DetailSourceTransparencyState
                 // detailSourceLabel reads the registry/CS
                 // manager unguarded; before they register
                 // (early boot) the friendly id is the label.
-                name:
-                    sl.isRegistered<ProviderRegistry>() &&
-                        sl.isRegistered<CloudStreamManager>()
-                    ? detailSourceLabel(id, url: widget.item.url)
-                    : friendlyDetailSourceId(id),
+                name: _directLabel(id),
               ),
             ];
     }
@@ -487,17 +433,22 @@ class _DetailSourceTransparencyState
         if (c.id != EntityId(stremioSourceId)) c,
     ];
     if (ctx.adultToggle18) return visible;
-    final nsfw = _nsfwSourceIds();
+    // One snapshot per candidate computation: every
+    // ecosystem read once, however many candidates follow.
+    final snapshot = _proofSnapshot();
     if (override != null) {
       // Test seam: fake ids have no ecosystem to prove
       // themselves through; the NSFW set still filters them.
-      return [for (final c in visible) if (!nsfw.contains(c.id)) c];
+      return [
+        for (final c in visible)
+          if (!snapshot.nsfw.contains(c.id)) c,
+      ];
     }
     // Production, toggle off: proof required of every
     // candidate, direct and sweep alike (fail-closed).
     return [
       for (final c in visible)
-        if (_provenNonNsfw(c.id, nsfw)) c,
+        if (snapshot.proven.contains(c.id)) c,
     ];
   }
 
@@ -755,6 +706,23 @@ class _DetailSourceTransparencyState
             (_) => _onManagerChanged(),
           ),
         );
+      }
+    }
+    // LNReader's manager is not a ChangeNotifier: installed
+    // plugins live in its Hive box, so watch that box the
+    // same way — a plugin installed/uninstalled while Detail
+    // is open refreshes the candidate set instead of leaving
+    // the mount-time rows (and sweep list) stale.
+    if (Hive.isBoxOpen(LnReaderExtensionService.boxName)) {
+      try {
+        _boxWatches.add(
+          Hive.box<Map>(LnReaderExtensionService.boxName).watch().listen(
+            (_) => _onManagerChanged(),
+          ),
+        );
+      } catch (_) {
+        // Box opened under another type: no watch, candidates
+        // still re-read on every check/reset.
       }
     }
   }

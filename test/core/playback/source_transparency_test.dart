@@ -1150,4 +1150,84 @@ void main() {
       await controller.close();
     });
   });
+
+  group('fixer-5 regressions', () {
+    test('sanitizer: defanged/short-IP/spaced-credential labels '
+        'refused, legit pass', () {
+      for (final bad in [
+        // Defanged hosts/URLs.
+        'hxxp://example.com/watch',
+        'hxxps example com',
+        'example[.]com',
+        'cdn[.]example[.]net/hls',
+        'example(dot)com',
+        'example [dot] com',
+        'example[/]watch',
+        'example dot museum',
+        // Short IPv4 spellings.
+        '127.1',
+        '10.1',
+        '192.168',
+        '172.16',
+        '192.168.1',
+        '127.0.1',
+        '127.257',
+        '0x7f01',
+        // Credential vocabulary loosened with spaces or
+        // punctuation between the letters.
+        'pass word hunter2',
+        't o k e n abc',
+        's e c r e t',
+        'auth key abc',
+        'auth-key abc',
+        'api key abc',
+        'p w d abc',
+        'o t p 123456',
+      ]) {
+        expect(sanitizeTransparencyLabel(bad), isNull, reason: bad);
+      }
+      for (final good in [
+        'Dr. Stone',
+        'Studio 5.1',
+        'Version 1.2',
+        'Anime Online',
+        'Bahasa Indonesia',
+        'Source A',
+        'pt-BR',
+      ]) {
+        expect(sanitizeTransparencyLabel(good), good, reason: good);
+      }
+      expect(sanitizeQualityLabel('1080p'), '1080p');
+      expect(sanitizeQualityLabel('1080p pass word'), isNull);
+    });
+
+    test('cancelWatch timer does not leak when probeStream '
+        'throws synchronously', () async {
+      final gate = SourceProbeGate(
+        clock: FakeClock(DateTime(2026, 12, 18, 12)),
+      );
+      final runner = SourceTransparencyRunner(gate: gate);
+      var cancelledCalls = 0;
+      final snap = await runner.run(
+        key: 'k',
+        initialRows: [row('a'), row('b')],
+        full: true,
+        cancelled: () {
+          cancelledCalls++;
+          return false;
+        },
+        probeStream: () => throw StateError('sweep blew up'),
+        resolveStreams: (id) async => [stream('720p')],
+      );
+      expect(snap, isNull);
+      expect(gate.cached('k'), isNull);
+      // Lease released: a later check can begin.
+      expect(gate.tryBegin('k'), isNotNull);
+      final callsAtReturn = cancelledCalls;
+      // A leaked periodic watch would keep polling cancelled()
+      // every 50ms forever.
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+      expect(cancelledCalls, callsAtReturn);
+    });
+  });
 }

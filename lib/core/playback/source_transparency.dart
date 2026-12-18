@@ -190,6 +190,12 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
       .replaceAll('5', 's')
       .replaceAll('7', 't')
       .replaceAll('\$', 's');
+  // Spacing/punctuation between the letters is the same
+  // credential word loosened ("pass word", "t o k e n",
+  // "auth-key", "api.key" without the dot check): compact the
+  // folded label to alphanumerics and check that, so no
+  // separator spelling dodges the vocabulary.
+  final compact = folded.replaceAll(RegExp(r'[^a-z0-9]'), '');
   for (final word in const [
     'token',
     'signature',
@@ -202,27 +208,35 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
     'bearer',
     'cookie',
     'apikey',
-    'api-key',
-    'api_key',
-    'api key',
     'authkey',
-    'auth-key',
     'privatekey',
-    'private-key',
-    'private key',
     'sessionid',
-    'session-id',
-    'session id',
     'clientid',
-    'client-id',
-    'client id',
   ]) {
-    if (folded.contains(word)) return null;
+    if (compact.contains(word)) return null;
   }
-  // Bare credential abbreviations as whole tokens (pwd/otp);
-  // substrings would refuse innocent names containing them.
+  // Bare credential abbreviations as whole tokens (pwd/otp),
+  // plain or letter-spaced ("p w d"); substrings would refuse
+  // innocent names containing them.
   for (final token in folded.split(RegExp(r'[^a-z0-9]+'))) {
     if (token == 'pwd' || token == 'otp') return null;
+  }
+  if (RegExp(r'\bp[\s\-_.]*w[\s\-_.]*d\b').hasMatch(folded) ||
+      RegExp(r'\bo[\s\-_.]*t[\s\-_.]*p\b').hasMatch(folded)) {
+    return null;
+  }
+  // Defanged hosts/URLs are hosts/URLs: hxxp(s), bracketed or
+  // parenthesised dots and slashes (example[.]com,
+  // example(dot)com, example[/]watch), and the spelled-out
+  // "example dot museum" form.
+  if (RegExp(r'hxxps?').hasMatch(lower) ||
+      RegExp(r'[\[({]\s*(\.|dot|/)\s*[\])}]', caseSensitive: false)
+          .hasMatch(s) ||
+      RegExp(
+        r'\b[A-Za-z0-9-]+\s+dot\s+[A-Za-z]{2,}\b',
+        caseSensitive: false,
+      ).hasMatch(s)) {
+    return null;
   }
   // Percent-encoded payloads (%3A%2F%2F… is a URL in a trench
   // coat) never belong in a display label.
@@ -240,7 +254,30 @@ String? sanitizeTransparencyLabel(String? raw, {int maxLength = 80}) {
   // The hex (0x7f000001) and bare-integer (2130706433)
   // spellings of an IPv4 address are hosts too.
   if (RegExp(r'\b\d{1,3}(\s*\.\s*\d{1,3}){3}\b').hasMatch(s)) return null;
-  if (RegExp(r'\b0[xX][0-9A-Fa-f]{6,}\b').hasMatch(s)) return null;
+  // Short IPv4 spellings are hosts too: three numeric groups
+  // (192.168.1, 127.0.1 — a version number in a display label
+  // is refused with them, strictness over cleverness), and
+  // two-group forms whose first group is a private/loopback
+  // prefix (127.1, 10.1, 192.168, 172.16) or whose packed
+  // tail exceeds one octet (127.257). A plain "5.1" / "1.2"
+  // version-or-audio label still passes.
+  if (RegExp(r'\b\d{1,3}(\s*\.\s*\d{1,3}){2}\b').hasMatch(s)) {
+    return null;
+  }
+  for (final m in RegExp(r'\b(\d{1,3})\s*\.\s*(\d{1,6})\b').allMatches(s)) {
+    final a = int.parse(m.group(1)!);
+    final b = int.parse(m.group(2)!);
+    if (a <= 255 &&
+        (b > 255 ||
+            a == 127 ||
+            a == 10 ||
+            (a == 192 && b == 168) ||
+            (a == 172 && b >= 16 && b <= 31) ||
+            (a == 169 && b == 254))) {
+      return null;
+    }
+  }
+  if (RegExp(r'\b0[xX][0-9A-Fa-f]{4,}\b').hasMatch(s)) return null;
   for (final token in s.split(' ')) {
     if (RegExp(r'^\d{8,}$').hasMatch(token)) return null;
   }
@@ -1059,7 +1096,7 @@ class SourceTransparencyRunner {
       }
       if (full && probeStream != null) {
         final done = Completer<void>();
-        late final StreamSubscription<SourceProbeEvent> sub;
+        StreamSubscription<SourceProbeEvent>? sub;
         // Cancellation must cancel the sweep subscription
         // itself, not just ignore its events: the underlying
         // probeEach keeps scraping sources until its stream
@@ -1076,76 +1113,85 @@ class SourceTransparencyRunner {
         cancelWatch = Timer.periodic(
           const Duration(milliseconds: 50),
           (_) {
-            if (cancelled()) stopSweep();
-          },
-        );
-        sub = probeStream().listen(
-          (event) {
-            if (cancelled()) {
+            // A throwing cancelled() must not leak the watch:
+            // stop the sweep instead of erroring every tick.
+            try {
+              if (cancelled()) stopSweep();
+            } catch (_) {
               stopSweep();
-              return;
             }
-            final row = rows[event.id];
-            if (row == null) return;
-            if (event.rateLimited) {
-              gate.noteRateLimited(event.id, retryAfter: event.retryAfter);
-              rows[event.id] = row.copyWith(
-                health: SourceTransparencyHealth.rateLimited,
-                clearQualities: true,
-                clearSubtitleLanguages: true,
-                checkedAt: gate.now(),
-              );
-            } else if (gate.isCoolingDown(event.id)) {
-              rows[event.id] = row.copyWith(
-                health: SourceTransparencyHealth.rateLimited,
-                clearQualities: true,
-                clearSubtitleLanguages: true,
-                checkedAt: gate.now(),
-              );
-            } else if (event.checking) {
-              // Being re-asked: last check's quality/subtitles
-              // are stale evidence, not this check's answer.
-              rows[event.id] = row.copyWith(
-                health: SourceTransparencyHealth.checking,
-                clearQualities: true,
-                clearSubtitleLanguages: true,
-              );
-            } else if (event.skipped) {
-              rows[event.id] = row.copyWith(
-                health: SourceTransparencyHealth.skipped,
-                clearQualities: true,
-                clearSubtitleLanguages: true,
-                checkedAt: gate.now(),
-              );
-            } else if (event.hasEpisode) {
-              // Available, but quality/subtitles are unknown
-              // until links resolve — and past the resolve cap
-              // they stay unknown, never last check's labels
-              // under a fresh checkedAt.
-              rows[event.id] = row.copyWith(
-                health: SourceTransparencyHealth.available,
-                clearQualities: true,
-                clearSubtitleLanguages: true,
-                checkedAt: gate.now(),
-              );
-              if (!available.contains(event.id)) available.add(event.id);
-            } else {
-              rows[event.id] = row.copyWith(
-                health: SourceTransparencyHealth.unavailable,
-                clearQualities: true,
-                clearSubtitleLanguages: true,
-                checkedAt: gate.now(),
-              );
-            }
-            publish();
           },
-          onError: (_) {
-            probeIncomplete = true;
-            stopSweep();
-          },
-          onDone: stopSweep,
         );
+        // probeStream() itself (or listen) may throw
+        // synchronously: the watch timer and any subscription
+        // must still be torn down, never left ticking.
         try {
+          sub = probeStream().listen(
+            (event) {
+              if (cancelled()) {
+                stopSweep();
+                return;
+              }
+              final row = rows[event.id];
+              if (row == null) return;
+              if (event.rateLimited) {
+                gate.noteRateLimited(event.id, retryAfter: event.retryAfter);
+                rows[event.id] = row.copyWith(
+                  health: SourceTransparencyHealth.rateLimited,
+                  clearQualities: true,
+                  clearSubtitleLanguages: true,
+                  checkedAt: gate.now(),
+                );
+              } else if (gate.isCoolingDown(event.id)) {
+                rows[event.id] = row.copyWith(
+                  health: SourceTransparencyHealth.rateLimited,
+                  clearQualities: true,
+                  clearSubtitleLanguages: true,
+                  checkedAt: gate.now(),
+                );
+              } else if (event.checking) {
+                // Being re-asked: last check's quality/subtitles
+                // are stale evidence, not this check's answer.
+                rows[event.id] = row.copyWith(
+                  health: SourceTransparencyHealth.checking,
+                  clearQualities: true,
+                  clearSubtitleLanguages: true,
+                );
+              } else if (event.skipped) {
+                rows[event.id] = row.copyWith(
+                  health: SourceTransparencyHealth.skipped,
+                  clearQualities: true,
+                  clearSubtitleLanguages: true,
+                  checkedAt: gate.now(),
+                );
+              } else if (event.hasEpisode) {
+                // Available, but quality/subtitles are unknown
+                // until links resolve — and past the resolve cap
+                // they stay unknown, never last check's labels
+                // under a fresh checkedAt.
+                rows[event.id] = row.copyWith(
+                  health: SourceTransparencyHealth.available,
+                  clearQualities: true,
+                  clearSubtitleLanguages: true,
+                  checkedAt: gate.now(),
+                );
+                if (!available.contains(event.id)) available.add(event.id);
+              } else {
+                rows[event.id] = row.copyWith(
+                  health: SourceTransparencyHealth.unavailable,
+                  clearQualities: true,
+                  clearSubtitleLanguages: true,
+                  checkedAt: gate.now(),
+                );
+              }
+              publish();
+            },
+            onError: (_) {
+              probeIncomplete = true;
+              stopSweep();
+            },
+            onDone: stopSweep,
+          );
           await done.future.timeout(probeTimeout);
         } on TimeoutException {
           probeIncomplete = true;
@@ -1153,7 +1199,9 @@ class SourceTransparencyRunner {
           // the sweep ran out of budget, they never answered.
         } finally {
           cancelWatch.cancel();
-          await sub.cancel();
+          // Null when probeStream() threw before listen
+          // returned: nothing was ever subscribed.
+          await sub?.cancel();
         }
         if (cancelled()) {
           lease.release();

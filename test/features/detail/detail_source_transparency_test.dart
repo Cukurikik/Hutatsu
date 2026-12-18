@@ -6,6 +6,16 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_provider.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_source_info.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/hayase/hayase_manager.dart';
+import 'package:hutatsu/core/hayase/hayase_manifest.dart';
+import 'package:hutatsu/core/hayase/hayase_ref.dart';
+import 'package:hutatsu/core/lnreader/lnreader_extension_service.dart';
+import 'package:hutatsu/core/provider/cloudstream_provider.dart';
+import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/shosetsu/shosetsu_index.dart';
+import 'package:hutatsu/core/shosetsu/shosetsu_manager.dart';
+import 'package:hutatsu/core/shosetsu/shosetsu_repo_url.dart';
+import 'package:hutatsu/core/zmode/playback_resolver.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
@@ -699,6 +709,439 @@ void main() {
       });
     });
   });
+
+  group('fixer-5 regressions', () {
+    void register<T extends Object>(T value) {
+      if (sl.isRegistered<T>()) sl.unregister<T>();
+      sl.registerSingleton<T>(value);
+    }
+
+    void unregister<T extends Object>() {
+      if (sl.isRegistered<T>()) sl.unregister<T>();
+    }
+
+    testWidgets('CS proof fails closed when nsfwSourceIds '
+        'throws, shown when toggle on', (tester) async {
+      final cs = _FakeCsManager(
+        providers: [
+          CloudStreamProvider(
+            name: 'CleanPlug',
+            lang: 'en',
+            types: const ['Movie'],
+          ),
+        ],
+        throwOnNsfw: true,
+      );
+      register<CloudStreamManager>(cs);
+      addTearDown(() => unregister<CloudStreamManager>());
+      var resolves = 0;
+      Future<List<VideoSource>> resolve(EntityId id) async {
+        resolves++;
+        return [
+          VideoSource(
+            url: WebUrl('https://cdn.example/v.m3u8'),
+            quality: '720p',
+          ),
+        ];
+      }
+
+      // The provider itself is clean-typed, but the catalog
+      // enumeration that could flag it throws: no proof, so
+      // toggle-off neither names nor probes it.
+      await tester.pumpWidget(
+        harness(
+          context: ctx(),
+          itemSourceId: const SourceId('cs:CleanPlug'),
+          detailSourceId: const SourceId('cs:CleanPlug'),
+          autoSource: const EntityId('cs:CleanPlug'),
+          noCandidatesOverride: true,
+          resolve: resolve,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining('CleanPlug'), findsNothing);
+      expect(resolves, 0);
+      await tester.pumpWidget(
+        harness(
+          context: ctx(adultToggle18: true),
+          itemSourceId: const SourceId('cs:CleanPlug'),
+          detailSourceId: const SourceId('cs:CleanPlug'),
+          autoSource: const EntityId('cs:CleanPlug'),
+          noCandidatesOverride: true,
+          resolve: resolve,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(resolves, 1);
+      expect(find.textContaining('Quality: 720p'), findsOneWidget);
+    });
+
+    testWidgets('shosetsu clean signal is not proof: fails '
+        'closed while toggle off', (tester) async {
+      const repo = ShosetsuRepo(
+        key: 'https://example.com/shosetsu',
+        url: 'https://example.com/shosetsu',
+        name: 'Repo',
+        scripts: [
+          ShosetsuScriptInfo(
+            id: '1',
+            name: 'Clean Novel',
+            fileName: 'clean.lua',
+            lang: 'en',
+            version: '1',
+            libVer: '1',
+          ),
+        ],
+        libraries: [],
+        userEnabled: {},
+      );
+      register<ShosetsuManager>(_FakeShosetsuManager([repo]));
+      addTearDown(() => unregister<ShosetsuManager>());
+      final sourceId = SourceId(shosetsuSourceId(repo.tag, '1'));
+      var resolves = 0;
+      Future<List<VideoSource>> resolve(EntityId id) async {
+        resolves++;
+        return [
+          VideoSource(
+            url: WebUrl('https://cdn.example/v.m3u8'),
+            quality: '720p',
+          ),
+        ];
+      }
+
+      // isNsfw=false is only a missing name signal (the index
+      // has no flag): not authoritative, so no proof.
+      await tester.pumpWidget(
+        harness(
+          context: ctx(),
+          itemSourceId: sourceId,
+          detailSourceId: sourceId,
+          autoSource: EntityId(sourceId),
+          noCandidatesOverride: true,
+          resolve: resolve,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(resolves, 0);
+      expect(find.textContaining('Quality: 720p'), findsNothing);
+      await tester.pumpWidget(
+        harness(
+          context: ctx(adultToggle18: true),
+          itemSourceId: sourceId,
+          detailSourceId: sourceId,
+          autoSource: EntityId(sourceId),
+          noCandidatesOverride: true,
+          resolve: resolve,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(resolves, 1);
+    });
+
+    testWidgets('ani direct label guarded when SourceRepository '
+        'not registered', (tester) async {
+      // Registry + CS present (the old guard passed) but no
+      // SourceRepository: detailSourceLabel's ani: branch
+      // used to throw on the unguarded lookup.
+      register<ProviderRegistry>(_FakeRegistry());
+      register<CloudStreamManager>(_FakeCsManager());
+      final manager = AniyomiManager()
+        ..register(
+          AniyomiProvider(
+            info: AniyomiSourceInfo(
+              id: EntityNumericId(2),
+              name: 'Ani 2',
+              lang: 'en',
+              baseUrl: const BaseUrl('https://example.com'),
+              pkg: 'com.test.2',
+              nsfw: false,
+            ),
+          ),
+        );
+      register<AniyomiManager>(manager);
+      addTearDown(() {
+        unregister<ProviderRegistry>();
+        unregister<CloudStreamManager>();
+        unregister<AniyomiManager>();
+      });
+      var resolves = 0;
+      await tester.pumpWidget(
+        harness(
+          context: ctx(),
+          itemSourceId: const SourceId('ani:2'),
+          detailSourceId: const SourceId('ani:2'),
+          autoSource: const EntityId('ani:2'),
+          noCandidatesOverride: true,
+          resolve: (id) async {
+            resolves++;
+            return [
+              VideoSource(
+                url: WebUrl('https://cdn.example/v.m3u8'),
+                quality: '720p',
+              ),
+            ];
+          },
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+      expect(resolves, 1);
+      expect(find.textContaining('Quality: 720p'), findsOneWidget);
+    });
+
+    testWidgets('knownSafe/allRepos read once per candidates, '
+        'not per candidate', (tester) async {
+      final registry = _FakeRegistry(
+        knownSafe: {
+          const SourceId('src-a'),
+          const SourceId('src-b'),
+          const SourceId('src-c'),
+        },
+      );
+      const repo = HayaseRepo(
+        key: 'https://example.com/index.json',
+        url: 'https://example.com/index.json',
+        name: 'Repo',
+        extensions: [
+          HayaseExtensionInfo(
+            id: 'ext1',
+            name: 'Ext 1',
+            codeUrl: 'https://example.com/ext1.js',
+          ),
+          HayaseExtensionInfo(
+            id: 'ext2',
+            name: 'Ext 2',
+            codeUrl: 'https://example.com/ext2.js',
+          ),
+        ],
+        filteredCounts: {},
+        userEnabled: {},
+      );
+      final hayase = _FakeHayaseManager([repo]);
+      final resolver = _FakeResolver([
+        (id: const EntityId('src-a'), name: 'Source A'),
+        (id: const EntityId('src-b'), name: 'Source B'),
+        (id: const EntityId('src-c'), name: 'Source C'),
+        (
+          id: EntityId(hayaseSourceId(repo.tag, 'ext1')),
+          name: 'Ext 1',
+        ),
+        (
+          id: EntityId(hayaseSourceId(repo.tag, 'ext2')),
+          name: 'Ext 2',
+        ),
+      ]);
+      register<ProviderRegistry>(registry);
+      register<HayaseManager>(hayase);
+      register<PlaybackResolver>(resolver);
+      addTearDown(() {
+        unregister<ProviderRegistry>();
+        unregister<HayaseManager>();
+        unregister<PlaybackResolver>();
+      });
+      await tester.pumpWidget(
+        _zmWidget(
+          context: ctx(),
+          resolve: (_) async => const [],
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('Source A'), findsWidgets);
+      expect(find.textContaining('Ext 2'), findsWidgets);
+      expect(registry.knownSafeCalls, 1);
+      expect(hayase.allReposCalls, 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    group('LNReader box refresh', () {
+      late Directory dir;
+
+      setUp(() async {
+        dir = await Directory.systemTemp.createTemp(
+          'detail_transparency_lnr',
+        );
+        Hive.init(dir.path);
+        await Hive.openBox<Map>(LnReaderExtensionService.boxName);
+      });
+
+      tearDown(() async {
+        await Hive.close();
+        await dir.delete(recursive: true);
+      });
+
+      testWidgets('plugin install while open refreshes '
+          'candidates', (tester) async {
+        final resolver = _FakeResolver([
+          (id: const EntityId('lnr:a'), name: 'Novel A'),
+        ]);
+        if (sl.isRegistered<PlaybackResolver>()) {
+          sl.unregister<PlaybackResolver>();
+        }
+        sl.registerSingleton<PlaybackResolver>(resolver);
+        addTearDown(() {
+          if (sl.isRegistered<PlaybackResolver>()) {
+            sl.unregister<PlaybackResolver>();
+          }
+        });
+        await tester.pumpWidget(
+          _zmWidget(
+            context: ctx(adultToggle18: true),
+            resolve: (_) async => const [],
+          ),
+        );
+        await tester.pump();
+        expect(find.textContaining('Novel A'), findsWidgets);
+        // Plugin B installed (box write) and the resolver now
+        // lists it instead of A: the box watch must refresh
+        // the rows without reopening Detail.
+        resolver.candidates = [
+          (id: const EntityId('lnr:b'), name: 'Novel B'),
+        ];
+        await tester.runAsync(() async {
+          await Hive.box<Map>(
+            LnReaderExtensionService.boxName,
+          ).put('b', {'id': 'b', 'name': 'Novel B'});
+          await Future<void>.delayed(
+            const Duration(milliseconds: 50),
+          );
+        });
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.textContaining('Novel B'), findsWidgets);
+        expect(find.textContaining('Novel A'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      });
+    });
+  });
+}
+
+Widget _zmWidget({
+  required SourceTransparencyContext context,
+  required Future<List<VideoSource>> Function(EntityId) resolve,
+}) {
+  final item = MediaItem(
+    id: EntityId('show1'),
+    title: 'Show',
+    url: WebUrl('zm://anime/123'),
+    type: ProviderType.anime,
+    sourceId: const SourceId('zm'),
+  );
+  final ep = Episode(
+    id: EntityId('ep1'),
+    title: 'Episode 1',
+    number: 1,
+    url: WebUrl('zm://anime/123/ep/1'),
+  );
+  final detail = MediaDetail(
+    id: EntityId('show1'),
+    title: 'Show',
+    url: WebUrl('zm://anime/123'),
+    type: ProviderType.anime,
+    sourceId: const SourceId('zm'),
+    episodes: [ep],
+  );
+  return MaterialApp(
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: DetailSourceTransparency(
+          item: item,
+          detail: detail,
+          episode: ep,
+          category: 'sub',
+          contextOverride: context,
+          resolveOverride: resolve,
+          gateOverride: SourceProbeGate(),
+          storeOverride: LastSuccessfulSourceStore(),
+          // No auto-check: candidate computation under test is
+          // the mount-time one only.
+          autoDelay: const Duration(hours: 1),
+        ),
+      ),
+    ),
+  );
+}
+
+class _FakeCsManager extends ChangeNotifier
+    implements CloudStreamManager {
+  _FakeCsManager({this.providers = const [], this.throwOnNsfw = false});
+  final List<CloudStreamProvider> providers;
+  final bool throwOnNsfw;
+
+  @override
+  List<CloudStreamProvider> get all => providers;
+
+  @override
+  Set<SourceId> nsfwSourceIds() {
+    if (throwOnNsfw) throw StateError('catalog unreadable');
+    return const {};
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
+class _FakeRegistry implements ProviderRegistry {
+  _FakeRegistry({this.knownSafe = const {}});
+  final Set<SourceId> knownSafe;
+  var knownSafeCalls = 0;
+
+  @override
+  Set<SourceId> nsfwSourceIds() => const {};
+
+  @override
+  Set<SourceId> knownSafeSourceIds() {
+    knownSafeCalls++;
+    return knownSafe;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
+class _FakeHayaseManager extends ChangeNotifier
+    implements HayaseManager {
+  _FakeHayaseManager(this.repoList);
+  final List<HayaseRepo> repoList;
+  var allReposCalls = 0;
+
+  @override
+  List<HayaseRepo> get allRepos {
+    allReposCalls++;
+    return repoList;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
+class _FakeShosetsuManager extends ChangeNotifier
+    implements ShosetsuManager {
+  _FakeShosetsuManager(this.repoList);
+  final List<ShosetsuRepo> repoList;
+
+  @override
+  List<ShosetsuRepo> get allRepos => repoList;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
+class _FakeResolver implements PlaybackResolver {
+  _FakeResolver(this.candidates);
+  List<({EntityId id, String name})> candidates;
+
+  @override
+  List<({EntityId id, String name})> candidatesForEpisode(
+    EpisodeUrl zmEpisodeUrl,
+  ) => candidates;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
 }
 
 /// A last-successful store with one scoped record, no Hive.
