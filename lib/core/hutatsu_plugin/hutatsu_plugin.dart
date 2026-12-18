@@ -26,6 +26,7 @@ export 'hutatsu_plugin_manifest.dart';
 export 'hutatsu_plugin_reader.dart';
 export 'hutatsu_plugin_sync.dart';
 export 'metadata/hutatsu_plugin_metadata.dart';
+export 'player/hutatsu_plugin_eq.dart';
 export 'player/hutatsu_plugin_player.dart';
 export 'player/hutatsu_plugin_skip.dart';
 export 'player/hutatsu_plugin_subtitle.dart';
