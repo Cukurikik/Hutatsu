@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23719
+version: 2.3.7+23720
 
 environment:
   sdk: ^3.11.5
@@ -188,6 +188,10 @@ dependencies:
   # Pin exact 7.3.1: 7.3.2 menuntut dbus ^0.8.0 lewat nm, tabrakan
   # flutter_local_notifications yang butuh dbus ^0.7.8. BSD-3-Clause.
   connectivity_plus: 7.3.1
+  # Synced-lyrics rendering for Echo (pure Dart/Flutter widget, no
+  # native code, no ABI split). Pin exact 4.1.0; gate stays in
+  # echo_declarative_lyrics, adapter re-checks before display.
+  flutter_lyric: 4.1.0
   fluttertoast: ^10.0.0
   dynamic_color: ^2.1.0
   local_auth: ^3.0.2
