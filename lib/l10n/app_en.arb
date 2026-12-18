@@ -3981,5 +3981,16 @@
 	"appCheckDisclosure": "When you are signed in with a non-Kids profile and incognito is off, Hutatsu asks Google Firebase App Check to verify that requests come from a genuine, untampered copy of the app (Play Integrity on Android, App Attest/DeviceCheck on iOS). This is monitor mode only: nothing is blocked, and if verification fails the app keeps working as usual. No titles, searches, account or profile IDs are sent. Guests, Kids profiles, and incognito never start it; if you switch to one of those after it has started, Hutatsu stops requesting new tokens until you switch back or restart the app. On Apple TV it is unavailable and stays off.",
 	"performanceTitle": "Performance monitoring",
 	"performanceBody": "Static startup and screen-render timing traces; same switch as Analytics, off for guests, Kids, and incognito",
-	"performanceDisclosure": "When you are signed in with a non-Kids profile, incognito is off, and the Analytics switch above is on, Hutatsu sends Google Firebase Performance Monitoring timing traces with static names only (app startup and screen rendering) plus Firebase's automatic app and device performance data. Automatic network-request monitoring is disabled, and titles, searches, URLs, account or profile IDs, and custom attributes are not sent. Guests, Kids profiles, incognito, and turning the Analytics switch off always keep it off; switching to one of those stops collection and discards any trace in progress, but data already sent to Google cannot be recalled from the app. On Apple TV it is unavailable and stays off."
+	"performanceDisclosure": "When you are signed in with a non-Kids profile, incognito is off, and the Analytics switch above is on, Hutatsu sends Google Firebase Performance Monitoring timing traces with static names only (app startup and screen rendering) plus Firebase's automatic app and device performance data. Automatic network-request monitoring is disabled, and titles, searches, URLs, account or profile IDs, and custom attributes are not sent. Guests, Kids profiles, incognito, and turning the Analytics switch off always keep it off; switching to one of those stops collection and discards any trace in progress, but data already sent to Google cannot be recalled from the app. On Apple TV it is unavailable and stays off.",
+	"detailRatingUnknown": "Rating unknown",
+	"detailYearUnknown": "Year unknown",
+	"detailGenreUnknown": "Genre unknown",
+	"detailRatingValue": "Rating {value}",
+	"@detailRatingValue": {"placeholders": {"value": {"type": "String"}}},
+	"detailYearValue": "Year {value}",
+	"@detailYearValue": {"placeholders": {"value": {"type": "String"}}},
+	"detailGenresValue": "Genres {value}",
+	"@detailGenresValue": {"placeholders": {"value": {"type": "String"}}},
+	"detailKidsBlockedTitle": "Not available for Kids profiles",
+	"detailKidsBlockedBody": "This title is marked for adults, so it stays hidden in a Kids profile."
 }

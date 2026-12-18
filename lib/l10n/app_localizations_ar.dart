@@ -7794,4 +7794,35 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'عند تسجيل الدخول بملف غير Kids وإيقاف التصفح الخفي وتشغيل مفتاح Analytics أعلاه، يرسل Hutatsu إلى Google Firebase Performance Monitoring آثار توقيت بأسماء ثابتة فقط (بدء تشغيل التطبيق وعرض الشاشة) بالإضافة إلى بيانات أداء التطبيق والجهاز التلقائية من Firebase. المراقبة التلقائية لطلبات الشبكة معطلة، ولا تُرسل العناوين أو عمليات البحث أو عناوين URL أو معرفات الحساب أو الملف الشخصي أو السمات المخصصة. الضيوف وملفات Kids والتصفح الخفي وإيقاف مفتاح Analytics تبقيها مغلقة دائمًا؛ والتبديل إلى أي منها يوقف الجمع ويتجاهل أي أثر قيد التقدم، لكن البيانات المرسلة بالفعل إلى Google لا يمكن استرجاعها من التطبيق. على Apple TV غير متاحة وتبقى مغلقة.';
+
+  @override
+  String get detailRatingUnknown => 'التقييم غير معروف';
+
+  @override
+  String get detailYearUnknown => 'السنة غير معروفة';
+
+  @override
+  String get detailGenreUnknown => 'النوع غير معروف';
+
+  @override
+  String detailRatingValue(String value) {
+    return 'التقييم $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return 'السنة $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return 'الأنواع $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'غير متاح لملفات Kids';
+
+  @override
+  String get detailKidsBlockedBody =>
+      'هذا العنوان مخصص للبالغين، لذا يبقى مخفيًا في ملف Kids.';
 }

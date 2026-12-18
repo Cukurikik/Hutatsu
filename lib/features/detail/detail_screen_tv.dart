@@ -835,9 +835,20 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => detailProfileAware(_buildTv);
+
+  Widget _buildTv(BuildContext context) {
     return BlocBuilder<DetailCubit, DetailState>(
       builder: (context, state) {
+        if (detailBlockedForKids(
+          isKids: detailIsKidsProfile(),
+          itemIsAdult: widget.item.isAdult,
+          detailIsAdult: state.detail?.isAdult ?? false,
+          genres: state.detail?.genres ?? const [],
+          ageRating: state.badges?.ageRating,
+        )) {
+          return const DetailKidsBlocked();
+        }
         if (state.status == DetailStatus.loading) {
           // The title's art, logo and a small spinner while the page loads,
           // instead of a black screen. The backdrop keeps its key, so it
@@ -905,6 +916,15 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     DetailState state,
     MediaDetail detail,
   ) {
+    if (detailBlockedForKids(
+      isKids: detailIsKidsProfile(),
+      itemIsAdult: widget.item.isAdult,
+      detailIsAdult: detail.isAdult,
+      genres: detail.genres,
+      ageRating: state.badges?.ageRating,
+    )) {
+      return const DetailKidsBlocked();
+    }
     final item = widget.item;
     final category = state.category;
     final eps = detail.episodes;
@@ -957,10 +977,8 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     final sourceName = detailSourceLabel(item.sourceId);
     final statusStr = statusLabel(detail.status);
 
-    // Genres · year · length, then the score.
+    // Season/episode length rides beside the hero rating/year/genres.
     final metaParts = <String>[
-      ...detail.genres.take(3),
-      if ((detail.year ?? '').isNotEmpty) detail.year!,
       if (hasMultipleSeasons)
         context.l10n.seasonCount(seasonSet.length)
       else if (eps.length > 1)
@@ -1015,6 +1033,10 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       size,
       eps.length,
       _trackingAvailable(detail),
+      state.badges,
+      item.quality,
+      item.isAdult,
+      detailIsKidsProfile(),
       Localizations.localeOf(context),
     ];
     final cached = _heroCache;
@@ -1065,8 +1087,8 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                           _TvDetailAction(
                             focusKey: const ValueKey('tv-detail-mylist'),
                             icon: _inMyList
-                                ? Icons.check_rounded
-                                : Icons.add_rounded,
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
                             label: _status?.shortLabel ?? context.l10n.myList,
                             active: _inMyList,
                             onTap: () => _openListSheet(detail),
@@ -1123,51 +1145,20 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                         ),
                       ),
                     ],
-                    if (metaParts.isNotEmpty || score != null) ...[
-                      const SizedBox(height: 14),
-                      _TvRise(
-                        delay: const Duration(milliseconds: 160),
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                metaParts.join('  •  '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.72),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                            if (score != null && score > 0) ...[
-                              const SizedBox(width: 12),
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF5C518),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 1,
-                                  ),
-                                  child: Text(
-                                    (score / 10).toStringAsFixed(1),
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                    const SizedBox(height: 14),
+                    _TvRise(
+                      delay: const Duration(milliseconds: 160),
+                      child: DetailHeroMeta(
+                        imdbRating: state.badges?.imdbRating,
+                        score: detail.score,
+                        year: detail.year,
+                        genres: detail.genres,
+                        ageRating: state.badges?.ageRating,
+                        quality: item.quality,
+                        isAdult: detail.isAdult || item.isAdult,
+                        extraFacts: metaParts,
                       ),
-                    ],
+                    ),
                     if (facts.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       _TvRise(

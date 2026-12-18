@@ -27,38 +27,44 @@ class _IconAction extends StatelessWidget {
     final color = active ? AppColors.accent : AppColors.textPrimary;
     return Tooltip(
       message: tooltip,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 34,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Home top-bar circle: black 50% + white 16% border, white icon
-              // (accent only when the action is in an active state).
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.16),
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: ExcludeSemantics(
+          child: InkResponse(
+            onTap: onTap,
+            radius: 34,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Home top-bar circle: black 50% + white 16% border, white icon
+                  // (accent only when the action is in an active state).
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.5),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.16),
+                      ),
+                    ),
+                    child: Icon(icon, size: 24, color: color),
                   ),
-                ),
-                child: Icon(icon, size: 24, color: color),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    style: AppText.caption.copyWith(
+                      color: active ? AppColors.accent : AppColors.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: AppText.caption.copyWith(
-                  color: active ? AppColors.accent : AppColors.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

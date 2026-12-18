@@ -7745,4 +7745,35 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Kids olmayan bir profille giriş yaptığınızda, gizli mod kapalıyken ve yukarıdaki Analytics anahtarı açıkken Hutatsu, Google Firebase Performance Monitoring\'e yalnızca statik adlı zaman izleri (uygulama başlatma ve ekran oluşturma) ile Firebase\'in otomatik uygulama ve cihaz performans verilerini gönderir. Otomatik ağ isteği izleme devre dışıdır; başlıklar, aramalar, URL\'ler, hesap veya profil kimlikleri ve özel öznitelikler gönderilmez. Misafirler, Kids profilleri, gizli mod ve Analytics anahtarını kapatmak bunu her zaman kapalı tutar; bunlardan birine geçmek toplamayı durdurur ve devam eden izleri atar, ancak Google\'a zaten gönderilmiş veriler uygulamadan geri alınamaz. Apple TV\'de kullanılamaz ve kapalı kalır.';
+
+  @override
+  String get detailRatingUnknown => 'Puan bilinmiyor';
+
+  @override
+  String get detailYearUnknown => 'Yıl bilinmiyor';
+
+  @override
+  String get detailGenreUnknown => 'Tür bilinmiyor';
+
+  @override
+  String detailRatingValue(String value) {
+    return 'Puan $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return 'Yıl $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return 'Türler $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Kids profilleri için kullanılamaz';
+
+  @override
+  String get detailKidsBlockedBody =>
+      'Bu başlık yetişkinler için işaretlendiğinden Kids profilinde gizli kalır.';
 }

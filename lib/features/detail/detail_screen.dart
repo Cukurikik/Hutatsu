@@ -111,6 +111,7 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'detail_episode_rows.dart';
+import 'detail_hero_meta.dart';
 import 'detail_episodes_header.dart';
 import 'detail_source_label.dart';
 import 'detail_status_views.dart';
@@ -240,7 +241,12 @@ class _DetailViewState extends State<_DetailView>
   static double _heroFor(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final h = (size.width * 1.25).clamp(380.0, 560.0);
-    if (!isTabletLayout(context)) return h;
+    if (!isTabletLayout(context)) {
+      // Detail v2: cap the phone hero at half the screen height so the
+      // title facts, Play/Download and the favourite action row all sit
+      // on the first screen without scrolling, even on a short phone.
+      return math.min(h, math.max(300.0, size.height * 0.5));
+    }
     // Tablet: the same banner, but never taller than ~60% of the screen so
     // Play and the source row are still on screen without scrolling.
     if (isWideTabletLayout(context)) {
@@ -903,7 +909,16 @@ class _DetailViewState extends State<_DetailView>
 
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => detailProfileAware(_buildDetail);
+
+  Widget _buildDetail(BuildContext context) {
+    if (detailBlockedForKids(
+      isKids: detailIsKidsProfile(),
+      itemIsAdult: widget.item.isAdult,
+      detailIsAdult: false,
+    )) {
+      return const DetailKidsBlocked();
+    }
     if (sl<AppMode>().isTv) {
       return DetailScreenTv(
         item: widget.item,
@@ -914,8 +929,22 @@ class _DetailViewState extends State<_DetailView>
     }
     _heroHeight = _heroFor(context);
     if (!_hasEntered) {
-      if (context.read<DetailCubit>().state.status == DetailStatus.loading) {
+      final opening = context.read<DetailCubit>().state;
+      if (opening.status == DetailStatus.loading) {
         return const DetailLoading();
+      }
+      // The preview draws the tapped art and title; an adult detail that
+      // already landed must not flash through it in a Kids profile.
+      final openingDetail = opening.detail;
+      if (openingDetail != null &&
+          detailBlockedForKids(
+            isKids: detailIsKidsProfile(),
+            itemIsAdult: widget.item.isAdult,
+            detailIsAdult: openingDetail.isAdult,
+            genres: openingDetail.genres,
+            ageRating: opening.badges?.ageRating,
+          )) {
+        return const DetailKidsBlocked();
       }
       return _DetailOpeningPreview(item: widget.item, heroHeight: _heroHeight);
     }
@@ -1064,6 +1093,15 @@ class _DetailViewState extends State<_DetailView>
     MediaDetail detail, {
     bool sourceMetadataReady = true,
   }) {
+    if (detailBlockedForKids(
+      isKids: detailIsKidsProfile(),
+      itemIsAdult: widget.item.isAdult,
+      detailIsAdult: detail.isAdult,
+      genres: detail.genres,
+      ageRating: state.badges?.ageRating,
+    )) {
+      return const DetailKidsBlocked();
+    }
     final item = widget.item;
     final logoUrl = _logoUrl;
     final cubit = context.read<DetailCubit>();
@@ -1243,43 +1281,28 @@ class _DetailViewState extends State<_DetailView>
                 : _headerTitleText(detail.title),
           ),
         ),
-        // Up to three genres under the title, as one quiet line — bright
-        // tracked caps (BannerMetaLine token), readable over the hero scrim.
+        // Rating, year, genres and badges on the banner itself (Detail
+        // v2 hero), with honest unknowns instead of silent gaps. The
+        // AnimatedSize keeps the late-arriving IMDb/age badges from
+        // shoving Play down in one jump.
         AnimatedSize(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
           alignment: wide ? Alignment.topLeft : Alignment.topCenter,
-          child: detail.genres.isEmpty
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    detail.genres
-                        .take(3)
-                        .map((g) => g.toUpperCase())
-                        .join(' \u2022 '),
-                    textAlign: wide ? TextAlign.left : TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.heroMeta,
-                  ),
-                ),
-        ),
-        // Quality / 18+ tags, when there are any. No year line.
-        if ((item.quality ?? '').trim().isNotEmpty || detail.isAdult)
-          Padding(
+          child: Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if ((item.quality ?? '').trim().isNotEmpty)
-                  MetaBadge(item.quality!.trim().toUpperCase()),
-                if ((item.quality ?? '').trim().isNotEmpty && detail.isAdult)
-                  const SizedBox(width: 8),
-                if (detail.isAdult) const MetaBadge('18+'),
-              ],
+            child: DetailHeroMeta(
+              imdbRating: state.badges?.imdbRating,
+              score: detail.score,
+              year: detail.year,
+              genres: detail.genres,
+              ageRating: state.badges?.ageRating,
+              quality: item.quality,
+              isAdult: detail.isAdult || item.isAdult,
+              centered: !wide,
             ),
           ),
+        ),
       ],
     );
 
@@ -1640,14 +1663,14 @@ class _DetailViewState extends State<_DetailView>
               // TrailerScreen and only appears once a trailer id has resolved.
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
+                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _IconAction(
                         icon: _inMyList
-                            ? Icons.check_rounded
-                            : Icons.add_rounded,
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
                         active: _inMyList,
                         // Reading-aware: a manga on your list is "Reading", not
                         // "Watching". Display only — the stored status is still

@@ -13323,6 +13323,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When you are signed in with a non-Kids profile, incognito is off, and the Analytics switch above is on, Hutatsu sends Google Firebase Performance Monitoring timing traces with static names only (app startup and screen rendering) plus Firebase\'s automatic app and device performance data. Automatic network-request monitoring is disabled, and titles, searches, URLs, account or profile IDs, and custom attributes are not sent. Guests, Kids profiles, incognito, and turning the Analytics switch off always keep it off; switching to one of those stops collection and discards any trace in progress, but data already sent to Google cannot be recalled from the app. On Apple TV it is unavailable and stays off.'**
   String get performanceDisclosure;
+
+  /// No description provided for @detailRatingUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating unknown'**
+  String get detailRatingUnknown;
+
+  /// No description provided for @detailYearUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Year unknown'**
+  String get detailYearUnknown;
+
+  /// No description provided for @detailGenreUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre unknown'**
+  String get detailGenreUnknown;
+
+  /// No description provided for @detailRatingValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating {value}'**
+  String detailRatingValue(String value);
+
+  /// No description provided for @detailYearValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Year {value}'**
+  String detailYearValue(String value);
+
+  /// No description provided for @detailGenresValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Genres {value}'**
+  String detailGenresValue(String value);
+
+  /// No description provided for @detailKidsBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for Kids profiles'**
+  String get detailKidsBlockedTitle;
+
+  /// No description provided for @detailKidsBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This title is marked for adults, so it stays hidden in a Kids profile.'**
+  String get detailKidsBlockedBody;
 }
 
 class _AppLocalizationsDelegate

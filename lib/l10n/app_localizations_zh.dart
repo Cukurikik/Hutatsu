@@ -7516,6 +7516,36 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       '当您使用非 Kids 个人资料登录、无痕模式关闭且上方 Analytics 开关打开时，Hutatsu 会向 Google Firebase Performance Monitoring 发送仅带静态名称的计时跟踪（应用启动和屏幕渲染）以及 Firebase 的自动应用和设备性能数据。自动网络请求监控已禁用，不会发送标题、搜索、URL、帐户或个人资料 ID 以及自定义属性。访客、Kids 个人资料、无痕模式和关闭 Analytics 开关始终使其保持关闭；切换到其中任一状态会停止收集并丢弃进行中的跟踪，但已发送给 Google 的数据无法从应用中撤回。在 Apple TV 上不可用并保持关闭。';
+
+  @override
+  String get detailRatingUnknown => '评分未知';
+
+  @override
+  String get detailYearUnknown => '年份未知';
+
+  @override
+  String get detailGenreUnknown => '类型未知';
+
+  @override
+  String detailRatingValue(String value) {
+    return '评分 $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return '年份 $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return '类型 $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Kids 个人资料不可用';
+
+  @override
+  String get detailKidsBlockedBody => '此作品标记为成人内容，因此在 Kids 个人资料中保持隐藏。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13728,4 +13758,34 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get performanceDisclosure =>
       '當您使用非 Kids 個人檔案登入、無痕模式關閉且上方 Analytics 開關開啟時，Hutatsu 會向 Google Firebase Performance Monitoring 傳送僅帶靜態名稱的計時追蹤（應用程式啟動和畫面渲染）以及 Firebase 的自動應用程式和裝置效能資料。自動網路請求監控已停用，不會傳送標題、搜尋、URL、帳戶或個人檔案 ID 以及自訂屬性。訪客、Kids 個人檔案、無痕模式和關閉 Analytics 開關始終使其保持關閉；切換到其中任一狀態會停止收集並丟棄進行中的追蹤，但已傳送給 Google 的資料無法從應用程式中撤回。在 Apple TV 上無法使用並保持關閉。';
+
+  @override
+  String get detailRatingUnknown => '評分未知';
+
+  @override
+  String get detailYearUnknown => '年份未知';
+
+  @override
+  String get detailGenreUnknown => '類型未知';
+
+  @override
+  String detailRatingValue(String value) {
+    return '評分 $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return '年份 $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return '類型 $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Kids 個人資料不可用';
+
+  @override
+  String get detailKidsBlockedBody => '此作品標記為成人內容，因此在 Kids 個人資料中保持隱藏。';
 }

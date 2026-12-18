@@ -7786,4 +7786,35 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Quando você entra com um perfil não Kids, o modo anônimo está desativado e o interruptor do Analytics acima está ativado, o Hutatsu envia ao Google Firebase Performance Monitoring traços de tempo apenas com nomes estáticos (inicialização do app e renderização de tela) mais os dados automáticos de desempenho do app e do dispositivo do Firebase. O monitoramento automático de solicitações de rede está desativado, e títulos, pesquisas, URLs, IDs de conta ou perfil e atributos personalizados não são enviados. Convidados, perfis Kids, modo anônimo e desligar o interruptor do Analytics o mantêm sempre desativado; mudar para um deles interrompe a coleta e descarta traços em andamento, mas dados já enviados ao Google não podem ser recolhidos pelo app. No Apple TV, ele não está disponível e permanece desativado.';
+
+  @override
+  String get detailRatingUnknown => 'Avaliação desconhecida';
+
+  @override
+  String get detailYearUnknown => 'Ano desconhecido';
+
+  @override
+  String get detailGenreUnknown => 'Género desconhecido';
+
+  @override
+  String detailRatingValue(String value) {
+    return 'Avaliação $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return 'Ano $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return 'Géneros $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Não disponível para perfis Kids';
+
+  @override
+  String get detailKidsBlockedBody =>
+      'Este título está marcado para adultos, por isso fica oculto num perfil Kids.';
 }

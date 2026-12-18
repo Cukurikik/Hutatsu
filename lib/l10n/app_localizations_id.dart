@@ -7752,4 +7752,35 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Saat kamu masuk dengan profil non-Kids, incognito mati, dan sakelar Analytics di atas aktif, Hutatsu mengirim ke Google Firebase Performance Monitoring jejak waktu dengan nama statis saja (startup aplikasi dan render layar) plus data performa otomatis aplikasi dan perangkat dari Firebase. Pemantauan otomatis permintaan jaringan dinonaktifkan, dan judul, pencarian, URL, ID akun atau profil, serta atribut kustom tidak dikirim. Tamu, profil Kids, incognito, dan mematikan sakelar Analytics selalu membuatnya mati; beralih ke salah satunya menghentikan pengumpulan dan membuang jejak yang sedang berjalan, tetapi data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Di Apple TV fitur ini tidak tersedia dan tetap mati.';
+
+  @override
+  String get detailRatingUnknown => 'Rating belum diketahui';
+
+  @override
+  String get detailYearUnknown => 'Tahun belum diketahui';
+
+  @override
+  String get detailGenreUnknown => 'Genre belum diketahui';
+
+  @override
+  String detailRatingValue(String value) {
+    return 'Rating $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return 'Tahun $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return 'Genre $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Tidak tersedia untuk profil Anak';
+
+  @override
+  String get detailKidsBlockedBody =>
+      'Judul ini ditandai untuk dewasa, jadi tetap disembunyikan di profil Anak.';
 }

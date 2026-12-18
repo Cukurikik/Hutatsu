@@ -506,4 +506,33 @@ void main() {
     expect(find.text('Tag'), findsOneWidget);
     expect(find.textContaining('Time Travel'), findsOneWidget);
   });
+
+  testWidgets(
+      'hero facts and quick actions fit the first screen on a short phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpDetail(tester);
+
+    // Rating/year/genres live on the hero now, not only in Overview.
+    expect(find.byKey(const ValueKey('detail-hero-meta')), findsOneWidget);
+    expect(find.text('7.4'), findsWidgets);
+    expect(find.text('2026'), findsWidgets);
+    expect(find.text('ACTION \u2022 FANTASY'), findsOneWidget);
+    // Play, Download and the favourite (My List) action are all visible
+    // without scrolling: their bottoms sit inside the 640dp viewport.
+    expect(find.text('Putar'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+    expect(find.text('My List'), findsOneWidget);
+    for (final finder in [
+      find.text('Putar'),
+      find.byIcon(Icons.file_download_outlined),
+      find.text('My List'),
+    ]) {
+      expect(finder, findsOneWidget);
+      expect(tester.getBottomRight(finder).dy, lessThanOrEqualTo(640));
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

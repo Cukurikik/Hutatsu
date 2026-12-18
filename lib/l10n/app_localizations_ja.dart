@@ -7590,4 +7590,34 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Kids ではないプロフィールでログインし、シークレットがオフで、上記の Analytics スイッチがオンのとき、Hutatsu は Google Firebase Performance Monitoring に静的な名前のみのタイミングトレース（アプリ起動と画面描画）と、Firebase の自動的なアプリおよび端末のパフォーマンスデータを送信します。ネットワークリクエストの自動監視は無効で、タイトル、検索、URL、アカウントやプロフィールの ID、カスタム属性は送信されません。ゲスト、Kids プロフィール、シークレット、Analytics スイッチのオフでは常にオフのままです。これらに切り替えると収集が止まり、進行中のトレースは破棄されますが、すでに Google に送信されたデータはアプリから取り戻せません。Apple TV では利用できず、オフのままです。';
+
+  @override
+  String get detailRatingUnknown => '評価不明';
+
+  @override
+  String get detailYearUnknown => '年不明';
+
+  @override
+  String get detailGenreUnknown => 'ジャンル不明';
+
+  @override
+  String detailRatingValue(String value) {
+    return '評価 $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return '年 $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return 'ジャンル $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Kids プロフィールでは利用できません';
+
+  @override
+  String get detailKidsBlockedBody => 'この作品は成人向けのため、Kids プロフィールでは表示されません。';
 }
