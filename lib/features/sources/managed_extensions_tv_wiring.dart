@@ -6,6 +6,7 @@ import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../l10n/app_localizations.dart';
+import 'managed_extensions_offline_status.dart';
 import 'managed_extensions_tv_screen.dart';
 
 /// Batas sumber yang wiring terima dari seam katalog.
@@ -23,6 +24,8 @@ class ManagedExtensionsTvCatalogSnapshot {
     this.statuses = const {},
     this.permissionsBySourceId = const {},
     this.indexState = ManagedExtensionsTvIndexState.notPublished,
+    this.offlineStatus = ManagedExtensionsOfflineStatus.unknown,
+    this.onRetryIndex,
     this.onInstallCommunity,
     this.onToggleEnabled,
   });
@@ -39,6 +42,14 @@ class ManagedExtensionsTvCatalogSnapshot {
   final Map<String, Set<HutatsuPluginCapability>>
       permissionsBySourceId;
   final ManagedExtensionsTvIndexState indexState;
+
+  /// Status rantai offline index dari seam fetch:
+  /// asal katalog, kegagalan, umur, backoff,
+  /// karantina. Disanitasi fail-closed di bawah.
+  final ManagedExtensionsOfflineStatus offlineStatus;
+
+  /// Retry manual rantai index milik seam fetch.
+  final void Function()? onRetryIndex;
 
   /// Callback pasang manual komunitas milik install
   /// manager. Wiring hanya meneruskan; lapisan install
@@ -74,27 +85,40 @@ abstract interface class ManagedExtensionsTvCatalogSource {
 ///   terbit, bukan dipotong diam-diam.
 ManagedExtensionsTvCatalogSnapshot
     sanitizeManagedExtensionsTvSnapshot(
-  ManagedExtensionsTvCatalogSnapshot raw,
-) {
+  ManagedExtensionsTvCatalogSnapshot raw, {
+  DateTime? now,
+}) {
   if (raw.indexState ==
           ManagedExtensionsTvIndexState.notPublished ||
       raw.sources.length > managedExtensionsTvMaxSources) {
     return ManagedExtensionsTvCatalogSnapshot.empty;
   }
+  final status = _sanitizeOfflineStatus(raw, now ?? DateTime.now());
+  // Semua lapis rantai gagal: klaim katalog apa pun
+  // dari seam dibuang — tidak ada daftar karangan,
+  // hanya status gagal jujur + retry.
+  final allFailed = status.allFailed;
   final counts = <String, int>{};
   for (final source in raw.sources) {
     counts[source.id] = (counts[source.id] ?? 0) + 1;
   }
-  final sources = [
-    for (final source in raw.sources)
-      if (counts[source.id] == 1 &&
-            source.id.isNotEmpty &&
-            source.label.isNotEmpty)
-          source,
-  ];
+  final sources = allFailed
+      ? const <HutatsuPluginExtCatalogPlanSource>[]
+      : [
+          for (final source in raw.sources)
+            if (counts[source.id] == 1 &&
+                  source.id.isNotEmpty &&
+                  source.label.isNotEmpty)
+                source,
+        ];
   final ids = {for (final source in sources) source.id};
+  // Asal cache/bawaan berarti offline walau seam
+  // mengaku ready: pemasangan baru dijeda.
   final offline =
-      raw.indexState == ManagedExtensionsTvIndexState.offline;
+      raw.indexState == ManagedExtensionsTvIndexState.offline ||
+      status.provenance == ManagedExtIndexProvenance.cache ||
+      status.provenance == ManagedExtIndexProvenance.bundled ||
+      allFailed;
   return ManagedExtensionsTvCatalogSnapshot(
     sources: sources,
     statuses: {
@@ -105,9 +129,48 @@ ManagedExtensionsTvCatalogSnapshot
       for (final entry in raw.permissionsBySourceId.entries)
         if (ids.contains(entry.key)) entry.key: entry.value,
     },
-    indexState: raw.indexState,
+    indexState: offline
+        ? ManagedExtensionsTvIndexState.offline
+        : raw.indexState,
+    offlineStatus: status,
+    onRetryIndex: raw.onRetryIndex,
     onInstallCommunity: offline ? null : raw.onInstallCommunity,
     onToggleEnabled: raw.onToggleEnabled,
+  );
+}
+
+/// Sanitasi status offline fail-closed:
+/// - hitungan karantina negatif ditutup ke nol;
+/// - retryAt lebih dari 7 hari ke depan (cap
+///   Retry-After rantai offline) dipotong ke cap,
+///   bukan dipercaya membabi buta;
+/// - katalog live yang mengaku gagal total
+///   (provenance none + failure) tetap gagal total;
+///   live + failure = kegagalan refresh terakhir,
+///   katalog live tetap tampil dengan statusnya.
+ManagedExtensionsOfflineStatus _sanitizeOfflineStatus(
+  ManagedExtensionsTvCatalogSnapshot raw,
+  DateTime now,
+) {
+  final status = raw.offlineStatus;
+  var retryAt = status.retryAt;
+  final cap = now.add(const Duration(days: 7));
+  if (retryAt != null && retryAt.isAfter(cap)) retryAt = cap;
+  // Klaim live di bawah keadaan offline kontradiktif:
+  // asal tidak dipercaya, bukan dikarang jadi cache.
+  final provenance =
+      raw.indexState == ManagedExtensionsTvIndexState.offline &&
+              status.isLive
+          ? ManagedExtIndexProvenance.none
+          : status.provenance;
+  return ManagedExtensionsOfflineStatus(
+    provenance: provenance,
+    failure: status.failure,
+    indexGeneratedAt: status.indexGeneratedAt,
+    retryAt: retryAt,
+    loading: status.loading,
+    quarantinedCount:
+        status.quarantinedCount < 0 ? 0 : status.quarantinedCount,
   );
 }
 
@@ -160,7 +223,15 @@ String managedExtensionsTvHubSubtitle(
     ManagedExtensionsTvIndexState.notPublished =>
       l10n.managedExtNotPublished,
     ManagedExtensionsTvIndexState.offline =>
-      l10n.managedExtOffline,
+      snapshot.offlineStatus.allFailed
+          ? l10n.managedExtIndexAllFailed
+          : switch (snapshot.offlineStatus.provenance) {
+              ManagedExtIndexProvenance.cache =>
+                l10n.managedExtIndexCache,
+              ManagedExtIndexProvenance.bundled =>
+                l10n.managedExtIndexBundled,
+              _ => l10n.managedExtOffline,
+            },
     // Hitungan hanya sumber yang boleh tampil: 18+
     // tanpa toggle tidak bocor lewat angka hub.
     ManagedExtensionsTvIndexState.ready => () {
@@ -189,6 +260,8 @@ Route<void> managedExtensionsTvRoute() {
         gate: managedExtensionsTvGate(),
         gateReader: managedExtensionsTvGate,
         indexState: snapshot.indexState,
+        offlineStatus: snapshot.offlineStatus,
+        onRetryIndex: snapshot.onRetryIndex,
         onInstallCommunity: snapshot.onInstallCommunity,
         onToggleEnabled: snapshot.onToggleEnabled,
       );

@@ -8205,4 +8205,82 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get managedExtPermLockPolicyProvide =>
       'Política de bloqueo del perfil (solo endurecer)';
+
+  @override
+  String get managedExtIndexLive =>
+      'El catálogo está actualizado desde el índice principal.';
+
+  @override
+  String get managedExtIndexMirror =>
+      'Índice principal inaccesible: catálogo desde el espejo de respaldo.';
+
+  @override
+  String get managedExtIndexCache =>
+      'Sin conexión: último catálogo verificado guardado en este dispositivo.';
+
+  @override
+  String get managedExtIndexBundled =>
+      'Sin conexión: catálogo incluido con la aplicación.';
+
+  @override
+  String get managedExtIndexAllFailed =>
+      'No se pudo cargar el catálogo de extensiones desde ninguna fuente.';
+
+  @override
+  String get managedExtIndexLoading => 'Cargando el catálogo de extensiones…';
+
+  @override
+  String managedExtIndexAgeHours(int hours) {
+    return 'Los datos del catálogo tienen $hours horas.';
+  }
+
+  @override
+  String managedExtIndexAgeDays(int days) {
+    return 'Los datos del catálogo tienen $days días.';
+  }
+
+  @override
+  String get managedExtIndexStale =>
+      'Este catálogo puede estar desactualizado.';
+
+  @override
+  String get managedExtRetryIndex => 'Reintentar cargar el catálogo';
+
+  @override
+  String managedExtRetryInMinutes(int minutes) {
+    return 'Próximo reintento en unos $minutes minutos.';
+  }
+
+  @override
+  String managedExtRetryInHours(int hours) {
+    return 'Próximo reintento en unas $hours horas.';
+  }
+
+  @override
+  String get managedExtRetryAutomatic =>
+      'Hutatsu lo reintentará automáticamente.';
+
+  @override
+  String managedExtQuarantinedCount(int count) {
+    return '$count entradas están en cuarentena y ocultas hasta verificarse.';
+  }
+
+  @override
+  String get managedExtFailureNetwork => 'No se pudo alcanzar el índice.';
+
+  @override
+  String get managedExtFailureInvalid =>
+      'El índice no pasó la verificación y fue rechazado.';
+
+  @override
+  String get managedExtFailureRollback =>
+      'Se ofreció un índice más antiguo y fue rechazado.';
+
+  @override
+  String get managedExtFailureStaleCache =>
+      'El catálogo guardado era demasiado antiguo o estaba dañado.';
+
+  @override
+  String get managedExtFailureNoSource =>
+      'No hay ninguna fuente de catálogo disponible.';
 }

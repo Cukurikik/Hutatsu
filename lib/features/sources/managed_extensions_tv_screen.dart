@@ -7,6 +7,7 @@ import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../l10n/l10n.dart';
 import 'managed_extension_detail_tv_screen.dart';
+import 'managed_extensions_offline_status.dart';
 
 /// Keadaan pasang satu sumber ekstensi terkelola di TV.
 /// Diisi host (install manager); layar ini tidak pernah
@@ -105,6 +106,9 @@ class ManagedExtensionsTvScreen extends StatefulWidget {
     this.gate = const ManagedExtensionsTvGate(),
     this.gateReader,
     this.indexState = ManagedExtensionsTvIndexState.notPublished,
+    this.offlineStatus = ManagedExtensionsOfflineStatus.unknown,
+    this.onRetryIndex,
+    this.nowReader,
     this.onInstallCommunity,
     this.onToggleEnabled,
   });
@@ -124,6 +128,22 @@ class ManagedExtensionsTvScreen extends StatefulWidget {
   /// bawaan memakai [gate].
   final ManagedExtensionsTvGate Function()? gateReader;
   final ManagedExtensionsTvIndexState indexState;
+
+  /// Status rantai offline index dari host: asal
+  /// katalog (live/cermin/cache/bawaan), kegagalan,
+  /// umur/basi, backoff retry, karantina. Bawaan
+  /// tidak diketahui — layar tidak mengklaim asal.
+  final ManagedExtensionsOfflineStatus offlineStatus;
+
+  /// Retry manual rantai index milik seam fetch host.
+  /// Layar hanya memicu sesudah Select pengguna,
+  /// gerbang hidup terbuka, dan backoff host lewat;
+  /// null = tidak ada tombol retry (bukan tombol
+  /// pura-pura).
+  final void Function()? onRetryIndex;
+
+  /// Jam untuk umur/backoff; bawaan jam perangkat.
+  final DateTime Function()? nowReader;
   final void Function(HutatsuPluginExtCatalogPlanSource source)?
       onInstallCommunity;
   final void Function(
@@ -214,6 +234,8 @@ class _ManagedExtensionsTvScreenState
           gateReader: widget.gateReader,
           permissions: widget.permissionsBySourceId[source.id],
           indexState: widget.indexState,
+          offlineStatus: widget.offlineStatus,
+          nowReader: widget.nowReader,
           onInstallCommunity: widget.onInstallCommunity,
           onToggleEnabled: widget.onToggleEnabled,
         ),
@@ -230,10 +252,103 @@ class _ManagedExtensionsTvScreenState
     return l10n.managedExtDetailSelect;
   }
 
-  Widget _chip(BuildContext context, _Filter filter, String label) {
+  DateTime get _now => widget.nowReader?.call() ?? DateTime.now();
+
+  bool get _retryOffered =>
+      widget.onRetryIndex != null &&
+      widget.indexState !=
+          ManagedExtensionsTvIndexState.notPublished &&
+      (widget.offlineStatus.failure !=
+              ManagedExtIndexFailure.none ||
+          widget.offlineStatus.provenance ==
+              ManagedExtIndexProvenance.cache ||
+          widget.offlineStatus.provenance ==
+              ManagedExtIndexProvenance.bundled ||
+          widget.offlineStatus.provenance ==
+              ManagedExtIndexProvenance.none);
+
+  void _onRetry() {
+    // Cek ulang gerbang hidup + backoff tepat saat
+    // Select; keadaan saat build tidak cukup.
+    if (!_liveGate.isOpen) return;
+    if (!widget.offlineStatus.retryDueAt(_now)) return;
+    widget.onRetryIndex?.call();
+  }
+
+  /// Banner status offline jujur + tombol retry
+  /// D-pad. Hanya tampil bila ada yang perlu
+  /// dinyatakan; katalog live segar tidak berisik,
+  /// asal tak diketahui tidak dikarang.
+  Widget? _offlineBanner(
+    BuildContext context, {
+    required bool autofocusRetry,
+  }) {
+    final l10n = context.l10n;
+    final status = widget.offlineStatus;
+    final lines = [
+      if (widget.indexState ==
+          ManagedExtensionsTvIndexState.offline)
+        l10n.managedExtOffline,
+      ...managedExtOfflineStatusLines(l10n, status, _now),
+    ];
+    final showLines = status.hasNotice && lines.isNotEmpty;
+    if (!showLines && !_retryOffered) return null;
+    final due = status.retryDueAt(_now);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (showLines)
+            Semantics(
+              liveRegion: status.loading,
+              label: lines.join('. '),
+              child: Text(
+                lines.join('\n'),
+                style: AppText.headline,
+              ),
+            ),
+          if (_retryOffered) ...[
+            const SizedBox(height: 12),
+            TvListFocusable(
+              autofocus: autofocusRetry,
+              semanticLabel: due
+                  ? l10n.managedExtRetryIndex
+                  : '${l10n.managedExtRetryIndex}. '
+                      '${lines.join('. ')}',
+              onTap: _onRetry,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: due
+                      ? AppColors.surface2
+                      : AppColors.surface,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  l10n.managedExtRetryIndex,
+                  style: AppText.headline,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(
+    BuildContext context,
+    _Filter filter,
+    String label, {
+    bool autofocus = false,
+  }) {
     final selected = _filter == filter;
     return TvListFocusable(
-      autofocus: filter == _Filter.all,
+      autofocus: autofocus,
       semanticLabel: label,
       onTap: () => setState(() => _filter = filter),
       child: Container(
@@ -366,22 +481,45 @@ class _ManagedExtensionsTvScreenState
                         style: AppText.headline,
                       )
                     else ...[
-                      if (widget.indexState !=
-                          ManagedExtensionsTvIndexState.ready)
+                      if (widget.indexState ==
+                          ManagedExtensionsTvIndexState
+                              .notPublished)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 16),
                           child: Text(
-                            widget.indexState ==
-                                    ManagedExtensionsTvIndexState
-                                        .offline
-                                ? l10n.managedExtOffline
-                                : l10n.managedExtNotPublished,
+                            l10n.managedExtNotPublished,
+                            style: AppText.headline,
+                          ),
+                        )
+                      else if (widget.indexState ==
+                              ManagedExtensionsTvIndexState
+                                  .offline &&
+                          !widget.offlineStatus.hasNotice)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Text(
+                            l10n.managedExtOffline,
                             style: AppText.headline,
                           ),
                         ),
+                      // Katalog kosong + retry tersedia:
+                      // fokus awal ke retry, bukan chip
+                      // filter katalog kosong. Satu
+                      // autofocus saja (pola TV).
+                      ?_offlineBanner(
+                        context,
+                        autofocusRetry:
+                            visible.isEmpty && _retryOffered,
+                      ),
                       Row(
                         children: [
-                          _chip(context, _Filter.all, l10n.all),
+                          _chip(
+                            context,
+                            _Filter.all,
+                            l10n.all,
+                            autofocus:
+                                !(visible.isEmpty && _retryOffered),
+                          ),
                           const SizedBox(width: 12),
                           _chip(
                             context,
@@ -397,7 +535,8 @@ class _ManagedExtensionsTvScreenState
                         ],
                       ),
                       const SizedBox(height: 16),
-                      if (visible.isEmpty)
+                      if (visible.isEmpty &&
+                          !widget.offlineStatus.allFailed)
                         Text(
                           l10n.managedExtEmpty,
                           style: AppText.headline,

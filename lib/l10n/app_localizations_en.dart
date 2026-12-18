@@ -8150,4 +8150,79 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get managedExtPermLockPolicyProvide =>
       'Profile lock policy (can only tighten)';
+
+  @override
+  String get managedExtIndexLive =>
+      'Catalog is up to date from the main index.';
+
+  @override
+  String get managedExtIndexMirror =>
+      'Main index unreachable — showing the catalog from the backup mirror.';
+
+  @override
+  String get managedExtIndexCache =>
+      'Offline — showing the last verified catalog saved on this device.';
+
+  @override
+  String get managedExtIndexBundled =>
+      'Offline — showing the catalog bundled with the app.';
+
+  @override
+  String get managedExtIndexAllFailed =>
+      'The extension catalog could not be loaded from any source.';
+
+  @override
+  String get managedExtIndexLoading => 'Loading the extension catalog…';
+
+  @override
+  String managedExtIndexAgeHours(int hours) {
+    return 'Catalog data is $hours hours old.';
+  }
+
+  @override
+  String managedExtIndexAgeDays(int days) {
+    return 'Catalog data is $days days old.';
+  }
+
+  @override
+  String get managedExtIndexStale => 'This catalog may be out of date.';
+
+  @override
+  String get managedExtRetryIndex => 'Retry loading the catalog';
+
+  @override
+  String managedExtRetryInMinutes(int minutes) {
+    return 'Next retry in about $minutes minutes.';
+  }
+
+  @override
+  String managedExtRetryInHours(int hours) {
+    return 'Next retry in about $hours hours.';
+  }
+
+  @override
+  String get managedExtRetryAutomatic => 'Hutatsu will retry automatically.';
+
+  @override
+  String managedExtQuarantinedCount(int count) {
+    return '$count entries are quarantined and hidden until verified.';
+  }
+
+  @override
+  String get managedExtFailureNetwork => 'The index could not be reached.';
+
+  @override
+  String get managedExtFailureInvalid =>
+      'The index failed verification and was rejected.';
+
+  @override
+  String get managedExtFailureRollback =>
+      'An older index was offered and rejected.';
+
+  @override
+  String get managedExtFailureStaleCache =>
+      'The saved catalog was too old or damaged to use.';
+
+  @override
+  String get managedExtFailureNoSource => 'No catalog source is available.';
 }

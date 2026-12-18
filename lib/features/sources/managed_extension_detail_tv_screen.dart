@@ -6,6 +6,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../l10n/l10n.dart';
+import 'managed_extensions_offline_status.dart';
 import 'managed_extensions_tv_screen.dart';
 
 /// Label izin terlokalisasi per kemampuan plugin.
@@ -88,6 +89,9 @@ class ManagedExtensionDetailTvScreen extends StatelessWidget {
     this.gateReader,
     this.permissions,
     this.indexState = ManagedExtensionsTvIndexState.ready,
+    this.offlineStatus =
+        ManagedExtensionsOfflineStatus.unknown,
+    this.nowReader,
     this.onInstallCommunity,
     this.onToggleEnabled,
   });
@@ -110,6 +114,12 @@ class ManagedExtensionDetailTvScreen extends StatelessWidget {
   /// baru dijeda); toggle lokal enable/disable tetap
   /// mengikuti aturan izin.
   final ManagedExtensionsTvIndexState indexState;
+
+  /// Asal katalog (cache/bawaan/cermin) + umur/basi
+  /// dari host; detail menyatakan jujur katalog yang
+  /// sedang dilihat pengguna.
+  final ManagedExtensionsOfflineStatus offlineStatus;
+  final DateTime Function()? nowReader;
 
   final void Function(HutatsuPluginExtCatalogPlanSource source)?
       onInstallCommunity;
@@ -315,6 +325,18 @@ class ManagedExtensionDetailTvScreen extends StatelessWidget {
                                       .offline
                               ? l10n.managedExtOffline
                               : l10n.managedExtNotPublished,
+                          style: AppText.headline,
+                        ),
+                      ],
+                      if (offlineStatus.hasNotice) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          managedExtOfflineStatusLines(
+                            l10n,
+                            offlineStatus,
+                            nowReader?.call() ??
+                                DateTime.now(),
+                          ).join('\n'),
                           style: AppText.headline,
                         ),
                       ],
