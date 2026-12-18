@@ -6988,6 +6988,24 @@ abstract class AppLocalizations {
   /// **'GENRE'**
   String get genreUpper;
 
+  /// No description provided for @ratingUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'RATING'**
+  String get ratingUpper;
+
+  /// No description provided for @sortHighestRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest rated'**
+  String get sortHighestRated;
+
+  /// No description provided for @searchRatingUnknownNote.
+  ///
+  /// In en, this message translates to:
+  /// **'some results have no rating'**
+  String get searchRatingUnknownNote;
+
   /// No description provided for @movieLabel.
   ///
   /// In en, this message translates to:

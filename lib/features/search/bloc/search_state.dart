@@ -14,6 +14,11 @@ enum SearchStatus { idle, loading, success, error }
 enum SearchSort {
   bestMatch('Best match'),
   newest('Newest'),
+  // Real catalogue score only (MediaItem.score, 0-100); unknown scores sink.
+  // NOT named 'rating': that was the old value removed for sorting by title
+  // while claiming rating, and persisted 'rating' must keep migrating to
+  // bestMatch (see search_sort_migration_test).
+  highestRated('Highest rated'),
   titleAsc('Title A–Z'),
   titleDesc('Title Z–A');
 
@@ -91,6 +96,30 @@ enum SearchStatusFilter {
       case SearchStatusFilter.completed:
         return item.status == MediaStatus.completed;
     }
+  }
+}
+
+/// Minimum community-rating filter over the real catalogue score
+/// ([MediaItem.score], 0-100, shown as score/10). Source rows carry no score
+/// (null = unknown, never invented): they do not pass an active threshold,
+/// same honesty rule as the genre filter — the sheet discloses that via
+/// [SearchState.hasItemsWithoutScore] and self-hides when nothing is scored.
+enum SearchRatingFilter {
+  any(null, 'Any'),
+  atLeast60(60, '6.0+'),
+  atLeast70(70, '7.0+'),
+  atLeast80(80, '8.0+'),
+  atLeast90(90, '9.0+');
+
+  const SearchRatingFilter(this.minScore, this.label);
+  final int? minScore;
+  final String label;
+
+  bool matches(MediaItem item) {
+    final min = minScore;
+    if (min == null) return true;
+    final score = item.score;
+    return score != null && score >= min;
   }
 }
 
@@ -290,6 +319,9 @@ class SearchState extends Equatable {
   /// mode-gated — see [SearchStatusFilter].
   final SearchStatusFilter statusFilter;
 
+  /// Active minimum-rating filter. See [SearchRatingFilter].
+  final SearchRatingFilter ratingFilter;
+
   final String? error;
 
   /// Trending titles for the idle screen (loaded once).
@@ -401,6 +433,7 @@ class SearchState extends Equatable {
     this.audioFilter = SearchAudioFilter.any,
     this.genreFilter,
     this.statusFilter = SearchStatusFilter.any,
+    this.ratingFilter = SearchRatingFilter.any,
     this.error,
     this.trending = const [],
     this.suggestions = const [],
@@ -425,7 +458,8 @@ class SearchState extends Equatable {
       contentFilter != SearchContentFilter.all ||
       audioFilter != SearchAudioFilter.any ||
       genreFilter != null ||
-      statusFilter != SearchStatusFilter.any;
+      statusFilter != SearchStatusFilter.any ||
+      ratingFilter != SearchRatingFilter.any;
 
   /// Count of non-default selections across the whole merged Filters sheet —
   /// [sort] included, unlike [hasActiveFilter] — for the sheet header/toolbar
@@ -436,7 +470,8 @@ class SearchState extends Equatable {
       (contentFilter != SearchContentFilter.all ? 1 : 0) +
       (audioFilter != SearchAudioFilter.any ? 1 : 0) +
       (genreFilter != null ? 1 : 0) +
-      (statusFilter != SearchStatusFilter.any ? 1 : 0);
+      (statusFilter != SearchStatusFilter.any ? 1 : 0) +
+      (ratingFilter != SearchRatingFilter.any ? 1 : 0);
 
   /// Applies the content-type + audio + genre + status filters to [item].
   bool _passes(MediaItem item) {
@@ -446,6 +481,7 @@ class SearchState extends Equatable {
       return false;
     }
     if (!statusFilter.matches(item)) return false;
+    if (!ratingFilter.matches(item)) return false;
     return true;
   }
 
@@ -503,6 +539,19 @@ class SearchState extends Equatable {
   /// as [hasAnyStatus]: movie-oriented sources never set these, so on a result
   /// set built from them the Audio group would sit there offering Subbed and
   /// Dubbed and empty the list either way.
+  /// True when at least one result carries a real catalogue score. Drives
+  /// whether the Rating group (and the Highest-rated sort pill) shows at
+  /// all: on a scoreless source result set both would be a lie — the filter
+  /// would empty the list and the sort would silently be title order, which
+  /// is exactly why the old 'rating' sort was removed.
+  bool get hasAnyScore =>
+      groups.any((g) => g.items.any((item) => item.score != null));
+
+  /// True when at least one result has no score (unknown rating). Drives the
+  /// disclosure under the rating pills while a threshold is active.
+  bool get hasItemsWithoutScore =>
+      groups.any((g) => g.items.any((item) => item.score == null));
+
   bool get hasAnyAudio => groups.any(
     (g) => g.items.any(
       (item) => (item.subCount ?? 0) > 0 || (item.dubCount ?? 0) > 0,
@@ -628,16 +677,18 @@ class SearchState extends Equatable {
     return _sortItems(base);
   }
 
-  static final RegExp _wordSplit = RegExp(r'[^a-z0-9]+');
+  static final RegExp _wordSplit = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
   /// The query normalised for exact/prefix/substring checks plus its word
   /// tokens — computed ONCE per sort pass and reused across items, instead of
   /// re-normalising the query for every result on every rebuild.
   ({String q, List<String> tokens}) get _queryMatch => (
     q: normalizeTitle(query),
+    // Tokens folded the same way titles are (accents/fullwidth), so a
+    // diacritic query token can actually be found inside the folded title.
     tokens: query
-        .toLowerCase()
         .split(_wordSplit)
+        .map(normalizeTitle)
         .where((w) => w.isNotEmpty)
         .toList(),
   );
@@ -684,12 +735,68 @@ class SearchState extends Equatable {
       if (m.tokens.isEmpty) return 0;
       final matched = m.tokens.where(t.contains).length;
       if (matched == m.tokens.length) return 40; // all words present
-      return matched / m.tokens.length * 30; // partial word overlap
+      final partial = matched / m.tokens.length * 30;
+      // Typo tolerance: every query word is either present or one edit
+      // (insert/delete/substitute/transpose) from a title word — 'naruti'
+      // still finds Naruto. Scored below all-words-present (40) and above
+      // any partial overlap (<30), so a typo'd full match beats a partial
+      // exact one but never an exact full match. Words under 4 letters are
+      // excluded: at that length one edit is a different word ('cat'/'bat').
+      if (!m.tokens.any((tok) => tok.length >= 4 && !t.contains(tok))) {
+        return partial;
+      }
+      final titleWords = cand
+          .split(_wordSplit)
+          .map(normalizeTitle)
+          .where((w) => w.isNotEmpty)
+          .toList();
+      final typoMatched = m.tokens.where(
+        (tok) =>
+            t.contains(tok) ||
+            (tok.length >= 4 &&
+                titleWords.any((w) => _oneEditAway(tok, w))),
+      ).length;
+      if (typoMatched == m.tokens.length) return 35;
+      return partial;
     }
 
     final a = scoreOf(item.title);
     final b = scoreOf(item.englishTitle);
     return a > b ? a : b;
+  }
+
+  /// True when [a] and [b] differ by at most one insertion, deletion,
+  /// substitution, or adjacent transposition. Bounded: length difference
+  /// over 1 bails immediately, and the scan stops at the second difference.
+  static bool _oneEditAway(String a, String b) {
+    if (a == b) return true;
+    final la = a.length, lb = b.length;
+    if ((la - lb).abs() > 1) return false;
+    var i = 0, j = 0, edits = 0;
+    while (i < la && j < lb) {
+      if (a[i] == b[j]) {
+        i++;
+        j++;
+        continue;
+      }
+      if (++edits > 1) return false;
+      if (la == lb) {
+        // Adjacent transposition counts as the one edit.
+        if (i + 1 < la && a[i] == b[j + 1] && a[i + 1] == b[j]) {
+          i += 2;
+          j += 2;
+        } else {
+          i++;
+          j++;
+        }
+      } else if (la > lb) {
+        i++; // deletion from a
+      } else {
+        j++; // insertion into a
+      }
+    }
+    if (i < la || j < lb) edits++;
+    return edits <= 1;
   }
 
   /// Applies [sort] to a list of items. Best-match ranks by query relevance;
@@ -726,6 +833,25 @@ class SearchState extends Equatable {
           if (c != 0) return c;
           final exact = a.title.compareTo(b.title);
           if (exact != 0) return exact;
+          final s = a.sourceId.compareTo(b.sourceId);
+          return s != 0 ? s : a.id.compareTo(b.id);
+        });
+      case SearchSort.highestRated:
+        // Real score descending; unknown (null) sinks below every scored
+        // item rather than posing as 0. Ties: title, then source/id — a
+        // total order, same discipline as newest/title sorts.
+        return stableSorted(items, (a, b) {
+          final sa = a.score, sb = b.score;
+          if (sa != null && sb != null) {
+            final c = sb.compareTo(sa);
+            if (c != 0) return c;
+          } else if (sa == null && sb != null) {
+            return 1;
+          } else if (sb == null && sa != null) {
+            return -1;
+          }
+          final t = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          if (t != 0) return t;
           final s = a.sourceId.compareTo(b.sourceId);
           return s != 0 ? s : a.id.compareTo(b.id);
         });
@@ -780,6 +906,7 @@ class SearchState extends Equatable {
     String? genreFilter,
     bool clearGenreFilter = false,
     SearchStatusFilter? statusFilter,
+    SearchRatingFilter? ratingFilter,
     String? error,
     bool clearError = false,
     List<MediaItem>? trending,
@@ -808,6 +935,7 @@ class SearchState extends Equatable {
     audioFilter: audioFilter ?? this.audioFilter,
     genreFilter: clearGenreFilter ? null : (genreFilter ?? this.genreFilter),
     statusFilter: statusFilter ?? this.statusFilter,
+    ratingFilter: ratingFilter ?? this.ratingFilter,
     error: clearError ? null : (error ?? this.error),
     trending: trending ?? this.trending,
     suggestions: suggestions ?? this.suggestions,
@@ -840,6 +968,7 @@ class SearchState extends Equatable {
     audioFilter,
     genreFilter,
     statusFilter,
+    ratingFilter,
     error,
     trending,
     suggestions,

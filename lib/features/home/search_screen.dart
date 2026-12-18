@@ -251,7 +251,11 @@ class _SearchScreenState extends State<SearchScreen> {
         // An initial query (e.g. "see all results" from Home) runs the
         // full search straight away rather than waiting for the user to
         // type.
-        if (q != null && q.isNotEmpty) bloc.add(SearchRunRequested(q));
+        if (q != null && q.isNotEmpty) {
+          bloc.add(
+            SearchRunRequested(q, !(widget.initialFilters?.adult ?? false)),
+          );
+        }
         return bloc;
       },
       // On Android TV, hand off to the D-pad-optimised layout. The
@@ -521,7 +525,9 @@ class _SearchViewState extends State<_SearchView>
         text: query,
         selection: TextSelection.collapsed(offset: query.length),
       );
-      context.read<SearchBloc>().add(SearchRunRequested(query));
+      context.read<SearchBloc>().add(
+        SearchRunRequested(query, !_metaFilters.adult),
+      );
     } catch (error) {
       if (!mounted ||
           request != _voiceRequest ||
@@ -553,7 +559,9 @@ class _SearchViewState extends State<_SearchView>
       selection: TextSelection.collapsed(offset: q.length),
     );
     FocusScope.of(context).unfocus();
-    context.read<SearchBloc>().add(SearchRunRequested(q));
+    context.read<SearchBloc>().add(
+      SearchRunRequested(q, !_metaFilters.adult),
+    );
   }
 
   void _clear() {
@@ -1105,7 +1113,7 @@ null)).then((_) {
                     onTap: () {
                       FocusScope.of(context).unfocus();
                       context.read<SearchBloc>().add(
-                        SearchRunRequested(_controller.text),
+                        SearchRunRequested(_controller.text, !_metaFilters.adult),
                       );
                     },
                     child: Padding(
@@ -1133,7 +1141,7 @@ null)).then((_) {
                       onSubmitted: (text) {
                         FocusScope.of(context).unfocus();
                         context.read<SearchBloc>().add(
-                          SearchRunRequested(text),
+                          SearchRunRequested(text, !_metaFilters.adult),
                         );
                       },
                       style: AppText.body.copyWith(
@@ -1619,7 +1627,8 @@ null)).then((_) {
           p.contentFilter != c.contentFilter ||
           p.audioFilter != c.audioFilter ||
           p.genreFilter != c.genreFilter ||
-          p.statusFilter != c.statusFilter,
+          p.statusFilter != c.statusFilter ||
+          p.ratingFilter != c.ratingFilter,
       builder: (context, state) {
         if (state.currentSourceOnly) {
           if (state.status != SearchStatus.success) {
@@ -1689,6 +1698,7 @@ null)).then((_) {
           p.audioFilter != c.audioFilter ||
           p.genreFilter != c.genreFilter ||
           p.statusFilter != c.statusFilter ||
+          p.ratingFilter != c.ratingFilter ||
           p.currentSourceOnly != c.currentSourceOnly ||
           (_stremioSearch && p.query != c.query),
       builder: (context, state) => ListenableBuilder(
@@ -1988,6 +1998,7 @@ null)).then((_) {
           p.audioFilter != c.audioFilter ||
           p.genreFilter != c.genreFilter ||
           p.statusFilter != c.statusFilter ||
+          p.ratingFilter != c.ratingFilter ||
           p.ecosystem != c.ecosystem ||
           p.suggestions != c.suggestions ||
           p.status != c.status,
@@ -3247,7 +3258,8 @@ class _SearchFilterSheet extends StatelessWidget {
       ..add(const SearchContentFilterChanged(SearchContentFilter.all))
       ..add(const SearchAudioFilterChanged(SearchAudioFilter.any))
       ..add(const SearchGenreFilterChanged(null))
-      ..add(const SearchStatusFilterChanged(SearchStatusFilter.any));
+      ..add(const SearchStatusFilterChanged(SearchStatusFilter.any))
+      ..add(const SearchRatingFilterChanged(SearchRatingFilter.any));
   }
 
   bool _canReset(SearchState state, SearchSourcePrefs prefs) =>
@@ -3303,6 +3315,7 @@ class _SearchFilterSheet extends StatelessWidget {
                       _audioSelector(context),
                     _genreSelector(context),
                     _statusSelector(context),
+                    _ratingSelector(context),
                     if (!context.read<SearchBloc>().state.currentSourceOnly)
                       _sourcesSummaryRow(context, sections, prefs, mode),
                   ],
@@ -3335,7 +3348,8 @@ class _SearchFilterSheet extends StatelessWidget {
                 p.contentFilter != c.contentFilter ||
                 p.audioFilter != c.audioFilter ||
                 p.genreFilter != c.genreFilter ||
-                p.statusFilter != c.statusFilter,
+                p.statusFilter != c.statusFilter ||
+                p.ratingFilter != c.ratingFilter,
             builder: (context, state) {
               final count = state.activeFilterCount;
               if (count == 0) return const SizedBox.shrink();
@@ -3363,6 +3377,7 @@ class _SearchFilterSheet extends StatelessWidget {
                 p.audioFilter != c.audioFilter ||
                 p.genreFilter != c.genreFilter ||
                 p.statusFilter != c.statusFilter ||
+                p.ratingFilter != c.ratingFilter ||
                 p.sort != c.sort ||
                 p.currentSourceOnly != c.currentSourceOnly,
             builder: (context, state) {
@@ -3397,6 +3412,7 @@ class _SearchFilterSheet extends StatelessWidget {
           p.audioFilter != c.audioFilter ||
           p.genreFilter != c.genreFilter ||
           p.statusFilter != c.statusFilter ||
+          p.ratingFilter != c.ratingFilter ||
           p.sort != c.sort ||
           p.groups != c.groups ||
           p.ecosystem != c.ecosystem ||
@@ -3504,24 +3520,87 @@ class _SearchFilterSheet extends StatelessWidget {
           _filterLabel(context.l10n.sortUpper),
           const SizedBox(height: 10),
           BlocBuilder<SearchBloc, SearchState>(
-            buildWhen: (p, c) => p.sort != c.sort,
+            buildWhen: (p, c) => p.sort != c.sort || p.groups != c.groups,
             builder: (context, state) => Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 for (final s in SearchSort.values)
-                  _pill(
-                    label: s.label,
-                    selected: state.sort == s,
-                    onTap: () =>
-                        context.read<SearchBloc>().add(SearchSortChanged(s)),
-                  ),
+                  // Highest-rated only when a real score exists (or it is
+                  // already active, so it stays clearable): on scoreless
+                  // source results it would silently be title order.
+                  if (s != SearchSort.highestRated ||
+                      state.hasAnyScore ||
+                      state.sort == SearchSort.highestRated)
+                    _pill(
+                      label: s == SearchSort.highestRated
+                          ? context.l10n.sortHighestRated
+                          : s.label,
+                      selected: state.sort == s,
+                      onTap: () => context.read<SearchBloc>().add(
+                        SearchSortChanged(s),
+                      ),
+                    ),
               ],
             ),
           ),
           const SizedBox(height: 6),
         ],
       ),
+    );
+  }
+
+  /// Minimum-rating selector over the real catalogue score
+  /// ([MediaItem.score]). Self-hides when no result is scored (source rows
+  /// never are) unless a threshold is active, so a stale selection stays
+  /// reachable to clear — same rule as Status/Genre.
+  Widget _ratingSelector(BuildContext context) {
+    return BlocBuilder<SearchBloc, SearchState>(
+      buildWhen: (p, c) =>
+      p.ratingFilter != c.ratingFilter || p.groups != c.groups,
+      builder: (context, state) {
+        if (!state.hasAnyScore &&
+            state.ratingFilter == SearchRatingFilter.any) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _filterLabel(context.l10n.ratingUpper),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final f in SearchRatingFilter.values)
+                    _pill(
+                      label: f == SearchRatingFilter.any
+                          ? context.l10n.any
+                          : f.label,
+                      selected: state.ratingFilter == f,
+                      onTap: () => context.read<SearchBloc>().add(
+                        SearchRatingFilterChanged(f),
+                      ),
+                    ),
+                ],
+              ),
+              if (state.ratingFilter != SearchRatingFilter.any &&
+                  state.hasItemsWithoutScore) ...[
+                const SizedBox(height: 6),
+                Text(
+                  context.l10n.searchRatingUnknownNote,
+                  style: AppText.caption.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -3681,7 +3760,8 @@ class _SearchFilterSheet extends StatelessWidget {
   Widget _statusSelector(BuildContext context) {
     return BlocBuilder<SearchBloc, SearchState>(
       buildWhen: (p, c) =>
-          p.statusFilter != c.statusFilter || p.groups != c.groups,
+          p.statusFilter != c.statusFilter ||
+          p.ratingFilter != c.ratingFilter || p.groups != c.groups,
       builder: (context, state) {
         if (!state.hasAnyStatus &&
             state.statusFilter == SearchStatusFilter.any) {

@@ -3759,6 +3759,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get genreUpper => 'ジャンル';
 
   @override
+  String get ratingUpper => '評価';
+
+  @override
+  String get sortHighestRated => '評価順';
+
+  @override
+  String get searchRatingUnknownNote => '評価のない結果もあります';
+
+  @override
   String get movieLabel => '映画';
 
   @override

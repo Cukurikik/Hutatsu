@@ -3868,6 +3868,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get genreUpper => 'التصنيف';
 
   @override
+  String get ratingUpper => 'التقييم';
+
+  @override
+  String get sortHighestRated => 'الأعلى تقييمًا';
+
+  @override
+  String get searchRatingUnknownNote => 'بعض النتائج ليس لها تقييم';
+
+  @override
   String get movieLabel => 'فيلم';
 
   @override

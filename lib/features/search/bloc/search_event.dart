@@ -27,7 +27,15 @@ class SearchSortChanged extends SearchEvent {
 }
 
 class SearchSubmitted extends SearchEvent {
-  const SearchSubmitted();
+  /// Re-runs the current query. [recordHistory] defaults FALSE: every
+  /// caller is a re-run (filter-sheet close, source switch), not a new
+  /// search the user typed — recording it would resurrect a sensitive
+  /// (adult-mode) query the original run deliberately never stored.
+  const SearchSubmitted({this.recordHistory = false});
+  final bool recordHistory;
+
+  @override
+  List<Object?> get props => [recordHistory];
 }
 
 /// Explicitly runs the full multi-source search NOW (Enter / search icon /
@@ -35,11 +43,15 @@ class SearchSubmitted extends SearchEvent {
 /// the field and the query stay in sync). This is the ONLY trigger for the
 /// heavy provider search — typing never starts it.
 class SearchRunRequested extends SearchEvent {
-  const SearchRunRequested([this.query]);
+  /// [recordHistory] is false for a sensitive run (adult/NSFW mode on):
+  /// the query itself must not land in search history. The history store
+  /// additionally gates kids/guest/unloaded/incognito on its own.
+  const SearchRunRequested([this.query, this.recordHistory = true]);
   final String? query;
+  final bool recordHistory;
 
   @override
-  List<Object?> get props => [query];
+  List<Object?> get props => [query, recordHistory];
 }
 
 /// Carries fresh autocomplete suggestions (history + live titles) to display
@@ -112,6 +124,15 @@ class SearchAudioFilterChanged extends SearchEvent {
 class SearchStatusFilterChanged extends SearchEvent {
   const SearchStatusFilterChanged(this.filter);
   final SearchStatusFilter filter;
+
+  @override
+  List<Object?> get props => [filter];
+}
+
+/// Switches the minimum-rating filter (Any / 6.0+ / 7.0+ / 8.0+ / 9.0+).
+class SearchRatingFilterChanged extends SearchEvent {
+  const SearchRatingFilterChanged(this.filter);
+  final SearchRatingFilter filter;
 
   @override
   List<Object?> get props => [filter];

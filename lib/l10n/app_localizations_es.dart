@@ -3854,6 +3854,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get genreUpper => 'Género';
 
   @override
+  String get ratingUpper => 'VALORACIÓN';
+
+  @override
+  String get sortHighestRated => 'Mejor valorados';
+
+  @override
+  String get searchRatingUnknownNote =>
+      'algunos resultados no tienen valoración';
+
+  @override
   String get movieLabel => 'Película';
 
   @override

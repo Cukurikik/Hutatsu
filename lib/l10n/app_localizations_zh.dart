@@ -3739,6 +3739,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get genreUpper => '类型';
 
   @override
+  String get ratingUpper => '评分';
+
+  @override
+  String get sortHighestRated => '评分最高';
+
+  @override
+  String get searchRatingUnknownNote => '部分结果没有评分';
+
+  @override
   String get movieLabel => '电影';
 
   @override
@@ -10784,6 +10793,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get genreUpper => '類型';
+
+  @override
+  String get ratingUpper => '評分';
+
+  @override
+  String get sortHighestRated => '評分最高';
+
+  @override
+  String get searchRatingUnknownNote => '部分結果沒有評分';
 
   @override
   String get movieLabel => '電影';

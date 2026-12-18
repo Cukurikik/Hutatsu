@@ -3865,6 +3865,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get genreUpper => 'GÊNERO';
 
   @override
+  String get ratingUpper => 'AVALIAÇÃO';
+
+  @override
+  String get sortHighestRated => 'Melhor avaliados';
+
+  @override
+  String get searchRatingUnknownNote => 'alguns resultados não têm avaliação';
+
+  @override
   String get movieLabel => 'Filme';
 
   @override

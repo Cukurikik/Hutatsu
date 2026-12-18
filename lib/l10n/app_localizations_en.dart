@@ -3827,6 +3827,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genreUpper => 'GENRE';
 
   @override
+  String get ratingUpper => 'RATING';
+
+  @override
+  String get sortHighestRated => 'Highest rated';
+
+  @override
+  String get searchRatingUnknownNote => 'some results have no rating';
+
+  @override
   String get movieLabel => 'Movie';
 
   @override

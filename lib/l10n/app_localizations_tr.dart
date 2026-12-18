@@ -3840,6 +3840,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get genreUpper => 'TÜR';
 
   @override
+  String get ratingUpper => 'PUAN';
+
+  @override
+  String get sortHighestRated => 'En yüksek puanlı';
+
+  @override
+  String get searchRatingUnknownNote => 'bazı sonuçların puanı yok';
+
+  @override
   String get movieLabel => 'Film';
 
   @override
