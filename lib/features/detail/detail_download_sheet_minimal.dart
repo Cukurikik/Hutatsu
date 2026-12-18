@@ -146,6 +146,7 @@ class DownloadSheetMinimalBuilder {
   Future<void> _pickStart() async {
     final pool = minimalPool();
     if (pool.isEmpty) return;
+    final poolIndexes = episodeIdentityIndexes(pool);
     var q = '';
     final picked = await showModalBottomSheet<int>(
       context: context,
@@ -225,7 +226,7 @@ class DownloadSheetMinimalBuilder {
                       itemCount: matches.length,
                       itemBuilder: (c, i) {
                         final ep = matches[i];
-                        final idx = pool.indexOf(ep);
+                        final idx = episodeIndexOf(poolIndexes, pool, ep);
                         final n = ep.number?.toInt() ?? (idx + 1);
                         final title = ep.title.trim();
                         final hasTitle =
@@ -429,7 +430,12 @@ class DownloadSheetMinimalBuilder {
           stops: [0.0, 0.32, 0.68, 1.0],
         ).createShader(rect),
         blendMode: BlendMode.dstIn,
-        child: CupertinoPicker(
+        // Builder form: only the visible wheel items are built. The
+        // children-list form built one widget per count (up to the whole
+        // season) on every sheet rebuild — and each epNumAt re-sorted
+        // the pool — measured 162 ms per build at n=1100, repaid on
+        // every wheel tick because onSelectedItemChanged setStates.
+        child: CupertinoPicker.builder(
           scrollController: wheelCtrl,
           itemExtent: 62,
           squeeze: 1.15,
@@ -447,21 +453,19 @@ class DownloadSheetMinimalBuilder {
             HapticFeedback.selectionClick();
             setState(() => setCount(i + 1));
           },
-          children: [
+          childCount: maxCount,
+          itemBuilder: (context, i) => Center(
             // Show the END episode number (E{start}…E{last}), so picking the
             // start at E8 makes the wheel read 8, 9, 10 … not 1, 2, 3.
-            for (var i = 1; i <= maxCount; i++)
-              Center(
-                child: Text(
-                  '${epNumAt(startIdx() + i - 1)}',
-                  style: const TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
+            child: Text(
+              '${epNumAt(startIdx() + i)}',
+              style: const TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
               ),
-          ],
+            ),
+          ),
         ),
       ),
     );

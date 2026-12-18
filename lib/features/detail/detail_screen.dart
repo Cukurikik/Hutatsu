@@ -1186,22 +1186,31 @@ class _DetailViewState extends State<_DetailView>
     // tracker's watched count (see _resumeTarget). Local case is unchanged.
     // Reading titles use their OWN progress store instead — _resumeTarget's
     // ResumeStore never carries a mark for a chapter, so it would always
-    // (harmlessly but wrongly) say "start over".
-    final resume = _downloadActions().resumeTarget(eps);
+    // (harmlessly but wrongly) say "start over"; its result is unused on
+    // the reading path, so don't pay its full-list store scan there
+    // either. On the video path one scan yields the resume target AND
+    // hasAnyMark (previously up to three full-list scans per rebuild).
+    final resumeScan = isReading
+        ? null
+        : _downloadActions().resumeTargetWithMark(eps);
     final readingSourceId = _readingSourceId(detail);
     if (isReading) unawaited(_loadCloudReadHistory(SourceId(readingSourceId)));
     final readResume = isReading
         ? _readResumeIndex(eps, sourceId: SourceId(readingSourceId))
         : null;
-    final resumeIdx = isReading ? readResume!.index : resume.index;
+    final resumeIdx = isReading ? readResume!.index : resumeScan!.index;
     // Warm the episode Play/Continue will start, but only after the viewer has
     // remained on the detail page. Reading providers do not resolve video.
     if (!isReading && eps.isNotEmpty) {
       _maybePrefetch(EpisodeUrl(eps[resumeIdx].url), item.sourceId);
     }
-    final hasAnyMark = eps.any(
-      (e) => store.get(item.sourceId, ShowId(item.url), EpisodeId(e.id)) != null,
-    );
+    final hasAnyMark =
+        resumeScan?.hasAnyMark ??
+        eps.any(
+          (e) =>
+              store.get(item.sourceId, ShowId(item.url), EpisodeId(e.id)) !=
+              null,
+        );
     final episodeNum = eps.isNotEmpty
         ? (eps[resumeIdx].number?.toInt() ?? resumeIdx + 1)
         : 1;
@@ -1209,7 +1218,7 @@ class _DetailViewState extends State<_DetailView>
         ? (readResume!.hasResume
               ? context.l10n.continueLabel
               : context.l10n.read)
-        : (resume.hasResume
+        : (resumeScan!.hasResume
               ? (detail.isFilm
                     ? context.l10n.continueLabel
                     : context.l10n.continueEpisode(episodeNum))
@@ -1485,6 +1494,12 @@ class _DetailViewState extends State<_DetailView>
           showUrl: ShowUrl(item.url),
           resumeIndex: _resumeIndex,
           hasAnyMark: hasAnyMark,
+          // Same scan, handed down so rows never rescan per row. Only
+          // set when a local mark exists, which is exactly when the
+          // scan index equals resumeIndex(eps).
+          resumeAt: (resumeScan?.hasAnyMark ?? false)
+              ? resumeScan!.index
+              : null,
           trackerProgress: _trackerProgress,
           nextAiringEpisode: _nextAiringEpisode,
           nextAiringAt: _nextAiringAt,

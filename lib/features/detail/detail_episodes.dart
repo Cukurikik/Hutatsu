@@ -25,6 +25,7 @@ class _EpisodesTab extends StatefulWidget {
     required this.showUrl,
     required this.resumeIndex,
     required this.hasAnyMark,
+    this.resumeAt,
     this.trackerProgress,
     this.nextAiringEpisode,
     this.nextAiringAt,
@@ -87,6 +88,15 @@ class _EpisodesTab extends StatefulWidget {
   final ShowUrl showUrl;
   final int Function(List<Episode>) resumeIndex;
   final bool hasAnyMark;
+
+  /// Resume row index in [eps], computed once by the parent from the same
+  /// single store scan that produced [hasAnyMark] (non-null exactly when
+  /// a local mark exists on the video path). Rows compare against this
+  /// instead of each re-running the O(n) [resumeIndex] store scan —
+  /// measured 1.0-1.2 ms and 1,101 store gets per row at n=1100, so a
+  /// 50-row chunk cost ~55k gets / ~55-64 ms per build. Null keeps the
+  /// old behaviour for the reading path's initial range only.
+  final int? resumeAt;
 
   /// The connected tracker's watched-episode count, or null. Episodes at or
   /// below it render as watched (grey-out), merged with local playback marks.
@@ -178,13 +188,17 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   /// off instead of always at episode 1.
   int _initialRange() {
     if (!widget.hasAnyMark || widget.seasonEps.isEmpty) return 0;
-    final resumeEp = widget.eps[widget.resumeIndex(widget.eps)];
+    final at = widget.resumeAt ?? widget.resumeIndex(widget.eps);
+    if (at < 0 || at >= widget.eps.length) return 0;
+    final resumeEp = widget.eps[at];
     // Against the filtered display order so reversed lists open at the range
-    // containing the saved resume episode.
-    final local = _displayEps.indexOf(resumeEp);
+    // containing the saved resume episode. One display list, not three
+    // reversed copies from repeated getter calls.
+    final display = _displayEps;
+    final local = display.indexOf(resumeEp);
     return episodeRangeIndex(
       local,
-      total: _displayEps.length,
+      total: display.length,
       reversed: _reverseList,
     );
   }
@@ -212,8 +226,6 @@ class _EpisodesTabState extends State<_EpisodesTab> {
 
   List<Episode> _applyBookmarkFilter(List<Episode> chapters) =>
       _bookmarkedOnly ? chapters.where(_isBookmarked).toList() : chapters;
-
-  int _chapterPosition(Episode chapter) => widget.eps.indexOf(chapter) + 1;
 
   List<Episode> get _displayEps {
     final episodes = _filteredEps;
@@ -275,6 +287,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     ResumeStore store,
     Episode ep,
     int fullIndex,
+    int? resumeAt,
   ) {
     if (widget.isReading) return _readStateFor(ep);
     final mark = store.get(widget.sourceId, ShowId(widget.showUrl), EpisodeId(ep.id));
@@ -290,8 +303,9 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             !widget.hasMultipleSeasons &&
             epNum != null &&
             epNum <= widget.trackerProgress!);
-    final resume =
-        widget.hasAnyMark && fullIndex == widget.resumeIndex(widget.eps);
+    // Once-per-build resume index from the parent; never rescan the
+    // store per row (see [resumeAt]).
+    final resume = resumeAt != null && fullIndex == resumeAt;
     final fraction = inProgress
         ? (mark.position.inMilliseconds / mark.duration.inMilliseconds).clamp(
             0.0,
@@ -371,6 +385,9 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     final visible = displayEps.sublist(slice.start, slice.end);
     final showRanges = rangeCount > 1;
     final groups = _scanlators;
+    // O(1) full-index lookup per row/card/chip instead of an O(n)
+    // indexOf scan each (see episodeIdentityIndexes).
+    final fullIndexes = episodeIdentityIndexes(widget.eps);
 
     // One scrollable (slivers): the header + chips scroll with the list so the
     // tab can never overflow when the NestedScrollView hands it a tiny height
@@ -472,7 +489,10 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                 displayEps,
                 i,
                 reversed: _reverseList,
-                fallbackNumber: _bookmarkedOnly ? _chapterPosition : null,
+                fallbackNumber: _bookmarkedOnly
+                    ? (chapter) =>
+                          episodeIndexOf(fullIndexes, widget.eps, chapter) + 1
+                    : null,
               ),
               onSelect: (i) => setState(() {
                 _rangeIndex = i;
@@ -488,9 +508,9 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             ),
           )
         else if (_grid && widget.filmMeta == null)
-          _buildGrid(store, visible, slice.start, total)
+          _buildGrid(store, visible, slice.start, total, fullIndexes)
         else
-          _buildList(store, visible, slice.start, total),
+          _buildList(store, visible, slice.start, total, fullIndexes),
         const SliverToBoxAdapter(child: SizedBox(height: 48)),
       ],
     );
@@ -499,6 +519,9 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   /// Opens the chapter batch sheet. "Next N" follows the reader's saved
   /// resume target, while "All" retains its original whole-list behavior.
   void _openBulkDownload(List<Episode> eps) {
+    // Label lookups below resolve chapter positions through this map
+    // instead of repeated O(n) indexOf scans over a long chapter list.
+    final chapterIndexes = episodeIdentityIndexes(eps);
     final store = sl<ChapterDownloadStore>();
     final downloader = sl<ChapterDownloader>();
     final unavailableUrls = <String>{};
@@ -603,8 +626,8 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                   ),
                 ),
                 subtitle: Text(
-                  '${chapterNumberLabel(eps, eps.indexOf(nextVolume.chapters.first))} – '
-                  '${chapterNumberLabel(eps, eps.indexOf(nextVolume.chapters.last))}',
+                  '${chapterNumberLabel(eps, episodeIndexOf(chapterIndexes, eps, nextVolume.chapters.first))} – '
+                  '${chapterNumberLabel(eps, episodeIndexOf(chapterIndexes, eps, nextVolume.chapters.last))}',
                   style: AppText.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -623,8 +646,10 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                     count: n,
                     unavailableUrls: (unavailableUrls).map(WebUrl.new).toSet(),
                   );
-                  final first = eps.indexOf(chapters.first);
-                  final last = eps.indexOf(chapters.last);
+                  final first =
+                      episodeIndexOf(chapterIndexes, eps, chapters.first);
+                  final last =
+                      episodeIndexOf(chapterIndexes, eps, chapters.last);
                   return ListTile(
                     leading: Icon(
                       Icons.file_download_outlined,
@@ -734,13 +759,14 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     List<Episode> visible,
     int offset,
     int total,
+    Map<Episode, int> fullIndexes,
   ) {
     return SliverList.builder(
       itemCount: visible.length,
       itemBuilder: (context, i) {
         final ep = visible[i];
-        final fullIndex = widget.eps.indexOf(ep);
-        final st = _stateFor(store, ep, fullIndex);
+        final fullIndex = episodeIndexOf(fullIndexes, widget.eps, ep);
+        final st = _stateFor(store, ep, fullIndex, widget.resumeAt);
         final fallbackNumber = _reverseList
             ? total - offset - i
             : offset + i + 1;
@@ -814,6 +840,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     List<Episode> visible,
     int offset,
     int total,
+    Map<Episode, int> fullIndexes,
   ) {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
@@ -827,8 +854,8 @@ class _EpisodesTabState extends State<_EpisodesTab> {
         itemCount: visible.length,
         itemBuilder: (context, i) {
           final ep = visible[i];
-          final fullIndex = widget.eps.indexOf(ep);
-          final st = _stateFor(store, ep, fullIndex);
+          final fullIndex = episodeIndexOf(fullIndexes, widget.eps, ep);
+          final st = _stateFor(store, ep, fullIndex, widget.resumeAt);
           final fallbackNumber = _reverseList
               ? total - offset - i
               : offset + i + 1;

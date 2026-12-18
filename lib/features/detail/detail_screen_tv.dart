@@ -370,18 +370,17 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     final store = sl<ResumeStore>();
     final fromHistory = _historyResumeIndex(eps);
     int? highestMarked;
+    ResumeMark? highestMark;
     for (int j = 0; j < eps.length; j++) {
       final mark = store.get(widget.item.sourceId, ShowId(widget.item.url), EpisodeId(eps[j].id));
-      if (mark != null) highestMarked = j;
+      if (mark != null) {
+        highestMarked = j;
+        highestMark = mark;
+      }
     }
     if (highestMarked == null) return fromHistory ?? 0;
-    final mark = store.get(
-      widget.item.sourceId,
-      ShowId(widget.item.url),
-      EpisodeId(eps[highestMarked].id),
-    )!;
     var local = highestMarked;
-    if (mark.finished && highestMarked + 1 < eps.length) {
+    if (highestMark!.finished && highestMarked + 1 < eps.length) {
       local = highestMarked + 1;
     }
     // Watched further somewhere else (another source or entry) — go there.
@@ -401,10 +400,18 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
 
   /// Resume target for Play (mirrors _DetailViewState._resumeTarget): local
   /// playback first, else the connected tracker's watched count (single-season).
-  ({int index, bool hasResume}) _resumeTarget(List<Episode> eps) {
+  /// [hasResumePoint]/[resumeAt] let the build pass in values it already
+  /// computed for the episode list, instead of rescanning the store and
+  /// history here (the stage build previously ran _hasResumePoint twice
+  /// and _resumeIndex twice per rebuild).
+  ({int index, bool hasResume}) _resumeTarget(
+    List<Episode> eps, {
+    bool? hasResumePoint,
+    int? resumeAt,
+  }) {
     if (eps.isEmpty) return (index: 0, hasResume: false);
-    if (_hasResumePoint(eps)) {
-      return (index: _resumeIndex(eps), hasResume: true);
+    if (hasResumePoint ?? _hasResumePoint(eps)) {
+      return (index: resumeAt ?? _resumeIndex(eps), hasResume: true);
     }
     final p = _trackerProgress;
     if (p != null && p > 0 && seasonsOf(eps).length <= 1) {
@@ -977,15 +984,22 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     _maybeFetchTrackerProgress(detail);
 
     _loadHistory(detail.malId ?? item.malId);
-    // Resume / play label (mirrors _DetailViewState._buildBody).
-    final resume = _resumeTarget(eps);
+    // Resume / play label (mirrors _DetailViewState._buildBody). One
+    // has-resume probe + one resume scan per build, shared by the Play
+    // label and the episode cards below.
+    final hasAnyMark = _hasResumePoint(eps);
+    final resumeAt = hasAnyMark ? _resumeIndex(eps) : -1;
+    final resume = _resumeTarget(
+      eps,
+      hasResumePoint: hasAnyMark,
+      resumeAt: resumeAt,
+    );
     final resumeIdx = resume.index;
     if (eps.isNotEmpty &&
         detail.type != ProviderType.manga &&
         detail.type != ProviderType.novel) {
       widget.onPrefetchEpisode?.call(eps[resumeIdx].url);
     }
-    final hasAnyMark = _hasResumePoint(eps);
     final episodeNum = eps.isNotEmpty
         ? (eps[resumeIdx].number?.toInt() ?? resumeIdx + 1)
         : 1;
@@ -1288,7 +1302,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           coverUrl: ImageUrl(coverUrl),
           coverHeaders: coverHeaders,
           hasAnyMark: hasAnyMark,
-          resumeIndex: _resumeIndex,
+          resumeAt: resumeAt,
           trackerProgress: _trackerProgress,
           onOpen: (i) {
             if (i >= 0 && i < eps.length) {
@@ -1524,7 +1538,7 @@ class _TvEpisodeList extends StatefulWidget {
     required this.coverUrl,
     required this.coverHeaders,
     required this.hasAnyMark,
-    required this.resumeIndex,
+    required this.resumeAt,
     required this.onOpen,
     required this.onDownload,
     this.trackerProgress,
@@ -1546,7 +1560,11 @@ class _TvEpisodeList extends StatefulWidget {
   final ImageUrl coverUrl;
   final Map<String, String>? coverHeaders;
   final bool hasAnyMark;
-  final int Function(List<Episode>) resumeIndex;
+
+  /// Resume card index in [eps] (-1 when there is no resume point),
+  /// computed once by the parent build. The list previously re-ran the
+  /// O(n) resume store scan on every one of its own builds.
+  final int resumeAt;
 
   /// Connected tracker's watched-episode count (grey-out); null when none.
   final int? trackerProgress;
@@ -1603,7 +1621,9 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
   /// The range holding the episode Play continues from.
   int _initialRange() {
     if (!widget.hasAnyMark || widget.seasonEps.isEmpty) return 0;
-    final resumeEp = widget.eps[widget.resumeIndex(widget.eps)];
+    final at = widget.resumeAt;
+    if (at < 0 || at >= widget.eps.length) return 0;
+    final resumeEp = widget.eps[at];
     final local = _filteredEps.indexOf(resumeEp);
     return episodeRangeIndex(local);
   }
@@ -1654,8 +1674,13 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
     final visible = total == 0
         ? filtered
         : filtered.sublist(slice.start, slice.end);
-    final resumeAt = widget.hasAnyMark ? widget.resumeIndex(eps) : -1;
-    final resumeCard = visible.indexWhere((e) => eps.indexOf(e) == resumeAt);
+    final resumeAt = widget.resumeAt;
+    // O(1) card positions instead of an O(n) indexOf per card (and up
+    // to 50 indexOf scans just to find the resume card).
+    final fullIndexes = episodeIdentityIndexes(eps);
+    final resumeCard = visible.indexWhere(
+      (e) => episodeIndexOf(fullIndexes, eps, e) == resumeAt,
+    );
     final cards = _cardsController(
       EntityId('${widget.currentSeason}|$rangeIndex|${widget.query}'),
       resumeCard <= 0 ? 0 : resumeCard * (_kTvEpisodeCardWidth + 14),
@@ -1708,7 +1733,7 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
           separatorBuilder: (_, _) => const SizedBox(width: 14),
           itemBuilder: (context, i) {
             final ep = visible[i];
-            final fullIndex = eps.indexOf(ep);
+            final fullIndex = episodeIndexOf(fullIndexes, eps, ep);
             final mark = store.get(widget.sourceId, ShowId(widget.showUrl), EpisodeId(ep.id));
             final inProgress =
                 mark != null && !mark.finished && mark.duration > Duration.zero;
@@ -1718,7 +1743,7 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
                     !widget.hasMultipleSeasons &&
                     ep.number != null &&
                     ep.number!.toInt() <= widget.trackerProgress!);
-            final resume = fullIndex == resumeAt;
+            final resume = resumeAt >= 0 && fullIndex == resumeAt;
             final fraction = inProgress
                 ? (mark.position.inMilliseconds / mark.duration.inMilliseconds)
                       .clamp(0.0, 1.0)

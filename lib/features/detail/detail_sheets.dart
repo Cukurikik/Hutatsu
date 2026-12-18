@@ -169,14 +169,34 @@ class _DownloadSheetState extends State<DownloadSheet> {
     _resolveSources();
   }
 
+  /// Sorted-pool cache, keyed by the season's source list identity.
+  /// The getter below was called per wheel item / label / count, and
+  /// each call re-sorted the whole season (measured 0.334 ms per sort
+  /// at n=1100; the wheel alone repaid it per child). The source list
+  /// is replaced wholesale on a season/category switch and never
+  /// mutated in place, so identity is a sound cache key; a different
+  /// season holding the same list object still sorts identically.
+  List<Episode>? _minimalPoolSource;
+  List<Episode>? _minimalPoolCache;
+
   /// The current season's episodes, sorted by number — the wheel indexes into
   /// this so "From E{n}" and the count line up with ascending episode numbers.
-  List<Episode> get _minimalPool => stableSorted(
-    _episodesBySeason[_season] ?? const <Episode>[],
-    ((Episode a, Episode b) => (a.number ?? 0).compareTo(b.number ?? 0))
-        .thenBy((e) => e.title.toLowerCase())
-        .thenBy((e) => e.id),
-  );
+  List<Episode> get _minimalPool {
+    final source = _episodesBySeason[_season] ?? const <Episode>[];
+    final cache = _minimalPoolCache;
+    if (cache != null && identical(source, _minimalPoolSource)) {
+      return cache;
+    }
+    final sorted = stableSorted(
+      source,
+      ((Episode a, Episode b) => (a.number ?? 0).compareTo(b.number ?? 0))
+          .thenBy((e) => e.title.toLowerCase())
+          .thenBy((e) => e.id),
+    );
+    _minimalPoolSource = source;
+    _minimalPoolCache = sorted;
+    return sorted;
+  }
 
   int get _maxCount => (_minimalPool.length - _startIdx).clamp(0, 1 << 30);
 

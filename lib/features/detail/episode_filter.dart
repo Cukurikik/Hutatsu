@@ -84,3 +84,35 @@ String episodeRangeLabel(
   return '${episodeNumLabel(episodes[start], fallbackStart)}'
       '–${episodeNumLabel(episodes[end], fallbackEnd)}';
 }
+
+/// Identity index of [episodes]: episode object -> its position, built once
+/// per build so a row/card lookup is O(1) instead of an O(n) `indexOf`
+/// scan per visible row (measured on hutatsu-box6, n=1100, 50-row chunk:
+/// indexOf per row 1.195-1.226 ms/build vs identity map build + 50
+/// lookups 0.095-0.105 ms/build; an equality-keyed map was no faster than
+/// indexOf because Episode's Equatable hash walks all 14 props).
+///
+/// Identity is exact for the Detail lists: the visible rows are derived
+/// from the full list by filtering / reversing / slicing, which keep the
+/// same episode objects. [episodeIndexOf] falls back to the equality
+/// `indexOf` on an identity miss (a reconstructed equal episode), so the
+/// only difference from plain `indexOf` is a list holding two distinct
+/// but fully-equal episode objects: each row now resolves to its own
+/// position instead of both resolving to the first (same id/url either
+/// way, so the episode that opens is unchanged).
+Map<Episode, int> episodeIdentityIndexes(List<Episode> episodes) {
+  final indexes = Map<Episode, int>.identity();
+  for (var i = 0; i < episodes.length; i++) {
+    indexes.putIfAbsent(episodes[i], () => i);
+  }
+  return indexes;
+}
+
+/// Position of [episode] in [episodes] via a prebuilt
+/// [episodeIdentityIndexes] map, falling back to equality `indexOf`
+/// (-1 when absent, exactly like `List.indexOf`).
+int episodeIndexOf(
+  Map<Episode, int> indexes,
+  List<Episode> episodes,
+  Episode episode,
+) => indexes[episode] ?? episodes.indexOf(episode);

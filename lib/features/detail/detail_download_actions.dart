@@ -173,19 +173,19 @@ class DetailDownloadActions {
   int resumeIndex(List<Episode> eps) {
     final store = sl<ResumeStore>();
     int? highestMarked;
+    ResumeMark? highestMark;
     for (int j = 0; j < eps.length; j++) {
       final mark = store.get(itemOf().sourceId, ShowId(itemOf().url), EpisodeId(eps[j].id));
       if (mark != null) {
         highestMarked = j;
+        highestMark = mark;
       }
     }
     if (highestMarked == null) return 0;
-    final mark = store.get(
-      itemOf().sourceId,
-      ShowId(itemOf().url),
-      EpisodeId(eps[highestMarked].id),
-    )!;
-    if (!mark.finished) return highestMarked;
+    // The mark from the scan itself; re-reading it was one extra store
+    // get for a value already in hand (same synchronous pass, no await
+    // between, so it cannot have changed).
+    if (!highestMark!.finished) return highestMarked;
     if (highestMarked + 1 < eps.length) return highestMarked + 1;
     return highestMarked;
   }
@@ -196,20 +196,56 @@ class DetailDownloadActions {
   /// episode beyond it — so a title you've only progressed on AniList/MAL/Simkl
   /// still says "Continue". Single-season only, same limit as the grey-out.
   ({int index, bool hasResume}) resumeTarget(List<Episode> eps) {
-    if (eps.isEmpty) return (index: 0, hasResume: false);
+    final scan = resumeTargetWithMark(eps);
+    return (index: scan.index, hasResume: scan.hasResume);
+  }
+
+  /// [resumeTarget] plus whether any local mark exists, from ONE store
+  /// scan. The detail body needs both on every rebuild; computing them
+  /// separately walked the episode list up to three times per build
+  /// (any-mark probe + resume scan + the body's own any-mark probe),
+  /// each step a Hive get with a freshly built key. Behaviour is
+  /// identical: local marks win, tracker fallback only with no local
+  /// mark, and [hasAnyMark] is exactly "a local mark exists" (the
+  /// tracker fallback does not set it). When [hasAnyMark] is true,
+  /// [index] is the same value [resumeIndex] returns, so callers can
+  /// hand it to the episode rows instead of rescanning per row.
+  ({int index, bool hasResume, bool hasAnyMark}) resumeTargetWithMark(
+    List<Episode> eps,
+  ) {
+    if (eps.isEmpty) return (index: 0, hasResume: false, hasAnyMark: false);
     final store = sl<ResumeStore>();
-    final hasLocal = eps.any(
-      (e) => store.get(itemOf().sourceId, ShowId(itemOf().url), EpisodeId(e.id)) != null,
-    );
-    if (hasLocal) return (index: resumeIndex(eps), hasResume: true);
+    int? highestMarked;
+    ResumeMark? highestMark;
+    for (var j = 0; j < eps.length; j++) {
+      final mark = store.get(
+        itemOf().sourceId,
+        ShowId(itemOf().url),
+        EpisodeId(eps[j].id),
+      );
+      if (mark != null) {
+        highestMarked = j;
+        highestMark = mark;
+      }
+    }
+    if (highestMarked != null) {
+      final index = !highestMark!.finished
+          ? highestMarked
+          : (highestMarked + 1 < eps.length
+                ? highestMarked + 1
+                : highestMarked);
+      return (index: index, hasResume: true, hasAnyMark: true);
+    }
     final p = trackerProgress();
     if (p != null && p > 0 && seasonsOf(eps).length <= 1) {
       for (var j = 0; j < eps.length; j++) {
         final n = eps[j].number?.toInt();
-        if (n != null && n > p) return (index: j, hasResume: true);
+        if (n != null && n > p) {
+          return (index: j, hasResume: true, hasAnyMark: false);
+        }
       }
     }
-    return (index: 0, hasResume: false);
+    return (index: 0, hasResume: false, hasAnyMark: false);
   }
 
   /// Reading counterpart of [resumeTarget]: walks the chapters for the
