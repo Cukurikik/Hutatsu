@@ -55,12 +55,19 @@
 /// streaming, rate-limit per ekstensi, konkurensi,
 /// circuit breaker half-open; komunitas belum
 /// terverifikasi lebih ketat, ekstensi hanya bisa
-/// memperketat plafon host.
+/// memperketat plafon host. Registry interpreter:
+/// penafsir hook deklaratif hanya fungsi host
+/// terdaftar per hook enum tertutup, anti-overwrite,
+/// dibekukan executor host, deskriptornya hanya
+/// memperketat rencana (mode fetch/pendamping wajib/
+/// cap parameter/opt-in dewasa); kode pihak ketiga
+/// arbitrer tidak pernah didaftarkan/dijalankan.
 library;
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
 export 'runtime_quota/hutatsu_plugin_runtime_quota.dart';
 export 'executor_host/hutatsu_plugin_executor_host.dart';
+export 'executor_host/hutatsu_plugin_interpreter_registry.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';

@@ -25,8 +25,12 @@
 ///    port non-443 ditolak), tanpa query/path
 ///    kredensial, blacklist ditolak classifier fondasi;
 /// 4. interpreter deklaratif host untuk hook wajib
-///    terdaftar (rencana tanpa penafsir tidak
-///    mengonsumsi kuota);
+///    terdaftar di registry interpreter (rencana
+///    tanpa penafsir tidak mengonsumsi kuota);
+///    deskriptor registry hanya memperketat rencana
+///    (mode fetch, pendamping wajib, cap parameter,
+///    opt-in dewasa per interpreter) dan registry
+///    dibekukan saat host dibuat;
 /// 5. kuota runtime 3.3 `acquire` (timeout/cap
 ///    respons/rate-limit/konkurensi/circuit breaker;
 ///    ekstensi hanya memperketat plafon host, komunitas
@@ -69,6 +73,7 @@ import '../hutatsu_plugin_gate.dart';
 import '../hutatsu_plugin_manifest.dart';
 import '../hutatsu_plugin_url.dart';
 import '../runtime_quota/hutatsu_plugin_runtime_quota.dart';
+import 'hutatsu_plugin_interpreter_registry.dart';
 
 /// Cap keras respons fetch ter-proxy host: 2 MiB.
 const int hutatsuExecutorHostMaxFetchBytes = 2 * 1024 * 1024;
@@ -406,28 +411,60 @@ class _Call {
 /// melayani banyak ekstensi; konkurensi/rate-limit/
 /// breaker per ekstensi ditegakkan penjaga kuota.
 class HutatsuExecutorHost {
+  /// Interpreter host diberikan lewat
+  /// [interpreterRegistry] (jalur utama) ATAU peta
+  /// [interpreters] lama (deskriptor kompatibilitas).
+  /// Keduanya sekaligus adalah galat pemrogram host
+  /// dan ditolak [ArgumentError]; keduanya kosong =
+  /// semua hook `unsupportedHook`. Registry dibekukan
+  /// di sini: permukaan interpreter tidak berubah
+  /// selama host hidup.
   HutatsuExecutorHost({
     required HutatsuPluginGateContext Function() contextProvider,
     required HutatsuExecutorHostTransport transport,
-    required Map<HutatsuPluginCapability,
-            HutatsuExecutorHostInterpreter<dynamic>>
+    Map<HutatsuPluginCapability,
+            HutatsuExecutorHostInterpreter<dynamic>>?
         interpreters,
+    HutatsuInterpreterRegistry? interpreterRegistry,
     HutatsuRuntimeQuotaGuard? quotaGuard,
     this.policy = const HutatsuRuntimeQuotaPolicy(),
     int Function()? nowMs,
   })  : _contextProvider = contextProvider,
         _transport = transport,
-        _interpreters = Map.unmodifiable(interpreters),
+        _registry = _resolveRegistry(
+          interpreters,
+          interpreterRegistry,
+        ),
         _quota = quotaGuard ?? HutatsuRuntimeQuotaGuard(),
         _nowMs = nowMs ?? _defaultNowMs;
+
+  static HutatsuInterpreterRegistry _resolveRegistry(
+    Map<HutatsuPluginCapability,
+            HutatsuExecutorHostInterpreter<dynamic>>?
+        interpreters,
+    HutatsuInterpreterRegistry? interpreterRegistry,
+  ) {
+    if (interpreters != null &&
+        interpreterRegistry != null) {
+      throw ArgumentError(
+        'interpreters dan interpreterRegistry tidak '
+        'boleh diberikan bersamaan',
+      );
+    }
+    final registry = interpreterRegistry ??
+        HutatsuInterpreterRegistry.fromInterpreters(
+          interpreters ?? const {},
+        );
+    registry.freeze();
+    return registry;
+  }
 
   static final Stopwatch _clock = Stopwatch()..start();
   static int _defaultNowMs() => _clock.elapsedMilliseconds;
 
   final HutatsuPluginGateContext Function() _contextProvider;
   final HutatsuExecutorHostTransport _transport;
-  final Map<HutatsuPluginCapability,
-      HutatsuExecutorHostInterpreter<dynamic>> _interpreters;
+  final HutatsuInterpreterRegistry _registry;
   final HutatsuRuntimeQuotaGuard _quota;
   final int Function() _nowMs;
 
@@ -459,6 +496,11 @@ class HutatsuExecutorHost {
         lastHook: _lastHook,
         lastExtensionId: _lastExtensionId,
       );
+
+  /// Status registry interpreter (hook terdaftar +
+  /// beku) untuk UI/diagnostik, tanpa isi fungsi.
+  HutatsuInterpreterRegistryStatus get interpreterStatus =>
+      _registry.status;
 
   /// Status kuota/breaker satu ekstensi untuk UI.
   HutatsuRuntimeQuotaStatus quotaStatus(String extensionId) =>
@@ -633,6 +675,34 @@ class HutatsuExecutorHost {
     return target;
   }
 
+  /// Deskriptor registry vs rencana: mode fetch,
+  /// pendamping wajib, cap parameter, opt-in dewasa.
+  bool _descriptorAllows(
+    HutatsuInterpreterDescriptor descriptor,
+    HutatsuExecutorHostPlan plan,
+  ) {
+    switch (descriptor.fetchMode) {
+      case HutatsuInterpreterFetchMode.never:
+        if (plan.fetchUrl != null) return false;
+      case HutatsuInterpreterFetchMode.required:
+        if (plan.fetchUrl == null) return false;
+      case HutatsuInterpreterFetchMode.optional:
+        break;
+    }
+    if (!plan.companionHooks
+        .containsAll(descriptor.requiredCompanions)) {
+      return false;
+    }
+    if (plan.parameters.length > descriptor.maxParameters) {
+      return false;
+    }
+    if (plan.contentIsAdult &&
+        !descriptor.allowsAdultContent) {
+      return false;
+    }
+    return true;
+  }
+
   /// Jalankan satu rencana immutable sampai selesai,
   /// ditahan, atau gagal jujur. Tidak pernah melempar
   /// untuk rencana/konteks/transport rusak.
@@ -730,10 +800,17 @@ class HutatsuExecutorHost {
       }
     }
 
-    // 3. Interpreter host wajib ada sebelum kuota.
-    final interpreter = _interpreters[plan.hook];
-    if (interpreter == null) {
+    // 3. Interpreter host wajib terdaftar sebelum
+    //    kuota; deskriptor registry hanya
+    //    memperketat rencana, tidak pernah
+    //    melonggarkan gate yang sudah lolos.
+    final descriptor = _registry.descriptorFor(plan.hook);
+    final interpreter = _registry.interpreterFor(plan.hook);
+    if (descriptor == null || interpreter == null) {
       return blocked(HutatsuExecutorHostBlock.unsupportedHook);
+    }
+    if (!_descriptorAllows(descriptor, plan)) {
+      return blocked(HutatsuExecutorHostBlock.invalidPlan);
     }
 
     // 4. Kuota runtime; fetch di-cap keras 2 MiB.
