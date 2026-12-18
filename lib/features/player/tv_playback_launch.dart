@@ -418,7 +418,7 @@ Future<void> launchTvPlayback({
 
     if (!context.mounted) return;
 
-    await Navigator.of(context).pushTvPlayer<void>(TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: ((String v) => (trackedResolve)(WebUrl(v))), pollSources: (pollSources == null ? null : ((String v) => (pollSources)(EpisodeUrl(v)))), showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
+    await Navigator.of(context).pushTvPlayer<void>(TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: ((String v) => (trackedResolve)(WebUrl(v))), pollSources: (pollSources == null ? null : ((String v) => (pollSources)(EpisodeUrl(v)))), showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId, showGenres: listItem?.genres ?? const [], showIsAdult: listItem?.isAdult ?? false));
   } on NoSourceMatch catch (e) {
     ErrorReporting.debug('[tv-playback] launchTvPlayback · NoSourceMatch caught · $e');
     if (context.mounted) {

@@ -207,4 +207,72 @@ void main() {
       expect(taps, 1);
     });
   });
+  group('DanmakuQuickButtonView tvBar (TV D-pad)', () {
+    testWidgets('off + gate open: labelled Danmaku, tap toggles', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _host(
+          DanmakuQuickButtonView(
+            style: DanmakuQuickStyle.tvBar,
+            value: false,
+            canEnable: true,
+            onToggle: () => taps++,
+          ),
+        ),
+      );
+      expect(find.text('Danmaku'), findsOneWidget);
+      expect(find.byIcon(Icons.comment_outlined), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Danmaku comments: Off'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Danmaku'));
+      expect(taps, 1);
+    });
+
+    testWidgets('off + gate closed: tap is a no-op, semantics say why', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _host(
+          DanmakuQuickButtonView(
+            style: DanmakuQuickStyle.tvBar,
+            value: false,
+            canEnable: false,
+            onToggle: () => taps++,
+          ),
+        ),
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Danmaku comments: Off. Unavailable for Kids profiles, in '
+          'incognito, or before your profile loads.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Danmaku'));
+      expect(taps, 0);
+    });
+
+    testWidgets('on + gate closed: still toggles off', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _host(
+          DanmakuQuickButtonView(
+            style: DanmakuQuickStyle.tvBar,
+            value: true,
+            canEnable: false,
+            onToggle: () => taps++,
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.comment_rounded), findsOneWidget);
+      expect(find.bySemanticsLabel('Danmaku comments: On'), findsOneWidget);
+      await tester.tap(find.text('Danmaku'));
+      expect(taps, 1);
+    });
+  });
 }

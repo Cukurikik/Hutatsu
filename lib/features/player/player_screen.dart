@@ -35,8 +35,6 @@ import '../../core/download/download_record.dart';
 import '../downloads/episode_download_icon.dart';
 import '../downloads/episode_download_source_sheet.dart';
 import '../../core/playback/playback_prefs.dart';
-import '../../core/profiles/viewer_profile.dart';
-import '../../core/privacy/incognito_mode.dart';
 import '../../core/live_activity/local_live_activity.dart'
     show provenSafeTitle;
 import 'subtitle_style.dart';
@@ -87,7 +85,7 @@ import 'watch_page_info.dart';
 import 'player_controls_config.dart';
 import 'player_tv_controls.dart';
 import 'parental_guide_card.dart';
-import 'danmaku_overlay.dart';
+import 'danmaku_player_overlay.dart';
 import 'danmaku_provider.dart';
 import 'danmaku_quick_button.dart';
 import 'seek_preview.dart';
@@ -3292,11 +3290,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
         // Danmaku layer over the video, under the loading backdrop and
         // controls. Default OFF/opt-in and fail-closed gated inside
-        // _PlayerDanmakuOverlay; the provider feed is only requested
+        // PlayerDanmakuOverlay; the provider feed is only requested
         // after opt-in + gate pass, and the production registry stays
         // empty until a real source is chosen.
         Positioned.fill(
-          child: _PlayerDanmakuOverlay(
+          child: PlayerDanmakuOverlay(
             playingStream: _c.player.stream.playing,
             initialPlaying: _c.player.state.playing,
             positionStream: _c.player.stream.position,

@@ -6,6 +6,7 @@ import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
 import 'danmaku_overlay.dart';
 
@@ -19,6 +20,63 @@ enum DanmakuQuickStyle {
 
   /// Full-width row with a switch, for the player's More sheet.
   moreRow,
+
+  /// Icon + label column for the TV D-pad control bar
+  /// (`PlayerTvControls` geometry). Always D-pad focusable so a remote
+  /// user can land on it and hear why it is unavailable; while off +
+  /// gate closed, activating it is an honest no-op.
+  tvBar,
+}
+
+/// Stored danmaku opt-in, read fail-closed: a wrong-typed stored value
+/// or unregistered prefs read OFF, never crash the player.
+bool danmakuOptInOn() {
+  try {
+    return sl.isRegistered<PlaybackPrefs>()
+        ? sl<PlaybackPrefs>().danmakuEnabled
+        : false;
+  } on Object {
+    return false;
+  }
+}
+
+/// Whether the opt-in may be turned ON right now (identity half of the
+/// overlay gate). A profile store that is not registered yet reads
+/// closed: unloaded identity + Kids.
+bool danmakuCanEnableNow() {
+  final store = sl.isRegistered<ViewerProfileStore>()
+      ? sl<ViewerProfileStore>()
+      : null;
+  return danmakuOptInCanEnable(
+    identityLoaded: store?.isLoadedForCurrentUser ?? false,
+    isKidsProfile: store?.activeProfile.isKids ?? true,
+    incognito: IncognitoMode.on,
+  );
+}
+
+bool _danmakuToggling = false;
+
+/// Flip the opt-in with the gate re-checked at activation time, so a
+/// stale button can never enable danmaku after a profile/incognito
+/// flip. Turning OFF never consults the gate. One write at a time
+/// across every surface: a double activation while the pref write is
+/// in flight must not compute the same next value twice.
+Future<void> toggleDanmakuOptIn() async {
+  if (_danmakuToggling) return;
+  _danmakuToggling = true;
+  try {
+    final next = !danmakuOptInOn();
+    if (next && !danmakuCanEnableNow()) return;
+    if (!sl.isRegistered<PlaybackPrefs>()) return;
+    try {
+      await sl<PlaybackPrefs>().setDanmakuEnabled(next);
+    } on Object {
+      // A failed pref write leaves the opt-in as it was; surfaces
+      // re-read the stored value instead of showing unsaved state.
+    }
+  } finally {
+    _danmakuToggling = false;
+  }
 }
 
 /// Quick danmaku (scrolling comments) toggle inside the player.
@@ -55,7 +113,6 @@ class DanmakuQuickButton extends StatefulWidget {
 
 class _DanmakuQuickButtonState extends State<DanmakuQuickButton> {
   ViewerProfileStore? _store;
-  bool _toggling = false;
 
   @override
   void initState() {
@@ -82,72 +139,20 @@ class _DanmakuQuickButtonState extends State<DanmakuQuickButton> {
     if (mounted) setState(() {});
   }
 
-  PlaybackPrefs? get _prefs =>
-      sl.isRegistered<PlaybackPrefs>() ? sl<PlaybackPrefs>() : null;
-
-  /// Stored opt-in, read fail-closed: a wrong-typed stored value or
-  /// an unregistered prefs must read OFF, never crash the player.
-  bool get _value {
-    try {
-      return _prefs?.danmakuEnabled ?? false;
-    } on Object {
-      return false;
-    }
-  }
-
-  bool get _canEnable {
-    final store = _store ??
-        (sl.isRegistered<ViewerProfileStore>()
-            ? sl<ViewerProfileStore>()
-            : null);
-    return danmakuOptInCanEnable(
-      identityLoaded: store?.isLoadedForCurrentUser ?? false,
-      isKidsProfile: store?.activeProfile.isKids ?? true,
-      incognito: IncognitoMode.on,
-    );
-  }
-
   Future<void> _toggle() async {
-    // One write at a time: a double-tap while the pref write is in
-    // flight must not compute the same next value twice or land an
-    // enable after a later disable intent.
-    if (_toggling) return;
-    _toggling = true;
-    try {
-      await _toggleOnce();
-    } finally {
-      _toggling = false;
-    }
-  }
-
-  Future<void> _toggleOnce() async {
     widget.onInteract?.call();
-    final next = !_value;
-    // Re-check the gate at tap time, not from the last build: a
-    // profile/incognito flip since then must not let a stale button
-    // turn danmaku on. Turning off never consults the gate.
-    if (next && !_canEnable) {
-      _refresh();
-      return;
-    }
-    final prefs = _prefs;
-    if (prefs == null) return;
-    try {
-      await prefs.setDanmakuEnabled(next);
-    } on Object {
-      // A failed pref write leaves the opt-in as it was; the button
-      // re-reads the stored value on the next rebuild instead of
-      // showing a state that was never saved.
-      _refresh();
-    }
+    await toggleDanmakuOptIn();
+    // Re-read the stored value: a gate-closed activation or a failed
+    // write must not leave a stale on/off rendering behind.
+    _refresh();
   }
 
   @override
   Widget build(BuildContext context) {
     return DanmakuQuickButtonView(
       style: widget.style,
-      value: _value,
-      canEnable: _canEnable,
+      value: danmakuOptInOn(),
+      canEnable: danmakuCanEnableNow(),
       onToggle: _toggle,
     );
   }
@@ -217,6 +222,40 @@ class DanmakuQuickButtonView extends StatelessWidget {
                 padding: const EdgeInsets.all(12),
                 child: Icon(_icon, color: _iconColor, size: 24),
               ),
+            ),
+          ),
+        );
+      case DanmakuQuickStyle.tvBar:
+        // Same geometry as PlayerTvControls._barButton so the row
+        // stays even; state is icon fill + accent, never colour alone
+        // (the label and semantics carry On/Off too).
+        return TvFocusable(
+          onTap: _enabled ? onToggle : () {},
+          semanticLabel: tooltipLabel,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _icon,
+                  color: !_enabled
+                      ? Colors.white38
+                      : value
+                      ? AppColors.accent
+                      : Colors.white,
+                  size: 26,
+                ),
+                const SizedBox(height: 4),
+                ExcludeSemantics(
+                  child: Text(
+                    'Danmaku',
+                    style: AppText.caption.copyWith(
+                      color: _enabled ? Colors.white : Colors.white38,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         );

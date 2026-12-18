@@ -9,6 +9,10 @@ import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/di/injector.dart';
+import '../../core/live_activity/local_live_activity.dart'
+    show provenSafeTitle;
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/discord/discord_presence.dart';
 import '../../core/discord/discord_rpc.dart';
 import '../../core/share/share_link.dart';
@@ -51,6 +55,9 @@ import '../../core/ui/badge.dart';
 import '../../core/ui/subtitle_language_picker.dart';
 import '../../l10n/l10n.dart';
 import '../detail/episode_filter.dart';
+import 'danmaku_provider.dart';
+import 'danmaku_quick_button.dart';
+import 'danmaku_player_overlay.dart';
 import 'tv_exo_controller.dart';
 import 'tv_progressive_sources.dart';
 import 'tv_track_menu.dart';
@@ -79,6 +86,8 @@ class TvExoPlayerScreen extends StatefulWidget {
     this.tmdbId,
     this.tmdbIsTv = false,
     this.imdbId,
+    this.showGenres = const [],
+    this.showIsAdult = false,
   });
 
   final SourceId sourceId;
@@ -102,6 +111,12 @@ class TvExoPlayerScreen extends StatefulWidget {
   final TmdbId? tmdbId;
   final bool tmdbIsTv;
   final ImdbId? imdbId;
+
+  /// Catalogue genres / adult flag for the danmaku proven-safe gate.
+  /// Empty/false (the default) is NOT proven safe: danmaku then needs
+  /// the 18+ toggle, exactly like an unknown title on the phone.
+  final List<String> showGenres;
+  final bool showIsAdult;
 
   @override
   State<TvExoPlayerScreen> createState() => _TvExoPlayerScreenState();
@@ -151,10 +166,16 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   // row from the root; while a row button holds focus the 5s auto-hide is
   // paused so the buttons can't vanish under the user.
   final List<FocusNode> _rowFocusNodes = List.generate(
-    3,
+    4,
     (i) => FocusNode(debugLabel: 'tvExoRow$i'),
   );
   bool _controlRowFocused = false;
+
+  // Danmaku overlay feeds: the Exo controller exposes ValueNotifiers,
+  // the shared overlay takes streams. Forwarded in _onViewCreated;
+  // broadcast so a remounted overlay can resubscribe.
+  final _danmakuPosition = StreamController<Duration>.broadcast();
+  final _danmakuPlaying = StreamController<bool>.broadcast();
   bool _episodesOpen = false; // the episode-picker overlay
   int _episodeRangeIndex = 0; // 50-ep chunk in the picker
   // Its own scope so the picker can grab D-pad focus off the root (the root
@@ -267,6 +288,18 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     c.position.addListener(_scrobbleTick);
     c.position.addListener(_maybeAutoSkip);
     c.playing.addListener(_onPlayingChanged);
+    // identical() guard: a recreated platform view must not let the
+    // stale controller keep feeding the overlay.
+    c.position.addListener(() {
+      if (identical(_c, c) && !_danmakuPosition.isClosed) {
+        _danmakuPosition.add(Duration(milliseconds: c.position.value));
+      }
+    });
+    c.playing.addListener(() {
+      if (identical(_c, c) && !_danmakuPlaying.isClosed) {
+        _danmakuPlaying.add(c.playing.value);
+      }
+    });
     c.duration.addListener(_pushDiscordWatchingIfDurationKnown);
     c.position.addListener(_maybeDiscordSeek);
     _bumpControls();
@@ -2007,6 +2040,8 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     _selectedRangeFocus.dispose();
     _currentEpisodeFocus.dispose();
     _fillerEps.dispose();
+    unawaited(_danmakuPosition.close());
+    unawaited(_danmakuPlaying.close());
     super.dispose();
   }
 
@@ -2103,6 +2138,42 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
                   onTap: _toggleControlsFromTouch,
                 ),
               ),
+              // Danmaku layer over the video, under chrome/menus. Same
+              // fail-closed overlay + empty production registry as the
+              // phone player: default OFF/opt-in, Kids/incognito/
+              // identity/NSFW gate inside PlayerDanmakuOverlay, and no
+              // provider call at all while the gate is closed.
+              if (_c != null && _ep != null)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: PlayerDanmakuOverlay(
+                      playingStream: _danmakuPlaying.stream,
+                      initialPlaying: _c!.playing.value,
+                      positionStream: _danmakuPosition.stream,
+                      initialPosition: Duration(
+                        milliseconds: _c!.position.value,
+                      ),
+                      provenSafeContent: provenSafeTitle(
+                        genres: widget.showGenres,
+                        isAdult: widget.showIsAdult,
+                      ),
+                      request: DanmakuRequest(
+                        sourceId: widget.sourceId,
+                        episodeId: EpisodeId(_ep!.id),
+                        episodeUrl: EpisodeUrl(tvEpisodeUrl(_ep!.url, _category)),
+                        showUrl: widget.showUrl,
+                        showTitle: widget.showTitle,
+                        episodeNumber: _ep!.number,
+                        season: _ep!.season,
+                        category: _category,
+                        malId: widget.malId,
+                        tmdbId: widget.tmdbId,
+                        tmdbIsTv: widget.tmdbIsTv,
+                        imdbId: widget.imdbId,
+                      ),
+                    ),
+                  ),
+                ),
               if (_resolvingEpisode && _activeSource == null && _error == null)
                 Center(
                   child: Column(
@@ -2538,11 +2609,53 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
                         for (var i = 0; i < buttons.length; i++)
                           _controlRowButton(
                             i,
-                            buttons.length,
+                            buttons.length + 1,
                             buttons[i].icon,
                             buttons[i].label,
                             buttons[i].onTap,
                           ),
+                        // Danmaku toggle, last in the row. Live state:
+                        // rebuilds on opt-in/incognito/profile flips so
+                        // it never disagrees with Settings. Off + gate
+                        // closed stays focusable (remote users can land
+                        // on it and hear why) but activating is a no-op;
+                        // turning off is always allowed.
+                        AnimatedBuilder(
+                          animation: Listenable.merge([
+                            PlaybackPrefs.danmakuChanges,
+                            IncognitoMode.notifier,
+                            if (sl.isRegistered<ViewerProfileStore>())
+                              sl<ViewerProfileStore>().active,
+                            if (sl.isRegistered<ViewerProfileStore>())
+                              sl<ViewerProfileStore>().identityRevision,
+                          ]),
+                          builder: (context, _) {
+                            final on = danmakuOptInOn();
+                            final enabled = on || danmakuCanEnableNow();
+                            final l10n = context.l10n;
+                            final label =
+                                '${l10n.danmakuComments}: '
+                                '${on ? l10n.on : l10n.off}';
+                            return _controlRowButton(
+                              buttons.length,
+                              buttons.length + 1,
+                              on
+                                  ? Icons.comment_rounded
+                                  : Icons.comment_outlined,
+                              'Danmaku',
+                              () {
+                                if (!enabled) return;
+                                _bumpControls();
+                                unawaited(toggleDanmakuOptIn());
+                              },
+                              semanticLabel: enabled
+                                  ? label
+                                  : '$label. '
+                                        '${l10n.danmakuCommentsUnavailableSubtitle}',
+                              dimmed: !enabled,
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ],
@@ -2587,15 +2700,17 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     int total,
     IconData icon,
     String label,
-    VoidCallback onTap,
-  ) {
+    VoidCallback onTap, {
+    String? semanticLabel,
+    bool dimmed = false,
+  }) {
     // container: true makes this the one semantics node for the whole
     // button (mirrors TvFocusable's own Semantics wrap) — the Focus below
     // adds its own focusable/focused bits which merge up into this node
     // instead of forming a second one.
     return Semantics(
       container: true,
-      label: label,
+      label: semanticLabel ?? label,
       button: true,
       onTap: onTap,
       child: Focus(
@@ -2648,15 +2763,23 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 20, color: Colors.white),
+                    Icon(
+                      icon,
+                      size: 20,
+                      color: dimmed && !focused
+                          ? Colors.white38
+                          : Colors.white,
+                    ),
                     const SizedBox(width: 8),
                     // The Semantics above already announces the label —
                     // exclude this sibling so TalkBack doesn't say it twice.
                     ExcludeSemantics(
                       child: Text(
                         label,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: dimmed && !focused
+                              ? Colors.white38
+                              : Colors.white,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),

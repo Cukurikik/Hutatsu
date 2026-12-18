@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_keys.dart';
+import 'danmaku_quick_button.dart';
 
 /// TV D-pad controls overlay for the video player.
 ///
@@ -437,6 +438,14 @@ class _PlayerTvControlsState extends State<PlayerTvControls> {
                                       cb();
                                       _scheduleHide(); // reset idle timer on action
                                     }),
+                                  // Danmaku toggle — same fail-closed
+                                  // opt-in/gate as Settings and the phone
+                                  // player; the overlay itself is mounted
+                                  // in PlayerScreen for both form factors.
+                                  DanmakuQuickButton(
+                                    style: DanmakuQuickStyle.tvBar,
+                                    onInteract: _scheduleHide,
+                                  ),
                                   if (showInfoButton)
                                     _barButton(
                                       Icons.info_outline_rounded,
