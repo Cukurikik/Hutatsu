@@ -3559,5 +3559,18 @@
 	"bulkMarkUndone": "Tanda massal dibatalkan",
 	"undoBulkMarkUnavailable": "Pembatalan tanda itu sudah tidak tersedia",
 	"allEpisodesWatched": "Semua episode sudah ditonton",
-	"allChaptersRead": "Semua chapter sudah dibaca"
+	"allChaptersRead": "Semua chapter sudah dibaca",
+	"detailSubtitleMatrixTitle": "Bahasa subtitle",
+	"detailSubtitleMatrixKnown": "{known} dari {total} episode sudah dicek",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "Bahasa muncul setelah sumber episode ter-resolve atau episode diunduh. Episode yang belum dicek berarti belum diketahui, bukan tanpa subtitle.",
+	"detailSubtitleFavourite": "Bahasa subtitle favorit",
+	"detailSubtitleNoFavourite": "Tanpa favorit",
+	"detailSubtitleOnlyFavourite": "Hanya episode yang diketahui punya {language}",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "Hanya episode dengan bahasa favorit saya",
+	"detailSubtitleLanguageUnknown": "Bahasa belum diketahui",
+	"detailSubtitleNoneKnown": "Tidak ada track subtitle pada sumber yang sudah dicek",
+	"detailSubtitleNoFavouriteEpisodes": "Belum ada episode tercek yang diketahui punya subtitle {language}",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

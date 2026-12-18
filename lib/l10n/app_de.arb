@@ -3325,5 +3325,18 @@
 	"bulkMarkUndone": "Massenmarkierung rückgängig gemacht",
 	"undoBulkMarkUnavailable": "Rückgängig ist für diese Markierung nicht mehr verfügbar",
 	"allEpisodesWatched": "Alle Episoden gesehen",
-	"allChaptersRead": "Alle Kapitel gelesen"
+	"allChaptersRead": "Alle Kapitel gelesen",
+	"detailSubtitleMatrixTitle": "Untertitelsprachen",
+	"detailSubtitleMatrixKnown": "{known} von {total} Episoden geprüft",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "Sprachen erscheinen, sobald die Quelle einer Episode aufgelöst oder die Episode heruntergeladen wurde. Ungeprüfte Episoden sind unbekannt, nicht ohne Untertitel.",
+	"detailSubtitleFavourite": "Bevorzugte Untertitelsprache",
+	"detailSubtitleNoFavourite": "Kein Favorit",
+	"detailSubtitleOnlyFavourite": "Nur Episoden, die nachweislich {language} haben",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "Nur Episoden mit meiner Lieblingssprache",
+	"detailSubtitleLanguageUnknown": "Unbekannte Sprache",
+	"detailSubtitleNoneKnown": "Keine Untertitelspur in der geprüften Quelle",
+	"detailSubtitleNoFavouriteEpisodes": "Noch keine geprüfte Episode mit {language}-Untertiteln bekannt",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

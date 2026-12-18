@@ -29,6 +29,8 @@ class TvDetailEpisodeCard extends StatelessWidget {
     required this.inProgress,
     required this.resume,
     required this.fraction,
+    this.subtitleLabel,
+    this.hasFavouriteSubtitle = false,
   });
 
   final Episode ep;
@@ -51,6 +53,13 @@ class TvDetailEpisodeCard extends StatelessWidget {
 
   /// Watched part of an in-progress episode, 0 to 1.
   final double fraction;
+
+  /// Known subtitle languages for this episode, already localised and
+  /// joined; null while unchecked or the matrix gate is closed.
+  final String? subtitleLabel;
+
+  /// Known to carry the viewer's favourite subtitle language.
+  final bool hasFavouriteSubtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +115,54 @@ class TvDetailEpisodeCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (subtitleLabel != null)
+              Positioned(
+                top: filler ? 34 : 8,
+                left: 8,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 200),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(5),
+                      border: hasFavouriteSubtitle
+                          ? Border.all(color: AppColors.accent)
+                          : null,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (hasFavouriteSubtitle) ...[
+                            Icon(
+                              Icons.star_rounded,
+                              size: 11,
+                              color: AppColors.accent,
+                            ),
+                            const SizedBox(width: 3),
+                          ],
+                          Flexible(
+                            child: Text(
+                              subtitleLabel!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (filler)
               Positioned(
                 top: 8,

@@ -3325,5 +3325,18 @@
 	"bulkMarkUndone": "Marcado masivo deshecho",
 	"undoBulkMarkUnavailable": "Deshacer ya no está disponible para ese marcado",
 	"allEpisodesWatched": "Todos los episodios vistos",
-	"allChaptersRead": "Todos los capítulos leídos"
+	"allChaptersRead": "Todos los capítulos leídos",
+	"detailSubtitleMatrixTitle": "Idiomas de subtítulos",
+	"detailSubtitleMatrixKnown": "{known} de {total} episodios comprobados",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "Los idiomas aparecen cuando la fuente de un episodio se ha resuelto o el episodio se ha descargado. Los episodios no comprobados son desconocidos, no sin subtítulos.",
+	"detailSubtitleFavourite": "Idioma de subtítulos favorito",
+	"detailSubtitleNoFavourite": "Sin favorito",
+	"detailSubtitleOnlyFavourite": "Solo episodios que se sabe que tienen {language}",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "Solo episodios con mi idioma favorito",
+	"detailSubtitleLanguageUnknown": "Idioma desconocido",
+	"detailSubtitleNoneKnown": "Sin pista de subtítulos en la fuente comprobada",
+	"detailSubtitleNoFavouriteEpisodes": "Aún ningún episodio comprobado tiene subtítulos en {language}",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

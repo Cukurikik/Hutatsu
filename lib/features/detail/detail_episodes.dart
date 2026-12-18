@@ -41,7 +41,20 @@ class _EpisodesTab extends StatefulWidget {
     this.filmMeta,
     this.filmTitle,
     this.hasScheduledVideos = false,
+    this.subtitleKnownTracks = const {},
+    this.subtitleGateInputs,
+    this.subtitleCategory = 'sub',
   });
+
+  /// Subtitle tracks already known per episode URL (prefetch captures
+  /// from the parent screen). Presence of a key means checked.
+  final Map<String, List<DetailSubtitleTrackRef>> subtitleKnownTracks;
+
+  /// Gate facts for the subtitle matrix; null hides it (fail-closed).
+  final DetailSubtitleGateInputs? subtitleGateInputs;
+
+  /// Sub/dub cut the known tracks and download sidecars belong to.
+  final String subtitleCategory;
 
   /// The catalogue knows episodes exist but none are released yet — the empty
   /// state says "not yet aired" instead of "no episodes". Defaults off so
@@ -155,10 +168,31 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   int _rangeIndex = 0;
   EpisodeId? _highlightEpId; // outlines a grid tile right after a jump
 
+  /// Subtitle matrix favourite/filter for this visit, and the matrix
+  /// as last built (the filter getter runs outside build).
+  final DetailSubtitleVisit _subtitleVisit = DetailSubtitleVisit();
+  DetailSubtitleMatrix? _subtitleMatrix;
+
+  void _onSubtitleGateFlip() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
     _rangeIndex = _initialRange();
+    // A live incognito/NSFW flip must pull the matrix and its filter
+    // in the same frame, not at the next unrelated rebuild. Profile
+    // flips already rebuild through detailProfileAware in the parent.
+    IncognitoMode.notifier.addListener(_onSubtitleGateFlip);
+    PlaybackPrefs.nsfwSwitchChanges.addListener(_onSubtitleGateFlip);
+  }
+
+  @override
+  void dispose() {
+    IncognitoMode.notifier.removeListener(_onSubtitleGateFlip);
+    PlaybackPrefs.nsfwSwitchChanges.removeListener(_onSubtitleGateFlip);
+    super.dispose();
   }
 
   @override
@@ -170,10 +204,19 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     if (old.showId != widget.showId || old.sourceId != widget.sourceId) {
       _bulkSession = null;
       _unwatchedOnly = false;
+      _subtitleVisit.onlyFavourite = false;
+      _subtitleMatrix = null;
+    }
+    if (old.subtitleCategory != widget.subtitleCategory) {
+      _subtitleVisit.onlyFavourite = false;
+      _rangeIndex = 0;
     }
     // Season switched (or the episode set changed) → reset to the resume chunk.
     if (old.currentSeason != widget.currentSeason ||
         old.seasonEps.length != widget.seasonEps.length) {
+      // The matrix is per-season; a stale one would filter the new
+      // season by the old season's rows in _initialRange.
+      _subtitleMatrix = null;
       _rangeIndex = _initialRange();
       _highlightEpId = null;
     }
@@ -218,7 +261,49 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     if (_unwatchedOnly) {
       episodes = filterUnfinished(episodes, _isFinished);
     }
+    final matrix = _subtitleMatrix;
+    if (_subtitleVisit.onlyFavourite && matrix != null) {
+      episodes = [
+        for (final ep in episodes)
+          if (detailSubtitleRowKeeps(
+            matrix.rowFor(ep.url),
+            favouriteCode: _subtitleVisit.favouriteCode,
+            onlyFavourite: true,
+          ))
+            ep,
+      ];
+    }
     return episodes;
+  }
+
+  /// Gate + matrix for this build. Syncs the visit state (identity
+  /// change re-reads the favourite, a blocked gate drops the filter)
+  /// and recomputes once when the favourite it just read changes the
+  /// matrix ordering.
+  DetailSubtitleVisitData? _subtitleData() {
+    final inputs = widget.subtitleGateInputs;
+    if (inputs == null) {
+      _subtitleVisit.sync(identity: null, gateOpen: false);
+      _subtitleMatrix = null;
+      return null;
+    }
+    DetailSubtitleVisitData compute() => detailSubtitleVisitData(
+      inputs: inputs,
+      episodes: widget.seasonEps,
+      knownTracksByKey: widget.subtitleKnownTracks,
+      category: widget.subtitleCategory,
+      sourceId: widget.sourceId,
+      showId: widget.showId,
+      favouriteCode: _subtitleVisit.favouriteCode,
+    );
+    var data = compute();
+    final before = _subtitleVisit.favouriteCode;
+    _subtitleVisit.sync(identity: data.identity, gateOpen: data.gateOpen);
+    if (data.gateOpen && _subtitleVisit.favouriteCode != before) {
+      data = compute();
+    }
+    _subtitleMatrix = data.matrix;
+    return data;
   }
 
   List<Episode> _applyBookmarkFilter(List<Episode> chapters) =>
@@ -374,6 +459,8 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     }
     final store = sl<ResumeStore>();
     final groupEps = _groupEps;
+    final subtitleData = _subtitleData();
+    final subtitleMatrix = subtitleData?.matrix;
     final eps = _filteredEps;
     final displayEps = sortEpisodesSmart(eps, _sortDirection);
     final total = eps.length;
@@ -442,6 +529,32 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             onUndoBulkMark: _bulkSession == null ? null : _undoBulkMark,
           ),
         ),
+        if (subtitleMatrix != null)
+          SliverToBoxAdapter(
+            child: DetailSubtitleSection(
+              matrix: subtitleMatrix,
+              onlyFavourite: _subtitleVisit.onlyFavourite,
+              onSelectFavourite: (code) => unawaited(
+                _subtitleVisit.setFavourite(
+                  code,
+                  stillActive: () => mounted,
+                  onChanged: () {
+                    if (!mounted) return;
+                    setState(() {
+                      _rangeIndex = 0;
+                      _highlightEpId = null;
+                    });
+                  },
+                ),
+              ),
+              onToggleOnlyFavourite: () => setState(() {
+                _subtitleVisit.onlyFavourite =
+                    !_subtitleVisit.onlyFavourite;
+                _rangeIndex = 0;
+                _highlightEpId = null;
+              }),
+            ),
+          ),
         // Only when the tracker says the show is still airing. Sits under the
         // header so it reads as part of the episode list rather than another
         // thing competing with the hero.
@@ -510,7 +623,24 @@ class _EpisodesTabState extends State<_EpisodesTab> {
               }),
             ),
           ),
-        if (_unwatchedOnly && eps.isEmpty)
+        if (_subtitleVisit.onlyFavourite &&
+            subtitleMatrix != null &&
+            eps.isEmpty)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              icon: Icons.subtitles_outlined,
+              message: context.l10n.detailSubtitleNoFavouriteEpisodes(
+                detailSubtitleLanguageLabel(
+                  context,
+                  detailSubtitleLanguageForCode(
+                        _subtitleVisit.favouriteCode,
+                      ) ??
+                      const DetailSubtitleLanguage(code: 'unknown'),
+                ),
+              ),
+            ),
+          )
+        else if (_unwatchedOnly && eps.isEmpty)
           SliverToBoxAdapter(
             child: EmptyState(
               icon: Icons.done_all_rounded,
@@ -877,6 +1007,8 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             onDownload: () => widget.onDownload(ep),
             sourceId: widget.sourceId,
             showId: widget.showId,
+            subtitleRow: _subtitleMatrix?.rowFor(ep.url),
+            subtitleFavouriteCode: _subtitleVisit.favouriteCode,
           ),
         );
       },
@@ -906,6 +1038,11 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             isResume: st.resume,
             isFiller: ep.filler,
             bookmarked: widget.canBookmarkChapters && _isBookmarked(ep),
+            hasFavouriteSubtitle:
+                _subtitleMatrix?.rowFor(ep.url)?.hasLanguage(
+                  _subtitleVisit.favouriteCode,
+                ) ??
+                false,
             highlight: _highlightEpId == EpisodeId(ep.id),
             fraction: st.fraction,
             available: ep.available,

@@ -7842,4 +7842,43 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'Semua chapter sudah dibaca';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'Bahasa subtitle';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$known dari $total episode sudah dicek';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'Bahasa muncul setelah sumber episode ter-resolve atau episode diunduh. Episode yang belum dicek berarti belum diketahui, bukan tanpa subtitle.';
+
+  @override
+  String get detailSubtitleFavourite => 'Bahasa subtitle favorit';
+
+  @override
+  String get detailSubtitleNoFavourite => 'Tanpa favorit';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'Hanya episode yang diketahui punya $language';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric =>
+      'Hanya episode dengan bahasa favorit saya';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'Bahasa belum diketahui';
+
+  @override
+  String get detailSubtitleNoneKnown =>
+      'Tidak ada track subtitle pada sumber yang sudah dicek';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'Belum ada episode tercek yang diketahui punya subtitle $language';
+  }
 }

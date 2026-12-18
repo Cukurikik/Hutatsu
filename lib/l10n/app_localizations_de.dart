@@ -7869,4 +7869,43 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'Alle Kapitel gelesen';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'Untertitelsprachen';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$known von $total Episoden geprüft';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'Sprachen erscheinen, sobald die Quelle einer Episode aufgelöst oder die Episode heruntergeladen wurde. Ungeprüfte Episoden sind unbekannt, nicht ohne Untertitel.';
+
+  @override
+  String get detailSubtitleFavourite => 'Bevorzugte Untertitelsprache';
+
+  @override
+  String get detailSubtitleNoFavourite => 'Kein Favorit';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'Nur Episoden, die nachweislich $language haben';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric =>
+      'Nur Episoden mit meiner Lieblingssprache';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'Unbekannte Sprache';
+
+  @override
+  String get detailSubtitleNoneKnown =>
+      'Keine Untertitelspur in der geprüften Quelle';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'Noch keine geprüfte Episode mit $language-Untertiteln bekannt';
+  }
 }

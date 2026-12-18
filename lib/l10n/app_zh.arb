@@ -3325,5 +3325,18 @@
 	"bulkMarkUndone": "已撤销批量标记",
 	"undoBulkMarkUnavailable": "该标记已无法撤销",
 	"allEpisodesWatched": "全部剧集已观看",
-	"allChaptersRead": "全部话已阅读"
+	"allChaptersRead": "全部话已阅读",
+	"detailSubtitleMatrixTitle": "字幕语言",
+	"detailSubtitleMatrixKnown": "已检查 {total} 集中的 {known} 集",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "剧集来源解析完成或剧集下载后会显示语言。未检查的剧集是未知，并非没有字幕。",
+	"detailSubtitleFavourite": "偏好字幕语言",
+	"detailSubtitleNoFavourite": "无偏好",
+	"detailSubtitleOnlyFavourite": "仅显示已知有{language}的剧集",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "仅显示我偏好语言的剧集",
+	"detailSubtitleLanguageUnknown": "未知语言",
+	"detailSubtitleNoneKnown": "已检查来源中没有字幕轨",
+	"detailSubtitleNoFavouriteEpisodes": "尚无已检查剧集已知有{language}字幕",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

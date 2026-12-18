@@ -3477,5 +3477,18 @@
 	"bulkMarkUndone": "Marcação em massa desfeita",
 	"undoBulkMarkUnavailable": "Desfazer não está mais disponível para essa marcação",
 	"allEpisodesWatched": "Todos os episódios assistidos",
-	"allChaptersRead": "Todos os capítulos lidos"
+	"allChaptersRead": "Todos os capítulos lidos",
+	"detailSubtitleMatrixTitle": "Idiomas de legendas",
+	"detailSubtitleMatrixKnown": "{known} de {total} episódios verificados",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "Os idiomas aparecem quando a fonte de um episódio foi resolvida ou o episódio foi baixado. Episódios não verificados são desconhecidos, não sem legendas.",
+	"detailSubtitleFavourite": "Idioma de legendas favorito",
+	"detailSubtitleNoFavourite": "Sem favorito",
+	"detailSubtitleOnlyFavourite": "Apenas episódios conhecidos com {language}",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "Apenas episódios no meu idioma favorito",
+	"detailSubtitleLanguageUnknown": "Idioma desconhecido",
+	"detailSubtitleNoneKnown": "Sem faixa de legendas na fonte verificada",
+	"detailSubtitleNoFavouriteEpisodes": "Nenhum episódio verificado tem legendas em {language} ainda",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

@@ -3325,5 +3325,18 @@
 	"bulkMarkUndone": "Contrassegno in blocco annullato",
 	"undoBulkMarkUnavailable": "L’annullamento non è più disponibile per quel contrassegno",
 	"allEpisodesWatched": "Tutti gli episodi visti",
-	"allChaptersRead": "Tutti i capitoli letti"
+	"allChaptersRead": "Tutti i capitoli letti",
+	"detailSubtitleMatrixTitle": "Lingue dei sottotitoli",
+	"detailSubtitleMatrixKnown": "{known} episodi su {total} controllati",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "Le lingue compaiono quando la fonte di un episodio è stata risolta o l'episodio è stato scaricato. Gli episodi non controllati sono sconosciuti, non senza sottotitoli.",
+	"detailSubtitleFavourite": "Lingua dei sottotitoli preferita",
+	"detailSubtitleNoFavourite": "Nessun preferito",
+	"detailSubtitleOnlyFavourite": "Solo episodi noti con {language}",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "Solo episodi nella mia lingua preferita",
+	"detailSubtitleLanguageUnknown": "Lingua sconosciuta",
+	"detailSubtitleNoneKnown": "Nessuna traccia di sottotitoli nella fonte controllata",
+	"detailSubtitleNoFavouriteEpisodes": "Nessun episodio controllato ha ancora sottotitoli in {language}",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

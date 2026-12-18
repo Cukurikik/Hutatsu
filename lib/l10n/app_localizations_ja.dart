@@ -7678,4 +7678,41 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'すべての話を既読';
+
+  @override
+  String get detailSubtitleMatrixTitle => '字幕言語';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$total話中$known話を確認済み';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      '言語は、エピソードのソースが解決されるかダウンロードされた後に表示されます。未確認のエピソードは不明であり、字幕なしではありません。';
+
+  @override
+  String get detailSubtitleFavourite => 'お気に入りの字幕言語';
+
+  @override
+  String get detailSubtitleNoFavourite => 'お気に入りなし';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return '$languageがあると分かっているエピソードのみ';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric => 'お気に入り言語のエピソードのみ';
+
+  @override
+  String get detailSubtitleLanguageUnknown => '不明な言語';
+
+  @override
+  String get detailSubtitleNoneKnown => '確認済みソースに字幕トラックがありません';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return '$language字幕があると分かっている確認済みエピソードはまだありません';
+  }
 }

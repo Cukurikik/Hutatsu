@@ -3325,5 +3325,18 @@
 	"bulkMarkUndone": "一括マークを取り消しました",
 	"undoBulkMarkUnavailable": "そのマークの取り消しはもうできません",
 	"allEpisodesWatched": "すべてのエピソードを視聴済み",
-	"allChaptersRead": "すべての話を既読"
+	"allChaptersRead": "すべての話を既読",
+	"detailSubtitleMatrixTitle": "字幕言語",
+	"detailSubtitleMatrixKnown": "{total}話中{known}話を確認済み",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "言語は、エピソードのソースが解決されるかダウンロードされた後に表示されます。未確認のエピソードは不明であり、字幕なしではありません。",
+	"detailSubtitleFavourite": "お気に入りの字幕言語",
+	"detailSubtitleNoFavourite": "お気に入りなし",
+	"detailSubtitleOnlyFavourite": "{language}があると分かっているエピソードのみ",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "お気に入り言語のエピソードのみ",
+	"detailSubtitleLanguageUnknown": "不明な言語",
+	"detailSubtitleNoneKnown": "確認済みソースに字幕トラックがありません",
+	"detailSubtitleNoFavouriteEpisodes": "{language}字幕があると分かっている確認済みエピソードはまだありません",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

@@ -3325,5 +3325,18 @@
 	"bulkMarkUndone": "Marquage en masse annulé",
 	"undoBulkMarkUnavailable": "L’annulation n’est plus disponible pour ce marquage",
 	"allEpisodesWatched": "Tous les épisodes sont vus",
-	"allChaptersRead": "Tous les chapitres sont lus"
+	"allChaptersRead": "Tous les chapitres sont lus",
+	"detailSubtitleMatrixTitle": "Langues des sous-titres",
+	"detailSubtitleMatrixKnown": "{known} épisodes sur {total} vérifiés",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "Les langues apparaissent une fois la source d'un épisode résolue ou l'épisode téléchargé. Les épisodes non vérifiés sont inconnus, pas sans sous-titres.",
+	"detailSubtitleFavourite": "Langue de sous-titres favorite",
+	"detailSubtitleNoFavourite": "Aucun favori",
+	"detailSubtitleOnlyFavourite": "Seulement les épisodes connus pour avoir {language}",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "Seulement les épisodes dans ma langue favorite",
+	"detailSubtitleLanguageUnknown": "Langue inconnue",
+	"detailSubtitleNoneKnown": "Aucune piste de sous-titres sur la source vérifiée",
+	"detailSubtitleNoFavouriteEpisodes": "Aucun épisode vérifié ne propose encore de sous-titres en {language}",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

@@ -13473,6 +13473,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All chapters read'**
   String get allChaptersRead;
+
+  /// No description provided for @detailSubtitleMatrixTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle languages'**
+  String get detailSubtitleMatrixTitle;
+
+  /// No description provided for @detailSubtitleMatrixKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'{known} of {total} episodes checked'**
+  String detailSubtitleMatrixKnown(int known, int total);
+
+  /// No description provided for @detailSubtitleMatrixNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages appear once an episode\'s source has been resolved or the episode downloaded. Unchecked episodes are unknown, not subtitle-free.'**
+  String get detailSubtitleMatrixNote;
+
+  /// No description provided for @detailSubtitleFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite subtitle language'**
+  String get detailSubtitleFavourite;
+
+  /// No description provided for @detailSubtitleNoFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourite'**
+  String get detailSubtitleNoFavourite;
+
+  /// No description provided for @detailSubtitleOnlyFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Only episodes known to have {language}'**
+  String detailSubtitleOnlyFavourite(String language);
+
+  /// No description provided for @detailSubtitleOnlyFavouriteGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Only episodes with my favourite'**
+  String get detailSubtitleOnlyFavouriteGeneric;
+
+  /// No description provided for @detailSubtitleLanguageUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown language'**
+  String get detailSubtitleLanguageUnknown;
+
+  /// No description provided for @detailSubtitleNoneKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'No subtitle track on the checked source'**
+  String get detailSubtitleNoneKnown;
+
+  /// No description provided for @detailSubtitleNoFavouriteEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No checked episode is known to have {language} subtitles yet'**
+  String detailSubtitleNoFavouriteEpisodes(String language);
 }
 
 class _AppLocalizationsDelegate

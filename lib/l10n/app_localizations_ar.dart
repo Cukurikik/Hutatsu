@@ -7883,4 +7883,41 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get allChaptersRead => 'تمت قراءة كل الفصول';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'لغات الترجمة';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return 'تم فحص $known من $total حلقة';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'تظهر اللغات بعد حل مصدر الحلقة أو تنزيلها. الحلقات غير المفحوصة غير معروفة، وليست بلا ترجمة.';
+
+  @override
+  String get detailSubtitleFavourite => 'لغة الترجمة المفضلة';
+
+  @override
+  String get detailSubtitleNoFavourite => 'بلا مفضلة';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'الحلقات المعروف أنها تحتوي على $language فقط';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric => 'حلقات لغتي المفضلة فقط';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'لغة غير معروفة';
+
+  @override
+  String get detailSubtitleNoneKnown => 'لا يوجد مسار ترجمة في المصدر المفحوص';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'لا توجد حلقة مفحوصة معروفة بترجمة $language بعد';
+  }
 }

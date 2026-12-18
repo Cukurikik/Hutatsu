@@ -4030,5 +4030,18 @@
 	"bulkMarkUndone": "Bulk mark undone",
 	"undoBulkMarkUnavailable": "Undo is no longer available for that mark",
 	"allEpisodesWatched": "All episodes watched",
-	"allChaptersRead": "All chapters read"
+	"allChaptersRead": "All chapters read",
+	"detailSubtitleMatrixTitle": "Subtitle languages",
+	"detailSubtitleMatrixKnown": "{known} of {total} episodes checked",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "Languages appear once an episode's source has been resolved or the episode downloaded. Unchecked episodes are unknown, not subtitle-free.",
+	"detailSubtitleFavourite": "Favourite subtitle language",
+	"detailSubtitleNoFavourite": "No favourite",
+	"detailSubtitleOnlyFavourite": "Only episodes known to have {language}",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "Only episodes with my favourite",
+	"detailSubtitleLanguageUnknown": "Unknown language",
+	"detailSubtitleNoneKnown": "No subtitle track on the checked source",
+	"detailSubtitleNoFavouriteEpisodes": "No checked episode is known to have {language} subtitles yet",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

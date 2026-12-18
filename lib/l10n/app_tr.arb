@@ -3476,5 +3476,18 @@
 	"bulkMarkUndone": "Toplu işaret geri alındı",
 	"undoBulkMarkUnavailable": "Bu işaret için geri alma artık kullanılamıyor",
 	"allEpisodesWatched": "Tüm bölümler izlendi",
-	"allChaptersRead": "Tüm bölümler okundu"
+	"allChaptersRead": "Tüm bölümler okundu",
+	"detailSubtitleMatrixTitle": "Altyazı dilleri",
+	"detailSubtitleMatrixKnown": "{total} bölümden {known} tanesi kontrol edildi",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "Diller, bir bölümün kaynağı çözüldüğünde veya bölüm indirildiğinde görünür. Kontrol edilmeyen bölümler bilinmiyor demektir, altyazısız demek değildir.",
+	"detailSubtitleFavourite": "Favori altyazı dili",
+	"detailSubtitleNoFavourite": "Favori yok",
+	"detailSubtitleOnlyFavourite": "Yalnızca {language} içerdiği bilinen bölümler",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "Yalnızca favori dilimdeki bölümler",
+	"detailSubtitleLanguageUnknown": "Bilinmeyen dil",
+	"detailSubtitleNoneKnown": "Kontrol edilen kaynakta altyazı parçası yok",
+	"detailSubtitleNoFavouriteEpisodes": "Henüz {language} altyazısı olduğu bilinen kontrol edilmiş bölüm yok",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

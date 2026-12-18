@@ -20,6 +20,8 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/badge.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'detail_subtitle_matrix.dart';
+import 'detail_subtitle_section.dart';
 import 'detail_thumbnail_progress.dart';
 
 
@@ -42,6 +44,7 @@ class EpisodeGridTile extends StatelessWidget {
     this.onLongPress,
     this.available = true,
     this.bookmarked = false,
+    this.hasFavouriteSubtitle = false,
   });
 
   final int number;
@@ -55,6 +58,10 @@ class EpisodeGridTile extends StatelessWidget {
 
   /// False when no matched source has this episode — see [Episode.available].
   final bool available;
+
+  /// Known to carry the viewer's favourite subtitle language (the
+  /// matrix section above the list explains the full picture).
+  final bool hasFavouriteSubtitle;
   final VoidCallback onTap;
 
   /// Long-press opens the "play this episode with" sheet. Optional so the
@@ -135,6 +142,17 @@ class EpisodeGridTile extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                   ),
+                ),
+              ),
+            if (hasFavouriteSubtitle)
+              Positioned(
+                left: 4,
+                bottom: 6,
+                child: Icon(
+                  Icons.star_rounded,
+                  size: 13,
+                  color: isResume ? Colors.white : AppColors.accent,
+                  semanticLabel: context.l10n.detailSubtitleFavourite,
                 ),
               ),
             if (isInProgress && fraction > 0) ...[
@@ -390,6 +408,8 @@ class EpisodeRow extends StatelessWidget {
     required this.sourceId,
     required this.showId,
     this.filler = false,
+    this.subtitleRow,
+    this.subtitleFavouriteCode,
   });
 
   final bool isMovie;
@@ -412,6 +432,11 @@ class EpisodeRow extends StatelessWidget {
   final VoidCallback onDownload;
   final SourceId sourceId;
   final ShowId showId;
+
+  /// Known subtitle languages for this episode, or null while the
+  /// matrix gate is closed / the episode is unchecked.
+  final DetailSubtitleEpisodeRow? subtitleRow;
+  final String? subtitleFavouriteCode;
 
   @override
   Widget build(BuildContext context) {
@@ -637,6 +662,10 @@ class EpisodeRow extends StatelessWidget {
                           ],
                         ),
                       ],
+                      DetailSubtitleEpisodeChips(
+                        row: subtitleRow,
+                        favouriteCode: subtitleFavouriteCode,
+                      ),
                     ],
                   ),
                 ),

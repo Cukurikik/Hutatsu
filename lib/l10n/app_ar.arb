@@ -3477,5 +3477,18 @@
 	"bulkMarkUndone": "تم التراجع عن التعليم الجماعي",
 	"undoBulkMarkUnavailable": "التراجع لم يعد متاحًا لذلك التعليم",
 	"allEpisodesWatched": "تمت مشاهدة كل الحلقات",
-	"allChaptersRead": "تمت قراءة كل الفصول"
+	"allChaptersRead": "تمت قراءة كل الفصول",
+	"detailSubtitleMatrixTitle": "لغات الترجمة",
+	"detailSubtitleMatrixKnown": "تم فحص {known} من {total} حلقة",
+	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"detailSubtitleMatrixNote": "تظهر اللغات بعد حل مصدر الحلقة أو تنزيلها. الحلقات غير المفحوصة غير معروفة، وليست بلا ترجمة.",
+	"detailSubtitleFavourite": "لغة الترجمة المفضلة",
+	"detailSubtitleNoFavourite": "بلا مفضلة",
+	"detailSubtitleOnlyFavourite": "الحلقات المعروف أنها تحتوي على {language} فقط",
+	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"detailSubtitleOnlyFavouriteGeneric": "حلقات لغتي المفضلة فقط",
+	"detailSubtitleLanguageUnknown": "لغة غير معروفة",
+	"detailSubtitleNoneKnown": "لا يوجد مسار ترجمة في المصدر المفحوص",
+	"detailSubtitleNoFavouriteEpisodes": "لا توجد حلقة مفحوصة معروفة بترجمة {language} بعد",
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
 }

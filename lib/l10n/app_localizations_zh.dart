@@ -7604,6 +7604,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get allChaptersRead => '全部话已阅读';
+
+  @override
+  String get detailSubtitleMatrixTitle => '字幕语言';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '已检查 $total 集中的 $known 集';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      '剧集来源解析完成或剧集下载后会显示语言。未检查的剧集是未知，并非没有字幕。';
+
+  @override
+  String get detailSubtitleFavourite => '偏好字幕语言';
+
+  @override
+  String get detailSubtitleNoFavourite => '无偏好';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return '仅显示已知有$language的剧集';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric => '仅显示我偏好语言的剧集';
+
+  @override
+  String get detailSubtitleLanguageUnknown => '未知语言';
+
+  @override
+  String get detailSubtitleNoneKnown => '已检查来源中没有字幕轨';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return '尚无已检查剧集已知有$language字幕';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13904,4 +13941,41 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get allChaptersRead => '全部話已閱讀';
+
+  @override
+  String get detailSubtitleMatrixTitle => '字幕語言';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '已檢查 $total 集中的 $known 集';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      '劇集來源解析完成或劇集下載後會顯示語言。未檢查的劇集是未知，並非沒有字幕。';
+
+  @override
+  String get detailSubtitleFavourite => '偏好字幕語言';
+
+  @override
+  String get detailSubtitleNoFavourite => '無偏好';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return '僅顯示已知有$language的劇集';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric => '僅顯示我偏好語言的劇集';
+
+  @override
+  String get detailSubtitleLanguageUnknown => '未知語言';
+
+  @override
+  String get detailSubtitleNoneKnown => '已檢查來源中沒有字幕軌';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return '尚無已檢查劇集已知有$language字幕';
+  }
 }
