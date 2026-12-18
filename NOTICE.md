@@ -233,3 +233,13 @@ Home screen quick actions
 Android display refresh rate
   flutter_displaymode 0.7.0 (Ajin Asokan), MIT
   https://pub.dev/packages/flutter_displaymode
+flutter_markdown_plus (Foresight Mobile and contributors)
+  https://pub.dev/packages/flutter_markdown_plus
+  License: BSD-3-Clause
+  Markdown rendering behind the sanitising gate in core/markdown.
+
+home_widget (Anton Borries)
+  https://pub.dev/packages/home_widget
+  License: BSD-3-Clause
+  Home-screen widget data transport behind the privacy gate in core/widget.
+  Android only until the owner provisions an iOS App Group.

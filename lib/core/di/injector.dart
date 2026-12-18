@@ -77,6 +77,7 @@ import '../personal/personal_title_store.dart';
 import '../widget/continue_widget_service.dart';
 import '../widget/continue_widget_snapshot.dart';
 import '../background/background_refresh_gate.dart';
+import '../widget/home_widget_transport.dart';
 import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
 import '../../features/companion/apple_companion.dart';
@@ -2571,7 +2572,15 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           ? sl<WatchHistory>().recent(limit: 1).firstOrNull
           : null,
       labels: ContinueWidgetLabels.current,
-      androidSender: ContinueWidgetService.androidChannelSend,
+      androidSender: (payload) async {
+        // Legacy Kotlin channel first (the providers render from
+        // it today), then the home_widget seam mirrors the same
+        // gated payload into plugin storage and re-renders both
+        // providers. A mirror failure throws so the service
+        // forgets its signature and retries both honestly.
+        await ContinueWidgetService.androidChannelSend(payload);
+        await const HomeWidgetTransport().send(payload);
+      },
       iosSender: (payload) async {
         final ok = await AppleCompanion.native.invokeMethod<bool>(
           'widgetSnapshot',
