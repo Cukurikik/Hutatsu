@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../async/serial_queue.dart';
 import '../platform/app_paths.dart';
+import 'log_redaction.dart';
 
 /// Lightweight in-app logger: a capped ring buffer that users can export + share
 /// so the developer can debug reported issues. Captures Dart logs/errors only —
@@ -24,6 +25,28 @@ class AppLogger {
   final List<String> _buffer = <String>[];
   File? _file;
   int _appended = 0;
+  LogPrivacyMode _privacyMode = LogPrivacyMode.normal;
+
+  /// Current privacy gate. Kids/incognito drop log bodies fail-closed
+  /// (see [LogPrivacyMode]); wired from the same profile/incognito
+  /// inputs as the Firebase gates in the injector.
+  LogPrivacyMode get privacyMode => _privacyMode;
+
+  /// Switch the privacy gate. Entering a private mode also clears the
+  /// existing buffer and on-disk log: lines written before the switch
+  /// (titles, queries, source URLs from the previous profile) must not
+  /// survive into a Kids/incognito session's export or upload.
+  void setPrivacyMode(LogPrivacyMode mode) {
+    if (mode == _privacyMode) return;
+    final enteringPrivate =
+        mode != LogPrivacyMode.normal && _privacyMode == LogPrivacyMode.normal;
+    _privacyMode = mode;
+    if (!enteringPrivate) return;
+    _buffer.clear();
+    _appended = 0;
+    final f = _file;
+    if (f != null) _queue(() => f.writeAsString(''));
+  }
 
   /// How many times the whole file has been rewritten. The point of the change
   /// is that this stays tiny while lines keep arriving, so it is the only
@@ -48,6 +71,17 @@ class AppLogger {
   Future<void> _openAt(File f) async {
     _file = f;
     _appended = 0;
+    if (_privacyMode != LogPrivacyMode.normal) {
+      // Gate closed before the log opened (Kids/incognito from boot):
+      // never load a previous session's lines into a private session.
+      _buffer.clear();
+      try {
+        await f.writeAsString('');
+      } catch (_) {
+        /* best effort; buffer stays empty either way */
+      }
+      return;
+    }
     if (await f.exists()) {
       final tail = await f.readAsLines();
       _buffer
@@ -60,7 +94,7 @@ class AppLogger {
 
   void log(String message, {String level = 'I'}) {
     final fresh = <String>[];
-    for (final raw in redact(message).split('\n')) {
+    for (final raw in LogRedaction.applyPrivacy(message, _privacyMode).split('\n')) {
       final line = '${_stamp()} $level $raw';
       fresh.add(line);
       _buffer.add(line);
@@ -101,6 +135,7 @@ class AppLogger {
   /// so a test that attached a file would otherwise leak it into the next one.
   @visibleForTesting
   void clearForTest() {
+    _privacyMode = LogPrivacyMode.normal;
     _buffer.clear();
     _file = null;
     _appended = 0;
@@ -162,22 +197,13 @@ class AppLogger {
   ///
   /// Public, not test-only: crash reports run error strings through it too.
   /// Those routinely carry a source URL, and a token in a query string would
-  /// otherwise end up sitting in a third-party dashboard.
+  /// otherwise end up sitting in a third-party dashboard. In a private
+  /// (Kids/incognito) mode the whole string is dropped: an error body can
+  /// carry the title or query that caused it, and egress is fail-closed.
   static String redact(String s) {
-    var out = s;
-    out = out.replaceAll(
-        RegExp(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'), '<email>');
-    out = out.replaceAll(RegExp(r'\bstandard_[A-Fa-f0-9]{16,}\b'), '<key>');
-    out = out.replaceAll(
-        RegExp(r'\bey[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{4,}'),
-        '<jwt>');
-    out = out.replaceAllMapped(
-      RegExp(
-        r'\b(authorization|bearer|token|password|passwd|session|api[_-]?key)\b(["\s:=]+)(\S+)',
-        caseSensitive: false,
-      ),
-      (m) => '${m[1]}${m[2]}<redacted>',
-    );
-    return out;
+    if (instance._privacyMode != LogPrivacyMode.normal) {
+      return LogRedaction.privatePlaceholder;
+    }
+    return LogRedaction.redact(s);
   }
 }
