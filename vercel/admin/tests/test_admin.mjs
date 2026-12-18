@@ -351,6 +351,109 @@ await check('env: NEXT_PUBLIC NFKC/spasi/invisible luas + tolak spasi', async ()
     'publik jinak tanpa spasi tetap boleh');
 });
 
+await check('env: secret provider 15:22 ditolak di NEXT_PUBLIC_*', async () => {
+  const joined = (...parts) => parts.join('');
+  const values = [
+    joined('discord', '.com/api/webhooks/123456789/', 'a'.repeat(24)),
+    joined('a'.repeat(24), '.', 'b'.repeat(6), '.', 'c'.repeat(27)),
+    joined('mfa', '.', 'a'.repeat(40)),
+    joined('123456789', ':AA', 'a'.repeat(33)),
+    joined('shpat', '_', 'a'.repeat(20)),
+    joined('dop', '_v1_', 'a'.repeat(20)),
+    joined('lin', '_api_', 'a'.repeat(20)),
+    joined('ntn', '_', 'a'.repeat(20)),
+    joined('hvs', '.', 'a'.repeat(20)),
+    joined('xapp', '-', 'a'.repeat(20)),
+    joined('glrt', '-', 'a'.repeat(20)),
+    joined('Account', 'Key=', 'A'.repeat(32), '=='),
+    joined('api', '_key=', 'a'.repeat(16)),
+    joined('Bas', 'ic ', 'dXNlcjpwYXNzd29yZA=='),
+    joined('SK_', 'LIVE_', 'a'.repeat(16)),
+    joined('Sk_', 'LiVe_', 'a'.repeat(16)),
+    joined('https://', ':pass@host/db'),
+    joined('https://user', ':@host/db'),
+    joined('https://', ':@host/db'),
+    joined('//', ':pass@host/db'),
+    joined('custom', '://:pass@host/db'),
+    joined('https:', '\\\\user', ':pass@host/db'),
+    joined('https://', 'user@host/db'),
+  ];
+  for (const value of values) {
+    assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: value }), null,
+      value.slice(0, 16));
+  }
+  assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'nilai-publik-biasa' }));
+});
+
+await check('env: invisible tag/variation astral + Mn/Me/Cf ditolak', async () => {
+  const secretShaped = ['sk_', 'live_', 'a'.repeat(16)].join('');
+  const invisibles = ['\ufff0', '\ufff8', '\u{e0001}', '\u{e0020}',
+    '\u{e007f}', '\u{e0100}', '\u{e01ef}', '\u0301', '\u20dd',
+    '\u00ad', '\u2060'];
+  for (const ch of invisibles) {
+    const label = 'U+' + ch.codePointAt(0).toString(16);
+    assert.equal(lib._readEnv({
+      ...ENV,
+      NEXT_PUBLIC_FOO: 'sk_' + ch + 'live_' + ch + 'a'.repeat(16),
+    }), null, label + ' secret-shaped');
+    assert.equal(lib._readEnv({
+      ...ENV, ['NEXT_PUBLIC_FOO' + ch]: 'nilai-biasa',
+    }), null, label + ' nama publik');
+    assert.equal(lib._readEnv({
+      ...ENV,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+        ENV.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY + ch,
+    }), null, label + ' publishable');
+    assert.equal(lib._readEnv({
+      ...ENV, SUPABASE_SECRET_KEY: ENV.SUPABASE_SECRET_KEY + ch,
+    }), null, label + ' secret');
+    assert.equal(lib._readEnv({
+      ...ENV, NEXT_PUBLIC_SUPABASE_URL: ENV.NEXT_PUBLIC_SUPABASE_URL + ch,
+    }), null, label + ' url');
+  }
+  assert.ok(secretShaped.length > 20);
+  assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'nilai-publik-biasa' }));
+});
+
+await check('login: body stream tanpa Buffer, chunk terbelah + oversize', async () => {
+  const { fetchImpl } = fakeFetch();
+  const payload = JSON.stringify({
+    email: 'owner@example.com', password: 'password-uji',
+  });
+  const streamReq = (chunks) => {
+    const handlers = {};
+    return {
+      method: 'POST', url: '/api/admin/login',
+      headers: {
+        host: 'hutatsu.vercel.app', origin: 'https://hutatsu.vercel.app',
+        'content-type': 'application/json', 'user-agent': 'probe/1.0',
+      },
+      socket: { remoteAddress: '203.0.113.7' },
+      setEncoding(enc) { assert.equal(enc, 'utf8'); },
+      destroy() { this.destroyed = true; },
+      on(event, fn) {
+        handlers[event] = fn;
+        if (event === 'end') {
+          for (const chunk of chunks) handlers.data(chunk);
+          fn();
+        }
+        return this;
+      },
+    };
+  };
+  const res = mockRes();
+  await lib.handleLogin(
+    streamReq([payload.slice(0, 10), payload.slice(10)]),
+    res, { fetch: fetchImpl, env: ENV });
+  assert.equal(res.statusCode, 200, 'body stream JSON terbaca utuh');
+  lib._resetRate();
+  const resBig = mockRes();
+  await lib.handleLogin(
+    streamReq(['x'.repeat(4097)]), resBig,
+    { fetch: fetchImpl, env: ENV });
+  assert.equal(resBig.statusCode, 401, 'body stream oversize ditolak');
+});
+
 await check('tanpa cookie: 401, secret tidak disentuh', async () => {
   const { fetchImpl, calls } = fakeFetch();
   const res = mockRes();

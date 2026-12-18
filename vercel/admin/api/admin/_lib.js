@@ -106,13 +106,15 @@ function rateLimited(key, max, windowMs, now) {
   return false;
 }
 
-const SECRET_SHAPED_VALUE_RE = /sb_secret_[A-Za-z0-9_-]{8,}|sb_publishable_[A-Za-z0-9_-]{8,}|sbp_[A-Za-z0-9]{4,}|eyJ[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]{8,})?|GOCSPX-[A-Za-z0-9_-]{10,}|npm_[A-Za-z0-9]{20,}|pypi-[A-Za-z0-9_-]{10,}|hooks\.slack\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+|-----BEGIN PGP [A-Z ]+-----|[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s\/:@]+:[^\s\/@]+@|[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}|sk_live_[A-Za-z0-9]{4,}|sk_test_[A-Za-z0-9]{4,}|rk_live_[A-Za-z0-9]{4,}|rk_test_[A-Za-z0-9]{4,}|whsec_[A-Za-z0-9]{4,}|sk-proj-[A-Za-z0-9_-]{4,}|sk-ant-[A-Za-z0-9_-]{4,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gh[ousr]_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|postgres(?:ql)?:\/\/[^\s\/:@]+:[^\s\/@]+@|mongodb(?:\+srv)?:\/\/[^\s\/:@]+:[^\s\/@]+@|rediss?:\/\/[^\s\/:@]+:[^\s\/@]+@|AIza[0-9A-Za-z_-]{10,}|xai-[A-Za-z0-9]{8,}|hf_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{10,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|ya29\.[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
-const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
+const SECRET_SHAPED_VALUE_RE = /sb_secret_[A-Za-z0-9_-]{8,}|sb_publishable_[A-Za-z0-9_-]{8,}|sbp_[A-Za-z0-9]{4,}|eyJ[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]{8,})?|GOCSPX-[A-Za-z0-9_-]{10,}|npm_[A-Za-z0-9]{20,}|pypi-[A-Za-z0-9_-]{10,}|hooks\.slack\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+|-----BEGIN PGP [A-Z ]+-----|[A-Za-z][A-Za-z0-9+.-]*:[/\\]{2,}(?:[^\s/@:]*:[^\s/@]*|[^\s/@:]+)@|(?:^|[\s'\"=(])[/\\]{2,}[^\s/@:]*:[^\s/@]*@|[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}|sk_live_[A-Za-z0-9]{4,}|sk_test_[A-Za-z0-9]{4,}|rk_live_[A-Za-z0-9]{4,}|rk_test_[A-Za-z0-9]{4,}|whsec_[A-Za-z0-9]{4,}|sk-proj-[A-Za-z0-9_-]{4,}|sk-ant-[A-Za-z0-9_-]{4,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gh[ousr]_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|postgres(?:ql)?:\/\/[^\s\/:@]+:[^\s\/@]+@|mongodb(?:\+srv)?:\/\/[^\s\/:@]+:[^\s\/@]+@|rediss?:\/\/[^\s\/:@]+:[^\s\/@]+@|AIza[0-9A-Za-z_-]{10,}|xai-[A-Za-z0-9]{8,}|hf_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{10,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|ya29\.[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|discord(?:app)?\.com\/api\/webhooks\/[0-9]+\/[A-Za-z0-9_-]+|[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}|mfa\.[A-Za-z0-9_-]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|shp(?:at|ca|pa|ss)_[A-Za-z0-9_-]{16,}|dop_v1_[A-Za-z0-9_-]{16,}|lin_api_[A-Za-z0-9_-]{16,}|ntn_[A-Za-z0-9_-]{16,}|hv[sb]\.[A-Za-z0-9_-]{16,}|xapp-[A-Za-z0-9-]{10,}|gl(?:rt|dt|soat)-[A-Za-z0-9_-]{10,}|(?:AccountKey|SharedAccessKey)\s*=\s*[\"\']?[A-Za-z0-9+/]{16,}={0,2}|api[-_]key[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9._-]{8,}|[Bb][Aa][Ss][Ii][Cc]\s+[A-Za-z0-9+/]{8,}={0,2}/i;
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\ufff0-\ufff8\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/u;
 const SECRET_SHAPED_NAME_RE = /(SECRET|SERVICE[_-]?ROLE|PRIVATE|PASSWORD|PASSWD|TOKEN|CREDENTIAL|ENCRYPTION|API[_-]?KEY|AUTH|KEY|DSN|WEBHOOK|SIGNING|JWT|SESSION|BEARER|PWD|PASS|CERT|SALT|SEED|SERVICE|ACCESS|ADMIN|CONNECTION|DB[_-]?URL|BOT|MASTER)/i;
 // Pindai NEXT_PUBLIC sesudah NFKC + buang spasi/invisible luas:
 // fullwidth, spasi di tengah token, ZWSP/bidi/word-joiner/variation
-// selector dan sejenisnya tidak menyamarkan nilai/nama secret-shaped.
-const INVISIBLE_CHAR_RE = /[\s\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
+// selector (termasuk astral E0100-E01EF), tag E0001/E0020-E007F,
+// FFF0-FFF8, dan semua Mn/Me/Cf (unicode property) tidak
+// menyamarkan nilai/nama secret-shaped.
+const INVISIBLE_CHAR_RE = /(?:[\s\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]|\p{Mn}|\p{Me}|\p{Cf})/gu;
 function normalizedForScan(value) {
   return value.normalize('NFKC').replace(INVISIBLE_CHAR_RE, '');
 }
@@ -253,16 +255,25 @@ function readBody(req) {
     const type = String(req.headers['content-type'] || '');
     if (!type.startsWith('application/json')) return resolve(null);
     let size = 0;
-    const chunks = [];
+    let text = '';
     let done = false;
     const finish = (value) => { if (!done) { done = true; resolve(value); } };
+    // Tanpa Buffer: setEncoding membuat chunk string UTF-8 utuh
+    // (multibyte terbelah antar-chunk ditangani decoder stream);
+    // ukuran tetap dihitung byte UTF-8 per code point.
+    if (typeof req.setEncoding === 'function') req.setEncoding('utf8');
     req.on('data', (chunk) => {
-      size += chunk.length;
+      const piece = String(chunk);
+      for (const ch of piece) {
+        const code = ch.codePointAt(0);
+        size += code < 128 ? 1 : code < 2048 ? 2
+          : code < 65536 ? 3 : 4;
+      }
       if (size > MAX_BODY_BYTES) { finish(null); req.destroy(); return; }
-      chunks.push(chunk);
+      text += piece;
     });
     req.on('end', () => {
-      try { finish(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      try { finish(JSON.parse(text)); }
       catch (_) { finish(null); }
     });
     req.on('error', () => finish(null));
@@ -320,6 +331,9 @@ async function getUser(cfg, token, fetchImpl) {
 }
 
 // Klaim JWT hanya dibaca SESUDAH getUser() memvalidasi token ke Auth.
+// Ini satu-satunya pemakaian Buffer di paket (checker allowlist
+// konteks persis ini); Buffer/TextDecoder/.reverse() lain terlarang
+// agar string tidak disusun dari base64/byte/balikan literal.
 function jwtClaims(token) {
   try {
     const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');

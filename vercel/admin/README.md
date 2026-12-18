@@ -38,8 +38,9 @@ Isi:
   byte-nya dipindai pola secret termasuk pandangan UTF-16 dan
   sesudah NUL dibuang, isi route delegasi persis, JS dinormalisasi
   dulu — komentar dibuang, escape unicode/hex di identifier+string
-  di-decode, kurung/spasi diratakan, bracket string menjadi dot,
-  konkatenasi string dilipat — lalu env di luar allowlist persis
+  di-decode, kurung/spasi diratakan, bracket string/template
+  menjadi dot dan `?.` dilipat menjadi dot, konkatenasi string
+  dilipat — lalu env di luar allowlist persis
   termasuk bentuk kurung/bracket tak cocok, alias/spread/
   destructure env, Object/JSON/Reflect atas env bentuk apa pun,
   eval/Function telanjang, setTimeout alias/string, Reflect
@@ -49,8 +50,16 @@ Isi:
   — nama dinamis dari join/reverse/replace/regex `.source`/
   `Buffer.from`/`TextDecoder` dan `Object.defineProperty` bernama
   dinamis terlarang, sedangkan join/replace sah non-member tetap
-  boleh — semua terlarang; pandangan terlipat juga dipindai pola
-  URL eksternal/analytics/cookie/script-src; satu daftar pola
+  boleh — semua terlarang; `Buffer` hanya decode JWT persis satu
+  konteks di `_lib.js` (body dibaca tanpa Buffer), `TextDecoder`/
+  `.reverse()`, `indexedDB`/`caches`/`cookieStore`/`sendBeacon`/
+  `EventSource`/`Worker`/`WebSocket`, dan
+  `__defineGetter__`/`__defineSetter__`/`__lookupGetter__`/
+  `__lookupSetter__` terlarang; CSS `@import`/`url()` terlarang
+  bentuk escape/komentar/kapital apa pun; pandangan terlipat juga
+  dipindai pola URL eksternal (userinfo, backslash, protocol-
+  relative tanpa TLD/IP), analytics (termasuk mixpanel/posthog),
+  cookie/script-src; satu daftar pola
   secret bersama checker dan runtime, HTML allowlist tag/atribut/
   type input-button (src hanya script sendiri, meta tiap jenis
   tepat satu) — svg/meta-refresh/iframe srcdoc/URI javascript/
@@ -92,14 +101,17 @@ Isi:
    URL, dan kedua kunci, spasi apa pun di nilai publik, atau nama/
    nilai berbentuk secret pada `NEXT_PUBLIC_*` mana pun sesudah
    normalisasi NFKC + buang spasi/invisible luas (fullwidth, spasi
-   di tengah token, dan invisible tidak menyamarkan; nama publik
-   menyamar fullwidth/spasi/invisible ditolak) — nilai pola bersama
-   checker+runtime (antara lain sk_live/sk_test, rk_live, sbp_,
-   whsec_, github_pat_/gho_, AKIA/ASIA, JWT dua segmen, GOCSPX-,
-   npm_, pypi-, webhook Slack, blok PGP, URL berkredensial skema
-   apa pun, Bearer, AIza, xai-, hf_, glpat-, SG., ya29.) dan nama
-   mengandung antara
-   lain KEY (kecuali akhiran persis _PUBLISHABLE_KEY), DSN, WEBHOOK,
+   di tengah token, FFF0-FFF8, tag E0001/E0020-E007F, variation
+   selector astral E0100-E01EF, dan semua Mn/Me/Cf tidak
+   menyamarkan; nama publik menyamar fullwidth/spasi/invisible
+   ditolak) — nilai pola bersama checker+runtime case-insensitive
+   (antara lain SK_LIVE/sk_test, rk_live, sbp_, whsec_, AKIA/ASIA,
+   JWT dua segmen, GOCSPX-, npm_, pypi-, webhook Slack/Discord,
+   token Discord/Telegram, shpat_, dop_v1_, lin_api_, ntn_, hvs.,
+   xapp-, glrt-, AccountKey=, api_key=, Basic base64, blok PGP,
+   URL berkredensial skema apa pun termasuk user/password kosong
+   dan backslash, Bearer, AIza, xai-, hf_, glpat-, SG., ya29.)
+   dan nama mengandung antara lain KEY (kecuali akhiran persis _PUBLISHABLE_KEY), DSN, WEBHOOK,
    SIGNING, JWT, SESSION, BEARER, PWD/PASS, CERT, SALT, SEED,
    SERVICE, ACCESS, ADMIN, CONNECTION, DB_URL, BOT, MASTER ikut
    ditolak; publishable key hanya sah persis di nama persisnya) →

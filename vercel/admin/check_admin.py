@@ -30,6 +30,16 @@ atribut/type input-button/src hanya script/meta tiap jenis tepat
 satu (svg/iframe/base/object/embed/meta-refresh/srcdoc/javascript:
 terlarang), __pycache__ hanya nama pyc persis dan byte-nya dipindai
 pola secret termasuk pandangan UTF-16 dan sesudah NUL dibuang.
+Re-review 15:22: bracket template dan ?. dilipat ke pandangan
+dot yang sama, URL userinfo/backslash/protocol-relative tanpa TLD,
+indexedDB/caches/cookieStore/sendBeacon/EventSource/Worker/
+WebSocket, CSS @import/url(), Buffer/TextDecoder/.reverse()
+(Buffer hanya decode JWT persis satu konteks), URL kredensial
+user/password kosong, invisible FFF0-FFF8/tag/variation-selector
+astral + strip Mn/Me/Cf runtime, __defineGetter__/Setter/lookup,
+secret Discord/Telegram/shpat_/dop_v1_/lin_api_/ntn_/hvs./xapp-/
+glrt-/AccountKey=/api_key=/Basic base64/SK_LIVE case-insensitive,
+analytics mixpanel/posthog semua terlarang/ditolak.
 Keluar nonzero + daftar pelanggaran bila ada yang dilanggar.
 """
 import html
@@ -64,7 +74,8 @@ SECRET_VALUE_PATTERNS = [
     r"pypi-[A-Za-z0-9_-]{10,}",
     r"hooks\.slack\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+",
     r"-----BEGIN PGP [A-Z ]+-----",
-    r"[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s\/:@]+:[^\s\/@]+@",
+    r"[A-Za-z][A-Za-z0-9+.-]*:[/\\]{2,}(?:[^\s/@:]*:[^\s/@]*|[^\s/@:]+)@",
+    r"(?:^|[\s'\"=(])[/\\]{2,}[^\s/@:]*:[^\s/@]*@",
     r"[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}",
     r"sk_live_[A-Za-z0-9]{4,}",
     r"sk_test_[A-Za-z0-9]{4,}",
@@ -90,13 +101,27 @@ SECRET_VALUE_PATTERNS = [
     r"ya29\.[A-Za-z0-9_-]{10,}",
     r"xox[baprs]-[A-Za-z0-9-]{10,}",
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    r"discord(?:app)?\.com\/api\/webhooks\/[0-9]+\/[A-Za-z0-9_-]+",
+    r"[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}",
+    r"mfa\.[A-Za-z0-9_-]{20,}",
+    r"[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}",
+    r"shp(?:at|ca|pa|ss)_[A-Za-z0-9_-]{16,}",
+    r"dop_v1_[A-Za-z0-9_-]{16,}",
+    r"lin_api_[A-Za-z0-9_-]{16,}",
+    r"ntn_[A-Za-z0-9_-]{16,}",
+    r"hv[sb]\.[A-Za-z0-9_-]{16,}",
+    r"xapp-[A-Za-z0-9-]{10,}",
+    r"gl(?:rt|dt|soat)-[A-Za-z0-9_-]{10,}",
+    r"(?:AccountKey|SharedAccessKey)\s*=\s*[\"\']?[A-Za-z0-9+/]{16,}={0,2}",
+    r"api[-_]key[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9._-]{8,}",
+    r"[Bb][Aa][Ss][Ii][Cc]\s+[A-Za-z0-9+/]{8,}={0,2}",
 ]
 BROWSER_FILES = ["admin/index.html", "admin/en/index.html",
                  "admin/admin.js", "admin/admin.css"]
 ANALYTICS_PATTERNS = [
     r"gtag", r"google-analytics", r"googletagmanager", r"plausible",
     r"umami", r"vercel-insights", r"speed-insights", r"_vercel/insights",
-    r"analytics",
+    r"analytics", r"mixpanel", r"posthog",
 ]
 # Kolom secret pairing tidak boleh di-select/disebut di kode server;
 # penyebutan di komentar larangan SQL/README tidak termasuk deployable JS.
@@ -188,13 +213,23 @@ _FORBIDDEN_IDENTS = {
     "srcdoc", "localStorage", "sessionStorage", "constructor",
     "__proto__", "global", "window", "self", "__dirname",
     "__filename", "structuredClone",
+    "indexedDB", "caches", "cookieStore", "sendBeacon",
+    "EventSource", "Worker", "SharedWorker", "ServiceWorker",
+    "WebSocket", "TextDecoder", "reverse",
+    "__defineGetter__", "__defineSetter__",
+    "__lookupGetter__", "__lookupSetter__",
 }
 _FORBIDDEN_STRINGS = _FORBIDDEN_IDENTS | {
     "setTimeout", "setInterval", "prototype", "globalThis", "env",
+    "Buffer",
 }
 _SINK_SUBSTRINGS = ("innerHTML", "outerHTML", "insertAdjacentHTML",
                     "DOMParser", "fromCharCode", "localStorage",
-                    "sessionStorage", "srcdoc")
+                    "sessionStorage", "srcdoc", "indexedDB",
+                    "cookieStore", "sendBeacon", "EventSource",
+                    "WebSocket", "TextDecoder", "Buffer", "reverse",
+                    "__defineGetter__", "__defineSetter__",
+                    "__lookupGetter__", "__lookupSetter__")
 _PUNCTS = ("...", "===", "!==", ">>>=", ">>>", "<<=", ">>=", "**=",
            "&&=", "||=", "??=", "?.", "=>", "==", "!=", "<=", ">=",
            "&&", "||", "??", "++", "--", "+=", "-=", "*=", "/=",
@@ -405,8 +440,10 @@ class _JsScanner:
             else:
                 break
         name = unicodedata.normalize("NFKC", "".join(out))
-        return name.replace("\u200c", "").replace("\u200d", "") \
-            .replace("\ufeff", "")
+        return "".join(
+            ch for ch in name
+            if unicodedata.category(ch) not in ("Mn", "Me", "Cf")
+            and not 0xFFF0 <= ord(ch) <= 0xFFF8)
 
 
 def _fold_brackets(tokens):
@@ -414,7 +451,7 @@ def _fold_brackets(tokens):
     i = 0
     while i < len(tokens):
         if tokens[i] == ("punct", "[") and i + 2 < len(tokens) \
-                and tokens[i + 1][0] == "str" \
+                and tokens[i + 1][0] in ("str", "tpl") \
                 and tokens[i + 2] == ("punct", "]") \
                 and re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*",
                                  tokens[i + 1][1]) \
@@ -508,7 +545,12 @@ def normalize_js(text):
         if folded == tokens:
             break
         tokens = folded
-    return tokens, _fold_concat(list(tokens))
+    folded = _fold_concat(list(tokens))
+    # Pandangan terlipat: ?. setara . (document?.cookie,
+    # document?.[`cookie`], el?.src semua terlihat bentuk dot).
+    folded = [("punct", ".") if token == ("punct", "?.") else token
+              for token in folded]
+    return tokens, folded
 
 
 def _render_js(tokens):
@@ -525,6 +567,21 @@ def _render_js(tokens):
 
 def _seq(tokens, start, expected):
     return tokens[start:start + len(expected)] == expected
+
+
+def _squash_view(text):
+    """Buang spasi/kontrol/invisible/Mn/Me/Cf untuk pandangan kedua."""
+    out = []
+    for ch in text:
+        code = ord(ch)
+        if ch.isspace() or code < 0x20 or 0x7F <= code <= 0x9F \
+                or unicodedata.category(ch) in ("Mn", "Me", "Cf") \
+                or 0xFFF0 <= code <= 0xFFF8 \
+                or code in (0x115F, 0x1160, 0x2028, 0x2029, 0x2800,
+                            0x3164, 0xFFA0):
+            continue
+        out.append(ch)
+    return "".join(out)
 
 
 def check_js_normalized(rel, text, mode, problems):
@@ -554,6 +611,9 @@ def check_js_normalized(rel, text, mode, problems):
                     flag(f"string sink terlarang {value!r}")
                 if "process" in value:
                     flag("string process terlarang")
+                if re.search(r"/{2,}|\\{2,}|\\/|/\\", value):
+                    flag("string URL protocol-relative/backslash "
+                         "terlarang")
                 squashed = re.sub(r"[\x00-\x20]+", "", value).lower()
                 if squashed.startswith(("javascript:", "vbscript:",
                                         "data:text/html")):
@@ -581,6 +641,26 @@ def check_js_normalized(rel, text, mode, problems):
                         or nxt != ("punct", "(") \
                         or view[i + 2:i + 3] != [("punct", "(")]:
                     flag(f"{value} hanya panggilan langsung panah")
+            if value == "Buffer":
+                # Satu-satunya Buffer sah: decode payload JWT persis
+                # JSON.parse(Buffer.from(payload, 'base64')
+                #   .toString('utf8')) di _lib, tepat satu (dihitung
+                # sesudah loop). Bentuk/konteks lain apa pun gagal.
+                exact_jwt = (
+                    mode == "lib"
+                    and view[i - 4:i] == [("id", "JSON"),
+                                          ("punct", "."),
+                                          ("id", "parse"),
+                                          ("punct", "(")]
+                    and view[i + 1:i + 13] == [
+                        ("punct", "."), ("id", "from"),
+                        ("punct", "("), ("id", "payload"),
+                        ("punct", ","), ("str", "base64"),
+                        ("punct", ")"), ("punct", "."),
+                        ("id", "toString"), ("punct", "("),
+                        ("str", "utf8"), ("punct", ")")])
+                if not exact_jwt:
+                    flag("Buffer hanya decode JWT persis di _lib")
             if value == "document" and nxt == ("punct", ".") \
                     and view[i + 2:i + 3] in ([("id", "write")],
                                               [("id", "writeln")]):
@@ -804,12 +884,50 @@ def check_js_normalized(rel, text, mode, problems):
                 flag(f"env di luar allowlist {nxt2[1]}")
             continue
         flag("env hanya bentuk kanonis/akses allowlist persis")
+    buffer_count = sum(1 for kind, value in tokens
+                       if kind == "id" and value == "Buffer")
+    if buffer_count != (1 if mode == "lib" else 0):
+        flag("Buffer harus tepat satu decode JWT di _lib, nol di lain")
     if mode == "lib" and entries_count != 1:
         flag("Object.entries(e) hanya pindai NEXT_PUBLIC persis satu")
     # Urutan isi string literal terlipat: fragmen join seperti
     # ['gt','ag'] / ['document','cookie'] terlihat sebagai satu
     # rangkaian untuk pindai M2 (bukan pola secret: rangkaian string
     # sah bisa membentuk pola secret semu antar-string).
+    # Array literal string yang di-join literal dievaluasi persis:
+    # ['/','/evil'].join('') dan ['https:','evil'].join('')
+    # setara string hasil join-nya untuk pindai URL/analytics.
+    for i, token in enumerate(folded):
+        if token != ("punct", "["):
+            continue
+        parts = []
+        j = i + 1
+        ok = True
+        while j < len(folded) and folded[j] != ("punct", "]"):
+            if folded[j][0] in ("str", "tpl"):
+                parts.append(folded[j][1])
+                j += 1
+                if j < len(folded) and folded[j] == ("punct", ","):
+                    j += 1
+                continue
+            ok = False
+            break
+        if not ok or not parts or j + 4 >= len(folded):
+            continue
+        if folded[j:j + 5] != [("punct", "]"), ("punct", "."),
+                               ("id", "join"), ("punct", "("),
+                               folded[j + 4]] or \
+                folded[j + 4][0] not in ("str", "tpl"):
+            continue
+        joined = folded[j + 4][1].join(parts)
+        if re.search(r"https?:|/{2,}|\\{2,}|\\/|/\\", joined,
+                     re.IGNORECASE) and \
+                not re.fullmatch(r"https?:", joined, re.IGNORECASE):
+            flag("array join URL eksternal/protocol-relative "
+                 "terlarang")
+        if any(re.search(pattern, joined, re.IGNORECASE)
+               for pattern in ANALYTICS_PATTERNS):
+            flag("array join analytics terlarang")
     strings_text = "".join(value for kind, value in folded
                            if kind in ("str", "tpl"))
     return _render_js(folded), strings_text
@@ -1049,7 +1167,11 @@ def main() -> int:
     for rel in DEPLOYABLE:
         for pattern in ANALYTICS_PATTERNS:
             forbid(rel, pattern, "analytics terlarang di rute admin")
-        forbid(rel, r"https?://(?!example)", "URL eksternal terlarang")
+        # Skema http(s) apa pun dengan isi sesudah titik dua adalah
+        # URL eksternal: userinfo (example@host), backslash, dan
+        # host tanpa TLD tidak lagi lolos pengecualian example.
+        # String persis 'https:'/'http:' (cek protokol) tetap sah.
+        forbid(rel, r"https?:(?![\s'\"])", "URL eksternal terlarang")
         forbid(rel, r"localStorage|sessionStorage|document\.cookie",
                "storage/cookie browser terlarang")
     for rel in BROWSER_FILES:
@@ -1058,6 +1180,22 @@ def main() -> int:
         forbid(rel, r"access_token|refresh_token",
                "token terlarang di file browser")
         forbid(rel, r"sb_", "fragmen kunci sb_ terlarang di browser")
+
+    # CSS: @import/url() (dan image-set/expression/behavior)
+    # terlarang dalam bentuk escape/komentar/spasi/kapital apa pun.
+    css_text = texts.get("admin/admin.css", "")
+    css_norm = re.sub(r"/\*.*?\*/", "", css_text, flags=re.DOTALL)
+    css_norm = re.sub(
+        r"\\([0-9a-fA-F]{1,6})\s?",
+        lambda m: chr(int(m.group(1), 16)), css_norm)
+    css_norm = re.sub(r"\\(.)", r"\1", css_norm, flags=re.DOTALL)
+    css_norm = _squash_view(css_norm).lower()
+    for needle in ("@import", "url(", "image-set(", "expression(",
+                   "behavior:", "-moz-binding", "javascript:",
+                   "vbscript:"):
+        if needle in css_norm:
+            problems.append(
+                f"admin/admin.css: CSS terlarang {needle!r}")
 
     # JS dinormalisasi dulu, lalu env/sink/eval/alias dicek di atas
     # token: bentuk bracket/konkatenasi/escape/komentar/kurung setara
@@ -1076,8 +1214,8 @@ def main() -> int:
          for pattern in SECRET_VALUE_PATTERNS]
         + [(pattern, "analytics konkatenasi terlarang")
            for pattern in ANALYTICS_PATTERNS]
-        + [(r"https?://(?!example)", "URL eksternal konkatenasi terlarang"),
-           (r"[\'\"]//[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+        + [(r"https?:[/\\]{2,}", "URL eksternal konkatenasi terlarang"),
+           (r"[\'\"][/\\]{2,}[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
             "URL eksternal protocol-relative konkatenasi terlarang"),
            (r"document\.cookie|localStorage|sessionStorage",
             "cookie/storage konkatenasi terlarang"),
@@ -1093,12 +1231,8 @@ def main() -> int:
             rel, texts.get(rel, ""), mode, problems)
         # Pandangan kedua tanpa spasi/kontrol/invisible: bentuk
         # 'https ://', 'gt ag', '<script src =' setara polosnya.
-        squashed_text = re.sub(
-            "[\x00-\x20\u00ad\u200b-\u200f\u202a-\u202e"
-            "\u2060-\u2064\ufeff]+", "", folded_text)
-        squashed_strings = re.sub(
-            "[\x00-\x20\u00ad\u200b-\u200f\u202a-\u202e"
-            "\u2060-\u2064\ufeff]+", "", strings_text)
+        squashed_text = _squash_view(folded_text)
+        squashed_strings = _squash_view(strings_text)
         for pattern, why in folded_patterns:
             views = [folded_text, squashed_text]
             if why != "nilai secret konkatenasi terlarang":
@@ -1106,14 +1240,51 @@ def main() -> int:
             if any(re.search(pattern, view, re.IGNORECASE)
                    for view in views):
                 problems.append(f"{rel}: {why} (pola {pattern!r})")
-        # Fragmen join tanpa pemisah titik/kutip di rangkaian string.
+        # Pandangan terlipat saja: skema berisi host apa pun
+        # (https:evil, https:localhost:8080, https:user@host)
+        # terlarang; string persis "https:" tetap sah karena
+        # sesudah titik dua adalah kutip penutup render.
+        if re.search(r"https?:(?![\"\'\s])", folded_text,
+                     re.IGNORECASE) or re.search(
+                r"https?:(?![\"\'\s])", squashed_text,
+                re.IGNORECASE):
+            problems.append(
+                f"{rel}: URL eksternal skema-host konkatenasi "
+                "terlarang")
+        # Fragmen join di rangkaian string: cookie, protocol-
+        # relative ber-TLD/IP/userinfo/backslash, skema-host.
+        # Protocol-relative tanpa TLD bentuk string tunggal/
+        # konkatenasi/template sudah gagal di token string dan
+        # array-join literal; rangkaian string polos tidak dipakai
+        # untuk itu karena path sah '/factors/'+id+'/challenge'
+        # membentuk '//challenge' semu antar-string.
         for pattern, why in (
                 (r"document\.?cookie",
                  "cookie/storage konkatenasi terlarang"),
-                (r"//[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+                (r"[/\\]{2,}[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
                  "URL eksternal protocol-relative konkatenasi "
-                 "terlarang")):
-            if re.search(pattern, strings_text, re.IGNORECASE):
+                 "terlarang"),
+                (r"[/\\]{2,}(?:[0-9]{1,3}\.){3}[0-9]{1,3}",
+                 "URL eksternal protocol-relative IP konkatenasi "
+                 "terlarang"),
+                (r"[/\\]{2,}[^\s/@:]*:[^\s/@]*@",
+                 "URL kredensial protocol-relative konkatenasi "
+                 "terlarang"),
+                (r"[/\\]{2,}[^\s/@]+@",
+                 "URL userinfo protocol-relative konkatenasi "
+                 "terlarang"),
+                (r"(?:\\\\|\\/|/\\)[A-Za-z0-9]",
+                 "URL eksternal backslash konkatenasi terlarang"),
+                # Pengecualian rangkaian string sah cek protokol:
+                 # 'https:'+'http:'+'localhost'+'127.0.0.1'.
+                (r"https?:(?!https?:|http:|localhost[0-9])"
+                 r"(?:[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+"
+                 r"|[A-Za-z0-9-]+@|[A-Za-z0-9-]+[/\\]"
+                 r"|[A-Za-z0-9-]+:[0-9])",
+                 "URL eksternal skema-host konkatenasi terlarang")):
+            if re.search(pattern, strings_text, re.IGNORECASE) or \
+                    re.search(pattern, squashed_strings,
+                              re.IGNORECASE):
                 problems.append(f"{rel}: {why} (pola {pattern!r})")
     # Isi route delegasi persis: tidak ada logika tambahan di route.
     for rel, handler in sorted(ROUTE_HANDLERS.items()):
@@ -1218,12 +1389,14 @@ def main() -> int:
          "nama NEXT_PUBLIC wajib dinormalisasi NFKC/invisible"),
         ("if (normalizedName !== name) return null;",
          "nama NEXT_PUBLIC menyamar fullwidth/spasi/invisible wajib ditolak"),
-        (r"const INVISIBLE_CHAR_RE = /[\s\u0000-\u001f\u007f-\u009f"
-         r"\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5"
-         r"\u180b-\u180f\u200b-\u200f\u2028\u2029"
-         r"\u202a-\u202e\u2060-\u206f\u2800\u3164"
-         r"\ufe00-\ufe0f\ufeff\uffa0]/g;",
-         "daftar spasi/invisible luas wajib persis"),
+        (r"const INVISIBLE_CHAR_RE = /(?:[\s\u0000-\u001f"
+         r"\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160"
+         r"\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028"
+         r"\u2029\u202a-\u202e\u2060-\u206f\u2800\u3164"
+         r"\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8"
+         r"\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]"
+         r"|\p{Mn}|\p{Me}|\p{Cf})/gu;",
+         "daftar spasi/invisible luas + Mn/Me/Cf wajib persis"),
         ("return value.normalize('NFKC').replace(INVISIBLE_CHAR_RE, '');",
          "normalisasi NFKC + buang spasi/invisible wajib"),
         ("const normalizedValue = normalizedForScan(value);",
@@ -1233,8 +1406,9 @@ def main() -> int:
 
 
         ("const SECRET_SHAPED_VALUE_RE = /" +
-         "|".join(SECRET_VALUE_PATTERNS) + "/;",
-         "daftar pola secret runtime harus persis daftar bersama"),
+         "|".join(SECRET_VALUE_PATTERNS) + "/i;",
+         "daftar pola secret runtime persis + case-insensitive "
+         "(SK_LIVE dan sejenisnya) wajib"),
         ("const SECRET_SHAPED_NAME_RE = /(SECRET|SERVICE[_-]?ROLE|"
          "PRIVATE|PASSWORD|PASSWD|TOKEN|CREDENTIAL|ENCRYPTION|"
          "API[_-]?KEY|AUTH|KEY|DSN|WEBHOOK|SIGNING|JWT|SESSION|"
@@ -1265,8 +1439,10 @@ def main() -> int:
          "nama NEXT_PUBLIC CREDENTIAL/ENCRYPTION/API_KEY/AUTH wajib ditolak"),
         (r"const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f-\u009f"
          r"\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069"
-         r"\ufeff]/;",
-         "kontrol C0/C1/bidi/ZWSP URL/kunci wajib ditolak"),
+         r"\ufeff\ufff0-\ufff8\u{e0001}\u{e0020}-\u{e007f}"
+         r"\u{e0100}-\u{e01ef}]/u;",
+         "kontrol C0/C1/bidi/ZWSP/tag/variation URL/kunci "
+         "wajib ditolak"),
         ("value === secret || normalizedValue === secret",
          "nilai publik sama dengan secret wajib ditolak"),
         ("normalizedForScan(url) !== url || "
@@ -1319,6 +1495,12 @@ def main() -> int:
         ("429", "rate limit 429 wajib"),
         ("503", "fail-closed 503 wajib"),
         ("makeRateRoom(now)", "eviction bucket kedaluwarsa/tidak terkunci wajib"),
+        ("const claims = JSON.parse(Buffer.from(payload, 'base64')"
+         ".toString('utf8'));",
+         "Buffer hanya decode JWT persis wajib"),
+        ("if (typeof req.setEncoding === 'function') "
+         "req.setEncoding('utf8');",
+         "readBody tanpa Buffer via setEncoding wajib"),
         (r"\u202a-\u202e", "sanitasi bidi wajib"),
     ]:
         need(lib, needle, why)

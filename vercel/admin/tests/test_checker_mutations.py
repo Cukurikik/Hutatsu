@@ -20,7 +20,14 @@ eksternal/analytics/cookie/script-src; M3 JWT dua segmen/GOCSPX-/
 npm_/pypi-/webhook Slack/blok PGP/URL kredensial skema apa pun;
 M4 NEXT_PUBLIC NFKC+buang spasi/invisible luas+tolak spasi publik;
 LOW HTML type input-button/src hanya script/meta tepat satu, pyc
-UTF-16/NUL). Konstruksi secret palsu memakai join agar compiler
+UTF-16/NUL) dan re-review 15:22 (bracket template+?. terlipat,
+URL userinfo/backslash/protocol-relative tanpa TLD, storage/
+worker/beacon, CSS @import/url(), Buffer hanya JWT persis/
+TextDecoder/.reverse(), kredensial user kosong, invisible tag/
+variation astral+Mn/Me/Cf, defineGetter/Setter/lookup, secret
+Discord/Telegram/shpat_/dop_v1_/lin_api_/ntn_/hvs./xapp-/glrt-/
+AccountKey=/api_key=/Basic/SK_LIVE case-insensitive, analytics
+mixpanel/posthog). Konstruksi secret palsu memakai join agar compiler
 tidak melipatnya
 menjadi byte secret-shaped di pyc test ini sendiri."""
 import os
@@ -768,8 +775,8 @@ class CheckerMutations(unittest.TestCase):
                      r"hooks\.slack\.com\/services\/[A-Za-z0-9]+"
                      r"\/[A-Za-z0-9]+\/[A-Za-z0-9]+|",
                      r"-----BEGIN PGP [A-Z ]+-----|",
-                     r"[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s\/:@]+"
-                     r":[^\s\/@]+@|"):
+                     r"[A-Za-z][A-Za-z0-9+.-]*:[/\\]{2,}"
+                     r"(?:[^\s/@:]*:[^\s/@]*|[^\s/@:]+)@|"):
             with self.subTest(frag=frag[:24]):
                 self.assertNotEqual(self.mutate(lib, frag, ""), 0)
 
@@ -829,6 +836,191 @@ class CheckerMutations(unittest.TestCase):
                  '<meta name="robots" content="index, follow">')):
             with self.subTest(old=old[:36]):
                 self.assertNotEqual(self.mutate(html_rel, old, new), 0)
+
+    # ── Re-review 15:22 M1: bracket template + ?. terlipat ─────────
+    def test_bracket_template_optional_chain_terlipat_gagal(self):
+        for code in (
+                "\nvar t1 = document[`cookie`];\n",
+                "\nvar t2 = document?.cookie;\n",
+                "\nvar t3 = document?.[`cookie`];\n",
+                "\nvar t4 = document?.[`cook${''}ie`];\n",
+                "\nvar t5 = obj[`innerHTML`];\n",
+                "\nvar t6 = obj?.[`innerHTML`];\n",
+                "\nvar t7 = obj?.innerHTML;\n",
+                "\nel?.[`src`] = '/evil.js';\n",
+                "\nel?.['sr' + 'c'] = '/evil.js';\n",
+                "\nvar t10 = document?.['cook' + 'ie'];\n"):
+            with self.subTest(code=code.strip()[:44]):
+                self.assertNotEqual(self.append("admin/admin.js", code), 0)
+
+    # ── Re-review 15:22 M2: URL userinfo/backslash/protocol-rel ───
+    def test_url_userinfo_backslash_protocol_relative_gagal(self):
+        for code in (
+                "".join(["\nvar v1 = 'https:", "//exam", "ple@evil.example/x';\n"]),
+                "".join(["\nvar v2 = 'https:", "//us", "er@evil.example/x';\n"]),
+                "\nvar v3 = 'https://evil/x';\n",
+                "\nvar v4 = 'https:/evil.example/x';\n",
+                "\nvar v5 = 'https:evil.example/x';\n",
+                "\nvar v6 = 'https:localhost:8080/x';\n",
+                r"\nvar v7 = 'https:\\\\evil.example/x';" + "\n",
+                r"\nvar v8 = 'https:\/evil.example/x';" + "\n",
+                "\nvar v9 = '//evil/x';\n",
+                "\nvar v10 = '//localhost/x';\n",
+                "\nvar v11 = '//127.0.0.1/x';\n",
+                r"\nvar v12 = '\\\\evil.example/x';" + "\n",
+                r"\nvar v13 = '\\/\\/evil.example/x';" + "\n",
+                r"\nvar v14 = '/\\evil.example/x';" + "\n",
+                "\nvar v15 = '//' + 'evil/x';\n",
+                "\nvar v16 = `//${'evil'}/x`;\n",
+                "\nvar v17 = ['/', '/evil'].join('');\n",
+                "\nvar v18 = ['https:', 'evil.example'].join('');\n",
+                "\nvar v19 = ['//', 'evil'].join('');\n",
+                "\nvar v20 = '//user@evil/x';\n"):
+            with self.subTest(code=code.strip()[:44]):
+                self.assertNotEqual(self.append("admin/admin.js", code), 0)
+        # Path relatif + string protokol persis tetap sah.
+        self.assertEqual(self.append(
+            "admin/admin.js",
+            "\nvar jinakUrl = '/panel/session';"
+            "\nvar jinakProto = 'https:';"
+            "\nvar jinakJoin = ['/api', '/admin'].join('');\n"), 0)
+
+    # ── Re-review 15:22 M3: storage/worker/beacon + define* ───────
+    def test_storage_worker_beacon_define_gagal(self):
+        for code in (
+                "\nvar s1 = indexedDB.open('a');\n",
+                "\nvar s2 = caches.open('a');\n",
+                "\nvar s3 = cookieStore.get('a');\n",
+                "\nnavigator.sendBeacon('/x', 'y');\n",
+                "\nvar s5 = new EventSource('/x');\n",
+                "\nvar s6 = new Worker('/x.js');\n",
+                "\nvar s7 = new SharedWorker('/x.js');\n",
+                "\nvar s8 = new WebSocket('wss://evil.example');\n",
+                "\nvar s9 = obj['indexedDB'];\n",
+                "\nvar s10 = obj[`sendBeacon`];\n",
+                "\nvar s11 = obj['Event' + 'Source'];\n",
+                "\nobj.__defineGetter__('x', fn);\n",
+                "\nobj.__defineSetter__('x', fn);\n",
+                "\nvar s14 = obj.__lookupGetter__('x');\n",
+                "\nvar s15 = obj.__lookupSetter__('x');\n",
+                "\nvar s16 = obj['__defineGetter__'];\n",
+                "\nvar s17 = obj['__define' + 'Setter__'];\n"):
+            with self.subTest(code=code.strip()[:44]):
+                self.assertNotEqual(self.append("admin/admin.js", code), 0)
+
+    def test_css_import_url_gagal(self):
+        for css in (
+                "\n@import '/evil.css';\n",
+                "\n@IMPORT url(/evil.css);\n",
+                "\n@\\69mport '/evil.css';\n",
+                "\n.x { background: url(/evil.png); }\n",
+                "\n.x { background: URL( /evil.png ); }\n",
+                "\n.x { background: u\\72l(/evil.png); }\n",
+                "\n.x { background: url /*c*/ (/evil.png); }\n",
+                "\n.x { background: image-set('/evil.png' 1x); }\n"):
+            with self.subTest(css=css.strip()[:44]):
+                self.assertNotEqual(
+                    self.append("admin/admin.css", css), 0)
+
+    def test_buffer_textdecoder_reverse_hanya_jwt_persis(self):
+        for rel, code in (
+                ("admin/admin.js",
+                 "\nvar b1 = Buffer.from('Z3RhZw==', 'base64')"
+                 ".toString();\n"),
+                ("admin/admin.js",
+                 "\nvar b2 = new TextDecoder().decode(bytes);\n"),
+                ("admin/admin.js",
+                 "\nvar b3 = 'gatr'.split('').reverse().join('');\n"),
+                ("admin/admin.js", "\nvar b4 = obj['reverse']();\n"),
+                ("admin/admin.js", "\nvar b5 = obj['Buf' + 'fer'];\n"),
+                ("api/admin/_lib.js",
+                 "\nconst b6 = Buffer.concat(chunks);\n"),
+                ("api/admin/_lib.js",
+                 "\nconst b7 = Buffer.from(x, 'base64')"
+                 ".toString('utf8');\n"),
+                ("api/admin/_lib.js",
+                 "\nconst b8 = JSON.parse(Buffer.from(payload, "
+                 "'base64').toString('utf8'));\n"),
+                ("api/admin/_lib.js",
+                 "\nconst b9 = new TextDecoder().decode(bytes);\n"),
+                ("api/admin/_lib.js",
+                 "\nconst b10 = [1, 2].reverse();\n")):
+            with self.subTest(code=code.strip()[:44]):
+                self.assertNotEqual(self.append(rel, code), 0)
+        # Melemahkan konteks JWT / readBody tanpa Buffer gagal.
+        lib = "api/admin/_lib.js"
+        self.assertNotEqual(self.mutate(
+            lib, "Buffer.from(payload, 'base64')",
+            "Buffer.from(token, 'base64')"), 0)
+        self.assertNotEqual(self.mutate(
+            lib, "req.setEncoding('utf8')", "req.setEncoding('hex')"), 0)
+
+    def test_secret_provider_1522_di_paket_gagal(self):
+        values = [
+            "".join(["discord", ".com/api/webhooks/123456789/",
+                     "a" * 24]),
+            "".join(["a" * 24, ".", "b" * 6, ".", "c" * 27]),
+            "".join(["mfa", ".", "a" * 40]),
+            "".join(["123456789", ":AA", "a" * 33]),
+            "".join(["shpat", "_", "a" * 20]),
+            "".join(["dop", "_v1_", "a" * 20]),
+            "".join(["lin", "_api_", "a" * 20]),
+            "".join(["ntn", "_", "a" * 20]),
+            "".join(["hvs", ".", "a" * 20]),
+            "".join(["xapp", "-", "a" * 20]),
+            "".join(["glrt", "-", "a" * 20]),
+            "".join(["Account", "Key=", "A" * 32, "=="]),
+            "".join(["api", "_key=", "a" * 16]),
+            "".join(["Bas", "ic ", "dXNlcjpwYXNzd29yZA=="]),
+            "".join(["SK_", "LIVE_", "a" * 16]),
+            "".join(["https://", ":pass@host/db"]),
+            "".join(["https://user", ":@host/db"]),
+            "".join(["https://", ":@host/db"]),
+            "".join(["//", ":pass@host/db"]),
+            "".join(["custom", "://:pass@host/db"]),
+            "".join(["https:", "\\\\user", ":pass@host/db"]),
+        ]
+        for value in values:
+            with self.subTest(value=value[:16]):
+                self.assertNotEqual(
+                    self.append("README.md", "\n" + value + "\n"), 0)
+        # Menghapus alternatif baru / flag i dari runtime gagal.
+        lib = "api/admin/_lib.js"
+        for frag in (r"discord(?:app)?\.com\/api\/webhooks\/",
+                     r"shp(?:at|ca|pa|ss)_[A-Za-z0-9_-]{16,}|",
+                     r"dop_v1_[A-Za-z0-9_-]{16,}|",
+                     r"lin_api_[A-Za-z0-9_-]{16,}|",
+                     r"ntn_[A-Za-z0-9_-]{16,}|",
+                     r"hv[sb]\.[A-Za-z0-9_-]{16,}|",
+                     r"xapp-[A-Za-z0-9-]{10,}|",
+                     r"gl(?:rt|dt|soat)-[A-Za-z0-9_-]{10,}|",
+                     r"api[-_]key",
+                     r"[Bb][Aa][Ss][Ii][Cc]"):
+            with self.subTest(frag=frag[:24]):
+                self.assertNotEqual(self.mutate(lib, frag, ""), 0)
+        self.assertNotEqual(self.mutate(
+            lib, "={0,2}/i;", "={0,2}/;"), 0)
+
+    def test_invisible_1522_dilemahkan_gagal(self):
+        lib = "api/admin/_lib.js"
+        for frag in (r"\ufff0-\ufff8", r"\u{e0001}",
+                     r"\u{e0020}-\u{e007f}",
+                     r"\u{e0100}-\u{e01ef}",
+                     r"|\p{Mn}", r"|\p{Me}", r"|\p{Cf}"):
+            with self.subTest(frag=frag):
+                self.assertNotEqual(self.mutate(lib, frag, ""), 0)
+
+    def test_analytics_mixpanel_posthog_gagal(self):
+        for code in ("\nvar m1 = 'mixpanel';\n",
+                     "\nvar m2 = 'posthog';\n",
+                     "\nvar m3 = 'mix' + 'panel';\n",
+                     "\nvar m4 = ['post', 'hog'].join('');\n",
+                     "\nvar m5 = 'MIXPANEL';\n"):
+            with self.subTest(code=code.strip()[:36]):
+                self.assertNotEqual(self.append("admin/admin.js", code), 0)
+        self.assertNotEqual(self.append(
+            "admin/admin.css", "\n/* posthog */ .x { color: red; }\n"), 0)
+
 
     def test_pyc_utf16_nul_secret_gagal(self):
         exact = "tests/__pycache__/test_checker_mutations.cpython-312.pyc"
