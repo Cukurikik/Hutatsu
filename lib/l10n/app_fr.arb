@@ -3876,5 +3876,18 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"managedExtensions": "Extensions gérées",
+	"managedExtensionsDesc": "Extensions officielles Hutatsu et extensions communautaires dans un seul catalogue.",
+	"managedExtensionsOfficial": "Officiel",
+	"managedExtensionsCommunity": "Communauté",
+	"managedExtensionsSearch": "Rechercher des extensions",
+	"managedExtensionsOfficialNote": "Les extensions officielles par site sont gérées automatiquement. Vous n’avez rien à saisir.",
+	"managedExtensionsCommunityNote": "Les extensions communautaires ne sont pas installées automatiquement. Choisissez ce que vous téléchargez et installez depuis cette application.",
+	"managedExtensionsUnavailable": "Les extensions ne sont pas disponibles pour ce profil ou ce mode.",
+	"managedExtensionsIndexUnavailable": "L’index des extensions gérées n’est pas encore disponible. Rien n’a été installé automatiquement.",
+	"managedExtensionsNoMatches": "Aucune extension ne correspond à votre recherche ou à votre filtre.",
+	"managedExtensionsManagedAutomatically": "Gérée automatiquement",
+	"managedExtensionsUnverified": "Non vérifiée",
+	"managedExtensionsAdult": "18+"
 }

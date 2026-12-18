@@ -4095,5 +4095,18 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"managedExtensions": "Extensões gerenciadas",
+	"managedExtensionsDesc": "Extensões oficiais do Hutatsu e da comunidade em um único catálogo.",
+	"managedExtensionsOfficial": "Oficial",
+	"managedExtensionsCommunity": "Comunidade",
+	"managedExtensionsSearch": "Pesquisar extensões",
+	"managedExtensionsOfficialNote": "As extensões oficiais por site são gerenciadas automaticamente. Você não precisa inserir nada.",
+	"managedExtensionsCommunityNote": "As extensões da comunidade não são instaladas automaticamente. Escolha o que baixar e instalar neste aplicativo.",
+	"managedExtensionsUnavailable": "As extensões não estão disponíveis para este perfil ou modo.",
+	"managedExtensionsIndexUnavailable": "O índice de extensões gerenciadas ainda não está disponível. Nada foi instalado automaticamente.",
+	"managedExtensionsNoMatches": "Nenhuma extensão corresponde à sua pesquisa ou filtro.",
+	"managedExtensionsManagedAutomatically": "Gerenciada automaticamente",
+	"managedExtensionsUnverified": "Não verificada",
+	"managedExtensionsAdult": "18+"
 }

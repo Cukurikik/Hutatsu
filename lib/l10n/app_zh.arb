@@ -3876,5 +3876,18 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"managedExtensions": "受管理扩展",
+	"managedExtensionsDesc": "Hutatsu 官方扩展和社区扩展位于同一目录中。",
+	"managedExtensionsOfficial": "官方",
+	"managedExtensionsCommunity": "社区",
+	"managedExtensionsSearch": "搜索扩展",
+	"managedExtensionsOfficialNote": "每个站点的官方扩展都会自动管理。您无需输入任何内容。",
+	"managedExtensionsCommunityNote": "社区扩展不会自动安装。请自行选择要在此应用中下载和安装的内容。",
+	"managedExtensionsUnavailable": "此个人资料或模式无法使用扩展。",
+	"managedExtensionsIndexUnavailable": "受管理扩展索引尚不可用。没有自动安装任何内容。",
+	"managedExtensionsNoMatches": "没有扩展与您的搜索或筛选条件匹配。",
+	"managedExtensionsManagedAutomatically": "自动管理",
+	"managedExtensionsUnverified": "未经验证",
+	"managedExtensionsAdult": "18+"
 }

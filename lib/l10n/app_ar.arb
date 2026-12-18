@@ -4095,5 +4095,18 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"managedExtensions": "الإضافات المُدارة",
+	"managedExtensionsDesc": "إضافات Hutatsu الرسمية وإضافات المجتمع في كتالوج واحد.",
+	"managedExtensionsOfficial": "رسمي",
+	"managedExtensionsCommunity": "المجتمع",
+	"managedExtensionsSearch": "بحث في الإضافات",
+	"managedExtensionsOfficialNote": "تُدار الإضافات الرسمية لكل موقع تلقائيًا. لا تحتاج إلى إدخال أي شيء.",
+	"managedExtensionsCommunityNote": "لا تُثبّت إضافات المجتمع تلقائيًا. اختر ما تريد تنزيله وتثبيته من هذا التطبيق.",
+	"managedExtensionsUnavailable": "الإضافات غير متاحة لهذا الملف الشخصي أو الوضع.",
+	"managedExtensionsIndexUnavailable": "فهرس الإضافات المُدارة غير متاح بعد. لم يُثبّت أي شيء تلقائيًا.",
+	"managedExtensionsNoMatches": "لا توجد إضافات تطابق بحثك أو عامل التصفية.",
+	"managedExtensionsManagedAutomatically": "تُدار تلقائيًا",
+	"managedExtensionsUnverified": "غير موثّقة",
+	"managedExtensionsAdult": "18+"
 }

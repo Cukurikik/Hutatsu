@@ -4095,5 +4095,18 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"managedExtensions": "Yönetilen uzantılar",
+	"managedExtensionsDesc": "Resmi Hutatsu uzantıları ve topluluk uzantıları tek katalogda.",
+	"managedExtensionsOfficial": "Resmi",
+	"managedExtensionsCommunity": "Topluluk",
+	"managedExtensionsSearch": "Uzantı ara",
+	"managedExtensionsOfficialNote": "Site başına resmi uzantılar otomatik yönetilir. Bir şey girmeniz gerekmez.",
+	"managedExtensionsCommunityNote": "Topluluk uzantıları otomatik kurulmaz. Bu uygulamadan indirip kuracağınızı kendiniz seçin.",
+	"managedExtensionsUnavailable": "Uzantılar bu profil veya mod için kullanılamıyor.",
+	"managedExtensionsIndexUnavailable": "Yönetilen uzantı dizini henüz kullanılamıyor. Otomatik olarak hiçbir şey kurulmadı.",
+	"managedExtensionsNoMatches": "Aramanız veya filtrenizle eşleşen uzantı yok.",
+	"managedExtensionsManagedAutomatically": "Otomatik yönetilir",
+	"managedExtensionsUnverified": "Doğrulanmamış",
+	"managedExtensionsAdult": "18+"
 }

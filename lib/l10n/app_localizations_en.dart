@@ -9127,4 +9127,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '$count loops';
   }
+
+  @override
+  String get managedExtensions => 'Managed extensions';
+
+  @override
+  String get managedExtensionsDesc =>
+      'Official Hutatsu extensions and community extensions in one catalog.';
+
+  @override
+  String get managedExtensionsOfficial => 'Official';
+
+  @override
+  String get managedExtensionsCommunity => 'Community';
+
+  @override
+  String get managedExtensionsSearch => 'Search extensions';
+
+  @override
+  String get managedExtensionsOfficialNote =>
+      'Official per-site extensions are managed automatically. You do not need to enter anything.';
+
+  @override
+  String get managedExtensionsCommunityNote =>
+      'Community extensions are not installed automatically. Choose what to download and install from this app.';
+
+  @override
+  String get managedExtensionsUnavailable =>
+      'Extensions are unavailable for this profile or mode.';
+
+  @override
+  String get managedExtensionsIndexUnavailable =>
+      'The managed extension index is not available yet. Nothing has been installed automatically.';
+
+  @override
+  String get managedExtensionsNoMatches =>
+      'No extensions match your search or filter.';
+
+  @override
+  String get managedExtensionsManagedAutomatically => 'Managed automatically';
+
+  @override
+  String get managedExtensionsUnverified => 'Unverified';
+
+  @override
+  String get managedExtensionsAdult => '18+';
 }

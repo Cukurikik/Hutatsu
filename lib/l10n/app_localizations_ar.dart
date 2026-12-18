@@ -9185,4 +9185,49 @@ class AppLocalizationsAr extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '$count تكرار';
   }
+
+  @override
+  String get managedExtensions => 'الإضافات المُدارة';
+
+  @override
+  String get managedExtensionsDesc =>
+      'إضافات Hutatsu الرسمية وإضافات المجتمع في كتالوج واحد.';
+
+  @override
+  String get managedExtensionsOfficial => 'رسمي';
+
+  @override
+  String get managedExtensionsCommunity => 'المجتمع';
+
+  @override
+  String get managedExtensionsSearch => 'بحث في الإضافات';
+
+  @override
+  String get managedExtensionsOfficialNote =>
+      'تُدار الإضافات الرسمية لكل موقع تلقائيًا. لا تحتاج إلى إدخال أي شيء.';
+
+  @override
+  String get managedExtensionsCommunityNote =>
+      'لا تُثبّت إضافات المجتمع تلقائيًا. اختر ما تريد تنزيله وتثبيته من هذا التطبيق.';
+
+  @override
+  String get managedExtensionsUnavailable =>
+      'الإضافات غير متاحة لهذا الملف الشخصي أو الوضع.';
+
+  @override
+  String get managedExtensionsIndexUnavailable =>
+      'فهرس الإضافات المُدارة غير متاح بعد. لم يُثبّت أي شيء تلقائيًا.';
+
+  @override
+  String get managedExtensionsNoMatches =>
+      'لا توجد إضافات تطابق بحثك أو عامل التصفية.';
+
+  @override
+  String get managedExtensionsManagedAutomatically => 'تُدار تلقائيًا';
+
+  @override
+  String get managedExtensionsUnverified => 'غير موثّقة';
+
+  @override
+  String get managedExtensionsAdult => '18+';
 }

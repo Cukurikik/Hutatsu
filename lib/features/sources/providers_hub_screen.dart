@@ -38,6 +38,7 @@ import 'echo_sources_screen.dart';
 import 'hutatsu_site_ext_screen.dart';
 import 'hutatsu_site_ext_wiring.dart';
 import '../../core/hutatsu_site_ext/hutatsu_site_ext.dart';
+import 'managed_extension_catalog_screen.dart';
 import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
@@ -253,6 +254,23 @@ class _HubPhoneView extends StatelessWidget {
             totalUpdates: totalUpdates,
           ),
           const SizedBox(height: 24),
+          _EcoRow(
+            icon: Icons.extension_rounded,
+            title: context.l10n.managedExtensions,
+            desc: context.l10n.managedExtensionsDesc,
+            info:
+                '${context.l10n.managedExtensionsOfficial} · ${context.l10n.managedExtensionsCommunity}',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const ManagedExtensionCatalogScreen(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
           if (mangayomi != null) ...[
             const _SectionLabel('ALL'),
             const SizedBox(height: 12),
@@ -967,6 +985,19 @@ class _HubTvViewState extends State<_HubTvView> {
                   // leaves room for the focus ring instead.
                   padding: const EdgeInsets.fromLTRB(40, 12, 40, 48),
                   children: [
+                    row(
+                      icon: Icons.extension_rounded,
+                      title: context.l10n.managedExtensions,
+                      subtitle: context.l10n.managedExtensionsDesc,
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const ManagedExtensionCatalogScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
                     if (mangayomi != null)
                       row(
                         icon: Icons.extension_rounded,

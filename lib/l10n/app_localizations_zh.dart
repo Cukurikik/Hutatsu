@@ -8866,6 +8866,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '已循环 $count 次';
   }
+
+  @override
+  String get managedExtensions => '受管理扩展';
+
+  @override
+  String get managedExtensionsDesc => 'Hutatsu 官方扩展和社区扩展位于同一目录中。';
+
+  @override
+  String get managedExtensionsOfficial => '官方';
+
+  @override
+  String get managedExtensionsCommunity => '社区';
+
+  @override
+  String get managedExtensionsSearch => '搜索扩展';
+
+  @override
+  String get managedExtensionsOfficialNote => '每个站点的官方扩展都会自动管理。您无需输入任何内容。';
+
+  @override
+  String get managedExtensionsCommunityNote =>
+      '社区扩展不会自动安装。请自行选择要在此应用中下载和安装的内容。';
+
+  @override
+  String get managedExtensionsUnavailable => '此个人资料或模式无法使用扩展。';
+
+  @override
+  String get managedExtensionsIndexUnavailable => '受管理扩展索引尚不可用。没有自动安装任何内容。';
+
+  @override
+  String get managedExtensionsNoMatches => '没有扩展与您的搜索或筛选条件匹配。';
+
+  @override
+  String get managedExtensionsManagedAutomatically => '自动管理';
+
+  @override
+  String get managedExtensionsUnverified => '未经验证';
+
+  @override
+  String get managedExtensionsAdult => '18+';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -16360,4 +16400,44 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String abRepeatLoops(int count) {
     return '已循環 $count 次';
   }
+
+  @override
+  String get managedExtensions => '受管理擴充功能';
+
+  @override
+  String get managedExtensionsDesc => 'Hutatsu 官方擴充功能和社群擴充功能位於同一目錄中。';
+
+  @override
+  String get managedExtensionsOfficial => '官方';
+
+  @override
+  String get managedExtensionsCommunity => '社群';
+
+  @override
+  String get managedExtensionsSearch => '搜尋擴充功能';
+
+  @override
+  String get managedExtensionsOfficialNote => '每個網站的官方擴充功能都會自動管理。您無需輸入任何內容。';
+
+  @override
+  String get managedExtensionsCommunityNote =>
+      '社群擴充功能不會自動安裝。請自行選擇要在此應用程式中下載和安裝的內容。';
+
+  @override
+  String get managedExtensionsUnavailable => '此個人檔案或模式無法使用擴充功能。';
+
+  @override
+  String get managedExtensionsIndexUnavailable => '受管理擴充功能索引尚無法使用。沒有自動安裝任何內容。';
+
+  @override
+  String get managedExtensionsNoMatches => '沒有擴充功能符合您的搜尋或篩選條件。';
+
+  @override
+  String get managedExtensionsManagedAutomatically => '自動管理';
+
+  @override
+  String get managedExtensionsUnverified => '未驗證';
+
+  @override
+  String get managedExtensionsAdult => '18+';
 }

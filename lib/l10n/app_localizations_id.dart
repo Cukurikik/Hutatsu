@@ -9166,4 +9166,49 @@ class AppLocalizationsId extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '$count ulangan';
   }
+
+  @override
+  String get managedExtensions => 'Ekstensi terkelola';
+
+  @override
+  String get managedExtensionsDesc =>
+      'Ekstensi resmi Hutatsu dan ekstensi komunitas dalam satu katalog.';
+
+  @override
+  String get managedExtensionsOfficial => 'Resmi';
+
+  @override
+  String get managedExtensionsCommunity => 'Komunitas';
+
+  @override
+  String get managedExtensionsSearch => 'Cari ekstensi';
+
+  @override
+  String get managedExtensionsOfficialNote =>
+      'Ekstensi resmi per-situs dikelola otomatis. Anda tidak perlu mengisi apa pun.';
+
+  @override
+  String get managedExtensionsCommunityNote =>
+      'Ekstensi komunitas tidak terpasang otomatis. Pilih sendiri yang ingin diunduh dan dipasang dari aplikasi ini.';
+
+  @override
+  String get managedExtensionsUnavailable =>
+      'Ekstensi tidak tersedia untuk profil atau mode ini.';
+
+  @override
+  String get managedExtensionsIndexUnavailable =>
+      'Index ekstensi terkelola belum tersedia. Tidak ada yang terpasang otomatis.';
+
+  @override
+  String get managedExtensionsNoMatches =>
+      'Tidak ada ekstensi yang cocok dengan pencarian atau filter Anda.';
+
+  @override
+  String get managedExtensionsManagedAutomatically => 'Dikelola otomatis';
+
+  @override
+  String get managedExtensionsUnverified => 'Belum terverifikasi';
+
+  @override
+  String get managedExtensionsAdult => '18+';
 }
