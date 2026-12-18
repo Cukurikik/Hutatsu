@@ -12,6 +12,7 @@ import 'package:hutatsu/core/lnreader/novel_cloudflare.dart';
 
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
+import 'package:hutatsu/core/network/public_http_cache.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:flutter/widgets.dart'
@@ -213,6 +214,7 @@ import '../../features/watch_together/watch_room_service.dart';
 import '../../features/watch_together/watch_together_controller.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_proxy.dart';
+import '../cast/dart_cast_adapter.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -2805,6 +2807,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // (it injects the request headers the Cast receiver can't send). Lazily
   // started only when a cast hand-off actually happens.
   sl.registerLazySingleton<CastProxyServer>(() => CastProxyServer());
+
+  // Pure-Dart AirPlay/DLNA/Chromecast path (dart_cast) behind the
+  // fail-closed DartCastAdapter host seam. Lazy: no discovery provider
+  // or socket exists until a gated cast surface actually asks, and the
+  // native CastController above stays the working default.
+  sl.registerLazySingleton<DartCastAdapter>(() => DartCastAdapter());
+
+  // Public catalog HTTP cache (dio_cache_interceptor) behind the
+  // fail-closed PublicHttpCache host seam. Lazy: no client or store
+  // exists until a gated catalog surface asks, and the shared
+  // provider Dio above (which injects credentials) never caches.
+  sl.registerLazySingleton<PublicHttpCache>(() => PublicHttpCache());
 
   // Home data cubit as a singleton so the splash can warm it (preload the
   // rows for the active source) while the intro animation plays — Home then

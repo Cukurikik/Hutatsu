@@ -185,6 +185,18 @@ Local Authentication (Flutter)
 
 Contains data from IntroDB (introdb.app), available under the ODbL.
 
+Cast (AirPlay / DLNA / Chromecast, pure Dart)
+  dart_cast 0.8.1 (AbdelazizMahdy), MIT
+  https://pub.dev/packages/dart_cast
+  Transitive: cryptography 2.9.0, Apache-2.0;
+  multicast_dns 0.3.3+1 and protobuf 6.1.0 (Dart/Flutter project
+  authors), BSD-3-Clause.
+
+HTTP cache (public catalog, pure Dart)
+  dio_cache_interceptor 4.1.0 (llfbandit), Apache-2.0
+  https://pub.dev/packages/dio_cache_interceptor
+  Transitive: http_cache_core 1.2.0 (llfbandit), Apache-2.0.
+
 Connected services logos
   MangaBaka site icon: https://mangabaka.org/images/maomao/96x96.png
   Discord symbol: https://discord.com/branding

@@ -76,13 +76,19 @@ const _zmodeTypes = [
   'PlaybackResolver',
 ];
 
-/// The seven registrations that are lazy in production (everything else is an
+/// The nine registrations that are lazy in production (everything else is an
 /// eager singleton; there are no factories — see the inventory test).
 const _lazyTypes = {
   'TvPairingService',
   'MpvPlayerPool',
   'TrackerRelay',
   'CastProxyServer',
+  // pub.dev Top10 #7: dart_cast adapter stays lazy so no discovery
+  // provider exists until a gated cast surface asks.
+  'DartCastAdapter',
+  // pub.dev ronde 11: public catalog HTTP cache stays lazy so no
+  // client or store exists until a gated catalog surface asks.
+  'PublicHttpCache',
   'HomeCubit',
   'StreamingProvidersService',
   // Ronde 59: Echo music player stays lazy so no media
@@ -152,16 +158,16 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 129, reason: '119 in initDependencies (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; ronde 76: EchoLibraryStore eager; Detail v2: PersonalTitleStore eager; Cloudflare C5: SyncEngine eager; Firebase F3: RemoteConfigService eager; Firebase F1: CrashlyticsService eager; Firebase F4: PushService eager; Detail release schedule: ReleaseSubscriptionStore eager; Echo lanjutan: EchoRateStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.total, 131, reason: '119 in initDependencies (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; ronde 76: EchoLibraryStore eager; Detail v2: PersonalTitleStore eager; Cloudflare C5: SyncEngine eager; Firebase F3: RemoteConfigService eager; Firebase F1: CrashlyticsService eager; Firebase F4: PushService eager; Detail release schedule: ReleaseSubscriptionStore eager; Echo lanjutan: EchoRateStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
       expect(counts.eager, 122);
-      expect(counts.lazy, 7);
+      expect(counts.lazy, 9);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
       // expectation must be updated together with a lifetime test for it.
       expect(counts.factory, 0);
     });
 
-    test('lazy registrations are exactly the seven deferred services', () {
+    test('lazy registrations are exactly the nine deferred services', () {
       final counts = countRegistrations(readDiModule());
       expect(counts.lazyTypes, _lazyTypes);
     });
