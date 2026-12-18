@@ -6437,6 +6437,80 @@ class AppLocalizationsFr extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => 'Disponibilité inconnue';
 
   @override
+  String get communityExtensionsTitle => 'Community extensions';
+
+  @override
+  String get communityExtensionsUnverifiedNotice =>
+      'Unverified: community extensions are not checked by Hutatsu and never install automatically. Download and install only the ones you choose, one by one.';
+
+  @override
+  String get communityExtensionUnverified => 'Unverified';
+
+  @override
+  String get communityExtensionDownloadInstall => 'Download & install';
+
+  @override
+  String communityExtensionConfirmTitle(String name) {
+    return 'Install $name?';
+  }
+
+  @override
+  String get communityExtensionConfirmBody =>
+      'This community extension is unverified. Hutatsu has only checked its package hash, signing consistency, and a basic scan. Continue only if you trust its source repository.';
+
+  @override
+  String get communityCatalogFailed =>
+      'Could not load the community catalogue.';
+
+  @override
+  String get communityCatalogEmpty => 'No community extensions to show.';
+
+  @override
+  String get communityCatalogHidden =>
+      'Community extensions are unavailable for this profile.';
+
+  @override
+  String communityQuarantinedCount(int count) {
+    return '$count quarantined after basic scan';
+  }
+
+  @override
+  String communityHiddenNsfwCount(int count) {
+    return '$count hidden by the 18+ filter';
+  }
+
+  @override
+  String get communityBlockScanPending => 'Waiting for basic scan';
+
+  @override
+  String get communityBlockSignerChanged =>
+      'Signing key changed — install blocked';
+
+  @override
+  String get communityBlockSignerUnchecked =>
+      'Signing consistency not checked yet';
+
+  @override
+  String get communityBlockHashMissing =>
+      'Package hash missing — install blocked';
+
+  @override
+  String get communityBlockInstallerUnavailable =>
+      'Installer not available yet';
+
+  @override
+  String get communityBlockNsfw => 'Hidden by the 18+ filter';
+
+  @override
+  String get communityScanPassed => 'Basic scan passed';
+
+  @override
+  String get communityHashPresent => 'Hash listed';
+
+  @override
+  String get communitySignerConsistent => 'Signer consistent';
+
+  @override
   String get nuvioPlugins => 'Plugins Nuvio';
 
   @override
