@@ -1,6 +1,7 @@
 // Episodes header, season sheet, range chips and jump dialog.
 // Extracted from detail_episodes.dart (god-file split round 2); behaviour unchanged.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -8,6 +9,29 @@ import '../../core/ui/app_toast.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+
+/// Darken [accent] toward black, hue preserved, until white text on it
+/// reaches WCAG AA 4.5:1. The default accent (#FF2D55) gives white only
+/// ~3.65:1, so a selected chip filled with the raw accent fails AA for
+/// its own label. An accent that already passes is returned untouched.
+/// Only for fills that carry white text — never use the result as a text
+/// colour on a tint of itself (that lowers label contrast instead).
+Color _fillForWhiteText(Color accent) {
+  double luminance(Color c) {
+    double channel(double v) =>
+        v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+    return 0.2126 * channel(c.r) +
+        0.7152 * channel(c.g) +
+        0.0722 * channel(c.b);
+  }
+
+  var fill = accent;
+  // White luminance is 1.0, so ratio = 1.05 / (lum + 0.05).
+  while (1.05 / (luminance(fill) + 0.05) < 4.5) {
+    fill = Color.lerp(fill, Colors.black, 0.08)!;
+  }
+  return fill;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Episodes header with a season picker for multi-season titles.
@@ -61,19 +85,32 @@ class EpisodesHeader extends StatelessWidget {
   /// a 200-chapter manga one tap at a time isn't a feature.
   final VoidCallback? onBulkDownload;
 
+  // 48dp hit area (WCAG / Material minimum) with the old 36dp circle
+  // visual centred inside it — the look is unchanged, the target is not.
   Widget _circle(IconData icon, VoidCallback onTap, {String? semanticLabel}) =>
       Semantics(
         button: true,
         label: semanticLabel,
-        child: Material(
-          color: AppColors.surface2,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Icon(icon, color: AppColors.textPrimary, size: 20),
+        child: SizedBox.square(
+          dimension: 48,
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const CircleBorder(),
+              child: Center(
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface2,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: AppColors.textPrimary, size: 20),
+                ),
+              ),
             ),
           ),
         ),
@@ -131,8 +168,10 @@ class EpisodesHeader extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         onTap: () => _openSheet(context),
-                        child: Padding(
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 48),
                           padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                          alignment: AlignmentDirectional.centerStart,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -201,13 +240,22 @@ class EpisodesHeader extends StatelessWidget {
               ],
               PopupMenuButton<EpisodesHeaderAction>(
                 tooltip: context.l10n.more,
-                icon: const Icon(Icons.more_vert_rounded, size: 20),
+                // 48dp hit area; the 36dp circle visual rides inside it.
+                icon: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface2,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.more_vert_rounded, size: 20),
+                ),
                 padding: EdgeInsets.zero,
                 style: IconButton.styleFrom(
-                  backgroundColor: AppColors.surface2,
-                  fixedSize: const Size.square(36),
-                  minimumSize: const Size.square(36),
-                  maximumSize: const Size.square(36),
+                  backgroundColor: Colors.transparent,
+                  fixedSize: const Size.square(48),
+                  minimumSize: const Size.square(48),
+                  maximumSize: const Size.square(48),
                   padding: EdgeInsets.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   shape: const CircleBorder(),
@@ -326,9 +374,19 @@ class SeasonSheet extends StatelessWidget {
               itemBuilder: (context0, i) {
                 final s = seasons[i];
                 final selected = s == currentSeason;
-                return InkWell(
+                return Semantics(
+                  button: true,
+                  selected: selected,
+                  label: context.l10n.seasonNumber(s),
+                  // ExcludeSemantics below drops the InkWell tap action,
+                  // so the semantics node must carry it itself or a
+                  // screen-reader double-tap does nothing.
                   onTap: () => Navigator.of(context0).pop(s),
-                  child: Padding(
+                  child: ExcludeSemantics(
+                    child: InkWell(
+                  onTap: () => Navigator.of(context0).pop(s),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
                       vertical: 14,
@@ -355,6 +413,8 @@ class SeasonSheet extends StatelessWidget {
                             size: 22,
                           ),
                       ],
+                    ),
+                  ),
                     ),
                   ),
                 );
@@ -389,31 +449,54 @@ class RangeChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 48dp hit height; the chip visual (32/34dp) is centred inside it.
+    // Selected fill is darkened so its white label reaches AA 4.5:1 —
+    // the raw accent only gives white ~3.65:1.
     return SizedBox(
-      height: episodeRanges ? 40 : 42,
+      height: 48,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
         itemCount: count,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           final sel = i == selected;
-          return Material(
-            color: sel ? AppColors.accent : AppColors.surface2,
-            borderRadius: BorderRadius.circular(episodeRanges ? 999 : 9),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => onSelect(i),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: episodeRanges ? 12 : 14,
-                ),
-                child: Center(
-                  child: Text(
-                    labelFor(i),
-                    style: AppText.caption.copyWith(
-                      color: sel ? Colors.white : AppColors.textSecondary,
-                      fontWeight: FontWeight.w700,
+          return Semantics(
+            button: true,
+            selected: sel,
+            label: labelFor(i),
+            onTap: () => onSelect(i),
+            child: ExcludeSemantics(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => onSelect(i),
+                  borderRadius:
+                      BorderRadius.circular(episodeRanges ? 999 : 9),
+                  child: Center(
+                    child: Container(
+                      height: episodeRanges ? 32 : 34,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: episodeRanges ? 12 : 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: sel
+                            ? _fillForWhiteText(AppColors.accent)
+                            : AppColors.surface2,
+                        borderRadius:
+                            BorderRadius.circular(episodeRanges ? 999 : 9),
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          labelFor(i),
+                          style: AppText.caption.copyWith(
+                            color:
+                                sel ? Colors.white : AppColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -475,7 +558,7 @@ class _JumpDialogState extends State<JumpDialog> {
         TextButton(
           onPressed: _submit,
           child: Text(
-            'Go',
+            context.l10n.go,
             style: AppText.body.copyWith(color: AppColors.accent),
           ),
         ),
