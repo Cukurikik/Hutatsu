@@ -277,34 +277,6 @@ void main() {
   });
 
   group('attempt pairing', () {
-    test('run settles success only after the handoff completes', () async {
-      final outcomes = <DetailFunnelOutcome>[];
-      final attempt = DetailFunnelAttempt.withRecorder(outcomes.add);
-      final gate = Completer<void>();
-      final running = attempt.run(() => gate.future);
-      await Future<void>.delayed(Duration.zero);
-      expect(outcomes, [DetailFunnelOutcome.started]);
-      gate.complete();
-      await running;
-      expect(outcomes, [
-        DetailFunnelOutcome.started,
-        DetailFunnelOutcome.success,
-      ]);
-    });
-
-    test('run throw settles failure alone and rethrows', () async {
-      final outcomes = <DetailFunnelOutcome>[];
-      final attempt = DetailFunnelAttempt.withRecorder(outcomes.add);
-      await expectLater(
-        attempt.run(() async => throw StateError('launch failed')),
-        throwsStateError,
-      );
-      expect(outcomes, [
-        DetailFunnelOutcome.started,
-        DetailFunnelOutcome.failure,
-      ]);
-    });
-
     test('exactly one terminal outcome: later settles are ignored', () {
       final outcomes = <DetailFunnelOutcome>[];
       final attempt = DetailFunnelAttempt.withRecorder(outcomes.add);
@@ -315,7 +287,6 @@ void main() {
         DetailFunnelOutcome.started,
         DetailFunnelOutcome.cancelled,
       ]);
-      expect(attempt.isSettled, isTrue);
     });
 
     test('track settles success only once the enqueue completes', () async {

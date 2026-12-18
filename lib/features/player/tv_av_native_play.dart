@@ -51,6 +51,7 @@ Future<bool> tvAvNativePlay({
   ImageUrl? loadingArtwork,
   ImageUrl? loadingLogo,
   void Function()? onOpeningPlayer,
+  void Function()? onLaunched,
   String category = 'sub',
   List<String> availableCategories = const [],
   MalId? malId,
@@ -170,6 +171,9 @@ Future<bool> tvAvNativePlay({
   Map<String, dynamic>? res;
   try {
     onOpeningPlayer?.call();
+    // Source already resolved above; opening the native player on
+    // it is the handoff. Fire launched now, not at session close.
+    onLaunched?.call();
     res = await tvAvNativeCh.invokeMapMethod<String, dynamic>('launch', {
       ...tvAvNativeStreamPayload(src, mark?.position.inMilliseconds ?? 0),
       'playerMode': 'system',

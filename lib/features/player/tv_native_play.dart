@@ -57,6 +57,7 @@ Future<bool> tvNativePlay({
   String? synopsis,
   String? year,
   List<String> cast = const [],
+  void Function()? onLaunched,
 }) async {
   if (startIndex < 0 || startIndex >= episodes.length) return false;
   lastFailureState = null;
@@ -80,6 +81,7 @@ Future<bool> tvNativePlay({
   skipIsTv = tmdbIsTv;
   tvNativeCategory = category;
   tvNativeResume = resume;
+  onLaunchedState = onLaunched;
   tracker = TvPlaybackTracker(
     malId: malId,
     scrobbleTitle: scrobbleTitle,
@@ -276,6 +278,14 @@ Future<dynamic> tvNativeOnNativeCall(MethodCall call) async {
       );
       if (tvNativeSession != session || playUrl == null) return null;
       tvNativeCategory = category;
+      if (args['opening'] == true) {
+        // Source resolved and playable: the payload below is the
+        // handoff to the native player. Fire launched now, not
+        // when the session closes.
+        final launchedCallback = onLaunchedState;
+        onLaunchedState = null;
+        launchedCallback?.call();
+      }
       tracker?.maybeMarkWatching();
       final mark = tvNativeResume?.get(tvNativeSourceId, tvNativeShowId, EpisodeId(ep.id));
       // Episode switch / Next Episode → advance the Discord "Watching" line.

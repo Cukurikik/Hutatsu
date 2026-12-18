@@ -533,7 +533,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           attempt.settle(DetailFunnelOutcome.cancelled);
           return;
         }
-        await launchDownloadedEpisode(
+        final outcome = await launchDownloadedEpisode(
           context,
           dl,
           episodes: episodes,
@@ -543,8 +543,14 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             sourceId: widget.item.sourceId,
             fast: true,
           ),
+          // Success at the handoff itself, not after the session.
+          onLaunched: () => attempt.settle(DetailFunnelOutcome.success),
         );
-        attempt.settle(DetailFunnelOutcome.success);
+        attempt.settle(switch (outcome) {
+          PlaybackLaunchOutcome.launched => DetailFunnelOutcome.success,
+          PlaybackLaunchOutcome.cancelled => DetailFunnelOutcome.cancelled,
+          PlaybackLaunchOutcome.failed => DetailFunnelOutcome.failure,
+        });
         return;
       }
     }
@@ -595,7 +601,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       );
     }
 
-    await launchTvPlayback(
+    final outcome = await launchTvPlayback(
       context: context,
       sourceId: widget.item.sourceId,
       episodes: episodes,
@@ -627,10 +633,18 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       // spot when this entry has no resume mark of its own for it.
       startPosition: _historyStart(episodes, index),
       startDuration: _history?.duration,
+      // Success at the handoff itself, not after the session.
+      onLaunched: () => attempt.settle(DetailFunnelOutcome.success),
     );
-    // Success only once the launch handoff completed without
-    // throwing; a throw settles failure alone in the wrapper.
-    attempt.settle(DetailFunnelOutcome.success);
+    // A launch that never started settles its real outcome
+    // (started == false/NoSourceMatch/unmounted = failure, the
+    // install-sources prompt dismissed = cancelled); a throw
+    // settles failure alone in the wrapper.
+    attempt.settle(switch (outcome) {
+      PlaybackLaunchOutcome.launched => DetailFunnelOutcome.success,
+      PlaybackLaunchOutcome.cancelled => DetailFunnelOutcome.cancelled,
+      PlaybackLaunchOutcome.failed => DetailFunnelOutcome.failure,
+    });
     // The play just written new history: read it again on the next build.
     _historyStale = true;
     if (mounted) setState(() {});

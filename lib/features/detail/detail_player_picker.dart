@@ -340,7 +340,14 @@ class DetailPlayerPickerActions {
           attempt.settle(DetailFunnelOutcome.cancelled);
           return;
         }
-        rememberPick(picked);
+        try {
+          rememberPick(picked);
+        } catch (_) {
+          // A throw here orphaned the attempt: no outcome ever
+          // followed the started recorded above.
+          attempt.settle(DetailFunnelOutcome.failure);
+          rethrow;
+        }
         // The pick applies to this episode and nothing else — no label saved.
         // Remembering it meant re-finding the mirror by label on the next
         // open, and when that list came back without it the language fallback

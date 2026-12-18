@@ -118,11 +118,13 @@ class DetailFunnel {
 /// a launch that throws after a handoff — or a sheet that throws, or
 /// the page unmounting mid-flight — can never produce a second,
 /// contradictory outcome, and no `started` is left orphaned by the
-/// paths that settle. `success` is only settled after the handoff
-/// actually accepted the work: [run] awaits it, [track] follows an
-/// unawaited enqueue future, and synchronous handoffs settle after
-/// the push call returns. A throw anywhere before that settles
-/// `failure` alone.
+/// paths that settle. `success` is only settled once the handoff
+/// actually accepted the work: launch functions report it through
+/// their `onLaunched` callback at the handoff point (and return a
+/// `PlaybackLaunchOutcome` for the paths that never launch),
+/// [track] follows an unawaited enqueue future, and synchronous
+/// handoffs settle after the push call returns. A throw anywhere
+/// before that settles `failure` alone.
 class DetailFunnelAttempt {
   DetailFunnelAttempt({
     required DetailFunnelAction action,
@@ -147,27 +149,12 @@ class DetailFunnelAttempt {
   final void Function(DetailFunnelOutcome outcome) _record;
   bool _settled = false;
 
-  bool get isSettled => _settled;
-
   /// Record the one terminal outcome. Later calls are ignored.
   void settle(DetailFunnelOutcome outcome) {
     assert(outcome != DetailFunnelOutcome.started);
     if (_settled) return;
     _settled = true;
     _record(outcome);
-  }
-
-  /// Await a handoff (player/reader launch, sheet, enqueue):
-  /// `success` only once it completes, `failure` alone if it throws
-  /// (rethrown unchanged).
-  Future<void> run(Future<void> Function() handoff) async {
-    try {
-      await handoff();
-    } catch (_) {
-      settle(DetailFunnelOutcome.failure);
-      rethrow;
-    }
-    settle(DetailFunnelOutcome.success);
   }
 
   /// Follow an unawaited enqueue future: `success` only once the

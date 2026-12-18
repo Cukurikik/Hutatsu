@@ -15,6 +15,7 @@ import '../auth/auth_cubit.dart';
 import 'stremio_episode_links_sheet.dart';
 import '../../core/ui/jump_prompt.dart';
 import '../../core/analytics/detail_funnel.dart';
+import '../../core/playback/playback_launch_outcome.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/metadata/metadata_enrichment.dart';
@@ -180,7 +181,7 @@ class DetailPlaybackActions {
           attempt.settle(DetailFunnelOutcome.cancelled);
           return;
         }
-        await launchDownloadedEpisode(
+        final outcome = await launchDownloadedEpisode(
           contextOf(),
           dl,
           episodes: episodes,
@@ -195,10 +196,17 @@ class DetailPlaybackActions {
             sourceId: itemOf().sourceId,
           ),
           playerOverride: playerOverride?.package,
+          // Success at the handoff itself, not after the session.
+          onLaunched: () => attempt.settle(DetailFunnelOutcome.success),
         );
-        // Success only once the launch handoff completed without
-        // throwing; a throw settles failure alone in the wrapper.
-        attempt.settle(DetailFunnelOutcome.success);
+        // A launch that never started settles its real outcome
+        // (file gone/unmounted = failure, prompt dismissed =
+        // cancelled); a throw settles failure alone in the wrapper.
+        attempt.settle(switch (outcome) {
+          PlaybackLaunchOutcome.launched => DetailFunnelOutcome.success,
+          PlaybackLaunchOutcome.cancelled => DetailFunnelOutcome.cancelled,
+          PlaybackLaunchOutcome.failed => DetailFunnelOutcome.failure,
+        });
         return;
       }
     }

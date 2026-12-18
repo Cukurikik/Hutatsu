@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/playback/playback_launch_outcome.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
@@ -15,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/player/tv_playback_launch.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+const channel = MethodChannel('zangetsu/tv_player');
+
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -23,7 +28,6 @@ void main() {
     Hive.init(directory.path);
     await PlaybackPrefs.init();
     sl.registerSingleton<PlaybackPrefs>(PlaybackPrefs());
-    const channel = MethodChannel('zangetsu/tv_player');
     final messenger = binding.defaultBinaryMessenger;
     addTearDown(() async {
       messenger.setMockMethodCallHandler(channel, null);
@@ -97,7 +101,7 @@ void main() {
       return launches;
     }
 
-    Future<({Future<void> done})> start(
+    Future<({Future<PlaybackLaunchOutcome> done})> start(
       WidgetTester tester, {
       int sourceHop = 0,
     }) async {
@@ -155,6 +159,158 @@ void main() {
     });
   });
 
+  group('launch outcome (funnel settle point)', () {
+    late Directory directory;
+    const episodes = [
+      Episode(id: EntityId('1'), title: 'Episode 1', url: WebUrl('ep1')),
+    ];
+
+    setUp(() async {
+      directory = await Directory.systemTemp.createTemp('tv-outcome-test');
+      Hive.init(directory.path);
+      await PlaybackPrefs.init();
+      sl.registerSingleton<PlaybackPrefs>(PlaybackPrefs());
+    });
+
+    tearDown(() async {
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+      await sl.reset();
+      await Hive.close();
+      await directory.delete(recursive: true);
+    });
+
+    Future<BuildContext> pumpContext(WidgetTester tester) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return context;
+    }
+
+    Future<void> pumpFrames(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    testWidgets(
+      'onLaunched fires at the opening handoff, before the session ends',
+      (tester) async {
+        sl.registerSingleton<SourceRepository>(_FakeSources());
+        final sessionGate = Completer<void>();
+        binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+          call,
+        ) async {
+          if (call.method != 'launch') return null;
+          // Native opens the player and asks Dart to resolve the
+          // opening episode; the payload return is the handoff.
+          final payload = await TvNativePlayer.debugHandleNativeCall(
+            MethodCall('resolveEpisode', {
+              'index': 0,
+              'category': 'sub',
+              'opening': true,
+            }),
+          );
+          if (payload == null) throw StateError('opening resolve failed');
+          await sessionGate.future;
+          return {'launched': true};
+        });
+        final context = await pumpContext(tester);
+        var launchedCalls = 0;
+        var doneCompleted = false;
+        final done = launchTvPlayback(
+          context: context,
+          sourceId: SourceId('test'),
+          episodes: episodes,
+          startIndex: 0,
+          resume: _UnusedResumeStore(),
+          resolveSources: (_) async => const [
+            VideoSource(url: WebUrl('https://example.com/ep1.mp4')),
+          ],
+          onLaunched: () => launchedCalls++,
+        ).whenComplete(() => doneCompleted = true);
+        await pumpFrames(tester);
+        // Success settles at the handoff, while the session is
+        // still open — not after the viewer finishes watching.
+        expect(launchedCalls, 1);
+        expect(doneCompleted, isFalse);
+        sessionGate.complete();
+        expect(await done, PlaybackLaunchOutcome.launched);
+        expect(launchedCalls, 1);
+      },
+    );
+
+    testWidgets('started == false returns failed and never fires onLaunched', (
+      tester,
+    ) async {
+      sl.registerSingleton<SourceRepository>(_FakeSources());
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        if (call.method != 'launch') return null;
+        return {'launched': false, 'sourceLookupFailed': true};
+      });
+      final context = await pumpContext(tester);
+      var launchedCalls = 0;
+      final done = launchTvPlayback(
+        context: context,
+        sourceId: SourceId('test'),
+        episodes: episodes,
+        startIndex: 0,
+        resume: _UnusedResumeStore(),
+        resolveSources: (_) async => const <VideoSource>[],
+        onLaunched: () => launchedCalls++,
+      );
+      await pumpFrames(tester);
+      // The load-error dialog is up; dismiss it.
+      expect(find.text('OK'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await pumpFrames(tester);
+      expect(await done, PlaybackLaunchOutcome.failed);
+      expect(launchedCalls, 0);
+    });
+
+    testWidgets('install-sources prompt dismissed returns cancelled', (
+      tester,
+    ) async {
+      sl.registerSingleton<SourceRepository>(_NoSources());
+      var launchCalls = 0;
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        if (call.method == 'launch') launchCalls++;
+        return null;
+      });
+      final context = await pumpContext(tester);
+      var launchedCalls = 0;
+      final done = launchTvPlayback(
+        context: context,
+        sourceId: SourceId('test'),
+        episodes: episodes,
+        startIndex: 0,
+        resume: _UnusedResumeStore(),
+        resolveSources: (_) async => const <VideoSource>[],
+        onLaunched: () => launchedCalls++,
+      );
+      await pumpFrames(tester);
+      expect(find.text('Cancel'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await pumpFrames(tester);
+      expect(await done, PlaybackLaunchOutcome.cancelled);
+      expect(launchedCalls, 0);
+      expect(launchCalls, 0);
+    });
+  });
+
   group('tvPlayerKind', () {
     test('Apple TV always uses system AVKit', () {
       expect(
@@ -181,6 +337,10 @@ void main() {
 }
 
 class _UnusedResumeStore implements ResumeStore {
+  @override
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
+      null;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -212,6 +372,14 @@ class _FakeResolver implements PlaybackResolver {
     SourceId sourceId, {
     String category = 'sub',
   }) => unplayable.add(zmEpisodeUrl);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoSources implements SourceRepository {
+  @override
+  List<({EntityId id, String name})> get pickableSources => const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

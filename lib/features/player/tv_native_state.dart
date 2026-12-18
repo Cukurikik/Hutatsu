@@ -56,6 +56,11 @@ List<SubtitleSearchResult> subResults =
  // last online search
 String tvNativeCategory = 'sub';
 ResumeStore? tvNativeResume;
+/// Fired once when the opening episode's source resolves and its
+/// payload is handed to the native player — the launch handoff.
+/// Set by [tvNativePlay], cleared after firing; a new session
+/// (source hop) overwrites it.
+void Function()? onLaunchedState;
 TorrentId? torrentId;
 /// How long playback will wait on episode-name metadata before giving up.
 /// Warm cache returns instantly; this only bites on a cold, slow fetch.

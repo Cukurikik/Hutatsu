@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme_controller.dart';
@@ -9,6 +11,7 @@ import '../../core/models/media_item.dart';
 import '../../core/models/video_source.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/playback/tv_playback_helpers.dart';
+import '../../core/playback/playback_launch_outcome.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/repository/source_repository.dart';
@@ -77,7 +80,17 @@ Future<bool> ensureTvPlaybackSourcesOrPrompt(
 /// When [skipOverlay] is true the blocking "Finding …" overlay is suppressed
 /// — the caller is already confident the source works (e.g. Continue Watching
 /// resume) so there's no need to cover the screen while sources resolve.
-Future<void> launchTvPlayback({
+///
+/// Returns how the launch ended (see [PlaybackLaunchOutcome]); the
+/// future still completes only when the player session closes, as
+/// existing callers expect. [onLaunched] fires once at the actual
+/// handoff — native player opening on a resolved source, or the
+/// platform-view player route pushed — so a measuring caller can
+/// settle success then instead of after the session. A launch that
+/// never starts (no sources prompt dismissed, source lookup failed,
+/// episode unavailable, context unmounted) never fires it and
+/// returns `cancelled`/`failed` instead of swallowing the failure.
+Future<PlaybackLaunchOutcome> launchTvPlayback({
   required BuildContext context,
   required SourceId sourceId,
   required List<Episode> episodes,
@@ -115,6 +128,7 @@ Future<void> launchTvPlayback({
   /// play; anything higher is an automatic hop and must NOT reset what we
   /// just learned. See the invalidateWinner guard below.
   int sourceHop = 0,
+  void Function()? onLaunched,
 }) async {
   ErrorReporting.debug(
     '[tv-playback] launchTvPlayback · sourceId=$sourceId '
@@ -137,8 +151,31 @@ Future<void> launchTvPlayback({
     sl<PlaybackResolver>().invalidateWinner(EpisodeUrl(episodes[startIndex].url));
   }
   final mode = playbackContentMode(showUrl: showUrl);
+  var launched = false;
+  void markLaunched() {
+    if (launched) return;
+    launched = true;
+    onLaunched?.call();
+  }
+
+  /// Terminal outcome for a player session that reported [started]:
+  /// a handoff that already fired stays `launched` even if the
+  /// session later errored into the recovery dialog; a session
+  /// that started without an early signal (short session, backend
+  /// with no opening callback) fires [onLaunched] now, at the end.
+  PlaybackLaunchOutcome outcomeFor(bool started) {
+    if (started) markLaunched();
+    return launched
+        ? PlaybackLaunchOutcome.launched
+        : PlaybackLaunchOutcome.failed;
+  }
+
   if (!await ensureTvPlaybackSourcesOrPrompt(context, showUrl: showUrl)) {
-    return;
+    // The install-sources prompt was dismissed without playing;
+    // an unmounted context never even showed it.
+    return context.mounted
+        ? PlaybackLaunchOutcome.cancelled
+        : PlaybackLaunchOutcome.failed;
   }
   if (sourceHop == 0 &&
       startPosition != null &&
@@ -153,7 +190,7 @@ Future<void> launchTvPlayback({
       position: startPosition,
       duration: startDuration ?? Duration.zero,
     );
-    if (!context.mounted) return;
+    if (!context.mounted) return PlaybackLaunchOutcome.failed;
   }
 
   // First hop only — a source retry is the same play, not a new title.
@@ -242,6 +279,7 @@ Future<void> launchTvPlayback({
         loadingArtwork: loadingArtwork ?? listItem?.banner,
         loadingLogo: ImageUrl.fromNullable(startupLogo),
         onOpeningPlayer: dismissLoading,
+        onLaunched: markLaunched,
         category: category,
         availableCategories: availableCategories,
         malId: malId,
@@ -265,7 +303,7 @@ Future<void> launchTvPlayback({
               ),
         );
       }
-      return;
+      return outcomeFor(started);
     }
 
     if (kind == TvPlayerKind.nativeExo) {
@@ -294,6 +332,7 @@ Future<void> launchTvPlayback({
         synopsis: synopsis,
         year: year,
         cast: cast,
+        onLaunched: markLaunched,
       );
       if (!started && context.mounted) {
         dismissLoading?.call();
@@ -307,7 +346,7 @@ Future<void> launchTvPlayback({
                 mode: mode,
               ),
         );
-        return;
+        return outcomeFor(false);
       }
       // A fatal ExoPlayer error (stream resolved, but the player couldn't
       // decode/play it) — offer Try Next Source / Select Source / Close.
@@ -336,7 +375,7 @@ Future<void> launchTvPlayback({
             '[tv-playback] playbackError · auto-hop '
             '${sourceHop + 1}/$kMaxTvSourceHops (code=$errorCode)',
           );
-          await launchTvPlayback(
+          final hopOutcome = await launchTvPlayback(
             context: context,
             sourceId: sourceId,
             episodes: episodes,
@@ -362,8 +401,9 @@ Future<void> launchTvPlayback({
             imdbId: imdbId,
             listItem: listItem,
             sourceHop: sourceHop + 1,
+            onLaunched: markLaunched,
           );
-          return;
+          return launched ? PlaybackLaunchOutcome.launched : hopOutcome;
         }
         if (!isZm && context.mounted) {
           await showTvPlaybackLoadError(
@@ -373,8 +413,11 @@ Future<void> launchTvPlayback({
               mode: mode,
             ),
           );
+          return launched
+              ? PlaybackLaunchOutcome.launched
+              : PlaybackLaunchOutcome.failed;
         } else if (context.mounted) {
-          await _handleTvPlaybackFailure(
+          final handled = await _handleTvPlaybackFailure(
             context,
             errorCode: errorCode,
             showTitle: showTitle ?? showUrl ?? sourceId,
@@ -409,16 +452,28 @@ Future<void> launchTvPlayback({
               // invalidateWinner and forget the dead sources just excluded,
               // so Try Next Source / Select Source got the same one back.
               sourceHop: sourceHop + 1,
+              onLaunched: markLaunched,
             ),
           );
+          // A handoff that already fired stays launched even if the
+          // recovery dialog was then dismissed.
+          return launched ? PlaybackLaunchOutcome.launched : handled;
         }
+        return launched
+            ? PlaybackLaunchOutcome.launched
+            : PlaybackLaunchOutcome.failed;
       }
-      return;
+      return outcomeFor(started);
     }
 
-    if (!context.mounted) return;
+    if (!context.mounted) return PlaybackLaunchOutcome.failed;
 
-    await Navigator.of(context).pushTvPlayer<void>(TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: ((String v) => (trackedResolve)(WebUrl(v))), pollSources: (pollSources == null ? null : ((String v) => (pollSources)(EpisodeUrl(v)))), showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
+    final pushed = Navigator.of(context).pushTvPlayer<void>(TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: ((String v) => (trackedResolve)(WebUrl(v))), pollSources: (pollSources == null ? null : ((String v) => (pollSources)(EpisodeUrl(v)))), showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
+    // The route accepted the handoff; settle launched now, not
+    // when the player route pops at session end.
+    markLaunched();
+    await pushed;
+    return PlaybackLaunchOutcome.launched;
   } on NoSourceMatch catch (e) {
     ErrorReporting.debug('[tv-playback] launchTvPlayback · NoSourceMatch caught · $e');
     if (context.mounted) {
@@ -427,6 +482,7 @@ Future<void> launchTvPlayback({
         failure: classifyPlaybackError(e, mode: mode),
       );
     }
+    return PlaybackLaunchOutcome.failed;
   } on EpisodeNotAvailable catch (e) {
     ErrorReporting.debug(
       '[tv-playback] launchTvPlayback · EpisodeNotAvailable caught · $e',
@@ -437,6 +493,7 @@ Future<void> launchTvPlayback({
         failure: classifyPlaybackError(e, mode: mode),
       );
     }
+    return PlaybackLaunchOutcome.failed;
   } finally {
     dismissLoading?.call();
   }
@@ -479,12 +536,12 @@ Future<void> _seedResumeMark(
 ///  - **Select Source**: opens the TV source picker; the picked source is made
 ///    the preferred one (via SourceMatcher), then playback re-launches.
 ///  - **Close**: just dismisses.
-Future<void> _handleTvPlaybackFailure(
+Future<PlaybackLaunchOutcome> _handleTvPlaybackFailure(
   BuildContext context, {
   required String errorCode,
   required String showTitle,
   required ShowUrl? showUrl,
-  required Future<void> Function() launchAgain,
+  required Future<PlaybackLaunchOutcome> Function() launchAgain,
 }) async {
   final action = await showTvPlaybackErrorDialog(
     context,
@@ -497,42 +554,58 @@ Future<void> _handleTvPlaybackFailure(
       ErrorReporting.debug(
         '[tv-playback] _handleTvPlaybackFailure → relaunch (next source)',
       );
-      await launchAgain();
+      return launchAgain();
     case TvPlaybackErrorAction.selectSource:
-      if (!context.mounted) return;
-      await _pickSourceAndRelaunch(context, showUrl, launchAgain);
+      if (!context.mounted) return PlaybackLaunchOutcome.failed;
+      return _pickSourceAndRelaunch(context, showUrl, launchAgain);
     case TvPlaybackErrorAction.close:
-      break;
+      // The stream never played and the viewer closed the error
+      // dialog: a failed launch, not a dismissed prompt. (The
+      // caller overrides this to `launched` when a handoff had
+      // already fired before the fatal error.)
+      return PlaybackLaunchOutcome.failed;
   }
 }
 
 /// Opens the TV source picker; the picked source becomes the preferred one for
 /// this kind (SourceMatcher), then playback re-launches so the resolver routes
-/// through the user's choice.
-Future<void> _pickSourceAndRelaunch(
+/// through the user's choice. Dismissing the picker without a pick is
+/// `cancelled`; a pick returns the relaunch's own outcome. The dialog
+/// pops before the relaunched session ends, so the outcome is carried
+/// out through a completer instead of returning early.
+Future<PlaybackLaunchOutcome> _pickSourceAndRelaunch(
   BuildContext context,
   ShowUrl? showUrl,
-  Future<void> Function() launchAgain,
+  Future<PlaybackLaunchOutcome> Function() launchAgain,
 ) async {
-  if (!context.mounted) return;
+  if (!context.mounted) return PlaybackLaunchOutcome.failed;
   final currentId = sl.isRegistered<SourceRepository>()
       ? sl<SourceRepository>().sourceId
       : '';
+  var picked = false;
+  final relaunched = Completer<PlaybackLaunchOutcome>();
   await showDialog<void>(
     context: context,
     barrierColor: Colors.black54,
     builder: (ctx) => TvSourcePicker(
       currentId: EntityId(currentId),
       onPick: (id) async {
-        // Make the picked source preferred for this title's kind so the
-        // resolver ranks it first (the failed one is already dead).
-        final c = showUrl != null ? ZmodeIds.parseShow(WebUrl(showUrl)) : null;
-        if (c != null && sl.isRegistered<SourceMatcher>()) {
-          await sl<SourceMatcher>().selectSource(c.kind, SourceId(id));
+        picked = true;
+        try {
+          // Make the picked source preferred for this title's kind so the
+          // resolver ranks it first (the failed one is already dead).
+          final c = showUrl != null ? ZmodeIds.parseShow(WebUrl(showUrl)) : null;
+          if (c != null && sl.isRegistered<SourceMatcher>()) {
+            await sl<SourceMatcher>().selectSource(c.kind, SourceId(id));
+          }
+          if (ctx.mounted) Navigator.of(ctx).pop();
+          relaunched.complete(await launchAgain());
+        } catch (e, stack) {
+          if (!relaunched.isCompleted) relaunched.completeError(e, stack);
         }
-        if (ctx.mounted) Navigator.of(ctx).pop();
-        await launchAgain();
       },
     ),
   );
+  if (!picked) return PlaybackLaunchOutcome.cancelled;
+  return relaunched.future;
 }

@@ -19,6 +19,7 @@ import '../../core/download/smart_download_service.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
+import '../../core/playback/playback_launch_outcome.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/torrent/torrent_download_service.dart';
 import '../../core/playback/watch_history.dart';
@@ -951,7 +952,15 @@ class _DownloadedShowScreenState extends State<_DownloadedShowScreen> {
 ///
 /// Phone plays through [PlayerScreen] (media_kit); TV routes to the same two
 /// ExoPlayer paths streaming already uses, so nothing on TV touches media_kit.
-Future<void> launchDownloadedEpisode(
+///
+/// Returns how the launch ended (see [PlaybackLaunchOutcome]); the
+/// future still completes only when the player session closes, as
+/// existing callers expect. [onLaunched] fires once at the actual
+/// handoff (player route pushed, or the TV launch's own handoff),
+/// so a measuring caller settles success then. A missing file or
+/// an unmounted context never fires it and returns `failed`
+/// instead of swallowing the failure.
+Future<PlaybackLaunchOutcome> launchDownloadedEpisode(
   BuildContext context,
   DownloadRecord record, {
   List<Episode>? episodes,
@@ -960,9 +969,10 @@ Future<void> launchDownloadedEpisode(
   Future<({List<VideoSource> sources, bool done})> Function(EpisodeUrl episodeUrl)?
   pollSources,
   String? playerOverride,
+  void Function()? onLaunched,
 }) async {
   final path = record.filePath;
-  if (path == null) return;
+  if (path == null) return PlaybackLaunchOutcome.failed;
   // A record whose file was removed outside the app must say so — not play.
   // Without this, the player treats the dead file as a dead mirror and
   // hunts online links for a download the viewer asked to play offline.
@@ -971,9 +981,9 @@ Future<void> launchDownloadedEpisode(
     if (context.mounted) {
       showAppToast(context, context.l10n.downloadFileGone);
     }
-    return;
+    return PlaybackLaunchOutcome.failed;
   }
-  if (!context.mounted) return;
+  if (!context.mounted) return PlaybackLaunchOutcome.failed;
   final queue = downloadedEpisodePlaybackQueue(
     record: record,
     episodes: episodes,
@@ -1025,7 +1035,7 @@ Future<void> launchDownloadedEpisode(
   final scrobbleTitle = record.malId != null ? record.showTitle : null;
 
   if (sl<AppMode>().isTv) {
-    await launchTvPlayback(
+    return launchTvPlayback(
       context: context,
       sourceId: record.sourceId,
       episodes: queue.episodes,
@@ -1039,11 +1049,11 @@ Future<void> launchDownloadedEpisode(
       category: record.category,
       malId: record.malId,
       scrobbleTitle: scrobbleTitle,
+      onLaunched: onLaunched,
     );
-    return;
   }
 
-  await Navigator.of(context).pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
+  final pushed = Navigator.of(context).pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
         sourceId: record.sourceId,
         episodes: queue.episodes,
         startIndex: queue.startIndex,
@@ -1063,6 +1073,11 @@ Future<void> launchDownloadedEpisode(
         scrobbleTitle: scrobbleTitle,
         playerOverride: playerOverride,
       )));
+  // The route accepted the handoff; launched settles now, not
+  // when the player route pops at session end.
+  onLaunched?.call();
+  await pushed;
+  return PlaybackLaunchOutcome.launched;
 }
 
 class DownloadTile extends StatelessWidget {

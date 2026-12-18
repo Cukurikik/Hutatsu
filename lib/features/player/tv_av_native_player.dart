@@ -37,6 +37,7 @@ class TvAvNativePlayer {
     ImageUrl? loadingArtwork,
     ImageUrl? loadingLogo,
     void Function()? onOpeningPlayer,
+    void Function()? onLaunched,
     String category = 'sub',
     List<String> availableCategories = const [],
     MalId? malId,
@@ -44,5 +45,5 @@ class TvAvNativePlayer {
     TmdbId? tmdbId,
     bool tmdbIsTv = false,
     ImdbId? imdbId,
-  }) => tvAvNativePlay(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: resolveSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, loadingArtwork: loadingArtwork, loadingLogo: loadingLogo, onOpeningPlayer: onOpeningPlayer, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId);
+  }) => tvAvNativePlay(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: resolveSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, loadingArtwork: loadingArtwork, loadingLogo: loadingLogo, onOpeningPlayer: onOpeningPlayer, onLaunched: onLaunched, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId);
 }

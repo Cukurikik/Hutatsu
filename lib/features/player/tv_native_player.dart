@@ -64,7 +64,8 @@ class TvNativePlayer {
     String? synopsis,
     String? year,
     List<String> cast = const [],
-  }) => tvNativePlay(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: resolveSources, pollSources: pollSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, loadingArtwork: loadingArtwork, loadingLogo: loadingLogo, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId, synopsis: synopsis, year: year, cast: cast);
+    void Function()? onLaunched,
+  }) => tvNativePlay(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: resolveSources, pollSources: pollSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, loadingArtwork: loadingArtwork, loadingLogo: loadingLogo, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId, synopsis: synopsis, year: year, cast: cast, onLaunched: onLaunched);
   /// Test hook for native→Dart calls (the channel handler is private).
   @visibleForTesting
   static Future<dynamic> debugHandleNativeCall(MethodCall call) => tvNativeDebugHandleNativeCall(call);
