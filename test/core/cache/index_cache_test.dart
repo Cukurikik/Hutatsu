@@ -788,4 +788,42 @@ void main() {
       expect(error.toString(), isNot(contains('example.com')));
     });
   });
+  group('profile purge', () {
+    test('purgeAll drops bodies/cooldowns, keeps meta, refetches',
+        () async {
+      final fetcher = _FakeFetcher(
+        (u, h, call) async => _ok('["v$call"]', etag: '"v$call"'),
+      );
+      final cache = await makeCache(fetcher);
+      await cache.getOrFetch(ecosystem: 'test', url: url, ttl: ttl);
+      await cache.putMeta('dex-deferred', {'seen': ['x']});
+      await cache.recordHostRateLimited('example.com');
+      expect(cache.peekFetchedAt('test', url), isNotNull);
+      expect(cache.hostCooldownUntil('example.com'), isNotNull);
+
+      await cache.purgeAll();
+
+      expect(cache.peekFetchedAt('test', url), isNull);
+      expect(cache.hostCooldownUntil('example.com'), isNull);
+      expect(cache.getMeta('dex-deferred'), isNotNull);
+      final again =
+          await cache.getOrFetch(ecosystem: 'test', url: url, ttl: ttl);
+      expect(again.freshness, IndexCacheFreshness.fetched);
+      expect(fetcher.requests, hasLength(2));
+    });
+
+    test('fetch in flight across purge neither serves nor stores',
+        () async {
+      final hold = Completer<IndexFetchResponse>();
+      final fetcher = _FakeFetcher((u, h, call) => hold.future);
+      final cache = await makeCache(fetcher);
+      final pending =
+          cache.getOrFetch(ecosystem: 'test', url: url, ttl: ttl);
+      await Future<void>.delayed(Duration.zero);
+      await cache.purgeAll();
+      hold.complete(_ok('["adult"]'));
+      await expectLater(pending, throwsA(isA<IndexCacheException>()));
+      expect(cache.peekFetchedAt('test', url), isNull);
+    });
+  });
 }

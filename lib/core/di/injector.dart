@@ -33,6 +33,9 @@ import '../mangayomi/mangayomi_manager.dart';
 import '../announce/announcement_service.dart';
 import '../cache/app_image_cache.dart';
 import '../cache/index_cache.dart';
+import '../cache/media_cache.dart';
+import '../cache/profile_cache_purge.dart';
+import '../hutatsu_plugin/hutatsu_plugin_index_cache.dart';
 import '../platform/apple_tv.dart';
 import '../platform/app_paths.dart';
 import '../playback/category_store.dart';
@@ -523,6 +526,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<SmartCollectionStore>()) {
           await sl<SmartCollectionStore>().forgetProfile(id);
         }
+        // Deleting a non-active profile bumps no context, but
+        // its remembered rows/previews must not linger.
+        unawaited(
+          ProfileCachePurge.shared.purge(
+            ProfileCachePurgeReason.identityTransition,
+          ),
+        );
       },
       deleteAvatar: (url) async {
         final token =
@@ -699,6 +709,16 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<TitlePrefsStore>(TitlePrefsStore());
   await DetailRestorationStore.init();
   await HomeCache.init();
+  // Remembered Home rows are partitioned by profile scope:
+  // unloaded identity or incognito reads/writes nothing, and
+  // Kids rows never mix with the adult profile's (the scope
+  // carries the Kids flag, so a policy flip re-partitions).
+  HomeCache.setScopeProvider(() {
+    final store = sl<ViewerProfileStore>();
+    if (!store.isLoadedForCurrentUser || IncognitoMode.on) return null;
+    return '${store.ownerKey}:${store.dataProfileId}:'
+        '${store.activeProfile.isKids}';
+  });
   await PlaybackPrefs.init();
   await CustomPosterPrefs.init();
   // One-time: Android phones default to the native ExoPlayer player. Absent
@@ -2267,6 +2287,69 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           .onDownloadsChanged(sl<DownloadManager>().all);
     }());
   });
+
+  // Profile-cache purge: caches that are not partitioned per
+  // profile (images, extension index bodies, the managed
+  // index) plus the partitioned remembered rows/previews are
+  // purged on every profile switch, logout/account transition,
+  // Kids policy flip and incognito entry/exit. The gate blocks
+  // partitioned reads synchronously at the switch; a failed
+  // purge stays blocked and is logged, never claimed clean.
+  ProfileCachePurge.shared.configure({
+    'home': HomeCache.purgeAll,
+    'stremioHome': () async {
+      if (sl.isRegistered<StremioHomeCache>()) {
+        await sl<StremioHomeCache>().purgeAll();
+      }
+    },
+    'index': IndexCache.shared.purgeAll,
+    // Same on-disk cache the hub fetcher uses; its write
+    // serialisation is per-path static, so this purge cannot
+    // be overtaken by an in-flight hub write.
+    'managedIndex': () =>
+        HutatsuPluginIndexDeviceCache.production().purge(),
+    'images': MediaCache.purgeImagesStrict,
+  });
+  void purgeProfileCaches(ProfileCachePurgeReason reason) {
+    unawaited(
+      ProfileCachePurge.shared.purge(reason).then((result) {
+        if (!result.clean) {
+          ErrorReporting.debug(
+            'profile cache purge incomplete: '
+            '${result.failures.join(',')}',
+            context: 'privacy',
+          );
+        }
+      }),
+    );
+  }
+
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    purgeProfileCaches(ProfileCachePurgeReason.profileSwitch);
+  });
+  IncognitoMode.notifier.addListener(() {
+    purgeProfileCaches(
+      IncognitoMode.on
+          ? ProfileCachePurgeReason.kidsOrIncognito
+          : ProfileCachePurgeReason.incognitoExit,
+    );
+  });
+  // Cold start straight into Kids/incognito: the first load
+  // bumps no contextRevision, so purge the previous session's
+  // unpartitioned caches once identity first lands gated.
+  var firstIdentityChecked = false;
+  sl<ViewerProfileStore>().identityRevision.addListener(() {
+    if (firstIdentityChecked) return;
+    final store = sl<ViewerProfileStore>();
+    if (!store.isLoadedForCurrentUser) return;
+    firstIdentityChecked = true;
+    if (store.activeProfile.isKids || IncognitoMode.on) {
+      purgeProfileCaches(ProfileCachePurgeReason.kidsOrIncognito);
+    }
+  });
+  if (IncognitoMode.on) {
+    purgeProfileCaches(ProfileCachePurgeReason.kidsOrIncognito);
+  }
 
   // Offline manga/novel chapters. Foreground-only, so no service to start —
   // just the index plus the fetch queue. Anything a kill interrupted last run

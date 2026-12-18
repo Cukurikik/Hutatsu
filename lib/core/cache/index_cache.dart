@@ -246,6 +246,11 @@ class IndexCache {
   final Duration negativeTtl;
   final int maxConcurrent;
 
+  /// Bumped by [purgeAll]: a fetch that started under the
+  /// previous profile must neither store its body nor serve a
+  /// stale one after the purge lands.
+  int _purgeGeneration = 0;
+
   final SingleFlight<String, IndexCacheResult> _flights = SingleFlight();
   final Map<String, SerialQueue> _hostQueues = {};
   final Map<String, IndexCacheFreshness> _repoStatus = {};
@@ -297,8 +302,9 @@ class IndexCache {
     }
   }
 
-  Future<void> _write(String key, _Entry entry) async {
+  Future<void> _write(String key, _Entry entry, {int? generation}) async {
     if (!isOpen) return;
+    if (generation != null && generation != _purgeGeneration) return;
     await _box.put(key, {
       'v': 1,
       if (entry.bytes != null) 'body': base64Encode(entry.bytes!),
@@ -441,6 +447,26 @@ class IndexCache {
     await _box.delete(_entryKey(ecosystem, url));
   }
 
+  /// Profile-transition purge: drops every stored index body
+  /// and host cooldown (an adult profile's repo indexes must
+  /// not be served to Kids/incognito or the next account) and
+  /// invalidates in-flight fetches via the purge generation.
+  /// Device-local meta (`m:` keys, deferred-update
+  /// fingerprints) is not profile data and stays. Throws on
+  /// failure so the purge coordinator never claims clean. An
+  /// unopened box holds nothing readable in this process; the
+  /// injector opens it before any manager reads it.
+  Future<void> purgeAll() async {
+    _purgeGeneration++;
+    _repoStatus.clear();
+    if (!isOpen) return;
+    for (final key in _box.keys.toList()) {
+      if (key is String && (key.startsWith('i:') || key.startsWith('cd:'))) {
+        await _box.delete(key);
+      }
+    }
+  }
+
   /// Small device-local metadata beside the cache (deferred
   /// DEX-update fingerprints). Keys are hashed like entry keys;
   /// values must never contain a URL or token.
@@ -478,6 +504,7 @@ class IndexCache {
     int? maxBodyBytes,
   }) {
     final key = _entryKey(ecosystem, url);
+    final generation = _purgeGeneration;
     final now = _clock.now();
     final entry = _read(key);
     if (entry != null && !force && _isFresh(entry, ttl, now)) {
@@ -490,7 +517,7 @@ class IndexCache {
       );
     }
     return _flights.run(
-      key,
+      '$key#$generation',
       () => _fetchAndStore(
         key: key,
         url: url,
@@ -499,6 +526,7 @@ class IndexCache {
         validate: validate,
         fetcher: fetcher ?? _fetcher ?? dioIndexFetcher(),
         cap: maxBodyBytes ?? this.maxBodyBytes,
+        generation: generation,
       ),
     );
   }
@@ -511,7 +539,12 @@ class IndexCache {
     required bool Function(List<int> bytes)? validate,
     required IndexFetcher fetcher,
     required int cap,
+    required int generation,
   }) async {
+    // A purge landed while this fetch was queued: nothing
+    // stored may be served or revalidated under the new
+    // profile context.
+    _throwIfPurged(generation);
     var entry = _read(key);
     var now = _clock.now();
     if (entry != null && !force && _isFresh(entry, ttl, now)) {
@@ -548,10 +581,12 @@ class IndexCache {
     try {
       response = await _gated(url.host, () => fetcher(url, headers));
     } catch (e) {
-      await _recordFailure(key, entry);
+      await _recordFailure(key, entry, generation: generation);
+      _throwIfPurged(generation);
       if (entry != null && entry.hasBody) return _stale(entry);
       rethrow;
     }
+    _throwIfPurged(generation);
 
     if (response.status == 304) {
       if (entry != null && entry.hasBody) {
@@ -563,7 +598,7 @@ class IndexCache {
               response.header('last-modified') ?? entry.lastModified,
           fetchedAtMs: now.millisecondsSinceEpoch,
         );
-        await _write(key, updated);
+        await _write(key, updated, generation: generation);
         return IndexCacheResult(
           bytes: entry.bytes!,
           freshness: IndexCacheFreshness.revalidated,
@@ -575,11 +610,11 @@ class IndexCache {
       try {
         response = await _gated(url.host, () => fetcher(url, const {}));
       } catch (e) {
-        await _recordFailure(key, entry);
+        await _recordFailure(key, entry, generation: generation);
         rethrow;
       }
       if (response.status == 304) {
-        await _recordFailure(key, entry);
+        await _recordFailure(key, entry, generation: generation);
         throw const IndexCacheException(
           'The host answered 304 with no cached index.',
           status: 304,
@@ -593,7 +628,7 @@ class IndexCache {
         url.host,
         retryAfter: parseRetryAfter(response.header('retry-after')),
       );
-      await _recordFailure(key, entry);
+      await _recordFailure(key, entry, generation: generation);
       if (entry != null && entry.hasBody) {
         return _stale(entry, errorStatus: 429);
       }
@@ -604,7 +639,7 @@ class IndexCache {
     }
 
     if (response.status < 200 || response.status >= 300) {
-      await _recordFailure(key, entry);
+      await _recordFailure(key, entry, generation: generation);
       if (entry != null && entry.hasBody) {
         return _stale(entry, errorStatus: response.status);
       }
@@ -615,7 +650,7 @@ class IndexCache {
     }
 
     if (response.bytes.length > cap || response.bytes.isEmpty) {
-      await _recordFailure(key, entry);
+      await _recordFailure(key, entry, generation: generation);
       if (entry != null && entry.hasBody) return _stale(entry);
       throw IndexCacheException(
         response.bytes.isEmpty
@@ -634,7 +669,7 @@ class IndexCache {
         validationError = e;
       }
       if (!accepted) {
-        await _recordFailure(key, entry);
+        await _recordFailure(key, entry, generation: generation);
         if (entry != null && entry.hasBody) return _stale(entry);
         if (validationError != null) throw validationError;
         throw const IndexCacheException('The index was not usable.');
@@ -650,7 +685,8 @@ class IndexCache {
       lastModified: redirected ? null : response.header('last-modified'),
       fetchedAtMs: now.millisecondsSinceEpoch,
     );
-    await _write(key, stored);
+    _throwIfPurged(generation);
+    await _write(key, stored, generation: generation);
     return IndexCacheResult(
       bytes: response.bytes,
       freshness: IndexCacheFreshness.fetched,
@@ -666,7 +702,11 @@ class IndexCache {
         errorStatus: errorStatus,
       );
 
-  Future<void> _recordFailure(String key, _Entry? entry) async {
+  Future<void> _recordFailure(
+    String key,
+    _Entry? entry, {
+    int? generation,
+  }) async {
     final nowMs = _clock.now().millisecondsSinceEpoch;
     await _write(
       key,
@@ -677,7 +717,19 @@ class IndexCache {
         fetchedAtMs: entry?.fetchedAtMs ?? 0,
         failedAtMs: nowMs,
       ),
+      generation: generation,
     );
+  }
+
+  /// After a purge, an in-flight fetch may neither serve the
+  /// previous profile's stale body nor store/serve its own
+  /// result under the new profile.
+  void _throwIfPurged(int generation) {
+    if (generation != _purgeGeneration) {
+      throw const IndexCacheException(
+        'The profile changed while the index was loading.',
+      );
+    }
   }
 
   /// Global concurrency cap + strict per-host serialisation.

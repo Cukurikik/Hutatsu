@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../platform/apple_tv.dart';
 import 'app_image_cache.dart';
 import '../../features/detail/detail_image_pipeline.dart';
 import 'package:flutter/painting.dart';
@@ -55,6 +56,38 @@ class MediaCache {
         } catch (_) {}
       }
     } catch (_) {}
+  }
+
+  /// Profile-transition purge of the image caches only (disk
+  /// managers + in-memory), without wiping the whole temp dir
+  /// the way the Settings action does. Every manager is
+  /// attempted; failures are collected and thrown so the purge
+  /// coordinator stays blocked instead of claiming the previous
+  /// profile's art is gone when it may not be.
+  static Future<void> purgeImagesStrict() async {
+    final failures = <String>[];
+    Future<void> step(String name, Future<void> Function() work) async {
+      try {
+        await work();
+      } catch (_) {
+        failures.add(name);
+      }
+    }
+
+    await step('appImage', () => AppImageCache.manager.emptyCache());
+    if (!isAppleTv) {
+      await step('defaultImage', () => DefaultCacheManager().emptyCache());
+    }
+    await step('detailImage', DetailImageCache.clear);
+    try {
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+    } catch (_) {
+      failures.add('memoryImage');
+    }
+    if (failures.isNotEmpty) {
+      throw StateError('image cache purge failed: ${failures.join(',')}');
+    }
   }
 
   static Future<int> _dirSize(Directory dir) async {

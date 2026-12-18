@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import '../../core/cache/profile_cache_purge.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_gate.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_cache.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_fetch.dart';
@@ -63,6 +64,16 @@ class HutatsuPluginIndexHub {
   /// menolak sebelum cache/jaringan disentuh bila profil
   /// belum termuat, Kids, atau incognito.
   Future<HutatsuPluginIndexFetchResult> load() {
+    // A profile-transition purge is pending or failed: the
+    // cached index may still be the previous profile's, so
+    // fail closed without touching cache or network.
+    if (!ProfileCachePurge.shared.gate.readsAllowed) {
+      return Future.value(
+        const HutatsuPluginIndexFetchResult(
+          status: HutatsuPluginIndexFetchStatus.gateBlocked,
+        ),
+      );
+    }
     return _fetcher.fetch(context());
   }
 
