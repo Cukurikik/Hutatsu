@@ -173,6 +173,36 @@ void main() {
       expect(count, 2);
     });
 
+    test('counts the shortClassName form the plugin really returns',
+        () async {
+      // home_widget 0.11.0 Android reports
+      // ComponentName.shortClassName: '.ContinueWidgetWide' for a
+      // provider in the application package. Counting only the
+      // fully qualified name showed zero on real devices.
+      final count = await service(
+        widgets: [
+          HomeWidgetInfo(androidClassName: '.ContinueWidgetWide'),
+          HomeWidgetInfo(androidClassName: '.ContinueWidgetSmall'),
+          HomeWidgetInfo(androidClassName: '.ContinueWidgetWide'),
+        ],
+      ).installedContinueCount();
+      expect(count, 3);
+    });
+
+    test('lookalike class names never count', () async {
+      final count = await service(
+        widgets: [
+          HomeWidgetInfo(
+            androidClassName: 'com.other.app.ContinueWidgetWide',
+          ),
+          HomeWidgetInfo(androidClassName: '.ContinueWidgetWideEvil'),
+          HomeWidgetInfo(androidClassName: 'ContinueWidgetWide'),
+          HomeWidgetInfo(androidClassName: '.OtherWidget'),
+        ],
+      ).installedContinueCount();
+      expect(count, 0);
+    });
+
     test('counts the iOS Continue kind, ignores others', () async {
       final count = await service(
         platform: const PlatformInfo.ios(),
