@@ -19,13 +19,14 @@ void main() {
     String? profileId,
     bool isAdult = false,
     String title = 'Judul Hebat',
+    String itemUrl = 'https://example.com/show1',
     int tab = 1,
     int? updatedAtMs,
   }) => DetailHandoff(
     profileId: profileId,
     sourceId: 'src1',
     itemId: 'show1',
-    itemUrl: 'https://example.com/show1',
+    itemUrl: itemUrl,
     title: title,
     type: 'anime',
     isAdult: isAdult,
@@ -305,7 +306,8 @@ void main() {
     expect(await tablet.service.fetchOffer(), isA<DetailHandoffAvailable>());
   });
 
-  test('stale and future handoffs are not offered', () async {
+  test('stale and far-future handoffs are not offered; small '
+      'clock skew is tolerated', () async {
     final phone = device('dev-phone');
     final tv = device('dev-tv');
     await phone.service.publish(
@@ -317,12 +319,44 @@ void main() {
     await phone.engine.syncNow();
     expect(await tv.service.fetchOffer(), isA<DetailHandoffNone>());
 
+    // Publishing clock a minute ahead: still a current offer.
     server = FakeSyncServer();
     final phone2 = device('dev-phone');
     final tv2 = device('dev-tv');
     await phone2.service.publish(handoff(updatedAtMs: nowMs + 60000));
     await phone2.engine.syncNow();
-    expect(await tv2.service.fetchOffer(), isA<DetailHandoffNone>());
+    expect(await tv2.service.fetchOffer(), isA<DetailHandoffAvailable>());
+
+    // Beyond the skew tolerance it is not offered.
+    server = FakeSyncServer();
+    final phone3 = device('dev-phone');
+    final tv3 = device('dev-tv');
+    await phone3.service.publish(
+      handoff(
+        updatedAtMs:
+            nowMs + kDetailHandoffClockSkew.inMilliseconds + 60000,
+      ),
+    );
+    await phone3.engine.syncNow();
+    expect(await tv3.service.fetchOffer(), isA<DetailHandoffNone>());
+  });
+
+  test('publish refuses signed and stream item URLs', () async {
+    final phone = device('dev-phone');
+    for (final badUrl in [
+      'https://example.com/show1?X-Amz-Signature=abc',
+      'https://example.com/show1?session_id=abc',
+      'https://example.com/stream.m3u8',
+      'https://example.com/manifest.mpd',
+    ]) {
+      expect(
+        await phone.service.publish(handoff(itemUrl: badUrl)),
+        isFalse,
+        reason: badUrl,
+      );
+    }
+    await phone.engine.syncNow();
+    expect(server.items, isEmpty);
   });
 
   test('category readers never see handoff rows', () async {
@@ -348,6 +382,55 @@ void main() {
       {...base, '_kind': 'category'},
     ]) {
       expect(DetailHandoff.fromPayload(bad), isNull, reason: '$bad');
+    }
+    // Signed/session/stream spellings an exact-match key list
+    // used to let through (independent-review probe).
+    for (final badUrl in [
+      'https://example.com/show1?X-Amz-Signature=abc',
+      'https://example.com/show1?X-Amz-Credential=abc',
+      'https://example.com/show1?x-goog-signature=abc',
+      'https://example.com/show1?session_id=abc',
+      'https://example.com/show1?sessionId=abc',
+      'https://example.com/show1?PHPSESSID=abc',
+      'https://example.com/show1?access-token=abc',
+      'https://example.com/show1?accessToken=abc',
+      'https://example.com/show1?jwt=abc',
+      'https://example.com/show1?Policy=abc',
+      'https://example.com/show1?Key-Pair-Id=abc',
+      'https://example.com/show1?hdnts=exp=1~hmac=abc',
+      'https://example.com/show1?hdntl=exp=1~hmac=abc',
+      'https://example.com/show1?hdnea=exp=1~hmac=abc',
+      'https://example.com/show1?refresh_token=abc',
+      'https://example.com/show1?client_secret=abc',
+      'https://example.com/show1?api-key=abc',
+      'https://example.com/show1?oauth_signature=abc',
+      'https://example.com/show1?page=2;session_id=abc',
+      // Plain stream addresses, no query needed.
+      'https://example.com/stream.m3u8',
+      'https://example.com/live/master.M3U8',
+      'https://example.com/dash/manifest.mpd',
+      'https://example.com/live/master.m3u8?quality=hd',
+      'https://example.com/dash/manifest.mpd/segment1',
+      'https://example.com/stream%2Em3u8',
+      'https://example.com/stream%252Em3u8',
+      'https://example.com/stream.m3u8;jsessionid=abc',
+      'https://example.com/watch?file=stream.m3u8',
+      'https://example.com/watch?next=/dash/manifest.mpd',
+    ]) {
+      expect(isSafeHandoffItemUrl(badUrl), isFalse, reason: badUrl);
+      expect(
+        DetailHandoff.fromPayload({...base, 'item_url': badUrl}),
+        isNull,
+        reason: badUrl,
+      );
+    }
+    // Ordinary Detail parameters are not credentials.
+    for (final goodUrl in [
+      'https://example.com/show1?page=2&season=2',
+      'https://example.com/show1?author=someone',
+      'https://example.com/anime/m3u8-explained',
+    ]) {
+      expect(isSafeHandoffItemUrl(goodUrl), isTrue, reason: goodUrl);
     }
     // Catalogue identity URLs (zm://) are the majority of titles.
     expect(

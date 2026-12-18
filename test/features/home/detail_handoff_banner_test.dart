@@ -13,7 +13,10 @@ void main() {
   late FakeSyncServer server;
   final nowMs = DateTime.now().millisecondsSinceEpoch;
 
-  DetailHandoffService serviceFor(String deviceId) {
+  DetailHandoffService serviceFor(
+    String deviceId, {
+    DetailHandoffGate Function()? gate,
+  }) {
     var counter = 0;
     final engine = SyncEngine(
       transport: server,
@@ -31,13 +34,15 @@ void main() {
     );
     return DetailHandoffService(
       engine: engine,
-      gate: () => const DetailHandoffGate(
-        profileId: null,
-        identityLoaded: true,
-        isKids: false,
-        incognito: false,
-        isGuest: false,
-      ),
+      gate:
+          gate ??
+          () => const DetailHandoffGate(
+            profileId: null,
+            identityLoaded: true,
+            isKids: false,
+            incognito: false,
+            isGuest: false,
+          ),
       deviceId: () async => deviceId,
       dismissals: MemoryDetailHandoffDismissals(),
     );
@@ -94,6 +99,42 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byIcon(Icons.devices_other_outlined), findsNothing);
+  });
+
+  testWidgets('Open re-gates: a gate closed since render never '
+      'navigates', (tester) async {
+    var gate = const DetailHandoffGate(
+      profileId: null,
+      identityLoaded: true,
+      isKids: false,
+      incognito: false,
+      isGuest: false,
+    );
+    final phone = serviceFor('dev-phone');
+    await phone.publish(sample());
+    await tester.pumpWidget(
+      app(serviceFor('dev-tv', gate: () => gate)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Judul Hebat'), findsOneWidget);
+    expect(find.text('Open'), findsOneWidget);
+
+    // Gate closes without any banner listener firing (the
+    // service gate is the only thing that changed): tapping
+    // Open must hide the stale offer, not navigate.
+    gate = const DetailHandoffGate(
+      profileId: null,
+      identityLoaded: true,
+      isKids: true,
+      incognito: false,
+      isGuest: false,
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Judul Hebat'), findsNothing);
+    expect(find.text('Open'), findsNothing);
   });
 
   testWidgets('TV offer actions are D-pad focusable', (tester) async {

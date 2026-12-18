@@ -33,6 +33,12 @@ const String kDetailHandoffCollection = 'categories';
 /// still refresh it).
 const Duration kDetailHandoffMaxAge = Duration(days: 7);
 
+/// Small tolerance for a publishing device whose clock runs
+/// slightly ahead of the receiving device: a handoff stamped a
+/// few minutes in the future is still a current position, not
+/// a forged one. Beyond this it is not offered.
+const Duration kDetailHandoffClockSkew = Duration(minutes: 5);
+
 enum DetailHandoffOrigin { phone, tv }
 
 class DetailHandoff {
@@ -191,9 +197,10 @@ bool _hasBidiOrControl(String s) {
 }
 
 /// Detail-page identity URLs only: http(s) source pages and the
-/// catalogue id schemes. Userinfo, fragments and credential-like
-/// query keys are refused so a handoff can never smuggle a token
-/// or a signed stream address to the other device.
+/// catalogue id schemes. Userinfo, fragments, stream playlist /
+/// manifest addresses and credential-like query keys are refused
+/// so a handoff can never smuggle a token or a signed (or plain)
+/// stream address to the other device.
 bool isSafeHandoffItemUrl(String url) {
   if (url.isEmpty || url.length > 2048 || url.trim() != url) return false;
   if (_hasBidiOrControl(url)) return false;
@@ -205,23 +212,104 @@ bool isSafeHandoffItemUrl(String url) {
   if ((uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isEmpty) {
     return false;
   }
-  const credentialKeys = {
-    'token',
-    'access_token',
-    'api_key',
-    'apikey',
-    'key',
-    'password',
-    'secret',
-    'auth',
-    'signature',
-    'sig',
-    'expires',
-  };
+  // A playlist/manifest is a stream address, never a Detail
+  // identity — refused even bare, with no query at all, and
+  // also when hidden in a query value or behind ';' path
+  // parameters / repeated percent-encoding.
+  final streamExt = RegExp(r'\.(m3u8|mpd)(?![a-z0-9])');
+  if (streamExt.hasMatch(_decodedLower(uri.path))) return false;
+  for (final value in uri.queryParameters.values) {
+    if (streamExt.hasMatch(_decodedLower(value))) return false;
+  }
   for (final k in uri.queryParameters.keys) {
-    if (credentialKeys.contains(k.toLowerCase())) return false;
+    if (_isCredentialQueryKey(k)) return false;
+  }
+  // Uri does not split ';'-separated parameters; a credential
+  // key hiding behind one is still a credential key.
+  if (uri.query.contains(';')) {
+    for (final part in uri.query.split(';')) {
+      if (_isCredentialQueryKey(part.split('=').first)) return false;
+    }
   }
   return true;
+}
+
+/// Credential/signed-URL query keys, matched on a compacted key
+/// (lowercase, separators stripped) so spelling variants —
+/// `access-token`, `accessToken`, `X-Amz-Signature`,
+/// `session_id` — cannot slip past an exact-match list.
+/// Fragments are chosen so ordinary Detail parameters such as
+/// `author` or `season` stay allowed.
+/// Lowercase with bounded repeated percent-decoding, so a
+/// double-encoded spelling cannot hide from the checks above.
+String _decodedLower(String raw) {
+  var value = raw.toLowerCase();
+  for (var i = 0; i < 3 && value.contains('%'); i++) {
+    try {
+      final decoded = Uri.decodeComponent(value);
+      if (decoded == value) break;
+      value = decoded.toLowerCase();
+    } on ArgumentError {
+      break;
+    }
+  }
+  return value;
+}
+
+bool _isCredentialQueryKey(String rawKey) {
+  final key = _decodedLower(rawKey);
+  final compact = key.replaceAll(RegExp(r'[^a-z0-9]'), '');
+  if (compact.isEmpty) return false;
+  const exactKeys = {
+    'auth',
+    'authcode',
+    'authkey',
+    'authorization',
+    'bearer',
+    'cookie',
+    'csrf',
+    'expires',
+    'expiry',
+    'googleaccessid',
+    'hash',
+    'jwt',
+    'key',
+    'keypairid',
+    'policy',
+    'privatekey',
+    'pwd',
+    'seckey',
+    'sid',
+    'sig',
+    'signed',
+    'signingkey',
+    'xsrf',
+  };
+  if (exactKeys.contains(compact)) return true;
+  // Signed-URL parameter families: every X-Amz-* / X-Goog-*
+  // parameter only appears on a presigned address.
+  if (compact.startsWith('xamz') || compact.startsWith('xgoog')) {
+    return true;
+  }
+  if (compact.startsWith('jwt') ||
+      compact.startsWith('policy') ||
+      compact.startsWith('hdn')) {
+    return true;
+  }
+  const fragments = [
+    'accesskey',
+    'apikey',
+    'credential',
+    'oauth',
+    'passwd',
+    'password',
+    'secret',
+    'session',
+    'sessid',
+    'signature',
+    'token',
+  ];
+  return fragments.any(compact.contains);
 }
 
 String detailHandoffItemId(String? profileId) =>
@@ -423,7 +511,8 @@ class DetailHandoffService {
         return const DetailHandoffNone();
       }
       final ageMs = _now().millisecondsSinceEpoch - handoff.updatedAtMs;
-      if (ageMs < 0 || ageMs > kDetailHandoffMaxAge.inMilliseconds) {
+      if (ageMs < -kDetailHandoffClockSkew.inMilliseconds ||
+          ageMs > kDetailHandoffMaxAge.inMilliseconds) {
         return const DetailHandoffNone();
       }
       if (await _dismissals.isDismissed(handoff)) {
@@ -436,6 +525,11 @@ class DetailHandoffService {
 
   Future<void> dismiss(DetailHandoff handoff) =>
       _dismissals.dismiss(handoff);
+
+  /// Re-gate at the moment the viewer taps Open: the gate may
+  /// have closed (Kids, incognito, guest, profile switch) since
+  /// the offer rendered, and a stale banner must never navigate.
+  bool allowsNow(DetailHandoff handoff) => _gate().allows(handoff);
 
   /// Explicit conflict resolution, re-gated: keep this device's
   /// side (re-queued over the server version by the engine) or

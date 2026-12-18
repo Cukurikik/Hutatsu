@@ -87,6 +87,15 @@ class _DetailHandoffBannerState extends State<DetailHandoffBanner>
   }
 
   void _open(DetailHandoff handoff) {
+    final service = _service;
+    if (service == null || !service.allowsNow(handoff)) {
+      // Gate closed since the offer rendered: hide it and
+      // re-fetch under the current gate instead of navigating
+      // on a stale offer.
+      if (mounted) setState(() => _offer = const DetailHandoffNone());
+      unawaited(_fetch());
+      return;
+    }
     unawaited(
       Navigator.of(context).pushDetail<void>(
         DetailRouteArgs(
