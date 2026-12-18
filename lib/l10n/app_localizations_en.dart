@@ -7917,6 +7917,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get managedExtTitle => 'Managed extensions';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count extension sources';
+  }
+
+  @override
   String get managedExtBlocked =>
       'Extensions are not available for this profile.';
 

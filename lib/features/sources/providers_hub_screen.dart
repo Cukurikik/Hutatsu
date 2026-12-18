@@ -957,7 +957,11 @@ class _HubTvViewState extends State<_HubTvView> {
                     row(
                       icon: Icons.extension_rounded,
                       title: context.l10n.managedExtTitle,
-                      subtitle: context.l10n.managedExtNotPublished,
+                      subtitle: managedExtensionsTvHubSubtitle(
+                        context.l10n,
+                        managedExtensionsTvGate(),
+                        managedExtensionsTvCatalogSnapshot(),
+                      ),
                       onTap: () => _openRoute(
                         (nav) => nav.push<void>(
                           managedExtensionsTvRoute(),

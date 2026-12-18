@@ -3510,6 +3510,7 @@
 	"pluginExecutorOperationDetail": "Ayrıntı",
 	"pluginExecutorOperationEpisodes": "Bölümler",
 	"managedExtTitle": "Yönetilen uzantılar",
+	"managedExtHubCount": "{count} uzantı kaynağı",
 	"managedExtBlocked": "Uzantılar bu profil için kullanılamıyor.",
 	"managedExtOffline": "Çevrimdışı: bilinen son katalog gösteriliyor. Yeni kurulumlar duraklatıldı.",
 	"managedExtNotPublished": "Yönetilen uzantı dizini henüz yayımlanmadı.",

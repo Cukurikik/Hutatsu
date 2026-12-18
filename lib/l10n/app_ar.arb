@@ -3511,6 +3511,7 @@
 	"pluginExecutorOperationDetail": "التفاصيل",
 	"pluginExecutorOperationEpisodes": "الحلقات",
 	"managedExtTitle": "الامتدادات المُدارة",
+	"managedExtHubCount": "{count} مصدر إضافة",
 	"managedExtBlocked": "الامتدادات غير متاحة لهذا الملف الشخصي.",
 	"managedExtOffline": "غير متصل: يعرض آخر كتالوج معروف. التثبيتات الجديدة متوقفة.",
 	"managedExtNotPublished": "فهرس الامتدادات المُدارة لم يُنشر بعد.",

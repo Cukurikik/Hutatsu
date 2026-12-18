@@ -87,6 +87,7 @@ class ManagedExtensionDetailTvScreen extends StatelessWidget {
     this.gate = const ManagedExtensionsTvGate(),
     this.gateReader,
     this.permissions,
+    this.indexState = ManagedExtensionsTvIndexState.ready,
     this.onInstallCommunity,
     this.onToggleEnabled,
   });
@@ -103,6 +104,12 @@ class ManagedExtensionDetailTvScreen extends StatelessWidget {
   /// dan pemasangan komunitas diblokir. Set kosong
   /// berarti host menyatakan tanpa izin.
   final Set<HutatsuPluginCapability>? permissions;
+
+  /// Keadaan index katalog. Offline/belum terbit
+  /// memblokir pasang/perbarui/coba lagi (pemasangan
+  /// baru dijeda); toggle lokal enable/disable tetap
+  /// mengikuti aturan izin.
+  final ManagedExtensionsTvIndexState indexState;
 
   final void Function(HutatsuPluginExtCatalogPlanSource source)?
       onInstallCommunity;
@@ -130,6 +137,9 @@ class ManagedExtensionDetailTvScreen extends StatelessWidget {
   /// Resmi belum terpasang tidak pernah dapat aksi
   /// pasang manual; komunitas dengan izin tak diketahui
   /// tidak dapat aksi pasang/perbarui/coba lagi.
+  bool get _installPaused =>
+      indexState != ManagedExtensionsTvIndexState.ready;
+
   _DetailAction? get _action {
     if (!_consistent) return null;
     return switch (status.installState) {
@@ -140,15 +150,21 @@ class ManagedExtensionDetailTvScreen extends StatelessWidget {
       ManagedExtensionTvInstallState.installedDisabled =>
         permissions == null ? null : _DetailAction.enable,
       ManagedExtensionTvInstallState.notInstalled =>
-        source.isVerifiedOfficial || permissions == null
+        source.isVerifiedOfficial ||
+                permissions == null ||
+                _installPaused
             ? null
             : _DetailAction.install,
       ManagedExtensionTvInstallState.updateAvailable =>
-        source.isVerifiedOfficial || permissions == null
+        source.isVerifiedOfficial ||
+                permissions == null ||
+                _installPaused
             ? null
             : _DetailAction.update,
       ManagedExtensionTvInstallState.failed =>
-        source.isVerifiedOfficial || permissions == null
+        source.isVerifiedOfficial ||
+                permissions == null ||
+                _installPaused
             ? null
             : _DetailAction.retry,
       ManagedExtensionTvInstallState.installing => null,
@@ -291,6 +307,17 @@ class ManagedExtensionDetailTvScreen extends StatelessWidget {
                             : l10n.managedExtCommunityWarning,
                         style: AppText.headline,
                       ),
+                      if (_installPaused) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          indexState ==
+                                  ManagedExtensionsTvIndexState
+                                      .offline
+                              ? l10n.managedExtOffline
+                              : l10n.managedExtNotPublished,
+                          style: AppText.headline,
+                        ),
+                      ],
                       const SizedBox(height: 20),
                       _factRow(
                         l10n.managedExtTrust,

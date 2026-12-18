@@ -3593,6 +3593,7 @@
 	"pluginExecutorOperationDetail": "Detail",
 	"pluginExecutorOperationEpisodes": "Episode",
 	"managedExtTitle": "Ekstensi Terkelola",
+	"managedExtHubCount": "{count} sumber ekstensi",
 	"managedExtBlocked": "Ekstensi tidak tersedia untuk profil ini.",
 	"managedExtOffline": "Offline: menampilkan katalog terakhir yang diketahui. Pemasangan baru dijeda.",
 	"managedExtNotPublished": "Index ekstensi terkelola belum diterbitkan.",

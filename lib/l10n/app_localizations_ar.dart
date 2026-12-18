@@ -7991,6 +7991,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get managedExtTitle => 'الامتدادات المُدارة';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count مصدر إضافة';
+  }
+
+  @override
   String get managedExtBlocked => 'الامتدادات غير متاحة لهذا الملف الشخصي.';
 
   @override

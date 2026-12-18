@@ -3359,6 +3359,7 @@
 	"pluginExecutorOperationDetail": "Detalle",
 	"pluginExecutorOperationEpisodes": "Episodios",
 	"managedExtTitle": "Extensiones gestionadas",
+	"managedExtHubCount": "{count} fuentes de extensiones",
 	"managedExtBlocked": "Las extensiones no están disponibles para este perfil.",
 	"managedExtOffline": "Sin conexión: se muestra el último catálogo conocido. Las instalaciones nuevas están en pausa.",
 	"managedExtNotPublished": "El índice de extensiones gestionadas aún no está publicado.",

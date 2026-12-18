@@ -4047,6 +4047,8 @@
 	"pluginExecutorOperationDetail": "Detail",
 	"pluginExecutorOperationEpisodes": "Episodes",
 	"managedExtTitle": "Managed extensions",
+	"managedExtHubCount": "{count} extension sources",
+	"@managedExtHubCount": {"placeholders": {"count": {"type": "int"}}},
 	"managedExtBlocked": "Extensions are not available for this profile.",
 	"managedExtOffline": "Offline: showing the last known catalog. New installs are paused.",
 	"managedExtNotPublished": "The managed extension index is not published yet.",

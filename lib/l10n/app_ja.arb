@@ -3359,6 +3359,7 @@
 	"pluginExecutorOperationDetail": "詳細",
 	"pluginExecutorOperationEpisodes": "エピソード",
 	"managedExtTitle": "管理された拡張機能",
+	"managedExtHubCount": "拡張機能ソース {count} 件",
 	"managedExtBlocked": "このプロフィールでは拡張機能を利用できません。",
 	"managedExtOffline": "オフライン：最後に確認したカタログを表示中。新規インストールは一時停止中です。",
 	"managedExtNotPublished": "管理された拡張機能のインデックスはまだ公開されていません。",

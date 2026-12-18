@@ -7951,6 +7951,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get managedExtTitle => 'Ekstensi Terkelola';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count sumber ekstensi';
+  }
+
+  @override
   String get managedExtBlocked => 'Ekstensi tidak tersedia untuk profil ini.';
 
   @override

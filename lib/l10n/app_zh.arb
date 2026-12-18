@@ -3359,6 +3359,7 @@
 	"pluginExecutorOperationDetail": "详情",
 	"pluginExecutorOperationEpisodes": "剧集",
 	"managedExtTitle": "受管理扩展",
+	"managedExtHubCount": "{count} 个扩展来源",
 	"managedExtBlocked": "此个人资料无法使用扩展。",
 	"managedExtOffline": "离线：显示上次已知的目录。新安装已暂停。",
 	"managedExtNotPublished": "受管理扩展索引尚未发布。",

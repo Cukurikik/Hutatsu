@@ -213,6 +213,7 @@ class _ManagedExtensionsTvScreenState
           gate: gate,
           gateReader: widget.gateReader,
           permissions: widget.permissionsBySourceId[source.id],
+          indexState: widget.indexState,
           onInstallCommunity: widget.onInstallCommunity,
           onToggleEnabled: widget.onToggleEnabled,
         ),

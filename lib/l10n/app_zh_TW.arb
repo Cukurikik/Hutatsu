@@ -3359,6 +3359,7 @@
 	"pluginExecutorOperationDetail": "詳情",
 	"pluginExecutorOperationEpisodes": "集數",
 	"managedExtTitle": "受管理擴充功能",
+	"managedExtHubCount": "{count} 個擴充來源",
 	"managedExtBlocked": "此個人資料無法使用擴充功能。",
 	"managedExtOffline": "離線：顯示上次已知的目錄。新安裝已暫停。",
 	"managedExtNotPublished": "受管理擴充功能索引尚未發布。",

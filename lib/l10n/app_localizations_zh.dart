@@ -7710,6 +7710,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get managedExtTitle => '受管理扩展';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count 个扩展来源';
+  }
+
+  @override
   String get managedExtBlocked => '此个人资料无法使用扩展。';
 
   @override
@@ -14326,6 +14331,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get managedExtTitle => '受管理擴充功能';
+
+  @override
+  String managedExtHubCount(int count) {
+    return '$count 個擴充來源';
+  }
 
   @override
   String get managedExtBlocked => '此個人資料無法使用擴充功能。';

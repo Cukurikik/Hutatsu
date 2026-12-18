@@ -7942,6 +7942,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get managedExtTitle => 'Yönetilen uzantılar';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count uzantı kaynağı';
+  }
+
+  @override
   String get managedExtBlocked => 'Uzantılar bu profil için kullanılamıyor.';
 
   @override

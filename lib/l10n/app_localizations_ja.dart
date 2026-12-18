@@ -7785,6 +7785,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get managedExtTitle => '管理された拡張機能';
 
   @override
+  String managedExtHubCount(int count) {
+    return '拡張機能ソース $count 件';
+  }
+
+  @override
   String get managedExtBlocked => 'このプロフィールでは拡張機能を利用できません。';
 
   @override

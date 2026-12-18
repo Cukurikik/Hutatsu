@@ -13665,6 +13665,12 @@ abstract class AppLocalizations {
   /// **'Managed extensions'**
   String get managedExtTitle;
 
+  /// No description provided for @managedExtHubCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} extension sources'**
+  String managedExtHubCount(int count);
+
   /// No description provided for @managedExtBlocked.
   ///
   /// In en, this message translates to:

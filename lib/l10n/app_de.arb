@@ -3359,6 +3359,7 @@
 	"pluginExecutorOperationDetail": "Details",
 	"pluginExecutorOperationEpisodes": "Episoden",
 	"managedExtTitle": "Verwaltete Erweiterungen",
+	"managedExtHubCount": "{count} Erweiterungsquellen",
 	"managedExtBlocked": "Erweiterungen sind für dieses Profil nicht verfügbar.",
 	"managedExtOffline": "Offline: letzter bekannter Katalog. Neue Installationen pausieren.",
 	"managedExtNotPublished": "Der verwaltete Erweiterungsindex ist noch nicht veröffentlicht.",

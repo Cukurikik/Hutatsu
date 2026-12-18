@@ -7978,6 +7978,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get managedExtTitle => 'Verwaltete Erweiterungen';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count Erweiterungsquellen';
+  }
+
+  @override
   String get managedExtBlocked =>
       'Erweiterungen sind für dieses Profil nicht verfügbar.';
 
