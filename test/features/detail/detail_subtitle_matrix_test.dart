@@ -3456,4 +3456,196 @@ group('re-review12 fix13 — CJK qualifier, ISO3, fullwidth, quotes, dot', () {
     expect(_matrix(favourite: 'en', known: known).favouriteCount, 1);
   });
 });
+group('re-review13 fix14 — ISO3 caps, script qualifier, version, quotes', () {
+  List<String> codes(String? lang, {String? label, String? provider}) =>
+      normaliseDetailSubtitleLanguages(
+        lang,
+        label: label,
+        providerName: provider,
+      ).map((l) => l.code).toList();
+
+  void table(Map<String, List<String>> cases) {
+    for (final entry in cases.entries) {
+      expect(
+        codes(entry.key, provider: 'IndoServer'),
+        entry.value,
+        reason: 'lang+provider ${entry.key}',
+      );
+      expect(
+        codes('', label: entry.key, provider: 'IndoServer'),
+        entry.value,
+        reason: 'label+provider ${entry.key}',
+      );
+    }
+  }
+
+  void tablePlain(Map<String, List<String>> cases) {
+    for (final entry in cases.entries) {
+      expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+      expect(
+        codes('', label: entry.key),
+        entry.value,
+        reason: 'label ${entry.key}',
+      );
+    }
+  }
+
+  test('M1 capitalised ISO3 companion claims both', () {
+    tablePlain({
+      'ca-ES (ENG)': ['ca', 'en'],
+      'ca-ES (Eng)': ['ca', 'en'],
+      'ca-ES [ENG]': ['ca', 'en'],
+      'ca-ES {ENG}': ['ca', 'en'],
+      'ca-ES \u201cENG\u201d': ['ca', 'en'],
+      'ca-ES (JPN)': ['ca', 'ja'],
+      'ca-ES (IND)': ['ca', 'id'],
+      'ca-ES (SPA)': ['ca', 'es'],
+      'ca-ES \uff08\uff25\uff2e\uff27\uff09': ['ca', 'en'],
+      'ms-ID (IND)': ['ms', 'id'],
+      '(Eng)': ['en'],
+      '[ENG]': ['en'],
+      '{ENG}': ['en'],
+      // A country code and a two-letter region stay tails;
+      // an unknown or host bracket vouches nothing.
+      'ca-ES (USA)': ['ca'],
+      'en-CA (CA)': ['en'],
+      'ca-ES (foo)': ['unknown'],
+      'ca-ES (hub)': ['unknown'],
+      'ca-ES (HUB)': ['unknown'],
+    });
+  });
+
+  test('M2 script-version qualifier and glued script claims', () {
+    tablePlain({
+      'ca-ES\uff08\u7b80\u4f53\u7248\uff09': ['ca'],
+      'ca-ES\uff08\u7e41\u4f53\u7248\uff09': ['ca'],
+      'ca-ES\uff08\u7e41\u9ad4\u7248\uff09': ['ca'],
+      '\u4e2d\u6587\uff08\u7b80\u4f53\u7248\uff09': ['zh'],
+      '\u4e2d\u6587\uff08\u7e41\u9ad4\u7248\uff09': ['zh'],
+      '\u7e41\u4f53\u4e2d\u6587': ['zh'],
+      '\u7c21\u9ad4\u4e2d\u6587': ['zh'],
+      '\u4e2d\u6587\u7b80\u4f53': ['zh'],
+      '\u4e2d\u6587\u7e41\u4f53\u5b57\u5e55': ['zh'],
+      '\u4e2d\u6587\u7b80\u4f53\u5b57\u5e55\u7248': ['zh'],
+      '\u7e41\u4f53\u4e2d\u6587\uff08\u5b57\u5e55\u7248\uff09': ['zh'],
+      // A server version is no qualifier, a bare script
+      // version vouches nothing, and a host bracket neither.
+      'ca-ES\uff08\u670d\u52a1\u5668\u7248\uff09': ['unknown'],
+      '\u4e2d\u6587\uff08\u670d\u52a1\u5668\u7248\uff09': ['unknown'],
+      '\u7b80\u4f53\u7248': ['unknown'],
+      'ca-ES \u00b7 \u7b80\u4f53\u7248': ['unknown'],
+      'ca-ES\uff08hub\uff09': ['unknown'],
+    });
+    table({
+      'ca-ES\uff08\u7b80\u4f53\u7248\uff09': ['ca'],
+      'ms-ID\uff08\u7e41\u4f53\u7248\uff09': ['ms'],
+    });
+  });
+
+  test('M3 subtitle version and subtitled claim base alone', () {
+    tablePlain({
+      'ca-ES (subtitle version)': ['ca'],
+      'ca-ES (subtitled)': ['ca'],
+      'ca-ES (subtitled version)': ['ca'],
+      'ms-ID (subtitle version)': ['ms'],
+      'ca-ES subtitle version': ['ca'],
+      // A server version and a bare version vouch nothing.
+      'ca-ES (server version)': ['unknown'],
+      'ca-ES (subtitle server)': ['unknown'],
+      'ca-ES (version)': ['unknown'],
+      'ca-ES (hub)': ['unknown'],
+    });
+    table({
+      'ca-ES (subtitle version)': ['ca'],
+      'ms-ID (subtitled)': ['ms'],
+    });
+  });
+
+  test('LOW low quote and prime companion claims both', () {
+    tablePlain({
+      'ca-ES \u201aEnglish\u2018': ['ca', 'en'],
+      'ca-ES \u2033English\u2033': ['ca', 'en'],
+      '\u201aEnglish\u2018': ['en'],
+      '\u2033English\u2033': ['en'],
+      'ca-ES \u201aHub\u2018': ['unknown'],
+      'ca-ES \u2033Servers\u2033': ['unknown'],
+    });
+  });
+
+  test('LOW unpaired bracket fails closed to unknown', () {
+    // Decision: unknown, consistently — never the region
+    // beside the base (ca+es) and never a guessed companion
+    // (ca+en) from a bracket shape nobody can vouch for.
+    tablePlain({
+      'ca-ES (English]': ['unknown'],
+      'ca-ES [English)': ['unknown'],
+      'ca-ES (English': ['unknown'],
+      'ca-ES English]': ['unknown'],
+      'ms-ID [English)': ['unknown'],
+      'English (SDH': ['unknown'],
+      '(English': ['unknown'],
+    });
+    table({
+      'ca-ES (English]': ['unknown'],
+      'ca-ES [English)': ['unknown'],
+    });
+  });
+
+  test('guard qualifier server hub favourite es id zero', () {
+    final known = {
+      'e1': const [
+        DetailSubtitleTrackRef(
+          lang: 'ca-ES\uff08\u7b80\u4f53\u7248\uff09',
+          providerName: 'IndoServer',
+        ),
+      ],
+      'e2': const [
+        DetailSubtitleTrackRef(
+          lang: 'ms-ID (subtitle version)',
+          providerName: 'IndoServer',
+        ),
+      ],
+      'e3': const [
+        DetailSubtitleTrackRef(
+          lang: '',
+          label: 'ca-ES \u201aEnglish\u2018',
+          providerName: 'IndoServer',
+        ),
+        DetailSubtitleTrackRef(
+          lang: 'ms-ID\uff08\u7e41\u4f53\u7248\uff09',
+          providerName: 'IndoServer',
+        ),
+      ],
+    };
+    // Qualifier tracks claim their base alone: ca/ms/en
+    // favourites pass, region es/id and script zh never.
+    expect(_matrix(favourite: 'ca', known: known).favouriteCount, 2);
+    expect(_matrix(favourite: 'ms', known: known).favouriteCount, 2);
+    expect(_matrix(favourite: 'en', known: known).favouriteCount, 1);
+    expect(_matrix(favourite: 'es', known: known).favouriteCount, 0);
+    expect(_matrix(favourite: 'id', known: known).favouriteCount, 0);
+    expect(_matrix(favourite: 'zh', known: known).favouriteCount, 0);
+    // A capitalised ISO3 companion is a real second claim,
+    // so its language passes as a favourite on its own.
+    final companion = {
+      'e1': const [
+        DetailSubtitleTrackRef(
+          lang: 'ms-ID (IND)',
+          providerName: 'IndoServer',
+        ),
+      ],
+      'e2': const [
+        DetailSubtitleTrackRef(
+          lang: 'ca-ES (SPA)',
+          providerName: 'IndoServer',
+        ),
+      ],
+    };
+    expect(_matrix(favourite: 'id', known: companion).favouriteCount, 1);
+    expect(_matrix(favourite: 'es', known: companion).favouriteCount, 1);
+    expect(_matrix(favourite: 'ms', known: companion).favouriteCount, 1);
+    expect(_matrix(favourite: 'ca', known: companion).favouriteCount, 1);
+  });
+});
+
 }

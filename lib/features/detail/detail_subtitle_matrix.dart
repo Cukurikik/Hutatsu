@@ -379,6 +379,7 @@ const Set<String> _decorationWords = {
   'dub',
   'dubbed',
   'subbed',
+  'subtitled',
   'hardsub',
   'softsub',
   'fansub',
@@ -537,7 +538,9 @@ const Map<String, (String, List<String>)> _extraLanguages = {
   // name (中文) rides the canonical table; these two phrases are
   // not in it, and the bounded-match guard below keeps a glued
   // invention (简体中文服务器) from passing on their prefix.
-  'zh': ('Chinese', ['yue', 'cmn', '简体中文', '繁體中文']),
+  'zh': ('Chinese', [
+      'yue', 'cmn', '简体中文', '繁體中文', '繁体中文', '簡體中文', '简體中文',
+    ]),
 };
 
 final Map<String, DetailSubtitleLanguage> _extraByAlias = {
@@ -781,17 +784,27 @@ String _foldFullwidthPunctuation(String raw) {
   }
   final chars = buffer.toString().split('');
   const quotePairs = {
-    '«': '»',
-    '‹': '›',
-    '“': '”',
-    '‘': '’',
-    '„': '“',
-    '"': '"',
+    '«': ['»'],
+    '‹': ['›'],
+    '“': ['”'],
+    '‘': ['’'],
+    '„': ['“', '”'],
+    // German low single quote and the prime marks pair the
+    // same way: `ca-ES ‚English‘`, `ca-ES ″English″` claim
+    // both, `‚Hub‘` still faces the host veto.
+    '‚': ['‘', '’'],
+    '"': ['"'],
+    '″': ['″'],
+    '′': ['′'],
   };
   for (var i = 0; i < chars.length; i++) {
-    final closer = quotePairs[chars[i]];
-    if (closer == null) continue;
-    final end = chars.indexOf(closer, i + 1);
+    final closers = quotePairs[chars[i]];
+    if (closers == null) continue;
+    var end = -1;
+    for (final closer in closers) {
+      final at = chars.indexOf(closer, i + 1);
+      if (at > i + 1 && (end < 0 || at < end)) end = at;
+    }
     if (end <= i + 1) continue;
     if (chars.sublist(i + 1, end).join().trim().isEmpty) continue;
     // A paired quote/guillemet is a bracket tail or companion
@@ -1052,6 +1065,18 @@ String _stripDecorationTokens(String raw) {
     RegExp(r'\bsigns\s*(?:&|and|/)\s*songs\b', caseSensitive: false),
     ' ',
   );
+  // Track-kind version phrases are decoration as a phrase:
+  // `ca-ES (subtitle version)` / `(subtitled version)` claim
+  // the base alone, while a bare `(version)` and a server
+  // version (`(server version)`, `（服务器版）`) vouch nothing.
+  out = out.replaceAll(
+    RegExp(
+      r'\b(?:subtitle|subtitles|subtitled|dubbed|dub)[\s-]+'
+      r'(?:version|edition)\b',
+      caseSensitive: false,
+    ),
+    ' ',
+  );
   out = out.replaceAll(_decorationTokenPattern, ' ');
   out = out.replaceAll(RegExp(r'[\(\[\{]\s*[\)\]\}]'), ' ');
   out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -1158,6 +1183,21 @@ const Set<String> _cjkBracketQualifiers = {
   '繁體字幕版',
   '繁体字幕版',
   '中文字幕',
+  // Script-version spellings: `ca-ES（简体版）`,
+  // `中文（繁體版）` claim their base alone exactly like
+  // `ca-ES（简体）`; a server version (`（服务器版）`) is no
+  // qualifier and stays unknown, and a bare `简体版` beside
+  // a claim vouches nothing on its own.
+  '简体版',
+  '简體版',
+  '簡体版',
+  '簡體版',
+  '繁体版',
+  '繁體版',
+  '简体中文版',
+  '繁体中文版',
+  '繁體中文版',
+  '簡體中文版',
   '자막판',
   '吹替版',
   '配音版',
@@ -1169,6 +1209,27 @@ const Set<String> _cjkBracketQualifiers = {
 /// Korean. A bare qualifier (`字幕版` alone) claims nothing,
 /// and a server suffix (`中文服务器版`) is no qualifier.
 DetailSubtitleLanguage? _cjkGluedQualifierLanguage(String run) {
+  // Script phrases naming Chinese in either order:
+  // `繁体中文` / `簡體中文` and `中文简体` / `中文繁体` are
+  // Chinese, with a subtitle/version tail glued on
+  // (`中文繁体字幕`, `中文简体字幕版`, `繁体中文版`) exactly
+  // like `简体字幕`. A bare script version (`简体版`) and a
+  // server tail (`中文服务器版`, `简体中文服务器`) claim
+  // nothing.
+  const scriptWords = {'简体', '简體', '簡体', '簡體', '繁体', '繁體'};
+  bool isZhScriptPhrase(String phrase) =>
+      scriptWords.contains(phrase) ||
+      (phrase.startsWith('中文') &&
+          scriptWords.contains(phrase.substring(2))) ||
+      (phrase.endsWith('中文') &&
+          scriptWords.contains(phrase.substring(0, phrase.length - 2)));
+  const zh = DetailSubtitleLanguage(code: 'zh', name: 'Chinese');
+  if (isZhScriptPhrase(run) && run.contains('中文')) return zh;
+  if (run.endsWith('版') &&
+      run.contains('中文') &&
+      isZhScriptPhrase(run.substring(0, run.length - 1))) {
+    return zh;
+  }
   const suffixes = [
     '字幕版',
     '자막판',
@@ -1182,9 +1243,7 @@ DetailSubtitleLanguage? _cjkGluedQualifierLanguage(String run) {
   for (final suffix in suffixes) {
     if (!run.endsWith(suffix) || run.length <= suffix.length) continue;
     final prefix = run.substring(0, run.length - suffix.length);
-    if (const {'简体', '简體', '繁體', '繁体'}.contains(prefix)) {
-      return const DetailSubtitleLanguage(code: 'zh', name: 'Chinese');
-    }
+    if (isZhScriptPhrase(prefix)) return zh;
     if (prefix.codeUnits.every((unit) => unit > 127) &&
         _knownLanguageNames.contains(prefix)) {
       return _languageForBaseClaim(prefix);
@@ -1214,6 +1273,19 @@ bool _isRegionParenContent(String rawContent) {
       _junkTokens.contains(lower) ||
       _hostWords.contains(lower) ||
       _decorationWords.contains(lower)) {
+    return false;
+  }
+  // A bracketed ISO 639 code is a language companion however
+  // cased: `ca-ES (ENG)` / `(Eng)` / `[ENG]` / `{ENG}` /
+  // `“ENG”`, `(JPN)`, `(IND)`, `(SPA)` and `ms-ID (IND)`
+  // claim both exactly like lowercase `(eng)`, never a
+  // capitalised proper-noun region tail. A country code
+  // that names no language (`(USA)`) and a two-letter
+  // region (`en-CA (CA)`) stay region tails, and an unknown
+  // or host bracket (`(foo)`, `(hub)`) vouches nothing.
+  if (RegExp(r'^[A-Za-z]{3}$').hasMatch(content) &&
+      _namedLanguageCodes.contains(lower) &&
+      !_regionCountryNames.contains(lower)) {
     return false;
   }
   final tokens = lower
@@ -1264,6 +1336,26 @@ bool _isBracketWrapped(String value) {
     }
   }
   return stack.isEmpty;
+}
+
+/// Whether [value] carries a bracket that never pairs:
+/// mismatched (`ca-ES (English]`, `ca-ES [English)`),
+/// unclosed (`ca-ES (English`, `English (SDH`) or an extra
+/// close (`ca-ES English]`). Such a value fails closed to
+/// unknown — the region must never leak beside the base
+/// (`ca+es`) and the companion is never guessed (`ca+en`)
+/// from a bracket shape nobody can vouch for.
+bool _hasUnbalancedBrackets(String value) {
+  final stack = <String>[];
+  for (var i = 0; i < value.length; i++) {
+    final ch = value[i];
+    if (ch == '(' || ch == '[' || ch == '{') {
+      stack.add(ch == '(' ? ')' : (ch == '[' ? ']' : '}'));
+    } else if (ch == ')' || ch == ']' || ch == '}') {
+      if (stack.isEmpty || stack.removeLast() != ch) return true;
+    }
+  }
+  return stack.isNotEmpty;
 }
 
 /// The balanced bracket group at the very end of [stripped]
@@ -2864,6 +2956,10 @@ List<DetailSubtitleLanguage> _normaliseMany(
   String? providerName,
 }) {
   var rawTrim = _foldFullwidthPunctuation(raw?.trim() ?? '');
+  // An unpaired bracket fails closed before any reduction
+  // can drop it and claim a base or region (see
+  // [_hasUnbalancedBrackets]).
+  if (_hasUnbalancedBrackets(rawTrim)) return const [];
   // A separator-delimited provider echo is the provider, not a
   // language or a veto on the track's own claim (`English -
   // IndoServer`, `en-CA - IndoServer`), an echo sharing its
