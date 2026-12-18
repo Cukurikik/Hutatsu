@@ -2027,20 +2027,31 @@ class _EpisodeRow extends StatelessWidget {
                       ],
                       if (isResume || filler) ...[
                         const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            if (isResume)
-                              TagBadge(
-                                text: context.l10n.continueBadge,
-                                color: detailAccentFill(AppColors.accent),
-                              ),
-                            if (isResume && filler) const SizedBox(width: 6),
-                            if (filler)
-                              TagBadge(
-                                text: context.l10n.fillerBadge,
-                                color: detailAccentFill(AppColors.accent),
-                              ),
-                          ],
+                        // TagBadge's colour is its label TEXT on a 15%
+                        // tint, not a fill behind white text — the plain
+                        // accent passes AA there (4.7:1 on the Detail
+                        // background); detailAccentFill darkens it and
+                        // drops the label below AA. Excluded from
+                        // semantics: the row status already speaks
+                        // Continue / FILLER, so the badge text would
+                        // only be announced twice.
+                        ExcludeSemantics(
+                          child: Row(
+                            children: [
+                              if (isResume)
+                                TagBadge(
+                                  text: context.l10n.continueBadge,
+                                  color: AppColors.accent,
+                                ),
+                              if (isResume && filler)
+                                const SizedBox(width: 6),
+                              if (filler)
+                                TagBadge(
+                                  text: context.l10n.fillerBadge,
+                                  color: AppColors.accent,
+                                ),
+                            ],
+                          ),
                         ),
                       ],
                       ],

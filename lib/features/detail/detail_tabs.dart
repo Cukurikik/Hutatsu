@@ -805,11 +805,12 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // TagBadge's colour is label text on a 15% tint: plain accent
+    // (AA on the Detail background), never detailAccentFill, which
+    // darkens for white-on-fill and drops this text below AA.
     final badge = TagBadge(
       text: text,
-      color: accent
-          ? detailAccentFill(AppColors.accent)
-          : AppColors.textSecondary,
+      color: accent ? AppColors.accent : AppColors.textSecondary,
     );
     if (onTap == null) return badge;
     // 48dp hit area around the small visual badge, announced once as

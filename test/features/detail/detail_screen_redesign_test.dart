@@ -619,6 +619,13 @@ void main() {
       find.bySemanticsLabel(RegExp(r'45% ditonton, Lanjutkan')),
       findsOneWidget,
     );
+    // The visual LANJUT badge is excluded from semantics: the row
+    // status already says Lanjutkan, so it must not be announced
+    // a second time from the badge text.
+    final resumeRow = tester.getSemantics(
+      find.bySemanticsLabel(RegExp(r'45% ditonton, Lanjutkan')),
+    );
+    expect(resumeRow.label, isNot(contains('LANJUT')));
 
     // Per-episode download is its own 48dp button, not swallowed by
     // the row's merged semantics.

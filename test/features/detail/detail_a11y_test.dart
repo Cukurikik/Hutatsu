@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/features/detail/detail_a11y.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
@@ -55,6 +56,49 @@ void main() {
     test('an already-dark accent is returned untouched', () {
       const dark = Color(0xFF1D4ED8);
       expect(detailAccentFill(dark), dark);
+    });
+  });
+
+  group('TagBadge accent label (Continue/FILLER/spoiler chips)', () {
+    // TagBadge paints its label in `color` on a 15% tint of the same
+    // colour, over the Detail page background. The three Detail call
+    // sites pass the plain accent; this mirrors that exact stack.
+    double badgeRatio(Color accent) => detailContrastRatio(
+          accent,
+          Color.alphaBlend(
+            accent.withValues(alpha: 0.15),
+            AppColors.defaultBg,
+          ),
+        );
+
+    test('default accent label passes AA on its tint', () {
+      expect(
+        badgeRatio(AppColors.defaultAccent),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('light accent presets pass AA on their tint', () {
+      for (final name in ['Amber', 'Cyan', 'Emerald', 'Blue']) {
+        final accent = ThemeController.accentPresets
+            .firstWhere((p) => p.$1 == name)
+            .$2;
+        expect(
+          badgeRatio(accent),
+          greaterThanOrEqualTo(4.5),
+          reason: '$name badge label on its 15% tint',
+        );
+      }
+    });
+
+    test('the darkened fill colour would fail as badge label text', () {
+      // Regression guard: detailAccentFill is for white text ON the
+      // accent. Used as TagBadge colour it darkens the label itself
+      // below AA, which is the bug this group exists to keep out.
+      expect(
+        badgeRatio(detailAccentFill(AppColors.defaultAccent)),
+        lessThan(4.5),
+      );
     });
   });
 

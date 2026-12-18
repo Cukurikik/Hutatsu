@@ -40,6 +40,11 @@ double detailContrastRatio(Color a, Color b) {
 /// user-picked light accent is worse. Darken toward black in small
 /// steps, hue preserved, until white text reaches 4.5:1. An accent
 /// that already passes is returned untouched.
+///
+/// NOT for TagBadge: there the colour is the label text itself on a
+/// 15% tint of the same colour, so darkening lowers the label's
+/// contrast (default accent 4.7:1 plain, 3.7:1 darkened, on the
+/// Detail background). Badge labels take the plain accent.
 Color detailAccentFill(Color accent) {
   if (detailContrastRatio(Colors.white, accent) >= 4.5) return accent;
   for (var t = 0.05; t < 1.0; t += 0.05) {

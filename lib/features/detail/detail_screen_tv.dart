@@ -1943,7 +1943,7 @@ class _TvEpisodeDescriptionDialogState
               Text(
                 l10n.synopsis,
                 style: AppText.caption.copyWith(
-                  color: AppColors.textTertiary,
+                  color: detailMutedText,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.4,
                 ),
