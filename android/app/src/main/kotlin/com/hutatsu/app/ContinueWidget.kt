@@ -87,20 +87,25 @@ object ContinueWidget {
             if (bmp != null) views.setImageViewBitmap(R.id.widget_cover, bmp)
             else views.setImageViewBitmap(R.id.widget_cover, null)
             // Ronde 75: a generic snapshot carries no source/show
-            // identity (Kids/NSFW/opt-out); its tap just opens the
-            // app, where Dart re-gates continue. Only a titled
-            // snapshot may deep-link to the title.
+            // identity (Kids/NSFW/opt-out). Its tap opens the bare
+            // hutatsu://continue link — the same one Siri and the
+            // iOS widget use — so Dart re-gates continue itself
+            // (Kids/incognito/unloaded identity opens nothing;
+            // otherwise it plays directly or falls back to
+            // Detail). The link names no title. Only a titled
+            // snapshot may deep-link to its specific title below.
             if (prefs.getString("source", null).isNullOrEmpty()) {
-                val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                if (launch != null) {
-                    views.setOnClickPendingIntent(
-                        R.id.widget_root,
-                        PendingIntent.getActivity(
-                            context, 3, launch,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                        ),
-                    )
-                }
+                val uri = Uri.Builder().scheme("hutatsu").authority("continue")
+                    .build()
+                val open = Intent(Intent.ACTION_VIEW, uri).setClass(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                views.setOnClickPendingIntent(
+                    R.id.widget_root,
+                    PendingIntent.getActivity(
+                        context, 3, open,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    ),
+                )
                 return views
             }
             val uri = Uri.Builder().scheme("zangetsu").authority("resume")

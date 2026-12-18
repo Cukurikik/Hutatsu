@@ -302,7 +302,7 @@ void main() {
       // message body or token), so logError 30 -> 31.
       expect(logError, 31, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
-      expect(showError, 17, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast)');
+      expect(showError, 19, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast; continue-direct: +1 blocked/flipped-gate toast in open_link_service, +1 widget-resume gate toast in home_screen — both generic, naming no title)');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {

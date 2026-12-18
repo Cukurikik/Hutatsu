@@ -41,6 +41,7 @@ import '../../core/reading/read_history.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/repository/source_repository.dart';
 import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/tracker/tracker.dart';
 import '../../core/tracker/tracker_item_url.dart';
@@ -796,6 +797,20 @@ class _HomeViewState extends State<_HomeView> {
     }
     _lastWidgetLink = WebUrl('$uri');
     _lastWidgetAt = now;
+    // Same fail-closed gate as the Siri/widget continue link:
+    // a titled widget snapshot can outlive the profile that
+    // produced it (switch to Kids, incognito on, identity still
+    // loading), and its tap must not autoplay the previous
+    // identity's title. The toast names no title.
+    final widgetGateBlocked =
+        IncognitoMode.on ||
+        !sl.isRegistered<ViewerProfileStore>() ||
+        !sl<ViewerProfileStore>().isLoadedForCurrentUser ||
+        sl<ViewerProfileStore>().activeProfile.isKids;
+    if (widgetGateBlocked) {
+      ErrorReporting.showError(context.l10n.siriNothingToContinue);
+      return;
+    }
     final source = uri.queryParameters['s'];
     final show = uri.queryParameters['id'];
     final entry = sl<WatchHistory>()
