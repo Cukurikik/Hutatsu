@@ -45,6 +45,7 @@ const List<PlayerControl> kPlayerControls = [
   PlayerControl(EntityId('snapshot'), 'Snapshot', Icons.photo_camera_rounded),
   PlayerControl(EntityId('sleep'), 'Sleep timer', Icons.bedtime_outlined),
   PlayerControl(EntityId('pip'), 'Picture-in-picture', Icons.picture_in_picture_alt_rounded),
+  PlayerControl(EntityId('danmaku'), 'Danmaku', Icons.comment_outlined),
 ];
 
 /// Where a control can be put.

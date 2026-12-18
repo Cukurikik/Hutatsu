@@ -89,6 +89,7 @@ import 'player_tv_controls.dart';
 import 'parental_guide_card.dart';
 import 'danmaku_overlay.dart';
 import 'danmaku_provider.dart';
+import 'danmaku_quick_button.dart';
 import 'seek_preview.dart';
 import 'color_profiles.dart';
 import 'shader_presets.dart';

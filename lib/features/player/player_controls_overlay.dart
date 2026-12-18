@@ -305,6 +305,16 @@ class _ControlsOverlay extends StatelessWidget {
                                     onAmbientToggle();
                                   },
                                 ),
+                                // Quick danmaku toggle, always reachable
+                                // here even while the arrangeable bar
+                                // button is still Hidden. The sheet
+                                // stays open so the switch flip is
+                                // visible; state is shared with
+                                // Settings via the same pref.
+                                DanmakuQuickButton(
+                                  style: DanmakuQuickStyle.moreRow,
+                                  onInteract: onInteract,
+                                ),
                               ],
                             ),
                           ),
@@ -378,6 +388,16 @@ class _ControlsOverlay extends StatelessWidget {
               ),
             );
           }
+        case 'danmaku':
+          // Self-binding toggle (own pref/gate listeners), not a
+          // _specFor entry: its icon and enabled state follow the
+          // opt-in and the fail-closed gate live.
+          out.add(
+            DanmakuQuickButton(
+              style: DanmakuQuickStyle.topBar,
+              onInteract: onInteract,
+            ),
+          );
         default:
           final spec = _specFor(context, id);
           if (spec != null) {
@@ -466,11 +486,24 @@ class _ControlsOverlay extends StatelessWidget {
   /// Anything unrecognised is skipped rather than crashing, which is what
   /// makes a layout saved by a newer build safe to load.
   List<Widget> _barButtons(BuildContext context, List<EntityId> ids) {
-    return [
-      for (final id in ids)
-        if (_specFor(context, id) case (final icon, final tip, final tap))
-          _BarButton(icon: icon, tooltip: tip, onTap: tap),
-    ];
+    final out = <Widget>[];
+    for (final id in ids) {
+      if (id == 'danmaku') {
+        // Self-binding toggle, like the top-bar case in _topButtons.
+        out.add(
+          DanmakuQuickButton(
+            style: DanmakuQuickStyle.bar,
+            onInteract: onInteract,
+          ),
+        );
+        continue;
+      }
+      final spec = _specFor(context, id);
+      if (spec != null) {
+        out.add(_BarButton(icon: spec.$1, tooltip: spec.$2, onTap: spec.$3));
+      }
+    }
+    return out;
   }
 
   @override
