@@ -915,7 +915,7 @@ class _DetailViewState extends State<_DetailView>
         ) ==
         DetailKidsClassification.unknown) {
       final pending = context.read<DetailCubit>().state;
-      if (pending.status == DetailStatus.error) {
+      if (pending is DetailFailureState) {
         // Error before classification: blocked, never the opening
         // preview's art/title flash.
         return const DetailKidsBlocked();
@@ -926,7 +926,7 @@ class _DetailViewState extends State<_DetailView>
     }
     if (!_hasEntered) {
       final opening = context.read<DetailCubit>().state;
-      if (opening.status == DetailStatus.loading) {
+      if (opening is DetailLoadingState) {
         return const DetailLoading();
       }
       // The preview draws the tapped art and title; an adult detail that
@@ -966,21 +966,24 @@ class _DetailViewState extends State<_DetailView>
                 // Everything after loading shares one key, so ordinary updates
                 // (cast arriving, a source switch) do not replay the fade.
                 Widget phase() {
-                  if (state.status == DetailStatus.loading) {
+                  if (state is DetailLoadingState) {
                     // Nothing is shown until there is something real to show:
                     // the whole screen is the page colour and one centred loader.
                     return const DetailLoading();
                   }
-                  if (state.cloudflareUrl != null) {
+                  // A Cloudflare challenge blocks the page whether the
+                  // load failed outright or a refresh of landed content
+                  // hit it — the solve view wins over both.
+                  final cloudflareUrl = state.cloudflareUrl;
+                  if (cloudflareUrl != null) {
                     return DetailCloudflareBlocked(
-                      url: WebUrl(state.cloudflareUrl!),
+                      url: WebUrl(cloudflareUrl),
                       isMangayomi:
                           widget.item.sourceId.startsWith('mg:') ||
                           (state.detail?.sourceId.startsWith('mg:') ?? false),
                     );
                   }
-                  if (state.status == DetailStatus.error ||
-                      state.detail == null) {
+                  if (state is DetailFailureState) {
                     // The row you tapped already carried a title and a cover, so a
                     // failed fetch does not have to blank the page — keep what we
                     // have and say what is missing over it. A rate limit especially:
@@ -1032,7 +1035,11 @@ class _DetailViewState extends State<_DetailView>
                           : context.l10n.failedToLoadThisTitle,
                     );
                   }
-                  return _buildBody(context, state, state.detail!);
+                  return _buildBody(
+                    context,
+                    state,
+                    (state as DetailContentState).detail,
+                  );
                 }
 
                 return AnimatedSwitcher(
@@ -1044,7 +1051,7 @@ class _DetailViewState extends State<_DetailView>
                     children: [...previous, ?current],
                   ),
                   child: KeyedSubtree(
-                    key: ValueKey(state.status == DetailStatus.loading),
+                    key: ValueKey(state is DetailLoadingState),
                     child: phase(),
                   ),
                 );

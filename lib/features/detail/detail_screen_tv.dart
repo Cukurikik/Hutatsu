@@ -379,18 +379,18 @@ class DetailScreenTvState extends State<DetailScreenTv> {
         );
         if (kidsClass == DetailKidsClassification.blocked ||
             (kidsClass == DetailKidsClassification.unknown &&
-                state.status == DetailStatus.error)) {
+                state is DetailFailureState)) {
           return const DetailKidsBlocked();
         }
         if (kidsClass == DetailKidsClassification.unknown &&
-            state.status == DetailStatus.loading) {
+            state is DetailLoadingState) {
           // No art, no title until the detail proves the title safe.
           return Scaffold(
             backgroundColor: AppColors.bg,
             body: const Center(child: CircularProgressIndicator()),
           );
         }
-        if (state.status == DetailStatus.loading) {
+        if (state is DetailLoadingState) {
           // The title's art, logo and a small spinner while the page loads,
           // instead of a black screen. The backdrop keeps its key, so it
           // carries straight on into the loaded page without fading again.
@@ -435,7 +435,7 @@ class DetailScreenTvState extends State<DetailScreenTv> {
             ),
           );
         }
-        if (state.status == DetailStatus.error || state.detail == null) {
+        if (state is DetailFailureState) {
           return Scaffold(
             backgroundColor: AppColors.bg,
             body: EmptyState(
@@ -444,7 +444,11 @@ class DetailScreenTvState extends State<DetailScreenTv> {
             ),
           );
         }
-        return buildStage(context, state, state.detail!);
+        return buildStage(
+          context,
+          state,
+          (state as DetailContentState).detail,
+        );
       },
     );
   }

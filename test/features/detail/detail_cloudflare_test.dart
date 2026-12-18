@@ -179,7 +179,11 @@ void main() {
     );
     await cubit.load();
     expect(cubit.state.cloudflareUrl, _cfUrl);
-    expect(cubit.state.status, DetailStatus.error);
+    expect(cubit.state, isA<DetailFailureState>());
+    expect(
+      (cubit.state as DetailFailureState).reason,
+      isA<DetailCloudflareFailure>(),
+    );
     expect(cubit.state.error, isNull,
         reason: 'a Cloudflare block is not the generic load_failed error');
     await cubit.close();
@@ -197,6 +201,9 @@ void main() {
     expect(cubit.state.cloudflareUrl, isNull);
 
     await cubit.refresh();
+    // The content stays on screen under the solve overlay.
+    expect(cubit.state, isA<DetailContentState>());
+    expect(cubit.state.detail?.title, 'Some Title');
     expect(cubit.state.cloudflareUrl, _cfUrl);
     await cubit.close();
   });
@@ -208,7 +215,7 @@ void main() {
       prefs: _FakeTitlePrefs(),
     );
     await cubit.load();
-    expect(cubit.state.status, DetailStatus.success);
+    expect(cubit.state, isA<DetailContentState>());
     expect(cubit.state.cloudflareUrl, isNull);
     await cubit.close();
   });
