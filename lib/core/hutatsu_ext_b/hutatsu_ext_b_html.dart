@@ -428,7 +428,9 @@ const Set<String> _noReconstruct = {
 /// saat elemen ini di puncak tumpukan di-foster-parent
 /// sebelum `<table>` (package:html memindai daftar anak
 /// induk dengan `indexOf(table)` tiap penyisipan, jadi
-/// biayanya kuadratik terhadap node foster sebelumnya).
+/// biayanya sebesar semua saudara sebelum table di
+/// induknya — termasuk tabel/node foster tabel-tabel
+/// sebelumnya — ditambah node foster table ini).
 /// `colgroup` ikut: `<template>` di dalamnya, teks
 /// non-whitespace, dan `</br>`/`</p>` di-foster sebelum
 /// table (colgroup tertutup, token diproses ulang di
@@ -466,6 +468,8 @@ class _ScanEntry {
     required this.selectMode,
     required this.selectInTable,
     this.table,
+    this.parentEntry,
+    this.precedingSiblings = 0,
   });
 
   final String name;
@@ -488,6 +492,27 @@ class _ScanEntry {
   /// Elemen `<table>` terdekat (dirinya sendiri untuk
   /// table), tujuan akuntansi foster parenting.
   _ScanEntry? table;
+
+  /// Induk DOM elemen ini (null = akar/body implisit);
+  /// untuk elemen foster induknya adalah induk table,
+  /// bukan elemen mode tabel di puncak tumpukan.
+  final _ScanEntry? parentEntry;
+
+  /// Jumlah saudara sebelum elemen ini di induknya saat
+  /// disisipkan; hanya bermakna pada entri table, yaitu
+  /// jarak pindai `indexOf(table)` parser sebelum node
+  /// foster pertamanya. Tidak reset per tabel: tabel
+  /// ke-N di induk yang sama membayar saudara
+  /// pendahulunya (tabel + foster sebelumnya).
+  final int precedingSiblings;
+
+  /// Jumlah node anak yang sudah disisipkan ke elemen
+  /// ini (perkiraan jumlah saudara anak berikutnya).
+  int childCount = 0;
+
+  /// Anak terakhir yang disisipkan adalah teks (teks
+  /// berikutnya menyatu, bukan node saudara baru).
+  bool lastChildText = false;
 
   /// Jumlah node yang sudah di-foster sebelum table ini;
   /// hanya bermakna pada entri table.
@@ -578,8 +603,11 @@ String _decodeEncodingEntities(String value) =>
 /// tiap klon rekonstruksi formatting, tiap token
 /// foster-parenting tabel (termasuk `template` di
 /// table/tbody/tr/colgroup dan `</br>`/`</p>`/teks di
-/// colgroup, sebesar node foster sebelumnya, meniru
-/// pindai `indexOf(table)` parser), dan ekspansi
+/// colgroup, sebesar saudara sebelum table di induknya
+/// saat table disisipkan ditambah node foster table
+/// itu, meniru pindai `indexOf(table)` parser —
+/// distribusi satu foster per tabel di banyak tabel
+/// tetap kuadratik), dan ekspansi
 /// `<isindex>` menjadi form/hr/label/input/hr. Nilai
 /// `encoding` annotation-xml didekode entitasnya
 /// (`text&sol;html` adalah titik integrasi).
@@ -620,6 +648,10 @@ bool _isHtmlDepthSafe(String html) {
   // ekspansi, jadi charge amplifikasinya hanya saat
   // pointer kosong.
   var formPointer = false;
+  // Anak akar (body implisit saat tumpukan kosong):
+  // saudara pendahulu tabel tingkat atas.
+  var rootChildCount = 0;
+  var rootLastChildText = false;
   var i = 0;
 
   bool charge(int n) {
@@ -630,21 +662,57 @@ bool _isHtmlDepthSafe(String html) {
 
   int countOf(String name) => counts[name] ?? 0;
 
+  /// Catat satu node anak disisipkan ke [parent]
+  /// (null = akar/body implisit). Teks yang menyatu
+  /// dengan teks sebelumnya bukan saudara baru.
+  void noteChild(_ScanEntry? parent, {bool isText = false}) {
+    if (parent == null) {
+      if (!isText || !rootLastChildText) rootChildCount++;
+      rootLastChildText = isText;
+    } else {
+      if (!isText || !parent.lastChildText) parent.childCount++;
+      parent.lastChildText = isText;
+    }
+  }
+
+  int childCountOf(_ScanEntry? parent) =>
+      parent?.childCount ?? rootChildCount;
+
   /// Charge foster parenting: penyisipan node saat
   /// puncak tumpukan elemen mode tabel membuat parser
   /// memindai saudara sebelum `<table>` (`indexOf`),
-  /// jadi biayanya sebesar node foster yang sudah ada.
-  /// Tanpa charge ini puluhan ribu token foster lolos
-  /// anggaran token biasa tetapi parse kuadratik.
-  bool chargeFoster(_ScanEntry? top, {bool isText = false}) {
-    if (top == null || !_tableModeElements.contains(top.name)) {
+  /// jadi biayanya sebesar saudara table di induknya
+  /// saat table disisipkan ditambah node foster yang
+  /// sudah ada sebelum table itu. Charge hanya sebesar
+  /// foster table ini saja meloloskan distribusi satu
+  /// foster per tabel di puluhan ribu tabel (tiap
+  /// `indexOf` memindai semua tabel/foster pendahulu).
+  /// Node bukan foster (termasuk [exempt] di mode
+  /// tabel) tetap dicatat sebagai anak [top] supaya
+  /// jumlah saudara pendahulu tabel berikutnya akurat;
+  /// node foster dicatat sebagai anak induk table.
+  bool chargeFoster(
+    _ScanEntry? top, {
+    bool isText = false,
+    bool exempt = false,
+  }) {
+    if (top == null ||
+        exempt ||
+        !_tableModeElements.contains(top.name)) {
+      noteChild(top, isText: isText);
       return true;
     }
     final table = top.table;
-    if (table == null) return true;
-    if (!chargeParse(table.fostered)) return false;
+    if (table == null) {
+      noteChild(top, isText: isText);
+      return true;
+    }
+    if (!chargeParse(table.precedingSiblings + table.fostered)) {
+      return false;
+    }
     if (!isText || !table.lastFosterText) {
       table.fostered++;
+      noteChild(table.parentEntry, isText: isText);
     }
     table.lastFosterText = isText;
     return true;
@@ -657,7 +725,17 @@ bool _isHtmlDepthSafe(String html) {
     String? root,
   }) {
     final parent = stack.isEmpty ? null : stack.last;
-    if (!_fosterExempt.contains(name) && !chargeFoster(parent)) {
+    final exempt = _fosterExempt.contains(name);
+    final fostered = parent != null &&
+        !exempt &&
+        _tableModeElements.contains(parent.name);
+    // Induk DOM: elemen foster masuk induk table,
+    // selain itu anak puncak tumpukan/akar. Saudara
+    // pendahulu dihitung sebelum penyisipan ini
+    // dicatat (chargeFoster mencatatnya).
+    final domParent = fostered ? parent.table?.parentEntry : parent;
+    final preceding = childCountOf(domParent);
+    if (!chargeFoster(parent, exempt: exempt)) {
       return false;
     }
     final entry = _ScanEntry(
@@ -680,8 +758,19 @@ bool _isHtmlDepthSafe(String html) {
               .contains(parent?.context)
           : (parent?.selectInTable ?? false),
       table: parent?.table,
+      parentEntry: domParent,
+      precedingSiblings: name == 'table' ? preceding : 0,
     );
     if (name == 'table') entry.table = entry;
+    if (name == 'body' && preceding > 0) {
+      // Node sebelum `<body>` eksplisit di akar/html
+      // sebenarnya isi body implisit (kecuali head):
+      // warisi hitungan saudaranya supaya tabel di
+      // dalam body membayar pendahulu itu juga.
+      final inherited =
+          preceding - (domParent?.name == 'html' ? 1 : 0);
+      entry.childCount = inherited > 0 ? inherited : 0;
+    }
     stack.add(entry);
     stackIds.add(entry.id);
     counts[name] = countOf(name) + 1;
@@ -1252,6 +1341,7 @@ bool _isHtmlDepthSafe(String html) {
           if (stack.isNotEmpty && stack.last.name == 'optgroup') {
             popTop();
           }
+          noteChild(stack.isEmpty ? null : stack.last);
           return _ScanResult.ok;
         case 'script':
           if (!pushEntry(name)) return _ScanResult.reject;
@@ -1295,7 +1385,10 @@ bool _isHtmlDepthSafe(String html) {
         }
         return handleStart(name, selfClosing, attrs);
       }
-      if (selfClosing) return _ScanResult.ok;
+      if (selfClosing) {
+        noteChild(top);
+        return _ScanResult.ok;
+      }
       final root =
           (name == 'svg' || name == 'math') ? name : top.root;
       var integration = false;
@@ -1337,7 +1430,10 @@ bool _isHtmlDepthSafe(String html) {
 
     // Mode tabel: struktur tabel, caption/sel/colgroup.
     if (context == 'colgroup') {
-      if (name == 'col') return _ScanResult.ok;
+      if (name == 'col') {
+        noteChild(top);
+        return _ScanResult.ok;
+      }
       if (name == 'template') {
         return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
       }
@@ -1379,9 +1475,9 @@ bool _isHtmlDepthSafe(String html) {
         if (!clearBackTo(const {'table', 'template', 'html'})) {
           return _ScanResult.reject;
         }
-        return pushEntry('colgroup')
-            ? _ScanResult.ok
-            : _ScanResult.reject;
+        if (!pushEntry('colgroup')) return _ScanResult.reject;
+        noteChild(stack.last); // col di colgroup implisit
+        return _ScanResult.ok;
       }
       if (name == 'tr') {
         if (context == 'tr') {
@@ -1446,6 +1542,7 @@ bool _isHtmlDepthSafe(String html) {
         // tetapi form pointer tetap terpasang (isindex
         // berikutnya diabaikan sampai `</form>`).
         formPointer = true;
+        noteChild(top);
         return _ScanResult.ok;
       }
       if (name == 'plaintext') return _ScanResult.done;
@@ -1457,7 +1554,10 @@ bool _isHtmlDepthSafe(String html) {
     // di dalam template (mode template tabel).
     if (_tableStructure.contains(name)) {
       if (context != 'template') return _ScanResult.ok;
-      if (name == 'col') return _ScanResult.ok;
+      if (name == 'col') {
+        noteChild(top);
+        return _ScanResult.ok;
+      }
       if (!pushEntry(name)) return _ScanResult.reject;
       if ((name == 'caption' || name == 'td' || name == 'th') &&
           !insertMarker()) {
@@ -1953,16 +2053,19 @@ bool _isHtmlDepthSafe(String html) {
   /// Teks non-whitespace langsung di mode tabel
   /// di-foster sebelum table (whitespace tinggal di
   /// tabel); teks di dalam elemen foster/klon tidak.
+  /// Teks lain dicatat sebagai anak puncak/akar
+  /// (menyatu dengan teks sebelumnya) untuk hitungan
+  /// saudara pendahulu tabel berikutnya.
   bool chargeTextFoster(int start, int end) {
     final top = stack.isEmpty ? null : stack.last;
-    if (top == null || !_tableModeElements.contains(top.name)) {
-      return true;
-    }
-    for (var k = start; k < end; k++) {
-      if (!isWs(html.codeUnitAt(k))) {
-        return chargeFoster(top, isText: true);
+    if (top != null && _tableModeElements.contains(top.name)) {
+      for (var k = start; k < end; k++) {
+        if (!isWs(html.codeUnitAt(k))) {
+          return chargeFoster(top, isText: true);
+        }
       }
     }
+    noteChild(top, isText: true);
     return true;
   }
 
@@ -1984,6 +2087,7 @@ bool _isHtmlDepthSafe(String html) {
     if (html.startsWith('<!--', i)) {
       // Komentar adalah token DOM: charge seperti tag.
       if (!chargeParse(128 + stack.length)) return false;
+      noteChild(stack.isEmpty ? null : stack.last);
       // Komentar: abrupt `<!-->`/`<!--->` selesai
       // seketika; selain itu berakhir di `-->`/`--!>`.
       if (html.startsWith('<!-->', i)) {
@@ -2028,12 +2132,14 @@ bool _isHtmlDepthSafe(String html) {
       if (!chargeParse(128 + stack.length)) return false;
       final top = stack.isEmpty ? null : stack.last;
       if (top != null && top.foreign) {
+        noteChild(top, isText: true);
         final end = html.indexOf(']]>', i + 9);
         if (end < 0) return !budgetExceeded;
         i = end + 3;
         continue;
       }
       // CDATA di konten HTML: bogus comment.
+      noteChild(top);
       final end = html.indexOf('>', i + 2);
       if (end < 0) break;
       i = end + 1;
@@ -2043,6 +2149,7 @@ bool _isHtmlDepthSafe(String html) {
       // Doctype/bogus comment: berakhir di `>` pertama,
       // tetap token DOM yang di-charge.
       if (!chargeParse(128 + stack.length)) return false;
+      noteChild(stack.isEmpty ? null : stack.last);
       final end = html.indexOf('>', i + 2);
       if (end < 0) break;
       i = end + 1;
@@ -2067,6 +2174,7 @@ bool _isHtmlDepthSafe(String html) {
         i += 3;
         continue;
       }
+      noteChild(stack.isEmpty ? null : stack.last);
       final end = html.indexOf('>', i + 2);
       if (end < 0) break;
       i = end + 1;

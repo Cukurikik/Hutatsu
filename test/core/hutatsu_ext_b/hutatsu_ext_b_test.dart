@@ -1655,6 +1655,74 @@ void main() {
       }
     });
 
+    test('MEDIUM foster multi-tabel charge saudara induk', () {
+      // Satu foster per tabel terdistribusi di 40k tabel:
+      // charge lama reset per tabel (fostered=0) sehingga
+      // lolos, padahal `indexOf(table)` parser memindai
+      // semua tabel+foster pendahulu di induk yang sama
+      // tiap penyisipan (parse 2,5-3,4 detik sebelum
+      // fix). Charge wajib berbasis saudara induk saat
+      // tabel disisipkan + foster tabel itu.
+      final vectors = <String, String>{
+        'template multi-tabel 40000':
+            '${'<table><template></template>' * 40000}<h1>X</h1>',
+        'br multi-tabel 40000':
+            '${'<table><br></table>' * 40000}<h1>X</h1>',
+        'teks multi-tabel 40000':
+            '${'<table>x</table>' * 40000}<h1>X</h1>',
+        'br multi-tabel dalam div 40000':
+            '<div>${'<table><br></table>' * 40000}</div><h1>X</h1>',
+        'template multi-tabel dalam div 40000':
+            '<div>${'<table><template></template>' * 40000}</div>'
+                '<h1>X</h1>',
+        'br multi-tabel body eksplisit 40000':
+            '<html><head><title>t</title></head><body>'
+                '${'<table><br></table>' * 40000}<h1>X</h1>',
+        'saudara sebelum body foster 1000':
+            '${'<br>' * 40000}<body><table>${'<br>' * 1000}</table>'
+                '<h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Skala sah tidak false-reject: multi-tabel seribu,
+      // dan saudara pendahulu sangat banyak dengan foster
+      // kecil (pindai induknya memang terbayar anggaran).
+      final legit = <String, String>{
+        'br multi-tabel 1000':
+            '${'<table><br></table>' * 1000}<h1>X</h1>',
+        'template multi-tabel 1000':
+            '${'<table><template></template>' * 1000}<h1>X</h1>',
+        'teks multi-tabel 1000':
+            '${'<table>x</table>' * 1000}<h1>X</h1>',
+        'saudara 40000 foster 100':
+            '${'<br>' * 40000}<table>${'<br>' * 100}</table><h1>X</h1>',
+        'saudara div 20000 foster 100':
+            '<div>${'<br>' * 20000}<table>${'<br>' * 100}</table>'
+                '</div><h1>X</h1>',
+        'saudara teks+elemen foster kecil':
+            '${'x<br>' * 10000}<table>${'y<br>' * 50}</table>'
+                '<h1>X</h1>',
+        'saudara sebelum body foster 100':
+            '${'<br>' * 40000}<body><table>${'<br>' * 100}</table>'
+                '<h1>X</h1>',
+        'dokumen normal foster kecil':
+            '<html><head><title>t</title></head><body><p>x</p>'
+                '<table><br></table><h1>X</h1></body></html>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+    });
+
     test('LOW isindex ekspansi di-charge, di form/select tidak', () {
       // Satu isindex mengembang jadi form/hr/label/
       // input/hr: 40k token murah wajib ditolak
