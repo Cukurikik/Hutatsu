@@ -7681,7 +7681,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Los títulos guardados con año de lanzamiento conocido se pueden juzgar; los antiguos sin año cuentan como desconocidos hasta que abras sus detalles de nuevo.';
+      'Los títulos guardados con año de lanzamiento conocido se pueden juzgar; los antiguos sin año cuentan como desconocidos hasta que abras sus detalles de nuevo. Los títulos guardados antes, o sin año de lanzamiento de su fuente, no pueden ser juzgados por una regla de año. Los títulos guardados ahora llevan su año cuando la fuente lo indica.';
 
   @override
   String get smartPreviewTitle => 'Vista previa';
@@ -7807,7 +7807,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get becauseYouToggleSubtitle =>
-      'Recomendaciones personales de géneros que terminaste o sigues, calculadas en este dispositivo.';
+      'Recomendaciones personales de géneros que terminaste, sigues o abandonaste, calculadas en este dispositivo.';
 
   @override
   String get liveActivityDownloading => 'Descargando';
@@ -8683,4 +8683,88 @@ class AppLocalizationsEs extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'El episodio $episode ya salió';
   }
+
+  @override
+  String becauseYouWatched(String title, String genres) {
+    return 'Porque viste $title · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return 'Porque leíste $title · $genres';
+  }
+
+  @override
+  String get statsBusiestDay => 'Día más activo';
+
+  @override
+  String get statsFavoriteWeekday => 'Día favorito de la semana';
+
+  @override
+  String get statsAveragePerActiveDay => 'Promedio por día activo';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Días activos: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle =>
+      'Comparado con el mismo tramo del periodo anterior';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '$percent% tiempo total acreditado (registrado + estimado) hasta ahora, frente al mismo tramo del periodo anterior';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'Aún no hay tiempo acreditado en el mismo tramo del periodo anterior para comparar.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'Mismo tramo del periodo anterior, tiempo registrado: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'Mismo tramo del periodo anterior, tiempo estimado: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'Mismo tramo del periodo anterior, episodios terminados: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'Mismo tramo del periodo anterior, capítulos terminados: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => 'Últimos 6 meses (mes actual hasta ahora)';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: registrado $recorded, estimado $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'Géneros principales';
+
+  @override
+  String get statsTopTitles => 'Títulos principales';
+
+  @override
+  String get statsKidsGateNote =>
+      'Perfil Kids: solo cuentan los títulos verificados como no para adultos. Los títulos para adultos y sin verificar se excluyen, el historial del dispositivo se oculta y compartir está desactivado.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return 'Se excluyeron $count registros adultos o no verificados de este periodo.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'El modo incógnito está activado: estas cifras son de antes del modo incógnito, no se registra nada nuevo y compartir está desactivado.';
 }

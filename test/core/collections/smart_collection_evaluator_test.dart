@@ -21,6 +21,8 @@ SmartFacts facts({
   ProviderType? type = ProviderType.anime,
   bool isAdult = false,
   bool adultAllowed = true,
+  List<String> identityKeys = const [],
+  List<String> orderAliases = const [],
   int? progress,
   bool hasHistory = false,
   int? lastActivityMs,
@@ -38,6 +40,8 @@ SmartFacts facts({
   type: type,
   isAdult: isAdult,
   adultAllowed: adultAllowed,
+  identityKeys: identityKeys,
+  orderAliases: orderAliases,
   progress: progress,
   hasHistory: hasHistory,
   lastActivityMs: lastActivityMs,
@@ -151,6 +155,14 @@ void main() {
       expect(verdict(rule, facts()), SmartVerdict.unknown);
       final future = SmartRule(kind: SmartRuleKind.year, min: 2030);
       expect(verdict(future, facts(year: 2031)), SmartVerdict.yes);
+    });
+    test('year outside 1900..2100 is unknown, even inside the bounds', () {
+      final wide = SmartRule(kind: SmartRuleKind.year, min: 1800, max: 2200);
+      expect(verdict(wide, facts(year: 1899)), SmartVerdict.unknown);
+      expect(verdict(wide, facts(year: 2101)), SmartVerdict.unknown);
+      expect(verdict(wide, facts(year: 0)), SmartVerdict.unknown);
+      expect(verdict(wide, facts(year: 1900)), SmartVerdict.yes);
+      expect(verdict(wide, facts(year: 2100)), SmartVerdict.yes);
     });
   });
 
@@ -311,6 +323,248 @@ void main() {
       expect(r.matched.map((f) => f.key), ['b']);
       expect(r.gatedCount, 1);
       expect(r.unknownCount, 0);
+    });
+
+    test('kids gate: adult evidence on one twin vetoes every twin', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      // The unmarked twin comes FIRST: the veto must not depend on
+      // list order (two passes), and it has no genres, so without
+      // the veto it would count as unknown — vetoed is neither
+      // matched nor unknown.
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'src::1',
+            adultAllowed: false,
+            identityKeys: ['src::1', 'mal:21'],
+          ),
+          facts(
+            key: 'zm::mal:21',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['zm::mal:21', 'mal:21'],
+          ),
+          facts(key: 'src::2', genres: ['Action'], adultAllowed: false),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['src::2']);
+      expect(r.gatedCount, 2);
+      expect(r.unknownCount, 0);
+    });
+
+    test('kids gate: TMDB movie/TV namespaces do not veto each other', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'zm::tmdb:5',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['zm::tmdb:5', 'tmdb:movie:5'],
+          ),
+          // Same number, TV namespace: a different title entirely.
+          facts(
+            key: 'other::5',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['other::5', 'tmdb:tv:5'],
+          ),
+          // Same namespace twin: vetoed.
+          facts(
+            key: 'src::5',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['src::5', 'tmdb:movie:5'],
+          ),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['other::5']);
+      expect(r.gatedCount, 2);
+      expect(r.unknownCount, 0);
+    });
+
+    test('adult allowed: no veto, twins match like anything else', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'src::1',
+            genres: ['Action'],
+            identityKeys: ['src::1', 'mal:21'],
+          ),
+          facts(
+            key: 'zm::mal:21',
+            genres: ['Action'],
+            isAdult: true,
+            identityKeys: ['zm::mal:21', 'mal:21'],
+          ),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['src::1', 'zm::mal:21']);
+      expect(r.gatedCount, 0);
+    });
+
+    test('kids gate: veto is transitive through a bridge row', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      // A (adult) shares mal with B; B shares imdb with C. A and
+      // C share no key directly — the closure must still veto C.
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'a',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['a', 'mal:anime:21'],
+          ),
+          facts(
+            key: 'b',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['b', 'mal:anime:21', 'imdb:tt1'],
+          ),
+          facts(
+            key: 'c',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['c', 'imdb:tt1'],
+          ),
+          facts(key: 'd', genres: ['Action'], adultAllowed: false),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['d']);
+      expect(r.gatedCount, 3);
+    });
+
+    test('kids gate: blank identity never vetoes together', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: '',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['', '  ', '::', 'mal:', 'mal:0', 'mal:anime:0', 'mal:manga:'],
+          ),
+          // Same blank spellings, no adult evidence: a different
+          // row that must not be vetoed by the blank twin.
+          facts(
+            key: '',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['', '::', 'mal:0', 'mal:anime:0', 'mal:manga:', 'mal:novel:00', 'anilist:', 'tmdb:tv:'],
+          ),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      // Adult blank row gated on its own evidence; clean blank
+      // row matched (and not collapsed into the first).
+      expect(r.matched, hasLength(1));
+      expect(r.matched.single.isAdult, isFalse);
+      expect(r.gatedCount, 1);
+    });
+
+    test('kids gate: blank/unknown tracker namespace states no identity', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'a',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['a', 'mal::5', 'mal:foo:5', 'tmdb::5'],
+          ),
+          // Same malformed spellings, no adult evidence: a blank
+          // or unknown namespace is not a namespace these two
+          // rows can twin on.
+          facts(
+            key: 'b',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['b', 'mal::5', 'mal:foo:5', 'tmdb::5'],
+          ),
+          // A known namespace still twins and vetoes.
+          facts(
+            key: 'c',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['c', 'mal:anime:5'],
+          ),
+          facts(
+            key: 'd',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['d', 'mal:anime:5'],
+          ),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['b']);
+      expect(r.gatedCount, 3);
+    });
+
+    test('member order: legacy alias keys still reconcile', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+        // Saved before the anti-forge key: legacy sourceId::id.
+        memberOrder: ['src::2', 'src::1'],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'mk1:3:src:1:1',
+            genres: ['Action'],
+            orderAliases: ['src::1'],
+          ),
+          facts(
+            key: 'mk1:3:src:2:1',
+            genres: ['Action'],
+            orderAliases: ['src::2'],
+          ),
+          facts(key: 'mk1:3:src:3:1', genres: ['Action']),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), [
+        'mk1:3:src:2:1',
+        'mk1:3:src:1:1',
+        'mk1:3:src:3:1',
+      ]);
     });
 
     test('member order is sticky via reconcileOrder; new appends', () {

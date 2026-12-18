@@ -4456,7 +4456,7 @@
 		}
 	},
 	"smartGenreAnyNote": "A title matches if it has any of the picked genres.",
-	"smartYearUnknownNote": "Titles saved with a known release year can be judged; older saved titles without one count as unknown until you open their details again.",
+	"smartYearUnknownNote": "Titles saved with a known release year can be judged; older saved titles without one count as unknown until you open their details again. Titles saved earlier, or whose source states no release year, cannot be judged by a year rule. Newly saved titles carry their year when the source provides one.",
 	"smartPreviewTitle": "Preview",
 	"smartPreviewMatched": "{count} titles match",
 	"@smartPreviewMatched": {
@@ -4568,7 +4568,7 @@
 			}
 		}
 	},
-	"becauseYouToggleSubtitle": "Personal picks from genres you finished or are following, worked out on this device.",
+	"becauseYouToggleSubtitle": "Personal picks from genres you finished, follow, or dropped, worked out on this device.",
 	"liveActivityDownloading": "Downloading",
 	"liveActivityNowPlaying": "Now playing",
 	"liveActivityPaused": "Paused",
@@ -5015,5 +5015,107 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"becauseYouWatched": "Because you watched {title} · {genres}",
+	"@becauseYouWatched": {
+		"placeholders": {
+			"title": {
+				"type": "String"
+			},
+			"genres": {
+				"type": "String"
+			}
+		}
+	},
+	"becauseYouRead": "Because you read {title} · {genres}",
+	"@becauseYouRead": {
+		"placeholders": {
+			"title": {
+				"type": "String"
+			},
+			"genres": {
+				"type": "String"
+			}
+		}
+	},
+	"statsBusiestDay": "Busiest day",
+	"statsFavoriteWeekday": "Favorite day of the week",
+	"statsAveragePerActiveDay": "Average per active day",
+	"statsActiveDays": "Active days: {count}",
+	"@statsActiveDays": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"statsPrevPeriodTitle": "Compared with the same stretch of the previous period",
+	"statsPrevDeltaPercent": "{percent}% total credited time (recorded + estimated) so far, vs the same stretch of the previous period",
+	"@statsPrevDeltaPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "String"
+			}
+		}
+	},
+	"statsPrevNoComparison": "No credited time in the same stretch of the previous period to compare with yet.",
+	"statsPrevRecorded": "Same stretch of previous period, recorded time: {duration}",
+	"@statsPrevRecorded": {
+		"placeholders": {
+			"duration": {
+				"type": "String"
+			}
+		}
+	},
+	"statsPrevEstimated": "Same stretch of previous period, estimated time: {duration}",
+	"@statsPrevEstimated": {
+		"placeholders": {
+			"duration": {
+				"type": "String"
+			}
+		}
+	},
+	"statsPrevEpisodes": "Same stretch of previous period, episodes finished: {count}",
+	"@statsPrevEpisodes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"statsPrevChapters": "Same stretch of previous period, chapters finished: {count}",
+	"@statsPrevChapters": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"statsMonthlyTrend": "Last 6 months (current month so far)",
+	"statsTrendMonthLabel": "{month}: recorded {recorded}, estimated {estimated}",
+	"@statsTrendMonthLabel": {
+		"placeholders": {
+			"month": {
+				"type": "String"
+			},
+			"recorded": {
+				"type": "String"
+			},
+			"estimated": {
+				"type": "String"
+			}
+		}
+	},
+	"statsTopGenres": "Top genres",
+	"statsTopTitles": "Top titles",
+	"statsKidsGateNote": "Kids profile: only titles verified as not adult are counted. Adult and unverified titles are excluded, device history is hidden, and sharing is off.",
+	"statsKidsExcluded": "{count} adult or unverified records in this period were excluded.",
+	"@statsKidsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"statsIncognitoNote": "Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off."
 }

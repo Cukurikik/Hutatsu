@@ -7500,7 +7500,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      '発売年が分かっている保存タイトルは判定できます。年が記録されていない古いタイトルは、詳細を再度開くまで不明として数えられます。';
+      '発売年が分かっている保存タイトルは判定できます。年が記録されていない古いタイトルは、詳細を再度開くまで不明として数えられます。 以前に保存したタイトルや、ソースに発売年がないタイトルは、年のルールでは判定できません。新しく保存するタイトルには、ソースが示す場合に年が記録されます。';
 
   @override
   String get smartPreviewTitle => 'プレビュー';
@@ -7621,7 +7621,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get becauseYouToggleSubtitle => '完走・視聴中のジャンルから、この端末で計算したおすすめです。';
+  String get becauseYouToggleSubtitle => '完走・視聴中・離脱したジャンルから、この端末で計算したおすすめです。';
 
   @override
   String get liveActivityDownloading => 'ダウンロード中';
@@ -8459,4 +8459,86 @@ class AppLocalizationsJa extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return '第$episode話が配信されました';
   }
+
+  @override
+  String becauseYouWatched(String title, String genres) {
+    return '$titleを視聴したから · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return '$titleを読んだから · $genres';
+  }
+
+  @override
+  String get statsBusiestDay => '最も忙しかった日';
+
+  @override
+  String get statsFavoriteWeekday => 'お気に入りの曜日';
+
+  @override
+  String get statsAveragePerActiveDay => 'アクティブ日あたりの平均';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'アクティブ日数: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => '前の期間の同じ範囲との比較';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '前の期間の同じ範囲と比べて、ここまでの合計クレジット時間（記録+推定）は $percent%';
+  }
+
+  @override
+  String get statsPrevNoComparison => '比較できる、前の期間の同じ範囲のクレジット時間はまだありません。';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return '前の期間の同じ範囲、記録時間: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return '前の期間の同じ範囲、推定時間: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return '前の期間の同じ範囲、完了したエピソード: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return '前の期間の同じ範囲、完了したチャプター: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => '直近6か月（今月はここまで）';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: 記録 $recorded、推定 $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'トップジャンル';
+
+  @override
+  String get statsTopTitles => 'トップタイトル';
+
+  @override
+  String get statsKidsGateNote =>
+      'Kidsプロフィール: 成人向けでないことが確認されたタイトルのみが数えられます。成人向けおよび未確認のタイトルは除外され、デバイスの履歴は非表示になり、共有はオフです。';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return 'この期間の成人向けまたは未確認の記録 $count 件を除外しました。';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'シークレットモードがオンです: これらの数値はシークレットモード前のもので、新しい記録は行われず、共有はオフです。';
 }

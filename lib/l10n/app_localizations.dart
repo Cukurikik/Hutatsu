@@ -13213,7 +13213,7 @@ abstract class AppLocalizations {
   /// No description provided for @smartYearUnknownNote.
   ///
   /// In en, this message translates to:
-  /// **'Titles saved with a known release year can be judged; older saved titles without one count as unknown until you open their details again.'**
+  /// **'Titles saved with a known release year can be judged; older saved titles without one count as unknown until you open their details again. Titles saved earlier, or whose source states no release year, cannot be judged by a year rule. Newly saved titles carry their year when the source provides one.'**
   String get smartYearUnknownNote;
 
   /// No description provided for @smartPreviewTitle.
@@ -13411,7 +13411,7 @@ abstract class AppLocalizations {
   /// No description provided for @becauseYouToggleSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Personal picks from genres you finished or are following, worked out on this device.'**
+  /// **'Personal picks from genres you finished, follow, or dropped, worked out on this device.'**
   String get becauseYouToggleSubtitle;
 
   /// No description provided for @liveActivityDownloading.
@@ -14924,6 +14924,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Episode {episode} is out now'**
   String releaseScheduleBody(int episode);
+
+  /// No description provided for @becauseYouWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you watched {title} · {genres}'**
+  String becauseYouWatched(String title, String genres);
+
+  /// No description provided for @becauseYouRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you read {title} · {genres}'**
+  String becauseYouRead(String title, String genres);
+
+  /// No description provided for @statsBusiestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day'**
+  String get statsBusiestDay;
+
+  /// No description provided for @statsFavoriteWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite day of the week'**
+  String get statsFavoriteWeekday;
+
+  /// No description provided for @statsAveragePerActiveDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per active day'**
+  String get statsAveragePerActiveDay;
+
+  /// No description provided for @statsActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Active days: {count}'**
+  String statsActiveDays(int count);
+
+  /// No description provided for @statsPrevPeriodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with the same stretch of the previous period'**
+  String get statsPrevPeriodTitle;
+
+  /// No description provided for @statsPrevDeltaPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% total credited time (recorded + estimated) so far, vs the same stretch of the previous period'**
+  String statsPrevDeltaPercent(String percent);
+
+  /// No description provided for @statsPrevNoComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'No credited time in the same stretch of the previous period to compare with yet.'**
+  String get statsPrevNoComparison;
+
+  /// No description provided for @statsPrevRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Same stretch of previous period, recorded time: {duration}'**
+  String statsPrevRecorded(String duration);
+
+  /// No description provided for @statsPrevEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Same stretch of previous period, estimated time: {duration}'**
+  String statsPrevEstimated(String duration);
+
+  /// No description provided for @statsPrevEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Same stretch of previous period, episodes finished: {count}'**
+  String statsPrevEpisodes(int count);
+
+  /// No description provided for @statsPrevChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Same stretch of previous period, chapters finished: {count}'**
+  String statsPrevChapters(int count);
+
+  /// No description provided for @statsMonthlyTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 months (current month so far)'**
+  String get statsMonthlyTrend;
+
+  /// No description provided for @statsTrendMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: recorded {recorded}, estimated {estimated}'**
+  String statsTrendMonthLabel(String month, String recorded, String estimated);
+
+  /// No description provided for @statsTopGenres.
+  ///
+  /// In en, this message translates to:
+  /// **'Top genres'**
+  String get statsTopGenres;
+
+  /// No description provided for @statsTopTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Top titles'**
+  String get statsTopTitles;
+
+  /// No description provided for @statsKidsGateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids profile: only titles verified as not adult are counted. Adult and unverified titles are excluded, device history is hidden, and sharing is off.'**
+  String get statsKidsGateNote;
+
+  /// No description provided for @statsKidsExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} adult or unverified records in this period were excluded.'**
+  String statsKidsExcluded(int count);
+
+  /// No description provided for @statsIncognitoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.'**
+  String get statsIncognitoNote;
 }
 
 class _AppLocalizationsDelegate

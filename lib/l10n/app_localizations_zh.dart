@@ -7431,7 +7431,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      '已知发行年份的已保存标题可以被判断；没有年份的旧标题在你再次打开其详情之前计为未知。';
+      '已知发行年份的已保存标题可以被判断；没有年份的旧标题在你再次打开其详情之前计为未知。 以前保存的标题，或来源未提供发行年份的标题，无法被年份规则判断。现在保存的标题会在来源提供时带上年份。';
 
   @override
   String get smartPreviewTitle => '预览';
@@ -7551,7 +7551,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get becauseYouToggleSubtitle => '根据你看完或正在追的类型，在本机计算的个人推荐。';
+  String get becauseYouToggleSubtitle => '根据你看完、正在追或已弃的类型，在本机计算的个人推荐。';
 
   @override
   String get liveActivityDownloading => '正在下载';
@@ -8374,6 +8374,87 @@ class AppLocalizationsZh extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return '第$episode集已播出';
   }
+
+  @override
+  String becauseYouWatched(String title, String genres) {
+    return '因为你看过$title · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return '因为你读过$title · $genres';
+  }
+
+  @override
+  String get statsBusiestDay => '最忙的一天';
+
+  @override
+  String get statsFavoriteWeekday => '最喜欢的星期几';
+
+  @override
+  String get statsAveragePerActiveDay => '每个活跃日的平均值';
+
+  @override
+  String statsActiveDays(int count) {
+    return '活跃天数：$count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => '与上一周期相同时间段相比';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '与上一周期相同时间段相比，至今总计入时间（记录+估计）$percent%';
+  }
+
+  @override
+  String get statsPrevNoComparison => '上一周期相同时间段尚无计入时间可供比较。';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return '上一周期相同时间段，记录时间：$duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return '上一周期相同时间段，估计时间：$duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return '上一周期相同时间段，看完的剧集：$count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return '上一周期相同时间段，看完的章节：$count';
+  }
+
+  @override
+  String get statsMonthlyTrend => '最近 6 个月（本月至今）';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month：记录 $recorded，估计 $estimated';
+  }
+
+  @override
+  String get statsTopGenres => '热门类型';
+
+  @override
+  String get statsTopTitles => '热门作品';
+
+  @override
+  String get statsKidsGateNote =>
+      'Kids 个人资料：仅统计已验证为非成人内容的作品。成人和未验证作品将被排除，设备历史将被隐藏，分享已关闭。';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '本周期已排除 $count 条成人或未验证记录。';
+  }
+
+  @override
+  String get statsIncognitoNote => '无痕模式已开启：这些数字来自无痕模式之前，不会记录新内容，分享已关闭。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14500,7 +14581,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get smartYearUnknownNote =>
-      '已知發行年份的已儲存標題可以被判斷；沒有年份的舊標題在你再次開啟其詳情之前計為未知。';
+      '已知發行年份的已儲存標題可以被判斷；沒有年份的舊標題在你再次開啟其詳情之前計為未知。 以前儲存的標題，或來源未提供發行年份的標題，無法被年份規則判斷。現在儲存的標題會在來源提供時帶上年份。';
 
   @override
   String get smartPreviewTitle => '預覽';
@@ -14620,7 +14701,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get becauseYouToggleSubtitle => '根據你看完或正在追的類型，在本機計算的個人推薦。';
+  String get becauseYouToggleSubtitle => '根據你看完、正在追或已棄的類型，在本機計算的個人推薦。';
 
   @override
   String get liveActivityDownloading => '正在下載';
@@ -15444,4 +15525,85 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String releaseScheduleBody(int episode) {
     return '第$episode集已播出';
   }
+
+  @override
+  String becauseYouWatched(String title, String genres) {
+    return '因為你看過$title · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return '因為你讀過$title · $genres';
+  }
+
+  @override
+  String get statsBusiestDay => '最忙的一天';
+
+  @override
+  String get statsFavoriteWeekday => '最喜歡的星期幾';
+
+  @override
+  String get statsAveragePerActiveDay => '每個活躍日的平均值';
+
+  @override
+  String statsActiveDays(int count) {
+    return '活躍天數：$count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => '與上一週期相同時間段相比';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '與上一週期相同時間段相比，至今總計入時間（記錄+估計）$percent%';
+  }
+
+  @override
+  String get statsPrevNoComparison => '上一週期相同時間段尚無計入時間可供比較。';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return '上一週期相同時間段，記錄時間：$duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return '上一週期相同時間段，估計時間：$duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return '上一週期相同時間段，看完的劇集：$count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return '上一週期相同時間段，看完的章節：$count';
+  }
+
+  @override
+  String get statsMonthlyTrend => '最近 6 個月（本月至今）';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month：記錄 $recorded，估計 $estimated';
+  }
+
+  @override
+  String get statsTopGenres => '熱門類型';
+
+  @override
+  String get statsTopTitles => '熱門作品';
+
+  @override
+  String get statsKidsGateNote =>
+      'Kids 個人檔案：僅統計已驗證為非成人內容的作品。成人和未驗證作品將被排除，裝置歷史將被隱藏，分享已關閉。';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '本週期已排除 $count 條成人或未驗證記錄。';
+  }
+
+  @override
+  String get statsIncognitoNote => '無痕模式已開啟：這些數字來自無痕模式之前，不會記錄新內容，分享已關閉。';
 }

@@ -346,6 +346,25 @@ class LegacySummary {
   bool get isEmpty => watchTitles == 0 && readTitles == 0;
 }
 
+/// One calendar month of the 6-month trend: recorded and estimated
+/// stay separate buckets, and a month with no credited time is an
+/// explicit zero point, never skipped.
+class MonthlyTrendPoint {
+  const MonthlyTrendPoint({
+    required this.year,
+    required this.month,
+    required this.recordedMs,
+    required this.estimatedMs,
+  });
+  final int year;
+  final int month;
+  final int recordedMs;
+  final int estimatedMs;
+  int get totalMs => recordedMs + estimatedMs;
+  String get yearMonth =>
+      '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}';
+}
+
 class StatsResult {
   const StatsResult({
     required this.period,
@@ -366,6 +385,24 @@ class StatsResult {
     required this.longestStreak,
     required this.invalidEntries,
     required this.entryCount,
+    this.busiestDay,
+    this.busiestDayMs = 0,
+    this.busiestDayRecordedMs = 0,
+    this.busiestDayEstimatedMs = 0,
+    this.favoriteWeekday,
+    this.weekdayMs = const [0, 0, 0, 0, 0, 0, 0],
+    this.favoriteWeekdayRecordedMs = 0,
+    this.favoriteWeekdayEstimatedMs = 0,
+    this.averageMsPerActiveDay = 0,
+    this.averageRecordedMsPerActiveDay = 0,
+    this.averageEstimatedMsPerActiveDay = 0,
+    this.prevRecordedMs = 0,
+    this.prevEstimatedMs = 0,
+    this.prevEpisodes = 0,
+    this.prevChapters = 0,
+    this.prevDeltaPercent,
+    this.monthlyTrend = const [],
+    this.excludedKidsEntries = 0,
   });
 
   final StatsPeriod period;
@@ -394,6 +431,63 @@ class StatsResult {
   final int invalidEntries;
   final int entryCount;
 
+  /// Period-scoped v2 numbers. [busiestDay] is a local `yyyy-MM-dd`
+  /// date with the highest credited total (recorded + estimated) in
+  /// the period, earliest date on a tie, null when nothing was
+  /// credited. The recorded/estimated split rides alongside so the UI
+  /// labels each bucket instead of showing an unlabelled sum.
+  final String? busiestDay;
+  final int busiestDayMs;
+  final int busiestDayRecordedMs;
+  final int busiestDayEstimatedMs;
+
+  /// Weekday 1-7 (Monday-Sunday) with the highest credited total in
+  /// the period, smallest weekday on a tie, null when nothing was
+  /// credited. [weekdayMs] holds the total per weekday, Monday first.
+  final int? favoriteWeekday;
+  final List<int> weekdayMs;
+  final int favoriteWeekdayRecordedMs;
+  final int favoriteWeekdayEstimatedMs;
+
+  /// Credited total per active day in the period (0 when there is no
+  /// active day), with the recorded/estimated split alongside. The
+  /// numerator is only the time credited on active days themselves:
+  /// a sub-threshold day's minutes never inflate the average of the
+  /// days that did count as active.
+  final double averageMsPerActiveDay;
+  final double averageRecordedMsPerActiveDay;
+  final double averageEstimatedMsPerActiveDay;
+
+  /// The same elapsed stretch of the previous calendar period
+  /// (previous month days 1..today's day-of-month, clamped to that
+  /// month's length; previous year Jan 1..today's date, Feb 29
+  /// clamped to Feb 28) for month and year periods; all zero with a
+  /// null delta for all-time. Comparing a half-finished current
+  /// period against a full previous one would invent a collapse, so
+  /// both sides cover the same stretch so far. [prevDeltaPercent]
+  /// compares recorded + estimated totals and is
+  /// null when the previous total is 0: no baseline, no invented
+  /// percentage.
+  final int prevRecordedMs;
+  final int prevEstimatedMs;
+  final int prevEpisodes;
+  final int prevChapters;
+  final double? prevDeltaPercent;
+
+  /// Last 6 calendar months including the current one, oldest first,
+  /// from every valid row of the profile (not just the period).
+  final List<MonthlyTrendPoint> monthlyTrend;
+
+  /// Deduped rows dropped by the Kids gate — adult or unknown
+  /// adult flag after duplicate merging, plus proven-safe rows
+  /// vetoed by adult evidence for the same title on another row —
+  /// whose date falls inside the selected period, when
+  /// [aggregateStats] ran with kidsSafeOnly.
+  /// Period-scoped and deduped, never a raw cross-period duplicate
+  /// count. Count only: their titles and genres never reach any
+  /// other field.
+  final int excludedKidsEntries;
+
   bool get isEmpty => entryCount == 0;
   int get totalMs => recordedMs + estimatedMs;
   double get genreCoverage =>
@@ -413,12 +507,31 @@ Comparator<RankedStat> _rankedOrder = ((RankedStat a, RankedStat b) =>
 
 /// Aggregates [entries] for exactly one [profileId] and [period].
 /// Pure: the input is not mutated and permuting it changes nothing.
+///
+/// With [kidsSafeOnly], only rows proven non-adult (`isAdult == false`)
+/// count toward any number, streaks and trend included. Dedupe runs
+/// FIRST and the gate second: a duplicate pair (same date, kind,
+/// identity, unit) whose copies disagree — false+true or false+null —
+/// is not proven safe and the whole merged row is gated out, so a
+/// clean copy can never smuggle its conflicting twin's title into a
+/// Kids top list. Adult evidence also vetoes ACROSS deduped rows:
+/// every deduped row proven adult (`isAdult == true`) seeds a veto
+/// set of its identity key and external keys, and any row sharing
+/// one of those keys — same identity on another unit/day, a twin
+/// under another identity with a shared external key, an anonymous
+/// row carrying the same external key — is gated out whole, however
+/// clean its own snapshot says it is. Unknown (null) never seeds a
+/// veto across rows: a false row beside a null row of the same
+/// title on a different unit/day still counts; only the false+null
+/// duplicate pair itself is vetoed, by the merge above. Unknown is
+/// never read as safe.
 StatsResult aggregateStats(
   List<LedgerEntry> entries, {
   required String profileId,
   required StatsPeriod period,
   required DateTime nowLocal,
   int invalidEntries = 0,
+  bool kidsSafeOnly = false,
 }) {
   if (profileId.isEmpty) {
     throw ArgumentError.value(profileId, 'profileId', 'must not be empty');
@@ -452,8 +565,39 @@ StatsResult aggregateStats(
   }
   // Deduped rows for every day (streaks) and for the period (the rest):
   // a duplicate daily row must not double-count anywhere, including the
-  // active-day threshold.
-  final allRows = [...merged.values, ...anonymous];
+  // active-day threshold. The Kids gate runs on these deduped rows:
+  // _mergeDuplicate only keeps isAdult == false when EVERY copy said
+  // false, so a conflicting duplicate pair is vetoed as a whole, and
+  // _kidsVetoedRows spreads proven-adult evidence across rows that
+  // share an identity or external key, so a clean snapshot of the
+  // same title on another unit/day (or its twin under another
+  // source) cannot leak into Kids numbers or top titles.
+  final dedupedRows = [...merged.values, ...anonymous];
+  final vetoedRows =
+      kidsSafeOnly ? _kidsVetoedRows(dedupedRows) : const <int>{};
+  bool kidsSafe(int index, LedgerEntry e) =>
+      e.isAdult == false && !vetoedRows.contains(index);
+  final allRows = kidsSafeOnly
+      ? [
+          for (var i = 0; i < dedupedRows.length; i++)
+            if (kidsSafe(i, dedupedRows[i])) dedupedRows[i],
+        ]
+      : dedupedRows;
+  // Honest count for the note on screen: deduped gated rows inside
+  // the selected period only, not raw duplicates across all time.
+  // A false row vetoed by adult evidence elsewhere counts here too:
+  // it was dropped by the gate inside this period.
+  var excludedKidsEntries = 0;
+  if (kidsSafeOnly) {
+    for (var i = 0; i < dedupedRows.length; i++) {
+      final e = dedupedRows[i];
+      if (!kidsSafe(i, e) &&
+          e.localDate.compareTo(start) >= 0 &&
+          e.localDate.compareTo(end) < 0) {
+        excludedKidsEntries++;
+      }
+    }
+  }
   final rows = [
     for (final e in allRows)
       if (e.localDate.compareTo(start) >= 0 &&
@@ -475,7 +619,12 @@ StatsResult aggregateStats(
   var genreUnknownMs = 0;
   var formatUnknownMs = 0;
   final periodDayMs = <String, int>{};
+  final periodDayRecordedMs = <String, int>{};
+  final periodDayEstimatedMs = <String, int>{};
   final periodDayCompleted = <String>{};
+  final weekdayMs = List<int>.filled(7, 0);
+  final weekdayRecordedMs = List<int>.filled(7, 0);
+  final weekdayEstimatedMs = List<int>.filled(7, 0);
 
   for (final e in rows) {
     recordedMs += e.recordedMs;
@@ -491,6 +640,20 @@ StatsResult aggregateStats(
     }
     pagesRead += e.pagesRead;
     periodDayMs[e.localDate] = (periodDayMs[e.localDate] ?? 0) + e.totalMs;
+    periodDayRecordedMs[e.localDate] =
+        (periodDayRecordedMs[e.localDate] ?? 0) + e.recordedMs;
+    periodDayEstimatedMs[e.localDate] =
+        (periodDayEstimatedMs[e.localDate] ?? 0) + e.estimatedMs;
+    final weekdayIndex =
+        DateTime.utc(
+          int.parse(e.localDate.substring(0, 4)),
+          int.parse(e.localDate.substring(5, 7)),
+          int.parse(e.localDate.substring(8, 10)),
+        ).weekday -
+        1;
+    weekdayMs[weekdayIndex] += e.totalMs;
+    weekdayRecordedMs[weekdayIndex] += e.recordedMs;
+    weekdayEstimatedMs[weekdayIndex] += e.estimatedMs;
     if (e.completed) periodDayCompleted.add(e.localDate);
     final unitId =
         (e.completed && e.identityKey != null && (e.unitKey ?? '').isNotEmpty)
@@ -595,6 +758,150 @@ StatsResult aggregateStats(
     cursor = shiftLocalDate(cursor, -1);
   }
 
+  final activeDaySet = <String>{
+    for (final d in periodDayMs.keys)
+      if (periodDayMs[d]! >= kStatsActiveDayMs ||
+          periodDayCompleted.contains(d))
+        d,
+  };
+  final activeDays = activeDaySet.length;
+  // Average numerator: only time credited on active days. A
+  // sub-threshold day (under a minute, no completion) is not an
+  // active day, so its minutes must not raise the per-active-day
+  // average either.
+  var activeRecordedMs = 0;
+  var activeEstimatedMs = 0;
+  for (final d in activeDaySet) {
+    activeRecordedMs += periodDayRecordedMs[d] ?? 0;
+    activeEstimatedMs += periodDayEstimatedMs[d] ?? 0;
+  }
+
+  // Busiest day in the period: highest credited total, earliest date
+  // wins a tie (sorted iteration, strict improvement only).
+  String? busiestDay;
+  var busiestDayMs = 0;
+  for (final day in stableSorted(periodDayMs.keys.toList())) {
+    final ms = periodDayMs[day]!;
+    if (ms > busiestDayMs) {
+      busiestDayMs = ms;
+      busiestDay = day;
+    }
+  }
+
+  // Favorite weekday: highest credited total, smallest weekday wins
+  // a tie (Monday-first iteration, strict improvement only).
+  int? favoriteWeekday;
+  var favoriteWeekdayMs = 0;
+  for (var i = 0; i < 7; i++) {
+    if (weekdayMs[i] > favoriteWeekdayMs) {
+      favoriteWeekdayMs = weekdayMs[i];
+      favoriteWeekday = i + 1;
+    }
+  }
+
+  // Same elapsed stretch of the previous calendar period, same
+  // deduped rows. The current side only ever holds rows up to today
+  // (future rows were dropped above), so the previous side is cut
+  // at the same day-of-month / date instead of running to its full
+  // end: Dec 1-16 compares with Nov 1-16, never with all of
+  // November. Month-end clamps to the previous month's length
+  // (Mar 31 -> Feb 28/29) and Feb 29 clamps to Feb 28 last year.
+  // All-time has no previous period and never invents a delta.
+  var prevRecordedMs = 0;
+  var prevEstimatedMs = 0;
+  var prevEpisodes = 0;
+  var prevChapters = 0;
+  double? prevDeltaPercent;
+  if (period != StatsPeriod.all) {
+    final (prevStart, prevEnd) = switch (period) {
+      StatsPeriod.month => () {
+        final prevMonth = DateTime.utc(nowLocal.year, nowLocal.month - 1, 1);
+        final prevMonthDays = DateTime.utc(
+          nowLocal.year,
+          nowLocal.month,
+          0,
+        ).day;
+        final elapsedDay = nowLocal.day < prevMonthDays
+            ? nowLocal.day
+            : prevMonthDays;
+        return (
+          localDateOf(prevMonth),
+          shiftLocalDate(
+            localDateOf(
+              DateTime.utc(prevMonth.year, prevMonth.month, elapsedDay),
+            ),
+            1,
+          ),
+        );
+      }(),
+      StatsPeriod.year => () {
+        final prevYear = nowLocal.year - 1;
+        final prevMonthDays = DateTime.utc(
+          prevYear,
+          nowLocal.month + 1,
+          0,
+        ).day;
+        final elapsedDay = nowLocal.day < prevMonthDays
+            ? nowLocal.day
+            : prevMonthDays;
+        return (
+          '${prevYear.toString().padLeft(4, '0')}-01-01',
+          shiftLocalDate(
+            localDateOf(DateTime.utc(prevYear, nowLocal.month, elapsedDay)),
+            1,
+          ),
+        );
+      }(),
+      StatsPeriod.all => (start, start),
+    };
+    final prevUnits = <String>{};
+    for (final e in allRows) {
+      if (e.localDate.compareTo(prevStart) < 0 ||
+          e.localDate.compareTo(prevEnd) >= 0) {
+        continue;
+      }
+      prevRecordedMs += e.recordedMs;
+      prevEstimatedMs += e.estimatedMs;
+      if (e.completed &&
+          e.identityKey != null &&
+          (e.unitKey ?? '').isNotEmpty) {
+        prevUnits.add('${e.kind.name}|${e.identityKey}|${e.unitKey}');
+      }
+    }
+    prevEpisodes = prevUnits.where((u) => u.startsWith('watch|')).length;
+    prevChapters = prevUnits.where((u) => u.startsWith('read|')).length;
+    final prevTotalMs = prevRecordedMs + prevEstimatedMs;
+    if (prevTotalMs > 0) {
+      prevDeltaPercent =
+          (recordedMs + estimatedMs - prevTotalMs) / prevTotalMs * 100;
+    }
+  }
+
+  // 6-month trend from every valid row of the profile, whatever the
+  // selected period; months without credited time are explicit zeros.
+  final monthRecordedMs = <String, int>{};
+  final monthEstimatedMs = <String, int>{};
+  for (final e in allRows) {
+    final month = e.localDate.substring(0, 7);
+    monthRecordedMs[month] = (monthRecordedMs[month] ?? 0) + e.recordedMs;
+    monthEstimatedMs[month] = (monthEstimatedMs[month] ?? 0) + e.estimatedMs;
+  }
+  final monthlyTrend = <MonthlyTrendPoint>[
+    for (var offset = 5; offset >= 0; offset--)
+      () {
+        final dt = DateTime.utc(nowLocal.year, nowLocal.month - offset, 1);
+        final key =
+            '${dt.year.toString().padLeft(4, '0')}-'
+            '${dt.month.toString().padLeft(2, '0')}';
+        return MonthlyTrendPoint(
+          year: dt.year,
+          month: dt.month,
+          recordedMs: monthRecordedMs[key] ?? 0,
+          estimatedMs: monthEstimatedMs[key] ?? 0,
+        );
+      }(),
+  ];
+
   return StatsResult(
     period: period,
     recordedMs: recordedMs,
@@ -613,17 +920,43 @@ StatsResult aggregateStats(
     topFormats: ranked(formatAgg),
     formatUnknownMs: formatUnknownMs,
     topTitles: ranked(titleAgg),
-    activeDays: periodDayMs.keys
-        .where(
-          (d) =>
-              periodDayMs[d]! >= kStatsActiveDayMs ||
-              periodDayCompleted.contains(d),
-        )
-        .length,
+    activeDays: activeDays,
     currentStreak: current,
     longestStreak: longest,
     invalidEntries: invalid,
     entryCount: rows.length,
+    busiestDay: busiestDay,
+    busiestDayMs: busiestDayMs,
+    busiestDayRecordedMs: busiestDay == null
+        ? 0
+        : periodDayRecordedMs[busiestDay] ?? 0,
+    busiestDayEstimatedMs: busiestDay == null
+        ? 0
+        : periodDayEstimatedMs[busiestDay] ?? 0,
+    favoriteWeekday: favoriteWeekday,
+    weekdayMs: List.unmodifiable(weekdayMs),
+    favoriteWeekdayRecordedMs: favoriteWeekday == null
+        ? 0
+        : weekdayRecordedMs[favoriteWeekday - 1],
+    favoriteWeekdayEstimatedMs: favoriteWeekday == null
+        ? 0
+        : weekdayEstimatedMs[favoriteWeekday - 1],
+    averageMsPerActiveDay: activeDays == 0
+        ? 0
+        : (activeRecordedMs + activeEstimatedMs) / activeDays,
+    averageRecordedMsPerActiveDay: activeDays == 0
+        ? 0
+        : activeRecordedMs / activeDays,
+    averageEstimatedMsPerActiveDay: activeDays == 0
+        ? 0
+        : activeEstimatedMs / activeDays,
+    prevRecordedMs: prevRecordedMs,
+    prevEstimatedMs: prevEstimatedMs,
+    prevEpisodes: prevEpisodes,
+    prevChapters: prevChapters,
+    prevDeltaPercent: prevDeltaPercent,
+    monthlyTrend: monthlyTrend,
+    excludedKidsEntries: excludedKidsEntries,
   );
 }
 
@@ -635,6 +968,70 @@ class _Agg {
   final Set<String> units = {};
 }
 
+
+/// Title keys a deduped row can be matched by: its canonical
+/// identity plus its cross-source external keys, namespaced so an
+/// identity string can never collide with an external key.
+/// External keys are trimmed and case-folded (a legacy spelling
+/// like `MAL:777` is the same catalogue key as `mal:777`) and
+/// empty keys match nothing.
+List<String> _titleKeys(LedgerEntry e) => [
+  if (e.identityKey != null) 'identity:${e.identityKey}',
+  for (final key in e.externalKeys)
+    if (key.trim().isNotEmpty) 'external:${key.trim().toLowerCase()}',
+];
+
+/// Indexes of deduped rows vetoed for Kids by proven-adult
+/// evidence. Every deduped row with `isAdult == true` seeds the
+/// veto with its [_titleKeys]; the veto then spreads to every row
+/// sharing one of those keys — same identity on another unit or
+/// day, a twin identity sharing an external key, an anonymous row
+/// (no identity) carrying the same external key — and onward
+/// through those rows' keys, because a chain of shared keys is
+/// still one title. A null row never seeds: unknown beside false
+/// on a different row does not veto the false row (the false+null
+/// duplicate pair is already merged to null and gated on its own).
+Set<int> _kidsVetoedRows(List<LedgerEntry> dedupedRows) {
+  final rowsByKey = <String, List<int>>{};
+  final keysByRow = <List<String>>[];
+  for (var i = 0; i < dedupedRows.length; i++) {
+    final keys = _titleKeys(dedupedRows[i]);
+    keysByRow.add(keys);
+    for (final key in keys) {
+      rowsByKey.putIfAbsent(key, () => []).add(i);
+    }
+  }
+  final vetoed = <int>{};
+  final queue = <int>[];
+  for (var i = 0; i < dedupedRows.length; i++) {
+    if (dedupedRows[i].isAdult == true && vetoed.add(i)) queue.add(i);
+  }
+  final spreadKeys = <String>{};
+  while (queue.isNotEmpty) {
+    final row = queue.removeLast();
+    for (final key in keysByRow[row]) {
+      if (!spreadKeys.add(key)) continue;
+      for (final other in rowsByKey[key] ?? const <int>[]) {
+        if (vetoed.add(other)) queue.add(other);
+      }
+    }
+  }
+  return vetoed;
+}
+
+/// Adult flag for a duplicate pair (same date/kind/identity/unit),
+/// stricter than [mergeLedgerAdult]: false survives only when BOTH
+/// copies said false. One true copy vetoes the pair outright, and
+/// one unknown (null) copy means the pair is not proven safe, so it
+/// stays unknown — a false+null pair must not reach a Kids top list
+/// on the strength of the false copy alone. [mergeLedgerAdult]
+/// keeps its ledger-snapshot doctrine (false is proof against
+/// unknown) for the recording path; this is the aggregation gate.
+bool? _mergeDuplicateAdult(bool? a, bool? b) {
+  if (a == true || b == true) return true;
+  if (a == false && b == false) return false;
+  return null;
+}
 
 /// Merges two daily rows for the same unit by taking the largest credit:
 /// a re-flush of the same segment is a correction, never a second helping.
@@ -654,6 +1051,6 @@ LedgerEntry _mergeDuplicate(LedgerEntry prev, LedgerEntry e) =>
           : prev.unknownUnits,
       pagesRead: e.pagesRead > prev.pagesRead ? e.pagesRead : prev.pagesRead,
       completed: prev.completed || e.completed,
-      isAdult: mergeLedgerAdult(prev.isAdult, e.isAdult),
+      isAdult: _mergeDuplicateAdult(prev.isAdult, e.isAdult),
       externalKeys: {...prev.externalKeys, ...e.externalKeys}.toList()..sort(),
     );

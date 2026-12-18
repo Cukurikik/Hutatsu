@@ -54,7 +54,10 @@ void main() {
 
     expect(sent, hasLength(2));
     for (final query in sent) {
-      expect(query, isNot(contains('isAdult')));
+      // No exclusion clause. The bare `isAdult` FIELD is always
+      // selected now (the kids gate needs the mark on saved rows);
+      // a clause would spell it `isAdult:false`.
+      expect(query, isNot(contains('isAdult:')));
     }
   });
 
@@ -73,7 +76,8 @@ void main() {
 
     // isAdult:true would return ONLY adult titles, which is not what "show
     // adult content" means — it means stop hiding them.
-    expect(sent.single, isNot(contains('isAdult')));
+    // Clause, not field: see the home/page test above.
+    expect(sent.single, isNot(contains('isAdult:')));
   });
 
   test('adult counts as a filter, so an untouched sheet stays empty', () {

@@ -12,6 +12,7 @@ import 'package:hutatsu/core/repository/catalogue_repository.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/ui/home_rows_prefs.dart';
 import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
@@ -152,9 +153,19 @@ void main() {
     Hive.init(dir.path);
     await ZModePrefs.init(); // on + anime by default → layout 'anilist::anime'
     await HomeRowsPrefs.init();
+    // Production registers the profile store in the injector
+    // before Home; the because-you row fail-closes without it
+    // and before it has loaded for the current user.
+    await Hive.openBox(ViewerProfileStore.boxName);
+    final profiles = ViewerProfileStore();
+    await profiles.loadForUser();
+    sl.registerSingleton<ViewerProfileStore>(profiles);
   });
 
   tearDown(() async {
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      await sl.unregister<ViewerProfileStore>();
+    }
     HomeRowsPrefs.revision.value = 0;
     await Hive.close();
     await dir.delete(recursive: true);

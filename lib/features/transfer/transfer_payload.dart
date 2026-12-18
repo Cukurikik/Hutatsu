@@ -6,7 +6,7 @@ import '../../core/collections/dedupe.dart';
 import '../../core/collections/reconcile_order.dart';
 import '../../core/collections/stable_sort.dart';
 import '../../core/hive/hive_key.dart';
-import '../../core/models/media_item.dart' show parseReleaseYear;
+import '../../core/models/media_item.dart' show parseReleaseYearValue;
 import '../../core/network/public_https_url.dart';
 import '../../core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -212,6 +212,7 @@ class _Spec {
     this.dropAboveMax = false,
     this.wholeOnly = false,
     this.httpsOnly = false,
+    this.strictRange = false,
   });
   final _FieldKind kind;
   final num? min;
@@ -235,6 +236,11 @@ class _Spec {
   /// A fractional value is not a year: drop `2020.5` instead of
   /// truncating it to a year nobody proved.
   final bool wholeOnly;
+  /// Integer must be integral and inside [min]..[max] exactly;
+  /// out-of-range or fractional values drop instead of clamping
+  /// (a release year of 1800 clamped to 1900 would invent a
+  /// year the sender never stated).
+  final bool strictRange;
 }
 
 const _idStr = _Spec(_FieldKind.string, maxLength: 1024);
@@ -252,9 +258,9 @@ const _trackerId = _Spec(
   dropBelowMin: true,
 );
 const _stamp = _Spec(_FieldKind.timestamp);
-
 /// Release year, same believable range the model stores
-/// (kMinReleaseYear..kMaxReleaseYear); out-of-range drops whole.
+/// (kMinReleaseYear..kMaxReleaseYear); out-of-range or fractional
+/// drops whole, never clamps to a fabricated year.
 const _releaseYear = _Spec(
   _FieldKind.integer,
   min: 1900,
@@ -262,6 +268,7 @@ const _releaseYear = _Spec(
   dropBelowMin: true,
   dropAboveMax: true,
   wholeOnly: true,
+  strictRange: true,
 );
 
 /// Row fields that may move, per collection — an allowlist, never a
@@ -657,6 +664,15 @@ Object? _cleanValue(_Spec spec, Object? value, int nowMs) {
     case _FieldKind.integer:
       if (value is! num || !value.isFinite) return null;
       if (spec.wholeOnly && value != value.roundToDouble()) return null;
+      if (spec.strictRange) {
+        if (value != value.truncate()) return null;
+        final v = value.toInt();
+        if ((spec.min != null && v < spec.min!) ||
+            (spec.max != null && v > spec.max!)) {
+          return null;
+        }
+        return v;
+      }
       var v = value.toInt();
       if (spec.min != null && v < spec.min!) {
         if (spec.dropBelowMin) return null;
@@ -722,7 +738,7 @@ Map<String, dynamic>? _yearFillRow(
 ) {
   final year = incoming['releaseYear'];
   if (year is! int) return null;
-  if (parseReleaseYear(current['releaseYear']) != null) return null;
+  if (parseReleaseYearValue(current['releaseYear']) != null) return null;
   final cleanedCurrent = _cleanRow('myList', current, nowMs: nowMs);
   if (cleanedCurrent == null ||
       !_deepEquals(cleanedCurrent, _withoutNulls(current))) {

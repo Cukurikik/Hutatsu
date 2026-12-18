@@ -145,6 +145,36 @@ void main() {
     });
   });
 
+  group('releaseYear allowlist (Koleksi Cerdas v2)', () {
+    Map<String, dynamic> row(Object? year) => {
+      'sourceId': 'src',
+      'id': '1',
+      'title': 'Show',
+      'releaseYear': year,
+    };
+
+    test('valid integer year moves', () {
+      final v = _validated(_snapshot(myList: [row(2020)]));
+      expect(v.snapshot.myList.single['releaseYear'], 2020);
+      expect(transferRowAllowlist['myList'], contains('releaseYear'));
+    });
+
+    test('out-of-range / fractional / string years drop, never clamp', () {
+      for (final bad in [1899, 2101, 1800, 2020.5, '2020', true, null]) {
+        final v = _validated(_snapshot(myList: [row(bad)]));
+        expect(
+          v.snapshot.myList.single.containsKey('releaseYear'),
+          isFalse,
+          reason: '$bad',
+        );
+      }
+      for (final good in [1900, 2100, 2020.0]) {
+        final v = _validated(_snapshot(myList: [row(good)]));
+        expect(v.snapshot.myList.single['releaseYear'], good.toInt());
+      }
+    });
+  });
+
   group('receiver validation (C1, C3, C5, C8, G2)', () {
     List<int> raw(Map<String, dynamic> map) => utf8.encode(jsonEncode(map));
 

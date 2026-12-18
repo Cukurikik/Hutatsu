@@ -7702,7 +7702,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'يمكن الحكم على العناوين المحفوظة ذات سنة إصدار معروفة؛ أما العناوين القديمة بلا سنة فتُحسب غير معروفة حتى تفتح تفاصيلها مجددًا.';
+      'يمكن الحكم على العناوين المحفوظة ذات سنة إصدار معروفة؛ أما العناوين القديمة بلا سنة فتُحسب غير معروفة حتى تفتح تفاصيلها مجددًا. العناوين المحفوظة سابقًا، أو التي لا يذكر مصدرها سنة إصدار، لا يمكن لقاعدة السنة الحكم عليها. العناوين المحفوظة حديثًا تحمل سنتها عندما يذكرها المصدر.';
 
   @override
   String get smartPreviewTitle => 'معاينة';
@@ -7827,7 +7827,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get becauseYouToggleSubtitle =>
-      'اختيارات شخصية من الأنواع التي أنهيتها أو تتابعها، تُحسب على هذا الجهاز.';
+      'اختيارات شخصية من الأنواع التي أنهيتها أو تتابعها أو تركتها، تُحسب على هذا الجهاز.';
 
   @override
   String get liveActivityDownloading => 'جارٍ التنزيل';
@@ -8682,4 +8682,87 @@ class AppLocalizationsAr extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'الحلقة $episode صدرت الآن';
   }
+
+  @override
+  String becauseYouWatched(String title, String genres) {
+    return 'لأنك شاهدت $title · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return 'لأنك قرأت $title · $genres';
+  }
+
+  @override
+  String get statsBusiestDay => 'اليوم الأكثر نشاطًا';
+
+  @override
+  String get statsFavoriteWeekday => 'اليوم المفضل في الأسبوع';
+
+  @override
+  String get statsAveragePerActiveDay => 'المتوسط لكل يوم نشط';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'الأيام النشطة: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => 'مقارنة بالجزء نفسه من الفترة السابقة';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '$percent% إجمالي الوقت المحسوب (المسجل + المقدر) حتى الآن، مقابل الجزء نفسه من الفترة السابقة';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'لا يوجد وقت محسوب في الجزء نفسه من الفترة السابقة للمقارنة بعد.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'الجزء نفسه من الفترة السابقة، الوقت المسجل: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'الجزء نفسه من الفترة السابقة، الوقت المقدر: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'الجزء نفسه من الفترة السابقة، الحلقات المنتهية: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'الجزء نفسه من الفترة السابقة، الفصول المنتهية: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => 'آخر 6 أشهر (الشهر الحالي حتى الآن)';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: مسجل $recorded، مقدر $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'الأنواع الأبرز';
+
+  @override
+  String get statsTopTitles => 'العناوين الأبرز';
+
+  @override
+  String get statsKidsGateNote =>
+      'ملف Kids: تُحسب فقط العناوين التي تم التحقق من أنها ليست للبالغين. تُستبعد عناوين البالغين وغير الموثقة، ويُخفى سجل الجهاز، والمشاركة متوقفة.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return 'تم استبعاد $count من السجلات البالغة أو غير المؤكدة في هذه الفترة.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'وضع التصفح المتخفي مفعّل: هذه الأرقام من قبل وضع التصفح المتخفي، ولا يُسجل شيء جديد، والمشاركة متوقفة.';
 }

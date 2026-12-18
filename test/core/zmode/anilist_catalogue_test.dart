@@ -14,6 +14,9 @@ Map<String, dynamic> _media({
   String status = 'FINISHED',
   int? nextEp,
   ImageUrl? banner = const ImageUrl('https://img/banner.jpg'),
+  int? seasonYear = 2009,
+  bool isAdult = false,
+  Map<String, dynamic>? startDate,
 }) => {
   'id': id,
   'idMal': idMal,
@@ -25,7 +28,9 @@ Map<String, dynamic> _media({
   'status': status,
   'genres': ['Action'],
   'description': 'desc',
-  'seasonYear': 2009,
+  'seasonYear': seasonYear,
+  'isAdult': isAdult,
+  'startDate': startDate,
   'studios': {'nodes': [{'name': 'Bones'}]},
   'nextAiringEpisode': nextEp == null ? null : {'episode': nextEp},
 };
@@ -57,6 +62,8 @@ void main() {
     expect(item.sourceId, ZmodeIds.sourceId);
     expect(item.type, ProviderType.anime);
     expect(item.malId, 100);
+    // AniList's own id rides along even with a MAL id present.
+    expect(item.anilistId, 1);
     expect(item.title, 'Fullmetal Alchemist');
     expect(item.englishTitle, 'FMA');
     expect(item.banner, 'https://img/banner.jpg');
@@ -144,12 +151,79 @@ void main() {
     expect(await cat.home(ZKind.anime), isEmpty);
   });
 
+  test('list rows carry release year and adult mark, and ask for them',
+      () async {
+    late String query;
+    final cat = AniListCatalogue((q, v) async {
+      query = q;
+      return {
+        'Page': {
+          'media': [_media(isAdult: true)],
+        },
+      };
+    });
+    final item = (await cat.search('x', ZKind.anime)).single;
+    expect(item.releaseYear, 2009);
+    expect(item.isAdult, isTrue);
+    // The list query must actually request what _item reads.
+    expect(query, contains('seasonYear startDate{year} isAdult'));
+  });
+
+  test('startDate year fills in when seasonYear is null', () async {
+    final cat = AniListCatalogue((q, v) async => {
+          'Page': {
+            'media': [
+              _media(seasonYear: null, startDate: {'year': 1998}),
+            ],
+          },
+        });
+    final item = (await cat.search('x', ZKind.manga)).single;
+    expect(item.releaseYear, 1998);
+    expect(item.isAdult, isFalse);
+  });
+
   test('falls back to the AniList id when there is no MAL id', () async {
     final cat = AniListCatalogue((q, v) async =>
         {'Page': {'media': [_media(idMal: null, id: EntityNumericId(77))]}});
     final rows = await cat.search('x', ZKind.anime);
     expect(rows.single.url, 'zm://anime/al:77');
     expect(rows.single.malId, isNull);
+    expect(rows.single.anilistId, 77);
+  });
+
+  test('string ids parse strictly, fractional ids state no identity',
+      () async {
+    Future<dynamic> row(Map<String, dynamic> media) async {
+      final cat = AniListCatalogue((q, v) async => {
+            'Page': {
+              'media': [media],
+            },
+          });
+      return (await cat.search('x', ZKind.anime)).single;
+    }
+
+    // Digit-string id/idMal are the same identity, spelled by a
+    // JS-shaped payload.
+    final stringIds = await row({..._media(), 'id': '77', 'idMal': '100'});
+    expect(stringIds.anilistId, 77);
+    expect(stringIds.malId, 100);
+    expect(stringIds.url, 'zm://anime/mal:100');
+    // Integral double is exact; fractional must not truncate
+    // into another title's id.
+    final integral = await row({..._media(), 'id': 77.0, 'idMal': null});
+    expect(integral.anilistId, 77);
+    expect(integral.url, 'zm://anime/al:77');
+    final fractional = await row({..._media(), 'id': 77.5});
+    expect(fractional.anilistId, isNull);
+    expect(fractional.malId, 100);
+    final fractionalMal = await row({..._media(), 'idMal': 100.5});
+    expect(fractionalMal.malId, isNull);
+    expect(fractionalMal.anilistId, 1);
+    // Signed/padded/decimal spellings are corrupt, not ids.
+    for (final bad in [' 77', '+77', '77.0', '-77', '0']) {
+      final r = await row({..._media(), 'id': bad});
+      expect(r.anilistId, isNull, reason: 'id=$bad');
+    }
   });
 
   test('manga and novel carry their own kind and type', () async {
@@ -218,9 +292,11 @@ void main() {
       () async {
     const show = ZCanonical(ZKind.anime, EntityId('mal:100'));
     // No `isAdult` in the payload: unknown, not proven safe.
-    final unreported =
-        await AniListCatalogue((q, v) async => {'Media': _media()})
-            .detail(show);
+    final unreported = await AniListCatalogue(
+      (q, v) async => {
+        'Media': {..._media()}..remove('isAdult'),
+      },
+    ).detail(show);
     expect(unreported.isAdult, isFalse);
     expect(unreported.adultFlagReported, isFalse);
 

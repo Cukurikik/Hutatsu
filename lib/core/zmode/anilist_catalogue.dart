@@ -86,10 +86,11 @@ class AniListCatalogue implements AnimeCatalogue {
       'id idMal title{romaji english native} coverImage{large} bannerImage '
       // One int, for the poster's score badge. The rest of the detail fields
       // stay out for the reason above; this one is a number, not a payload.
-      // seasonYear/startDate.year ride along so a title saved straight
-      // from a row carries its release year (smart-collection year rule);
-      // seasonYear alone is null for most manga.
-      'averageScore genres seasonYear startDate{year}';
+      // seasonYear/startDate{year}/isAdult ride along for the saved row:
+      // the release year smart-collection year rules judge, and the adult
+      // mark the kids gate needs — _item already read isAdult, but the
+      // list query never asked for it, so every list row claimed safe.
+      'averageScore genres seasonYear startDate{year} isAdult';
 
   static String _type(ZKind k) => k == ZKind.anime ? 'ANIME' : 'MANGA';
   static String _format(ZKind k) => switch (k) {
@@ -344,7 +345,7 @@ class AniListCatalogue implements AnimeCatalogue {
       year: map['seasonYear']?.toString(),
       type: _providerType(c.kind),
       sourceId: ZmodeIds.sourceId,
-      malId: MalId.fromNullable(map['idMal'] as int?),
+      malId: MalId.fromNullable(_strictId(map['idMal'])),
       score: map['averageScore'] as int?,
       format: _prettyEnum(map['format'] as String?),
       durationMins: map['duration'] as int?,
@@ -444,8 +445,34 @@ class AniListCatalogue implements AnimeCatalogue {
   }
 
   static ZCanonical _canonical(Map<String, dynamic> m, ZKind kind) {
-    final mal = m['idMal'] as int?;
-    return ZCanonical(kind, EntityId(mal != null ? 'mal:$mal' : 'al:${m['id']}'));
+    final mal = _strictId(m['idMal']);
+    final al = _strictId(m['id']);
+    return ZCanonical(
+      kind,
+      EntityId(
+        mal != null
+            ? 'mal:$mal'
+            : al != null
+            ? 'al:$al'
+            : 'al:${m['id']}',
+      ),
+    );
+  }
+
+  /// A catalogue id read strictly: a positive int, an integral
+  /// double (`77.0` from a JS-shaped payload), or a plain
+  /// digit string (`"77"`). A fractional number (`77.5`) is
+  /// corrupt — truncating it would mint a different title's
+  /// identity — and so are signed/padded/decimal spellings,
+  /// zero, and negatives: all state no identity.
+  static int? _strictId(Object? raw) {
+    final n = switch (raw) {
+      int v => v,
+      double v when v.isFinite && v == v.truncateToDouble() => v.toInt(),
+      String v when RegExp(r'^\d+$').hasMatch(v) => int.tryParse(v),
+      _ => null,
+    };
+    return (n != null && n > 0) ? n : null;
   }
 
   static List<MediaItem> _items(Map<String, dynamic>? data, ZKind kind) =>
@@ -466,6 +493,16 @@ class AniListCatalogue implements AnimeCatalogue {
     ];
   }
 
+  /// AniList id from the payload's `id`, falling back to an
+  /// `al:<n>` canonical id. Non-positive / unparseable states
+  /// no identity.
+  static AnilistId? _anilistIdOf(Map<String, dynamic> m, ZCanonical c) {
+    final n =
+        _strictId(m['id']) ??
+        (c.id.startsWith('al:') ? _strictId(c.id.substring(3)) : null);
+    return n == null ? null : AnilistId(n);
+  }
+
   static MediaItem _item(Map<String, dynamic> m, ZKind kind) {
     final c = _canonical(m, kind);
     final t = m['title'] as Map? ?? const {};
@@ -480,12 +517,21 @@ class AniListCatalogue implements AnimeCatalogue {
       url: WebUrl(ZmodeIds.showUrl(c)),
       type: _providerType(kind),
       sourceId: ZmodeIds.sourceId,
-      malId: MalId.fromNullable(m['idMal'] as int?),
+      malId: MalId.fromNullable(_strictId(m['idMal'])),
+      // AniList's own id rides along even when a MAL id exists:
+      // the saved row's anilist twin identity (kids veto) must
+      // not depend on re-deriving it from an `al:` catalogue id
+      // that only appears when idMal is null.
+      anilistId: _anilistIdOf(m, c),
       genres: [for (final g in (m['genres'] as List? ?? const [])) '$g'],
-      releaseYear: parseReleaseYear(m['seasonYear']) ??
-          parseReleaseYear((m['startDate'] as Map?)?['year']),
       // Already 0-100 here; the other three scale theirs to match.
       score: m['averageScore'] as int?,
+      // seasonYear is null for plenty of manga/novels; startDate's
+      // year is the same fact stated the other way.
+      releaseYear: parseReleaseYear(
+        year: m['seasonYear'],
+        startDate: m['startDate'],
+      ),
       isAdult: m['isAdult'] == true,
     );
   }

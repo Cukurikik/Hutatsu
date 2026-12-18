@@ -7688,7 +7688,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Les titres enregistrés avec une année de sortie connue peuvent être jugés ; les anciens sans année comptent comme inconnus jusqu\'à la réouverture de leurs détails.';
+      'Les titres enregistrés avec une année de sortie connue peuvent être jugés ; les anciens sans année comptent comme inconnus jusqu\'à la réouverture de leurs détails. Les titres enregistrés auparavant, ou sans année de sortie de leur source, ne peuvent pas être jugés par une règle d\'année. Les titres nouvellement enregistrés portent leur année quand la source la fournit.';
 
   @override
   String get smartPreviewTitle => 'Aperçu';
@@ -7814,7 +7814,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get becauseYouToggleSubtitle =>
-      'Choix personnels issus des genres que tu as terminés ou que tu suis, calculés sur cet appareil.';
+      'Choix personnels issus des genres que tu as terminés, que tu suis ou que tu as abandonnés, calculés sur cet appareil.';
 
   @override
   String get liveActivityDownloading => 'Téléchargement';
@@ -8692,4 +8692,88 @@ class AppLocalizationsFr extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'L\'épisode $episode est sorti';
   }
+
+  @override
+  String becauseYouWatched(String title, String genres) {
+    return 'Parce que tu as regardé $title · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return 'Parce que tu as lu $title · $genres';
+  }
+
+  @override
+  String get statsBusiestDay => 'Jour le plus actif';
+
+  @override
+  String get statsFavoriteWeekday => 'Jour préféré de la semaine';
+
+  @override
+  String get statsAveragePerActiveDay => 'Moyenne par jour actif';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Jours actifs : $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle =>
+      'Comparé à la même partie de la période précédente';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '$percent % de temps total crédité (enregistré + estimé) jusqu\'ici, par rapport à la même partie de la période précédente';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'Pas encore de temps crédité dans la même partie de la période précédente à comparer.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'Même partie de la période précédente, temps enregistré : $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'Même partie de la période précédente, temps estimé : $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'Même partie de la période précédente, épisodes terminés : $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'Même partie de la période précédente, chapitres terminés : $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => '6 derniers mois (mois en cours jusqu\'ici)';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month : enregistré $recorded, estimé $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'Genres principaux';
+
+  @override
+  String get statsTopTitles => 'Titres principaux';
+
+  @override
+  String get statsKidsGateNote =>
+      'Profil Kids : seuls les titres vérifiés comme non réservés aux adultes comptent. Les titres pour adultes et non vérifiés sont exclus, l\'historique de l\'appareil est masqué et le partage est désactivé.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '$count enregistrements adultes ou non vérifiés de cette période ont été exclus.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'Le mode incognito est activé : ces chiffres datent d\'avant le mode incognito, rien de nouveau n\'est enregistré et le partage est désactivé.';
 }

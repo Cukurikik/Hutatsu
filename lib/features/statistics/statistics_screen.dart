@@ -8,6 +8,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -46,6 +47,44 @@ String _formatLabel(AppLocalizations l10n, String format) =>
       _ => format,
     };
 
+/// Signed percent label for the previous-period delta, locale
+/// decimal separator included. A tiny non-zero delta never rounds
+/// to a signless "0.0": below 0.05 it keeps two decimals, and below
+/// 0.005 it reads as a signed bound ("<+0.01" / "<-0.01").
+String statsDeltaPercentLabel(String localeName, double deltaPercent) {
+  final abs = deltaPercent.abs();
+  final digits = abs != 0 && abs < 0.05 ? 2 : 1;
+  final format = NumberFormat.decimalPattern(localeName)
+    ..minimumFractionDigits = digits
+    ..maximumFractionDigits = digits;
+  if (abs != 0 && abs < 0.005) {
+    return '<${deltaPercent > 0 ? '+' : '-'}${format.format(0.01)}';
+  }
+  final body = format.format(deltaPercent);
+  return deltaPercent > 0 ? '+$body' : body;
+}
+
+/// Recorded/estimated split as one labelled string: the two buckets
+/// are never summed into an unlabelled total anywhere on this screen
+/// or in the share text.
+String _splitDurationLabel(
+  AppLocalizations l10n,
+  int recordedMs,
+  int estimatedMs,
+) {
+  final recorded =
+      '${l10n.statsRecordedTime}: ${statsDurationLabel(l10n, recordedMs)}';
+  if (estimatedMs <= 0) return recorded;
+  return '$recorded · ${l10n.statsEstimatedTime}: '
+      '${statsDurationLabel(l10n, estimatedMs)}';
+}
+
+DateTime _parseLocalDate(String date) => DateTime(
+  int.parse(date.substring(0, 4)),
+  int.parse(date.substring(5, 7)),
+  int.parse(date.substring(8, 10)),
+);
+
 /// The exact text a Wrapped share sends. No profile name, ever, by default.
 String buildWrappedShareText(
   AppLocalizations l10n,
@@ -74,6 +113,10 @@ String buildWrappedShareText(
     l10n.statsEpisodesFinished(result.episodesFinished),
     l10n.statsChaptersFinished(result.chaptersFinished),
     l10n.statsCurrentStreakAllTime(result.currentStreak),
+    if (result.busiestDay != null)
+      '${l10n.statsBusiestDay}: '
+          '${DateFormat.yMMMd(l10n.localeName).format(_parseLocalDate(result.busiestDay!))} · '
+          '${_splitDurationLabel(l10n, result.busiestDayRecordedMs, result.busiestDayEstimatedMs)}',
     if (result.topGenres.isNotEmpty) ...[
       '${l10n.statsTopGenre}: ${result.topGenres.first.name}',
       l10n.statsGenreCoverage((result.genreCoverage * 100).round()),
@@ -92,6 +135,8 @@ class StatisticsScreen extends StatefulWidget {
     this.legacy,
     this.clock = const SystemClock(),
     this.onShare,
+    this.isKidsOverride,
+    this.incognitoOverride,
   });
 
   final ActivityLedger? ledger;
@@ -101,6 +146,11 @@ class StatisticsScreen extends StatefulWidget {
 
   /// Test seam: replaces the OS share sheet.
   final void Function(String text)? onShare;
+
+  /// Test seams: force the Kids gate / incognito state instead of
+  /// reading the active profile and [IncognitoMode].
+  final bool? isKidsOverride;
+  final bool? incognitoOverride;
 
   @override
   State<StatisticsScreen> createState() => _StatisticsScreenState();
@@ -122,6 +172,31 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   ActivityLedger get _ledger => widget.ledger ?? sl<ActivityLedger>();
 
+  /// Kids gate, fail-closed: the active profile decides unless a test
+  /// override is set. No registered store means the profile is
+  /// unknown, so the gate applies — never fail open into ungated
+  /// adult/unknown titles.
+  bool get _isKids =>
+      widget.isKidsOverride ??
+      (!sl.isRegistered<ViewerProfileStore>() ||
+          sl<ViewerProfileStore>().activeProfile.isKids);
+
+  bool get _incognito => widget.incognitoOverride ?? IncognitoMode.on;
+
+  void _onIncognitoChanged() {
+    if (mounted) setState(() {});
+  }
+
+  ViewerProfileStore? _profileStore;
+
+  /// A profile switch (or a Kids toggle on the active profile) while
+  /// this screen is open must re-gate the numbers at once: showing
+  /// the previous profile's ungated totals under a Kids banner would
+  /// leak exactly what the gate exists to hide.
+  void _onProfileChanged() {
+    if (mounted) setState(_compute);
+  }
+
   ProfileId get _profileId =>
       widget.profileId ??
       (sl.isRegistered<ViewerProfileStore>()
@@ -139,6 +214,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         sl<PersonalTitleStore>().revision,
     ]);
     _liveChanges!.addListener(_onLiveChange);
+    // Toggling incognito while this screen is open must take effect
+    // at once (banner + share off), not on the next visit.
+    IncognitoMode.notifier.addListener(_onIncognitoChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      _profileStore = sl<ViewerProfileStore>();
+      _profileStore!.active.addListener(_onProfileChanged);
+      _profileStore!.revision.addListener(_onProfileChanged);
+    }
     _compute();
     // Flush pending credit in the background; the numbers above already
     // include it, so the screen never waits on Hive IO. The recording
@@ -157,8 +240,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   @override
+  void didUpdateWidget(StatisticsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isKidsOverride != widget.isKidsOverride) _compute();
+  }
+
+  @override
   void dispose() {
     _liveChanges?.removeListener(_onLiveChange);
+    IncognitoMode.notifier.removeListener(_onIncognitoChanged);
+    _profileStore?.active.removeListener(_onProfileChanged);
+    _profileStore?.revision.removeListener(_onProfileChanged);
     if (_ledger.hasPending) _ledger.flush();
     super.dispose();
   }
@@ -175,6 +267,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       period: _period,
       nowLocal: widget.clock.now(),
       invalidEntries: data.invalidEntries,
+      kidsSafeOnly: _isKids,
     );
   }
 
@@ -211,7 +304,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   Future<void> _share() async {
     final result = _result;
-    if (result.isEmpty) return;
+    // Defence in depth: the button is disabled for Kids/incognito,
+    // and the share path itself refuses too, so no other caller or
+    // focus route can send a Wrapped out of a gated profile.
+    if (result.isEmpty || _isKids || _incognito) return;
     final text = buildWrappedShareText(context.l10n, result, _since);
     final onShare = widget.onShare;
     if (onShare != null) {
@@ -288,6 +384,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         title: Text(l10n.statistics),
       ),
       body: ListView(
+              // Build the whole (short) card list so semantics for
+              // every card exist without scrolling first.
+              scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
               padding: const EdgeInsets.all(16),
               children: [
                 if (_since != null)
@@ -307,6 +406,19 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   l10n.statsRecordedCaveat,
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
+                if (_isKids) ...[
+                  const SizedBox(height: 8),
+                  _noteCard(l10n.statsKidsGateNote),
+                  if (result.excludedKidsEntries > 0)
+                    Text(
+                      l10n.statsKidsExcluded(result.excludedKidsEntries),
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                ],
+                if (_incognito) ...[
+                  const SizedBox(height: 8),
+                  _noteCard(l10n.statsIncognitoNote),
+                ],
                 const SizedBox(height: 16),
                 Semantics(
                   label: l10n.statistics,
@@ -380,10 +492,45 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     l10n.statsLongestStreakAllTime(result.longestStreak),
                     '${result.longestStreak}',
                   ),
-                  if (result.topGenres.isNotEmpty)
+                  if (result.busiestDay != null)
                     _statCard(
-                      l10n.statsTopGenre,
-                      result.topGenres.first.name,
+                      l10n.statsBusiestDay,
+                      DateFormat.yMMMd(
+                        l10n.localeName,
+                      ).format(_parseLocalDate(result.busiestDay!)),
+                      detail: _splitDurationLabel(
+                        l10n,
+                        result.busiestDayRecordedMs,
+                        result.busiestDayEstimatedMs,
+                      ),
+                    ),
+                  if (result.favoriteWeekday != null)
+                    _statCard(
+                      l10n.statsFavoriteWeekday,
+                      // 2024-01-01 was a Monday: weekday 1-7 maps
+                      // onto that week for a localized weekday name.
+                      DateFormat.EEEE(l10n.localeName).format(
+                        DateTime(2024, 1, result.favoriteWeekday!),
+                      ),
+                      detail: _splitDurationLabel(
+                        l10n,
+                        result.favoriteWeekdayRecordedMs,
+                        result.favoriteWeekdayEstimatedMs,
+                      ),
+                    ),
+                  _statCard(
+                    l10n.statsAveragePerActiveDay,
+                    _splitDurationLabel(
+                      l10n,
+                      result.averageRecordedMsPerActiveDay.round(),
+                      result.averageEstimatedMsPerActiveDay.round(),
+                    ),
+                    detail: l10n.statsActiveDays(result.activeDays),
+                  ),
+                  if (result.topGenres.isNotEmpty)
+                    _rankedCard(
+                      l10n.statsTopGenres,
+                      result.topGenres,
                       detail: l10n.statsGenreCoverage(
                         (result.genreCoverage * 100).round(),
                       ),
@@ -396,11 +543,15 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       _formatLabel(l10n, result.topFormats.first.name),
                     ),
                   if (result.topTitles.isNotEmpty)
-                    _statCard(
-                      l10n.statsTopTitle,
-                      result.topTitles.first.name,
-                    ),
+                    _rankedCard(l10n.statsTopTitles, result.topTitles),
                 ],
+                if (_period != StatsPeriod.all) _prevCard(l10n, result),
+                // An all-zero trend adds nothing over the honest
+                // empty state; show it once any month has time.
+                if (result.monthlyTrend.any((t) => t.totalMs > 0))
+                  _trendCard(l10n, result),
+                // Legacy titles carry no adult proof, so the legacy
+                // summary is hidden on a Kids profile (see gate note).
                 if (!personal.isEmpty)
                   _card(
                     Column(
@@ -445,7 +596,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       ],
                     ),
                   ),
-                if (!_legacy.isEmpty) ...[
+                if (!_isKids && !_legacy.isEmpty) ...[
                   const SizedBox(height: 8),
                   _card(
                     Column(
@@ -482,14 +633,266 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ],
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: result.isEmpty ? null : _share,
-                  icon: const Icon(Icons.share_rounded),
-                  label: Text(l10n.statsShareWrapped),
-                ),
               ],
             ),
+      // Sticky share button: always visible and one D-pad step from
+      // the period selector on TV, however long the card list grows.
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: FilledButton.icon(
+            onPressed: (result.isEmpty || _isKids || _incognito)
+                ? null
+                : _share,
+            icon: const Icon(Icons.share_rounded),
+            label: Text(l10n.statsShareWrapped),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _noteCard(String text) => _card(
+    Semantics(
+      label: text,
+      child: ExcludeSemantics(
+        child: Text(
+          text,
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
+      ),
+    ),
+  );
+
+  /// Top-5 ranked list (genres/titles): rank, name, and the labelled
+  /// recorded/estimated split. Text-only rows, so D-pad focus walks
+  /// straight past them to the share button.
+  Widget _rankedCard(
+    String title,
+    List<RankedStat> ranked, {
+    String? detail,
+  }) {
+    final l10n = context.l10n;
+    final top = ranked.take(5).toList();
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (detail != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              detail,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ],
+          for (var i = 0; i < top.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Semantics(
+                label:
+                    '${i + 1}. ${top[i].name}: '
+                    '${_splitDurationLabel(l10n, top[i].recordedMs, top[i].estimatedMs)}',
+                child: ExcludeSemantics(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '#${i + 1}',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          top[i].name,
+                          style: TextStyle(color: AppColors.textPrimary),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          _splitDurationLabel(
+                            l10n,
+                            top[i].recordedMs,
+                            top[i].estimatedMs,
+                          ),
+                          textAlign: TextAlign.end,
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _prevCard(AppLocalizations l10n, StatsResult result) {
+    final delta = result.prevDeltaPercent;
+    final signed = delta == null
+        ? null
+        : statsDeltaPercentLabel(l10n.localeName, delta);
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.statsPrevPeriodTitle,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            signed == null
+                ? l10n.statsPrevNoComparison
+                : l10n.statsPrevDeltaPercent(signed),
+            style: TextStyle(color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.statsPrevRecorded(
+              statsDurationLabel(l10n, result.prevRecordedMs),
+            ),
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+          if (result.prevEstimatedMs > 0)
+            Text(
+              l10n.statsPrevEstimated(
+                statsDurationLabel(l10n, result.prevEstimatedMs),
+              ),
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          Text(
+            l10n.statsPrevEpisodes(result.prevEpisodes),
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+          Text(
+            l10n.statsPrevChapters(result.prevChapters),
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 6-month trend as plain bars: no package, no focus stops, and a
+  /// semantics label per month carrying the recorded/estimated split.
+  Widget _trendCard(AppLocalizations l10n, StatsResult result) {
+    var maxMs = 0;
+    for (final point in result.monthlyTrend) {
+      if (point.totalMs > maxMs) maxMs = point.totalMs;
+    }
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.statsMonthlyTrend,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < result.monthlyTrend.length; i++)
+                Expanded(
+                  child: Semantics(
+                    // The last bar is the current, unfinished month:
+                    // marked in semantics, outline, and label weight
+                    // so it never reads as a full month.
+                    label:
+                        l10n.statsTrendMonthLabel(
+                          DateFormat.yMMM(l10n.localeName).format(
+                            DateTime(
+                              result.monthlyTrend[i].year,
+                              result.monthlyTrend[i].month,
+                            ),
+                          ),
+                          statsDurationLabel(
+                            l10n,
+                            result.monthlyTrend[i].recordedMs,
+                          ),
+                          statsDurationLabel(
+                            l10n,
+                            result.monthlyTrend[i].estimatedMs,
+                          ),
+                        ) +
+                        (i == result.monthlyTrend.length - 1
+                            ? ' (${l10n.statsMonthlyTrend})'
+                            : ''),
+                    child: ExcludeSemantics(
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 72,
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Container(
+                                width: 18,
+                                height: maxMs == 0
+                                    ? 2
+                                    : (result.monthlyTrend[i].totalMs /
+                                              maxMs *
+                                              64)
+                                          .clamp(2, 64),
+                                decoration: BoxDecoration(
+                                  color: result.monthlyTrend[i].totalMs > 0
+                                      ? AppColors.accent
+                                      : AppColors.surface2,
+                                  borderRadius: BorderRadius.circular(4),
+                                  border:
+                                      i == result.monthlyTrend.length - 1
+                                      ? Border.all(
+                                          color: AppColors.textPrimary,
+                                          width: 1.5,
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            DateFormat.MMM(l10n.localeName).format(
+                              DateTime(
+                                result.monthlyTrend[i].year,
+                                result.monthlyTrend[i].month,
+                              ),
+                            ),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: i == result.monthlyTrend.length - 1
+                                  ? AppColors.textPrimary
+                                  : AppColors.textSecondary,
+                              fontWeight:
+                                  i == result.monthlyTrend.length - 1
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

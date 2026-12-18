@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/collections/smart_collection_store.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
@@ -112,11 +114,15 @@ class LibraryBackup {
       final box = Hive.box<Map>(_myListBox);
       for (final raw in (data['myList'] as List? ?? const [])) {
         final m = Map<String, dynamic>.from(raw as Map);
-        final key = hiveKey('${m['sourceId']}::${m['id']}');
-        if (!box.containsKey(key)) {
-          await box.put(key, m); // union, never overwrite
+        final sourceId = m['sourceId'];
+        final itemId = m['id'];
+        if (sourceId is String && itemId is String) {
+          await _restoreMyListRow(box, m, sourceId, itemId, prefix: '');
         } else {
-          await _fillReleaseYear(box, key, m);
+          final key = hiveKey('${m['sourceId']}::${m['id']}');
+          if (!box.containsKey(key)) {
+            await box.put(key, m); // union, never overwrite
+          }
         }
       }
     }
@@ -133,7 +139,11 @@ class LibraryBackup {
         if (newTs > curTs) await box.put(key, h); // keep-newer, never delete
       }
     }
-    await _mergeProfileRows(_myListBox, data['profileMyList']);
+    await _mergeProfileRows(
+      _myListBox,
+      data['profileMyList'],
+      isMyList: true,
+    );
     await _mergeProfileRows(
       _historyBox,
       data['profileHistory'],
@@ -197,6 +207,7 @@ class LibraryBackup {
     String boxName,
     Object? raw, {
     bool keepNewer = false,
+    bool isMyList = false,
   }) async {
     if (!Hive.isBoxOpen(boxName) || raw is! Map) return;
     final box = Hive.box<Map>(boxName);
@@ -205,6 +216,26 @@ class LibraryBackup {
       final value = entry.value;
       if (value is! Map) continue;
       final row = Map<String, dynamic>.from(value);
+      if (isMyList && row['sourceId'] is String && row['id'] is String) {
+        // The profile prefix rides in the dumped key
+        // (`p:<profile>::<row key>`); counterpart spellings
+        // are derived inside that same bucket.
+        final entryKey = entry.key.toString();
+        var prefix = '';
+        if (entryKey.startsWith('p:')) {
+          final separator = entryKey.indexOf('::');
+          if (separator > 0) prefix = entryKey.substring(0, separator + 2);
+        }
+        await _restoreMyListRow(
+          box,
+          row,
+          row['sourceId'] as String,
+          row['id'] as String,
+          prefix: prefix,
+          incomingKey: key,
+        );
+        continue;
+      }
       final current = box.get(key);
       if (current != null) {
         if (!keepNewer) {
@@ -232,13 +263,343 @@ class LibraryBackup {
     String key,
     Map<String, dynamic> incoming,
   ) async {
-    final year = parseReleaseYear(incoming['releaseYear']);
+    final year = parseReleaseYearValue(incoming['releaseYear']);
     if (year == null) return;
     final current = box.get(key);
     if (current == null) return;
-    if (parseReleaseYear(current['releaseYear']) != null) return;
+    if (parseReleaseYearValue(current['releaseYear']) != null) return;
     await box.put(key, Map<dynamic, dynamic>.from(current)
       ..['releaseYear'] = year);
+  }
+
+  static bool _rowMatches(Map? raw, String sourceId, String itemId) =>
+      raw != null && raw['sourceId'] == sourceId && raw['id'] == itemId;
+
+  static int? _validYear(Object? value) {
+    final year = switch (value) {
+      int n => n,
+      double d when d.isFinite && d == d.truncateToDouble() => d.toInt(),
+      String text when RegExp(r'^\d{4}$').hasMatch(text.trim()) =>
+        int.parse(text.trim()),
+      _ => null,
+    };
+    return (year != null && year >= 1900 && year <= 2100) ? year : null;
+  }
+
+  /// Cloud-shaped smart-field validation, mirroring
+  /// MyListStore's cloud validators: a corrupt value reads as
+  /// no evidence, never as evidence a merge may keep or a
+  /// valid value it may clobber.
+  static String? _validText(Object? value) {
+    if (value is! String) return null;
+    final text = value.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  static int? _validScore(Object? value) {
+    if (value is! num || !value.isFinite || value != value.truncate()) {
+      return null;
+    }
+    final score = value.toInt();
+    return (score >= 0 && score <= 100) ? score : null;
+  }
+
+  static List<String>? _validGenres(Object? value) {
+    Object? raw = value;
+    if (raw is String) {
+      try {
+        raw = jsonDecode(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (raw is! List) return null;
+    final genres = <String>[
+      for (final genre in raw)
+        if (genre is String && genre.trim().isNotEmpty) genre.trim(),
+    ];
+    return genres.isEmpty ? null : genres;
+  }
+
+  /// Smart evidence from [secondary] folded into [primary]:
+  /// a valid year the primary lacks, adult OR, and the other
+  /// smart fields only where the primary states no valid
+  /// value — each judged by the cloud validators above, so
+  /// an invalid primary value yields to valid secondary
+  /// evidence and invalid secondary evidence never clobbers
+  /// a valid primary value.
+  static Map<String, dynamic> _mergeEvidence(
+    Map primary,
+    Map? secondary,
+  ) {
+    final out = Map<String, dynamic>.from(primary);
+    if (secondary == null) return out;
+    out['releaseYear'] =
+        _validYear(out['releaseYear']) ??
+        _validYear(secondary['releaseYear']) ??
+        out['releaseYear'];
+    if (secondary['isAdult'] == true) out['isAdult'] = true;
+    out['imdbId'] =
+        _validText(out['imdbId']) ??
+        _validText(secondary['imdbId']) ??
+        out['imdbId'];
+    out['genres'] =
+        _validGenres(out['genres']) ??
+        _validGenres(secondary['genres']) ??
+        out['genres'];
+    out['score'] =
+        _validScore(out['score']) ??
+        _validScore(secondary['score']) ??
+        out['score'];
+    out['savedFrom'] =
+        _validText(out['savedFrom']) ??
+        _validText(secondary['savedFrom']) ??
+        out['savedFrom'];
+    return out;
+  }
+
+  String _scopedKey(String prefix, String rawKey) =>
+      '$prefix${hiveKey(rawKey, maxBytes: 255 - utf8.encode(prefix).length)}';
+
+  String _legacyRowKey(String prefix, String sourceId, String itemId) =>
+      _scopedKey(prefix, '$sourceId::$itemId');
+
+  String _exactRowKey(String prefix, String sourceId, String itemId) =>
+      _scopedKey(
+        prefix,
+        'ml1:${sourceId.length}:$sourceId:${itemId.length}:$itemId',
+      );
+
+  /// Move a mismatched occupant off [key] to its own exact
+  /// key in the same bucket before a restore put lands there,
+  /// mirroring MyListStore: an exact duplicate at its home
+  /// absorbs its evidence, cycles/identity-less rows
+  /// quarantine, nothing is overwritten.
+  Future<void> _relocateOccupant(
+    Box<Map> box,
+    String key,
+    String sourceId,
+    String itemId,
+    String prefix, [
+    Set<String>? visited,
+  ]) async {
+    final raw = box.get(key);
+    if (raw == null || _rowMatches(raw, sourceId, itemId)) return;
+    Future<void> quarantine() async {
+      var n = 0;
+      while (true) {
+        final quarantineKey = _scopedKey(
+          prefix,
+          'mq1:${key.length}:$key:$n',
+        );
+        if (quarantineKey != key && !box.containsKey(quarantineKey)) {
+          await box.put(quarantineKey, raw);
+          await box.delete(key);
+          return;
+        }
+        n++;
+      }
+    }
+
+    final occupantSource = raw['sourceId'];
+    final occupantId = raw['id'];
+    if (occupantSource is! String || occupantId is! String) {
+      await quarantine();
+      return;
+    }
+    final home = _exactRowKey(prefix, occupantSource, occupantId);
+    final seen = visited ?? <String>{};
+    if (home == key || seen.contains(home)) {
+      await quarantine();
+      return;
+    }
+    seen.add(key);
+    await _relocateOccupant(
+      box,
+      home,
+      occupantSource,
+      occupantId,
+      prefix,
+      seen,
+    );
+    final legacy = _legacyRowKey(prefix, occupantSource, occupantId);
+    final legacyRaw = (legacy == key || legacy == home)
+        ? null
+        : box.get(legacy);
+    final hasLegacyDuplicate = _rowMatches(
+      legacyRaw,
+      occupantSource,
+      occupantId,
+    );
+    final homeRaw = box.get(home);
+    if (homeRaw == null) {
+      await box.put(
+        home,
+        hasLegacyDuplicate
+            ? _mergeEvidence(raw, legacyRaw)
+            : Map<String, dynamic>.from(raw),
+      );
+    } else if (_rowMatches(homeRaw, occupantSource, occupantId)) {
+      var merged = _mergeEvidence(homeRaw, raw);
+      if (hasLegacyDuplicate) merged = _mergeEvidence(merged, legacyRaw);
+      await box.put(home, merged);
+    } else {
+      await quarantine();
+      return;
+    }
+    // Delete old keys only while they still hold this exact
+    // row: cross-spelling relocation can swap a different
+    // title onto either key meanwhile.
+    if (hasLegacyDuplicate &&
+        _rowMatches(box.get(legacy), occupantSource, occupantId)) {
+      await box.delete(legacy);
+    }
+    if (_rowMatches(box.get(key), occupantSource, occupantId)) {
+      await box.delete(key);
+    }
+  }
+
+  /// Land [row] at its exact home, relocating a foreign
+  /// occupant there first and merging into an exact row
+  /// already home. False when the occupant could not move.
+  Future<bool> _landExactRestore(
+    Box<Map> box,
+    Map<String, dynamic> row,
+    String sourceId,
+    String itemId,
+    String prefix,
+    String exactKey,
+  ) async {
+    await _relocateOccupant(box, exactKey, sourceId, itemId, prefix);
+    final occupant = box.get(exactKey);
+    if (occupant == null) {
+      await box.put(exactKey, row);
+      return true;
+    }
+    if (_rowMatches(occupant, sourceId, itemId)) {
+      await box.put(exactKey, _mergeEvidence(occupant, row));
+      return true;
+    }
+    return false;
+  }
+
+  /// Restore one My List row by exact identity, whichever
+  /// spelling(s) already hold it: evidence merges into the
+  /// anti-forge row and a legacy duplicate collapses into it,
+  /// instead of the union check on one spelling adding a
+  /// second copy or dropping the incoming evidence. A fresh
+  /// row keeps the spelling it arrived under (the legacy join
+  /// for the default bucket, the dumped key for a profile),
+  /// unless that spelling is occupied by the forge twin —
+  /// then it lands on the exact key so neither title is lost.
+  Future<void> _restoreMyListRow(
+    Box<Map> box,
+    Map<String, dynamic> row,
+    String sourceId,
+    String itemId, {
+    required String prefix,
+    String? incomingKey,
+  }) async {
+    final legacyKey = _legacyRowKey(prefix, sourceId, itemId);
+    final exactKey = _exactRowKey(prefix, sourceId, itemId);
+    final exactRaw = box.get(exactKey);
+    final legacyRaw = box.get(legacyKey);
+    final exactExists = _rowMatches(exactRaw, sourceId, itemId);
+    final legacyExists = _rowMatches(legacyRaw, sourceId, itemId);
+    if (exactExists) {
+      var merged = _mergeEvidence(exactRaw!, row);
+      if (legacyExists) merged = _mergeEvidence(merged, legacyRaw);
+      await box.put(exactKey, merged);
+      if (legacyExists &&
+          legacyKey != exactKey &&
+          _rowMatches(box.get(legacyKey), sourceId, itemId)) {
+        await box.delete(legacyKey);
+      }
+      return;
+    }
+    if (legacyExists) {
+      final merged = _mergeEvidence(legacyRaw!, row);
+      if (await _landExactRestore(
+        box,
+        merged,
+        sourceId,
+        itemId,
+        prefix,
+        exactKey,
+      )) {
+        if (legacyKey != exactKey &&
+            _rowMatches(box.get(legacyKey), sourceId, itemId)) {
+          await box.delete(legacyKey);
+        }
+      } else {
+        await box.put(legacyKey, merged); // could not move; keep merged
+      }
+      return;
+    }
+    if (incomingKey != null) {
+      if (incomingKey == legacyKey && legacyRaw != null) {
+        // Forge twin under the legacy spelling: exact key.
+        await _landExactRestore(box, row, sourceId, itemId, prefix, exactKey);
+        return;
+      }
+      if (incomingKey != legacyKey && incomingKey != exactKey) {
+        final incomingRaw = box.get(incomingKey);
+        if (incomingRaw != null) {
+          // A foreign row occupies the dumped key: it keeps
+          // that key, and the restored row lands at its exact
+          // home instead of being dropped. The same exact row
+          // already there is union — existing wins.
+          if (!_rowMatches(incomingRaw, sourceId, itemId)) {
+            await _landExactRestore(
+              box,
+              row,
+              sourceId,
+              itemId,
+              prefix,
+              exactKey,
+            );
+          }
+          return;
+        }
+        // An unoccupied foreign spelling is preserved only
+        // inside its own profile bucket; a key outside it
+        // (hashed whole, forged prefix) lands at exact home.
+        if (prefix.isNotEmpty && !incomingKey.startsWith(prefix)) {
+          await _landExactRestore(
+            box,
+            row,
+            sourceId,
+            itemId,
+            prefix,
+            exactKey,
+          );
+          return;
+        }
+        await box.put(incomingKey, row);
+        return;
+      }
+      if (box.containsKey(incomingKey)) {
+        if (incomingKey == exactKey) {
+          await _landExactRestore(
+            box,
+            row,
+            sourceId,
+            itemId,
+            prefix,
+            exactKey,
+          );
+        }
+        return; // union, existing wins
+      }
+      await box.put(incomingKey, row);
+      return;
+    }
+    if (legacyRaw == null) {
+      await box.put(legacyKey, row); // union, never overwrite
+      return;
+    }
+    // Forge twin under the legacy spelling: exact key.
+    await _landExactRestore(box, row, sourceId, itemId, prefix, exactKey);
   }
 
   /// Union-merges a `{hiveKey: value}` map (as dumped by [_dumpKeyed]) into

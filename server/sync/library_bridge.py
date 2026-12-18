@@ -20,14 +20,46 @@ TABLE_KEYS = {
         "user_key", "profile_id", "source_id", "item_id", "category_id"
     ),
 }
+# Koleksi Cerdas v2 smart fields on the mylist tables. Nullable
+# ones coalesce on replay (below); is_adult is NOT NULL and ORs.
+MYLIST_TABLES = ("mylist", "profile_mylist")
+SMART_NULLABLE_FIELDS = (
+    "release_year", "imdb_id", "genres", "score", "saved_from",
+)
+
+
+def normalize_row_data(table_name, row_data):
+    """Row_data captured before the smart-fields migration has
+    none of the new keys. jsonb_populate_record would spell the
+    missing is_adult as an explicit NULL, which the NOT NULL
+    column rejects — one pre-migration event would jam the
+    bridge forever. Missing/null is_adult means the old build
+    stated no adult mark: normalize it to false. The nullable
+    smart fields stay absent/null here; the upsert coalesces
+    them against the existing row so they cannot null-clobber
+    evidence a newer build already landed."""
+    if table_name not in MYLIST_TABLES or row_data is None:
+        return row_data
+    row = dict(row_data)
+    if row.get("is_adult") is None:
+        row["is_adult"] = False
+    return row
+
+
 TABLE_FIELDS = {
     "mylist": (
         "user_key", "source_id", "item_id", "title", "cover", "cover_headers",
         "url", "type", "status", "added_at",
+        # Koleksi Cerdas v2 evidence (migration
+        # 20261218030000 / sql 017 must land before these replay).
+        "release_year", "is_adult", "imdb_id", "genres", "score",
+        "saved_from",
     ),
     "profile_mylist": (
         "user_key", "profile_id", "source_id", "item_id", "title", "cover",
         "cover_headers", "url", "type", "status", "added_at",
+        "release_year", "is_adult", "imdb_id", "genres", "score",
+        "saved_from",
     ),
     "list_categories": ("id", "user_key", "name", "position", "created_at"),
     "profile_list_categories": ("user_key", "profile_id", "id", "name", "position"),
@@ -119,8 +151,9 @@ class PostgresLibraryDatabase:
         key_values = {"user_key": event.user_key, **event.key_data}
         if event.table_name.startswith("profile_"):
             key_values["profile_id"] = event.profile_scope
+        row = None
         if event.operation == "upsert":
-            row = event.row_data
+            row = normalize_row_data(event.table_name, event.row_data)
             if row is None or any(row.get(key) != value for key, value in key_values.items()):
                 raise ValueError("library event identity does not match its row")
         keys = self.table_keys[event.table_name]
@@ -138,9 +171,38 @@ class PostgresLibraryDatabase:
                 columns = ", ".join(fields)
                 updates = [field for field in fields if field not in keys]
                 conflict = ", ".join(keys)
+
+                def assignment(field):
+                    # Smart evidence only ever fills in, never
+                    # erases: a pre-migration (or bare-copy)
+                    # replay carrying null/empty for a nullable
+                    # smart field keeps the existing row's
+                    # value, and is_adult ORs so a false replay
+                    # cannot lower a landed adult mark. Every
+                    # other field keeps plain last-writer-wins.
+                    if event.table_name in MYLIST_TABLES:
+                        existing = f"{event.table_name}.{field}"
+                        if field == "is_adult":
+                            return (
+                                "is_adult = coalesce(excluded.is_adult, false) "
+                                f"or coalesce({existing}, false)"
+                            )
+                        if field in SMART_NULLABLE_FIELDS:
+                            empty = {
+                                "genres": "'[]'::jsonb",
+                                "imdb_id": "''",
+                                "saved_from": "''",
+                            }.get(field)
+                            incoming = (
+                                f"nullif(excluded.{field}, {empty})"
+                                if empty else f"excluded.{field}"
+                            )
+                            return f"{field} = coalesce({incoming}, {existing})"
+                    return f"{field} = excluded.{field}"
+
                 action = (
                     "do update set " + ", ".join(
-                        f"{field} = excluded.{field}" for field in updates
+                        assignment(field) for field in updates
                     ) if updates else "do nothing"
                 )
                 cursor.execute(
@@ -148,7 +210,7 @@ class PostgresLibraryDatabase:
                     f"select {columns} from jsonb_populate_record("
                     f"null::{table}, %s::jsonb) where true "
                     f"on conflict ({conflict}) {action}",
-                    (json.dumps(event.row_data),),
+                    (json.dumps(row),),
                 )
 
     def prune_processed(self, through_id, retain=100):

@@ -105,16 +105,16 @@ MediaItem _item({String id = 'id', int? year, String sourceId = 'src'}) =>
     );
 
 void main() {
-  group('parseReleaseYear', () {
+  group('parseReleaseYearValue', () {
     test('accepts int, whole double, digit string and ISO date', () {
-      expect(parseReleaseYear(2020), 2020);
-      expect(parseReleaseYear(2020.0), 2020);
-      expect(parseReleaseYear(' 2020 '), 2020);
-      expect(parseReleaseYear('2020-04-01'), 2020);
-      expect(parseReleaseYear('2020-02-29'), 2020); // leap year
-      expect(parseReleaseYear('2000-02-29'), 2000); // divisible by 400
-      expect(parseReleaseYear(1900), 1900);
-      expect(parseReleaseYear(2100), 2100);
+      expect(parseReleaseYearValue(2020), 2020);
+      expect(parseReleaseYearValue(2020.0), 2020);
+      expect(parseReleaseYearValue(' 2020 '), 2020);
+      expect(parseReleaseYearValue('2020-04-01'), 2020);
+      expect(parseReleaseYearValue('2020-02-29'), 2020); // leap year
+      expect(parseReleaseYearValue('2000-02-29'), 2000); // divisible by 400
+      expect(parseReleaseYearValue(1900), 1900);
+      expect(parseReleaseYearValue(2100), 2100);
     });
 
     test('absurd, fractional and wrong-typed values are unknown', () {
@@ -143,7 +143,7 @@ void main() {
         [2020],
         {'year': 2020},
       ]) {
-        expect(parseReleaseYear(v), isNull, reason: '$v');
+        expect(parseReleaseYearValue(v), isNull, reason: '$v');
       }
     });
   });
@@ -451,26 +451,27 @@ void main() {
         () async {
       final box = Hive.box<Map>('my_list');
       await box.put('src::id', _item().toJson());
+      // Restore may migrate the legacy key to its exact spelling;
+      // read the row by identity, whichever key it lands under.
+      int? restoredYear() {
+        final row = box.values.firstWhere(
+          (r) => r['sourceId'] == 'src' && r['id'] == 'id',
+        );
+        return MediaItem.fromJson(
+          Map<String, dynamic>.from(row),
+        ).releaseYear;
+      }
+
       final backup = LibraryBackup();
       await backup.merge({
         'myList': [_item(year: 2013).toJson()],
       });
-      expect(
-        MediaItem.fromJson(
-          Map<String, dynamic>.from(box.get('src::id')!),
-        ).releaseYear,
-        2013,
-      );
+      expect(restoredYear(), 2013);
 
       await backup.merge({
         'myList': [_item(year: 1999).toJson()],
       });
-      expect(
-        MediaItem.fromJson(
-          Map<String, dynamic>.from(box.get('src::id')!),
-        ).releaseYear,
-        2013,
-      );
+      expect(restoredYear(), 2013);
     });
 
     test('backup round-trip carries the year to a fresh box', () async {

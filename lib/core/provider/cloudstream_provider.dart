@@ -791,7 +791,7 @@ class CloudStreamProvider implements BaseProvider {
       dubBadge: dubBadgeLabel(
         (m['dubStatus'] as List?)?.map((e) => '$e').toList(),
       ),
-      releaseYear: parseReleaseYear(m['year']),
+      releaseYear: parseReleaseYear(year: m['year']),
     );
   }
 

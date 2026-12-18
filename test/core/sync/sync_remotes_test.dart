@@ -68,7 +68,7 @@ void main() {
 
     await remote.deleteRow('user-1', SourceId('src'), ItemId('one'));
     expect(await remote.listFor('user-1'), isEmpty);
-    expect(await remote.deletedKeysFor('user-1'), {'src::one'});
+    expect(await remote.deletedKeysFor('user-1'), {'ml1:3:src:3:one'});
     final version = await remote.currentVersion('user-1');
     final changes = await remote.changesFor(
       'user-1',

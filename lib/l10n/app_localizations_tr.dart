@@ -7652,7 +7652,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Çıkış yılı bilinen kaydedilmiş başlıklar değerlendirilebilir; yılı olmayan eski başlıklar, ayrıntılarını yeniden açana kadar bilinmiyor sayılır.';
+      'Çıkış yılı bilinen kaydedilmiş başlıklar değerlendirilebilir; yılı olmayan eski başlıklar, ayrıntılarını yeniden açana kadar bilinmiyor sayılır. Daha önce kaydedilen veya kaynağı çıkış yılı vermeyen başlıkları yıl kuralı değerlendiremez. Yeni kaydedilen başlıklar, kaynak verdiğinde yılını taşır.';
 
   @override
   String get smartPreviewTitle => 'Önizleme';
@@ -7778,7 +7778,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get becauseYouToggleSubtitle =>
-      'Bitirdiğin veya takip ettiğin türlerden kişisel seçimler, bu cihazda hesaplanır.';
+      'Bitirdiğin, takip ettiğin veya bıraktığın türlerden kişisel seçimler, bu cihazda hesaplanır.';
 
   @override
   String get liveActivityDownloading => 'İndiriliyor';
@@ -8644,4 +8644,89 @@ class AppLocalizationsTr extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'Bölüm $episode yayınlandı';
   }
+
+  @override
+  String becauseYouWatched(String title, String genres) {
+    return '$title izlediğin için · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return '$title okuduğun için · $genres';
+  }
+
+  @override
+  String get statsBusiestDay => 'En yoğun gün';
+
+  @override
+  String get statsFavoriteWeekday => 'Haftanın favori günü';
+
+  @override
+  String get statsAveragePerActiveDay => 'Aktif gün başına ortalama';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Aktif günler: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle =>
+      'Önceki dönemin aynı bölümüyle karşılaştırma';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return 'Önceki dönemin aynı bölümüne göre şimdiye kadar toplam kredili süre (kaydedilen + tahmini) %$percent';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'Karşılaştıracak, önceki dönemin aynı bölümünde kredili süre henüz yok.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'Önceki dönemin aynı bölümü, kaydedilen süre: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'Önceki dönemin aynı bölümü, tahmini süre: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'Önceki dönemin aynı bölümü, bitirilen bölümler: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'Önceki dönemin aynı bölümü, bitirilen kısımlar: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend =>
+      'Son 6 ay (içinde bulunulan ay şimdiye kadar)';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: kaydedilen $recorded, tahmini $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'En iyi türler';
+
+  @override
+  String get statsTopTitles => 'En iyi başlıklar';
+
+  @override
+  String get statsKidsGateNote =>
+      'Kids profili: Yalnızca yetişkin olmadığı doğrulanmış başlıklar sayılır. Yetişkin ve doğrulanmamış başlıklar hariç tutulur, cihaz geçmişi gizlenir ve paylaşım kapalıdır.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return 'Bu dönemde $count yetişkin veya doğrulanmamış kayıt hariç tutuldu.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'Gizli mod açık: Bu sayılar gizli moddan öncesine ait, yeni bir şey kaydedilmiyor ve paylaşım kapalı.';
 }

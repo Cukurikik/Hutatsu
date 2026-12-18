@@ -244,6 +244,210 @@ void main() {
     );
   });
 
+  test('merge: duplicate spellings collapse into the exact key', () async {
+    final box = Hive.box<Map>('my_list');
+    // Live exact row without evidence; the backup carries the
+    // same title with year/adult evidence.
+    await box.put('ml1:3:src:3:dup', {
+      'id': 'dup',
+      'sourceId': 'src',
+      'title': 'New',
+      'url': 'u',
+      'type': 'anime',
+    });
+    await LibraryBackup().merge({
+      'myList': [
+        {
+          'id': 'dup',
+          'sourceId': 'src',
+          'title': 'Old',
+          'url': 'u',
+          'type': 'anime',
+          'releaseYear': 2020,
+          'isAdult': true,
+        },
+      ],
+    });
+    expect(box.containsKey('src::dup'), isFalse);
+    expect(box.get('ml1:3:src:3:dup')!['title'], 'New');
+    expect(box.get('ml1:3:src:3:dup')!['releaseYear'], 2020);
+    expect(box.get('ml1:3:src:3:dup')!['isAdult'], isTrue);
+
+    // Both spellings in one backup restore as one exact row.
+    await box.clear();
+    await LibraryBackup().merge({
+      'myList': [
+        {
+          'id': 'dup',
+          'sourceId': 'src',
+          'title': 'New',
+          'url': 'u',
+          'type': 'anime',
+        },
+        {
+          'id': 'dup',
+          'sourceId': 'src',
+          'title': 'Old',
+          'url': 'u',
+          'type': 'anime',
+          'releaseYear': 2021,
+          'isAdult': true,
+        },
+      ],
+    });
+    expect(box.length, 1);
+    expect(box.get('ml1:3:src:3:dup')!['releaseYear'], 2021);
+    expect(box.get('ml1:3:src:3:dup')!['isAdult'], isTrue);
+  });
+
+  test('merge: forge twin under legacy spelling is not clobbered', () async {
+    final box = Hive.box<Map>('my_list');
+    await box.put('a::b::c', {
+      'id': 'c',
+      'sourceId': 'a::b',
+      'title': 'A',
+      'url': 'u',
+      'type': 'anime',
+    });
+    await LibraryBackup().merge({
+      'myList': [
+        {
+          'id': 'b::c',
+          'sourceId': 'a',
+          'title': 'B',
+          'url': 'u',
+          'type': 'anime',
+        },
+      ],
+    });
+    expect(box.get('a::b::c')!['title'], 'A');
+    expect(box.get('ml1:1:a:4:b::c')!['title'], 'B');
+  });
+
+  test('merge: profile duplicate spellings collapse with evidence',
+      () async {
+    final box = Hive.box<Map>('my_list');
+    await LibraryBackup().merge({
+      'profileMyList': {
+        'p:kid::ml1:3:src:3:dup': {
+          'id': 'dup',
+          'sourceId': 'src',
+          'title': 'New',
+          'url': 'u',
+          'type': 'anime',
+        },
+        'p:kid::src::dup': {
+          'id': 'dup',
+          'sourceId': 'src',
+          'title': 'Old',
+          'url': 'u',
+          'type': 'anime',
+          'releaseYear': 2022,
+          'isAdult': true,
+        },
+      },
+    });
+    expect(box.containsKey('p:kid::src::dup'), isFalse);
+    expect(box.get('p:kid::ml1:3:src:3:dup')!['releaseYear'], 2022);
+    expect(box.get('p:kid::ml1:3:src:3:dup')!['isAdult'], isTrue);
+  });
+
+
+  test('merge validates smart fields like cloud evidence', () async {
+    final box = Hive.box<Map>('my_list');
+    // Primary states only invalid smart values; the backup
+    // row's valid evidence fills every field, normalised.
+    await box.put('ml1:3:src:3:dup', {
+      'id': 'dup',
+      'sourceId': 'src',
+      'title': 'New',
+      'url': 'u',
+      'type': 'anime',
+      'releaseYear': 'bad',
+      'imdbId': ' ',
+      'genres': 'not-json',
+      'score': 999,
+      'savedFrom': 42,
+    });
+    await LibraryBackup().merge({
+      'myList': [
+        {
+          'id': 'dup',
+          'sourceId': 'src',
+          'title': 'Old',
+          'url': 'u',
+          'type': 'anime',
+          'releaseYear': '2021',
+          'isAdult': true,
+          'imdbId': ' tt123 ',
+          'genres': '["Drama", " Romance "]',
+          'score': 88.0,
+          'savedFrom': ' AniList ',
+        },
+      ],
+    });
+    var row = box.get('ml1:3:src:3:dup')!;
+    expect(row['title'], 'New');
+    expect(row['releaseYear'], 2021);
+    expect(row['isAdult'], isTrue);
+    expect(row['imdbId'], 'tt123');
+    expect(row['genres'], ['Drama', 'Romance']);
+    expect(row['score'], 88);
+    expect(row['savedFrom'], 'AniList');
+
+    // Invalid backup evidence never clobbers valid primary
+    // evidence.
+    await LibraryBackup().merge({
+      'myList': [
+        {
+          'id': 'dup',
+          'sourceId': 'src',
+          'title': 'Old',
+          'url': 'u',
+          'type': 'anime',
+          'releaseYear': 1800,
+          'imdbId': 123,
+          'genres': [123, ''],
+          'score': 'high',
+          'savedFrom': ' ',
+        },
+      ],
+    });
+    row = box.get('ml1:3:src:3:dup')!;
+    expect(row['releaseYear'], 2021);
+    expect(row['imdbId'], 'tt123');
+    expect(row['genres'], ['Drama', 'Romance']);
+    expect(row['score'], 88);
+    expect(row['savedFrom'], 'AniList');
+  });
+
+  test('merge: profile foreign occupied key lands at exact home',
+      () async {
+    final box = Hive.box<Map>('my_list');
+    await box.put('p:kid::foreign-key', {
+      'id': 'other',
+      'sourceId': 'src',
+      'title': 'Other',
+      'url': 'u',
+      'type': 'anime',
+    });
+    await LibraryBackup().merge({
+      'profileMyList': {
+        'p:kid::foreign-key': {
+          'id': 'b',
+          'sourceId': 'src',
+          'title': 'B',
+          'url': 'u',
+          'type': 'anime',
+        },
+      },
+    });
+    // The foreign occupant keeps its key; the restored row is
+    // not dropped — it lands at its exact home in the profile.
+    expect(box.get('p:kid::foreign-key')!['title'], 'Other');
+    expect(box.get('p:kid::ml1:3:src:1:b')!['title'], 'B');
+  });
+
   test('merge is a no-op when a box is closed', () async {
     await Hive.box<Map>('my_list').close();
     await Hive.box<Map>('read_history').close();

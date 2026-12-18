@@ -63,6 +63,9 @@ void main() {
     final d = await cat.detail(movie);
 
     expect(d.title, 'Fight Club');
+    // No adult/nsfw flag exists in the Simkl payloads consumed;
+    // detail stays honestly unmarked rather than guessed.
+    expect(d.isAdult, isFalse);
     expect(
       adapter.asked.last.path,
       '/movies/53894',

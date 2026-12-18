@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import '../../core/analytics/detail_funnel.dart';
+import '../../core/playback/my_list.dart' show itemWithDetailYear;
 import '../../core/playback/playback_launch_outcome.dart';
 import '../../core/ui/app_toast.dart';
 import '../../core/ui/episode_unavailable_dialog.dart';
@@ -375,7 +376,9 @@ extension DetailScreenTvPlayback on DetailScreenTvState {
       tmdbId: detail.tmdbId ?? widget.item.tmdbId,
       tmdbIsTv: detail.tmdbIsTv,
       imdbId: detail.imdbId ?? widget.item.imdbId,
-      listItem: widget.item,
+      // Auto-add saves this copy: enriched with the detail's
+      // explicit year/adult evidence when the tapped row had none.
+      listItem: itemWithDetailYear(widget.item, detail),
       synopsis: detail.description,
       year: detail.year,
       cast: detail.cast,

@@ -8,6 +8,12 @@
 /// on the runtime detail model, and fetching detail per title to get
 /// them would be a new request, which this row must never make.
 ///
+/// V2 signals, all from data already on the device: dropped titles
+/// subtract their genres (never quoted, never suggested back), a
+/// dated ledger seed decays after [becauseYouDecayAfterDays], the
+/// reason wording distinguishes a finished title from a finished
+/// ledger unit, and the fill diversifies across seeds/genres.
+///
 /// Honesty rules, all enforced here so no caller can soften them:
 ///  * cold start is absence — no genre-bearing seed, or fewer than
 ///    [becauseYouMinCandidates] surviving candidates, returns an
@@ -48,6 +54,30 @@ const int becauseYouWatchingWeight = 1;
 /// Most shared genres a reason names.
 const int becauseYouReasonGenreCap = 3;
 
+/// Penalty weight of a dropped title's genres (v2 negative signal):
+/// stronger than merely following a genre, weaker than finishing
+/// one, so one drop cannot erase a finished title's taste but a
+/// genre only ever dropped never recommends.
+const int becauseYouDroppedWeight = 2;
+
+/// A dated seed (ledger history) older than this counts one weight
+/// step less (v2 decay): last year's finished episode is weaker
+/// evidence of today's taste than this month's. Undated seeds
+/// (library/tracker status) carry no date and never decay — the
+/// scorer does not invent an age it does not know.
+const int becauseYouDecayAfterDays = 180;
+
+/// Diversification penalties (v2), subtracted per already-selected
+/// pick while greedily choosing which picks make the cap: a row
+/// quoted from one seed and one genre is a filter bubble, so the
+/// twelfth pick from the same seed must out-score the penalty to
+/// crowd out a pick explaining itself differently. Penalties
+/// decide inclusion only — display order stays pure score order,
+/// so a weaker pick never jumps ahead of a stronger one — and a
+/// single-seed profile still gets a full row.
+const int becauseYouSameSeedPenalty = 2;
+const int becauseYouSameGenrePenalty = 1;
+
 /// One taste seed: a title the active profile finished or is
 /// following, with the genres it is known by.
 class BecauseYouSeed {
@@ -61,6 +91,8 @@ class BecauseYouSeed {
     this.reading = false,
     this.isAdult = false,
     this.identityKeys = const {},
+    this.ageDays,
+    this.signal,
   });
 
   /// Stable identity for tie-breaks (exact source+id, or an external
@@ -83,6 +115,26 @@ class BecauseYouSeed {
   /// source+id, folded title), so an adult copy of the same work
   /// under another spelling can veto it. Never shown.
   final Set<String> identityKeys;
+
+  /// Days since the dated activity behind this seed (ledger rows),
+  /// or null when the source carries no date. Drives decay only.
+  final int? ageDays;
+
+  /// The honest wording for quoting this seed, when the caller
+  /// knows it (a ledger unit finished is [BecauseYouSignal.watched],
+  /// not finished). Null derives from [completed]/[reading].
+  final BecauseYouSignal? signal;
+
+  /// [weight] after decay: a dated seed older than
+  /// [becauseYouDecayAfterDays] counts one step less, never below
+  /// the watching weight — old taste is weaker, not negative.
+  int get effectiveWeight {
+    final age = ageDays;
+    if (age == null || age <= becauseYouDecayAfterDays) return weight;
+    return weight > becauseYouWatchingWeight
+        ? weight - 1
+        : becauseYouWatchingWeight;
+  }
 }
 
 /// Everything a candidate must not be: already in the library or
@@ -529,6 +581,16 @@ List<BecauseYouPick> scoreBecauseYou({
   /// library shown to a Kids profile, adult section copies of
   /// another kind). Honoured only when adult is not allowed.
   Set<String> adultVetoIdentities = const {},
+
+  /// Dropped titles (v2 negative signal): their genres subtract
+  /// from affinity, the title itself is never quoted or suggested
+  /// (a clean copy of a dropped title is still dropped), and a
+  /// positive copy of the same title loses its quote. Adult-gated
+  /// exactly like positive seeds: when adult is not allowed an
+  /// adult dropped title contributes veto evidence only (its
+  /// clean twin is never suggested or quoted), never affinity
+  /// suppression, so adult taste cannot suppress a Kids row.
+  List<BecauseYouSeed> negativeSeeds = const [],
 }) {
   // Seeds: genre-bearing only, adult-gated, deduped by identity key
   // and by folded title (the same finished title arriving from both
@@ -538,13 +600,17 @@ List<BecauseYouPick> scoreBecauseYou({
   // title with different genres (My List vs tracker) resolve to the
   // same winner whatever order the stores returned them in.
   int seedCompare(BecauseYouSeed a, BecauseYouSeed b) {
-    var c = b.weight.compareTo(a.weight);
+    var c = b.effectiveWeight.compareTo(a.effectiveWeight);
     if (c != 0) return c;
     c = (b.completed ? 1 : 0).compareTo(a.completed ? 1 : 0);
     if (c != 0) return c;
     c = a.title.toLowerCase().compareTo(b.title.toLowerCase());
     if (c != 0) return c;
     c = a.key.compareTo(b.key);
+    if (c != 0) return c;
+    // Fresher dated copy wins (daily ledger rows of one title);
+    // undated counts as fresh, matching its undecayed weight.
+    c = (a.ageDays ?? 0).compareTo(b.ageDays ?? 0);
     if (c != 0) return c;
     c = _genreListKey(a.genres).compareTo(_genreListKey(b.genres));
     if (c != 0) return c;
@@ -558,10 +624,12 @@ List<BecauseYouPick> scoreBecauseYou({
   // adult must not seed through a clean copy from another row or
   // source, and must not be suggested through one either. Collect
   // every identity of the adult copies first — adult seeds, adult
-  // candidates in the pool (whatever their genres or exclusions:
-  // the evidence counts even when that copy could never be a
-  // pick), and the caller's veto-only identities — then drop any
-  // seed or candidate sharing one.
+  // dropped titles (veto evidence only: usableFrom still bars
+  // them from usableNegative, so their genres never subtract
+  // from affinity), adult candidates in the pool (whatever their
+  // genres or exclusions: the evidence counts even when that
+  // copy could never be a pick), and the caller's veto-only
+  // identities — then drop any seed or candidate sharing one.
   Set<String> seedIdentities(BecauseYouSeed seed) =>
       becauseYouSeedIdentities(seed);
   final adultVeto = <String>{
@@ -570,42 +638,88 @@ List<BecauseYouPick> scoreBecauseYou({
         becauseYouNormalizeIdentityKey(key),
       for (final seed in seeds)
         if (seed.isAdult) ...seedIdentities(seed),
+      for (final seed in negativeSeeds)
+        if (seed.isAdult) ...seedIdentities(seed),
       for (final item in candidates)
         if (item.isAdult) ...becauseYouItemIdentities(item),
     },
   };
-  final seedByKey = <String, _Seed>{};
-  for (final seed in seeds) {
-    if (seed.isAdult && !adultAllowed) continue;
-    if (adultVeto.isNotEmpty &&
-        seedIdentities(seed).any(adultVeto.contains)) {
-      continue;
+  // Genre-bearing, adult-gated, veto-clean seeds deduped by key
+  // and folded title under the total order above. Shared by the
+  // positive and negative (dropped) signals so both obey exactly
+  // the same gates.
+  List<_Seed> usableFrom(List<BecauseYouSeed> input) {
+    final byKey = <String, _Seed>{};
+    for (final seed in input) {
+      if (seed.isAdult && !adultAllowed) continue;
+      if (adultVeto.isNotEmpty &&
+          seedIdentities(seed).any(adultVeto.contains)) {
+        continue;
+      }
+      if (seed.title.trim().isEmpty) continue;
+      final genres = _genreMap(seed.genres, adultAllowed);
+      if (genres.isEmpty) continue;
+      final existing = byKey[seed.key];
+      if (existing == null || seedWins(seed, existing.seed)) {
+        byKey[seed.key] = _Seed(seed, genres);
+      }
     }
-    if (seed.title.trim().isEmpty) continue;
-    final genres = _genreMap(seed.genres, adultAllowed);
-    if (genres.isEmpty) continue;
-    final existing = seedByKey[seed.key];
-    if (existing == null || seedWins(seed, existing.seed)) {
-      seedByKey[seed.key] = _Seed(seed, genres);
+    final byTitle = <String, _Seed>{};
+    for (final entry in byKey.values) {
+      final folded = normalizeTitle(entry.seed.title);
+      final titleKey =
+          folded.isEmpty ? entry.seed.title.trim().toLowerCase() : folded;
+      final existing = byTitle[titleKey];
+      if (existing == null || seedWins(entry.seed, existing.seed)) {
+        byTitle[titleKey] = entry;
+      }
     }
+    return byTitle.values.toList();
   }
-  final seedByTitle = <String, _Seed>{};
-  for (final entry in seedByKey.values) {
-    final folded = normalizeTitle(entry.seed.title);
-    final titleKey =
-        folded.isEmpty ? entry.seed.title.trim().toLowerCase() : folded;
-    final existing = seedByTitle[titleKey];
-    if (existing == null || seedWins(entry.seed, existing.seed)) {
-      seedByTitle[titleKey] = entry;
-    }
-  }
-  final usableSeeds = seedByTitle.values.toList();
+
+  // Dropped identities, from every adult-gate-passing dropped copy
+  // (even a genre-less one): a dropped title is never quoted via a
+  // positive copy and never suggested via a clean candidate copy.
+  // A dropped copy that itself intersects the adult veto is
+  // excluded when adult is not allowed: adult evidence must not
+  // strip the quote from a same-title remake (a different work,
+  // e.g. Foo mal:2) that the veto itself does not touch.
+  final droppedIdentities = <String>{
+    for (final seed in negativeSeeds)
+      if ((adultAllowed || !seed.isAdult) &&
+          (adultAllowed ||
+              !seedIdentities(seed).any(adultVeto.contains)))
+        ...seedIdentities(seed),
+  };
+  // Candidate suppression uses identity evidence only, not the
+  // folded title: a remake sharing a dropped title's name is a
+  // different work and may still be suggested (the title identity
+  // above only stops the dropped name being quoted as a reason).
+  final droppedCandidateIdentities = <String>{
+    for (final key in droppedIdentities)
+      if (!key.startsWith('title:')) key,
+  };
+  final usableNegative = usableFrom(negativeSeeds);
+  final usableSeeds = [
+    for (final entry in usableFrom(seeds))
+      if (!seedIdentities(entry.seed).any(droppedIdentities.contains))
+        entry,
+  ];
   if (usableSeeds.isEmpty) return const [];
 
+  // Net genre affinity: finished/followed genres minus dropped
+  // genres. A genre at or below zero cannot carry a pick or be
+  // named in its reason.
   final affinity = <String, int>{};
   for (final entry in usableSeeds) {
     for (final genre in entry.genres.keys) {
-      affinity[genre] = (affinity[genre] ?? 0) + entry.seed.weight;
+      affinity[genre] =
+          (affinity[genre] ?? 0) + entry.seed.effectiveWeight;
+    }
+  }
+  for (final entry in usableNegative) {
+    for (final genre in entry.genres.keys) {
+      affinity[genre] = (affinity[genre] ?? 0) - entry.seed.weight;
     }
   }
 
@@ -622,9 +736,18 @@ List<BecauseYouPick> scoreBecauseYou({
       continue;
     }
     if (exclusions.excludes(item)) continue;
+    // A dropped title is not suggested back through another
+    // source's clean copy.
+    if (droppedCandidateIdentities.isNotEmpty &&
+        becauseYouItemIdentities(item)
+            .any(droppedCandidateIdentities.contains)) {
+      continue;
+    }
     final genres = _genreMap(item.genres, adultAllowed);
     if (genres.isEmpty) continue;
-    if (!genres.keys.any(affinity.containsKey)) continue;
+    // At least one genre must be net-positive: a candidate whose
+    // only matching genres were dropped away has no honest reason.
+    if (!genres.keys.any((g) => (affinity[g] ?? 0) > 0)) continue;
     pool.add(_Candidate(item, genres));
   }
 
@@ -661,13 +784,19 @@ List<BecauseYouPick> scoreBecauseYou({
     deduped.add(candidate);
   }
 
-  final picks = <BecauseYouPick>[];
+  final picks = <(BecauseYouPick, String, String)>[];
   for (final candidate in deduped) {
+    // Net score counts dropped genres against the pick; the
+    // reason may only name net-positive shared genres.
+    final score = candidate.genres.keys.fold<int>(
+      0,
+      (sum, g) => sum + (affinity[g] ?? 0),
+    );
+    if (score <= 0) continue;
     final matched = [
       for (final genre in candidate.genres.keys)
-        if (affinity.containsKey(genre)) genre,
+        if ((affinity[genre] ?? 0) > 0) genre,
     ];
-    final score = matched.fold<int>(0, (sum, g) => sum + affinity[g]!);
 
     // The reason quotes the seed that contributed most to THIS
     // candidate (weight x shared genres), never a global favourite.
@@ -680,7 +809,7 @@ List<BecauseYouPick> scoreBecauseYou({
           if (entry.genres.containsKey(genre)) genre,
       ];
       if (shared.isEmpty) continue;
-      final contribution = entry.seed.weight * shared.length;
+      final contribution = entry.seed.effectiveWeight * shared.length;
       final better =
           contribution > bestContribution ||
           (contribution == bestContribution &&
@@ -709,7 +838,7 @@ List<BecauseYouPick> scoreBecauseYou({
       final c = affinity[b]!.compareTo(affinity[a]!);
       return c != 0 ? c : a.compareTo(b);
     }).take(becauseYouReasonGenreCap);
-    picks.add(
+    picks.add((
       BecauseYouPick(
         item: candidate.item,
         score: score,
@@ -717,15 +846,20 @@ List<BecauseYouPick> scoreBecauseYou({
           seedTitle: becauseYouSafeText(best.seed.title),
           seedCompleted: best.seed.completed,
           reading: best.seed.reading,
+          signal: best.seed.signal,
           genres: [
             for (final genre in reasonGenres) candidate.genres[genre]!,
           ],
         ),
       ),
-    );
+      best.seed.key,
+      reasonGenres.isEmpty ? '' : reasonGenres.first,
+    ));
   }
 
-  final ordered = stableSorted(picks, (a, b) {
+  final ordered = stableSorted(picks, (x, y) {
+    final a = x.$1;
+    final b = y.$1;
     var c = b.score.compareTo(a.score);
     if (c != 0) return c;
     c = _scoreDescNullLast(a.item.score, b.item.score);
@@ -741,5 +875,35 @@ List<BecauseYouPick> scoreBecauseYou({
     return a.item.url.compareTo(b.item.url);
   });
   if (ordered.length < minCandidates) return const [];
-  return List.unmodifiable(ordered.take(cap));
+
+  // Diversified inclusion (v2): greedily choose the cap's picks by
+  // adjusted score, penalising picks already explained by the
+  // same seed / lead genre, then display the chosen picks in the
+  // pure total order above. Ties keep that order, so the result
+  // is still fully deterministic and input order never decides.
+  final remaining = [for (var i = 0; i < ordered.length; i++) (i, ordered[i])];
+  final chosen = <(int, BecauseYouPick)>[];
+  final seedCounts = <String, int>{};
+  final genreCounts = <String, int>{};
+  while (remaining.isNotEmpty && chosen.length < cap) {
+    var bestIndex = 0;
+    var bestAdjusted = -1 << 30;
+    for (var i = 0; i < remaining.length; i++) {
+      final (_, (pick, seedKey, leadGenre)) = remaining[i];
+      final adjusted =
+          pick.score -
+          becauseYouSameSeedPenalty * (seedCounts[seedKey] ?? 0) -
+          becauseYouSameGenrePenalty * (genreCounts[leadGenre] ?? 0);
+      if (adjusted > bestAdjusted) {
+        bestAdjusted = adjusted;
+        bestIndex = i;
+      }
+    }
+    final (rank, (pick, seedKey, leadGenre)) = remaining.removeAt(bestIndex);
+    chosen.add((rank, pick));
+    seedCounts[seedKey] = (seedCounts[seedKey] ?? 0) + 1;
+    genreCounts[leadGenre] = (genreCounts[leadGenre] ?? 0) + 1;
+  }
+  chosen.sort((a, b) => a.$1.compareTo(b.$1));
+  return List.unmodifiable([for (final (_, pick) in chosen) pick]);
 }

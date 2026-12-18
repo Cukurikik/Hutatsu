@@ -9,6 +9,8 @@ void main() {
     'becauseYouFinished',
     'becauseYouWatching',
     'becauseYouReading',
+    'becauseYouWatched',
+    'becauseYouRead',
     'becauseYouToggleSubtitle',
   ];
   const langs = [
@@ -24,7 +26,7 @@ void main() {
         expect(arb[key], isA<String>(), reason: '$lang missing $key');
         expect((arb[key] as String).isNotEmpty, isTrue);
       }
-      for (final key in keys.sublist(1, 4)) {
+      for (final key in keys.sublist(1, 6)) {
         final value = arb[key] as String;
         expect(value, contains('{title}'), reason: '$lang $key title');
         expect(value, contains('{genres}'), reason: '$lang $key genres');

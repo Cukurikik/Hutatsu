@@ -112,8 +112,17 @@ void main() {
       expect(item.cover, 'https://e.test/cover.jpg');
       expect(item.malId, 5114);
       expect(item.imdbId, 'tt0903747');
-      expect(item.toJson(), raw);
-      expect(jsonEncode(item.toJson()), jsonEncode(raw));
+      // The raw row predates releaseYear (Koleksi Cerdas v2): it
+      // reads as unknown year, and writing it back adds exactly
+      // that one new key, null — nothing else moves.
+      expect(item.releaseYear, isNull);
+      final written = <String, dynamic>{};
+      for (final e in raw.entries) {
+        if (e.key == 'isAdult') written['releaseYear'] = null;
+        written[e.key] = e.value;
+      }
+      expect(item.toJson(), written);
+      expect(jsonEncode(item.toJson()), jsonEncode(written));
     });
 
     test('Episode JSON round-trip keeps raw keys and values', () {

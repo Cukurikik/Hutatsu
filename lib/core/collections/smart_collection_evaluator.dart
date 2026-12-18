@@ -20,7 +20,11 @@ import 'smart_collection.dart';
 /// The adult/kids gate is applied BEFORE rules and cannot be turned
 /// around by them: when [SmartFacts.adultAllowed] is false, an adult
 /// title is excluded outright and is not counted as unknown either —
-/// it is simply not this profile's to see.
+/// it is simply not this profile's to see. The gate is twin-aware:
+/// the same title saved twice (once from a catalogue that marks it
+/// adult, once from a source that says nothing) shares an identity
+/// key, and the adult evidence on one twin vetoes every twin — a
+/// kids profile must not see the unmarked copy of a marked title.
 
 enum SmartVerdict { yes, no, unknown }
 
@@ -42,13 +46,19 @@ final class SmartFacts {
     this.type,
     this.isAdult = false,
     this.adultAllowed = true,
+    this.identityKeys = const [],
+    this.orderAliases = const [],
     this.progress,
     this.hasHistory = false,
     this.lastActivityMs,
     this.savedAtMs,
   });
 
-  /// Stable member identity (`sourceId::id`), used for ordering.
+  /// Stable member identity, used for ordering. Empty when the
+  /// row states no identity (blank source or id): such a row
+  /// shares no identity with any other row, so it can neither
+  /// veto nor be vetoed as a twin — but an adult blank row is
+  /// still gated on its own evidence.
   final String key;
   final List<String> genres;
   final WatchStatus? watchStatus;
@@ -61,8 +71,9 @@ final class SmartFacts {
   /// number, different rule; null on the own list.
   final double? userScore;
 
-  /// Release year when actually known: the saved item's recorded
-  /// year, or null for entries that never carried one. Year rules
+  /// Release year when actually known: the saved item's explicit
+  /// catalogue/detail year. Null on titles saved before items
+  /// carried one (and on sources that state none), so year rules
   /// honestly report unknown for those — a year is never invented.
   final int? year;
   final String sourceId;
@@ -73,6 +84,22 @@ final class SmartFacts {
   /// False for a kids profile: adult titles are gated out before
   /// any rule runs.
   final bool adultAllowed;
+
+  /// Every identity this title is known by, for the kids gate's
+  /// twin veto: the member [key] plus tracker identities
+  /// (`mal:anime|manga:<id>`, `anilist:<id>`, `tmdb:tv|movie:<id>` — the TMDB
+  /// namespace is part of the identity, a film and a series sharing
+  /// a number are different titles — and `imdb:<id>`). Two rows
+  /// sharing any one key are twins of one title. The evaluator
+  /// always counts [key] itself, even when a caller leaves this
+  /// empty.
+  final List<String> identityKeys;
+
+  /// Former spellings of [key] a saved member order may still
+  /// hold (the pre-anti-forge `sourceId::id` join). Read ONLY
+  /// for ordering reconciliation — never as veto identity, or
+  /// the forgeable old join would veto twins again.
+  final List<String> orderAliases;
 
   /// Tracker progress; null on the own list. > 0 proves started.
   final int? progress;
@@ -160,7 +187,10 @@ SmartVerdict evaluateRule(SmartRule rule, SmartFacts f, {required int nowMs}) {
       return _inRange(v, rule);
     case SmartRuleKind.year:
       final v = f.year;
-      if (v == null) return SmartVerdict.unknown;
+      // Outside 1900..2100 is corrupt data, not a very old/new
+      // title: it cannot be judged, even by a rule whose bounds
+      // would contain it.
+      if (v == null || v < 1900 || v > 2100) return SmartVerdict.unknown;
       return _inRange(v.toDouble(), rule);
     case SmartRuleKind.source:
       if (rule.values.isEmpty) return SmartVerdict.unknown;
@@ -267,13 +297,129 @@ SmartEvaluation<T> evaluateSmartCollection<T>(
   SmartFacts Function(T item) factsOf, {
   required int nowMs,
 }) {
+  // Facts are assembled once per title, then judged in two passes:
+  // first collect every identity key adult evidence attaches to,
+  // then evaluate — a twin later in the list must be vetoed by an
+  // adult twin earlier in it, and vice versa.
+  final allFacts = [for (final item in items) factsOf(item)];
+  // A blank identity states nothing: empty/whitespace keys,
+  // separator-only keys (`::`), tracker keys with a blank,
+  // zero, or negative id — namespaced spellings included
+  // (`mal:`, `mal:0`, `mal:anime:0`, `mal:manga:`,
+  // `tmdb:tv:0`) — never union two rows into twins. A tracker
+  // prefix with a blank or unknown namespace (`mal::5`,
+  // `mal:foo:5`) states no namespace at all: it is malformed,
+  // not a fifth namespace two rows may twin on, so it is
+  // rejected outright instead of falling through as a plain
+  // string identity.
+  bool isIdentityKey(String k) {
+    final t = k.trim();
+    if (t.isEmpty) return false;
+    if (t.replaceAll(RegExp(r'[:\s]'), '').isEmpty) return false;
+    final lower = t.toLowerCase();
+    bool trackerPrefixed(String name) =>
+        lower == name || lower.startsWith('$name:');
+    if (trackerPrefixed('mal') ||
+        trackerPrefixed('anilist') ||
+        trackerPrefixed('tmdb')) {
+      // Numeric catalogues: an optional KNOWN namespace (MAL
+      // anime/manga/novel, TMDB tv/movie; AniList has none) and
+      // a positive numeric id, nothing else.
+      final tracker = RegExp(
+        r'^(mal|anilist|tmdb)'
+        r'(?::(anime|manga|novel|tv|movie))?:\s*(-?\d+)$',
+        caseSensitive: false,
+      ).firstMatch(t);
+      if (tracker == null) return false;
+      final name = tracker.group(1)!.toLowerCase();
+      final namespace = tracker.group(2)?.toLowerCase();
+      final namespaceOk = switch (name) {
+        'mal' =>
+          namespace == null ||
+              namespace == 'anime' ||
+              namespace == 'manga' ||
+              namespace == 'novel',
+        'tmdb' => namespace == null || namespace == 'tv' || namespace == 'movie',
+        _ => namespace == null,
+      };
+      if (!namespaceOk) return false;
+      final n = int.tryParse(tracker.group(3)!);
+      return n != null && n > 0;
+    }
+    if (trackerPrefixed('imdb')) {
+      // IMDb ids are alphanumeric (`tt123`), not bare numbers,
+      // so any single non-blank segment is a stated identity;
+      // a blank or extra segment (`imdb:`, `imdb::tt1`,
+      // `imdb:foo:tt1`) is malformed like the numeric ones.
+      return RegExp(
+        r'^imdb:\s*[^:\s]+$',
+        caseSensitive: false,
+      ).hasMatch(t);
+    }
+    return true;
+  }
+
+  Set<String> keysOf(SmartFacts f) => {
+    if (isIdentityKey(f.key)) f.key,
+    for (final k in f.identityKeys)
+      if (isIdentityKey(k)) k,
+  };
+  // Transitive twin closure (union-find): A shares a key with
+  // B, B shares another key with C — all three are one title,
+  // so adult evidence on any of them vetoes the whole
+  // component. A direct-key-only veto let C through whenever
+  // the adult mark sat on A and the bridge row B was unmarked.
+  final parent = List<int>.generate(items.length, (i) => i);
+  int find(int i) {
+    var root = i;
+    while (parent[root] != root) {
+      root = parent[root];
+    }
+    while (parent[i] != root) {
+      final next = parent[i];
+      parent[i] = root;
+      i = next;
+    }
+    return root;
+  }
+
+  void union(int a, int b) {
+    final ra = find(a);
+    final rb = find(b);
+    if (ra != rb) parent[rb] = ra;
+  }
+
+  final firstByKey = <String, int>{};
+  for (var i = 0; i < items.length; i++) {
+    for (final k in keysOf(allFacts[i])) {
+      final first = firstByKey[k];
+      if (first == null) {
+        firstByKey[k] = i;
+      } else {
+        union(first, i);
+      }
+    }
+  }
+  final adultRoots = <int>{
+    for (var i = 0; i < items.length; i++)
+      if (allFacts[i].isAdult) find(i),
+  };
   final matched = <T>[];
-  final matchedKeys = <String>[];
+  final matchedFacts = <SmartFacts>[];
   var unknown = 0;
   var gated = 0;
-  for (final item in items) {
-    final facts = factsOf(item);
-    if (facts.isAdult && !facts.adultAllowed) {
+  for (var i = 0; i < items.length; i++) {
+    final item = items[i];
+    final facts = allFacts[i];
+    // Kids gate, twin-aware and transitive: adult evidence
+    // anywhere in this row's identity component vetoes this
+    // row too. The row's own adult mark gates it even with a
+    // blank key / no identity keys at all — no identity is not
+    // a pass. Every vetoed row counts in gatedCount; none is
+    // matched or unknown. When adult content is allowed for
+    // this profile nothing is vetoed.
+    if (!facts.adultAllowed &&
+        (facts.isAdult || adultRoots.contains(find(i)))) {
       gated++;
       continue;
     }
@@ -284,7 +430,7 @@ SmartEvaluation<T> evaluateSmartCollection<T>(
     switch (verdict) {
       case SmartVerdict.yes:
         matched.add(item);
-        matchedKeys.add(facts.key);
+        matchedFacts.add(facts);
       case SmartVerdict.unknown:
         unknown++;
       case SmartVerdict.no:
@@ -293,13 +439,33 @@ SmartEvaluation<T> evaluateSmartCollection<T>(
   }
   // Sticky member order: saved order wins, new matches append,
   // duplicate identity keys collapse first-wins (reconcileOrder).
+  // A saved order written before the anti-forge member key
+  // still names rows by their legacy `sourceId::id` alias:
+  // translate each saved key through the matched rows' aliases
+  // (first matched row wins an ambiguous alias — the old join
+  // could not tell its forge pair apart, and inventing a
+  // distinction now would be a guess). Blank-key rows have no
+  // sticky slot: each gets a unique synthetic ordering key so
+  // reconcileOrder never collapses two distinct blank rows
+  // into one.
   final keyOf = <T, String>{};
+  final aliasToKey = <String, String>{};
   for (var i = 0; i < matched.length; i++) {
-    keyOf.putIfAbsent(matched[i], () => matchedKeys[i]);
+    final facts = matchedFacts[i];
+    final orderingKey = facts.key.isEmpty ? '\u0000blank:$i' : facts.key;
+    keyOf.putIfAbsent(matched[i], () => orderingKey);
+    if (facts.key.isNotEmpty) {
+      for (final alias in facts.orderAliases) {
+        if (alias.isNotEmpty) aliasToKey.putIfAbsent(alias, () => facts.key);
+      }
+    }
   }
+  final savedOrder = [
+    for (final k in collection.memberOrder) aliasToKey[k] ?? k,
+  ];
   final ordered = reconcileOrder<T, String>(
     matched,
-    collection.memberOrder,
+    savedOrder,
     (item) => keyOf[item],
   );
   return SmartEvaluation(

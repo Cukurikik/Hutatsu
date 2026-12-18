@@ -628,9 +628,18 @@ class TmdbCatalogue implements VideoCatalogue {
             isTv: isTv,
           ),
           score: _score(m['vote_average']),
+          // The namespace's own date first: a series states
+          // first_air_date, a film release_date. Only when that
+          // states no valid year does the other date fill in —
+          // an empty/invalid own date must not erase a year the
+          // row did state.
           releaseYear:
-              parseReleaseYear(m['first_air_date']) ??
-              parseReleaseYear(m['release_date']),
+              parseReleaseYear(
+                date: isTv ? m['first_air_date'] : m['release_date'],
+              ) ??
+              parseReleaseYear(
+                date: isTv ? m['release_date'] : m['first_air_date'],
+              ),
           isAdult: m['adult'] == true,
         ),
       );

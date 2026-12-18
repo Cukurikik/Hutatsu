@@ -7660,7 +7660,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Judul tersimpan yang tahun rilisnya diketahui bisa dinilai; judul lama tanpa tahun dihitung tidak diketahui sampai detailnya dibuka lagi.';
+      'Judul tersimpan yang tahun rilisnya diketahui bisa dinilai; judul lama tanpa tahun dihitung tidak diketahui sampai detailnya dibuka lagi. Judul yang disimpan sebelumnya, atau yang sumbernya tidak memberi tahun rilis, belum bisa dinilai aturan tahun. Judul yang baru disimpan membawa tahunnya bila sumber menyediakannya.';
 
   @override
   String get smartPreviewTitle => 'Pratinjau';
@@ -7786,7 +7786,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get becauseYouToggleSubtitle =>
-      'Pilihan personal dari genre yang kamu selesaikan atau ikuti, dihitung di perangkat ini.';
+      'Pilihan personal dari genre yang kamu selesaikan, ikuti, atau tinggalkan, dihitung di perangkat ini.';
 
   @override
   String get liveActivityDownloading => 'Mengunduh';
@@ -8657,4 +8657,89 @@ class AppLocalizationsId extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'Episode $episode sudah rilis';
   }
+
+  @override
+  String becauseYouWatched(String title, String genres) {
+    return 'Karena kamu pernah menonton $title · $genres';
+  }
+
+  @override
+  String becauseYouRead(String title, String genres) {
+    return 'Karena kamu pernah membaca $title · $genres';
+  }
+
+  @override
+  String get statsBusiestDay => 'Hari tersibuk';
+
+  @override
+  String get statsFavoriteWeekday => 'Hari favorit dalam seminggu';
+
+  @override
+  String get statsAveragePerActiveDay => 'Rata-rata per hari aktif';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Hari aktif: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle =>
+      'Dibandingkan rentang yang sama di periode sebelumnya';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '$percent% total waktu terkredit (tercatat + estimasi) sejauh ini, vs rentang yang sama di periode sebelumnya';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'Belum ada waktu terkredit pada rentang yang sama di periode sebelumnya untuk dibandingkan.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'Rentang yang sama periode sebelumnya, waktu tercatat: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'Rentang yang sama periode sebelumnya, waktu estimasi: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'Rentang yang sama periode sebelumnya, episode selesai: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'Rentang yang sama periode sebelumnya, bab selesai: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend =>
+      '6 bulan terakhir (bulan berjalan sejauh ini)';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: tercatat $recorded, estimasi $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'Genre teratas';
+
+  @override
+  String get statsTopTitles => 'Judul teratas';
+
+  @override
+  String get statsKidsGateNote =>
+      'Profil Kids: hanya judul yang terverifikasi bukan dewasa yang dihitung. Judul dewasa dan yang belum terverifikasi dikeluarkan, riwayat perangkat disembunyikan, dan berbagi dimatikan.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '$count catatan dewasa atau belum terverifikasi pada periode ini dikeluarkan.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'Incognito aktif: angka ini dari sebelum incognito, tidak ada pencatatan baru, dan berbagi dimatikan.';
 }

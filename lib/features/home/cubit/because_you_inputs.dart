@@ -127,6 +127,42 @@ BecauseYouSeed? _librarySeed(
   );
 }
 
+/// A dropped title as a negative seed (v2): same identity/adult
+/// shape as a positive seed, dropped weight, never quoted. Paused
+/// is deliberately NOT negative — pausing is ambiguous, dropping
+/// is the explicit "not for me" the user already recorded.
+BecauseYouSeed? _droppedSeed(
+  MediaItem item,
+  WatchStatus? status, {
+  required ZKind kind,
+}) {
+  if (item.type != _typeFor(kind)) return null;
+  if (status != WatchStatus.dropped) return null;
+  return BecauseYouSeed(
+    key: _seedKey(item),
+    title: item.title,
+    genres: item.genres,
+    completed: false,
+    weight: becauseYouDroppedWeight,
+    reading: _readingKind(kind),
+    isAdult: item.isAdult,
+    englishTitle: item.englishTitle,
+    identityKeys: becauseYouItemIdentities(item),
+  );
+}
+
+/// Whole days between a ledger row's stored local date and today,
+/// or null when the stored date does not parse (no invented age).
+int? _ledgerAgeDays(String localDate) {
+  final parsed = DateTime.tryParse(localDate);
+  if (parsed == null) return null;
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(parsed.year, parsed.month, parsed.day);
+  final age = today.difference(day).inDays;
+  return age < 0 ? 0 : age;
+}
+
 String? _memoKey;
 List<BecauseYouPick> _memoPicks = const [];
 
@@ -200,7 +236,14 @@ List<BecauseYouPick> becauseYouPicks({
   final profiles = sl.isRegistered<ViewerProfileStore>()
       ? sl<ViewerProfileStore>()
       : null;
-  final profileId = profiles?.dataProfileId ?? kDefaultProfileId;
+  // Fail-closed on an unknown profile (no store registered, or
+  // registered but not yet loaded for the current user): we
+  // cannot prove whose taste this is or that it is not a Kids
+  // profile, so no row — the same shape the statistics gate uses.
+  // A store that has not loaded still reports the default
+  // (non-Kids) profile, so registration alone is not proof.
+  if (profiles == null || !profiles.isLoadedForCurrentUser) return const [];
+  final profileId = profiles.dataProfileId;
   if (!BecauseYouPrefs.enabledFor(profileId)) return const [];
 
   // Fail-closed adult gate, the same shape the metadata repository
@@ -212,7 +255,7 @@ List<BecauseYouPick> becauseYouPicks({
       Hive.isBoxOpen(PlaybackPrefs.boxName) &&
       sl<PlaybackPrefs>().adultMetadata;
   final adultAllowed =
-      adultMetadata && (profiles?.adultMetadataAllowed ?? false);
+      adultMetadata && profiles.adultMetadataAllowed;
 
   final myList = sl.isRegistered<MyListStore>() ? sl<MyListStore>() : null;
   final statusStore = sl.isRegistered<ListStatusStore>()
@@ -226,13 +269,17 @@ List<BecauseYouPick> becauseYouPicks({
   // fingerprinted either way: a tracker copy flipping to adult
   // must bust the memo, or the veto would arrive one paint late.
   // The fingerprint is an in-memory memo key, never shown or kept.
-  final isKids = profiles?.activeProfile.isKids ?? false;
+  final isKids = profiles.activeProfile.isKids;
   final tracker = profileId == kDefaultProfileId && !isKids
       ? trackerLibrary
       : null;
+  final now = DateTime.now();
   final memoKey = [
     profileId,
     kind.name,
+    // Decay is date-driven: crossing the decay boundary at
+    // midnight must bust the memo even when no input changed.
+    '${now.year}-${now.month}-${now.day}',
     adultAllowed,
     isKids,
     Object.hashAll([
@@ -264,6 +311,7 @@ List<BecauseYouPick> becauseYouPicks({
   if (memoKey == _memoKey) return _memoPicks;
 
   final seeds = <BecauseYouSeed>[];
+  final negativeSeeds = <BecauseYouSeed>[];
   final exclusions = BecauseYouExclusions();
   // Adult evidence from any row/source, for the veto below: this
   // profile's My List and ledger, the tracker library (veto-only
@@ -296,14 +344,13 @@ List<BecauseYouPick> becauseYouPicks({
     for (final item in myList.all()) {
       exclusions.addItem(item);
       if (item.isAdult) adultVeto.addAll(becauseYouItemIdentities(item));
-      final seed = _librarySeed(
-        item,
-        statusOpen && statusStore != null
-            ? statusStore.statusOf(item)
-            : null,
-        kind: kind,
-      );
+      final status = statusOpen && statusStore != null
+          ? statusStore.statusOf(item)
+          : null;
+      final seed = _librarySeed(item, status, kind: kind);
       if (seed != null) seeds.add(seed);
+      final dropped = _droppedSeed(item, status, kind: kind);
+      if (dropped != null) negativeSeeds.add(dropped);
     }
   }
 
@@ -317,6 +364,8 @@ List<BecauseYouPick> becauseYouPicks({
         progress: entry.progress,
       );
       if (seed != null) seeds.add(seed);
+      final dropped = _droppedSeed(entry.item, entry.status, kind: kind);
+      if (dropped != null) negativeSeeds.add(dropped);
     }
   }
 
@@ -370,11 +419,18 @@ List<BecauseYouPick> becauseYouPicks({
           key: becauseYouExactKey(entry.sourceId, entry.showId),
           title: entry.title,
           genres: entry.genres,
-          completed: true,
+          // A completed ledger UNIT (episode/chapter), not a
+          // finished title: the reason says watched/read, and
+          // seedCompleted stays false so no caller can claim more.
+          completed: false,
           weight: becauseYouLedgerWeight,
           reading: _readingKind(kind),
           isAdult: entry.isAdult ?? false,
           identityKeys: rowIdentities,
+          ageDays: _ledgerAgeDays(entry.localDate),
+          signal: _readingKind(kind)
+              ? BecauseYouSignal.read
+              : BecauseYouSignal.watched,
         ),
       );
     }
@@ -447,6 +503,7 @@ List<BecauseYouPick> becauseYouPicks({
     exclusions: exclusions,
     adultAllowed: adultAllowed,
     adultVetoIdentities: adultVeto,
+    negativeSeeds: negativeSeeds,
   );
   _memoKey = memoKey;
   _memoPicks = picks;

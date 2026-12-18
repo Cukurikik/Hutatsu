@@ -244,6 +244,13 @@ class SimklCatalogue implements VideoCatalogue {
       country: map['country'] as String?,
       startDate: _isoDate(map['first_aired'] as String?),
       endDate: _isoDate(map['last_aired'] as String?),
+      // CAVEAT: the Simkl payloads this catalogue consumes
+      // (trending files, search, extended-full record) carry no
+      // adult/nsfw flag in code, fixtures, or tests, so no
+      // field is invented here — isAdult stays false. The
+      // enrich path is ready regardless: if a detail ever does
+      // state isAdult, withDetailReleaseYear ORs it into the
+      // saved row.
       synonyms: [
         for (final t in (map['alt_titles'] as List? ?? const []))
           if (t is Map && t['name'] is String)
@@ -394,7 +401,13 @@ class SimklCatalogue implements VideoCatalogue {
           tmdbId: TmdbId(tmdbId),
           tmdbIsTv: isTv,
           score: _score(row['ratings']),
-          releaseYear: parseReleaseYear(row['year']),
+          // Stated on the trending files and full records; a row
+          // without it stays honestly year-less until its detail
+          // page enriches the saved copy.
+          releaseYear: parseReleaseYear(year: row['year']),
+          // No adult/nsfw flag exists on these rows (see the
+          // caveat in detail()); isAdult stays false rather
+          // than guessed.
         ),
       );
     }
