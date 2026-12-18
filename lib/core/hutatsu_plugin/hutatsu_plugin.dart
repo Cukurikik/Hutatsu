@@ -22,7 +22,11 @@
 /// Plugin unduhan: kebijakan antrean/budget/konkurensi
 /// deklaratif terikat pin hash entry; plugin hanya
 /// bisa memperketat batas pengguna, host yang
-/// menjalankan unduhan.
+/// menjalankan unduhan. Plugin notifikasi: rencana
+/// deklaratif pemicu rilis episode/bab, jam tenang,
+/// dan cap frekuensi terikat pin hash entry, tanpa
+/// network; judul dewasa tidak pernah masuk kontrak
+/// dan selalu generik, opt-in per profil.
 library;
 
 export 'hutatsu_plugin_artifact.dart';
@@ -35,6 +39,7 @@ export 'metadata/hutatsu_plugin_metadata.dart';
 export 'player/hutatsu_plugin_player.dart';
 export 'sideload/hutatsu_plugin_sideload.dart';
 export 'download/hutatsu_plugin_download.dart';
+export 'notification/hutatsu_plugin_notification.dart';
 export 'update/hutatsu_plugin_update.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';
