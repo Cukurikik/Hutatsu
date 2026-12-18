@@ -78,6 +78,15 @@ class MediaKitEchoBackend implements EchoAudioBackend {
 
 enum EchoPlaybackState { idle, resolving, playing, paused, error }
 
+/// How one tracked backend rate call ended for its caller:
+/// it landed within the bound, the backend refused it, or
+/// the bound passed with the raw call still draining. The
+/// guarded path must tell a refusal from a timeout: a
+/// refused duplicate of a still-draining (or already
+/// confirmed) desired rate carries no pause duty, while a
+/// timeout keeps its honest-pause duty (re-review-7).
+enum _RateApplyOutcome { landed, refused, timedOut }
+
 /// Playback rates the full player offers (ronde 79). A closed
 /// set, so a hostile or buggy caller can never drive the
 /// backend to a rate mpv would reject or a listener cannot
@@ -458,6 +467,16 @@ class EchoPlayer extends ChangeNotifier {
   /// without a bound (re-review-6 MEDIUM-2).
   final Map<int, int> _rateBoundPending = {};
   int _rateCallSeq = 0;
+
+  /// Rate calls still draining on the backend, by call id
+  /// to rate intent, past their caller bound too. Several
+  /// calls can share one intent/desired rate — the
+  /// listener's own call, its re-assertion after a stale
+  /// landing, a resume confirm — so a settle failure is
+  /// only the last word when no other call for the same
+  /// intent is left draining and the backend has not
+  /// already landed the desired rate (re-review-7).
+  final Map<int, int> _rateCallsInFlight = {};
 
   /// Last rate a backend call actually landed, in settle
   /// order: the honest value to revert to when the newest
@@ -1130,7 +1149,10 @@ class EchoPlayer extends ChangeNotifier {
         final intent = _rateIntent;
         _adoptAwaitingOpen = false;
         _protectedAwaitingOpen = false;
-        final applied = await _applyRate(desired, intent);
+        final applied =
+            await _applyRate(desired, intent) ==
+                _RateApplyOutcome.landed &&
+            intent == _rateIntent;
         if (_disposed) return false;
         if (applied) return true;
         if (_adoptPendingRate == null &&
@@ -1944,7 +1966,10 @@ class EchoPlayer extends ChangeNotifier {
         final desiredRate = _pendingRateTarget ?? _rate;
         if (desiredRate != 1.0 || desiredRate != _backendRate) {
           final rateIntent = _rateIntent;
-          final applied = await _applyRate(desiredRate, rateIntent);
+          final applied =
+              await _applyRate(desiredRate, rateIntent) ==
+                  _RateApplyOutcome.landed &&
+              rateIntent == _rateIntent;
           if (!applied &&
               rateIntent == _rateIntent &&
               _pendingRateTarget == null &&
@@ -2048,23 +2073,34 @@ class EchoPlayer extends ChangeNotifier {
     }
   }
 
-  /// One tracked backend rate call. Returns true only when
-  /// this intent is still the newest and the backend
-  /// confirmed within the bound. The raw call is tracked
-  /// until it truly settles — past the caller timeout too
-  /// — so a stale landing re-asserts the newest intent on
-  /// the backend itself, not just in a Dart field
-  /// (re-review MEDIUM-1).
-  Future<bool> _applyRate(double target, int intent) async {
+  /// One tracked backend rate call. The raw call is
+  /// tracked until it truly settles — past the caller
+  /// timeout too — so a stale landing re-asserts the
+  /// newest intent on the backend itself, not just in a
+  /// Dart field (re-review MEDIUM-1).
+  Future<_RateApplyOutcome> _applyRate(
+    double target,
+    int intent,
+  ) async {
     _rateInFlight++;
     final callId = ++_rateCallSeq;
     _rateBoundPending[callId] = intent;
+    _rateCallsInFlight[callId] = intent;
     final raw = Future<void>.sync(() => _backend.setRate(target));
     unawaited(
       raw.then(
-        (_) => _rateBackendSettled(target, intent, success: true),
-        onError: (Object _) =>
-            _rateBackendSettled(target, intent, success: false),
+        (_) => _rateBackendSettled(
+          callId,
+          target,
+          intent,
+          success: true,
+        ),
+        onError: (Object _) => _rateBackendSettled(
+          callId,
+          target,
+          intent,
+          success: false,
+        ),
       ),
     );
     try {
@@ -2078,21 +2114,23 @@ class EchoPlayer extends ChangeNotifier {
       // from here must be evaluated, not early-returned
       // past (re-review-6 MEDIUM-2).
       _rateBoundPending.remove(callId);
-      return false;
+      return _RateApplyOutcome.timedOut;
     } catch (_) {
       _rateBoundPending.remove(callId);
-      return false;
+      return _RateApplyOutcome.refused;
     }
     _rateBoundPending.remove(callId);
-    return !_disposed && intent == _rateIntent;
+    return _RateApplyOutcome.landed;
   }
 
   void _rateBackendSettled(
+    int callId,
     double target,
     int intent, {
     required bool success,
   }) {
     _rateInFlight--;
+    _rateCallsInFlight.remove(callId);
     if (_disposed) return;
     if (success) _backendRate = target;
     if (intent == _rateIntent) {
@@ -2131,6 +2169,52 @@ class EchoPlayer extends ChangeNotifier {
           }
         }
         _persistConfirmedRate(target);
+      } else if (_rateCallsInFlight.values.contains(intent) ||
+          _backendRate ==
+              (_pendingRateTarget ??
+                  _protectedSessionRate ??
+                  _adoptPendingRate ??
+                  _rate)) {
+        // Duplicate failure for the newest intent
+        // (re-review-7): another call for the same
+        // intent/desired rate is still draining, or the
+        // backend already landed the desired rate through
+        // a duplicate call (the listener's own call, a
+        // resume confirm). This refusal changed nothing
+        // and is not the last word, so it must not pause,
+        // fall back to the adopt/protected rate, or delete
+        // the pending desired rate, its persist identity,
+        // or the loaded flag — the remaining drain, or
+        // the already-confirmed backend rate, owns the
+        // outcome. Only the last failure falls through to
+        // the honest fallback/pause below.
+        final desired =
+            _pendingRateTarget ??
+            _protectedSessionRate ??
+            _adoptPendingRate ??
+            _rate;
+        _rate = desired;
+        final awaitingOpen =
+            (_adoptPendingRate != null &&
+                (_adoptAwaitingOpen || _needsResolve)) ||
+            (_protectedSessionRate != null &&
+                (_protectedAwaitingOpen || _needsResolve));
+        if (_rateInFlight == 0 &&
+            _backendRate == desired &&
+            !awaitingOpen) {
+          // Nothing left draining and the backend already
+          // sounds the desired rate: confirmed, like a
+          // success settle with nothing stale in flight.
+          _pendingRateTarget = null;
+          _adoptPendingRate = null;
+          _adoptAwaitingOpen = false;
+          _protectedSessionRate = null;
+          _protectedAwaitingOpen = false;
+        } else {
+          _pendingRateTarget = desired;
+        }
+        notifyListeners();
+        return;
       } else if (_protectedSessionRate != null ||
           (_adoptPendingRate != null &&
               !(_rateStore?.incognitoOn ?? false))) {
@@ -2319,9 +2403,27 @@ class EchoPlayer extends ChangeNotifier {
     final generation = _generation;
     final entryId = currentEntryId;
     final transportIntent = _transportIntent;
-    final applied = await _applyRate(desired, intent);
+    final outcome = await _applyRate(desired, intent);
+    final applied =
+        outcome == _RateApplyOutcome.landed &&
+        !_disposed &&
+        intent == _rateIntent;
     if (applied || _disposed || intent != _rateIntent) {
       return applied;
+    }
+    if (outcome == _RateApplyOutcome.refused &&
+        (_backendRate == desired ||
+            _rateCallsInFlight.values.contains(intent))) {
+      // Refused duplicate (re-review-7): the settle
+      // handler already kept the pending desired rate
+      // because a call for the same intent is still
+      // draining or the backend already sounds the
+      // desired rate. This continuation must not undo
+      // that with its own pause, fallback, persist or
+      // loaded-flag deletion. A timeout is different: it
+      // keeps the honest-pause duty below, with the
+      // backend==desired skip intact.
+      return false;
     }
     if (_protectedSessionRate == null &&
         (_adoptPendingRate == null ||

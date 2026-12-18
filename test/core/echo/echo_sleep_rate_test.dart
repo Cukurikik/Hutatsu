@@ -1990,6 +1990,210 @@ void main() {
     });
   });
 
+
+  group('re-review-7 duplicate settle-failure regressions', () {
+    // Y up to the stale 1.5x landing: the desired 1.25x
+    // re-assertion is gated, and the listener's own timed-out
+    // 1.25x call is still draining. Two calls for the same
+    // intent/desired rate are in flight at once.
+    Future<
+      ({
+        _FakeRateStore store,
+        Completer<void> userGate,
+        Completer<void> reassertGate,
+      })
+    >
+    duplicateDesiredCalls() async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(
+        rateStore: store,
+        playTimeout: const Duration(milliseconds: 60),
+      );
+      await player.playQueue(
+        [_track('a'), _track('b'), _track('c')],
+        0,
+      );
+      final staleGate = Completer<void>();
+      backend.rateGates.add(staleGate);
+      final staleSetting = player.setRate(1.5);
+      await settle(0);
+      store.identityValue = 'ownerA:kids';
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      await player.seek(const Duration(seconds: 42));
+      final readoptGate = Completer<void>();
+      final userGate = Completer<void>();
+      backend.rateGates.addAll([readoptGate, userGate]);
+      final setting = player.setRate(1.25);
+      await settle(0);
+      expect(backend.rateAttempts.last, 1.25);
+      readoptGate.complete();
+      await settle(0);
+      expect(await setting, isFalse);
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 0.75);
+      expect(store.writes, isEmpty);
+      final reassertGate = Completer<void>();
+      backend.rateGates.add(reassertGate);
+      staleGate.complete();
+      expect(await staleSetting, isFalse);
+      await settle(0);
+      expect(backend.rates.last, 1.5);
+      expect(backend.rateAttempts.last, 1.25);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(player.position, const Duration(seconds: 42));
+      return (
+        store: store,
+        userGate: userGate,
+        reassertGate: reassertGate,
+      );
+    }
+
+    // P3: the listener call lands first and confirms +
+    // persists 1.25x; the duplicate re-assertion then being
+    // refused changed nothing on the backend and must not
+    // pause a track already sounding at the desired rate.
+    test('P3 duplicate re-assert refused after the user '
+        'call confirmed the desired rate does not pause',
+        () async {
+      final h = await duplicateDesiredCalls();
+      h.userGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+      h.reassertGate.completeError(
+        StateError('duplicate re-assert refused'),
+      );
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+      await player.next();
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+    });
+
+    // P7: the re-assertion hangs across an explicit pause;
+    // resume confirms 1.25x and plays. The hanging duplicate
+    // then being refused must not pause the resumed track
+    // that is already sounding at the desired rate.
+    test('P7 hanging duplicate re-assert refused after '
+        'pause and resume confirmed the desired rate does '
+        'not pause again', () async {
+      final h = await duplicateDesiredCalls();
+      h.userGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.rates.last, 1.25);
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      h.reassertGate.completeError(
+        StateError('duplicate re-assert refused'),
+      );
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+      await player.next();
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+    });
+
+    // P8: the duplicate re-assertion is refused while the
+    // listener call for the same intent is still draining.
+    // That failure is not the last word: it must not fall
+    // back to the adopt 0.75x, drop the pending desired
+    // rate, or delete the persist identity / loaded flag.
+    // The listener call landing afterwards confirms and
+    // persists 1.25x once, and resume keeps it.
+    test('P8 duplicate re-assert refused while the user '
+        'call still drains keeps the pending desired rate '
+        'and its persist, resume keeps 1.25x', () async {
+      final h = await duplicateDesiredCalls();
+      h.reassertGate.completeError(
+        StateError('duplicate re-assert refused'),
+      );
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.5);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+      h.userGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+      await player.pause();
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(h.store.writes, ['ownerA:kids=1.25']);
+    });
+
+    // Guard: deferring a duplicate failure is not
+    // swallowing it. When the last draining call for the
+    // intent also fails, the honest fallback/pause runs:
+    // label back to the adopt-pending rate, position kept,
+    // nothing persisted, resume retries the adopt rate.
+    test('P8 last drain also refused falls back and '
+        'pauses honestly, resume retries the adopt rate',
+        () async {
+      final h = await duplicateDesiredCalls();
+      h.reassertGate.completeError(
+        StateError('duplicate re-assert refused'),
+      );
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      h.userGate.completeError(
+        StateError('user call refused last'),
+      );
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 1.5);
+      expect(player.position, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(backend.seeks.last, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+    });
+  });
+
   group('EchoRateStore (Hive)', () {
     late Directory dir;
     String? identity;
