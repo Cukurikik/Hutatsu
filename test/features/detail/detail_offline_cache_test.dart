@@ -3489,6 +3489,51 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review11: genre ko particle 이 불가/금지', () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      '미성년자는 시청이 불가합니다',
+      '청소년은 관람이 불가합니다',
+      '미성년자/청소년 이용이 불가능합니다',
+      '19세 미만은 시청이 불가합니다',
+      '미성년자는 관람이 금지되어 있습니다',
+      '청소년은 시청이 금지됩니다',
+      '18세 미만은 관람이 불가합니다',
+      '미성년자는 이용이 금지됩니다',
+      '19세 이하는 시청이 불가합니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      '12세 미만은 시청이 불가합니다',
+      '청소년은 관람할 수 있습니다',
+      '미성년자는 시청이 가능합니다',
+      '미성년자는 이용이 가능합니다',
+      '청소년은 시청이 가능합니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review10: 40KB unclosed-bracket description does not freeze',
       () async {
     final payloads = <String, String>{
