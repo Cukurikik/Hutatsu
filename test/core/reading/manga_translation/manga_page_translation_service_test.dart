@@ -6,9 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_online_translation_service.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_page_translation_models.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_page_translation_service.dart';
+import 'package:hutatsu/core/reading/manga_translation/manga_translation_gate.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_translation_credential_store.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_translation_platform.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+const _allowedGate = MangaTranslationGateState(
+  identityLoaded: true,
+  isKids: false,
+  incognito: false,
+);
 
 void main() {
   group('MangaPageTranslationService', () {
@@ -18,6 +25,7 @@ void main() {
       final onlineTexts = <String>[];
       final service = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async {
               onlineTexts.add(text);
@@ -56,6 +64,7 @@ void main() {
         final onlineTexts = <String>[];
         final service = MangaPageTranslationService(
           platform: platform,
+          gateStateOf: () => _allowedGate,
           onlineTranslator:
               (text, {required sourceLanguage, required targetLanguage}) async {
                 onlineTexts.add(text);
@@ -92,6 +101,7 @@ void main() {
         final onlineTexts = <String>[];
         final service = MangaPageTranslationService(
           platform: platform,
+          gateStateOf: () => _allowedGate,
           onlineTranslator:
               (text, {required sourceLanguage, required targetLanguage}) async {
                 onlineTexts.add(text);
@@ -129,6 +139,7 @@ void main() {
           final onlineTexts = <String>[];
           final service = MangaPageTranslationService(
             platform: platform,
+            gateStateOf: () => _allowedGate,
             onlineTranslator:
                 (
                   text, {
@@ -163,6 +174,7 @@ void main() {
         ..offlineResult = ['only one'];
       final service = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async =>
                 text,
@@ -185,6 +197,7 @@ void main() {
         ..ocrResult = _ocrResult();
       final service = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async =>
                 '$targetLanguage:$text',
@@ -260,6 +273,7 @@ void main() {
       );
       final service = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedGate,
         onlineTranslationService: onlineService,
       );
 
@@ -298,6 +312,7 @@ void main() {
         ..ocrResult = _ocrResult();
       final service = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async =>
                 text,
@@ -340,6 +355,7 @@ void main() {
         var translationCalls = 0;
         final service = MangaPageTranslationService(
           platform: platform,
+          gateStateOf: () => _allowedGate,
           onlineTranslator:
               (text, {required sourceLanguage, required targetLanguage}) {
                 translationCalls++;

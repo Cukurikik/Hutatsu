@@ -2,6 +2,7 @@ import '../../async/latest_only.dart';
 import '../../async/single_flight.dart';
 import '../../cache/memory_cache.dart';
 import 'manga_page_translation_models.dart';
+import 'manga_translation_gate.dart';
 import 'manga_online_translation_service.dart';
 import 'manga_translation_platform.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -12,15 +13,18 @@ class MangaPageTranslationService {
     MangaTranslationPlatform? platform,
     MangaOnlineTextTranslator? onlineTranslator,
     MangaOnlineTranslationService? onlineTranslationService,
+    MangaTranslationGateState Function()? gateStateOf,
   }) : _platform = platform ?? const MangaTranslationMethodChannelPlatform(),
        _onlineTranslationService =
            onlineTranslationService ??
-           MangaOnlineTranslationService(googleTranslator: onlineTranslator);
+           MangaOnlineTranslationService(googleTranslator: onlineTranslator),
+       _gateStateOf = gateStateOf ?? currentMangaTranslationGateState;
 
   /// Maximum number of translated pages held in this service's memory cache.
   static const maxCachedPages = 12;
 
   final MangaTranslationPlatform _platform;
+  final MangaTranslationGateState Function() _gateStateOf;
   final MangaOnlineTranslationService _onlineTranslationService;
   final _cache =
       MemoryCache<MangaPageTranslationKey, MangaPageTranslationResult>(
@@ -54,15 +58,28 @@ class MangaPageTranslationService {
   );
 
   /// Downloads missing models after the reader has obtained user consent.
+  ///
+  /// A download is network egress plus persistent model storage, so
+  /// it is fail-closed behind the profile/incognito gate even after
+  /// consent: consent given under one profile must not download
+  /// models for a Kids profile or during incognito.
   Future<void> downloadModels({
     required String sourceLanguage,
     required String targetLanguage,
     required MangaTranslationEngine engine,
-  }) => _platform.downloadModels(
-    sourceLanguage: sourceLanguage,
-    targetLanguage: targetLanguage,
-    engine: engine,
-  );
+  }) {
+    _requireEgressAllowed();
+    return _platform.downloadModels(
+      sourceLanguage: sourceLanguage,
+      targetLanguage: targetLanguage,
+      engine: engine,
+    );
+  }
+
+  void _requireEgressAllowed() {
+    final block = _gateStateOf().egressBlock;
+    if (block != null) throw MangaTranslationGateException(block);
+  }
 
   Future<bool> isProviderConfigured(
     MangaOnlineTranslationProvider provider,
@@ -111,6 +128,9 @@ class MangaPageTranslationService {
     MangaOnlineTranslationProvider onlineProvider =
         MangaOnlineTranslationProvider.google,
   }) {
+    if (engine == MangaTranslationEngine.online) {
+      _requireEgressAllowed();
+    }
     final generation = _latestRequest.current;
     final key = MangaPageTranslationKey(
       pageUrl: pageUrl,

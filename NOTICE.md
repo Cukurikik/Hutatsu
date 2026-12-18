@@ -201,3 +201,10 @@ Connected services logos
   MangaBaka site icon: https://mangabaka.org/images/maomao/96x96.png
   Discord symbol: https://discord.com/branding
   The marks belong to their respective owners and identify integrations.
+
+Anime release filename parsing
+
+anitomy_dart 1.0.1
+  https://pub.dev/packages/anitomy_dart
+  License: Mozilla Public License 2.0 (MPL-2.0). Used unmodified as a
+  library dependency; its source is available at the URL above.

@@ -29,6 +29,7 @@ import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/reading/read_store.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_page_translation_models.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_page_translation_service.dart';
+import 'package:hutatsu/core/reading/manga_translation/manga_translation_gate.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_online_translation_service.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_translation_credential_store.dart';
 import 'package:hutatsu/core/reading/manga_translation/manga_translation_platform.dart';
@@ -763,6 +764,12 @@ Future<void> _pinchOpen(WidgetTester tester) async {
   await f1.up();
   await f2.up();
 }
+
+const _allowedTranslationGate = MangaTranslationGateState(
+  identityLoaded: true,
+  isKids: false,
+  incognito: false,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -2397,6 +2404,7 @@ void main() {
       final platform = _TranslationPlatformFake();
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async =>
                 text,
@@ -2477,6 +2485,7 @@ void main() {
         ..filesByUrl[pageUrl] = oldFile;
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async =>
                 'translated text',
@@ -2553,6 +2562,7 @@ void main() {
       final platform = _TranslationPlatformFake()..ocrReady = true;
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslationService: MangaOnlineTranslationService(
           credentials: MangaTranslationCredentialStore(
             storage: _TranslationSecureStorageFake(),
@@ -2638,6 +2648,7 @@ void main() {
       }
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async {
               onlineTranslationCalls++;
@@ -2845,6 +2856,7 @@ void main() {
       }
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async {
               onlineTranslationCalls++;
@@ -2965,6 +2977,7 @@ void main() {
       }
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async =>
                 'translated text',
@@ -3060,6 +3073,7 @@ void main() {
       }
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async =>
                 'translated text',
@@ -3122,6 +3136,7 @@ void main() {
       )..filesByUrl[pageUrl] = File(pagePath);
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async =>
                 'translated text',
@@ -3193,6 +3208,7 @@ void main() {
       var onlineTranslationCalls = 0;
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async {
               onlineTranslationCalls++;
@@ -3243,6 +3259,7 @@ void main() {
         ..statusCompleter = Completer<MangaTranslationModelStatus>();
       final translationService = MangaPageTranslationService(
         platform: platform,
+        gateStateOf: () => _allowedTranslationGate,
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async =>
                 'translated text',
