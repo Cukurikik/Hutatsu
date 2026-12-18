@@ -10,8 +10,9 @@ nol pemblokir untuk artefak persis yang akan diterbitkan.
 Belum siap rilis stabil. Pemblokir yang terbukti dari repo/mesin:
 keystore owner + secret signing belum ada (Paket 5 persiapan saja),
 perangkat belum teruji (server-green bukan device-green), cutover
-platform belum beres, `CHANGELOG.md` rilis belum masuk repo (draft
-Unreleased + riwayat utuh dijaga di luar repo sampai merge final),
+platform belum beres, `CHANGELOG.md` + `PRIVACY.md` sudah di repo
+(Unreleased teratas + riwayat utuh; seksi rilis bertanggal penuh
+dan kontak privasi owner masih gerbang),
 kanal rilis (Play Store vs APK langsung) belum diputuskan, dan
 push/merge
 final menunggu perintah owner. Debug-signed bukan rilis.
