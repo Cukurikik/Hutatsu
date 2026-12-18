@@ -8080,6 +8080,38 @@ class AppLocalizationsAr extends AppLocalizations {
       'السماح لأداة متابعة المشاهدة بإظهار العنوان والغلاف. تبقى ملفات Kids والعناوين الحساسة عامة دائمًا؛ والتصفح الخفي يمسحها.';
 
   @override
+  String get widgetAddTitle => 'إضافة عنصر متابعة المشاهدة';
+
+  @override
+  String get widgetAddBody =>
+      'اطلب من المشغّل تثبيت عنصر متابعة المشاهدة. بعض المشغّلات لا تدعم ذلك؛ ولا يمكن لملفات الأطفال أو وضع التصفح الخفي إضافته.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'لا يستطيع هذا المشغّل إضافة العنصر. اضغط مطولًا على الشاشة الرئيسية وأضفه من قائمة العناصر.';
+
+  @override
+  String get widgetStatusChecking => 'جارٍ التحقق من الأدوات المثبتة…';
+
+  @override
+  String get widgetStatusUnknown => 'الأدوات المثبتة: غير معروف';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أدوات متابعة مثبتة',
+      one: '$count أداة متابعة مثبتة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'تم سؤال المشغّل — أكّد هناك لإضافة الأداة. لم تُثبّت بعد.';
+
+  @override
   String get shareExtensionTitle => 'المشاركة إلى Hutatsu';
 
   @override

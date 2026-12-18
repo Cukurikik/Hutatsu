@@ -3478,6 +3478,20 @@
 	"bgWifiOnlyBody": "僅在 Wi-Fi 下繼續背景下載，電量低或低耗電模式時暫停。",
 	"widgetShowTitles": "在小工具中顯示標題",
 	"widgetShowTitlesBody": "允許繼續觀看小工具顯示標題和封面。兒童設定檔和敏感標題始終為通用顯示；無痕模式會清空它。",
+	"widgetAddTitle": "新增繼續觀看小工具",
+	"widgetAddBody": "請啟動器固定繼續觀看小工具。部分啟動器不支援此功能；Kids 個人檔案和無痕模式無法新增。",
+	"widgetAddUnsupported": "此啟動器無法新增小工具。請長按主畫面，並從小工具清單中新增。",
+	"widgetStatusChecking": "正在檢查已安裝的小工具…",
+	"widgetStatusUnknown": "已安裝的小工具：未知",
+	"widgetInstalledCount": "{count, plural, one {{count} 個繼續觀看小工具已安裝} other {{count} 個繼續觀看小工具已安裝}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "已向啟動器提出請求——請在那裡確認新增小工具。它尚未安裝。",
 	"shareExtensionTitle": "分享到 Hutatsu",
 	"shareExtensionBody": "允許 iOS 分享表單將連結和文字傳送到 Hutatsu 進行搜尋或儲存。兒童設定檔不會接收任何內容；無痕模式只能搜尋，永不儲存。",
 	"savedLinksTitle": "已儲存的連結",

@@ -8070,6 +8070,38 @@ class AppLocalizationsDe extends AppLocalizations {
       'Erlaubt dem Widget „Weiter ansehen“, Titel und Cover zu zeigen. Kinderprofile und sensible Titel bleiben immer generisch; Inkognito leert es.';
 
   @override
+  String get widgetAddTitle => 'Weiter-ansehen-Widget hinzufügen';
+
+  @override
+  String get widgetAddBody =>
+      'Bitte den Launcher, das Weiter-ansehen-Widget anzupinnen. Manche Launcher unterstützen das nicht; Kids-Profile und Inkognito können es nicht hinzufügen.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'Dieser Launcher kann das Widget nicht hinzufügen. Halte den Startbildschirm gedrückt und füge es aus der Widget-Liste hinzu.';
+
+  @override
+  String get widgetStatusChecking => 'Installierte Widgets werden geprüft…';
+
+  @override
+  String get widgetStatusUnknown => 'Installierte Widgets: unbekannt';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Weiter-Widgets installiert',
+      one: '$count Weiter-Widget installiert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'Launcher gefragt — dort bestätigen, um das Widget hinzuzufügen. Es ist noch nicht installiert.';
+
+  @override
   String get shareExtensionTitle => 'An Hutatsu teilen';
 
   @override

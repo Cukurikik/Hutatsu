@@ -13834,6 +13834,48 @@ abstract class AppLocalizations {
   /// **'Allow the continue-watching widget to show the title and cover. Kids profiles and sensitive titles always stay generic; incognito clears it.'**
   String get widgetShowTitlesBody;
 
+  /// No description provided for @widgetAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Continue widget'**
+  String get widgetAddTitle;
+
+  /// No description provided for @widgetAddBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the launcher to pin the continue-watching widget. Some launchers do not support this; Kids profiles and incognito cannot add it.'**
+  String get widgetAddBody;
+
+  /// No description provided for @widgetAddUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This launcher cannot add the widget. Long-press the home screen and add it from the widget list instead.'**
+  String get widgetAddUnsupported;
+
+  /// No description provided for @widgetStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking installed widgets…'**
+  String get widgetStatusChecking;
+
+  /// No description provided for @widgetStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed widgets: unknown'**
+  String get widgetStatusUnknown;
+
+  /// No description provided for @widgetInstalledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} Continue widget installed} other {{count} Continue widgets installed}}'**
+  String widgetInstalledCount(int count);
+
+  /// No description provided for @widgetAddRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Launcher asked — confirm there to add the widget. It is not installed yet.'**
+  String get widgetAddRequested;
+
   /// No description provided for @shareExtensionTitle.
   ///
   /// In en, this message translates to:

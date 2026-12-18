@@ -3478,6 +3478,20 @@
 	"bgWifiOnlyBody": "仅在 Wi-Fi 下继续后台下载，电量低或低电量模式时暂停。",
 	"widgetShowTitles": "在小组件中显示标题",
 	"widgetShowTitlesBody": "允许继续观看小组件显示标题和封面。儿童资料和敏感标题始终为通用显示；无痕模式会清空它。",
+	"widgetAddTitle": "添加继续观看小组件",
+	"widgetAddBody": "请启动器固定继续观看小组件。部分启动器不支持此功能；Kids 个人资料和无痕模式无法添加。",
+	"widgetAddUnsupported": "此启动器无法添加小组件。请长按主屏幕，并从小组件列表中添加。",
+	"widgetStatusChecking": "正在检查已安装的小部件…",
+	"widgetStatusUnknown": "已安装的小部件：未知",
+	"widgetInstalledCount": "{count, plural, one {{count} 个继续观看小部件已安装} other {{count} 个继续观看小部件已安装}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "已向启动器发出请求——请在那里确认添加小部件。它尚未安装。",
 	"shareExtensionTitle": "分享到 Hutatsu",
 	"shareExtensionBody": "允许 iOS 分享表单将链接和文本发送到 Hutatsu 进行搜索或保存。儿童资料不会接收任何内容；无痕模式只能搜索，永不保存。",
 	"savedLinksTitle": "已保存的链接",

@@ -14,7 +14,8 @@ class PrivacySettingsScreen extends StatefulWidget {
   State<PrivacySettingsScreen> createState() => _PrivacySettingsScreenState();
 }
 
-class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
+class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
+    with WidgetsBindingObserver {
   bool get _nsfw => sl<PlaybackPrefs>().nsfwSources;
   bool get _nsfwAni => sl<PlaybackPrefs>().showNsfwAniyomi;
   bool get _adultMeta => sl<PlaybackPrefs>().adultMetadata;
@@ -190,21 +191,92 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   /// it can always be turned back off, gate or no gate.
   bool _adultControlEnabled(bool current) => current || _canEnableAdult;
 
+  /// Installed Continue-widget status for the pin tile.
+  /// Loading/unknown/installed stay distinct (unknown is
+  /// never shown as zero); the loader is the fail-closed pin
+  /// service, so Kids/incognito/unloaded identity/TV answer
+  /// unknown without touching the plugin.
+  late final HomeWidgetStatusController _widgetStatus =
+      HomeWidgetStatusController(
+        load: () => _pinService().installedContinueCount(),
+        onChanged: () {
+          if (mounted) setState(() {});
+        },
+      );
+
+  HomeWidgetPinService _pinService() => HomeWidgetPinService(
+    identityLoaded: () =>
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    isKids: () =>
+        !sl.isRegistered<ViewerProfileStore>() ||
+        sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: () => IncognitoMode.on,
+    isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
+  );
+
+  /// Pin tile only where pinning can actually be offered:
+  /// Android phone, never TV (iOS has no pin API; the owner
+  /// App Group gate keeps the existing WidgetKit transport).
+  bool get _widgetPinVisible => _pinService().pinOffered;
+
+  void _refreshWidgetStatus() {
+    if (_widgetPinVisible) unawaited(_widgetStatus.refresh());
+  }
+
+  /// Gate flip (incognito, profile/identity change): a count
+  /// earned under the old state must not stay on screen under
+  /// the new one, and an in-flight check from before the flip
+  /// must not land after it.
+  void _onWidgetGateChanged() {
+    _widgetStatus.invalidate();
+    _refreshWidgetStatus();
+  }
+
   @override
   void initState() {
     super.initState();
     // Incognito can flip from this very screen (or elsewhere) while
     // it is open; rebuild so the adult tiles' disabled state follows.
     IncognitoMode.notifier.addListener(_onIncognitoChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.addListener(
+        _onWidgetGateChanged,
+      );
+      sl<ViewerProfileStore>().identityRevision.addListener(
+        _onWidgetGateChanged,
+      );
+    }
+    WidgetsBinding.instance.addObserver(this);
+    _refreshWidgetStatus();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.removeListener(
+        _onWidgetGateChanged,
+      );
+      sl<ViewerProfileStore>().identityRevision.removeListener(
+        _onWidgetGateChanged,
+      );
+    }
     IncognitoMode.notifier.removeListener(_onIncognitoChanged);
+    _widgetStatus.dispose();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Returning from the launcher pin dialog (or removing a
+    // widget on the home screen) resumes the app: re-check
+    // instead of showing the count from before.
+    if (state == AppLifecycleState.resumed) _refreshWidgetStatus();
+  }
+
   void _onIncognitoChanged() {
+    _onWidgetGateChanged();
     if (mounted) setState(() {});
   }
 
@@ -257,6 +329,38 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     }
     if (mounted) setState(() {});
   }
+
+  /// Android only: ask the launcher to pin the Continue
+  /// widget (home_widget seam). The service re-gates live
+  /// (loaded identity, non-Kids, incognito off, phone), so a
+  /// gated/unsupported launcher is reported honestly instead
+  /// of pretending the widget was added.
+  Future<void> _onAddWidget() async {
+    final result = await _pinService().requestPin();
+    if (!mounted) return;
+    // Requested only means the launcher was asked; Android
+    // gives no confirmation the user accepted, so say exactly
+    // that and re-check the installed count (resume refresh
+    // covers the answer after the launcher dialog).
+    _refreshWidgetStatus();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result == HomeWidgetPinResult.requested
+              ? context.l10n.widgetAddRequested
+              : context.l10n.widgetAddUnsupported,
+        ),
+      ),
+    );
+  }
+
+  String get _widgetStatusText => switch (_widgetStatus.status.kind) {
+    HomeWidgetStatusKind.loading => context.l10n.widgetStatusChecking,
+    HomeWidgetStatusKind.unknown => context.l10n.widgetStatusUnknown,
+    HomeWidgetStatusKind.installed => context.l10n.widgetInstalledCount(
+      _widgetStatus.status.count!,
+    ),
+  };
 
   Future<void> _onWidgetTitlesChanged(bool value) async {
     await sl<PlaybackPrefs>().setWidgetShowTitles(value);
@@ -794,6 +898,17 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   inactiveThumbColor: AppColors.textSecondary,
                   onChanged: _onWidgetTitlesChanged,
                 ),
+              ),
+              // Pin the Continue widget (Android launchers that
+              // support it; iOS has no pin API — owner App Group
+              // gate keeps the existing WidgetKit transport).
+              if (_widgetPinVisible)
+              SettingsTile(
+                icon: Icons.add_to_home_screen_outlined,
+                title: context.l10n.widgetAddTitle,
+                subtitle:
+                    '${context.l10n.widgetAddBody}\n$_widgetStatusText',
+                onTap: _onAddWidget,
               ),
               // Share Extension exists only on iPhone (ronde 75).
               if (localLiveActivityPlatformSupported)

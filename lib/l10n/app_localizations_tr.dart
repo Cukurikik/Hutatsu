@@ -8031,6 +8031,38 @@ class AppLocalizationsTr extends AppLocalizations {
       'İzlemeye devam et widget\'ının başlığı ve kapağı göstermesine izin ver. Çocuk profilleri ve hassas başlıklar her zaman genel kalır; gizli mod onu temizler.';
 
   @override
+  String get widgetAddTitle => 'Devam Et widget\'ını ekle';
+
+  @override
+  String get widgetAddBody =>
+      'Başlatıcıdan izlemeye devam widget\'ını sabitlemesini isteyin. Bazı başlatıcılar bunu desteklemez; Kids profilleri ve gizli mod ekleyemez.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'Bu başlatıcı widget\'ı ekleyemiyor. Ana ekrana uzun basın ve widget listesinden ekleyin.';
+
+  @override
+  String get widgetStatusChecking => 'Yüklü widget\'lar denetleniyor…';
+
+  @override
+  String get widgetStatusUnknown => 'Yüklü widget\'lar: bilinmiyor';
+
+  @override
+  String widgetInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Devam widget\'ı yüklü',
+      one: '$count Devam widget\'ı yüklü',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get widgetAddRequested =>
+      'Başlatıcıya soruldu — widget\'ı eklemek için orada onaylayın. Henüz yüklü değil.';
+
+  @override
   String get shareExtensionTitle => 'Hutatsu\'ya paylaş';
 
   @override

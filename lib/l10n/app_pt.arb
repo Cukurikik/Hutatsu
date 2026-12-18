@@ -3697,6 +3697,20 @@
 	"bgWifiOnlyBody": "Continuar downloads em segundo plano apenas no Wi-Fi e pausá-los com bateria fraca ou Modo de Pouca Energia.",
 	"widgetShowTitles": "Mostrar títulos no widget",
 	"widgetShowTitlesBody": "Permite que o widget de continuar assistindo mostre o título e a capa. Perfis infantis e títulos sensíveis são sempre genéricos; o modo anônimo o limpa.",
+	"widgetAddTitle": "Adicionar widget Continuar",
+	"widgetAddBody": "Peça ao launcher para fixar o widget de continuar a ver. Alguns launchers não suportam isto; perfis Kids e o modo anónimo não podem adicioná-lo.",
+	"widgetAddUnsupported": "Este launcher não pode adicionar o widget. Prima longamente o ecrã inicial e adicione-o a partir da lista de widgets.",
+	"widgetStatusChecking": "A verificar widgets instalados…",
+	"widgetStatusUnknown": "Widgets instalados: desconhecido",
+	"widgetInstalledCount": "{count, plural, one {{count} widget Continuar instalado} other {{count} widgets Continuar instalados}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "Iniciador solicitado — confirme lá para adicionar o widget. Ainda não está instalado.",
 	"shareExtensionTitle": "Compartilhar com o Hutatsu",
 	"shareExtensionBody": "Permite que a folha de compartilhamento do iOS envie links e texto ao Hutatsu para buscar ou salvar. Perfis infantis não recebem nada; o modo anônimo pode buscar, mas nunca salvar.",
 	"savedLinksTitle": "Links salvos",

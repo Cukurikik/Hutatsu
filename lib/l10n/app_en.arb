@@ -4653,6 +4653,20 @@
 	"bgWifiOnlyBody": "Continue downloads in the background only on Wi-Fi, and pause them on low battery or Low Power Mode.",
 	"widgetShowTitles": "Show titles in widget",
 	"widgetShowTitlesBody": "Allow the continue-watching widget to show the title and cover. Kids profiles and sensitive titles always stay generic; incognito clears it.",
+	"widgetAddTitle": "Add Continue widget",
+	"widgetAddBody": "Ask the launcher to pin the continue-watching widget. Some launchers do not support this; Kids profiles and incognito cannot add it.",
+	"widgetAddUnsupported": "This launcher cannot add the widget. Long-press the home screen and add it from the widget list instead.",
+	"widgetStatusChecking": "Checking installed widgets…",
+	"widgetStatusUnknown": "Installed widgets: unknown",
+	"widgetInstalledCount": "{count, plural, one {{count} Continue widget installed} other {{count} Continue widgets installed}}",
+	"@widgetInstalledCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"widgetAddRequested": "Launcher asked — confirm there to add the widget. It is not installed yet.",
 	"shareExtensionTitle": "Share to Hutatsu",
 	"shareExtensionBody": "Let the iOS share sheet send links and text to Hutatsu to search or save. Kids profiles receive nothing; incognito can search but never save.",
 	"savedLinksTitle": "Saved links",
