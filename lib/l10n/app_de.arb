@@ -3390,5 +3390,18 @@
 	"profileActionUploadAvatar": "einen Profil-Avatar hochladen",
 	"profileActionUploadCover": "ein Profil-Cover hochladen",
 	"profileLock": "Profilsperre",
-	"profileLockSubtitle": "Vor dem Öffnen dieses Profils eine PIN abfragen"
+	"profileLockSubtitle": "Vor dem Öffnen dieses Profils eine PIN abfragen",
+	"managedExtensions": "Verwaltete Erweiterungen",
+	"managedExtensionsDesc": "Offizielle Hutatsu-Erweiterungen und Community-Erweiterungen in einem Katalog.",
+	"managedExtensionsOfficial": "Offiziell",
+	"managedExtensionsCommunity": "Community",
+	"managedExtensionsSearch": "Erweiterungen suchen",
+	"managedExtensionsOfficialNote": "Offizielle Erweiterungen pro Website werden automatisch verwaltet. Sie müssen nichts eingeben.",
+	"managedExtensionsCommunityNote": "Community-Erweiterungen werden nicht automatisch installiert. Wählen Sie selbst, was Sie in dieser App herunterladen und installieren.",
+	"managedExtensionsUnavailable": "Erweiterungen sind für dieses Profil oder diesen Modus nicht verfügbar.",
+	"managedExtensionsIndexUnavailable": "Der Index verwalteter Erweiterungen ist noch nicht verfügbar. Es wurde nichts automatisch installiert.",
+	"managedExtensionsNoMatches": "Keine Erweiterungen entsprechen Ihrer Suche oder Ihrem Filter.",
+	"managedExtensionsManagedAutomatically": "Automatisch verwaltet",
+	"managedExtensionsUnverified": "Nicht verifiziert",
+	"managedExtensionsAdult": "18+"
 }

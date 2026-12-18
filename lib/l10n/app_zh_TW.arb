@@ -3390,5 +3390,18 @@
 	"profileActionUploadAvatar": "上傳個人檔案大頭貼",
 	"profileActionUploadCover": "上傳個人檔案封面",
 	"profileLock": "個人檔案鎖",
-	"profileLockSubtitle": "開啟此個人檔案前要求輸入 PIN"
+	"profileLockSubtitle": "開啟此個人檔案前要求輸入 PIN",
+	"managedExtensions": "受管理擴充功能",
+	"managedExtensionsDesc": "Hutatsu 官方擴充功能和社群擴充功能位於同一目錄中。",
+	"managedExtensionsOfficial": "官方",
+	"managedExtensionsCommunity": "社群",
+	"managedExtensionsSearch": "搜尋擴充功能",
+	"managedExtensionsOfficialNote": "每個網站的官方擴充功能都會自動管理。您無需輸入任何內容。",
+	"managedExtensionsCommunityNote": "社群擴充功能不會自動安裝。請自行選擇要在此應用程式中下載和安裝的內容。",
+	"managedExtensionsUnavailable": "此個人檔案或模式無法使用擴充功能。",
+	"managedExtensionsIndexUnavailable": "受管理擴充功能索引尚無法使用。沒有自動安裝任何內容。",
+	"managedExtensionsNoMatches": "沒有擴充功能符合您的搜尋或篩選條件。",
+	"managedExtensionsManagedAutomatically": "自動管理",
+	"managedExtensionsUnverified": "未驗證",
+	"managedExtensionsAdult": "18+"
 }

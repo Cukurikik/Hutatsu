@@ -8079,4 +8079,49 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileActionUploadCover => 'téléverser une couverture de profil';
+
+  @override
+  String get managedExtensions => 'Extensions gérées';
+
+  @override
+  String get managedExtensionsDesc =>
+      'Extensions officielles Hutatsu et extensions communautaires dans un seul catalogue.';
+
+  @override
+  String get managedExtensionsOfficial => 'Officiel';
+
+  @override
+  String get managedExtensionsCommunity => 'Communauté';
+
+  @override
+  String get managedExtensionsSearch => 'Rechercher des extensions';
+
+  @override
+  String get managedExtensionsOfficialNote =>
+      'Les extensions officielles par site sont gérées automatiquement. Vous n’avez rien à saisir.';
+
+  @override
+  String get managedExtensionsCommunityNote =>
+      'Les extensions communautaires ne sont pas installées automatiquement. Choisissez ce que vous téléchargez et installez depuis cette application.';
+
+  @override
+  String get managedExtensionsUnavailable =>
+      'Les extensions ne sont pas disponibles pour ce profil ou ce mode.';
+
+  @override
+  String get managedExtensionsIndexUnavailable =>
+      'L’index des extensions gérées n’est pas encore disponible. Rien n’a été installé automatiquement.';
+
+  @override
+  String get managedExtensionsNoMatches =>
+      'Aucune extension ne correspond à votre recherche ou à votre filtre.';
+
+  @override
+  String get managedExtensionsManagedAutomatically => 'Gérée automatiquement';
+
+  @override
+  String get managedExtensionsUnverified => 'Non vérifiée';
+
+  @override
+  String get managedExtensionsAdult => '18+';
 }

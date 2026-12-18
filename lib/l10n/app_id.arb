@@ -3624,5 +3624,18 @@
 	"profileActionUploadAvatar": "mengunggah avatar profil",
 	"profileActionUploadCover": "mengunggah sampul profil",
 	"profileLock": "Kunci profil",
-	"profileLockSubtitle": "Minta PIN sebelum membuka profil ini"
+	"profileLockSubtitle": "Minta PIN sebelum membuka profil ini",
+	"managedExtensions": "Ekstensi terkelola",
+	"managedExtensionsDesc": "Ekstensi resmi Hutatsu dan ekstensi komunitas dalam satu katalog.",
+	"managedExtensionsOfficial": "Resmi",
+	"managedExtensionsCommunity": "Komunitas",
+	"managedExtensionsSearch": "Cari ekstensi",
+	"managedExtensionsOfficialNote": "Ekstensi resmi per-situs dikelola otomatis. Anda tidak perlu mengisi apa pun.",
+	"managedExtensionsCommunityNote": "Ekstensi komunitas tidak terpasang otomatis. Pilih sendiri yang ingin diunduh dan dipasang dari aplikasi ini.",
+	"managedExtensionsUnavailable": "Ekstensi tidak tersedia untuk profil atau mode ini.",
+	"managedExtensionsIndexUnavailable": "Index ekstensi terkelola belum tersedia. Tidak ada yang terpasang otomatis.",
+	"managedExtensionsNoMatches": "Tidak ada ekstensi yang cocok dengan pencarian atau filter Anda.",
+	"managedExtensionsManagedAutomatically": "Dikelola otomatis",
+	"managedExtensionsUnverified": "Belum terverifikasi",
+	"managedExtensionsAdult": "18+"
 }

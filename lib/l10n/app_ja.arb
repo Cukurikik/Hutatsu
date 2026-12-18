@@ -3390,5 +3390,18 @@
 	"profileActionUploadAvatar": "プロフィールアバターをアップロード",
 	"profileActionUploadCover": "プロフィールカバーをアップロード",
 	"profileLock": "プロフィールロック",
-	"profileLockSubtitle": "このプロフィールを開く前にPINを要求"
+	"profileLockSubtitle": "このプロフィールを開く前にPINを要求",
+	"managedExtensions": "管理対象の拡張機能",
+	"managedExtensionsDesc": "Hutatsu公式拡張機能とコミュニティ拡張機能を1つのカタログに表示します。",
+	"managedExtensionsOfficial": "公式",
+	"managedExtensionsCommunity": "コミュニティ",
+	"managedExtensionsSearch": "拡張機能を検索",
+	"managedExtensionsOfficialNote": "サイト別の公式拡張機能は自動的に管理されます。入力は不要です。",
+	"managedExtensionsCommunityNote": "コミュニティ拡張機能は自動インストールされません。このアプリからダウンロードしてインストールするものを選んでください。",
+	"managedExtensionsUnavailable": "このプロフィールまたはモードでは拡張機能を利用できません。",
+	"managedExtensionsIndexUnavailable": "管理対象拡張機能のインデックスはまだ利用できません。自動インストールされたものはありません。",
+	"managedExtensionsNoMatches": "検索またはフィルターに一致する拡張機能はありません。",
+	"managedExtensionsManagedAutomatically": "自動管理",
+	"managedExtensionsUnverified": "未確認",
+	"managedExtensionsAdult": "18+"
 }

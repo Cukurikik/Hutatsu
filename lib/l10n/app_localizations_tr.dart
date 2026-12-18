@@ -8033,4 +8033,49 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get profileActionUploadCover => 'profil kapağı yüklemek';
+
+  @override
+  String get managedExtensions => 'Yönetilen uzantılar';
+
+  @override
+  String get managedExtensionsDesc =>
+      'Resmi Hutatsu uzantıları ve topluluk uzantıları tek katalogda.';
+
+  @override
+  String get managedExtensionsOfficial => 'Resmi';
+
+  @override
+  String get managedExtensionsCommunity => 'Topluluk';
+
+  @override
+  String get managedExtensionsSearch => 'Uzantı ara';
+
+  @override
+  String get managedExtensionsOfficialNote =>
+      'Site başına resmi uzantılar otomatik yönetilir. Bir şey girmeniz gerekmez.';
+
+  @override
+  String get managedExtensionsCommunityNote =>
+      'Topluluk uzantıları otomatik kurulmaz. Bu uygulamadan indirip kuracağınızı kendiniz seçin.';
+
+  @override
+  String get managedExtensionsUnavailable =>
+      'Uzantılar bu profil veya mod için kullanılamıyor.';
+
+  @override
+  String get managedExtensionsIndexUnavailable =>
+      'Yönetilen uzantı dizini henüz kullanılamıyor. Otomatik olarak hiçbir şey kurulmadı.';
+
+  @override
+  String get managedExtensionsNoMatches =>
+      'Aramanız veya filtrenizle eşleşen uzantı yok.';
+
+  @override
+  String get managedExtensionsManagedAutomatically => 'Otomatik yönetilir';
+
+  @override
+  String get managedExtensionsUnverified => 'Doğrulanmamış';
+
+  @override
+  String get managedExtensionsAdult => '18+';
 }

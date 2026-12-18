@@ -4073,5 +4073,18 @@
 	"profileCoverUploadFailed": "Couldn't upload cover. Try another image.",
 	"profileActionChangeAvatar": "change a profile avatar",
 	"profileActionUploadAvatar": "upload a profile avatar",
-	"profileActionUploadCover": "upload a profile cover"
+	"profileActionUploadCover": "upload a profile cover",
+	"managedExtensions": "Managed extensions",
+	"managedExtensionsDesc": "Official Hutatsu extensions and community extensions in one catalog.",
+	"managedExtensionsOfficial": "Official",
+	"managedExtensionsCommunity": "Community",
+	"managedExtensionsSearch": "Search extensions",
+	"managedExtensionsOfficialNote": "Official per-site extensions are managed automatically. You do not need to enter anything.",
+	"managedExtensionsCommunityNote": "Community extensions are not installed automatically. Choose what to download and install from this app.",
+	"managedExtensionsUnavailable": "Extensions are unavailable for this profile or mode.",
+	"managedExtensionsIndexUnavailable": "The managed extension index is not available yet. Nothing has been installed automatically.",
+	"managedExtensionsNoMatches": "No extensions match your search or filter.",
+	"managedExtensionsManagedAutomatically": "Managed automatically",
+	"managedExtensionsUnverified": "Unverified",
+	"managedExtensionsAdult": "18+"
 }

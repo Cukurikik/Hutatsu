@@ -13839,6 +13839,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'upload a profile cover'**
   String get profileActionUploadCover;
+
+  /// No description provided for @managedExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed extensions'**
+  String get managedExtensions;
+
+  /// No description provided for @managedExtensionsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Hutatsu extensions and community extensions in one catalog.'**
+  String get managedExtensionsDesc;
+
+  /// No description provided for @managedExtensionsOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Official'**
+  String get managedExtensionsOfficial;
+
+  /// No description provided for @managedExtensionsCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get managedExtensionsCommunity;
+
+  /// No description provided for @managedExtensionsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search extensions'**
+  String get managedExtensionsSearch;
+
+  /// No description provided for @managedExtensionsOfficialNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Official per-site extensions are managed automatically. You do not need to enter anything.'**
+  String get managedExtensionsOfficialNote;
+
+  /// No description provided for @managedExtensionsCommunityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Community extensions are not installed automatically. Choose what to download and install from this app.'**
+  String get managedExtensionsCommunityNote;
+
+  /// No description provided for @managedExtensionsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions are unavailable for this profile or mode.'**
+  String get managedExtensionsUnavailable;
+
+  /// No description provided for @managedExtensionsIndexUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The managed extension index is not available yet. Nothing has been installed automatically.'**
+  String get managedExtensionsIndexUnavailable;
+
+  /// No description provided for @managedExtensionsNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No extensions match your search or filter.'**
+  String get managedExtensionsNoMatches;
+
+  /// No description provided for @managedExtensionsManagedAutomatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed automatically'**
+  String get managedExtensionsManagedAutomatically;
+
+  /// No description provided for @managedExtensionsUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get managedExtensionsUnverified;
+
+  /// No description provided for @managedExtensionsAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'18+'**
+  String get managedExtensionsAdult;
 }
 
 class _AppLocalizationsDelegate

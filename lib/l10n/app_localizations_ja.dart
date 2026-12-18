@@ -7864,4 +7864,45 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get profileActionUploadCover => 'プロフィールカバーをアップロード';
+
+  @override
+  String get managedExtensions => '管理対象の拡張機能';
+
+  @override
+  String get managedExtensionsDesc => 'Hutatsu公式拡張機能とコミュニティ拡張機能を1つのカタログに表示します。';
+
+  @override
+  String get managedExtensionsOfficial => '公式';
+
+  @override
+  String get managedExtensionsCommunity => 'コミュニティ';
+
+  @override
+  String get managedExtensionsSearch => '拡張機能を検索';
+
+  @override
+  String get managedExtensionsOfficialNote => 'サイト別の公式拡張機能は自動的に管理されます。入力は不要です。';
+
+  @override
+  String get managedExtensionsCommunityNote =>
+      'コミュニティ拡張機能は自動インストールされません。このアプリからダウンロードしてインストールするものを選んでください。';
+
+  @override
+  String get managedExtensionsUnavailable => 'このプロフィールまたはモードでは拡張機能を利用できません。';
+
+  @override
+  String get managedExtensionsIndexUnavailable =>
+      '管理対象拡張機能のインデックスはまだ利用できません。自動インストールされたものはありません。';
+
+  @override
+  String get managedExtensionsNoMatches => '検索またはフィルターに一致する拡張機能はありません。';
+
+  @override
+  String get managedExtensionsManagedAutomatically => '自動管理';
+
+  @override
+  String get managedExtensionsUnverified => '未確認';
+
+  @override
+  String get managedExtensionsAdult => '18+';
 }
