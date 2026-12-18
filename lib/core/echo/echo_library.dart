@@ -725,7 +725,52 @@ bool _isSensitiveTrackKey(String key) {
 /// passw0rd$1live, t0ken$2) is the same assignment; the
 /// innocent counterparts (AUTH0R$1, @uth0r$1) stay
 /// innocent.
-bool _hasCredentialAssignment(String value) {
+/// Fix10: a residual tail led by any leet symbol, with a
+/// separator, a letter or a whole tail word in it
+/// (passw0rd$-1, passw0rd@1, passw0rd!1, passw0rd$a1,
+/// passw0rd$live, repeated $live$live), a separator
+/// inside a leading-symbol name ($_ecret, @-uth,
+/// $e_cret, and the same separator inside any credential
+/// spelling: pass_word, $ec-ret), a residual after a
+/// pad-plus-leet name ($5ecret$1, where a greedy residual
+/// match used to swallow the whole name) and the
+/// concatenated author compound (authortoken,
+/// auth0rtoken) are the same assignment in every
+/// position above, map key included; the innocent
+/// counterparts (auth0r$-1, auth0r@1, auth0r!1,
+/// auth0r$a1, auth0r$live, $_ecretary, @-uth0r,
+/// $e_cretary, authortokenizer, tokenizer$live) stay
+/// innocent. A long pad run is judged in bounded work:
+/// runs past sixteen pads collapse to the distinct pads
+/// they contain and the leading-pad readings are a
+/// constant set, so a pad run cannot make judging
+/// quadratic in its length.
+bool _hasCredentialAssignment(String rawValue) {
+  // Fix10 pad-run bound: a run of more than sixteen pads
+  // (or whitespace) carries no more meaning than the
+  // distinct pads in it, in first-occurrence order:
+  // %%%%...token and %token are the same reference,
+  // $$$$...ecret and $ecret the same name, %%%%...author
+  // stays innocent. Collapsing the run in the judging
+  // copy (the stored value is never rewritten here)
+  // keeps every pattern below linear in the run length
+  // instead of rescanning it from each pad. Short runs
+  // are untouched, so a leet spelling that needs its
+  // exact pads (pa$$word, p@ssword) reads as before.
+  final value = rawValue.replaceAllMapped(
+    RegExp(r'[$@%!~*^`]{17,}|\s{17,}'),
+    (match) {
+      final run = match[0]!;
+      if (run.trim().isEmpty) {
+        return run.contains('\n') ? '\n' : ' ';
+      }
+      final distinct = <String>[];
+      for (var i = 0; i < run.length; i++) {
+        if (!distinct.contains(run[i])) distinct.add(run[i]);
+      }
+      return distinct.join();
+    },
+  );
   const segments = {
     'auth', 'authorization', 'authentication', 'authenticator',
     'token', 'secret', 'password', 'passwd', 'passkey',
@@ -762,6 +807,12 @@ bool _hasCredentialAssignment(String value) {
     'value', 'key', 'expiry', 'expires', 'cert', 'otp',
     'totp', 'mfa', 'login', 'proxy', 'aws', 'amz', 'x',
     'header', 'headers', 'data', 'info', 'my',
+    // Fix10: author is a compound partner like user or
+    // client, so authortoken / auth0rtoken judge as the
+    // credential compound they spell; author alone,
+    // authorship and authortokenizer carry no credential
+    // root-plus-partner shape and stay innocent.
+    'author',
   };
   final camelHump = RegExp(r'([a-z0-9])([A-Z])');
   final camelAcronym = RegExp(r'([A-Z]+)([A-Z][a-z])');
@@ -806,42 +857,7 @@ bool _hasCredentialAssignment(String value) {
     return false;
   }
 
-  final residualPattern = RegExp(
-    r'\$(?:[$@%!~*^`]*[0-9]+[A-Za-z0-9]*)+'
-    r'(?:[-_.][A-Za-z0-9]+)*'
-    r'(?=[_.\-$@%!~*^`)\]}>\s]*$)',
-  );
-  final letter = RegExp(r'[A-Za-z]');
-  final padChar = RegExp(r'^[\s$@%!~*^`(\[{<]');
-  final leadRunPattern = RegExp(r'^[\s(\[{<]*([$@%!~*^`]+)');
   bool nameIsCredential(String name) {
-    // Fix8/Fix9 composition: a trailing residual is not
-    // leetspeak s+i. The exact $1 of fix8 generalizes to
-    // a $-led cluster of padding and digit runs, repeats
-    // included, with an optional glued or separated tail
-    // word: passw0rd$12, passw0rd$$1, passw0rd$1$1,
-    // passw0rd$%1, passw0rd$1live and t0ken$2 strip to
-    // the name they spell, exactly as passw0rd$1 does.
-    // Padding or a closing wrapper may follow the
-    // residual in the captured name ((passw0rd$12) in
-    // header/bare position, passw0rd$12% in
-    // trailing-padding position). A residual at the very
-    // start ($1token) strips nothing: there is no name
-    // before it, and the digit split judges it instead.
-    // The unstripped readings stay judged below, so a
-    // tail that itself carries a credential segment
-    // (auth0r$1token, author$1-token) earns no innocent
-    // exemption from the stripped reading.
-    RegExpMatch? residual;
-    for (final match in residualPattern.allMatches(name)) {
-      if (letter.hasMatch(name.substring(0, match.start))) {
-        residual = match;
-        break;
-      }
-    }
-    final effective = residual == null
-        ? name
-        : name.replaceRange(residual.start, residual.end, '');
     // Fix7 leetspeak readings (t0ken, passw0rd, s3cret,
     // auth_t0ken): digits/symbols read as letters, with
     // 1 read as i, as l, or kept as numbering (t0ken1).
@@ -861,34 +877,175 @@ bool _hasCredentialAssignment(String value) {
         .replaceAll('!', 'i');
 
     // A leading padding run is judged every way it can
-    // be read (fix8/Fix9): raw, stripped one pad at a
-    // time, and with a single $/@ kept as the leet
-    // first letter while the rest of the run drops.
+    // be read (fix8/fix9), in a constant number of
+    // readings (fix10): raw, with the whole run stripped
+    // as padding, and with a single $ or @ kept as the
+    // leet first letter while the rest of the run drops.
     // $auth0r reads sauthor and author; $ecret reads
-    // secret and ecret; $$ecret and %$ecret (the $FORM
-    // and %FORM positions of a leading-symbol name)
-    // still reach $ecret; @uth0r reads author and
-    // uthor. No single reading decides innocence: the
-    // exemption below requires that no reading at all
-    // judges credential.
+    // secret and ecret; $$ecret and %$ecret still reach
+    // $ecret; @uth0r reads author and uthor. Stripping
+    // the run one pad at a time (the fix9 form) copied
+    // every suffix of the run, which is quadratic work
+    // and memory in the run length; no intermediate
+    // suffix reads as a credential that the raw, stripped
+    // or single-symbol reading does not, because a pad
+    // suffix only prefixes s/a/i letters or a split to
+    // the same body. No single reading decides
+    // innocence: the exemption below requires that no
+    // reading at all judges credential.
+    const padChars = ' \t\r\n\$@%!~*^`([{<';
     List<String> variants(String s) {
-      final out = <String>{s};
-      var rest = s;
-      while (rest.isNotEmpty && padChar.hasMatch(rest)) {
-        rest = rest.substring(1);
-        if (rest.isNotEmpty) out.add(rest);
+      var i = 0;
+      while (i < s.length && padChars.contains(s[i])) {
+        i++;
       }
-      final leadRun = leadRunPattern.firstMatch(s);
-      if (leadRun != null) {
-        final run = leadRun[1]!;
-        for (var i = 0; i < run.length; i++) {
-          if (run[i] == r'$' || run[i] == '@') {
-            out.add(run[i] + s.substring(leadRun.end));
+      if (i == 0 || i == s.length) return [s];
+      final run = s.substring(0, i);
+      final body = s.substring(i);
+      return {
+        s,
+        body,
+        if (run.contains(r'$')) '\$$body',
+        if (run.contains('@')) '@$body',
+      }.toList();
+    }
+
+    bool isAlnum(String ch) =>
+        (ch.codeUnitAt(0) >= 0x30 && ch.codeUnitAt(0) <= 0x39) ||
+        (ch.codeUnitAt(0) >= 0x41 && ch.codeUnitAt(0) <= 0x5A) ||
+        (ch.codeUnitAt(0) >= 0x61 && ch.codeUnitAt(0) <= 0x7A);
+    bool isPadSymbol(String ch) => r'$@%!~*^`'.contains(ch);
+
+    // A peeled residual tail that itself spells a
+    // credential (author$token, author$t0ken,
+    // author$ecret, author$1-token) earns no innocent
+    // exemption from the stripped base; a junk tail
+    // ($live, $a1, $-1, @1, $auth0r, $tokenizer) does
+    // not. The tail is judged whole (symbol as leet
+    // letter), by its word groups, and joined, so
+    // $pass_word and $1token are caught too. Each tail
+    // is a disjoint slice of the name, so judging every
+    // peeled tail stays linear in the name length.
+    bool tailIsCredential(String tail) {
+      final readings = <String>{};
+      void addReading(String s) {
+        final base = baseLeet(s);
+        for (final reading in [
+          base.replaceAll('1', 'i'),
+          base.replaceAll('1', 'l'),
+          base,
+        ]) {
+          readings.add(reading);
+          readings.add(reading.toLowerCase());
+          readings.add(reading.replaceAll(RegExp(r'[_\-.]'), ''));
+          readings.add(
+            reading.toLowerCase().replaceAll(RegExp(r'[_\-.]'), ''),
+          );
+        }
+      }
+
+      addReading(tail);
+      final groups = tail
+          .split(RegExp(r'[^A-Za-z0-9@$!]+'))
+          .where((group) => group.isNotEmpty)
+          .toList();
+      // A group is judged with its leading symbol as a
+      // leet letter ($ecret, @uth) and with the symbol
+      // stripped as padding ($token, $session,
+      // $password), exactly as a leading-pad name is;
+      // judging only the leet reading would let
+      // author$token read as the innocent authorstoken.
+      String stripPads(String group) =>
+          group.replaceAll(RegExp(r'^[$@%!~*^`]+'), '');
+      for (final group in groups) {
+        addReading(group);
+        final stripped = stripPads(group);
+        if (stripped.isNotEmpty && stripped != group) {
+          addReading(stripped);
+          if (group.startsWith(r'$') || group.startsWith('@')) {
+            addReading(group[0] + stripped);
           }
         }
       }
-      return out.toList();
+      if (groups.length > 1) {
+        addReading(groups.join());
+        addReading(groups.map(stripPads).join());
+      }
+      return readings.any(judgeName);
     }
+
+    // Fix8/fix9/fix10 residual: a trailing symbol-led
+    // tail is not leetspeak. The exact $1 of fix8 and
+    // the $-led digit cluster of fix9 generalize to a
+    // tail led by any pad symbol, carrying a separator,
+    // a digit, a letter or a whole tail word, repeated:
+    // passw0rd$-1, passw0rd@1, passw0rd!1, passw0rd$a1,
+    // passw0rd$live, passw0rd$live$live and t0ken$2 all
+    // strip to the name they spell. Tails are peeled
+    // from the end by index, one symbol-led group at a
+    // time, never by a greedy match from the first
+    // symbol: $5ecret$1 peels only its final $1 (the
+    // fix9 pattern matched $5ecret$1 whole and stripped
+    // nothing), and pa$$word$1 keeps pa$$word as a
+    // judged intermediate prefix. Peeling is a single
+    // backward scan, so a name built from thousands of
+    // $1 or $live groups costs linear work; only
+    // intermediate prefixes short enough to spell a
+    // credential name are judged as readings, because a
+    // longer obscured compound still carries its
+    // credential segment in the unstripped reading. A
+    // tail at the very start ($ecret, $_ecret) strips
+    // nothing: there is no name before it, and the
+    // leading-symbol readings judge it instead. The
+    // unstripped readings stay judged below, so a tail
+    // that itself carries a credential segment
+    // (auth0r$1token, author$1-token) earns no innocent
+    // exemption from the stripped reading.
+    var end = name.length;
+    const trailingChars = ' \t\r\n\$@%!~*^`)]}>_-.';
+    while (end > 0 && trailingChars.contains(name[end - 1])) {
+      end--;
+    }
+    var firstLetter = name.length;
+    for (var i = 0; i < name.length; i++) {
+      final unit = name.codeUnitAt(i);
+      if ((unit >= 0x41 && unit <= 0x5A) ||
+          (unit >= 0x61 && unit <= 0x7A)) {
+        firstLetter = i;
+        break;
+      }
+    }
+    final intermediates = <String>[];
+    var peelEnd = end;
+    while (peelEnd > 0) {
+      var i = peelEnd;
+      while (i > 0 && (isAlnum(name[i - 1]) || '_-.'.contains(name[i - 1]))) {
+        i--;
+      }
+      var groupStart = i;
+      while (groupStart > 0 && isPadSymbol(name[groupStart - 1])) {
+        groupStart--;
+      }
+      if (groupStart == i || groupStart == 0 || firstLetter >= groupStart) {
+        break;
+      }
+      if (tailIsCredential(name.substring(groupStart, peelEnd))) {
+        return true;
+      }
+      peelEnd = groupStart;
+      if (peelEnd <= 96) {
+        intermediates.add(name.substring(0, peelEnd));
+      }
+      // Trailing pads/separators between groups belong
+      // to the tail just peeled, not to the base name.
+      while (peelEnd > 0 && trailingChars.contains(name[peelEnd - 1])) {
+        peelEnd--;
+      }
+      if (peelEnd <= 96 && peelEnd > 0) {
+        intermediates.add(name.substring(0, peelEnd));
+      }
+    }
+    final effective = name.substring(0, peelEnd);
 
     // Fix9 case: a leet digit reads as a lowercase
     // letter, so an uppercase/mixed name (PASSW0RD,
@@ -899,16 +1056,31 @@ bool _hasCredentialAssignment(String value) {
     // original-case reading stays judged too, so a real
     // camel compound (authorToken, auth0rToken) still
     // splits and blocks the innocent exemption.
+    // Fix10 separator: a separator inside the spelling
+    // ($_ecret, @-uth, $e_cret, pass_word, $ec-ret) is
+    // not a word boundary either, so every reading is
+    // also judged with separators removed, where it
+    // reads whole (secret, auth, password). The
+    // separated reading stays judged too, and innocent
+    // separated spellings read whole as themselves
+    // ($_ecretary, @-uth0r, $e_cretary, token_izer,
+    // pass_wordless), so they earn the exemption below.
     final readings = <String>{};
-    for (final variant in {...variants(effective), ...variants(name)}) {
-      final base = baseLeet(variant);
-      for (final reading in [
-        base.replaceAll('1', 'i'),
-        base.replaceAll('1', 'l'),
-        base,
-      ]) {
-        readings.add(reading);
-        readings.add(reading.toLowerCase());
+    for (final source in {name, effective, ...intermediates}) {
+      for (final variant in variants(source)) {
+        final base = baseLeet(variant);
+        for (final reading in [
+          base.replaceAll('1', 'i'),
+          base.replaceAll('1', 'l'),
+          base,
+        ]) {
+          readings.add(reading);
+          readings.add(reading.toLowerCase());
+          readings.add(reading.replaceAll(RegExp(r'[_\-.]'), ''));
+          readings.add(
+            reading.toLowerCase().replaceAll(RegExp(r'[_\-.]'), ''),
+          );
+        }
       }
     }
     // An innocent leet word read whole (auth0r, AUTH0R,
@@ -971,6 +1143,36 @@ bool _hasCredentialAssignment(String value) {
   // bare title word: a separator, a digit, padding
   // ($@%!~*^`) or a wrapper bracket.
   final marker = RegExp(r'[_\.\-0-9$@%!~*^`(\[{<)\]}>]');
+  // Fix10: a concatenated credential compound is its
+  // own marker. authortoken / authtoken / clientsecret
+  // in header, bare or mid-text position is a reference
+  // name, not a title word, even though it carries no
+  // separator, digit or pad. The shape is the same
+  // root-plus-known-partner shape judgeName uses, so a
+  // bare title word (Token, Author, Tokenizer,
+  // Secretary, Passwordless, Authentic) is no compound
+  // and keeps the marker protection.
+  bool hasCompoundMarker(String name) {
+    final joined = name.toLowerCase().replaceAll(nonLetter, '');
+    if (joined.length < 6) return false;
+    if (joinedRoots.any(joined.contains)) return true;
+    for (final root in strongRoots) {
+      if (joined.startsWith(root) &&
+          knownWords.contains(joined.substring(root.length))) {
+        return true;
+      }
+      if (joined.endsWith(root) &&
+          knownWords.contains(
+            joined.substring(0, joined.length - root.length),
+          )) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool isMarked(String name) =>
+      marker.hasMatch(name) || hasCompoundMarker(name);
   // Space-separated header form, marked names only, so a
   // title like "Token Ring" is never an assignment:
   // X-Auth-Token abc…, auth_token abc…, and (fix6) the
@@ -987,7 +1189,7 @@ bool _hasCredentialAssignment(String value) {
   );
   for (final match in header.allMatches(value)) {
     final name = match[1]!;
-    if (marker.hasMatch(name) && nameIsCredential(name)) {
+    if (isMarked(name) && nameIsCredential(name)) {
       return true;
     }
   }
@@ -1029,7 +1231,7 @@ bool _hasCredentialAssignment(String value) {
         match[4]!.isNotEmpty ||
         match[6]!.isNotEmpty ||
         match[7]!.isNotEmpty;
-    if ((strongOpener || spaced || marker.hasMatch(name)) &&
+    if ((strongOpener || spaced || isMarked(name)) &&
         nameIsCredential(name)) {
       return true;
     }
@@ -1066,7 +1268,7 @@ bool _hasCredentialAssignment(String value) {
   );
   for (final match in midMarked.allMatches(value)) {
     final name = match[1]!;
-    if (marker.hasMatch(name) && nameIsCredential(name)) {
+    if (isMarked(name) && nameIsCredential(name)) {
       return true;
     }
   }
@@ -1084,7 +1286,7 @@ bool _hasCredentialAssignment(String value) {
   final bareMatch = bare.firstMatch(value);
   if (bareMatch != null) {
     final name = bareMatch[1]!;
-    if (marker.hasMatch(name) && nameIsCredential(name)) {
+    if (isMarked(name) && nameIsCredential(name)) {
       return true;
     }
   }

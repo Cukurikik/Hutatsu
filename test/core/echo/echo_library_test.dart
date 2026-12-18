@@ -2496,6 +2496,191 @@ void main() {
       expect(raw, isNot(contains('abc123value')));
     });
 
+    test(r'fix10: residual separator/symbol tails, leading-'
+        r'separator names, greedy residual and authortoken '
+        r'in every position dropped, innocent counterparts kept',
+        () async {
+      const credentialForms = [
+        // Residual tails led by a leet symbol, carrying a
+        // separator, a letter or a whole tail word.
+        r'passw0rd$-1',
+        r'passw0rd@1',
+        r'passw0rd!1',
+        r'passw0rd$a1',
+        r'passw0rd$live',
+        r'passw0rd$live$live',
+        r'pa$$word$live',
+        // A separator inside a leading-symbol name, and
+        // inside a credential spelling generally.
+        r'$_ecret',
+        r'@-uth',
+        r'$e_cret',
+        r'$ec-ret',
+        r'@u_th',
+        r'pass_word',
+        // Pad plus leet name plus residual: the greedy
+        // residual match used to swallow the whole name.
+        r'$5ecret$1',
+        // Concatenated author compound, plain and leet,
+        // and a credential tail after an innocent base.
+        r'authortoken',
+        r'auth0rtoken',
+        r'author$token',
+        r'authtoken',
+        r'apikey',
+      ];
+      const innocentForms = [
+        r'auth0r$-1',
+        r'auth0r@1',
+        r'auth0r!1',
+        r'auth0r$a1',
+        r'auth0r$live',
+        r'auth0r$live$live',
+        r'$_ecretary',
+        r'@-uth0r',
+        r'$e_cretary',
+        r'authortokenizer',
+        r'auth0rtokenizer',
+        r'tokenizer$live',
+        r's3cretary$live',
+        r'passw0rdless$live',
+      ];
+      const templates = [
+        'FORM=VALUE',
+        'FORM: VALUE',
+        '"FORM": "VALUE"',
+        'FORM VALUE',
+        'FORM',
+        'Song FORM live',
+        'Song FORM VALUE live',
+        'Song FORM->VALUE',
+        'FORM->VALUE',
+        r'${FORM}',
+        '(FORM)',
+        '( FORM )',
+        'Song ( FORM ) Live',
+        r'Song${FORM}Live',
+        r'$FORM',
+        '%FORM',
+        '%FORM=VALUE',
+        'FORM%=VALUE',
+        '(FORM) VALUE',
+      ];
+      final extras = <String, dynamic>{'seed': 'keep-me'};
+      for (var f = 0; f < innocentForms.length; f++) {
+        for (var p = 0; p < templates.length; p++) {
+          extras['innocent${f}_$p'] = templates[p]
+              .replaceAll('FORM', innocentForms[f])
+              .replaceAll('VALUE', 'Fixture Artist');
+        }
+      }
+      // One track per credential form, as in fix9: the
+      // whole matrix in a single payload would trip the
+      // 512-node cap. The innocent matrix rides the
+      // first track only.
+      for (var f = 0; f < credentialForms.length; f++) {
+        final form = credentialForms[f];
+        final trackExtras =
+            f == 0 ? extras : <String, dynamic>{'seed': 'keep-me'};
+        final trackJson = <String, dynamic>{
+          'id': 'b$f',
+          'title': 'Song B',
+          'extras': trackExtras,
+        };
+        for (var p = 0; p < templates.length; p++) {
+          trackJson['v$p'] = templates[p]
+              .replaceAll('FORM', form)
+              .replaceAll('VALUE', 'abc123value');
+        }
+        // The composed name as a map key is dropped too.
+        trackJson[form] = 'abc123value';
+        final dirty = track('b$f', trackJson: trackJson);
+        expect(await store.toggleFavorite(dirty), isTrue, reason: form);
+        final stored = store.favorites
+            .firstWhere((t) => t.id == 'b$f')
+            .trackJson;
+        expect(stored['extras'], trackExtras, reason: form);
+        for (var p = 0; p < templates.length; p++) {
+          expect(stored.containsKey('v$p'), isFalse,
+              reason: '$form ${templates[p]}');
+        }
+        expect(stored.containsKey(form), isFalse, reason: form);
+      }
+      final raw = Hive.box<dynamic>(EchoLibraryStore.boxName)
+          .get(EchoLibraryStore.payloadKey)
+          .toString();
+      expect(raw, isNot(contains('abc123value')));
+    });
+
+    test('fix10 perf: long pad run and residual repeat '
+        'judged in bounded work, innocent kept', () {
+      // Warm the sanitizer so the bound below measures
+      // the pad run, not first-call compilation.
+      sanitizeEchoTrackJson({
+        'id': 'warm',
+        'extras': {'seed': 'x'},
+        'note': '%author=Fixture Artist',
+      });
+      final pctPad = '%' * 6000;
+      final dollarPad = r'$' * 6000;
+      final atPad = '@' * 6000;
+      final mixedPad = r'$%@!~*^`' * 800;
+      // One payload per entry: a single payload holding
+      // every long innocent value would trip the 32 KiB
+      // track-JSON cap for a reason unrelated to judging
+      // cost. Keys stay innocent (v0) so only the value
+      // is judged.
+      final innocentValues = <String, String>{
+        'pctAuthor': '${pctPad}author=Fixture Artist',
+        'pctAuthorBare': '${pctPad}author',
+        'pctAuthorMid': 'Song ${pctPad}author live',
+        'dollarAuthor': '${dollarPad}author=Fixture Artist',
+        'atAuthor': '${atPad}uth0r=Fixture Artist',
+        'mixedAuthor': '${mixedPad}author=Fixture Artist',
+        'liveTailAuthor': 'auth0r${r'$live' * 800}=Fixture Artist',
+        'oneTailAuthor': 'auth0r${r'$1' * 2000}=Fixture Artist',
+      };
+      final credentialValues = <String, String>{
+        'pctToken': '${pctPad}token=abc123value',
+        'pctTokenBare': '${pctPad}token',
+        'pctTokenMid': 'Song ${pctPad}token live',
+        'dollarSecret': '${dollarPad}ecret=abc123value',
+        'atAuth': '${atPad}uth=abc123value',
+        'mixedToken': '${mixedPad}token=abc123value',
+        'liveTailPassword': 'passw0rd${r'$live' * 800}=abc123value',
+        'oneTailPassword': 'passw0rd${r'$1' * 2000}=abc123value',
+      };
+      final watch = Stopwatch()..start();
+      for (final entry in innocentValues.entries) {
+        final stored = sanitizeEchoTrackJson({
+          'id': 'perf',
+          'extras': {'seed': 'keep-me'},
+          'v0': entry.value,
+        });
+        expect(stored, isNotNull, reason: entry.key);
+        expect(stored!.containsKey('v0'), isTrue, reason: entry.key);
+      }
+      for (final entry in credentialValues.entries) {
+        final stored = sanitizeEchoTrackJson({
+          'id': 'perf',
+          'extras': {'seed': 'keep-me'},
+          'v0': entry.value,
+        });
+        expect(stored, isNotNull, reason: entry.key);
+        expect(stored!.containsKey('v0'), isFalse, reason: entry.key);
+      }
+      watch.stop();
+      // Before fix10 this shape took ~13 s for a single
+      // 6000-pad value (quadratic suffix copies in the
+      // leading-pad readings); bounded judging is
+      // milliseconds per entry. The bound is generous
+      // for a loaded 2-vCPU box and still catches the
+      // quadratic.
+      expect(watch.elapsedMilliseconds, lessThan(3000),
+          reason: 'pad-run judging took '
+              '${watch.elapsedMilliseconds} ms');
+    });
+
     test('fix4 MEDIUM-6: math italic/smallcap/Armenian/Cherokee fold',
         () async {
       final dirty = track(
