@@ -7831,4 +7831,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String statsPersonalNotes(int count) {
     return 'Notes you wrote: $count';
   }
+
+  @override
+  String get detailWatched => 'Watched';
+
+  @override
+  String get detailNotWatched => 'Not watched';
+
+  @override
+  String get detailRead => 'Read';
+
+  @override
+  String get detailNotRead => 'Not read';
+
+  @override
+  String get detailMute => 'Mute';
+
+  @override
+  String get detailUnmute => 'Unmute';
+
+  @override
+  String get detailPlayTrailer => 'Play trailer';
+
+  @override
+  String get detailPauseTrailer => 'Pause trailer';
+
+  @override
+  String get detailTrailerFullscreen => 'Open trailer fullscreen';
+
+  @override
+  String detailRating(String value) {
+    return 'Rating $value';
+  }
 }

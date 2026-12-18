@@ -3336,5 +3336,16 @@
 	"statsPersonalTitle": "Tus valoraciones y notas (todo el tiempo, este perfil)",
 	"statsPersonalRated": "Títulos que valoraste: {count}",
 	"statsPersonalAverage": "Tu valoración media: {value} / 10",
-	"statsPersonalNotes": "Notas que escribiste: {count}"
+	"statsPersonalNotes": "Notas que escribiste: {count}",
+	"detailWatched": "Visto",
+	"detailNotWatched": "No visto",
+	"detailRead": "Leído",
+	"detailNotRead": "No leído",
+	"detailMute": "Silenciar",
+	"detailUnmute": "Activar sonido",
+	"detailPlayTrailer": "Reproducir tráiler",
+	"detailPauseTrailer": "Pausar tráiler",
+	"detailTrailerFullscreen": "Abrir tráiler en pantalla completa",
+	"detailRating": "Valoración {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

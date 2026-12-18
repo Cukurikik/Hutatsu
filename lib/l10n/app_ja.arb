@@ -3336,5 +3336,16 @@
 	"statsPersonalTitle": "あなたの評価とメモ（全期間、このプロフィール）",
 	"statsPersonalRated": "評価したタイトル：{count}",
 	"statsPersonalAverage": "あなたの平均評価：{value} / 10",
-	"statsPersonalNotes": "書いたメモ：{count}"
+	"statsPersonalNotes": "書いたメモ：{count}",
+	"detailWatched": "視聴済み",
+	"detailNotWatched": "未視聴",
+	"detailRead": "既読",
+	"detailNotRead": "未読",
+	"detailMute": "ミュート",
+	"detailUnmute": "ミュート解除",
+	"detailPlayTrailer": "トレーラーを再生",
+	"detailPauseTrailer": "トレーラーを一時停止",
+	"detailTrailerFullscreen": "トレーラーを全画面で開く",
+	"detailRating": "評価 {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

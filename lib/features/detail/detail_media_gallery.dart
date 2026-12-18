@@ -200,7 +200,10 @@ class DetailGallerySection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.l10n.gallery, style: AppText.sectionTitle),
+          Semantics(
+            header: true,
+            child: Text(context.l10n.gallery, style: AppText.sectionTitle),
+          ),
           const SizedBox(height: 10),
           SizedBox(
             height: 132,
@@ -331,10 +334,14 @@ class _DetailArtViewerState extends State<_DetailArtViewer> {
           Positioned(
             top: MediaQuery.paddingOf(context).top + 8,
             right: 12,
-            child: IconButton(
-              icon: const Icon(Icons.close_rounded, color: Colors.white),
-              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-              onPressed: () => Navigator.of(context).maybePop(),
+            child: Semantics(
+              button: true,
+              label: MaterialLocalizations.of(context).closeButtonTooltip,
+              child: IconButton(
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
             ),
           ),
           if (widget.art.length > 1)

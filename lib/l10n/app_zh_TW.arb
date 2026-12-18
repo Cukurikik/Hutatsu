@@ -3336,5 +3336,16 @@
 	"statsPersonalTitle": "你的評分與筆記（全部時間，此個人檔案）",
 	"statsPersonalRated": "你評分過的作品：{count}",
 	"statsPersonalAverage": "你的平均評分：{value} / 10",
-	"statsPersonalNotes": "你寫的筆記：{count}"
+	"statsPersonalNotes": "你寫的筆記：{count}",
+	"detailWatched": "已觀看",
+	"detailNotWatched": "未觀看",
+	"detailRead": "已讀",
+	"detailNotRead": "未讀",
+	"detailMute": "靜音",
+	"detailUnmute": "取消靜音",
+	"detailPlayTrailer": "播放預告片",
+	"detailPauseTrailer": "暫停預告片",
+	"detailTrailerFullscreen": "全螢幕開啟預告片",
+	"detailRating": "評分 {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

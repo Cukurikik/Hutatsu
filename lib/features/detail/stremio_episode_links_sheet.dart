@@ -15,6 +15,7 @@ import '../../core/stremio/stremio_ref.dart';
 import '../../core/stremio/stremio_stream_mapping.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Stremio-owned titles bypass the normal extension resolver: Play, Resume
@@ -285,13 +286,17 @@ class _StremioLinksSheetState extends State<_StremioLinksSheet> {
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Close',
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () {
-                        _dismissed = true;
-                        Navigator.of(context).pop();
-                      },
+                    Semantics(
+                      button: true,
+                      label: context.l10n.close,
+                      child: IconButton(
+                        tooltip: context.l10n.close,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () {
+                          _dismissed = true;
+                          Navigator.of(context).pop();
+                        },
+                      ),
                     ),
                   ],
                 ),

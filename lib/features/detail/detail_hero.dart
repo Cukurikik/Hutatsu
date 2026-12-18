@@ -91,7 +91,12 @@ class _Hero extends StatelessWidget {
         DetailGatedTrailerBackdrop(
           allowed: trailerAllowed,
           trailer: trailer,
-          cover: _Zoom(pull: pull, child: _coverBackdrop()),
+          // The backdrop is decoration: the title beside it is the
+          // accessible name, so the art itself stays out of the
+          // semantics tree instead of announcing as an unnamed image.
+          cover: ExcludeSemantics(
+            child: _Zoom(pull: pull, child: _coverBackdrop()),
+          ),
           playerBuilder: (id) {
             if (defaultTargetPlatform == TargetPlatform.android) {
               return _NativeHeroTrailer(
@@ -482,7 +487,9 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
       fit: StackFit.expand,
       children: [
         // Cover image underneath as placeholder + permanent fallback.
-        _Zoom(pull: widget.pull, child: widget.placeholder),
+        ExcludeSemantics(
+          child: _Zoom(pull: widget.pull, child: widget.placeholder),
+        ),
         // The native player, cover-fitted to fill the hero. Faded in once it's
         // actually playing; hidden entirely if extraction/playback errored.
         if (controller != null && !_errored)
@@ -490,7 +497,8 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
             child: _Zoom(
               pull: widget.pull,
               child: IgnorePointer(
-                child: AnimatedOpacity(
+                child: ExcludeSemantics(
+                  child: AnimatedOpacity(
                   opacity: _ready ? 1.0 : 0.0,
                   duration: const Duration(milliseconds: 350),
                   curve: Curves.easeOut,
@@ -500,6 +508,7 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
                     fit: BoxFit.cover,
                     fill: Colors.transparent,
                   ),
+                  ),
                 ),
               ),
             ),
@@ -507,9 +516,13 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
         // Tap anywhere on the banner (outside the mute button) → fullscreen.
         if (widget.onTapFullscreen != null)
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: widget.onTapFullscreen,
+            child: Semantics(
+              button: true,
+              label: context.l10n.detailTrailerFullscreen,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: widget.onTapFullscreen,
+              ),
             ),
           ),
         // Controls — a horizontal row at top-right (clear of the top-left back
@@ -529,7 +542,9 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
                       ? Icons.play_arrow_rounded
                       : Icons.pause_rounded,
                   onTap: _togglePlay,
-                  semanticLabel: _paused ? 'Play trailer' : 'Pause trailer',
+                  semanticLabel: _paused
+                      ? context.l10n.detailPlayTrailer
+                      : context.l10n.detailPauseTrailer,
                 ),
                 if (_ready) ...[
                   const SizedBox(width: 8),
@@ -538,7 +553,9 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
                         ? Icons.volume_off_rounded
                         : Icons.volume_up_rounded,
                     onTap: _toggleMute,
-                    semanticLabel: _muted ? 'Unmute' : 'Mute',
+                    semanticLabel: _muted
+                        ? context.l10n.detailUnmute
+                        : context.l10n.detailMute,
                   ),
                 ],
               ],
@@ -580,11 +597,13 @@ class _HeroCircleButton extends StatelessWidget {
           child: Center(
             child: Container(
               decoration: BoxDecoration(
-                // Home top-bar circle: black 50% + white 16% border, over art.
-                color: const Color(0x80000000),
+                // Home top-bar circle over art, darkened from black 50%
+                // to 62%: over a white backdrop the white icon was
+                // 3.95:1, now 6.2:1 worst case.
+                color: const Color(0x9E000000),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.16),
+                  color: Colors.white.withValues(alpha: 0.35),
                 ),
               ),
               padding: const EdgeInsets.all(8),
@@ -626,27 +645,44 @@ class _PlayButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    return Opacity(
-      opacity: enabled || loading ? 1.0 : 0.4,
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(pill ? 26 : 8),
-        child: InkWell(
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Opacity(
+        opacity: enabled || loading ? 1.0 : 0.4,
+        child: Material(
+          color: Colors.white,
           borderRadius: BorderRadius.circular(pill ? 26 : 8),
-          onTap: onPressed,
-          child: SizedBox(
-            height: 52,
-            width: double.infinity,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: Colors.black, size: 26),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: AppText.button.copyWith(color: Colors.black),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(pill ? 26 : 8),
+            onTap: onPressed,
+            child: ConstrainedBox(
+              // At least the 52dp it has always been; grows instead of
+              // clipping when the system text size is large. The label
+              // ellipsises visually but its full text is the semantics
+              // label either way.
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
-              ],
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, color: Colors.black, size: 26),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.button.copyWith(color: Colors.black),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -683,19 +719,23 @@ class _DownloadButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (iconOnly) {
-      return Opacity(
-        opacity: onPressed != null || loading ? 1.0 : 0.4,
-        child: Tooltip(
-          message: label,
-          // Home top-bar circle: black 50% + white 16% border (was a solid
-          // surface2 disc with no border).
-          child: Material(
-            color: Colors.black.withValues(alpha: 0.5),
-            shape: CircleBorder(
-              side: BorderSide(
-                color: Colors.white.withValues(alpha: 0.16),
+      return Semantics(
+        button: true,
+        enabled: onPressed != null,
+        child: Opacity(
+          opacity: onPressed != null || loading ? 1.0 : 0.4,
+          child: Tooltip(
+            message: label,
+            // Home top-bar circle over art, black 62% like the hero
+            // controls so the white glyph keeps its contrast on a
+            // bright backdrop.
+            child: Material(
+              color: Colors.black.withValues(alpha: 0.62),
+              shape: CircleBorder(
+                side: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.35),
+                ),
               ),
-            ),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onPressed,
@@ -703,10 +743,11 @@ class _DownloadButton extends StatelessWidget {
                 width: 52,
                 height: 52,
                 child: Icon(
-                  Icons.file_download_outlined,
-                  color: Colors.white,
-                  size: 24,
-                  semanticLabel: label,
+                    Icons.file_download_outlined,
+                    color: Colors.white,
+                    size: 24,
+                    semanticLabel: label,
+                  ),
                 ),
               ),
             ),
@@ -714,31 +755,44 @@ class _DownloadButton extends StatelessWidget {
         ),
       );
     }
-    return Opacity(
-      opacity: onPressed != null || loading ? 1.0 : 0.4,
-      child: Material(
-        color: AppColors.surface2,
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      child: Opacity(
+        opacity: onPressed != null || loading ? 1.0 : 0.4,
+        child: Material(
+          color: AppColors.surface2,
           borderRadius: BorderRadius.circular(8),
-          onTap: onPressed,
-          child: SizedBox(
-            height: 52,
-            width: double.infinity,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.file_download_outlined,
-                  color: Colors.white,
-                  size: 24,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: AppText.button.copyWith(color: Colors.white),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.file_download_outlined,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.button.copyWith(color: Colors.white),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

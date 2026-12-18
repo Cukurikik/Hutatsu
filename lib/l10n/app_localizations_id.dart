@@ -7866,4 +7866,36 @@ class AppLocalizationsId extends AppLocalizations {
   String statsPersonalNotes(int count) {
     return 'Catatan yang kamu tulis: $count';
   }
+
+  @override
+  String get detailWatched => 'Sudah ditonton';
+
+  @override
+  String get detailNotWatched => 'Belum ditonton';
+
+  @override
+  String get detailRead => 'Sudah dibaca';
+
+  @override
+  String get detailNotRead => 'Belum dibaca';
+
+  @override
+  String get detailMute => 'Bisukan';
+
+  @override
+  String get detailUnmute => 'Bunyikan';
+
+  @override
+  String get detailPlayTrailer => 'Putar trailer';
+
+  @override
+  String get detailPauseTrailer => 'Jeda trailer';
+
+  @override
+  String get detailTrailerFullscreen => 'Buka trailer layar penuh';
+
+  @override
+  String detailRating(String value) {
+    return 'Rating $value';
+  }
 }

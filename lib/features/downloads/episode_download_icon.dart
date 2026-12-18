@@ -104,12 +104,17 @@ class EpisodeDownloadIcon extends StatelessWidget {
       DownloadStatus.failed => l10n.retryDownload,
       _ => l10n.downloadEpisode,
     };
-    return IconButton(
-      onPressed: onPressed,
-      visualDensity: VisualDensity.compact,
-      splashRadius: 22,
-      tooltip: label,
-      icon: child,
+    return Semantics(
+      button: true,
+      label: label,
+      child: IconButton(
+        onPressed: onPressed,
+        // 48dp touch target (compact density made it 40dp).
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        splashRadius: 22,
+        tooltip: label,
+        icon: child,
+      ),
     );
   }
 

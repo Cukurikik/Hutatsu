@@ -3336,5 +3336,16 @@
 	"statsPersonalTitle": "Tes notes et notes personnelles (depuis toujours, ce profil)",
 	"statsPersonalRated": "Titres que tu as notés : {count}",
 	"statsPersonalAverage": "Ta note moyenne : {value} / 10",
-	"statsPersonalNotes": "Notes que tu as écrites : {count}"
+	"statsPersonalNotes": "Notes que tu as écrites : {count}",
+	"detailWatched": "Vu",
+	"detailNotWatched": "Non vu",
+	"detailRead": "Lu",
+	"detailNotRead": "Non lu",
+	"detailMute": "Couper le son",
+	"detailUnmute": "Rétablir le son",
+	"detailPlayTrailer": "Lire la bande-annonce",
+	"detailPauseTrailer": "Mettre la bande-annonce en pause",
+	"detailTrailerFullscreen": "Ouvrir la bande-annonce en plein écran",
+	"detailRating": "Note {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

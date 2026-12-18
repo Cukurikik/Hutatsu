@@ -633,11 +633,17 @@ void main() {
         ),
       );
 
-      // Episode rows announce "N. Title" (or "Episode N" when titleless) —
-      // the fixture's episodes are literally titled 'Episode 1'/'2'/'3', and
-      // only ONE node in the tree carries each (the shared _EpisodeRow's own
-      // heading Text is excluded, so it isn't announced twice).
-      for (final label in ['1. Episode 1', '2. Episode 2', '3. Episode 3']) {
+      // Episode rows announce "N. Title, status" (or "Episode N" when
+      // titleless) — the fixture's episodes are literally titled
+      // 'Episode 1'/'2'/'3', and only ONE node in the tree carries each
+      // (the shared _EpisodeRow's own heading Text is excluded, so it
+      // isn't announced twice). Status is part of the label: dimming
+      // and the check mark alone say nothing to a screen reader.
+      for (final label in [
+        '1. Episode 1, Not watched',
+        '2. Episode 2, Not watched',
+        '3. Episode 3, Not watched',
+      ]) {
         expect(find.bySemanticsLabel(label), findsOneWidget);
       }
 

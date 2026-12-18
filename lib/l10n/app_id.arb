@@ -3570,5 +3570,16 @@
 	"statsPersonalTitle": "Rating & catatan kamu (sepanjang waktu, profil ini)",
 	"statsPersonalRated": "Judul yang kamu rating: {count}",
 	"statsPersonalAverage": "Rata-rata rating kamu: {value} / 10",
-	"statsPersonalNotes": "Catatan yang kamu tulis: {count}"
+	"statsPersonalNotes": "Catatan yang kamu tulis: {count}",
+	"detailWatched": "Sudah ditonton",
+	"detailNotWatched": "Belum ditonton",
+	"detailRead": "Sudah dibaca",
+	"detailNotRead": "Belum dibaca",
+	"detailMute": "Bisukan",
+	"detailUnmute": "Bunyikan",
+	"detailPlayTrailer": "Putar trailer",
+	"detailPauseTrailer": "Jeda trailer",
+	"detailTrailerFullscreen": "Buka trailer layar penuh",
+	"detailRating": "Rating {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

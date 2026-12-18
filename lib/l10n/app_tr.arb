@@ -3487,5 +3487,16 @@
 	"statsPersonalTitle": "Puanların ve notların (tüm zamanlar, bu profil)",
 	"statsPersonalRated": "Puanladığın başlıklar: {count}",
 	"statsPersonalAverage": "Ortalama puanın: {value} / 10",
-	"statsPersonalNotes": "Yazdığın notlar: {count}"
+	"statsPersonalNotes": "Yazdığın notlar: {count}",
+	"detailWatched": "İzlendi",
+	"detailNotWatched": "İzlenmedi",
+	"detailRead": "Okundu",
+	"detailNotRead": "Okunmadı",
+	"detailMute": "Sessize al",
+	"detailUnmute": "Sesi aç",
+	"detailPlayTrailer": "Fragmanı oynat",
+	"detailPauseTrailer": "Fragmanı duraklat",
+	"detailTrailerFullscreen": "Fragmanı tam ekran aç",
+	"detailRating": "Puan {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

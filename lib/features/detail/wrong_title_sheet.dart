@@ -858,14 +858,18 @@ class _WrongTitleViewState extends State<_WrongTitleView> {
                             valueListenable: _ctrl,
                             builder: (context, value, _) => value.text.isEmpty
                                 ? const SizedBox(width: 14)
-                                : IconButton(
-                                    icon: const Icon(
-                                      Icons.close_rounded,
-                                      size: 18,
-                                      color: AppColors.textTertiary,
+                                : Semantics(
+                                    button: true,
+                                    label: context.l10n.clear,
+                                    child: IconButton(
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                        color: AppColors.textTertiary,
+                                      ),
+                                      tooltip: context.l10n.clear,
+                                      onPressed: () => _ctrl.clear(),
                                     ),
-                                    tooltip: context.l10n.clear,
-                                    onPressed: () => _ctrl.clear(),
                                   ),
                           ),
                         ],

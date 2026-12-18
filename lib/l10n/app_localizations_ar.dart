@@ -7907,4 +7907,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String statsPersonalNotes(int count) {
     return 'الملاحظات التي كتبتها: $count';
   }
+
+  @override
+  String get detailWatched => 'تمت المشاهدة';
+
+  @override
+  String get detailNotWatched => 'لم تتم المشاهدة';
+
+  @override
+  String get detailRead => 'تمت القراءة';
+
+  @override
+  String get detailNotRead => 'لم تتم القراءة';
+
+  @override
+  String get detailMute => 'كتم الصوت';
+
+  @override
+  String get detailUnmute => 'إلغاء كتم الصوت';
+
+  @override
+  String get detailPlayTrailer => 'تشغيل المقطع الدعائي';
+
+  @override
+  String get detailPauseTrailer => 'إيقاف المقطع الدعائي مؤقتًا';
+
+  @override
+  String get detailTrailerFullscreen => 'فتح المقطع الدعائي بملء الشاشة';
+
+  @override
+  String detailRating(String value) {
+    return 'التقييم $value';
+  }
 }

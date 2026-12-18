@@ -3336,5 +3336,16 @@
 	"statsPersonalTitle": "你的评分与笔记（全部时间，此档案）",
 	"statsPersonalRated": "你评分过的作品：{count}",
 	"statsPersonalAverage": "你的平均评分：{value} / 10",
-	"statsPersonalNotes": "你写的笔记：{count}"
+	"statsPersonalNotes": "你写的笔记：{count}",
+	"detailWatched": "已观看",
+	"detailNotWatched": "未观看",
+	"detailRead": "已读",
+	"detailNotRead": "未读",
+	"detailMute": "静音",
+	"detailUnmute": "取消静音",
+	"detailPlayTrailer": "播放预告片",
+	"detailPauseTrailer": "暂停预告片",
+	"detailTrailerFullscreen": "全屏打开预告片",
+	"detailRating": "评分 {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

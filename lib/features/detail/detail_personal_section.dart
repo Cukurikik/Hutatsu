@@ -101,12 +101,15 @@ class DetailPersonalSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.personalNotesTitle,
-                style: AppText.headline.copyWith(
-                  color: AppColors.textPrimary,
-                  fontSize: tv ? 24 : 20,
-                  fontWeight: FontWeight.w700,
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.personalNotesTitle,
+                  style: AppText.headline.copyWith(
+                    color: AppColors.textPrimary,
+                    fontSize: tv ? 24 : 20,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
@@ -557,7 +560,9 @@ class _PersonalEditorState extends State<_PersonalEditor> {
               ),
               const SizedBox(height: 8),
               SizedBox(
-                height: 44,
+                // 48dp so the episode/chapter chips keep a full
+                // touch target.
+                height: 48,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: widget.episodes.length,

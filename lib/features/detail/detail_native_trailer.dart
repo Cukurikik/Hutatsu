@@ -396,7 +396,9 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
       fit: StackFit.expand,
       children: [
         // Cover image underneath as placeholder + permanent fallback.
-        _Zoom(pull: widget.pull, child: widget.placeholder),
+        ExcludeSemantics(
+          child: _Zoom(pull: widget.pull, child: widget.placeholder),
+        ),
         // The native player, cover-fitted to fill the hero. Faded in once it's
         // actually playing; hidden entirely if extraction/playback errored.
         if (controller != null && !_errored)
@@ -440,9 +442,13 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
         // Tap anywhere on the banner (outside the mute button) → fullscreen.
         if (widget.onTapFullscreen != null)
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: widget.onTapFullscreen,
+            child: Semantics(
+              button: true,
+              label: context.l10n.detailTrailerFullscreen,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: widget.onTapFullscreen,
+              ),
             ),
           ),
         // Controls — a horizontal row at top-right (clear of the top-left back
@@ -462,7 +468,9 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
                       ? Icons.play_arrow_rounded
                       : Icons.pause_rounded,
                   onTap: _togglePlay,
-                  semanticLabel: _paused ? 'Play trailer' : 'Pause trailer',
+                  semanticLabel: _paused
+                      ? context.l10n.detailPlayTrailer
+                      : context.l10n.detailPauseTrailer,
                 ),
                 if (_ready) ...[
                   const SizedBox(width: 8),
@@ -471,7 +479,9 @@ class _NativeHeroTrailerState extends State<_NativeHeroTrailer>
                         ? Icons.volume_off_rounded
                         : Icons.volume_up_rounded,
                     onTap: _toggleMute,
-                    semanticLabel: _muted ? 'Unmute' : 'Mute',
+                    semanticLabel: _muted
+                        ? context.l10n.detailUnmute
+                        : context.l10n.detailMute,
                   ),
                 ],
               ],

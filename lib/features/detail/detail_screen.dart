@@ -84,6 +84,7 @@ import 'chapter_meta.dart';
 import 'episode_filter.dart';
 import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';
+import 'detail_a11y.dart';
 import 'detail_cast_relations.dart';
 import 'detail_media_gallery.dart';
 import 'detail_personal_section.dart';
@@ -2875,9 +2876,19 @@ class _DetailViewState extends State<_DetailView>
           : CrossAxisAlignment.center,
       children: [
         // Tapping the title opens the search popup (Cue pop-in):
-        // pre-filled query, "Search" or "Search all sources".
-        GestureDetector(
+        // pre-filled query, "Search" or "Search all sources". The
+        // semantics label is the title itself, so it is still announced
+        // when logo artwork replaces the text; the visual subtree is
+        // excluded to avoid announcing it twice.
+        Semantics(
+          button: true,
+          header: true,
+          label: detail.title,
+          hint: context.l10n.search,
           onTap: () => _onTitleTap(detail.title),
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              onTap: () => _onTitleTap(detail.title),
           // Official title logo when the toggle resolved one —
           // grows in smoothly instead of shoving Play down.
           child: AnimatedSize(
@@ -2903,6 +2914,8 @@ class _DetailViewState extends State<_DetailView>
                     ),
                   )
                 : _headerTitleText(detail.title),
+              ),
+            ),
           ),
         ),
         // Up to three genres under the title, as one quiet line — bright
@@ -2915,15 +2928,21 @@ class _DetailViewState extends State<_DetailView>
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    detail.genres
-                        .take(3)
-                        .map((g) => g.toUpperCase())
-                        .join(' \u2022 '),
-                    textAlign: wide ? TextAlign.left : TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.heroMeta,
+                  child: Semantics(
+                    label:
+                        '${context.l10n.genres}: ${detail.genres.take(3).join(', ')}',
+                    child: ExcludeSemantics(
+                      child: Text(
+                        detail.genres
+                            .take(3)
+                            .map((g) => g.toUpperCase())
+                            .join(' \u2022 '),
+                        textAlign: wide ? TextAlign.left : TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.heroMeta,
+                      ),
+                    ),
                   ),
                 ),
         ),
@@ -3150,13 +3169,20 @@ class _DetailViewState extends State<_DetailView>
                 // the whole screen and not just of the space after the button.
                 actions: const [SizedBox(width: 62)],
                 // PRESERVED EFFECT: title fades in once the hero scrolls past.
-                title: AnimatedOpacity(
-                  opacity: _showAppBarTitle ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  // Mini title logo in the collapsed bar; plain text until (and
-                  // unless) one resolves.
-                  child: _logoUrl != null
+                title: ExcludeSemantics(
+                  excluding: !_showAppBarTitle,
+                  child: AnimatedOpacity(
+                    opacity: _showAppBarTitle ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    // Mini title logo in the collapsed bar; plain text
+                    // until (and unless) one resolves. Either way the
+                    // spoken name is the title, announced once.
+                    child: Semantics(
+                      header: true,
+                      label: detail.title,
+                      child: ExcludeSemantics(
+                        child: _logoUrl != null
                       ? Align(
                           alignment: Alignment.center,
                           child: CachedNetworkImage(
@@ -3167,13 +3193,17 @@ class _DetailViewState extends State<_DetailView>
                             fadeInDuration: const Duration(milliseconds: 250),
                             errorWidget: (_, _, _) =>
                                 _barTitleText(detail.title),
-                            errorListener:
-                                widget.item.sourceId == stremioSourceId
-                                ? (_) => _loadLogo(failedUrl: WebUrl(logoUrl))
-                                : null,
-                          ),
-                        )
-                      : _barTitleText(detail.title),
+                              errorListener:
+                                  widget.item.sourceId == stremioSourceId
+                                  ? (_) =>
+                                        _loadLogo(failedUrl: WebUrl(logoUrl))
+                                  : null,
+                            ),
+                          )
+                        : _barTitleText(detail.title),
+                      ),
+                    ),
+                  ),
                 ),
                 flexibleSpace: LayoutBuilder(
                   builder: (context, box) {
@@ -3228,22 +3258,27 @@ class _DetailViewState extends State<_DetailView>
                         // Title and genres on the banner. They fade away as the
                         // banner closes up into the top bar.
                         Positioned.fill(
-                          child: Opacity(
-                            opacity: ((open - 0.35) / 0.45).clamp(0.0, 1.0),
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                wide ? wideSideInset(context) : 16,
-                                0,
-                                16,
-                                wide ? 20 : 10,
-                              ),
-                              child: OverflowBox(
-                                alignment: wide
-                                    ? Alignment.bottomLeft
-                                    : Alignment.bottomCenter,
-                                minHeight: 0,
-                                maxHeight: 400,
-                                child: titleBlock,
+                          // Once fully faded the collapsed bar's title
+                          // speaks instead; never both at once.
+                          child: ExcludeSemantics(
+                            excluding: open <= 0.35,
+                            child: Opacity(
+                              opacity: ((open - 0.35) / 0.45).clamp(0.0, 1.0),
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  wide ? wideSideInset(context) : 16,
+                                  0,
+                                  16,
+                                  wide ? 20 : 10,
+                                ),
+                                child: OverflowBox(
+                                  alignment: wide
+                                      ? Alignment.bottomLeft
+                                      : Alignment.bottomCenter,
+                                  minHeight: 0,
+                                  maxHeight: 400,
+                                  child: titleBlock,
+                                ),
                               ),
                             ),
                           ),
@@ -3351,9 +3386,17 @@ class _DetailViewState extends State<_DetailView>
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
+                  // Scrolls sideways instead of overflowing when many
+                  // actions meet a large system text size; identical
+                  // space-around layout while everything fits.
+                  child: LayoutBuilder(
+                    builder: (context, box) => SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minWidth: box.maxWidth),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
                       _IconAction(
                         icon: _inMyList
                             ? Icons.check_rounded
@@ -3370,6 +3413,7 @@ class _DetailViewState extends State<_DetailView>
                         tooltip: _inMyList
                             ? context.l10n.changeStatus
                             : context.l10n.addToMyList,
+                        toggleable: true,
                         onTap: () => _openListSheet(detail),
                       ),
                       if (Platform.isAndroid &&
@@ -3386,6 +3430,7 @@ class _DetailViewState extends State<_DetailView>
                               : (isReading
                                     ? context.l10n.notifyOnNewChapters
                                     : context.l10n.notifyOnNewEpisodes),
+                          toggleable: true,
                           onTap: () => _toggleSubscribe(detail),
                         ),
                       if (_trackingAvailable(detail))
@@ -3398,6 +3443,7 @@ class _DetailViewState extends State<_DetailView>
                           tooltip: _tracked
                               ? context.l10n.trackedEditStatusScoreProgress
                               : context.l10n.syncStatusScoreProgress,
+                          toggleable: true,
                           onTap: () => _openTrackingSheet(detail),
                         ),
                       AnimatedBuilder(
@@ -3450,7 +3496,10 @@ class _DetailViewState extends State<_DetailView>
                             chapters: eps,
                           ),
                         ),
-                    ],
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -3513,7 +3562,10 @@ class _DetailLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: AppColors.bg,
-    child: const Center(child: _AppSpinner()),
+    child: Semantics(
+      label: context.l10n.loading,
+      child: const Center(child: _AppSpinner()),
+    ),
   );
 }
 
@@ -3662,20 +3714,24 @@ class _LoadFailureBannerState extends State<_LoadFailureBanner> {
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: l10n.dismiss,
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 32,
-                        height: 32,
+                    Semantics(
+                      button: true,
+                      label: l10n.dismiss,
+                      child: IconButton(
+                        tooltip: l10n.dismiss,
+                        padding: EdgeInsets.zero,
+                        // 48dp touch target (was 32dp).
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        color: detailMutedText,
+                        onPressed: () {
+                          _hide?.cancel();
+                          setState(() => _dismissed = true);
+                        },
                       ),
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      color: AppColors.textTertiary,
-                      onPressed: () {
-                        _hide?.cancel();
-                        setState(() => _dismissed = true);
-                      },
                     ),
                   ],
                 ),

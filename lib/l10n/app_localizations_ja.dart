@@ -7699,4 +7699,36 @@ class AppLocalizationsJa extends AppLocalizations {
   String statsPersonalNotes(int count) {
     return '書いたメモ：$count';
   }
+
+  @override
+  String get detailWatched => '視聴済み';
+
+  @override
+  String get detailNotWatched => '未視聴';
+
+  @override
+  String get detailRead => '既読';
+
+  @override
+  String get detailNotRead => '未読';
+
+  @override
+  String get detailMute => 'ミュート';
+
+  @override
+  String get detailUnmute => 'ミュート解除';
+
+  @override
+  String get detailPlayTrailer => 'トレーラーを再生';
+
+  @override
+  String get detailPauseTrailer => 'トレーラーを一時停止';
+
+  @override
+  String get detailTrailerFullscreen => 'トレーラーを全画面で開く';
+
+  @override
+  String detailRating(String value) {
+    return '評価 $value';
+  }
 }

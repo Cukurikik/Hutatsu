@@ -3336,5 +3336,16 @@
 	"statsPersonalTitle": "Deine Bewertungen & Notizen (gesamte Zeit, dieses Profil)",
 	"statsPersonalRated": "Von dir bewertete Titel: {count}",
 	"statsPersonalAverage": "Deine durchschnittliche Bewertung: {value} / 10",
-	"statsPersonalNotes": "Von dir geschriebene Notizen: {count}"
+	"statsPersonalNotes": "Von dir geschriebene Notizen: {count}",
+	"detailWatched": "Gesehen",
+	"detailNotWatched": "Nicht gesehen",
+	"detailRead": "Gelesen",
+	"detailNotRead": "Nicht gelesen",
+	"detailMute": "Stumm schalten",
+	"detailUnmute": "Ton einschalten",
+	"detailPlayTrailer": "Trailer abspielen",
+	"detailPauseTrailer": "Trailer pausieren",
+	"detailTrailerFullscreen": "Trailer im Vollbild öffnen",
+	"detailRating": "Bewertung {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

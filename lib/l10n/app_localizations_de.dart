@@ -7895,4 +7895,36 @@ class AppLocalizationsDe extends AppLocalizations {
   String statsPersonalNotes(int count) {
     return 'Von dir geschriebene Notizen: $count';
   }
+
+  @override
+  String get detailWatched => 'Gesehen';
+
+  @override
+  String get detailNotWatched => 'Nicht gesehen';
+
+  @override
+  String get detailRead => 'Gelesen';
+
+  @override
+  String get detailNotRead => 'Nicht gelesen';
+
+  @override
+  String get detailMute => 'Stumm schalten';
+
+  @override
+  String get detailUnmute => 'Ton einschalten';
+
+  @override
+  String get detailPlayTrailer => 'Trailer abspielen';
+
+  @override
+  String get detailPauseTrailer => 'Trailer pausieren';
+
+  @override
+  String get detailTrailerFullscreen => 'Trailer im Vollbild öffnen';
+
+  @override
+  String detailRating(String value) {
+    return 'Bewertung $value';
+  }
 }

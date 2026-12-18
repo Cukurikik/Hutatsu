@@ -3488,5 +3488,16 @@
 	"statsPersonalTitle": "Suas avaliações e notas (todo o período, este perfil)",
 	"statsPersonalRated": "Títulos que você avaliou: {count}",
 	"statsPersonalAverage": "Sua avaliação média: {value} / 10",
-	"statsPersonalNotes": "Notas que você escreveu: {count}"
+	"statsPersonalNotes": "Notas que você escreveu: {count}",
+	"detailWatched": "Assistido",
+	"detailNotWatched": "Não assistido",
+	"detailRead": "Lido",
+	"detailNotRead": "Não lido",
+	"detailMute": "Silenciar",
+	"detailUnmute": "Ativar som",
+	"detailPlayTrailer": "Reproduzir trailer",
+	"detailPauseTrailer": "Pausar trailer",
+	"detailTrailerFullscreen": "Abrir trailer em tela cheia",
+	"detailRating": "Avaliação {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

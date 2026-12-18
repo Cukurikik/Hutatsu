@@ -3488,5 +3488,16 @@
 	"statsPersonalTitle": "تقييماتك وملاحظاتك (كل الوقت، هذا الملف الشخصي)",
 	"statsPersonalRated": "العناوين التي قيّمتها: {count}",
 	"statsPersonalAverage": "متوسط تقييمك: {value} / 10",
-	"statsPersonalNotes": "الملاحظات التي كتبتها: {count}"
+	"statsPersonalNotes": "الملاحظات التي كتبتها: {count}",
+	"detailWatched": "تمت المشاهدة",
+	"detailNotWatched": "لم تتم المشاهدة",
+	"detailRead": "تمت القراءة",
+	"detailNotRead": "لم تتم القراءة",
+	"detailMute": "كتم الصوت",
+	"detailUnmute": "إلغاء كتم الصوت",
+	"detailPlayTrailer": "تشغيل المقطع الدعائي",
+	"detailPauseTrailer": "إيقاف المقطع الدعائي مؤقتًا",
+	"detailTrailerFullscreen": "فتح المقطع الدعائي بملء الشاشة",
+	"detailRating": "التقييم {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

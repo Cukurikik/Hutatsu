@@ -8,6 +8,7 @@
 // GetIt graph, minus the reading-routing extras.
 
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +48,7 @@ import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/trailer/trailer_service.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/features/detail/detail_a11y.dart';
 import 'package:hutatsu/features/detail/detail_screen.dart';
 import 'package:hutatsu/features/player/mpv_player_pool.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
@@ -150,11 +152,16 @@ class _FakeListStatusStore implements ListStatusStore {
 }
 
 class _FakeResumeStore implements ResumeStore {
+  /// Marks by episode id, set by the accessibility tests; empty (the
+  /// default) is the untouched title every other test pumps.
+  static Map<String, ResumeMark> marks = const {};
+
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
-  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) => null;
+  ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) =>
+      marks['$episodeId'];
 }
 
 class _FakeReadStore extends ReadStore {
@@ -318,6 +325,7 @@ void main() {
   late Directory readerPrefsDir;
 
   setUp(() async {
+    _FakeResumeStore.marks = const {};
     TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
@@ -371,7 +379,14 @@ void main() {
   Future<void> pumpDetail(
     WidgetTester tester, {
     MediaDetail detail = _animeDetail,
+    Size? size,
+    double textScale = 1,
   }) async {
+    if (size != null) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
     final stub = _StubSourceRepository(detail);
     sl.registerSingleton<SourceRepository>(stub);
     sl.registerSingleton<CatalogueRepository>(stub);
@@ -380,6 +395,12 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('id'),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: DetailScreen(item: _animeItem),
       ),
     );
@@ -392,7 +413,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// The 52dp circle behind an icon action: black 50% + white 16% border.
+  /// The 52dp circle behind an icon action: black 62% + white 35% border.
   ///
   /// The circle is a SIBLING of the label, not its ancestor — _IconAction
   /// lays out [circle, gap, label] in a Column — so find the label's Column
@@ -407,7 +428,7 @@ void main() {
           (w.decoration as BoxDecoration).shape == BoxShape.circle &&
           (w.decoration as BoxDecoration).border is Border &&
           ((w.decoration as BoxDecoration).border as Border).top.color ==
-              Colors.white.withValues(alpha: 0.16),
+              Colors.white.withValues(alpha: 0.35),
     ),
   );
 
@@ -447,14 +468,16 @@ void main() {
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('Episode'), findsWidgets);
     expect(find.text('Comments'), findsOneWidget);
-    // Selected tab: flat-accent fill behind the white label.
+    // Selected tab: accent fill (darkened for white-text contrast)
+    // behind the white label.
     final selected = find.ancestor(
       of: find.text('Overview'),
       matching: find.byWidgetPredicate(
         (w) =>
             w is Container &&
             w.decoration is BoxDecoration &&
-            (w.decoration as BoxDecoration).color == AppColors.accent,
+            (w.decoration as BoxDecoration).color ==
+                detailAccentFill(AppColors.accent),
       ),
     );
     expect(selected, findsOneWidget);
@@ -505,5 +528,142 @@ void main() {
     expect(find.text('SEQUEL'), findsOneWidget);
     expect(find.text('Tag'), findsOneWidget);
     expect(find.textContaining('Time Travel'), findsOneWidget);
+  });
+
+  // ── Accessibility: spoken names, states and touch targets ──────────────
+
+  testWidgets('main actions announce name, role and state once',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpDetail(tester);
+
+    // Title is one header/button node (the collapsed-bar copy is out of
+    // the semantics tree while invisible), genres read in normal case.
+    final title = tester.getSemantics(find.bySemanticsLabel('Test Anime'));
+    expect(title.getSemanticsData().flagsCollection.isHeader, isTrue);
+    expect(title.getSemanticsData().flagsCollection.isButton, isTrue);
+    expect(
+      find.bySemanticsLabel('Genre: Action, Fantasy'),
+      findsOneWidget,
+    );
+
+    // Play: button role, enabled, full label.
+    final play = tester.getSemantics(find.bySemanticsLabel('Putar'));
+    expect(play.getSemanticsData().flagsCollection.isButton, isTrue);
+    expect(
+      play.getSemanticsData().flagsCollection.isEnabled,
+      Tristate.isTrue,
+    );
+
+    // Icon actions speak their tooltip, with the toggle state the
+    // accent colour only implies.
+    final myList = tester.getSemantics(
+      find.bySemanticsLabel('Tambahkan ke My List'),
+    );
+    expect(myList.getSemanticsData().flagsCollection.isButton, isTrue);
+    expect(
+      myList.getSemanticsData().flagsCollection.isToggled,
+      Tristate.isFalse,
+    );
+    expect(find.bySemanticsLabel('Bagikan'), findsOneWidget);
+    expect(find.bySemanticsLabel('Buka situs sumber'), findsOneWidget);
+
+    // Tab chips: announced once, selected state, 48dp hit area.
+    final overview = find.bySemanticsLabel('Overview');
+    expect(overview, findsOneWidget);
+    expect(
+      tester
+          .getSemantics(overview)
+          .getSemanticsData()
+          .flagsCollection
+          .isSelected,
+      Tristate.isTrue,
+    );
+    expect(tester.getSize(overview).height, greaterThanOrEqualTo(48));
+
+    // Overview meta reads as one meaningful line, rating included.
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(RegExp(r'2026.*Rating 7\.4')),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('episode rows speak status; download stays reachable',
+      (tester) async {
+    _FakeResumeStore.marks = {
+      'e1': ResumeMark(
+        position: const Duration(minutes: 24),
+        duration: const Duration(minutes: 24),
+      ),
+      'e2': ResumeMark(
+        position: const Duration(seconds: 1080),
+        duration: const Duration(seconds: 2400),
+      ),
+    };
+    final handle = tester.ensureSemantics();
+    await pumpDetail(tester);
+    await tester.tap(find.bySemanticsLabel('Episode'));
+    await tester.pumpAndSettle();
+    // Collapse the hero so the episode list is on stage.
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.bySemanticsLabel(RegExp(r'Sudah ditonton')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp(r'45% ditonton, Lanjutkan')),
+      findsOneWidget,
+    );
+
+    // Per-episode download is its own 48dp button, not swallowed by
+    // the row's merged semantics.
+    final downloads = find.bySemanticsLabel('Unduh episode');
+    expect(downloads, findsNWidgets(2));
+    final dlSize = tester.getSize(downloads.first);
+    expect(dlSize.width, greaterThanOrEqualTo(48));
+    expect(dlSize.height, greaterThanOrEqualTo(48));
+
+    // Header circles and the overflow menu are 48dp targets.
+    final gridToggle = find.bySemanticsLabel('Tampilan kisi');
+    expect(tester.getSize(gridToggle), const Size(48, 48));
+    expect(
+      tester.getSize(find.bySemanticsLabel('Lainnya')),
+      const Size(48, 48),
+    );
+
+    // Grid tiles speak number + status and clear 48dp tall.
+    await tester.tap(gridToggle);
+    await tester.pumpAndSettle();
+    final tile = find.bySemanticsLabel(
+      RegExp(r'Episode 1, Sudah ditonton'),
+    );
+    expect(tile, findsOneWidget);
+    expect(tester.getSize(tile).height, greaterThanOrEqualTo(48));
+    expect(
+      find.bySemanticsLabel(RegExp(r'Episode 2, 45% ditonton')),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('large text on a narrow phone does not overflow',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpDetail(
+      tester,
+      size: const Size(360, 800),
+      textScale: 2,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.bySemanticsLabel('Putar'), findsOneWidget);
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    handle.dispose();
   });
 }

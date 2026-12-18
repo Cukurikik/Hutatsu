@@ -7625,6 +7625,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String statsPersonalNotes(int count) {
     return '你写的笔记：$count';
   }
+
+  @override
+  String get detailWatched => '已观看';
+
+  @override
+  String get detailNotWatched => '未观看';
+
+  @override
+  String get detailRead => '已读';
+
+  @override
+  String get detailNotRead => '未读';
+
+  @override
+  String get detailMute => '静音';
+
+  @override
+  String get detailUnmute => '取消静音';
+
+  @override
+  String get detailPlayTrailer => '播放预告片';
+
+  @override
+  String get detailPauseTrailer => '暂停预告片';
+
+  @override
+  String get detailTrailerFullscreen => '全屏打开预告片';
+
+  @override
+  String detailRating(String value) {
+    return '评分 $value';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13944,5 +13976,37 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String statsPersonalNotes(int count) {
     return '你寫的筆記：$count';
+  }
+
+  @override
+  String get detailWatched => '已觀看';
+
+  @override
+  String get detailNotWatched => '未觀看';
+
+  @override
+  String get detailRead => '已讀';
+
+  @override
+  String get detailNotRead => '未讀';
+
+  @override
+  String get detailMute => '靜音';
+
+  @override
+  String get detailUnmute => '取消靜音';
+
+  @override
+  String get detailPlayTrailer => '播放預告片';
+
+  @override
+  String get detailPauseTrailer => '暫停預告片';
+
+  @override
+  String get detailTrailerFullscreen => '全螢幕開啟預告片';
+
+  @override
+  String detailRating(String value) {
+    return '評分 $value';
   }
 }

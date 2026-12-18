@@ -13539,6 +13539,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notes you wrote: {count}'**
   String statsPersonalNotes(int count);
+
+  /// No description provided for @detailWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched'**
+  String get detailWatched;
+
+  /// No description provided for @detailNotWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Not watched'**
+  String get detailNotWatched;
+
+  /// No description provided for @detailRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get detailRead;
+
+  /// No description provided for @detailNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read'**
+  String get detailNotRead;
+
+  /// No description provided for @detailMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get detailMute;
+
+  /// No description provided for @detailUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get detailUnmute;
+
+  /// No description provided for @detailPlayTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Play trailer'**
+  String get detailPlayTrailer;
+
+  /// No description provided for @detailPauseTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause trailer'**
+  String get detailPauseTrailer;
+
+  /// No description provided for @detailTrailerFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open trailer fullscreen'**
+  String get detailTrailerFullscreen;
+
+  /// No description provided for @detailRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating {value}'**
+  String detailRating(String value);
 }
 
 class _AppLocalizationsDelegate

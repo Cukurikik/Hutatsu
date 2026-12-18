@@ -12,6 +12,7 @@ class _IconAction extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     this.active = false,
+    this.toggleable = false,
   });
 
   final IconData icon;
@@ -22,43 +23,65 @@ class _IconAction extends StatelessWidget {
   final VoidCallback onTap;
   final bool active;
 
+  /// True when [active] is an on/off state worth announcing (in My
+  /// List, alerts on, tracked) rather than a plain action (share, web).
+  final bool toggleable;
+
   @override
   Widget build(BuildContext context) {
     final color = active ? AppColors.accent : AppColors.textPrimary;
-    return Tooltip(
-      message: tooltip,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 34,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Home top-bar circle: black 50% + white 16% border, white icon
-              // (accent only when the action is in an active state).
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.16),
+    // One semantics node: the tooltip is the spoken name ("Add to My
+    // List", not just the caption "My List"), with button role and the
+    // toggle state the accent colour only implies. The visual subtree
+    // is excluded so the caption is not announced a second time.
+    return Semantics(
+      button: true,
+      label: tooltip,
+      toggled: toggleable ? active : null,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: tooltip,
+          child: InkResponse(
+            onTap: onTap,
+            radius: 34,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Home top-bar circle over art: black 62% (was 50%, so
+                  // the white glyph keeps contrast on bright art),
+                  // white icon, accent only in an active state.
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.62),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Icon(icon, size: 24, color: color),
                   ),
-                ),
-                child: Icon(icon, size: 24, color: color),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppText.caption.copyWith(
+                      color: active
+                          ? AppColors.accent
+                          : AppColors.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: AppText.caption.copyWith(
-                  color: active ? AppColors.accent : AppColors.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -159,7 +182,9 @@ class _ChipTabs extends StatelessWidget {
           builder: (context, box) => SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            // 4 + the chip's 48dp hit area + 4 = the delegate's 56;
+            // the 36dp visual chip stays centred where it always was.
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             // Comments sits on the right edge when there is room. On a very
             // narrow screen the row scrolls sideways instead of overflowing.
             child: ConstrainedBox(
@@ -223,8 +248,9 @@ class _TabChipState extends State<_TabChip> {
   @override
   Widget build(BuildContext context) {
     final on = widget.selected;
-    // Selected tab: flat accent fill, white label — the segmented-pill rule
-    // (was an accent-tint fill with an accent label).
+    // Selected tab: flat accent fill, white label — the segmented-pill
+    // rule. The fill is darkened just enough for the white label to
+    // reach AA contrast (detailAccentFill); the hue is unchanged.
     final fg = on ? Colors.white : AppColors.textSecondary;
     return Semantics(
       button: true,
@@ -236,33 +262,44 @@ class _TabChipState extends State<_TabChip> {
         onTapUp: (_) => setState(() => _down = false),
         onTapCancel: () => setState(() => _down = false),
         onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _down ? 0.94 : 1.0,
-          duration: const Duration(milliseconds: 90),
-          curve: Curves.easeOut,
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: on ? AppColors.accent : AppColors.surface2,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.icon != null) ...[
-                  Icon(widget.icon, size: 16, color: fg),
-                  const SizedBox(width: 6),
-                ],
-                Text(
-                  widget.label,
-                  style: AppText.caption.copyWith(
-                    color: fg,
-                    fontSize: 13.5,
-                    fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+        // 48dp hit area around the 36dp visual chip; the visual subtree
+        // is excluded so the label is announced once, not twice.
+        child: SizedBox(
+          height: 48,
+          child: Center(
+            child: ExcludeSemantics(
+              child: AnimatedScale(
+                scale: _down ? 0.94 : 1.0,
+                duration: const Duration(milliseconds: 90),
+                curve: Curves.easeOut,
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: on
+                        ? detailAccentFill(AppColors.accent)
+                        : AppColors.surface2,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Icon(widget.icon, size: 16, color: fg),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        widget.label,
+                        style: AppText.caption.copyWith(
+                          color: fg,
+                          fontSize: 13.5,
+                          fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),

@@ -570,14 +570,21 @@ void main() {
       tester.widget<SegmentedButton<String>>(picker).showSelectedIcon,
       isFalse,
     );
+    // The visual chip is still a 32dp pill; its hit area is 48dp tall
+    // (transparent Material/InkWell around the centred visual).
     final firstRange = find
-        .ancestor(of: find.text('1–50'), matching: find.byType(Material))
+        .ancestor(of: find.text('1–50'), matching: find.byType(Container))
         .first;
     expect(
-      tester.widget<Material>(firstRange).borderRadius,
+      (tester.widget<Container>(firstRange).decoration as BoxDecoration)
+          .borderRadius,
       BorderRadius.circular(999),
     );
     expect(tester.getSize(firstRange).height, 32);
+    final firstRangeHit = find
+        .ancestor(of: find.text('1–50'), matching: find.byType(InkWell))
+        .first;
+    expect(tester.getSize(firstRangeHit).height, 48);
     expect(tester.takeException(), isNull);
   });
 

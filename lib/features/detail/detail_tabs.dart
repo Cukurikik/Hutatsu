@@ -25,10 +25,19 @@ Widget _emptyTab(IconData icon, String message) => LayoutBuilder(
 /// like nothing had happened — and opening a relation runs a source search
 /// first, so "nothing" lasted about a second before the page changed.
 class _PressableCard extends StatefulWidget {
-  const _PressableCard({required this.onTap, required this.child});
+  const _PressableCard({
+    required this.onTap,
+    required this.child,
+    this.semanticLabel,
+  });
 
   final VoidCallback onTap;
   final Widget child;
+
+  /// Spoken name for the whole card. When set, the visual subtree is
+  /// excluded so poster art, initials and captions are not announced
+  /// piecemeal or twice.
+  final String? semanticLabel;
 
   @override
   State<_PressableCard> createState() => _PressableCardState();
@@ -38,19 +47,29 @@ class _PressableCardState extends State<_PressableCard> {
   bool _down = false;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: widget.onTap,
-    onTapDown: (_) => setState(() => _down = true),
-    onTapUp: (_) => setState(() => _down = false),
-    onTapCancel: () => setState(() => _down = false),
-    behavior: HitTestBehavior.opaque,
-    child: AnimatedScale(
-      scale: _down ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
-      child: widget.child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final card = GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedScale(
+        scale: _down ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    );
+    final label = widget.semanticLabel;
+    if (label == null) return card;
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: widget.onTap,
+      child: ExcludeSemantics(child: card),
+    );
+  }
 }
 
 class _AvatarFallback extends StatelessWidget {
@@ -192,13 +211,19 @@ class _RelationsTab extends StatelessWidget {
   Widget _header(BuildContext context, String text) => SliverToBoxAdapter(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
-      child: Text(
-        text.toUpperCase(),
-        style: AppText.caption.copyWith(
-          color: AppColors.textSecondary,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
+      child: Semantics(
+        header: true,
+        label: text,
+        child: ExcludeSemantics(
+          child: Text(
+            text.toUpperCase(),
+            style: AppText.caption.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
+          ),
         ),
       ),
     ),
@@ -292,7 +317,13 @@ class _RelationsTab extends StatelessWidget {
           ),
         ],
       );
-      return _PressableCard(onTap: () => onOpen(r), child: visual);
+      return _PressableCard(
+        onTap: () => onOpen(r),
+        semanticLabel: r.relation == null || r.relation!.isEmpty
+            ? r.title
+            : '${r.relation}, ${r.title}',
+        child: visual,
+      );
     }
   }
 }
@@ -424,12 +455,12 @@ class _DetailsTab extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             context.l10n.genres,
-            style: AppText.caption.copyWith(color: AppColors.textTertiary),
+            style: AppText.caption.copyWith(color: detailMutedText),
           ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,
-            runSpacing: 6,
+            runSpacing: 0,
             children: genres
                 .map(
                   (g) => _FilterChip(
@@ -459,7 +490,7 @@ class _DetailsTab extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             context.l10n.synopsis,
-            style: AppText.caption.copyWith(color: AppColors.textTertiary),
+            style: AppText.caption.copyWith(color: detailMutedText),
           ),
           const SizedBox(height: 8),
           Text(desc, style: AppText.body),
@@ -554,7 +585,7 @@ class _DetailsTab extends StatelessWidget {
       const SizedBox(height: 14),
       Text(
         context.l10n.tags,
-        style: AppText.caption.copyWith(color: AppColors.textTertiary),
+        style: AppText.caption.copyWith(color: detailMutedText),
       ),
       const SizedBox(height: 10),
       _SpoilerTags(tags: tags),
@@ -609,7 +640,7 @@ class _SpoilerTagsState extends State<_SpoilerTags> {
       children: [
         Wrap(
           spacing: 6,
-          runSpacing: 6,
+          runSpacing: 0,
           children: [
             for (final t in shown)
               _FilterChip(
@@ -621,12 +652,29 @@ class _SpoilerTagsState extends State<_SpoilerTags> {
         ),
         if (spoilers.isNotEmpty && !_showSpoilers)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: GestureDetector(
+            padding: const EdgeInsets.only(top: 2),
+            child: Semantics(
+              button: true,
+              expanded: false,
+              label: context.l10n.showSpoilerTags(spoilers.length),
               onTap: () => setState(() => _showSpoilers = true),
-              child: Text(
-                context.l10n.showSpoilerTags(spoilers.length),
-                style: AppText.caption.copyWith(color: AppColors.accent),
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _showSpoilers = true),
+                  child: SizedBox(
+                    height: 48,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        context.l10n.showSpoilerTags(spoilers.length),
+                        style: AppText.caption.copyWith(
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -650,54 +698,60 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (rightAlign) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: AppText.body.copyWith(color: AppColors.textTertiary),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                style: AppText.body.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
+    // One spoken node per fact ("Year: 2026"), not label and value as
+    // separate stops. The label colour is detailMutedText: tertiary
+    // was 3.9:1 for this small text.
+    final row = rightAlign
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppText.body.copyWith(color: detailMutedText),
                 ),
-              ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    style: AppText.body.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 96,
-            child: Text(
-              label,
-              style: AppText.caption.copyWith(color: AppColors.textTertiary),
+          )
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(
+                    label,
+                    style: AppText.caption.copyWith(color: detailMutedText),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    value,
+                    style: AppText.caption.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppText.caption.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+          );
+    return Semantics(
+      label: '$label: $value',
+      child: ExcludeSemantics(child: row),
     );
   }
 }
@@ -750,13 +804,32 @@ class _FilterChip extends StatelessWidget {
   final bool accent;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: TagBadge(
+  Widget build(BuildContext context) {
+    final badge = TagBadge(
       text: text,
-      color: accent ? AppColors.accent : AppColors.textSecondary,
-    ),
-  );
+      color: accent
+          ? detailAccentFill(AppColors.accent)
+          : AppColors.textSecondary,
+    );
+    if (onTap == null) return badge;
+    // 48dp hit area around the small visual badge, announced once as
+    // a button with the chip text as its name.
+    return Semantics(
+      button: true,
+      label: text,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Center(widthFactor: 1, heightFactor: 1, child: badge),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Open Search on everything matching [filters].
@@ -851,13 +924,17 @@ class _OverviewTab extends StatelessWidget {
 
   Widget _header(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
-    // A real section title: bigger, bold and in normal case, not a faint label.
-    child: Text(
-      text,
-      style: AppText.headline.copyWith(
-        color: AppColors.textPrimary,
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
+    // A real section title: bigger, bold and in normal case, not a
+    // faint label — and a heading for screen-reader navigation.
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: AppText.headline.copyWith(
+          color: AppColors.textPrimary,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
   );
@@ -934,9 +1011,16 @@ class _OverviewTab extends StatelessWidget {
       ),
     );
     final ref = m.person;
+    final label = m.role == null || m.role!.isEmpty
+        ? m.name
+        : '${m.name}, ${m.role}';
     return ref == null
-        ? card
-        : _PressableCard(onTap: () => onOpenPerson(ref), child: card);
+        ? Semantics(label: label, child: ExcludeSemantics(child: card))
+        : _PressableCard(
+            onTap: () => onOpenPerson(ref),
+            semanticLabel: label,
+            child: card,
+          );
   }
 
   Widget _row(double height, int count, Widget Function(int) item) => SizedBox(
@@ -992,7 +1076,7 @@ class _OverviewTab extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: Wrap(
                 spacing: 6,
-                runSpacing: 6,
+                runSpacing: 0,
                 children: [
                   for (final g in genres)
                     _GenreChip(
@@ -1111,9 +1195,12 @@ class _OverviewSynopsisState extends State<_OverviewSynopsis> {
   bool _open = false;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () => setState(() => _open = !_open),
-    behavior: HitTestBehavior.opaque,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    expanded: _open,
+    child: GestureDetector(
+      onTap: () => setState(() => _open = !_open),
+      behavior: HitTestBehavior.opaque,
     child: AnimatedSize(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOut,
@@ -1136,6 +1223,7 @@ class _OverviewSynopsisState extends State<_OverviewSynopsis> {
             ),
           ),
         ],
+        ),
       ),
     ),
   );
@@ -1306,17 +1394,33 @@ class _OverviewMeta extends StatelessWidget {
         ),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
+    // One spoken line ("2026, 24 min, TV-14, Rating 7.4") instead of a
+    // bare year, a bare runtime and a star with a number.
+    final spoken = [
+      if ((year ?? '').isNotEmpty) year!,
+      ?runtime,
+      ?ageRating,
+      if (imdbRating != null)
+        'IMDb ${context.l10n.detailRating(imdbRating!)}'
+      else if (score != null && score! > 0)
+        context.l10n.detailRating((score! / 10).toStringAsFixed(1)),
+    ].join(', ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-        alignment: Alignment.topLeft,
-        child: Wrap(
-          spacing: 14,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: items,
+      child: Semantics(
+        label: spoken,
+        child: ExcludeSemantics(
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+            alignment: Alignment.topLeft,
+            child: Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: items,
+            ),
+          ),
         ),
       ),
     );
@@ -1362,10 +1466,8 @@ class _GenreChip extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
-    child: Container(
+  Widget build(BuildContext context) {
+    final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -1380,8 +1482,25 @@ class _GenreChip extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
-    ),
-  );
+    );
+    if (onTap == null) return chip;
+    // 48dp hit area around the visual chip, one button announcement.
+    return Semantics(
+      button: true,
+      label: text,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Center(widthFactor: 1, heightFactor: 1, child: chip),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// "Director: …", "Writer: …" and, for a series, "Creators: …" — one muted line

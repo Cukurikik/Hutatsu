@@ -4020,5 +4020,16 @@
 	"statsPersonalAverage": "Your average rating: {value} / 10",
 	"@statsPersonalAverage": {"placeholders": {"value": {"type": "String"}}},
 	"statsPersonalNotes": "Notes you wrote: {count}",
-	"@statsPersonalNotes": {"placeholders": {"count": {"type": "int"}}}
+	"@statsPersonalNotes": {"placeholders": {"count": {"type": "int"}}},
+	"detailWatched": "Watched",
+	"detailNotWatched": "Not watched",
+	"detailRead": "Read",
+	"detailNotRead": "Not read",
+	"detailMute": "Mute",
+	"detailUnmute": "Unmute",
+	"detailPlayTrailer": "Play trailer",
+	"detailPauseTrailer": "Pause trailer",
+	"detailTrailerFullscreen": "Open trailer fullscreen",
+	"detailRating": "Rating {value}",
+	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
 }

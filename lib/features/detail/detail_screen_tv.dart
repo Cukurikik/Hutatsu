@@ -1108,6 +1108,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                                 : Icons.add_rounded,
                             label: _status?.shortLabel ?? context.l10n.myList,
                             active: _inMyList,
+                            toggleable: true,
                             onTap: () => _openListSheet(detail),
                           ),
                           if (_trackingAvailable(detail))
@@ -1118,6 +1119,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                                   : Icons.sync_rounded,
                               label: context.l10n.tracking,
                               active: _tracked,
+                              toggleable: true,
                               onTap: () => _openTrackingSheet(detail),
                             ),
                           if (eps.length > 1)
@@ -1130,6 +1132,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                                   ? context.l10n.searchEpisodes
                                   : context.l10n.searchColon(_epQuery),
                               active: _epQuery.isNotEmpty,
+                              toggleable: true,
                               onTap: _openEpisodeSearch,
                             ),
                         ],
@@ -1757,10 +1760,32 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
                   number: epNum,
                 ) ??
                 '';
-            // Announced as before the redesign: "N. source title".
-            final heading = displayTitle.isNotEmpty
-                ? '$epNum. $displayTitle'
-                : context.l10n.episodeLabel(epNum);
+            // Announced as before the redesign: "N. source title",
+            // plus the status the card only shows (watched check,
+            // progress bar, filler tag, dimming) and its rating.
+            final heading = [
+              displayTitle.isNotEmpty
+                  ? '$epNum. $displayTitle'
+                  : context.l10n.episodeLabel(epNum),
+              detailUnitStatusLabel(
+                context.l10n,
+                done: watched,
+                inProgress: inProgress,
+                fraction: fraction,
+                resume: resume,
+                filler: isFillerEpisode(
+                  ep,
+                  widget.fillerEps,
+                  fallbackNumber: epNum,
+                ),
+              ),
+              if (ep.rating != null)
+                context.l10n.detailRating(ep.rating!.toStringAsFixed(1)),
+              if (!ep.available &&
+                  ep.unavailable != null &&
+                  ep.unavailable!.trim().isNotEmpty)
+                ep.unavailable!.trim(),
+            ].join(', ');
             final thumb = (ep.thumbnail ?? '').isNotEmpty
                 ? ep.thumbnail!
                 : widget.coverUrl;

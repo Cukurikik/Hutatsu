@@ -515,16 +515,23 @@ class _DownloadSheetState extends State<_DownloadSheet> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton(
-                      tooltip: context.l10n.customRange,
-                      onPressed: _seasonEps.isEmpty ? null : _pickCustomRange,
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 36,
-                        height: 36,
+                    Semantics(
+                      button: true,
+                      enabled: _seasonEps.isNotEmpty,
+                      label: context.l10n.customRange,
+                      child: IconButton(
+                        tooltip: context.l10n.customRange,
+                        onPressed: _seasonEps.isEmpty
+                            ? null
+                            : _pickCustomRange,
+                        // 48dp touch target (was 36dp).
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Icons.tune_rounded, size: 20),
                       ),
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.tune_rounded, size: 20),
                     ),
                     _textBtn(
                       _allSeasonSelected
@@ -1133,17 +1140,21 @@ class _DownloadSheetState extends State<_DownloadSheet> {
         ),
         suffixIcon: _query.isEmpty
             ? null
-            : IconButton(
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: AppColors.textTertiary,
-                  size: 20,
+            : Semantics(
+                button: true,
+                label: context.l10n.clear,
+                child: IconButton(
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: detailMutedText,
+                    size: 20,
+                  ),
+                  tooltip: context.l10n.clear,
+                  onPressed: () {
+                    _searchCtrl.clear();
+                    setState(() => _query = '');
+                  },
                 ),
-                tooltip: context.l10n.clear,
-                onPressed: () {
-                  _searchCtrl.clear();
-                  setState(() => _query = '');
-                },
               ),
         filled: true,
         fillColor: AppColors.surface2,
