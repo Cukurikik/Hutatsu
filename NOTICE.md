@@ -189,3 +189,9 @@ Connected services logos
   MangaBaka site icon: https://mangabaka.org/images/maomao/96x96.png
   Discord symbol: https://discord.com/branding
   The marks belong to their respective owners and identify integrations.
+
+Anime catalog metadata
+  kitsumon 0.3.0 (Nebulino), MIT
+  https://pub.dev/packages/kitsumon
+  jikan_api 3.0.0 (Javier Rosales), MIT
+  https://pub.dev/packages/jikan_api
