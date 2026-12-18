@@ -3490,6 +3490,92 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review17: clause separators, 아니 stem, whole-before floor',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // Every clause-separator punctuation — the same complete set
+      // the subject-ban construction allows — puts explicit 청불
+      // in a separate clause the lower floor cannot excuse.
+      '12세 미만 시청불가-청불',
+      '12세 미만 시청불가—청불',
+      '12세 미만 시청불가–청불',
+      '12세 미만 시청불가~청불',
+      '12세 미만 시청불가、청불',
+      '12세 미만 시청불가•청불',
+      '12세 미만 시청불가※청불',
+      '12세 미만 시청불가▶청불',
+      '12세 미만 시청불가「청불」',
+      '12세 미만 시청불가『청불』',
+      '12세 미만 시청불가…청불',
+      '15세 이하 시청불가_청불',
+      '15세 이하 시청불가»청불',
+      '15세 이하 시청불가*청불',
+      // A negated 청불 does not excuse a later explicit label.
+      '청불 아니에요, 청불 등급',
+      // Separator after a long floor sentence still separates.
+      '12세 미만 어린이 여러분께서는 이 작품을 가족과 함께 안전하게 '
+          '시청할 수 있도록 보호자와 충분히 상의하시고 학교 선생님과도 '
+          '이야기를 나눈 뒤 등급 안내를 꼼꼼히 확인한 뒤에 시청불가-청불',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // 아니 stem: every ending stands innocent, particle or bare.
+      '청불 아니에요',
+      '청불 아니랍니다',
+      '청불이 아니에요',
+      '청불은 아니랍니다',
+      '청불도 아니에요',
+      // 등급 negated, with 도 or its own particle.
+      '청불 등급 아니에요',
+      '청불 등급 아니랍니다',
+      '청불 등급도 아닙니다',
+      '청불 등급도 아니에요',
+      // Particle on 청불 and 등급이 negated.
+      '청불은 등급이 아닙니다',
+      '청불이 등급이 아닙니다',
+      '청불은 등급이 아니에요',
+      '청불이 등급이 아니랍니다',
+      // Negated ban with 아니 stem stands innocent too.
+      '청소년 시청불가 아니에요',
+      '미성년자 시청금지 아니랍니다',
+      '청소년 관람불가 등급이 아니에요',
+      // Floor searched in the whole text before 청불: the floor
+      // sits more than 64 compact chars before it and still
+      // excuses its own long innocent sentence.
+      '12세 미만 어린이 여러분께서는 이 작품을 가족과 함께 안전하게 '
+          '시청할 수 있도록 보호자와 충분히 상의하시고 학교 선생님과도 '
+          '이야기를 나눈 뒤 등급 안내를 꼼꼼히 확인한 뒤에 시청불가 '
+          '등급으로 확인하세요',
+      '15세 이하 어린이 여러분께서는 이 작품을 가족과 함께 안전하게 '
+          '시청할 수 있도록 보호자와 충분히 상의하시고 학교 선생님과도 '
+          '이야기를 나눈 뒤 등급 안내를 꼼꼼히 확인한 뒤에 시청불가 '
+          '등급으로 확인하세요',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review10: genre zh full-years and ko cannot-watch', () async {
     gate = _gate(kids: true);
     for (final genre in [
