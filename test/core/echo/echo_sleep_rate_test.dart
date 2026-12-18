@@ -66,6 +66,8 @@ class _FakeBackend implements EchoAudioBackend {
   var pauses = 0;
   var stops = 0;
   var failRate = false;
+  final List<double> rateAttempts = [];
+  final Set<double> failRateValues = {};
   var emitZeroOnStop = false;
   Completer<void>? playGate;
   final List<Completer<void>> rateGates = [];
@@ -98,7 +100,10 @@ class _FakeBackend implements EchoAudioBackend {
   }
   @override
   Future<void> setRate(double rate) async {
-    if (failRate) throw StateError('rate failed');
+    rateAttempts.add(rate);
+    if (failRate || failRateValues.contains(rate)) {
+      throw StateError('rate failed');
+    }
     if (rateGates.isNotEmpty) await rateGates.removeAt(0).future;
     rates.add(rate);
   }
@@ -813,6 +818,294 @@ void main() {
       expect(player.current!.id, 'a');
       expect(player.sleepTimerActive, isTrue);
       player.cancelSleepTimer();
+    });
+  });
+
+
+  group('review 21:15 adopt-pending regressions', () {
+    // Default profile sounding at its stored 1.5x, incognito
+    // on, profile switched to kids (stored 0.75x) under
+    // incognito, queue restored paused, incognito off.
+    // Nothing has sounded yet under the kids identity.
+    Future<_FakeRateStore> switchedRestore({int index = 0}) async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 1.5
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+      store.incognito = true;
+      store.identityValue = 'ownerA:kids';
+      manager.handleProfileContextChanged();
+      await settle(0);
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('a'), _track('b'), _track('c')],
+          index: index,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.state, EchoPlaybackState.paused);
+      store.incognito = false;
+      return store;
+    }
+
+    test('R1 stale in-flight rate landing while resolving '
+        'does not poke or win over the adopt-pending kids '
+        'rate', () async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 1.5
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      expect(player.rate, 1.5);
+      // A user rate call under the default profile hangs.
+      final gate = Completer<void>();
+      backend.rateGates.add(gate);
+      final setting = player.setRate(2.0);
+      await settle(0);
+      expect(player.rate, 2.0);
+      store.incognito = true;
+      store.identityValue = 'ownerA:kids';
+      manager.handleProfileContextChanged();
+      await settle(0);
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('a'), _track('b')],
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.state, EchoPlaybackState.paused);
+      store.incognito = false;
+      // Resume adopts 0.75x pending the fresh open; hold the
+      // resolve so the stale 2.0x lands while resolving, and
+      // make any premature 0.75x poke at the stopped backend
+      // refuse, exactly as the reviewer traced.
+      manager.resolveGate = Completer<void>();
+      backend.failRateValues.add(0.75);
+      final resuming = player.resume();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.resolving);
+      expect(player.rate, 0.75);
+      final attemptsBefore = [...backend.rateAttempts];
+      gate.complete();
+      await setting;
+      await settle(0);
+      // The stale landing must be held, not re-asserted into
+      // a refusal that reverts the kids rate to 2.0x.
+      expect(backend.rateAttempts, attemptsBefore);
+      expect(player.rate, 0.75);
+      backend.failRateValues.clear();
+      manager.resolveGate!.complete();
+      manager.resolveGate = null;
+      await resuming;
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(store.writes, isEmpty);
+    });
+
+    test('R2 adopt apply refused after the open does not '
+        'sound or swallow: paused pending, resume retries',
+        () async {
+      final store = await switchedRestore();
+      final playsBefore = backend.plays;
+      backend.failRate = true;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 0.75);
+      expect(backend.plays, playsBefore);
+      expect(backend.rates.last, 1.5);
+      backend.failRate = false;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(store.writes, isEmpty);
+    });
+
+    test('R2 adopt apply refused after the open: next '
+        'retries the kids rate instead of inheriting 1.5x',
+        () async {
+      final store = await switchedRestore();
+      backend.failRate = true;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.rate, 0.75);
+      backend.failRate = false;
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(store.writes, isEmpty);
+    });
+
+    test('R3 bare-play resume: adopt refused on the loaded '
+        'backend does not play at the old rate, retry '
+        'confirms first', () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      expect(player.rate, 1.0);
+      await player.pause();
+      store.identityValue = 'ownerA:kids';
+      final playsBefore = backend.plays;
+      backend.failRate = true;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.rate, 0.75);
+      expect(backend.plays, playsBefore);
+      expect(backend.rates, isNot(contains(0.75)));
+      backend.failRate = false;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(store.writes, isEmpty);
+    });
+
+    test('R3 previous-restart: adopt refused does not seek '
+        'or sound at the old rate, retry confirms before '
+        'the seek', () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a'), _track('b')], 1);
+      expect(player.rate, 1.0);
+      await player.seek(const Duration(seconds: 42));
+      backend.seeks.clear();
+      await player.pause();
+      store.identityValue = 'ownerA:kids';
+      final playsBefore = backend.plays;
+      backend.failRate = true;
+      await player.previous();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current!.id, 'b');
+      expect(player.rate, 0.75);
+      expect(backend.plays, playsBefore);
+      expect(backend.seeks, isEmpty);
+      expect(player.position, const Duration(seconds: 42));
+      backend.failRate = false;
+      await player.previous();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(backend.seeks, [Duration.zero]);
+      expect(store.writes, isEmpty);
+    });
+
+    test('R1 stale rate landing after the open, re-assert '
+        'refused while playing: pause honest pending, '
+        'resume retries', () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      await player.pause();
+      // A hanging user rate on the loaded backend, then the
+      // kids identity loads and its adopt confirm supersedes
+      // it before the bare play press.
+      final gate = Completer<void>();
+      backend.rateGates.add(gate);
+      final setting = player.setRate(2.0);
+      await settle(0);
+      store.identityValue = 'ownerA:kids';
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      final playsBefore = backend.plays;
+      backend.failRateValues.add(0.75);
+      gate.complete();
+      await setting;
+      await settle(0);
+      // The stale 2.0x landed and its 0.75x re-assertion
+      // was refused: not sounding at 2.0x under kids.
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 0.75);
+      backend.failRateValues.clear();
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(backend.plays, greaterThan(playsBefore));
+      expect(store.writes, isEmpty);
+    });
+
+    test('R2 sleep-kept position survives an adopt apply '
+        'refused after the open and seeks back on retry',
+        () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a')], 0);
+      await player.seek(const Duration(seconds: 42));
+      backend.seeks.clear();
+      player.setSleepTimer(const Duration(milliseconds: 40));
+      await settle(110);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.position, const Duration(seconds: 42));
+      store.identityValue = 'ownerA:kids';
+      final playsBefore = backend.plays;
+      backend.failRate = true;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.position, const Duration(seconds: 42));
+      expect(player.rate, 0.75);
+      expect(backend.plays, playsBefore);
+      expect(backend.seeks, isEmpty);
+      backend.failRate = false;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(backend.seeks, [const Duration(seconds: 42)]);
+      expect(player.position, const Duration(seconds: 42));
+      expect(store.writes, isEmpty);
+    });
+
+    test('R3 previous-restart while playing: adopt '
+        'refused pauses in place without the seek',
+        () async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue([_track('a'), _track('b')], 1);
+      await player.seek(const Duration(seconds: 42));
+      backend.seeks.clear();
+      store.identityValue = 'ownerA:kids';
+      backend.failRate = true;
+      await player.previous();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isFalse);
+      expect(player.current!.id, 'b');
+      expect(player.rate, 0.75);
+      expect(backend.seeks, isEmpty);
+      expect(player.position, const Duration(seconds: 42));
+      backend.failRate = false;
+      await player.previous();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(backend.seeks, [Duration.zero]);
+      expect(store.writes, isEmpty);
     });
   });
 

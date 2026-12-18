@@ -307,6 +307,34 @@ class EchoPlayer extends ChangeNotifier {
   String? _rateIdentity;
   bool _rateLoaded = false;
 
+  /// Adopted identity rate not yet confirmed on the backend
+  /// (review 21:15 MEDIUM). Loading a rate from the store
+  /// is not confirmation: until a backend setRate for the
+  /// newest desired rate lands after the fresh open (or on
+  /// the loaded backend before a bare play / restart seek),
+  /// this stays set, a refused apply keeps it pending for
+  /// the next open/resume/next instead of reverting to the
+  /// previous identity's rate, and nothing sounds at the
+  /// unconfirmed identity rate. A user-chosen rate clears
+  /// it only once that choice itself is confirmed (or
+  /// recorded while nothing is loaded); incognito never
+  /// reads it into a write and plays its session rate.
+  double? _adoptPendingRate;
+
+  /// The adopt-pending rate is still waiting for a fresh
+  /// open to confirm it on: a stale rate call landing in
+  /// the meantime must be held, never re-asserted into the
+  /// stopped/outgoing backend, where a refusal would
+  /// revert the new identity's rate to the stale one
+  /// before the open even lands.
+  bool _adoptAwaitingOpen = false;
+
+  /// A caller is awaiting [_confirmAdoptedRate] and owns
+  /// the failure landing (paused loaded for a restart,
+  /// paused needs-resolve after an open): the settle
+  /// handler must not pre-empt it with its own pause.
+  int _adoptConfirmInFlight = 0;
+
   /// Identity captured when the listener last chose a rate,
   /// persisted only once the backend confirms that intent.
   /// Null for an adopted (loaded) rate and under incognito,
@@ -841,7 +869,20 @@ class EchoPlayer extends ChangeNotifier {
     final store = _rateStore;
     if (store == null || _disposed) return;
     final identity = store.identity;
-    if (_rateLoaded && identity == _rateIdentity) return;
+    if (_rateLoaded &&
+        identity == _rateIdentity &&
+        _adoptPendingRate == null) {
+      return;
+    }
+    if (identity == _rateIdentity &&
+        _adoptPendingRate != null &&
+        !applyToBackend) {
+      // Adopt-pending for this identity: the caller confirms
+      // it at the one safe moment — after the fresh open in
+      // _playCurrent, or awaited before a bare play press /
+      // restart seek — never by poking the outgoing backend.
+      return;
+    }
     _rateIdentity = identity;
     if (store.incognitoOn) {
       // Not loaded: if the identity switched under
@@ -863,13 +904,17 @@ class EchoPlayer extends ChangeNotifier {
 
   /// Adopts a loaded rate as the live preference without
   /// persisting it back. Supersedes any in-flight user
-  /// rate intent (its stale landing re-asserts this rate),
-  /// and reaches the backend through the same tracked path
-  /// as a user setRate when a track is loaded; otherwise
-  /// the next fresh open applies it.
+  /// rate intent, and reaches the backend through the same
+  /// tracked path as a user setRate when a track is loaded;
+  /// otherwise it stays adopt-pending until the next fresh
+  /// open confirms it. A stale intent landing while it is
+  /// awaiting that open is held, not re-asserted into the
+  /// stopped backend (review 21:15 R1).
   void _adoptRate(double rate, {bool applyToBackend = true}) {
     _cycleTarget = null;
     _ratePersistIdentity = null;
+    _adoptPendingRate = rate;
+    _adoptAwaitingOpen = true;
     final intent = ++_rateIntent;
     _pendingRateTarget = rate;
     // A fresh resolve re-applies the rate after its open,
@@ -888,8 +933,14 @@ class EchoPlayer extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (rate == _rate && _rateInFlight == 0) {
+    _adoptAwaitingOpen = false;
+    if (rate == _rate &&
+        rate == _backendRate &&
+        _rateInFlight == 0) {
+      // Already the rate actually landed on the loaded
+      // backend: confirmed, nothing to poke.
       _pendingRateTarget = null;
+      _adoptPendingRate = null;
       notifyListeners();
       return;
     }
@@ -917,6 +968,100 @@ class EchoPlayer extends ChangeNotifier {
     final identity = _ratePersistIdentity;
     if (store == null || identity == null) return;
     unawaited(store.write(rate, identity: identity));
+  }
+
+  /// Awaits backend confirmation of the adopt-pending
+  /// identity rate (or of a user rate that superseded it
+  /// while confirming) before anything sounds. Returns
+  /// true when there is nothing adopt-pending, under
+  /// incognito (session rate, nothing read), or the newest
+  /// desired rate landed; false when the backend refused
+  /// or timed out — the adopt stays pending, marked not
+  /// loaded, for the next open/resume/next retry, and the
+  /// caller must not play or seek at the old rate
+  /// (review 21:15 R2/R3). A user override that itself
+  /// fails falls back to confirming the adopted rate, so
+  /// a failed override never sounds the previous
+  /// identity's rate either.
+  Future<bool> _confirmAdoptedRate() async {
+    if (_adoptPendingRate == null ||
+        (_rateStore?.incognitoOn ?? false)) {
+      return true;
+    }
+    _adoptConfirmInFlight++;
+    try {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        final desired = _pendingRateTarget ?? _rate;
+        final intent = _rateIntent;
+        _adoptAwaitingOpen = false;
+        final applied = await _applyRate(desired, intent);
+        if (_disposed) return false;
+        if (applied) return true;
+        if (_adoptPendingRate == null) return true;
+        final nowDesired = _pendingRateTarget ?? _rate;
+        if (intent == _rateIntent && nowDesired == desired) {
+          return false;
+        }
+      }
+      return false;
+    } finally {
+      _adoptConfirmInFlight--;
+    }
+  }
+
+  /// Honest silence when the identity rate could not be
+  /// confirmed: land paused, needs-resolve, queue and
+  /// index whole, backend stopped as owner. The
+  /// adopt-pending rate stays for the resume/next retry,
+  /// which re-resolves and confirms after its open; a
+  /// sleep-kept position for this entry is not consumed.
+  Future<void> _pauseForUnconfirmedAdopt({
+    required int generation,
+  }) async {
+    if (_disposed || generation != _generation) return;
+    final owner = _invalidateBackend();
+    _needsResolve = true;
+    _transportDesiredPlaying = false;
+    _setState(EchoPlaybackState.paused);
+    await _stopBackend(owner: owner);
+  }
+
+  /// Previous-restart / bare-seek variant: the track is
+  /// loaded, so pause it in place instead of resolving
+  /// fresh — the retry confirms the rate on this backend
+  /// before the seek or play press. The position is kept
+  /// for the resume if the pause itself has to stop.
+  Future<void> _pauseLoadedForUnconfirmedAdopt() async {
+    if (_disposed) return;
+    if (_state == EchoPlaybackState.paused) {
+      _transportDesiredPlaying = false;
+      notifyListeners();
+      return;
+    }
+    if (_state != EchoPlaybackState.playing) return;
+    final entryId = currentEntryId;
+    final position = _position;
+    final intent = ++_transportIntent;
+    _transportDesiredPlaying = false;
+    final generation = _generation;
+    _setState(EchoPlaybackState.paused);
+    await _applyTransport(
+      playing: false,
+      intent: intent,
+      generation: generation,
+      primary: true,
+    );
+    // Only a pause that had to stop into needs-resolve
+    // needs the position kept for the fresh resume; a
+    // loaded pause keeps it in the backend, and saving it
+    // here would resurrect it after a restart seek.
+    if (_needsResolve &&
+        entryId != null &&
+        entryId == currentEntryId &&
+        position > Duration.zero) {
+      _resumeEntryId = entryId;
+      _resumePosition = position;
+    }
   }
 
   /// Plays [queue] starting at [startIndex]. Rapid track
@@ -1573,25 +1718,21 @@ class EchoPlayer extends ChangeNotifier {
         _handleAdultGateClosed();
         return;
       }
-      // Re-apply the newest rate intent after the fresh
-      // open (mpv may reset it, and a rate set while
-      // resolving must land on this stream, LOW): through
-      // the same tracked path as a user setRate, so a
-      // slower older rate call landing afterwards
-      // re-asserts this intent instead of overwriting it.
-      final desiredRate = _pendingRateTarget ?? _rate;
-      if (desiredRate != 1.0 || desiredRate != _backendRate) {
-        final rateIntent = _rateIntent;
-        final applied = await _applyRate(desiredRate, rateIntent);
-        if (!applied &&
-            rateIntent == _rateIntent &&
-            _pendingRateTarget == null &&
-            desiredRate != 1.0) {
-          // Rate is a preference, never a reason to fail
-          // the track; the fresh open is at 1x, so say so.
-          _rate = 1.0;
-          _backendRate = 1.0;
-        }
+      // The open has landed: an adopt-pending rate is
+      // confirmable on this backend now, and a stale rate
+      // landing from here re-asserts instead of being held.
+      _adoptAwaitingOpen = false;
+      if (_adoptPendingRate != null &&
+          !(_rateStore?.incognitoOn ?? false)) {
+        // Identity rate: confirmation is not a preference
+        // that may be swallowed (review 21:15 R2). Refused
+        // or timed out after the open, the track does not
+        // sound at the previous identity's rate and the
+        // label does not revert to it or to 1x: land paused
+        // needs-resolve with the adopt still pending, and
+        // resume/next/retry re-open and retry it. The
+        // sleep-kept position is not consumed.
+        final confirmed = await _confirmAdoptedRate();
         if (generation != _generation || _disposed) {
           await _stopBackend(owner: generation);
           return;
@@ -1599,6 +1740,39 @@ class EchoPlayer extends ChangeNotifier {
         if (!_manager.isTrackPlayable(track, _profileId)) {
           _handleAdultGateClosed();
           return;
+        }
+        if (!confirmed) {
+          await _pauseForUnconfirmedAdopt(generation: generation);
+          return;
+        }
+      } else {
+        // Re-apply the newest rate intent after the fresh
+        // open (mpv may reset it, and a rate set while
+        // resolving must land on this stream, LOW): through
+        // the same tracked path as a user setRate, so a
+        // slower older rate call landing afterwards
+        // re-asserts this intent instead of overwriting it.
+        final desiredRate = _pendingRateTarget ?? _rate;
+        if (desiredRate != 1.0 || desiredRate != _backendRate) {
+          final rateIntent = _rateIntent;
+          final applied = await _applyRate(desiredRate, rateIntent);
+          if (!applied &&
+              rateIntent == _rateIntent &&
+              _pendingRateTarget == null &&
+              desiredRate != 1.0) {
+            // Rate is a preference, never a reason to fail
+            // the track; the fresh open is at 1x, so say so.
+            _rate = 1.0;
+            _backendRate = 1.0;
+          }
+          if (generation != _generation || _disposed) {
+            await _stopBackend(owner: generation);
+            return;
+          }
+          if (!_manager.isTrackPlayable(track, _profileId)) {
+            _handleAdultGateClosed();
+            return;
+          }
         }
       }
       if (generation != _generation || _disposed) {
@@ -1727,8 +1901,44 @@ class EchoPlayer extends ChangeNotifier {
     if (intent == _rateIntent) {
       if (success) {
         _rate = target;
-        if (_rateInFlight == 0) _pendingRateTarget = null;
+        if (_rateInFlight == 0) {
+          _pendingRateTarget = null;
+          // Confirmed with nothing stale still able to
+          // overwrite it: the adopt is done. While an older
+          // call is still in flight the adopt stays pending,
+          // so its stale landing re-asserts (or, refused,
+          // pauses honestly) instead of silently winning.
+          _adoptPendingRate = null;
+          _adoptAwaitingOpen = false;
+        }
         _persistConfirmedRate(target);
+      } else if (_adoptPendingRate != null &&
+          !(_rateStore?.incognitoOn ?? false)) {
+        // An adopt-pending identity rate (or a user override
+        // of it) was refused: never revert to the previous
+        // identity's landed rate or swallow to 1x. The
+        // adopted rate stays the desired, pending, not
+        // loaded, and the next open/resume/next retries it;
+        // a failed user override is not persisted. If the
+        // track is already sounding at the old rate, pause
+        // honestly with the position kept for the resume.
+        _rate = _adoptPendingRate!;
+        _pendingRateTarget = _adoptPendingRate;
+        _rateLoaded = false;
+        _ratePersistIdentity = null;
+        notifyListeners();
+        if (_state == EchoPlaybackState.playing &&
+            _adoptConfirmInFlight == 0) {
+          final entryId = currentEntryId;
+          if (entryId != null && _position > Duration.zero) {
+            _resumeEntryId = entryId;
+            _resumePosition = _position;
+          }
+          unawaited(
+            _pauseForUnconfirmedAdopt(generation: _generation),
+          );
+        }
+        return;
       } else {
         // The newest intent was refused: revert honestly
         // to the rate the backend last actually landed.
@@ -1747,14 +1957,47 @@ class EchoPlayer extends ChangeNotifier {
     // will land after it. Re-assert the newest intent on
     // the backend until it is the last thing applied.
     if (!success) {
-      if (_rateInFlight == 0) _pendingRateTarget = null;
+      if (_rateInFlight == 0) {
+        if (_adoptPendingRate != null &&
+            !(_rateStore?.incognitoOn ?? false)) {
+          _rate = _adoptPendingRate!;
+          _pendingRateTarget = _adoptPendingRate;
+        } else {
+          _pendingRateTarget = null;
+        }
+      }
       return;
     }
     if (_rateInFlight > 0) return;
     final desired = _pendingRateTarget ?? _rate;
     if (desired == target) {
       _rate = target;
-      _pendingRateTarget = null;
+      if (_adoptPendingRate != null && _adoptAwaitingOpen) {
+        // Landed on the stopped/outgoing backend before
+        // the open: not confirmation for the fresh stream,
+        // which may reset the rate. Keep the adopt pending
+        // for the after-open confirm.
+        _pendingRateTarget = desired;
+      } else {
+        _pendingRateTarget = null;
+        _adoptPendingRate = null;
+        _adoptAwaitingOpen = false;
+      }
+      notifyListeners();
+      return;
+    }
+    if (_adoptPendingRate != null &&
+        !(_rateStore?.incognitoOn ?? false) &&
+        (_adoptAwaitingOpen || _needsResolve)) {
+      // R1: the stale call landed while the adopted rate
+      // is still awaiting its fresh open. Hold the
+      // re-assertion until that open lands — poking the
+      // stopped backend now can only be refused, and the
+      // refusal must not revert the new identity's rate
+      // to this stale one. The after-open confirm applies
+      // the adopted rate over whatever landed here.
+      _rate = _adoptPendingRate!;
+      _pendingRateTarget = _adoptPendingRate;
       notifyListeners();
       return;
     }
@@ -1762,9 +2005,11 @@ class EchoPlayer extends ChangeNotifier {
         _state == EchoPlaybackState.error) {
       // Nothing loaded: the next fresh open re-applies the
       // desired rate; poking a stopped backend is noise.
-      // Keep the intent as the session preference.
+      // Keep the intent as the session preference, and an
+      // adopt-pending rate awaiting that open.
       _rate = desired;
       _pendingRateTarget = null;
+      if (_adoptPendingRate != null) _adoptAwaitingOpen = true;
       notifyListeners();
       return;
     }
@@ -1799,15 +2044,21 @@ class EchoPlayer extends ChangeNotifier {
     if (!loaded) {
       // Nothing loaded yet (idle/error/restored): the rate
       // applies on the fresh resolve, so recording it now
-      // is exact. A stale call still in flight keeps the
-      // pending target alive until it settles.
+      // is exact, and the explicit choice supersedes an
+      // adopt-pending identity rate. A stale call still in
+      // flight keeps the pending target alive until it
+      // settles.
       _rate = rate;
+      _adoptPendingRate = null;
+      _adoptAwaitingOpen = false;
       if (_rateInFlight == 0) _pendingRateTarget = null;
       _persistConfirmedRate(rate);
       notifyListeners();
       return true;
     }
-    if (rate == _rate && _rateInFlight == 0) {
+    if (rate == _rate &&
+        _rateInFlight == 0 &&
+        _adoptPendingRate == null) {
       _pendingRateTarget = null;
       _persistConfirmedRate(rate);
       notifyListeners();
@@ -1854,12 +2105,16 @@ class EchoPlayer extends ChangeNotifier {
               _state == EchoPlaybackState.resolving);
       if (!loaded) {
         _rate = batch;
+        _adoptPendingRate = null;
+        _adoptAwaitingOpen = false;
         if (_rateInFlight == 0) _pendingRateTarget = null;
         _persistConfirmedRate(batch);
         notifyListeners();
         return true;
       }
-      if (batch == _rate && _rateInFlight == 0) {
+      if (batch == _rate &&
+          _rateInFlight == 0 &&
+          _adoptPendingRate == null) {
         _pendingRateTarget = null;
         _persistConfirmedRate(batch);
         notifyListeners();
@@ -2138,8 +2393,27 @@ class EchoPlayer extends ChangeNotifier {
     // that loaded (or switched under incognito, since
     // left) while this track sat paused must not resume
     // at the previous identity's rate. The adopted rate
-    // reaches the loaded backend before the play press.
-    _ensureRateForIdentity();
+    // is confirmed on the loaded backend, awaited, before
+    // the play press; refused, the track stays paused
+    // loaded with the adopt pending for the next resume
+    // instead of sounding at the old rate (R3).
+    _ensureRateForIdentity(applyToBackend: false);
+    final rateConfirmed = await _confirmAdoptedRate();
+    if (_disposed ||
+        intent != _transportIntent ||
+        generation != _generation ||
+        _state != EchoPlaybackState.paused) {
+      return;
+    }
+    if (!_manager.isTrackPlayable(track, _profileId)) {
+      await stop(clearPersistedQueue: false);
+      return;
+    }
+    if (!rateConfirmed) {
+      _transportDesiredPlaying = false;
+      notifyListeners();
+      return;
+    }
     final played = await _applyTransport(
       playing: true,
       intent: intent,
@@ -2347,7 +2621,19 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> previous() async {
     if (_entries.isEmpty) return;
     if (_position > const Duration(seconds: 3) && !_needsResolve) {
-      _ensureRateForIdentity();
+      // Restart is a sounding path too: confirm the
+      // adopt-pending identity rate on the loaded backend
+      // before the seek; refused, pause honestly in place
+      // without seeking at the old rate, and the retry
+      // confirms first (R3). While resolving, the fresh
+      // open confirms it and the seek is already a no-op.
+      _ensureRateForIdentity(applyToBackend: false);
+      if ((_state == EchoPlaybackState.playing ||
+              _state == EchoPlaybackState.paused) &&
+          !await _confirmAdoptedRate()) {
+        await _pauseLoadedForUnconfirmedAdopt();
+        return;
+      }
       await seek(Duration.zero);
       return;
     }
@@ -2358,6 +2644,17 @@ class EchoPlayer extends ChangeNotifier {
         _queueChanged();
         await _playCurrent();
       } else {
+        // Seek-to-zero at the queue head: same confirm
+        // before the seek when a track is loaded.
+        if (!_needsResolve) {
+          _ensureRateForIdentity(applyToBackend: false);
+          if ((_state == EchoPlaybackState.playing ||
+                  _state == EchoPlaybackState.paused) &&
+              !await _confirmAdoptedRate()) {
+            await _pauseLoadedForUnconfirmedAdopt();
+            return;
+          }
+        }
         await seek(Duration.zero);
       }
       return;
