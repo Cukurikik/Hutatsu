@@ -310,6 +310,25 @@ bool _isAdultGenre(String genre) {
     '未满19岁',
     '未滿18歲',
     '未滿19歲',
+    // Full-years spellings: `18周岁以下禁止观看`, `未满18周岁`,
+    // `18周岁以上` (traditional `週歲` likewise). A lower floor
+    // (`12周岁以下禁止`, `未满12周岁`) carries none of these.
+    '18周岁以上',
+    '19周岁以上',
+    '18周岁未满',
+    '19周岁未满',
+    '18周岁以下禁止',
+    '19周岁以下禁止',
+    '未满18周岁',
+    '未满19周岁',
+    '18週歲以上',
+    '19週歲以上',
+    '18週歲未滿',
+    '19週歲未滿',
+    '18週歲以下禁止',
+    '19週歲以下禁止',
+    '未滿18週歲',
+    '未滿19週歲',
     '19岁未满',
     '19歲未滿',
     '未成年人禁止',
@@ -355,18 +374,24 @@ bool _isAdultGenre(String genre) {
   // verb; a lower floor (`12岁以下禁止`, `未满12岁`) or a bare
   // age mention carries no such pair and stands.
   if (RegExp(
-    r'(?:18|19)[歲岁歳](?:以下|未滿|未满|未満).{0,6}(?:禁止|不得|不可|不宜|謝絕|谢绝|拒絕|拒绝|禁|勿)'
+    r'(?:18|19)(?:周|週)?[歲岁歳](?:以下|未滿|未满|未満).{0,6}(?:禁止|不得|不可|不宜|謝絕|谢绝|拒絕|拒绝|禁|勿)'
     r'|未成年(?:人|者)?.{0,4}(?:禁止|不得|不可|不宜|禁)',
   ).hasMatch(foldedCompact)) {
     return true;
   }
   // Korean minors / age floors generalized: `미성년자 관람불가`,
-  // `미성년자 관람금지`, `19세 미만 이용불가`, `청소년 시청불가`.
-  // A lower floor (`12세 미만 이용불가`) and a minors-allowed
-  // label (`미성년자 관람가`) carry none of these pairs.
+  // `미성년자 관람금지`, `19세 미만 이용불가`, `청소년 시청불가`,
+  // the cannot-watch phrasing (`미성년자는 관람할 수 없습니다`,
+  // `청소년은 시청할 수 없습니다`) and the at-or-under floor
+  // (`19세 이하 관람불가`). A lower floor (`12세 미만 이용불가`,
+  // `12세 이하 관람불가`), a minors-allowed label (`미성년자 관람가`)
+  // and a can-watch label (`청소년은 관람할 수 있습니다`) carry
+  // none of these pairs.
   if (RegExp(
-    r'(?:미성년자|청소년).{0,3}(?:관람불가|관람금지|이용불가|이용금지|시청불가|시청금지|금지|불가)'
-    r'|(?:18|19)세미만.{0,3}(?:관람불가|관람금지|이용불가|이용금지|시청불가|시청금지|금지|불가)',
+    r'(?:미성년자|청소년).{0,3}(?:관람불가|관람금지|이용불가|이용금지|시청불가|시청금지|금지|불가'
+    r'|(?:관람|시청|이용|볼)(?:할|을)?수없)'
+    r'|(?:18|19)세(?:미만|이하).{0,3}(?:관람불가|관람금지|이용불가|이용금지|시청불가|시청금지|금지|불가'
+    r'|(?:관람|시청|이용|볼)(?:할|을)?수없)',
   ).hasMatch(foldedCompact)) {
     return true;
   }
@@ -1660,7 +1685,9 @@ bool _valueIsStream(String value) {
 bool _valueHasCredential(String value) {
   final decoded = _foldInvisible(_decodeRepeated(value));
   for (final m
-      in RegExp(r'''([A-Za-z0-9_\-.%\[\]'"]+)\s*(?:=>|=)''')
+      in RegExp(
+        r'''(?<![A-Za-z0-9_\-.%\[\]'"])([A-Za-z0-9_\-.%\[\]'"]{1,512})\s*(?:=>|=)''',
+      )
           .allMatches(decoded)) {
     if (_isSignedParam(_decodeRepeated(m.group(1)!, query: true))) {
       return true;
@@ -1671,7 +1698,7 @@ bool _valueHasCredential(String value) {
   // The name must judge credential-shaped, so `https://…` and
   // `12:30` stay innocent.
   for (final m in RegExp(
-    r'''["']?([A-Za-z][A-Za-z0-9_\-]*(?:\[[^\]\s]*\])*)["']?\s*:\s*\S''',
+    r'''(?<![A-Za-z0-9_\-])["']?([A-Za-z][A-Za-z0-9_\-]{0,255}(?:\[[^\[\]\s]{0,256}\]){0,64})["']?\s*:\s*\S''',
   ).allMatches(decoded)) {
     if (_isSignedParam(m.group(1)!)) return true;
   }
@@ -1682,7 +1709,7 @@ bool _valueHasCredential(String value) {
   // compound segment (`oauth_token`, `sessionToken`) counts
   // exactly like the bare parameter; `page[ foo ]: 2` stands.
   for (final m in RegExp(
-    r'''([A-Za-z][A-Za-z0-9_\-]*(?:\s*\[[^\]]*\])+)\\?["'`“”‘’]?\s*(?::|=>|=)\s*\S''',
+    r'''(?<![A-Za-z0-9_\-])([A-Za-z][A-Za-z0-9_\-]{0,255}(?:\s{0,8}\[[^\[\]]{0,256}\]){1,64})\\?["'`“”‘’]?\s*(?::|=>|=)\s*\S''',
   ).allMatches(decoded)) {
     if (_isSignedParam(m.group(1)!)) return true;
   }
@@ -1704,7 +1731,7 @@ bool _valueHasCredential(String value) {
   // Digest header parameters (`Digest username="…", response="…"`)
   // authenticate as a set; the response value is the credential.
   if (RegExp(
-    r'\bdigest\b[^\n]*\bresponse\s*=',
+    r'\bdigest\b[^\n]{0,1024}?\bresponse\s*=',
     caseSensitive: false,
   ).hasMatch(decoded)) {
     return true;
@@ -1794,12 +1821,18 @@ const String _credentialBracketVocab =
 /// `data[foo][token][bar]` names it inside one, quoted or not
 /// (`data['token']`, `data["token"]`). An innocent
 /// `page[foo][bar]` matches neither shape and stands.
+// Bracket segments are bounded in length and count and may not
+// contain a nested `[`: an unclosed-bracket description
+// (`a[a[a[...`, 40 KB) then scans a bounded window per position
+// instead of rescanning to the end of the string from every
+// position (quadratic freeze). Real credential segments are
+// short names; 256 chars / 64 segments is generous headroom.
 const String _credentialProseBracketName =
-    '(?:$_credentialProseName(?:\\[[^\\]\\s]*\\])*'
-    '|(?:auth|oauth|key|pass|private)(?:\\[[^\\]\\s]*\\])+'
-    '|[A-Za-z][A-Za-z0-9_-]*(?:\\[[^\\]\\s]*\\])*'
+    '(?:$_credentialProseName(?:\\[[^\\[\\]\\s]{0,256}\\]){0,64}'
+    '|(?:auth|oauth|key|pass|private)(?:\\[[^\\[\\]\\s]{0,256}\\]){1,64}'
+    '|(?<![A-Za-z0-9_-])[A-Za-z][A-Za-z0-9_-]{0,255}(?:\\[[^\\[\\]\\s]{0,256}\\]){0,64}'
     '\\[["\']?$_credentialBracketVocab["\']?\\]'
-    '(?:\\[[^\\]\\s]*\\])*)';
+    '(?:\\[[^\\[\\]\\s]{0,256}\\]){0,64})';
 
 /// A bracketed name in prose, however spaced/quoted/escaped:
 /// `data[oauth_token]`, `data[ session_token ]`, data[`bearer_token`],
@@ -1808,7 +1841,7 @@ const String _credentialProseBracketName =
 /// the same wall as a signed parameter, so compound segments count
 /// exactly like the bare parameter and `page[foo]` stands.
 const String _bracketProseName =
-    r'''[A-Za-z][A-Za-z0-9_\-]*(?:\s*\[[^\]]*\])+''';
+    r'''[A-Za-z][A-Za-z0-9_\-]{0,255}(?:\s{0,8}\[[^\[\]]{0,256}\]){1,64}''';
 
 /// Strips credential assignments written as prose or JSON rather than
 /// as URL parameters: `Authorization: Bearer …`, `password: …`,
@@ -1948,18 +1981,21 @@ String _stripCredentialProse(String value) {
 /// The callback decides per match: innocent fragments/assignments/
 /// encodings are kept verbatim, credential-shaped ones are stripped
 /// or dropped through the same wall as a standalone URL.
+/// Alternatives are boundary-anchored with bounded runs, so a
+/// 40 KB word/bracket-junk description scans linearly instead
+/// of rescanning to the end from every position.
 final _embeddedUrl = RegExp(
-  r'(?:https?://|//|magnet:)\S+'
-  r'|(?:file|javascript|vbscript|intent|content|android-app|chrome|view-source|ftp|ftps|ws|wss|smb|ssh|rtsp|rtmp|rtmps):\S+'
-  r'|[a-z][a-z0-9+.-]*://\S+'
-  r'|(?:data:|blob:)\S+'
-  r'|#[\w\-~%]+(?:\[[^\]\s]*\])*=[^\s]*'
-  r'|(?:[\w\-~%.]+)?(?:;[\w\-~%]+(?:\[[^\]\s]*\])*=[^\s/;]*)+(?:/[^\s]*)?'
-  r'|[\w\-~%./:]*%[0-9a-fA-F]{2}[^\s]*'
-  r'|[\w\-~%\u200B-\u200D\u2060\uFEFF\u0000]+(?:\[[^\]\s]*\])*=[^\s]*'
-  r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|m3u|pls|hls|srt|vtt|ass|ssa|xspf|asx|mpd|m4s|mp4|m4v|mpg|mpeg|mkv|webm|ogv|m2ts|mts|ts|avi|mov|flv|wmv|asf|divx|isma|ismv|ism|3gpp|3gp|mp3|m4a|aac|ogg|opus|flac|wav|wma|f4v|m2v|sub|swf|rmvb|mp2|wax|smil)\.*(?:[/?#]\S*)?'
-  r'|(?:\.{1,2}/|/)[\w\-./%~]*(?:[?#]\S*)?'
-  r'|[\w\-~%]+/[\w\-./%~]*[?#]\S+',
+  r'(?<![A-Za-z0-9_])(?:https?://|//|magnet:)\S+'
+  r'|(?<![A-Za-z0-9_])(?:file|javascript|vbscript|intent|content|android-app|chrome|view-source|ftp|ftps|ws|wss|smb|ssh|rtsp|rtmp|rtmps):\S+'
+  r'|(?<![A-Za-z0-9_+.\-])[a-z][a-z0-9+.\-]{0,63}://\S+'
+  r'|(?<![A-Za-z0-9_])(?:data:|blob:)\S+'
+  r'|#[\w\-~%]{1,512}(?:\[[^\[\]\s]{0,256}\]){0,64}=[^\s]*'
+  r'|(?<![\w\-~%.])(?:[\w\-~%.]{1,512})?(?:;[\w\-~%]{1,512}(?:\[[^\[\]\s]{0,256}\]){0,64}=[^\s/;]*)+(?:/[^\s]*)?'
+  r'|(?<![\w\-~%./])[\w\-~%./:]{0,256}%[0-9a-fA-F]{2}[^\s]*'
+  r'|(?<![\w\-~%])[\w\-~%\u200B-\u200D\u2060\uFEFF\u0000]{1,512}(?:\[[^\[\]\s]{0,256}\]){0,64}=[^\s]*'
+  r'|(?<![\w\-~%./])(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]{0,8192}\.(?:m3u8|m3u|pls|hls|srt|vtt|ass|ssa|xspf|asx|mpd|m4s|mp4|m4v|mpg|mpeg|mkv|webm|ogv|m2ts|mts|ts|avi|mov|flv|wmv|asf|divx|isma|ismv|ism|3gpp|3gp|mp3|m4a|aac|ogg|opus|flac|wav|wma|f4v|m2v|sub|swf|rmvb|mp2|wax|smil)\.*(?:[/?#]\S*)?'
+  r'|(?<![\w\-~%.])(?:\.{1,2}/|/)[\w\-./%~]{0,8192}(?:[?#]\S*)?'
+  r'|(?<![\w\-~%./])[\w\-~%]{1,512}/[\w\-./%~]{0,2048}[?#]\S+',
   caseSensitive: false,
 );
 

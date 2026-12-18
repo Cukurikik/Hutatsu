@@ -3436,6 +3436,104 @@ void main() {
     gate = _gate();
   });
 
+
+  test('re-review10: genre zh full-years and ko cannot-watch', () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      '18周岁以下禁止观看',
+      '未满18周岁',
+      '18周岁以上',
+      '19周岁以下禁止',
+      '未满19周岁禁止观看',
+      '18周岁以下不得观看',
+      '18週歲以下禁止觀看',
+      '未滿18週歲',
+      '미성년자는 관람할 수 없습니다',
+      '청소년은 시청할 수 없습니다',
+      '미성년자는 이용할 수 없습니다',
+      '19세이하 관람불가',
+      '18세 이하 관람불가',
+      '19세 이하 시청할 수 없습니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      '12周岁以下禁止观看',
+      '未满12周岁',
+      '12周岁以上',
+      '12週歲以下禁止',
+      '12세이하 관람불가',
+      '청소년은 관람할 수 있습니다',
+      '미성년자는 시청할 수 있습니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
+  test('re-review10: 40KB unclosed-bracket description does not freeze',
+      () async {
+    final payloads = <String, String>{
+      'a-bracket': 'a[' * 20000,
+      'a-bracket-prose': 'Episode: 1 ${'a[' * 20000} tail',
+      'data-token-unclosed': 'Episode: 1 ${'data[token' * 4000} tail',
+      'bracket-only': 'x ${'[' * 40000} y',
+      'long-word-eq': '${'a' * 40000} = tail',
+      'slash-eq': '${'a/' * 20000} = tail',
+    };
+    for (final e in payloads.entries) {
+      store.map.clear();
+      final sw = Stopwatch()..start();
+      await cache.write(
+        detail: _detail().copyWith(description: e.value),
+        category: 'sub',
+        selectedSeason: 1,
+      );
+      final snap = await read();
+      sw.stop();
+      expect(snap, isNotNull, reason: e.key);
+      expect(sw.elapsed, lessThan(const Duration(seconds: 5)),
+          reason: '${e.key} took ${sw.elapsedMilliseconds}ms');
+    }
+    // Innocent unclosed brackets stand whole, not truncated.
+    store.map.clear();
+    await cache.write(
+      detail: _detail().copyWith(description: 'a[' * 20000),
+      category: 'sub',
+      selectedSeason: 1,
+    );
+    expect((await read())!.detail.description!.length, 40000);
+    // A credential in front of the bracket junk still strips.
+    store.map.clear();
+    await cache.write(
+      detail: _detail().copyWith(
+        description: 'data[token]: sekret ${'a[' * 10000} tail',
+      ),
+      category: 'sub',
+      selectedSeason: 1,
+    );
+    expect(store.map.values.single.contains('sekret'), isFalse);
+    expect((await read())!.detail.description, contains('tail'));
+  });
+
   testWidgets('banner insets body instead of covering it; age ticks',
       (tester) async {
     await tester.pumpWidget(
