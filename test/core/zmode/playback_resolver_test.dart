@@ -407,10 +407,15 @@ void main() {
       return resolver(sources: src, matcher: matcher, preferred: preferred);
     }
 
-    SourceProbe probeFor(String sourceId, String episodeUrl) => SourceProbe(
+    SourceProbe probeFor(
+      String sourceId,
+      String episodeUrl, {
+      String category = 'sub',
+    }) => SourceProbe(
       sourceId: SourceId(sourceId),
       name: sourceId,
       episodeUrl: EpisodeUrl(episodeUrl),
+      category: category,
       match: SourceMatch(
         sourceId: SourceId(sourceId),
         showUrl: ShowUrl(
@@ -1082,11 +1087,18 @@ void main() {
       await r.useProbed(EpisodeUrl(_ep2), probeFor('src-b', 'https://b/2'));
       expect(src.revivedSpeculative, isEmpty,
           reason: 'another source warm must not be promoted');
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b',
+          reason: 'the pick must own the sub winner key playback reads');
+      // Play reads the pick at once — it must not wait on the
+      // other source's gated guess first.
+      final first = await r.resolveProgressive(EpisodeUrl(_ep2)).first;
+      expect(first.match.sourceId, 'src-b');
+      expect(first.streams.single.url, 'https://b/stream');
       src.speculativeGate!.complete(const [
         VideoSource(url: WebUrl('https://a/stream')),
       ]);
       expect(await warm, isNotEmpty);
-      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull,
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b',
           reason: 'the other source guess overwrote the pick');
       expect(scores.plays(EntityId('src-b')), 1);
       expect(scores.plays(EntityId('src-a')), 0);
@@ -1104,7 +1116,7 @@ void main() {
       await r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
       expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
       await r.useProbed(EpisodeUrl(_ep2), probeFor('src-b', 'https://b/2'));
-      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull,
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b',
           reason: 'landed guess survived the pick as category winner');
       expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
       expect(scores.plays(EntityId('src-b')), 1);
@@ -1137,6 +1149,7 @@ void main() {
     test('useProbed score bump is generation-guarded', () async {
       final src = sweepSrc(aHasEp2: true);
       final r = resolverFor(src);
+      await store.rememberLastPlayed(_show, SourceId('src-a'));
       final pending =
           r.useProbed(EpisodeUrl(_ep2), probeFor('src-b', 'https://b/2'));
       // Lands synchronously, before the rememberLastPlayed await
@@ -1145,8 +1158,138 @@ void main() {
       await pending;
       expect(scores.plays(EntityId('src-b')), 0,
           reason: 'stale useProbed credited the forgotten source');
+      expect(store.lastPlayed(_show), 'src-a',
+          reason: 'stale useProbed re-remembered the forgotten source');
       await r.useProbed(EpisodeUrl(_ep2), probeFor('src-b', 'https://b/2'));
       expect(scores.plays(EntityId('src-b')), 1);
+      expect(store.lastPlayed(_show), 'src-b');
+    });
+
+    // Re-review probe (MEDIUM): an explicit sub winner for src-a
+    // already owned the category key when the viewer hand-picked
+    // src-b in the sheet (which probes sub by default). useProbed
+    // wrote the bare url key playback never reads, so the explicit
+    // src-a winner kept playing over the pick. The pick must
+    // replace the explicit winner in ITS category only — the dub
+    // explicit winner is a different episode list and survives.
+    test('useProbed pick replaces explicit winner in its category only',
+        () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src, preferred: 'src-a');
+      await r.sources(EpisodeUrl(_ep2));
+      await r.sources(EpisodeUrl(_ep2), category: 'dub');
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2), category: 'dub'), 'src-a');
+
+      await r.useProbed(EpisodeUrl(_ep2), probeFor('src-b', 'https://b/2'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b',
+          reason: 'explicit sub winner kept playing over the pick');
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2), category: 'dub'), 'src-a',
+          reason: 'sub pick dropped the dub explicit winner');
+
+      src.log.clear();
+      final streams = await r.sources(EpisodeUrl(_ep2), fast: true);
+      expect(streams.single.url, 'https://b/stream');
+      expect(src.log, ['sources:https://b/2:src-b'],
+          reason: 'fast playback must read the pick, not re-sweep');
+      final dubStreams =
+          await r.sources(EpisodeUrl(_ep2), fast: true, category: 'dub');
+      expect(dubStreams.single.url, 'https://a/stream');
+    });
+
+    // The mirror image: a dub pick replaces the dub explicit
+    // winner and leaves the sub explicit winner playing.
+    test('useProbed dub pick replaces dub winner, sub survives', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src, preferred: 'src-a');
+      await r.sources(EpisodeUrl(_ep2));
+      await r.sources(EpisodeUrl(_ep2), category: 'dub');
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2), category: 'dub'), 'src-a');
+
+      await r.useProbed(
+        EpisodeUrl(_ep2),
+        probeFor('src-b', 'https://b/2', category: 'dub'),
+      );
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2), category: 'dub'), 'src-b',
+          reason: 'explicit dub winner kept playing over the pick');
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a',
+          reason: 'dub pick dropped the sub explicit winner');
+
+      src.log.clear();
+      final dubStreams =
+          await r.sources(EpisodeUrl(_ep2), fast: true, category: 'dub');
+      expect(dubStreams.single.url, 'https://b/stream');
+      expect(src.log, ['sources:https://b/2:src-b'],
+          reason: 'fast dub playback must read the pick, not re-sweep');
+      final subStreams = await r.sources(EpisodeUrl(_ep2), fast: true);
+      expect(subStreams.single.url, 'https://a/stream');
+    });
+
+    // The category rides the probe: probeEach asks the source for
+    // the probed cut and stamps it on the result, so the pick
+    // that follows writes that cut's winner key. The sheet's
+    // default pass is sub.
+    test('probeEach stamps its category on the pick', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src, preferred: 'src-a');
+      final subProbes = await r.probeEach(EpisodeUrl(_ep2)).toList();
+      final subHit = subProbes.lastWhere((p) => p.hasEpisode);
+      expect(subHit.category, 'sub');
+      expect(src.cats, contains('sub'));
+
+      src.cats.clear();
+      final dubProbes =
+          await r.probeEach(EpisodeUrl(_ep2), category: 'dub').toList();
+      final dubHit = dubProbes.lastWhere((p) => p.hasEpisode);
+      expect(dubHit.category, 'dub');
+      expect(src.cats, contains('dub'),
+          reason: 'dub probe asked the source for the sub cut');
+      await r.useProbed(EpisodeUrl(_ep2), dubHit);
+      expect(
+        r.resolvedSourceId(EpisodeUrl(_ep2), category: 'dub'),
+        dubHit.sourceId,
+      );
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull,
+          reason: 'dub pick leaked into the sub winner key');
+    });
+
+    // LOW probe: cancelling a warm twice (Detail dispose plus a
+    // gate flip, say) must stay idempotent, and re-scheduling the
+    // same guess afterwards must warm for real again — in flight
+    // (revive, no duplicate resolve) and landed (fresh warm).
+    test('double cancel then re-prefetch warms again', () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      final revived = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      expect(src.speculativeLog, hasLength(1),
+          reason: 're-prefetch duplicated the in-flight resolve');
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await warm, isNotEmpty);
+      expect(await revived, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+
+      // Landed variant: double cancel drops the guess once, and
+      // the next schedule starts a fresh warm that lands again.
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+      src.speculativeGate = null;
+      final streams =
+          await r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      expect(streams, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull,
+          reason: 're-warmed guess was not cancellable');
     });
 
     // Re-review probe: invalidateWinner dropped the winner but left

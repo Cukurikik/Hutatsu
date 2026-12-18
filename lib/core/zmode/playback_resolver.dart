@@ -489,6 +489,45 @@ class PlaybackResolver {
               warm.showGeneration) &&
       _episodeGenerationFor(warm.zmEpisodeUrl) == warm.episodeGeneration;
 
+  /// Remember [sourceId] as last-played for [show] only while
+  /// [generation] is still current — including across the store
+  /// await itself. The generation check before the write does not
+  /// cover an invalidation landing while the write is in flight:
+  /// the forgotten source would be remembered again after the
+  /// invalidation that was supposed to forget it. On a stale
+  /// landing the previous value is restored, but only when this
+  /// write is still the visible one and no newer winner for the
+  /// show names the same source — every remember path writes its
+  /// winner first, so a newer legitimate remember of this source
+  /// is always announced by such a winner and must not be undone.
+  /// Returns whether the generation stayed current (the caller
+  /// credits the source score only then).
+  Future<bool> _rememberLastPlayedIfCurrent(
+    ZCanonical show,
+    EpisodeUrl zmEpisodeUrl,
+    _WriteGeneration generation,
+    SourceId sourceId,
+  ) async {
+    if (!_generationCurrent(show, zmEpisodeUrl, generation)) return false;
+    final previous = _store.lastPlayed(show);
+    await _store.rememberLastPlayed(show, sourceId);
+    if (_generationCurrent(show, zmEpisodeUrl, generation)) return true;
+    final prefix = '${ZmodeIds.showUrl(show)}/ep/';
+    final newerWinnerSameSource = _winners.entries.any(
+      (e) => e.key.startsWith(prefix) && e.value.sourceId == sourceId,
+    );
+    if (previous != sourceId &&
+        _store.lastPlayed(show) == sourceId &&
+        !newerWinnerSameSource) {
+      if (previous == null) {
+        await _store.clearLastPlayed(show);
+      } else {
+        await _store.rememberLastPlayed(show, SourceId(previous));
+      }
+    }
+    return false;
+  }
+
   bool _recentlyOverBudget(EntityId id) {
     final at = _overBudget[id];
     if (at == null) return false;
@@ -618,8 +657,16 @@ class PlaybackResolver {
     // time, and the join promotes the guess to explicit. In incognito
     // the guess is cancelled, never joined. An empty warm (matched
     // source lacks the episode) falls through to the real sweep.
+    // A winner for ANOTHER source already owns this key (a hand
+    // pick through useProbed, or an explicit sweep): Play reads
+    // that winner below instead of waiting on the other guess.
     final warm = _speculativeWarms[flightKey];
-    if (warm?.future != null && _warmGenerationCurrent(warm!)) {
+    final winnerBeforeWarm = _winners[flightKey];
+    if (warm?.future != null &&
+        _warmGenerationCurrent(warm!) &&
+        (IncognitoMode.on ||
+            winnerBeforeWarm == null ||
+            winnerBeforeWarm.sourceId == warm.sourceId)) {
       if (IncognitoMode.on) {
         cancelPrefetchedMatched(zmEpisodeUrl, category: category);
       } else {
@@ -841,11 +888,14 @@ class PlaybackResolver {
             ),
             speculative: false,
           );
-          if (!attempt.match.pinned) {
-            await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
-            if (_generationCurrent(p.show, zmEpisodeUrl, showGen)) {
-              await _scores?.bump(EntityId(attempt.match.sourceId));
-            }
+          if (!attempt.match.pinned &&
+              await _rememberLastPlayedIfCurrent(
+                p.show,
+                zmEpisodeUrl,
+                showGen,
+                attempt.match.sourceId,
+              )) {
+            await _scores?.bump(EntityId(attempt.match.sourceId));
           }
         }
       }
@@ -1285,11 +1335,14 @@ class PlaybackResolver {
           // "source went quiet" recovery picker), and a single successful
           // Auto Resolve play silently promoting itself to play EVERY title of
           // the kind is exactly the bug this design fixes.
-          if (!attempt.match.pinned) {
-            await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
-            if (_generationCurrent(p.show, zmEpisodeUrl, showGen)) {
-              await _scores?.bump(EntityId(attempt.match.sourceId));
-            }
+          if (!attempt.match.pinned &&
+              await _rememberLastPlayedIfCurrent(
+                p.show,
+                zmEpisodeUrl,
+                showGen,
+                attempt.match.sourceId,
+              )) {
+            await _scores?.bump(EntityId(attempt.match.sourceId));
           }
         }
         ErrorReporting.debug(
@@ -1814,6 +1867,13 @@ class PlaybackResolver {
     EpisodeUrl zmEpisodeUrl, {
     Duration wallClock = const Duration(seconds: 20),
     Set<String> skip = const {},
+
+    /// The cut being probed. The episode sheet probes the default
+    /// sub cut; the category rides on every [SourceProbe] so a
+    /// pick through [useProbed] writes the winner key of the cut
+    /// that was actually probed, never a bare url key playback
+    /// (which reads `url|category`) cannot see.
+    String category = 'sub',
   }) {
     final out = StreamController<SourceProbe>();
     final clock = Stopwatch()..start();
@@ -1840,7 +1900,14 @@ class PlaybackResolver {
             _health.isSkippable(EntityId(sourceId)) ||
             _recentlyOverBudget(EntityId(sourceId))) {
           if (!out.isClosed) {
-            out.add(SourceProbe(sourceId: sourceId, name: name, skipped: true));
+            out.add(
+              SourceProbe(
+                sourceId: sourceId,
+                name: name,
+                skipped: true,
+                category: category,
+              ),
+            );
           }
           return false;
         }
@@ -1849,7 +1916,14 @@ class PlaybackResolver {
         // longer wanted.
         if (full()) return false;
         if (!out.isClosed) {
-          out.add(SourceProbe(sourceId: sourceId, name: name, checking: true));
+          out.add(
+            SourceProbe(
+              sourceId: sourceId,
+              name: name,
+              checking: true,
+              category: category,
+            ),
+          );
         }
         Episode? srcEp;
         SourceMatch? match;
@@ -1865,7 +1939,7 @@ class PlaybackResolver {
           // Challenged sources are recorded via CfSolveNeeded instead, so the
           // solve can still be offered when the viewer actually picks one.
           (match, srcEp) = await _passively(
-            () => _hasEpisode(p, sourceId, t),
+            () => _hasEpisode(p, sourceId, t, category: category),
           ).timeout(probeBudget);
           how = srcEp != null ? 'HAS' : 'no';
         } on TimeoutException {
@@ -1883,6 +1957,7 @@ class PlaybackResolver {
               name: name,
               episodeUrl: EpisodeUrl.fromNullable(srcEp?.url),
               match: match,
+              category: category,
             ),
           );
         }
@@ -2080,15 +2155,12 @@ class PlaybackResolver {
   ) async {
     final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p == null) return const [];
-    // An explicit pick for a DIFFERENT source already owns this
-    // episode (useProbed writes the bare key): the guess is
-    // obsolete and must neither warm nor write over the pick.
-    bool barePickIsOther() {
-      final bare = _winners[zmEpisodeUrl];
-      return bare != null && bare.sourceId != warm.sourceId;
-    }
-
-    if (barePickIsOther()) return const [];
+    // A winner for a DIFFERENT source already owns this category
+    // key — an explicit sweep, or a hand pick through useProbed,
+    // which writes the same `url|category` key playback reads:
+    // the guess is obsolete and must neither warm nor write over
+    // it. A winner in another category (the dub cut) is a
+    // different episode list and does not block this warm.
     final winnerAtStart = _winners[key];
     if (winnerAtStart != null) {
       if (winnerAtStart.sourceId != warm.sourceId) return const [];
@@ -2140,8 +2212,9 @@ class PlaybackResolver {
         !_warmGenerationCurrent(warm)) {
       return const [];
     }
-    if (_winners[key] != null || barePickIsOther()) {
-      // An explicit sweep (or another warm) landed a winner while
+    if (_winners[key] != null) {
+      // An explicit sweep, a hand pick, or another warm landed a
+      // winner for this category while
       // this guess was matching: the warm is redundant now, and
       // warming on would only risk overwriting that winner.
       return const [];
@@ -2161,7 +2234,7 @@ class PlaybackResolver {
       }
       return const [];
     }
-    if (_winners[key] != null || barePickIsOther()) {
+    if (_winners[key] != null) {
       // A winner appeared while the streams resolved. Never
       // overwrite it and never re-mark it speculative: provenance
       // stays with whoever wrote it, so cancelling this guess
@@ -2355,69 +2428,73 @@ class PlaybackResolver {
     final url = probe.episodeUrl;
     final m = probe.match;
     if (url == null || m == null) return;
-    _noSource.remove(zmEpisodeUrl);
+    // The pick owns the winner key of the category that was
+    // probed (the sheet probes sub by default) — the same
+    // `url|category` key sources/resolveProgressive/
+    // resolvedSourceId read. Writing the bare url instead left
+    // the pick invisible to playback, so an explicit winner for
+    // another source in this category kept playing over the
+    // viewer's hand pick. Replacing that winner here drops the
+    // other source for THIS category only: the other cut's
+    // winner (dub when the pick is sub, and vice versa) is a
+    // different episode list and survives untouched.
+    final key = _winKey(zmEpisodeUrl, probe.category);
+    _noSource.remove(key);
+    final previous = _winners[key];
     _writeWinner(
-      zmEpisodeUrl,
+      key,
       (episodeUrl: url, sourceId: m.sourceId, match: m),
       speculative: false,
     );
-    // A hand-picked source is explicit: no speculative cancel may
-    // drop this winner or a warm Play has now taken over. Category
-    // winners for the PICKED source are marked consumed too, not
-    // merely un-flagged, so a slower empty consumption of an
-    // identical one cannot hand its provenance back. A landed guess
-    // for another source is obsolete the moment the viewer picks:
-    // drop it with its stream entry instead of marking it consumed
-    // over the pick. An explicit winner for another source is not
-    // this pick's to drop.
-    for (final k in {..._winners.keys, ..._speculativeWinners}) {
-      if (k == zmEpisodeUrl || k.startsWith('$zmEpisodeUrl|')) {
-        final winner = _winners[k];
-        if (winner == null) continue;
-        if (winner.sourceId == m.sourceId) {
-          _markWinnerConsumed(k);
-        } else if (_speculativeWinners.contains(k)) {
-          _dropWinner(k);
-          _sources.cancelPrefetch(
-            winner.episodeUrl,
-            sourceId: winner.sourceId,
-          );
-        }
-      }
+    if (previous != null && previous.sourceId != m.sourceId) {
+      // A landed guess for another source is obsolete the moment
+      // the viewer picks: drop its speculative stream entry with
+      // the winner it wrote. An explicit winner's entry is not
+      // speculative, so the cancel leaves it cached — only the
+      // winner slot changed hands. A same-source guess needs no
+      // marking either: the write above replaced its write
+      // identity, so a slower empty consumption of the guessed
+      // write can no longer hand provenance back over the pick.
+      _sources.cancelPrefetch(
+        previous.episodeUrl,
+        sourceId: previous.sourceId,
+      );
     }
-    // Only a warm for the PICKED source, still on the current
-    // generation, is promoted. Promoting another source's guess
-    // made it explicit and cancel-proof, so it landed over the
-    // pick; promoting a stale warm resurrects the source an
-    // invalidation just dropped. The other guess stays speculative
-    // and cancellable, and its landing writes no winner over the
-    // pick (see _prefetchMatched).
-    for (final entry in _speculativeWarms.entries) {
-      if (entry.key == zmEpisodeUrl ||
-          entry.key.startsWith('$zmEpisodeUrl|')) {
-        final warm = entry.value;
-        if (warm.sourceId != m.sourceId ||
-            !_warmGenerationCurrent(warm)) {
-          continue;
-        }
-        warm.promoted = true;
-        warm.cancelled = false;
-        if (warm.episodeUrl != null) {
-          _sources.promotePrefetch(
-            warm.episodeUrl!,
-            sourceId: warm.sourceId,
-          );
-        }
+    // Only a warm for the PICKED source in the PICKED category,
+    // still on the current generation, is promoted. Promoting
+    // another source's guess made it explicit and cancel-proof,
+    // so it landed over the pick; promoting a stale warm
+    // resurrects the source an invalidation just dropped; and a
+    // warm in the other category is that cut's own guess, not
+    // this pick's to promote or drop. The other guess in this
+    // category stays speculative and cancellable, and its
+    // landing writes no winner over the pick (see
+    // _prefetchMatched).
+    final warm = _speculativeWarms[key];
+    if (warm != null &&
+        warm.sourceId == m.sourceId &&
+        _warmGenerationCurrent(warm)) {
+      warm.promoted = true;
+      warm.cancelled = false;
+      if (warm.episodeUrl != null) {
+        _sources.promotePrefetch(
+          warm.episodeUrl!,
+          sourceId: warm.sourceId,
+        );
       }
     }
     final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p != null && !m.pinned) {
       // Captured before the await: an invalidation landing while
       // last-played is remembered must not let this pick credit
-      // the source it just forgot.
+      // — or re-remember — the source it just forgot.
       final generation = _captureGeneration(p.show, zmEpisodeUrl);
-      await _store.rememberLastPlayed(p.show, m.sourceId);
-      if (_generationCurrent(p.show, zmEpisodeUrl, generation)) {
+      if (await _rememberLastPlayedIfCurrent(
+        p.show,
+        zmEpisodeUrl,
+        generation,
+        m.sourceId,
+      )) {
         await _scores?.bump(EntityId(m.sourceId));
       }
     }
@@ -2589,6 +2666,7 @@ class SourceProbe {
     this.skipped = false,
     this.episodeUrl,
     this.match,
+    this.category = 'sub',
   });
 
   final SourceId sourceId;
@@ -2608,6 +2686,12 @@ class SourceProbe {
 
   final EpisodeUrl? episodeUrl;
   final SourceMatch? match;
+
+  /// The cut this probe asked about (`sub` unless the caller
+  /// probed another). [PlaybackResolver.useProbed] writes the
+  /// pick's winner under this category's key, so the probed
+  /// episode url is never handed to the other cut's playback.
+  final String category;
 
   /// This source lists the episode. Not a promise that it will play — see
   /// [PlaybackResolver._hasEpisode] for why the check stops there.
