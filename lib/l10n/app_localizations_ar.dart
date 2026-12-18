@@ -8008,6 +8008,17 @@ class AppLocalizationsAr extends AppLocalizations {
       'السماح لأداة متابعة المشاهدة بإظهار العنوان والغلاف. تبقى ملفات Kids والعناوين الحساسة عامة دائمًا؛ والتصفح الخفي يمسحها.';
 
   @override
+  String get widgetAddTitle => 'إضافة عنصر متابعة المشاهدة';
+
+  @override
+  String get widgetAddBody =>
+      'اطلب من المشغّل تثبيت عنصر متابعة المشاهدة. بعض المشغّلات لا تدعم ذلك؛ ولا يمكن لملفات الأطفال أو وضع التصفح الخفي إضافته.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'لا يستطيع هذا المشغّل إضافة العنصر. اضغط مطولًا على الشاشة الرئيسية وأضفه من قائمة العناصر.';
+
+  @override
   String get shareExtensionTitle => 'المشاركة إلى Hutatsu';
 
   @override

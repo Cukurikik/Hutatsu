@@ -7997,6 +7997,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Autorise le widget de reprise à afficher le titre et la jaquette. Les profils enfants et les titres sensibles restent toujours génériques ; le mode incognito l\'efface.';
 
   @override
+  String get widgetAddTitle => 'Ajouter le widget Reprendre';
+
+  @override
+  String get widgetAddBody =>
+      'Demandez au lanceur d\'épingler le widget de reprise. Certains lanceurs ne le prennent pas en charge ; les profils Kids et le mode incognito ne peuvent pas l\'ajouter.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'Ce lanceur ne peut pas ajouter le widget. Appuyez longuement sur l\'écran d\'accueil et ajoutez-le depuis la liste des widgets.';
+
+  @override
   String get shareExtensionTitle => 'Partager vers Hutatsu';
 
   @override

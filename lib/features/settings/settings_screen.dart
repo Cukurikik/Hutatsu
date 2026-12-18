@@ -38,6 +38,7 @@ import '../../core/app_intents/spotlight_index.dart';
 import '../../core/platform/platform_info.dart';
 import '../../core/share/open_link_service.dart';
 import '../../core/widget/continue_widget_service.dart';
+import '../../core/widget/home_widget_pin_service.dart';
 import 'saved_links_screen.dart';
 import '../../core/live_activity/local_live_activity.dart';
 import '../../core/background/ios_background_tasks.dart';

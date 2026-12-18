@@ -7802,6 +7802,17 @@ class AppLocalizationsJa extends AppLocalizations {
       '続きを見るウィジェットにタイトルとカバーを表示します。キッズプロフィールとセンシティブなタイトルは常に汎用表示で、シークレットでは消去されます。';
 
   @override
+  String get widgetAddTitle => '続きのウィジェットを追加';
+
+  @override
+  String get widgetAddBody =>
+      'ランチャーに続き再生ウィジェットの固定をリクエストします。一部のランチャーは対応しておらず、Kidsプロフィールとシークレットモードでは追加できません。';
+
+  @override
+  String get widgetAddUnsupported =>
+      'このランチャーではウィジェットを追加できません。ホーム画面を長押しして、ウィジェット一覧から追加してください。';
+
+  @override
   String get shareExtensionTitle => 'Hutatsuへ共有';
 
   @override

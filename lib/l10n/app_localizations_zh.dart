@@ -7732,6 +7732,15 @@ class AppLocalizationsZh extends AppLocalizations {
       '允许继续观看小组件显示标题和封面。儿童资料和敏感标题始终为通用显示；无痕模式会清空它。';
 
   @override
+  String get widgetAddTitle => '添加继续观看小组件';
+
+  @override
+  String get widgetAddBody => '请启动器固定继续观看小组件。部分启动器不支持此功能；Kids 个人资料和无痕模式无法添加。';
+
+  @override
+  String get widgetAddUnsupported => '此启动器无法添加小组件。请长按主屏幕，并从小组件列表中添加。';
+
+  @override
   String get shareExtensionTitle => '分享到 Hutatsu';
 
   @override
@@ -15545,6 +15554,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get widgetShowTitlesBody =>
       '允許繼續觀看小工具顯示標題和封面。兒童設定檔和敏感標題始終為通用顯示；無痕模式會清空它。';
+
+  @override
+  String get widgetAddTitle => '新增繼續觀看小工具';
+
+  @override
+  String get widgetAddBody => '請啟動器固定繼續觀看小工具。部分啟動器不支援此功能；Kids 個人檔案和無痕模式無法新增。';
+
+  @override
+  String get widgetAddUnsupported => '此啟動器無法新增小工具。請長按主畫面，並從小工具清單中新增。';
 
   @override
   String get shareExtensionTitle => '分享到 Hutatsu';

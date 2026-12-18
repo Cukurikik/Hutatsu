@@ -258,6 +258,29 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Android only: ask the launcher to pin the Continue
+  /// widget (home_widget seam). The service re-gates live
+  /// (loaded identity, non-Kids, incognito off, phone), so a
+  /// gated/unsupported launcher is reported honestly instead
+  /// of pretending the widget was added.
+  Future<void> _onAddWidget() async {
+    final service = HomeWidgetPinService(
+      identityLoaded: () =>
+          sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().isLoadedForCurrentUser,
+      isKids: () =>
+          !sl.isRegistered<ViewerProfileStore>() ||
+          sl<ViewerProfileStore>().activeProfile.isKids,
+      incognito: () => IncognitoMode.on,
+      isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
+    );
+    final result = await service.requestPin();
+    if (!mounted || result == HomeWidgetPinResult.requested) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.widgetAddUnsupported)),
+    );
+  }
+
   Future<void> _onWidgetTitlesChanged(bool value) async {
     await sl<PlaybackPrefs>().setWidgetShowTitles(value);
     if (sl.isRegistered<ContinueWidgetService>()) {
@@ -794,6 +817,16 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   inactiveThumbColor: AppColors.textSecondary,
                   onChanged: _onWidgetTitlesChanged,
                 ),
+              ),
+              // Pin the Continue widget (Android launchers that
+              // support it; iOS has no pin API — owner App Group
+              // gate keeps the existing WidgetKit transport).
+              if (PlatformInfo.system().isAndroid)
+              SettingsTile(
+                icon: Icons.add_to_home_screen_outlined,
+                title: context.l10n.widgetAddTitle,
+                subtitle: context.l10n.widgetAddBody,
+                onTap: _onAddWidget,
               ),
               // Share Extension exists only on iPhone (ronde 75).
               if (localLiveActivityPlatformSupported)

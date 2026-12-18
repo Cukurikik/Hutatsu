@@ -7988,6 +7988,17 @@ class AppLocalizationsIt extends AppLocalizations {
       'Consenti al widget di ripresa di mostrare titolo e copertina. I profili bambini e i titoli sensibili restano sempre generici; l\'incognito lo svuota.';
 
   @override
+  String get widgetAddTitle => 'Aggiungi widget Continua';
+
+  @override
+  String get widgetAddBody =>
+      'Chiedi al launcher di fissare il widget continua a guardare. Alcuni launcher non lo supportano; i profili Kids e la modalità in incognito non possono aggiungerlo.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'Questo launcher non può aggiungere il widget. Tieni premuta la schermata Home e aggiungilo dall\'elenco dei widget.';
+
+  @override
   String get shareExtensionTitle => 'Condividi con Hutatsu';
 
   @override

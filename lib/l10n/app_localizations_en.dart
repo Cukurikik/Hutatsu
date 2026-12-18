@@ -7933,6 +7933,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow the continue-watching widget to show the title and cover. Kids profiles and sensitive titles always stay generic; incognito clears it.';
 
   @override
+  String get widgetAddTitle => 'Add Continue widget';
+
+  @override
+  String get widgetAddBody =>
+      'Ask the launcher to pin the continue-watching widget. Some launchers do not support this; Kids profiles and incognito cannot add it.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'This launcher cannot add the widget. Long-press the home screen and add it from the widget list instead.';
+
+  @override
   String get shareExtensionTitle => 'Share to Hutatsu';
 
   @override

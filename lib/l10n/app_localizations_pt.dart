@@ -8001,6 +8001,17 @@ class AppLocalizationsPt extends AppLocalizations {
       'Permite que o widget de continuar assistindo mostre o título e a capa. Perfis infantis e títulos sensíveis são sempre genéricos; o modo anônimo o limpa.';
 
   @override
+  String get widgetAddTitle => 'Adicionar widget Continuar';
+
+  @override
+  String get widgetAddBody =>
+      'Peça ao launcher para fixar o widget de continuar a ver. Alguns launchers não suportam isto; perfis Kids e o modo anónimo não podem adicioná-lo.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'Este launcher não pode adicionar o widget. Prima longamente o ecrã inicial e adicione-o a partir da lista de widgets.';
+
+  @override
   String get shareExtensionTitle => 'Compartilhar com o Hutatsu';
 
   @override

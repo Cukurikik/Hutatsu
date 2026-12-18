@@ -631,6 +631,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.widgetAddTitle,
+    keywords: 'widget home screen pin add launcher continue watching',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.shareExtensionTitle,
     keywords: 'share extension ios link text save search',
     iosOnly: true,

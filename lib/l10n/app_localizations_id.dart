@@ -7966,6 +7966,17 @@ class AppLocalizationsId extends AppLocalizations {
       'Izinkan widget lanjut menonton menampilkan judul dan sampul. Profil Kids dan judul sensitif selalu generik; incognito mengosongkannya.';
 
   @override
+  String get widgetAddTitle => 'Tambah widget Lanjut';
+
+  @override
+  String get widgetAddBody =>
+      'Minta launcher memasang widget lanjut menonton. Sebagian launcher tidak mendukungnya; profil Kids dan incognito tidak bisa menambahkannya.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'Launcher ini tidak bisa menambah widget. Tekan lama layar utama lalu tambahkan dari daftar widget.';
+
+  @override
   String get shareExtensionTitle => 'Bagikan ke Hutatsu';
 
   @override

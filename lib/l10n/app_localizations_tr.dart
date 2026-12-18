@@ -7959,6 +7959,17 @@ class AppLocalizationsTr extends AppLocalizations {
       'İzlemeye devam et widget\'ının başlığı ve kapağı göstermesine izin ver. Çocuk profilleri ve hassas başlıklar her zaman genel kalır; gizli mod onu temizler.';
 
   @override
+  String get widgetAddTitle => 'Devam Et widget\'ını ekle';
+
+  @override
+  String get widgetAddBody =>
+      'Başlatıcıdan izlemeye devam widget\'ını sabitlemesini isteyin. Bazı başlatıcılar bunu desteklemez; Kids profilleri ve gizli mod ekleyemez.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'Bu başlatıcı widget\'ı ekleyemiyor. Ana ekrana uzun basın ve widget listesinden ekleyin.';
+
+  @override
   String get shareExtensionTitle => 'Hutatsu\'ya paylaş';
 
   @override

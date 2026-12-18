@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23752
+version: 2.3.7+23753
 
 environment:
   sdk: ^3.11.5
@@ -203,6 +203,10 @@ dependencies:
   # Safe markdown seam (core/markdown): untrusted markdown rendered
   # only through the sanitising, fail-closed gate. Pure Dart.
   flutter_markdown_plus: 1.1.0
+  # Home-screen widget pin/status + Android mirror seam
+  # (core/widget); snapshot gate stays ContinueWidgetService.
+  # iOS App Group provisioning is an owner gate.
+  home_widget: 0.11.0
 dev_dependencies:
   video_player_platform_interface: ^6.9.0
   # Test-only: gives the EPUB tests a REAL XML parse, which catches what a

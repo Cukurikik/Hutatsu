@@ -7988,6 +7988,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'Permite que el widget de continuar viendo muestre el título y la portada. Los perfiles infantiles y los títulos sensibles siempre son genéricos; el incógnito lo borra.';
 
   @override
+  String get widgetAddTitle => 'Añadir widget Seguir viendo';
+
+  @override
+  String get widgetAddBody =>
+      'Pide al lanzador que fije el widget de seguir viendo. Algunos lanzadores no lo admiten; los perfiles Kids y el modo incógnito no pueden añadirlo.';
+
+  @override
+  String get widgetAddUnsupported =>
+      'Este lanzador no puede añadir el widget. Mantén pulsada la pantalla de inicio y añádelo desde la lista de widgets.';
+
+  @override
   String get shareExtensionTitle => 'Compartir con Hutatsu';
 
   @override
