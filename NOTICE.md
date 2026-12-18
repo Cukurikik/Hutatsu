@@ -196,3 +196,9 @@ anitomy_dart 1.0.1
   https://pub.dev/packages/anitomy_dart
   License: Mozilla Public License 2.0 (MPL-2.0). Used unmodified as a
   library dependency; its source is available at the URL above.
+
+Accessibility checking (development only)
+
+accessibility_tools 2.8.0
+  https://pub.dev/packages/accessibility_tools
+  License: MIT. Development/test dependency only; not shipped in the app.
