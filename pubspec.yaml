@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23763
+version: 2.3.7+23764
 
 environment:
   sdk: ^3.11.5
@@ -251,6 +251,13 @@ dependencies:
   # stay ours. Pinned exact; resolves on Flutter 3.44.7/Dart 3.12.2
   # (package floor is Flutter >=3.19 / Dart >=3.3).
   dpad: 3.3.0
+  # Markdown rendering (BSD-3-Clause, pure Dart, no native code, so the
+  # universal 4-ABI APK is untouched). Adopted only through
+  # HutatsuMarkdown, which sanitises untrusted source first (raw HTML
+  # stripped, images never fetched, only https links tappable).
+  # Pinned exact; resolves on Flutter 3.44.7/Dart 3.12.2 (package floor
+  # is Flutter >=3.35.0 / Dart ^3.9.0).
+  flutter_markdown_plus: 1.1.0
 dev_dependencies:
   # Test-only (pub.dev ronde 1, pin exact terbukti resolve Dart 3.12.2):
   # mocktail = mock tanpa codegen, bloc_test = harness Bloc/Cubit.
