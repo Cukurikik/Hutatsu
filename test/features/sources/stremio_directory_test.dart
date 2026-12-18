@@ -525,12 +525,12 @@ void main() {
       expect(adapter.requests, hasLength(2));
     });
 
-    test('429 is unknown with host cooldown, never broken', () async {
+    test('429 is rate-limited with host cooldown, never broken', () async {
       final adapter = _FakeAdapter((url) => (status: 429, body: ''));
       final checker = _checker(adapter);
       final repo = _fixture.entries.first.toSuggestedRepo();
       final result = await checker.checkDirectoryEntry(repo);
-      expect(result.health, SuggestedRepoHealth.unknown);
+      expect(result.health, SuggestedRepoHealth.rateLimited);
       expect(result.hints, isNull);
       // Another entry on the same host is not fetched during
       // cooldown; a different host still is.
@@ -543,7 +543,7 @@ void main() {
       );
       expect(
         (await checker.checkDirectoryEntry(sameHost)).health,
-        SuggestedRepoHealth.unknown,
+        SuggestedRepoHealth.rateLimited,
       );
       expect(adapter.requests, hasLength(1));
       final other = _fixture.entries[1].toSuggestedRepo();

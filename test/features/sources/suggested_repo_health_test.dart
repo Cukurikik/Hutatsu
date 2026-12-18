@@ -184,12 +184,15 @@ void main() {
       }
     });
 
-    test('404 and 403 are broken, 502 and 429 are unknown', () async {
+    test('404 broken, 403 blocked, 502 unknown, 429 rate-limited',
+        () async {
       for (final (status, expected) in [
         (404, SuggestedRepoHealth.broken),
-        (403, SuggestedRepoHealth.broken),
+        (401, SuggestedRepoHealth.blocked),
+        (403, SuggestedRepoHealth.blocked),
+        (451, SuggestedRepoHealth.blocked),
         (502, SuggestedRepoHealth.unknown),
-        (429, SuggestedRepoHealth.unknown),
+        (429, SuggestedRepoHealth.rateLimited),
       ]) {
         final adapter = _FakeIndexAdapter(
           (_) => (status: status, body: 'nope'),
@@ -442,14 +445,15 @@ void main() {
       expect(adapter.requests, hasLength(3));
     });
 
-    test('429 on the first form stops the host and stays unknown', () async {
+    test('429 on the first form stops the host, rate-limited', () async {
       final adapter = _FakeIndexAdapter((_) => (status: 429, body: 'slow'));
       expect(await _checker(adapter).check(base()),
-          SuggestedRepoHealth.unknown);
+          SuggestedRepoHealth.rateLimited);
       // Host cooldown: index.json and index.pb are never fetched.
       expect(adapter.requests, hasLength(1));
     });
   });
+
 
   group('cache, TTL, politeness', () {
     test('fresh result is served with zero fetches until the 24h TTL',
@@ -511,12 +515,12 @@ void main() {
         'https://limited.example/b.json',
         name: 'Second',
       );
-      expect(await checker.check(first), SuggestedRepoHealth.unknown);
-      expect(await checker.check(second), SuggestedRepoHealth.unknown);
+      expect(await checker.check(first), SuggestedRepoHealth.rateLimited);
+      expect(await checker.check(second), SuggestedRepoHealth.rateLimited);
       expect(adapter.requests, hasLength(1),
           reason: 'second entry never fetched during cooldown');
       clock.advance(const Duration(hours: 1, minutes: 1));
-      expect(await checker.check(second), SuggestedRepoHealth.unknown);
+      expect(await checker.check(second), SuggestedRepoHealth.rateLimited);
       expect(adapter.requests, hasLength(2),
           reason: 'host retried after cooldown');
     });
@@ -652,6 +656,49 @@ void main() {
         // Broken is badged, never removed or blocked: Add still works.
         await tester.tap(find.text('Broken Repo'));
         expect(tapped?.name, 'Broken Repo');
+      },
+    );
+
+    testWidgets(
+      '429 and blacklist badge distinctly; blacklist needs no fetch',
+      (tester) async {
+        final adapter = _FakeIndexAdapter(
+          (_) => (status: 429, body: 'slow'),
+        );
+        await tester.pumpWidget(
+          wrap(
+            SuggestedRepoSection(
+              repos: [
+                _repo(
+                  SuggestedRepoFormat.mangayomi,
+                  'https://limited2.example/index.json',
+                  name: 'Limited Repo',
+                ),
+                _repo(
+                  SuggestedRepoFormat.mangayomi,
+                  'https://animeindo.cloud/index.json',
+                  name: 'Blacklist Repo',
+                ),
+              ],
+              onAdd: (_) {},
+              healthChecker: _checker(adapter),
+            ),
+          ),
+        );
+        // Blacklist is a standing fact: badged on open, zero fetches.
+        expect(find.text('Blocked'), findsOneWidget);
+        expect(find.text('Rate limited (429)'), findsNothing);
+        expect(adapter.requests, isEmpty);
+
+        await tester.tap(find.text('Check availability'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Rate limited (429)'), findsOneWidget);
+        expect(find.text('Blocked'), findsOneWidget);
+        expect(find.text('Unavailable'), findsNothing,
+            reason: '429/blacklist are never rendered as dead');
+        expect(adapter.requests, hasLength(1),
+            reason: 'only the non-blacklist repo was fetched');
       },
     );
 

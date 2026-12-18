@@ -3075,6 +3075,8 @@
 	"suggestedRepoAvailable": "Disponível",
 	"suggestedRepoUnavailable": "Indisponível",
 	"suggestedRepoAvailabilityUnknown": "Disponibilidade desconhecida",
+	"suggestedRepoRateLimited": "Limite de taxa (429)",
+	"suggestedRepoBlocked": "Bloqueado",
 	"nuvioPlugins": "Plugins Nuvio",
 	"nuvioAddRepository": "Adicionar repositório",
 	"nuvioRepositoryUrl": "URL do manifesto do repositório",

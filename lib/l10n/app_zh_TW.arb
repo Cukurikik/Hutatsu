@@ -2923,6 +2923,8 @@
 	"suggestedRepoAvailable": "可用",
 	"suggestedRepoUnavailable": "不可用",
 	"suggestedRepoAvailabilityUnknown": "可用性未知",
+	"suggestedRepoRateLimited": "已限流 (429)",
+	"suggestedRepoBlocked": "已封鎖",
 	"nuvioPlugins": "Nuvio 外掛",
 	"nuvioAddRepository": "新增儲存庫",
 	"nuvioRepositoryUrl": "儲存庫清單 URL",

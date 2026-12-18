@@ -444,6 +444,10 @@ class _StremioDirectoryScreenState extends State<StremioDirectoryScreen> {
         l10n.suggestedRepoAvailable
       else if (_health[entry.key] == SuggestedRepoHealth.broken)
         l10n.suggestedRepoUnavailable
+      else if (_health[entry.key] == SuggestedRepoHealth.rateLimited)
+        l10n.suggestedRepoRateLimited
+      else if (_health[entry.key] == SuggestedRepoHealth.blocked)
+        l10n.suggestedRepoBlocked
       else if (_health[entry.key] == SuggestedRepoHealth.unknown)
         l10n.suggestedRepoAvailabilityUnknown,
     ];

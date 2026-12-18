@@ -6471,6 +6471,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => 'التوفر غير معروف';
 
   @override
+  String get suggestedRepoRateLimited => 'مقيد المعدل (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'محظور';
+
+  @override
   String get nuvioPlugins => 'إضافات Nuvio';
 
   @override

@@ -2923,6 +2923,8 @@
 	"suggestedRepoAvailable": "Disponible",
 	"suggestedRepoUnavailable": "Indisponible",
 	"suggestedRepoAvailabilityUnknown": "Disponibilité inconnue",
+	"suggestedRepoRateLimited": "Limite de débit (429)",
+	"suggestedRepoBlocked": "Bloqué",
 	"nuvioPlugins": "Plugins Nuvio",
 	"nuvioAddRepository": "Ajouter un dépôt",
 	"nuvioRepositoryUrl": "URL du manifeste du dépôt",

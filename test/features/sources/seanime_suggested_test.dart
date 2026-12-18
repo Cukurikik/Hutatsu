@@ -180,7 +180,7 @@ void main() {
           ]),
           status: 429,
         ),
-        SuggestedRepoHealth.unknown,
+        SuggestedRepoHealth.rateLimited,
       );
     });
   });

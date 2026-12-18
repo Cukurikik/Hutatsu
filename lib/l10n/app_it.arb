@@ -2923,6 +2923,8 @@
 	"suggestedRepoAvailable": "Disponibile",
 	"suggestedRepoUnavailable": "Non disponibile",
 	"suggestedRepoAvailabilityUnknown": "Disponibilità sconosciuta",
+	"suggestedRepoRateLimited": "Limite di velocità (429)",
+	"suggestedRepoBlocked": "Bloccato",
 	"nuvioPlugins": "Plugin Nuvio",
 	"nuvioAddRepository": "Aggiungi repository",
 	"nuvioRepositoryUrl": "URL del manifest del repository",

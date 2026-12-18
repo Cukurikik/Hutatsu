@@ -2923,6 +2923,8 @@
 	"suggestedRepoAvailable": "Verfügbar",
 	"suggestedRepoUnavailable": "Nicht verfügbar",
 	"suggestedRepoAvailabilityUnknown": "Verfügbarkeit unbekannt",
+	"suggestedRepoRateLimited": "Ratenbegrenzt (429)",
+	"suggestedRepoBlocked": "Blockiert",
 	"nuvioPlugins": "Nuvio-Plugins",
 	"nuvioAddRepository": "Repository hinzufügen",
 	"nuvioRepositoryUrl": "Manifest-URL des Repositorys",

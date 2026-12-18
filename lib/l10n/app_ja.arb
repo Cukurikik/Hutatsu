@@ -2923,6 +2923,8 @@
 	"suggestedRepoAvailable": "利用可能",
 	"suggestedRepoUnavailable": "利用不可",
 	"suggestedRepoAvailabilityUnknown": "利用可否不明",
+	"suggestedRepoRateLimited": "レート制限中 (429)",
+	"suggestedRepoBlocked": "ブロック済み",
 	"nuvioPlugins": "Nuvio プラグイン",
 	"nuvioAddRepository": "リポジトリを追加",
 	"nuvioRepositoryUrl": "リポジトリマニフェストの URL",

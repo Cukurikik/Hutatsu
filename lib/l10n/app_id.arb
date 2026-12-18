@@ -3157,6 +3157,8 @@
 	"suggestedRepoAvailable": "Tersedia",
 	"suggestedRepoUnavailable": "Tidak tersedia",
 	"suggestedRepoAvailabilityUnknown": "Ketersediaan tidak diketahui",
+	"suggestedRepoRateLimited": "Dibatasi (429)",
+	"suggestedRepoBlocked": "Diblokir",
 	"nuvioPlugins": "Plugin Nuvio",
 	"nuvioAddRepository": "Tambah repositori",
 	"nuvioRepositoryUrl": "URL manifest repositori",

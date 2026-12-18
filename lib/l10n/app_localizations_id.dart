@@ -6412,6 +6412,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => 'Ketersediaan tidak diketahui';
 
   @override
+  String get suggestedRepoRateLimited => 'Dibatasi (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Diblokir';
+
+  @override
   String get nuvioPlugins => 'Plugin Nuvio';
 
   @override

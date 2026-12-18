@@ -6248,6 +6248,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => '可用性未知';
 
   @override
+  String get suggestedRepoRateLimited => '已限流 (429)';
+
+  @override
+  String get suggestedRepoBlocked => '已屏蔽';
+
+  @override
   String get nuvioPlugins => 'Nuvio 插件';
 
   @override
@@ -12610,6 +12616,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get suggestedRepoAvailabilityUnknown => '可用性未知';
+
+  @override
+  String get suggestedRepoRateLimited => '已限流 (429)';
+
+  @override
+  String get suggestedRepoBlocked => '已封鎖';
 
   @override
   String get nuvioPlugins => 'Nuvio 外掛';

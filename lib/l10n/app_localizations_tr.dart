@@ -6406,6 +6406,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => 'Kullanılabilirlik bilinmiyor';
 
   @override
+  String get suggestedRepoRateLimited => 'Hız sınırlı (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Engellendi';
+
+  @override
   String get nuvioPlugins => 'Nuvio Eklentileri';
 
   @override

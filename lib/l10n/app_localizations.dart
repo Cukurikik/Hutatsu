@@ -11134,6 +11134,18 @@ abstract class AppLocalizations {
   /// **'Availability unknown'**
   String get suggestedRepoAvailabilityUnknown;
 
+  /// No description provided for @suggestedRepoRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate limited (429)'**
+  String get suggestedRepoRateLimited;
+
+  /// No description provided for @suggestedRepoBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get suggestedRepoBlocked;
+
   /// No description provided for @nuvioPlugins.
   ///
   /// In en, this message translates to:

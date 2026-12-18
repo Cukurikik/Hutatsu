@@ -6426,6 +6426,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => 'Disponibilità sconosciuta';
 
   @override
+  String get suggestedRepoRateLimited => 'Limite di velocità (429)';
+
+  @override
+  String get suggestedRepoBlocked => 'Bloccato';
+
+  @override
   String get nuvioPlugins => 'Plugin Nuvio';
 
   @override

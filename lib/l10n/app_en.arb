@@ -3547,6 +3547,8 @@
 	"suggestedRepoAvailable": "Available",
 	"suggestedRepoUnavailable": "Unavailable",
 	"suggestedRepoAvailabilityUnknown": "Availability unknown",
+	"suggestedRepoRateLimited": "Rate limited (429)",
+	"suggestedRepoBlocked": "Blocked",
 	"nuvioPlugins": "Nuvio Plugins",
 	"nuvioAddRepository": "Add repository",
 	"nuvioRepositoryUrl": "Repository manifest URL",

@@ -3075,6 +3075,8 @@
 	"suggestedRepoAvailable": "متاح",
 	"suggestedRepoUnavailable": "غير متاح",
 	"suggestedRepoAvailabilityUnknown": "التوفر غير معروف",
+	"suggestedRepoRateLimited": "مقيد المعدل (429)",
+	"suggestedRepoBlocked": "محظور",
 	"nuvioPlugins": "إضافات Nuvio",
 	"nuvioAddRepository": "إضافة مستودع",
 	"nuvioRepositoryUrl": "رابط بيان المستودع",

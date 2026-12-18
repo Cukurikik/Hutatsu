@@ -180,7 +180,7 @@ void main() {
 
     test('rate limit is unknown, not broken', () async {
       final result = await verdict(_index([_script(1)]), status: 429);
-      expect(result.health, SuggestedRepoHealth.unknown);
+      expect(result.health, SuggestedRepoHealth.rateLimited);
     });
   });
 

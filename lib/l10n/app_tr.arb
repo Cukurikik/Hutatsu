@@ -3074,6 +3074,8 @@
 	"suggestedRepoAvailable": "Kullanılabilir",
 	"suggestedRepoUnavailable": "Kullanılamaz",
 	"suggestedRepoAvailabilityUnknown": "Kullanılabilirlik bilinmiyor",
+	"suggestedRepoRateLimited": "Hız sınırlı (429)",
+	"suggestedRepoBlocked": "Engellendi",
 	"nuvioPlugins": "Nuvio Eklentileri",
 	"nuvioAddRepository": "Depo ekle",
 	"nuvioRepositoryUrl": "Depo manifest URL'si",

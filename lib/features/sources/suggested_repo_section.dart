@@ -348,8 +348,9 @@ class _SuggestedRepoTile extends StatelessWidget {
       );
   }
 
-  /// The three-state availability badge. Unknown gets its own
-  /// neutral wording — it is never rendered as unavailable.
+  /// The availability badge: hidup / mati / 429 / blacklist /
+  /// unknown each get their own wording — unknown and rate-limited
+  /// are never rendered as unavailable.
   Widget? _healthBadge(BuildContext context) {
     final l10n = context.l10n;
     return switch (health) {
@@ -359,6 +360,14 @@ class _SuggestedRepoTile extends StatelessWidget {
       ),
       SuggestedRepoHealth.broken => _badge(
         l10n.suggestedRepoUnavailable,
+        color: AppColors.warning,
+      ),
+      SuggestedRepoHealth.rateLimited => _badge(
+        l10n.suggestedRepoRateLimited,
+        color: AppColors.textTertiary,
+      ),
+      SuggestedRepoHealth.blocked => _badge(
+        l10n.suggestedRepoBlocked,
         color: AppColors.warning,
       ),
       SuggestedRepoHealth.unknown => _badge(
@@ -450,6 +459,9 @@ class _SuggestedRepoTile extends StatelessWidget {
           context.l10n.suggestedRepoAvailable,
         SuggestedRepoHealth.broken =>
           context.l10n.suggestedRepoUnavailable,
+        SuggestedRepoHealth.rateLimited =>
+          context.l10n.suggestedRepoRateLimited,
+        SuggestedRepoHealth.blocked => context.l10n.suggestedRepoBlocked,
         SuggestedRepoHealth.unknown =>
           context.l10n.suggestedRepoAvailabilityUnknown,
         null => null,
