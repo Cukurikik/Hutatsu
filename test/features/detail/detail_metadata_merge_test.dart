@@ -594,6 +594,196 @@ void main() {
     });
   });
 
+  group('review regressions fixer-2', () {
+    test('adult from a dropped duplicate survives badges PG', () {
+      final m = DetailMetadataMerge.merge([
+        catalogue(genres: ['Action']),
+        extension(
+          label: 'https://evil.example/x',
+          synopsis: 'Weak synopsis.',
+          cast: ['Ada'],
+          hasCover: true,
+        ),
+        extension(label: 'passw0rd-leak', isAdult: true),
+      ]);
+      expect(m.classification, DetailMetaClassification.adult);
+      // The retained contributions no longer carry the dropped
+      // adult marking; a safe badges rating must not loosen it.
+      final withBadges = m.withContribution(
+        DetailMetaContribution.fromBadges(
+          ageRating: 'PG',
+          imdbRating: '8.0',
+        ),
+      );
+      expect(withBadges.classification, DetailMetaClassification.adult);
+      final p = withBadges.project(kidsViewer);
+      expect(p.classification, DetailMetaClassification.adult);
+      expect(p.synopsis, isNull);
+      expect(p.cast, isEmpty);
+      expect(p.hasCover, isFalse);
+      // Even a projected (evidence-stripped) merge stays adult when
+      // badges arrive afterwards.
+      final projected = m
+          .project(kidsViewer)
+          .withContribution(
+            DetailMetaContribution.fromBadges(ageRating: 'PG'),
+          );
+      expect(projected.classification, DetailMetaClassification.adult);
+      expect(projected.synopsis, isNull);
+    });
+
+    test('adult past the contribution cap survives badges PG', () {
+      final m = DetailMetadataMerge.merge([
+        catalogue(genres: ['Action']),
+        for (var i = 0; i < 7; i++)
+          extension(label: 'Src$i', synopsis: 'Weak synopsis $i.'),
+        // Position 9: past maxContributions, so the retained
+        // contributions carry no trace of its adult marking.
+        extension(label: 'Late', isAdult: true),
+      ]);
+      expect(m.classification, DetailMetaClassification.adult);
+      final withBadges = m.withContribution(
+        DetailMetaContribution.fromBadges(
+          ageRating: 'PG',
+          imdbRating: '8.0',
+        ),
+      );
+      expect(withBadges.classification, DetailMetaClassification.adult);
+      expect(withBadges.project(kidsViewer).synopsis, isNull);
+    });
+
+    test('adult genre past the genre cap survives badges PG', () {
+      final m = DetailMetadataMerge.merge([
+        catalogue(genres: ['Action']),
+        extension(
+          synopsis: 'Weak synopsis.',
+          cast: ['Ada'],
+          hasCover: true,
+          // Hentai at position 61: past the genre cap, so the
+          // retained contribution's genre list has lost it.
+          genres: [for (var i = 0; i < 60; i++) 'Genre$i', 'Hentai'],
+        ),
+      ]);
+      expect(m.classification, DetailMetaClassification.adult);
+      expect(m.genres, isNot(contains('Hentai')));
+      final withBadges = m.withContribution(
+        DetailMetaContribution.fromBadges(
+          ageRating: 'PG',
+          imdbRating: '8.0',
+        ),
+      );
+      expect(withBadges.classification, DetailMetaClassification.adult);
+      final p = withBadges.project(kidsViewer);
+      expect(p.synopsis, isNull);
+      expect(p.cast, isEmpty);
+      expect(p.hasCover, isFalse);
+    });
+
+    test('withContribution settles knownSafe/unknown honestly', () {
+      DetailMetadataMerge knownSafe() => DetailMetadataMerge.merge([
+        catalogue(genres: ['Action']),
+        extension(synopsis: 'Weak synopsis.'),
+      ]);
+      DetailMetadataMerge unknown() => DetailMetadataMerge.merge([
+        extension(synopsis: 'Weak synopsis.'),
+      ]);
+      DetailMetaContribution badges(String rating) =>
+          DetailMetaContribution.fromBadges(ageRating: rating);
+
+      // knownSafe: PG/NR keep it safe (no false tightening, no
+      // loosening to unknown), TV-MA legitimately tightens.
+      expect(
+        knownSafe().withContribution(badges('PG')).classification,
+        DetailMetaClassification.knownSafe,
+      );
+      final nrSafe = knownSafe().withContribution(badges('NR'));
+      expect(nrSafe.classification, DetailMetaClassification.knownSafe);
+      expect(nrSafe.project(kidsViewer).synopsis, 'Weak synopsis.');
+      expect(
+        knownSafe().withContribution(badges('TV-MA')).classification,
+        DetailMetaClassification.adult,
+      );
+
+      // unknown: PG settles safe, NR stays unknown, TV-MA adult.
+      expect(
+        unknown().withContribution(badges('PG')).classification,
+        DetailMetaClassification.knownSafe,
+      );
+      expect(
+        unknown().withContribution(badges('NR')).classification,
+        DetailMetaClassification.unknown,
+      );
+      final adult = unknown().withContribution(badges('TV-MA'));
+      expect(adult.classification, DetailMetaClassification.adult);
+      expect(adult.project(kidsViewer).synopsis, isNull);
+    });
+
+    test('mixed non-Latin+Latin/digit cast names stay distinct', () {
+      final m = DetailMetadataMerge.merge([
+        catalogue(
+          cast: [
+            '田中A',
+            '佐藤A',
+            'محمد 1',
+            'أحمد 1',
+            'アニメ2024',
+            'ドラマ2024',
+          ],
+        ),
+        // Case/spacing duplicates of mixed names still dedupe.
+        extension(cast: ['田中a', 'محمد  1']),
+      ]);
+      expect(m.cast, [
+        '田中A',
+        '佐藤A',
+        'محمد 1',
+        'أحمد 1',
+        'アニメ2024',
+        'ドラマ2024',
+      ]);
+      // The duplicates overlap, so no disjoint-cast conflict.
+      expect(
+        m.conflicts.map((c) => c.field),
+        isNot(contains(DetailMetaField.cast)),
+      );
+    });
+
+    test('mixed genre pair conflicts, categories never collide', () {
+      final m = DetailMetadataMerge.merge([
+        catalogue(genres: ['Action アクション']),
+        extension(genres: ['Action ドラマ']),
+      ]);
+      expect(m.genres, ['Action アクション', 'Action ドラマ']);
+      expect(
+        m.conflicts.map((c) => c.field),
+        contains(DetailMetaField.genres),
+      );
+
+      // Pure Latin, mixed and pure non-Latin spellings of the same
+      // words are three different keys; none dedupes another away.
+      final categories = DetailMetadataMerge.merge([
+        catalogue(
+          genres: ['Action', 'Action アクション', 'アクション'],
+          cast: ['田中', '田中A'],
+        ),
+      ]);
+      expect(categories.genres, [
+        'Action',
+        'Action アクション',
+        'アクション',
+      ]);
+      expect(categories.cast, ['田中', '田中A']);
+    });
+
+    test('Latin fold and pure non-Latin dedupe are unchanged', () {
+      final m = DetailMetadataMerge.merge([
+        catalogue(cast: ['Jose\u0301', 'Action', 'محمد', 'أحمد']),
+        extension(cast: ['JOSE', 'ACTION', 'Ａｃｔｉｏｎ', 'محمد']),
+      ]);
+      expect(m.cast, ['Jose\u0301', 'Action', 'محمد', 'أحمد']);
+    });
+  });
+
   group('provenance widget + gated synopsis', () {
     MediaItem item({bool isAdult = false}) => MediaItem(
       id: const EntityId('1'),

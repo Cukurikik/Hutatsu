@@ -578,13 +578,29 @@ class DetailMetadataMerge extends Equatable {
   /// priority (badges arriving after the detail painted). Replacing
   /// an existing contribution of the same kind+label keeps the
   /// result deterministic when badges refresh.
+  ///
+  /// An adult classification is sticky here exactly as in
+  /// [project]: the retained contributions are normalized, so adult
+  /// evidence the original merge dropped — a duplicate-label or
+  /// past-cap contribution, an adult genre past the genre cap — is
+  /// no longer in them, and re-merging without the override would
+  /// let a later safe badges rating loosen adult to knownSafe and
+  /// reopen the restricted gate. knownSafe/unknown are NOT
+  /// overridden: new evidence may still tighten knownSafe to adult
+  /// or settle unknown either way.
   DetailMetadataMerge withContribution(DetailMetaContribution extra) {
     final n = _normalize(extra);
-    return DetailMetadataMerge.merge([
-      for (final c in contributions)
-        if (!(c.kind == n.kind && c.label == n.label)) c,
-      extra,
-    ]);
+    return DetailMetadataMerge.merge(
+      [
+        for (final c in contributions)
+          if (!(c.kind == n.kind && c.label == n.label)) c,
+        extra,
+      ],
+      classificationOverride:
+          classification == DetailMetaClassification.adult
+              ? DetailMetaClassification.adult
+              : null,
+    );
   }
 
   /// The merge as [gate]'s viewer may see it. [titleAdult] lets the
@@ -796,22 +812,71 @@ List<String> _union(
 
 /// Dedupe/conflict key for a cast or genre name. Latin text folds
 /// the title way (case, spacing and punctuation stripped, fullwidth
-/// Latin folded first). A name with no Latin letters or digits at
-/// all — CJK, Arabic, Cyrillic cast and genres are ordinary Detail
-/// data — would fold to the empty string and every such name would
-/// dedupe against every other, silently dropping all but the
-/// first. Those fall back to the whole normalized string (trimmed,
-/// lowercased, whitespace collapsed), so distinct non-Latin names
-/// stay distinct while exact/case duplicates still dedupe. The
-/// fallback can never collide with a folded Latin key: it contains
-/// no `[a-z0-9]` for the fold to have kept.
+/// Latin folded first, Latin diacritics dropped as before). A name
+/// with no Latin letters or digits at all — CJK, Arabic, Cyrillic
+/// cast and genres are ordinary Detail data — would fold to the
+/// empty string and every such name would dedupe against every
+/// other, silently dropping all but the first. Those fall back to
+/// the whole normalized string (trimmed, lowercased, whitespace
+/// collapsed), so distinct non-Latin names stay distinct while
+/// exact/case duplicates still dedupe.
+///
+/// A MIXED name (Latin/digits plus a non-Latin script: 田中A,
+/// محمد 1, アニメ2024, Action アクション) must not fold to just
+/// its Latin/digit part either — 田中A and 佐藤A would both key as
+/// `a` and collapse into one. Mixed keys keep both parts in
+/// original order (Latin/digit runes folded, non-Latin
+/// letters/marks/numbers kept lowercased, spacing and punctuation
+/// dropped), prefixed with a NUL sentinel no other key can carry:
+/// a pure Latin key is `[a-z0-9]+`, a pure non-Latin fallback
+/// contains no `[a-z0-9]` at all, and sanitized labels/synopses
+/// contain no NUL. The three categories can therefore never
+/// collide with each other, and within mixed names only the
+/// differences the Latin fold already ignores (case, spacing,
+/// punctuation, Latin diacritics) dedupe.
 String _foldKey(String s) {
-  final folded = foldFullwidthLatin(
-    s,
-  ).toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
-  if (folded.isNotEmpty) return folded;
-  return s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  final lowered = foldFullwidthLatin(s).toLowerCase();
+  final key = StringBuffer();
+  var hasLatinOrDigit = false;
+  var hasNonLatin = false;
+  for (final r in lowered.runes) {
+    if ((r >= 0x61 && r <= 0x7a) || (r >= 0x30 && r <= 0x39)) {
+      hasLatinOrDigit = true;
+      key.writeCharCode(r);
+    } else if (_isNonLatinKeyRune(r)) {
+      hasNonLatin = true;
+      key.writeCharCode(r);
+    }
+  }
+  if (!hasLatinOrDigit) {
+    return s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  }
+  return hasNonLatin ? '\u0000$key' : key.toString();
 }
+
+/// Whether [r] is a non-Latin letter/mark/number worth keeping in
+/// a mixed [_foldKey]: Greek, Cyrillic, Hebrew, Arabic, Indic,
+/// CJK, kana, hangul and friends, including their combining marks
+/// (an Arabic or Indic name stripped of its marks is a different
+/// name). Latin blocks are excluded so Latin diacritics keep
+/// folding away exactly as before, and punctuation, symbols,
+/// separators and format characters drop like Latin spacing and
+/// punctuation do.
+bool _isNonLatinKeyRune(int r) {
+  if (r < 0x0370) return false; // Latin, IPA, modifiers, combining
+  if (r >= 0x1e00 && r <= 0x1eff) return false; // Latin Ext. Additional
+  if (r >= 0x2c60 && r <= 0x2c7f) return false; // Latin Extended-C
+  if (r >= 0xa720 && r <= 0xa7ff) return false; // Latin Extended-D
+  if (r >= 0xab30 && r <= 0xab6f) return false; // Latin Extended-E
+  if (r >= 0x10780 && r <= 0x107ba) return false; // Latin Extended-F
+  if (r >= 0x1df00 && r <= 0x1dfff) return false; // Latin Extended-G
+  return _nonLatinKeyChar.hasMatch(String.fromCharCode(r));
+}
+
+final RegExp _nonLatinKeyChar = RegExp(
+  r'[^\p{P}\p{S}\p{Z}\p{C}]',
+  unicode: true,
+);
 
 bool _sameSet(Set<String> a, Set<String> b) =>
     a.length == b.length && a.containsAll(b);
