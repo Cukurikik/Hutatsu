@@ -361,13 +361,18 @@ void main() {
     });
 
     test('Observability call sites use only the approved entry points', () {
-      const allowed = {'mode', 'ecosystemForSource', 'bootStage'};
+      const allowed = {'mode', 'ecosystemForSource', 'bootStage', 'detailFunnel'};
       // No '(' required: tear-offs of entry points are caught too.
       final pattern = RegExp(r'Observability\.(\w+)');
       for (final f in libFiles) {
         if (rel(f) == 'lib/core/logging/observability.dart') continue;
         for (final m in pattern.allMatches(codeOf(f))) {
           expect(allowed, contains(m.group(1)), reason: rel(f));
+          // The funnel breadcrumb may only be emitted by the
+          // fail-closed DetailFunnel gate, never directly by a screen.
+          if (m.group(1) == 'detailFunnel') {
+            expect(rel(f), 'lib/core/analytics/detail_funnel.dart');
+          }
         }
       }
     });
@@ -429,7 +434,9 @@ void main() {
       // Cloudflare C5: +5 migrated (sync engine run/conflict lines,
       // context: 'sync'; category/group seed failures, contexts
       // 'categories'/'series_groups'); the [tag] queue is unchanged.
-      expect(migrated, 217);
+      // Detail funnel: +1 migrated (the funnel log failure line,
+      // context: 'analytics'); the [tag] queue is unchanged.
+      expect(migrated, 218);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

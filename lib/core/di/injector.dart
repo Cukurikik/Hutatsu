@@ -22,6 +22,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 import '../analytics/analytics.dart';
+import '../analytics/detail_funnel.dart';
 import '../app_check/app_check_monitor.dart';
 import '../performance/performance_monitor.dart';
 import '../announce/announcement.dart';
@@ -2637,6 +2638,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   IncognitoMode.notifier.addListener(syncFirebaseGates);
   // The opt-out switch controls Analytics and Performance (F6).
   PlaybackPrefs.analyticsOptOutChanges.addListener(syncFirebaseGates);
+  // Detail funnel: the Crashlytics opt-out is read live on every
+  // event, so flipping it closes the funnel (both SDKs) immediately
+  // with no gate re-sync needed. Unwired would fail closed.
+  DetailFunnel.crashOptedOutReader =
+      () => sl<PlaybackPrefs>().crashlyticsOptOut;
   Analytics.onResumeSync = syncFirebaseGates;
   syncFirebaseGates();
 }

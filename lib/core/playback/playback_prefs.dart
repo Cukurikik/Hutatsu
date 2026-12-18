@@ -1193,6 +1193,29 @@ class PlaybackPrefs {
     await _box.put('analyticsOptOut', value);
   }
 
+  /// Device-wide Crashlytics opt-out, separate from the Analytics
+  /// switch above: turning Analytics off must not silently keep crash
+  /// breadcrumbs flowing, and vice versa. Global for the same reason
+  /// (collection is device-wide in the SDK), default false, corrupt
+  /// values fail closed. The Detail funnel reads this on every event
+  /// and emits nothing — to either SDK — while it is on.
+  static final crashlyticsOptOutChanges = ValueNotifier<int>(0);
+  bool? _crashlyticsOptOutOverride;
+  bool get crashlyticsOptOut {
+    if (_crashlyticsOptOutOverride != null) {
+      return _crashlyticsOptOutOverride!;
+    }
+    final stored = _box.get('crashlyticsOptOut', defaultValue: false);
+    // Corrupt/migrated value fails closed (opted out), never open.
+    return stored is bool ? stored : true;
+  }
+
+  Future<void> setCrashlyticsOptOut(bool value) async {
+    _crashlyticsOptOutOverride = value;
+    crashlyticsOptOutChanges.value++;
+    await _box.put('crashlyticsOptOut', value);
+  }
+
   // ── Subtitle styling (applied via mpv) ─────────────────────────────────────
   /// Render subtitles with mpv/libass — real .ass styling (fonts, positions,
   /// karaoke, signs) — instead of media_kit's flat Flutter text overlay.

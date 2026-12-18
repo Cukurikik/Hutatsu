@@ -41,6 +41,7 @@ import 'epub_export_sheet.dart';
 import 'chapter_download_range_sheet.dart';
 import 'stremio_episode_links_sheet.dart';
 import 'chapter_download_selection.dart';
+import '../../core/analytics/detail_funnel.dart';
 import '../../core/app_mode.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
@@ -920,6 +921,7 @@ class _DetailViewState extends State<_DetailView>
     String category, {
     PlayerChoice? playerOverride,
     VideoSource? initialSource,
+    DetailFunnelOrigin origin = DetailFunnelOrigin.detail,
   }) => _playbackActions().openPlayer(
     episodes,
     index,
@@ -927,6 +929,7 @@ class _DetailViewState extends State<_DetailView>
     category,
     playerOverride: playerOverride,
     initialSource: initialSource,
+    origin: origin,
   );
 
   void _openTrailer(VideoId videoId) =>
@@ -1034,7 +1037,27 @@ class _DetailViewState extends State<_DetailView>
             ),
           Material(
             type: MaterialType.transparency,
-            child: BlocBuilder<DetailCubit, DetailState>(
+            child: BlocListener<DetailCubit, DetailState>(
+              // Detail funnel entry stage: first loaded page (or a
+              // load failure) per attempt. Closed-enum only; the
+              // gate inside DetailFunnel decides whether anything
+              // is emitted at all.
+              listenWhen: (prev, curr) =>
+                  prev.status == DetailStatus.loading &&
+                  curr.status != DetailStatus.loading,
+              listener: (context, state) {
+                DetailFunnel.recordDetail(
+                  action: DetailFunnelAction.view,
+                  outcome: state.status == DetailStatus.success &&
+                          state.detail != null
+                      ? DetailFunnelOutcome.success
+                      : DetailFunnelOutcome.failure,
+                  type: state.detail?.type ?? widget.item.type,
+                  surface: DetailFunnelSurface.phone,
+                  origin: DetailFunnelOrigin.detail,
+                );
+              },
+              child: BlocBuilder<DetailCubit, DetailState>(
               builder: (context, state) {
                 _lastDetailState = state;
                 // Loading and loaded are two different screens; crossfade
@@ -1125,6 +1148,7 @@ class _DetailViewState extends State<_DetailView>
                   ),
                 );
               },
+              ),
             ),
           ),
         ],
@@ -1492,7 +1516,13 @@ class _DetailViewState extends State<_DetailView>
             if (fullIndex >= 0 && fullIndex < eps.length) {
               _publishHandoff(episode: eps[fullIndex]);
             }
-            _openPlayer(eps, fullIndex, detail, category);
+            _openPlayer(
+              eps,
+              fullIndex,
+              detail,
+              category,
+              origin: DetailFunnelOrigin.episode,
+            );
           },
           // Reading has no player to pick, but it does have the marking
           // rows — gating the whole menu on the player is what hid them.
@@ -1689,6 +1719,7 @@ class _DetailViewState extends State<_DetailView>
                                       resumeIdx,
                                       detail,
                                       category,
+                                      origin: DetailFunnelOrigin.hero,
                                     )
                                   : null,
                             ),

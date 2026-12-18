@@ -7743,7 +7743,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analyticsDisclosure =>
-      'When this is on and you are signed in with a non-Kids profile, Hutatsu sends Google Firebase the names of app screens (for example /settings) plus Firebase\'s automatic app, device, and session data. Titles, searches, account names or IDs, and profile IDs are not sent. Guests, Kids profiles, and incognito always stay off. Turning this off stops further collection and clears queued Analytics data on this device; data already sent to Google cannot be recalled from the app. This switch controls Analytics and Performance Monitoring, not crash reports or notifications.';
+      'When this is on and you are signed in with a non-Kids profile, Hutatsu sends Google Firebase the names of app screens (for example /settings) plus Firebase\'s automatic app, device, and session data. It also sends detail-page funnel stages (view/play/download/favorite, outcome, content category, phone/TV, hero/episode) as fixed labels only; the same labels may appear as breadcrumbs in crash reports. Titles, searches, account names or IDs, and profile IDs are not sent. Guests, Kids profiles, and incognito always stay off. Turning this off stops further collection and clears queued Analytics data on this device; data already sent to Google cannot be recalled from the app. This switch controls Analytics and Performance Monitoring, not crash reports or notifications.';
 
   @override
   String get appCheckTitle => 'App integrity check (monitor mode)';

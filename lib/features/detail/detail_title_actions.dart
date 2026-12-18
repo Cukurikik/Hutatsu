@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'open_related.dart';
+import '../../core/analytics/detail_funnel.dart';
 import '../../core/di/injector.dart';
 import '../../core/notify/cs_notify.dart';
 import '../../core/notify/notification_service.dart';
@@ -90,20 +91,38 @@ class DetailTitleActions {
   /// / Dropped / Remove). Works locally for any title; for anime with a MAL id
   /// and AniList connected, the choice is also pushed to AniList.
   Future<void> openListSheet(MediaDetail detail) async {
-    await showListStatusSheet(
-      contextOf(),
-      item: itemOf(),
-      malId: detail.malId ?? itemOf().malId,
-      tmdbId: detail.tmdbId ?? itemOf().tmdbId,
-      tmdbIsTv: detail.tmdbIsTv,
-      imdbId: detail.imdbId ?? itemOf().imdbId,
-      onChanged: () {
-        if (!mounted) return;
-        setState(() {
-          setStatus(listStatus.statusOf(itemOf()));
-          setInMyList(status() != null || myList.contains(itemOf()));
-        });
-      },
+    void funnel(DetailFunnelOutcome outcome) => DetailFunnel.recordDetail(
+      action: DetailFunnelAction.favorite,
+      outcome: outcome,
+      type: detail.type,
+      surface: DetailFunnelSurface.phone,
+      origin: DetailFunnelOrigin.hero,
+    );
+    funnel(DetailFunnelOutcome.started);
+    var changed = false;
+    try {
+      await showListStatusSheet(
+        contextOf(),
+        item: itemOf(),
+        malId: detail.malId ?? itemOf().malId,
+        tmdbId: detail.tmdbId ?? itemOf().tmdbId,
+        tmdbIsTv: detail.tmdbIsTv,
+        imdbId: detail.imdbId ?? itemOf().imdbId,
+        onChanged: () {
+          changed = true;
+          if (!mounted) return;
+          setState(() {
+            setStatus(listStatus.statusOf(itemOf()));
+            setInMyList(status() != null || myList.contains(itemOf()));
+          });
+        },
+      );
+    } catch (_) {
+      funnel(DetailFunnelOutcome.failure);
+      rethrow;
+    }
+    funnel(
+      changed ? DetailFunnelOutcome.success : DetailFunnelOutcome.cancelled,
     );
   }
 

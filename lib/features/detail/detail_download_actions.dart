@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/models/film.dart';
 import '../downloads/episode_download_source_sheet.dart';
+import '../../core/analytics/detail_funnel.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/metadata/episode_metadata_service.dart';
@@ -233,14 +234,29 @@ class DetailDownloadActions {
   /// The main Download button. A single movie/episode goes straight to the
   /// server picker; a multi-episode title opens the batch sheet (season chips +
   /// tappable episode selection + quality).
+  void _funnel(
+    DetailFunnelOutcome outcome,
+    MediaDetail detail,
+    DetailFunnelOrigin origin,
+  ) => DetailFunnel.recordDetail(
+    action: DetailFunnelAction.download,
+    outcome: outcome,
+    type: detail.type,
+    surface: DetailFunnelSurface.phone,
+    origin: origin,
+  );
+
   Future<void> openDownloadSheet({
     required MediaDetail detail,
     required String category,
     required Map<int, List<Episode>> episodesBySeason,
     required int initialSeason,
+    DetailFunnelOrigin origin = DetailFunnelOrigin.hero,
   }) async {
+    _funnel(DetailFunnelOutcome.started, detail, origin);
     final total = episodesBySeason.values.fold<int>(0, (a, b) => a + b.length);
     if (total == 0) {
+      _funnel(DetailFunnelOutcome.failure, detail, origin);
       snack(contextOf().l10n.noEpisodesToDownload);
       return;
     }
@@ -249,6 +265,8 @@ class DetailDownloadActions {
         episodesBySeason.values.first.first,
         detail,
         category,
+        origin: origin,
+        funnelNested: true,
       );
       return;
     }
@@ -289,8 +307,18 @@ class DetailDownloadActions {
             resolveEpisodes: episodesByCategory,
           ),
         );
-    if (res == null || !mounted) return;
-    startDownload(detail, res.category, res.quality, res.episodes);
+    if (res == null) {
+      if (mounted) _funnel(DetailFunnelOutcome.cancelled, detail, origin);
+      return;
+    }
+    if (!mounted) return;
+    startDownload(
+      detail,
+      res.category,
+      res.quality,
+      res.episodes,
+      origin: origin,
+    );
   }
 
   /// Re-resolve a title's episodes for a given sub/dub [category] (without
@@ -337,7 +365,12 @@ class DetailDownloadActions {
 
   /// Same thing for a batch — one queue write for the lot rather than one per
   /// chapter, which is what a "download all" on a long series needs.
-  Future<void> downloadChapters(List<Episode> eps, MediaDetail detail) {
+  Future<void> downloadChapters(List<Episode> eps, MediaDetail detail) async {
+    _funnel(
+      DetailFunnelOutcome.started,
+      detail,
+      DetailFunnelOrigin.episode,
+    );
     final item = itemOf();
     // The SOURCE that owns these chapters, not the item's id. A metadata
     // title's item is the `zm` pseudo-source, and the queue later asks
@@ -347,23 +380,36 @@ class DetailDownloadActions {
     final sourceId = detail.sourceId.isNotEmpty
         ? detail.sourceId
         : item.sourceId;
-    return sl<ChapterDownloader>().enqueueMany(
-      chapters: eps,
-      sourceId: sourceId,
-      showId: ShowId(item.id),
-      showTitle: detail.title,
-      cover: detail.cover ?? item.cover,
-      mode: detail.type == ProviderType.novel
-          ? ContentMode.novel
-          : ContentMode.manga,
-    );
+    try {
+      await sl<ChapterDownloader>().enqueueMany(
+        chapters: eps,
+        sourceId: sourceId,
+        showId: ShowId(item.id),
+        showTitle: detail.title,
+        cover: detail.cover ?? item.cover,
+        mode: detail.type == ProviderType.novel
+            ? ContentMode.novel
+            : ContentMode.manga,
+      );
+    } catch (_) {
+      _funnel(
+        DetailFunnelOutcome.failure,
+        detail,
+        DetailFunnelOrigin.episode,
+      );
+      rethrow;
+    }
+    _funnel(DetailFunnelOutcome.success, detail, DetailFunnelOrigin.episode);
   }
 
   Future<void> pickSourceAndDownload(
     Episode ep,
     MediaDetail detail,
-    String category,
-  ) async {
+    String category, {
+    DetailFunnelOrigin origin = DetailFunnelOrigin.episode,
+    bool funnelNested = false,
+  }) async {
+    if (!funnelNested) _funnel(DetailFunnelOutcome.started, detail, origin);
     final item = itemOf();
     final res = await showModalBottomSheet<SingleEpisodeDownloadChoice>(
       context: contextOf(),
@@ -387,7 +433,12 @@ class DetailDownloadActions {
         ),
       ),
     );
-    if (res == null || !mounted) return;
+    if (res == null) {
+      if (mounted) _funnel(DetailFunnelOutcome.cancelled, detail, origin);
+      return;
+    }
+    if (!mounted) return;
+    _funnel(DetailFunnelOutcome.success, detail, origin);
     unawaited(
       sl<DownloadManager>().enqueueSource(
         sourceId: item.sourceId,
@@ -412,8 +463,10 @@ class DetailDownloadActions {
     MediaDetail detail,
     String category,
     String quality,
-    List<Episode> episodes,
-  ) {
+    List<Episode> episodes, {
+    DetailFunnelOrigin origin = DetailFunnelOrigin.hero,
+  }) {
+    _funnel(DetailFunnelOutcome.success, detail, origin);
     final item = itemOf();
     unawaited(
       sl<DownloadManager>().enqueueEpisodes(

@@ -7810,7 +7810,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get analyticsDisclosure =>
-      'Quando está ligada e você está conectado com um perfil não Kids, o Hutatsu envia ao Google Firebase os nomes das telas do app (por exemplo, /settings) mais dados automáticos de app, dispositivo e sessão do Firebase. Títulos, pesquisas, nomes ou IDs de conta e IDs de perfil não são enviados. Convidados, perfis Kids e modo anônimo permanecem sempre desligados. Desligar interrompe a coleta posterior e limpa os dados do Analytics na fila neste dispositivo; dados já enviados ao Google não podem ser recolhidos pelo app. Este interruptor controla o Analytics e o monitoramento de desempenho, não relatórios de falhas ou notificações.';
+      'Quando está ligada e você está conectado com um perfil não Kids, o Hutatsu envia ao Google Firebase os nomes das telas do app (por exemplo, /settings) mais dados automáticos de app, dispositivo e sessão do Firebase. Também envia etapas do funil da página de detalhes (ver/reproduzir/baixar/favorito, resultado, categoria de conteúdo, telefone/TV, destaque/episódio) apenas como rótulos fixos; os mesmos rótulos podem aparecer como breadcrumbs em relatórios de falhas. Títulos, pesquisas, nomes ou IDs de conta e IDs de perfil não são enviados. Convidados, perfis Kids e modo anônimo permanecem sempre desligados. Desligar interrompe a coleta posterior e limpa os dados do Analytics na fila neste dispositivo; dados já enviados ao Google não podem ser recolhidos pelo app. Este interruptor controla o Analytics e o monitoramento de desempenho, não relatórios de falhas ou notificações.';
 
   @override
   String get appCheckTitle =>

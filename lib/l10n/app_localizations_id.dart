@@ -7777,7 +7777,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get analyticsDisclosure =>
-      'Saat aktif dan kamu masuk dengan profil non-Kids, Hutatsu mengirim ke Google Firebase nama layar aplikasi (misalnya /settings) plus data otomatis aplikasi, perangkat, dan sesi dari Firebase. Judul, pencarian, nama atau ID akun, dan ID profil tidak dikirim. Tamu, profil Kids, dan incognito selalu mati. Mematikan ini menghentikan pengumpulan berikutnya dan membersihkan data Analytics yang antre di perangkat ini; data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Sakelar ini mengontrol Analytics dan Pemantauan Performa, bukan laporan crash atau notifikasi.';
+      'Saat aktif dan kamu masuk dengan profil non-Kids, Hutatsu mengirim ke Google Firebase nama layar aplikasi (misalnya /settings) plus data otomatis aplikasi, perangkat, dan sesi dari Firebase. Hutatsu juga mengirim tahap funnel halaman detail (lihat/putar/unduh/favorit, hasil, kategori konten, ponsel/TV, hero/episode) hanya sebagai label tetap; label yang sama dapat muncul sebagai breadcrumb di laporan crash. Judul, pencarian, nama atau ID akun, dan ID profil tidak dikirim. Tamu, profil Kids, dan incognito selalu mati. Mematikan ini menghentikan pengumpulan berikutnya dan membersihkan data Analytics yang antre di perangkat ini; data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Sakelar ini mengontrol Analytics dan Pemantauan Performa, bukan laporan crash atau notifikasi.';
 
   @override
   String get appCheckTitle => 'Pemeriksaan integritas aplikasi (mode pantau)';

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../analytics/detail_funnel_types.dart';
 import 'crash_reports.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -242,6 +243,16 @@ class Observability {
     if (routeName == null || !_routeNames.contains(routeName)) return;
     _emit(routeKey, routeName, 'route=$routeName');
   }
+
+  /// A Detail funnel breadcrumb: the closed-enum stage string built
+  /// by [DetailFunnelEvent.breadcrumb] (action/outcome/category/
+  /// surface/origin names only — no title, id, URL, query, profile or
+  /// token field exists). Not a custom key: the four approved keys
+  /// above stay the whole key set. Only DetailFunnel calls this, after
+  /// its fail-closed gate (loaded signed-in non-Kids, incognito off,
+  /// neither opt-out) has allowed the event.
+  static void detailFunnel(DetailFunnelEvent event) =>
+      _noteSink(event.breadcrumb);
 
   /// A bloc breadcrumb from [AppBlocObserver]: bloc/event/state/error
   /// TYPE names only, never their contents. Not a custom key — the four

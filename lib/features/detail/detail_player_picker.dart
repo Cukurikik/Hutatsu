@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/ui/app_toast.dart';
 import '../../core/zmode/playback_resolver.dart';
 import 'stremio_episode_links_sheet.dart';
+import '../../core/analytics/detail_funnel.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/media_detail.dart';
@@ -66,7 +67,7 @@ class DetailPlayerPickerActions {
   final void Function(String) snack;
   final bool Function() stremioSheetOpen;
   final void Function(bool) setStremioSheetOpen;
-  final Future<void> Function(List<Episode>, int, MediaDetail, String, {PlayerChoice? playerOverride, VideoSource? initialSource}) openPlayer;
+  final Future<void> Function(List<Episode>, int, MediaDetail, String, {PlayerChoice? playerOverride, VideoSource? initialSource, DetailFunnelOrigin origin}) openPlayer;
   final Future<bool> Function(Episode) sweepForEpisode;
 
   // ── Cross-source player launch — PRESERVED EXACTLY ────────────────────────
@@ -249,6 +250,7 @@ class DetailPlayerPickerActions {
           detail,
           category,
           playerOverride: choice,
+          origin: DetailFunnelOrigin.episode,
         );
       case EpisodeAction.reloadLinks:
         // Drop the prefetch too, or the next fast resolve consumes it before
@@ -286,6 +288,7 @@ class DetailPlayerPickerActions {
             detail,
             category,
             initialSource: stremioPick,
+            origin: DetailFunnelOrigin.episode,
           );
           return;
         }
@@ -303,6 +306,7 @@ class DetailPlayerPickerActions {
           detail,
           category,
           initialSource: picked,
+          origin: DetailFunnelOrigin.episode,
         );
 
       case EpisodeAction.whereToWatch:
@@ -311,7 +315,13 @@ class DetailPlayerPickerActions {
         // long before one of them comes up short.
         if (!await sweepForEpisode(ep)) return;
         if (!mounted) return;
-        await openPlayer(episodes, index, detail, category);
+        await openPlayer(
+          episodes,
+          index,
+          detail,
+          category,
+          origin: DetailFunnelOrigin.episode,
+        );
 
       case EpisodeAction.openInBrowser:
         // Ask the source where this chapter lives; falls back to the plain

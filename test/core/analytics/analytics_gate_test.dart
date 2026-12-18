@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/analytics/analytics.dart';
+import 'package:hutatsu/core/analytics/detail_funnel_types.dart';
 
 class FakeAnalyticsBackend implements AnalyticsBackend {
   final List<String> calls = [];
@@ -37,6 +38,11 @@ class FakeAnalyticsBackend implements AnalyticsBackend {
   @override
   Future<void> logScreenView(String screenName) async {
     calls.add('screen:$screenName');
+  }
+
+  @override
+  Future<void> logDetailFunnel(DetailFunnelEvent event) async {
+    calls.add('funnel:${event.breadcrumb}');
   }
 }
 
@@ -334,7 +340,11 @@ void main() {
   test('no general-purpose custom event API remains', () {
     final source =
         File('lib/core/analytics/analytics.dart').readAsStringSync();
-    expect(source, isNot(contains('logEvent')));
+    // The Detail funnel is the one custom event: exactly one logEvent
+    // call site, with the static name and closed-enum parameters.
+    expect('logEvent'.allMatches(source).length, 1);
+    expect(source, contains('name: DetailFunnelEvent.eventName'));
+    expect(source, contains('parameters: event.parameters'));
     expect(source, isNot(contains('static Future<void> log(')));
     expect(source, contains('adStorageConsentGranted: false'));
     expect(

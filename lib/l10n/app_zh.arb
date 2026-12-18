@@ -3310,7 +3310,7 @@
 	"widgetUnderMinuteLeft": "还剩不到一分钟",
 	"analyticsTitle": "使用分析",
 	"analyticsBody": "屏幕名称加 Firebase 应用/设备/会话数据；适用于整个设备，访客、Kids 和无痕模式下关闭",
-	"analyticsDisclosure": "开启且你以非 Kids 个人资料登录时，Hutatsu 会向 Google Firebase 发送应用屏幕名称（例如 /settings）以及 Firebase 的自动应用、设备和会话数据。不会发送标题、搜索、帐户名称或 ID 以及个人资料 ID。访客、Kids 个人资料和无痕模式始终关闭。关闭后会停止后续收集并清除此设备上排队的 Analytics 数据；已发送给 Google 的数据无法从应用中撤回。此开关控制 Analytics 和性能监控，不控制崩溃报告或通知。",
+	"analyticsDisclosure": "开启且你以非 Kids 个人资料登录时，Hutatsu 会向 Google Firebase 发送应用屏幕名称（例如 /settings）以及 Firebase 的自动应用、设备和会话数据。还会仅以固定标签发送详情页漏斗阶段（查看/播放/下载/收藏、结果、内容类别、手机/TV、主视觉/剧集）；相同标签可能作为面包屑出现在崩溃报告中。不会发送标题、搜索、帐户名称或 ID 以及个人资料 ID。访客、Kids 个人资料和无痕模式始终关闭。关闭后会停止后续收集并清除此设备上排队的 Analytics 数据；已发送给 Google 的数据无法从应用中撤回。此开关控制 Analytics 和性能监控，不控制崩溃报告或通知。",
 	"appCheckTitle": "应用完整性检查（监控模式）",
 	"appCheckBody": "Firebase App Check 会验证这是正版 Hutatsu 应用；仅监控，绝不阻止功能",
 	"appCheckDisclosure": "当你使用非 Kids 资料登录且无痕模式关闭时，Hutatsu 会请 Google Firebase App Check 验证请求来自未经篡改的正版应用（Android 上为 Play Integrity，iOS 上为 App Attest/DeviceCheck）。这只是监控模式：不会阻止任何内容，验证失败时应用仍照常工作。不会发送标题、搜索记录、账号或资料 ID。访客、Kids 资料和无痕模式永远不会启动它；如果在启动后切换到其中之一，Hutatsu 会停止请求新令牌，直到你切回或重启应用。在 Apple TV 上不可用并保持关闭。",

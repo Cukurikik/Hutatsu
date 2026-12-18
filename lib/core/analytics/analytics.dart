@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../logging/error_reporting.dart';
+import 'detail_funnel_types.dart';
 
 /// Firebase F2: Analytics is fail-closed.
 ///
@@ -13,7 +14,8 @@ import '../logging/error_reporting.dart';
 /// gate only for a loaded, signed-in, non-Kids profile while incognito is off
 /// and the device-wide opt-out is off. Guests and unknown identity stay off:
 /// a local profile without an account is not proof that the viewer is an
-/// adult. The only event Hutatsu itself logs is a static route name; there is
+/// adult. The only events Hutatsu itself logs are a static route name and
+/// the closed-enum Detail funnel (see detail_funnel_types.dart); there is
 /// deliberately no general-purpose custom-event API for titles, searches,
 /// URLs, account ids, profile ids, or other user data to leak through.
 enum AnalyticsGateReason {
@@ -111,6 +113,7 @@ abstract interface class AnalyticsBackend {
   Future<void> clearUserId();
   Future<void> resetData();
   Future<void> logScreenView(String screenName);
+  Future<void> logDetailFunnel(DetailFunnelEvent event);
 }
 
 class FirebaseAnalyticsBackend implements AnalyticsBackend {
@@ -146,6 +149,17 @@ class FirebaseAnalyticsBackend implements AnalyticsBackend {
   @override
   Future<void> logScreenView(String screenName) => _hasApp
       ? _analytics.logScreenView(screenName: screenName)
+      : Future<void>.value();
+
+  /// The one custom event in the app: a static name plus closed-enum
+  /// parameters built by [DetailFunnelEvent.parameters]. No title, id,
+  /// URL, query, profile or token field exists to pass.
+  @override
+  Future<void> logDetailFunnel(DetailFunnelEvent event) => _hasApp
+      ? _analytics.logEvent(
+          name: DetailFunnelEvent.eventName,
+          parameters: event.parameters,
+        )
       : Future<void>.value();
 }
 
@@ -383,6 +397,31 @@ class Analytics {
       } catch (e) {
         if (kDebugMode) {
           ErrorReporting.debug('screen_view failed: $e',
+              context: 'analytics');
+        }
+      }
+    });
+    _queue = operation.catchError((Object _) {});
+    unawaited(operation);
+  }
+
+  /// Log one Detail funnel stage. Same serialization contract as
+  /// [_logScreenView]: queued with gate transitions and dropped by the
+  /// generation check if the gate closed (Kids/incognito/opt-out/
+  /// identity change) before it lands, so it can never upload under a
+  /// later identity. Callers go through DetailFunnel, which also
+  /// requires the Crashlytics opt-out to be off; this check is the
+  /// Analytics half, repeated here so no other caller can bypass it.
+  static void logDetailFunnel(DetailFunnelEvent event) {
+    if (!enabled) return;
+    final generation = _generation;
+    final operation = _queue.then((_) async {
+      if (generation != _generation || !enabled) return;
+      try {
+        await _backend.logDetailFunnel(event);
+      } catch (e) {
+        if (kDebugMode) {
+          ErrorReporting.debug('detail_funnel failed: $e',
               context: 'analytics');
         }
       }
