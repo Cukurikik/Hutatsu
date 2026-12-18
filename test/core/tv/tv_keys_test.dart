@@ -147,17 +147,27 @@ void main() {
       }
     });
 
-    test('player handlers stay unmigrated this round (deferred)', () {
-      // Hold-to-seek + back-consumption flag in the exo player, and the
-      // rest of the player as one later package: raw checks remain.
-      final exo =
-          File('lib/features/player/tv_exo_player_screen.dart')
-              .readAsStringSync();
-      expect('LogicalKeyboardKey.goBack'.allMatches(exo).length, 3);
-      expect('LogicalKeyboardKey.escape'.allMatches(exo).length, 3);
+    test('player back checks migrated to backKeys (god-file ronde 4)', () {
+      // The exo player back checks (exactly {goBack, escape}) now go
+      // through backKeys; arrow comparisons stay explicit because the
+      // handlers branch per direction (hold-to-seek, row exit).
+      var backSites = 0;
+      for (final path in [
+        'lib/features/player/tv_exo_keys.dart',
+        'lib/features/player/tv_exo_build.dart',
+        'lib/features/player/tv_exo_controls.dart',
+      ]) {
+        final source = File(path).readAsStringSync();
+        expect(source.contains('LogicalKeyboardKey.goBack'), isFalse,
+            reason: path);
+        expect(source.contains('LogicalKeyboardKey.escape'), isFalse,
+            reason: path);
+        backSites += 'backKeys.contains'.allMatches(source).length;
+      }
+      expect(backSites, 3);
       for (final path in [
         'lib/features/player/player_tv_controls.dart',
-        'lib/features/player/player_sheets.dart',
+        'lib/features/player/player_sheets_style.dart',
         'lib/features/player/tv_track_menu.dart',
       ]) {
         final source = File(path).readAsStringSync();

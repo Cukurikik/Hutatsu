@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+
 // Skip pills, round buttons, the bar capsule and the centre transport discs.
-part of 'player_screen.dart';
 
 class PlayerSegmentSkipButton extends StatefulWidget {
   const PlayerSegmentSkipButton({
@@ -15,12 +18,12 @@ class PlayerSegmentSkipButton extends StatefulWidget {
 
   @override
   State<PlayerSegmentSkipButton> createState() =>
-      _PlayerSegmentSkipButtonState();
+      PlayerSegmentSkipButtonState();
 }
 
-class _PlayerSegmentSkipButtonState extends State<PlayerSegmentSkipButton>
+class PlayerSegmentSkipButtonState extends State<PlayerSegmentSkipButton>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _timer = AnimationController(
+  late final AnimationController timer = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 10),
     animationBehavior: AnimationBehavior.preserve,
@@ -29,12 +32,12 @@ class _PlayerSegmentSkipButtonState extends State<PlayerSegmentSkipButton>
   @override
   void initState() {
     super.initState();
-    _timer.forward();
+    timer.forward();
   }
 
   @override
   void dispose() {
-    _timer.dispose();
+    timer.dispose();
     super.dispose();
   }
 
@@ -45,13 +48,13 @@ class _PlayerSegmentSkipButtonState extends State<PlayerSegmentSkipButton>
       fontWeight: FontWeight.w600,
     );
     return AnimatedBuilder(
-      animation: _timer,
+      animation: timer,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Text(widget.label, style: labelStyle.copyWith(color: AppColors.textPrimary)),
       ),
       builder: (context, label) {
-        if (_timer.isCompleted && !widget.controlsVisible) {
+        if (timer.isCompleted && !widget.controlsVisible) {
           return const SizedBox.shrink();
         }
         return Material(
@@ -67,11 +70,11 @@ class _PlayerSegmentSkipButtonState extends State<PlayerSegmentSkipButton>
                   height: 44,
                   child: Center(widthFactor: 1, child: label),
                 ),
-                if (_timer.value > 0)
+                if (timer.value > 0)
                   Positioned.fill(
                     child: ExcludeSemantics(
                       child: ClipRect(
-                        clipper: _SkipFillClipper(_timer.value),
+                        clipper: SkipFillClipper(timer.value),
                         child: ColoredBox(
                           color: AppColors.textPrimary,
                           child: Center(
@@ -96,8 +99,8 @@ class _PlayerSegmentSkipButtonState extends State<PlayerSegmentSkipButton>
   }
 }
 
-class _SkipFillClipper extends CustomClipper<Rect> {
-  const _SkipFillClipper(this.progress);
+class SkipFillClipper extends CustomClipper<Rect> {
+  const SkipFillClipper(this.progress);
 
   final double progress;
 
@@ -105,14 +108,14 @@ class _SkipFillClipper extends CustomClipper<Rect> {
   Rect getClip(Size size) => Rect.fromLTWH(0, 0, size.width * progress, size.height);
 
   @override
-  bool shouldReclip(_SkipFillClipper oldClipper) => progress != oldClipper.progress;
+  bool shouldReclip(SkipFillClipper oldClipper) => progress != oldClipper.progress;
 }
 
 // MegaSkip — Aniyomi-style manual "jump forward N seconds" pill. A compact,
 // accent-outlined stadium that sits right-aligned just above the seek bar (so
 // it never overlaps the bar or the controls), distinct from the AniSkip pill.
-class _MegaSkipPill extends StatelessWidget {
-  const _MegaSkipPill({required this.seconds, required this.onTap});
+class MegaSkipPill extends StatelessWidget {
+  const MegaSkipPill({super.key, required this.seconds, required this.onTap});
   final int seconds;
   final VoidCallback onTap;
 
@@ -159,9 +162,8 @@ class _MegaSkipPill extends StatelessWidget {
 }
 
 // Small circular icon button (used for the unlock control while locked).
-class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({
-    required this.icon,
+class RoundIconButton extends StatelessWidget {
+  const RoundIconButton({super.key,     required this.icon,
     required this.onTap,
     this.semanticLabel,
   });
@@ -171,7 +173,7 @@ class _RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _withTooltip(
+    return withTooltip(
       semanticLabel,
       Semantics(
       button: true,
@@ -200,7 +202,7 @@ class _RoundIconButton extends StatelessWidget {
 /// Semantics are excluded by default because these buttons already declare
 /// their own — letting the tooltip add a second label makes a screen reader
 /// announce everything twice. Pass false for a control that has none.
-Widget _withTooltip(
+Widget withTooltip(
   String? message,
   Widget child, {
   bool excludeSemantics = true,
@@ -215,19 +217,19 @@ Widget _withTooltip(
 
 /// Aspect-mode icon. The fit button dropped its text label to keep every
 /// button the same width, so the icon has to carry which mode you're on.
-IconData _fitIcon(String label) => switch (label) {
+IconData fitIcon(String label) => switch (label) {
   'Fill' => Icons.crop_free_rounded,
   'Stretch' => Icons.open_in_full_rounded,
   _ => Icons.fit_screen_rounded,
 };
 
-/// One translucent capsule holding a set of [_BarButton]s. Grouping them means
+/// One translucent capsule holding a set of [BarButton]s. Grouping them means
 /// a single soft backdrop behind the row instead of a chip per icon, which is
 /// quieter over video — plain alpha, no BackdropFilter, so it costs nothing to
 /// composite. It's also the Material the buttons' ripples paint onto; without
 /// it they'd splash on the Scaffold underneath and be hidden by this backdrop.
-class _BarGroup extends StatelessWidget {
-  const _BarGroup({required this.children});
+class BarGroup extends StatelessWidget {
+  const BarGroup({super.key, required this.children});
 
   final List<Widget> children;
 
@@ -245,10 +247,10 @@ class _BarGroup extends StatelessWidget {
   }
 }
 
-/// A single icon button inside a [_BarGroup] — uniform square footprint so the
+/// A single icon button inside a [BarGroup] — uniform square footprint so the
 /// row never reflows, transparent itself since the group carries the backdrop.
-class _BarButton extends StatelessWidget {
-  const _BarButton({required this.icon, required this.onTap, this.tooltip});
+class BarButton extends StatelessWidget {
+  const BarButton({super.key, required this.icon, required this.onTap, this.tooltip});
 
   final IconData icon;
   final VoidCallback onTap;
@@ -256,7 +258,7 @@ class _BarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _withTooltip(
+    return withTooltip(
       tooltip,
       Semantics(
         button: true,
@@ -275,9 +277,8 @@ class _BarButton extends StatelessWidget {
 }
 
 /// A single leading-icon row in the ⋮ More overflow sheet.
-class _MoreRow extends StatelessWidget {
-  const _MoreRow({
-    required this.icon,
+class MoreRow extends StatelessWidget {
+  const MoreRow({super.key,     required this.icon,
     required this.label,
     required this.onTap,
   });
@@ -333,8 +334,8 @@ class _MoreRow extends StatelessWidget {
 ///  * a word form — "Episode 2 …", "Ep.2 - …", "E2: …" — separator optional;
 ///  * a bare number — "2. …", "02 - …" — where the separator is REQUIRED,
 ///    otherwise a title like "12 Monkeys" on episode 12 would lose its name.
-class _AnimatedPlayPause extends StatelessWidget {
-  const _AnimatedPlayPause({required this.playing, required this.onTap});
+class AnimatedPlayPause extends StatelessWidget {
+  const AnimatedPlayPause({super.key, required this.playing, required this.onTap});
   final bool playing;
   final VoidCallback onTap;
 
@@ -348,7 +349,7 @@ class _AnimatedPlayPause extends StatelessWidget {
       // Larger disc than the episode arrows so the row keeps its hierarchy —
       // the icon inside is bigger too, so matching discs would have crowded
       // this one while leaving the arrows swimming in theirs.
-      child: _TransportDisc(
+      child: TransportDisc(
         size: 58,
         onTap: onTap,
         child: AnimatedSwitcher(
@@ -377,9 +378,8 @@ class _AnimatedPlayPause extends StatelessWidget {
 /// than the bottom capsules' 0.3 — at that level they wash out on a bright
 /// frame. [dimmed] fades the disc along with its icon, otherwise a dead arrow
 /// ends up inside a solid circle and reads as broken rather than unavailable.
-class _TransportDisc extends StatelessWidget {
-  const _TransportDisc({
-    required this.size,
+class TransportDisc extends StatelessWidget {
+  const TransportDisc({super.key,     required this.size,
     required this.child,
     required this.onTap,
     this.dimmed = false,
@@ -428,9 +428,8 @@ class _TransportDisc extends StatelessWidget {
 /// No tooltip: the three transport controls are the most self-evident thing on
 /// the screen, so a bubble over them is noise. The bottom bar keeps its
 /// tooltips — those buttons lost their text labels and need the help.
-class _TransportButton extends StatelessWidget {
-  const _TransportButton({
-    required this.icon,
+class TransportButton extends StatelessWidget {
+  const TransportButton({super.key,     required this.icon,
     required this.label,
     required this.onTap,
   });
@@ -447,7 +446,7 @@ class _TransportButton extends StatelessWidget {
       label: label,
       child: IgnorePointer(
         ignoring: !enabled,
-        child: _TransportDisc(
+        child: TransportDisc(
           size: 46,
           dimmed: !enabled,
           onTap: onTap,

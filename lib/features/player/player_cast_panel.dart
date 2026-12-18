@@ -1,9 +1,16 @@
-// Chromecast transport, shown while casting.
-part of 'player_screen.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import '../../core/di/injector.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/cast/cast_controller.dart';
+import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-class _CastRemotePanel extends StatefulWidget {
-  const _CastRemotePanel({
-    required this.deviceName,
+// Chromecast transport, shown while casting.
+
+class CastRemotePanel extends StatefulWidget {
+  const CastRemotePanel({super.key,     required this.deviceName,
     required this.showTitle,
     required this.cover,
     required this.onBack,
@@ -23,15 +30,15 @@ class _CastRemotePanel extends StatefulWidget {
   final VoidCallback onAudioSubs;
 
   @override
-  State<_CastRemotePanel> createState() => _CastRemotePanelState();
+  State<CastRemotePanel> createState() => CastRemotePanelState();
 }
 
-class _CastRemotePanelState extends State<_CastRemotePanel> {
+class CastRemotePanelState extends State<CastRemotePanel> {
   // While the user drags the seek thumb, hold the value locally so the live
   // cast position stream doesn't yank it back.
-  double? _dragMs;
+  double? dragMs;
 
-  static String _fmt(Duration d) {
+  static String fmt(Duration d) {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     return d.inHours > 0 ? '${d.inHours}:$m:$s' : '$m:$s';
@@ -249,7 +256,7 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                   final posMs = pos.inMilliseconds
                       .clamp(0, totalMs.toInt())
                       .toDouble();
-                  final value = (_dragMs ?? posMs).clamp(0.0, totalMs);
+                  final value = (dragMs ?? posMs).clamp(0.0, totalMs);
 
                   return Column(
                     mainAxisSize: MainAxisSize.min,
@@ -259,7 +266,7 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                         Row(
                           children: [
                             Text(
-                              _fmt(Duration(milliseconds: value.round())),
+                              fmt(Duration(milliseconds: value.round())),
                               style: AppText.caption.copyWith(
                                 color: AppColors.textPrimary,
                               ),
@@ -285,23 +292,23 @@ class _CastRemotePanelState extends State<_CastRemotePanel> {
                                   value: value,
                                   onChangeStart: dur <= Duration.zero
                                       ? null
-                                      : (v) => setState(() => _dragMs = v),
+                                      : (v) => setState(() => dragMs = v),
                                   onChanged: dur <= Duration.zero
                                       ? null
-                                      : (v) => setState(() => _dragMs = v),
+                                      : (v) => setState(() => dragMs = v),
                                   onChangeEnd: dur <= Duration.zero
                                       ? null
                                       : (v) {
                                           castCtrl.seek(
                                             Duration(milliseconds: v.round()),
                                           );
-                                          setState(() => _dragMs = null);
+                                          setState(() => dragMs = null);
                                         },
                                 ),
                               ),
                             ),
                             Text(
-                              _fmt(dur),
+                              fmt(dur),
                               style: AppText.caption.copyWith(
                                 color: AppColors.textPrimary,
                               ),

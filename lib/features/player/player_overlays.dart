@@ -1,13 +1,22 @@
-// Brightness/volume HUD, the double-tap seek indicator and the info card.
-part of 'player_screen.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../../core/di/injector.dart';
+import '../../core/repository/source_repository.dart';
+import '../../core/playback/playback_prefs.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+import 'player_controller.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-class _AdjustHud extends StatelessWidget {
-  const _AdjustHud({required this.value, required this.isBrightness});
+// Brightness/volume HUD, the double-tap seek indicator and the info card.
+
+class AdjustHud extends StatelessWidget {
+  const AdjustHud({super.key, required this.value, required this.isBrightness});
 
   final double value; // 0..1
   final bool isBrightness;
 
-  IconData get _icon {
+  IconData get psIcon {
     if (isBrightness) {
       return value < 0.35
           ? Icons.brightness_low_rounded
@@ -90,7 +99,7 @@ class _AdjustHud extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           // Icon at the bottom.
-          Icon(_icon, color: tint, size: 20, shadows: shadow),
+          Icon(psIcon, color: tint, size: 20, shadows: shadow),
         ],
       ),
     );
@@ -103,8 +112,8 @@ class _AdjustHud extends StatelessWidget {
 // accumulated value changes (each rapid tap), and fades as the burst ends.
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _SeekIndicator extends StatefulWidget {
-  const _SeekIndicator({
+class SeekIndicator extends StatefulWidget {
+  const SeekIndicator({
     super.key,
     required this.side,
     required this.accumSeconds,
@@ -114,27 +123,27 @@ class _SeekIndicator extends StatefulWidget {
   final int accumSeconds; // running total this burst (shown in the pill)
 
   @override
-  State<_SeekIndicator> createState() => _SeekIndicatorState();
+  State<SeekIndicator> createState() => SeekIndicatorState();
 }
 
-class _SeekIndicatorState extends State<_SeekIndicator>
+class SeekIndicatorState extends State<SeekIndicator>
     with SingleTickerProviderStateMixin {
   // Re-keyed per tap by the parent, so a fresh state replays the slide/fade-in.
-  late final AnimationController _in = AnimationController(
+  late final AnimationController psIn = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 320),
   )..forward();
 
   @override
   void dispose() {
-    _in.dispose();
+    psIn.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final left = widget.side < 0;
-    final curve = CurvedAnimation(parent: _in, curve: Curves.easeOutCubic);
+    final curve = CurvedAnimation(parent: psIn, curve: Curves.easeOutCubic);
     return Positioned.fill(
       child: IgnorePointer(
         child: Align(
@@ -210,33 +219,33 @@ class _SeekIndicatorState extends State<_SeekIndicator>
 // Controls overlay — top bar, center transport, bottom seek + button row.
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _InfoOverlay extends StatefulWidget {
-  const _InfoOverlay({required this.controller, required this.fields});
+class InfoOverlay extends StatefulWidget {
+  const InfoOverlay({super.key, required this.controller, required this.fields});
   final PlayerCubit controller;
   final List<String> fields;
 
   @override
-  State<_InfoOverlay> createState() => _InfoOverlayState();
+  State<InfoOverlay> createState() => InfoOverlayState();
 }
 
-class _InfoOverlayState extends State<_InfoOverlay> {
-  Map<String, String> _values = const {};
-  Timer? _timer;
+class InfoOverlayState extends State<InfoOverlay> {
+  Map<String, String> values = const {};
+  Timer? timer;
 
   @override
   void initState() {
     super.initState();
-    _refresh();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
+    refresh();
+    timer = Timer.periodic(const Duration(seconds: 1), (_) => refresh());
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    timer?.cancel();
     super.dispose();
   }
 
-  Future<void> _refresh() async {
+  Future<void> refresh() async {
     final c = widget.controller;
     final st = c.player.state;
     final out = <String, String>{};
@@ -263,14 +272,14 @@ class _InfoOverlayState extends State<_InfoOverlay> {
         case 'buffer':
           out[key] = '${st.buffer.inSeconds}s';
         case 'decoder':
-          out[key] = _decoderLabel(sl<PlaybackPrefs>().videoDecoder);
+          out[key] = psDecoderLabel(sl<PlaybackPrefs>().videoDecoder);
         case 'speed':
           out[key] = '${st.rate}×';
         case 'atrack':
-          out[key] = _trackLabel(EntityId(st.track.audio.id), st.track.audio.title,
+          out[key] = trackLabel(EntityId(st.track.audio.id), st.track.audio.title,
               st.track.audio.language);
         case 'strack':
-          out[key] = _trackLabel(EntityId(st.track.subtitle.id), st.track.subtitle.title,
+          out[key] = trackLabel(EntityId(st.track.subtitle.id), st.track.subtitle.title,
               st.track.subtitle.language);
         case 'vcodec':
           out[key] = await c.mpvStat('video-codec') ?? '—';
@@ -281,7 +290,7 @@ class _InfoOverlayState extends State<_InfoOverlay> {
           out[key] =
               f == null ? '—' : (double.tryParse(f)?.toStringAsFixed(2) ?? f);
         case 'vbitrate':
-          out[key] = _bitrate(await c.mpvStat('video-bitrate'));
+          out[key] = bitrate(await c.mpvStat('video-bitrate'));
         case 'dropped':
           out[key] = await c.mpvStat('frame-drop-count') ?? '0';
         case 'af':
@@ -291,17 +300,17 @@ class _InfoOverlayState extends State<_InfoOverlay> {
           out[key] = n == null ? '—' : '${n.round()}%';
       }
     }
-    if (mounted) setState(() => _values = out);
+    if (mounted) setState(() => values = out);
   }
 
-  String _decoderLabel(String mode) => switch (mode) {
+  String psDecoderLabel(String mode) => switch (mode) {
     'direct' => 'Hardware',
     'sw' => 'Software',
     'auto' => 'Auto',
     _ => 'Hardware+', // copy
   };
 
-  String _trackLabel(EntityId id, String? title, String? language) {
+  String trackLabel(EntityId id, String? title, String? language) {
     if (id == 'no') return 'Off';
     final t = title?.trim();
     if (t != null && t.isNotEmpty) return t;
@@ -310,7 +319,7 @@ class _InfoOverlayState extends State<_InfoOverlay> {
     return id;
   }
 
-  String _bitrate(String? bps) {
+  String bitrate(String? bps) {
     final v = int.tryParse(bps ?? '');
     if (v == null || v <= 0) return '—';
     return v >= 1000000
@@ -346,7 +355,7 @@ class _InfoOverlayState extends State<_InfoOverlay> {
                           style: const TextStyle(color: Colors.white54),
                         ),
                         TextSpan(
-                          text: _values[key] ?? '…',
+                          text: values[key] ?? '…',
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,

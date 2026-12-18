@@ -1378,16 +1378,25 @@ const _libBaseline = <String, List<List<String>>>{
       "/// The two texts the native card needs, handed over `zangetsu/phone_player`.",
     ],
   ],
-  "lib/features/player/phone_playback_launch.dart": [
+  "lib/features/player/phone_native_call.dart": [
     [
-      "static const _ch = MethodChannel('zangetsu/phone_player');",
       "viewType: 'zangetsu/phone_player_dock',",
     ],
+    [],
+  ],
+  "lib/features/player/phone_native_state.dart": [
+    [
+      "const phoneNativeCh = MethodChannel('zangetsu/phone_player');",
+    ],
+    [],
+  ],
+  "lib/features/player/phone_playback_launch.dart": [
+    [],
     [
       "/// Drives [PhonePlayerActivity] over `zangetsu/phone_player`.",
     ],
   ],
-  "lib/features/player/player_controller.dart": [
+  "lib/features/player/player_controller_persist.dart": [
     [],
     [
       "// Friend tapping \"Open in Zangetsu\" lands on this exact title (or the",
@@ -1395,10 +1404,15 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/player/player_screen.dart": [
     [
-      "static const MethodChannel _pipChannel = MethodChannel('zangetsu/pip');",
-      "static const _iosPipChannel = MethodChannel('zangetsu/ios_pip');",
-      "_orientationTurns = const EventChannel('zangetsu/player_orientation')",
+      "static const MethodChannel pipChannel = MethodChannel('zangetsu/pip');",
+      "static const iosPipChannel = MethodChannel('zangetsu/ios_pip');",
       "'com.spyou.watch_app/device',",
+    ],
+    [],
+  ],
+  "lib/features/player/player_screen_start.dart": [
+    [
+      "orientationTurns = const EventChannel('zangetsu/player_orientation')",
     ],
     [],
   ],
@@ -1419,25 +1433,29 @@ const _libBaseline = <String, List<List<String>>>{
     [],
   ],
   "lib/features/player/tv_av_native_player.dart": [
-    [
-      "static const _ch = MethodChannel('zangetsu/tv_player');",
-    ],
+    [],
     [
       "/// Launches the Apple TV native player over `zangetsu/tv_player`.",
       "/// Channel contract mirrors Android [TvNativePlayer] on `zangetsu/tv_player`:",
     ],
   ],
+  "lib/features/player/tv_av_native_state.dart": [
+    [
+      "const tvAvNativeCh = MethodChannel('zangetsu/tv_player');",
+    ],
+    [],
+  ],
+  "lib/features/player/tv_exo_build.dart": [
+    [
+      "viewType: 'zangetsu/exoplayer_view',",
+      "viewType: 'zangetsu/exoplayer_view',",
+    ],
+    [],
+  ],
   "lib/features/player/tv_exo_controller.dart": [
     [
       ": _method = MethodChannel('zangetsu/exoplayer_\$viewId'),",
       "_events = EventChannel('zangetsu/exoplayer_events_\$viewId') {",
-    ],
-    [],
-  ],
-  "lib/features/player/tv_exo_player_screen.dart": [
-    [
-      "viewType: 'zangetsu/exoplayer_view',",
-      "viewType: 'zangetsu/exoplayer_view',",
     ],
     [],
   ],
@@ -1450,12 +1468,16 @@ const _libBaseline = <String, List<List<String>>>{
     [],
   ],
   "lib/features/player/tv_native_player.dart": [
-    [
-      "static const _ch = MethodChannel('zangetsu/tv_player');",
-    ],
+    [],
     [
       "/// The channel is bidirectional on `zangetsu/tv_player`:",
     ],
+  ],
+  "lib/features/player/tv_native_state.dart": [
+    [
+      "const tvNativeCh = MethodChannel('zangetsu/tv_player');",
+    ],
+    [],
   ],
   "lib/features/settings/buffer_cache_screen.dart": [
     [
