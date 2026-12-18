@@ -110,7 +110,6 @@ export 'reader/hutatsu_plugin_reader_dictionary.dart';
 export 'reader/hutatsu_plugin_reader_mode.dart';
 export 'update/hutatsu_plugin_update.dart';
 export 'player/hutatsu_plugin_eq.dart';
-export 'player/hutatsu_plugin_player.dart';
 export 'player/hutatsu_plugin_skip.dart';
 export 'player/hutatsu_plugin_subtitle.dart';
 export 'sandbox/hutatsu_plugin_sandbox.dart';
