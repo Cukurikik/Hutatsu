@@ -329,6 +329,12 @@ class EchoManager extends ChangeNotifier {
     }
   }
 
+  /// Called when the 18+ toggle has been turned back on:
+  /// the player restores gated entries it hid when the gate
+  /// closed, and listeners rebuild so a queue that was all
+  /// gated restores from the snapshot (fix2 LOW).
+  void Function()? onAdultGateReopened;
+
   /// Profile switch / context change: music started under the
   /// old profile never continues under the new one (R59
   /// review HIGH-2). Resolve also refuses a captured profile
@@ -345,6 +351,14 @@ class EchoManager extends ChangeNotifier {
   void handleNsfwGateClosed() {
     if (nsfwAllowed) return;
     _notifyAdultGateClosed();
+    _changed();
+  }
+
+  /// 18+ toggle turned back on: hidden gated queue entries
+  /// restore in place; nothing autoplays.
+  void handleNsfwGateReopened() {
+    if (!nsfwAllowed) return;
+    onAdultGateReopened?.call();
     _changed();
   }
 

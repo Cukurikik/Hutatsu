@@ -12184,6 +12184,252 @@ abstract class AppLocalizations {
   /// **'Playlist'**
   String get echoKindPlaylist;
 
+  /// No description provided for @echoLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Music library'**
+  String get echoLibrary;
+
+  /// No description provided for @echoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get echoFavorites;
+
+  /// No description provided for @echoPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get echoPlaylists;
+
+  /// No description provided for @echoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening history'**
+  String get echoHistory;
+
+  /// No description provided for @echoNoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet. Tap the heart on a track.'**
+  String get echoNoFavorites;
+
+  /// No description provided for @echoNoPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'No playlists yet.'**
+  String get echoNoPlaylists;
+
+  /// No description provided for @echoNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing played yet.'**
+  String get echoNoHistory;
+
+  /// No description provided for @echoCreatePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist'**
+  String get echoCreatePlaylist;
+
+  /// No description provided for @echoPlaylistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist name'**
+  String get echoPlaylistName;
+
+  /// No description provided for @echoAddToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get echoAddToPlaylist;
+
+  /// No description provided for @echoPlayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get echoPlayNext;
+
+  /// No description provided for @echoAddToQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to queue'**
+  String get echoAddToQueue;
+
+  /// No description provided for @echoQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get echoQueue;
+
+  /// No description provided for @echoShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get echoShuffle;
+
+  /// No description provided for @echoRepeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat off'**
+  String get echoRepeatOff;
+
+  /// No description provided for @echoRepeatAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat all'**
+  String get echoRepeatAll;
+
+  /// No description provided for @echoRepeatOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat one'**
+  String get echoRepeatOne;
+
+  /// No description provided for @echoClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get echoClearHistory;
+
+  /// No description provided for @echoClearUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear upcoming'**
+  String get echoClearUpcoming;
+
+  /// No description provided for @echoRemoveFromQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from queue'**
+  String get echoRemoveFromQueue;
+
+  /// No description provided for @echoDeletePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete playlist'**
+  String get echoDeletePlaylist;
+
+  /// No description provided for @echoRenamePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename playlist'**
+  String get echoRenamePlaylist;
+
+  /// No description provided for @echoAddFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get echoAddFavorite;
+
+  /// No description provided for @echoRemoveFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get echoRemoveFavorite;
+
+  /// No description provided for @echoLibraryIncognito.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on: listening history is not recorded and library saves are discarded.'**
+  String get echoLibraryIncognito;
+
+  /// No description provided for @echoLibrarySaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save to the music library.'**
+  String get echoLibrarySaveFailed;
+
+  /// No description provided for @echoRemoveFromPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get echoRemoveFromPlaylist;
+
+  /// No description provided for @echoNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get echoNowPlaying;
+
+  /// No description provided for @echoOpenPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open player'**
+  String get echoOpenPlayer;
+
+  /// No description provided for @echoResolving.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading track…'**
+  String get echoResolving;
+
+  /// No description provided for @echoPlaybackError.
+  ///
+  /// In en, this message translates to:
+  /// **'This track could not be played.'**
+  String get echoPlaybackError;
+
+  /// No description provided for @echoSeekBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 10 seconds'**
+  String get echoSeekBack;
+
+  /// No description provided for @echoSeekForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 10 seconds'**
+  String get echoSeekForward;
+
+  /// No description provided for @echoUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get echoUpNext;
+
+  /// No description provided for @echoPreviouslyPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Played earlier'**
+  String get echoPreviouslyPlayed;
+
+  /// No description provided for @echoMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get echoMoveUp;
+
+  /// No description provided for @echoMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get echoMoveDown;
+
+  /// No description provided for @echoCurrentTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Current track'**
+  String get echoCurrentTrack;
+
+  /// No description provided for @echoQueuePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String echoQueuePosition(int current, int total);
+
+  /// No description provided for @echoPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get echoPrevious;
+
+  /// No description provided for @echoStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get echoStop;
+
   /// No description provided for @statistics.
   ///
   /// In en, this message translates to:
@@ -14144,6 +14390,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Entry path'**
   String get pluginDetailEntryPath;
+
+  /// No description provided for @trailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Trailer'**
+  String get trailer;
+
+  /// No description provided for @gallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get gallery;
+
+  /// No description provided for @posterArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster artwork'**
+  String get posterArtwork;
+
+  /// No description provided for @backdropArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Backdrop artwork'**
+  String get backdropArtwork;
+
+  /// No description provided for @personalNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes & rating'**
+  String get personalNotesTitle;
+
+  /// No description provided for @personalLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this device, only for this profile. Never synced or sent anywhere.'**
+  String get personalLocalOnly;
+
+  /// No description provided for @personalRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating'**
+  String get personalRating;
+
+  /// No description provided for @personalNotRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not rated yet'**
+  String get personalNotRated;
+
+  /// No description provided for @personalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get personalNote;
+
+  /// No description provided for @personalNoteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No note yet. Add what you want to remember about this title.'**
+  String get personalNoteEmpty;
+
+  /// No description provided for @personalTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tags'**
+  String get personalTags;
+
+  /// No description provided for @personalTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas, e.g. favorite, rewatch'**
+  String get personalTagsHint;
+
+  /// No description provided for @personalEpisodeNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode notes'**
+  String get personalEpisodeNotes;
+
+  /// No description provided for @personalChapterNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter notes'**
+  String get personalChapterNotes;
+
+  /// No description provided for @personalEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit notes & rating'**
+  String get personalEdit;
+
+  /// No description provided for @personalDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your rating, notes and tags for this title? This only removes them from this profile on this device.'**
+  String get personalDeleteConfirm;
+
+  /// No description provided for @statsPersonalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ratings & notes (all time, this profile)'**
+  String get statsPersonalTitle;
+
+  /// No description provided for @statsPersonalRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles you rated: {count}'**
+  String statsPersonalRated(int count);
+
+  /// No description provided for @statsPersonalAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your average rating: {value} / 10'**
+  String statsPersonalAverage(String value);
+
+  /// No description provided for @statsPersonalNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes you wrote: {count}'**
+  String statsPersonalNotes(int count);
+
+  /// No description provided for @detailWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched'**
+  String get detailWatched;
+
+  /// No description provided for @detailNotWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Not watched'**
+  String get detailNotWatched;
+
+  /// No description provided for @detailRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get detailRead;
+
+  /// No description provided for @detailNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read'**
+  String get detailNotRead;
+
+  /// No description provided for @detailMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get detailMute;
+
+  /// No description provided for @detailUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get detailUnmute;
+
+  /// No description provided for @detailPlayTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Play trailer'**
+  String get detailPlayTrailer;
+
+  /// No description provided for @detailPauseTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause trailer'**
+  String get detailPauseTrailer;
+
+  /// No description provided for @detailTrailerFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open trailer fullscreen'**
+  String get detailTrailerFullscreen;
+
+  /// No description provided for @detailRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating {value}'**
+  String detailRating(String value);
 }
 
 class _AppLocalizationsDelegate

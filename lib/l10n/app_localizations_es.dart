@@ -7060,6 +7060,133 @@ class AppLocalizationsEs extends AppLocalizations {
   String get echoKindPlaylist => 'Lista de reproducción';
 
   @override
+  String get echoLibrary => 'Biblioteca de música';
+
+  @override
+  String get echoFavorites => 'Favoritos';
+
+  @override
+  String get echoPlaylists => 'Listas de reproducción';
+
+  @override
+  String get echoHistory => 'Historial de escucha';
+
+  @override
+  String get echoNoFavorites =>
+      'Aún no hay favoritos. Toca el corazón en una pista.';
+
+  @override
+  String get echoNoPlaylists => 'Aún no hay listas de reproducción.';
+
+  @override
+  String get echoNoHistory => 'Aún no se ha reproducido nada.';
+
+  @override
+  String get echoCreatePlaylist => 'Nueva lista de reproducción';
+
+  @override
+  String get echoPlaylistName => 'Nombre de la lista';
+
+  @override
+  String get echoAddToPlaylist => 'Añadir a la lista';
+
+  @override
+  String get echoPlayNext => 'Reproducir siguiente';
+
+  @override
+  String get echoAddToQueue => 'Añadir a la cola';
+
+  @override
+  String get echoQueue => 'Cola';
+
+  @override
+  String get echoShuffle => 'Aleatorio';
+
+  @override
+  String get echoRepeatOff => 'Repetición desactivada';
+
+  @override
+  String get echoRepeatAll => 'Repetir todo';
+
+  @override
+  String get echoRepeatOne => 'Repetir una';
+
+  @override
+  String get echoClearHistory => 'Borrar historial';
+
+  @override
+  String get echoClearUpcoming => 'Borrar siguientes';
+
+  @override
+  String get echoRemoveFromQueue => 'Quitar de la cola';
+
+  @override
+  String get echoDeletePlaylist => 'Eliminar lista';
+
+  @override
+  String get echoRenamePlaylist => 'Renombrar lista';
+
+  @override
+  String get echoAddFavorite => 'Añadir a favoritos';
+
+  @override
+  String get echoRemoveFavorite => 'Quitar de favoritos';
+
+  @override
+  String get echoLibraryIncognito =>
+      'El modo incógnito está activado: no se registra el historial y se descartan los guardados.';
+
+  @override
+  String get echoLibrarySaveFailed => 'No se pudo guardar en la biblioteca.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Quitar de la lista';
+
+  @override
+  String get echoNowPlaying => 'Reproduciendo ahora';
+
+  @override
+  String get echoOpenPlayer => 'Abrir reproductor';
+
+  @override
+  String get echoResolving => 'Cargando pista…';
+
+  @override
+  String get echoPlaybackError => 'No se pudo reproducir esta pista.';
+
+  @override
+  String get echoSeekBack => 'Retroceder 10 segundos';
+
+  @override
+  String get echoSeekForward => 'Avanzar 10 segundos';
+
+  @override
+  String get echoUpNext => 'A continuación';
+
+  @override
+  String get echoPreviouslyPlayed => 'Reproducido antes';
+
+  @override
+  String get echoMoveUp => 'Mover arriba';
+
+  @override
+  String get echoMoveDown => 'Mover abajo';
+
+  @override
+  String get echoCurrentTrack => 'Pista actual';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$current de $total';
+  }
+
+  @override
+  String get echoPrevious => 'Anterior';
+
+  @override
+  String get echoStop => 'Detener';
+
+  @override
   String get statistics => 'Estadísticas';
 
   @override
@@ -8233,4 +8360,107 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'Ruta de entrada';
+
+  @override
+  String get trailer => 'Tráiler';
+
+  @override
+  String get gallery => 'Galería';
+
+  @override
+  String get posterArtwork => 'Póster';
+
+  @override
+  String get backdropArtwork => 'Fondo';
+
+  @override
+  String get personalNotesTitle => 'Tus notas y valoración';
+
+  @override
+  String get personalLocalOnly =>
+      'Solo en este dispositivo, solo para este perfil. Nunca se sincroniza ni se envía a ningún sitio.';
+
+  @override
+  String get personalRating => 'Tu valoración';
+
+  @override
+  String get personalNotRated => 'Aún sin valorar';
+
+  @override
+  String get personalNote => 'Nota';
+
+  @override
+  String get personalNoteEmpty =>
+      'Aún no hay nota. Añade lo que quieras recordar de este título.';
+
+  @override
+  String get personalTags => 'Tus etiquetas';
+
+  @override
+  String get personalTagsHint =>
+      'Separadas por comas, p. ej. favorito, volver a ver';
+
+  @override
+  String get personalEpisodeNotes => 'Notas de episodios';
+
+  @override
+  String get personalChapterNotes => 'Notas de capítulos';
+
+  @override
+  String get personalEdit => 'Editar notas y valoración';
+
+  @override
+  String get personalDeleteConfirm =>
+      '¿Eliminar tu valoración, notas y etiquetas de este título? Solo se eliminarán de este perfil en este dispositivo.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Tus valoraciones y notas (todo el tiempo, este perfil)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Títulos que valoraste: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Tu valoración media: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Notas que escribiste: $count';
+  }
+
+  @override
+  String get detailWatched => 'Visto';
+
+  @override
+  String get detailNotWatched => 'No visto';
+
+  @override
+  String get detailRead => 'Leído';
+
+  @override
+  String get detailNotRead => 'No leído';
+
+  @override
+  String get detailMute => 'Silenciar';
+
+  @override
+  String get detailUnmute => 'Activar sonido';
+
+  @override
+  String get detailPlayTrailer => 'Reproducir tráiler';
+
+  @override
+  String get detailPauseTrailer => 'Pausar tráiler';
+
+  @override
+  String get detailTrailerFullscreen => 'Abrir tráiler en pantalla completa';
+
+  @override
+  String detailRating(String value) {
+    return 'Valoración $value';
+  }
 }

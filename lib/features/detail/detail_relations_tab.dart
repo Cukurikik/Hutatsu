@@ -140,13 +140,19 @@ class RelationsTab extends StatelessWidget {
   Widget _header(BuildContext context, String text) => SliverToBoxAdapter(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
-      child: Text(
-        text.toUpperCase(),
-        style: AppText.caption.copyWith(
-          color: AppColors.textSecondary,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
+      child: Semantics(
+        header: true,
+        label: text,
+        child: ExcludeSemantics(
+          child: Text(
+            text.toUpperCase(),
+            style: AppText.caption.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
+          ),
         ),
       ),
     ),
@@ -263,7 +269,13 @@ class RelationsTab extends StatelessWidget {
           ),
         ],
       );
-      return PressableCard(onTap: () => onOpen(r), child: visual);
+      return PressableCard(
+        onTap: () => onOpen(r),
+        semanticLabel: r.relation == null || r.relation!.isEmpty
+            ? r.title
+            : '${r.relation}, ${r.title}',
+        child: visual,
+      );
     }
   }
 }

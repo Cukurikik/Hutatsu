@@ -17,6 +17,7 @@ import 'detail_status_views.dart';
 
 import 'detail_relations_tab.dart';
 import 'detail_tab_widgets.dart';
+import 'detail_cast_relations.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Overview tab — Cast, Seasons/Relations and Details as one scrolling page of
@@ -33,6 +34,7 @@ class OverviewTab extends StatelessWidget {
     required this.details,
     this.sourceTransparency,
     required this.castLabel,
+    this.personalSection,
     required this.synopsis,
     required this.genres,
     this.onGenre,
@@ -42,12 +44,20 @@ class OverviewTab extends StatelessWidget {
     this.score,
     this.onRetryExtras,
     this.loading = false,
+    this.extrasMissing = false,
   });
 
   /// Called once, a moment after loading ends with no cast or relations at all,
   /// so a request that failed gets a second chance. Null in places that do not
   /// want that.
   final VoidCallback? onRetryExtras;
+
+  /// The fetched extras (cast/relations/seasons in state) are all empty.
+  /// Keyed on state, not on the rows drawn: plain source cast names fill
+  /// the cast row without any fetch, and keying retry on the row would
+  /// block the one retry that loads relations/badges after the adult
+  /// gate opens.
+  final bool extrasMissing;
 
   /// The facts for the top row: release year, run time, and — when found — the
   /// age tag and IMDb score. [score] (out of 100, from the anime trackers) stands
@@ -75,18 +85,27 @@ class OverviewTab extends StatelessWidget {
   final Widget? sourceTransparency;
   final String castLabel;
 
+  /// Personal rating/notes/tags section. It gates itself
+  /// fail-closed (incognito/Kids/adult/profile-load) and renders
+  /// nothing when closed, so Overview passes it unconditionally.
+  final Widget? personalSection;
+
   /// Cast and relations arrive on their own request after the detail does.
   final bool loading;
 
   Widget _header(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
-    // A real section title: bigger, bold and in normal case, not a faint label.
-    child: Text(
-      text,
-      style: AppText.headline.copyWith(
-        color: AppColors.textPrimary,
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
+    // A real section title: bigger, bold and in normal case, not a
+    // faint label — and a heading for screen-reader navigation.
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: AppText.headline.copyWith(
+          color: AppColors.textPrimary,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
   );
@@ -163,9 +182,16 @@ class OverviewTab extends StatelessWidget {
       ),
     );
     final ref = m.person;
+    final label = m.role == null || m.role!.isEmpty
+        ? m.name
+        : '${m.name}, ${m.role}';
     return ref == null
-        ? card
-        : PressableCard(onTap: () => onOpenPerson(ref), child: card);
+        ? Semantics(label: label, child: ExcludeSemantics(child: card))
+        : PressableCard(
+            onTap: () => onOpenPerson(ref),
+            semanticLabel: label,
+            child: card,
+          );
   }
 
   Widget _row(double height, int count, Widget Function(int) item) => SizedBox(
@@ -194,19 +220,7 @@ class OverviewTab extends StatelessWidget {
     final rest = rel.restRelations;
     // On a manga the cast holds characters AND the people who made it; keep
     // them as two labelled rows, same split the old Cast tab made.
-    final staff = [
-      for (final m in cast)
-        if (m.person?.source == PersonSource.anilistStaff) m,
-    ];
-    final people = staff.isEmpty || staff.length == cast.length
-        ? cast
-        : [
-            for (final m in cast)
-              if (!staff.contains(m)) m,
-          ];
-    final crew = staff.isEmpty || staff.length == cast.length
-        ? const <CastMember>[]
-        : staff;
+    final (:people, :crew) = detailCastSplit(cast);
     final avatar = _avatarFor(MediaQuery.sizeOf(context).width);
     final castRowHeight = avatar + 50;
     return SingleChildScrollView(
@@ -233,7 +247,7 @@ class OverviewTab extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: Wrap(
                 spacing: 6,
-                runSpacing: 6,
+                runSpacing: 0,
                 children: [
                   for (final g in genres)
                     _GenreChip(
@@ -243,6 +257,7 @@ class OverviewTab extends StatelessWidget {
                 ],
               ),
             ),
+          ?personalSection,
           if (people.isNotEmpty)
             _Reveal(
               key: const ValueKey('ov-cast'),
@@ -328,11 +343,7 @@ class OverviewTab extends StatelessWidget {
                 ],
               ),
             ),
-          if (!loading &&
-              onRetryExtras != null &&
-              cast.isEmpty &&
-              relations.isEmpty &&
-              seasons.isEmpty)
+          if (!loading && onRetryExtras != null && extrasMissing)
             RetryOnce(onRetry: onRetryExtras!),
           ?sourceTransparency,
           _header(context, context.l10n.details),
@@ -356,9 +367,12 @@ class _OverviewSynopsisState extends State<_OverviewSynopsis> {
   bool _open = false;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () => setState(() => _open = !_open),
-    behavior: HitTestBehavior.opaque,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    expanded: _open,
+    child: GestureDetector(
+      onTap: () => setState(() => _open = !_open),
+      behavior: HitTestBehavior.opaque,
     child: AnimatedSize(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOut,
@@ -381,6 +395,7 @@ class _OverviewSynopsisState extends State<_OverviewSynopsis> {
             ),
           ),
         ],
+        ),
       ),
     ),
   );
@@ -504,17 +519,33 @@ class _OverviewMeta extends StatelessWidget {
         ),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
+    // One spoken line ("2026, 24 min, TV-14, Rating 7.4") instead of a
+    // bare year, a bare runtime and a star with a number.
+    final spoken = [
+      if ((year ?? '').isNotEmpty) year!,
+      ?runtime,
+      ?ageRating,
+      if (imdbRating != null)
+        'IMDb ${context.l10n.detailRating(imdbRating!)}'
+      else if (score != null && score! > 0)
+        context.l10n.detailRating((score! / 10).toStringAsFixed(1)),
+    ].join(', ');
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-        alignment: Alignment.topLeft,
-        child: Wrap(
-          spacing: 14,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: items,
+      child: Semantics(
+        label: spoken,
+        child: ExcludeSemantics(
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+            alignment: Alignment.topLeft,
+            child: Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: items,
+            ),
+          ),
         ),
       ),
     );
@@ -560,10 +591,8 @@ class _GenreChip extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
-    child: Container(
+  Widget build(BuildContext context) {
+    final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -578,8 +607,25 @@ class _GenreChip extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
-    ),
-  );
+    );
+    if (onTap == null) return chip;
+    // 48dp hit area around the visual chip, one button announcement.
+    return Semantics(
+      button: true,
+      label: text,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Center(widthFactor: 1, heightFactor: 1, child: chip),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// "Director: …", "Writer: …" and, for a series, "Creators: …" — one muted line

@@ -13,6 +13,11 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/models/provider_info.dart';
+import '../../core/personal/personal_title_store.dart';
+import '../../core/playback/my_list.dart';
+import '../../core/playback/playback_prefs.dart';
+import '../../core/privacy/incognito_mode.dart';
+import 'package:hive/hive.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/read_history.dart';
@@ -21,6 +26,7 @@ import '../../core/stats/stats_aggregate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/clock.dart';
 import '../../l10n/l10n.dart';
+import '../detail/detail_media_gallery.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 String statsDurationLabel(AppLocalizations l10n, int ms) {
@@ -106,6 +112,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   DateTime? _since;
   LegacySummary _legacy = const LegacySummary();
 
+  /// Live privacy/profile inputs (same gate listenable Detail
+  /// uses, plus the personal store's revision): flipping to
+  /// Kids/incognito, switching profile/account, or saving a note
+  /// must update or hide the personal card at once, not at the
+  /// next unrelated rebuild.
+  Listenable? _liveChanges;
+  ProfileId? _computedProfileId;
+
   ActivityLedger get _ledger => widget.ledger ?? sl<ActivityLedger>();
 
   ProfileId get _profileId =>
@@ -117,6 +131,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   void initState() {
     super.initState();
+    _liveChanges = Listenable.merge([
+      detailSensitiveMediaGateChanges(),
+      if (sl.isRegistered<ViewerProfileStore>())
+        sl<ViewerProfileStore>().revision,
+      if (sl.isRegistered<PersonalTitleStore>())
+        sl<PersonalTitleStore>().revision,
+    ]);
+    _liveChanges!.addListener(_onLiveChange);
     _compute();
     // Flush pending credit in the background; the numbers above already
     // include it, so the screen never waits on Hive IO. The recording
@@ -125,14 +147,25 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     if (_ledger.hasPending) _ledger.flush();
   }
 
+  void _onLiveChange() {
+    if (!mounted) return;
+    setState(() {
+      // A profile switch also re-bases the ledger numbers; a mere
+      // gate flip only re-reads the personal summary in build.
+      if (_profileId != _computedProfileId) _compute();
+    });
+  }
+
   @override
   void dispose() {
+    _liveChanges?.removeListener(_onLiveChange);
     if (_ledger.hasPending) _ledger.flush();
     super.dispose();
   }
 
   void _compute() {
     final profileId = _profileId;
+    _computedProfileId = profileId;
     final data = _ledger.entriesFor(profileId);
     _since = _ledger.recordingStartedAt(profileId);
     _legacy = widget.legacy ?? _legacyFromHistory();
@@ -188,10 +221,65 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     await SharePlus.instance.share(ShareParams(text: text));
   }
 
+  /// Personal ratings/notes aggregate for the active profile,
+  /// read live from the local store. Adult entries count only
+  /// while the same fail-closed gate Detail uses is open
+  /// (adultMetadata && loaded non-Kids profile && !incognito);
+  /// a profile that has not loaded yet counts nothing at all,
+  /// so another profile's bucket is never quoted. Never part of
+  /// the Wrapped share text.
+  PersonalTitleSummary get _personalSummary {
+    if (!sl.isRegistered<PersonalTitleStore>()) {
+      return const PersonalTitleSummary();
+    }
+    final profileLoaded =
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser;
+    if (!profileLoaded || IncognitoMode.on) {
+      return const PersonalTitleSummary();
+    }
+    // A caller naming another profile gets nothing: the store
+    // only ever reads the active profile's bucket.
+    final named = widget.profileId;
+    if (named != null &&
+        named != sl<ViewerProfileStore>().dataProfileId) {
+      return const PersonalTitleSummary();
+    }
+    final includeAdult = personalTitleAllowed(
+      isAdult: true,
+      adultMetadata:
+          sl.isRegistered<PlaybackPrefs>() &&
+              Hive.isBoxOpen(PlaybackPrefs.boxName)
+          ? sl<PlaybackPrefs>().adultMetadata
+          : false,
+      profileLoaded: profileLoaded,
+      isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+      incognito: IncognitoMode.on,
+    );
+    // Re-check adult classification against My List's current
+    // flag when the title is saved there: the entry's save-time
+    // snapshot may predate the title being marked adult, and the
+    // stale snapshot must not let it count under a closed gate.
+    final adultNow = <String>{
+      if (sl.isRegistered<MyListStore>())
+        for (final item in sl<MyListStore>().all())
+          if (item.isAdult) '${item.sourceId}::${item.id}',
+    };
+    return summarizePersonalTitles(
+      sl<PersonalTitleStore>().all(),
+      includeAdult: includeAdult,
+      isAdultNow: (entry) =>
+          entry.sourceId != null &&
+          entry.titleId != null &&
+          adultNow.contains('${entry.sourceId}::${entry.titleId}'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final result = _result;
+    final personal = _personalSummary;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -313,6 +401,50 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       result.topTitles.first.name,
                     ),
                 ],
+                if (!personal.isEmpty)
+                  _card(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.statsPersonalTitle,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.statsPersonalRated(personal.ratedCount),
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        if (personal.averageRating != null)
+                          Text(
+                            l10n.statsPersonalAverage(
+                              personal.averageRating!.toStringAsFixed(1),
+                            ),
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        Text(
+                          l10n.statsPersonalNotes(
+                            personal.noteCount + personal.episodeNoteCount,
+                          ),
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        if (personal.topTags.isNotEmpty)
+                          Text(
+                            personal.topTags
+                                .map((t) => '#${t.tag} (${t.count})')
+                                .join('  '),
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 if (!_legacy.isEmpty) ...[
                   const SizedBox(height: 8),
                   _card(

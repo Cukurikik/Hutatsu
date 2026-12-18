@@ -20,6 +20,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/badge.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'detail_a11y.dart';
 import 'detail_thumbnail_progress.dart';
 
 
@@ -42,6 +43,7 @@ class EpisodeGridTile extends StatelessWidget {
     this.onLongPress,
     this.available = true,
     this.bookmarked = false,
+    this.unavailableLabel,
   });
 
   final int number;
@@ -55,6 +57,10 @@ class EpisodeGridTile extends StatelessWidget {
 
   /// False when no matched source has this episode — see [Episode.available].
   final bool available;
+
+  /// Why it is unavailable, in the catalogue's own words, for the
+  /// semantics label (the tile itself only dims).
+  final String? unavailableLabel;
   final VoidCallback onTap;
 
   /// Long-press opens the "play this episode with" sheet. Optional so the
@@ -65,32 +71,58 @@ class EpisodeGridTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = isResume
-        ? AppColors.accent
+        ? detailAccentFill(AppColors.accent)
         : (isWatched ? AppColors.surface : AppColors.surface2);
     // Nothing has this one yet — same dimming the list row uses, so the two
-    // views agree about which numbers will actually open.
+    // views agree about which numbers will actually open. The dimmed
+    // number uses detailMutedText so it stays readable (AA) while dim.
     final fg = !available
-        ? AppColors.textTertiary
+        ? detailMutedText
         : isResume
         ? Colors.white
-        : (isWatched ? AppColors.textTertiary : AppColors.textPrimary);
+        : (isWatched ? detailMutedText : AppColors.textPrimary);
+    // The number alone says nothing about watched / progress / filler /
+    // bookmarked / unavailable — those are a check, a dot, a bar and
+    // dimming. Compose them into the spoken label; the visual tile is
+    // excluded so nothing is announced twice.
+    final status = detailUnitStatusLabel(
+      context.l10n,
+      done: isWatched,
+      inProgress: isInProgress,
+      fraction: fraction,
+      resume: isResume,
+      filler: isFiller,
+      bookmarked: bookmarked,
+    );
+    final label = [
+      context.l10n.episodeSemantic(number),
+      status,
+      if (!available &&
+          unavailableLabel != null &&
+          unavailableLabel!.trim().isNotEmpty)
+        unavailableLabel!.trim(),
+    ].join(', ');
     final side = highlight
         ? BorderSide(color: AppColors.accent, width: 2)
         : (isResume
               ? BorderSide.none
               : const BorderSide(color: AppColors.hairline, width: 0.5));
 
-    return Material(
-      color: bg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: side,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Stack(
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: side,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: ExcludeSemantics(
+            child: Stack(
           children: [
             Center(
               child: Text(
@@ -119,7 +151,6 @@ class EpisodeGridTile extends StatelessWidget {
                   Icons.bookmark_rounded,
                   size: 13,
                   color: AppColors.accent,
-                  semanticLabel: context.l10n.bookmarked,
                 ),
               )
             else if (isFiller)
@@ -137,14 +168,16 @@ class EpisodeGridTile extends StatelessWidget {
                   ),
                 ),
               ),
-            if (isInProgress)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: ThumbnailProgressBar(fraction: fraction),
-              ),
-          ],
+              if (isInProgress)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ThumbnailProgressBar(fraction: fraction),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -218,117 +251,166 @@ class ChapterRow extends StatelessWidget {
         ? ep.thumbnail!
         : coverUrl;
 
-    return InkWell(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      splashColor: AppColors.accentSoft,
-      highlightColor: AppColors.surface,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: Row(
-          children: [
-            SizedBox(
-              key: coverKey,
-              width: 44,
-              height: 62,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Opacity(
-                  opacity: isRead ? 0.45 : 1,
-                  child: art.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: art,
-                          cacheManager: AppImageCache.cacheManagerOrDefault,
-                          httpHeaders: coverHeaders,
-                          fit: BoxFit.cover,
-                          memCacheWidth: 140,
-                          placeholder: (c, u) =>
-                              ColoredBox(color: AppColors.surface2),
-                          errorWidget: (c, u, e) =>
-                              ColoredBox(color: AppColors.surface2),
-                        )
-                      : ColoredBox(color: AppColors.surface2),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+    final isTv = sl<AppMode>().isTv;
+    // Width the trailing bookmark / download buttons occupy. They sit
+    // OUTSIDE the row's InkWell (in a Stack over reserved space):
+    // nested inside it, InkWell's merged semantics swallowed them, so
+    // a screen reader could never reach bookmark or download at all.
+    final buttonsWidth =
+        (onToggleBookmark != null ? 48.0 : 0.0) + (isTv ? 0.0 : 56.0);
+    final status = detailUnitStatusLabel(
+      context.l10n,
+      done: isRead,
+      inProgress: isInProgress,
+      fraction: fraction,
+      reading: true,
+      bookmarked: bookmarked,
+    );
+    return Stack(
+      children: [
+        Semantics(
+          button: true,
+          label: status,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            splashColor: AppColors.accentSoft,
+            highlightColor: AppColors.surface,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16 + buttonsWidth, 8),
+              child: Row(
                 children: [
-                  Text(
-                    title,
-                    style: AppText.body.copyWith(
-                      color: isRead
-                          ? AppColors.textTertiary
-                          : AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  // Dropped entirely when the source gives us nothing to put
-                  // here, so the row shrinks instead of holding blank space.
-                  if (meta != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      meta,
-                      style: AppText.caption.copyWith(
-                        color: isRead
-                            ? AppColors.textTertiary
-                            : AppColors.textSecondary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                  if (isInProgress && fraction > 0) ...[
-                    const SizedBox(height: 6),
-                    FractionallySizedBox(
-                      widthFactor: fraction.clamp(0.0, 1.0),
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Container(
-                        height: 2,
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          borderRadius: BorderRadius.circular(2),
+                  // Decorative cover: the title beside it is the name.
+                  ExcludeSemantics(
+                    child: SizedBox(
+                      key: coverKey,
+                      width: 44,
+                      height: 62,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Opacity(
+                          opacity: isRead ? 0.45 : 1,
+                          child: art.isNotEmpty
+                              ? CachedNetworkImage(
+                                  imageUrl: art,
+                                  cacheManager:
+                                      AppImageCache.cacheManagerOrDefault,
+                                  httpHeaders: coverHeaders,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 140,
+                                  placeholder: (c, u) =>
+                                      ColoredBox(color: AppColors.surface2),
+                                  errorWidget: (c, u, e) =>
+                                      ColoredBox(color: AppColors.surface2),
+                                )
+                              : ColoredBox(color: AppColors.surface2),
                         ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: AppText.body.copyWith(
+                            color: isRead
+                                ? detailMutedText
+                                : AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        // Dropped entirely when the source gives us
+                        // nothing to put here, so the row shrinks
+                        // instead of holding blank space.
+                        if (meta != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            meta,
+                            style: AppText.caption.copyWith(
+                              color: isRead
+                                  ? detailMutedText
+                                  : AppColors.textSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                        if (isInProgress && fraction > 0) ...[
+                          const SizedBox(height: 6),
+                          FractionallySizedBox(
+                            widthFactor: fraction.clamp(0.0, 1.0),
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Container(
+                              height: 2,
+                              decoration: BoxDecoration(
+                                color: AppColors.accent,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (buttonsWidth > 0)
+          PositionedDirectional(
+            end: 16,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (onToggleBookmark != null)
+                    Semantics(
+                      button: true,
+                      toggled: bookmarked,
+                      label: bookmarked
+                          ? context.l10n.removeChapterBookmark
+                          : context.l10n.bookmarkChapter,
+                      child: IconButton(
+                        tooltip: bookmarked
+                            ? context.l10n.removeChapterBookmark
+                            : context.l10n.bookmarkChapter,
+                      icon: Icon(
+                        bookmarked
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        color: bookmarked
+                            ? AppColors.accent
+                            : AppColors.textSecondary,
+                          size: 20,
+                        ),
+                        onPressed: onToggleBookmark,
+                      ),
+                    ),
+                  // Same rule as the episode row: phone only. Reading
+                  // is phone-only anyway, but a TV chapter list would
+                  // still reach this.
+                  if (!isTv) ...[
+                    const SizedBox(width: 8),
+                    ChapterDownloadIcon(
+                      sourceId: downloadSourceId,
+                      chapterUrl: ChapterUrl(ep.url),
+                      onDownload: onDownload,
                     ),
                   ],
                 ],
               ),
             ),
-            if (onToggleBookmark != null)
-              IconButton(
-                tooltip: bookmarked
-                    ? context.l10n.removeChapterBookmark
-                    : context.l10n.bookmarkChapter,
-                icon: Icon(
-                  bookmarked
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  color: bookmarked
-                      ? AppColors.accent
-                      : AppColors.textSecondary,
-                  size: 20,
-                ),
-                onPressed: onToggleBookmark,
-              ),
-            // Same rule as the episode row: phone only. Reading is phone-only
-            // anyway, but a TV chapter list would still reach this.
-            if (!sl<AppMode>().isTv) ...[
-              const SizedBox(width: 8),
-              ChapterDownloadIcon(
-                sourceId: downloadSourceId,
-                chapterUrl: ChapterUrl(ep.url),
-                onDownload: onDownload,
-              ),
-            ],
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }
@@ -391,7 +473,7 @@ class EpisodeRow extends StatelessWidget {
     // does nothing.
     final unavailable = !ep.available;
     final titleColor = unavailable
-        ? AppColors.textTertiary
+        ? detailMutedText
         : isResume
         ? AppColors.accent
         : (isWatched ? AppColors.textSecondary : AppColors.textPrimary);
@@ -431,14 +513,40 @@ class EpisodeRow extends StatelessWidget {
         ? '$epNum. $titleText'
         : context.l10n.episodeLabel(epNum);
 
-    return InkWell(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      splashColor: AppColors.accentSoft,
-      highlightColor: AppColors.surface,
-      child: Padding(
-        // Generous vertical spacing between episodes (whitespace, no dividers).
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+    final isTv = sl<AppMode>().isTv;
+    // Spoken status first, then the heading/meta/badges/description
+    // the row already announces: watched or the watched percent (or
+    // not watched yet), resume/filler, and the rating that otherwise
+    // reads as a bare number on the thumbnail chip.
+    final status = [
+      detailUnitStatusLabel(
+        context.l10n,
+        done: isWatched,
+        inProgress: isInProgress,
+        fraction: fraction,
+        resume: isResume,
+        filler: filler,
+      ),
+      if (ep.rating != null)
+        context.l10n.detailRating(ep.rating!.toStringAsFixed(1)),
+    ].join(', ');
+    // The download button sits OUTSIDE the row's InkWell (Stack over
+    // reserved space): nested inside, InkWell's merged semantics
+    // swallowed it and a screen reader could never reach it.
+    return Stack(
+      children: [
+        Semantics(
+          button: true,
+          label: status,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            splashColor: AppColors.accentSoft,
+            highlightColor: AppColors.surface,
+            child: Padding(
+              // Generous vertical spacing between episodes (whitespace,
+              // no dividers).
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -446,8 +554,11 @@ class EpisodeRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Rounded 16:9 thumbnail with a centered play-circle.
-                SizedBox(
-                  width: 116,
+                // Decorative for semantics: status and rating are in
+                // the row label, the heading beside it is the name.
+                ExcludeSemantics(
+                  child: SizedBox(
+                    width: 116,
                   child: AspectRatio(
                     aspectRatio: 16 / 9,
                     child: ClipRRect(
@@ -559,10 +670,14 @@ class EpisodeRow extends StatelessWidget {
                     ),
                   ),
                 ),
+                  ),
                 const SizedBox(width: 14),
-                // Title + date/duration under + badges.
+                // Title + date/duration under + badges. Right padding
+                // reserves the download button's space on a phone.
                 Expanded(
-                  child: Column(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: isTv ? 0 : 56),
+                    child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -590,31 +705,37 @@ class EpisodeRow extends StatelessWidget {
                       ],
                       if (isResume || filler) ...[
                         const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            if (isResume)
-                              TagBadge(text: context.l10n.continueBadge),
-                            if (isResume && filler) const SizedBox(width: 6),
-                            if (filler)
-                              TagBadge(text: context.l10n.fillerBadge),
-                          ],
+                        // TagBadge's colour is its label TEXT on a 15%
+                        // tint, not a fill behind white text — the plain
+                        // accent passes AA there (4.7:1 on the Detail
+                        // background); detailAccentFill darkens it and
+                        // drops the label below AA. Excluded from
+                        // semantics: the row status already speaks
+                        // Continue / FILLER, so the badge text would
+                        // only be announced twice.
+                        ExcludeSemantics(
+                          child: Row(
+                            children: [
+                              if (isResume)
+                                TagBadge(
+                                  text: context.l10n.continueBadge,
+                                  color: AppColors.accent,
+                                ),
+                              if (isResume && filler)
+                                const SizedBox(width: 6),
+                              if (filler)
+                                TagBadge(
+                                  text: context.l10n.fillerBadge,
+                                  color: AppColors.accent,
+                                ),
+                            ],
+                          ),
                         ),
                       ],
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-                // Per-episode download icon (phone only). On TV it's redundant
-                // clutter next to the main Download button + hard to focus, so
-                // it's hidden — the TV path downloads via the Download action.
-                if (!sl<AppMode>().isTv) ...[
-                  const SizedBox(width: 8),
-                  EpisodeDownloadIcon(
-                    sourceId: sourceId,
-                    showId: showId,
-                    episodeId: EpisodeId(ep.id),
-                    onTap: onDownload,
-                  ),
-                ],
               ],
             ),
             // Full-width synopsis under the whole row (under the image too).
@@ -631,9 +752,27 @@ class EpisodeRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ],
-          ],
+              ],
+            ),
+          ),
         ),
-      ),
+        ),
+        // Per-episode download icon (phone only). On TV it's redundant
+        // clutter next to the main Download button + hard to focus, so
+        // it's hidden — the TV path downloads via the Download action.
+        // Centred on the thumbnail (10 top padding + 65dp thumb).
+        if (!isTv)
+          PositionedDirectional(
+            end: 16,
+            top: 19,
+            child: EpisodeDownloadIcon(
+              sourceId: sourceId,
+              showId: showId,
+              episodeId: EpisodeId(ep.id),
+              onTap: onDownload,
+            ),
+          ),
+      ],
     );
   }
 }
@@ -706,12 +845,17 @@ class ChapterDownloadIcon extends StatelessWidget {
     required String tooltip,
     required VoidCallback onPressed,
     required Widget icon,
-  }) => IconButton(
-    onPressed: onPressed,
-    visualDensity: VisualDensity.compact,
-    splashRadius: 22,
-    tooltip: tooltip,
-    icon: icon,
+  }) => Semantics(
+    button: true,
+    label: tooltip,
+    child: IconButton(
+      onPressed: onPressed,
+      // 48dp touch target (compact density made it 40dp).
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      splashRadius: 22,
+      tooltip: tooltip,
+      icon: icon,
+    ),
   );
 
   void _offerDelete(

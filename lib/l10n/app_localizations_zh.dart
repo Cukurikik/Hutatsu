@@ -6846,6 +6846,131 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoKindPlaylist => '播放列表';
 
   @override
+  String get echoLibrary => '音乐库';
+
+  @override
+  String get echoFavorites => '收藏';
+
+  @override
+  String get echoPlaylists => '播放列表';
+
+  @override
+  String get echoHistory => '播放历史';
+
+  @override
+  String get echoNoFavorites => '暂无收藏。点按歌曲上的爱心。';
+
+  @override
+  String get echoNoPlaylists => '暂无播放列表。';
+
+  @override
+  String get echoNoHistory => '尚未播放任何内容。';
+
+  @override
+  String get echoCreatePlaylist => '新建播放列表';
+
+  @override
+  String get echoPlaylistName => '播放列表名称';
+
+  @override
+  String get echoAddToPlaylist => '添加到播放列表';
+
+  @override
+  String get echoPlayNext => '下一首播放';
+
+  @override
+  String get echoAddToQueue => '添加到队列';
+
+  @override
+  String get echoQueue => '队列';
+
+  @override
+  String get echoShuffle => '随机播放';
+
+  @override
+  String get echoRepeatOff => '关闭重复';
+
+  @override
+  String get echoRepeatAll => '重复全部';
+
+  @override
+  String get echoRepeatOne => '单曲循环';
+
+  @override
+  String get echoClearHistory => '清除历史';
+
+  @override
+  String get echoClearUpcoming => '清除后续队列';
+
+  @override
+  String get echoRemoveFromQueue => '从队列移除';
+
+  @override
+  String get echoDeletePlaylist => '删除播放列表';
+
+  @override
+  String get echoRenamePlaylist => '重命名播放列表';
+
+  @override
+  String get echoAddFavorite => '添加到收藏';
+
+  @override
+  String get echoRemoveFavorite => '从收藏移除';
+
+  @override
+  String get echoLibraryIncognito => '无痕模式已开启：不记录播放历史，音乐库保存会被丢弃。';
+
+  @override
+  String get echoLibrarySaveFailed => '无法保存到音乐库。';
+
+  @override
+  String get echoRemoveFromPlaylist => '从播放列表移除';
+
+  @override
+  String get echoNowPlaying => '正在播放';
+
+  @override
+  String get echoOpenPlayer => '打开播放器';
+
+  @override
+  String get echoResolving => '正在加载歌曲…';
+
+  @override
+  String get echoPlaybackError => '无法播放这首歌曲。';
+
+  @override
+  String get echoSeekBack => '后退10秒';
+
+  @override
+  String get echoSeekForward => '前进10秒';
+
+  @override
+  String get echoUpNext => '接下来播放';
+
+  @override
+  String get echoPreviouslyPlayed => '之前播放';
+
+  @override
+  String get echoMoveUp => '上移';
+
+  @override
+  String get echoMoveDown => '下移';
+
+  @override
+  String get echoCurrentTrack => '当前曲目';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '第$current首，共$total首';
+  }
+
+  @override
+  String get echoPrevious => '上一首';
+
+  @override
+  String get echoStop => '停止';
+
+  @override
   String get statistics => '统计';
 
   @override
@@ -7950,6 +8075,104 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => '入口路径';
+
+  @override
+  String get trailer => '预告片';
+
+  @override
+  String get gallery => '图库';
+
+  @override
+  String get posterArtwork => '海报';
+
+  @override
+  String get backdropArtwork => '背景图';
+
+  @override
+  String get personalNotesTitle => '你的笔记与评分';
+
+  @override
+  String get personalLocalOnly => '仅在此设备上，仅属于此档案。永不同步或发送到任何地方。';
+
+  @override
+  String get personalRating => '你的评分';
+
+  @override
+  String get personalNotRated => '尚未评分';
+
+  @override
+  String get personalNote => '笔记';
+
+  @override
+  String get personalNoteEmpty => '还没有笔记。添加你想记住的关于这部作品的内容。';
+
+  @override
+  String get personalTags => '你的标签';
+
+  @override
+  String get personalTagsHint => '用逗号分隔，例如：最爱、重温';
+
+  @override
+  String get personalEpisodeNotes => '剧集笔记';
+
+  @override
+  String get personalChapterNotes => '章节笔记';
+
+  @override
+  String get personalEdit => '编辑笔记与评分';
+
+  @override
+  String get personalDeleteConfirm => '删除你对这部作品的评分、笔记和标签吗？这只会从此设备上的此档案中移除。';
+
+  @override
+  String get statsPersonalTitle => '你的评分与笔记（全部时间，此档案）';
+
+  @override
+  String statsPersonalRated(int count) {
+    return '你评分过的作品：$count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return '你的平均评分：$value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return '你写的笔记：$count';
+  }
+
+  @override
+  String get detailWatched => '已观看';
+
+  @override
+  String get detailNotWatched => '未观看';
+
+  @override
+  String get detailRead => '已读';
+
+  @override
+  String get detailNotRead => '未读';
+
+  @override
+  String get detailMute => '静音';
+
+  @override
+  String get detailUnmute => '取消静音';
+
+  @override
+  String get detailPlayTrailer => '播放预告片';
+
+  @override
+  String get detailPauseTrailer => '暂停预告片';
+
+  @override
+  String get detailTrailerFullscreen => '全屏打开预告片';
+
+  @override
+  String detailRating(String value) {
+    return '评分 $value';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13490,6 +13713,131 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get echoKindPlaylist => '播放清單';
 
   @override
+  String get echoLibrary => '音樂庫';
+
+  @override
+  String get echoFavorites => '收藏';
+
+  @override
+  String get echoPlaylists => '播放清單';
+
+  @override
+  String get echoHistory => '播放紀錄';
+
+  @override
+  String get echoNoFavorites => '尚無收藏。點按歌曲上的愛心。';
+
+  @override
+  String get echoNoPlaylists => '尚無播放清單。';
+
+  @override
+  String get echoNoHistory => '尚未播放任何內容。';
+
+  @override
+  String get echoCreatePlaylist => '新增播放清單';
+
+  @override
+  String get echoPlaylistName => '播放清單名稱';
+
+  @override
+  String get echoAddToPlaylist => '加入播放清單';
+
+  @override
+  String get echoPlayNext => '下一首播放';
+
+  @override
+  String get echoAddToQueue => '加入佇列';
+
+  @override
+  String get echoQueue => '佇列';
+
+  @override
+  String get echoShuffle => '隨機播放';
+
+  @override
+  String get echoRepeatOff => '關閉重複';
+
+  @override
+  String get echoRepeatAll => '重複全部';
+
+  @override
+  String get echoRepeatOne => '單曲循環';
+
+  @override
+  String get echoClearHistory => '清除紀錄';
+
+  @override
+  String get echoClearUpcoming => '清除後續佇列';
+
+  @override
+  String get echoRemoveFromQueue => '從佇列移除';
+
+  @override
+  String get echoDeletePlaylist => '刪除播放清單';
+
+  @override
+  String get echoRenamePlaylist => '重新命名播放清單';
+
+  @override
+  String get echoAddFavorite => '加入收藏';
+
+  @override
+  String get echoRemoveFavorite => '從收藏移除';
+
+  @override
+  String get echoLibraryIncognito => '無痕模式已開啟：不記錄播放紀錄，音樂庫儲存會被捨棄。';
+
+  @override
+  String get echoLibrarySaveFailed => '無法儲存到音樂庫。';
+
+  @override
+  String get echoRemoveFromPlaylist => '從播放清單移除';
+
+  @override
+  String get echoNowPlaying => '正在播放';
+
+  @override
+  String get echoOpenPlayer => '開啟播放器';
+
+  @override
+  String get echoResolving => '正在載入歌曲…';
+
+  @override
+  String get echoPlaybackError => '無法播放這首歌曲。';
+
+  @override
+  String get echoSeekBack => '倒退10秒';
+
+  @override
+  String get echoSeekForward => '快進10秒';
+
+  @override
+  String get echoUpNext => '接下來播放';
+
+  @override
+  String get echoPreviouslyPlayed => '之前播放';
+
+  @override
+  String get echoMoveUp => '上移';
+
+  @override
+  String get echoMoveDown => '下移';
+
+  @override
+  String get echoCurrentTrack => '目前曲目';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '第$current首，共$total首';
+  }
+
+  @override
+  String get echoPrevious => '上一首';
+
+  @override
+  String get echoStop => '停止';
+
+  @override
   String get statistics => '統計';
 
   @override
@@ -14596,4 +14944,102 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pluginDetailEntryPath => '入口路徑';
+
+  @override
+  String get trailer => '預告片';
+
+  @override
+  String get gallery => '圖庫';
+
+  @override
+  String get posterArtwork => '海報';
+
+  @override
+  String get backdropArtwork => '背景圖';
+
+  @override
+  String get personalNotesTitle => '你的筆記與評分';
+
+  @override
+  String get personalLocalOnly => '僅在此裝置上，僅屬於此個人檔案。永不同步或傳送到任何地方。';
+
+  @override
+  String get personalRating => '你的評分';
+
+  @override
+  String get personalNotRated => '尚未評分';
+
+  @override
+  String get personalNote => '筆記';
+
+  @override
+  String get personalNoteEmpty => '還沒有筆記。新增你想記住的關於這部作品的內容。';
+
+  @override
+  String get personalTags => '你的標籤';
+
+  @override
+  String get personalTagsHint => '用逗號分隔，例如：最愛、重溫';
+
+  @override
+  String get personalEpisodeNotes => '集數筆記';
+
+  @override
+  String get personalChapterNotes => '章節筆記';
+
+  @override
+  String get personalEdit => '編輯筆記與評分';
+
+  @override
+  String get personalDeleteConfirm => '刪除你對這部作品的評分、筆記和標籤嗎？這只會從此裝置上的此個人檔案中移除。';
+
+  @override
+  String get statsPersonalTitle => '你的評分與筆記（全部時間，此個人檔案）';
+
+  @override
+  String statsPersonalRated(int count) {
+    return '你評分過的作品：$count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return '你的平均評分：$value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return '你寫的筆記：$count';
+  }
+
+  @override
+  String get detailWatched => '已觀看';
+
+  @override
+  String get detailNotWatched => '未觀看';
+
+  @override
+  String get detailRead => '已讀';
+
+  @override
+  String get detailNotRead => '未讀';
+
+  @override
+  String get detailMute => '靜音';
+
+  @override
+  String get detailUnmute => '取消靜音';
+
+  @override
+  String get detailPlayTrailer => '播放預告片';
+
+  @override
+  String get detailPauseTrailer => '暫停預告片';
+
+  @override
+  String get detailTrailerFullscreen => '全螢幕開啟預告片';
+
+  @override
+  String detailRating(String value) {
+    return '評分 $value';
+  }
 }

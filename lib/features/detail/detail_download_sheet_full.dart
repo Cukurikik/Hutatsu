@@ -16,6 +16,7 @@ import '../../core/tv/tv_list_focusable.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'detail_a11y.dart';
 import 'detail_episodes_header.dart';
 import 'detail_source_label.dart';
 
@@ -187,16 +188,23 @@ class DownloadSheetFullBuilder {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton(
-                      tooltip: context.l10n.customRange,
-                      onPressed: seasonEps().isEmpty ? null : pickCustomRange,
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 36,
-                        height: 36,
+                    Semantics(
+                      button: true,
+                      enabled: seasonEps().isNotEmpty,
+                      label: context.l10n.customRange,
+                      child: IconButton(
+                        tooltip: context.l10n.customRange,
+                        onPressed: seasonEps().isEmpty
+                            ? null
+                            : pickCustomRange,
+                        // 48dp touch target (was 36dp).
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(Icons.tune_rounded, size: 20),
                       ),
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.tune_rounded, size: 20),
                     ),
                     _textBtn(
                       allSeasonSelected()
@@ -332,17 +340,21 @@ class DownloadSheetFullBuilder {
         ),
         suffixIcon: query().isEmpty
             ? null
-            : IconButton(
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: AppColors.textTertiary,
-                  size: 20,
+            : Semantics(
+                button: true,
+                label: context.l10n.clear,
+                child: IconButton(
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: detailMutedText,
+                    size: 20,
+                  ),
+                  tooltip: context.l10n.clear,
+                  onPressed: () {
+                    searchCtrl.clear();
+                    setState(() => setQuery(''));
+                  },
                 ),
-                tooltip: context.l10n.clear,
-                onPressed: () {
-                  searchCtrl.clear();
-                  setState(() => setQuery(''));
-                },
               ),
         filled: true,
         fillColor: AppColors.surface2,

@@ -7035,6 +7035,132 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoKindPlaylist => 'Çalma listesi';
 
   @override
+  String get echoLibrary => 'Müzik kitaplığı';
+
+  @override
+  String get echoFavorites => 'Favoriler';
+
+  @override
+  String get echoPlaylists => 'Çalma listeleri';
+
+  @override
+  String get echoHistory => 'Dinleme geçmişi';
+
+  @override
+  String get echoNoFavorites => 'Henüz favori yok. Bir parçadaki kalbe dokun.';
+
+  @override
+  String get echoNoPlaylists => 'Henüz çalma listesi yok.';
+
+  @override
+  String get echoNoHistory => 'Henüz bir şey çalınmadı.';
+
+  @override
+  String get echoCreatePlaylist => 'Yeni çalma listesi';
+
+  @override
+  String get echoPlaylistName => 'Çalma listesi adı';
+
+  @override
+  String get echoAddToPlaylist => 'Çalma listesine ekle';
+
+  @override
+  String get echoPlayNext => 'Sıradaki çal';
+
+  @override
+  String get echoAddToQueue => 'Sıraya ekle';
+
+  @override
+  String get echoQueue => 'Sıra';
+
+  @override
+  String get echoShuffle => 'Karıştır';
+
+  @override
+  String get echoRepeatOff => 'Tekrar kapalı';
+
+  @override
+  String get echoRepeatAll => 'Tümünü tekrarla';
+
+  @override
+  String get echoRepeatOne => 'Birini tekrarla';
+
+  @override
+  String get echoClearHistory => 'Geçmişi temizle';
+
+  @override
+  String get echoClearUpcoming => 'Sıradakileri temizle';
+
+  @override
+  String get echoRemoveFromQueue => 'Sıradan kaldır';
+
+  @override
+  String get echoDeletePlaylist => 'Çalma listesini sil';
+
+  @override
+  String get echoRenamePlaylist => 'Çalma listesini yeniden adlandır';
+
+  @override
+  String get echoAddFavorite => 'Favorilere ekle';
+
+  @override
+  String get echoRemoveFavorite => 'Favorilerden kaldır';
+
+  @override
+  String get echoLibraryIncognito =>
+      'Gizli mod açık: dinleme geçmişi kaydedilmez ve kitaplık kayıtları atılır.';
+
+  @override
+  String get echoLibrarySaveFailed => 'Müzik kitaplığına kaydedilemedi.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Çalma listesinden kaldır';
+
+  @override
+  String get echoNowPlaying => 'Şimdi çalıyor';
+
+  @override
+  String get echoOpenPlayer => 'Oynatıcıyı aç';
+
+  @override
+  String get echoResolving => 'Parça yükleniyor…';
+
+  @override
+  String get echoPlaybackError => 'Bu parça çalınamadı.';
+
+  @override
+  String get echoSeekBack => '10 saniye geri';
+
+  @override
+  String get echoSeekForward => '10 saniye ileri';
+
+  @override
+  String get echoUpNext => 'Sıradaki';
+
+  @override
+  String get echoPreviouslyPlayed => 'Daha önce çalındı';
+
+  @override
+  String get echoMoveUp => 'Yukarı taşı';
+
+  @override
+  String get echoMoveDown => 'Aşağı taşı';
+
+  @override
+  String get echoCurrentTrack => 'Geçerli parça';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$total parçadan $current.';
+  }
+
+  @override
+  String get echoPrevious => 'Önceki';
+
+  @override
+  String get echoStop => 'Durdur';
+
+  @override
   String get statistics => 'İstatistikler';
 
   @override
@@ -8203,4 +8329,106 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'Giriş yolu';
+
+  @override
+  String get trailer => 'Fragman';
+
+  @override
+  String get gallery => 'Galeri';
+
+  @override
+  String get posterArtwork => 'Poster';
+
+  @override
+  String get backdropArtwork => 'Arka plan görseli';
+
+  @override
+  String get personalNotesTitle => 'Notların ve puanın';
+
+  @override
+  String get personalLocalOnly =>
+      'Yalnızca bu cihazda, yalnızca bu profil için. Asla senkronize edilmez veya bir yere gönderilmez.';
+
+  @override
+  String get personalRating => 'Puanın';
+
+  @override
+  String get personalNotRated => 'Henüz puanlanmadı';
+
+  @override
+  String get personalNote => 'Not';
+
+  @override
+  String get personalNoteEmpty =>
+      'Henüz not yok. Bu başlık hakkında hatırlamak istediğini ekle.';
+
+  @override
+  String get personalTags => 'Etiketlerin';
+
+  @override
+  String get personalTagsHint => 'Virgülle ayır, örn. favori, tekrar izle';
+
+  @override
+  String get personalEpisodeNotes => 'Bölüm notları';
+
+  @override
+  String get personalChapterNotes => 'Bölüm notları';
+
+  @override
+  String get personalEdit => 'Notları ve puanı düzenle';
+
+  @override
+  String get personalDeleteConfirm =>
+      'Bu başlık için puanını, notlarını ve etiketlerini silmek istiyor musun? Bu yalnızca bu cihazdaki bu profilden kaldırır.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Puanların ve notların (tüm zamanlar, bu profil)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Puanladığın başlıklar: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Ortalama puanın: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Yazdığın notlar: $count';
+  }
+
+  @override
+  String get detailWatched => 'İzlendi';
+
+  @override
+  String get detailNotWatched => 'İzlenmedi';
+
+  @override
+  String get detailRead => 'Okundu';
+
+  @override
+  String get detailNotRead => 'Okunmadı';
+
+  @override
+  String get detailMute => 'Sessize al';
+
+  @override
+  String get detailUnmute => 'Sesi aç';
+
+  @override
+  String get detailPlayTrailer => 'Fragmanı oynat';
+
+  @override
+  String get detailPauseTrailer => 'Fragmanı duraklat';
+
+  @override
+  String get detailTrailerFullscreen => 'Fragmanı tam ekran aç';
+
+  @override
+  String detailRating(String value) {
+    return 'Puan $value';
+  }
 }

@@ -58,6 +58,10 @@ import '../../core/models/media_detail.dart';
 import 'episode_filter.dart';
 import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';
+import 'detail_a11y.dart';
+import 'detail_cast_relations.dart';
+import 'detail_media_gallery.dart';
+import 'detail_personal_section.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/media_extras.dart';
 import '../../core/models/person.dart';
@@ -200,6 +204,7 @@ class DetailScreen extends StatelessWidget {
         prefs: sl<TitlePrefsStore>(),
         seedMalId: item.malId,
         seedType: item.type,
+        seedIsAdult: item.isAdult,
         // An explicit preference (opened from a tracker) wins; otherwise a
         // saved title is READ from wherever it was saved, so the page and its
         // label agree instead of one naming AniList over MAL's data.
@@ -525,14 +530,41 @@ class _DetailViewState extends State<_DetailView>
   /// today's banner.
   final Map<String, String> _tmdbBanners = {};
 
-  /// Resolve once; only the hero listens for the result.
+  /// Fail-closed gate for adult trailer/gallery media (see
+  /// detail_media_gallery.dart). Unregistered prefs/profile count as a
+  /// closed gate, never as permission.
+  bool _sensitiveMediaAllowed(MediaDetail detail) =>
+      detailSensitiveMediaAllowedNow(
+        isAdult: detail.isAdult || widget.item.isAdult,
+      );
+
+  /// Rebuilds gated media the moment a gate flips (incognito,
+  /// adult-metadata toggle, profile switch/load) instead of at the next
+  /// unrelated rebuild.
+  Listenable get _mediaGateChanges => detailSensitiveMediaGateChanges();
+
+  /// Resolve once; only the hero listens for the result. A closed gate
+  /// never even asks the metadata APIs for an adult title's trailer.
   void _resolveTrailer(MediaDetail detail) {
+    if (!_sensitiveMediaAllowed(detail)) return;
     _trailerFuture ??= sl<TrailerService>().youtubeId(
       title: detail.title,
       englishTitle: detail.englishTitle,
       type: detail.type,
       year: detail.year,
     );
+  }
+
+  /// The trailer lookup for a gated subtree builder. A gate flip only
+  /// rebuilds those subtrees (AnimatedBuilder), not the parent build
+  /// that normally calls [_resolveTrailer] — so resolving here is what
+  /// makes a gate that opens after the page built (adult toggle turned
+  /// on in Settings, incognito off, profile load landing) actually
+  /// start the lookup instead of leaving button/autoplay absent until
+  /// an unrelated parent rebuild. Idempotent via `??=` above.
+  Future<String?>? _trailerFutureFor(MediaDetail detail) {
+    _resolveTrailer(detail);
+    return _trailerFuture;
   }
 
   @override
@@ -935,8 +967,13 @@ class _DetailViewState extends State<_DetailView>
     funnelAttempt: funnelAttempt,
   );
 
-  void _openTrailer(VideoId videoId) =>
-      _playbackActions().openTrailer(videoId);
+  /// Push the in-app trailer player for a resolved YouTube
+  /// id. The gate is re-checked at open time: an id resolved
+  /// while it was open must not play after it closes.
+  void _openTrailer(VideoId videoId, MediaDetail detail) {
+    if (!_sensitiveMediaAllowed(detail)) return;
+    _playbackActions().openTrailer(videoId);
+  }
 
   String _downloadLabel(
     AppLocalizations l10n,
@@ -1352,9 +1389,19 @@ class _DetailViewState extends State<_DetailView>
           : CrossAxisAlignment.center,
       children: [
         // Tapping the title opens the search popup (Cue pop-in):
-        // pre-filled query, "Search" or "Search all sources".
-        GestureDetector(
+        // pre-filled query, "Search" or "Search all sources". The
+        // semantics label is the title itself, so it is still announced
+        // when logo artwork replaces the text; the visual subtree is
+        // excluded to avoid announcing it twice.
+        Semantics(
+          button: true,
+          header: true,
+          label: detail.title,
+          hint: context.l10n.search,
           onTap: () => _onTitleTap(detail.title),
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              onTap: () => _onTitleTap(detail.title),
           // Official title logo when the toggle resolved one —
           // grows in smoothly instead of shoving Play down.
           child: AnimatedSize(
@@ -1380,6 +1427,8 @@ class _DetailViewState extends State<_DetailView>
                     ),
                   )
                 : _headerTitleText(detail.title),
+              ),
+            ),
           ),
         ),
         // Up to three genres under the title, as one quiet line — bright
@@ -1392,15 +1441,21 @@ class _DetailViewState extends State<_DetailView>
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    detail.genres
-                        .take(3)
-                        .map((g) => g.toUpperCase())
-                        .join(' \u2022 '),
-                    textAlign: wide ? TextAlign.left : TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.heroMeta,
+                  child: Semantics(
+                    label:
+                        '${context.l10n.genres}: ${detail.genres.take(3).join(', ')}',
+                    child: ExcludeSemantics(
+                      child: Text(
+                        detail.genres
+                            .take(3)
+                            .map((g) => g.toUpperCase())
+                            .join(' \u2022 '),
+                        textAlign: wide ? TextAlign.left : TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.heroMeta,
+                      ),
+                    ),
                   ),
                 ),
         ),
@@ -1427,53 +1482,97 @@ class _DetailViewState extends State<_DetailView>
       controller: _tabController,
       children: [
         // ── Overview: cast, seasons/relations and details as rows ───────────
-        OverviewTab(
-          // Cast and relations arrive on their own request, after the page is
-          // already up — and before the source resolve has even started.
-          loading: state.extrasLoading || state.episodesLoading,
-          cast: state.cast.isNotEmpty
-              ? state.cast
-              : [for (final n in detail.cast) CastMember(name: n)],
-          onOpenPerson: (ref) => Navigator.of(
-            context,
-          ).pushPerson<void>(PersonRouteArgs(person: ref, sourceId: widget.item.sourceId)),
-          relations: state.relations,
-          seasons: state.seasons,
-          onOpenRelation: _openRelation,
-          synopsis: gatedDetailSynopsis(item, detail),
-          genres: detail.genres,
-          year: detail.year,
-          runtimeMins: detail.durationMins,
-          badges: state.badges,
-          onRetryExtras: cubit.retryExtras,
-          score: detail.score,
-          // Tappable only on a metadata title, same rule the old Details tab used.
-          onGenre: detail.sourceId == ZmodeIds.sourceId
-              ? (g) => detailBrowseBy(context, MetaFilters(genres: [g]))
-              : null,
-          castLabel: isReading ? context.l10n.characters : context.l10n.cast,
-          sourceTransparency: isReading
-              ? null
-              : DetailSourceTransparency(
-                  item: item,
-                  detail: detail,
-                  episode: eps.isEmpty ? null : eps[resumeIdx],
-                  category: category,
-                ),
-          details: DetailsTab(
-            sourceName: sourceName,
-            statusStr: statusStr,
-            reading: isReading,
-            genres: detail.genres,
-            studios: detail.studios,
-            episodeCount: eps.length,
-            isMovie: detail.isFilm,
-            year: detail.year,
-            description: gatedDetailSynopsis(item, detail),
-            detail: detail,
-            item: item,
-            embedded: true,
-          ),
+        // Cast/characters + relations are sensitive metadata on an adult
+        // title (photos, related adult titles, person pages): the same
+        // fail-closed gate as trailer/gallery hides the rows live when it
+        // closes, and opens are re-checked at tap time. Non-adult titles
+        // are unaffected. Rows are cleaned/deduped/ordered by
+        // detail_cast_relations.dart.
+        AnimatedBuilder(
+          animation: _mediaGateChanges,
+          builder: (context, _) {
+            final allowed = _sensitiveMediaAllowed(detail);
+            return OverviewTab(
+              // Cast and relations arrive on their own request, after the
+              // page is already up — and before the source resolve has
+              // even started.
+              loading:
+                  allowed && (state.extrasLoading || state.episodesLoading),
+              cast: allowed
+                  ? detailCastCleaned(
+                      state.cast.isNotEmpty
+                          ? state.cast
+                          : [
+                              for (final n in detail.cast)
+                                CastMember(name: n),
+                            ],
+                    )
+                  : const [],
+              onOpenPerson: (ref) {
+                if (!_sensitiveMediaAllowed(detail)) return;
+                Navigator.of(context).pushPerson<void>(
+                  PersonRouteArgs(
+                    person: ref,
+                    sourceId: widget.item.sourceId,
+                  ),
+                );
+              },
+              relations: allowed
+                  ? detailRelationsCleaned(state.relations)
+                  : const [],
+              seasons: allowed ? state.seasons : const [],
+              onOpenRelation: (r) {
+                if (_sensitiveMediaAllowed(detail)) _openRelation(r);
+              },
+              synopsis: gatedDetailSynopsis(item, detail),
+              genres: detail.genres,
+              year: detail.year,
+              runtimeMins: detail.durationMins,
+              badges: allowed ? state.badges : null,
+              onRetryExtras: allowed ? cubit.retryExtras : null,
+              extrasMissing:
+                  state.cast.isEmpty &&
+                  state.relations.isEmpty &&
+                  state.seasons.isEmpty,
+              score: detail.score,
+              // Tappable only on a metadata title, same rule the old
+              // Details tab used.
+              onGenre: detail.sourceId == ZmodeIds.sourceId
+                  ? (g) => detailBrowseBy(context, MetaFilters(genres: [g]))
+                  : null,
+              castLabel: isReading
+                  ? context.l10n.characters
+                  : context.l10n.cast,
+              sourceTransparency: isReading
+                  ? null
+                  : DetailSourceTransparency(
+                      item: item,
+                      detail: detail,
+                      episode: eps.isEmpty ? null : eps[resumeIdx],
+                      category: category,
+                    ),
+              personalSection: DetailPersonalSection(
+                item: widget.item,
+                isAdult: detail.isAdult || widget.item.isAdult,
+                episodes: eps,
+                isReading: isReading,
+              ),
+              details: DetailsTab(
+                sourceName: sourceName,
+                statusStr: statusStr,
+                reading: isReading,
+                genres: detail.genres,
+                studios: detail.studios,
+                episodeCount: eps.length,
+                isMovie: detail.isFilm,
+                year: detail.year,
+                description: gatedDetailSynopsis(item, detail),
+                detail: detail,
+                item: item,
+                embedded: true,
+              ),
+            );
+          },
         ),
         // ── Episodes ──────────────────────────────────────────────────────
         _EpisodesTab(
@@ -1604,13 +1703,20 @@ class _DetailViewState extends State<_DetailView>
                 // the whole screen and not just of the space after the button.
                 actions: const [SizedBox(width: 62)],
                 // PRESERVED EFFECT: title fades in once the hero scrolls past.
-                title: AnimatedOpacity(
-                  opacity: _showAppBarTitle ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  // Mini title logo in the collapsed bar; plain text until (and
-                  // unless) one resolves.
-                  child: _logoUrl != null
+                title: ExcludeSemantics(
+                  excluding: !_showAppBarTitle,
+                  child: AnimatedOpacity(
+                    opacity: _showAppBarTitle ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    // Mini title logo in the collapsed bar; plain text
+                    // until (and unless) one resolves. Either way the
+                    // spoken name is the title, announced once.
+                    child: Semantics(
+                      header: true,
+                      label: detail.title,
+                      child: ExcludeSemantics(
+                        child: _logoUrl != null
                       ? Align(
                           alignment: Alignment.center,
                           child: CachedNetworkImage(
@@ -1621,13 +1727,17 @@ class _DetailViewState extends State<_DetailView>
                             fadeInDuration: const Duration(milliseconds: 250),
                             errorWidget: (_, _, _) =>
                                 _barTitleText(detail.title),
-                            errorListener:
-                                widget.item.sourceId == stremioSourceId
-                                ? (_) => _loadLogo(failedUrl: WebUrl(logoUrl))
-                                : null,
-                          ),
-                        )
-                      : _barTitleText(detail.title),
+                              errorListener:
+                                  widget.item.sourceId == stremioSourceId
+                                  ? (_) =>
+                                        _loadLogo(failedUrl: WebUrl(logoUrl))
+                                  : null,
+                            ),
+                          )
+                        : _barTitleText(detail.title),
+                      ),
+                    ),
+                  ),
                 ),
                 flexibleSpace: LayoutBuilder(
                   builder: (context, box) {
@@ -1646,7 +1756,9 @@ class _DetailViewState extends State<_DetailView>
                         FlexibleSpaceBar(
                           collapseMode: CollapseMode.parallax,
                           background: RepaintBoundary(
-                            child: _Hero(
+                            child: AnimatedBuilder(
+                              animation: _mediaGateChanges,
+                              builder: (context, _) => _Hero(
                               coverUrl: ImageUrl(coverUrl),
                               imageTier: heroTier,
                               // Native-source covers decode at the same
@@ -1662,12 +1774,14 @@ class _DetailViewState extends State<_DetailView>
                               tint: ThemeController.adaptiveColour
                                   ? _tint
                                   : null,
-                              trailer: _trailerFuture,
+                              trailer: _trailerFutureFor(detail),
+                              trailerAllowed: _sensitiveMediaAllowed(detail),
                               // Pause the trailer once the hero has scrolled past (reuses
                               // the same signal that fades in the app-bar title).
                               collapsed: _showAppBarTitle,
-                              onTapFullscreen: ((String v) => (_openTrailer)(VideoId(v))),
+                              onTapFullscreen: (String v) => _openTrailer(VideoId(v), detail),
                               pull: _pull,
+                              ),
                             ),
                           ),
                         ),
@@ -1681,22 +1795,27 @@ class _DetailViewState extends State<_DetailView>
                         // Title and genres on the banner. They fade away as the
                         // banner closes up into the top bar.
                         Positioned.fill(
-                          child: Opacity(
-                            opacity: ((open - 0.35) / 0.45).clamp(0.0, 1.0),
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                wide ? wideSideInset(context) : 16,
-                                0,
-                                16,
-                                wide ? 20 : 10,
-                              ),
-                              child: OverflowBox(
-                                alignment: wide
-                                    ? Alignment.bottomLeft
-                                    : Alignment.bottomCenter,
-                                minHeight: 0,
-                                maxHeight: 400,
-                                child: titleBlock,
+                          // Once fully faded the collapsed bar's title
+                          // speaks instead; never both at once.
+                          child: ExcludeSemantics(
+                            excluding: open <= 0.35,
+                            child: Opacity(
+                              opacity: ((open - 0.35) / 0.45).clamp(0.0, 1.0),
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  wide ? wideSideInset(context) : 16,
+                                  0,
+                                  16,
+                                  wide ? 20 : 10,
+                                ),
+                                child: OverflowBox(
+                                  alignment: wide
+                                      ? Alignment.bottomLeft
+                                      : Alignment.bottomCenter,
+                                  minHeight: 0,
+                                  maxHeight: 400,
+                                  child: titleBlock,
+                                ),
                               ),
                             ),
                           ),
@@ -1805,9 +1924,17 @@ class _DetailViewState extends State<_DetailView>
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
+                  // Scrolls sideways instead of overflowing when many
+                  // actions meet a large system text size; identical
+                  // space-around layout while everything fits.
+                  child: LayoutBuilder(
+                    builder: (context, box) => SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minWidth: box.maxWidth),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
                       _IconAction(
                         icon: _inMyList
                             ? Icons.check_rounded
@@ -1824,6 +1951,7 @@ class _DetailViewState extends State<_DetailView>
                         tooltip: _inMyList
                             ? context.l10n.changeStatus
                             : context.l10n.addToMyList,
+                        toggleable: true,
                         onTap: () => _openListSheet(detail),
                       ),
                       if (Platform.isAndroid &&
@@ -1840,6 +1968,7 @@ class _DetailViewState extends State<_DetailView>
                               : (isReading
                                     ? context.l10n.notifyOnNewChapters
                                     : context.l10n.notifyOnNewEpisodes),
+                          toggleable: true,
                           onTap: () => _toggleSubscribe(detail),
                         ),
                       if (_trackingAvailable(detail))
@@ -1852,8 +1981,31 @@ class _DetailViewState extends State<_DetailView>
                           tooltip: _tracked
                               ? context.l10n.trackedEditStatusScoreProgress
                               : context.l10n.syncStatusScoreProgress,
+                          toggleable: true,
                           onTap: () => _openTrackingSheet(detail),
                         ),
+                      AnimatedBuilder(
+                        animation: _mediaGateChanges,
+                        builder: (context, _) =>
+                            !_sensitiveMediaAllowed(detail)
+                            ? const SizedBox.shrink()
+                            : FutureBuilder<String?>(
+                                future: _trailerFutureFor(detail),
+                                builder: (context, snapshot) {
+                                  final id = detailTrailerId(snapshot.data);
+                                  if (id == null) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return _IconAction(
+                                    icon: Icons.movie_outlined,
+                                    label: context.l10n.trailer,
+                                    tooltip: context.l10n.trailer,
+                                    onTap: () =>
+                                        _openTrailer(VideoId(id), detail),
+                                  );
+                                },
+                              ),
+                      ),
                       _IconAction(
                         icon: Icons.ios_share_rounded,
                         label: context.l10n.share,
@@ -1882,8 +2034,32 @@ class _DetailViewState extends State<_DetailView>
                             chapters: eps,
                           ),
                         ),
-                    ],
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
+                ),
+              ),
+
+              // ── 6b. Artwork gallery: poster/backdrop already on the page,
+              // tap to view fullscreen with pinch zoom. Adult art is hidden
+              // entirely while any sensitive-media gate is closed.
+              SliverToBoxAdapter(
+                child: AnimatedBuilder(
+                  animation: _mediaGateChanges,
+                  builder: (context, _) => _sensitiveMediaAllowed(detail)
+                      ? DetailGallerySection(
+                          art: detailGalleryArt(
+                            poster: (detail.cover ?? item.cover)?.toString(),
+                            backdrop: (banner ?? item.landscapePoster)
+                                ?.toString(),
+                          ),
+                          headers: coverHeaders,
+                          canOpen: () => _sensitiveMediaAllowed(detail),
+                          gateChanges: _mediaGateChanges,
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ),
 

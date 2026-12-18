@@ -63,6 +63,7 @@ import '../sync/sync_transport.dart';
 import '../sync/sync_types.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
+import '../personal/personal_title_store.dart';
 import '../widget/continue_widget_service.dart';
 import '../widget/continue_widget_snapshot.dart';
 import '../background/ios_background_tasks.dart';
@@ -101,6 +102,7 @@ import '../nuvio/nuvio_manager.dart';
 import '../seanime/seanime_manager.dart';
 import '../shosetsu/shosetsu_manager.dart';
 import '../hayase/hayase_manager.dart';
+import '../echo/echo_library.dart';
 import '../echo/echo_manager.dart';
 import '../echo/echo_player.dart';
 import '../torrent/torrent_privacy.dart';
@@ -521,6 +523,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<SmartCollectionStore>()) {
           await sl<SmartCollectionStore>().forgetProfile(id);
         }
+        // Favorites/playlists/history/queue are per-profile
+        // local data too (ronde 76); purge the deleted bucket.
+        if (sl.isRegistered<EchoLibraryStore>()) {
+          await sl<EchoLibraryStore>().forgetProfile(id);
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -662,6 +669,25 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await SavedLinksStore.init();
   sl.registerSingleton<SavedLinksStore>(
     SavedLinksStore(currentProfileId: currentProfileId),
+  );
+  // Personal rating/notes/tags (Detail v2): local per
+  // owner+profile, never synced — its own box beside the
+  // saved-links store. Identity is the owner-scoped
+  // torrentIdentity (<owner>:<dataProfileId>), never the bare
+  // profile id: every account has a `default` profile, and keying
+  // by profile alone leaked one account's notes to the next.
+  // Before the profile loads for the current user the identity is
+  // null and the store reads/writes nothing (fail-closed).
+  await PersonalTitleStore.init();
+  sl.registerSingleton<PersonalTitleStore>(
+    PersonalTitleStore(
+      currentIdentity: () {
+        final profiles = sl<ViewerProfileStore>();
+        return profiles.isLoadedForCurrentUser
+            ? profiles.torrentIdentity
+            : null;
+      },
+    ),
   );
   await SmartCollectionStore.init();
   sl.registerSingleton<SmartCollectionStore>(
@@ -1725,7 +1751,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Kids closes the adult gate even when the device-wide
+    // 18+ toggle is on (ronde 76): an adult-flagged extension
+    // or explicit track must never be reachable from a Kids
+    // profile. The profile-switch stop above covers the
+    // transition into Kids.
+    nsfwAllowed: () =>
+        sl<PlaybackPrefs>().nsfwSources &&
+        !sl<ViewerProfileStore>().activeProfile.isKids,
   );
   await seanimeManager.init();
   sl.registerSingleton<SeanimeManager>(seanimeManager);
@@ -1750,7 +1783,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Kids closes the adult gate even when the device-wide
+    // 18+ toggle is on (ronde 76): an adult-flagged extension
+    // or explicit track must never be reachable from a Kids
+    // profile. The profile-switch stop above covers the
+    // transition into Kids.
+    nsfwAllowed: () =>
+        sl<PlaybackPrefs>().nsfwSources &&
+        !sl<ViewerProfileStore>().activeProfile.isKids,
   );
   await shosetsuManager.init();
   sl.registerSingleton<ShosetsuManager>(shosetsuManager);
@@ -1778,7 +1818,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Kids closes the adult gate even when the device-wide
+    // 18+ toggle is on (ronde 76): an adult-flagged extension
+    // or explicit track must never be reachable from a Kids
+    // profile. The profile-switch stop above covers the
+    // transition into Kids.
+    nsfwAllowed: () =>
+        sl<PlaybackPrefs>().nsfwSources &&
+        !sl<ViewerProfileStore>().activeProfile.isKids,
     catalogueSearch: (query) => AniListApi(
       dio,
       () => sl.isRegistered<AniListService>()
@@ -1810,7 +1857,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Kids closes the adult gate even when the device-wide
+    // 18+ toggle is on (ronde 76): an adult-flagged extension
+    // or explicit track must never be reachable from a Kids
+    // profile. The profile-switch stop above covers the
+    // transition into Kids.
+    nsfwAllowed: () =>
+        sl<PlaybackPrefs>().nsfwSources &&
+        !sl<ViewerProfileStore>().activeProfile.isKids,
     // Combined gate inputs (ronde 78): adult content needs
     // toggle + not-Kids + identity loaded, and catalog/radio
     // fail closed for guest / unloaded identity. Read live
@@ -1845,8 +1899,58 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   await echoManager.init();
   sl.registerSingleton<EchoManager>(echoManager);
+  // Local music library (ronde 76): favorites, playlists,
+  // listening history and the persisted queue, per profile.
+  // Registration only opens its box; nothing is fetched, no
+  // stream URL is ever stored, and the box is never backed up
+  // (trackJson is extension-opaque). Incognito refuses every
+  // write; Kids/18+-off hides explicit tracks.
+  await EchoLibraryStore.init();
+  final echoLibrary = EchoLibraryStore(
+    currentProfileId: currentProfileId,
+    // Combined gate like EchoManager: toggle alone never
+    // opens explicit library rows before identity loads;
+    // Kids closes via the isKids callback below.
+    nsfwAllowed: () =>
+        sl<PlaybackPrefs>().nsfwSources &&
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    isKids: () => sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: () => IncognitoMode.on,
+  );
+  sl.registerSingleton<EchoLibraryStore>(echoLibrary);
   sl.registerLazySingleton<EchoPlayer>(
-    () => EchoPlayer(manager: echoManager),
+    () => EchoPlayer(
+      manager: echoManager,
+      onTrackStarted: (track, profileId) {
+        // History records only a track that actually started,
+        // under the profile playback started in; the store
+        // refuses if that profile is no longer active, and
+        // itself refuses incognito and gated explicit tracks.
+        unawaited(
+          echoLibrary.recordHistory(
+            track,
+            expectedProfileId: profileId == null
+                ? null
+                : ProfileId(profileId),
+          ),
+        );
+      },
+      onQueueChanged: (queue, index, shuffle, repeat, sourceOrder, profileId) {
+        unawaited(
+          echoLibrary.saveQueue(
+            queue,
+            index,
+            shuffle: shuffle,
+            repeat: repeat,
+            sourceOrder: sourceOrder,
+            expectedProfileId: profileId == null
+                ? null
+                : ProfileId(profileId),
+          ),
+        );
+      },
+    ),
   );
   // Stop means stop (R59 review HIGH-1/HIGH-2): switching
   // profile or turning the 18+ toggle off stops Echo music
@@ -1858,6 +1962,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   PlaybackPrefs.nsfwSourcesChanges.addListener(() {
     if (!sl<PlaybackPrefs>().nsfwSources) {
       echoManager.handleNsfwGateClosed();
+    } else {
+      echoManager.handleNsfwGateReopened();
     }
     // Either direction: open catalog surfaces clear state
     // captured under the old gate.

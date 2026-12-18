@@ -43,10 +43,20 @@ Widget detailEmptyTab(IconData icon, String message) => LayoutBuilder(
 /// like nothing had happened — and opening a relation runs a source search
 /// first, so "nothing" lasted about a second before the page changed.
 class PressableCard extends StatefulWidget {
-  const PressableCard({super.key, required this.onTap, required this.child});
+  const PressableCard({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.semanticLabel,
+  });
 
   final VoidCallback onTap;
   final Widget child;
+
+  /// Spoken name for the whole card. When set, the visual subtree is
+  /// excluded so poster art, initials and captions are not announced
+  /// piecemeal or twice.
+  final String? semanticLabel;
 
   @override
   State<PressableCard> createState() => _PressableCardState();
@@ -56,19 +66,29 @@ class _PressableCardState extends State<PressableCard> {
   bool _down = false;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: widget.onTap,
-    onTapDown: (_) => setState(() => _down = true),
-    onTapUp: (_) => setState(() => _down = false),
-    onTapCancel: () => setState(() => _down = false),
-    behavior: HitTestBehavior.opaque,
-    child: AnimatedScale(
-      scale: _down ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
-      child: widget.child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final card = GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedScale(
+        scale: _down ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    );
+    final label = widget.semanticLabel;
+    if (label == null) return card;
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: widget.onTap,
+      child: ExcludeSemantics(child: card),
+    );
+  }
 }
 
 class AvatarFallback extends StatelessWidget {
@@ -133,13 +153,33 @@ class DetailFilterChip extends StatelessWidget {
   final bool accent;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: TagBadge(
+  Widget build(BuildContext context) {
+    // TagBadge's colour is label text on a 15% tint: plain accent
+    // (AA on the Detail background), never detailAccentFill, which
+    // darkens for white-on-fill and drops this text below AA.
+    final badge = TagBadge(
       text: text,
       color: accent ? AppColors.accent : AppColors.textSecondary,
-    ),
-  );
+    );
+    if (onTap == null) return badge;
+    // 48dp hit area around the small visual badge, announced once as
+    // a button with the chip text as its name.
+    return Semantics(
+      button: true,
+      label: text,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Center(widthFactor: 1, heightFactor: 1, child: badge),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Open Search on everything matching [filters].

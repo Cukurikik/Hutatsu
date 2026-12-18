@@ -7091,6 +7091,132 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoKindPlaylist => 'قائمة تشغيل';
 
   @override
+  String get echoLibrary => 'مكتبة الموسيقى';
+
+  @override
+  String get echoFavorites => 'المفضلة';
+
+  @override
+  String get echoPlaylists => 'قوائم التشغيل';
+
+  @override
+  String get echoHistory => 'سجل الاستماع';
+
+  @override
+  String get echoNoFavorites => 'لا مفضلة بعد. اضغط على القلب في مقطع.';
+
+  @override
+  String get echoNoPlaylists => 'لا قوائم تشغيل بعد.';
+
+  @override
+  String get echoNoHistory => 'لم يُشغَّل شيء بعد.';
+
+  @override
+  String get echoCreatePlaylist => 'قائمة تشغيل جديدة';
+
+  @override
+  String get echoPlaylistName => 'اسم قائمة التشغيل';
+
+  @override
+  String get echoAddToPlaylist => 'إضافة إلى قائمة تشغيل';
+
+  @override
+  String get echoPlayNext => 'تشغيل التالي';
+
+  @override
+  String get echoAddToQueue => 'إضافة إلى قائمة الانتظار';
+
+  @override
+  String get echoQueue => 'قائمة الانتظار';
+
+  @override
+  String get echoShuffle => 'خلط';
+
+  @override
+  String get echoRepeatOff => 'التكرار متوقف';
+
+  @override
+  String get echoRepeatAll => 'تكرار الكل';
+
+  @override
+  String get echoRepeatOne => 'تكرار واحد';
+
+  @override
+  String get echoClearHistory => 'مسح السجل';
+
+  @override
+  String get echoClearUpcoming => 'مسح القادم';
+
+  @override
+  String get echoRemoveFromQueue => 'إزالة من قائمة الانتظار';
+
+  @override
+  String get echoDeletePlaylist => 'حذف قائمة التشغيل';
+
+  @override
+  String get echoRenamePlaylist => 'إعادة تسمية قائمة التشغيل';
+
+  @override
+  String get echoAddFavorite => 'إضافة إلى المفضلة';
+
+  @override
+  String get echoRemoveFavorite => 'إزالة من المفضلة';
+
+  @override
+  String get echoLibraryIncognito =>
+      'وضع التصفح المتخفي مفعّل: لا يُسجَّل سجل الاستماع وتُهمل عمليات حفظ المكتبة.';
+
+  @override
+  String get echoLibrarySaveFailed => 'تعذّر الحفظ في مكتبة الموسيقى.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'إزالة من قائمة التشغيل';
+
+  @override
+  String get echoNowPlaying => 'يُشغَّل الآن';
+
+  @override
+  String get echoOpenPlayer => 'فتح المشغّل';
+
+  @override
+  String get echoResolving => 'جارٍ تحميل المقطع…';
+
+  @override
+  String get echoPlaybackError => 'تعذّر تشغيل هذا المقطع.';
+
+  @override
+  String get echoSeekBack => 'رجوع 10 ثوانٍ';
+
+  @override
+  String get echoSeekForward => 'تقديم 10 ثوانٍ';
+
+  @override
+  String get echoUpNext => 'التالي في القائمة';
+
+  @override
+  String get echoPreviouslyPlayed => 'تم تشغيله سابقًا';
+
+  @override
+  String get echoMoveUp => 'نقل لأعلى';
+
+  @override
+  String get echoMoveDown => 'نقل لأسفل';
+
+  @override
+  String get echoCurrentTrack => 'المقطع الحالي';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$current من $total';
+  }
+
+  @override
+  String get echoPrevious => 'السابق';
+
+  @override
+  String get echoStop => 'إيقاف';
+
+  @override
   String get statistics => 'الإحصائيات';
 
   @override
@@ -8245,4 +8371,106 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'مسار الإدخال';
+
+  @override
+  String get trailer => 'المقطع الدعائي';
+
+  @override
+  String get gallery => 'المعرض';
+
+  @override
+  String get posterArtwork => 'صورة الملصق';
+
+  @override
+  String get backdropArtwork => 'صورة الخلفية';
+
+  @override
+  String get personalNotesTitle => 'ملاحظاتك وتقييمك';
+
+  @override
+  String get personalLocalOnly =>
+      'على هذا الجهاز فقط، ولهذا الملف الشخصي فقط. لا تتم مزامنته أو إرساله إلى أي مكان أبدًا.';
+
+  @override
+  String get personalRating => 'تقييمك';
+
+  @override
+  String get personalNotRated => 'لم يتم التقييم بعد';
+
+  @override
+  String get personalNote => 'ملاحظة';
+
+  @override
+  String get personalNoteEmpty =>
+      'لا توجد ملاحظة بعد. أضف ما تريد تذكره عن هذا العنوان.';
+
+  @override
+  String get personalTags => 'وسومك';
+
+  @override
+  String get personalTagsHint => 'مفصولة بفواصل، مثل: مفضل، إعادة مشاهدة';
+
+  @override
+  String get personalEpisodeNotes => 'ملاحظات الحلقات';
+
+  @override
+  String get personalChapterNotes => 'ملاحظات الفصول';
+
+  @override
+  String get personalEdit => 'تعديل الملاحظات والتقييم';
+
+  @override
+  String get personalDeleteConfirm =>
+      'حذف تقييمك وملاحظاتك ووسومك لهذا العنوان؟ سيؤدي هذا إلى إزالتها من هذا الملف الشخصي على هذا الجهاز فقط.';
+
+  @override
+  String get statsPersonalTitle =>
+      'تقييماتك وملاحظاتك (كل الوقت، هذا الملف الشخصي)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'العناوين التي قيّمتها: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'متوسط تقييمك: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'الملاحظات التي كتبتها: $count';
+  }
+
+  @override
+  String get detailWatched => 'تمت المشاهدة';
+
+  @override
+  String get detailNotWatched => 'لم تتم المشاهدة';
+
+  @override
+  String get detailRead => 'تمت القراءة';
+
+  @override
+  String get detailNotRead => 'لم تتم القراءة';
+
+  @override
+  String get detailMute => 'كتم الصوت';
+
+  @override
+  String get detailUnmute => 'إلغاء كتم الصوت';
+
+  @override
+  String get detailPlayTrailer => 'تشغيل المقطع الدعائي';
+
+  @override
+  String get detailPauseTrailer => 'إيقاف المقطع الدعائي مؤقتًا';
+
+  @override
+  String get detailTrailerFullscreen => 'فتح المقطع الدعائي بملء الشاشة';
+
+  @override
+  String detailRating(String value) {
+    return 'التقييم $value';
+  }
 }

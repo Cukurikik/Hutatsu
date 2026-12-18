@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 // Final whole-branch review, Finding 3: `_enrich`'s TMDB-fallback gate used
 // `d.type != ProviderType.anime`, which — once Task 1 added manga/novel to
 // ProviderType — silently let id-less manga/novel details through into
@@ -12,7 +13,12 @@ import 'dart:async';
 // entry point, with a fake MetadataEnrichment recording every call.
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/metadata/title_badges.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/metadata/episode_metadata_service.dart';
 import 'package:hutatsu/core/metadata/metadata_enrichment.dart';
@@ -103,6 +109,13 @@ class _FakeMetadataEnrichment extends MetadataEnrichment {
 
   int resolveTmdbIdCalls = 0;
   int resolveMalIdCalls = 0;
+  int badgesCalls = 0;
+
+  @override
+  Future<TitleBadges> badges(MediaDetail d) async {
+    badgesCalls++;
+    return const TitleBadges(directors: ['Dir']);
+  }
 
   /// Non-null to exercise the id-patch path.
   int? malIdToReturn;
@@ -225,6 +238,19 @@ class _FakeEpisodeMeta extends EpisodeMetadataService {
     await release.future;
     return [for (final e in episodes) e.copyWith(description: 'desc ${e.id}')];
   }
+}
+
+/// A loaded non-Kids profile, without Hive/Supabase behind it.
+class _LoadedProfileStore implements ViewerProfileStore {
+  @override
+  bool get isLoadedForCurrentUser => true;
+  @override
+  ViewerProfile get activeProfile =>
+      const ViewerProfile(id: EntityId('p1'), name: 'Home');
+  @override
+  final ValueNotifier<ViewerProfile?> active = ValueNotifier(null);
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 void main() {
@@ -510,6 +536,61 @@ void main() {
           reason: 'enrichment must run again after the list is swapped; the '
               'already-enriched guard would otherwise skip it');
       await cubit.close();
+    });
+  });
+
+  group('adult cast/relations gate', () {
+    // The item knows the title is adult, the source detail does not
+    // (CloudStream never sets isAdult). Gate closed = no metadata query
+    // at all and no source cast painted; opening the gate and retrying
+    // shows the source cast the detail already carried.
+    test('seed adult closes fetch+badges, retry after opening shows source cast',
+        () async {
+      final detail = MediaDetail(
+        id: const EntityId('t1'),
+        title: 'Adult Film',
+        url: const WebUrl('http://test/t1'),
+        type: ProviderType.movie,
+        sourceId: const SourceId('test'),
+        tmdbId: const TmdbId(9),
+        castMembers: const [CastMember(name: 'Ada')],
+        relations: const [MediaRelation(title: 'Sequel')],
+      );
+      final cubit = DetailCubit(
+        repo: _StubSourceRepository(detail),
+        url: detail.url,
+        prefs: _FakeTitlePrefs(),
+        seedIsAdult: true,
+      );
+      await cubit.load();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(fakeEnrichment.fetchedTypes, isEmpty,
+          reason: 'closed gate must not query cast/relations metadata');
+      expect(fakeEnrichment.badgesCalls, 0,
+          reason: 'credits are the same sensitive class as cast');
+      expect(cubit.state.cast, isEmpty);
+      expect(cubit.state.badges, isNull);
+
+      final dir = await Directory.systemTemp.createTemp('detail_gate_cubit');
+      try {
+        Hive.init(dir.path);
+        await Hive.openBox(PlaybackPrefs.boxName);
+        final prefs = PlaybackPrefs();
+        await prefs.setAdultMetadata(true);
+        sl.registerSingleton<PlaybackPrefs>(prefs);
+        sl.registerSingleton<ViewerProfileStore>(_LoadedProfileStore());
+        await cubit.retryExtras();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(cubit.state.cast.map((m) => m.name), ['Ada'],
+            reason: 'source cast suppressed while closed must appear '
+                'once the gate opens, even when metadata returns empty');
+        expect(cubit.state.relations.single.title, 'Sequel');
+        expect(cubit.state.badges?.directors, ['Dir']);
+      } finally {
+        await Hive.close();
+        await dir.delete(recursive: true);
+        await cubit.close();
+      }
     });
   });
 }

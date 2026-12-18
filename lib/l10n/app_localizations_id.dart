@@ -7041,6 +7041,132 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoKindPlaylist => 'Playlist';
 
   @override
+  String get echoLibrary => 'Pustaka musik';
+
+  @override
+  String get echoFavorites => 'Favorit';
+
+  @override
+  String get echoPlaylists => 'Playlist';
+
+  @override
+  String get echoHistory => 'Riwayat dengar';
+
+  @override
+  String get echoNoFavorites => 'Belum ada favorit. Ketuk hati pada lagu.';
+
+  @override
+  String get echoNoPlaylists => 'Belum ada playlist.';
+
+  @override
+  String get echoNoHistory => 'Belum ada yang diputar.';
+
+  @override
+  String get echoCreatePlaylist => 'Playlist baru';
+
+  @override
+  String get echoPlaylistName => 'Nama playlist';
+
+  @override
+  String get echoAddToPlaylist => 'Tambah ke playlist';
+
+  @override
+  String get echoPlayNext => 'Putar berikutnya';
+
+  @override
+  String get echoAddToQueue => 'Tambah ke antrean';
+
+  @override
+  String get echoQueue => 'Antrean';
+
+  @override
+  String get echoShuffle => 'Acak';
+
+  @override
+  String get echoRepeatOff => 'Ulang mati';
+
+  @override
+  String get echoRepeatAll => 'Ulang semua';
+
+  @override
+  String get echoRepeatOne => 'Ulang satu';
+
+  @override
+  String get echoClearHistory => 'Hapus riwayat';
+
+  @override
+  String get echoClearUpcoming => 'Hapus antrean berikutnya';
+
+  @override
+  String get echoRemoveFromQueue => 'Hapus dari antrean';
+
+  @override
+  String get echoDeletePlaylist => 'Hapus playlist';
+
+  @override
+  String get echoRenamePlaylist => 'Ganti nama playlist';
+
+  @override
+  String get echoAddFavorite => 'Tambah ke favorit';
+
+  @override
+  String get echoRemoveFavorite => 'Hapus dari favorit';
+
+  @override
+  String get echoLibraryIncognito =>
+      'Mode penyamaran aktif: riwayat dengar tidak dicatat dan simpanan pustaka dibuang.';
+
+  @override
+  String get echoLibrarySaveFailed => 'Tidak bisa menyimpan ke pustaka musik.';
+
+  @override
+  String get echoRemoveFromPlaylist => 'Hapus dari playlist';
+
+  @override
+  String get echoNowPlaying => 'Sedang diputar';
+
+  @override
+  String get echoOpenPlayer => 'Buka pemutar';
+
+  @override
+  String get echoResolving => 'Memuat lagu…';
+
+  @override
+  String get echoPlaybackError => 'Lagu ini tidak dapat diputar.';
+
+  @override
+  String get echoSeekBack => 'Mundur 10 detik';
+
+  @override
+  String get echoSeekForward => 'Maju 10 detik';
+
+  @override
+  String get echoUpNext => 'Berikutnya dalam antrean';
+
+  @override
+  String get echoPreviouslyPlayed => 'Sudah diputar';
+
+  @override
+  String get echoMoveUp => 'Pindah ke atas';
+
+  @override
+  String get echoMoveDown => 'Pindah ke bawah';
+
+  @override
+  String get echoCurrentTrack => 'Lagu saat ini';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$current dari $total';
+  }
+
+  @override
+  String get echoPrevious => 'Sebelumnya';
+
+  @override
+  String get echoStop => 'Berhenti';
+
+  @override
   String get statistics => 'Statistik';
 
   @override
@@ -8209,4 +8335,107 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'Path entry';
+
+  @override
+  String get trailer => 'Trailer';
+
+  @override
+  String get gallery => 'Galeri';
+
+  @override
+  String get posterArtwork => 'Gambar poster';
+
+  @override
+  String get backdropArtwork => 'Gambar latar';
+
+  @override
+  String get personalNotesTitle => 'Catatan & rating kamu';
+
+  @override
+  String get personalLocalOnly =>
+      'Hanya di perangkat ini, hanya untuk profil ini. Tidak pernah disinkronkan atau dikirim ke mana pun.';
+
+  @override
+  String get personalRating => 'Rating kamu';
+
+  @override
+  String get personalNotRated => 'Belum dirating';
+
+  @override
+  String get personalNote => 'Catatan';
+
+  @override
+  String get personalNoteEmpty =>
+      'Belum ada catatan. Tambahkan hal yang ingin kamu ingat tentang judul ini.';
+
+  @override
+  String get personalTags => 'Tag kamu';
+
+  @override
+  String get personalTagsHint =>
+      'Pisahkan dengan koma, mis. favorit, tonton ulang';
+
+  @override
+  String get personalEpisodeNotes => 'Catatan episode';
+
+  @override
+  String get personalChapterNotes => 'Catatan chapter';
+
+  @override
+  String get personalEdit => 'Ubah catatan & rating';
+
+  @override
+  String get personalDeleteConfirm =>
+      'Hapus rating, catatan, dan tag kamu untuk judul ini? Ini hanya menghapusnya dari profil ini di perangkat ini.';
+
+  @override
+  String get statsPersonalTitle =>
+      'Rating & catatan kamu (sepanjang waktu, profil ini)';
+
+  @override
+  String statsPersonalRated(int count) {
+    return 'Judul yang kamu rating: $count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'Rata-rata rating kamu: $value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return 'Catatan yang kamu tulis: $count';
+  }
+
+  @override
+  String get detailWatched => 'Sudah ditonton';
+
+  @override
+  String get detailNotWatched => 'Belum ditonton';
+
+  @override
+  String get detailRead => 'Sudah dibaca';
+
+  @override
+  String get detailNotRead => 'Belum dibaca';
+
+  @override
+  String get detailMute => 'Bisukan';
+
+  @override
+  String get detailUnmute => 'Bunyikan';
+
+  @override
+  String get detailPlayTrailer => 'Putar trailer';
+
+  @override
+  String get detailPauseTrailer => 'Jeda trailer';
+
+  @override
+  String get detailTrailerFullscreen => 'Buka trailer layar penuh';
+
+  @override
+  String detailRating(String value) {
+    return 'Rating $value';
+  }
 }

@@ -12,6 +12,7 @@ import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
 
 
+import 'detail_a11y.dart';
 import 'detail_metadata_provenance.dart';
 import 'detail_tab_widgets.dart';
 
@@ -153,12 +154,12 @@ class DetailsTab extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             context.l10n.genres,
-            style: AppText.caption.copyWith(color: AppColors.textTertiary),
+            style: AppText.caption.copyWith(color: detailMutedText),
           ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,
-            runSpacing: 6,
+            runSpacing: 0,
             children: genres
                 .map(
                   (g) => DetailFilterChip(
@@ -188,7 +189,7 @@ class DetailsTab extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             context.l10n.synopsis,
-            style: AppText.caption.copyWith(color: AppColors.textTertiary),
+            style: AppText.caption.copyWith(color: detailMutedText),
           ),
           const SizedBox(height: 8),
           Text(desc, style: AppText.body),
@@ -289,7 +290,7 @@ class DetailsTab extends StatelessWidget {
       const SizedBox(height: 14),
       Text(
         context.l10n.tags,
-        style: AppText.caption.copyWith(color: AppColors.textTertiary),
+        style: AppText.caption.copyWith(color: detailMutedText),
       ),
       const SizedBox(height: 10),
       _SpoilerTags(tags: tags),
@@ -344,7 +345,7 @@ class _SpoilerTagsState extends State<_SpoilerTags> {
       children: [
         Wrap(
           spacing: 6,
-          runSpacing: 6,
+          runSpacing: 0,
           children: [
             for (final t in shown)
               DetailFilterChip(
@@ -356,12 +357,29 @@ class _SpoilerTagsState extends State<_SpoilerTags> {
         ),
         if (spoilers.isNotEmpty && !_showSpoilers)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: GestureDetector(
+            padding: const EdgeInsets.only(top: 2),
+            child: Semantics(
+              button: true,
+              expanded: false,
+              label: context.l10n.showSpoilerTags(spoilers.length),
               onTap: () => setState(() => _showSpoilers = true),
-              child: Text(
-                context.l10n.showSpoilerTags(spoilers.length),
-                style: AppText.caption.copyWith(color: AppColors.accent),
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _showSpoilers = true),
+                  child: SizedBox(
+                    height: 48,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        context.l10n.showSpoilerTags(spoilers.length),
+                        style: AppText.caption.copyWith(
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -385,54 +403,60 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (rightAlign) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: AppText.body.copyWith(color: AppColors.textTertiary),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                style: AppText.body.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
+    // One spoken node per fact ("Year: 2026"), not label and value as
+    // separate stops. The label colour is detailMutedText: tertiary
+    // was 3.9:1 for this small text.
+    final row = rightAlign
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppText.body.copyWith(color: detailMutedText),
                 ),
-              ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    style: AppText.body.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 96,
-            child: Text(
-              label,
-              style: AppText.caption.copyWith(color: AppColors.textTertiary),
+          )
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(
+                    label,
+                    style: AppText.caption.copyWith(color: detailMutedText),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    value,
+                    style: AppText.caption.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppText.caption.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+          );
+    return Semantics(
+      label: '$label: $value',
+      child: ExcludeSemantics(child: row),
     );
   }
 }

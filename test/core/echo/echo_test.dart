@@ -138,6 +138,8 @@ class _FakeBackend implements EchoAudioBackend {
   @override
   Future<void> seek(Duration position) async => seeks++;
   @override
+  Future<void> setRate(double rate) async {}
+  @override
   Stream<bool> get completed => completedCtrl.stream;
   @override
   Stream<Duration> get position => positionCtrl.stream;
@@ -775,7 +777,10 @@ void main() {
       await player.pause();
       await playing;
       await Future<void>.delayed(const Duration(milliseconds: 150));
-      expect(player.state, EchoPlaybackState.idle);
+      // R76 review LOW: pause during resolve keeps the queue
+      // paused instead of discarding it; nothing ever opened.
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current, isNotNull);
       expect(backend.opened, isEmpty);
       expect(backend.plays, 0);
     });
@@ -942,8 +947,12 @@ void main() {
       nsfwAllowed = false;
       manager.handleNsfwGateClosed();
       await Future<void>.delayed(Duration.zero);
-      expect(player.state, EchoPlaybackState.idle);
-      expect(player.current, isNull);
+      // Explicit playback stops; the queue lands paused on
+      // the next visible track with the explicit entry
+      // hidden for gate reopen (R76 fix2 MEDIUM-5/LOW).
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.current!.id, tracks[1].id);
+      expect(player.hiddenCount, 1);
       // A plain track from a plain extension is not adult
       // gated: the toggle closing does not stop it.
       await player.playQueue([tracks[1]], 0);

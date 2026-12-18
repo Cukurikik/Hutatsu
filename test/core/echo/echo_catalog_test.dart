@@ -89,6 +89,7 @@ class _FakeAdapter implements HttpClientAdapter {
 class _FakeBackend implements EchoAudioBackend {
   final List<String> opened = [];
   var seeks = 0;
+  final List<double> rates = [];
   var stops = 0;
   var stopDelay = Duration.zero;
   final completedCtrl = StreamController<bool>.broadcast();
@@ -110,6 +111,8 @@ class _FakeBackend implements EchoAudioBackend {
   }
   @override
   Future<void> seek(Duration position) async => seeks++;
+  @override
+  Future<void> setRate(double rate) async => rates.add(rate);
   @override
   Stream<bool> get completed => completedCtrl.stream;
   @override

@@ -326,6 +326,7 @@ class _TvDetailAction extends StatelessWidget {
     required this.onTap,
     this.primary = false,
     this.active = false,
+    this.toggleable = false,
     this.autofocus = false,
   });
 
@@ -347,13 +348,19 @@ class _TvDetailAction extends StatelessWidget {
   /// Tints the icon to show the action is on (in My List, tracked, filtered).
   final bool active;
 
+  /// True when [active] is an on/off state worth announcing, not just
+  /// a tint.
+  final bool toggleable;
+
   /// Takes focus when the page opens.
   final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
-    return TvFocusable(
-      key: focusKey,
+    return Semantics(
+      toggled: toggleable ? active : null,
+      child: TvFocusable(
+        key: focusKey,
       autofocus: autofocus,
       variant: TvFocusVariant.none,
       // Bottom-align against the page so focusing an action always shows the
@@ -420,7 +427,8 @@ class _TvDetailAction extends StatelessWidget {
             ),
           ),
         );
-      },
+        },
+      ),
     );
   }
 }
@@ -680,13 +688,16 @@ class _TvDetailEpisodeCard extends StatelessWidget {
                 left: 8,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: AppColors.accent.withValues(alpha: 0.9),
+                    color: detailAccentFill(AppColors.accent),
                     borderRadius: BorderRadius.circular(5),
                   ),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     child: Text(
-                      'FILLER',
+                      context.l10n.fillerBadge,
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 9,
@@ -880,7 +891,7 @@ class _TvDetailCastRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.55),
+                          color: Colors.white.withValues(alpha: 0.72),
                           fontSize: 10,
                         ),
                       ),
@@ -1055,7 +1066,7 @@ class _TvDetailSynopsis extends StatelessWidget {
                 focusScrollCurve: Curves.easeOutCubic,
                 focusScrollDuration: const Duration(milliseconds: 420),
                 onTap: onShowMore,
-                semanticLabel: 'Show more',
+                semanticLabel: context.l10n.watchSeeMore,
                 builder: (focused) => TweenAnimationBuilder<double>(
                   tween: Tween(end: focused ? 1 : 0),
                   duration: const Duration(milliseconds: 260),
@@ -1081,7 +1092,7 @@ class _TvDetailSynopsis extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Show more',
+                              context.l10n.watchSeeMore,
                               style: TextStyle(
                                 color: Color.lerp(
                                   Colors.white,
@@ -1285,7 +1296,7 @@ class _TvDetailInfoState extends State<_TvDetailInfo> {
                                         label,
                                         style: TextStyle(
                                           color: Colors.white.withValues(
-                                            alpha: 0.5,
+                                            alpha: 0.68,
                                           ),
                                           fontSize: 13,
                                         ),

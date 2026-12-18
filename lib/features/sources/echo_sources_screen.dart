@@ -9,6 +9,7 @@ import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/echo/echo_library.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/profile_sources.dart';
 import '../../core/profiles/viewer_profile.dart';
@@ -21,7 +22,7 @@ import '../../l10n/l10n.dart';
 import '../tts/system_tts.dart';
 import 'dex_trust_dialog.dart';
 import 'echo_catalog_screen.dart';
-import 'echo_mini_bar.dart';
+import 'echo_player_screen.dart';
 import 'locked_sources_banner.dart';
 import 'suggested_repo_section.dart';
 import 'suggested_repos.dart';
@@ -56,6 +57,81 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   var _lyricsShown = false;
   FocusNode? _tvUrlFocus;
 
+  // Render caps (R76 review MEDIUM-7): the library can hold
+  // 500 favorites, 100 playlists x 500 tracks and 200 history
+  // rows; building every row eagerly in one Column janks the
+  // screen. Sections render one page and grow on demand.
+  static const int _renderPage = 50;
+  var _searchLimit = _renderPage;
+  var _favoritesLimit = _renderPage;
+  var _historyLimit = _renderPage;
+  var _playlistsLimit = 20;
+  final Map<String, int> _playlistLimits = {};
+
+  // Aggregate library render budget (fix2 MEDIUM-7): per-
+  // section pages alone still multiplied out (20 playlists
+  // x 50 tracks + 50 favorites + 50 history built eagerly
+  // in one Column, rebuilt on every position tick). The
+  // whole library section now builds at most this many
+  // track rows until a see-more tap grows the budget.
+  static const int _libraryBudgetPage = 120;
+  var _libraryBudget = _libraryBudgetPage;
+
+  // Which profile the persisted queue was last restored for,
+  // so a profile switch (or incognito ending) restores that
+  // profile's queue instead of only restoring once at open.
+  String? _restoredForProfile;
+  bool? _restoredExplicitAllowed;
+  var _restoreScheduled = false;
+
+  // Search-result context: explicit results are purged the
+  // moment the gate closes, and all results when the
+  // profile changes, instead of lingering under the new
+  // context (fix2 MEDIUM-5). Render also filters, so the
+  // frame before this post-frame purge cannot leak them.
+  String? _searchProfile;
+  bool? _searchExplicitAllowed;
+
+  // Mini-bar slider drag value (ronde 79): one seek on
+  // release, never a stream of backend seeks while dragging.
+  // Keyed to the queue entry occurrence it started on —
+  // a duplicate entry shares the track identity, not the
+  // occurrence — and cleared outright when that entry or
+  // seekability goes away, so no stale value resurfaces.
+  double? _miniDragValue;
+  int? _miniDragEntryId;
+  // A drag invalidated by a track/state change stays dead
+  // until release: it must not seek the replacing track.
+  bool _miniDragInvalidated = false;
+
+  // Double-tap guard for opening the full player (LOW):
+  // the mini-bar title and its open button both push the
+  // route, and a fast double tap must not stack two
+  // player screens.
+  var _playerRouteOpen = false;
+
+  void _clearContextState() {
+    if (!mounted) return;
+    // Invalidate any in-flight search: its result was
+    // captured under the old context and must not land
+    // over the cleared state (R78 review).
+    _searchGeneration++;
+    setState(() {
+      _tracks = const [];
+      _searching = false;
+      _searchLimit = _renderPage;
+      _lyrics = null;
+      _lyricsTrackKey = null;
+      _lyricsShown = false;
+      _lyricsLoading = false;
+    });
+  }
+
+  bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+  EchoManager get _manager => sl<EchoManager>();
+  EchoPlayer get _player => sl<EchoPlayer>();
+  EchoLibraryStore get _library => sl<EchoLibraryStore>();
+
   @override
   void initState() {
     super.initState();
@@ -70,23 +146,80 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         _clearContextState,
       );
     }
+    _scheduleRestoreCheck();
   }
 
-  void _clearContextState() {
-    if (!mounted) return;
-    // Invalidate any in-flight search: its result was
-    // captured under the old context and must not land
-    // over the cleared state (R78 review).
-    _searchGeneration++;
-    setState(() {
-      _tracks = const [];
-      _searching = false;
+  /// Restore the persisted queue paused (ronde 76): nothing
+  /// resolves or plays until the listener presses play, and
+  /// resume re-resolves through the extension with every
+  /// gate re-checked. Runs on open and again whenever the
+  /// profile changes or incognito ends (LOW); while incognito
+  /// is on nothing is restored, and a restored-but-unplayed
+  /// queue is cleared from memory so its titles do not leak
+  /// into the incognito session (the persisted queue itself
+  /// is kept for afterwards).
+  void _scheduleRestoreCheck() {
+    if (_restoreScheduled) return;
+    _restoreScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _restoreScheduled = false;
+      if (!mounted) return;
+      final profileId = _manager.currentProfileId;
+      final allowed = _library.explicitAllowed;
+      if (_searchProfile != null && _searchProfile != profileId) {
+        if (_tracks.isNotEmpty) {
+          setState(() {
+            _tracks = const [];
+            _searchLimit = _renderPage;
+          });
+        }
+      } else if (_searchExplicitAllowed == true &&
+          !allowed &&
+          _tracks.any((track) => track.isExplicit)) {
+        setState(() {
+          _tracks = [
+            for (final track in _tracks)
+              if (!track.isExplicit) track,
+          ];
+        });
+      }
+      _searchProfile = profileId;
+      _searchExplicitAllowed = allowed;
+      if (IncognitoMode.on) {
+        if (_player.state == EchoPlaybackState.paused &&
+            _player.current != null) {
+          _player.stop(clearPersistedQueue: false);
+        }
+        _restoredForProfile = null;
+        _restoredExplicitAllowed = null;
+        return;
+      }
+      if (_player.current != null) {
+        _restoredForProfile = profileId;
+        _restoredExplicitAllowed = allowed;
+        return;
+      }
+      // Restore again when the profile changes OR the gate
+      // flips (fix2 LOW: gate reopen restores an all-gated
+      // queue that could not restore while closed).
+      if (_restoredForProfile == profileId &&
+          _restoredExplicitAllowed == allowed) {
+        return;
+      }
+      _restoredForProfile = profileId;
+      _restoredExplicitAllowed = allowed;
+      final saved = _library.savedQueue;
+      if (saved != null) _player.restoreQueue(saved);
     });
   }
 
-  bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
-  EchoManager get _manager => sl<EchoManager>();
-  EchoPlayer get _player => sl<EchoPlayer>();
+  Widget _seeMoreButton(VoidCallback onPressed) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton(
+      onPressed: onPressed,
+      child: Text(context.l10n.watchSeeMore),
+    ),
+  );
 
   @override
   void dispose() {
@@ -198,11 +331,21 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     final query = _trackQuery.text.trim();
     if (query.isEmpty || _searching) return;
     final generation = ++_searchGeneration;
+    final profileId = _manager.currentProfileId;
     setState(() => _searching = true);
     try {
       final tracks = await _manager.search(query);
-      if (mounted && generation == _searchGeneration) {
-        setState(() => _tracks = tracks);
+      if (mounted &&
+          generation == _searchGeneration &&
+          _manager.currentProfileId == profileId) {
+        setState(() {
+          // Gate may have closed while searching: explicit
+          // results never land in state under a closed gate.
+          _tracks = _library.explicitAllowed
+              ? tracks
+              : [for (final track in tracks) if (!track.isExplicit) track];
+          _searchLimit = _renderPage;
+        });
       }
     } catch (error) {
       if (mounted && generation == _searchGeneration) {
@@ -217,8 +360,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     }
   }
 
-  Future<void> _play(int index) async {
-    final tracks = _tracks;
+  Future<void> _playList(List<EchoTrack> tracks, int index) async {
     final generation = _searchGeneration;
     // Shared audio handler: novel TTS yields before music.
     try {
@@ -266,6 +408,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     final l10n = context.l10n;
     final track = _player.current;
     if (!_lyricsShown || track == null ||
+        !_library.isVisible(track) ||
         _lyricsTrackKey != _trackKey(track)) {
       return const SizedBox.shrink();
     }
@@ -358,11 +501,27 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         backgroundColor: AppColors.bg,
         title: Text(l10n.echoExtensions, style: AppText.barTitle),
       ),
-      bottomNavigationBar: EchoMiniBar(onLyrics: _toggleLyrics),
+      bottomNavigationBar: _miniBar(context),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_manager, _player]),
+        listenable: Listenable.merge([
+          _manager,
+          _player,
+          _library,
+          IncognitoMode.notifier,
+        ]),
         builder: (context, _) {
+          _scheduleRestoreCheck();
           final repos = _manager.repos;
+          // One favorites parse per build, shared by every
+          // track row (MEDIUM-7).
+          final favoriteIds = _library.favoriteIdentities;
+          // Explicit search results are filtered at render
+          // too, so a gate/profile change hides them in the
+          // very next frame (fix2 MEDIUM-5).
+          final visibleTracks = [
+            for (final track in _tracks)
+              if (_library.isVisible(track)) track,
+          ];
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
             children: [
@@ -435,16 +594,32 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                         ),
                       ],
                     ),
-                    if (_tracks.isEmpty && !_searching)
+                    if (visibleTracks.isEmpty && !_searching)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(l10n.echoNoTracks, style: AppText.caption),
                       ),
-                    for (var i = 0; i < _tracks.length; i++)
-                      _trackRow(context, _tracks[i], i),
+                    for (
+                      var i = 0;
+                      i < visibleTracks.length && i < _searchLimit;
+                      i++
+                    )
+                      _trackRow(
+                        context,
+                        visibleTracks[i],
+                        i,
+                        favoriteIds: favoriteIds,
+                        queueContext: visibleTracks,
+                      ),
+                    if (visibleTracks.length > _searchLimit)
+                      _seeMoreButton(
+                        () => setState(() => _searchLimit += _renderPage),
+                      ),
                   ],
                 ),
               ),
+              const SizedBox(height: 22),
+              _librarySection(context, favoriteIds),
               const SizedBox(height: 22),
               _sectionLabel(l10n.echoAddIndex),
               _panel(
@@ -558,11 +733,247 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     return screen;
   }
 
-  Widget _trackRow(BuildContext context, EchoTrack track, int index) {
+  Future<void> _openPlayer(BuildContext context) async {
+    if (_playerRouteOpen) return;
+    _playerRouteOpen = true;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const EchoPlayerScreen(),
+        ),
+      );
+    } finally {
+      _playerRouteOpen = false;
+    }
+  }
+
+  Widget? _miniBar(BuildContext context) {
+    final l10n = context.l10n;
+    return ListenableBuilder(
+      listenable: _player,
+      builder: (context, _) {
+        final track = _player.current;
+        // Fail-closed like the full player: an explicit
+        // track under a closed gate shows no metadata here
+        // either, even in the frame before the player hides
+        // the entry.
+        if (track == null || !_library.isVisible(track)) {
+          return const SizedBox.shrink();
+        }
+        final duration = _player.duration;
+        final position = _player.position;
+        // Seeking is only real while a loaded track is
+        // playing or paused; in resolving/error/needs-
+        // resolve the slider must not pretend (LOW).
+        final seekable =
+            !_player.needsResolve &&
+            (_player.state == EchoPlaybackState.playing ||
+                _player.state == EchoPlaybackState.paused);
+        if (!seekable || _miniDragEntryId != _player.currentEntryId) {
+          if (_miniDragValue != null) _miniDragInvalidated = true;
+          _miniDragValue = null;
+          _miniDragEntryId = null;
+        }
+        final miniDrag = _miniDragValue;
+        // Pause affordance follows the newest transport
+        // intent (LOW): resolving tap is a pause-cancel and
+        // an in-flight resume is already heading to playing,
+        // so both show pause like the full player.
+        final showPause =
+            _player.isPlaying ||
+            _player.state == EchoPlaybackState.resolving ||
+            _player.transportWantsPlaying;
+        return Container(
+          color: AppColors.surface,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: () => _openPlayer(context),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              track.title,
+                              style: AppText.body,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              _player.state ==
+                                      EchoPlaybackState.resolving
+                                  ? l10n.echoResolving
+                                  : _player.state ==
+                                          EchoPlaybackState.error
+                                      ? l10n.echoPlaybackError
+                                      : track.artistLine,
+                              style: AppText.caption,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.echoOpenPlayer,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.open_in_full_rounded),
+                    onPressed: () => _openPlayer(context),
+                  ),
+                  IconButton(
+                    tooltip: l10n.echoShuffle,
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      Icons.shuffle_rounded,
+                      color: _player.shuffle
+                          ? AppColors.accent
+                          : AppColors.textSecondary,
+                    ),
+                    onPressed: () => _player.setShuffle(!_player.shuffle),
+                  ),
+                  IconButton(
+                    tooltip: l10n.echoPrevious,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.skip_previous_rounded),
+                    onPressed: () => _player.previous(),
+                  ),
+                  IconButton(
+                    tooltip: showPause ? l10n.pause : l10n.play,
+                    icon: Icon(
+                      showPause
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                    ),
+                    onPressed: () => _player.toggle(),
+                  ),
+                  IconButton(
+                    tooltip: l10n.next,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.skip_next_rounded),
+                    onPressed: () => _player.next(),
+                  ),
+                  IconButton(
+                    tooltip: switch (_player.repeat) {
+                      EchoRepeatMode.off => l10n.echoRepeatOff,
+                      EchoRepeatMode.all => l10n.echoRepeatAll,
+                      EchoRepeatMode.one => l10n.echoRepeatOne,
+                    },
+                    icon: Icon(
+                      _player.repeat == EchoRepeatMode.one
+                          ? Icons.repeat_one_rounded
+                          : Icons.repeat_rounded,
+                      color: _player.repeat == EchoRepeatMode.off
+                          ? AppColors.textSecondary
+                          : AppColors.accent,
+                    ),
+                    onPressed: _player.cycleRepeat,
+                  ),
+                  IconButton(
+                    tooltip: l10n.echoQueue,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.queue_music_rounded),
+                    onPressed: () => _showQueue(context),
+                  ),
+                  IconButton(
+                    tooltip: l10n.echoLyrics,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.lyrics_rounded),
+                    onPressed: _toggleLyrics,
+                  ),
+                  if (_player.isLive)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Chip(
+                        label: Text(l10n.live),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: l10n.echoStop,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.stop_rounded),
+                    onPressed: () => _player.stop(),
+                  ),
+                ],
+              ),
+              if (!_player.isLive && duration > Duration.zero)
+                // On TV the slider must not take D-pad focus:
+                // left/right would scrub instead of moving
+                // focus between transport controls.
+                Focus(
+                  canRequestFocus: !_isTv,
+                  skipTraversal: _isTv,
+                  child: Slider(
+                  value: (miniDrag ??
+                          position.inMilliseconds
+                              .clamp(0, duration.inMilliseconds)
+                              .toDouble())
+                      .clamp(0.0, duration.inMilliseconds.toDouble()),
+                  max: duration.inMilliseconds.toDouble(),
+                  onChangeStart: seekable
+                      ? (_) => _miniDragInvalidated = false
+                      : null,
+                  onChanged: seekable
+                      ? (value) {
+                          if (_miniDragInvalidated) return;
+                          setState(() {
+                            _miniDragValue = value;
+                            _miniDragEntryId = _player.currentEntryId;
+                          });
+                        }
+                      : null,
+                  onChangeEnd: seekable
+                      ? (value) {
+                          final valid = !_miniDragInvalidated &&
+                              _miniDragEntryId ==
+                                  _player.currentEntryId;
+                          setState(() {
+                            _miniDragValue = null;
+                            _miniDragEntryId = null;
+                            _miniDragInvalidated = false;
+                          });
+                          if (valid) {
+                            _player.seek(
+                              Duration(milliseconds: value.round()),
+                            );
+                          }
+                        }
+                      : null,
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _trackRow(
+    BuildContext context,
+    EchoTrack track,
+    int index, {
+    required Set<String> favoriteIds,
+    List<EchoTrack>? queueContext,
+    EchoPlaylist? playlist,
+  }) {
+    final l10n = context.l10n;
     final playing =
         _player.current?.extensionKey == track.extensionKey &&
         _player.current?.id == track.id;
-    final row = ListTile(
+    final favorite = favoriteIds.contains(echoTrackIdentity(track));
+    // Own Material so ink/focus highlights paint above the
+    // panel's DecoratedBox (and TV focus stays visible).
+    final row = Material(
+      type: MaterialType.transparency,
+      child: ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(
         playing ? Icons.equalizer_rounded : Icons.music_note_rounded,
@@ -574,15 +985,579 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
           if (track.artistLine.isNotEmpty) track.artistLine,
           if (track.album != null) track.album!,
           if (track.isExplicit) '18+',
-        ].join(' · '),
+        ].join(' \u00b7 '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: echoRadioButton(context, track),
-      onTap: _isTv ? null : () => _play(index),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ?echoRadioButton(context, track),
+          IconButton(
+            tooltip: favorite
+                ? l10n.echoRemoveFavorite
+                : l10n.echoAddFavorite,
+            icon: Icon(
+              favorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: favorite ? AppColors.accent : AppColors.textSecondary,
+            ),
+            onPressed: () => _toggleFavorite(track),
+          ),
+          // Focusable Material menu: reachable and operable by
+          // TV D-pad exactly like the row itself.
+          PopupMenuButton<String>(
+            tooltip: l10n.more,
+            onSelected: (action) =>
+                _trackAction(context, track, action, playlist: playlist),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'next',
+                child: Text(l10n.echoPlayNext),
+              ),
+              PopupMenuItem(
+                value: 'queue',
+                child: Text(l10n.echoAddToQueue),
+              ),
+              PopupMenuItem(
+                value: 'playlist',
+                child: Text(l10n.echoAddToPlaylist),
+              ),
+              if (playlist != null)
+                PopupMenuItem(
+                  value: 'unplaylist',
+                  child: Text(l10n.echoRemoveFromPlaylist),
+                ),
+            ],
+          ),
+        ],
+      ),
+        onTap: () => _playList(queueContext ?? _tracks, index),
+      ),
     );
     if (!_isTv) return row;
-    return TvListFocusable(onTap: () => _play(index), child: row);
+    return TvListFocusable(
+      onTap: () => _playList(queueContext ?? _tracks, index),
+      child: row,
+    );
+  }
+
+  Future<void> _toggleFavorite(EchoTrack track) async {
+    final result = await _library.toggleFavorite(track);
+    if (!mounted) return;
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.echoLibrarySaveFailed)),
+      );
+    }
+  }
+
+  Future<void> _trackAction(
+    BuildContext context,
+    EchoTrack track,
+    String action, {
+    EchoPlaylist? playlist,
+  }) async {
+    switch (action) {
+      case 'next':
+        await _player.playNext(track);
+      case 'queue':
+        await _player.addToQueue(track);
+      case 'playlist':
+        await _pickPlaylist(context, track);
+      case 'unplaylist':
+        if (playlist != null) {
+          await _library.removeFromPlaylist(playlist.id, track);
+        }
+    }
+  }
+
+  Future<void> _pickPlaylist(BuildContext context, EchoTrack track) async {
+    final l10n = context.l10n;
+    final playlists = _library.playlists;
+    // Scrollable, lazily built picker (LOW): up to 100
+    // playlists must not overflow the dialog or build eagerly,
+    // and TV D-pad focus starts on the first playlist.
+    Widget pickerBody(BuildContext dialog) => SizedBox(
+      width: double.maxFinite,
+      // Fixed height: a shrink-wrapping viewport inside a
+      // dialog Column throws on intrinsic measurement.
+      height: playlists.isEmpty
+          ? 0
+          : (playlists.length * 56.0).clamp(56.0, 320.0),
+      child: ListView.builder(
+        itemCount: playlists.length,
+        itemBuilder: (context, i) => ListTile(
+          autofocus: i == 0,
+          title: Text(
+            playlists[i].name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          onTap: () => Navigator.of(dialog).pop(playlists[i].id),
+        ),
+      ),
+    );
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialog) => _isTv
+          ? TvAlertDialog(
+              title: l10n.echoAddToPlaylist,
+              body: pickerBody(dialog),
+              actions: [
+                TvAlertAction(
+                  label: l10n.echoCreatePlaylist,
+                  autofocus: playlists.isEmpty,
+                  onTap: () => Navigator.of(dialog).pop('__new__'),
+                ),
+                TvAlertAction(
+                  label: l10n.cancel,
+                  onTap: () => Navigator.of(dialog).pop(),
+                ),
+              ],
+            )
+          : AlertDialog(
+              title: Text(l10n.echoAddToPlaylist),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  pickerBody(dialog),
+                  ListTile(
+                    leading: const Icon(Icons.add_rounded),
+                    title: Text(l10n.echoCreatePlaylist),
+                    onTap: () => Navigator.of(dialog).pop('__new__'),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialog).pop(),
+                  child: Text(l10n.cancel),
+                ),
+              ],
+            ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == '__new__') {
+      final created = await _createPlaylistDialog(this.context, seed: [track]);
+      if (created == null && mounted) _librarySaveFailed();
+      return;
+    }
+    final ok = await _library.addToPlaylist(choice, track);
+    if (!ok && mounted) _librarySaveFailed();
+  }
+
+  void _librarySaveFailed() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.echoLibrarySaveFailed)),
+    );
+  }
+
+  Future<EchoPlaylist?> _createPlaylistDialog(
+    BuildContext context, {
+    List<EchoTrack> seed = const [],
+    EchoPlaylist? rename,
+  }) async {
+    final l10n = context.l10n;
+    final controller = TextEditingController(text: rename?.name ?? '');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialog) {
+        final field = _isTv
+            ? TvTextField(
+                controller: controller,
+                autofocus: true,
+                onSubmitted: (value) => Navigator.of(dialog).pop(value),
+                decoration: InputDecoration(hintText: l10n.echoPlaylistName),
+              )
+            : TextField(
+                controller: controller,
+                autofocus: true,
+                onSubmitted: (value) => Navigator.of(dialog).pop(value),
+                decoration: InputDecoration(hintText: l10n.echoPlaylistName),
+              );
+        return _isTv
+            ? TvAlertDialog(
+                title: rename == null
+                    ? l10n.echoCreatePlaylist
+                    : l10n.echoRenamePlaylist,
+                body: field,
+                actions: [
+                  TvAlertAction(
+                    label: l10n.cancel,
+                    onTap: () => Navigator.of(dialog).pop(),
+                  ),
+                  TvAlertAction(
+                    label: l10n.save,
+                    primary: true,
+                    autofocus: true,
+                    onTap: () =>
+                        Navigator.of(dialog).pop(controller.text),
+                  ),
+                ],
+              )
+            : AlertDialog(
+                title: Text(
+                  rename == null
+                      ? l10n.echoCreatePlaylist
+                      : l10n.echoRenamePlaylist,
+                ),
+                content: field,
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialog).pop(),
+                    child: Text(l10n.cancel),
+                  ),
+                  FilledButton(
+                    onPressed: () =>
+                        Navigator.of(dialog).pop(controller.text),
+                    child: Text(l10n.save),
+                  ),
+                ],
+              );
+      },
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty || !mounted) return null;
+    if (rename != null) {
+      final ok = await _library.renamePlaylist(rename.id, name);
+      return ok ? rename.copyWith(name: name.trim()) : null;
+    }
+    return _library.createPlaylist(name, tracks: seed);
+  }
+
+  Future<void> _showQueue(BuildContext context) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dialog) => ListenableBuilder(
+        listenable: _player,
+        builder: (context, _) {
+          final queue = _player.queue;
+          // Same rules as the full player screen (LOW):
+          // only upcoming rows move/remove, move-up stops
+          // at the current-track boundary, clear-upcoming
+          // is disabled when nothing is upcoming, and the
+          // move tooltips say which way.
+          final hasUpcoming = _player.index + 1 < queue.length;
+          final body = SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (queue.isEmpty)
+                  Text(l10n.echoNoTracks, style: AppText.caption),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: queue.length,
+                    itemBuilder: (context, i) {
+                      final track = queue[i];
+                      final current = i == _player.index;
+                      final upcoming = i > _player.index;
+                      // Fail-closed like every Echo surface: a
+                      // gated explicit row renders nothing.
+                      if (!_library.isVisible(track)) {
+                        return const SizedBox.shrink();
+                      }
+                      return ListTile(
+                        leading: Icon(
+                          current
+                              ? Icons.equalizer_rounded
+                              : Icons.music_note_rounded,
+                          color: AppColors.accent,
+                        ),
+                        title: Text(
+                          track.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          track.artistLine,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: upcoming
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: l10n.echoMoveUp,
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_up_rounded,
+                                    ),
+                                    onPressed: i <= _player.index + 1
+                                        ? null
+                                        : () => _player.moveInQueue(
+                                            i,
+                                            i - 1,
+                                          ),
+                                  ),
+                                  IconButton(
+                                    tooltip: l10n.echoMoveDown,
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                    ),
+                                    onPressed: i + 1 >= queue.length
+                                        ? null
+                                        : () => _player.moveInQueue(
+                                            i,
+                                            i + 1,
+                                          ),
+                                  ),
+                                  IconButton(
+                                    tooltip: l10n.echoRemoveFromQueue,
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                    ),
+                                    onPressed: () =>
+                                        _player.removeFromQueue(i),
+                                  ),
+                                ],
+                              )
+                            : null,
+                        onTap: current
+                            ? null
+                            : () {
+                                Navigator.of(dialog).pop();
+                                _player.jumpTo(i);
+                              },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+          return _isTv
+              ? TvAlertDialog(
+                  title: l10n.echoQueue,
+                  body: body,
+                  actions: [
+                    // TvAlertAction has no disabled state, so
+                    // an empty upcoming omits the action
+                    // instead of offering a lying no-op.
+                    if (hasUpcoming)
+                      TvAlertAction(
+                        label: l10n.echoClearUpcoming,
+                        onTap: _player.clearUpcoming,
+                      ),
+                    TvAlertAction(
+                      label: l10n.close,
+                      primary: true,
+                      autofocus: true,
+                      onTap: () => Navigator.of(dialog).pop(),
+                    ),
+                  ],
+                )
+              : AlertDialog(
+                  title: Text(l10n.echoQueue),
+                  content: body,
+                  actions: [
+                    TextButton(
+                      onPressed: hasUpcoming
+                          ? _player.clearUpcoming
+                          : null,
+                      child: Text(l10n.echoClearUpcoming),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(dialog).pop(),
+                      child: Text(l10n.close),
+                    ),
+                  ],
+                );
+        },
+      ),
+    );
+  }
+
+  Widget _librarySection(BuildContext context, Set<String> favoriteIds) {
+    final l10n = context.l10n;
+    final favorites = _library.favorites;
+    final playlists = _library.playlists;
+    final history = _library.history;
+    final historyTracks = [for (final entry in history) entry.track];
+    // Aggregate budget allocation across sections (fix2
+    // MEDIUM-7): favorites, then playlist tracks, then
+    // history share one row budget; see-more grows it.
+    var remaining = _libraryBudget;
+    int takeRows(int length, int limit) {
+      var count = length < limit ? length : limit;
+      if (count > remaining) count = remaining;
+      if (count < 0) count = 0;
+      remaining -= count;
+      return count;
+    }
+
+    final favoritesRendered = takeRows(favorites.length, _favoritesLimit);
+    final playlistRendered = <String, int>{
+      for (final playlist in playlists.take(_playlistsLimit))
+        playlist.id: takeRows(
+          playlist.tracks.length,
+          _playlistLimits[playlist.id] ?? _renderPage,
+        ),
+    };
+    final historyRendered = takeRows(history.length, _historyLimit);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionLabel(l10n.echoLibrary),
+        _panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (IncognitoMode.on) ...[
+                Text(l10n.echoLibraryIncognito, style: AppText.caption),
+                const SizedBox(height: 12),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l10n.echoFavorites, style: AppText.headline),
+                  ),
+                  if (favorites.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => _playList(favorites, 0),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: Text(l10n.echoPlayAll),
+                    ),
+                ],
+              ),
+              if (favorites.isEmpty)
+                Text(l10n.echoNoFavorites, style: AppText.caption),
+              for (var i = 0; i < favoritesRendered; i++)
+                _trackRow(
+                  context,
+                  favorites[i],
+                  i,
+                  favoriteIds: favoriteIds,
+                  queueContext: favorites,
+                ),
+              if (favorites.length > favoritesRendered)
+                _seeMoreButton(
+                  () => setState(() {
+                    _favoritesLimit += _renderPage;
+                    _libraryBudget += _libraryBudgetPage;
+                  }),
+                ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l10n.echoPlaylists, style: AppText.headline),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final created = await _createPlaylistDialog(context);
+                      if (created == null && mounted) {
+                        // Cancel and refusal look the same here;
+                        // only surface a failure when a name was
+                        // actually submitted is unknowable, so stay
+                        // silent rather than scolding a cancel.
+                      }
+                    },
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(l10n.echoCreatePlaylist),
+                  ),
+                ],
+              ),
+              if (playlists.isEmpty)
+                Text(l10n.echoNoPlaylists, style: AppText.caption),
+              for (final playlist in playlists.take(_playlistsLimit)) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(playlist.name, style: AppText.body),
+                    ),
+                    if (playlist.tracks.isNotEmpty)
+                      IconButton(
+                        tooltip: l10n.echoPlayAll,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        onPressed: () => _playList(playlist.tracks, 0),
+                      ),
+                    IconButton(
+                      tooltip: l10n.echoRenamePlaylist,
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () =>
+                          _createPlaylistDialog(context, rename: playlist),
+                    ),
+                    IconButton(
+                      tooltip: l10n.echoDeletePlaylist,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      onPressed: () => _library.deletePlaylist(playlist.id),
+                    ),
+                  ],
+                ),
+                for (
+                  var i = 0;
+                  i < (playlistRendered[playlist.id] ?? 0);
+                  i++
+                )
+                  _trackRow(
+                    context,
+                    playlist.tracks[i],
+                    i,
+                    favoriteIds: favoriteIds,
+                    queueContext: playlist.tracks,
+                    playlist: playlist,
+                  ),
+                if (playlist.tracks.length >
+                    (playlistRendered[playlist.id] ?? 0))
+                  _seeMoreButton(
+                    () => setState(() {
+                      _playlistLimits[playlist.id] =
+                          (_playlistLimits[playlist.id] ?? _renderPage) +
+                          _renderPage;
+                      _libraryBudget += _libraryBudgetPage;
+                    }),
+                  ),
+              ],
+              if (playlists.length > _playlistsLimit)
+                _seeMoreButton(
+                  () => setState(() {
+                    _playlistsLimit += 20;
+                    _libraryBudget += _libraryBudgetPage;
+                  }),
+                ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(l10n.echoHistory, style: AppText.headline),
+                  ),
+                  if (history.isNotEmpty)
+                    TextButton(
+                      onPressed: () => _library.clearHistory(),
+                      child: Text(l10n.echoClearHistory),
+                    ),
+                ],
+              ),
+              if (history.isEmpty)
+                Text(l10n.echoNoHistory, style: AppText.caption),
+              for (var i = 0; i < historyRendered; i++)
+                _trackRow(
+                  context,
+                  history[i].track,
+                  i,
+                  favoriteIds: favoriteIds,
+                  queueContext: historyTracks,
+                ),
+              if (history.length > historyRendered)
+                _seeMoreButton(
+                  () => setState(() {
+                    _historyLimit += _renderPage;
+                    _libraryBudget += _libraryBudgetPage;
+                  }),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _repoCard(BuildContext context, EchoRepo repo) {

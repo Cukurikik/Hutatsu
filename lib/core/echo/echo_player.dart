@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart';
 
 import '../privacy/incognito_mode.dart';
+import 'echo_library.dart';
 import 'echo_manager.dart';
 import 'echo_track.dart';
 
@@ -12,11 +14,18 @@ import 'echo_track.dart';
 /// (`vo: 'null'`, the Piper TTS pattern) — no new player
 /// dependency, and never a player from the video pool.
 abstract interface class EchoAudioBackend {
+  /// Loads [stream] WITHOUT starting playback. media_kit's
+  /// open defaults to autoplay, so a late-landing open
+  /// would hijack the surface after a gate close, profile
+  /// switch, pause-cancel or next; the player presses play
+  /// explicitly only after re-checking generation and
+  /// playability (R79 review HIGH-1).
   Future<void> open(EchoStream stream);
   Future<void> play();
   Future<void> pause();
   Future<void> stop();
   Future<void> seek(Duration position);
+  Future<void> setRate(double rate);
   Stream<bool> get completed;
   Stream<Duration> get position;
   Stream<Duration> get duration;
@@ -32,8 +41,12 @@ class MediaKitEchoBackend implements EchoAudioBackend {
   final Player _player;
 
   @override
-  Future<void> open(EchoStream stream) =>
-      _player.open(Media(stream.url, httpHeaders: stream.headers));
+  Future<void> open(EchoStream stream) => _player.open(
+    Media(stream.url, httpHeaders: stream.headers),
+    // Never autoplay: see the interface contract. A stream
+    // that lands late loads paused, never sounding.
+    play: false,
+  );
 
   @override
   Future<void> play() => _player.play();
@@ -46,6 +59,9 @@ class MediaKitEchoBackend implements EchoAudioBackend {
 
   @override
   Future<void> seek(Duration position) => _player.seek(position);
+
+  @override
+  Future<void> setRate(double rate) => _player.setRate(rate);
 
   @override
   Stream<bool> get completed => _player.stream.completed;
@@ -62,8 +78,47 @@ class MediaKitEchoBackend implements EchoAudioBackend {
 
 enum EchoPlaybackState { idle, resolving, playing, paused, error }
 
-/// Minimal music playback surface (ronde 59): a queue of
-/// search results, play/pause/next/previous/seek/stop, and
+/// Playback rates the full player offers (ronde 79). A closed
+/// set, so a hostile or buggy caller can never drive the
+/// backend to a rate mpv would reject or a listener cannot
+/// undo; [EchoPlayer.setRate] refuses anything outside it.
+const List<double> echoPlaybackRates = [
+  0.5,
+  0.75,
+  1.0,
+  1.25,
+  1.5,
+  1.75,
+  2.0,
+];
+
+/// One queue entry. The same track object may be queued more
+/// than once, so entries carry a unique id: removing, moving
+/// or unshuffling one occurrence must never disturb its twin
+/// (R76 review MEDIUM-3).
+class _QueueEntry {
+  const _QueueEntry(this.id, this.track);
+  final int id;
+  final EchoTrack track;
+}
+
+/// One explicit entry hidden by the closed adult gate
+/// (fix2 MEDIUM-5). Anchored to the visible entry it
+/// follows in play order and in source order (null = before
+/// every visible entry), so queue mutations while gated
+/// merge it back into the persisted snapshot at its exact
+/// place instead of overwriting it, and reopening the gate
+/// restores it there. Never shown, never played while gated.
+class _HiddenEntry {
+  _HiddenEntry(this.entry, {this.playAfterId});
+  final _QueueEntry entry;
+  int? playAfterId;
+  int? sourceAfterId;
+}
+
+/// Music playback surface (ronde 59, queue completed in
+/// ronde 76): shuffle/repeat/play-next/add-to-queue/reorder/
+/// remove, play/pause/next/previous/seek/stop, and
 /// honest stop semantics — stop closes the stream, clears
 /// the queue position and publishes idle; nothing keeps
 /// playing in the background after stop, disable, master-off
@@ -89,10 +144,30 @@ class EchoPlayer extends ChangeNotifier {
     EchoAudioBackend? backend,
     Future<void> Function()? onBeforePlay,
     void Function(EchoTrack? track, EchoPlaybackState state)? onPublish,
+    void Function(EchoTrack track, String? profileId)? onTrackStarted,
+    void Function(
+      List<EchoTrack> queue,
+      int index,
+      bool shuffle,
+      EchoRepeatMode repeat,
+      List<int> sourceOrder,
+      String? profileId,
+    )?
+    onQueueChanged,
+    Random? random,
+    Duration openTimeout = const Duration(seconds: 30),
+    Duration playTimeout = const Duration(seconds: 15),
+    Duration stopTimeout = const Duration(seconds: 5),
   }) : _manager = manager,
+       _openTimeout = openTimeout,
+       _playTimeout = playTimeout,
+       _stopTimeout = stopTimeout,
        _backend = backend ?? MediaKitEchoBackend(),
        _onBeforePlay = onBeforePlay,
-       _onPublish = onPublish {
+       _onPublish = onPublish,
+       _onTrackStarted = onTrackStarted,
+       _onQueueChanged = onQueueChanged,
+       _random = random ?? Random() {
     _completedSub = _backend.completed.listen((done) {
       if (done) unawaited(_advance());
     });
@@ -109,7 +184,8 @@ class EchoPlayer extends ChangeNotifier {
     // and this one's dispose never unwires the second.
     _manager.addExtensionStoppedListener(stopForExtension);
     _manager.addPlaybackMustStopListener(_onPlaybackMustStop);
-    _manager.addAdultGateClosedListener(_onAdultGateClosed);
+    _manager.addAdultGateClosedListener(_handleAdultGateClosed);
+    _manager.onAdultGateReopened = _handleAdultGateReopened;
     IncognitoMode.notifier.addListener(_onIncognitoChanged);
   }
 
@@ -118,13 +194,69 @@ class EchoPlayer extends ChangeNotifier {
   final Future<void> Function()? _onBeforePlay;
   final void Function(EchoTrack? track, EchoPlaybackState state)?
   _onPublish;
+  final void Function(EchoTrack track, String? profileId)? _onTrackStarted;
+  final void Function(
+    List<EchoTrack> queue,
+    int index,
+    bool shuffle,
+    EchoRepeatMode repeat,
+    List<int> sourceOrder,
+    String? profileId,
+  )?
+  _onQueueChanged;
+  final Random _random;
+
+  /// A stream open or play press that never answers must not
+  /// pin the surface in resolving forever (ronde 79): each
+  /// backend call is bounded, a timed-out open falls through
+  /// to the next resolved stream, and a timed-out play lands
+  /// in the honest error state with the backend stopped.
+  /// Stop is bounded too (R79 review MEDIUM-1): the clean
+  /// state is published before the backend is awaited, so a
+  /// hung native stop never keeps the old profile's
+  /// metadata on screen.
+  final Duration _openTimeout;
+  final Duration _playTimeout;
+  final Duration _stopTimeout;
 
   late final StreamSubscription<bool> _completedSub;
   late final StreamSubscription<Duration> _positionSub;
   late final StreamSubscription<Duration> _durationSub;
 
-  List<EchoTrack> _queue = const [];
+  List<_QueueEntry> _entries = const [];
+
+  /// Entry ids in the order the queue was handed over, before
+  /// shuffle. Always a permutation of the live entries:
+  /// play-next inserts after the current entry, reorder moves
+  /// the entry here too, clear-upcoming and remove drop
+  /// exactly their entries — so unshuffling restores the
+  /// order the listener actually arranged, duplicates and
+  /// all (MEDIUM-3).
+  List<int> _sourceOrder = const [];
+
+  /// Gated explicit entries preserved for merge/restore,
+  /// in play order; [_hiddenSourceOrder] is their entry ids
+  /// in source order.
+  List<_HiddenEntry> _hidden = const [];
+  List<int> _hiddenSourceOrder = const [];
+  int _nextEntryId = 0;
   int _index = -1;
+  bool _shuffle = false;
+  EchoRepeatMode _repeat = EchoRepeatMode.off;
+
+  /// Session playback rate. Deliberately not persisted with
+  /// the queue: a fresh app session starts at 1x, while a
+  /// queue restored inside this session keeps the rate the
+  /// listener already chose here (it is their live
+  /// preference, not the old queue's). The rate is
+  /// re-applied after every fresh stream open (mpv may
+  /// reset it on open).
+  double _rate = 1.0;
+
+  /// True for a restored (or pause-cancelled) queue that has
+  /// not resolved a stream yet: resume must resolve fresh
+  /// instead of pressing play on an empty backend.
+  bool _needsResolve = false;
   String? _profileId;
 
   /// Actual viewer who claimed the queue, beside the
@@ -142,7 +274,11 @@ class EchoPlayer extends ChangeNotifier {
 
   void _onPlaybackMustStop() {
     if (current != null || _state != EchoPlaybackState.idle) {
-      unawaited(stop());
+      // Profile context changed: the persisted queue
+      // belongs to the old profile and must survive for
+      // its return; clearing it here would erase the new
+      // profile's queue.
+      unawaited(stop(clearPersistedQueue: false));
     }
   }
 
@@ -151,13 +287,6 @@ class EchoPlayer extends ChangeNotifier {
     _profileId,
     viewerIdentity: _viewerIdentity,
   );
-
-  void _onAdultGateClosed() {
-    final track = current;
-    if (track != null && !_playable(track)) {
-      unawaited(stop());
-    }
-  }
 
   /// Incognito flips re-publish immediately so the shared
   /// notification turns generic (or back) without waiting
@@ -168,14 +297,327 @@ class EchoPlayer extends ChangeNotifier {
     _setState(_state);
   }
 
+  /// Generation that currently owns the backend (R79 review
+  /// HIGH-1). Every invalidation claims ownership for its
+  /// new generation, so a stale completion — an open, play
+  /// or seek landing after stop/next/gate-close — can tell
+  /// the backend now belongs to a newer generation and must
+  /// not stop it. Only the owner stops the backend.
+  int _backendOwner = 0;
+
+  /// Latest rate/seek/transport intent (R79 re-review
+  /// MEDIUM-1/2): intent is not just a Dart field. A slow
+  /// backend call from an older intent can land after the
+  /// newer intent's call and physically overwrite it, so
+  /// every backend call is tracked until it truly settles
+  /// (even past its caller timeout) and a stale landing
+  /// re-asserts the newest intent on the backend. The
+  /// pending target stays alive while any call is in
+  /// flight, so realistic UI taps separated by microtasks
+  /// or frames keep accumulating from the intent, never
+  /// from the not-yet-updated confirmed value.
+  int _rateIntent = 0;
+  int _seekIntent = 0;
+  int _transportIntent = 0;
+
+  /// Newest rate intent not yet settled on the backend;
+  /// null once every rate call has settled at the intent.
+  double? _pendingRateTarget;
+  int _rateInFlight = 0;
+
+  /// Last rate a backend call actually landed, in settle
+  /// order: the honest value to revert to when the newest
+  /// intent (or its re-assertion) fails.
+  double _backendRate = 1.0;
+
+  /// Coalesced cycleRate batch: taps inside one microtask
+  /// reach the backend once, at the final rate. The batch
+  /// target is separate from [_pendingRateTarget], which
+  /// outlives the batch while the backend call is in
+  /// flight, so the next tap — a frame later — still
+  /// accumulates from the pending intent.
+  double? _cycleTarget;
+  int _cycleIntent = 0;
+  Future<bool>? _cycleFuture;
+
+  /// Newest seek intent not yet settled on the backend, so
+  /// seekBy presses accumulate from where the listener is
+  /// heading while any seek is in flight.
+  Duration? _pendingSeekTarget;
+  int _seekInFlight = 0;
+  Duration _backendSeekTarget = Duration.zero;
+
+  /// Newest transport intent: true = wants playing, false
+  /// = wants paused, null = no live intent (idle/error).
+  /// Pause/resume/toggle decide from this, not only from
+  /// the published state, so a pause during an in-flight
+  /// resume (state still paused) and a resume during an
+  /// in-flight pause are both honoured instead of lost.
+  bool? _transportDesiredPlaying;
+  int _transportInFlight = 0;
+
+  /// Invalidates every in-flight resolve/open/play and
+  /// claims backend ownership for the new generation.
+  /// Returns the new generation, which is also the owner
+  /// token for [_stopBackend]. Seek and transport intents
+  /// are superseded too: their stale backend landings are
+  /// re-evaluated against whatever intent replaces them.
+  /// The rate intent survives: rate is a session
+  /// preference across tracks, and a stale rate landing
+  /// still re-asserts the newest rate.
+  int _invalidateBackend() {
+    _pendingSeekTarget = null;
+    _seekIntent++;
+    _transportIntent++;
+    _transportDesiredPlaying = null;
+    _backendOwner = ++_generation;
+    return _generation;
+  }
+
+  /// Bounded backend stop, owner-only at issue time: a
+  /// stale generation completing late never issues a stop
+  /// over the newer generation's backend, and a hung
+  /// native stop never pins the caller (state is always
+  /// published before this is awaited). The raw stop is
+  /// still tracked until it settles: one issued for a
+  /// failed/timed-out pause (or a pause-cancel) can land
+  /// after a resume already started sounding, and then
+  /// the newest transport intent is re-asserted instead
+  /// of the stale stop silently winning (MEDIUM-2).
+  Future<void> _stopBackend({required int owner}) async {
+    if (owner != _backendOwner) return;
+    final raw = Future<void>.sync(() => _backend.stop());
+    unawaited(
+      raw.then(
+        (_) => _stopBackendSettled(),
+        onError: (Object _) {},
+      ),
+    );
+    try {
+      await raw.timeout(_stopTimeout);
+    } catch (_) {}
+  }
+
+  void _stopBackendSettled() {
+    if (_disposed) return;
+    if (_transportDesiredPlaying != true ||
+        _state != EchoPlaybackState.playing ||
+        _transportInFlight > 0) {
+      return;
+    }
+    final track = current;
+    if (track == null || !_playable(track)) {
+      return;
+    }
+    unawaited(
+      _applyTransport(
+        playing: true,
+        intent: _transportIntent,
+        generation: _generation,
+        primary: true,
+      ),
+    );
+  }
+
   EchoPlaybackState get state => _state;
   EchoTrack? get current =>
-      _index >= 0 && _index < _queue.length ? _queue[_index] : null;
-  List<EchoTrack> get queue => _queue;
+      _index >= 0 && _index < _entries.length ? _entries[_index].track : null;
+  List<EchoTrack> get queue =>
+      List.unmodifiable([for (final entry in _entries) entry.track]);
   int get index => _index;
   Duration get position => _position;
   Duration get duration => _duration;
   bool get isPlaying => _state == EchoPlaybackState.playing;
+  bool get shuffle => _shuffle;
+  EchoRepeatMode get repeat => _repeat;
+
+  /// The rate the listener last asked for: the pending
+  /// intent while a backend call is in flight (the label
+  /// follows the taps and reverts honestly if the backend
+  /// refuses), else the confirmed rate.
+  double get rate => _pendingRateTarget ?? _rate;
+
+  /// Unique id of the current queue entry occurrence, so
+  /// surfaces can key per-track state (slider drag) to
+  /// this occurrence even when the same track is queued
+  /// twice. Null with no current entry.
+  int? get currentEntryId =>
+      _index >= 0 && _index < _entries.length ? _entries[_index].id : null;
+
+  /// True while the newest transport intent wants playing
+  /// — including a resume still in flight, whose published
+  /// state is still paused. Surfaces show the pause
+  /// affordance for it, and toggle pauses it.
+  bool get transportWantsPlaying => _transportDesiredPlaying == true;
+  bool get needsResolve => _needsResolve;
+  int get hiddenCount => _hidden.length;
+  bool get hasNext =>
+      _entries.isNotEmpty &&
+      (_index + 1 < _entries.length || _repeat == EchoRepeatMode.all);
+  bool get hasPrevious => _entries.isNotEmpty && _index > 0;
+
+  bool get _gateClosed => !_manager.nsfwAllowed;
+
+  /// Gated for queue visibility: explicit/adult-signal
+  /// while the combined 18+ gate is shut, and
+  /// unknown-explicit for Kids / before identity loads
+  /// (R78: unknown is never assumed clean). Catalog
+  /// tracks are not hidden here — no catalog-reopen event
+  /// would restore them — but [_playable] refuses them
+  /// while the catalog is unavailable, so they still
+  /// never play or publish as resolving.
+  bool _gated(EchoTrack track) =>
+      ((track.isExplicit || track.hasAdultSignal) && _gateClosed) ||
+      (track.explicitUnknown &&
+          (_manager.isKids || !_manager.identityLoaded));
+
+  /// Any hidden gated entry at all — at the head of the
+  /// queue (anchored before every visible entry), in the
+  /// middle (already passed in play order) or upcoming —
+  /// must survive the visible queue ending (fix4
+  /// MEDIUM-5). fix3 preserved only upcoming hidden
+  /// entries, so next/completion at the visible end routed
+  /// through stop() and erased a head or middle hidden
+  /// track the gate was only hiding. While [_hidden] is
+  /// non-empty the end of the visible queue is never a
+  /// stop()-clears-everything.
+  bool get _preserveHiddenAtEnd => _hidden.isNotEmpty;
+
+  /// The visible queue ended while hidden gated entries
+  /// exist: stop the backend and land paused
+  /// on the last visible entry, preserving the visible
+  /// queue, the hidden entries and the persisted snapshot
+  /// whole — never the stop()-clears-everything path, which
+  /// would erase the hidden tracks the gate is only
+  /// hiding, not deleting (fix3 MEDIUM-5).
+  Future<void> _endVisiblePreservingHidden() async {
+    final owner = _invalidateBackend();
+    _needsResolve = true;
+    _position = Duration.zero;
+    _duration = Duration.zero;
+    _queueChanged();
+    _transportDesiredPlaying = false;
+    _setState(EchoPlaybackState.paused);
+    await _stopBackend(owner: owner);
+  }
+
+  /// Starts [track] as the only visible entry while hidden
+  /// gated entries exist (fix3 MEDIUM-5): play-next/add on
+  /// an all-gated queue must not route through playQueue,
+  /// which clears the hidden entries and overwrites their
+  /// persisted snapshot. The hidden entries keep their
+  /// anchors and merge back into the snapshot; reopening
+  /// the gate restores them around the new track.
+  Future<void> _startPreservingHidden(EchoTrack track) async {
+    if (_hidden.length >= echoMaxQueueTracks) return;
+    final entry = _entry(track);
+    _entries = List.unmodifiable([entry]);
+    _sourceOrder = [entry.id];
+    _index = 0;
+    _needsResolve = false;
+    activeInstance = this;
+    _profileId ??= _manager.currentProfileId;
+    _viewerIdentity ??= _manager.currentViewerIdentity;
+    _queueChanged();
+    await _playCurrent();
+  }
+
+  /// Play order with hidden gated entries merged back at
+  /// their anchors: what gets persisted, so a mutation
+  /// while gated never overwrites the hidden snapshot.
+  List<_QueueEntry> _mergedEntries() {
+    if (_hidden.isEmpty) return _entries;
+    final out = <_QueueEntry>[];
+    void addAnchored(int? anchorId) {
+      for (final hidden in _hidden) {
+        if (hidden.playAfterId == anchorId) out.add(hidden.entry);
+      }
+    }
+
+    addAnchored(null);
+    for (final entry in _entries) {
+      out.add(entry);
+      addAnchored(entry.id);
+    }
+    // Anchor entry gone without re-anchoring (defensive):
+    // preserve the hidden entry at the end rather than
+    // dropping it from the persisted snapshot.
+    final placed = {for (final entry in out) entry.id};
+    for (final hidden in _hidden) {
+      if (!placed.contains(hidden.entry.id)) out.add(hidden.entry);
+    }
+    return out;
+  }
+
+  /// Source order (entry ids) with hidden entries merged
+  /// back at their source anchors.
+  List<int> _mergedSourceIds() {
+    if (_hidden.isEmpty) return _sourceOrder;
+    final byId = {for (final hidden in _hidden) hidden.entry.id: hidden};
+    final out = <int>[];
+    void addAnchored(int? anchorId) {
+      for (final id in _hiddenSourceOrder) {
+        if (byId[id]?.sourceAfterId == anchorId) out.add(id);
+      }
+    }
+
+    addAnchored(null);
+    for (final id in _sourceOrder) {
+      out.add(id);
+      addAnchored(id);
+    }
+    final placed = out.toSet();
+    for (final id in _hiddenSourceOrder) {
+      if (!placed.contains(id)) out.add(id);
+    }
+    return out;
+  }
+
+  void _queueChanged() {
+    final merged = _mergedEntries();
+    final position = <int, int>{
+      for (var i = 0; i < merged.length; i++) merged[i].id: i,
+    };
+    final currentId =
+        _index >= 0 && _index < _entries.length ? _entries[_index].id : null;
+    _onQueueChanged?.call(
+      List.unmodifiable([for (final entry in merged) entry.track]),
+      currentId == null ? (merged.isEmpty ? -1 : 0) : position[currentId]!,
+      _shuffle,
+      _repeat,
+      List.unmodifiable([
+        for (final id in _mergedSourceIds())
+          if (position.containsKey(id)) position[id]!,
+      ]),
+      _profileId,
+    );
+  }
+
+  /// After visible entries are dropped, hidden anchors that
+  /// pointed at a dropped entry move to the nearest
+  /// surviving predecessor, so the hidden entry keeps its
+  /// approximate place instead of jumping to an end.
+  void _reanchorHidden({
+    required List<_QueueEntry> oldEntries,
+    required List<int> oldSource,
+  }) {
+    if (_hidden.isEmpty) return;
+    final live = {for (final entry in _entries) entry.id};
+    int? predecessor(List<int> order, int? anchorId) {
+      if (anchorId == null || live.contains(anchorId)) return anchorId;
+      final at = order.indexOf(anchorId);
+      for (var i = at - 1; i >= 0; i--) {
+        if (live.contains(order[i])) return order[i];
+      }
+      return null;
+    }
+
+    final oldIds = [for (final entry in oldEntries) entry.id];
+    for (final hidden in _hidden) {
+      hidden.playAfterId = predecessor(oldIds, hidden.playAfterId);
+      hidden.sourceAfterId = predecessor(oldSource, hidden.sourceAfterId);
+    }
+  }
 
   /// The opened stream is live radio: seek is inert.
   bool get isLive => _isLive;
@@ -187,6 +629,30 @@ class EchoPlayer extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  _QueueEntry _entry(EchoTrack track) => _QueueEntry(_nextEntryId++, track);
+
+  /// Caps [tracks] to the queue limit by windowing around
+  /// [startIndex], so the chosen track is always inside the
+  /// window and keeps its identity as current — never a
+  /// RangeError or a silently different track when the list
+  /// is longer than the cap (MEDIUM-4).
+  ({List<EchoTrack> tracks, int index}) _cappedWindow(
+    List<EchoTrack> tracks,
+    int startIndex,
+  ) {
+    if (tracks.length <= echoMaxQueueTracks) {
+      return (tracks: tracks, index: startIndex);
+    }
+    final start = (startIndex - echoMaxQueueTracks ~/ 2).clamp(
+      0,
+      tracks.length - echoMaxQueueTracks,
+    );
+    return (
+      tracks: tracks.sublist(start, start + echoMaxQueueTracks),
+      index: startIndex - start,
+    );
+  }
+
   /// Plays [queue] starting at [startIndex]. Rapid track
   /// changes are generation-guarded: a resolve that lands
   /// after a newer play/stop is discarded, never opened.
@@ -195,6 +661,10 @@ class EchoPlayer extends ChangeNotifier {
   /// player is still stopping wins, and this call then
   /// aborts instead of resurrecting its queue afterwards
   /// (R78 review).
+  /// Explicit tracks are gated here too (MEDIUM-5): a gated
+  /// chosen track refuses the whole play, and gated upcoming
+  /// tracks are dropped from the queue instead of surfacing
+  /// in the queue UI or failing at resolve time.
   Future<void> playQueue(List<EchoTrack> queue, int startIndex) async {
     if (queue.isEmpty || startIndex < 0 || startIndex >= queue.length) {
       return;
@@ -207,18 +677,27 @@ class EchoPlayer extends ChangeNotifier {
     // inactive) must never reach the notification/session
     // or the mini-bar, not even as a resolving title that
     // errors a moment later (R78 review LOW). The error
-    // publishes with no track attached.
+    // publishes with no track attached. A gated chosen
+    // track while something is already playing/paused
+    // refuses without disturbing that playback instead
+    // (MEDIUM-5): the tap was on a track the gate hides,
+    // not a request to stop the current one.
     if (!_manager.isTrackPlayable(
       queue[startIndex],
       profileId,
       viewerIdentity: viewerIdentity,
     )) {
-      final claim = ++_generation;
-      _queue = const [];
+      if (_gated(queue[startIndex]) && current != null) return;
+      final claim = _invalidateBackend();
+      _entries = const [];
+      _sourceOrder = const [];
+      _hidden = const [];
+      _hiddenSourceOrder = const [];
       _index = -1;
       _profileId = null;
       _viewerIdentity = null;
       _isLive = false;
+      _needsResolve = false;
       _position = Duration.zero;
       _duration = Duration.zero;
       final other = activeInstance;
@@ -226,24 +705,53 @@ class EchoPlayer extends ChangeNotifier {
       _setState(EchoPlaybackState.error);
       if (other != null && other != this) await other.stop();
       if (claim != _generation || _disposed) return;
-      try {
-        await _backend.stop();
-      } catch (_) {}
+      await _stopBackend(owner: claim);
       if (claim == _generation && !_disposed) {
         _setState(EchoPlaybackState.error);
       }
       return;
     }
-    final claim = ++_generation;
-    _queue = List.unmodifiable(queue);
-    _index = startIndex;
-    _profileId = profileId;
-    _viewerIdentity = viewerIdentity;
+    var tracks = queue;
+    var chosen = startIndex;
+    if (_gateClosed) {
+      tracks = [];
+      chosen = 0;
+      for (var i = 0; i < queue.length; i++) {
+        if (_gated(queue[i])) continue;
+        if (i == startIndex) chosen = tracks.length;
+        tracks.add(queue[i]);
+      }
+    }
+    // Claim synchronously, before any await: a stop or a
+    // newer playQueue landing while the previous player is
+    // still stopping wins, and this call then aborts
+    // instead of resurrecting its queue afterwards.
+    final claim = _invalidateBackend();
+    final window = _cappedWindow(tracks, chosen);
+    final entries = [for (final track in window.tracks) _entry(track)];
+    _sourceOrder = [for (final entry in entries) entry.id];
+    if (_shuffle && entries.length > 1) {
+      // The chosen track plays first; the rest shuffle behind
+      // it instead of the tap landing somewhere random.
+      final rest = [...entries]..removeAt(window.index);
+      rest.shuffle(_random);
+      _entries = List.unmodifiable([entries[window.index], ...rest]);
+      _index = 0;
+    } else {
+      _entries = List.unmodifiable(entries);
+      _index = window.index;
+    }
+    _hidden = const [];
+    _hiddenSourceOrder = const [];
+    _needsResolve = false;
     _isLive = false;
     _position = Duration.zero;
     _duration = Duration.zero;
     final other = activeInstance;
     activeInstance = this;
+    _profileId = profileId;
+    _viewerIdentity = viewerIdentity;
+    _queueChanged();
     _setState(EchoPlaybackState.resolving);
     // Singleton surface: another player holding a queue
     // stops first, so two queues never publish or play.
@@ -252,20 +760,537 @@ class EchoPlayer extends ChangeNotifier {
     await _playCurrent();
   }
 
+  /// Restores a persisted queue without playing or resolving
+  /// anything. The surface shows it paused; resume resolves
+  /// the stream fresh through the extension, honouring every
+  /// gate again. No-op while a queue for the same profile is
+  /// already loaded; a queue left over from another profile
+  /// is replaced, never carried across (LOW: restore on
+  /// profile change). Gated explicit tracks — whether they
+  /// arrive in [EchoQueueSnapshot.hiddenTracks] or inline —
+  /// become hidden entries with exact play/source anchors,
+  /// so mutations merge them back into the snapshot and
+  /// reopening the gate restores them (MEDIUM-5). A snapshot
+  /// whose every track is gated clears the old queue instead
+  /// of leaving it showing (fix2 LOW: all-gated restore),
+  /// retaining only the hidden entries for gate reopen.
+  /// Duplicates survive; the source order is restored, so a
+  /// shuffled queue still unshuffles to the handed-over
+  /// order (MEDIUM-3).
+  void restoreQueue(EchoQueueSnapshot snapshot) {
+    final hasContent =
+        snapshot.tracks.isNotEmpty || snapshot.hiddenTracks.isNotEmpty;
+    if (!hasContent) {
+      if (_profileId != _manager.currentProfileId) {
+        _clearLiveQueue();
+      }
+      return;
+    }
+    // An all-gated snapshot clears the old queue even for
+    // the same profile (fix2 LOW); a snapshot with visible
+    // tracks never disturbs a live same-profile queue.
+    final hasVisible = snapshot.tracks.any((track) => !_gated(track));
+    if (hasVisible &&
+        _entries.isNotEmpty &&
+        _profileId == _manager.currentProfileId) {
+      return;
+    }
+    if (_entries.isNotEmpty) {
+      final owner = _invalidateBackend();
+      unawaited(_stopBackend(owner: owner));
+    }
+    // Rebuild the full play order: visible tracks with
+    // hidden tracks inserted at their anchors.
+    final visibleEntries = [
+      for (final track in snapshot.tracks) _entry(track),
+    ];
+    final hiddenEntries = [
+      for (final hidden in snapshot.hiddenTracks) _entry(hidden.track),
+    ];
+    final fullPlay = <_QueueEntry>[];
+    void addHiddenAnchored(int visibleIndex) {
+      for (var i = 0; i < hiddenEntries.length; i++) {
+        if (snapshot.hiddenTracks[i].playAfterVisible == visibleIndex) {
+          fullPlay.add(hiddenEntries[i]);
+        }
+      }
+    }
+
+    addHiddenAnchored(-1);
+    for (var i = 0; i < visibleEntries.length; i++) {
+      fullPlay.add(visibleEntries[i]);
+      addHiddenAnchored(i);
+    }
+    final placed = {for (final entry in fullPlay) entry.id};
+    for (final entry in hiddenEntries) {
+      if (!placed.contains(entry.id)) fullPlay.add(entry);
+    }
+    // Full source order: visible source order with hidden
+    // entries inserted at their source anchors.
+    final visibleSource = _validSourceOrder(
+      snapshot.sourceOrder,
+      visibleEntries.length,
+    );
+    final hiddenSource = _validSourceOrder(
+      snapshot.hiddenSourceOrder,
+      hiddenEntries.length,
+    );
+    final fullSource = <int>[];
+    void addHiddenSourceAnchored(int visibleIndex) {
+      for (final hiddenIndex in hiddenSource) {
+        if (snapshot.hiddenTracks[hiddenIndex].sourceAfterVisible ==
+            visibleIndex) {
+          fullSource.add(hiddenEntries[hiddenIndex].id);
+        }
+      }
+    }
+
+    addHiddenSourceAnchored(-1);
+    for (final visibleIndex in visibleSource) {
+      fullSource.add(visibleEntries[visibleIndex].id);
+      addHiddenSourceAnchored(visibleIndex);
+    }
+    final sourcePlaced = fullSource.toSet();
+    for (final entry in fullPlay) {
+      if (!sourcePlaced.contains(entry.id)) fullSource.add(entry.id);
+    }
+    // Landing entry: the snapshot index in visible terms,
+    // mapped into the full order for capping.
+    final landingVisible = visibleEntries.isEmpty
+        ? null
+        : visibleEntries[snapshot.index.clamp(
+            0,
+            visibleEntries.length - 1,
+          )];
+    var cappedPlay = fullPlay;
+    var cappedSource = fullSource;
+    if (fullPlay.length > echoMaxQueueTracks) {
+      final landingAt = landingVisible == null
+          ? 0
+          : fullPlay.indexWhere((e) => e.id == landingVisible.id);
+      final start = (landingAt - echoMaxQueueTracks ~/ 2).clamp(
+        0,
+        fullPlay.length - echoMaxQueueTracks,
+      );
+      cappedPlay = fullPlay.sublist(start, start + echoMaxQueueTracks);
+      final kept = {for (final entry in cappedPlay) entry.id};
+      cappedSource = [
+        for (final id in fullSource)
+          if (kept.contains(id)) id,
+      ];
+    }
+    _installFullQueue(
+      cappedPlay,
+      cappedSource,
+      landingId: landingVisible?.id,
+    );
+    _shuffle = snapshot.shuffle;
+    _repeat = snapshot.repeat;
+    _profileId = _manager.currentProfileId;
+    _viewerIdentity = _manager.currentViewerIdentity;
+    activeInstance = this;
+    _position = Duration.zero;
+    _duration = Duration.zero;
+    if (_entries.isEmpty) {
+      // All gated: old queue cleared above by installation,
+      // hidden entries retained for gate reopen.
+      _needsResolve = true;
+      _transportDesiredPlaying = null;
+      _setState(EchoPlaybackState.idle);
+    } else {
+      _needsResolve = true;
+      _transportDesiredPlaying = false;
+      _setState(EchoPlaybackState.paused);
+    }
+  }
+
+  List<int> _validSourceOrder(List<int> order, int length) {
+    if (order.length == length &&
+        order.toSet().length == length &&
+        order.every((at) => at >= 0 && at < length)) {
+      return order;
+    }
+    return [for (var i = 0; i < length; i++) i];
+  }
+
+  /// Splits a full play/source order into visible entries
+  /// and hidden gated entries with anchors, landing on
+  /// [landingId] when visible, else the first visible entry
+  /// after it in play order, else the last before it.
+  void _installFullQueue(
+    List<_QueueEntry> fullPlay,
+    List<int> fullSource, {
+    int? landingId,
+  }) {
+    final visible = <_QueueEntry>[];
+    final hidden = <_HiddenEntry>[];
+    int? lastVisibleId;
+    for (final entry in fullPlay) {
+      if (_gated(entry.track)) {
+        hidden.add(_HiddenEntry(entry, playAfterId: lastVisibleId));
+      } else {
+        visible.add(entry);
+        lastVisibleId = entry.id;
+      }
+    }
+    final visibleIds = {for (final entry in visible) entry.id};
+    final byId = {for (final entry in fullPlay) entry.id: entry};
+    int? lastSourceVisibleId;
+    final hiddenSourceOrder = <int>[];
+    for (final id in fullSource) {
+      if (visibleIds.contains(id)) {
+        lastSourceVisibleId = id;
+      } else if (byId.containsKey(id)) {
+        hiddenSourceOrder.add(id);
+        for (final entry in hidden) {
+          if (entry.entry.id == id) {
+            entry.sourceAfterId = lastSourceVisibleId;
+          }
+        }
+      }
+    }
+    _entries = List.unmodifiable(visible);
+    _sourceOrder = [
+      for (final id in fullSource)
+        if (visibleIds.contains(id)) id,
+    ];
+    _hidden = hidden;
+    _hiddenSourceOrder = hiddenSourceOrder;
+    if (visible.isEmpty) {
+      _index = -1;
+      return;
+    }
+    var index = visible.indexWhere((e) => e.id == landingId);
+    if (index < 0 && landingId != null) {
+      final landingAt = fullPlay.indexWhere((e) => e.id == landingId);
+      for (var i = landingAt + 1; i < fullPlay.length; i++) {
+        final at = visible.indexWhere((e) => e.id == fullPlay[i].id);
+        if (at >= 0) {
+          index = at;
+          break;
+        }
+      }
+      if (index < 0) {
+        for (var i = landingAt - 1; i >= 0; i--) {
+          final at = visible.indexWhere((e) => e.id == fullPlay[i].id);
+          if (at >= 0) {
+            index = at;
+            break;
+          }
+        }
+      }
+    }
+    _index = index < 0 ? 0 : index;
+  }
+
+  void _clearLiveQueue() {
+    final owner = _invalidateBackend();
+    _entries = const [];
+    _sourceOrder = const [];
+    _hidden = const [];
+    _hiddenSourceOrder = const [];
+    _index = -1;
+    _needsResolve = false;
+    _profileId = null;
+    if (activeInstance == this) activeInstance = null;
+    unawaited(_stopBackend(owner: owner));
+    _setState(EchoPlaybackState.idle);
+  }
+
+  void setShuffle(bool enabled) {
+    if (_shuffle == enabled) return;
+    _shuffle = enabled;
+    if (_entries.length > 1 && _index >= 0) {
+      final played = _entries.sublist(0, _index + 1);
+      final upcoming = _entries.sublist(_index + 1);
+      if (enabled) {
+        upcoming.shuffle(_random);
+      } else {
+        // Restore the handed-over (and listener-arranged)
+        // order for what has not played yet; played history
+        // keeps its actual order. Entry ids make duplicates
+        // exact instead of collapsing by track identity.
+        final rank = <int, int>{
+          for (var i = 0; i < _sourceOrder.length; i++) _sourceOrder[i]: i,
+        };
+        upcoming.sort(
+          (a, b) => (rank[a.id] ?? 1 << 30).compareTo(rank[b.id] ?? 1 << 30),
+        );
+      }
+      _entries = List.unmodifiable([...played, ...upcoming]);
+    }
+    _queueChanged();
+    notifyListeners();
+  }
+
+  void setRepeat(EchoRepeatMode mode) {
+    if (_repeat == mode) return;
+    _repeat = mode;
+    _queueChanged();
+    notifyListeners();
+  }
+
+  void cycleRepeat() => setRepeat(switch (_repeat) {
+    EchoRepeatMode.off => EchoRepeatMode.all,
+    EchoRepeatMode.all => EchoRepeatMode.one,
+    EchoRepeatMode.one => EchoRepeatMode.off,
+  });
+
+  /// Inserts [track] right after the current one, in both the
+  /// play order and the source order (after the current
+  /// entry), so unshuffling keeps it where the listener put
+  /// it. With no queue it simply starts playing, like tapping
+  /// the track. A gated explicit track is refused (MEDIUM-5).
+  Future<void> playNext(EchoTrack track) async {
+    if (_gated(track)) return;
+    if (_entries.isEmpty || _index < 0) {
+      if (_hidden.isNotEmpty) {
+        await _startPreservingHidden(track);
+      } else {
+        await playQueue([track], 0);
+      }
+      return;
+    }
+    if (_entries.length + _hidden.length >= echoMaxQueueTracks) return;
+    final entry = _entry(track);
+    final entries = [..._entries]..insert(_index + 1, entry);
+    _entries = List.unmodifiable(entries);
+    final source = [..._sourceOrder];
+    final currentSourceAt = source.indexOf(_entries[_index].id);
+    source.insert(
+      currentSourceAt < 0 ? source.length : currentSourceAt + 1,
+      entry.id,
+    );
+    _sourceOrder = source;
+    _queueChanged();
+    notifyListeners();
+  }
+
+  /// Appends [track] to the end of the queue. With no queue
+  /// it starts playing, so an added track is never stranded
+  /// in a silent idle queue. A gated explicit track is
+  /// refused (MEDIUM-5).
+  Future<void> addToQueue(EchoTrack track) async {
+    if (_gated(track)) return;
+    if (_entries.isEmpty || _index < 0) {
+      if (_hidden.isNotEmpty) {
+        await _startPreservingHidden(track);
+      } else {
+        await playQueue([track], 0);
+      }
+      return;
+    }
+    if (_entries.length + _hidden.length >= echoMaxQueueTracks) return;
+    final entry = _entry(track);
+    _entries = List.unmodifiable([..._entries, entry]);
+    _sourceOrder = [..._sourceOrder, entry.id];
+    _queueChanged();
+    notifyListeners();
+  }
+
+  /// Jumps to a queue entry and plays it — including from
+  /// paused (R79 review LOW, decided): a jump is the
+  /// listener explicitly choosing that track, like tapping
+  /// it in search, unlike remove-current which lands paused
+  /// because nobody chose the track it lands on.
+  Future<void> jumpTo(int index) async {
+    if (index < 0 || index >= _entries.length || index == _index) return;
+    if (_gated(_entries[index].track)) return;
+    _index = index;
+    _needsResolve = false;
+    _queueChanged();
+    await _playCurrent();
+  }
+
+  /// Removes one queue entry — exactly that occurrence, even
+  /// when the same track object is queued twice. Removing the
+  /// current track while playing moves to the next one
+  /// (wrapping under repeat-all) or stops when nothing
+  /// remains; removing it while paused lands paused on the
+  /// next entry and never autoplays (MEDIUM-2).
+  Future<void> removeFromQueue(int index) async {
+    if (index < 0 || index >= _entries.length) return;
+    final removed = _entries[index];
+    final oldEntries = _entries;
+    final oldSource = _sourceOrder;
+    final entries = [..._entries]..removeAt(index);
+    _sourceOrder = [
+      for (final id in _sourceOrder)
+        if (id != removed.id) id,
+    ];
+    _entries = List.unmodifiable(entries);
+    _reanchorHidden(oldEntries: oldEntries, oldSource: oldSource);
+    if (entries.isEmpty) {
+      if (_hidden.isEmpty) {
+        await stop();
+      } else {
+        // Last visible entry removed while gated tracks are
+        // hidden: they stay preserved in the snapshot (and
+        // for gate reopen) instead of being erased with it.
+        final owner = _invalidateBackend();
+        _index = -1;
+        _needsResolve = true;
+        _position = Duration.zero;
+        _duration = Duration.zero;
+        _queueChanged();
+        _setState(EchoPlaybackState.idle);
+        await _stopBackend(owner: owner);
+      }
+      return;
+    }
+    if (index < _index) {
+      _index--;
+      _entries = List.unmodifiable(entries);
+      _queueChanged();
+      notifyListeners();
+      return;
+    }
+    if (index > _index) {
+      _entries = List.unmodifiable(entries);
+      _queueChanged();
+      notifyListeners();
+      return;
+    }
+    // Removed the current track.
+    final wasPlaying =
+        _state == EchoPlaybackState.playing ||
+        _state == EchoPlaybackState.resolving;
+    _entries = List.unmodifiable(entries);
+    var landPaused = !wasPlaying;
+    if (_index >= entries.length) {
+      if (_repeat == EchoRepeatMode.all) {
+        _index = 0;
+      } else if (wasPlaying && _hidden.isEmpty) {
+        await stop();
+        return;
+      } else {
+        // Paused at the end — or playing at the end while
+        // hidden gated entries exist (fix4 MEDIUM-5): land
+        // on the new last entry, paused, instead of
+        // discarding the queue and the hidden tracks with
+        // it through stop().
+        _index = entries.length - 1;
+        landPaused = true;
+      }
+    }
+    _queueChanged();
+    if (wasPlaying && !landPaused) {
+      _needsResolve = false;
+      await _playCurrent();
+    } else {
+      // Paused/error/restored: the backend may still hold the
+      // removed track, so resume must resolve the new current
+      // fresh — and nothing starts playing on its own.
+      final owner = _invalidateBackend();
+      _needsResolve = true;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _transportDesiredPlaying = false;
+      _setState(EchoPlaybackState.paused);
+      await _stopBackend(owner: owner);
+    }
+  }
+
+  /// Reorders the queue, keeping the current track current.
+  /// An explicit reorder is the listener's arrangement, so
+  /// it becomes the source order itself: unshuffling after
+  /// a reorder — for every shuffle seed and every move —
+  /// keeps exactly the order the listener arranged instead
+  /// of partially undoing it (fix2 MEDIUM-3; inserting the
+  /// moved entry beside its new neighbour in the old source
+  /// order still let inverted neighbours flip it back).
+  /// Hidden gated entries keep their anchors and merge at
+  /// the same places.
+  void moveInQueue(int from, int to) {
+    if (from < 0 ||
+        from >= _entries.length ||
+        to < 0 ||
+        to >= _entries.length ||
+        from == to) {
+      return;
+    }
+    final entries = [..._entries];
+    final moved = entries.removeAt(from);
+    entries.insert(to, moved);
+    _entries = List.unmodifiable(entries);
+    _sourceOrder = [for (final entry in entries) entry.id];
+    if (from == _index) {
+      _index = to;
+    } else if (from < _index && to >= _index) {
+      _index--;
+    } else if (from > _index && to <= _index) {
+      _index++;
+    }
+    _queueChanged();
+    notifyListeners();
+  }
+
+  /// Drops everything after the current track, from both the
+  /// play order and the source order, so cleared tracks
+  /// cannot reappear on unshuffle.
+  void clearUpcoming() {
+    if (_index < 0) return;
+    final hasHiddenUpcoming = _hidden.any((hidden) {
+      if (hidden.playAfterId == null) return false;
+      final anchorAt = _entries.indexWhere(
+        (e) => e.id == hidden.playAfterId,
+      );
+      return anchorAt >= _index;
+    });
+    if (_index + 1 >= _entries.length && !hasHiddenUpcoming) return;
+    _entries = List.unmodifiable(_entries.sublist(0, _index + 1));
+    final kept = {for (final entry in _entries) entry.id};
+    _sourceOrder = [
+      for (final id in _sourceOrder)
+        if (kept.contains(id)) id,
+    ];
+    // Hidden gated entries after the current track are
+    // upcoming too: clearing upcoming clears them, while
+    // hidden entries in the played region are preserved.
+    _hidden = [
+      for (final hidden in _hidden)
+        if (hidden.playAfterId == null ||
+            kept.contains(hidden.playAfterId) &&
+                hidden.playAfterId != _entries[_index].id)
+          hidden,
+    ];
+    final hiddenKept = {for (final hidden in _hidden) hidden.entry.id};
+    _hiddenSourceOrder = [
+      for (final id in _hiddenSourceOrder)
+        if (hiddenKept.contains(id)) id,
+    ];
+    _queueChanged();
+    notifyListeners();
+  }
+
   Future<void> _playCurrent() async {
     final track = current;
     if (track == null) return;
-    // Next/previous/advance land here with the index already
-    // moved: re-check the gate before the resolving state
-    // publishes the new track's title anywhere.
-    if (!_playable(track)) {
-      await stop();
+    if (_gated(track)) {
+      // The gate closed under this queue: purge gated
+      // entries to hidden, preserving the persisted queue
+      // whole (MEDIUM-5). Advancing onto a gated track
+      // lands with no current track published (R78): the
+      // gated title never surfaces, and the previous
+      // track is not re-published as if still playing.
+      _handleAdultGateClosed(landOnVisible: false);
       return;
     }
-    final generation = ++_generation;
+    // Next/previous/advance land here with the index
+    // already moved: re-check the full gate (profile,
+    // viewer identity, catalog, extension) before the
+    // resolving state publishes the new track anywhere.
+    if (!_playable(track)) {
+      await stop(clearPersistedQueue: false);
+      return;
+    }
+    final generation = _invalidateBackend();
+    _transportDesiredPlaying = true;
+    _needsResolve = false;
     _isLive = false;
     _position = Duration.zero;
     _duration = Duration.zero;
+    _backendSeekTarget = Duration.zero;
     _setState(EchoPlaybackState.resolving);
     try {
       // Arbitration: TTS/video yield before music starts, so
@@ -278,11 +1303,12 @@ class EchoPlayer extends ChangeNotifier {
         viewerIdentity: _viewerIdentity,
       );
       if (generation != _generation || _disposed) return;
-      // Re-check the gate after resolve, before anything is
-      // opened: a toggle/profile/guest change during resolve
-      // must not let the track start under the new context.
+      // Re-check the gate after resolve, before anything
+      // is opened: a toggle/profile/guest/viewer change
+      // during resolve must not let the track start under
+      // the new context (HIGH-1).
       if (!_playable(track)) {
-        await stop();
+        _handleAdultGateClosed();
         return;
       }
       // Try each resolved stream in order (R59 review
@@ -292,62 +1318,523 @@ class EchoPlayer extends ChangeNotifier {
       for (final stream in streams) {
         try {
           if (!_playable(track)) {
-            await stop();
+            _handleAdultGateClosed();
             return;
           }
-          await _backend.open(stream);
+          await _backend.open(stream).timeout(_openTimeout);
           _isLive = stream.isLive;
           opened = true;
           break;
         } catch (e) {
           lastError = e;
           if (generation != _generation || _disposed) return;
+          if (e is TimeoutException) {
+            // The open may still land natively later; it
+            // loads paused (open never autoplays), and this
+            // owner stop clears it so it cannot sit loaded
+            // under the next stream. A newer generation's
+            // backend is never stopped from here.
+            await _stopBackend(owner: generation);
+            if (generation != _generation || _disposed) return;
+            if (!_playable(track)) {
+              _handleAdultGateClosed();
+              return;
+            }
+          }
         }
       }
       if (!opened) throw lastError ?? StateError('no stream opened');
       if (generation != _generation || _disposed) {
-        await _backend.stop();
+        // Stale open landed late: it loaded paused, and the
+        // backend belongs to the newer generation now —
+        // stopping it here would kill the new track.
+        await _stopBackend(owner: generation);
         return;
       }
+      // Re-check playability immediately before the explicit
+      // play press: gate close / profile switch / extension
+      // stop during the open must not start sounding.
       if (!_playable(track)) {
-        await stop();
+        _handleAdultGateClosed();
         return;
       }
-      await _backend.play();
+      // Re-apply the newest rate intent after the fresh
+      // open (mpv may reset it, and a rate set while
+      // resolving must land on this stream, LOW): through
+      // the same tracked path as a user setRate, so a
+      // slower older rate call landing afterwards
+      // re-asserts this intent instead of overwriting it.
+      final desiredRate = _pendingRateTarget ?? _rate;
+      if (desiredRate != 1.0 || desiredRate != _backendRate) {
+        final rateIntent = _rateIntent;
+        final applied = await _applyRate(desiredRate, rateIntent);
+        if (!applied &&
+            rateIntent == _rateIntent &&
+            _pendingRateTarget == null &&
+            desiredRate != 1.0) {
+          // Rate is a preference, never a reason to fail
+          // the track; the fresh open is at 1x, so say so.
+          _rate = 1.0;
+          _backendRate = 1.0;
+        }
+        if (generation != _generation || _disposed) {
+          await _stopBackend(owner: generation);
+          return;
+        }
+        if (!_playable(track)) {
+          _handleAdultGateClosed();
+          return;
+        }
+      }
       if (generation != _generation || _disposed) {
-        await _backend.stop();
+        await _stopBackend(owner: generation);
         return;
       }
+      // This generation still owns the surface, so it
+      // re-asserts its own intent before the play press:
+      // nothing that settled during the resolve/open — a
+      // failed or timed-out correction call above all —
+      // may leave wants-playing or needs-resolve pointing
+      // at a pause this generation never asked for, or
+      // the playing surface below would sit over a paused
+      // backend with seek dead (re-review 19:15 MEDIUM).
+      _transportDesiredPlaying = true;
+      _needsResolve = false;
+      // The explicit play press is tracked like any
+      // transport call: if it lands late, after a
+      // pause-cancel/stop/next, its settle re-asserts the
+      // newest transport intent instead of sounding over
+      // it (MEDIUM-2).
+      final played = await _applyTransport(
+        playing: true,
+        intent: _transportIntent,
+        generation: generation,
+        primary: false,
+      );
+      if (generation != _generation || _disposed) {
+        await _stopBackend(owner: generation);
+        return;
+      }
+      if (!played) throw StateError('play failed');
+      // Same re-assertion at the playing publish: a
+      // correction settling during the play press must
+      // not leave this generation wanting paused or
+      // needing resolve under a playing state.
+      _transportDesiredPlaying = true;
+      _needsResolve = false;
       _setState(EchoPlaybackState.playing);
+      _onTrackStarted?.call(track, _profileId);
     } catch (_) {
       if (generation != _generation || _disposed) return;
+      // A timed-out or failed play may still start natively;
+      // error means silence. Publish the honest error first,
+      // then stop as owner — a hung stop must not pin the
+      // surface in resolving (MEDIUM-1).
+      _transportDesiredPlaying = null;
       _setState(EchoPlaybackState.error);
+      await _stopBackend(owner: generation);
+    }
+  }
+
+  /// One tracked backend rate call. Returns true only when
+  /// this intent is still the newest and the backend
+  /// confirmed within the bound. The raw call is tracked
+  /// until it truly settles — past the caller timeout too
+  /// — so a stale landing re-asserts the newest intent on
+  /// the backend itself, not just in a Dart field
+  /// (re-review MEDIUM-1).
+  Future<bool> _applyRate(double target, int intent) async {
+    _rateInFlight++;
+    final raw = Future<void>.sync(() => _backend.setRate(target));
+    unawaited(
+      raw.then(
+        (_) => _rateBackendSettled(target, intent, success: true),
+        onError: (Object _) =>
+            _rateBackendSettled(target, intent, success: false),
+      ),
+    );
+    try {
+      await raw.timeout(_playTimeout);
+    } on TimeoutException {
+      // Unknown, not refused: the call may still land. The
+      // pending target and the in-flight count stay alive
+      // until the raw call settles; its settle handler
+      // then confirms or re-asserts the newest intent.
+      return false;
+    } catch (_) {
+      return false;
+    }
+    return !_disposed && intent == _rateIntent;
+  }
+
+  void _rateBackendSettled(
+    double target,
+    int intent, {
+    required bool success,
+  }) {
+    _rateInFlight--;
+    if (_disposed) return;
+    if (success) _backendRate = target;
+    if (intent == _rateIntent) {
+      if (success) {
+        _rate = target;
+        if (_rateInFlight == 0) _pendingRateTarget = null;
+      } else {
+        // The newest intent was refused: revert honestly
+        // to the rate the backend last actually landed.
+        // While an older call is still in flight the
+        // reverted target stays pending, so its stale
+        // landing re-asserts the honest rate.
+        _rate = _backendRate;
+        _pendingRateTarget = _rateInFlight == 0 ? null : _rate;
+      }
+      notifyListeners();
+      return;
+    }
+    // Stale landing. A refused stale call changed nothing
+    // on the backend. A landed one overwrote the newest
+    // intent — unless a newer call is still in flight and
+    // will land after it. Re-assert the newest intent on
+    // the backend until it is the last thing applied.
+    if (!success) {
+      if (_rateInFlight == 0) _pendingRateTarget = null;
+      return;
+    }
+    if (_rateInFlight > 0) return;
+    final desired = _pendingRateTarget ?? _rate;
+    if (desired == target) {
+      _rate = target;
+      _pendingRateTarget = null;
+      notifyListeners();
+      return;
+    }
+    if (_state == EchoPlaybackState.idle ||
+        _state == EchoPlaybackState.error) {
+      // Nothing loaded: the next fresh open re-applies the
+      // desired rate; poking a stopped backend is noise.
+      // Keep the intent as the session preference.
+      _rate = desired;
+      _pendingRateTarget = null;
+      notifyListeners();
+      return;
+    }
+    _pendingRateTarget = desired;
+    unawaited(_applyRate(desired, _rateIntent));
+  }
+
+  /// Sets the playback rate to one of [echoPlaybackRates].
+  /// Anything else (including NaN/infinity) is refused and
+  /// the current rate kept. A backend failure likewise
+  /// reverts to the rate actually playing instead of
+  /// claiming one that is not; the track itself never
+  /// fails for a rate change. While resolving the rate is
+  /// applied to the backend at once and re-applied after
+  /// the open lands, so the label never claims a rate the
+  /// stream will not play at (LOW).
+  Future<bool> setRate(double rate) async {
+    if (!echoPlaybackRates.contains(rate)) return false;
+    // A direct set supersedes any coalesced cycle batch
+    // still waiting to apply.
+    _cycleTarget = null;
+    final intent = ++_rateIntent;
+    _pendingRateTarget = rate;
+    notifyListeners();
+    final loaded =
+        !_needsResolve &&
+        (_state == EchoPlaybackState.playing ||
+            _state == EchoPlaybackState.paused ||
+            _state == EchoPlaybackState.resolving);
+    if (!loaded) {
+      // Nothing loaded yet (idle/error/restored): the rate
+      // applies on the fresh resolve, so recording it now
+      // is exact. A stale call still in flight keeps the
+      // pending target alive until it settles.
+      _rate = rate;
+      if (_rateInFlight == 0) _pendingRateTarget = null;
+      notifyListeners();
+      return true;
+    }
+    if (rate == _rate && _rateInFlight == 0) {
+      _pendingRateTarget = null;
+      notifyListeners();
+      return true;
+    }
+    return _applyRate(rate, intent);
+  }
+
+  /// Cycles to the next offered rate, wrapping to the
+  /// slowest. Taps inside one microtask coalesce to one
+  /// backend call at the final rate; taps a frame apart —
+  /// while the previous backend call is still in flight —
+  /// accumulate from the pending intent, which stays alive
+  /// until the backend settles, instead of every tap
+  /// reading the same not-yet-updated rate and landing on
+  /// the same next step (re-review MEDIUM-1).
+  Future<bool> cycleRate() {
+    final base = _pendingRateTarget ?? _rate;
+    final at = echoPlaybackRates.indexOf(base);
+    final target =
+        echoPlaybackRates[(at + 1) % echoPlaybackRates.length];
+    if (_cycleTarget == null) _cycleIntent = ++_rateIntent;
+    _cycleTarget = target;
+    _pendingRateTarget = target;
+    notifyListeners();
+    return _cycleFuture ??= Future.microtask(() async {
+      _cycleFuture = null;
+      final batch = _cycleTarget;
+      _cycleTarget = null;
+      if (batch == null) return false;
+      final loaded =
+          !_needsResolve &&
+          (_state == EchoPlaybackState.playing ||
+              _state == EchoPlaybackState.paused ||
+              _state == EchoPlaybackState.resolving);
+      if (!loaded) {
+        _rate = batch;
+        if (_rateInFlight == 0) _pendingRateTarget = null;
+        notifyListeners();
+        return true;
+      }
+      if (batch == _rate && _rateInFlight == 0) {
+        _pendingRateTarget = null;
+        notifyListeners();
+        return true;
+      }
+      return _applyRate(batch, _cycleIntent);
+    });
+  }
+
+  /// Re-resolves the current track after an error (ronde 79):
+  /// a fresh resolve through the extension with every gate
+  /// re-checked, never a replay of the dead stream. A track
+  /// that is no longer playable stops with the persisted
+  /// queue preserved, like a gate closing under it.
+  Future<void> retry() async {
+    if (_state != EchoPlaybackState.error) return;
+    final track = current;
+    if (track == null) return;
+    if (!_playable(track)) {
+      await stop(clearPersistedQueue: false);
+      return;
+    }
+    _needsResolve = false;
+    await _playCurrent();
+  }
+
+  /// One tracked backend transport call (play or pause).
+  /// Returns true only when the backend confirmed within
+  /// the bound. Like rate/seek, the raw call is tracked
+  /// until it truly settles: a stale landing — a hung
+  /// pause landing after resume, a resume play landing
+  /// after pause — re-asserts the newest transport intent
+  /// on the backend instead of silently winning
+  /// (re-review MEDIUM-2). A primary call's failure or
+  /// timeout applies the honest failure state only while
+  /// its intent is still the newest; a stale failure never
+  /// stops or errors the newer intent.
+  Future<bool> _applyTransport({
+    required bool playing,
+    required int intent,
+    required int generation,
+    required bool primary,
+  }) async {
+    _transportInFlight++;
+    final raw = Future<void>.sync(
+      () => playing ? _backend.play() : _backend.pause(),
+    );
+    unawaited(
+      raw.then(
+        (_) => _transportBackendSettled(
+          playing: playing,
+          intent: intent,
+          generation: generation,
+          success: true,
+        ),
+        onError: (Object _) => _transportBackendSettled(
+          playing: playing,
+          intent: intent,
+          generation: generation,
+          success: false,
+        ),
+      ),
+    );
+    try {
+      await raw.timeout(_playTimeout);
+      return true;
+    } catch (_) {
+      if (primary) {
+        await _transportFailed(
+          playing: playing,
+          intent: intent,
+          generation: generation,
+        );
+      }
+      return false;
+    }
+  }
+
+  /// Honest failure state for a transport intent that is
+  /// still the newest: an unconfirmed pause silences via
+  /// stop and makes resume resolve fresh; an unconfirmed
+  /// resume lands in error with the backend stopped. A
+  /// stale intent's failure touches nothing.
+  Future<void> _transportFailed({
+    required bool playing,
+    required int intent,
+    required int generation,
+  }) async {
+    if (_disposed || intent != _transportIntent) return;
+    if (playing) {
+      _transportDesiredPlaying = null;
+      _setState(EchoPlaybackState.error);
+    } else {
+      _transportDesiredPlaying = false;
+      _needsResolve = true;
+      _setState(EchoPlaybackState.paused);
+    }
+    await _stopBackend(owner: generation);
+  }
+
+  void _transportBackendSettled({
+    required bool playing,
+    required int intent,
+    required int generation,
+    required bool success,
+  }) {
+    _transportInFlight--;
+    if (_disposed || !success) return;
+    final wanted = _transportDesiredPlaying ?? false;
+    if (playing == wanted) {
+      // A stale play landing while a newer track is still
+      // resolving could sound the old loaded stream before
+      // the open lands: silence it; the fresh play press
+      // after the open starts the new track, and if this
+      // correction lands after that press its own settle
+      // re-asserts playing. The correction is NOT primary
+      // over the resolving generation's intent: it borrows
+      // that intent token, so a primary failure/timeout
+      // would apply user-pause failure semantics (wants
+      // paused, needs-resolve, stop) to a generation that
+      // never paused, corrupting it under the playing
+      // state _playCurrent then publishes (re-review
+      // 19:15 MEDIUM). Non-primary, its failure changes
+      // nothing and its late landing re-asserts playing.
+      if (playing &&
+          generation != _generation &&
+          _state == EchoPlaybackState.resolving &&
+          _transportInFlight == 0) {
+        unawaited(
+          _applyTransport(
+            playing: false,
+            intent: _transportIntent,
+            generation: _generation,
+            primary: false,
+          ),
+        );
+      }
+      return;
+    }
+    // The backend now sits in the stale state. A newer
+    // transport call still in flight lands after this one
+    // and its settle re-evaluates; otherwise re-assert the
+    // newest intent on the backend now. These corrections
+    // stay primary, unlike the resolving correction above:
+    // the published state already matches the newest
+    // intent (playing, resp. paused), so a correction
+    // failure honestly errors, resp. pauses + needs-resolve
+    // + stops, instead of corrupting a live generation.
+    // A correction-play is never issued while resolving —
+    // the wanted-playing branch returns there and lets the
+    // fresh play press land — and one issued while playing
+    // is disowned by the intent bump of any next/stop, so
+    // its late failure cannot touch a newer generation.
+    if (_transportInFlight > 0) return;
+    if (wanted) {
+      if (_state == EchoPlaybackState.resolving) {
+        // The fresh play press after the open lands after
+        // this stale pause and starts the track.
+        return;
+      }
+      if (_state != EchoPlaybackState.playing) return;
+      final track = current;
+      if (track == null ||
+          !_playable(track)) {
+        return;
+      }
+      unawaited(
+        _applyTransport(
+          playing: true,
+          intent: _transportIntent,
+          generation: _generation,
+          primary: true,
+        ),
+      );
+    } else if (_state == EchoPlaybackState.paused) {
+      unawaited(
+        _applyTransport(
+          playing: false,
+          intent: _transportIntent,
+          generation: _generation,
+          primary: true,
+        ),
+      );
+    } else if (_state == EchoPlaybackState.idle ||
+        _state == EchoPlaybackState.error) {
+      // A stale play landing over a stopped surface must
+      // not sound: stop the backend again as its owner.
+      unawaited(_stopBackend(owner: _backendOwner));
     }
   }
 
   Future<void> pause() async {
     if (_state == EchoPlaybackState.resolving) {
-      // A pause tap while resolving must not let the track
-      // start a moment later: stop means stop.
-      await stop();
+      // A pause tap while resolving cancels the resolve and
+      // keeps the queue paused (LOW): the track must not
+      // start a moment later, and the queue is not discarded
+      // for a pause. Resume resolves fresh. Ownership moves
+      // to the new generation, so the cancelled open landing
+      // late loads paused and never stops a later track.
+      final owner = _invalidateBackend();
+      _needsResolve = true;
+      _transportDesiredPlaying = false;
+      _setState(EchoPlaybackState.paused);
+      await _stopBackend(owner: owner);
       return;
     }
-    if (_state != EchoPlaybackState.playing) return;
+    // Pause is honoured from playing and from an in-flight
+    // resume (published state still paused, intent wants
+    // playing); a duplicate pause is a no-op.
+    if (_transportDesiredPlaying == false &&
+        _state == EchoPlaybackState.paused) {
+      return;
+    }
+    if (_state != EchoPlaybackState.playing &&
+        !(_state == EchoPlaybackState.paused &&
+            _transportDesiredPlaying == true)) {
+      return;
+    }
+    final intent = ++_transportIntent;
+    _transportDesiredPlaying = false;
     final generation = _generation;
-    await _backend.pause();
-    if (generation != _generation || _disposed) {
-      // Stop won the race (R59 review MEDIUM-2): a late pause
-      // must not resurrect a paused state over an empty
-      // queue, and the backend is stopped again in case the
-      // pause landed after the stop natively.
-      await _backend.stop();
-      return;
-    }
+    // Publish the listener's intent before awaiting the
+    // backend; a hung pause must not keep the surface
+    // claiming to play.
     _setState(EchoPlaybackState.paused);
+    await _applyTransport(
+      playing: false,
+      intent: intent,
+      generation: generation,
+      primary: true,
+    );
   }
 
   Future<void> resume() async {
+    // Resume is honoured from paused — including while a
+    // pause is still in flight (intent wants paused) — and
+    // a duplicate resume while one is in flight is a
+    // no-op, never a second play press.
     if (_state != EchoPlaybackState.paused) return;
+    if (_transportDesiredPlaying == true) return;
     final track = current;
     if (track == null || !_playable(track)) {
       // Profile switched, extension disabled, or the 18+
@@ -356,31 +1843,181 @@ class EchoPlayer extends ChangeNotifier {
       await stop();
       return;
     }
+    final intent = ++_transportIntent;
+    _transportDesiredPlaying = true;
+    notifyListeners();
+    if (_needsResolve) {
+      // Restored queue: nothing is loaded in the backend, so
+      // resume is a fresh resolve, never a bare play press.
+      _needsResolve = false;
+      await _playCurrent();
+      return;
+    }
     final generation = _generation;
     await _onBeforePlay?.call();
-    if (generation != _generation ||
-        _disposed ||
+    if (_disposed ||
+        intent != _transportIntent ||
+        generation != _generation ||
         _state != EchoPlaybackState.paused) {
+      // A pause (or stop/next) superseded this resume
+      // during arbitration: its intent owns the backend.
       return;
     }
-    // The yield above is an await: the gate may have closed
-    // (or the profile switched) while TTS was yielding.
+    // The yield above is an await: the gate may have
+    // closed (or the profile/viewer switched) while TTS
+    // was yielding.
     if (!_playable(track)) {
-      await stop();
+      await stop(clearPersistedQueue: false);
       return;
     }
-    await _backend.play();
-    if (generation != _generation || _disposed) {
-      await _backend.stop();
-      return;
-    }
+    final played = await _applyTransport(
+      playing: true,
+      intent: intent,
+      generation: generation,
+      primary: true,
+    );
+    if (!played || _disposed || intent != _transportIntent) return;
     _setState(EchoPlaybackState.playing);
   }
 
-  Future<void> toggle() =>
-      isPlaying ? pause() : (_state == EchoPlaybackState.paused
-          ? resume()
-          : Future.value());
+  /// Toggle decides from the newest transport intent, so
+  /// tapping during an in-flight resume pauses and tapping
+  /// during an in-flight pause resumes — the button never
+  /// repeats the intent already on its way to the backend.
+  Future<void> toggle() {
+    if (_state == EchoPlaybackState.resolving ||
+        _transportDesiredPlaying == true ||
+        isPlaying) {
+      return pause();
+    }
+    return switch (_state) {
+      EchoPlaybackState.paused => resume(),
+      // The play button in the error state is a retry,
+      // not a dead press (ronde 79).
+      EchoPlaybackState.error => retry(),
+      _ => Future.value(),
+    };
+  }
+
+  /// One tracked backend seek call, tracked until it truly
+  /// settles like rate/transport: a stale seek landing
+  /// after the newest intent re-asserts the newest target
+  /// on the backend, and the pending target stays alive
+  /// while any seek is in flight so seekBy keeps
+  /// accumulating (re-review MEDIUM-1).
+  Future<void> _applySeek(
+    Duration target,
+    int intent,
+    int generation, {
+    bool reassert = false,
+  }) async {
+    _seekInFlight++;
+    final raw = Future<void>.sync(() => _backend.seek(target));
+    unawaited(
+      raw.then(
+        (_) => _seekBackendSettled(
+          target,
+          intent,
+          generation,
+          success: true,
+          reassert: reassert,
+        ),
+        onError: (Object _) => _seekBackendSettled(
+          target,
+          intent,
+          generation,
+          success: false,
+          reassert: reassert,
+        ),
+      ),
+    );
+    try {
+      await raw.timeout(_playTimeout);
+    } catch (_) {
+      // Explicit failure or timeout: the settle handler
+      // owns the honest position/pending bookkeeping; a
+      // timed-out call may still land and is re-evaluated
+      // when it does. A failed seek never throws into the
+      // surface and never changes the playing state.
+    }
+  }
+
+  void _seekBackendSettled(
+    Duration target,
+    int intent,
+    int generation, {
+    required bool success,
+    bool reassert = false,
+  }) {
+    _seekInFlight--;
+    if (_disposed) return;
+    if (success) _backendSeekTarget = target;
+    if (intent == _seekIntent && generation == _generation) {
+      if (success) {
+        if (_state == EchoPlaybackState.playing ||
+            _state == EchoPlaybackState.paused) {
+          _position = target;
+          if (_seekInFlight == 0) _pendingSeekTarget = null;
+          // Re-publish so the media session position
+          // follows a seek while paused (R59 review LOW-3).
+          _setState(_state);
+        } else if (_seekInFlight == 0) {
+          _pendingSeekTarget = null;
+        }
+      } else {
+        // The newest seek was refused: keep the honest
+        // position. While an older seek is still in flight
+        // the honest position stays pending, so its stale
+        // landing re-asserts it instead of dragging the
+        // backend to the old target. A refused re-assertion
+        // leaves the backend at the stale target that
+        // landed, so say that position instead.
+        if (reassert) _position = _backendSeekTarget;
+        _pendingSeekTarget = _seekInFlight == 0 ? null : _position;
+        if (reassert) _setState(_state);
+      }
+      return;
+    }
+    // Stale landing: a refused stale seek changed nothing;
+    // a landed one dragged the backend to the old target.
+    if (!success) {
+      if (_seekInFlight == 0) _pendingSeekTarget = null;
+      return;
+    }
+    if (_seekInFlight > 0) return;
+    if (_state == EchoPlaybackState.resolving) {
+      // The fresh track starts at zero; a stale seek
+      // landing over its open must not drag it.
+      unawaited(
+        _applySeek(Duration.zero, _seekIntent, _generation, reassert: true),
+      );
+      return;
+    }
+    if ((_state != EchoPlaybackState.playing &&
+            _state != EchoPlaybackState.paused) ||
+        _needsResolve) {
+      _pendingSeekTarget = null;
+      return;
+    }
+    var desired = _pendingSeekTarget ?? _position;
+    // While playing the honest position only advances; a
+    // reverted pending target from before the stale
+    // landing must not drag playback backwards.
+    if (_state == EchoPlaybackState.playing &&
+        _position > desired) {
+      desired = _position;
+    }
+    if (desired == target) {
+      _position = target;
+      _pendingSeekTarget = null;
+      _setState(_state);
+      return;
+    }
+    _pendingSeekTarget = desired;
+    unawaited(
+      _applySeek(desired, _seekIntent, _generation, reassert: true),
+    );
+  }
 
   Future<void> seek(Duration position) async {
     // Live radio has no seekable position: inert, including
@@ -390,79 +2027,309 @@ class EchoPlayer extends ChangeNotifier {
         _state != EchoPlaybackState.paused) {
       return;
     }
-    // Seek is playback control for the claiming viewer: in
-    // the switch window it must not move the previous
-    // viewer's track under the new one (alias bucket, R78
-    // review LOW).
+    // Seek is playback control for the claiming viewer:
+    // in the switch window it must not move the previous
+    // viewer's track under the new one (alias bucket,
+    // R78 review LOW).
     final track = current;
     if (track == null || !_playable(track)) {
-      await stop();
+      await stop(clearPersistedQueue: false);
       return;
     }
+    if (_needsResolve) return;
+    // Clamp into the track: a slider drag or a seek-by
+    // past either end lands on the boundary, never
+    // negative and never past a known duration.
+    var target = position < Duration.zero ? Duration.zero : position;
+    if (_duration > Duration.zero && target > _duration) {
+      target = _duration;
+    }
     final generation = _generation;
-    await _backend.seek(position);
-    if (generation != _generation || _disposed) return;
-    _position = position;
-    // Re-publish so the media session position follows a
-    // seek while paused (R59 review LOW-3).
-    _setState(_state);
+    final intent = ++_seekIntent;
+    _pendingSeekTarget = target;
+    await _applySeek(target, intent, generation);
   }
 
+  /// Relative seek for the full player's -10s/+10s controls;
+  /// clamping and failure isolation are [seek]'s. Presses
+  /// accumulate from the pending seek intent, which stays
+  /// alive while any seek is in flight, so quick presses
+  /// land summed, not repeated.
+  Future<void> seekBy(Duration delta) =>
+      seek((_pendingSeekTarget ?? _position) + delta);
+
   Future<void> next() async {
-    if (_queue.isEmpty) return;
-    if (_index + 1 >= _queue.length) {
-      await stop();
+    if (_entries.isEmpty) return;
+    if (_index + 1 >= _entries.length) {
+      if (_repeat == EchoRepeatMode.all && _entries.length > 1) {
+        _index = 0;
+        _needsResolve = false;
+        _queueChanged();
+        await _playCurrent();
+      } else if (_repeat == EchoRepeatMode.all) {
+        await _playCurrent();
+      } else if (_preserveHiddenAtEnd) {
+        await _endVisiblePreservingHidden();
+      } else {
+        await stop();
+      }
       return;
     }
     _index++;
+    _needsResolve = false;
+    _queueChanged();
     await _playCurrent();
   }
 
   Future<void> previous() async {
-    if (_queue.isEmpty) return;
-    if (_index <= 0) {
+    if (_entries.isEmpty) return;
+    if (_position > const Duration(seconds: 3) && !_needsResolve) {
       await seek(Duration.zero);
       return;
     }
+    if (_index <= 0) {
+      if (_repeat == EchoRepeatMode.all && _entries.length > 1) {
+        _index = _entries.length - 1;
+        _needsResolve = false;
+        _queueChanged();
+        await _playCurrent();
+      } else {
+        await seek(Duration.zero);
+      }
+      return;
+    }
     _index--;
+    _needsResolve = false;
+    _queueChanged();
     await _playCurrent();
   }
 
   Future<void> _advance() async {
     if (_state != EchoPlaybackState.playing) return;
-    if (_index + 1 >= _queue.length) {
-      await stop();
+    if (_repeat == EchoRepeatMode.one) {
+      // Resolve fresh on every repeat; a stream URL is never
+      // replayed from memory past its own lifetime.
+      await _playCurrent();
       return;
     }
-    _index++;
+    if (_index + 1 >= _entries.length) {
+      if (_repeat != EchoRepeatMode.all) {
+        if (_preserveHiddenAtEnd) {
+          await _endVisiblePreservingHidden();
+        } else {
+          await stop();
+        }
+        return;
+      }
+      if (_shuffle && _entries.length > 1) {
+        // Reshuffle for the next lap, never opening with the
+        // track that just finished.
+        final last = current;
+        final entries = [..._entries]..shuffle(_random);
+        if (last != null &&
+            echoTrackIdentity(entries.first.track) ==
+                echoTrackIdentity(last)) {
+          entries.add(entries.removeAt(0));
+        }
+        _entries = List.unmodifiable(entries);
+      }
+      _index = 0;
+    } else {
+      _index++;
+    }
+    _needsResolve = false;
+    _queueChanged();
     await _playCurrent();
   }
 
   /// Stop means stop: generation invalidated, stream closed,
   /// queue cleared, idle published. Nothing seeds, buffers
   /// or resumes afterwards.
-  Future<void> stop() async {
+  Future<void> stop({bool clearPersistedQueue = true}) async {
     if (activeInstance == this) activeInstance = null;
-    _generation++;
+    final owner = _invalidateBackend();
+    _entries = const [];
+    _sourceOrder = const [];
+    _hidden = const [];
+    _hiddenSourceOrder = const [];
     _isLive = false;
-    _queue = const [];
     _index = -1;
+    _needsResolve = false;
+    // Publish the cleared queue under the profile it belonged
+    // to, before forgetting that profile.
+    if (clearPersistedQueue) _queueChanged();
     _profileId = null;
     _viewerIdentity = null;
     _position = Duration.zero;
     _duration = Duration.zero;
-    try {
-      await _backend.stop();
-    } catch (_) {}
+    // Idle with no metadata is published before the backend
+    // is awaited (MEDIUM-1): a hung native stop — e.g. on a
+    // profile switch — never keeps the old profile's track
+    // on screen, and the stop itself is bounded.
     _setState(EchoPlaybackState.idle);
+    await _stopBackend(owner: owner);
   }
 
-  /// Disable/master-off/remove of the playing extension stops
-  /// playback immediately; other extensions are untouched.
+  /// Disable/master-off/remove of an extension: its entries
+  /// — visible and hidden gated alike — are purged so a
+  /// later next cannot resolve through a dead extension or
+  /// keep showing its tracks, while every other extension's
+  /// entries stay in the live queue and in the persisted
+  /// snapshot (fix2 LOW: stopping one extension must not
+  /// erase the rest of the saved queue). When it owned the
+  /// current track, playback stops and the queue lands
+  /// paused on the next surviving entry, never autoplaying.
   void stopForExtension(String artifactKey) {
-    if (current?.extensionKey == artifactKey) {
-      unawaited(stop());
+    final visibleHit = _entries.any(
+      (e) => e.track.extensionKey == artifactKey,
+    );
+    final hiddenHit = _hidden.any(
+      (h) => h.entry.track.extensionKey == artifactKey,
+    );
+    if (!visibleHit && !hiddenHit) return;
+    final oldEntries = _entries;
+    final oldSource = _sourceOrder;
+    final currentEntry =
+        _index >= 0 && _index < _entries.length ? _entries[_index] : null;
+    final currentHit = currentEntry?.track.extensionKey == artifactKey;
+    _hidden = [
+      for (final hidden in _hidden)
+        if (hidden.entry.track.extensionKey != artifactKey) hidden,
+    ];
+    final hiddenKept = {for (final hidden in _hidden) hidden.entry.id};
+    _hiddenSourceOrder = [
+      for (final id in _hiddenSourceOrder)
+        if (hiddenKept.contains(id)) id,
+    ];
+    _entries = List.unmodifiable([
+      for (final entry in _entries)
+        if (entry.track.extensionKey != artifactKey) entry,
+    ]);
+    final kept = {for (final entry in _entries) entry.id};
+    _sourceOrder = [
+      for (final id in _sourceOrder)
+        if (kept.contains(id)) id,
+    ];
+    _reanchorHidden(oldEntries: oldEntries, oldSource: oldSource);
+    if (!currentHit) {
+      _index = currentEntry == null
+          ? -1
+          : _entries.indexWhere((e) => e.id == currentEntry.id);
+      _queueChanged();
+      notifyListeners();
+      return;
     }
+    // Current track's extension stopped: land paused on the
+    // next surviving entry after it, else the previous one.
+    final owner = _invalidateBackend();
+    var landing = -1;
+    final currentAt = oldEntries.indexWhere(
+      (e) => e.id == currentEntry!.id,
+    );
+    for (var i = currentAt + 1; i < oldEntries.length; i++) {
+      final at = _entries.indexWhere((e) => e.id == oldEntries[i].id);
+      if (at >= 0) {
+        landing = at;
+        break;
+      }
+    }
+    if (landing < 0) {
+      for (var i = currentAt - 1; i >= 0; i--) {
+        final at = _entries.indexWhere((e) => e.id == oldEntries[i].id);
+        if (at >= 0) {
+          landing = at;
+          break;
+        }
+      }
+    }
+    _index = landing;
+    _needsResolve = true;
+    _position = Duration.zero;
+    _duration = Duration.zero;
+    _queueChanged();
+    unawaited(_stopBackend(owner: owner));
+    _transportDesiredPlaying = _entries.isEmpty ? null : false;
+    _setState(
+      _entries.isEmpty
+          ? EchoPlaybackState.idle
+          : EchoPlaybackState.paused,
+    );
+  }
+
+  /// 18+ gate closed (MEDIUM-5): gated explicit entries move
+  /// to hidden with exact anchors — titles leave the queue
+  /// UI and next cannot reach them — while the persisted
+  /// snapshot keeps them merged whole, so any later queue
+  /// mutation preserves them and reopening the gate
+  /// restores them in place. A gated current track lands
+  /// paused on the next visible entry instead of discarding
+  /// the whole queue. A current track unplayable for a
+  /// non-explicit reason (adult-flagged extension, profile)
+  /// still stops with the persisted queue preserved.
+  void _handleAdultGateClosed({bool landOnVisible = true}) {
+    final track = current;
+    final hasGated = _entries.any((e) => _gated(e.track));
+    if (!hasGated) {
+      if (track != null && !_playable(track)) {
+        unawaited(stop(clearPersistedQueue: false));
+      }
+      return;
+    }
+    final currentEntry =
+        _index >= 0 && _index < _entries.length ? _entries[_index] : null;
+    final currentGated = currentEntry != null && _gated(currentEntry.track);
+    final fullPlay = _mergedEntries();
+    final fullSource = _mergedSourceIds();
+    _installFullQueue(fullPlay, fullSource, landingId: currentEntry?.id);
+    if (currentGated) {
+      if (!landOnVisible) _index = -1;
+      final owner = _invalidateBackend();
+      _needsResolve = true;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _queueChanged();
+      unawaited(_stopBackend(owner: owner));
+      _transportDesiredPlaying = _entries.isEmpty ? null : false;
+      _setState(
+        _entries.isEmpty
+            ? EchoPlaybackState.idle
+            : EchoPlaybackState.paused,
+      );
+      return;
+    }
+    if (track != null && !_playable(track)) {
+      unawaited(stop(clearPersistedQueue: false));
+      return;
+    }
+    // Upcoming gated entries purged to hidden; publishing
+    // the merged queue proves the snapshot keeps them.
+    _queueChanged();
+    notifyListeners();
+  }
+
+  /// 18+ gate reopened (fix2 LOW): hidden entries return to
+  /// the live queue at their exact play/source places. A
+  /// queue that was all gated restores paused on its first
+  /// track; a playing/paused queue keeps its current track
+  /// and state. Nothing autoplays or resolves.
+  void _handleAdultGateReopened() {
+    if (_gateClosed || _hidden.isEmpty) return;
+    final currentEntry =
+        _index >= 0 && _index < _entries.length ? _entries[_index] : null;
+    final fullPlay = _mergedEntries();
+    final fullSource = _mergedSourceIds();
+    _installFullQueue(fullPlay, fullSource, landingId: currentEntry?.id);
+    if (currentEntry == null) {
+      _needsResolve = true;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _queueChanged();
+      _transportDesiredPlaying = false;
+      _setState(EchoPlaybackState.paused);
+      return;
+    }
+    _queueChanged();
+    notifyListeners();
   }
 
   @override
@@ -470,10 +2337,13 @@ class EchoPlayer extends ChangeNotifier {
     if (activeInstance == this) activeInstance = null;
     _manager.removeExtensionStoppedListener(stopForExtension);
     _manager.removePlaybackMustStopListener(_onPlaybackMustStop);
-    _manager.removeAdultGateClosedListener(_onAdultGateClosed);
+    _manager.removeAdultGateClosedListener(_handleAdultGateClosed);
+    if (_manager.onAdultGateReopened == _handleAdultGateReopened) {
+      _manager.onAdultGateReopened = null;
+    }
     IncognitoMode.notifier.removeListener(_onIncognitoChanged);
     _disposed = true;
-    _generation++;
+    _invalidateBackend();
     unawaited(_completedSub.cancel());
     unawaited(_positionSub.cancel());
     unawaited(_durationSub.cancel());

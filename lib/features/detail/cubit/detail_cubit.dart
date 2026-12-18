@@ -30,6 +30,7 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 export '../../../core/models/episode_title.dart'
     show cleanTitle, carryEpisodeDisplayMeta;
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../detail_media_gallery.dart';
 
 /// Lifecycle of the detail load. Mirrors Sozo Read's `DetailStatus`
 /// (we drop `initial` — the cubit starts in `loading` since `load()`
@@ -152,10 +153,12 @@ class DetailCubit extends Cubit<DetailState> {
     TitlePrefsStore? prefs,
     MalId? seedMalId,
     ProviderType? seedType,
+    bool seedIsAdult = false,
     this.prefer,
     int initialSeason = 1,
     String? initialCategory,
   }) : _repo = repo,
+       _seedIsAdult = seedIsAdult,
        _url = url,
        _sourceId = sourceId,
        _prefs = prefs ?? sl<TitlePrefsStore>(),
@@ -191,6 +194,13 @@ class DetailCubit extends Cubit<DetailState> {
   }
 
   final CatalogueRepository _repo;
+
+  /// The tapped item's adult flag. A source detail may not carry isAdult
+  /// (CloudStream never sets it) while the item that opened the page —
+  /// My List, a tracker row — knows the title is adult; the extras gate
+  /// must key on the same OR the UI uses, or it would query metadata the
+  /// UI then hides.
+  final bool _seedIsAdult;
 
   /// Read this title from a specific metadata catalogue — set when it was
   /// opened from a tracker that has one, so an AniList library entry opens
@@ -692,6 +702,7 @@ class DetailCubit extends Cubit<DetailState> {
     // is painted straight away; the richer AniList/TMDB answer replaces it
     // when it arrives.
     if (!force &&
+        _extrasAllowed(detail) &&
         state.cast.isEmpty &&
         state.relations.isEmpty &&
         (detail.castMembers.isNotEmpty || detail.relations.isNotEmpty)) {
@@ -699,11 +710,16 @@ class DetailCubit extends Cubit<DetailState> {
         state.copyWith(cast: detail.castMembers, relations: detail.relations),
       );
     }
-    final wantsExtras = d.malId != null ||
-        d.tmdbId != null ||
-        d.type == ProviderType.anime ||
-        d.type == ProviderType.manga ||
-        d.type == ProviderType.novel;
+    // Adult cast/relations are sensitive metadata: a closed gate means
+    // the metadata APIs are not even asked (same rule as the trailer).
+    // Opening the gate later re-asks via the Overview/TV retry-once.
+    final wantsExtras =
+        _extrasAllowed(d) &&
+        (d.malId != null ||
+            d.tmdbId != null ||
+            d.type == ProviderType.anime ||
+            d.type == ProviderType.manga ||
+            d.type == ProviderType.novel);
     final Future<bool>? extrasRun = wantsExtras ? _fetchExtras(d) : null;
     // The age tag and IMDb score: ids only, no episode data, so they start now
     // too. Movies and series only; reading titles have neither.
@@ -749,13 +765,18 @@ class DetailCubit extends Cubit<DetailState> {
     // Fall back to Cast/Relations the source supplied directly (e.g.
     // CloudStream's actors/recommendations) — so the tabs fill even without ids.
     if (isClosed) return;
-    if (detail.castMembers.isNotEmpty || detail.relations.isNotEmpty) {
+    if (_extrasAllowed(detail) &&
+        (detail.castMembers.isNotEmpty || detail.relations.isNotEmpty)) {
       emit(
         state.copyWith(cast: detail.castMembers, relations: detail.relations),
       );
     }
     _log('enrich done ${sw.elapsedMilliseconds}ms');
   }
+
+  bool _extrasAllowed(MediaDetail detail) => detailSensitiveMediaAllowedNow(
+    isAdult: detail.isAdult || _seedIsAdult,
+  );
 
   /// Fetches Cast + Relations and shows them as soon as they arrive.
   ///
@@ -791,17 +812,32 @@ class DetailCubit extends Cubit<DetailState> {
         state.relations.isNotEmpty) {
       return;
     }
+    if (!_extrasAllowed(d)) return;
+    _extrasRetried = true;
     final wantsExtras =
         d.malId != null ||
         d.tmdbId != null ||
         d.type == ProviderType.anime ||
         d.type == ProviderType.manga ||
         d.type == ProviderType.novel;
-    if (!wantsExtras) return;
-    _extrasRetried = true;
     emit(state.copyWith(extrasLoading: true));
     try {
-      await _fetchExtras(d);
+      // The gate may have been closed at load and opened since (toggle,
+      // profile load landing): badges/credits were gated then too.
+      if (_wantsBadges(d) && state.badges == null) {
+        unawaited(_fetchBadges(d));
+      }
+      final fetched = wantsExtras && await _fetchExtras(d);
+      // Source-supplied cast/relations were suppressed while the gate was
+      // closed; if metadata gave nothing (or there is nothing to ask),
+      // they are still on the detail — show them now the gate is open.
+      if (!fetched &&
+          !isClosed &&
+          (d.castMembers.isNotEmpty || d.relations.isNotEmpty)) {
+        emit(
+          state.copyWith(cast: d.castMembers, relations: d.relations),
+        );
+      }
     } finally {
       if (!isClosed) emit(state.copyWith(extrasLoading: false));
     }
@@ -810,6 +846,9 @@ class DetailCubit extends Cubit<DetailState> {
   /// Whether there is anything to look up for the year/tag/credits row: movies,
   /// series and anime with an id to ask by. Reading titles have none of it.
   bool _wantsBadges(MediaDetail d) =>
+      // Badges carry director/writer/creator credits — the same sensitive
+      // metadata class as cast on an adult title, same gate.
+      _extrasAllowed(d) &&
       d.type != ProviderType.manga &&
       d.type != ProviderType.novel &&
       (d.tmdbId != null ||

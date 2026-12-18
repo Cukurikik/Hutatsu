@@ -9,6 +9,7 @@ import '../../core/ui/app_toast.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import 'detail_a11y.dart';
 
 /// Darken [accent] toward black, hue preserved, until white text on it
 /// reaches WCAG AA 4.5:1. The default accent (#FF2D55) gives white only
@@ -166,9 +167,11 @@ class EpisodesHeader extends StatelessWidget {
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: hasMultipleSeasons
-                  ? Material(
-                      color: AppColors.surface2,
-                      borderRadius: BorderRadius.circular(10),
+                  ? Semantics(
+                      button: true,
+                      child: Material(
+                        color: AppColors.surface2,
+                        borderRadius: BorderRadius.circular(10),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         onTap: () => _openSheet(context),
@@ -196,16 +199,20 @@ class EpisodesHeader extends StatelessWidget {
                             ],
                           ),
                         ),
+                        ),
                       ),
                     )
-                  : Text(
-                      movieLabel ??
-                          (isReading
-                              ? context.l10n.chapters
-                              : context.l10n.episodes),
-                      style: AppText.headline,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  : Semantics(
+                      header: true,
+                      child: Text(
+                        movieLabel ??
+                            (isReading
+                                ? context.l10n.chapters
+                                : context.l10n.episodes),
+                        style: AppText.headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
             ),
           ),
@@ -246,15 +253,32 @@ class EpisodesHeader extends StatelessWidget {
               ],
               PopupMenuButton<EpisodesHeaderAction>(
                 tooltip: context.l10n.more,
-                // 48dp hit area; the 36dp circle visual rides inside it.
-                icon: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface2,
-                    shape: BoxShape.circle,
+                // 48dp hit area around the same 36dp visual
+                // circle as the neighbouring header buttons,
+                // spoken as More (the tooltip alone never
+                // reaches the semantics tree as a label).
+                icon: Semantics(
+                  button: true,
+                  label: context.l10n.more,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface2,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.more_vert_rounded,
+                          size: 20,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
                   ),
-                  child: const Icon(Icons.more_vert_rounded, size: 20),
                 ),
                 padding: EdgeInsets.zero,
                 style: IconButton.styleFrom(
@@ -418,9 +442,9 @@ class SeasonSheet extends StatelessWidget {
                             color: AppColors.accent,
                             size: 22,
                           ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
                     ),
                   ),
                 );
@@ -473,20 +497,21 @@ class RangeChips extends StatelessWidget {
             label: labelFor(i),
             onTap: () => onSelect(i),
             child: ExcludeSemantics(
-              // 48dp hit height around the 32/34dp visual chip: the
-              // GestureDetector owns the full row height, the Material
-              // below is the visual pill itself.
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelect(i),
-                child: Center(
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius:
-                        BorderRadius.circular(episodeRanges ? 999 : 9),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onSelect(i),
+              // 48dp hit height around the 32/34dp visual chip:
+              // the InkWell owns the full row height, the
+              // Container below is the visual pill itself.
+              child: Material(
+                color: Colors.transparent,
+                borderRadius:
+                    BorderRadius.circular(episodeRanges ? 999 : 9),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => onSelect(i),
+                  borderRadius:
+                      BorderRadius.circular(episodeRanges ? 999 : 9),
+                  child: SizedBox(
+                    height: 48,
+                    child: Center(
                       child: Container(
                         height: episodeRanges ? 32 : 34,
                         padding: EdgeInsets.symmetric(
@@ -561,7 +586,7 @@ class _JumpDialogState extends State<JumpDialog> {
         style: AppText.body.copyWith(color: AppColors.textPrimary),
         decoration: InputDecoration(
           hintText: context.l10n.episodeNumber,
-          hintStyle: AppText.body.copyWith(color: AppColors.textTertiary),
+          hintStyle: AppText.body.copyWith(color: detailMutedText),
         ),
         onSubmitted: (_) => _submit(),
       ),

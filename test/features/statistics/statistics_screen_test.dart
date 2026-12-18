@@ -4,7 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:hutatsu/core/profiles/profile_scope.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/personal/personal_title_store.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/stats/activity_ledger.dart';
 import 'package:hutatsu/core/stats/stats_aggregate.dart';
 import 'package:hutatsu/core/time/clock.dart';
@@ -256,5 +262,73 @@ void main() {
       await settle(tester);
     }
     expect(shared, isNotNull);
+  });
+
+  testWidgets(
+      'personal card is live: incognito hides it, save updates it',
+      (tester) async {
+    late PersonalTitleStore personal;
+    await tester.runAsync(() async {
+      await ViewerProfileStore.init();
+      final profiles = ViewerProfileStore(currentUserId: () => 'user-a');
+      await profiles.loadForUser(attemptRemote: false);
+      sl.registerSingleton<ViewerProfileStore>(profiles);
+      await PersonalTitleStore.init();
+      personal = PersonalTitleStore(
+        currentIdentity: () => profiles.isLoadedForCurrentUser
+            ? profiles.torrentIdentity
+            : null,
+      );
+      sl.registerSingleton<PersonalTitleStore>(personal);
+      await personal.save(
+        const MediaItem(
+          id: EntityId('show-1'),
+          title: 'Test Show',
+          url: WebUrl('http://test/show-1'),
+          type: ProviderType.anime,
+          sourceId: SourceId('test'),
+        ),
+        const PersonalTitleEntry(rating: 8, note: 'private'),
+        stillAllowed: () => true,
+      );
+    });
+    addTearDown(() async {
+      IncognitoMode.notifier.value = false;
+      await sl.reset();
+    });
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.textContaining('Titles you rated: 1'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('Titles you rated: 1'), findsOneWidget);
+
+    // Incognito flip hides the card live, no rebuild trigger from
+    // the test beyond the gate listenable itself.
+    IncognitoMode.notifier.value = true;
+    await settle(tester);
+    expect(find.textContaining('Titles you rated'), findsNothing);
+    IncognitoMode.notifier.value = false;
+    await settle(tester);
+    expect(find.textContaining('Titles you rated: 1'), findsOneWidget);
+
+    // A new personal save (store revision) updates the count live.
+    await tester.runAsync(() async {
+      await personal.save(
+        const MediaItem(
+          id: EntityId('show-2'),
+          title: 'Other Show',
+          url: WebUrl('http://test/show-2'),
+          type: ProviderType.anime,
+          sourceId: SourceId('test'),
+        ),
+        const PersonalTitleEntry(rating: 6),
+        stillAllowed: () => true,
+      );
+    });
+    await settle(tester);
+    expect(find.textContaining('Titles you rated: 2'), findsOneWidget);
   });
 }

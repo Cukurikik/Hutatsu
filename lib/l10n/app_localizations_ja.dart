@@ -6901,6 +6901,131 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoKindPlaylist => 'プレイリスト';
 
   @override
+  String get echoLibrary => '音楽ライブラリ';
+
+  @override
+  String get echoFavorites => 'お気に入り';
+
+  @override
+  String get echoPlaylists => 'プレイリスト';
+
+  @override
+  String get echoHistory => '再生履歴';
+
+  @override
+  String get echoNoFavorites => 'お気に入りはまだありません。曲のハートをタップしてください。';
+
+  @override
+  String get echoNoPlaylists => 'プレイリストはまだありません。';
+
+  @override
+  String get echoNoHistory => 'まだ再生されていません。';
+
+  @override
+  String get echoCreatePlaylist => '新規プレイリスト';
+
+  @override
+  String get echoPlaylistName => 'プレイリスト名';
+
+  @override
+  String get echoAddToPlaylist => 'プレイリストに追加';
+
+  @override
+  String get echoPlayNext => '次に再生';
+
+  @override
+  String get echoAddToQueue => 'キューに追加';
+
+  @override
+  String get echoQueue => 'キュー';
+
+  @override
+  String get echoShuffle => 'シャッフル';
+
+  @override
+  String get echoRepeatOff => 'リピート オフ';
+
+  @override
+  String get echoRepeatAll => 'すべてリピート';
+
+  @override
+  String get echoRepeatOne => '1曲リピート';
+
+  @override
+  String get echoClearHistory => '履歴を消去';
+
+  @override
+  String get echoClearUpcoming => '次の曲を消去';
+
+  @override
+  String get echoRemoveFromQueue => 'キューから削除';
+
+  @override
+  String get echoDeletePlaylist => 'プレイリストを削除';
+
+  @override
+  String get echoRenamePlaylist => 'プレイリスト名を変更';
+
+  @override
+  String get echoAddFavorite => 'お気に入りに追加';
+
+  @override
+  String get echoRemoveFavorite => 'お気に入りから削除';
+
+  @override
+  String get echoLibraryIncognito => 'シークレットモード中：再生履歴は記録されず、ライブラリへの保存は破棄されます。';
+
+  @override
+  String get echoLibrarySaveFailed => '音楽ライブラリに保存できませんでした。';
+
+  @override
+  String get echoRemoveFromPlaylist => 'プレイリストから削除';
+
+  @override
+  String get echoNowPlaying => '再生中';
+
+  @override
+  String get echoOpenPlayer => 'プレーヤーを開く';
+
+  @override
+  String get echoResolving => 'トラックを読み込み中…';
+
+  @override
+  String get echoPlaybackError => 'このトラックを再生できませんでした。';
+
+  @override
+  String get echoSeekBack => '10秒戻る';
+
+  @override
+  String get echoSeekForward => '10秒進む';
+
+  @override
+  String get echoUpNext => '次の曲';
+
+  @override
+  String get echoPreviouslyPlayed => '再生済み';
+
+  @override
+  String get echoMoveUp => '上へ移動';
+
+  @override
+  String get echoMoveDown => '下へ移動';
+
+  @override
+  String get echoCurrentTrack => '現在の曲';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$total曲中$current曲目';
+  }
+
+  @override
+  String get echoPrevious => '前へ';
+
+  @override
+  String get echoStop => '停止';
+
+  @override
   String get statistics => '統計';
 
   @override
@@ -8032,4 +8157,103 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pluginDetailEntryPath => 'エントリーのパス';
+
+  @override
+  String get trailer => '予告編';
+
+  @override
+  String get gallery => 'ギャラリー';
+
+  @override
+  String get posterArtwork => 'ポスター';
+
+  @override
+  String get backdropArtwork => '背景画像';
+
+  @override
+  String get personalNotesTitle => 'あなたのメモと評価';
+
+  @override
+  String get personalLocalOnly => 'このデバイスのみ、このプロフィールのみ。同期も送信もされません。';
+
+  @override
+  String get personalRating => 'あなたの評価';
+
+  @override
+  String get personalNotRated => 'まだ評価していません';
+
+  @override
+  String get personalNote => 'メモ';
+
+  @override
+  String get personalNoteEmpty => 'まだメモがありません。このタイトルについて覚えておきたいことを追加しましょう。';
+
+  @override
+  String get personalTags => 'あなたのタグ';
+
+  @override
+  String get personalTagsHint => 'カンマ区切り（例：お気に入り、再視聴）';
+
+  @override
+  String get personalEpisodeNotes => 'エピソードメモ';
+
+  @override
+  String get personalChapterNotes => 'チャプターメモ';
+
+  @override
+  String get personalEdit => 'メモと評価を編集';
+
+  @override
+  String get personalDeleteConfirm =>
+      'このタイトルの評価、メモ、タグを削除しますか？このデバイスのこのプロフィールからのみ削除されます。';
+
+  @override
+  String get statsPersonalTitle => 'あなたの評価とメモ（全期間、このプロフィール）';
+
+  @override
+  String statsPersonalRated(int count) {
+    return '評価したタイトル：$count';
+  }
+
+  @override
+  String statsPersonalAverage(String value) {
+    return 'あなたの平均評価：$value / 10';
+  }
+
+  @override
+  String statsPersonalNotes(int count) {
+    return '書いたメモ：$count';
+  }
+
+  @override
+  String get detailWatched => '視聴済み';
+
+  @override
+  String get detailNotWatched => '未視聴';
+
+  @override
+  String get detailRead => '既読';
+
+  @override
+  String get detailNotRead => '未読';
+
+  @override
+  String get detailMute => 'ミュート';
+
+  @override
+  String get detailUnmute => 'ミュート解除';
+
+  @override
+  String get detailPlayTrailer => 'トレーラーを再生';
+
+  @override
+  String get detailPauseTrailer => 'トレーラーを一時停止';
+
+  @override
+  String get detailTrailerFullscreen => 'トレーラーを全画面で開く';
+
+  @override
+  String detailRating(String value) {
+    return '評価 $value';
+  }
 }

@@ -133,6 +133,14 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   /// then cast and relations when the title has them).
   int _section = 0;
 
+  /// Whether the personal section was open/selected at the last
+  /// build. When its gate closes while it is selected, the section
+  /// list shrinks and the AnimatedSwitcher would otherwise fade
+  /// the private notes out over 300 ms; that switch is cut to an
+  /// instant swap instead.
+  bool _personalGateWasOpen = false;
+  bool _personalSectionWasSelected = false;
+
   /// The first screen as last built, and what it was built from. When cast
   /// or relations arrive the page rebuilds; if nothing the first screen
   /// shows has changed, this same widget is reused and its part of the
@@ -264,9 +272,18 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     return KeyEventResult.handled;
   }
 
+  /// Cast/relations gate flips (incognito, adult-metadata toggle, profile
+  /// switch) rebuild the page so adult rows hide/show live, like phone.
+  late final Listenable _gateChanges = detailSensitiveMediaGateChanges();
+
+  void _onGateChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    _gateChanges.addListener(_onGateChanged);
     FocusManager.instance.addListener(_trackSectionFocus);
     _status = _listStatus.statusOf(widget.item);
     _inMyList = _status != null || _myList.contains(widget.item);
@@ -284,6 +301,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   @override
   void dispose() {
     _publishHandoff();
+    _gateChanges.removeListener(_onGateChanged);
     if (sl.isRegistered<DiscordRpc>()) sl<DiscordRpc>().setBrowsing();
     _page.dispose();
     _heroScope.dispose();
@@ -1014,7 +1032,16 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
 
   /// Opens a related title the same way the phone does: the metadata page
   /// or the source, by what the relation is.
-  Future<void> _openRelation(MediaRelation r) => openRelatedTitle(
+  Future<void> _openRelation(MediaRelation r) {
+    // Re-check at open time: a gate that closed after the row was built
+    // (but before the rebuild lands) still refuses.
+    final detail = context.read<DetailCubit>().state.detail;
+    if (!detailSensitiveMediaAllowedNow(
+      isAdult: (detail?.isAdult ?? false) || widget.item.isAdult,
+    )) {
+      return Future.value();
+    }
+    return openRelatedTitle(
     context,
     title: r.title,
     romaji: r.romaji,
@@ -1028,7 +1055,8 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     fromReadingPage:
         widget.item.type == ProviderType.manga ||
         widget.item.type == ProviderType.novel,
-  );
+    );
+  }
 
   void _snack(String msg) {
     if (!mounted) return;
@@ -1206,16 +1234,27 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     ];
     final synopsis = gatedDetailSynopsis(item, detail);
 
-    final cast = state.cast.isNotEmpty
-        ? state.cast
-        : [for (final n in detail.cast) CastMember(name: n)];
+    // Same fail-closed adult gate + cleaning as the phone Overview.
+    final extrasAllowed = detailSensitiveMediaAllowedNow(
+      isAdult: detail.isAdult || widget.item.isAdult,
+    );
+    final cast = extrasAllowed
+        ? detailCastCleaned(
+            state.cast.isNotEmpty
+                ? state.cast
+                : [for (final n in detail.cast) CastMember(name: n)],
+          )
+        : const <CastMember>[];
     final relations = RelationsTab(
-      relations: state.relations,
-      seasons: state.seasons,
+      relations: extrasAllowed
+          ? detailRelationsCleaned(state.relations)
+          : const [],
+      seasons: extrasAllowed ? state.seasons : const [],
       onOpen: _openRelation,
     );
     final related = [
-      for (final s in state.seasons) RelationsTab.asRelation(context, s),
+      if (extrasAllowed)
+        for (final s in state.seasons) RelationsTab.asRelation(context, s),
       // The TV has no reader, so a show's source manga or light novel is
       // left out; only watchable titles are listed.
       for (final r in relations.restRelations)
@@ -1307,6 +1346,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                                 : Icons.add_rounded,
                             label: _status?.shortLabel ?? context.l10n.myList,
                             active: _inMyList,
+                            toggleable: true,
                             onTap: () => _openListSheet(detail),
                           ),
                           if (_trackingAvailable(detail))
@@ -1317,6 +1357,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                                   : Icons.sync_rounded,
                               label: context.l10n.tracking,
                               active: _tracked,
+                              toggleable: true,
                               onTap: () => _openTrackingSheet(detail),
                             ),
                           if (eps.length > 1)
@@ -1329,6 +1370,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                                   ? context.l10n.searchEpisodes
                                   : context.l10n.searchColon(_epQuery),
                               active: _epQuery.isNotEmpty,
+                              toggleable: true,
                               onTap: _openEpisodeSearch,
                             ),
                         ],
@@ -1444,6 +1486,9 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
 
     // The sections behind the pills under the first screen. Cast and
     // Relations only appear when the title has them.
+    final personalAllowed = detailPersonalAllowedNow(
+      isAdult: detail.isAdult || widget.item.isAdult,
+    );
     final sections = <(String, Widget Function())>[
       (
         context.l10n.episodes,
@@ -1489,7 +1534,13 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             cast: cast,
             // The person page keeps this show's art behind it, so it
             // carries on from the show page instead of a plain screen.
-            onOpen: (ref) => Navigator.of(context).pushPerson<void>(PersonRouteArgs(person: ref, sourceId: item.sourceId, tvBackdrop: _TvDetailBackdrop(
+            onOpen: (ref) {
+              if (!detailSensitiveMediaAllowedNow(
+                isAdult: detail.isAdult || widget.item.isAdult,
+              )) {
+                return;
+              }
+              Navigator.of(context).pushPerson<void>(PersonRouteArgs(person: ref, sourceId: item.sourceId, tvBackdrop: _TvDetailBackdrop(
                   item: item,
                   banner: detail.banner ?? item.banner,
                   cover: ImageUrl(coverUrl),
@@ -1497,7 +1548,8 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                   // The person page dims the art evenly over the whole
                   // screen instead.
                   edgeFades: false,
-                ))),
+                )));
+            },
           ),
         ),
       if (related.isNotEmpty)
@@ -1505,8 +1557,61 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           context.l10n.relations,
           () => _TvDetailRelatedRow(related: related, onOpen: _openRelation),
         ),
+      // Personal rating/notes/tags. The section gates itself
+      // fail-closed; the pill only exists while the gate is open,
+      // so a closed gate (Kids/incognito/adult toggle off/profile
+      // not loaded) leaves no trace of it on the page. Gate flips
+      // rebuild this page via _gateChanges, like cast/relations.
+      if (personalAllowed)
+        (
+          context.l10n.personalNotesTitle,
+          () => DetailPersonalSection(
+            item: widget.item,
+            isAdult: detail.isAdult || widget.item.isAdult,
+            episodes: eps,
+            isReading:
+                detail.type == ProviderType.manga ||
+                detail.type == ProviderType.novel ||
+                widget.item.type == ProviderType.manga ||
+                widget.item.type == ProviderType.novel,
+            tv: true,
+          ),
+        ),
     ];
     final section = _section.clamp(0, sections.length - 1);
+    final personalVanishing =
+        _personalGateWasOpen &&
+        !personalAllowed &&
+        _personalSectionWasSelected;
+    final focusWasInSection =
+        FocusManager.instance.primaryFocus?.ancestors.contains(
+          _sectionBody,
+        ) ??
+        false;
+    _personalGateWasOpen = personalAllowed;
+    _personalSectionWasSelected =
+        personalAllowed && section == sections.length - 1;
+    if (personalVanishing) {
+      _section = section;
+      if (focusWasInSection) {
+        // The focused action is about to leave the tree with the
+        // personal section; hand D-pad focus to the first live
+        // row control instead of stranding it on a dead subtree.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final current = FocusManager.instance.primaryFocus;
+          if (current != null &&
+              current.context != null &&
+              current.canRequestFocus) {
+            return;
+          }
+          _rowsScope.traversalDescendants
+              .where((n) => n.canRequestFocus)
+              .firstOrNull
+              ?.requestFocus();
+        });
+      }
+    }
 
     return Focus(
       onKeyEvent: _onRootBackKey,
@@ -1533,10 +1638,16 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                   // Cast and relations came back empty (the lookup services
                   // refuse or time out now and then): ask once more, like the
                   // phone's Overview does.
-                  if (!state.extrasLoading &&
+                  // Keyed on fetched state, not the drawn rows: plain
+                  // source cast names fill the row without a fetch and
+                  // must not block the retry that loads relations after
+                  // the adult gate opens.
+                  if (extrasAllowed &&
+                      !state.extrasLoading &&
                       !state.episodesLoading &&
-                      cast.isEmpty &&
-                      related.isEmpty)
+                      state.cast.isEmpty &&
+                      state.relations.isEmpty &&
+                      state.seasons.isEmpty)
                     RetryOnce(
                       onRetry: context.read<DetailCubit>().retryExtras,
                     ),
@@ -1567,11 +1678,17 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                           child: Focus(
                             focusNode: _sectionBody,
                             child: AnimatedSize(
-                              duration: const Duration(milliseconds: 320),
+                              duration: personalVanishing
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 320),
                               curve: Curves.easeOutCubic,
                               alignment: Alignment.topCenter,
                               child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
+                                // Gate-closed personal section: no
+                                // fade-out of private notes, swap now.
+                                duration: personalVanishing
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 300),
                                 switchInCurve: Curves.easeOutCubic,
                                 switchOutCurve: Curves.easeInCubic,
                                 layoutBuilder: (current, previous) => Stack(
@@ -1915,10 +2032,32 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
                   number: epNum,
                 ) ??
                 '';
-            // Announced as before the redesign: "N. source title".
-            final heading = displayTitle.isNotEmpty
-                ? '$epNum. $displayTitle'
-                : context.l10n.episodeLabel(epNum);
+            // Announced as before the redesign: "N. source title",
+            // plus the status the card only shows (watched check,
+            // progress bar, filler tag, dimming) and its rating.
+            final heading = [
+              displayTitle.isNotEmpty
+                  ? '$epNum. $displayTitle'
+                  : context.l10n.episodeLabel(epNum),
+              detailUnitStatusLabel(
+                context.l10n,
+                done: watched,
+                inProgress: inProgress,
+                fraction: fraction,
+                resume: resume,
+                filler: isFillerEpisode(
+                  ep,
+                  widget.fillerEps,
+                  fallbackNumber: epNum,
+                ),
+              ),
+              if (ep.rating != null)
+                context.l10n.detailRating(ep.rating!.toStringAsFixed(1)),
+              if (!ep.available &&
+                  ep.unavailable != null &&
+                  ep.unavailable!.trim().isNotEmpty)
+                ep.unavailable!.trim(),
+            ].join(', ');
             final thumb = (ep.thumbnail ?? '').isNotEmpty
                 ? ep.thumbnail!
                 : widget.coverUrl;
@@ -2076,7 +2215,7 @@ class _TvEpisodeDescriptionDialogState
               Text(
                 l10n.synopsis,
                 style: AppText.caption.copyWith(
-                  color: AppColors.textTertiary,
+                  color: detailMutedText,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.4,
                 ),
