@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,6 +124,18 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Action'), findsOneWidget);
+    // fl_chart genre bars: recorded vs estimated stay separate rods,
+    // summarised for screen readers instead of plotted-only.
+    await tester.scrollUntilVisible(
+      find.byType(BarChart),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(BarChart), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'Action:.*1 h 30 min.*45 min')),
+      findsOneWidget,
+    );
     // Opening the screen must not share anything.
     expect(shared, isNull);
     await tester.scrollUntilVisible(
@@ -130,6 +143,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Share Wrapped'));
+    await settle(tester);
     await tester.tap(find.text('Share Wrapped'));
     await settle(tester);
     expect(shared, isNotNull);
@@ -211,6 +226,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Share Wrapped'));
+    await settle(tester);
     await tester.tap(find.text('Share Wrapped'));
     await settle(tester);
     expect(shared, contains('Period: all recorded time'));
@@ -230,6 +247,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Share Wrapped'));
+    await settle(tester);
     await tester.tap(find.text('Share Wrapped'));
     await settle(tester);
     expect(shared, contains('Period: this month'));
