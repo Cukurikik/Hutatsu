@@ -8967,4 +8967,39 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileActionUploadCover => 'téléverser une couverture de profil';
+
+  @override
+  String get downloadStorageBudget => 'Budget de stockage';
+
+  @override
+  String get downloadBudgetNoLimit => 'Sans limite';
+
+  @override
+  String get downloadSkipsWatched =>
+      'Les épisodes vus et téléchargés sont ignorés';
+
+  @override
+  String downloadBudgetTrimmed(int count) {
+    return '$count exclus par le budget';
+  }
+
+  @override
+  String get downloadBlockedKids =>
+      'Les téléchargements par lot sont désactivés pour les profils enfants sur ce titre';
+
+  @override
+  String get downloadBlockedAdult =>
+      'Activez les titres adultes dans les Réglages pour télécharger ce titre par lot';
+
+  @override
+  String downloadNextVolume(int volume, int count) {
+    return 'Volume $volume · $count chapitres';
+  }
+
+  @override
+  String get pluginKindDownload => 'Téléchargement';
+
+  @override
+  String get pluginCapDownloadPolicyProvide =>
+      'Fournir la politique de téléchargement';
 }

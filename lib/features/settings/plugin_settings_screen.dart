@@ -223,6 +223,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
     HutatsuPluginKind.reader => Icons.menu_book_outlined,
     HutatsuPluginKind.metadata => Icons.info_outline_rounded,
     HutatsuPluginKind.sync => Icons.sync_rounded,
+    HutatsuPluginKind.download => Icons.download_outlined,
   };
 
   String _kindLabel(AppLocalizations l10n, HutatsuPluginKind kind) =>
@@ -232,6 +233,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
         HutatsuPluginKind.reader => l10n.pluginKindReader,
         HutatsuPluginKind.metadata => l10n.pluginKindMetadata,
         HutatsuPluginKind.sync => l10n.pluginKindSync,
+        HutatsuPluginKind.download => l10n.pluginKindDownload,
       };
 
   String _provenanceLabel(
@@ -281,6 +283,8 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
       l10n.pluginCapDownloadWrite,
     HutatsuPluginCapability.notificationShow =>
       l10n.pluginCapNotificationShow,
+    HutatsuPluginCapability.downloadPolicyProvide =>
+      l10n.pluginCapDownloadPolicyProvide,
   };
 
   @override

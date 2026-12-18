@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/analytics/detail_funnel.dart';
+import 'detail_batch_download_plan.dart';
+import 'detail_download_actions.dart'
+    show batchEpisodeSets, batchGateForDetail;
 import 'detail_media_gallery.dart';
 import '../../core/playback/my_list.dart';
 import 'open_related.dart';
@@ -242,6 +245,17 @@ extension DetailScreenTvActions on DetailScreenTvState {
       snack(context.l10n.noEpisodesToDownload);
       return;
     }
+    final gateBlock = total > 1 ? batchGateForDetail(detail) : null;
+    if (gateBlock != null) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      snack(
+        gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
+                gateBlock == BatchDownloadGateBlock.identityUnloaded
+            ? context.l10n.downloadBlockedAdult
+            : context.l10n.downloadBlockedKids,
+      );
+      return;
+    }
     if (total == 1) {
       try {
         await pickSourceAndDownload(
@@ -261,6 +275,10 @@ extension DetailScreenTvActions on DetailScreenTvState {
       if ((detail.subCount ?? 0) > 0) 'sub',
       if ((detail.dubCount ?? 0) > 0) 'dub',
     ];
+    final sets = batchEpisodeSets(
+      widget.item,
+      episodesBySeason.values.expand((eps) => eps),
+    );
     final ({String quality, String category, List<Episode> episodes})? res;
     try {
       res = await showModalBottomSheet<
@@ -285,6 +303,9 @@ extension DetailScreenTvActions on DetailScreenTvState {
               sourceId: widget.item.sourceId,
             ),
             resolveEpisodes: episodesByCategory,
+            finishedIds: sets.finished,
+            inProgressIds: sets.inProgress,
+            unavailableIds: sets.unavailable,
           ),
         );
     } catch (_) {
@@ -400,6 +421,19 @@ extension DetailScreenTvActions on DetailScreenTvState {
           detail,
           DetailFunnelOrigin.hero,
         );
+    if (episodes.length > 1) {
+      final gateBlock = batchGateForDetail(detail);
+      if (gateBlock != null) {
+        snack(
+          gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
+                  gateBlock == BatchDownloadGateBlock.identityUnloaded
+              ? context.l10n.downloadBlockedAdult
+              : context.l10n.downloadBlockedKids,
+        );
+        attempt.settle(DetailFunnelOutcome.cancelled);
+        return;
+      }
+    }
     final item = widget.item;
     try {
       attempt.track(

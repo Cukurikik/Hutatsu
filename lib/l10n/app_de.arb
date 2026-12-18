@@ -3804,5 +3804,31 @@
 	"profileActionUploadAvatar": "einen Profil-Avatar hochladen",
 	"profileActionUploadCover": "ein Profil-Cover hochladen",
 	"profileLock": "Profilsperre",
-	"profileLockSubtitle": "Vor dem Öffnen dieses Profils eine PIN abfragen"
+	"profileLockSubtitle": "Vor dem Öffnen dieses Profils eine PIN abfragen",
+	"downloadStorageBudget": "Speicherbudget",
+	"downloadBudgetNoLimit": "Kein Limit",
+	"downloadSkipsWatched": "Gesehene und heruntergeladene Folgen werden übersprungen",
+	"downloadBudgetTrimmed": "{count} durch Budget ausgelassen",
+	"@downloadBudgetTrimmed": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"downloadBlockedKids": "Batch-Downloads sind für Kinderprofile bei diesem Titel aus",
+	"downloadBlockedAdult": "Aktiviere Erwachsenentitel in den Einstellungen, um diesen Titel im Batch herunterzuladen",
+	"downloadNextVolume": "Band {volume} · {count} Kapitel",
+	"@downloadNextVolume": {
+		"placeholders": {
+			"volume": {
+				"type": "int"
+			},
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"pluginKindDownload": "Download",
+	"pluginCapDownloadPolicyProvide": "Download-Richtlinie bereitstellen"
 }

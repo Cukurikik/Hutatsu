@@ -8630,6 +8630,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get profileActionUploadCover => '上传个人资料封面';
+
+  @override
+  String get downloadStorageBudget => '存储预算';
+
+  @override
+  String get downloadBudgetNoLimit => '无限制';
+
+  @override
+  String get downloadSkipsWatched => '已观看和已下载的剧集将被跳过';
+
+  @override
+  String downloadBudgetTrimmed(int count) {
+    return '因预算排除了 $count 集';
+  }
+
+  @override
+  String get downloadBlockedKids => '此标题对儿童资料关闭了批量下载';
+
+  @override
+  String get downloadBlockedAdult => '在设置中开启成人标题以批量下载此标题';
+
+  @override
+  String downloadNextVolume(int volume, int count) {
+    return '第 $volume 卷 · $count 章';
+  }
+
+  @override
+  String get pluginKindDownload => '下载';
+
+  @override
+  String get pluginCapDownloadPolicyProvide => '提供下载策略';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -15962,4 +15993,35 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get profileActionUploadCover => '上傳個人檔案封面';
+
+  @override
+  String get downloadStorageBudget => '儲存預算';
+
+  @override
+  String get downloadBudgetNoLimit => '無限制';
+
+  @override
+  String get downloadSkipsWatched => '已觀看和已下載的集數將被略過';
+
+  @override
+  String downloadBudgetTrimmed(int count) {
+    return '因預算排除了 $count 集';
+  }
+
+  @override
+  String get downloadBlockedKids => '此標題對兒童設定檔關閉了批次下載';
+
+  @override
+  String get downloadBlockedAdult => '在設定中開啟成人標題以批次下載此標題';
+
+  @override
+  String downloadNextVolume(int volume, int count) {
+    return '第 $volume 卷 · $count 章';
+  }
+
+  @override
+  String get pluginKindDownload => '下載';
+
+  @override
+  String get pluginCapDownloadPolicyProvide => '提供下載策略';
 }

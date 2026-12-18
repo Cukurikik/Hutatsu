@@ -4023,5 +4023,31 @@
 	"profileActionUploadAvatar": "profil avatarı yüklemek",
 	"profileActionUploadCover": "profil kapağı yüklemek",
 	"profileLock": "Profil kilidi",
-	"profileLockSubtitle": "Bu profili açmadan önce PIN iste"
+	"profileLockSubtitle": "Bu profili açmadan önce PIN iste",
+	"downloadStorageBudget": "Depolama bütçesi",
+	"downloadBudgetNoLimit": "Sınırsız",
+	"downloadSkipsWatched": "İzlenen ve indirilen bölümler atlanır",
+	"downloadBudgetTrimmed": "Bütçe nedeniyle {count} bölüm dışarıda bırakıldı",
+	"@downloadBudgetTrimmed": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"downloadBlockedKids": "Bu başlıkta Çocuk profilleri için toplu indirme kapalı",
+	"downloadBlockedAdult": "Bu başlığı toplu indirmek için Ayarlar'da yetişkin başlıklarını açın",
+	"downloadNextVolume": "Cilt {volume} · {count} bölüm",
+	"@downloadNextVolume": {
+		"placeholders": {
+			"volume": {
+				"type": "int"
+			},
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"pluginKindDownload": "İndirme",
+	"pluginCapDownloadPolicyProvide": "İndirme politikası sağla"
 }

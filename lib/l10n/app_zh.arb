@@ -3804,5 +3804,31 @@
 	"profileActionUploadAvatar": "上传个人资料头像",
 	"profileActionUploadCover": "上传个人资料封面",
 	"profileLock": "个人资料锁",
-	"profileLockSubtitle": "打开此个人资料前要求输入 PIN"
+	"profileLockSubtitle": "打开此个人资料前要求输入 PIN",
+	"downloadStorageBudget": "存储预算",
+	"downloadBudgetNoLimit": "无限制",
+	"downloadSkipsWatched": "已观看和已下载的剧集将被跳过",
+	"downloadBudgetTrimmed": "因预算排除了 {count} 集",
+	"@downloadBudgetTrimmed": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"downloadBlockedKids": "此标题对儿童资料关闭了批量下载",
+	"downloadBlockedAdult": "在设置中开启成人标题以批量下载此标题",
+	"downloadNextVolume": "第 {volume} 卷 · {count} 章",
+	"@downloadNextVolume": {
+		"placeholders": {
+			"volume": {
+				"type": "int"
+			},
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"pluginKindDownload": "下载",
+	"pluginCapDownloadPolicyProvide": "提供下载策略"
 }

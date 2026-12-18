@@ -15380,6 +15380,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'upload a profile cover'**
   String get profileActionUploadCover;
+
+  /// No description provided for @downloadStorageBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage budget'**
+  String get downloadStorageBudget;
+
+  /// No description provided for @downloadBudgetNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get downloadBudgetNoLimit;
+
+  /// No description provided for @downloadSkipsWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched and downloaded episodes are skipped'**
+  String get downloadSkipsWatched;
+
+  /// No description provided for @downloadBudgetTrimmed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left out by budget'**
+  String downloadBudgetTrimmed(int count);
+
+  /// No description provided for @downloadBlockedKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch downloads are off for Kids profiles on this title'**
+  String get downloadBlockedKids;
+
+  /// No description provided for @downloadBlockedAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on adult titles in Settings to batch-download this title'**
+  String get downloadBlockedAdult;
+
+  /// No description provided for @downloadNextVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume {volume} · {count} chapters'**
+  String downloadNextVolume(int volume, int count);
+
+  /// No description provided for @pluginKindDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get pluginKindDownload;
+
+  /// No description provided for @pluginCapDownloadPolicyProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide download policy'**
+  String get pluginCapDownloadPolicyProvide;
 }
 
 class _AppLocalizationsDelegate

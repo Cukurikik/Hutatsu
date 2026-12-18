@@ -19,6 +19,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'detail_a11y.dart';
 import 'detail_episodes_header.dart';
 import 'detail_source_label.dart';
+import 'episode_filter.dart';
 
 /// Full presentation of the download sheet, extracted from the sheet's
 /// state as its own builder class (god-file split round 2). Layout, text,
@@ -59,6 +60,7 @@ class DownloadSheetFullBuilder {
     required this.allSeasonSelected,
     required this.refreshSize,
     required this.sizeLine,
+    required this.budgetLine,
     required this.pickCustomRange,
     required this.selectAllInSeason,
     required this.clearSeason,
@@ -99,6 +101,7 @@ class DownloadSheetFullBuilder {
   final bool Function() allSeasonSelected;
   final void Function() refreshSize;
   final Widget Function(int, {bool centered}) sizeLine;
+  final Widget Function() budgetLine;
   final Future<void> Function() pickCustomRange;
   final void Function() selectAllInSeason;
   final void Function() clearSeason;
@@ -109,6 +112,16 @@ class DownloadSheetFullBuilder {
   Widget build(BuildContext context) {
     final count = selectedIds.length;
     refreshSize();
+    // Hoisted once per build: filtered() re-runs the search filter over
+    // the whole season on every call (measured 0.169 ms at n=1100 with
+    // a query), and the card list below called it per visible card,
+    // plus an O(n) seasonEps().indexOf per card. The builder is
+    // recreated on every sheet rebuild, so these snapshots cannot go
+    // stale across a query/season change (both rebuild the sheet).
+    final seasonList = seasonEps();
+    final filteredList = filtered();
+    final seasonIndexes = episodeIdentityIndexes(seasonList);
+    final allSelected = allSeasonSelected();
     return SafeArea(
       top: false,
       child: Padding(
@@ -167,11 +180,12 @@ class DownloadSheetFullBuilder {
             const SizedBox(height: 8),
             _sourceSection(),
             sizeLine(count),
+            budgetLine(),
 
             // ── Episode multi-select (horizontal thumbnail cards) ──────────
             const SizedBox(height: 20),
             // Filter box — only when there's a list long enough to be worth it.
-            if (seasonEps().length > 5) ...[
+            if (seasonList.length > 5) ...[
               _episodeSearchField(),
               const SizedBox(height: 14),
             ],
@@ -181,7 +195,7 @@ class DownloadSheetFullBuilder {
                 Text(
                   context.l10n.selectedEpisodesOfTotal(
                     selectedIds.length,
-                    seasonEps().length,
+                    seasonList.length,
                   ),
                   style: AppText.overline,
                 ),
@@ -190,11 +204,11 @@ class DownloadSheetFullBuilder {
                   children: [
                     Semantics(
                       button: true,
-                      enabled: seasonEps().isNotEmpty,
+                      enabled: seasonList.isNotEmpty,
                       label: context.l10n.customRange,
                       child: IconButton(
                         tooltip: context.l10n.customRange,
-                        onPressed: seasonEps().isEmpty
+                        onPressed: seasonList.isEmpty
                             ? null
                             : pickCustomRange,
                         // 48dp touch target (was 36dp).
@@ -207,10 +221,10 @@ class DownloadSheetFullBuilder {
                       ),
                     ),
                     _textBtn(
-                      allSeasonSelected()
+                      allSelected
                           ? context.l10n.clear
                           : context.l10n.selectAll,
-                      allSeasonSelected() ? clearSeason : selectAllInSeason,
+                      allSelected ? clearSeason : selectAllInSeason,
                     ),
                   ],
                 ),
@@ -219,7 +233,7 @@ class DownloadSheetFullBuilder {
             const SizedBox(height: 10),
             SizedBox(
               height: 118,
-              child: filtered().isEmpty && query().isNotEmpty
+              child: filteredList.isEmpty && query().isNotEmpty
                   ? Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
@@ -232,13 +246,16 @@ class DownloadSheetFullBuilder {
                   : ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: EdgeInsets.zero,
-                      itemCount: filtered().length,
+                      itemCount: filteredList.length,
                       separatorBuilder: (_, _) => const SizedBox(width: 10),
                       itemBuilder: (c, i) {
-                        final ep = filtered()[i];
+                        final ep = filteredList[i];
                         // Pass the ORIGINAL season index so a numberless
                         // episode's E-number fallback stays correct.
-                        return _episodeCard(ep, seasonEps().indexOf(ep));
+                        return _episodeCard(
+                          ep,
+                          episodeIndexOf(seasonIndexes, seasonList, ep),
+                        );
                       },
                     ),
             ),

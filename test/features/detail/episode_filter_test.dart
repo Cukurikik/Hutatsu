@@ -122,4 +122,45 @@ void main() {
       expect(episodeRangeLabel(reversedNumberless, 1, reversed: true), '50–1');
     });
   });
+
+  group('episodeIdentityIndexes / episodeIndexOf', () {
+    test('resolves derived rows to their full-list position', () {
+      final all = [for (var i = 0; i < 1100; i++) ep(EntityId('$i'), 'Ep $i', i.toDouble())];
+      final indexes = episodeIdentityIndexes(all);
+      // Filtered / reversed / sliced views keep the same objects.
+      final visible = all.reversed.toList().sublist(500, 550);
+      for (final e in visible) {
+        expect(episodeIndexOf(indexes, all, e), all.indexOf(e));
+      }
+      expect(episodeIndexOf(indexes, all, all.first), 0);
+      expect(episodeIndexOf(indexes, all, all.last), 1099);
+    });
+
+    test('identity miss falls back to equality indexOf', () {
+      final all = [ep(EntityId('1'), 'One', 1), ep(EntityId('2'), 'Two', 2)];
+      final indexes = episodeIdentityIndexes(all);
+      // A reconstructed, fully-equal episode is not the same object.
+      final copy = ep(EntityId('2'), 'Two', 2);
+      expect(identical(copy, all[1]), isFalse);
+      expect(episodeIndexOf(indexes, all, copy), 1);
+    });
+
+    test('absent episode is -1, like indexOf', () {
+      final all = [ep(EntityId('1'), 'One', 1)];
+      final indexes = episodeIdentityIndexes(all);
+      expect(episodeIndexOf(indexes, all, ep(EntityId('x'), 'Nope', 9)), -1);
+      expect(episodeIndexOf(episodeIdentityIndexes(const []), const [], all.first), -1);
+    });
+
+    test('duplicate fully-equal objects resolve to their own row', () {
+      final a = ep(EntityId('1'), 'One', 1);
+      final b = ep(EntityId('1'), 'One', 1);
+      final all = [a, b];
+      final indexes = episodeIdentityIndexes(all);
+      expect(episodeIndexOf(indexes, all, a), 0);
+      // Plain indexOf would also return 0 here; the row opens the same
+      // episode id/url either way.
+      expect(episodeIndexOf(indexes, all, b), 1);
+    });
+  });
 }

@@ -8929,4 +8929,38 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get profileActionUploadCover => 'mengunggah sampul profil';
+
+  @override
+  String get downloadStorageBudget => 'Budget penyimpanan';
+
+  @override
+  String get downloadBudgetNoLimit => 'Tanpa batas';
+
+  @override
+  String get downloadSkipsWatched =>
+      'Episode yang sudah ditonton dan terunduh dilewati';
+
+  @override
+  String downloadBudgetTrimmed(int count) {
+    return '$count ditinggalkan karena budget';
+  }
+
+  @override
+  String get downloadBlockedKids =>
+      'Unduh batch mati untuk profil Kids pada judul ini';
+
+  @override
+  String get downloadBlockedAdult =>
+      'Aktifkan judul dewasa di Pengaturan untuk mengunduh batch judul ini';
+
+  @override
+  String downloadNextVolume(int volume, int count) {
+    return 'Volume $volume · $count bab';
+  }
+
+  @override
+  String get pluginKindDownload => 'Unduhan';
+
+  @override
+  String get pluginCapDownloadPolicyProvide => 'Menyediakan kebijakan unduhan';
 }

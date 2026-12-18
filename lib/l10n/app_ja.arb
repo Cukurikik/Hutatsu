@@ -3804,5 +3804,31 @@
 	"profileActionUploadAvatar": "プロフィールアバターをアップロード",
 	"profileActionUploadCover": "プロフィールカバーをアップロード",
 	"profileLock": "プロフィールロック",
-	"profileLockSubtitle": "このプロフィールを開く前にPINを要求"
+	"profileLockSubtitle": "このプロフィールを開く前にPINを要求",
+	"downloadStorageBudget": "ストレージバジェット",
+	"downloadBudgetNoLimit": "制限なし",
+	"downloadSkipsWatched": "視聴済み・ダウンロード済みのエピソードはスキップされます",
+	"downloadBudgetTrimmed": "バジェットにより{count}件を除外",
+	"@downloadBudgetTrimmed": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"downloadBlockedKids": "このタイトルではキッズプロフィールのバッチダウンロードはオフです",
+	"downloadBlockedAdult": "このタイトルをバッチダウンロードするには設定で成人向けタイトルをオンにしてください",
+	"downloadNextVolume": "第{volume}巻 · {count}話",
+	"@downloadNextVolume": {
+		"placeholders": {
+			"volume": {
+				"type": "int"
+			},
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"pluginKindDownload": "ダウンロード",
+	"pluginCapDownloadPolicyProvide": "ダウンロードポリシーを提供"
 }

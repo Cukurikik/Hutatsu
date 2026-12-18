@@ -8948,4 +8948,37 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileActionUploadCover => 'رفع غلاف ملف شخصي';
+
+  @override
+  String get downloadStorageBudget => 'ميزانية التخزين';
+
+  @override
+  String get downloadBudgetNoLimit => 'بلا حد';
+
+  @override
+  String get downloadSkipsWatched => 'يتم تخطي الحلقات المشاهدة والمنزلة';
+
+  @override
+  String downloadBudgetTrimmed(int count) {
+    return 'تم استبعاد $count بسبب الميزانية';
+  }
+
+  @override
+  String get downloadBlockedKids =>
+      'التنزيل الجماعي متوقف لملفات الأطفال لهذا العنوان';
+
+  @override
+  String get downloadBlockedAdult =>
+      'فعّل عناوين البالغين في الإعدادات لتنزيل هذا العنوان جماعيًا';
+
+  @override
+  String downloadNextVolume(int volume, int count) {
+    return 'المجلد $volume · $count فصل';
+  }
+
+  @override
+  String get pluginKindDownload => 'تنزيل';
+
+  @override
+  String get pluginCapDownloadPolicyProvide => 'توفير سياسة التنزيل';
 }

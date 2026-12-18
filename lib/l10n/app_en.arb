@@ -5194,5 +5194,31 @@
 	"profileCoverUploadFailed": "Couldn't upload cover. Try another image.",
 	"profileActionChangeAvatar": "change a profile avatar",
 	"profileActionUploadAvatar": "upload a profile avatar",
-	"profileActionUploadCover": "upload a profile cover"
+	"profileActionUploadCover": "upload a profile cover",
+	"downloadStorageBudget": "Storage budget",
+	"downloadBudgetNoLimit": "No limit",
+	"downloadSkipsWatched": "Watched and downloaded episodes are skipped",
+	"downloadBudgetTrimmed": "{count} left out by budget",
+	"@downloadBudgetTrimmed": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"downloadBlockedKids": "Batch downloads are off for Kids profiles on this title",
+	"downloadBlockedAdult": "Turn on adult titles in Settings to batch-download this title",
+	"downloadNextVolume": "Volume {volume} · {count} chapters",
+	"@downloadNextVolume": {
+		"placeholders": {
+			"volume": {
+				"type": "int"
+			},
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"pluginKindDownload": "Download",
+	"pluginCapDownloadPolicyProvide": "Provide download policy"
 }

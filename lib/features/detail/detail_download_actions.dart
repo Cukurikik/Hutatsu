@@ -20,6 +20,9 @@ import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/resume_store.dart';
+import '../../core/download/download_record.dart';
+import '../../core/profiles/viewer_profile.dart';
+import 'detail_batch_download_plan.dart';
 import '../../core/reading/chapter_nav.dart';
 import '../../core/reading/read_history.dart';
 import '../../core/reading/read_store.dart';
@@ -37,6 +40,69 @@ import 'detail_sheets.dart';
 /// from its state as their own class (god-file split round 2). Behaviour,
 /// text and mounted checks are unchanged; everything the state owned
 /// arrives as a field, getter or callback.
+
+/// Kids/NSFW gate for a batch download of [detail], read live from the
+/// active profile and the 18+ toggles. Fail-closed where it matters:
+/// an adult title needs a loaded identity, so no profile store blocks
+/// it; a non-adult title is only Kids-blocked when a real Kids profile
+/// is active (the store is always registered in the app).
+BatchDownloadGateBlock? batchGateForDetail(MediaDetail detail) {
+  final store = sl.isRegistered<ViewerProfileStore>()
+      ? sl<ViewerProfileStore>()
+      : null;
+  final prefs = sl.isRegistered<PlaybackPrefs>() ? sl<PlaybackPrefs>() : null;
+  return batchDownloadGate(
+    isKids: store?.activeProfile.isKids ?? false,
+    identityLoaded: store?.isLoadedForCurrentUser ?? false,
+    isAdult: detail.isAdult,
+    adultFlagReported: detail.adultFlagReported,
+    // Either explicit 18+ opt-in counts: adult catalogue titles or
+    // NSFW sources. Both default off behind a confirmation. A prefs
+    // box that is not open yet reads as off (fail-closed), never a crash.
+    nsfwAllowed: _nsfwOptIn(prefs),
+  );
+}
+
+bool _nsfwOptIn(PlaybackPrefs? prefs) {
+  try {
+    return (prefs?.nsfwSources ?? false) || (prefs?.adultMetadata ?? false);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Finished / in-progress / already-downloaded episode ids for the
+/// batch sheet's unwatched-first plan, keyed the same way resume marks
+/// and download records are written.
+({Set<EntityId> finished, Set<EntityId> inProgress, Set<EntityId> unavailable})
+batchEpisodeSets(MediaItem item, Iterable<Episode> episodes) {
+  final finished = <EntityId>{};
+  final inProgress = <EntityId>{};
+  final unavailable = <EntityId>{};
+  final resume = sl.isRegistered<ResumeStore>() ? sl<ResumeStore>() : null;
+  final downloads = sl.isRegistered<DownloadManager>()
+      ? sl<DownloadManager>()
+      : null;
+  for (final ep in episodes) {
+    ResumeMark? mark;
+    try {
+      mark = resume?.get(item.sourceId, ShowId(item.url), EpisodeId(ep.id));
+    } catch (_) {
+      mark = null; // resume box not open yet: no marks, not a crash
+    }
+    if (mark != null) {
+      (mark.finished ? finished : inProgress).add(ep.id);
+    }
+    final rec = downloads?.recordFor(item.sourceId, ShowId(item.id), EpisodeId(ep.id));
+    if (rec != null &&
+        rec.status != DownloadStatus.failed &&
+        rec.status != DownloadStatus.canceled) {
+      unavailable.add(ep.id);
+    }
+  }
+  return (finished: finished, inProgress: inProgress, unavailable: unavailable);
+}
+
 class DetailDownloadActions {
   const DetailDownloadActions({
     required this.contextOf,
@@ -108,19 +174,19 @@ class DetailDownloadActions {
   int resumeIndex(List<Episode> eps) {
     final store = sl<ResumeStore>();
     int? highestMarked;
+    ResumeMark? highestMark;
     for (int j = 0; j < eps.length; j++) {
       final mark = store.get(itemOf().sourceId, ShowId(itemOf().url), EpisodeId(eps[j].id));
       if (mark != null) {
         highestMarked = j;
+        highestMark = mark;
       }
     }
     if (highestMarked == null) return 0;
-    final mark = store.get(
-      itemOf().sourceId,
-      ShowId(itemOf().url),
-      EpisodeId(eps[highestMarked].id),
-    )!;
-    if (!mark.finished) return highestMarked;
+    // The mark from the scan itself; re-reading it was one extra store
+    // get for a value already in hand (same synchronous pass, no await
+    // between, so it cannot have changed).
+    if (!highestMark!.finished) return highestMarked;
     if (highestMarked + 1 < eps.length) return highestMarked + 1;
     return highestMarked;
   }
@@ -131,20 +197,56 @@ class DetailDownloadActions {
   /// episode beyond it — so a title you've only progressed on AniList/MAL/Simkl
   /// still says "Continue". Single-season only, same limit as the grey-out.
   ({int index, bool hasResume}) resumeTarget(List<Episode> eps) {
-    if (eps.isEmpty) return (index: 0, hasResume: false);
+    final scan = resumeTargetWithMark(eps);
+    return (index: scan.index, hasResume: scan.hasResume);
+  }
+
+  /// [resumeTarget] plus whether any local mark exists, from ONE store
+  /// scan. The detail body needs both on every rebuild; computing them
+  /// separately walked the episode list up to three times per build
+  /// (any-mark probe + resume scan + the body's own any-mark probe),
+  /// each step a Hive get with a freshly built key. Behaviour is
+  /// identical: local marks win, tracker fallback only with no local
+  /// mark, and [hasAnyMark] is exactly "a local mark exists" (the
+  /// tracker fallback does not set it). When [hasAnyMark] is true,
+  /// [index] is the same value [resumeIndex] returns, so callers can
+  /// hand it to the episode rows instead of rescanning per row.
+  ({int index, bool hasResume, bool hasAnyMark}) resumeTargetWithMark(
+    List<Episode> eps,
+  ) {
+    if (eps.isEmpty) return (index: 0, hasResume: false, hasAnyMark: false);
     final store = sl<ResumeStore>();
-    final hasLocal = eps.any(
-      (e) => store.get(itemOf().sourceId, ShowId(itemOf().url), EpisodeId(e.id)) != null,
-    );
-    if (hasLocal) return (index: resumeIndex(eps), hasResume: true);
+    int? highestMarked;
+    ResumeMark? highestMark;
+    for (var j = 0; j < eps.length; j++) {
+      final mark = store.get(
+        itemOf().sourceId,
+        ShowId(itemOf().url),
+        EpisodeId(eps[j].id),
+      );
+      if (mark != null) {
+        highestMarked = j;
+        highestMark = mark;
+      }
+    }
+    if (highestMarked != null) {
+      final index = !highestMark!.finished
+          ? highestMarked
+          : (highestMarked + 1 < eps.length
+                ? highestMarked + 1
+                : highestMarked);
+      return (index: index, hasResume: true, hasAnyMark: true);
+    }
     final p = trackerProgress();
     if (p != null && p > 0 && seasonsOf(eps).length <= 1) {
       for (var j = 0; j < eps.length; j++) {
         final n = eps[j].number?.toInt();
-        if (n != null && n > p) return (index: j, hasResume: true);
+        if (n != null && n > p) {
+          return (index: j, hasResume: true, hasAnyMark: false);
+        }
       }
     }
-    return (index: 0, hasResume: false);
+    return (index: 0, hasResume: false, hasAnyMark: false);
   }
 
   /// Reading counterpart of [resumeTarget]: walks the chapters for the
@@ -258,6 +360,16 @@ class DetailDownloadActions {
       snack(contextOf().l10n.noEpisodesToDownload);
       return;
     }
+    final gateBlock = total > 1 ? batchGateForDetail(detail) : null;
+    if (gateBlock != null) {
+      snack(
+        gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
+            gateBlock == BatchDownloadGateBlock.identityUnloaded
+            ? contextOf().l10n.downloadBlockedAdult
+            : contextOf().l10n.downloadBlockedKids,
+      );
+      return;
+    }
     if (total == 1) {
       try {
         await pickSourceAndDownload(
@@ -280,6 +392,10 @@ class DetailDownloadActions {
       if ((detail.subCount ?? 0) > 0) 'sub',
       if ((detail.dubCount ?? 0) > 0) 'dub',
     ];
+    final sets = batchEpisodeSets(
+      itemOf(),
+      episodesBySeason.values.expand((eps) => eps),
+    );
     final ({String quality, String category, List<Episode> episodes})? res;
     try {
       res = await showModalBottomSheet<
@@ -309,6 +425,9 @@ class DetailDownloadActions {
               sourceId: itemOf().sourceId,
             ),
             resolveEpisodes: episodesByCategory,
+            finishedIds: sets.finished,
+            inProgressIds: sets.inProgress,
+            unavailableIds: sets.unavailable,
           ),
         );
     } catch (_) {
@@ -375,6 +494,16 @@ class DetailDownloadActions {
   /// Same thing for a batch — one queue write for the lot rather than one per
   /// chapter, which is what a "download all" on a long series needs.
   Future<void> downloadChapters(List<Episode> eps, MediaDetail detail) async {
+    final gateBlock = eps.length > 1 ? batchGateForDetail(detail) : null;
+    if (gateBlock != null) {
+      snack(
+        gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
+                gateBlock == BatchDownloadGateBlock.identityUnloaded
+            ? contextOf().l10n.downloadBlockedAdult
+            : contextOf().l10n.downloadBlockedKids,
+      );
+      return;
+    }
     final attempt = _attempt(detail, DetailFunnelOrigin.episode);
     try {
       final item = itemOf();
@@ -480,6 +609,19 @@ class DetailDownloadActions {
     DetailFunnelAttempt? funnelAttempt,
   }) {
     final attempt = funnelAttempt ?? _attempt(detail, origin);
+    if (episodes.length > 1) {
+      final gateBlock = batchGateForDetail(detail);
+      if (gateBlock != null) {
+        snack(
+          gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
+                  gateBlock == BatchDownloadGateBlock.identityUnloaded
+              ? contextOf().l10n.downloadBlockedAdult
+              : contextOf().l10n.downloadBlockedKids,
+        );
+        attempt.settle(DetailFunnelOutcome.cancelled);
+        return;
+      }
+    }
     final item = itemOf();
     try {
       attempt.track(

@@ -4023,5 +4023,31 @@
 	"profileActionUploadAvatar": "رفع صورة رمزية للملف الشخصي",
 	"profileActionUploadCover": "رفع غلاف ملف شخصي",
 	"profileLock": "قفل الملف الشخصي",
-	"profileLockSubtitle": "طلب رمز PIN قبل فتح هذا الملف الشخصي"
+	"profileLockSubtitle": "طلب رمز PIN قبل فتح هذا الملف الشخصي",
+	"downloadStorageBudget": "ميزانية التخزين",
+	"downloadBudgetNoLimit": "بلا حد",
+	"downloadSkipsWatched": "يتم تخطي الحلقات المشاهدة والمنزلة",
+	"downloadBudgetTrimmed": "تم استبعاد {count} بسبب الميزانية",
+	"@downloadBudgetTrimmed": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"downloadBlockedKids": "التنزيل الجماعي متوقف لملفات الأطفال لهذا العنوان",
+	"downloadBlockedAdult": "فعّل عناوين البالغين في الإعدادات لتنزيل هذا العنوان جماعيًا",
+	"downloadNextVolume": "المجلد {volume} · {count} فصل",
+	"@downloadNextVolume": {
+		"placeholders": {
+			"volume": {
+				"type": "int"
+			},
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"pluginKindDownload": "تنزيل",
+	"pluginCapDownloadPolicyProvide": "توفير سياسة التنزيل"
 }

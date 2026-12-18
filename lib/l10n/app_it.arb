@@ -3804,5 +3804,31 @@
 	"profileActionUploadAvatar": "caricare un avatar del profilo",
 	"profileActionUploadCover": "caricare una copertina del profilo",
 	"profileLock": "Blocco profilo",
-	"profileLockSubtitle": "Chiedi un PIN prima di aprire questo profilo"
+	"profileLockSubtitle": "Chiedi un PIN prima di aprire questo profilo",
+	"downloadStorageBudget": "Budget di archiviazione",
+	"downloadBudgetNoLimit": "Nessun limite",
+	"downloadSkipsWatched": "Gli episodi visti e scaricati vengono saltati",
+	"downloadBudgetTrimmed": "{count} esclusi dal budget",
+	"@downloadBudgetTrimmed": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"downloadBlockedKids": "I download in blocco sono disattivati per i profili bambini su questo titolo",
+	"downloadBlockedAdult": "Attiva i titoli per adulti nelle Impostazioni per scaricare questo titolo in blocco",
+	"downloadNextVolume": "Volume {volume} · {count} capitoli",
+	"@downloadNextVolume": {
+		"placeholders": {
+			"volume": {
+				"type": "int"
+			},
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"pluginKindDownload": "Download",
+	"pluginCapDownloadPolicyProvide": "Fornire la policy di download"
 }
