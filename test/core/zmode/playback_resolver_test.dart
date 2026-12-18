@@ -86,9 +86,15 @@ class _SweepSrc implements SourceRepository {
     return const [];
   }
 
+  /// When set, explicit stream resolves wait on this gate — for the
+  /// Play-consumption window tests.
+  Completer<List<VideoSource>>? sourcesGate;
+
   @override
   Future<List<VideoSource>> sources(EpisodeUrl episodeUrl, {SourceId? sourceId, bool fast = false}) async {
     log.add('sources:$episodeUrl:$sourceId');
+    final gate = sourcesGate;
+    if (gate != null) return gate.future;
     if (emptySources.contains(sourceId)) return const [];
     if (sourceId == 'src-a') return const [VideoSource(url: WebUrl('https://a/stream'))];
     if (sourceId == 'src-b') return const [VideoSource(url: WebUrl('https://b/stream'))];
@@ -110,7 +116,12 @@ class _SweepSrc implements SourceRepository {
   /// Speculative warm calls and cancels, for prefetchMatched tests.
   final speculativeLog = <String>[];
   final cancelledSpeculative = <String>[];
+  final revivedSpeculative = <String>[];
   Completer<List<VideoSource>>? speculativeGate;
+
+  /// Models the repository tombstone: a gated speculative resolve
+  /// cancelled underneath lands empty unless revived/promoted first.
+  bool speculativeCancelled = false;
 
   @override
   Future<List<VideoSource>> sourcesSpeculative(
@@ -119,13 +130,30 @@ class _SweepSrc implements SourceRepository {
   }) {
     speculativeLog.add('speculative:$episodeUrl:$sourceId');
     final gate = speculativeGate;
-    if (gate != null) return gate.future;
+    if (gate != null) {
+      return gate.future.then(
+        (streams) => speculativeCancelled ? const <VideoSource>[] : streams,
+      );
+    }
     return sources(episodeUrl, sourceId: sourceId, fast: true);
   }
 
   @override
   void cancelPrefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
     cancelledSpeculative.add('cancel:$episodeUrl:$sourceId');
+    speculativeCancelled = true;
+  }
+
+  @override
+  void revivePrefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
+    revivedSpeculative.add('revive:$episodeUrl:$sourceId');
+    speculativeCancelled = false;
+  }
+
+  @override
+  void promotePrefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
+    revivedSpeculative.add('promote:$episodeUrl:$sourceId');
+    speculativeCancelled = false;
   }
 }
 
@@ -439,8 +467,11 @@ void main() {
       ]);
       expect(await first, isNotEmpty);
       expect(await second, isNotEmpty);
-      // One speculative resolve for both schedules.
+      // One speculative resolve for both schedules, and the revive
+      // reached the repository layer whose tombstone would
+      // otherwise have landed the warm empty (stream-resolve window).
       expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+      expect(src.revivedSpeculative, ['revive:https://a/2:src-a']);
       expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
     });
     // Re-review probe: the warm is gated in flight while an explicit
@@ -577,6 +608,97 @@ void main() {
       expect(src.log, contains('search:src-a'));
       expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
       r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+    });
+
+    // MEDIUM probe: warm landed, Play sources(fast) is consuming the
+    // winner while its stream resolve is still gated, and the Detail
+    // cancel lands synchronously in that window. Promotion is
+    // synchronous now, so the cancel drops neither the winner nor
+    // its resolved entry.
+    test('cancel during sources() consumption keeps the winner', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src);
+      await r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      src.sourcesGate = Completer<List<VideoSource>>();
+      final play = r.sources(EpisodeUrl(_ep2), fast: true);
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      src.sourcesGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await play, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      expect(src.cancelledSpeculative, isEmpty);
+    });
+
+    // Same window on the progressive hit path.
+    test(
+      'cancel during resolveProgressive consumption keeps the winner',
+      () async {
+        final src = sweepSrc(aHasEp2: true);
+        final r = resolverFor(src);
+        await r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+        src.sourcesGate = Completer<List<VideoSource>>();
+        final first = r.resolveProgressive(EpisodeUrl(_ep2)).first;
+        await pumpEventQueue();
+        r.cancelPrefetchedMatched(
+          EpisodeUrl(_ep2),
+          sourceId: SourceId('src-a'),
+        );
+        src.sourcesGate!.complete(const [
+          VideoSource(url: WebUrl('https://a/stream')),
+        ]);
+        expect((await first).streams, isNotEmpty);
+        expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+        expect(src.cancelledSpeculative, isEmpty);
+      },
+    );
+
+    // Consumption that lands nothing hands provenance back: the
+    // cancel inside the window is a no-op, the NEXT cancel drops
+    // the unused guess.
+    test('empty sources() consumption restores provenance', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src);
+      await r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      src.sourcesGate = Completer<List<VideoSource>>();
+      final play = r.sources(EpisodeUrl(_ep2), fast: true);
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      src.sourcesGate!.complete(const []);
+      expect(await play, isEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      expect(src.cancelledSpeculative, isEmpty);
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+      expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+    });
+
+    // LOW2 probe: invalidateShow while the warm is still in flight
+    // tombstones it — the old source's winner must not return when
+    // the guess lands. Re-scheduling afterwards retries fresh.
+    test('invalidateShow tombstones an in-flight warm', () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+      r.invalidateShow(_show);
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await warm, isEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+      // A fresh schedule after the invalidation warms for real.
+      src.speculativeGate = null;
+      src.speculativeCancelled = false;
+      final streams = await r.prefetchMatched(
+        EpisodeUrl(_ep2),
+        SourceId('src-a'),
+      );
+      expect(streams, isNotEmpty);
       expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
     });
   });

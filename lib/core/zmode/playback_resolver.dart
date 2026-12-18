@@ -543,6 +543,15 @@ class PlaybackResolver {
       } else {
         warm!.promoted = true;
         warm.cancelled = false;
+        // Promote the repository layer in the same synchronous step:
+        // a cancel that already tombstoned the stream resolve must
+        // not make the joined warm land empty under Play.
+        if (warm.episodeUrl != null) {
+          _sources.promotePrefetch(
+            warm.episodeUrl!,
+            sourceId: warm.sourceId,
+          );
+        }
         List<VideoSource> warmed;
         try {
           warmed = await Future.any<List<VideoSource>>([
@@ -587,19 +596,34 @@ class PlaybackResolver {
     // is what Play passes on that path today (prefetch/TTL/first-link).
     final hit = _winners[flightKey];
     if (hit != null) {
+      // Play is consuming this winner NOW: promote it out of
+      // guesshood synchronously, BEFORE the await below. Removing
+      // the provenance only after the streams land left a window in
+      // which a Detail cancel dropped the winner (and its resolved
+      // entry) from underneath the Play that was using it.
+      final wasSpeculative = _speculativeWinners.remove(flightKey);
       // A cached winner is resolved on the foreground Play path. Race the
       // provider call with the sweep abort so leaving the player does not
       // wait for a slow native/network lookup to return.
-      final streams = await Future.any<List<VideoSource>>([
-        _sources.sources(hit.episodeUrl, sourceId: hit.sourceId, fast: true),
-        abortFuture.then<List<VideoSource>>(
-          (_) => throw const PlaybackAborted(),
-        ),
-      ]);
-      if (gen != _sweepGen) throw const PlaybackAborted();
+      final List<VideoSource> streams;
+      try {
+        streams = await Future.any<List<VideoSource>>([
+          _sources.sources(hit.episodeUrl, sourceId: hit.sourceId, fast: true),
+          abortFuture.then<List<VideoSource>>(
+            (_) => throw const PlaybackAborted(),
+          ),
+        ]);
+      } catch (_) {
+        // Nothing was consumed: hand the provenance back so a later
+        // cancel can still drop the unused guess.
+        if (wasSpeculative) _restoreSpeculativeWinner(flightKey, hit);
+        rethrow;
+      }
+      if (gen != _sweepGen) {
+        if (wasSpeculative) _restoreSpeculativeWinner(flightKey, hit);
+        throw const PlaybackAborted();
+      }
       if (streams.isNotEmpty) {
-        // Play consumed the winner: explicit now, cancel-proof.
-        _speculativeWinners.remove(flightKey);
         yield ProgressiveResolve(
           match: hit.match,
           episodeUrl: hit.episodeUrl,
@@ -1197,6 +1221,14 @@ class PlaybackResolver {
       } else {
         warm!.promoted = true;
         warm.cancelled = false;
+        // Same cross-layer promotion as resolveProgressive: lift a
+        // tombstone a cancel already placed on the stream resolve.
+        if (warm.episodeUrl != null) {
+          _sources.promotePrefetch(
+            warm.episodeUrl!,
+            sourceId: warm.sourceId,
+          );
+        }
         List<VideoSource> warmed;
         try {
           warmed = await warm.future!;
@@ -1221,13 +1253,26 @@ class PlaybackResolver {
     _dropSpeculativeWinnerForIncognito(key, zmEpisodeUrl, category);
     final hit = _winners[key];
     if (hit != null) {
-      final streams = await _sources.sources(
-        hit.episodeUrl,
-        sourceId: hit.sourceId,
-        fast: fast,
-      );
-      if (streams.isNotEmpty) _speculativeWinners.remove(key);
-      return streams;
+      // Promote synchronously, before the await: Play is consuming
+      // this winner, so a Detail cancel landing while the streams
+      // resolve must not drop the winner or its resolved entry.
+      // Provenance returns if nothing usable lands, so a later
+      // cancel can still drop the unused guess.
+      final wasSpeculative = _speculativeWinners.remove(key);
+      try {
+        final streams = await _sources.sources(
+          hit.episodeUrl,
+          sourceId: hit.sourceId,
+          fast: fast,
+        );
+        if (streams.isEmpty && wasSpeculative) {
+          _restoreSpeculativeWinner(key, hit);
+        }
+        return streams;
+      } catch (_) {
+        if (wasSpeculative) _restoreSpeculativeWinner(key, hit);
+        rethrow;
+      }
     }
     return (await resolveForPlayback(
       zmEpisodeUrl,
@@ -1301,6 +1346,22 @@ class PlaybackResolver {
     }
   }
 
+  /// Hand speculative provenance back to [hit] after a Play
+  /// consumption that landed nothing usable. Only while the cached
+  /// winner is still that same guess: a winner another sweep wrote
+  /// meanwhile is explicit and must never be re-marked.
+  void _restoreSpeculativeWinner(
+    String key,
+    ({EpisodeUrl episodeUrl, SourceId sourceId, SourceMatch match}) hit,
+  ) {
+    final current = _winners[key];
+    if (current != null &&
+        current.episodeUrl == hit.episodeUrl &&
+        current.sourceId == hit.sourceId) {
+      _speculativeWinners.add(key);
+    }
+  }
+
   /// Drop every cached winner for [c] — the whole show, not one episode.
   ///
   /// Changing a title's source has to come through here. [_winners] is keyed
@@ -1320,6 +1381,26 @@ class PlaybackResolver {
     // An in-flight resolve was started for the OLD source; letting it settle
     // would write that source straight back into _winners.
     final flights = _inFlight.keys.where((k) => k.startsWith(prefix)).toList();
+    // A speculative warm still in flight for this show was resolving
+    // the OLD source: tombstone it, or its late landing writes that
+    // source straight back into _winners after the switch. Forced
+    // even when Play promoted the warm — the join then lands empty
+    // and falls through to a sweep on the new source. A settled warm
+    // is dropped from the map outright; an in-flight one stays so
+    // re-scheduling the same guess revives it instead of duplicating
+    // the resolve.
+    final warms = _speculativeWarms.entries
+        .where((e) => e.key.startsWith(prefix))
+        .toList();
+    for (final entry in warms) {
+      final warm = entry.value;
+      warm.cancelled = true;
+      warm.promoted = false;
+      if (warm.episodeUrl != null) {
+        _sources.cancelPrefetch(warm.episodeUrl!, sourceId: warm.sourceId);
+      }
+      if (warm.future == null) _speculativeWarms.remove(entry.key);
+    }
     for (final k in winners) {
       _winners.remove(k);
       _speculativeWinners.remove(k);
@@ -1336,10 +1417,12 @@ class PlaybackResolver {
     if (winners.isNotEmpty ||
         misses.isNotEmpty ||
         flights.isNotEmpty ||
+        warms.isNotEmpty ||
         clearedBudget) {
       ErrorReporting.debug(
         '[playback] invalidateShow · $prefix '
-        '(${winners.length} winner(s), ${misses.length} miss(es)'
+        '(${winners.length} winner(s), ${misses.length} miss(es), '
+        '${warms.length} warm(s) tombstoned'
         '${clearedBudget ? ', over-budget cleared' : ''})',
       );
     }
@@ -1597,7 +1680,17 @@ class PlaybackResolver {
       if (existing.sourceId == sourceId) {
         // Same guess re-scheduled (cancel/re-enter): revive the
         // running warm instead of starting a duplicate resolve.
+        // The repository layer revives in the same step: in the
+        // stream-resolve window the cancel tombstoned its state
+        // too, and reviving only this flag landed the warm empty
+        // with no winner written.
         existing.cancelled = false;
+        if (existing.episodeUrl != null) {
+          _sources.revivePrefetch(
+            existing.episodeUrl!,
+            sourceId: existing.sourceId,
+          );
+        }
         return existing.future!;
       }
       _cancelWarm(key, existing);
@@ -1606,18 +1699,35 @@ class PlaybackResolver {
     _speculativeWarms[key] = warm;
     final future = _prefetchMatched(key, zmEpisodeUrl, warm, category);
     warm.future = future;
-    void settle() {
+    void settle(List<VideoSource>? streams) {
       if (identical(warm.future, future)) warm.future = null;
-      // A cancelled warm leaves no residue once it lands; a landed
-      // guess stays only so its cancel can drop what it created.
-      if (warm.cancelled &&
-          !warm.promoted &&
-          identical(_speculativeWarms[key], warm)) {
+      if (!identical(_speculativeWarms[key], warm)) return;
+      // Residue rules. A cancelled warm leaves nothing once it
+      // lands. A promoted warm is Play's now: its cancel is a no-op
+      // either way, so keeping it only leaks one entry per episode.
+      // A warm that failed or found nothing before it ever reached
+      // the stream resolve cached nothing and wrote no winner, so
+      // nothing needs its cancel. A landed guess that DID write
+      // (winner or resolved entry) stays, only so its cancel can
+      // drop exactly what it created.
+      final nothingCached =
+          (streams == null || streams.isEmpty) &&
+          warm.episodeUrl == null &&
+          !warm.wroteWinner &&
+          !_speculativeWinners.contains(key);
+      if ((warm.cancelled && !warm.promoted) ||
+          warm.promoted ||
+          nothingCached) {
         _speculativeWarms.remove(key);
       }
     }
 
-    unawaited(future.then<void>((_) => settle(), onError: (_) => settle()));
+    unawaited(
+      future.then<void>(
+        (streams) => settle(streams),
+        onError: (_) => settle(null),
+      ),
+    );
     return future;
   }
 
@@ -1755,6 +1865,16 @@ class PlaybackResolver {
       // during the warm — or another warm's guess — survives.
       _winners.remove(key);
       _sources.cancelPrefetch(winner.episodeUrl, sourceId: winner.sourceId);
+    } else if (warm.wroteWinner &&
+        winner != null &&
+        winner.sourceId == warm.sourceId &&
+        winner.episodeUrl == warm.episodeUrl &&
+        !_speculativeWinners.contains(key)) {
+      // This warm's own guess, already promoted by a Play
+      // consumption still in flight (provenance removed
+      // synchronously, streams not yet landed): the winner AND its
+      // resolved entry are the viewer's now. Dropping the entry
+      // here would pull the streams from under that Play.
     } else if (warm.episodeUrl != null) {
       // Explicit winner (kept) or no winner yet: drop only the
       // speculative stream entry / tombstone the in-flight resolve.

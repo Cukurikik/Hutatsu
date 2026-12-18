@@ -1739,6 +1739,11 @@ class SourceRepository implements CatalogueRepository {
   /// spinner. Silent on failure: this is a guess about what you'll read next,
   /// and a wrong guess must never surface as an error.
   Future<void> warmPages(ChapterUrl chapterUrl, {SourceId? sourceId}) async {
+    // Speculative work never runs in incognito: the request itself is
+    // the trace, even though a guessed list is not cached there. The
+    // Detail gate already blocks this; the reader's next-chapter warm
+    // reaches here without one, so the block lives at the funnel.
+    if (IncognitoMode.on) return;
     final key = '${sourceId ?? _active.state}|$chapterUrl';
     if (_pageListCache.get(key) != null) return;
     try {
@@ -1882,6 +1887,16 @@ class SourceRepository implements CatalogueRepository {
         .getVideoSources(episodeUrl, fast: true)
         .catchError((_) => <VideoSource>[]);
     _prefetch.put(key, future);
+    // A guess that came back empty must not squat in the one-shot
+    // entry for the whole TTL: re-scheduling the same warm after it
+    // settles retries the resolve instead of replaying the failure.
+    unawaited(
+      future.then((streams) {
+        if (streams.isEmpty && identical(_prefetch.get(key), future)) {
+          _prefetch.remove(key);
+        }
+      }),
+    );
     return future.then((_) {});
   }
 
@@ -1921,6 +1936,32 @@ class SourceRepository implements CatalogueRepository {
       }
     }
     if (_speculativeResolved.remove(key)) _resolved.remove(key);
+  }
+
+  /// Revive a speculative resolve a cancel tombstoned, without
+  /// starting a second one: the same guess was scheduled again while
+  /// the first resolve is still in the air (Detail leave/re-enter in
+  /// the stream-resolve window). Only the tombstone lifts; the entry
+  /// stays speculative, so a later cancel still drops what it caches.
+  /// A guess Play already promoted is untouched.
+  void revivePrefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
+    final pending = _speculativeFast[_prefetchKey(WebUrl(episodeUrl), sourceId)];
+    if (pending != null && !pending.promoted) pending.cancelled = false;
+  }
+
+  /// Promote a speculative resolve to explicit, synchronously: Play
+  /// joined the guess, so whatever it caches is the viewer's own and
+  /// a prefetch cancel landing afterwards must not tombstone or drop
+  /// it. Also lifts a tombstone a cancel already placed, for the
+  /// cancel-then-Play order.
+  void promotePrefetch(EpisodeUrl episodeUrl, {SourceId? sourceId}) {
+    final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
+    final pending = _speculativeFast[key];
+    if (pending != null) {
+      pending.promoted = true;
+      pending.cancelled = false;
+    }
+    _speculativeResolved.remove(key);
   }
 
   /// Drop a page list [warmPages] fetched on a guess, for the same

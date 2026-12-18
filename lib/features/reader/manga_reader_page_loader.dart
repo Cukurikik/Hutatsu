@@ -6,6 +6,8 @@ import '../../core/reading/reader_page_queue.dart';
 import '../../core/di/injector.dart';
 import '../../core/error/exceptions.dart';
 import '../../core/models/episode.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/chapter_nav.dart';
 import '../../core/reading/manga_translation/manga_page_translation_models.dart';
 import '../../core/models/page_content.dart';
@@ -566,6 +568,20 @@ class MangaReaderPageLoader {
   /// was opened and abandoned.
   void warmNextChapter(int index, int pageCount) {
     if (_warmedNext || pageCount < 3) return;
+    // Speculative fetch, same fail-closed gate as Detail prefetch
+    // for what this layer can prove: incognito never warms (the
+    // request itself is the trace), and a Kids profile — or an
+    // identity that has not loaded, which reads as Kids — warms
+    // nothing without a proven-safe classification, which the
+    // reader does not carry. Not marking _warmedNext, so flipping
+    // incognito off later in the chapter can still warm.
+    if (IncognitoMode.on) return;
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final store = sl<ViewerProfileStore>();
+      if (!store.isLoadedForCurrentUser || store.activeProfile.isKids) {
+        return;
+      }
+    }
     // Late on purpose. Sources rate-limit, and this request queues behind the
     // SAME limiter the current chapter's page images are waiting on — warming
     // early bought a faster chapter change at the cost of slower pages in the
