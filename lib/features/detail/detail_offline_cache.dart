@@ -103,16 +103,43 @@ const Set<String> _adultGenres = {
   'maturecontent',
   'xxx',
   'xrated',
+  '18+only',
+  'only18+',
+  '18only',
+  'only18',
 };
 
-bool _isAdultGenre(String genre) => _adultGenres.contains(
-  genre
-      .trim()
+/// Genre/tag classification survives the spellings sources actually use:
+/// punctuation (`R.18`, `Hentai!`, `Adult (18+)`), emoji (🔞), fullwidth
+/// (`18＋`, `ＮＳＦＷ`) and compounds (`18+ Only`, `NSFW! adult`). Tokens
+/// are checked individually and joined; longer markers also match inside
+/// a compound token (`nsfwadult`). Short markers (`18+`, `r18`, `xxx`)
+/// only match as a token or the whole joined string, so an innocent
+/// compound containing them by accident does not classify.
+bool _isAdultGenre(String genre) {
+  final buf = StringBuffer();
+  for (final rune in genre.replaceAll('🔞', ' 18+ ').runes) {
+    // Fullwidth ASCII (！-～) and ideographic space fold to ASCII.
+    if (rune >= 0xFF01 && rune <= 0xFF5E) {
+      buf.writeCharCode(rune - 0xFEE0);
+    } else if (rune == 0x3000) {
+      buf.write(' ');
+    } else {
+      buf.writeCharCode(rune);
+    }
+  }
+  final tokens = buf
+      .toString()
       .toLowerCase()
-      .replaceAll(' ', '')
-      .replaceAll('-', '')
-      .replaceAll('_', ''),
-);
+      .split(RegExp(r'[^a-z0-9+]+'))
+      .where((t) => t.isNotEmpty)
+      .toList();
+  if (tokens.isEmpty) return false;
+  final joined = tokens.join();
+  if (_adultGenres.contains(joined)) return true;
+  if (tokens.any(_adultGenres.contains)) return true;
+  return _adultGenres.any((m) => m.length >= 4 && joined.contains(m));
+}
 
 /// Adult classification for cache purposes. The tapped row's flag and the
 /// source's own NSFW flag count too: a source that drops `isAdult` on the
@@ -134,12 +161,35 @@ bool detailOfflineIsAdult(
 /// Ecosystems without a central id→flag lookup (CloudStream, Mihon, …)
 /// rely on the row seed, `isAdult` and the genre check instead. A lookup
 /// that throws classifies adult: unknown is not clean.
+/// Source ids compare trimmed and lower-cased everywhere the cache
+/// looks one up (key, envelope, NSFW flag): ` SRC `, `Src` and `src`
+/// are the same source, and a case/whitespace variant must not slip
+/// past the NSFW lookup or miss its own snapshot.
+String normalizeDetailOfflineSourceId(String sourceId) =>
+    sourceId.trim().toLowerCase();
+
+/// Bounds for persisted view progress. A tampered envelope (or a buggy
+/// caller) cannot park an absurd season/progress in the snapshot: both
+/// clamp on write and on decode instead of being served back verbatim.
+const int detailOfflineMaxSeason = 1000;
+const int detailOfflineMaxProgress = 100000;
+
+int clampDetailOfflineSeason(int season) =>
+    season < 1 ? 1 : (season > detailOfflineMaxSeason ? detailOfflineMaxSeason : season);
+
+int clampDetailOfflineProgress(int progress) => progress < 0
+    ? 0
+    : (progress > detailOfflineMaxProgress
+          ? detailOfflineMaxProgress
+          : progress);
+
 bool currentDetailOfflineSourceIsAdult(String sourceId) {
-  if (sourceId.isEmpty) return false;
+  final normalized = normalizeDetailOfflineSourceId(sourceId);
+  if (normalized.isEmpty) return false;
   try {
     if (!sl.isRegistered<ProviderRegistry>()) return false;
-    return sl<ProviderRegistry>().nsfwSourceIds().contains(
-      SourceId(sourceId),
+    return sl<ProviderRegistry>().nsfwSourceIds().any(
+      (id) => normalizeDetailOfflineSourceId(id) == normalized,
     );
   } catch (_) {
     return true;
@@ -246,6 +296,24 @@ class DetailOfflineCache {
 
   DetailOfflineGate get gate => _gate();
 
+  bool _isAdultSource(String sourceId) =>
+      _sourceIsAdult(normalizeDetailOfflineSourceId(sourceId));
+
+  /// Adult classification with this cache's source lookup folded in, so
+  /// callers painting content (the cubit's partial paint) classify with
+  /// exactly the wall the cache itself applies.
+  bool classifyAdult(
+    MediaDetail detail, {
+    bool seedAdult = false,
+    String? sourceId,
+  }) => detailOfflineIsAdult(
+    detail,
+    seedAdult: seedAdult,
+    sourceAdult:
+        _isAdultSource(detail.sourceId) ||
+        (sourceId != null && _isAdultSource(sourceId)),
+  );
+
   /// The cache clock, so callers stamp fetched content on the same clock
   /// the cache validates stamps against.
   DateTime clockNow() => _now();
@@ -271,8 +339,16 @@ class DetailOfflineCache {
   /// claim restores the newer encoded payload instead of leaving its
   /// own stale bytes on disk. Bounded; evicting the oldest claims only
   /// reopens the race for keys idle long enough to fall out.
-  static final Map<String, ({int stampMs, String encoded})> _latestClaim =
-      {};
+  ///
+  /// Equal stamps tie-break on a claim sequence number assigned when
+  /// the persist was INITIATED (the write/updateProgress call, before
+  /// any queueing): the last-initiated payload wins, even when the
+  /// earlier one lands last. Without it, two instances persisting the
+  /// same fetch stamp raced on landing order and the stale payload
+  /// could win by finishing second.
+  static final Map<String, ({int stampMs, int seq, String encoded})>
+  _latestClaim = {};
+  static int _claimSeq = 0;
 
   /// Claims are scoped to the underlying box: Hive-backed instances
   /// share one scope, an injected store is its own scope.
@@ -280,31 +356,44 @@ class DetailOfflineCache {
       ? 'hive|$key'
       : '${identityHashCode(_store)}|$key';
 
-  void _claim(String key, int stampMs, String encoded) {
+  void _claim(String key, int stampMs, int seq, String encoded) {
     final claimKey = _claimKey(key);
     _latestClaim.remove(claimKey);
-    _latestClaim[claimKey] = (stampMs: stampMs, encoded: encoded);
+    _latestClaim[claimKey] = (stampMs: stampMs, seq: seq, encoded: encoded);
     while (_latestClaim.length > 1000) {
       _latestClaim.remove(_latestClaim.keys.first);
     }
   }
 
+  /// Whether [claim] supersedes a payload stamped [stampMs] initiated
+  /// at sequence [seq]: newer stamp, or same stamp initiated later.
+  static bool _supersedes(
+    ({int stampMs, int seq, String encoded}) claim,
+    int stampMs,
+    int seq,
+  ) => claim.stampMs > stampMs || (claim.stampMs == stampMs && claim.seq > seq);
+
   /// After writing a payload stamped [stampMs] under [key], restore a
   /// newer claimed payload if one was claimed while our write was in
   /// flight (it may have landed and been overwritten by us). Returns
   /// whether we were superseded.
-  Future<bool> _restoreIfSuperseded(String key, int stampMs) async {
+  Future<bool> _restoreIfSuperseded(String key, int stampMs, int seq) async {
     var superseded = false;
     while (true) {
       final latest = _latestClaim[_claimKey(key)];
-      if (latest == null || latest.stampMs <= stampMs) return superseded;
-      superseded = true;
-      final existing = await _store.read(key);
-      if (existing != null && _savedAtMsOf(existing) >= latest.stampMs) {
+      if (latest == null || !_supersedes(latest, stampMs, seq)) {
         return superseded;
       }
+      superseded = true;
+      final existing = await _store.read(key);
+      // Already restored (or the newer payload landed itself): the
+      // exact bytes decide, because an equal-stamp payload of our own
+      // carries the same savedAtMs as the one that supersedes us.
+      if (existing == latest.encoded) return superseded;
       await _store.write(key, latest.encoded);
-      if (_latestClaim[_claimKey(key)]?.stampMs == latest.stampMs) {
+      final nowClaim = _latestClaim[_claimKey(key)];
+      if (nowClaim == null ||
+          (nowClaim.stampMs == latest.stampMs && nowClaim.seq == latest.seq)) {
         return superseded;
       }
     }
@@ -321,7 +410,8 @@ class DetailOfflineCache {
     String url,
     String category,
   ) =>
-      'v2|${Uri.encodeComponent(identity)}|${Uri.encodeComponent(sourceId)}'
+      'v2|${Uri.encodeComponent(identity)}'
+      '|${Uri.encodeComponent(normalizeDetailOfflineSourceId(sourceId))}'
       '|${Uri.encodeComponent(category)}|${_urlHash(url)}';
 
   /// v1 entries keyed (and enveloped) the raw URL. Delete them on sight,
@@ -386,6 +476,9 @@ class DetailOfflineCache {
     DateTime? savedAt,
     String? expectedIdentity,
   }) {
+    // Initiation sequence for the equal-stamp tie-break, taken before
+    // queueing so call order — not landing order — decides.
+    final seq = ++_claimSeq;
     return _serialized(() async {
       try {
         final g0 = gate;
@@ -397,8 +490,8 @@ class DetailOfflineCache {
         // explicit sourceAdult:false cannot downgrade a flagged source.
         final srcAdult =
             (sourceAdult ?? false) ||
-            _sourceIsAdult(srcId) ||
-            _sourceIsAdult(detail.sourceId);
+            _isAdultSource(srcId) ||
+            _isAdultSource(detail.sourceId);
         final adult = detailOfflineIsAdult(
           detail,
           seedAdult: seedAdult,
@@ -423,7 +516,9 @@ class DetailOfflineCache {
           adult: adult,
           seedAdult: seedAdult,
           sourceAdult: srcAdult,
-          progress: progress == null ? null : (progress < 0 ? 0 : progress),
+          progress: progress == null
+              ? null
+              : clampDetailOfflineProgress(progress),
           savedAt: stamp,
           keySourceId: srcId,
           keyUrl: keyUrl ?? detail.url,
@@ -436,14 +531,16 @@ class DetailOfflineCache {
         // enrichment landing after a refresh), even when the newer
         // payload has claimed but not yet landed.
         final claimed = _latestClaim[_claimKey(key)];
-        if (claimed != null && claimed.stampMs > stampMs) return false;
-        _claim(key, stampMs, encoded);
+        if (claimed != null && _supersedes(claimed, stampMs, seq)) {
+          return false;
+        }
+        _claim(key, stampMs, seq, encoded);
         final existing = await _store.read(key);
         if (existing != null && _savedAtMsOf(existing) > stampMs) {
           return false;
         }
         await _store.write(key, encoded);
-        if (await _restoreIfSuperseded(key, stampMs)) return false;
+        if (await _restoreIfSuperseded(key, stampMs, seq)) return false;
         final kept = await _evict(keepKey: key);
         if (!kept) return false;
         // Re-gate after the awaits: a profile/Kids/incognito/NSFW flip
@@ -472,6 +569,7 @@ class DetailOfflineCache {
     int? progress,
     bool clearProgress = false,
   }) async {
+    final seq = ++_claimSeq;
     try {
       // Identity of origin, captured before the read: the update may sit
       // in the persist queue while the profile/Kids/incognito/NSFW gate
@@ -501,7 +599,9 @@ class DetailOfflineCache {
         // field moved.
         final snapStampMs = snap.savedAt.millisecondsSinceEpoch;
         final claimed = _latestClaim[_claimKey(key)];
-        if (claimed != null && claimed.stampMs > snapStampMs) return;
+        if (claimed != null && _supersedes(claimed, snapStampMs, seq)) {
+          return;
+        }
         final existing = await _store.read(key);
         if (existing != null && _savedAtMsOf(existing) > snapStampMs) {
           return;
@@ -520,7 +620,7 @@ class DetailOfflineCache {
               ? null
               : progress == null
               ? snap.progress
-              : (progress < 0 ? 0 : progress),
+              : clampDetailOfflineProgress(progress),
           savedAt: snap.savedAt,
           keySourceId: sourceId,
           keyUrl: url,
@@ -528,9 +628,9 @@ class DetailOfflineCache {
         if (utf8.encode(encoded).length > maxEntryBytes) return;
         // Same stamp, newer progress: refresh the claim so a superseded
         // older write restores this version, not the pre-progress one.
-        _claim(key, snapStampMs, encoded);
+        _claim(key, snapStampMs, seq, encoded);
         await _store.write(key, encoded);
-        if (await _restoreIfSuperseded(key, snapStampMs)) return;
+        if (await _restoreIfSuperseded(key, snapStampMs, seq)) return;
         final g2 = gate;
         if (g2.identity != originIdentity || !g2.allows(adult: snap.adult)) {
           await _store.delete(key);
@@ -622,11 +722,11 @@ class DetailOfflineCache {
     map['episodes'] = [for (final e in detail.episodes) _episodeToJson(e)];
     return jsonEncode({
       'v': 2,
-      'keySourceId': keySourceId,
+      'keySourceId': normalizeDetailOfflineSourceId(keySourceId),
       'keyUrlHash': _urlHash(keyUrl),
       'savedAtMs': savedAt.millisecondsSinceEpoch,
       'category': category,
-      'selectedSeason': selectedSeason,
+      'selectedSeason': clampDetailOfflineSeason(selectedSeason),
       'adult': adult,
       // Redundant with `adult` on purpose: decode re-derives the
       // classification from all three, so flipping one flag in the file
@@ -682,14 +782,19 @@ class DetailOfflineCache {
         cat is! String ||
         cat != category ||
         season is! int ||
-        season < 1 ||
         adult is! bool ||
         seedAdult is! bool ||
         sourceAdult is! bool ||
-        (progress != null && (progress is! int || progress < 0)) ||
+        (progress != null && progress is! int) ||
         detailRaw is! Map<String, dynamic>) {
       return null;
     }
+    // Tampered season/progress clamp into range rather than being
+    // served verbatim (or nuking an otherwise sound snapshot).
+    final clampedSeason = clampDetailOfflineSeason(season);
+    final clampedProgress = progress == null
+        ? null
+        : clampDetailOfflineProgress(progress as int);
     final savedAt = DateTime.fromMillisecondsSinceEpoch(savedAtMs);
     final now = _now();
     // A stamp from the future or past the retention cap is not data we
@@ -726,7 +831,8 @@ class DetailOfflineCache {
     // is compared by hash — it is never stored.
     if (detail.title.isEmpty ||
         decoded['keyUrlHash'] != _urlHash(url) ||
-        decoded['keySourceId'] != sourceId) {
+        decoded['keySourceId'] !=
+            normalizeDetailOfflineSourceId(sourceId)) {
       return null;
     }
     // Re-derive the classification from content, the redundant envelope
@@ -743,16 +849,16 @@ class DetailOfflineCache {
           // for the source that actually served it.
           sourceAdult:
               sourceAdult ||
-              _sourceIsAdult(sourceId) ||
-              _sourceIsAdult(detail.sourceId),
+              _isAdultSource(sourceId) ||
+              _isAdultSource(detail.sourceId),
         );
     return DetailOfflineSnapshot(
       detail: detail,
       savedAt: savedAt,
       category: cat,
-      selectedSeason: season,
+      selectedSeason: clampedSeason,
       adult: effectiveAdult,
-      progress: progress as int?,
+      progress: clampedProgress,
       identity: identity,
     );
   }
@@ -778,7 +884,7 @@ class DetailOfflineCache {
 }
 
 final _credentialKey = RegExp(
-  r'(token|secret|password|passwd|credential|authorization|cookie|api[_-]?key|access[_-]?key|private[_-]?key|key[_-]?pair|hdntl|hdnea|hdnts|session|bearer|jwt|signature|signed[_-]?url)',
+  r'(token|secret|password|passwd|pwd|credential|authorization|cookie|(?:api|access|private|public|session|secret|sign|auth)[_-]?key|key[_-]?pair|google[_-]?access[_-]?id|hdntl|hdnea|hdnts|session|bearer|jwt|signature|signed[_-]?url)',
   caseSensitive: false,
 );
 
@@ -839,13 +945,22 @@ const Set<String> _signedParams = {
   'hdnea',
   'hdntl',
   'hdnts',
+  'authorization',
+  'pwd',
+  'passcode',
+  'passphrase',
+  'google_access_id',
+  'client_id',
 };
 
 bool _isSignedParam(String name) {
+  // Tabs/newlines/control characters inside a name (`tok\ten`,
+  // `%09token`) are stripped the way browsers strip them from URLs —
+  // they do not launder a credential parameter into an innocent one.
   // camelCase → snake_case before lower-casing: accessToken must land on
   // access_token, Key-Pair-Id on key_pair_id.
   var n = name
-      .trim()
+      .replaceAll(RegExp(r'[\s\u0000-\u001f\u007f]'), '')
       // Acronym boundary first: AWSAccessKeyId → AWS_Access_Key_Id.
       .replaceAllMapped(
         RegExp(r'([A-Z]+)([A-Z][a-z])'),
@@ -859,7 +974,9 @@ bool _isSignedParam(String name) {
       .replaceAll('-', '_')
       .replaceAll('.', '_');
   if (n.endsWith('[]')) n = n.substring(0, n.length - 2);
-  return _signedParams.contains(n) ||
+  // Bracketed spellings (`data[token]`) judge by the name inside.
+  n = n.replaceAll(RegExp(r'[\[\]]'), '');
+  if (_signedParams.contains(n) ||
       n.startsWith('x_amz_') ||
       n.startsWith('x_goog_') ||
       n.startsWith('x_oss_') ||
@@ -868,7 +985,86 @@ bool _isSignedParam(String name) {
       n.endsWith('_signature') ||
       n.endsWith('_credential') ||
       n.endsWith('_credentials') ||
-      n.endsWith('_key');
+      n.endsWith('_key') ||
+      n.endsWith('_access_id') ||
+      n.endsWith('_access_key_id')) {
+    return true;
+  }
+  // The same compounds without any separator: authkey, accesskey,
+  // privatekey, sessionkey, secretkey, signkey, accesstoken,
+  // clientsecret, userpassword, googleaccessid, … A credential word
+  // glued to anything still authenticates.
+  // Trailing digits do not launder either: `token2`, `auth1`.
+  final compact =
+      n.replaceAll('_', '').replaceAll(RegExp(r'\d+$'), '');
+  const compactExact = {
+    'authorization',
+    'pwd',
+    'auth',
+    'oauth',
+    'bearer',
+    'cookie',
+    'session',
+    'jwt',
+    'otp',
+    'hmac',
+    'csrf',
+    'googleaccessid',
+    'accessid',
+    'authid',
+    'tokenid',
+    'sessionid',
+    'keyid',
+    'clientid',
+    'key',
+    'pass',
+    'pin',
+  };
+  if (compactExact.contains(compact)) return true;
+  const compactSuffixes = [
+    'token',
+    'secret',
+    'password',
+    'passwd',
+    'pwd',
+    'passcode',
+    'passphrase',
+    'credential',
+    'credentials',
+    'signature',
+    'authorization',
+    'apikey',
+    'accesskey',
+    'privatekey',
+    'publickey',
+    'sessionkey',
+    'secretkey',
+    'signkey',
+    'authkey',
+    'accessid',
+    'authid',
+    'sessionid',
+    'tokenid',
+  ];
+  return compactSuffixes.any(compact.endsWith);
+}
+
+/// Percent-decode repeatedly (bounded): `%2574oken` is `token` wearing
+/// two layers, and one decode must not be the whole wall.
+String _decodeRepeated(String value, {bool query = false}) {
+  var v = value;
+  for (var i = 0; i < 3; i++) {
+    try {
+      final decoded = query
+          ? Uri.decodeQueryComponent(v)
+          : Uri.decodeComponent(v);
+      if (decoded == v) break;
+      v = decoded;
+    } catch (_) {
+      break;
+    }
+  }
+  return v;
 }
 
 /// Playable-stream extensions. A URL ending in one of these is never
@@ -907,21 +1103,38 @@ bool _isStreamPath(String path) {
 /// Whether a query VALUE smuggles a stream (`?file=video.mp4`,
 /// `?url=https://cdn.example/live.m3u8`, percent-encoded or not).
 bool _valueIsStream(String value) {
-  var v = value;
-  for (var i = 0; i < 2; i++) {
-    try {
-      final decoded = Uri.decodeComponent(v);
-      if (decoded == v) break;
-      v = decoded;
-    } catch (_) {
-      break;
-    }
-  }
-  final lower = v.toLowerCase();
+  final lower = _decodeRepeated(value).toLowerCase();
   if (lower.startsWith('magnet:')) return true;
+  if (_isPlayableDataUri(lower)) return true;
   return _streamExtensions.any(
     (ext) => RegExp('${RegExp.escape(ext)}' r'($|[/?#&])').hasMatch(lower),
   );
+}
+
+/// A query VALUE that itself carries a credential assignment
+/// (`?next=/home%3Ftoken%3D…`, double-encoded or not): the outer
+/// parameter looks innocent, the nested one authenticates.
+bool _valueHasCredential(String value) {
+  final decoded = _decodeRepeated(value);
+  for (final m in RegExp(r'([A-Za-z0-9_\-.%]+)=').allMatches(decoded)) {
+    if (_isSignedParam(_decodeRepeated(m.group(1)!, query: true))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// `data:video/…`, `data:audio/…` and the streaming-manifest data URIs
+/// are playable addresses, not metadata. `data:image/…` is not.
+bool _isPlayableDataUri(String lower) {
+  if (!lower.startsWith('data:')) return false;
+  final mime = lower.substring(5).split(RegExp(r'[;,]')).first.trim();
+  return mime.startsWith('video/') ||
+      mime.startsWith('audio/') ||
+      mime == 'application/x-mpegurl' ||
+      mime == 'application/vnd.apple.mpegurl' ||
+      mime == 'application/dash+xml' ||
+      mime.endsWith('mpegurl');
 }
 
 /// Recursive sanitizer: drops credential-shaped keys anywhere in the
@@ -943,14 +1156,42 @@ Object? _sanitize(Object? value) {
 }
 
 /// Embedded links in prose: absolute, protocol-relative and magnet
-/// (any case), plus bare relative stream paths.
+/// (any case), playable data:/blob: URIs, bare credential fragments
+/// (`#access_token=…`), relative matrix params (`watch;token=…/1`),
+/// percent-encoded addresses (`watch%3Ftoken%3D…`, `live.M3U8%3F…`),
+/// bare credential assignments (`token=…`) and relative stream paths.
+/// The callback decides per match: innocent fragments/assignments/
+/// encodings are kept verbatim, credential-shaped ones are stripped
+/// or dropped through the same wall as a standalone URL.
 final _embeddedUrl = RegExp(
   r'(?:https?://|//|magnet:)\S+'
+  r'|(?:data:|blob:)\S+'
+  r'|#[\w\-~%]+=[^\s]*'
+  r'|(?:[\w\-~%.]+)?(?:;[\w\-~%]+=[^\s/;]*)+(?:/[^\s]*)?'
+  r'|[\w\-~%./:]*%[0-9a-fA-F]{2}[^\s]*'
+  r'|[\w\-~%]+=[^\s]*'
   r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|mpd|mp4|m4v|mkv|webm|m2ts|ts|avi|mov|flv|wmv|3gp|mp3|aac|ogg|opus|flac|wav)(?:[/?#]\S*)?'
   r'|(?:\.{1,2}/|/)[\w\-./%~]*(?:[?#]\S*)?'
   r'|[\w\-~%]+/[\w\-./%~]*[?#]\S+',
   caseSensitive: false,
 );
+
+/// The fully-decoded form of [core] when decoding reveals a credential
+/// or a playable address (`watch%3Ftoken%3D…`, double-encoded or not);
+/// null when the encoding is innocent and the original stands.
+String? _decodedCredentialForm(String core) {
+  final decoded = _decodeRepeated(core);
+  if (decoded == core) return null;
+  final lower = decoded.toLowerCase();
+  if (lower.startsWith('magnet:') ||
+      lower.startsWith('blob:') ||
+      _isPlayableDataUri(lower) ||
+      _valueIsStream(decoded) ||
+      _valueHasCredential(decoded)) {
+    return decoded;
+  }
+  return null;
+}
 
 String _sanitizeString(String value) {
   final trimmed = value.trim();
@@ -960,6 +1201,16 @@ String _sanitizeString(String value) {
   // same wall. Plain words survive it unchanged.
   if (trimmed.isNotEmpty && !trimmed.contains(RegExp(r'\s'))) {
     if (trimmed.toLowerCase().startsWith('magnet:')) return '';
+    // A bare matrix/fragment credential is not an address to keep.
+    if (trimmed.startsWith(';')) return '';
+    // Percent-encoded address (`watch%3Ftoken%3D…`, `live.M3U8%3F…`):
+    // decode first, then run the decoded form through the same wall.
+    // Absolute URLs skip this — their query values are checked nested
+    // inside _sanitizeUrl instead of decoding the whole address.
+    if (!trimmed.contains('://')) {
+      final decoded = _decodedCredentialForm(trimmed);
+      if (decoded != null) return _sanitizeString(decoded);
+    }
     final uri = Uri.tryParse(trimmed);
     if (uri == null) return value;
     // Only URL-shaped tokens enter the wall. A bare title/genre/date
@@ -970,6 +1221,11 @@ String _sanitizeString(String value) {
         uri.host.isNotEmpty ||
         uri.scheme == 'http' ||
         uri.scheme == 'https' ||
+        uri.scheme == 'data' ||
+        uri.scheme == 'blob' ||
+        uri.scheme == 'rtsp' ||
+        uri.scheme == 'rtmp' ||
+        uri.scheme == 'rtmps' ||
         trimmed.startsWith('//') ||
         trimmed.startsWith('/') ||
         trimmed.startsWith('./') ||
@@ -989,16 +1245,78 @@ String _sanitizeString(String value) {
       !lower.contains('//') &&
       !lower.contains('?') &&
       !lower.contains('#') &&
+      !lower.contains(';') &&
+      !lower.contains('%') &&
+      !lower.contains('=') &&
+      !lower.contains('data:') &&
+      !lower.contains('blob:') &&
+      !value.contains('\t') &&
       !_streamExtensions.any(lower.contains)) {
     return value;
   }
-  return value.replaceAllMapped(_embeddedUrl, (m) {
+  // Browsers strip tabs/newlines inside URLs, so `tok\ten=…` in prose
+  // is a credential assignment wearing a tab. Join only where an
+  // assignment follows — ordinary tabbed prose keeps its whitespace.
+  final joined = value.replaceAllMapped(
+    RegExp(r'(?<=[\w%&=/?#;.\-])[\t\r\n]+(?=[\w\-~%]*=)'),
+    (_) => '',
+  );
+  return joined.replaceAllMapped(_embeddedUrl, (m) {
     final link = m.group(0)!;
     // Trailing sentence punctuation is not part of the link.
     final trail = RegExp(r'[).,;!?]+$').firstMatch(link);
     final core = trail == null ? link : link.substring(0, trail.start);
     final suffix = trail == null ? '' : link.substring(trail.start);
     if (core.isEmpty) return suffix;
+    final coreLower = core.toLowerCase();
+    // Bare fragment: `#access_token=…` drops whole (the fragment is
+    // where tokens hide); an innocent `#chapter=2` anchor stands.
+    if (core.startsWith('#')) {
+      final eq = core.indexOf('=');
+      final name = eq < 0 ? core.substring(1) : core.substring(1, eq);
+      final rest = eq < 0 ? '' : core.substring(eq + 1);
+      if (_isSignedParam(_decodeRepeated(name, query: true)) ||
+          _valueIsStream(rest) ||
+          _valueHasCredential(rest)) {
+        return suffix;
+      }
+      return '$core$suffix';
+    }
+    // Bare matrix credential: `;token=…` alone is not an address.
+    if (core.startsWith(';')) return suffix;
+    // Percent-encoded address: only when decoding reveals a credential
+    // or a stream; innocent encodings (`hello%20world`) stand verbatim.
+    if (core.contains('%') && !core.contains('://')) {
+      final decoded = _decodedCredentialForm(core);
+      if (decoded != null) return '${_sanitizeString(decoded)}$suffix';
+      if (!core.contains('/') &&
+          !core.contains('?') &&
+          !core.contains('#') &&
+          !core.contains(';')) {
+        // Bare assignment with an encoded name/value is judged below;
+        // anything else encoded and innocent stands.
+        if (!core.contains('=')) return '$core$suffix';
+      }
+    }
+    // Bare assignment: `token=…` / `file=video.mp4` drop, `page=2`
+    // and other innocent assignments stand.
+    if (!core.contains('/') &&
+        !core.contains('?') &&
+        !core.contains('#') &&
+        !core.contains(';') &&
+        core.contains('=') &&
+        !coreLower.startsWith('data:') &&
+        !coreLower.startsWith('blob:')) {
+      final eq = core.indexOf('=');
+      final name = core.substring(0, eq);
+      final rest = core.substring(eq + 1);
+      if (_isSignedParam(_decodeRepeated(name, query: true)) ||
+          _valueIsStream(rest) ||
+          _valueHasCredential(rest)) {
+        return suffix;
+      }
+      return '$core$suffix';
+    }
     final parsed = Uri.tryParse(core);
     if (parsed == null) return suffix;
     return '${_sanitizeUrl(parsed, original: core)}$suffix';
@@ -1008,13 +1326,20 @@ String _sanitizeString(String value) {
 String _sanitizeUrl(Uri uri, {required String original}) {
   final scheme = uri.scheme.toLowerCase();
   if (scheme == 'magnet') return '';
+  // blob: is a session-bound playable address; data:video/audio and
+  // the manifest data URIs are playable by mime type. data:image and
+  // friends are metadata and stand.
+  if (scheme == 'blob') return '';
+  if (scheme == 'data') {
+    return _isPlayableDataUri(original.toLowerCase()) ? '' : original;
+  }
+  // Streaming schemes are playable by definition, extension or not.
+  if (scheme == 'rtsp' || scheme == 'rtmp' || scheme == 'rtmps') return '';
   // Opaque non-hierarchical URIs (urn:, mailto:) carry no host/query to
   // strip and are not playable addresses here.
   if (scheme.isNotEmpty && uri.host.isEmpty && !original.contains('//')) {
     return _isStreamPath(uri.path) ? '' : original;
   }
-  // Streaming schemes are playable by definition, extension or not.
-  if (scheme == 'rtsp' || scheme == 'rtmp' || scheme == 'rtmps') return '';
   // Matrix parameters (`/watch;token=…/1`) ride in the path; the segment
   // before the first `;` is the address, the rest can authenticate.
   final segments = [
@@ -1033,12 +1358,14 @@ String _sanitizeUrl(Uri uri, {required String original}) {
     final eq = pair.indexOf('=');
     final name = eq < 0 ? pair : pair.substring(0, eq);
     final decodedName = Uri.decodeQueryComponent(name);
-    if (_isSignedParam(decodedName)) continue;
-    final val = eq < 0
-        ? ''
-        : Uri.decodeQueryComponent(pair.substring(eq + 1));
-    // `?file=video.mp4` is a stream wearing a page URL's clothes.
-    if (_valueIsStream(val)) continue;
+    // Double-encoded and tab-bearing names judge by their fully
+    // decoded form; the kept spelling stays the once-decoded one.
+    if (_isSignedParam(_decodeRepeated(name, query: true))) continue;
+    final rawVal = eq < 0 ? '' : pair.substring(eq + 1);
+    final val = eq < 0 ? '' : Uri.decodeQueryComponent(rawVal);
+    // `?file=video.mp4` is a stream wearing a page URL's clothes, and
+    // `?next=/home%3Ftoken%3D…` is a credential nested in a value.
+    if (_valueIsStream(rawVal) || _valueHasCredential(rawVal)) continue;
     kept[decodedName] = val;
   }
   final cleanPath = uri.pathSegments.isEmpty ? uri.path : path;
@@ -1047,7 +1374,8 @@ String _sanitizeUrl(Uri uri, {required String original}) {
       uri.fragment.isEmpty &&
       cleanPath == uri.path &&
       !uri.query.contains(';') &&
-      !_valueIsStream(uri.query)) {
+      !_valueIsStream(uri.query) &&
+      !_valueHasCredential(uri.query)) {
     return original;
   }
   // Built fresh rather than replace(): replace(fragment: '') leaves a

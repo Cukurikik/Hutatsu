@@ -258,6 +258,32 @@ class DetailCubit extends Cubit<DetailState> {
   /// over the complete snapshot already on disk.
   bool _partialPaint = false;
 
+  /// Identity/classification of the partial paint on screen. A partial
+  /// displaces the snapshot and clears its stale stamp, so without
+  /// this the live re-gate would disarm exactly while adult metadata
+  /// is painted: a Kids/incognito/identity/NSFW/adult-metadata flip
+  /// must hide a painted partial just like a painted snapshot.
+  String? _partialIdentity;
+  bool _partialAdult = false;
+
+  /// Whether the adult gate was open when the fetch started / the
+  /// partial painted / the snapshot showed. The re-gate is about a
+  /// FLIP: an adult page opened with the gate already closed (say,
+  /// incognito browsing) keeps the fresh page's existing gates, but a
+  /// gate that closes mid-paint hides what it had allowed.
+  bool _contentAdultAllowed = false;
+  bool _partialAdultAllowed = false;
+  bool _cacheAdultAllowed = false;
+  bool _hiddenAdultAllowed = false;
+
+  /// True after the live re-gate hid a painted snapshot/partial while
+  /// a fetch is still in flight. The landing full detail is then
+  /// re-gated too: hiding the partial only for the fetch to repaint
+  /// the same adult page a beat later under Kids would undo the hide.
+  /// Cleared when a fetch starts, or when the landing detail passes
+  /// the gate again (the flip was undone meanwhile).
+  bool _gateHidden = false;
+
   @override
   Future<void> close() {
     IncognitoMode.notifier.removeListener(_regateOffline);
@@ -272,12 +298,32 @@ class DetailCubit extends Cubit<DetailState> {
   }
 
   void _regateOffline() {
-    if (isClosed || !state.showingOfflineCache) return;
+    if (isClosed) return;
     final gate = _offline.gate;
-    if (gate.identity == _cacheIdentity && gate.allows(adult: _cacheAdult)) {
+    if (state.showingOfflineCache) {
+      if (gate.identity == _cacheIdentity &&
+          gate.allows(adult: _cacheAdult)) {
+        return;
+      }
+    } else if (_partialPaint) {
+      // Hide on an identity flip, or on the adult gate closing under
+      // an adult partial it had allowed at paint time. A partial
+      // painted with the gate already closed (incognito browsing)
+      // keeps the fresh page's existing gates.
+      final identityFlipped = gate.identity != _partialIdentity;
+      final adultGateClosed = _partialAdult &&
+          _partialAdultAllowed &&
+          !gate.allows(adult: true);
+      if (!identityFlipped && !adultGateClosed) return;
+    } else {
       return;
     }
+    _hiddenAdultAllowed =
+        state.showingOfflineCache ? _cacheAdultAllowed : _partialAdultAllowed;
     _cacheIdentity = null;
+    _partialPaint = false;
+    _partialIdentity = null;
+    _gateHidden = true;
     _lastSnapshot = null;
     _lastSnapshotIdentity = null;
     emit(
@@ -313,9 +359,11 @@ class DetailCubit extends Cubit<DetailState> {
     }
     _cacheIdentity = snap.identity;
     _cacheAdult = snap.adult;
+    _cacheAdultAllowed = gate.allows(adult: true);
     _lastSnapshot = snap;
     _lastSnapshotIdentity = snap.identity;
     _partialPaint = false;
+    _partialIdentity = null;
     emit(
       state.copyWith(
         status: DetailStatus.success,
@@ -346,6 +394,81 @@ class DetailCubit extends Cubit<DetailState> {
       return false;
     }
     return _showSnapshot(snap, error: reason);
+  }
+
+  /// Paints a partial (metadata first, source match still in flight),
+  /// recording its identity/classification for the live re-gate. A
+  /// partial that the gate already disallows (flip between fetch start
+  /// and paint) is not painted at all.
+  bool _paintPartial(MediaDetail partial, {required bool episodesLoading}) {
+    final gate = _offline.gate;
+    final adult = _offline.classifyAdult(
+      partial,
+      seedAdult: _seedAdult,
+      sourceId: _cacheSourceId,
+    );
+    if (gate.identity != _contentIdentity ||
+        (adult && _contentAdultAllowed && !gate.allows(adult: true))) {
+      _hiddenAdultAllowed = _contentAdultAllowed;
+      _gateHidden = true;
+      return false;
+    }
+    _cacheIdentity = null;
+    _partialPaint = true;
+    _partialIdentity = gate.identity;
+    _partialAdult = adult;
+    _partialAdultAllowed = gate.allows(adult: true);
+    _contentFetchedAt = _offline.clockNow();
+    emit(state.copyWith(
+      status: DetailStatus.success,
+      detail: partial,
+      episodesLoading: episodesLoading,
+      clearOfflineSavedAt: true,
+      clearError: true,
+    ));
+    return true;
+  }
+
+  /// Whether the landing full detail must stay hidden: the re-gate hid
+  /// a painted snapshot/partial mid-fetch and the gate still does not
+  /// allow this content under the identity the fetch started in.
+  bool _landingBlocked(MediaDetail detail) {
+    if (!_gateHidden) return false;
+    final gate = _offline.gate;
+    final adult = _offline.classifyAdult(
+      detail,
+      seedAdult: _seedAdult,
+      sourceId: _cacheSourceId,
+    );
+    if (gate.identity != _contentIdentity) return true;
+    if (adult && _hiddenAdultAllowed && !gate.allows(adult: true)) {
+      return true;
+    }
+    _gateHidden = false;
+    return false;
+  }
+
+  /// Emits the hidden state for a landing detail the gate still
+  /// disallows (the re-gate already cleared the paint; this keeps the
+  /// fetch from repainting it).
+  void _emitGateHidden() {
+    _partialPaint = false;
+    _partialIdentity = null;
+    emit(
+      state.copyWith(
+        status: DetailStatus.error,
+        error: 'offline',
+        clearDetail: true,
+        clearOfflineSavedAt: true,
+        clearCachedProgress: true,
+        clearBadges: true,
+        episodesLoading: false,
+        extrasLoading: false,
+        cast: const [],
+        relations: const [],
+        seasons: const [],
+      ),
+    );
   }
 
   /// The cache key's source component. One spelling everywhere — read,
@@ -381,6 +504,9 @@ class DetailCubit extends Cubit<DetailState> {
   /// greying out episodes from a list entry that no longer exists.
   void noteProgress(int? progress) {
     if (isClosed || (progress != null && progress < 0)) return;
+    if (progress != null) {
+      progress = clampDetailOfflineProgress(progress);
+    }
     // A decrease is data too: a tracker reset / rewatch / removal must
     // replace the cached count, not leave the old high-water mark
     // greying out episodes forever.
@@ -480,6 +606,8 @@ class DetailCubit extends Cubit<DetailState> {
   /// [DetailState.category] (the per-title remembered choice, else 'sub').
   Future<void> load() async {
     _contentIdentity = _offline.gate.identity;
+    _contentAdultAllowed = _offline.gate.allows(adult: true);
+    _gateHidden = false;
     final sw = Stopwatch()..start();
     _log(
       'load start url=$_url sourceId=${_sourceId ?? "active"} '
@@ -516,16 +644,9 @@ class DetailCubit extends Cubit<DetailState> {
             'load partial title="${partial.title}" eps=${partial.episodes.length} '
             '${sw.elapsedMilliseconds}ms',
           );
-          _cacheIdentity = null;
-          _partialPaint = true;
-          _contentFetchedAt = _offline.clockNow();
-          emit(state.copyWith(
-            status: DetailStatus.success,
-            detail: partial,
-            episodesLoading: !_zmVideoDetail,
-            clearOfflineSavedAt: true,
-            clearError: true,
-          ));
+          if (!_paintPartial(partial, episodesLoading: !_zmVideoDetail)) {
+            return;
+          }
           // Cast and Relations run off malId/tmdbId/title, all of which are
           // here already — they were waiting on the source match and episode
           // fetch below, which they never use, so they landed a beat after the
@@ -563,6 +684,10 @@ class DetailCubit extends Cubit<DetailState> {
         return;
       }
       NovelCloudflare.clear();
+      if (_landingBlocked(detail)) {
+        _emitGateHidden();
+        return;
+      }
       _log(
         'load success title="${detail.title}" eps=${detail.episodes.length} '
         '${sw.elapsedMilliseconds}ms',
@@ -579,6 +704,7 @@ class DetailCubit extends Cubit<DetailState> {
       _lastSnapshot = null;
       _lastSnapshotIdentity = null;
       _partialPaint = false;
+      _partialIdentity = null;
       _contentFetchedAt = _offline.clockNow();
       emit(state.copyWith(
         status: DetailStatus.success,
@@ -658,6 +784,8 @@ class DetailCubit extends Cubit<DetailState> {
   Future<void> refresh({bool dropCache = true}) async {
     if (isClosed) return;
     _contentIdentity = _offline.gate.identity;
+    _contentAdultAllowed = _offline.gate.allows(adult: true);
+    _gateHidden = false;
     final revision = _latestCategory.next();
     bool stale() => isClosed || !_latestCategory.isCurrent(revision);
     final sw = Stopwatch()..start();
@@ -681,18 +809,13 @@ class DetailCubit extends Cubit<DetailState> {
             'refresh partial title="${partial.title}" eps=${partial.episodes.length} '
             '${sw.elapsedMilliseconds}ms',
           );
-          _cacheIdentity = null;
-          _partialPaint = true;
-          _contentFetchedAt = _offline.clockNow();
-          emit(state.copyWith(
-            detail: partial.copyWith(
+          _paintPartial(
+            partial.copyWith(
               malId: partial.malId ?? previous?.malId,
               tmdbId: partial.tmdbId ?? previous?.tmdbId,
             ),
             episodesLoading: !_zmVideoDetail,
-            clearOfflineSavedAt: true,
-            clearError: true,
-          ));
+          );
         },
       );
       if (stale()) return;
@@ -706,6 +829,10 @@ class DetailCubit extends Cubit<DetailState> {
         return;
       }
       NovelCloudflare.clear();
+      if (_landingBlocked(fresh)) {
+        _emitGateHidden();
+        return;
+      }
       final merged = fresh.copyWith(
         malId: fresh.malId ?? previous?.malId,
         tmdbId: fresh.tmdbId ?? previous?.tmdbId,
@@ -722,6 +849,7 @@ class DetailCubit extends Cubit<DetailState> {
       _lastSnapshot = null;
       _lastSnapshotIdentity = null;
       _partialPaint = false;
+      _partialIdentity = null;
       _contentFetchedAt = _offline.clockNow();
       emit(
         state.copyWith(
@@ -858,6 +986,7 @@ class DetailCubit extends Cubit<DetailState> {
   /// would put the catalogue's episodes back — the list would fill in and then
   /// visibly revert. So each result is applied to `state.detail` instead.
   void _patchDetail(MediaDetail Function(MediaDetail) apply) {
+    if (_gateHidden) return;
     final current = state.detail;
     if (current == null) return;
     final patched = apply(current);
@@ -945,6 +1074,7 @@ class DetailCubit extends Cubit<DetailState> {
     // is painted straight away; the richer AniList/TMDB answer replaces it
     // when it arrives.
     if (!force &&
+        !_gateHidden &&
         state.cast.isEmpty &&
         state.relations.isEmpty &&
         (detail.castMembers.isNotEmpty || detail.relations.isNotEmpty)) {
@@ -1001,7 +1131,7 @@ class DetailCubit extends Cubit<DetailState> {
     if (extrasRun != null && await extrasRun) return;
     // Fall back to Cast/Relations the source supplied directly (e.g.
     // CloudStream's actors/recommendations) — so the tabs fill even without ids.
-    if (isClosed) return;
+    if (isClosed || _gateHidden) return;
     if (detail.castMembers.isNotEmpty || detail.relations.isNotEmpty) {
       emit(
         state.copyWith(cast: detail.castMembers, relations: detail.relations),
@@ -1017,7 +1147,7 @@ class DetailCubit extends Cubit<DetailState> {
   Future<bool> _fetchExtras(MediaDetail d) async {
     try {
       final extras = await sl<MetadataEnrichment>().fetch(d);
-      if (isClosed) return false;
+      if (isClosed || _gateHidden) return false;
       if (extras.cast.isEmpty && extras.relations.isEmpty) return false;
       emit(state.copyWith(cast: extras.cast, relations: extras.relations));
       // After the tab has something to show, not before: the walk costs a
@@ -1080,7 +1210,7 @@ class DetailCubit extends Cubit<DetailState> {
     } catch (_) {
       // Nothing to show is fine.
     }
-    if (isClosed) return;
+    if (isClosed || _gateHidden) return;
     if (found == null || found.isEmpty) return;
     emit(state.copyWith(badges: found));
   }
@@ -1116,17 +1246,27 @@ class DetailCubit extends Cubit<DetailState> {
     }
     _switchingCategory = true;
     final fetchIdentity = _offline.gate.identity;
+    _contentAdultAllowed = _offline.gate.allows(adult: true);
+    _gateHidden = false;
     final revision = _latestCategory.next();
     bool stale() => isClosed || !_latestCategory.isCurrent(revision);
     try {
       final detail = await _fetchDetail(category: cat);
       if (stale()) return true;
+      // A flip hid the painted page while this fetch ran: the landing
+      // detail stays hidden under the closed gate, same as load().
+      _contentIdentity = fetchIdentity;
+      if (_landingBlocked(detail)) {
+        _emitGateHidden();
+        return true;
+      }
       await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
       if (stale()) return true;
       _cacheIdentity = null;
       _lastSnapshot = null;
       _lastSnapshotIdentity = null;
       _partialPaint = false;
+      _partialIdentity = null;
       _contentIdentity = fetchIdentity;
       _contentFetchedAt = _offline.clockNow();
       emit(state.copyWith(
@@ -1171,6 +1311,7 @@ class DetailCubit extends Cubit<DetailState> {
   }
 
   void selectSeason(int s) {
+    s = clampDetailOfflineSeason(s);
     if (s == state.selectedSeason) return;
     emit(state.copyWith(selectedSeason: s));
     final detail = state.detail;

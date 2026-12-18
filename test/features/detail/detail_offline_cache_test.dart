@@ -112,6 +112,25 @@ class _PartialFlipFailRepo extends _Repo {
   }
 }
 
+/// Repo that paints a partial, waits for release, then lands full.
+class _PartialWaitRepo extends _Repo {
+  _PartialWaitRepo(this.partial, this.release)
+      : super((_) async => throw Exception('unused'));
+  final MediaDetail partial;
+  final Completer<MediaDetail> release;
+  @override
+  Future<MediaDetail> detail(
+    WebUrl url, {
+    String category = 'sub',
+    SourceId? sourceId,
+    void Function(MediaDetail partial)? onPartial,
+    bool Function()? abandoned,
+  }) async {
+    onPartial?.call(partial);
+    return release.future;
+  }
+}
+
 DetailOfflineGate _gate({
   String identity = 'owner:adult',
   bool loaded = true,
@@ -1376,6 +1395,350 @@ void main() {
     );
     expect(extraction, contains('<device-transfer>'));
     expect(extraction, contains('<cloud-backup>'));
+  });
+
+
+  test('HIGH-D2: credential params without underscore are stripped',
+      () async {
+    const names = [
+      'authorization',
+      'pwd',
+      'authkey',
+      'accesskey',
+      'privatekey',
+      'sessionkey',
+      'secretkey',
+      'signkey',
+      'GoogleAccessId',
+      'accesstoken',
+      'authtoken',
+      'refreshtoken',
+      'idtoken',
+      'sessiontoken',
+      'clientsecret',
+      'apisecret',
+      'userpassword',
+      'accessid',
+      'googleaccessid',
+      'pass',
+      'pin',
+      'token2',
+      'data[token]',
+    ];
+    final query = names.map((n) => '$n=sekret').join('&');
+    final detail = _detail().copyWith(
+      cover: ImageUrl('https://img.example/c.jpg?$query&w=400'),
+      episodes: [
+        Episode(
+          id: const EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('https://src.example/watch/1?$query&page=2'),
+        ),
+      ],
+    );
+    await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+    final raw = store.map.values.single;
+    expect(raw.contains('sekret'), isFalse);
+    for (final n in names) {
+      expect(raw.contains(n), isFalse, reason: n);
+    }
+    final snap = await read();
+    expect(snap!.detail.cover, 'https://img.example/c.jpg?w=400');
+    expect(snap.detail.episodes.single.url,
+        'https://src.example/watch/1?page=2');
+  });
+
+  test('MEDIUM2: prose fragment/matrix/encoded/data-video dropped',
+      () async {
+    final detail = _detail().copyWith(
+      description: 'a #access_token=sekret b watch;token=sekret/1 c '
+          'watch%3Ftoken%3Dsekret d live.M3U8%3Ftoken%3Dsekret e '
+          'data:video/mp4;base64,AAAA f ;token=sekret g '
+          'watch%253Ftoken%253Dsekret h #chapter=2 i page=2 j '
+          'hello%20world k token=sekret l',
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('data:video/mp4;base64,AAAA'),
+        ),
+        Episode(
+          id: EntityId('e2'),
+          title: 'Episode 2',
+          number: 2,
+          url: WebUrl('live.M3U8%3Ftoken%3Dsekret'),
+        ),
+        Episode(
+          id: EntityId('e3'),
+          title: 'Episode 3',
+          number: 3,
+          url: WebUrl('watch%3Ftoken%3Dsekret&page=3'),
+        ),
+      ],
+    );
+    await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+    final raw = store.map.values.single;
+    for (final bad in [
+      'sekret',
+      'access_token',
+      'M3U8',
+      'm3u8',
+      'data:video',
+      ';token',
+      '#access',
+    ]) {
+      expect(raw.contains(bad), isFalse, reason: bad);
+    }
+    final snap = await read();
+    expect(snap!.detail.description, contains('watch/1'));
+    expect(snap.detail.description, contains('#chapter=2'));
+    expect(snap.detail.description, contains('page=2'));
+    expect(snap.detail.description, contains('hello%20world'));
+    expect(snap.detail.episodes[0].url, isEmpty);
+    expect(snap.detail.episodes[1].url, isEmpty);
+    expect(snap.detail.episodes[2].url, 'watch?page=3');
+  });
+
+  test('MEDIUM3: adult genre punctuation/emoji/fullwidth variants',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      'R.18',
+      'Adult (18+)',
+      '🔞',
+      'Hentai!',
+      '18＋',
+      '18+ Only',
+      'NSFW! adult',
+      'ＮＳＦＷ',
+      '１８＋',
+      '18+only',
+    ]) {
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    expect(
+      await cache.write(
+        detail: _detail().copyWith(
+          tags: const [MediaTag(name: '🔞')],
+        ),
+        category: 'sub',
+        selectedSeason: 1,
+      ),
+      isFalse,
+    );
+    expect(store.map, isEmpty);
+    // Innocent genres still write under Kids.
+    expect(
+      await cache.write(
+        detail: _detail(genres: const ['Action', 'Romance']),
+        category: 'sub',
+        selectedSeason: 1,
+      ),
+      isTrue,
+    );
+  });
+
+  test('MEDIUM4: equal stamp cross-instance, last initiated wins',
+      () async {
+    final blocking = _BlockingStore();
+    final a = DetailOfflineCache(
+      store: blocking,
+      gate: () => gate,
+      now: () => now,
+    );
+    final b = DetailOfflineCache(
+      store: blocking,
+      gate: () => gate,
+      now: () => now,
+    );
+    blocking.blockSubstring = 'FirstInitiated';
+    blocking.block = Completer<void>();
+    // Same fetch stamp both sides; A initiates first and lands last.
+    final first = a.write(
+      detail: _detail(title: 'FirstInitiated'),
+      category: 'sub',
+      selectedSeason: 1,
+      savedAt: now,
+    );
+    await blocking.started.future;
+    final second = b.write(
+      detail: _detail(title: 'SecondInitiated'),
+      category: 'sub',
+      selectedSeason: 1,
+      savedAt: now,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    blocking.block!.complete();
+    await first;
+    await second;
+    final snap = await b.read(
+      sourceId: 'src',
+      url: 'https://src.example/show/1',
+      category: 'sub',
+    );
+    expect(snap!.detail.title, 'SecondInitiated');
+  });
+
+  test('MEDIUM1: adult partial hidden on gate flip, landing stays hidden',
+      () async {
+    final flips = <String, DetailOfflineGate Function()>{
+      'kids': () => _gate(kids: true),
+      'incognito': () => _gate(incognito: true),
+      'identity': () => _gate(identity: 'other:adult'),
+      'nsfw': () => _gate(nsfw: false),
+      'adultMeta': () => _gate(adultMeta: false),
+    };
+    for (final entry in flips.entries) {
+      gate = _gate();
+      store.map.clear();
+      final release = Completer<MediaDetail>();
+      final c = DetailCubit(
+        repo: _PartialWaitRepo(
+          _detail(title: 'PartialAdult', adult: true),
+          release,
+        ),
+        url: const WebUrl('https://src.example/show/1'),
+        sourceId: const SourceId('src'),
+        prefs: _Prefs(),
+        offlineCache: cache,
+      );
+      final loading = c.load();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(c.state.detail!.title, 'PartialAdult', reason: entry.key);
+      gate = entry.value();
+      // Any live-gate notifier re-runs the re-gate against the flip.
+      PlaybackPrefs.nsfwSourcesChanges.value++;
+      expect(c.state.detail, isNull, reason: entry.key);
+      expect(c.state.showingOfflineCache, isFalse, reason: entry.key);
+      // The fetch landing must not repaint what the flip hid.
+      release.complete(_detail(title: 'FullAdult', adult: true));
+      await loading;
+      expect(c.state.detail, isNull, reason: entry.key);
+      expect(c.state.status, DetailStatus.error, reason: entry.key);
+      await c.close();
+    }
+    // Flip between fetch start and the partial paint: the partial
+    // must not paint at all under the new identity.
+    gate = _gate();
+    final release = Completer<MediaDetail>();
+    final c = DetailCubit(
+      repo: _PartialWaitRepo(
+        _detail(title: 'PartialAdult', adult: true),
+        release,
+      ),
+      url: const WebUrl('https://src.example/show/1'),
+      sourceId: const SourceId('src'),
+      prefs: _Prefs(),
+      offlineCache: cache,
+    );
+    final loading = c.load();
+    gate = _gate(identity: 'other:adult');
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(c.state.detail, isNull);
+    release.complete(_detail(title: 'FullAdult', adult: true));
+    await loading;
+    expect(c.state.detail, isNull);
+    await c.close();
+    gate = _gate();
+  });
+
+  test('LOW: sourceId case/whitespace normalized in lookup and NSFW check',
+      () async {
+    await cache.write(
+      detail: _detail(),
+      category: 'sub',
+      selectedSeason: 1,
+      keySourceId: ' Src ',
+    );
+    final snap = await cache.read(
+      sourceId: 'SRC',
+      url: 'https://src.example/show/1',
+      category: 'sub',
+    );
+    expect(snap, isNotNull);
+    final nsfwCache = DetailOfflineCache(
+      store: store,
+      gate: () => gate,
+      now: () => now,
+      sourceIsAdult: (id) => id == 'nsfw-src',
+    );
+    gate = _gate(kids: true);
+    expect(
+      await nsfwCache.write(
+        detail: _detail(sourceId: ' NSFW-SRC '),
+        category: 'sub',
+        selectedSeason: 1,
+        keySourceId: '',
+      ),
+      isFalse,
+    );
+    gate = _gate();
+  });
+
+  test('LOW: double-encoded and tab-bearing params stripped', () async {
+    final detail = _detail().copyWith(
+      description: 'see tok\ten=sekret and page=2 end',
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl(
+            'https://src.example/watch/1?%2574oken=sekret'
+            '&access%255Ftoken=sekret&%09auth_token=sekret&page=2',
+          ),
+        ),
+      ],
+    );
+    await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+    final raw = store.map.values.single;
+    expect(raw.contains('sekret'), isFalse);
+    final snap = await read();
+    expect(snap!.detail.episodes.single.url,
+        'https://src.example/watch/1?page=2');
+    expect(snap.detail.description, contains('page=2'));
+  });
+
+  test('LOW: selectedSeason/progress clamp on write, update and tamper',
+      () async {
+    await cache.write(
+      detail: _detail(),
+      category: 'sub',
+      selectedSeason: 99999,
+      progress: 999999999,
+    );
+    var snap = await read();
+    expect(snap!.selectedSeason, detailOfflineMaxSeason);
+    expect(snap.progress, detailOfflineMaxProgress);
+    await cache.updateProgress(
+      sourceId: 'src',
+      url: 'https://src.example/show/1',
+      category: 'sub',
+      selectedSeason: 0,
+      progress: -5,
+    );
+    snap = await read();
+    expect(snap!.selectedSeason, 1);
+    expect(snap.progress, 0);
+    // Tampered envelope values clamp on decode, not served verbatim.
+    final key = store.map.keys.single;
+    final m = jsonDecode(store.map[key]!) as Map<String, dynamic>;
+    m['selectedSeason'] = 424242;
+    m['progress'] = -99;
+    store.map[key] = jsonEncode(m);
+    snap = await read();
+    expect(snap!.selectedSeason, detailOfflineMaxSeason);
+    expect(snap.progress, 0);
   });
 
   testWidgets('banner insets body instead of covering it; age ticks',
