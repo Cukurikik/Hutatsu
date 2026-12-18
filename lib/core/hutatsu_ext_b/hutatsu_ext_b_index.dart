@@ -106,9 +106,16 @@ final RegExp _semver = RegExp(
 );
 final RegExp _lang = RegExp(r'^[a-z]{2}(-[A-Z]{2})?$');
 
+/// Batas panjang versi: regex semver dengan grup
+/// prerelease bersarang bisa dipaksa kerja kuadratik oleh
+/// string raksasa, jadi panjang ditolak SEBELUM regex.
+const int hutatsuExtBMaxVersionLength = 128;
+
 /// Semver ketat yang sama untuk parser index dan gate
 /// (entry manual tidak boleh melewati validasi versi).
-bool hutatsuExtBIsSemver(String version) => _semver.hasMatch(version);
+bool hutatsuExtBIsSemver(String version) =>
+    version.length <= hutatsuExtBMaxVersionLength &&
+    _semver.hasMatch(version);
 
 /// Format tag bahasa index (`id` / `id-ID`); gate memakai
 /// pemeriksaan yang sama untuk entry manual, jadi bentuk

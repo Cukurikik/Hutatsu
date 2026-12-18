@@ -1008,4 +1008,318 @@ void main() {
       }
     });
   });
+
+  group('review adversarial klaster B', () {
+    const base = 'https://film.example.com/film-contoh/';
+    String nested(int depth, String inner) =>
+        '${'<div>' * depth}$inner${'</div>' * depth}';
+
+    test('MEDIUM HTML bersarang ribuan ditolak semua pintu, bukan crash',
+        () {
+      expect(
+        hutatsuExtBParseDetail(nested(5000, '<h1>X</h1>'), base).title,
+        '',
+      );
+      expect(
+        hutatsuExtBParseListing(
+          nested(20000, '<a href="/x/">X</a>'),
+          base,
+        ),
+        isEmpty,
+      );
+      final episode = hutatsuExtBParseEpisode(
+        nested(
+          5000,
+          '<iframe src="https://embed.example.com/e/x"></iframe>',
+        ),
+        base,
+      );
+      expect(episode.sources, isEmpty);
+      expect(episode.muviPro, isNull);
+      expect(
+        hutatsuExtBParseMuviPro(
+          nested(
+            5000,
+            '<div id="muvipro_player_content_id" data-id="7"></div>',
+          ),
+          base,
+        ),
+        isNull,
+      );
+      expect(
+        hutatsuExtBParseMuviProResponse(
+          nested(
+            5000,
+            '<iframe src="https://embed.example.com/e/x"></iframe>',
+          ),
+          base,
+        ).sources,
+        isEmpty,
+      );
+      expect(
+        hutatsuExtBDecodeEmbed(
+          b64(nested(
+            1000,
+            '<iframe src="https://embed.example.com/e/x"></iframe>',
+          )),
+        ),
+        isNull,
+      );
+      // Self-closing elemen HTML tidak menutup di parser:
+      // tidak boleh jadi jalan memutar guard.
+      expect(
+        hutatsuExtBParseDetail('${'<div/>' * 5000}<h1>X</h1>', base).title,
+        '',
+      );
+      // Apostrof nilai atribut tak berkuotasi bukan pembuka
+      // kuotasi yang menelan tag berikutnya dari pindai.
+      expect(
+        hutatsuExtBParseDetail(
+          "${"<div title=don't>" * 5000}<h1>X</h1>",
+          base,
+        ).title,
+        '',
+      );
+      // Tag penutup di dalam select/noscript diabaikan
+      // parser (DOM tetap bersarang) walau pindai teks
+      // mengira tumpukan tertutup: cek DOM pasca-parse
+      // yang menangkapnya.
+      final selectTrick = List.generate(
+        50,
+        (_) => '${'<div>' * 100}<select>${'</div>' * 100}</select>',
+      ).join();
+      expect(
+        hutatsuExtBParseDetail('$selectTrick<h1>X</h1>', base).title,
+        '',
+      );
+      final noscriptTrick = List.generate(
+        50,
+        (_) =>
+            '${'<div>' * 100}<noscript>${'</div>' * 100}</noscript>',
+      ).join();
+      expect(
+        hutatsuExtBParseDetail('$noscriptTrick<h1>X</h1>', base).title,
+        '',
+      );
+    });
+
+    test('kedalaman wajar + raw-text/svg/li implisit tidak ditolak', () {
+      expect(
+        hutatsuExtBParseDetail(nested(100, '<h1>X</h1>'), base).title,
+        'X',
+      );
+      expect(
+        hutatsuExtBParseListing(nested(100, '<a href="/x/">X</a>'), base),
+        hasLength(1),
+      );
+      expect(
+        hutatsuExtBParseDetail(
+          '<script>${'<div>' * 5000}</script><h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+      expect(
+        hutatsuExtBParseDetail(
+          '<!-- ${'<div>' * 5000} --><h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+      expect(
+        hutatsuExtBParseDetail(
+          '<svg>${'<path d="M0 0"/>' * 300}</svg><h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+      expect(
+        hutatsuExtBParseDetail(
+          '<ul>${'<li>item' * 1000}</ul><h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+    });
+
+    test('MEDIUM semver >128 ditolak sebelum regex', () {
+      expect(hutatsuExtBIsSemver('1.0.0'), isTrue);
+      expect(hutatsuExtBIsSemver('1.0.0+${'a' * 122}'), isTrue);
+      expect(hutatsuExtBIsSemver('1.0.0+${'a' * 123}'), isFalse);
+      expect(hutatsuExtBIsSemver('1.0.0-${'a' * 5000}'), isFalse);
+      expect(hutatsuExtBIsSemver('1.0.0-${'a.' * 5000}!'), isFalse);
+      final result = hutatsuExtBParseIndex(
+        indexJson([entryJson(version: '1.0.0-${'a' * 5000}')]),
+        now: now,
+      );
+      expect(result.reject, HutatsuExtBIndexReject.badVersion);
+    });
+
+    test('listing: judul kosong tidak memblokir, cover fallback CDN', () {
+      final items = hutatsuExtBParseListing(
+        '''
+        <a href="/film/"></a>
+        <a href="/film/">Judul Film</a>
+        <a href="/a/" title="A"><img
+          src="data:image/gif;base64,R0lGODlhAQABAAAAACw="
+          data-src="//cdn.example.com/p.jpg"></a>
+        <a href="/b/" title="B"><img src="//cdn.example.com/q.jpg"></a>
+        <a href="/c/" title="C"><img src="//animeindo.cloud/p.jpg"></a>
+        ''',
+        base,
+      );
+      expect(items.map((i) => i.title), ['Judul Film', 'A', 'B', 'C']);
+      expect(items[1].coverUrl, 'https://cdn.example.com/p.jpg');
+      expect(items[2].coverUrl, 'https://cdn.example.com/q.jpg');
+      expect(items[3].coverUrl, isNull);
+    });
+
+    test('detail: h1 kosong fallback og:title + cover protocol-relative',
+        () {
+      final detail = hutatsuExtBParseDetail(
+        '<h1>   </h1>'
+        '<meta property="og:title" content="Judul OG">'
+        '<meta property="og:image" content="//cdn.example.com/c.jpg">',
+        base,
+      );
+      expect(detail.title, 'Judul OG');
+      expect(detail.coverUrl, 'https://cdn.example.com/c.jpg');
+    });
+
+    test('detail: watch cross-origin tidak mengotori metode', () {
+      final detail = hutatsuExtBParseDetail(
+        '<h1>Drama</h1>'
+        '<a href="https://jahat.example.com/watch-lite/drama/1">1</a>'
+        '<button data-episode="1">1</button>',
+        'https://drakor.example.com/nonton/drama/',
+      );
+      expect(detail.serverMethods, isEmpty);
+      expect(detail.episodes, isEmpty);
+    });
+
+    test('detail: data-episode hex/plus/spasi ditolak, digit sah lolos',
+        () {
+      final detail = hutatsuExtBParseDetail(
+        '<h1>Drama</h1>'
+        '<button data-episode="0x2">2</button>'
+        '<button data-episode="+3">3</button>'
+        '<button data-episode=" 4">4</button>'
+        '<button data-episode="5">5</button>'
+        "<script>pageNonton('lite');</script>",
+        'https://drakor.example.com/nonton/drama/',
+      );
+      expect(detail.episodes.map((e) => e.number), [5]);
+    });
+
+    test('detail: slug %3F/%23 di-encode ulang di URL watch', () {
+      final detail = hutatsuExtBParseDetail(
+        '<h1>Drama</h1>'
+        '<button data-episode="1">1</button>'
+        "<script>pageNonton('lite');</script>",
+        'https://drakor.example.com/nonton/drama%3Fjahat%23x/',
+      );
+      final url = detail.episodes.single.url;
+      expect(
+        url,
+        'https://drakor.example.com/watch-lite/drama%3Fjahat%23x/1',
+      );
+      expect(Uri.parse(url).query, isEmpty);
+      expect(Uri.parse(url).fragment, isEmpty);
+    });
+
+    test('episode: listeamed query bunny.php fallback embed', () {
+      final episode = hutatsuExtBParseEpisode(
+        '<iframe src="https://listeamed.example.net/e/abc'
+        '?next=bunny.php"></iframe>',
+        base,
+      );
+      expect(episode.sources.single.kind, HutatsuExtBSourceKind.embed);
+      expect(
+        episode.sources.single.url,
+        'https://listeamed.example.net/e/abc?next=bunny.php',
+      );
+      // Bunny same-origin gagal decode tetap bukan sumber.
+      expect(
+        hutatsuExtBParseEpisode(
+          '<iframe src="https://film.example.com/player/bunny.php'
+          '?v=!!!"></iframe>',
+          base,
+        ).sources,
+        isEmpty,
+      );
+    });
+
+    test('episode: data-embed kosong fallback data-src', () {
+      final episode = hutatsuExtBParseEpisode(
+        '<div data-embed="" '
+        'data-src="https://putarin.example.xyz/e/abc"></div>',
+        base,
+      );
+      expect(
+        episode.sources.single.url,
+        'https://putarin.example.xyz/e/abc',
+      );
+    });
+
+    test('cap teks tidak memotong pasangan surrogate', () {
+      final title = '${'a' * 499}😀${'b' * 10}';
+      final items = hutatsuExtBParseListing(
+        '<a href="/film/" title="$title">x</a>',
+        base,
+      );
+      expect(items.single.title, 'a' * 499);
+    });
+
+    test('konstruktor MuviPro menolak injeksi ajaxBody', () {
+      const ajax = 'https://film.example.com/wp-admin/admin-ajax.php';
+      final request = HutatsuExtBMuviProRequest(
+        postId: '123',
+        tab: 'p2',
+        ajaxUrl: ajax,
+      );
+      expect(
+        request.ajaxBody,
+        'action=muvipro_player_content&tab=p2&post_id=123',
+      );
+      for (final bad in <void Function()>[
+        () => HutatsuExtBMuviProRequest(
+              postId: '1&action=jahat',
+              tab: 'p1',
+              ajaxUrl: ajax,
+            ),
+        () => HutatsuExtBMuviProRequest(
+              postId: '1',
+              tab: 'p1&post_id=9',
+              ajaxUrl: ajax,
+            ),
+        () => HutatsuExtBMuviProRequest(
+              postId: '1',
+              tab: 'p21',
+              ajaxUrl: ajax,
+            ),
+        () => HutatsuExtBMuviProRequest(
+              postId: '1',
+              tab: 'p0',
+              ajaxUrl: ajax,
+            ),
+        () => HutatsuExtBMuviProRequest(
+              postId: '1',
+              tab: 'p1',
+              ajaxUrl: 'http://film.example.com/wp-admin/admin-ajax.php',
+            ),
+        () => HutatsuExtBMuviProMarker(
+              postId: '1&x=2',
+              tabs: const ['p1'],
+              ajaxUrl: ajax,
+            ),
+        () => HutatsuExtBMuviProMarker(
+              postId: '1',
+              tabs: const ['p1', 'p1'],
+              ajaxUrl: ajax,
+            ),
+      ]) {
+        expect(bad, throwsArgumentError);
+      }
+    });
+  });
 }

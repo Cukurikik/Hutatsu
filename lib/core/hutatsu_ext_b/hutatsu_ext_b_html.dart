@@ -22,7 +22,7 @@ library;
 
 import 'dart:convert';
 
-import 'package:html/dom.dart' show Element;
+import 'package:html/dom.dart' show Element, Node;
 import 'package:html/parser.dart' as html_parser;
 
 import 'hutatsu_ext_b_catalog.dart';
@@ -129,8 +129,47 @@ class HutatsuExtBSubtitleTrack {
 /// siap kirim ke [ajaxUrl] same-origin; parser tidak
 /// mengirim apa pun dan mekanisme POST ini belum diuji live
 /// (inspeksi GET-only: GET admin-ajax menjawab 0 byte).
+final RegExp _postIdPattern = RegExp(r'^\d{1,12}$');
+final RegExp _tabPattern = RegExp(r'^p(\d{1,3})$');
+
+bool _isValidMuviProTab(String tab) {
+  final match = _tabPattern.firstMatch(tab);
+  if (match == null) return false;
+  final number = int.tryParse(match.group(1)!);
+  return number != null && number >= 1 && number <= hutatsuExtBMaxMuviProTabs;
+}
+
 class HutatsuExtBMuviProMarker {
-  const HutatsuExtBMuviProMarker({
+  /// Konstruktor memvalidasi postId/tab/ajaxUrl: penanda
+  /// yang dibangun manual tidak boleh menyelundupkan nilai
+  /// injeksi ke body POST lewat [requests].
+  factory HutatsuExtBMuviProMarker({
+    required String postId,
+    required List<String> tabs,
+    required String ajaxUrl,
+  }) {
+    if (!_postIdPattern.hasMatch(postId)) {
+      throw ArgumentError.value(postId, 'postId', 'wajib 1-12 digit');
+    }
+    if (tabs.isEmpty ||
+        tabs.length > hutatsuExtBMaxMuviProTabs ||
+        tabs.toSet().length != tabs.length ||
+        !tabs.every(_isValidMuviProTab)) {
+      throw ArgumentError.value(tabs, 'tabs', 'wajib tab p1..p20 unik');
+    }
+    final canonical = hutatsuExtBCanonicalHttpsUrl(ajaxUrl);
+    if (canonical == null ||
+        hutatsuExtBIsBlacklistedHost(Uri.parse(canonical).host)) {
+      throw ArgumentError.value(ajaxUrl, 'ajaxUrl', 'wajib https bersih');
+    }
+    return HutatsuExtBMuviProMarker._(
+      postId: postId,
+      tabs: List.unmodifiable(tabs),
+      ajaxUrl: canonical,
+    );
+  }
+
+  const HutatsuExtBMuviProMarker._({
     required this.postId,
     required this.tabs,
     required this.ajaxUrl,
@@ -153,7 +192,33 @@ class HutatsuExtBMuviProMarker {
 }
 
 class HutatsuExtBMuviProRequest {
-  const HutatsuExtBMuviProRequest({
+  /// Konstruktor memvalidasi postId/tab/ajaxUrl supaya
+  /// [ajaxBody] tidak bisa diinjeksi field form tambahan
+  /// (mis. postId `1&action=jahat`) oleh konstruksi manual.
+  factory HutatsuExtBMuviProRequest({
+    required String postId,
+    required String tab,
+    required String ajaxUrl,
+  }) {
+    if (!_postIdPattern.hasMatch(postId)) {
+      throw ArgumentError.value(postId, 'postId', 'wajib 1-12 digit');
+    }
+    if (!_isValidMuviProTab(tab)) {
+      throw ArgumentError.value(tab, 'tab', 'wajib p1..p20');
+    }
+    final canonical = hutatsuExtBCanonicalHttpsUrl(ajaxUrl);
+    if (canonical == null ||
+        hutatsuExtBIsBlacklistedHost(Uri.parse(canonical).host)) {
+      throw ArgumentError.value(ajaxUrl, 'ajaxUrl', 'wajib https bersih');
+    }
+    return HutatsuExtBMuviProRequest._(
+      postId: postId,
+      tab: tab,
+      ajaxUrl: canonical,
+    );
+  }
+
+  const HutatsuExtBMuviProRequest._({
     required this.postId,
     required this.tab,
     required this.ajaxUrl,
@@ -208,8 +273,313 @@ const int hutatsuExtBMaxSubtitleTracks = 50;
 const int hutatsuExtBMaxMuviProTabs = 20;
 const int hutatsuExtBMaxEmbedLength = 16384;
 
-String _capText(String value, int max) =>
-    value.length <= max ? value : value.substring(0, max);
+/// Kedalaman sarang elemen maksimum yang diterima parser.
+/// `Element.text`/`querySelectorAll` package:html berjalan
+/// rekursif, jadi HTML bersarang ribuan tingkat (detail
+/// 5.000 / listing-episode 20.000 pada review) meledakkan
+/// stack. Halaman nyata jauh di bawah batas ini; yang
+/// melewatinya ditolak kosong sebelum parse, di semua
+/// pintu parser.
+const int hutatsuExtBMaxHtmlDepth = 256;
+
+String _capText(String value, int max) {
+  if (value.length <= max) return value;
+  var end = max;
+  // Jangan memotong di tengah pasangan surrogate: sisa
+  // surrogate tunggal adalah teks rusak untuk UI/encoder.
+  final before = value.codeUnitAt(end - 1);
+  final after = value.codeUnitAt(end);
+  if (before >= 0xd800 &&
+      before <= 0xdbff &&
+      after >= 0xdc00 &&
+      after <= 0xdfff) {
+    end--;
+  }
+  return value.substring(0, end);
+}
+
+const Set<String> _voidElements = {
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+};
+
+/// Elemen yang isinya teks mentah/RCDATA: tag di dalamnya
+/// bukan elemen DOM, jadi tidak menambah kedalaman.
+const Set<String> _rawTextElements = {
+  'script',
+  'style',
+  'xmp',
+  'iframe',
+  'noembed',
+  'noframes',
+  // package:html memperlakukan noscript sebagai RAWTEXT.
+  'noscript',
+  'textarea',
+  'title',
+};
+
+/// Tag pembuka yang menutup implisit elemen teratas ini
+/// (aturan optional-end-tag HTML), supaya daftar `<li>`
+/// panjang tanpa `</li>` tidak dihitung bersarang.
+const Map<String, Set<String>> _implicitClose = {
+  'li': {'li'},
+  'dt': {'dt', 'dd'},
+  'dd': {'dt', 'dd'},
+  'tr': {'td', 'th', 'tr'},
+  'td': {'td', 'th'},
+  'th': {'td', 'th'},
+  'thead': {'td', 'th', 'tr', 'thead', 'tbody', 'tfoot'},
+  'tbody': {'td', 'th', 'tr', 'thead', 'tbody', 'tfoot'},
+  'tfoot': {'td', 'th', 'tr', 'thead', 'tbody', 'tfoot'},
+  'option': {'option'},
+  'optgroup': {'option', 'optgroup'},
+  'rt': {'rt', 'rp'},
+  'rp': {'rt', 'rp'},
+  'a': {'a'},
+  'button': {'button'},
+  'h1': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
+  'h2': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
+  'h3': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
+  'h4': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
+  'h5': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
+  'h6': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
+};
+
+/// Tag blok yang menutup `<p>` terbuka teratas.
+const Set<String> _closesParagraph = {
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'details',
+  'div',
+  'dl',
+  'fieldset',
+  'figcaption',
+  'figure',
+  'footer',
+  'form',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hgroup',
+  'hr',
+  'main',
+  'menu',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'table',
+  'ul',
+};
+
+bool _inForeignContent(List<String> stack) {
+  for (var i = stack.length - 1; i >= 0; i--) {
+    final tag = stack[i];
+    // Titik integrasi HTML di dalam SVG/MathML: isinya
+    // kembali HTML, self-closing tidak lagi dihormati.
+    if (tag == 'foreignobject' ||
+        tag == 'desc' ||
+        tag == 'title' ||
+        tag == 'annotation-xml' ||
+        tag == 'mi' ||
+        tag == 'mo' ||
+        tag == 'mn' ||
+        tag == 'ms' ||
+        tag == 'mtext') {
+      return false;
+    }
+    if (tag == 'svg' || tag == 'math') return true;
+  }
+  return false;
+}
+
+/// Pindai iteratif kedalaman sarang tag mentah, sebelum
+/// parse apa pun. Bukan parser kedua: hanya menghitung
+/// tumpukan tag terbuka dengan aturan void/raw-text/
+/// optional-end-tag/self-closing-asing yang memengaruhi
+/// kedalaman DOM, fail-closed melewati
+/// [hutatsuExtBMaxHtmlDepth]. Self-closing pada elemen
+/// HTML biasa (`<div/>`) TIDAK menutup elemen di parser
+/// HTML, jadi di sini pun dihitung terbuka — kalau tidak,
+/// `<div/>` berulang melewati guard lalu tetap meledak.
+bool _isHtmlDepthSafe(String html) {
+  final stack = <String>[];
+  final length = html.length;
+  var i = 0;
+  bool isLetter(int unit) =>
+      (unit >= 0x41 && unit <= 0x5a) || (unit >= 0x61 && unit <= 0x7a);
+  bool isNameChar(int unit) =>
+      isLetter(unit) ||
+      (unit >= 0x30 && unit <= 0x39) ||
+      unit == 0x2d ||
+      unit == 0x3a;
+  while (i < length) {
+    final lt = html.indexOf('<', i);
+    if (lt < 0) break;
+    i = lt;
+    if (html.startsWith('<!--', i)) {
+      final end = html.indexOf('-->', i + 4);
+      if (end < 0) return true; // sisa dokumen komentar
+      i = end + 3;
+      continue;
+    }
+    if (i + 1 >= length) break;
+    final next = html[i + 1];
+    if (next == '!' &&
+        html.startsWith('<![CDATA[', i) &&
+        _inForeignContent(stack)) {
+      // CDATA sah hanya di konten asing (SVG/MathML);
+      // isinya teks, tag di dalamnya bukan elemen.
+      final end = html.indexOf(']]>', i + 9);
+      if (end < 0) return true;
+      i = end + 3;
+      continue;
+    }
+    if (next == '!' || next == '?') {
+      // Doctype / bogus comment (termasuk CDATA di konten
+      // HTML): berakhir di '>' pertama.
+      final end = html.indexOf('>', i + 2);
+      if (end < 0) break;
+      i = end + 1;
+      continue;
+    }
+    final isClose = next == '/';
+    var j = i + (isClose ? 2 : 1);
+    if (j >= length || !isLetter(html.codeUnitAt(j))) {
+      i++; // '<' teks biasa
+      continue;
+    }
+    final nameStart = j;
+    while (j < length && isNameChar(html.codeUnitAt(j))) {
+      j++;
+    }
+    final name = html.substring(nameStart, j).toLowerCase();
+    // Akhir tag menghormati nilai atribut berkuotasi.
+    // Kuotasi hanya membuka nilai sesudah '=': apostrof di
+    // nilai tak berkuotasi (`title=don't`) adalah isi
+    // nilai, bukan pembuka kuotasi yang menelan tag-tag
+    // berikutnya dari pindai.
+    var quote = 0;
+    var k = j;
+    while (k < length) {
+      final unit = html.codeUnitAt(k);
+      if (quote != 0) {
+        if (unit == quote) quote = 0;
+      } else if (unit == 0x22 || unit == 0x27) {
+        var p = k - 1;
+        while (p > j && ' \t\n\r\f'.contains(html[p])) {
+          p--;
+        }
+        if (html[p] == '=') quote = unit;
+      } else if (unit == 0x3e) {
+        break;
+      }
+      k++;
+    }
+    if (k >= length) break; // tag tak berakhir: diabaikan parser
+    var m = k - 1;
+    while (m > j && ' \t\n\r\f'.contains(html[m])) {
+      m--;
+    }
+    final selfClosing = html[m] == '/';
+    i = k + 1;
+    if (isClose) {
+      final index = stack.lastIndexOf(name);
+      if (index >= 0) stack.length = index;
+      continue;
+    }
+    if (name == 'plaintext') return true; // sisa dokumen teks
+    // Elemen tunggal dokumen/form: pembuka berikutnya
+    // diabaikan parser, anaknya tetap di kedalaman sama.
+    if ((name == 'html' ||
+            name == 'head' ||
+            name == 'body' ||
+            name == 'form') &&
+        stack.contains(name)) {
+      continue;
+    }
+    if (name == 'select' && stack.contains('select')) {
+      stack.length = stack.lastIndexOf('select');
+      continue;
+    }
+    final implicit = _implicitClose[name];
+    if (implicit != null) {
+      while (stack.isNotEmpty && implicit.contains(stack.last)) {
+        stack.removeLast();
+      }
+    }
+    if (_closesParagraph.contains(name)) {
+      while (stack.isNotEmpty && stack.last == 'p') {
+        stack.removeLast();
+      }
+    }
+    if (_voidElements.contains(name)) continue;
+    final foreign =
+        name == 'svg' || name == 'math' || _inForeignContent(stack);
+    if (selfClosing && foreign) continue;
+    stack.add(name);
+    if (stack.length > hutatsuExtBMaxHtmlDepth) return false;
+    if (_rawTextElements.contains(name) &&
+        (!foreign || name == 'script' || name == 'style')) {
+      // Isi raw-text bukan elemen: lompat ke tag penutupnya
+      // (atau akhir dokumen bila tidak ada).
+      var searchFrom = i;
+      var found = -1;
+      while (true) {
+        final candidate = html.indexOf('</', searchFrom);
+        if (candidate < 0) break;
+        final nameEnd = candidate + 2 + name.length;
+        if (nameEnd < length &&
+            html.substring(candidate + 2, nameEnd).toLowerCase() == name &&
+            ' \t\n\r\f/>'.contains(html[nameEnd])) {
+          found = candidate;
+          break;
+        }
+        searchFrom = candidate + 2;
+      }
+      if (found < 0) return true;
+      i = found;
+    }
+  }
+  return true;
+}
+
+/// Cek kedalaman DOM hasil parse, iteratif dengan tumpukan
+/// eksplisit. Pra-pindai teks adalah perkiraan (mode
+/// penyisipan select/table/frameset bisa membuat tafsir
+/// tag mentah menyimpang dari DOM); cek ini yang persis,
+/// dan berjalan sebelum operasi rekursif apa pun
+/// (`querySelectorAll`, `Element.text`) menyentuh pohon.
+bool _isDomDepthSafe(Node root) {
+  final stack = <(Node, int)>[(root, 0)];
+  while (stack.isNotEmpty) {
+    final (node, depth) = stack.removeLast();
+    if (depth > hutatsuExtBMaxHtmlDepth) return false;
+    for (final child in node.nodes) {
+      stack.add((child, depth + 1));
+    }
+  }
+  return true;
+}
 
 /// Base URL pemanggil wajib https kanonik bersih dan bukan
 /// blacklist/privat; base rusak menghasilkan parser kosong,
@@ -236,7 +606,7 @@ bool _isSameOrigin(Uri uri, Uri base) =>
     uri.host == base.host && uri.port == base.port;
 
 String? _resolveHttps(String? raw, Uri base,
-    {bool sameOriginOnly = false}) {
+    {bool sameOriginOnly = false, bool allowProtocolRelative = false}) {
   if (raw == null) return null;
   final value = raw.trim();
   if (value.isEmpty || value.startsWith('#')) return null;
@@ -250,6 +620,21 @@ String? _resolveHttps(String? raw, Uri base,
   // boleh berubah tafsir menjadi path same-site oleh
   // resolve, dan port authority wajib port base.
   if (_isProtocolRelative(value)) {
+    // Cover CDN boleh protocol-relative cross-host: bentuk
+    // persis `//host/...` dinaikkan ke https lalu melewati
+    // kanonik/blacklist yang sama. Bentuk miring lain
+    // (`////`, `/\`, `\\`) tetap ditolak di bawah.
+    if (allowProtocolRelative && !sameOriginOnly) {
+      if (!value.startsWith('//') || value.startsWith('///')) {
+        return null;
+      }
+      final canonical = hutatsuExtBCanonicalHttpsUrl('https:$value');
+      if (canonical == null) return null;
+      if (hutatsuExtBIsBlacklistedHost(Uri.parse(canonical).host)) {
+        return null;
+      }
+      return canonical;
+    }
     final authority =
         value.substring(2).split('/').first.split('?').first.split('#').first;
     final hostPort = authority.substring(authority.lastIndexOf('@') + 1);
@@ -317,7 +702,9 @@ String? hutatsuExtBDecodeEmbed(String raw) {
   if (text.contains('\\') || _isProtocolRelative(text)) return null;
   final decodedUrl = _canonicalSourceUrl(text);
   if (decodedUrl != null) return decodedUrl;
+  if (!_isHtmlDepthSafe(text)) return null;
   final doc = html_parser.parseFragment(text);
+  if (!_isDomDepthSafe(doc)) return null;
   final iframe = doc.querySelector('iframe');
   final src = iframe?.attributes['src']?.trim();
   if (src == null || src.contains('\\') || _isProtocolRelative(src)) {
@@ -382,25 +769,37 @@ List<HutatsuExtBListingItem> hutatsuExtBParseListing(
   String baseUrl,
 ) {
   if (html.length > hutatsuExtBMaxHtmlLength) return const [];
+  if (!_isHtmlDepthSafe(html)) return const [];
   final base = _parseBase(baseUrl);
   if (base == null) return const [];
   final doc = html_parser.parse(html);
+  if (!_isDomDepthSafe(doc)) return const [];
   final items = <HutatsuExtBListingItem>[];
   final seen = <String>{};
   for (final anchor in doc.querySelectorAll('a[href]')) {
     if (items.length >= hutatsuExtBMaxListingItems) break;
     final url =
         _resolveHttps(anchor.attributes['href'], base, sameOriginOnly: true);
-    if (url == null || !seen.add(url)) continue;
+    if (url == null) continue;
     final title =
         _capText((anchor.attributes['title'] ?? anchor.text).trim(), 500);
-    if (title.isEmpty) continue;
+    // Judul kosong tidak menandai URL terlihat: tautan
+    // berjudul ke URL yang sama sesudahnya tetap diambil.
+    if (title.isEmpty || !seen.add(url)) continue;
     final img =
         anchor.querySelector('img') ?? anchor.parent?.querySelector('img');
+    // Placeholder `data:`/kosong di src tidak memblokir
+    // data-src nyata; cover CDN protocol-relative diterima.
     final cover = _resolveHttps(
-      img?.attributes['src'] ?? img?.attributes['data-src'],
-      base,
-    );
+          img?.attributes['src'],
+          base,
+          allowProtocolRelative: true,
+        ) ??
+        _resolveHttps(
+          img?.attributes['data-src'],
+          base,
+          allowProtocolRelative: true,
+        );
     items.add(
       HutatsuExtBListingItem(
         title: title,
@@ -420,18 +819,22 @@ final RegExp _watchPath =
 final RegExp _pageNonton = RegExp(r"""pageNonton\(\s*['"](\w+)['"]\s*\)""");
 final RegExp _durationText =
     RegExp(r'(\d{1,4})\s*(?:min|menit)\b', caseSensitive: false);
+final RegExp _dataEpisodeNumber = RegExp(r'^\d{1,6}$');
 
 HutatsuExtBDetail hutatsuExtBParseDetail(String html, String baseUrl) {
   const empty = HutatsuExtBDetail(title: '', episodes: []);
   if (html.length > hutatsuExtBMaxHtmlLength) return empty;
+  if (!_isHtmlDepthSafe(html)) return empty;
   final base = _parseBase(baseUrl);
   if (base == null) return empty;
   final doc = html_parser.parse(html);
+  if (!_isDomDepthSafe(doc)) return empty;
   String? meta(String property) => doc
       .querySelector('meta[property="$property"]')
       ?.attributes['content']
       ?.trim();
-  final title = doc.querySelector('h1')?.text.trim() ?? meta('og:title') ?? '';
+  final h1Title = doc.querySelector('h1')?.text.trim() ?? '';
+  final title = h1Title.isNotEmpty ? h1Title : (meta('og:title') ?? '');
   final synopsis = meta('og:description') ??
       doc.querySelector('meta[name="description"]')?.attributes['content'];
   final genres = <String>{};
@@ -481,8 +884,13 @@ HutatsuExtBDetail hutatsuExtBParseDetail(String html, String baseUrl) {
     final href = anchor.attributes['href'] ?? '';
     final watch = _watchPath.firstMatch(href);
     if (watch != null) {
-      methods.add(watch.group(1)!);
-      addEpisode(int.tryParse(watch.group(2)!), anchor.text, href);
+      // Metode hanya dari tautan watch same-origin: tautan
+      // cross-origin tidak boleh mengotori serverMethods
+      // (dan menghidupkan pembangunan URL data-episode).
+      if (_resolveHttps(href, base, sameOriginOnly: true) != null) {
+        methods.add(watch.group(1)!);
+        addEpisode(int.tryParse(watch.group(2)!), anchor.text, href);
+      }
       continue;
     }
     final episode = _episodeInPath.firstMatch(href);
@@ -507,12 +915,18 @@ HutatsuExtBDetail hutatsuExtBParseDetail(String html, String baseUrl) {
     final slug = baseSegments[1];
     final method = methods.first;
     for (final element in doc.querySelectorAll('[data-episode]')) {
-      final number =
-          int.tryParse(element.attributes['data-episode'] ?? '');
+      // Digit desimal murni saja: int.tryParse menerima
+      // hex `0x2`/tanda `+2` yang bukan nomor episode sah.
+      final rawNumber = element.attributes['data-episode'] ?? '';
+      if (!_dataEpisodeNumber.hasMatch(rawNumber)) continue;
+      final number = int.tryParse(rawNumber);
       addEpisode(
         number,
         element.text,
-        '/watch-$method/$slug/$number',
+        // Slug terdekode dari pathSegments: `?`/`#`/`/` hasil
+        // %3F/%23/%2F wajib di-encode ulang, bukan merusak
+        // URL watch menjadi query/fragment/segmen baru.
+        '/watch-$method/${Uri.encodeComponent(slug)}/$number',
       );
     }
   }
@@ -520,7 +934,8 @@ HutatsuExtBDetail hutatsuExtBParseDetail(String html, String baseUrl) {
     ..sort((a, b) => a.number.compareTo(b.number));
   return HutatsuExtBDetail(
     title: _capText(title, 500),
-    coverUrl: _resolveHttps(meta('og:image'), base),
+    coverUrl: _resolveHttps(meta('og:image'), base,
+        allowProtocolRelative: true),
     synopsis: synopsis == null ? null : _capText(synopsis.trim(), 5000),
     genres: genres.toList(),
     year: _yearFrom(title) ?? _yearFrom(base.path),
@@ -534,9 +949,6 @@ HutatsuExtBDetail hutatsuExtBParseDetail(String html, String baseUrl) {
   );
 }
 
-final RegExp _postIdPattern = RegExp(r'^\d{1,12}$');
-final RegExp _tabPattern = RegExp(r'^p(\d{1,3})$');
-
 /// Penanda MuviPro-ajax: kontainer
 /// `#muvipro_player_content_id[data-id=<post_id>]` + tab
 /// `#p1..#pN`. post_id bukan digit, tab rusak, atau ajaxUrl
@@ -548,9 +960,11 @@ HutatsuExtBMuviProMarker? hutatsuExtBParseMuviPro(
   String baseUrl,
 ) {
   if (html.length > hutatsuExtBMaxHtmlLength) return null;
+  if (!_isHtmlDepthSafe(html)) return null;
   final base = _parseBase(baseUrl);
   if (base == null) return null;
   final doc = html_parser.parse(html);
+  if (!_isDomDepthSafe(doc)) return null;
   final container = doc.querySelector('#muvipro_player_content_id');
   final postId = container?.attributes['data-id']?.trim() ?? '';
   if (!_postIdPattern.hasMatch(postId)) return null;
@@ -595,9 +1009,11 @@ HutatsuExtBEpisode hutatsuExtBParseEpisode(
   const emptyEpisode =
       HutatsuExtBEpisode(sources: [], subtitleTracks: []);
   if (html.length > hutatsuExtBMaxHtmlLength) return emptyEpisode;
+  if (!_isHtmlDepthSafe(html)) return emptyEpisode;
   final base = _parseBase(baseUrl);
   if (base == null) return emptyEpisode;
   final doc = html_parser.parse(html);
+  if (!_isDomDepthSafe(doc)) return emptyEpisode;
   final sources = <HutatsuExtBSource>[];
   final seen = <String>{};
 
@@ -627,13 +1043,22 @@ HutatsuExtBEpisode hutatsuExtBParseEpisode(
   // bunny.php same-origin yang didekode jadi HLS.
   for (final iframe in doc.querySelectorAll('iframe[src]')) {
     final src = iframe.attributes['src']?.trim() ?? '';
-    if (src.contains('bunny.php')) {
-      add(
-        hutatsuExtBDecodeDrakorHls(src, baseUrl),
-        'drakor-hls',
-        HutatsuExtBSourceKind.hls,
-      );
-      continue;
+    // Bunny hanya bila PATH berakhir bunny.php: embed
+    // listeamed yang query-nya menyebut bunny.php adalah
+    // embed biasa, bukan HLS drakor yang gagal decode.
+    final srcPath = Uri.tryParse(src)?.path ?? '';
+    if (srcPath.endsWith('bunny.php')) {
+      final hls = hutatsuExtBDecodeDrakorHls(src, baseUrl);
+      if (hls != null) {
+        add(hls, 'drakor-hls', HutatsuExtBSourceKind.hls);
+        continue;
+      }
+      // Fallback embed hanya untuk iframe absolut
+      // cross-origin (permukaan embed umum); bunny
+      // same-origin yang gagal decode tidak jadi sumber.
+      final srcHost =
+          hutatsuExtBNormalizeHost(Uri.tryParse(src)?.host ?? '');
+      if (srcHost == null || srcHost == base.host) continue;
     }
     add(hutatsuExtBDecodeEmbed(src), 'embed');
   }
@@ -641,9 +1066,11 @@ HutatsuExtBEpisode hutatsuExtBParseEpisode(
   // data-embed putarin (bioskopkeren) + data-src non-img.
   for (final element in doc.querySelectorAll('[data-embed], [data-src]')) {
     if (element.localName == 'img') continue;
-    final raw = element.attributes['data-embed'] ??
-        element.attributes['data-src'] ??
-        '';
+    // Atribut kosong tidak memblokir atribut berikutnya.
+    final dataEmbed = element.attributes['data-embed']?.trim() ?? '';
+    final raw = dataEmbed.isNotEmpty
+        ? dataEmbed
+        : (element.attributes['data-src'] ?? '');
     add(hutatsuExtBDecodeEmbed(raw), labelOf('data-embed', element.text));
   }
 
