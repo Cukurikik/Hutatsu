@@ -1321,6 +1321,19 @@ class DetailCubit extends Cubit<DetailState> {
       }
       await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
       if (stale()) return true;
+      // The prefs write awaited too: a gate flip inside that window
+      // (identity, Kids, NSFW, incognito) must not let the emit below
+      // paint the landing detail under the new gate. Re-check the
+      // landing wall immediately before emitting, exactly as after
+      // the fetch.
+      if (_landingBlocked(
+        detail,
+        fetchIdentity: fetchIdentity,
+        fetchAdultAllowed: fetchAdultAllowed,
+      )) {
+        _emitGateHidden();
+        return true;
+      }
       _cacheIdentity = null;
       _lastSnapshot = null;
       _lastSnapshotIdentity = null;
@@ -1363,6 +1376,10 @@ class DetailCubit extends Cubit<DetailState> {
       if (stale()) return true;
       if (snapshot != null && _showSnapshot(snapshot, error: 'offline')) {
         await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
+        // Same window on the snapshot path: if the gate flipped
+        // during the prefs write, the live re-gate hides the snapshot
+        // instead of leaving it painted under the new identity/gate.
+        if (!stale()) _regateOffline();
         return true;
       }
       return false;

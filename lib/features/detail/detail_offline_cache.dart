@@ -123,6 +123,63 @@ const Set<String> _adultGenres = {
   'smut',
   'lewd',
   'mesum',
+  // Rating boards / age floors beyond the English spellings: FSK 18
+  // (DE), MA15+ (AU), D17/D21 (ID), M18, 18R, Rated X, 17+.
+  'fsk18',
+  'ma15+',
+  '17+',
+  '17plus',
+  'd17',
+  'd21',
+  'over18',
+  'over18s',
+  '18up',
+  '18andup',
+  '18andover',
+  '18over',
+  'ratedx',
+  'm18',
+  'm18+',
+  '18r',
+  // Explicit-content labels, not only the word adult itself.
+  'softcore',
+  'hardcore',
+  'explicit',
+  'sexual',
+  'nudity',
+  'eroge',
+  // Adult in other languages (diacritics folded before judging):
+  // es/pt adulto, fr adulte, de Erwachsene, nl volwassenen,
+  // it/ro adulti, tr yetiskin, vi nguoi lon, pl dorosli,
+  // cs dospeli, hu felnott, da/no voksne, sv vuxna, fi aikuisille.
+  'adulto',
+  'adultos',
+  'adulta',
+  'adultas',
+  'adulte',
+  'adultes',
+  'erwachsene',
+  'erwachsenen',
+  'volwassene',
+  'volwassenen',
+  'adulti',
+  'maggiorenni',
+  'yetiskin',
+  'yetiskinler',
+  'nguoilon',
+  'dorosli',
+  'dospeli',
+  'dospelych',
+  'felnott',
+  'felnottnek',
+  'voksne',
+  'voksen',
+  'vuxna',
+  'vuxen',
+  'aikuisille',
+  'aikuinen',
+  'untukdewasa',
+  'hanyadewasa',
 };
 
 /// Folds fullwidth ASCII (`ｔｏｋｅｎ`, `１８＋`, ideographic space) to
@@ -140,6 +197,16 @@ String _foldInvisible(String value, {bool keepWhitespace = false}) {
     } else if (rune == 0x200B ||
         rune == 0x200C ||
         rune == 0x200D ||
+        // Word joiner and the invisible operators fold too:
+        // tok\u2060en / fi\u2060le: are token / file:.
+        rune == 0x2060 ||
+        rune == 0x2061 ||
+        rune == 0x2062 ||
+        rune == 0x2063 ||
+        rune == 0x2064 ||
+        rune == 0x034F ||
+        rune == 0x061C ||
+        rune == 0x180E ||
         rune == 0xFEFF ||
         rune == 0x00AD ||
         (rune < 0x20 && !(keepWhitespace && (rune == 0x09 || rune == 0x0A || rune == 0x0D))) ||
@@ -159,18 +226,72 @@ String _foldInvisible(String value, {bool keepWhitespace = false}) {
 /// a compound token (`nsfwadult`). Short markers (`18+`, `r18`, `xxx`)
 /// only match as a token or the whole joined string, so an innocent
 /// compound containing them by accident does not classify.
+/// Latin diacritics fold to their base letters for genre judging, so
+/// `yetişkin`, `người lớn` and `dorośli` land on their marker spellings
+/// instead of splitting into innocent fragments at the accent.
+String _foldDiacritics(String value) {
+  const groups = {
+    'a': 'àáâãäåāăąǎȁȃạảấầẩẫậắằẳẵặ',
+    'c': 'çćĉċč',
+    'd': 'ďđð',
+    'e': 'èéêëēĕėęěȅȇẹẻẽếềểễệ',
+    'g': 'ĝğġģ',
+    'h': 'ĥħ',
+    'i': 'ìíîïĩīĭįıǐȉȋịỉ',
+    'j': 'ĵ',
+    'k': 'ķ',
+    'l': 'ĺļľŀł',
+    'n': 'ñńņňŉŋ',
+    'o': 'òóôõöøōŏőǒȍȏọỏốồổỗộớờởỡợơ',
+    'r': 'ŕŗř',
+    's': 'śŝşšș',
+    't': 'ţťŧț',
+    'u': 'ùúûüũūŭůűųǔȕȗụủứừửữựư',
+    'y': 'ýÿŷỳỵỷỹ',
+    'z': 'źżž',
+  };
+  final buf = StringBuffer();
+  for (final rune in value.runes) {
+    final ch = String.fromCharCode(rune);
+    var replaced = false;
+    for (final e in groups.entries) {
+      if (e.value.contains(ch)) {
+        buf.write(e.key);
+        replaced = true;
+        break;
+      }
+    }
+    if (!replaced) buf.write(ch);
+  }
+  return buf.toString();
+}
+
 bool _isAdultGenre(String genre) {
   // Zero-width/null/fullwidth spellings fold first (`Ｅｃｃｈｉ`,
-  // `Ec\u200Bchi`, `１８禁`); the Japanese markers are checked on the
+  // `Ec\u200Bchi`, `１８禁`); the non-Latin markers are checked on the
   // folded raw string because tokenizing would drop them entirely.
   final folded = _foldInvisible(genre.replaceAll('🔞', ' 18+ '));
-  if (folded.contains('18禁') ||
-      folded.contains('アダルト') ||
-      folded.contains('成人')) {
-    return true;
-  }
-  final tokens = folded
-      .toLowerCase()
+  const rawMarkers = [
+    '18禁',
+    'アダルト',
+    '成人',
+    '成年',
+    'エロ',
+    '官能',
+    '性的',
+    '성인',
+    'ผู้ใหญ่',
+    'взросл',
+    'للبالغين',
+    'بالغين',
+    'वयस्क',
+    'بزرگسال',
+    'ενηλίκ',
+    'ενήλικ',
+    'מבוגר',
+  ];
+  if (rawMarkers.any(folded.contains)) return true;
+  final tokens = _foldDiacritics(folded.toLowerCase())
       .split(RegExp(r'[^a-z0-9+]+'))
       .where((t) => t.isNotEmpty)
       .toList();
@@ -1006,6 +1127,30 @@ const Set<String> _signedParams = {
   'tokens',
   'api_keys',
   'private',
+  // One-time / second-factor codes, however the partner is spelled.
+  'confirmation_code',
+  'email_code',
+  'sms_code',
+  'mfa_code',
+  'totp_code',
+  'two_factor_code',
+  'recovery_code',
+  'backup_code',
+  'authenticator_code',
+  'mfa',
+  'totp',
+  'two_factor',
+  '2fa',
+  // Signed-URL value spellings.
+  'sign_value',
+  'signed',
+  'signed_value',
+  'signed_url',
+  'master_key',
+  'encryption_key',
+  'signing_key',
+  'session_key',
+  'sign_key',
 };
 
 bool _isSignedParam(String name) {
@@ -1037,7 +1182,10 @@ bool _isSignedParam(String name) {
       .replaceAll('-', '_')
       .replaceAll('.', '_');
   if (n.endsWith('[]')) n = n.substring(0, n.length - 2);
-  // Bracketed spellings (`data[token]`) judge by the name inside.
+  // Indexed spellings (`token[0]`, `token[12]`) judge by the name
+  // before the index; bracketed spellings (`data[token]`) judge by
+  // the name inside.
+  n = n.replaceAll(RegExp(r'\[\d+\]'), '');
   n = n.replaceAll(RegExp(r'[\[\]]'), '');
   if (_signedParams.contains(n) ||
       n.startsWith('x_amz_') ||
@@ -1087,6 +1235,9 @@ bool _isSignedParam(String name) {
     'apikey',
     'apikeys',
     'keys',
+    'signed',
+    'mfa',
+    'totp',
   };
   if (parts.any(credentialParts.contains)) return true;
   if (parts.contains('code') &&
@@ -1098,6 +1249,15 @@ bool _isSignedParam(String name) {
         'reset',
         'activation',
         'confirm',
+        'confirmation',
+        'email',
+        'sms',
+        'mfa',
+        'totp',
+        'factor',
+        'recovery',
+        'backup',
+        'authenticator',
       }).isNotEmpty) {
     return true;
   }
@@ -1143,6 +1303,25 @@ bool _isSignedParam(String name) {
     'pincode',
     'authcode',
     'accesscode',
+    'confirmationcode',
+    'emailcode',
+    'smscode',
+    'mfacode',
+    'totpcode',
+    'twofactorcode',
+    'recoverycode',
+    'backupcode',
+    'authenticatorcode',
+    'mfa',
+    'totp',
+    'twofactor',
+    'signvalue',
+    'signed',
+    'signedvalue',
+    'signedurl',
+    'masterkey',
+    'encryptionkey',
+    'signingkey',
   };
   if (compactExact.contains(compact)) return true;
   // Glued head+tail with no separator and no camelCase to split on
@@ -1150,12 +1329,12 @@ bool _isSignedParam(String name) {
   // with a value/hash/code/id tail, anchored so `secretary` and
   // `pinterest` stay innocent.
   if (RegExp(
-    r'^(token|secret|password|passwd|pwd|credential|otp)(value|hash|code|id|key|s)$',
+    r'^(token|secret|password|passwd|pwd|credential|otp)(value|hash|code|id|key|s)$|^(sign|signed)(value|url)$',
   ).hasMatch(compact)) {
     return true;
   }
   if (RegExp(
-    r'(token|secret|password|credential|otp|pin|auth|access)(value|hash|code|id)$',
+    r'(token|secret|password|credential|otp|pin|auth|access|confirmation|email|sms|mfa|totp|twofactor|recovery|backup|authenticator|sign|signed|master|encryption|signing)(value|hash|code|id|key|url)$',
   ).hasMatch(compact)) {
     return true;
   }
@@ -1184,6 +1363,12 @@ bool _isSignedParam(String name) {
     'authid',
     'sessionid',
     'tokenid',
+    'signedvalue',
+    'signvalue',
+    'signedurl',
+    'masterkey',
+    'encryptionkey',
+    'signingkey',
   ];
   return compactSuffixes.any(compact.endsWith);
 }
@@ -1215,19 +1400,34 @@ const List<String> _streamExtensions = [
   '.hls',
   '.srt',
   '.vtt',
+  '.ass',
+  '.ssa',
+  '.xspf',
+  '.asx',
   '.mpd',
+  '.m4s',
   '.mp4',
   '.m4v',
+  '.mpg',
+  '.mpeg',
   '.mkv',
   '.webm',
+  '.ogv',
   '.ts',
   '.m2ts',
+  '.mts',
   '.avi',
   '.mov',
   '.flv',
   '.wmv',
+  '.asf',
+  '.divx',
+  '.ism',
+  '.isma',
+  '.ismv',
   '.3gp',
   '.mp3',
+  '.m4a',
   '.aac',
   '.ogg',
   '.opus',
@@ -1236,10 +1436,11 @@ const List<String> _streamExtensions = [
 ];
 
 bool _isStreamPath(String path) {
-  // Trailing slashes do not launder a stream: /live.m3u8/ is still one.
-  // Fullwidth/zero-width spellings (`live．ｍ３ｕ`) fold first.
+  // Trailing slashes/dots do not launder a stream: /live.m3u8/ and
+  // live.m3u8. are still one. Fullwidth/zero-width/word-joiner
+  // spellings (`live．ｍ３ｕ`) fold first.
   var p = _foldInvisible(path).toLowerCase();
-  while (p.endsWith('/')) {
+  while (p.endsWith('/') || p.endsWith('.')) {
     p = p.substring(0, p.length - 1);
   }
   return _streamExtensions.any(p.endsWith);
@@ -1282,7 +1483,8 @@ bool _valueIsStream(String value) {
   if (_hasDangerousScheme(lower)) return true;
   if (_isPlayableDataUri(lower)) return true;
   return _streamExtensions.any(
-    (ext) => RegExp('${RegExp.escape(ext)}' r'($|[/?#&])').hasMatch(lower),
+    (ext) =>
+        RegExp('${RegExp.escape(ext)}' r'\.*($|[/?#&])').hasMatch(lower),
   );
 }
 
@@ -1292,7 +1494,8 @@ bool _valueIsStream(String value) {
 /// outer parameter looks innocent, the nested one authenticates.
 bool _valueHasCredential(String value) {
   final decoded = _foldInvisible(_decodeRepeated(value));
-  for (final m in RegExp(r'([A-Za-z0-9_\-.%]+)=').allMatches(decoded)) {
+  for (final m
+      in RegExp(r'([A-Za-z0-9_\-.%\[\]]+)\s*(?:=>|=)').allMatches(decoded)) {
     if (_isSignedParam(_decodeRepeated(m.group(1)!, query: true))) {
       return true;
     }
@@ -1310,6 +1513,20 @@ bool _valueHasCredential(String value) {
   ).hasMatch(decoded)) {
     return true;
   }
+  if (RegExp(
+    r'\b(passwords?|passwd|pwd)\s+is\s*:?\s*\S',
+    caseSensitive: false,
+  ).hasMatch(decoded)) {
+    return true;
+  }
+  // Digest header parameters (`Digest username="…", response="…"`)
+  // authenticate as a set; the response value is the credential.
+  if (RegExp(
+    r'\bdigest\b[^\n]*\bresponse\s*=',
+    caseSensitive: false,
+  ).hasMatch(decoded)) {
+    return true;
+  }
   return false;
 }
 
@@ -1323,7 +1540,15 @@ bool _isPlayableDataUri(String lower) {
       mime == 'application/x-mpegurl' ||
       mime == 'application/vnd.apple.mpegurl' ||
       mime == 'application/dash+xml' ||
-      mime.endsWith('mpegurl');
+      mime.endsWith('mpegurl') ||
+      // An HTML/script/octet-stream data URI is a document or a
+      // download wearing an address, not metadata: it blanks like a
+      // stream. data:image/… still stands.
+      mime == 'text/html' ||
+      mime == 'application/xhtml+xml' ||
+      mime == 'text/javascript' ||
+      mime == 'application/javascript' ||
+      mime.contains('octet-stream');
 }
 
 /// Recursive sanitizer: drops credential-shaped keys anywhere in the
@@ -1353,13 +1578,21 @@ Object? _sanitize(Object? value) {
 const String _credentialProseName =
     r'(?:proxy-authorization|authorization|authorisation'
     r'|access[_-]?token|refresh[_-]?token|id[_-]?token|auth[_-]?token'
-    r'|accessToken|refreshToken|idToken|authToken'
+    r'|csrf[_-]?token|accessToken|refreshToken|idToken|authToken'
     r'|api[_-]?keys?|apiKeys?|client[_-]?secret'
     r'|private[_-]?key|access[_-]?key|secret[_-]?key'
+    r'|master[_-]?key|encryption[_-]?key|signing[_-]?key'
+    r'|auth[_-]?key|session[_-]?key|sign[_-]?key'
+    r'|signed[_-]?url|signed[_-]?value|sign[_-]?value|signed'
+    r'|token[_-]?id|session[_-]?id|auth[_-]?id|access[_-]?id|key[_-]?id'
     r'|credentialId|tokenValue|secretValue|passwordHash|pwdHash'
+    r'|confirmation[_-]?code|email[_-]?code|sms[_-]?code|mfa[_-]?code'
+    r'|totp[_-]?code|two[_-]?factor[_-]?code|recovery[_-]?code'
+    r'|backup[_-]?code|authenticator[_-]?code'
     r'|otpCode|pinCode|authCode|accessCode'
     r'|tokens?|passwords?|passwd|pwd|secrets?|credentials?'
-    r'|cookie|session|signature|passcode|passphrase|otp|pin|bearer)';
+    r'|cookie|session|signature|passcode|passphrase|otp|pin|bearer'
+    r'|jwt|hmac|csrf|mfa|totp)';
 
 /// Strips credential assignments written as prose or JSON rather than
 /// as URL parameters: `Authorization: Bearer …`, `password: …`,
@@ -1367,7 +1600,18 @@ const String _credentialProseName =
 /// Innocent colon prose (`Episode: 1`, `Title: Foo`) stands — only a
 /// credential-shaped name loses its value.
 String _stripCredentialProse(String value) {
+  // Digest authentication first: the generic Authorization rule below
+  // would eat only the word Digest and leave username/response behind.
+  // The whole parameter set goes, quoted or not, comma- or
+  // space-separated; a bare `Digest response="…"` counts too.
   var out = value.replaceAll(
+    RegExp(
+      r'''\b(?:(?:proxy-authorization|authorization|authorisation|www-authenticate)["']?\s*(?::\s*|\s+)Digest\b|Digest\b)(?:\s*[\w-]+=(?:"[^"]*"|'[^']*'|[^\s,]+),?)+''',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  out = out.replaceAll(
     RegExp(
       r'\b(?:proxy-authorization|authorization|authorisation)["'
       r"']?\s*(?::\s*(?:Bearer|Basic)?\s*|\s+(?:Bearer|Basic)\s+)"
@@ -1378,17 +1622,35 @@ String _stripCredentialProse(String value) {
   );
   out = out.replaceAll(
     RegExp(
-      '["\']?$_credentialProseName["\']?\\s*:\\s*(?:"[^"]*"|\'[^\']*\'|\\S+)',
+      '["\']?$_credentialProseName(?:\\[\\d+\\])?["\']?\\s*:\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s,;]+)',
       caseSensitive: false,
     ),
     '',
   );
-  // Quoted JSON-style equals: `"password"="…"`, `token="…"`. Bare
-  // unquoted `token=…` is left to the embedded-assignment wall, which
-  // knows not to eat the rest of a URL query string.
+  // Equals/arrow assignments in their prose spellings: quoted
+  // JSON-style (`"password"="…"`, `"password" => "…"`), a quoted
+  // value (`token="…"`), spaces around the separator
+  // (`password = …`), or an arrow (`password => …`,
+  // `password=>…`). A bare contiguous `token=…` is deliberately
+  // NOT stripped here: inside a URL it belongs to the URL wall
+  // (which also blanks the stream, drops `token[]=` and decodes
+  // `%2574oken=`), and as a bare prose assignment the
+  // embedded-assignment wall drops it by the same signed-param
+  // judgement. Stripping it here first would return the mutilated
+  // URL (`live.m3u8?`, `?&page=2`) before that wall ever saw it.
   out = out.replaceAll(
     RegExp(
-      '(?:["\']$_credentialProseName["\']\\s*=\\s*(?:"[^"]*"|\'[^\']*\'|\\S+)|$_credentialProseName\\s*=\\s*(?:"[^"]*"|\'[^\']*\'))',
+      '(?:["\']$_credentialProseName(?:\\[\\d+\\])?["\']\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s&;,]+)'
+      '|$_credentialProseName(?:\\[\\d+\\])?\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\')'
+      '|$_credentialProseName(?:\\[\\d+\\])?(?:\\s+=>\\s*|\\s*=>\\s+|=>|\\s+=\\s*|\\s*=\\s+)(?:[^\\s&;,]+))',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  // `password is …` is an assignment wearing prose clothes.
+  out = out.replaceAll(
+    RegExp(
+      r'''\b(?:passwords?|passwd|pwd)\s+is\s*:?\s*(?:"[^"]*"|'[^']*'|\S+)''',
       caseSensitive: false,
     ),
     '',
@@ -1421,11 +1683,11 @@ final _embeddedUrl = RegExp(
   r'|(?:file|javascript|vbscript|intent|content|android-app|chrome|view-source|ftp|ftps|ws|wss|smb|ssh|rtsp|rtmp|rtmps):\S+'
   r'|[a-z][a-z0-9+.-]*://\S+'
   r'|(?:data:|blob:)\S+'
-  r'|#[\w\-~%]+=[^\s]*'
-  r'|(?:[\w\-~%.]+)?(?:;[\w\-~%]+=[^\s/;]*)+(?:/[^\s]*)?'
+  r'|#[\w\-~%]+(?:\[\d+\])?=[^\s]*'
+  r'|(?:[\w\-~%.]+)?(?:;[\w\-~%]+(?:\[\d+\])?=[^\s/;]*)+(?:/[^\s]*)?'
   r'|[\w\-~%./:]*%[0-9a-fA-F]{2}[^\s]*'
-  r'|[\w\-~%\u200B-\u200D\uFEFF\u0000]+=[^\s]*'
-  r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|m3u|pls|hls|srt|vtt|mpd|mp4|m4v|mkv|webm|m2ts|ts|avi|mov|flv|wmv|3gp|mp3|aac|ogg|opus|flac|wav)(?:[/?#]\S*)?'
+  r'|[\w\-~%\u200B-\u200D\u2060\uFEFF\u0000]+(?:\[\d+\])?=[^\s]*'
+  r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|m3u|pls|hls|srt|vtt|ass|ssa|xspf|asx|mpd|m4s|mp4|m4v|mpg|mpeg|mkv|webm|ogv|m2ts|mts|ts|avi|mov|flv|wmv|asf|divx|isma|ismv|ism|3gp|mp3|m4a|aac|ogg|opus|flac|wav)\.*(?:[/?#]\S*)?'
   r'|(?:\.{1,2}/|/)[\w\-./%~]*(?:[?#]\S*)?'
   r'|[\w\-~%]+/[\w\-./%~]*[?#]\S+',
   caseSensitive: false,
@@ -1545,6 +1807,8 @@ String _sanitizeString(String value) {
     final foldedLower = foldedProse.toLowerCase();
     if (_valueHasCredential(foldedProse) ||
         _dangerousSchemes.any((s) => foldedLower.contains('$s:')) ||
+        foldedLower.contains('data:') ||
+        foldedLower.contains('blob:') ||
         _streamExtensions.any(foldedLower.contains)) {
       working = foldedProse;
     }
@@ -1700,6 +1964,11 @@ String _sanitizeUrl(Uri uri, {required String original}) {
       uri.fragment.isEmpty &&
       cleanPath == uri.path &&
       !uri.query.contains(';') &&
+      // A prose-stripped credential pair leaves `?&page=2` behind;
+      // that spelling must rebuild clean, not pass as the original.
+      !uri.query.startsWith('&') &&
+      !uri.query.contains('&&') &&
+      !uri.query.endsWith('&') &&
       !_valueIsStream(uri.query) &&
       !_valueHasCredential(uri.query)) {
     return original;

@@ -208,6 +208,15 @@ class _Prefs extends TitlePrefsStore {
   Future<void> setCategory(String s, String u, String c) async {}
 }
 
+/// Prefs whose category write can flip the gate mid-await.
+class _FlipPrefs extends _Prefs {
+  void Function()? onSet;
+  @override
+  Future<void> setCategory(String s, String u, String c) async {
+    onSet?.call();
+  }
+}
+
 void main() {
   late _MemoryStore store;
   late DetailOfflineGate gate;
@@ -2206,6 +2215,448 @@ void main() {
       keySourceId: 'ｓｒｃ',
     );
     expect(await read(), isNotNull);
+  });
+
+
+  test('HIGH: setCategory re-gates after the prefs await, before emit',
+      () async {
+    for (final flip in <DetailOfflineGate Function()>[
+      () => _gate(kids: true),
+      () => _gate(identity: 'other:adult'),
+      () => _gate(nsfw: false),
+      () => _gate(incognito: true),
+    ]) {
+      gate = _gate();
+      store.map.clear();
+      final prefs = _FlipPrefs();
+      final c = DetailCubit(
+        repo: _Repo(
+          (cat) async => cat == 'dub'
+              ? _detail(title: 'FullAdult', adult: true)
+              : _detail(title: 'Before'),
+        ),
+        url: const WebUrl('https://src.example/show/1'),
+        sourceId: const SourceId('src'),
+        prefs: prefs,
+        offlineCache: cache,
+      );
+      await c.load();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(c.state.detail!.title, 'Before');
+      // The fetch lands clean; the gate flips only inside the prefs
+      // write that follows it. The emit must still be blocked.
+      prefs.onSet = () => gate = flip();
+      expect(await c.setCategory('dub'), isTrue);
+      expect(c.state.detail, isNull);
+      expect(c.state.status, DetailStatus.error);
+      expect(store.map.values.join().contains('FullAdult'), isFalse);
+      await c.close();
+    }
+    // Control: no flip during prefs, the switch paints and persists.
+    gate = _gate();
+    store.map.clear();
+    final prefs = _FlipPrefs();
+    final c = DetailCubit(
+      repo: _Repo(
+        (cat) async => cat == 'dub'
+            ? _detail(title: 'FullAdult', adult: true)
+            : _detail(title: 'Before'),
+      ),
+      url: const WebUrl('https://src.example/show/1'),
+      sourceId: const SourceId('src'),
+      prefs: prefs,
+      offlineCache: cache,
+    );
+    await c.load();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(await c.setCategory('dub'), isTrue);
+    expect(c.state.detail!.title, 'FullAdult');
+    expect(c.state.category, 'dub');
+    await c.close();
+    gate = _gate();
+  });
+
+  test('M1: code/sign params, token[0] prose, word-joiner fold', () async {
+    const names = [
+      'confirmationCode',
+      'emailCode',
+      'smsCode',
+      'mfaCode',
+      'totpCode',
+      'twoFactorCode',
+      'recoveryCode',
+      'backupCode',
+      'authenticatorCode',
+      'confirmation_code',
+      'two_factor_code',
+      'confirmationcode',
+      'twofactorcode',
+      'signValue',
+      'signed',
+      'signedValue',
+      'signed_value',
+      'signvalue',
+      'signedvalue',
+      'mfa',
+      'totp',
+    ];
+    for (final name in names) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'see $name=sekret and page=2 end',
+        episodes: [
+          Episode(
+            id: const EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl('https://src.example/watch/1?$name=sekret&page=2'),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: name);
+      final snap = await read();
+      expect(snap!.detail.episodes.single.url,
+          'https://src.example/watch/1?page=2',
+          reason: name);
+      expect(snap.detail.description, contains('page=2'), reason: name);
+    }
+    // Indexed parameter, in the URL and as prose assignments.
+    for (final prose in [
+      'see token[0]=sekret and page=2 end',
+      'see token[0]: sekret tail',
+      'see "token[0]": "sekret" tail',
+    ]) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: prose,
+        episodes: const [
+          Episode(
+            id: EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl('https://src.example/watch/1?token[0]=sekret&page=2'),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: prose);
+      final snap = await read();
+      expect(snap!.detail.episodes.single.url,
+          'https://src.example/watch/1?page=2',
+          reason: prose);
+    }
+    // Word joiner (U+2060) folds like the other invisibles: parameter
+    // names, schemes, genres and source ids.
+    for (final name in ['tok\u2060en', 'pass\u2060word']) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'see $name=sekret and page=2 end',
+        episodes: [
+          Episode(
+            id: const EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl('https://src.example/watch/1?$name=sekret&page=2'),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: name);
+      final snap = await read();
+      expect(snap!.detail.episodes.single.url,
+          'https://src.example/watch/1?page=2',
+          reason: name);
+    }
+    store.map.clear();
+    final schemeDetail = _detail().copyWith(
+      description: 'see fi\u2060le:///etc/passwd end',
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('fi\u2060le:///etc/passwd'),
+        ),
+      ],
+    );
+    await cache.write(detail: schemeDetail, category: 'sub', selectedSeason: 1);
+    expect(store.map.values.single.contains('passwd'), isFalse);
+    final schemeSnap = await read();
+    expect(schemeSnap!.detail.episodes.single.url, '');
+    expect(schemeSnap.detail.description, contains('end'));
+    gate = _gate(kids: true);
+    store.map.clear();
+    expect(
+      await cache.write(
+        detail: _detail(genres: const ['Ec\u2060chi']),
+        category: 'sub',
+        selectedSeason: 1,
+      ),
+      isFalse,
+    );
+    final nsfwCache = DetailOfflineCache(
+      store: store,
+      gate: () => gate,
+      now: () => now,
+      sourceIsAdult: (id) => id == 'nsfw-src',
+    );
+    store.map.clear();
+    expect(
+      await nsfwCache.write(
+        detail: _detail(sourceId: 'nsfw\u2060-src'),
+        category: 'sub',
+        selectedSeason: 1,
+        keySourceId: '',
+      ),
+      isFalse,
+    );
+    gate = _gate();
+  });
+
+  test('M2: prose credential names, spaced equals/arrow, JSON', () async {
+    const prose = [
+      'jwt: sekret',
+      'hmac: sekret',
+      'csrf: sekret',
+      'authkey: sekret',
+      'sessionkey: sekret',
+      'signkey: sekret',
+      'tokenId: sekret',
+      'sessionId: sekret',
+      'authId: sekret',
+      'accessId: sekret',
+      'keyId: sekret',
+      'signedUrl: sekret',
+      'masterKey: sekret',
+      'encryptionKey: sekret',
+      'signingKey: sekret',
+      'mfa: sekret',
+      'token_id: sekret',
+      'signed_url: sekret',
+      'master_key: sekret',
+      'auth_key: sekret',
+      'jwt=sekret',
+      'mfa=sekret',
+      'password = sekret',
+      'password => sekret',
+      'password=sekret',
+      'token = sekret',
+      '"password" => "sekret"',
+      '"password" = sekret',
+      '{"password" : "sekret"}',
+      '{"jwt":"sekret"}',
+      '{"signedUrl": "sekret"}',
+    ];
+    for (final line in prose) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'Episode: 1 Title: Foo $line tail',
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: line);
+      final snap = await read();
+      expect(snap!.detail.description, contains('Episode: 1'), reason: line);
+      expect(snap.detail.description, contains('Title: Foo'), reason: line);
+      expect(snap.detail.description, contains('tail'), reason: line);
+    }
+  });
+
+  test('M3: rating-board/non-English/explicit genres classify', () async {
+    const adultGenres = [
+      'FSK18',
+      'FSK 18',
+      'MA15+',
+      'MA 15+',
+      '17+',
+      'D17',
+      'D21',
+      'Over18',
+      'Over 18',
+      '18up',
+      '18 Up',
+      'RatedX',
+      'Rated X',
+      'M18',
+      '18R',
+      'Adulto',
+      'Solo Adultos',
+      'Adulte',
+      'Erwachsene',
+      'Volwassenen',
+      'Adulti',
+      'Yetişkin',
+      'Người Lớn',
+      'Softcore',
+      'Hardcore',
+      'Explicit',
+      'Explicit Content',
+      'Sexual',
+      'Sexual Content',
+      'Nudity',
+      'Eroge',
+      'エロ',
+      '官能',
+      'エロゲ',
+      '성인',
+    ];
+    gate = _gate(kids: true);
+    for (final genre in adultGenres) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      'Action',
+      'Romance',
+      'Remaja',
+      'Semua Umur',
+      'TV-PG',
+      'FSK12',
+      'Rated PG',
+      'Over 13',
+      'Coming of Age',
+      'Family',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
+  test('M4: more stream extensions, trailing dot, scheme/data blank',
+      () async {
+    const blankUrls = [
+      'https://cdn.example/live.m4s',
+      'https://cdn.example/subs.ass',
+      'https://cdn.example/subs.ssa',
+      'https://cdn.example/list.xspf',
+      'https://cdn.example/list.asx',
+      'https://cdn.example/movie.mpg',
+      'https://cdn.example/movie.mpeg',
+      'https://cdn.example/audio.m4a',
+      'https://cdn.example/movie.ogv',
+      'https://cdn.example/movie.asf',
+      'https://cdn.example/movie.divx',
+      'https://cdn.example/movie.mts',
+      'https://cdn.example/movie.ism',
+      'https://cdn.example/live.m3u8.',
+      'live.m3u8.',
+      'fi\u2060le:///etc/passwd',
+      'java\u2060script:alert(1)',
+      'data:text/html;base64,PHNjcmlwdD5zZWtyZXQ8L3NjcmlwdD4=',
+      'data:application/octet-stream;base64,c2VrcmV0',
+    ];
+    for (final url in blankUrls) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'see $url end',
+        episodes: [
+          Episode(
+            id: const EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl(url),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      final snap = await read();
+      expect(snap!.detail.episodes.single.url, '', reason: url);
+      expect(snap.detail.description, isNot(contains(url)), reason: url);
+      expect(snap.detail.description, contains('end'), reason: url);
+    }
+    // Stream/data values in a parameter strip the parameter only.
+    for (final url in [
+      'https://src.example/watch/1?file=live.m4s&page=2',
+      'https://src.example/watch/1?file=live.m3u8.&page=2',
+      'https://src.example/watch/1?file=subs.ass&page=2',
+      'https://src.example/watch/1'
+          '?next=data%3Atext%2Fhtml%3Bbase64%2Cc2VrcmV0&page=2',
+      'https://src.example/watch/1'
+          '?next=data%3Aapplication%2Foctet-stream%3Bbase64%2Cc2VrcmV0'
+          '&page=2',
+    ]) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        episodes: [
+          Episode(
+            id: const EntityId('e1'),
+            title: 'Episode 1',
+            number: 1,
+            url: WebUrl(url),
+          ),
+        ],
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      final snap = await read();
+      expect(snap!.detail.episodes.single.url,
+          'https://src.example/watch/1?page=2',
+          reason: url);
+    }
+    // Safe pages and image data URIs stand.
+    store.map.clear();
+    final detail = _detail().copyWith(
+      description: 'see https://src.example/page.html and '
+          'data:image/png;base64,iVBORw0KGgo= end',
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('https://src.example/page.html?page=2'),
+        ),
+      ],
+    );
+    await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+    final snap = await read();
+    expect(
+        snap!.detail.episodes.single.url, 'https://src.example/page.html?page=2');
+    expect(snap.detail.description, contains('data:image/png'));
+  });
+
+  test('LOW: password is, Authorization Digest response', () async {
+    const prose = [
+      'password is sekret',
+      'Password is: sekret',
+      'the password is "sekret"',
+      'Authorization: Digest username="u", realm="r", '
+          'response="sekret", qop=auth',
+      'Authorization Digest response=sekret',
+      'Digest response="sekret"',
+      'WWW-Authenticate: Digest realm="r", nonce="sekret"',
+    ];
+    for (final line in prose) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'Episode: 1 Title: Foo $line tail',
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: line);
+      final snap = await read();
+      expect(snap!.detail.description, contains('Episode: 1'), reason: line);
+      expect(snap.detail.description, contains('tail'), reason: line);
+    }
   });
 
   testWidgets('banner insets body instead of covering it; age ticks',
