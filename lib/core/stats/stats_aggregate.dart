@@ -346,6 +346,25 @@ class LegacySummary {
   bool get isEmpty => watchTitles == 0 && readTitles == 0;
 }
 
+/// One calendar month of the 6-month trend: recorded and estimated
+/// stay separate buckets, and a month with no credited time is an
+/// explicit zero point, never skipped.
+class MonthlyTrendPoint {
+  const MonthlyTrendPoint({
+    required this.year,
+    required this.month,
+    required this.recordedMs,
+    required this.estimatedMs,
+  });
+  final int year;
+  final int month;
+  final int recordedMs;
+  final int estimatedMs;
+  int get totalMs => recordedMs + estimatedMs;
+  String get yearMonth =>
+      '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}';
+}
+
 class StatsResult {
   const StatsResult({
     required this.period,
@@ -366,6 +385,24 @@ class StatsResult {
     required this.longestStreak,
     required this.invalidEntries,
     required this.entryCount,
+    this.busiestDay,
+    this.busiestDayMs = 0,
+    this.busiestDayRecordedMs = 0,
+    this.busiestDayEstimatedMs = 0,
+    this.favoriteWeekday,
+    this.weekdayMs = const [0, 0, 0, 0, 0, 0, 0],
+    this.favoriteWeekdayRecordedMs = 0,
+    this.favoriteWeekdayEstimatedMs = 0,
+    this.averageMsPerActiveDay = 0,
+    this.averageRecordedMsPerActiveDay = 0,
+    this.averageEstimatedMsPerActiveDay = 0,
+    this.prevRecordedMs = 0,
+    this.prevEstimatedMs = 0,
+    this.prevEpisodes = 0,
+    this.prevChapters = 0,
+    this.prevDeltaPercent,
+    this.monthlyTrend = const [],
+    this.excludedKidsEntries = 0,
   });
 
   final StatsPeriod period;
@@ -394,6 +431,50 @@ class StatsResult {
   final int invalidEntries;
   final int entryCount;
 
+  /// Period-scoped v2 numbers. [busiestDay] is a local `yyyy-MM-dd`
+  /// date with the highest credited total (recorded + estimated) in
+  /// the period, earliest date on a tie, null when nothing was
+  /// credited. The recorded/estimated split rides alongside so the UI
+  /// labels each bucket instead of showing an unlabelled sum.
+  final String? busiestDay;
+  final int busiestDayMs;
+  final int busiestDayRecordedMs;
+  final int busiestDayEstimatedMs;
+
+  /// Weekday 1-7 (Monday-Sunday) with the highest credited total in
+  /// the period, smallest weekday on a tie, null when nothing was
+  /// credited. [weekdayMs] holds the total per weekday, Monday first.
+  final int? favoriteWeekday;
+  final List<int> weekdayMs;
+  final int favoriteWeekdayRecordedMs;
+  final int favoriteWeekdayEstimatedMs;
+
+  /// Credited total per active day in the period (0 when there is no
+  /// active day), with the recorded/estimated split alongside.
+  final double averageMsPerActiveDay;
+  final double averageRecordedMsPerActiveDay;
+  final double averageEstimatedMsPerActiveDay;
+
+  /// Previous calendar period (previous month / previous year) for
+  /// month and year periods; all zero with a null delta for all-time.
+  /// [prevDeltaPercent] compares recorded + estimated totals and is
+  /// null when the previous total is 0: no baseline, no invented
+  /// percentage.
+  final int prevRecordedMs;
+  final int prevEstimatedMs;
+  final int prevEpisodes;
+  final int prevChapters;
+  final double? prevDeltaPercent;
+
+  /// Last 6 calendar months including the current one, oldest first,
+  /// from every valid row of the profile (not just the period).
+  final List<MonthlyTrendPoint> monthlyTrend;
+
+  /// Rows dropped by the Kids gate (adult or unknown adult flag) when
+  /// [aggregateStats] ran with kidsSafeOnly. Count only: their titles
+  /// and genres never reach any other field.
+  final int excludedKidsEntries;
+
   bool get isEmpty => entryCount == 0;
   int get totalMs => recordedMs + estimatedMs;
   double get genreCoverage =>
@@ -413,12 +494,18 @@ Comparator<RankedStat> _rankedOrder = ((RankedStat a, RankedStat b) =>
 
 /// Aggregates [entries] for exactly one [profileId] and [period].
 /// Pure: the input is not mutated and permuting it changes nothing.
+///
+/// With [kidsSafeOnly], only rows proven non-adult (`isAdult == false`)
+/// count toward any number, streaks and trend included; adult and
+/// unknown-flag rows are dropped before dedupe and counted in
+/// [StatsResult.excludedKidsEntries]. Unknown is never read as safe.
 StatsResult aggregateStats(
   List<LedgerEntry> entries, {
   required String profileId,
   required StatsPeriod period,
   required DateTime nowLocal,
   int invalidEntries = 0,
+  bool kidsSafeOnly = false,
 }) {
   if (profileId.isEmpty) {
     throw ArgumentError.value(profileId, 'profileId', 'must not be empty');
@@ -433,6 +520,7 @@ StatsResult aggregateStats(
   // the same segment is a correction, never a second helping.
   final merged = <String, LedgerEntry>{};
   final anonymous = <LedgerEntry>[];
+  var excludedKidsEntries = 0;
   for (final e in entries) {
     if (e.profileId != profileId) continue;
     if (!e.isValid) {
@@ -440,6 +528,12 @@ StatsResult aggregateStats(
       continue;
     }
     if (e.localDate.compareTo(today) > 0) continue;
+    // Kids gate, fail-closed, before dedupe: a duplicate pair where
+    // one copy is adult/unknown must not let the other copy count.
+    if (kidsSafeOnly && e.isAdult != false) {
+      excludedKidsEntries++;
+      continue;
+    }
     final identity = e.identityKey;
     if (identity == null) {
       anonymous.add(e);
@@ -475,7 +569,12 @@ StatsResult aggregateStats(
   var genreUnknownMs = 0;
   var formatUnknownMs = 0;
   final periodDayMs = <String, int>{};
+  final periodDayRecordedMs = <String, int>{};
+  final periodDayEstimatedMs = <String, int>{};
   final periodDayCompleted = <String>{};
+  final weekdayMs = List<int>.filled(7, 0);
+  final weekdayRecordedMs = List<int>.filled(7, 0);
+  final weekdayEstimatedMs = List<int>.filled(7, 0);
 
   for (final e in rows) {
     recordedMs += e.recordedMs;
@@ -491,6 +590,20 @@ StatsResult aggregateStats(
     }
     pagesRead += e.pagesRead;
     periodDayMs[e.localDate] = (periodDayMs[e.localDate] ?? 0) + e.totalMs;
+    periodDayRecordedMs[e.localDate] =
+        (periodDayRecordedMs[e.localDate] ?? 0) + e.recordedMs;
+    periodDayEstimatedMs[e.localDate] =
+        (periodDayEstimatedMs[e.localDate] ?? 0) + e.estimatedMs;
+    final weekdayIndex =
+        DateTime.utc(
+          int.parse(e.localDate.substring(0, 4)),
+          int.parse(e.localDate.substring(5, 7)),
+          int.parse(e.localDate.substring(8, 10)),
+        ).weekday -
+        1;
+    weekdayMs[weekdayIndex] += e.totalMs;
+    weekdayRecordedMs[weekdayIndex] += e.recordedMs;
+    weekdayEstimatedMs[weekdayIndex] += e.estimatedMs;
     if (e.completed) periodDayCompleted.add(e.localDate);
     final unitId =
         (e.completed && e.identityKey != null && (e.unitKey ?? '').isNotEmpty)
@@ -595,6 +708,102 @@ StatsResult aggregateStats(
     cursor = shiftLocalDate(cursor, -1);
   }
 
+  final activeDays = periodDayMs.keys
+      .where(
+        (d) =>
+            periodDayMs[d]! >= kStatsActiveDayMs ||
+            periodDayCompleted.contains(d),
+      )
+      .length;
+
+  // Busiest day in the period: highest credited total, earliest date
+  // wins a tie (sorted iteration, strict improvement only).
+  String? busiestDay;
+  var busiestDayMs = 0;
+  for (final day in stableSorted(periodDayMs.keys.toList())) {
+    final ms = periodDayMs[day]!;
+    if (ms > busiestDayMs) {
+      busiestDayMs = ms;
+      busiestDay = day;
+    }
+  }
+
+  // Favorite weekday: highest credited total, smallest weekday wins
+  // a tie (Monday-first iteration, strict improvement only).
+  int? favoriteWeekday;
+  var favoriteWeekdayMs = 0;
+  for (var i = 0; i < 7; i++) {
+    if (weekdayMs[i] > favoriteWeekdayMs) {
+      favoriteWeekdayMs = weekdayMs[i];
+      favoriteWeekday = i + 1;
+    }
+  }
+
+  // Previous calendar period, same deduped rows: previous month for
+  // the month period, previous year for the year period. All-time
+  // has no previous period and never invents a delta.
+  var prevRecordedMs = 0;
+  var prevEstimatedMs = 0;
+  var prevEpisodes = 0;
+  var prevChapters = 0;
+  double? prevDeltaPercent;
+  if (period != StatsPeriod.all) {
+    final prevStart = switch (period) {
+      StatsPeriod.month => localDateOf(
+        DateTime.utc(nowLocal.year, nowLocal.month - 1, 1),
+      ),
+      StatsPeriod.year =>
+        '${(nowLocal.year - 1).toString().padLeft(4, '0')}-01-01',
+      StatsPeriod.all => start,
+    };
+    final prevUnits = <String>{};
+    for (final e in allRows) {
+      if (e.localDate.compareTo(prevStart) < 0 ||
+          e.localDate.compareTo(start) >= 0) {
+        continue;
+      }
+      prevRecordedMs += e.recordedMs;
+      prevEstimatedMs += e.estimatedMs;
+      if (e.completed &&
+          e.identityKey != null &&
+          (e.unitKey ?? '').isNotEmpty) {
+        prevUnits.add('${e.kind.name}|${e.identityKey}|${e.unitKey}');
+      }
+    }
+    prevEpisodes = prevUnits.where((u) => u.startsWith('watch|')).length;
+    prevChapters = prevUnits.where((u) => u.startsWith('read|')).length;
+    final prevTotalMs = prevRecordedMs + prevEstimatedMs;
+    if (prevTotalMs > 0) {
+      prevDeltaPercent =
+          (recordedMs + estimatedMs - prevTotalMs) / prevTotalMs * 100;
+    }
+  }
+
+  // 6-month trend from every valid row of the profile, whatever the
+  // selected period; months without credited time are explicit zeros.
+  final monthRecordedMs = <String, int>{};
+  final monthEstimatedMs = <String, int>{};
+  for (final e in allRows) {
+    final month = e.localDate.substring(0, 7);
+    monthRecordedMs[month] = (monthRecordedMs[month] ?? 0) + e.recordedMs;
+    monthEstimatedMs[month] = (monthEstimatedMs[month] ?? 0) + e.estimatedMs;
+  }
+  final monthlyTrend = <MonthlyTrendPoint>[
+    for (var offset = 5; offset >= 0; offset--)
+      () {
+        final dt = DateTime.utc(nowLocal.year, nowLocal.month - offset, 1);
+        final key =
+            '${dt.year.toString().padLeft(4, '0')}-'
+            '${dt.month.toString().padLeft(2, '0')}';
+        return MonthlyTrendPoint(
+          year: dt.year,
+          month: dt.month,
+          recordedMs: monthRecordedMs[key] ?? 0,
+          estimatedMs: monthEstimatedMs[key] ?? 0,
+        );
+      }(),
+  ];
+
   return StatsResult(
     period: period,
     recordedMs: recordedMs,
@@ -613,17 +822,43 @@ StatsResult aggregateStats(
     topFormats: ranked(formatAgg),
     formatUnknownMs: formatUnknownMs,
     topTitles: ranked(titleAgg),
-    activeDays: periodDayMs.keys
-        .where(
-          (d) =>
-              periodDayMs[d]! >= kStatsActiveDayMs ||
-              periodDayCompleted.contains(d),
-        )
-        .length,
+    activeDays: activeDays,
     currentStreak: current,
     longestStreak: longest,
     invalidEntries: invalid,
     entryCount: rows.length,
+    busiestDay: busiestDay,
+    busiestDayMs: busiestDayMs,
+    busiestDayRecordedMs: busiestDay == null
+        ? 0
+        : periodDayRecordedMs[busiestDay] ?? 0,
+    busiestDayEstimatedMs: busiestDay == null
+        ? 0
+        : periodDayEstimatedMs[busiestDay] ?? 0,
+    favoriteWeekday: favoriteWeekday,
+    weekdayMs: weekdayMs,
+    favoriteWeekdayRecordedMs: favoriteWeekday == null
+        ? 0
+        : weekdayRecordedMs[favoriteWeekday - 1],
+    favoriteWeekdayEstimatedMs: favoriteWeekday == null
+        ? 0
+        : weekdayEstimatedMs[favoriteWeekday - 1],
+    averageMsPerActiveDay: activeDays == 0
+        ? 0
+        : (recordedMs + estimatedMs) / activeDays,
+    averageRecordedMsPerActiveDay: activeDays == 0
+        ? 0
+        : recordedMs / activeDays,
+    averageEstimatedMsPerActiveDay: activeDays == 0
+        ? 0
+        : estimatedMs / activeDays,
+    prevRecordedMs: prevRecordedMs,
+    prevEstimatedMs: prevEstimatedMs,
+    prevEpisodes: prevEpisodes,
+    prevChapters: prevChapters,
+    prevDeltaPercent: prevDeltaPercent,
+    monthlyTrend: monthlyTrend,
+    excludedKidsEntries: excludedKidsEntries,
   );
 }
 

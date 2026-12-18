@@ -7546,6 +7546,77 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       '当您使用非 Kids 个人资料登录、无痕模式关闭且上方 Analytics 开关打开时，Hutatsu 会向 Google Firebase Performance Monitoring 发送仅带静态名称的计时跟踪（应用启动和屏幕渲染）以及 Firebase 的自动应用和设备性能数据。自动网络请求监控已禁用，不会发送标题、搜索、URL、帐户或个人资料 ID 以及自定义属性。访客、Kids 个人资料、无痕模式和关闭 Analytics 开关始终使其保持关闭；切换到其中任一状态会停止收集并丢弃进行中的跟踪，但已发送给 Google 的数据无法从应用中撤回。在 Apple TV 上不可用并保持关闭。';
+
+  @override
+  String get statsBusiestDay => '最忙的一天';
+
+  @override
+  String get statsFavoriteWeekday => '最喜欢的星期几';
+
+  @override
+  String get statsAveragePerActiveDay => '每个活跃日的平均值';
+
+  @override
+  String statsActiveDays(int count) {
+    return '活跃天数：$count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => '与上一周期相比';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '与上一周期相比 $percent%';
+  }
+
+  @override
+  String get statsPrevNoComparison => '尚无上一周期时间可供比较。';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return '上一周期记录时间：$duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return '上一周期估计时间：$duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return '上一周期看完的剧集：$count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return '上一周期看完的章节：$count';
+  }
+
+  @override
+  String get statsMonthlyTrend => '最近 6 个月';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month：记录 $recorded，估计 $estimated';
+  }
+
+  @override
+  String get statsTopGenres => '热门类型';
+
+  @override
+  String get statsTopTitles => '热门作品';
+
+  @override
+  String get statsKidsGateNote =>
+      'Kids 个人资料：仅统计已验证为非成人内容的作品。成人和未验证作品将被排除，设备历史将被隐藏，分享已关闭。';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '已排除 $count 条成人或未验证记录。';
+  }
+
+  @override
+  String get statsIncognitoNote => '无痕模式已开启：这些数字来自无痕模式之前，不会记录新内容，分享已关闭。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13788,4 +13859,75 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get performanceDisclosure =>
       '當您使用非 Kids 個人檔案登入、無痕模式關閉且上方 Analytics 開關開啟時，Hutatsu 會向 Google Firebase Performance Monitoring 傳送僅帶靜態名稱的計時追蹤（應用程式啟動和畫面渲染）以及 Firebase 的自動應用程式和裝置效能資料。自動網路請求監控已停用，不會傳送標題、搜尋、URL、帳戶或個人檔案 ID 以及自訂屬性。訪客、Kids 個人檔案、無痕模式和關閉 Analytics 開關始終使其保持關閉；切換到其中任一狀態會停止收集並丟棄進行中的追蹤，但已傳送給 Google 的資料無法從應用程式中撤回。在 Apple TV 上無法使用並保持關閉。';
+
+  @override
+  String get statsBusiestDay => '最忙的一天';
+
+  @override
+  String get statsFavoriteWeekday => '最喜歡的星期幾';
+
+  @override
+  String get statsAveragePerActiveDay => '每個活躍日的平均值';
+
+  @override
+  String statsActiveDays(int count) {
+    return '活躍天數：$count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => '與上一週期相比';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '與上一週期相比 $percent%';
+  }
+
+  @override
+  String get statsPrevNoComparison => '尚無上一週期時間可供比較。';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return '上一週期記錄時間：$duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return '上一週期估計時間：$duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return '上一週期看完的劇集：$count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return '上一週期看完的章節：$count';
+  }
+
+  @override
+  String get statsMonthlyTrend => '最近 6 個月';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month：記錄 $recorded，估計 $estimated';
+  }
+
+  @override
+  String get statsTopGenres => '熱門類型';
+
+  @override
+  String get statsTopTitles => '熱門作品';
+
+  @override
+  String get statsKidsGateNote =>
+      'Kids 個人檔案：僅統計已驗證為非成人內容的作品。成人和未驗證作品將被排除，裝置歷史將被隱藏，分享已關閉。';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '已排除 $count 條成人或未驗證記錄。';
+  }
+
+  @override
+  String get statsIncognitoNote => '無痕模式已開啟：這些數字來自無痕模式之前，不會記錄新內容，分享已關閉。';
 }

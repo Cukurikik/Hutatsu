@@ -7825,4 +7825,77 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'عند تسجيل الدخول بملف غير Kids وإيقاف التصفح الخفي وتشغيل مفتاح Analytics أعلاه، يرسل Hutatsu إلى Google Firebase Performance Monitoring آثار توقيت بأسماء ثابتة فقط (بدء تشغيل التطبيق وعرض الشاشة) بالإضافة إلى بيانات أداء التطبيق والجهاز التلقائية من Firebase. المراقبة التلقائية لطلبات الشبكة معطلة، ولا تُرسل العناوين أو عمليات البحث أو عناوين URL أو معرفات الحساب أو الملف الشخصي أو السمات المخصصة. الضيوف وملفات Kids والتصفح الخفي وإيقاف مفتاح Analytics تبقيها مغلقة دائمًا؛ والتبديل إلى أي منها يوقف الجمع ويتجاهل أي أثر قيد التقدم، لكن البيانات المرسلة بالفعل إلى Google لا يمكن استرجاعها من التطبيق. على Apple TV غير متاحة وتبقى مغلقة.';
+
+  @override
+  String get statsBusiestDay => 'اليوم الأكثر نشاطًا';
+
+  @override
+  String get statsFavoriteWeekday => 'اليوم المفضل في الأسبوع';
+
+  @override
+  String get statsAveragePerActiveDay => 'المتوسط لكل يوم نشط';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'الأيام النشطة: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => 'مقارنة بالفترة السابقة';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '$percent% مقارنة بالفترة السابقة';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'لا يوجد وقت من الفترة السابقة للمقارنة بعد.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'الوقت المسجل في الفترة السابقة: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'الوقت المقدر في الفترة السابقة: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'الحلقات المنتهية في الفترة السابقة: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'الفصول المنتهية في الفترة السابقة: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => 'آخر 6 أشهر';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: مسجل $recorded، مقدر $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'الأنواع الأبرز';
+
+  @override
+  String get statsTopTitles => 'العناوين الأبرز';
+
+  @override
+  String get statsKidsGateNote =>
+      'ملف Kids: تُحسب فقط العناوين التي تم التحقق من أنها ليست للبالغين. تُستبعد عناوين البالغين وغير الموثقة، ويُخفى سجل الجهاز، والمشاركة متوقفة.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return 'تم استبعاد $count من سجلات البالغين أو غير الموثقة.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'وضع التصفح المتخفي مفعّل: هذه الأرقام من قبل وضع التصفح المتخفي، ولا يُسجل شيء جديد، والمشاركة متوقفة.';
 }

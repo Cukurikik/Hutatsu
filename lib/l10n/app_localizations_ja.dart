@@ -7620,4 +7620,76 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Kids ではないプロフィールでログインし、シークレットがオフで、上記の Analytics スイッチがオンのとき、Hutatsu は Google Firebase Performance Monitoring に静的な名前のみのタイミングトレース（アプリ起動と画面描画）と、Firebase の自動的なアプリおよび端末のパフォーマンスデータを送信します。ネットワークリクエストの自動監視は無効で、タイトル、検索、URL、アカウントやプロフィールの ID、カスタム属性は送信されません。ゲスト、Kids プロフィール、シークレット、Analytics スイッチのオフでは常にオフのままです。これらに切り替えると収集が止まり、進行中のトレースは破棄されますが、すでに Google に送信されたデータはアプリから取り戻せません。Apple TV では利用できず、オフのままです。';
+
+  @override
+  String get statsBusiestDay => '最も忙しかった日';
+
+  @override
+  String get statsFavoriteWeekday => 'お気に入りの曜日';
+
+  @override
+  String get statsAveragePerActiveDay => 'アクティブ日あたりの平均';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'アクティブ日数: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => '前の期間との比較';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '前の期間と比べて $percent%';
+  }
+
+  @override
+  String get statsPrevNoComparison => '比較できる前の期間の時間はまだありません。';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return '前の期間の記録時間: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return '前の期間の推定時間: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return '前の期間に完了したエピソード: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return '前の期間に完了したチャプター: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => '直近6か月';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: 記録 $recorded、推定 $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'トップジャンル';
+
+  @override
+  String get statsTopTitles => 'トップタイトル';
+
+  @override
+  String get statsKidsGateNote =>
+      'Kidsプロフィール: 成人向けでないことが確認されたタイトルのみが数えられます。成人向けおよび未確認のタイトルは除外され、デバイスの履歴は非表示になり、共有はオフです。';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '成人向けまたは未確認の記録 $count 件が除外されました。';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'シークレットモードがオンです: これらの数値はシークレットモード前のもので、新しい記録は行われず、共有はオフです。';
 }

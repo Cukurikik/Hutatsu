@@ -7776,4 +7776,77 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Kids olmayan bir profille giriş yaptığınızda, gizli mod kapalıyken ve yukarıdaki Analytics anahtarı açıkken Hutatsu, Google Firebase Performance Monitoring\'e yalnızca statik adlı zaman izleri (uygulama başlatma ve ekran oluşturma) ile Firebase\'in otomatik uygulama ve cihaz performans verilerini gönderir. Otomatik ağ isteği izleme devre dışıdır; başlıklar, aramalar, URL\'ler, hesap veya profil kimlikleri ve özel öznitelikler gönderilmez. Misafirler, Kids profilleri, gizli mod ve Analytics anahtarını kapatmak bunu her zaman kapalı tutar; bunlardan birine geçmek toplamayı durdurur ve devam eden izleri atar, ancak Google\'a zaten gönderilmiş veriler uygulamadan geri alınamaz. Apple TV\'de kullanılamaz ve kapalı kalır.';
+
+  @override
+  String get statsBusiestDay => 'En yoğun gün';
+
+  @override
+  String get statsFavoriteWeekday => 'Haftanın favori günü';
+
+  @override
+  String get statsAveragePerActiveDay => 'Aktif gün başına ortalama';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Aktif günler: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => 'Önceki dönemle karşılaştırma';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return 'Önceki döneme göre %$percent';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'Karşılaştıracak önceki dönem süresi henüz yok.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'Önceki dönem kaydedilen süre: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'Önceki dönem tahmini süre: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'Önceki dönemde bitirilen bölümler: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'Önceki dönemde bitirilen kısımlar: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => 'Son 6 ay';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: kaydedilen $recorded, tahmini $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'En iyi türler';
+
+  @override
+  String get statsTopTitles => 'En iyi başlıklar';
+
+  @override
+  String get statsKidsGateNote =>
+      'Kids profili: Yalnızca yetişkin olmadığı doğrulanmış başlıklar sayılır. Yetişkin ve doğrulanmamış başlıklar hariç tutulur, cihaz geçmişi gizlenir ve paylaşım kapalıdır.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '$count yetişkin veya doğrulanmamış kayıt hariç tutuldu.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'Gizli mod açık: Bu sayılar gizli moddan öncesine ait, yeni bir şey kaydedilmiyor ve paylaşım kapalı.';
 }

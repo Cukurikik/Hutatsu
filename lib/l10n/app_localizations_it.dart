@@ -7804,4 +7804,77 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Quando accedi con un profilo non Kids, la modalità incognito è disattivata e l\'interruttore Analytics qui sopra è attivo, Hutatsu invia a Google Firebase Performance Monitoring tracce temporali solo con nomi statici (avvio dell\'app e rendering dello schermo) più i dati automatici sulle prestazioni dell\'app e del dispositivo di Firebase. Il monitoraggio automatico delle richieste di rete è disattivato e non vengono inviati titoli, ricerche, URL, ID account o profilo né attributi personalizzati. Ospiti, profili Kids, incognito e la disattivazione dell\'interruttore Analytics lo mantengono sempre disattivato; passare a uno di questi interrompe la raccolta e scarta le tracce in corso, ma i dati già inviati a Google non possono essere richiamati dall\'app. Su Apple TV non è disponibile e resta disattivato.';
+
+  @override
+  String get statsBusiestDay => 'Giorno più attivo';
+
+  @override
+  String get statsFavoriteWeekday => 'Giorno preferito della settimana';
+
+  @override
+  String get statsAveragePerActiveDay => 'Media per giorno attivo';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Giorni attivi: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => 'Rispetto al periodo precedente';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '$percent% rispetto al periodo precedente';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'Nessun tempo del periodo precedente con cui confrontare.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'Tempo registrato del periodo precedente: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'Tempo stimato del periodo precedente: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'Episodi completati nel periodo precedente: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'Capitoli completati nel periodo precedente: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => 'Ultimi 6 mesi';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: registrato $recorded, stimato $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'Generi principali';
+
+  @override
+  String get statsTopTitles => 'Titoli principali';
+
+  @override
+  String get statsKidsGateNote =>
+      'Profilo Kids: contano solo i titoli verificati come non per adulti. I titoli per adulti e non verificati sono esclusi, la cronologia del dispositivo è nascosta e la condivisione è disattivata.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '$count record per adulti o non verificati sono stati esclusi.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'La modalità in incognito è attiva: questi numeri sono di prima della modalità in incognito, non viene registrato nulla di nuovo e la condivisione è disattivata.';
 }

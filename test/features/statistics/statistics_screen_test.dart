@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/stats/activity_ledger.dart';
 import 'package:hutatsu/core/stats/stats_aggregate.dart';
@@ -34,6 +35,7 @@ void main() {
   });
 
   tearDown(() async {
+    IncognitoMode.notifier.value = false;
     await Hive.close();
     await dir.delete(recursive: true);
   });
@@ -67,18 +69,55 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  Widget app({void Function(String)? onShare, LegacySummary? legacy}) =>
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: StatisticsScreen(
-          ledger: ledger,
-          profileId: kDefaultProfileId,
-          legacy: legacy ?? const LegacySummary(),
-          clock: clock,
-          onShare: onShare,
-        ),
-      );
+  Widget app({
+    void Function(String)? onShare,
+    LegacySummary? legacy,
+    bool? isKids,
+    bool? incognito,
+  }) => MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: StatisticsScreen(
+      ledger: ledger,
+      profileId: kDefaultProfileId,
+      legacy: legacy ?? const LegacySummary(),
+      clock: clock,
+      onShare: onShare,
+      isKidsOverride: isKids,
+      incognitoOverride: incognito,
+    ),
+  );
+
+  Future<void> seedEntries(List<LedgerEntry> entries) async {
+    final box = Hive.box<Map>(ActivityLedger.boxName);
+    await ledger.ensureRecordingStarted();
+    for (var i = 0; i < entries.length; i++) {
+      await box.put('day:seed:$i', entries[i].toMap());
+    }
+  }
+
+  LedgerEntry entry({
+    required String showId,
+    required String title,
+    String localDate = '2026-12-16',
+    List<String> genres = const [],
+    int recordedMs = 3600000,
+    bool? isAdult,
+  }) => LedgerEntry(
+    profileId: 'default',
+    localDate: localDate,
+    kind: StatsKind.watch,
+    sourceId: 'src',
+    showId: showId,
+    identityKey: statsIdentityKey(sourceId: 'src', showId: showId),
+    unitKey: 'ep1',
+    title: title,
+    genres: genres,
+    format: 'anime',
+    recordedMs: recordedMs,
+    completed: true,
+    isAdult: isAdult,
+  );
 
   testWidgets('empty ledger + legacy shows honest empty and legacy card', (
     tester,
@@ -205,6 +244,13 @@ void main() {
     await tester.pumpWidget(app(onShare: (t) => shared = t));
     await settle(tester);
     // Semantics must not duplicate the count ("Episodes finished: 1: 1").
+    // The sticky share bar shrinks the viewport, so scroll the card
+    // into view first; the assertion itself is unchanged.
+    await tester.scrollUntilVisible(
+      find.text('Episodes finished: 1'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.bySemanticsLabel('Episodes finished: 1'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Share Wrapped'),
@@ -256,5 +302,143 @@ void main() {
       await settle(tester);
     }
     expect(shared, isNotNull);
+  });
+
+  testWidgets('Kids: adult/unknown hidden, legacy hidden, share off',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => seedEntries([
+      entry(showId: 'safe', title: 'Judul Aman',
+          genres: const ['Action'], isAdult: false),
+      entry(showId: 'adult', title: 'Judul Dewasa',
+          genres: const ['Rahasia'], recordedMs: 7200000, isAdult: true),
+      entry(showId: 'unknown', title: 'Judul Misterius',
+          genres: const ['Misteri'], recordedMs: 7200000),
+    ]));
+    String? shared;
+    await tester.pumpWidget(app(
+      onShare: (t) => shared = t,
+      legacy: const LegacySummary(watchTitles: 5, mangaTitles: 2),
+      isKids: true,
+    ));
+    await settle(tester);
+    expect(find.textContaining('Kids profile'), findsOneWidget);
+    expect(find.textContaining('2 adult or unverified'), findsOneWidget);
+    expect(find.text('Judul Aman'), findsOneWidget);
+    expect(find.text('Judul Dewasa'), findsNothing);
+    expect(find.text('Judul Misterius'), findsNothing);
+    expect(find.text('Rahasia'), findsNothing);
+    expect(find.text('Misteri'), findsNothing);
+    expect(find.textContaining('History on this device'), findsNothing);
+    final share = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(share.onPressed, isNull);
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(shared, isNull);
+  });
+
+  testWidgets('incognito: banner, share off, live toggle takes effect',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(seed);
+    String? shared;
+    await tester.pumpWidget(app(onShare: (t) => shared = t));
+    await settle(tester);
+    expect(find.textContaining('Incognito is on'), findsNothing);
+    // Toggle while the screen is open: banner + share off at once.
+    IncognitoMode.notifier.value = true;
+    await settle(tester);
+    expect(find.textContaining('Incognito is on'), findsOneWidget);
+    expect(
+      find.textContaining('nothing new is being recorded'),
+      findsOneWidget,
+    );
+    final share = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(share.onPressed, isNull);
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(shared, isNull);
+    IncognitoMode.notifier.value = false;
+    await settle(tester);
+    expect(find.textContaining('Incognito is on'), findsNothing);
+  });
+
+  testWidgets('top-5 titles/genres, busiest, weekday, average, trend',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => seedEntries([
+      for (var i = 1; i <= 6; i++)
+        entry(
+          showId: 'show$i',
+          title: 'Title$i',
+          genres: ['Genre$i'],
+          recordedMs: (70 - i * 10) * 60 * 1000,
+          isAdult: false,
+        ),
+    ]));
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    for (var i = 1; i <= 5; i++) {
+      expect(find.text('Title$i'), findsOneWidget, reason: 'Title$i');
+      expect(find.text('Genre$i'), findsOneWidget, reason: 'Genre$i');
+    }
+    expect(find.text('Title6'), findsNothing);
+    expect(find.text('Genre6'), findsNothing);
+    expect(find.text('#5'), findsNWidgets(2));
+    expect(find.text('Busiest day'), findsOneWidget);
+    expect(find.text('Dec 16, 2026'), findsOneWidget);
+    expect(find.text('Favorite day of the week'), findsOneWidget);
+    // 2026-12-16 is a Wednesday.
+    expect(find.text('Wednesday'), findsOneWidget);
+    expect(find.text('Average per active day'), findsOneWidget);
+    expect(find.text('Last 6 months'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'Dec 2026: recorded')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp(r'Jul 2026: recorded 0 sec')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('previous-month comparison and busiest day in share text',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => seedEntries([
+      entry(showId: 'prev', title: 'Bulan Lalu', localDate: '2026-11-10',
+          recordedMs: 3600000, isAdult: false),
+      entry(showId: 'cur', title: 'Bulan Ini', recordedMs: 5400000,
+          isAdult: false),
+    ]));
+    String? shared;
+    await tester.pumpWidget(app(onShare: (t) => shared = t));
+    await settle(tester);
+    // All-time has no previous-period card.
+    expect(find.text('Compared with the previous period'), findsNothing);
+    await tester.tap(find.text('Month'));
+    await settle(tester);
+    expect(find.text('Compared with the previous period'), findsOneWidget);
+    expect(
+      find.text('+50.0% compared with the previous period'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Previous period recorded time: 1 h 0 min'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(shared, contains('Busiest day: Dec 16, 2026'));
+    expect(shared, isNot(contains('default')));
   });
 }

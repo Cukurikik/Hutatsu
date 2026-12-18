@@ -7750,4 +7750,77 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'When you are signed in with a non-Kids profile, incognito is off, and the Analytics switch above is on, Hutatsu sends Google Firebase Performance Monitoring timing traces with static names only (app startup and screen rendering) plus Firebase\'s automatic app and device performance data. Automatic network-request monitoring is disabled, and titles, searches, URLs, account or profile IDs, and custom attributes are not sent. Guests, Kids profiles, incognito, and turning the Analytics switch off always keep it off; switching to one of those stops collection and discards any trace in progress, but data already sent to Google cannot be recalled from the app. On Apple TV it is unavailable and stays off.';
+
+  @override
+  String get statsBusiestDay => 'Busiest day';
+
+  @override
+  String get statsFavoriteWeekday => 'Favorite day of the week';
+
+  @override
+  String get statsAveragePerActiveDay => 'Average per active day';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Active days: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => 'Compared with the previous period';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '$percent% compared with the previous period';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'No previous-period time to compare with yet.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'Previous period recorded time: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'Previous period estimated time: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'Previous period episodes finished: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'Previous period chapters finished: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => 'Last 6 months';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: recorded $recorded, estimated $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'Top genres';
+
+  @override
+  String get statsTopTitles => 'Top titles';
+
+  @override
+  String get statsKidsGateNote =>
+      'Kids profile: only titles verified as not adult are counted. Adult and unverified titles are excluded, device history is hidden, and sharing is off.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '$count adult or unverified records were excluded.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.';
 }

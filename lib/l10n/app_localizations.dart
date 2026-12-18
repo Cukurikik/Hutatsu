@@ -13383,6 +13383,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When you are signed in with a non-Kids profile, incognito is off, and the Analytics switch above is on, Hutatsu sends Google Firebase Performance Monitoring timing traces with static names only (app startup and screen rendering) plus Firebase\'s automatic app and device performance data. Automatic network-request monitoring is disabled, and titles, searches, URLs, account or profile IDs, and custom attributes are not sent. Guests, Kids profiles, incognito, and turning the Analytics switch off always keep it off; switching to one of those stops collection and discards any trace in progress, but data already sent to Google cannot be recalled from the app. On Apple TV it is unavailable and stays off.'**
   String get performanceDisclosure;
+
+  /// No description provided for @statsBusiestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day'**
+  String get statsBusiestDay;
+
+  /// No description provided for @statsFavoriteWeekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite day of the week'**
+  String get statsFavoriteWeekday;
+
+  /// No description provided for @statsAveragePerActiveDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per active day'**
+  String get statsAveragePerActiveDay;
+
+  /// No description provided for @statsActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Active days: {count}'**
+  String statsActiveDays(int count);
+
+  /// No description provided for @statsPrevPeriodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with the previous period'**
+  String get statsPrevPeriodTitle;
+
+  /// No description provided for @statsPrevDeltaPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% compared with the previous period'**
+  String statsPrevDeltaPercent(String percent);
+
+  /// No description provided for @statsPrevNoComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous-period time to compare with yet.'**
+  String get statsPrevNoComparison;
+
+  /// No description provided for @statsPrevRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period recorded time: {duration}'**
+  String statsPrevRecorded(String duration);
+
+  /// No description provided for @statsPrevEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period estimated time: {duration}'**
+  String statsPrevEstimated(String duration);
+
+  /// No description provided for @statsPrevEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period episodes finished: {count}'**
+  String statsPrevEpisodes(int count);
+
+  /// No description provided for @statsPrevChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period chapters finished: {count}'**
+  String statsPrevChapters(int count);
+
+  /// No description provided for @statsMonthlyTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 months'**
+  String get statsMonthlyTrend;
+
+  /// No description provided for @statsTrendMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: recorded {recorded}, estimated {estimated}'**
+  String statsTrendMonthLabel(String month, String recorded, String estimated);
+
+  /// No description provided for @statsTopGenres.
+  ///
+  /// In en, this message translates to:
+  /// **'Top genres'**
+  String get statsTopGenres;
+
+  /// No description provided for @statsTopTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Top titles'**
+  String get statsTopTitles;
+
+  /// No description provided for @statsKidsGateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids profile: only titles verified as not adult are counted. Adult and unverified titles are excluded, device history is hidden, and sharing is off.'**
+  String get statsKidsGateNote;
+
+  /// No description provided for @statsKidsExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} adult or unverified records were excluded.'**
+  String statsKidsExcluded(int count);
+
+  /// No description provided for @statsIncognitoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.'**
+  String get statsIncognitoNote;
 }
 
 class _AppLocalizationsDelegate

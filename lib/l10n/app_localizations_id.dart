@@ -7784,4 +7784,77 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get performanceDisclosure =>
       'Saat kamu masuk dengan profil non-Kids, incognito mati, dan sakelar Analytics di atas aktif, Hutatsu mengirim ke Google Firebase Performance Monitoring jejak waktu dengan nama statis saja (startup aplikasi dan render layar) plus data performa otomatis aplikasi dan perangkat dari Firebase. Pemantauan otomatis permintaan jaringan dinonaktifkan, dan judul, pencarian, URL, ID akun atau profil, serta atribut kustom tidak dikirim. Tamu, profil Kids, incognito, dan mematikan sakelar Analytics selalu membuatnya mati; beralih ke salah satunya menghentikan pengumpulan dan membuang jejak yang sedang berjalan, tetapi data yang sudah terkirim ke Google tidak bisa ditarik dari aplikasi. Di Apple TV fitur ini tidak tersedia dan tetap mati.';
+
+  @override
+  String get statsBusiestDay => 'Hari tersibuk';
+
+  @override
+  String get statsFavoriteWeekday => 'Hari favorit dalam seminggu';
+
+  @override
+  String get statsAveragePerActiveDay => 'Rata-rata per hari aktif';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Hari aktif: $count';
+  }
+
+  @override
+  String get statsPrevPeriodTitle => 'Dibandingkan periode sebelumnya';
+
+  @override
+  String statsPrevDeltaPercent(String percent) {
+    return '$percent% dibandingkan periode sebelumnya';
+  }
+
+  @override
+  String get statsPrevNoComparison =>
+      'Belum ada waktu periode sebelumnya untuk dibandingkan.';
+
+  @override
+  String statsPrevRecorded(String duration) {
+    return 'Waktu tercatat periode sebelumnya: $duration';
+  }
+
+  @override
+  String statsPrevEstimated(String duration) {
+    return 'Waktu estimasi periode sebelumnya: $duration';
+  }
+
+  @override
+  String statsPrevEpisodes(int count) {
+    return 'Episode selesai periode sebelumnya: $count';
+  }
+
+  @override
+  String statsPrevChapters(int count) {
+    return 'Bab selesai periode sebelumnya: $count';
+  }
+
+  @override
+  String get statsMonthlyTrend => '6 bulan terakhir';
+
+  @override
+  String statsTrendMonthLabel(String month, String recorded, String estimated) {
+    return '$month: tercatat $recorded, estimasi $estimated';
+  }
+
+  @override
+  String get statsTopGenres => 'Genre teratas';
+
+  @override
+  String get statsTopTitles => 'Judul teratas';
+
+  @override
+  String get statsKidsGateNote =>
+      'Profil Kids: hanya judul yang terverifikasi bukan dewasa yang dihitung. Judul dewasa dan yang belum terverifikasi dikeluarkan, riwayat perangkat disembunyikan, dan berbagi dimatikan.';
+
+  @override
+  String statsKidsExcluded(int count) {
+    return '$count catatan dewasa atau belum terverifikasi dikeluarkan.';
+  }
+
+  @override
+  String get statsIncognitoNote =>
+      'Incognito aktif: angka ini dari sebelum incognito, tidak ada pencatatan baru, dan berbagi dimatikan.';
 }
