@@ -8026,6 +8026,27 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoSleepEndOfTrack => 'Parçanın sonu';
 
   @override
+  String get echoEq => 'Ekolayzer';
+
+  @override
+  String get echoEqFlat => 'Düz';
+
+  @override
+  String get echoEqBass => 'Bas';
+
+  @override
+  String get echoEqVocal => 'Vokal';
+
+  @override
+  String get echoEqBright => 'Parlak';
+
+  @override
+  String get echoEqPodcast => 'Podcast';
+
+  @override
+  String get echoEqNight => 'Gece';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time içinde uyku';
   }

@@ -3364,6 +3364,13 @@
 	"detailRating": "Note {value}",
 	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
 	"echoSleepEndOfTrack": "Fin du morceau",
+	"echoEq": "Égaliseur",
+	"echoEqFlat": "Plat",
+	"echoEqBass": "Basses",
+	"echoEqVocal": "Voix",
+	"echoEqBright": "Clair",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Nuit",
 	"echoSleepRemaining": "Sommeil dans {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

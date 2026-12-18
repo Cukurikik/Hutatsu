@@ -4075,6 +4075,13 @@
 	"detailRating": "Rating {value}",
 	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
 	"echoSleepEndOfTrack": "End of track",
+	"echoEq": "Equalizer",
+	"echoEqFlat": "Flat",
+	"echoEqBass": "Bass",
+	"echoEqVocal": "Vocal",
+	"echoEqBright": "Bright",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Night",
 	"echoSleepRemaining": "Sleep in {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

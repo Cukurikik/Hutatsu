@@ -3516,6 +3516,13 @@
 	"detailRating": "التقييم {value}",
 	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
 	"echoSleepEndOfTrack": "نهاية المقطع",
+	"echoEq": "المعادل",
+	"echoEqFlat": "مسطح",
+	"echoEqBass": "جهير",
+	"echoEqVocal": "صوتي",
+	"echoEqBright": "مشرق",
+	"echoEqPodcast": "بودكاست",
+	"echoEqNight": "ليلي",
 	"echoSleepRemaining": "النوم بعد {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

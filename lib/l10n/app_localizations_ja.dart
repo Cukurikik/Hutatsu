@@ -7867,6 +7867,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoSleepEndOfTrack => '曲の終わり';
 
   @override
+  String get echoEq => 'イコライザー';
+
+  @override
+  String get echoEqFlat => 'フラット';
+
+  @override
+  String get echoEqBass => '低音';
+
+  @override
+  String get echoEqVocal => 'ボーカル';
+
+  @override
+  String get echoEqBright => 'ブライト';
+
+  @override
+  String get echoEqPodcast => 'ポッドキャスト';
+
+  @override
+  String get echoEqNight => 'ナイト';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time後にスリープ';
   }

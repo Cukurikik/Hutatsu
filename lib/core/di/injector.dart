@@ -94,6 +94,7 @@ import '../echo/echo_library.dart';
 import '../echo/echo_lrclib_source.dart';
 import '../echo/echo_manager.dart';
 import '../echo/echo_player.dart';
+import '../echo/echo_eq_preset.dart';
 import '../echo/echo_rate_store.dart';
 import '../torrent/torrent_privacy.dart';
 import '../anilist/anilist_api.dart';
@@ -1882,6 +1883,15 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     () => EchoPlayer(
       manager: echoManager,
       rateStore: echoRateStore,
+      eqStore: EchoEqStore(
+        currentIdentity: () {
+          final profiles = sl<ViewerProfileStore>();
+          return profiles.isLoadedForCurrentUser
+              ? profiles.torrentIdentity
+              : null;
+        },
+        incognito: () => IncognitoMode.on,
+      ),
       onTrackStarted: (track, profileId) {
         // History records only a track that actually started,
         // under the profile playback started in; the store

@@ -3516,6 +3516,13 @@
 	"detailRating": "Avaliação {value}",
 	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
 	"echoSleepEndOfTrack": "Fim da faixa",
+	"echoEq": "Equalizador",
+	"echoEqFlat": "Plano",
+	"echoEqBass": "Graves",
+	"echoEqVocal": "Vocal",
+	"echoEqBright": "Brilhante",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Noite",
 	"echoSleepRemaining": "Dormir em {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

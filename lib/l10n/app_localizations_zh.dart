@@ -7793,6 +7793,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoSleepEndOfTrack => '曲目结束';
 
   @override
+  String get echoEq => '均衡器';
+
+  @override
+  String get echoEqFlat => '平坦';
+
+  @override
+  String get echoEqBass => '低音';
+
+  @override
+  String get echoEqVocal => '人声';
+
+  @override
+  String get echoEqBright => '明亮';
+
+  @override
+  String get echoEqPodcast => '播客';
+
+  @override
+  String get echoEqNight => '夜间';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time后睡眠';
   }
@@ -14195,6 +14216,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoSleepEndOfTrack => '曲目結束';
+
+  @override
+  String get echoEq => '等化器';
+
+  @override
+  String get echoEqFlat => '平坦';
+
+  @override
+  String get echoEqBass => '低音';
+
+  @override
+  String get echoEqVocal => '人聲';
+
+  @override
+  String get echoEqBright => '明亮';
+
+  @override
+  String get echoEqPodcast => 'Podcast';
+
+  @override
+  String get echoEqNight => '夜間';
 
   @override
   String echoSleepRemaining(String time) {

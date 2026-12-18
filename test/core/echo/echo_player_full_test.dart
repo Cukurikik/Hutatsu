@@ -122,6 +122,11 @@ class _FakeBackend implements EchoAudioBackend {
     events.add('rate:$rate');
   }
 
+  final List<String> eqChains = [];
+
+  @override
+  Future<void> setEqChain(String chain) async => eqChains.add(chain);
+
   @override
   Stream<bool> get completed => completedCtrl.stream;
   @override

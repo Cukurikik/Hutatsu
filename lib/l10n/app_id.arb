@@ -3622,6 +3622,13 @@
 	"detailRating": "Rating {value}",
 	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
 	"echoSleepEndOfTrack": "Akhir trek",
+	"echoEq": "Equalizer",
+	"echoEqFlat": "Datar",
+	"echoEqBass": "Bass",
+	"echoEqVocal": "Vokal",
+	"echoEqBright": "Cerah",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Malam",
 	"echoSleepRemaining": "Tidur dalam {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

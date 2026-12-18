@@ -8034,6 +8034,27 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoSleepEndOfTrack => 'Akhir trek';
 
   @override
+  String get echoEq => 'Equalizer';
+
+  @override
+  String get echoEqFlat => 'Datar';
+
+  @override
+  String get echoEqBass => 'Bass';
+
+  @override
+  String get echoEqVocal => 'Vokal';
+
+  @override
+  String get echoEqBright => 'Cerah';
+
+  @override
+  String get echoEqPodcast => 'Podcast';
+
+  @override
+  String get echoEqNight => 'Malam';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Tidur dalam $time';
   }

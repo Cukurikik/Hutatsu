@@ -7999,6 +7999,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echoSleepEndOfTrack => 'End of track';
 
   @override
+  String get echoEq => 'Equalizer';
+
+  @override
+  String get echoEqFlat => 'Flat';
+
+  @override
+  String get echoEqBass => 'Bass';
+
+  @override
+  String get echoEqVocal => 'Vocal';
+
+  @override
+  String get echoEqBright => 'Bright';
+
+  @override
+  String get echoEqPodcast => 'Podcast';
+
+  @override
+  String get echoEqNight => 'Night';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Sleep in $time';
   }

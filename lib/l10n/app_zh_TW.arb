@@ -3364,6 +3364,13 @@
 	"detailRating": "評分 {value}",
 	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
 	"echoSleepEndOfTrack": "曲目結束",
+	"echoEq": "等化器",
+	"echoEqFlat": "平坦",
+	"echoEqBass": "低音",
+	"echoEqVocal": "人聲",
+	"echoEqBright": "明亮",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "夜間",
 	"echoSleepRemaining": "{time}後睡眠",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

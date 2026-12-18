@@ -3364,6 +3364,13 @@
 	"detailRating": "評価 {value}",
 	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
 	"echoSleepEndOfTrack": "曲の終わり",
+	"echoEq": "イコライザー",
+	"echoEqFlat": "フラット",
+	"echoEqBass": "低音",
+	"echoEqVocal": "ボーカル",
+	"echoEqBright": "ブライト",
+	"echoEqPodcast": "ポッドキャスト",
+	"echoEqNight": "ナイト",
 	"echoSleepRemaining": "{time}後にスリープ",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

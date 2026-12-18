@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'echo_eq_preset.dart';
 import 'echo_library.dart';
 import 'echo_manager.dart';
 import 'echo_rate_store.dart';
@@ -26,6 +27,11 @@ abstract interface class EchoAudioBackend {
   Future<void> stop();
   Future<void> seek(Duration position);
   Future<void> setRate(double rate);
+
+  /// Applies an mpv `af` filter chain ('' clears it). Only
+  /// ever called with a chain built from a closed preset;
+  /// flat clears, so the default path adds no filter.
+  Future<void> setEqChain(String chain);
   Stream<bool> get completed;
   Stream<Duration> get position;
   Stream<Duration> get duration;
@@ -62,6 +68,14 @@ class MediaKitEchoBackend implements EchoAudioBackend {
 
   @override
   Future<void> setRate(double rate) => _player.setRate(rate);
+
+  @override
+  Future<void> setEqChain(String chain) async {
+    final platform = _player.platform;
+    if (platform is NativePlayer) {
+      await platform.setProperty('af', chain);
+    }
+  }
 
   @override
   Stream<bool> get completed => _player.stream.completed;
@@ -170,6 +184,7 @@ class EchoPlayer extends ChangeNotifier {
     onQueueChanged,
     Random? random,
     EchoRatePersistence? rateStore,
+    EchoEqPersistence? eqStore,
     Duration Function()? monotonicElapsed,
     Duration openTimeout = const Duration(seconds: 30),
     Duration playTimeout = const Duration(seconds: 15),
@@ -184,6 +199,7 @@ class EchoPlayer extends ChangeNotifier {
        _onTrackStarted = onTrackStarted,
        _onQueueChanged = onQueueChanged,
        _rateStore = rateStore,
+       _eqStore = eqStore,
        _monotonicElapsedOverride = monotonicElapsed,
        _random = random ?? Random() {
     _completedSub = _backend.completed.listen((done) {
@@ -224,6 +240,7 @@ class EchoPlayer extends ChangeNotifier {
         // Nothing to stop, but the new profile's persisted
         // rate still loads now, not at the next play.
         _ensureRateForIdentity();
+        _ensureEqForIdentity();
       }
     };
     _manager.onAdultGateClosed = () {
@@ -239,6 +256,7 @@ class EchoPlayer extends ChangeNotifier {
     // or incognito starts at the session default and the
     // first play/restore re-checks (see _ensureRateForIdentity).
     _ensureRateForIdentity();
+    _ensureEqForIdentity();
     _manager.onAdultGateReopened = _handleAdultGateReopened;
   }
 
@@ -259,6 +277,7 @@ class EchoPlayer extends ChangeNotifier {
   _onQueueChanged;
   final Random _random;
   final EchoRatePersistence? _rateStore;
+  final EchoEqPersistence? _eqStore;
 
   /// Monotonic elapsed source for the sleep-timer countdown
   /// (tests inject a fake; production reads [_sleepStopwatch]).
@@ -626,6 +645,69 @@ class EchoPlayer extends ChangeNotifier {
   /// follows the taps and reverts honestly if the backend
   /// refuses), else the confirmed rate.
   double get rate => _pendingRateTarget ?? _rate;
+
+  /// Active EQ preset. Persisted per account+profile
+  /// through [EchoEqPersistence] like the rate; incognito
+  /// keeps the choice session-only. Flat adds no filter.
+  EchoEqPreset _eqPreset = EchoEqPreset.flat;
+  String? _eqIdentity;
+  bool _eqLoaded = false;
+
+  /// Session kill-switch: a backend that refuses the
+  /// equalizer chain (filter missing in this ffmpeg build)
+  /// disables EQ for the session and the plain chain is
+  /// re-applied, so audio returns instead of dying — the
+  /// Player v2 fail-closed pattern. The stored choice is
+  /// kept; a fresh session may try again.
+  bool _eqSessionDisabled = false;
+
+  EchoEqPreset get eqPreset => _eqPreset;
+  bool get eqSessionDisabled => _eqSessionDisabled;
+
+  void _ensureEqForIdentity() {
+    final store = _eqStore;
+    if (store == null) return;
+    final identity = store.identity;
+    if (_eqLoaded && identity == _eqIdentity) return;
+    _eqIdentity = identity;
+    _eqLoaded = true;
+    _eqPreset = store.read() ?? EchoEqPreset.flat;
+    unawaited(_applyEq());
+  }
+
+  /// Explicit listener choice from the closed preset set.
+  /// Applies live even under Kids/incognito (an audio
+  /// preference, not content), but only persists outside
+  /// incognito under a loaded identity.
+  Future<void> setEqPreset(EchoEqPreset preset) async {
+    _eqPreset = preset;
+    _eqSessionDisabled = false;
+    notifyListeners();
+    await _applyEq();
+    final store = _eqStore;
+    final identity = store?.identity;
+    if (store != null && identity != null) {
+      _eqIdentity = identity;
+      _eqLoaded = true;
+      await store.write(preset, identity: identity);
+    }
+  }
+
+  Future<void> _applyEq() async {
+    final chain = _eqSessionDisabled
+        ? ''
+        : echoEqAfChain(_eqPreset);
+    try {
+      await _backend.setEqChain(chain);
+    } catch (_) {
+      if (chain.isEmpty) return;
+      _eqSessionDisabled = true;
+      try {
+        await _backend.setEqChain('');
+      } catch (_) {}
+      if (!_disposed) notifyListeners();
+    }
+  }
 
   /// Whether a sleep timer is armed, timed or end-of-track.
   bool get sleepTimerActive =>
@@ -1969,6 +2051,15 @@ class EchoPlayer extends ChangeNotifier {
       // stop during the open must not start sounding.
       if (!_manager.isTrackPlayable(track, _profileId)) {
         _handleAdultGateClosed();
+        return;
+      }
+      // Re-apply the EQ chain on the fresh open (mpv may
+      // reset `af`); flat clears, a refused chain disables
+      // EQ for the session inside _applyEq.
+      _ensureEqForIdentity();
+      await _applyEq();
+      if (generation != _generation || _disposed) {
+        await _stopBackend(owner: generation);
         return;
       }
       // The open has landed: an unconfirmed rate is

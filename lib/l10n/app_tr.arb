@@ -3515,6 +3515,13 @@
 	"detailRating": "Puan {value}",
 	"@detailRating": {"placeholders": {"value": {"type": "String"}}},
 	"echoSleepEndOfTrack": "Parçanın sonu",
+	"echoEq": "Ekolayzer",
+	"echoEqFlat": "Düz",
+	"echoEqBass": "Bas",
+	"echoEqVocal": "Vokal",
+	"echoEqBright": "Parlak",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Gece",
 	"echoSleepRemaining": "{time} içinde uyku",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

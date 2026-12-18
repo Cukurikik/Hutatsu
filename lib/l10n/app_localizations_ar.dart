@@ -8075,6 +8075,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoSleepEndOfTrack => 'نهاية المقطع';
 
   @override
+  String get echoEq => 'المعادل';
+
+  @override
+  String get echoEqFlat => 'مسطح';
+
+  @override
+  String get echoEqBass => 'جهير';
+
+  @override
+  String get echoEqVocal => 'صوتي';
+
+  @override
+  String get echoEqBright => 'مشرق';
+
+  @override
+  String get echoEqPodcast => 'بودكاست';
+
+  @override
+  String get echoEqNight => 'ليلي';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'النوم بعد $time';
   }

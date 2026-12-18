@@ -6,6 +6,7 @@ import '../../core/echo/echo_declarative_lyrics.dart';
 import '../../core/echo/echo_library.dart';
 import '../../core/echo/echo_lrclib_source.dart';
 import '../../core/echo/echo_lyric_view.dart';
+import '../../core/echo/echo_eq_preset.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
 import '../../core/privacy/incognito_mode.dart';
@@ -465,6 +466,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         ),
         const SizedBox(height: 4),
         Center(child: _sleepTimerButton(context)),
+        Center(child: _eqPresetButton(context)),
         if (incognito) ...[
           const SizedBox(height: 8),
           Text(
@@ -899,6 +901,68 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             : AppColors.textSecondary,
       ),
       label: Text(label),
+    );
+  }
+
+  String _eqPresetLabel(BuildContext context, EchoEqPreset preset) {
+    final l10n = context.l10n;
+    return switch (preset) {
+      EchoEqPreset.flat => l10n.echoEqFlat,
+      EchoEqPreset.bass => l10n.echoEqBass,
+      EchoEqPreset.vocal => l10n.echoEqVocal,
+      EchoEqPreset.bright => l10n.echoEqBright,
+      EchoEqPreset.podcast => l10n.echoEqPodcast,
+      EchoEqPreset.night => l10n.echoEqNight,
+    };
+  }
+
+  /// EQ preset control: the label is the honest active
+  /// preset; the dialog offers exactly the closed preset
+  /// set, marks the active choice, and every row is a
+  /// focusable ListTile for TV D-pad.
+  Widget _eqPresetButton(BuildContext context) {
+    final l10n = context.l10n;
+    return TextButton.icon(
+      onPressed: () => _showEqPresetDialog(context),
+      icon: Icon(
+        _player.eqPreset.isFlat
+            ? Icons.equalizer_outlined
+            : Icons.equalizer_rounded,
+        color: _player.eqPreset.isFlat
+            ? AppColors.textSecondary
+            : AppColors.accent,
+      ),
+      label: Text(
+        '${l10n.echoEq} · ${_eqPresetLabel(context, _player.eqPreset)}',
+      ),
+    );
+  }
+
+  Future<void> _showEqPresetDialog(BuildContext context) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.echoEq, style: AppText.headline),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final preset in EchoEqPreset.values)
+              ListTile(
+                autofocus: _isTv && preset == _player.eqPreset,
+                title: Text(_eqPresetLabel(context, preset)),
+                trailing: preset == _player.eqPreset
+                    ? Icon(Icons.check_rounded, color: AppColors.accent)
+                    : null,
+                onTap: () {
+                  _player.setEqPreset(preset);
+                  Navigator.of(context).pop();
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 
