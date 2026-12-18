@@ -2676,4 +2676,210 @@ void main() {
     });
   });
 
+  group('re-review9 fix10 — CJK companion, bullet/colon, separators', () {
+    List<String> codes(String? lang, {String? label, String? provider}) =>
+        normaliseDetailSubtitleLanguages(
+          lang,
+          label: label,
+          providerName: provider,
+        ).map((l) => l.code).toList();
+
+    void table(Map<String, List<String>> cases) {
+      for (final entry in cases.entries) {
+        expect(
+          codes(entry.key, provider: 'IndoServer'),
+          entry.value,
+          reason: 'lang+provider ${entry.key}',
+        );
+        expect(
+          codes('', label: entry.key, provider: 'IndoServer'),
+          entry.value,
+          reason: 'label+provider ${entry.key}',
+        );
+      }
+    }
+
+    void tablePlain(Map<String, List<String>> cases) {
+      for (final entry in cases.entries) {
+        expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          codes('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    }
+
+    test('HIGH unvouched CJK companion is unknown, region never leaks', () {
+      // The companion used to be invisible to the ASCII token
+      // checks: the region won (`es`/`id`) or the unit reduction
+      // dropped it and claimed the base alone. Like a Hub
+      // companion, it now vetoes the whole value in every
+      // separator spelling, provider echo included.
+      tablePlain({
+        'ca-ES · 中文服务器': ['unknown'],
+        'ms-ID · 中文服务器': ['unknown'],
+        'ca-ES · 简体中文服务器': ['unknown'],
+        'ca-ES · 繁體中文伺服器': ['unknown'],
+        'ca-ES · 服务器': ['unknown'],
+        'ca-ES · 日本語サーバー': ['unknown'],
+        'ca-ES · 한국어서버': ['unknown'],
+        'ca-ES 中文服务器': ['unknown'],
+        'ca-ES - 中文服务器': ['unknown'],
+        'ca-ES / 中文服务器': ['unknown'],
+        'ca-ES | 中文服务器': ['unknown'],
+        'ca-ES • 中文服务器': ['unknown'],
+        '中文服务器 · ca-ES': ['unknown'],
+        'English · 中文服务器': ['unknown'],
+        'ca-ES中文服务器': ['unknown'],
+        'ca-ES中文': ['unknown'],
+        // Vouched native names and the ASCII unknown companion
+        // keep their established readings.
+        'ca-ES · 中文': ['ca', 'zh'],
+        'ca-ES · 日本語': ['ca', 'ja'],
+        'ca-ES · 한국어': ['ca', 'ko'],
+        'ca-ES · Foo': ['ca'],
+        'Foo · ca-ES': ['ca'],
+      });
+      table({
+        'ca-ES - IndoServer 中文服务器': ['unknown'],
+        'ca-ES · IndoServer 中文服务器': ['unknown'],
+        'ca-ES - IndoServer 简体中文服务器': ['unknown'],
+        'ca-ES - IndoServer 中文': ['ca', 'zh'],
+      });
+    });
+
+    test('MEDIUM bullet and colon echo and plain multi', () {
+      table({
+        'ca-ES • IndoServer Japanese': ['ca', 'ja'],
+        'ms-ID • IndoServer English': ['ms', 'en'],
+        'English • IndoServer': ['en'],
+        'Japanese • IndoServer': ['ja'],
+        'IndoServer • Japanese': ['ja'],
+        'IndoServer Japanese • ca-ES': ['ja', 'ca'],
+        'ca-ES • Indo-Server English': ['ca', 'en'],
+        'ca-ES: IndoServer Japanese': ['ca', 'ja'],
+        'English: IndoServer': ['en'],
+        'ca-ES: English': ['ca', 'en'],
+      });
+      tablePlain({
+        'ca-ES • English': ['ca', 'en'],
+        'English • Japanese': ['en', 'ja'],
+        'ca-ES: English': ['ca', 'en'],
+        'English: Japanese': ['en', 'ja'],
+        // Colon never opens a host or a time into a language.
+        'https://example.com/en': ['unknown'],
+        'English: https://example.com': ['unknown'],
+        'ca-ES: https://example.com/en': ['unknown'],
+        'example.com:8080/en': ['unknown'],
+        '12:30': ['unknown'],
+        'ca-ES: 12:30': ['ca'],
+        'English 12:30': ['en'],
+      });
+    });
+
+    test('LOW dot variants, tilde, equals, backslash, underscore', () {
+      // Every separator works like `·` for the plain multi, the
+      // echo segment, the echo+companion segment and the
+      // cross-separator echo, glued or spaced.
+      for (final sep in ['‧', '⋅', '・', '･', '~', '=', '\\', '/', '_', '•', ':']) {
+        table({
+          'ca-ES${sep}English': ['ca', 'en'],
+          'ca-ES $sep English': ['ca', 'en'],
+          'ca-ES${sep}IndoServer Japanese': ['ca', 'ja'],
+          'ca-ES $sep IndoServer Japanese': ['ca', 'ja'],
+          'English${sep}IndoServer': ['en'],
+          'IndoServer${sep}Japanese': ['ja'],
+          'IndoServer Japanese${sep}ca-ES': ['ja', 'ca'],
+          'ca-ES - Indo${sep}Server English': ['ca', 'en'],
+        });
+        tablePlain({
+          'English${sep}Japanese': ['en', 'ja'],
+          'ca-ES${sep}English': ['ca', 'en'],
+        });
+      }
+      // An underscore inside a unit or phrase never splits it.
+      tablePlain({
+        'ms_id': ['ms'],
+        'ca_es': ['ca'],
+        'en_us': ['en'],
+        'ms_ID English': ['ms', 'en'],
+        'bahasa_melayu': ['ms'],
+        'Spanish_MX': ['es'],
+        'english_sdh': ['en'],
+      });
+    });
+
+    test('LOW doubled, edge and extra separators fail closed', () {
+      // Without provider context the unknown segment earns no
+      // reduction past a doubled/edge separator or as an extra
+      // segment, and the region does not leak in its place.
+      tablePlain({
+        'ca-ES··IndoServer Japanese': ['unknown'],
+        '· ca-ES · IndoServer Japanese ·': ['unknown'],
+        'ca-ES · IndoServer · Japanese': ['unknown'],
+        'ca-ES··Foo': ['unknown'],
+        'English - Foo - Japanese': ['unknown'],
+        // Plain vouched claims wearing the same separators, and
+        // the one-companion shape, keep claiming honestly.
+        'English··Japanese': ['en', 'ja'],
+        '· English · Japanese ·': ['en', 'ja'],
+        'ca-ES · IndoServer Japanese': ['ca'],
+        'ca-ES·': ['ca'],
+      });
+      // With provider context the echo segment is removed and
+      // the extra-separator form claims base + companion.
+      table({
+        'ca-ES · IndoServer · Japanese': ['ca', 'ja'],
+      });
+    });
+
+    test('guard hub, plural, glued zh and favourite intact', () {
+      table({
+        'ca-ES • English Hub': ['unknown'],
+        'ca-ES: English Servers': ['unknown'],
+        'ca-ES~Servers': ['unknown'],
+        'ca-ES • IndoServer English Hub': ['unknown'],
+        '简体中文服务器': ['unknown'],
+        '简体中文': ['zh'],
+        'ca-ES · 简体中文': ['ca', 'zh'],
+        'English Hub': ['unknown'],
+        'English Servers': ['unknown'],
+        'en-ID': ['en'],
+      });
+      final known = {
+        'e1': const [
+          DetailSubtitleTrackRef(
+            lang: 'ca-ES · 中文服务器',
+            providerName: 'IndoServer',
+          ),
+        ],
+        'e2': const [
+          DetailSubtitleTrackRef(
+            lang: 'ca-ES • IndoServer Japanese',
+            providerName: 'IndoServer',
+          ),
+        ],
+        'e3': const [
+          DetailSubtitleTrackRef(
+            lang: '',
+            label: 'ms-ID: IndoServer English',
+            providerName: 'IndoServer',
+          ),
+        ],
+      };
+      final caFav = _matrix(favourite: 'ca', known: known);
+      expect(caFav.rowFor('e1')!.languages.map((l) => l.code), ['unknown']);
+      expect(caFav.favouriteCount, 1);
+      // The region ES is never a language: no Spanish track.
+      final esFav = _matrix(favourite: 'es', known: known);
+      expect(esFav.favouriteCount, 0);
+      final jaFav = _matrix(favourite: 'ja', known: known);
+      expect(jaFav.favouriteCount, 1);
+      final msFav = _matrix(favourite: 'ms', known: known);
+      expect(msFav.favouriteCount, 1);
+      final idFav = _matrix(favourite: 'id', known: known);
+      expect(idFav.favouriteCount, 0);
+    });
+  });
 }

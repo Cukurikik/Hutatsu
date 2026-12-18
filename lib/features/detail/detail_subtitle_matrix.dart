@@ -698,6 +698,137 @@ bool _isBoundedNameCandidate(String name) =>
     name.length >= 3 ||
     (name.length == 2 && name.codeUnits.every((unit) => unit > 127));
 
+/// Strong separators beyond the spaced hyphen: every one splits a
+/// multi spelling and delimits a provider-echo segment exactly like
+/// `·` — bullet, hyphenation point, dot operator, katakana middle
+/// dot and its halfwidth form, tilde, equals and backslash included.
+/// Colon and underscore are separators too, but guarded below: a
+/// colon inside a URL/time and an underscore inside a locale unit
+/// (`ms_ID`, `bahasa_melayu`) must never split.
+const String _strongSeparatorChars = '/+,;|&·•‧⋅・･~=\\–—';
+
+/// Whether the colon at [i] separates two claims (`ca-ES: English`,
+/// `English:IndoServer`, a trailing `ca-ES:`) rather than sitting
+/// inside a URL (`https://…`, the `://` is never a separator) or a
+/// time/port (`12:30` — digit either side). A colon before a digit
+/// after a letter (`ca-ES:12:30`, `example.com:8080`) does separate:
+/// the time/port side then vouches nothing and the host veto still
+/// judges the whole value, so no host is ever opened by splitting.
+bool _isColonSeparator(String raw, int i) {
+  if (raw[i] != ':') return false;
+  var next = i + 1;
+  while (next < raw.length && raw[next] == ' ') {
+    next++;
+  }
+  if (next < raw.length && raw[next] == '/') return false;
+  var prev = i - 1;
+  while (prev >= 0 && raw[prev] == ' ') {
+    prev--;
+  }
+  final prevIsDigit =
+      prev >= 0 && RegExp(r'[0-9]').hasMatch(raw[prev]);
+  final nextIsDigit =
+      next < raw.length && RegExp(r'[0-9]').hasMatch(raw[next]);
+  return !(prevIsDigit && nextIsDigit);
+}
+
+/// Whether the underscore between [left] and [rightToken] joins one
+/// unit instead of separating two claims. Like [_hyphenJoinsUnit],
+/// except a name beside a lowercase named code is a dual spelling
+/// (`English_ms-ID`, `Japanese_ca-ES` claim both), while a bare
+/// code beside its region stays one unit however cased (`ms_id`,
+/// `ca_ES`) and a name beside an unnamed region stays a unit
+/// (`Spanish_mx`, `English_us`).
+bool _underscoreJoinsUnit(String left, String rightToken) {
+  if (rightToken.isEmpty) return false;
+  final head = left.trim().replaceAll(RegExp(r'^[\(\[\{]+'), '').trim();
+  final tail =
+      head
+          .split(RegExp(r'[\s\(\[\{]+'))
+          .where((part) => part.isNotEmpty)
+          .lastOrNull ??
+      head;
+  final right = rightToken.toLowerCase();
+  if (tail.length >= 4 &&
+      _isKnownNameClaim(tail) &&
+      rightToken == right &&
+      _namedLanguageCodes.contains(right) &&
+      !_knownLanguageNames.contains('${tail.toLowerCase()} $right')) {
+    return false;
+  }
+  return _hyphenJoinsUnit(left, rightToken);
+}
+
+/// [raw] split at every strong separator (see
+/// [_strongSeparatorChars], guarded colon/underscore, and a spaced
+/// hyphen), empty parts preserved so a doubled or edge separator
+/// stays visible to the caller. Null when no separator is present.
+/// A bare hyphen never splits here: `ca-ES-English` is the hyphen
+/// chain's shape, and `ca-ES-Foo` stays a vetoed slug.
+List<String>? _strongSeparatorParts(String raw) {
+  final parts = <String>[];
+  var start = 0;
+  var found = false;
+  for (var i = 0; i < raw.length; i++) {
+    final ch = raw[i];
+    var separator = _strongSeparatorChars.contains(ch);
+    if (ch == ':') separator = _isColonSeparator(raw, i);
+    if (ch == '-') {
+      separator =
+          (i > 0 && raw[i - 1] == ' ') ||
+          (i + 1 < raw.length && raw[i + 1] == ' ');
+    }
+    if (ch == '_') {
+      final left = raw.substring(start, i);
+      final rightToken =
+          RegExp(
+            r'^[A-Za-z0-9]+',
+          ).firstMatch(raw.substring(i + 1).trimLeft())?.group(0) ??
+          '';
+      separator =
+          left.trim().isEmpty ||
+          rightToken.isEmpty ||
+          !_underscoreJoinsUnit(left, rightToken);
+    }
+    if (!separator) continue;
+    found = true;
+    parts.add(raw.substring(start, i));
+    start = i + 1;
+  }
+  if (!found) return null;
+  parts.add(raw.substring(start));
+  return parts;
+}
+
+/// Whether [raw] carries a CJK word run nobody can vouch for:
+/// `中文服务器`, `简体中文服务器`, `繁體中文伺服器`, `服务器`,
+/// `日本語サーバー`, `한국어서버` beside a claim (`ca-ES · 中文服务器`,
+/// `ca-ES 中文服务器`, `ca-ES - IndoServer 中文服务器`) veto the whole
+/// value to unknown, exactly like a Hub companion — the region must
+/// not leak (`es`) and the base alone must not survive by ignoring
+/// the companion. A run that is exactly a known native name
+/// (`中文`, `简体中文`, `日本語`, `한국어`) vouches as that language,
+/// unless it is glued to an ASCII word (`ca-ES中文`, `English中文`),
+/// which is the same invention shape with the glue on the other
+/// side. The katakana middle dot is a separator, never part of a run.
+bool _hasUnvouchedCjk(String raw) {
+  final runs = RegExp(
+    r'[\u3040-\u30fa\u30fc-\u30ff\u3400-\u4dbf\u4e00-\u9fff'
+    r'\uac00-\ud7a3\uf900-\ufaff]+',
+  ).allMatches(raw);
+  for (final run in runs) {
+    if (!_knownLanguageNames.contains(run.group(0)!.toLowerCase())) {
+      return true;
+    }
+    bool gluedAt(int index) =>
+        index >= 0 &&
+        index < raw.length &&
+        _isWordChar(raw[index].toLowerCase());
+    if (gluedAt(run.start - 1) || gluedAt(run.end)) return true;
+  }
+  return false;
+}
+
 /// Canonical-table match with the boundary rule above. Mirrors
 /// `languageOfSource` (whole string, decorated name, standalone
 /// token, first table entry wins) except a name glued inside a
@@ -1187,11 +1318,11 @@ String _cleanEchoRemainder(String value) {
     out = next;
   }
   out = out.trim();
-  while (out.isNotEmpty && '])}:;,_-–—·|/&+'.contains(out[0])) {
+  while (out.isNotEmpty && '])}:;,_-–—·•‧⋅・･~=/\\|&+'.contains(out[0])) {
     out = out.substring(1).trim();
   }
   while (out.isNotEmpty &&
-      '([{ :;,_-–—·|/&+'.contains(out[out.length - 1])) {
+      '([{ :;,_-–—·•‧⋅・･~=/\\|&+'.contains(out[out.length - 1])) {
     out = out.substring(0, out.length - 1).trim();
   }
   return out;
@@ -1350,7 +1481,7 @@ String? _withoutProviderEchoSegments(String raw, String? providerName) {
 String? _withoutOneProviderEchoSegment(String raw, String? providerName) {
   final provider = _alnumOnly(providerName ?? '');
   if (provider.length < 4) return null;
-  bool isSeparatorChar(String ch) => '-–—·|/+,;&'.contains(ch);
+  bool isSeparatorChar(String ch) => '-–—·•‧⋅・･~=_\\|/+,;&:'.contains(ch);
   final segments = <String>[];
   final separators = <String>[]; // separator before each segment
   var start = 0;
@@ -1375,8 +1506,16 @@ String? _withoutOneProviderEchoSegment(String raw, String? providerName) {
           r'^[A-Za-z0-9]+',
         ).firstMatch(raw.substring(sepEnd))?.group(0) ??
         '';
-    final bareHyphen = raw[i] == '-' && sepStart == i && sepEnd == i + 1;
-    if (bareHyphen && _hyphenJoinsUnit(left, rightToken)) {
+    if (raw[i] == ':' && !_isColonSeparator(raw, i)) {
+      i++;
+      continue;
+    }
+    final bareJoiner =
+        (raw[i] == '-' || raw[i] == '_') && sepStart == i && sepEnd == i + 1;
+    if (bareJoiner &&
+        (raw[i] == '-'
+            ? _hyphenJoinsUnit(left, rightToken)
+            : _underscoreJoinsUnit(left, rightToken))) {
       i++;
       continue;
     }
@@ -1655,7 +1794,7 @@ String? _withoutCrossSeparatorEcho(
   return null;
 }
 
-/// A locale/base unit followed by a separator and an unknown
+/// A locale/base unit beside a separator and an unknown
 /// non-host companion reduces to the unit: `en-CA - IndoServer`,
 /// `ca-ES - Foo`, `ca-ES/IndoServer` claim their base exactly as
 /// `English - IndoServer` claims English — a full locale unit is
@@ -1666,39 +1805,50 @@ String? _withoutCrossSeparatorEcho(
 /// separator split, never dropped here (`ca-ES - English`,
 /// `ca-ES - English Japanese`, `ca-ES - en-id`).
 String? _localeUnitCompanionReduction(String raw) {
-  final match = RegExp(
-    r'^(.+?)(?:\s+[-–—]\s+|\s*[/+,;|&·]\s*)(.+)$',
-  ).firstMatch(raw.trim());
-  if (match == null) return null;
-  final unit = match.group(1)!.trim();
-  final companion = match.group(2)!.trim();
-  if (_localeUnitLanguage(unit) == null) return null;
-  if (companion.contains(RegExp(r'\s+[-–—]\s+|[/+,;|&·]'))) return null;
-  if (_isKnownLanguagePart(companion)) return null;
-  // A strict multi companion vouches as a whole even though no
-  // single part check sees it: dropping it would lose every
-  // language after the unit.
-  if (_normaliseMany(companion).length >= 2) return null;
-  final tokens = companion
-      .toLowerCase()
-      .split(RegExp(r'[^a-z0-9]+'))
-      .where((t) => t.isNotEmpty)
-      .toList();
-  if (tokens.isEmpty || tokens.any(_isVetoToken)) return null;
-  for (final token in tokens) {
-    if (!_decorationWords.contains(token) &&
-        token.contains(RegExp(r'[0-9]'))) {
-      for (final run in token.split(RegExp(r'[0-9]+'))) {
-        if (run.length >= 2 &&
-            (_knownLanguageNames.contains(run) ||
-                _knownLanguageCodes.contains(run) ||
-                _isVetoToken(run))) {
-          return null;
+  // Exactly one separator, exactly two non-empty sides: a doubled
+  // or edge separator (`ca-ES··Foo`, `· ca-ES · Foo ·`) and an
+  // extra segment (`ca-ES · IndoServer · Japanese` without provider
+  // context) earn no reduction and fall to the separator guard in
+  // [_normaliseMany], which fails them closed instead of leaking
+  // the region. The unit may sit on either side (`Foo · ca-ES`
+  // claims ca, never es).
+  final parts = _strongSeparatorParts(raw.trim());
+  if (parts == null || parts.length != 2) return null;
+  for (final (unit, companion) in [
+    (parts[0].trim(), parts[1].trim()),
+    (parts[1].trim(), parts[0].trim()),
+  ]) {
+    if (unit.isEmpty || companion.isEmpty) continue;
+    if (_localeUnitLanguage(unit) == null) continue;
+    if (_isKnownLanguagePart(companion)) return null;
+    // A strict multi companion vouches as a whole even though no
+    // single part check sees it: dropping it would lose every
+    // language after the unit.
+    if (_normaliseMany(companion).length >= 2) return null;
+    final tokens = companion
+        .toLowerCase()
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tokens.isEmpty || tokens.any(_isVetoToken)) return null;
+    var digitGlued = false;
+    for (final token in tokens) {
+      if (!_decorationWords.contains(token) &&
+          token.contains(RegExp(r'[0-9]'))) {
+        for (final run in token.split(RegExp(r'[0-9]+'))) {
+          if (run.length >= 2 &&
+              (_knownLanguageNames.contains(run) ||
+                  _knownLanguageCodes.contains(run) ||
+                  _isVetoToken(run))) {
+            digitGlued = true;
+          }
         }
       }
     }
+    if (digitGlued) return null;
+    return unit;
   }
-  return unit;
+  return null;
 }
 
 /// Singular stems of one alnum [token], digit numbering stripped
@@ -2030,6 +2180,20 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
   // hyphen, underscore, parenthesised and decorated shapes.
   final unit = _localeUnitLanguage(raw ?? '');
   if (unit != null) return unit;
+  // A code locale unit riding inside a larger value whose multi /
+  // reduction readings already failed (`ca-ES Foo`, `Foo ca-ES`,
+  // `ca (ES) Foo`, `English Foo ca-ES`) must not fall through to
+  // canonical token matching, which reads the region as a language
+  // (`es`, `id`). The whole-unit reading above already claimed
+  // every honest unit spelling, decoration included.
+  for (final match in RegExp(
+    r'\b[a-z]{2,3}[-_](?:[a-z]{2}|[0-9]{3}|[a-z]{4,8})'
+    r'(?:[-_][a-z0-9]{2,8})*\b'
+    r'|\b[a-z]{2,3}\s*[\(\[][^\)\]]+[\)\]]',
+    caseSensitive: false,
+  ).allMatches(raw ?? '')) {
+    if (_localeUnitLanguage(match.group(0)!) != null) return null;
+  }
   // Canonical table: codes, English/native names and regional
   // aliases, whole-string, decorated ("English (SDH)",
   // "Indonesia (SDH)", "English [CC]") or token ("pt-BR") — but a
@@ -2195,7 +2359,7 @@ List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
       i++;
       continue;
     }
-    if ('/+,;|&·–—'.contains(ch)) return null;
+    if ('/+,;|&·•‧⋅・･~=\\:–—'.contains(ch)) return null;
     if (ch == '(' || ch == '[' || ch == '{') {
       // The group ends at its matching close, nested pairs
       // included: `[[English]]` and `(English (US))` are one
@@ -2220,7 +2384,7 @@ List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
     } else {
       var end = i;
       while (end < raw.length &&
-          !' \t()[]{} /+,;|&·–—'.contains(raw[end])) {
+          !' \t()[]{} /+,;|&·•‧⋅・･~=\\:–—'.contains(raw[end])) {
         end++;
       }
       if (end == i) return null;
@@ -2295,6 +2459,9 @@ List<DetailSubtitleLanguage> _normaliseMany(
   // Foo`). Both reductions leave a value that still faces
   // every veto.
   rawTrim = _withoutProviderEchoSegments(rawTrim, providerName) ?? rawTrim;
+  // An unvouched CJK companion vetoes the whole value before any
+  // reduction can drop it and claim the base alone.
+  if (_hasUnvouchedCjk(rawTrim)) return const [];
   rawTrim = _localeUnitCompanionReduction(rawTrim) ?? rawTrim;
   final clean = rawTrim.toLowerCase();
   if (_junkTokens.contains(clean)) return const [];
@@ -2339,10 +2506,11 @@ List<DetailSubtitleLanguage> _normaliseMany(
   // Strong separators split the RAW value, case intact: lowering
   // first would turn the locale tag in `en-CA+Japanese` into the
   // dual-looking `en-ca` and leak Catalan as a second language.
-  final strongSeparator = RegExp(r'[/+,;|&·–—]');
-  if (rawTrim.contains(strongSeparator)) {
-    final parts = rawTrim
-        .split(strongSeparator)
+  // Bullet, the dot variants, tilde, equals, backslash, a guarded
+  // colon and a non-joining underscore split exactly like `·`.
+  final separatorParts = _strongSeparatorParts(rawTrim);
+  if (separatorParts != null) {
+    final parts = separatorParts
         .map((p) => p.trim())
         .where(
           (p) =>
@@ -2353,8 +2521,25 @@ List<DetailSubtitleLanguage> _normaliseMany(
               ).hasMatch(_stripDecorationTokens(p)),
         )
         .toList();
-    final langs = splitParts(parts);
-    if (langs != null) return langs;
+    if (parts.length == 1) {
+      // A lone vouched claim wearing an edge separator (`ca-ES·`,
+      // `·English`, `ca-ES:`) claims itself, never its region.
+      final langs = partLanguages(parts.single);
+      if (langs != null) return langs;
+    } else if (parts.length >= 2) {
+      final langs = splitParts(parts);
+      if (langs != null) return langs;
+      // An unvouched segment beyond the one-companion shape fails
+      // closed: a doubled/edge separator (`ca-ES··IndoServer
+      // Japanese`, `· ca-ES · IndoServer Japanese ·`) or an extra
+      // segment (`ca-ES · IndoServer · Japanese`, all without
+      // provider context) must not leak the region or drop the
+      // segment silently. Exactly two sides with no empty part
+      // keep the established companion reading below (`English ·
+      // IndoServer`, `ca-ES · Foo`).
+      final hasEmptyPart = separatorParts.any((p) => p.trim().isEmpty);
+      if (hasEmptyPart || parts.length > 2) return const [];
+    }
   }
   // Space/bracket companions split into vouched units:
   // `ms-ID English`, `ca-ES Japanese`, `[ca-ES] English`,
