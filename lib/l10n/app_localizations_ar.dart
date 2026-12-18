@@ -7825,4 +7825,62 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get detailKidsBlockedBody =>
       'هذا العنوان مخصص للبالغين، لذا يبقى مخفيًا في ملف Kids.';
+
+  @override
+  String get unwatchedOnly => 'غير المشاهدة فقط';
+
+  @override
+  String get unreadOnly => 'غير المقروءة فقط';
+
+  @override
+  String get sortAscending => 'ترتيب تصاعدي';
+
+  @override
+  String get sortDescending => 'ترتيب تنازلي';
+
+  @override
+  String get previousSeason => 'الموسم السابق';
+
+  @override
+  String get nextSeason => 'الموسم التالي';
+
+  @override
+  String get markAllWatched => 'تعليم الكل كمشاهَد';
+
+  @override
+  String get markAllRead => 'تعليم الكل كمقروء';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return 'تعليم $count حلقة كمشاهدة؟';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return 'تعليم $count فصل كمقروء؟';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return 'يعلّم هذا كل حلقة متاحة في الموسم $season لم تُشاهد بعد. يمكنك التراجع من القائمة بعد ذلك، لكن تقدّم المتعقّب، إن تمت مزامنته، لن يُتراجع عنه.';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      'يعلّم هذا كل عنصر متاح في هذه القائمة لم يُنهَ بعد. يمكنك التراجع من القائمة بعد ذلك، لكن تقدّم المتعقّب، إن تمت مزامنته، لن يُتراجع عنه.';
+
+  @override
+  String get undoBulkMark => 'التراجع عن التعليم الجماعي';
+
+  @override
+  String get bulkMarkUndone => 'تم التراجع عن التعليم الجماعي';
+
+  @override
+  String get undoBulkMarkUnavailable => 'التراجع لم يعد متاحًا لذلك التعليم';
+
+  @override
+  String get allEpisodesWatched => 'تمت مشاهدة كل الحلقات';
+
+  @override
+  String get allChaptersRead => 'تمت قراءة كل الفصول';
 }

@@ -55,6 +55,7 @@ import '../../core/models/episode.dart';
 import '../../core/models/episode_title.dart';
 import '../../core/models/media_detail.dart';
 import 'episode_filter.dart';
+import 'detail_bulk_mark.dart';
 import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';
 import '../../core/models/media_item.dart';
@@ -1435,6 +1436,11 @@ class _DetailViewState extends State<_DetailView>
           onDownloadMany: isReading
               ? (eps) => _downloadChapters(eps, detail)
               : null,
+          // One tracker write for the highest bulk-marked episode/chapter,
+          // same fan-out as the long-press mark. Fire-and-forget: the local
+          // marks are already saved and painted.
+          onBulkMarked: (ep) =>
+              unawaited(scrobbleManualMark(item: item, ep: ep, detail: detail)),
           resumeChapter: readResume == null || eps.isEmpty
               ? null
               : eps[readResume.index],

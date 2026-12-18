@@ -7810,4 +7810,63 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get detailKidsBlockedBody =>
       'Dieser Titel ist für Erwachsene markiert und bleibt in einem Kids-Profil verborgen.';
+
+  @override
+  String get unwatchedOnly => 'Nur ungesehene';
+
+  @override
+  String get unreadOnly => 'Nur ungelesene';
+
+  @override
+  String get sortAscending => 'Aufsteigend sortieren';
+
+  @override
+  String get sortDescending => 'Absteigend sortieren';
+
+  @override
+  String get previousSeason => 'Vorherige Staffel';
+
+  @override
+  String get nextSeason => 'Nächste Staffel';
+
+  @override
+  String get markAllWatched => 'Alle als gesehen markieren';
+
+  @override
+  String get markAllRead => 'Alle als gelesen markieren';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return '$count Episoden als gesehen markieren?';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return '$count Kapitel als gelesen markieren?';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return 'Dies markiert jede verfügbare Episode der Staffel $season, die noch nicht gesehen wurde. Du kannst es danach im Menü rückgängig machen, aber synchronisierter Tracker-Fortschritt wird nicht rückgängig gemacht.';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      'Dies markiert jeden verfügbaren Eintrag dieser Liste, der noch nicht abgeschlossen ist. Du kannst es danach im Menü rückgängig machen, aber synchronisierter Tracker-Fortschritt wird nicht rückgängig gemacht.';
+
+  @override
+  String get undoBulkMark => 'Massenmarkierung rückgängig';
+
+  @override
+  String get bulkMarkUndone => 'Massenmarkierung rückgängig gemacht';
+
+  @override
+  String get undoBulkMarkUnavailable =>
+      'Rückgängig ist für diese Markierung nicht mehr verfügbar';
+
+  @override
+  String get allEpisodesWatched => 'Alle Episoden gesehen';
+
+  @override
+  String get allChaptersRead => 'Alle Kapitel gelesen';
 }

@@ -7811,4 +7811,63 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get detailKidsBlockedBody =>
       'Ce titre est réservé aux adultes, il reste donc masqué dans un profil Kids.';
+
+  @override
+  String get unwatchedOnly => 'Non vus uniquement';
+
+  @override
+  String get unreadOnly => 'Non lus uniquement';
+
+  @override
+  String get sortAscending => 'Tri croissant';
+
+  @override
+  String get sortDescending => 'Tri décroissant';
+
+  @override
+  String get previousSeason => 'Saison précédente';
+
+  @override
+  String get nextSeason => 'Saison suivante';
+
+  @override
+  String get markAllWatched => 'Tout marquer comme vu';
+
+  @override
+  String get markAllRead => 'Tout marquer comme lu';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return 'Marquer $count épisodes comme vus ?';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return 'Marquer $count chapitres comme lus ?';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return 'Ceci marque tous les épisodes disponibles de la saison $season qui ne sont pas encore vus. Vous pourrez annuler depuis le menu ensuite, mais la progression du tracker, si elle est synchronisée, ne sera pas annulée.';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      'Ceci marque tous les éléments disponibles de cette liste qui ne sont pas encore terminés. Vous pourrez annuler depuis le menu ensuite, mais la progression du tracker, si elle est synchronisée, ne sera pas annulée.';
+
+  @override
+  String get undoBulkMark => 'Annuler le marquage en masse';
+
+  @override
+  String get bulkMarkUndone => 'Marquage en masse annulé';
+
+  @override
+  String get undoBulkMarkUnavailable =>
+      'L’annulation n’est plus disponible pour ce marquage';
+
+  @override
+  String get allEpisodesWatched => 'Tous les épisodes sont vus';
+
+  @override
+  String get allChaptersRead => 'Tous les chapitres sont lus';
 }

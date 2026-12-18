@@ -123,4 +123,27 @@ class ResumeStore {
       'markedWatched': true,
     });
   }
+
+  /// Put back a mark captured with [get] before a bulk mark, exactly as it
+  /// was — including "there was no mark" ([mark] null deletes the row).
+  /// Undoing a bulk mark through [setWatched] with `watched: false` would
+  /// delete a genuinely half-watched episode's position along with the
+  /// hand-set flag, which is data loss dressed as an undo.
+  Future<void> restoreMark(
+    SourceId sourceId,
+    ShowId showId,
+    EpisodeId episodeId,
+    ResumeMark? mark,
+  ) async {
+    final key = _key(sourceId, showId, episodeId);
+    if (mark == null) {
+      await _box.delete(key);
+      return;
+    }
+    await _box.put(key, {
+      'positionMs': mark.position.inMilliseconds,
+      'durationMs': mark.duration.inMilliseconds,
+      if (mark.markedWatched) 'markedWatched': true,
+    });
+  }
 }

@@ -636,6 +636,11 @@ class _TvDetailEpisodeCard extends StatelessWidget {
             if (ep.runtimeMinutes != null) '${ep.runtimeMinutes} min',
             if (ep.rating != null) '★ ${ep.rating!.toStringAsFixed(1)}',
             if (ep.date != null && ep.date!.trim().isNotEmpty) ep.date!.trim(),
+            // Exact progress next to the bar, from the real saved position.
+            if (inProgress && fraction > 0)
+              context.l10n.percentWatched(
+                (fraction.clamp(0.0, 1.0) * 100).round(),
+              ),
           ].join('   ');
     return SizedBox(
       width: _kTvEpisodeCardWidth,

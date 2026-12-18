@@ -3308,5 +3308,22 @@
 	"detailYearValue": "年份 {value}",
 	"detailGenresValue": "类型 {value}",
 	"detailKidsBlockedTitle": "Kids 个人资料不可用",
-	"detailKidsBlockedBody": "此作品标记为成人内容，因此在 Kids 个人资料中保持隐藏。"
+	"detailKidsBlockedBody": "此作品标记为成人内容，因此在 Kids 个人资料中保持隐藏。",
+	"unwatchedOnly": "仅未观看",
+	"unreadOnly": "仅未阅读",
+	"sortAscending": "升序排序",
+	"sortDescending": "降序排序",
+	"previousSeason": "上一季",
+	"nextSeason": "下一季",
+	"markAllWatched": "全部标为已观看",
+	"markAllRead": "全部标为已阅读",
+	"markAllWatchedQuestion": "将 {count} 集标为已观看？",
+	"markAllReadQuestion": "将 {count} 话标为已阅读？",
+	"bulkMarkSeasonWarning": "这会将第 {season} 季所有可用且尚未观看的剧集标为已观看。之后可从菜单撤销，但已同步的追踪进度不会撤销。",
+	"bulkMarkListWarning": "这会将此列表中所有可用且尚未完成的项目标为已完成。之后可从菜单撤销，但已同步的追踪进度不会撤销。",
+	"undoBulkMark": "撤销批量标记",
+	"bulkMarkUndone": "已撤销批量标记",
+	"undoBulkMarkUnavailable": "该标记已无法撤销",
+	"allEpisodesWatched": "全部剧集已观看",
+	"allChaptersRead": "全部话已阅读"
 }

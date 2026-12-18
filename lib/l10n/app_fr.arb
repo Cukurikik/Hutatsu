@@ -3308,5 +3308,22 @@
 	"detailYearValue": "Année {value}",
 	"detailGenresValue": "Genres {value}",
 	"detailKidsBlockedTitle": "Non disponible pour les profils Kids",
-	"detailKidsBlockedBody": "Ce titre est réservé aux adultes, il reste donc masqué dans un profil Kids."
+	"detailKidsBlockedBody": "Ce titre est réservé aux adultes, il reste donc masqué dans un profil Kids.",
+	"unwatchedOnly": "Non vus uniquement",
+	"unreadOnly": "Non lus uniquement",
+	"sortAscending": "Tri croissant",
+	"sortDescending": "Tri décroissant",
+	"previousSeason": "Saison précédente",
+	"nextSeason": "Saison suivante",
+	"markAllWatched": "Tout marquer comme vu",
+	"markAllRead": "Tout marquer comme lu",
+	"markAllWatchedQuestion": "Marquer {count} épisodes comme vus ?",
+	"markAllReadQuestion": "Marquer {count} chapitres comme lus ?",
+	"bulkMarkSeasonWarning": "Ceci marque tous les épisodes disponibles de la saison {season} qui ne sont pas encore vus. Vous pourrez annuler depuis le menu ensuite, mais la progression du tracker, si elle est synchronisée, ne sera pas annulée.",
+	"bulkMarkListWarning": "Ceci marque tous les éléments disponibles de cette liste qui ne sont pas encore terminés. Vous pourrez annuler depuis le menu ensuite, mais la progression du tracker, si elle est synchronisée, ne sera pas annulée.",
+	"undoBulkMark": "Annuler le marquage en masse",
+	"bulkMarkUndone": "Marquage en masse annulé",
+	"undoBulkMarkUnavailable": "L’annulation n’est plus disponible pour ce marquage",
+	"allEpisodesWatched": "Tous les épisodes sont vus",
+	"allChaptersRead": "Tous les chapitres sont lus"
 }

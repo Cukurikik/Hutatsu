@@ -137,13 +137,27 @@ class EpisodeGridTile extends StatelessWidget {
                   ),
                 ),
               ),
-            if (isInProgress)
+            if (isInProgress) ...[
+              Positioned(
+                right: 4,
+                bottom: 6,
+                child: Text(
+                  '${(fraction.clamp(0.0, 1.0) * 100).round()}%',
+                  style: TextStyle(
+                    color: isResume ? Colors.white : AppColors.accent,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
+                ),
+              ),
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
                 child: ThumbnailProgressBar(fraction: fraction),
               ),
+            ],
           ],
         ),
       ),
@@ -285,16 +299,32 @@ class ChapterRow extends StatelessWidget {
                   ],
                   if (isInProgress && fraction > 0) ...[
                     const SizedBox(height: 6),
-                    FractionallySizedBox(
-                      widthFactor: fraction.clamp(0.0, 1.0),
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Container(
-                        height: 2,
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          borderRadius: BorderRadius.circular(2),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FractionallySizedBox(
+                            widthFactor: fraction.clamp(0.0, 1.0),
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Container(
+                              height: 2,
+                              decoration: BoxDecoration(
+                                color: AppColors.accent,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Text(
+                          context.l10n.percentRead(
+                            (fraction.clamp(0.0, 1.0) * 100).round(),
+                          ),
+                          style: AppText.caption.copyWith(
+                            color: AppColors.accent,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ],
@@ -417,6 +447,13 @@ class EpisodeRow extends StatelessWidget {
         : [
             if (ep.runtimeMinutes != null) '${ep.runtimeMinutes} min',
             if (ep.date != null && ep.date!.trim().isNotEmpty) ep.date!.trim(),
+            // The bar on the thumbnail says "partly watched"; the number
+            // says how far. Only from a real saved position — a watched
+            // check or nothing, never an invented percentage.
+            if (isInProgress && fraction > 0)
+              context.l10n.percentWatched(
+                (fraction.clamp(0.0, 1.0) * 100).round(),
+              ),
           ].join('  ·  ');
 
     // Prefer the real AniZip/TMDB title when the source only gave a generic

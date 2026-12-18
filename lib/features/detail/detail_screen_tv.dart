@@ -1234,6 +1234,8 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           trackerProgress: _trackerProgress,
           onOpen: (i) => _openPlayer(eps, i, detail, category),
           onDownload: (ep) => _pickSourceAndDownload(ep, detail, category),
+          onBulkMarked: (ep) =>
+              unawaited(scrobbleManualMark(item: item, ep: ep, detail: detail)),
           hasScheduledVideos: detail.hasScheduledVideos,
           extraPills: versions,
         ),
@@ -1441,6 +1443,7 @@ class _TvEpisodeList extends StatefulWidget {
     required this.resumeIndex,
     required this.onOpen,
     required this.onDownload,
+    this.onBulkMarked,
     this.trackerProgress,
     this.query = '',
     this.hasScheduledVideos = false,
@@ -1467,6 +1470,9 @@ class _TvEpisodeList extends StatefulWidget {
   final void Function(int fullIndex) onOpen;
   final void Function(Episode ep) onDownload;
 
+  /// Highest bulk-marked episode, for the one tracker scrobble.
+  final ValueChanged<Episode>? onBulkMarked;
+
   /// Episode search query (typed in the search dialog). Same matcher as the
   /// phone: title substring or episode number.
   final String query;
@@ -1485,6 +1491,31 @@ class _TvEpisodeList extends StatefulWidget {
 /// Holds the chosen 50-episode range, opening on the one Play continues in.
 class _TvEpisodeListState extends State<_TvEpisodeList> {
   int _rangeIndex = 0;
+
+  /// Hide finished episodes (partly-watched stay), and the sort order —
+  /// starting from the same Behaviour default as the phone list.
+  bool _unwatchedOnly = false;
+  bool _reverseList = DetailPrefs.reverseEpisodesDefault;
+
+  /// Last bulk mark from this section, undoable from its pill.
+  BulkMarkSession? _bulkSession;
+
+  EpisodeSortDirection get _sortDirection => _reverseList
+      ? EpisodeSortDirection.descending
+      : EpisodeSortDirection.ascending;
+
+  bool _isWatched(Episode ep) {
+    final mark = sl<ResumeStore>().get(
+      widget.sourceId,
+      ShowId(widget.showUrl),
+      EpisodeId(ep.id),
+    );
+    return (mark != null && mark.finished) ||
+        (widget.trackerProgress != null &&
+            !widget.hasMultipleSeasons &&
+            ep.number != null &&
+            ep.number!.toInt() <= widget.trackerProgress!);
+  }
 
   /// Scroll of the episode cards, made fresh for each season / range /
   /// search so the row opens on the episode Play continues from.
@@ -1511,15 +1542,24 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
     super.dispose();
   }
 
-  List<Episode> get _filteredEps =>
-      filterEpisodes(widget.seasonEps, widget.query);
+  List<Episode> get _filteredEps {
+    var episodes = filterEpisodes(widget.seasonEps, widget.query);
+    if (_unwatchedOnly) {
+      episodes = filterUnfinished(episodes, _isWatched);
+    }
+    return sortEpisodesSmart(episodes, _sortDirection);
+  }
 
   /// The range holding the episode Play continues from.
   int _initialRange() {
     if (!widget.hasAnyMark || widget.seasonEps.isEmpty) return 0;
     final resumeEp = widget.eps[widget.resumeIndex(widget.eps)];
     final local = _filteredEps.indexOf(resumeEp);
-    return episodeRangeIndex(local);
+    return episodeRangeIndex(
+      local,
+      total: _filteredEps.length,
+      reversed: _reverseList,
+    );
   }
 
   @override
@@ -1531,6 +1571,10 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
   @override
   void didUpdateWidget(covariant _TvEpisodeList old) {
     super.didUpdateWidget(old);
+    if (old.showId != widget.showId || old.sourceId != widget.sourceId) {
+      _bulkSession = null;
+      _unwatchedOnly = false;
+    }
     if (old.currentSeason != widget.currentSeason ||
         old.query != widget.query ||
         old.seasonEps.length != widget.seasonEps.length) {
@@ -1555,6 +1599,61 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
     ),
   );
 
+  /// Mark the whole current season watched. Same guard as the phone:
+  /// exact count, scope named, Cancel focused first (AppDialog
+  /// destructive), undo pill afterwards. Search/filter state never
+  /// widens or narrows the scope silently — it is the season.
+  Future<void> _bulkMark() async {
+    final targets = bulkMarkTargets(
+      widget.seasonEps,
+      isReading: false,
+      sourceId: widget.sourceId,
+      showId: ShowId(widget.showUrl),
+    );
+    if (targets.isEmpty) {
+      showAppToast(context, context.l10n.allEpisodesWatched);
+      return;
+    }
+    final ok = await AppDialog.confirm(
+      context,
+      title: context.l10n.markAllWatchedQuestion(targets.length),
+      message: widget.hasMultipleSeasons
+          ? context.l10n.bulkMarkSeasonWarning(widget.currentSeason)
+          : context.l10n.bulkMarkListWarning,
+      confirmLabel: context.l10n.markAllWatched,
+      destructive: true,
+    );
+    if (ok != true || !mounted) return;
+    final session = await applyBulkMark(
+      targets,
+      isReading: false,
+      sourceId: widget.sourceId,
+      showId: ShowId(widget.showUrl),
+    );
+    if (!mounted) return;
+    setState(() => _bulkSession = session);
+    final highest = session.highest;
+    if (highest != null) widget.onBulkMarked?.call(highest);
+    showAppToast(
+      context,
+      context.l10n.markedEpisodesAsWatched(session.count),
+    );
+  }
+
+  Future<void> _undoBulkMark() async {
+    final session = _bulkSession;
+    if (session == null) return;
+    final undone = await session.undo();
+    if (!mounted) return;
+    setState(() => _bulkSession = null);
+    showAppToast(
+      context,
+      undone
+          ? context.l10n.bulkMarkUndone
+          : context.l10n.undoBulkMarkUnavailable,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final eps = widget.eps;
@@ -1564,14 +1663,17 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
     final rangeCount = episodeRangeCount(total);
     final maxRange = rangeCount == 0 ? 0 : rangeCount - 1;
     final rangeIndex = _rangeIndex.clamp(0, maxRange);
-    final slice = episodeRangeSlice(rangeIndex, total);
+    final slice = episodeRangeSlice(rangeIndex, total, reversed: _reverseList);
     final visible = total == 0
         ? filtered
         : filtered.sublist(slice.start, slice.end);
     final resumeAt = widget.hasAnyMark ? widget.resumeIndex(eps) : -1;
     final resumeCard = visible.indexWhere((e) => eps.indexOf(e) == resumeAt);
     final cards = _cardsController(
-      EntityId('${widget.currentSeason}|$rangeIndex|${widget.query}'),
+      EntityId(
+        '${widget.currentSeason}|$rangeIndex|${widget.query}'
+        '|$_unwatchedOnly|$_reverseList',
+      ),
       resumeCard <= 0 ? 0 : resumeCard * (_kTvEpisodeCardWidth + 14),
     );
 
@@ -1588,11 +1690,54 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
         for (var i = 0; i < rangeCount; i++)
           _TvDetailPill(
             focusKey: ValueKey('tv-range-$i'),
-            label: episodeRangeLabel(filtered, i),
+            label: episodeRangeLabel(
+              filtered,
+              i,
+              reversed: _reverseList,
+              fallbackNumber: (e) => widget.seasonEps.indexOf(e) + 1,
+            ),
             selected: i == rangeIndex,
             onTap: () => setState(() => _rangeIndex = i),
           ),
+      // Sub/Dub stay ahead of the smart pills: they are the primary
+      // switch, and the horizontal pill row builds lazily — pushing them
+      // past the viewport would unbuild them.
       ...widget.extraPills,
+      _TvDetailPill(
+        focusKey: const ValueKey('tv-unwatched-only'),
+        label: context.l10n.unwatchedOnly,
+        selected: _unwatchedOnly,
+        onTap: () => setState(() {
+          _unwatchedOnly = !_unwatchedOnly;
+          _rangeIndex = 0;
+        }),
+      ),
+      _TvDetailPill(
+        focusKey: const ValueKey('tv-sort-direction'),
+        label: _reverseList
+            ? context.l10n.sortDescending
+            : context.l10n.sortAscending,
+        selected: _reverseList,
+        onTap: () => setState(() {
+          _reverseList = !_reverseList;
+          if (rangeCount > 0) {
+            _rangeIndex = rangeCount - 1 - rangeIndex;
+          }
+        }),
+      ),
+      _TvDetailPill(
+        focusKey: const ValueKey('tv-bulk-mark'),
+        label: context.l10n.markAllWatched,
+        selected: false,
+        onTap: _bulkMark,
+      ),
+      if (_bulkSession != null)
+        _TvDetailPill(
+          focusKey: const ValueKey('tv-undo-bulk-mark'),
+          label: context.l10n.undoBulkMark,
+          selected: false,
+          onTap: _undoBulkMark,
+        ),
     ];
 
     final Widget body;
@@ -1603,7 +1748,11 @@ class _TvEpisodeListState extends State<_TvEpisodeList> {
             : context.l10n.noEpisodesAvailableFromThisSource,
       );
     } else if (filtered.isEmpty) {
-      body = _message(context.l10n.noEpisodesMatchYourSearch);
+      body = _message(
+        _unwatchedOnly
+            ? context.l10n.allEpisodesWatched
+            : context.l10n.noEpisodesMatchYourSearch,
+      );
     } else {
       body = SizedBox(
         height: _kTvEpisodeCardWidth * 9 / 16 + 16,

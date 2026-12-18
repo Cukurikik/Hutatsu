@@ -875,7 +875,7 @@ void main() {
   );
 
   testWidgets(
-    'reversing a partial chapter range preserves chapters and their reader index',
+    'sorting a partial chapter range descending preserves chapters and their reader index',
     (tester) async {
       tester.view.physicalSize = const Size(800, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -907,12 +907,12 @@ void main() {
       await tester.tap(find.byIcon(Icons.more_vert_rounded));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'reverse menu layout');
-      await tester.tap(find.text('Reverse list'));
+      await tester.tap(find.text('Sort descending'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'reversed list layout');
 
       // The selected normal range (chapters 1–50) remains the same set after
-      // reversal, so chapter 50 is first and is still tappable.
+      // sorting descending, so chapter 50 is first and is still tappable.
       expect(find.textContaining('Chapter 50'), findsOneWidget);
       await tester.tap(find.textContaining('Chapter 50'));
       await tester.pumpAndSettle();

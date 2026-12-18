@@ -7776,4 +7776,63 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get detailKidsBlockedBody =>
       'Bu başlık yetişkinler için işaretlendiğinden Kids profilinde gizli kalır.';
+
+  @override
+  String get unwatchedOnly => 'Yalnızca izlenmeyenler';
+
+  @override
+  String get unreadOnly => 'Yalnızca okunmayanlar';
+
+  @override
+  String get sortAscending => 'Artan sırala';
+
+  @override
+  String get sortDescending => 'Azalan sırala';
+
+  @override
+  String get previousSeason => 'Önceki sezon';
+
+  @override
+  String get nextSeason => 'Sonraki sezon';
+
+  @override
+  String get markAllWatched => 'Tümünü izlendi işaretle';
+
+  @override
+  String get markAllRead => 'Tümünü okundu işaretle';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return '$count bölüm izlendi olarak işaretlensin mi?';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return '$count bölüm okundu olarak işaretlensin mi?';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return 'Bu, $season. sezondaki henüz izlenmemiş tüm kullanılabilir bölümleri işaretler. Sonrasında menüden geri alabilirsiniz, ancak senkronize edilmişse takipçi ilerlemesi geri alınmaz.';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      'Bu, bu listedeki henüz bitirilmemiş tüm kullanılabilir öğeleri işaretler. Sonrasında menüden geri alabilirsiniz, ancak senkronize edilmişse takipçi ilerlemesi geri alınmaz.';
+
+  @override
+  String get undoBulkMark => 'Toplu işareti geri al';
+
+  @override
+  String get bulkMarkUndone => 'Toplu işaret geri alındı';
+
+  @override
+  String get undoBulkMarkUnavailable =>
+      'Bu işaret için geri alma artık kullanılamıyor';
+
+  @override
+  String get allEpisodesWatched => 'Tüm bölümler izlendi';
+
+  @override
+  String get allChaptersRead => 'Tüm bölümler okundu';
 }

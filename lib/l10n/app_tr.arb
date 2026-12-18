@@ -3459,5 +3459,22 @@
 	"detailYearValue": "Yıl {value}",
 	"detailGenresValue": "Türler {value}",
 	"detailKidsBlockedTitle": "Kids profilleri için kullanılamaz",
-	"detailKidsBlockedBody": "Bu başlık yetişkinler için işaretlendiğinden Kids profilinde gizli kalır."
+	"detailKidsBlockedBody": "Bu başlık yetişkinler için işaretlendiğinden Kids profilinde gizli kalır.",
+	"unwatchedOnly": "Yalnızca izlenmeyenler",
+	"unreadOnly": "Yalnızca okunmayanlar",
+	"sortAscending": "Artan sırala",
+	"sortDescending": "Azalan sırala",
+	"previousSeason": "Önceki sezon",
+	"nextSeason": "Sonraki sezon",
+	"markAllWatched": "Tümünü izlendi işaretle",
+	"markAllRead": "Tümünü okundu işaretle",
+	"markAllWatchedQuestion": "{count} bölüm izlendi olarak işaretlensin mi?",
+	"markAllReadQuestion": "{count} bölüm okundu olarak işaretlensin mi?",
+	"bulkMarkSeasonWarning": "Bu, {season}. sezondaki henüz izlenmemiş tüm kullanılabilir bölümleri işaretler. Sonrasında menüden geri alabilirsiniz, ancak senkronize edilmişse takipçi ilerlemesi geri alınmaz.",
+	"bulkMarkListWarning": "Bu, bu listedeki henüz bitirilmemiş tüm kullanılabilir öğeleri işaretler. Sonrasında menüden geri alabilirsiniz, ancak senkronize edilmişse takipçi ilerlemesi geri alınmaz.",
+	"undoBulkMark": "Toplu işareti geri al",
+	"bulkMarkUndone": "Toplu işaret geri alındı",
+	"undoBulkMarkUnavailable": "Bu işaret için geri alma artık kullanılamıyor",
+	"allEpisodesWatched": "Tüm bölümler izlendi",
+	"allChaptersRead": "Tüm bölümler okundu"
 }

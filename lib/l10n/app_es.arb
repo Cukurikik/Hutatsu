@@ -3308,5 +3308,22 @@
 	"detailYearValue": "Año {value}",
 	"detailGenresValue": "Géneros {value}",
 	"detailKidsBlockedTitle": "No disponible para perfiles Kids",
-	"detailKidsBlockedBody": "Este título está marcado para adultos, así que permanece oculto en un perfil Kids."
+	"detailKidsBlockedBody": "Este título está marcado para adultos, así que permanece oculto en un perfil Kids.",
+	"unwatchedOnly": "Solo sin ver",
+	"unreadOnly": "Solo sin leer",
+	"sortAscending": "Orden ascendente",
+	"sortDescending": "Orden descendente",
+	"previousSeason": "Temporada anterior",
+	"nextSeason": "Temporada siguiente",
+	"markAllWatched": "Marcar todo como visto",
+	"markAllRead": "Marcar todo como leído",
+	"markAllWatchedQuestion": "¿Marcar {count} episodios como vistos?",
+	"markAllReadQuestion": "¿Marcar {count} capítulos como leídos?",
+	"bulkMarkSeasonWarning": "Esto marca todos los episodios disponibles de la temporada {season} que aún no se han visto. Puedes deshacerlo desde el menú después, pero el progreso del tracker, si se sincronizó, no se deshará.",
+	"bulkMarkListWarning": "Esto marca todos los elementos disponibles de esta lista que aún no se han terminado. Puedes deshacerlo desde el menú después, pero el progreso del tracker, si se sincronizó, no se deshará.",
+	"undoBulkMark": "Deshacer marcado masivo",
+	"bulkMarkUndone": "Marcado masivo deshecho",
+	"undoBulkMarkUnavailable": "Deshacer ya no está disponible para ese marcado",
+	"allEpisodesWatched": "Todos los episodios vistos",
+	"allChaptersRead": "Todos los capítulos leídos"
 }

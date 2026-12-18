@@ -3308,5 +3308,22 @@
 	"detailYearValue": "Jahr {value}",
 	"detailGenresValue": "Genres {value}",
 	"detailKidsBlockedTitle": "Für Kids-Profile nicht verfügbar",
-	"detailKidsBlockedBody": "Dieser Titel ist für Erwachsene markiert und bleibt in einem Kids-Profil verborgen."
+	"detailKidsBlockedBody": "Dieser Titel ist für Erwachsene markiert und bleibt in einem Kids-Profil verborgen.",
+	"unwatchedOnly": "Nur ungesehene",
+	"unreadOnly": "Nur ungelesene",
+	"sortAscending": "Aufsteigend sortieren",
+	"sortDescending": "Absteigend sortieren",
+	"previousSeason": "Vorherige Staffel",
+	"nextSeason": "Nächste Staffel",
+	"markAllWatched": "Alle als gesehen markieren",
+	"markAllRead": "Alle als gelesen markieren",
+	"markAllWatchedQuestion": "{count} Episoden als gesehen markieren?",
+	"markAllReadQuestion": "{count} Kapitel als gelesen markieren?",
+	"bulkMarkSeasonWarning": "Dies markiert jede verfügbare Episode der Staffel {season}, die noch nicht gesehen wurde. Du kannst es danach im Menü rückgängig machen, aber synchronisierter Tracker-Fortschritt wird nicht rückgängig gemacht.",
+	"bulkMarkListWarning": "Dies markiert jeden verfügbaren Eintrag dieser Liste, der noch nicht abgeschlossen ist. Du kannst es danach im Menü rückgängig machen, aber synchronisierter Tracker-Fortschritt wird nicht rückgängig gemacht.",
+	"undoBulkMark": "Massenmarkierung rückgängig",
+	"bulkMarkUndone": "Massenmarkierung rückgängig gemacht",
+	"undoBulkMarkUnavailable": "Rückgängig ist für diese Markierung nicht mehr verfügbar",
+	"allEpisodesWatched": "Alle Episoden gesehen",
+	"allChaptersRead": "Alle Kapitel gelesen"
 }

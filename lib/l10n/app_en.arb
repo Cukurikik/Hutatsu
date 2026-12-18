@@ -3992,5 +3992,43 @@
 	"detailGenresValue": "Genres {value}",
 	"@detailGenresValue": {"placeholders": {"value": {"type": "String"}}},
 	"detailKidsBlockedTitle": "Not available for Kids profiles",
-	"detailKidsBlockedBody": "This title is marked for adults, so it stays hidden in a Kids profile."
+	"detailKidsBlockedBody": "This title is marked for adults, so it stays hidden in a Kids profile.",
+	"unwatchedOnly": "Unwatched only",
+	"unreadOnly": "Unread only",
+	"sortAscending": "Sort ascending",
+	"sortDescending": "Sort descending",
+	"previousSeason": "Previous season",
+	"nextSeason": "Next season",
+	"markAllWatched": "Mark all as watched",
+	"markAllRead": "Mark all as read",
+	"markAllWatchedQuestion": "Mark {count} episodes as watched?",
+	"@markAllWatchedQuestion": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"markAllReadQuestion": "Mark {count} chapters as read?",
+	"@markAllReadQuestion": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"bulkMarkSeasonWarning": "This marks every available episode in season {season} that is not already watched. You can undo it from the menu afterwards, but tracker progress, if synced, will not be undone.",
+	"@bulkMarkSeasonWarning": {
+		"placeholders": {
+			"season": {
+				"type": "int"
+			}
+		}
+	},
+	"bulkMarkListWarning": "This marks every available item in this list that is not already finished. You can undo it from the menu afterwards, but tracker progress, if synced, will not be undone.",
+	"undoBulkMark": "Undo bulk mark",
+	"bulkMarkUndone": "Bulk mark undone",
+	"undoBulkMarkUnavailable": "Undo is no longer available for that mark",
+	"allEpisodesWatched": "All episodes watched",
+	"allChaptersRead": "All chapters read"
 }

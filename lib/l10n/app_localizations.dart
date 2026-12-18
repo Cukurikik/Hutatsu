@@ -13371,6 +13371,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This title is marked for adults, so it stays hidden in a Kids profile.'**
   String get detailKidsBlockedBody;
+
+  /// No description provided for @unwatchedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Unwatched only'**
+  String get unwatchedOnly;
+
+  /// No description provided for @unreadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread only'**
+  String get unreadOnly;
+
+  /// No description provided for @sortAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort ascending'**
+  String get sortAscending;
+
+  /// No description provided for @sortDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort descending'**
+  String get sortDescending;
+
+  /// No description provided for @previousSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous season'**
+  String get previousSeason;
+
+  /// No description provided for @nextSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Next season'**
+  String get nextSeason;
+
+  /// No description provided for @markAllWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as watched'**
+  String get markAllWatched;
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get markAllRead;
+
+  /// No description provided for @markAllWatchedQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {count} episodes as watched?'**
+  String markAllWatchedQuestion(int count);
+
+  /// No description provided for @markAllReadQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {count} chapters as read?'**
+  String markAllReadQuestion(int count);
+
+  /// No description provided for @bulkMarkSeasonWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This marks every available episode in season {season} that is not already watched. You can undo it from the menu afterwards, but tracker progress, if synced, will not be undone.'**
+  String bulkMarkSeasonWarning(int season);
+
+  /// No description provided for @bulkMarkListWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This marks every available item in this list that is not already finished. You can undo it from the menu afterwards, but tracker progress, if synced, will not be undone.'**
+  String get bulkMarkListWarning;
+
+  /// No description provided for @undoBulkMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo bulk mark'**
+  String get undoBulkMark;
+
+  /// No description provided for @bulkMarkUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk mark undone'**
+  String get bulkMarkUndone;
+
+  /// No description provided for @undoBulkMarkUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo is no longer available for that mark'**
+  String get undoBulkMarkUnavailable;
+
+  /// No description provided for @allEpisodesWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'All episodes watched'**
+  String get allEpisodesWatched;
+
+  /// No description provided for @allChaptersRead.
+  ///
+  /// In en, this message translates to:
+  /// **'All chapters read'**
+  String get allChaptersRead;
 }
 
 class _AppLocalizationsDelegate

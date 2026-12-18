@@ -3542,5 +3542,22 @@
 	"detailYearValue": "Tahun {value}",
 	"detailGenresValue": "Genre {value}",
 	"detailKidsBlockedTitle": "Tidak tersedia untuk profil Anak",
-	"detailKidsBlockedBody": "Judul ini ditandai untuk dewasa, jadi tetap disembunyikan di profil Anak."
+	"detailKidsBlockedBody": "Judul ini ditandai untuk dewasa, jadi tetap disembunyikan di profil Anak.",
+	"unwatchedOnly": "Hanya yang belum ditonton",
+	"unreadOnly": "Hanya yang belum dibaca",
+	"sortAscending": "Urut naik",
+	"sortDescending": "Urut turun",
+	"previousSeason": "Musim sebelumnya",
+	"nextSeason": "Musim berikutnya",
+	"markAllWatched": "Tandai semua sudah ditonton",
+	"markAllRead": "Tandai semua sudah dibaca",
+	"markAllWatchedQuestion": "Tandai {count} episode sebagai sudah ditonton?",
+	"markAllReadQuestion": "Tandai {count} chapter sebagai sudah dibaca?",
+	"bulkMarkSeasonWarning": "Ini menandai semua episode musim {season} yang tersedia dan belum ditonton. Kamu bisa membatalkannya dari menu sesudahnya, tetapi progres tracker, bila tersinkron, tidak ikut dibatalkan.",
+	"bulkMarkListWarning": "Ini menandai semua item di daftar ini yang tersedia dan belum selesai. Kamu bisa membatalkannya dari menu sesudahnya, tetapi progres tracker, bila tersinkron, tidak ikut dibatalkan.",
+	"undoBulkMark": "Batalkan tanda massal",
+	"bulkMarkUndone": "Tanda massal dibatalkan",
+	"undoBulkMarkUnavailable": "Pembatalan tanda itu sudah tidak tersedia",
+	"allEpisodesWatched": "Semua episode sudah ditonton",
+	"allChaptersRead": "Semua chapter sudah dibaca"
 }

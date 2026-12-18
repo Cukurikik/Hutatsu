@@ -7749,4 +7749,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get detailKidsBlockedBody =>
       'This title is marked for adults, so it stays hidden in a Kids profile.';
+
+  @override
+  String get unwatchedOnly => 'Unwatched only';
+
+  @override
+  String get unreadOnly => 'Unread only';
+
+  @override
+  String get sortAscending => 'Sort ascending';
+
+  @override
+  String get sortDescending => 'Sort descending';
+
+  @override
+  String get previousSeason => 'Previous season';
+
+  @override
+  String get nextSeason => 'Next season';
+
+  @override
+  String get markAllWatched => 'Mark all as watched';
+
+  @override
+  String get markAllRead => 'Mark all as read';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return 'Mark $count episodes as watched?';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return 'Mark $count chapters as read?';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return 'This marks every available episode in season $season that is not already watched. You can undo it from the menu afterwards, but tracker progress, if synced, will not be undone.';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      'This marks every available item in this list that is not already finished. You can undo it from the menu afterwards, but tracker progress, if synced, will not be undone.';
+
+  @override
+  String get undoBulkMark => 'Undo bulk mark';
+
+  @override
+  String get bulkMarkUndone => 'Bulk mark undone';
+
+  @override
+  String get undoBulkMarkUnavailable =>
+      'Undo is no longer available for that mark';
+
+  @override
+  String get allEpisodesWatched => 'All episodes watched';
+
+  @override
+  String get allChaptersRead => 'All chapters read';
 }

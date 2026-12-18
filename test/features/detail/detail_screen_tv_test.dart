@@ -729,14 +729,23 @@ void main() {
 
         expect(focusedIn('tv-detail-play'), isTrue);
 
-        // Down: the section pills, then the episode cards under them.
+        // Down: the section pills, the episode-list pills (unwatched /
+        // sort / bulk mark), then the episode cards under them.
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
         expect(focusedIn('tv-detail-section-0'), isTrue);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
+        expect(focusedIn('tv-unwatched-only'), isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
         expect(focusedIn('tv-ep-0'), isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        expect(focusedIn('tv-unwatched-only'), isTrue);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await tester.pumpAndSettle();

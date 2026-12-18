@@ -6,6 +6,29 @@ import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+/// A chapter's stored reading record, captured before a bulk mark so the
+/// bulk mark can be undone exactly. [existed] separates "no record at all"
+/// from a record that merely sits at position zero.
+class ReadMarkSnapshot {
+  const ReadMarkSnapshot({
+    required this.existed,
+    required this.pos,
+    required this.total,
+    required this.read,
+    this.sentenceIndex,
+  });
+
+  final bool existed;
+  final int pos;
+  final int total;
+
+  /// The hand-set read flag, kept apart from positional finished-ness: a
+  /// chapter read to 96% is finished without the flag, and restoring it
+  /// with the flag set would change what later unmarking does.
+  final bool read;
+  final int? sentenceIndex;
+}
+
 /// Hive-backed per-(sourceId, showId, chapterId) reading positions.
 ///
 /// The reading analogue of ResumeStore: local-only, not synced (Continue
@@ -155,5 +178,48 @@ class ReadStore {
     // player's 92%.
     final last = mark.total - 1;
     return mark.pos >= last || mark.pos >= last * 0.95;
+  }
+
+  /// Capture a chapter's record for a later [restoreSnapshot].
+  ReadMarkSnapshot snapshot(SourceId sourceId, ShowId showId, ChapterId chapterId) {
+    final raw = _box.get(_key(sourceId, showId, chapterId));
+    if (raw == null) {
+      return const ReadMarkSnapshot(
+        existed: false,
+        pos: 0,
+        total: 0,
+        read: false,
+      );
+    }
+    final m = Map<String, dynamic>.from(raw);
+    return ReadMarkSnapshot(
+      existed: true,
+      pos: (m['pos'] as num?)?.toInt() ?? 0,
+      total: (m['total'] as num?)?.toInt() ?? 0,
+      read: m['read'] == true,
+      sentenceIndex: (m['sentenceIndex'] as num?)?.toInt(),
+    );
+  }
+
+  /// Put back a [snapshot] exactly. Undoing a bulk mark through [setRead]
+  /// with `read: false` would zero a genuinely part-read chapter's
+  /// position along with the hand-set flag.
+  Future<void> restoreSnapshot(
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId,
+    ReadMarkSnapshot snapshot,
+  ) async {
+    final key = _key(sourceId, showId, chapterId);
+    if (!snapshot.existed) {
+      await _box.delete(key);
+      return;
+    }
+    await _box.put(key, {
+      'pos': snapshot.pos,
+      'total': snapshot.total,
+      if (snapshot.read) 'read': true,
+      'sentenceIndex': ?snapshot.sentenceIndex,
+    });
   }
 }

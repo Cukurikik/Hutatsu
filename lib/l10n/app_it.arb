@@ -3308,5 +3308,22 @@
 	"detailYearValue": "Anno {value}",
 	"detailGenresValue": "Generi {value}",
 	"detailKidsBlockedTitle": "Non disponibile per i profili Kids",
-	"detailKidsBlockedBody": "Questo titolo è contrassegnato per adulti, quindi resta nascosto in un profilo Kids."
+	"detailKidsBlockedBody": "Questo titolo è contrassegnato per adulti, quindi resta nascosto in un profilo Kids.",
+	"unwatchedOnly": "Solo non visti",
+	"unreadOnly": "Solo non letti",
+	"sortAscending": "Ordine crescente",
+	"sortDescending": "Ordine decrescente",
+	"previousSeason": "Stagione precedente",
+	"nextSeason": "Stagione successiva",
+	"markAllWatched": "Segna tutto come visto",
+	"markAllRead": "Segna tutto come letto",
+	"markAllWatchedQuestion": "Segnare {count} episodi come visti?",
+	"markAllReadQuestion": "Segnare {count} capitoli come letti?",
+	"bulkMarkSeasonWarning": "Questo segna tutti gli episodi disponibili della stagione {season} non ancora visti. Potrai annullarlo dal menu in seguito, ma i progressi del tracker, se sincronizzati, non verranno annullati.",
+	"bulkMarkListWarning": "Questo segna tutti gli elementi disponibili di questo elenco non ancora completati. Potrai annullarlo dal menu in seguito, ma i progressi del tracker, se sincronizzati, non verranno annullati.",
+	"undoBulkMark": "Annulla contrassegno in blocco",
+	"bulkMarkUndone": "Contrassegno in blocco annullato",
+	"undoBulkMarkUnavailable": "L’annullamento non è più disponibile per quel contrassegno",
+	"allEpisodesWatched": "Tutti gli episodi visti",
+	"allChaptersRead": "Tutti i capitoli letti"
 }

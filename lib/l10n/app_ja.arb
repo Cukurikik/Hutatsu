@@ -3308,5 +3308,22 @@
 	"detailYearValue": "年 {value}",
 	"detailGenresValue": "ジャンル {value}",
 	"detailKidsBlockedTitle": "Kids プロフィールでは利用できません",
-	"detailKidsBlockedBody": "この作品は成人向けのため、Kids プロフィールでは表示されません。"
+	"detailKidsBlockedBody": "この作品は成人向けのため、Kids プロフィールでは表示されません。",
+	"unwatchedOnly": "未視聴のみ",
+	"unreadOnly": "未読のみ",
+	"sortAscending": "昇順に並べ替え",
+	"sortDescending": "降順に並べ替え",
+	"previousSeason": "前のシーズン",
+	"nextSeason": "次のシーズン",
+	"markAllWatched": "すべて視聴済みにする",
+	"markAllRead": "すべて既読にする",
+	"markAllWatchedQuestion": "{count}話を視聴済みにしますか？",
+	"markAllReadQuestion": "{count}話を既読にしますか？",
+	"bulkMarkSeasonWarning": "シーズン{season}の未視聴で利用可能なエピソードをすべて視聴済みにします。あとからメニューで取り消せますが、同期済みのトラッカー進捗は取り消されません。",
+	"bulkMarkListWarning": "このリストの未完了で利用可能な項目をすべて完了済みにします。あとからメニューで取り消せますが、同期済みのトラッカー進捗は取り消されません。",
+	"undoBulkMark": "一括マークを取り消す",
+	"bulkMarkUndone": "一括マークを取り消しました",
+	"undoBulkMarkUnavailable": "そのマークの取り消しはもうできません",
+	"allEpisodesWatched": "すべてのエピソードを視聴済み",
+	"allChaptersRead": "すべての話を既読"
 }

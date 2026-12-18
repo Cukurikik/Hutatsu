@@ -8,6 +8,7 @@ import '../../core/ui/app_toast.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import 'episode_filter.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Episodes header with a season picker for multi-season titles.
@@ -22,10 +23,14 @@ class EpisodesHeader extends StatelessWidget {
     required this.currentSeason,
     required this.onSelectSeason,
     this.onRefresh,
-    required this.reverseList,
-    required this.onToggleReverseList,
+    required this.sortDirection,
+    required this.onSelectSortDirection,
+    required this.unwatchedOnly,
+    required this.onToggleUnwatchedOnly,
     required this.bookmarkedOnly,
     this.onToggleBookmarkFilter,
+    this.onBulkMark,
+    this.onUndoBulkMark,
     required this.grid,
     required this.onToggleView,
     this.onJump,
@@ -42,10 +47,23 @@ class EpisodesHeader extends StatelessWidget {
 
   /// Force-refresh the list past the source cache; null hides the menu item.
   final Future<void> Function()? onRefresh;
-  final bool reverseList;
-  final VoidCallback onToggleReverseList;
+  /// Ascending/descending by episode/chapter number (checked menu items,
+  /// so the current order is stated, not just toggled blind).
+  final EpisodeSortDirection sortDirection;
+  final ValueChanged<EpisodeSortDirection> onSelectSortDirection;
+
+  /// Hide finished episodes/chapters (partly-watched ones stay).
+  final bool unwatchedOnly;
+  final VoidCallback onToggleUnwatchedOnly;
   final bool bookmarkedOnly;
   final VoidCallback? onToggleBookmarkFilter;
+
+  /// Mark the whole current season / chapter run watched/read. The caller
+  /// confirms first; null hides the menu item (e.g. a film's single row).
+  final VoidCallback? onBulkMark;
+
+  /// Undo the last bulk mark; null when there is nothing to undo.
+  final VoidCallback? onUndoBulkMark;
 
   /// Whether the grid view is active (toggles the view icon).
   final bool grid;
@@ -78,6 +96,35 @@ class EpisodesHeader extends StatelessWidget {
           ),
         ),
       );
+
+  Widget _seasonStep(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required int? target,
+  }) => Semantics(
+    button: true,
+    enabled: target != null,
+    label: label,
+    child: Material(
+      color: AppColors.surface2,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: target == null ? null : () => onSelectSeason(target),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Icon(
+            icon,
+            color: target == null
+                ? AppColors.textTertiary
+                : AppColors.textPrimary,
+            size: 20,
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _toggleMenuLabel(IconData icon, String label, bool checked) =>
       Semantics(
@@ -125,35 +172,61 @@ class EpisodesHeader extends StatelessWidget {
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: hasMultipleSeasons
-                  ? Material(
-                      color: AppColors.surface2,
-                      borderRadius: BorderRadius.circular(10),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => _openSheet(context),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  context.l10n.seasonNumber(currentSeason),
-                                  style: AppText.headline,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // One-tap season jump either side of the sheet pill;
+                        // disabled (dimmed, no tap) at the first/last season
+                        // instead of wrapping around.
+                        _seasonStep(
+                          context,
+                          icon: Icons.chevron_left_rounded,
+                          label: context.l10n.previousSeason,
+                          target: adjacentSeason(seasons, currentSeason, -1),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Material(
+                            color: AppColors.surface2,
+                            borderRadius: BorderRadius.circular(10),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => _openSheet(context),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        context.l10n
+                                            .seasonNumber(currentSeason),
+                                        style: AppText.headline,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      color: AppColors.textPrimary,
+                                      size: 22,
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              const Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                color: AppColors.textPrimary,
-                                size: 22,
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 6),
+                        _seasonStep(
+                          context,
+                          icon: Icons.chevron_right_rounded,
+                          label: context.l10n.nextSeason,
+                          target: adjacentSeason(seasons, currentSeason, 1),
+                        ),
+                      ],
                     )
                   : Text(
                       movieLabel ??
@@ -219,10 +292,18 @@ class EpisodesHeader extends StatelessWidget {
                 ),
                 onSelected: (action) {
                   switch (action) {
-                    case EpisodesHeaderAction.reverseList:
-                      onToggleReverseList();
+                    case EpisodesHeaderAction.sortAscending:
+                      onSelectSortDirection(EpisodeSortDirection.ascending);
+                    case EpisodesHeaderAction.sortDescending:
+                      onSelectSortDirection(EpisodeSortDirection.descending);
+                    case EpisodesHeaderAction.unwatchedOnly:
+                      onToggleUnwatchedOnly();
                     case EpisodesHeaderAction.bookmarked:
                       onToggleBookmarkFilter?.call();
+                    case EpisodesHeaderAction.bulkMark:
+                      onBulkMark?.call();
+                    case EpisodesHeaderAction.undoBulkMark:
+                      onUndoBulkMark?.call();
                     case EpisodesHeaderAction.refresh:
                       onRefresh?.call();
                       showAppToast(
@@ -254,11 +335,29 @@ class EpisodesHeader extends StatelessWidget {
                       ),
                     ),
                   PopupMenuItem(
-                    value: EpisodesHeaderAction.reverseList,
+                    value: EpisodesHeaderAction.sortAscending,
                     child: _toggleMenuLabel(
-                      Icons.swap_vert_rounded,
-                      context.l10n.reverseList,
-                      reverseList,
+                      Icons.arrow_upward_rounded,
+                      context.l10n.sortAscending,
+                      sortDirection == EpisodeSortDirection.ascending,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: EpisodesHeaderAction.sortDescending,
+                    child: _toggleMenuLabel(
+                      Icons.arrow_downward_rounded,
+                      context.l10n.sortDescending,
+                      sortDirection == EpisodeSortDirection.descending,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: EpisodesHeaderAction.unwatchedOnly,
+                    child: _toggleMenuLabel(
+                      Icons.visibility_off_outlined,
+                      isReading
+                          ? context.l10n.unreadOnly
+                          : context.l10n.unwatchedOnly,
+                      unwatchedOnly,
                     ),
                   ),
                   if (onToggleBookmarkFilter != null)
@@ -268,6 +367,42 @@ class EpisodesHeader extends StatelessWidget {
                         Icons.bookmark_border_rounded,
                         context.l10n.bookmarked,
                         bookmarkedOnly,
+                      ),
+                    ),
+                  if (onBulkMark != null)
+                    PopupMenuItem(
+                      value: EpisodesHeaderAction.bulkMark,
+                      child: Row(
+                        children: [
+                          const Icon(Icons.done_all_rounded, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              isReading
+                                  ? context.l10n.markAllRead
+                                  : context.l10n.markAllWatched,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (onUndoBulkMark != null)
+                    PopupMenuItem(
+                      value: EpisodesHeaderAction.undoBulkMark,
+                      child: Row(
+                        children: [
+                          const Icon(Icons.undo_rounded, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              context.l10n.undoBulkMark,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                 ],
@@ -284,7 +419,15 @@ class EpisodesHeader extends StatelessWidget {
   }
 }
 
-enum EpisodesHeaderAction { refresh, reverseList, bookmarked }
+enum EpisodesHeaderAction {
+  refresh,
+  sortAscending,
+  sortDescending,
+  unwatchedOnly,
+  bookmarked,
+  bulkMark,
+  undoBulkMark,
+}
 
 // Dark, rounded-top bottom sheet listing the available seasons with a coral
 // check on the current one. Returns the picked season via Navigator.pop.
