@@ -781,11 +781,14 @@ class _EpisodesTabState extends State<_EpisodesTab> {
       isReading: isReading,
       sourceId: sourceId,
       showId: showId,
+      scope: groupEps,
     );
     if (!mounted) return;
-    setState(() => _bulkSession = session);
-    final highest = session.highest;
-    if (highest != null) widget.onBulkMarked?.call(highest);
+    setState(() => _bulkSession = session.count == 0 ? null : session);
+    // One scrobble, for the highest finished row of the whole scope --
+    // and none at all when a profile switch aborted the apply.
+    final scrobble = session.scrobbleTarget;
+    if (scrobble != null) widget.onBulkMarked?.call(scrobble);
     showAppToast(
       context,
       isReading
@@ -799,7 +802,9 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     if (session == null) return;
     final undone = await session.undo();
     if (!mounted) return;
-    setState(() => _bulkSession = null);
+    // Keep the session when undo aborted on a profile switch: switching
+    // back makes the same snapshots restorable again.
+    if (undone) setState(() => _bulkSession = null);
     showAppToast(
       context,
       undone

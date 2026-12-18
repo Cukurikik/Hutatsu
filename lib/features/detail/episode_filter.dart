@@ -84,8 +84,14 @@ int episodeRangeCount(int total) => (total / kEpisodeRangeChunk).ceil();
 int episodeRangeIndex(int localIndex, {int? total, bool reversed = false}) {
   if (localIndex < 0) return 0;
   if (!reversed || total == null) return localIndex ~/ kEpisodeRangeChunk;
-  final firstRangeLength = total % kEpisodeRangeChunk;
-  if (firstRangeLength == 0 || localIndex < firstRangeLength) return 0;
+  // Descending, the first (highest-numbered) range holds the remainder
+  // (120 -> 101-120, then 51-100, 1-50) so later ranges align to whole
+  // chunks. An exact multiple has no remainder: its first range is a
+  // full chunk (100 -> 51-100, then 1-50), never length 0, which used
+  // to land every index in range 0. Same rule as [episodeRangeSlice].
+  final remainder = total % kEpisodeRangeChunk;
+  final firstRangeLength = remainder == 0 ? kEpisodeRangeChunk : remainder;
+  if (localIndex < firstRangeLength) return 0;
   return 1 + (localIndex - firstRangeLength) ~/ kEpisodeRangeChunk;
 }
 

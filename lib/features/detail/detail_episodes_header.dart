@@ -113,7 +113,8 @@ class EpisodesHeader extends StatelessWidget {
       child: InkWell(
         onTap: target == null ? null : () => onSelectSeason(target),
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          // 20dp icon + 14dp padding each side = 48dp touch target.
+          padding: const EdgeInsets.all(14),
           child: Icon(
             icon,
             color: target == null

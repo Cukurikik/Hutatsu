@@ -137,7 +137,7 @@ class EpisodeGridTile extends StatelessWidget {
                   ),
                 ),
               ),
-            if (isInProgress) ...[
+            if (isInProgress && fraction > 0) ...[
               Positioned(
                 right: 4,
                 bottom: 6,

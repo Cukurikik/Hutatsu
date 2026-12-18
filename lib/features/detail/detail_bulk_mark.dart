@@ -11,8 +11,10 @@
 // Explicit marks follow the existing manual-mark pattern: they run in
 // incognito (a deliberate request to record, not passive history), they are
 // keyed to the active profile's bucket by the stores themselves, and the
-// caller scrobbles the highest episode to connected trackers. Undo is
-// local only — tracker progress is a high-water mark with no "unwatch" to
+// caller scrobbles the highest finished episode of the whole scope to
+// connected trackers (never just the highest that changed: marking 1-40
+// when 41-50 were already read must scrobble 50, not rewind the tracker
+// to 40). Undo is local only — tracker progress is a high-water mark with no "unwatch" to
 // send, and the confirmation copy says so before anything is written.
 import '../../core/di/injector.dart';
 import '../../core/models/episode.dart';
@@ -21,11 +23,12 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/read_store.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// Who the bulk mark belongs to: owner + data profile, captured when the
-/// mark is applied. The stores key by whoever is active at CALL time, so
-/// undoing after a profile/account switch would restore one person's
-/// snapshots into another person's bucket. A mismatch fails closed: the
-/// undo is dropped, never redirected.
+/// Who the bulk mark belongs to: owner + data profile, captured BEFORE
+/// the snapshots and the first write. The stores key by whoever is
+/// active at CALL time, so a profile/account switch mid-apply or
+/// mid-undo would write one person's marks/snapshots into another
+/// person's bucket. The identity is re-checked before every single
+/// write; a mismatch aborts fail-closed, never redirected.
 String? bulkMarkIdentity() {
   if (!sl.isRegistered<ViewerProfileStore>()) return null;
   final store = sl<ViewerProfileStore>();
@@ -40,6 +43,8 @@ class BulkMarkSession {
     required this.sourceId,
     required this.showId,
     required this.identity,
+    required this.aborted,
+    required this.scrobbleTarget,
     required Map<String, Object?> snapshots,
   }) : _snapshots = snapshots;
 
@@ -54,33 +59,38 @@ class BulkMarkSession {
   final SourceId sourceId;
   final ShowId showId;
   final String? identity;
+
+  /// True when the owner/profile changed mid-apply and the remaining
+  /// writes were aborted fail-closed. [episodes] then holds only what
+  /// was actually written (still undoable once the original identity is
+  /// active again) and [scrobbleTarget] is null: the tracker account
+  /// may no longer be the one that marked.
+  final bool aborted;
+
+  /// The one tracker scrobble a bulk mark sends: the highest-numbered
+  /// episode/chapter of the WHOLE scope that is finished after the mark,
+  /// including rows finished before it. Progress is a high-water mark,
+  /// so scrobbling only the highest CHANGED row would rewind a tracker
+  /// that already sits higher. Null when [aborted] or no finished scope
+  /// row carries a whole number a tracker could accept.
+  final Episode? scrobbleTarget;
   final Map<String, Object?> _snapshots;
 
   int get count => episodes.length;
 
-  /// The highest-numbered changed episode/chapter, for the one tracker
-  /// scrobble a bulk mark sends (progress is a high-water mark). Null when
-  /// no changed row carries a whole number a tracker could accept.
-  Episode? get highest {
-    Episode? best;
-    for (final e in episodes) {
-      final n = e.number;
-      if (n == null || n <= 0 || n != n.truncateToDouble()) continue;
-      if (best == null || n > best.number!) best = e;
-    }
-    return best;
-  }
-
   /// Whether undo is still safe: same owner/profile as when applied.
   bool get canUndo => bulkMarkIdentity() == identity;
 
-  /// Restore every snapshot. Returns false (and writes nothing) when the
-  /// active identity no longer matches the one that marked.
+  /// Restore every snapshot. The identity is re-checked before EACH
+  /// restore (not once up front): a profile/account switch mid-undo
+  /// aborts the remaining restores fail-closed and returns false.
+  /// Restores already done landed in the right bucket, and retrying
+  /// after switching back re-restores every snapshot idempotently.
   Future<bool> undo() async {
-    if (!canUndo) return false;
     if (isReading) {
       final store = sl<ReadStore>();
       for (final e in episodes) {
+        if (!canUndo) return false;
         await store.restoreSnapshot(
           sourceId,
           showId,
@@ -91,6 +101,7 @@ class BulkMarkSession {
     } else {
       final store = sl<ResumeStore>();
       for (final e in episodes) {
+        if (!canUndo) return false;
         await store.restoreMark(
           sourceId,
           showId,
@@ -99,7 +110,9 @@ class BulkMarkSession {
         );
       }
     }
-    return true;
+    // A switch during the last restore still reports failure, so the
+    // caller keeps the session instead of claiming a clean undo.
+    return canUndo;
   }
 }
 
@@ -129,21 +142,39 @@ List<Episode> bulkMarkTargets(
 }
 
 /// Snapshot then mark every target watched/read. Call only after the user
-/// confirmed; [targets] comes from [bulkMarkTargets].
+/// confirmed; [targets] comes from [bulkMarkTargets]. [scope] is the
+/// whole season/run the mark covers (targets plus already-finished and
+/// unavailable rows); it decides [BulkMarkSession.scrobbleTarget] and
+/// defaults to [targets] when the caller has no wider scope.
+///
+/// The owner/profile identity is captured before the snapshots and
+/// re-checked before every write: a switch mid-apply aborts the
+/// remaining writes fail-closed ([BulkMarkSession.aborted]) instead of
+/// marking into the new profile's bucket.
 Future<BulkMarkSession> applyBulkMark(
   List<Episode> targets, {
   required bool isReading,
   required SourceId sourceId,
   required ShowId showId,
+  List<Episode>? scope,
 }) async {
+  final identity = bulkMarkIdentity();
+  bool identityIntact() => bulkMarkIdentity() == identity;
   final snapshots = <String, Object?>{};
+  final applied = <Episode>[];
+  var aborted = false;
   if (isReading) {
     final store = sl<ReadStore>();
     for (final e in targets) {
       snapshots[e.id] = store.snapshot(sourceId, showId, ChapterId(e.id));
     }
     for (final e in targets) {
+      if (!identityIntact()) {
+        aborted = true;
+        break;
+      }
       await store.setRead(sourceId, showId, ChapterId(e.id), read: true);
+      applied.add(e);
     }
   } else {
     final store = sl<ResumeStore>();
@@ -151,15 +182,42 @@ Future<BulkMarkSession> applyBulkMark(
       snapshots[e.id] = store.get(sourceId, showId, EpisodeId(e.id));
     }
     for (final e in targets) {
+      if (!identityIntact()) {
+        aborted = true;
+        break;
+      }
       await store.setWatched(sourceId, showId, EpisodeId(e.id), watched: true);
+      applied.add(e);
+    }
+  }
+  // A switch during the final write still aborts the scrobble: the
+  // marks landed in the right bucket, but the tracker account that
+  // would receive the scrobble may now be someone else's.
+  if (!identityIntact()) aborted = true;
+
+  Episode? scrobbleTarget;
+  if (!aborted) {
+    bool finished(Episode e) => isReading
+        ? sl<ReadStore>().finished(sourceId, showId, ChapterId(e.id))
+        : (sl<ResumeStore>().get(sourceId, showId, EpisodeId(e.id))?.finished ??
+              false);
+    for (final e in scope ?? targets) {
+      final n = e.number;
+      if (n == null || n <= 0 || n != n.truncateToDouble()) continue;
+      if (!finished(e)) continue;
+      if (scrobbleTarget == null || n > scrobbleTarget.number!) {
+        scrobbleTarget = e;
+      }
     }
   }
   return BulkMarkSession._(
-    episodes: List.unmodifiable(targets),
+    episodes: List.unmodifiable(applied),
     isReading: isReading,
     sourceId: sourceId,
     showId: showId,
-    identity: bulkMarkIdentity(),
+    identity: identity,
+    aborted: aborted,
+    scrobbleTarget: scrobbleTarget,
     snapshots: snapshots,
   );
 }
