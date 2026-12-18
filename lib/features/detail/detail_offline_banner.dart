@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
@@ -7,7 +9,10 @@ import '../../core/theme/app_colors.dart';
 /// cache: says it is offline, when the snapshot was saved, and that
 /// episodes/progress may be out of date. Shared by phone and TV; on TV it
 /// is display-only (never focusable, so D-pad traversal is unchanged).
-class DetailOfflineBanner extends StatelessWidget {
+/// The relative age ticks while the page stays open, so "just now" does
+/// not sit there for an hour. Callers place it in the layout flow (below
+/// the body), never overlaid on content.
+class DetailOfflineBanner extends StatefulWidget {
   const DetailOfflineBanner({
     super.key,
     required this.savedAt,
@@ -18,15 +23,41 @@ class DetailOfflineBanner extends StatelessWidget {
   final DateTime savedAt;
   final bool tv;
 
-  /// Injectable for tests; defaults to the wall clock.
+  /// Injectable for tests; defaults to the wall clock (and disables the
+  /// tick, so a test's fixed clock stays fixed).
   final DateTime? now;
 
   @override
+  State<DetailOfflineBanner> createState() => _DetailOfflineBannerState();
+}
+
+class _DetailOfflineBannerState extends State<DetailOfflineBanner> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.now == null) {
+      _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final savedAt = widget.savedAt;
+    final tv = widget.tv;
     final l10n = context.l10n;
     final age = detailOfflineAgeLabel(
       savedAt,
-      now ?? DateTime.now(),
+      widget.now ?? DateTime.now(),
       justNow: l10n.detailOfflineJustNow,
       minutesAgo: l10n.detailOfflineMinutesAgo,
       hoursAgo: l10n.detailOfflineHoursAgo,
@@ -98,6 +129,9 @@ String detailOfflineAgeLabel(
   required String Function(int days) daysAgo,
 }) {
   final age = now.difference(savedAt);
+  // A stamp slightly ahead of the clock is skew (decode rejects anything
+  // beyond five minutes); the absolute stamp beside this label stays the
+  // honest reference either way.
   if (age.isNegative || age.inMinutes < 1) return justNow;
   if (age.inMinutes < 60) return minutesAgo(age.inMinutes);
   if (age.inHours < 24) return hoursAgo(age.inHours);

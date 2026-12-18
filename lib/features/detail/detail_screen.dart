@@ -1001,7 +1001,7 @@ class _DetailViewState extends State<_DetailView>
     // Offline snapshot progress greys out watched rows with no network;
     // the online fetch below replaces it when it lands.
     final cached = context.read<DetailCubit>().state.cachedProgress;
-    if (cached != null && cached > (_trackerProgress ?? 0)) {
+    if (cached != null && _trackerProgress == null) {
       _trackerProgress = cached;
     }
     if (_trackerFetchStarted) return;
@@ -1036,7 +1036,7 @@ class _DetailViewState extends State<_DetailView>
           final at = e?.nextAiringAt;
           final p = e?.progress;
           final onList = e?.onList ?? false;
-          if (p == null || p <= 0) {
+          if (p == null) {
             setState(() {
               _tracked = onList;
               if (ep != null && at != null) {
@@ -2641,15 +2641,12 @@ class _DetailViewState extends State<_DetailView>
                   final body = _buildBody(context, state, state.detail!);
                   final savedAt = state.offlineSavedAt;
                   if (savedAt == null) return body;
-                  return Stack(
+                  // In the layout flow, not overlaid: the banner insets
+                  // the body instead of covering its bottom rows.
+                  return Column(
                     children: [
-                      body,
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: DetailOfflineBanner(savedAt: savedAt),
-                      ),
+                      Expanded(child: body),
+                      DetailOfflineBanner(savedAt: savedAt),
                     ],
                   );
                 }

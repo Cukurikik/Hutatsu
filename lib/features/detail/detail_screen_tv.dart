@@ -581,7 +581,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
 
   void _maybeFetchTrackerProgress(MediaDetail detail) {
     final cached = context.read<DetailCubit>().state.cachedProgress;
-    if (cached != null && cached > (_trackerProgress ?? 0)) {
+    if (cached != null && _trackerProgress == null) {
       _trackerProgress = cached;
     }
     if (_trackerFetchStarted) return;
@@ -606,12 +606,13 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         .then((e) {
           if (!mounted) return;
           final p = e?.progress;
-          if (p != null && p > 0) {
+          // A lower/reset count is recorded too, not just growth.
+          if (p != null) {
             context.read<DetailCubit>().noteProgress(p);
           }
           setState(() {
             _tracked = e?.onList ?? false;
-            if (p != null && p > 0) _trackerProgress = p;
+            if (p != null) _trackerProgress = p;
           });
         });
   }
@@ -902,15 +903,12 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         final stage = _buildStage(context, state, state.detail!);
         final savedAt = state.offlineSavedAt;
         if (savedAt == null) return stage;
-        return Stack(
+        // In the layout flow, not overlaid: the banner insets the stage
+        // instead of covering its bottom rows.
+        return Column(
           children: [
-            stage,
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: DetailOfflineBanner(savedAt: savedAt, tv: true),
-            ),
+            Expanded(child: stage),
+            DetailOfflineBanner(savedAt: savedAt, tv: true),
           ],
         );
       },

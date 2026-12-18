@@ -1,4 +1,12 @@
 <data-extraction-rules>
-    <cloud-backup><exclude domain="sharedpref" path="companion_pairing.xml"/></cloud-backup>
-    <device-transfer><exclude domain="sharedpref" path="companion_pairing.xml"/></device-transfer>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="companion_pairing.xml"/>
+        <exclude domain="file" path="app_flutter/detail_offline_cache.hive"/>
+        <exclude domain="file" path="app_flutter/detail_offline_cache.lock"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="companion_pairing.xml"/>
+        <exclude domain="file" path="app_flutter/detail_offline_cache.hive"/>
+        <exclude domain="file" path="app_flutter/detail_offline_cache.lock"/>
+    </device-transfer>
 </data-extraction-rules>

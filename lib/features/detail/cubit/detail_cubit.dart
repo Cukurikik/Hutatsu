@@ -127,6 +127,8 @@ class DetailState extends Equatable {
     DateTime? offlineSavedAt,
     bool clearOfflineSavedAt = false,
     int? cachedProgress,
+    bool clearCachedProgress = false,
+    bool clearBadges = false,
     bool clearDetail = false,
     bool clearError = false,
   }) => DetailState(
@@ -144,10 +146,11 @@ class DetailState extends Equatable {
         : (cloudflareUrl ?? this.cloudflareUrl),
     episodesLoading: episodesLoading ?? this.episodesLoading,
     extrasLoading: extrasLoading ?? this.extrasLoading,
-    badges: badges ?? this.badges,
+    badges: clearBadges ? null : (badges ?? this.badges),
     offlineSavedAt:
         clearOfflineSavedAt ? null : (offlineSavedAt ?? this.offlineSavedAt),
-    cachedProgress: cachedProgress ?? this.cachedProgress,
+    cachedProgress:
+        clearCachedProgress ? null : (cachedProgress ?? this.cachedProgress),
   );
 
   @override
@@ -205,6 +208,10 @@ class DetailCubit extends Cubit<DetailState> {
     // a cached page is on screen must not leave another identity's (or an
     // adult) snapshot readable. Fresh pages keep their existing gates.
     IncognitoMode.notifier.addListener(_regateOffline);
+    // The NSFW toggle is part of the adult gate too: flipping it off
+    // while an adult snapshot is on screen must hide that snapshot live,
+    // exactly like the profile/Kids/incognito flips above.
+    PlaybackPrefs.nsfwSourcesChanges.addListener(_regateOffline);
     if (sl.isRegistered<ViewerProfileStore>()) {
       final profiles = sl<ViewerProfileStore>();
       profiles.active.addListener(_regateOffline);
@@ -230,9 +237,21 @@ class DetailCubit extends Cubit<DetailState> {
   String? _cacheIdentity;
   bool _cacheAdult = false;
 
+  /// The snapshot last shown, kept so a partial paint followed by a
+  /// failed fetch can fall back to it instead of an error page. Cleared
+  /// once fresh data lands in full.
+  DetailOfflineSnapshot? _lastSnapshot;
+  String? _lastSnapshotIdentity;
+
+  /// When the content on screen was fetched. Persists that add no new
+  /// fetch (season, progress, enrichment ids) reuse this stamp so the
+  /// offline snapshot never looks fresher than its content.
+  DateTime? _contentFetchedAt;
+
   @override
   Future<void> close() {
     IncognitoMode.notifier.removeListener(_regateOffline);
+    PlaybackPrefs.nsfwSourcesChanges.removeListener(_regateOffline);
     if (sl.isRegistered<ViewerProfileStore>()) {
       final profiles = sl<ViewerProfileStore>();
       profiles.active.removeListener(_regateOffline);
@@ -249,13 +268,18 @@ class DetailCubit extends Cubit<DetailState> {
       return;
     }
     _cacheIdentity = null;
+    _lastSnapshot = null;
+    _lastSnapshotIdentity = null;
     emit(
       state.copyWith(
         status: DetailStatus.error,
         error: 'offline',
         clearDetail: true,
         clearOfflineSavedAt: true,
+        clearCachedProgress: true,
+        clearBadges: true,
         episodesLoading: false,
+        extrasLoading: false,
         cast: const [],
         relations: const [],
         seasons: const [],
@@ -266,6 +290,8 @@ class DetailCubit extends Cubit<DetailState> {
   void _showSnapshot(DetailOfflineSnapshot snap, {String? error}) {
     _cacheIdentity = _offline.gate.identity;
     _cacheAdult = snap.adult;
+    _lastSnapshot = snap;
+    _lastSnapshotIdentity = _cacheIdentity;
     emit(
       state.copyWith(
         status: DetailStatus.success,
@@ -274,22 +300,45 @@ class DetailCubit extends Cubit<DetailState> {
         selectedSeason: snap.selectedSeason,
         offlineSavedAt: snap.savedAt,
         cachedProgress: snap.progress,
+        clearCachedProgress: snap.progress == null,
         episodesLoading: false,
         error: error,
+        clearError: error == null,
         clearCloudflareUrl: true,
       ),
     );
   }
 
+  /// Falls back to the snapshot a partial paint displaced, when the fetch
+  /// then failed. Re-gated: a flip since the snapshot was shown means it
+  /// stays hidden. Returns whether the snapshot is back on screen.
+  bool _restoreSnapshot(String reason) {
+    final snap = _lastSnapshot;
+    if (snap == null || state.showingOfflineCache) return false;
+    final gate = _offline.gate;
+    if (gate.identity != _lastSnapshotIdentity ||
+        !gate.allows(adult: snap.adult)) {
+      return false;
+    }
+    _showSnapshot(snap, error: reason);
+    return true;
+  }
+
+  /// The cache key's source component. One spelling everywhere — read,
+  /// write and progress updates — or a title opened without a source id
+  /// writes under the detail's source and reads under '', never hitting.
+  String get _cacheSourceId => _sourceId ?? '';
+
   Future<void> _persist(MediaDetail detail, {int? progress}) async {
     await _offline.write(
       detail: detail,
-      keySourceId: _sourceId ?? detail.sourceId,
+      keySourceId: _cacheSourceId,
       keyUrl: _url,
       category: state.category,
       selectedSeason: state.selectedSeason,
       seedAdult: _seedAdult,
       progress: progress ?? state.cachedProgress,
+      savedAt: _contentFetchedAt,
     );
   }
 
@@ -297,14 +346,17 @@ class DetailCubit extends Cubit<DetailState> {
   /// greys out watched episodes/chapters with no network. On a cached
   /// page only the progress field moves — the save stamp stays honest.
   void noteProgress(int progress) {
-    if (isClosed || progress <= 0) return;
-    if (progress <= (state.cachedProgress ?? 0)) return;
+    if (isClosed || progress < 0) return;
+    // A decrease is data too: a tracker reset / rewatch / removal must
+    // replace the cached count, not leave the old high-water mark
+    // greying out episodes forever.
+    if (progress == state.cachedProgress) return;
     emit(state.copyWith(cachedProgress: progress));
     final detail = state.detail;
     if (detail == null) return;
     if (state.showingOfflineCache) {
       _offline.updateProgress(
-        sourceId: _sourceId ?? detail.sourceId,
+        sourceId: _cacheSourceId,
         url: _url,
         category: state.category,
         progress: progress,
@@ -392,7 +444,7 @@ class DetailCubit extends Cubit<DetailState> {
     // the cache) shows immediately and stays if the fetch then fails;
     // fresh data replaces it and clears the stale stamp.
     final snapshot = await _offline.read(
-      sourceId: _sourceId ?? '',
+      sourceId: _cacheSourceId,
       url: _url,
       category: state.category,
     );
@@ -421,6 +473,7 @@ class DetailCubit extends Cubit<DetailState> {
             '${sw.elapsedMilliseconds}ms',
           );
           _cacheIdentity = null;
+          _contentFetchedAt = _offline.clockNow();
           emit(state.copyWith(
             status: DetailStatus.success,
             detail: partial,
@@ -456,6 +509,7 @@ class DetailCubit extends Cubit<DetailState> {
           emit(state.copyWith(error: 'load_failed', episodesLoading: false));
           return;
         }
+        if (_restoreSnapshot('load_failed')) return;
         emit(state.copyWith(
           status: DetailStatus.error,
           cloudflareUrl: CloudflareUrl(latched),
@@ -477,6 +531,9 @@ class DetailCubit extends Cubit<DetailState> {
         ),
       );
       _cacheIdentity = null;
+      _lastSnapshot = null;
+      _lastSnapshotIdentity = null;
+      _contentFetchedAt = _offline.clockNow();
       emit(state.copyWith(
         status: DetailStatus.success,
         detail: carried,
@@ -496,6 +553,7 @@ class DetailCubit extends Cubit<DetailState> {
         emit(state.copyWith(error: 'load_failed', episodesLoading: false));
         return;
       }
+      if (_restoreSnapshot('load_failed')) return;
       emit(state.copyWith(
         status: DetailStatus.error,
         cloudflareUrl: CloudflareUrl(e.url),
@@ -528,6 +586,9 @@ class DetailCubit extends Cubit<DetailState> {
         emit(state.copyWith(error: reason, episodesLoading: false));
         return;
       }
+      // A partial paint displaced the snapshot, then the fetch failed:
+      // the snapshot is still the best page we have — put it back.
+      if (_restoreSnapshot(reason)) return;
       emit(state.copyWith(
         status: DetailStatus.error,
         error: reason,
@@ -574,6 +635,7 @@ class DetailCubit extends Cubit<DetailState> {
             '${sw.elapsedMilliseconds}ms',
           );
           _cacheIdentity = null;
+          _contentFetchedAt = _offline.clockNow();
           emit(state.copyWith(
             detail: partial.copyWith(
               malId: partial.malId ?? previous?.malId,
@@ -591,6 +653,7 @@ class DetailCubit extends Cubit<DetailState> {
       final latched = fresh.title.isEmpty ? NovelCloudflare.pendingUrl : null;
       if (latched != null) {
         _log('refresh cloudflare latched ${sw.elapsedMilliseconds}ms', level: 'W');
+        if (_restoreSnapshot('load_failed')) return;
         emit(state.copyWith(cloudflareUrl: CloudflareUrl(latched), episodesLoading: false));
         return;
       }
@@ -608,6 +671,9 @@ class DetailCubit extends Cubit<DetailState> {
         '${sw.elapsedMilliseconds}ms',
       );
       _cacheIdentity = null;
+      _lastSnapshot = null;
+      _lastSnapshotIdentity = null;
+      _contentFetchedAt = _offline.clockNow();
       emit(
         state.copyWith(
           status: DetailStatus.success,
@@ -623,6 +689,7 @@ class DetailCubit extends Cubit<DetailState> {
     } on CloudflareRequiredException catch (e) {
       if (stale()) return;
       _log('refresh cloudflare required ${e.url} ${sw.elapsedMilliseconds}ms', level: 'W');
+      if (_restoreSnapshot('load_failed')) return;
       emit(state.copyWith(cloudflareUrl: CloudflareUrl(e.url), episodesLoading: false));
     } catch (e, st) {
       _log('refresh failed ${sw.elapsedMilliseconds}ms: $e', level: 'E');
@@ -632,6 +699,11 @@ class DetailCubit extends Cubit<DetailState> {
       // and nothing else would ever turn it off.
       if (stale()) return;
       if (state.status != DetailStatus.error) {
+        // Partial paint displaced the snapshot, then the refresh failed:
+        // restore the snapshot rather than leaving partial data labelled
+        // fresh. A refresh from a fresh page has no snapshot to restore
+        // and keeps what's on screen, as before.
+        if (_restoreSnapshot('load_failed')) return;
         emit(state.copyWith(episodesLoading: false));
         return;
       }
@@ -645,7 +717,7 @@ class DetailCubit extends Cubit<DetailState> {
           ? 'rate_limited:${limited.seconds}'
           : (offline ? 'offline' : 'load_failed');
       final snapshot = await _offline.read(
-        sourceId: _sourceId ?? '',
+        sourceId: _cacheSourceId,
         url: _url,
         category: state.category,
       );
@@ -1003,6 +1075,9 @@ class DetailCubit extends Cubit<DetailState> {
       await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
       if (stale()) return true;
       _cacheIdentity = null;
+      _lastSnapshot = null;
+      _lastSnapshotIdentity = null;
+      _contentFetchedAt = _offline.clockNow();
       emit(state.copyWith(
         category: cat,
         detail: detail,
@@ -1012,12 +1087,13 @@ class DetailCubit extends Cubit<DetailState> {
       ));
       await _offline.write(
         detail: detail,
-        keySourceId: _sourceId ?? detail.sourceId,
+        keySourceId: _cacheSourceId,
         keyUrl: _url,
         category: cat,
         selectedSeason: 1,
         seedAdult: _seedAdult,
         progress: state.cachedProgress,
+        savedAt: _contentFetchedAt,
       );
       return true;
     } catch (e, st) {
@@ -1027,7 +1103,7 @@ class DetailCubit extends Cubit<DetailState> {
       // The other version may already be on disk from an earlier visit:
       // switching sub/dub offline shows that snapshot instead of failing.
       final snapshot = await _offline.read(
-        sourceId: _sourceId ?? '',
+        sourceId: _cacheSourceId,
         url: _url,
         category: cat,
       );
@@ -1051,7 +1127,7 @@ class DetailCubit extends Cubit<DetailState> {
     if (detail == null) return;
     if (state.showingOfflineCache) {
       _offline.updateProgress(
-        sourceId: _sourceId ?? detail.sourceId,
+        sourceId: _cacheSourceId,
         url: _url,
         category: state.category,
         selectedSeason: s,
