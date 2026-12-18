@@ -35,18 +35,27 @@ Isi:
 - `check_admin.py` + `tests/`: checker stdlib (allowlist file persis
   — file ekstra gagal, `__pycache__` hanya pyc nama persis
   `tests/__pycache__/test_checker_mutations.cpython-312.pyc` dan
-  byte-nya dipindai pola secret, isi route delegasi persis, JS
-  dinormalisasi dulu — komentar dibuang, escape unicode/hex di
-  identifier+string di-decode, kurung/spasi diratakan, bracket
-  string menjadi dot, konkatenasi string dilipat — lalu env di luar
-  allowlist persis termasuk bentuk kurung/bracket tak cocok, alias/
-  spread/destructure env, Object/JSON/Reflect atas env bentuk apa
-  pun, eval/Function telanjang, setTimeout alias/string, Reflect
-  properti string, atob/fromCharCode untuk nama properti, dan sink
-  DOM semua terlarang; satu daftar pola secret bersama checker dan
-  runtime, HTML allowlist tag/atribut — svg/meta-refresh/iframe
-  srcdoc/URI javascript/base/object/embed terlarang, tag script
-  persis satu yang diizinkan, statement SQL allowlist persis utuh,
+  byte-nya dipindai pola secret termasuk pandangan UTF-16 dan
+  sesudah NUL dibuang, isi route delegasi persis, JS dinormalisasi
+  dulu — komentar dibuang, escape unicode/hex di identifier+string
+  di-decode, kurung/spasi diratakan, bracket string menjadi dot,
+  konkatenasi string dilipat — lalu env di luar allowlist persis
+  termasuk bentuk kurung/bracket tak cocok, alias/spread/
+  destructure env, Object/JSON/Reflect atas env bentuk apa pun,
+  eval/Function telanjang, setTimeout alias/string, Reflect
+  properti string, atob/fromCharCode untuk nama properti, sink DOM,
+  dan computed member access bracket selain literal tunggal atau
+  variabel allowlist pada konteks persisnya (`item[key]`, `}[lang]`)
+  — nama dinamis dari join/reverse/replace/regex `.source`/
+  `Buffer.from`/`TextDecoder` dan `Object.defineProperty` bernama
+  dinamis terlarang, sedangkan join/replace sah non-member tetap
+  boleh — semua terlarang; pandangan terlipat juga dipindai pola
+  URL eksternal/analytics/cookie/script-src; satu daftar pola
+  secret bersama checker dan runtime, HTML allowlist tag/atribut/
+  type input-button (src hanya script sendiri, meta tiap jenis
+  tepat satu) — svg/meta-refresh/iframe srcdoc/URI javascript/
+  base/object/embed terlarang, tag script persis satu yang
+  diizinkan, statement SQL allowlist persis utuh,
   CSP header utuh persis, README/tests dipindai pola secret dengan
   fixture test persis bukan prefix), test mutasi negatif untuk tiap
   invarian itu, probe perilaku server node (`tests/test_admin.mjs`).
@@ -80,11 +89,16 @@ Isi:
    Secret/Sensitive di Vercel, **tidak dipasang di Preview** — absen
    atau salah bentuk (termasuk legacy service-role JWT, whitespace/
    karakter kontrol C0/C1/bidi/zero-width di nama env, nilai publik,
-   URL, dan kedua kunci, atau nama/nilai berbentuk secret pada
-   `NEXT_PUBLIC_*` mana pun — nilai pola bersama checker+runtime
-   (antara lain sk_live/sk_test, rk_live, sbp_, whsec_, github_pat_/
-   gho_, AKIA/ASIA, URL postgres/mongodb/redis berkredensial, Bearer,
-   AIza, xai-, hf_, glpat-, SG., ya29.) dan nama mengandung antara
+   URL, dan kedua kunci, spasi apa pun di nilai publik, atau nama/
+   nilai berbentuk secret pada `NEXT_PUBLIC_*` mana pun sesudah
+   normalisasi NFKC + buang spasi/invisible luas (fullwidth, spasi
+   di tengah token, dan invisible tidak menyamarkan; nama publik
+   menyamar fullwidth/spasi/invisible ditolak) — nilai pola bersama
+   checker+runtime (antara lain sk_live/sk_test, rk_live, sbp_,
+   whsec_, github_pat_/gho_, AKIA/ASIA, JWT dua segmen, GOCSPX-,
+   npm_, pypi-, webhook Slack, blok PGP, URL berkredensial skema
+   apa pun, Bearer, AIza, xai-, hf_, glpat-, SG., ya29.) dan nama
+   mengandung antara
    lain KEY (kecuali akhiran persis _PUBLISHABLE_KEY), DSN, WEBHOOK,
    SIGNING, JWT, SESSION, BEARER, PWD/PASS, CERT, SALT, SEED,
    SERVICE, ACCESS, ADMIN, CONNECTION, DB_URL, BOT, MASTER ikut

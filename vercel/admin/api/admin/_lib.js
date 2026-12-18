@@ -106,9 +106,16 @@ function rateLimited(key, max, windowMs, now) {
   return false;
 }
 
-const SECRET_SHAPED_VALUE_RE = /sb_secret_[A-Za-z0-9_-]{8,}|sb_publishable_[A-Za-z0-9_-]{8,}|sbp_[A-Za-z0-9]{4,}|eyJ[A-Za-z0-9_-]{20,}|[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}|sk_live_[A-Za-z0-9]{4,}|sk_test_[A-Za-z0-9]{4,}|rk_live_[A-Za-z0-9]{4,}|rk_test_[A-Za-z0-9]{4,}|whsec_[A-Za-z0-9]{4,}|sk-proj-[A-Za-z0-9_-]{4,}|sk-ant-[A-Za-z0-9_-]{4,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gh[ousr]_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|postgres(?:ql)?:\/\/[^\s\/:@]+:[^\s\/@]+@|mongodb(?:\+srv)?:\/\/[^\s\/:@]+:[^\s\/@]+@|rediss?:\/\/[^\s\/:@]+:[^\s\/@]+@|AIza[0-9A-Za-z_-]{10,}|xai-[A-Za-z0-9]{8,}|hf_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{10,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|ya29\.[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+const SECRET_SHAPED_VALUE_RE = /sb_secret_[A-Za-z0-9_-]{8,}|sb_publishable_[A-Za-z0-9_-]{8,}|sbp_[A-Za-z0-9]{4,}|eyJ[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]{8,})?|GOCSPX-[A-Za-z0-9_-]{10,}|npm_[A-Za-z0-9]{20,}|pypi-[A-Za-z0-9_-]{10,}|hooks\.slack\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+|-----BEGIN PGP [A-Z ]+-----|[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s\/:@]+:[^\s\/@]+@|[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}|sk_live_[A-Za-z0-9]{4,}|sk_test_[A-Za-z0-9]{4,}|rk_live_[A-Za-z0-9]{4,}|rk_test_[A-Za-z0-9]{4,}|whsec_[A-Za-z0-9]{4,}|sk-proj-[A-Za-z0-9_-]{4,}|sk-ant-[A-Za-z0-9_-]{4,}|sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|gh[ousr]_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|postgres(?:ql)?:\/\/[^\s\/:@]+:[^\s\/@]+@|mongodb(?:\+srv)?:\/\/[^\s\/:@]+:[^\s\/@]+@|rediss?:\/\/[^\s\/:@]+:[^\s\/@]+@|AIza[0-9A-Za-z_-]{10,}|xai-[A-Za-z0-9]{8,}|hf_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{10,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|ya29\.[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
 const SECRET_SHAPED_NAME_RE = /(SECRET|SERVICE[_-]?ROLE|PRIVATE|PASSWORD|PASSWD|TOKEN|CREDENTIAL|ENCRYPTION|API[_-]?KEY|AUTH|KEY|DSN|WEBHOOK|SIGNING|JWT|SESSION|BEARER|PWD|PASS|CERT|SALT|SEED|SERVICE|ACCESS|ADMIN|CONNECTION|DB[_-]?URL|BOT|MASTER)/i;
+// Pindai NEXT_PUBLIC sesudah NFKC + buang spasi/invisible luas:
+// fullwidth, spasi di tengah token, ZWSP/bidi/word-joiner/variation
+// selector dan sejenisnya tidak menyamarkan nilai/nama secret-shaped.
+const INVISIBLE_CHAR_RE = /[\s\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
+function normalizedForScan(value) {
+  return value.normalize('NFKC').replace(INVISIBLE_CHAR_RE, '');
+}
 
 function readEnv(env) {
   const e = env || {};
@@ -131,20 +138,31 @@ function readEnv(env) {
     // Nama env berkontrol/bidi/ZWSP ditolak di nama apa pun: nama
     // menyamar tidak boleh lolos dari pindai NEXT_PUBLIC_* di bawah.
     if (CONTROL_CHAR_RE.test(name)) return null;
-    if (!name.startsWith('NEXT_PUBLIC_')) continue;
+    const normalizedName = normalizedForScan(name);
+    if (!normalizedName.startsWith('NEXT_PUBLIC_')) continue;
+    // Nama publik menyamar (fullwidth/spasi/invisible) ditolak:
+    // hanya bentuk ASCII persis yang boleh jadi NEXT_PUBLIC_*.
+    if (normalizedName !== name) return null;
     // KEY ditolak kecuali akhiran persis _PUBLISHABLE_KEY (satu-satunya
     // kunci publik yang sah); sisa nama tetap dipindai utuh.
-    const nameForCheck = name.endsWith('_PUBLISHABLE_KEY')
-      ? name.slice(0, name.length - '_PUBLISHABLE_KEY'.length) : name;
+    const nameForCheck = normalizedName.endsWith('_PUBLISHABLE_KEY')
+      ? normalizedName.slice(0,
+          normalizedName.length - '_PUBLISHABLE_KEY'.length)
+      : normalizedName;
     if (SECRET_SHAPED_NAME_RE.test(nameForCheck)) return null;
     if (typeof value !== 'string' || !value) continue;
     if (CONTROL_CHAR_RE.test(value)) return null;
-    if (value === secret) return null;
+    // Spasi apa pun di nilai publik ditolak (bukan hanya URL/kunci).
+    if (/\s/.test(value)) return null;
+    const normalizedValue = normalizedForScan(value);
+    if (value === secret || normalizedValue === secret) return null;
     // Satu-satunya pengecualian nilai: publishable key persis di nama
     // persisnya. Salinan publishable di nama publik lain tetap ditolak.
     const isPublishable = name === 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY' &&
       value === key;
-    if (!isPublishable && SECRET_SHAPED_VALUE_RE.test(value)) return null;
+    if (!isPublishable && SECRET_SHAPED_VALUE_RE.test(normalizedValue)) {
+      return null;
+    }
   }
   // Whitespace di URL/kedua kunci ditolak (parser URL menelan sebagian).
   if (/\s/.test(url) || /\s/.test(key) || /\s/.test(secret)) return null;
@@ -153,6 +171,10 @@ function readEnv(env) {
   // parser/header bisa menelan atau memotongnya diam-diam.
   if (CONTROL_CHAR_RE.test(url) || CONTROL_CHAR_RE.test(key) ||
       CONTROL_CHAR_RE.test(secret)) return null;
+  // Fullwidth/invisible luas di URL/kedua kunci juga ditolak:
+  // bentuk ternormalisasi harus sama persis dengan aslinya.
+  if (normalizedForScan(url) !== url || normalizedForScan(key) !== key ||
+      normalizedForScan(secret) !== secret) return null;
   let parsed;
   try { parsed = new URL(url); } catch (_) { return null; }
   if (parsed.protocol !== 'https:') return null;

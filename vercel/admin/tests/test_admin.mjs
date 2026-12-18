@@ -272,6 +272,85 @@ await check('env: kontrol C1/bidi/ZWSP di nama/nilai/kunci ditolak', async () =>
   }), null, 'bidi menyamar sebelum awalan NEXT_PUBLIC_');
 });
 
+await check('env: pola secret 15:09 ditolak di NEXT_PUBLIC_*', async () => {
+  const joined = (...parts) => parts.join('');
+  const values = [
+    joined('eyJ', 'a'.repeat(12), '.', 'b'.repeat(12)),
+    joined('eyJ', 'a'.repeat(12), '.', 'b'.repeat(12), '.',
+      'c'.repeat(12)),
+    joined('GOCSPX', '-', 'a'.repeat(20)),
+    joined('npm', '_', 'a'.repeat(30)),
+    joined('pypi', '-', 'a'.repeat(30)),
+    joined('hooks', '.slack.com/services/T', 'A'.repeat(8),
+      '/B', 'B'.repeat(8), '/', 'c'.repeat(16)),
+    joined('-----BEGIN PGP ', 'PRIVATE KEY BLOCK-----'),
+    joined('-----BEGIN PGP ', 'MESSAGE-----'),
+    joined('amqp', '://user:', 'pass@host/vhost'),
+    joined('mysql', '://user:', 'pass@host/db'),
+    joined('ftp', '://user:', 'pass@host/path'),
+    joined('custom+v1', '://user:', 'pass@host/path'),
+  ];
+  for (const value of values) {
+    assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: value }), null,
+      value.slice(0, 16));
+  }
+  assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'nilai-publik-biasa' }));
+});
+
+await check('env: NEXT_PUBLIC NFKC/spasi/invisible luas + tolak spasi', async () => {
+  const joined = (...parts) => parts.join('');
+  const secretShaped = joined('sk_', 'live_', 'a'.repeat(16));
+  // Fullwidth (NFKC), spasi di tengah token, invisible luas di
+  // tengah token: semua setara bentuk polosnya dan ditolak.
+  assert.equal(lib._readEnv({
+    ...ENV, NEXT_PUBLIC_FOO: 'ｓｋ＿ｌｉｖｅ＿' + 'ａ'.repeat(16),
+  }), null, 'fullwidth');
+  assert.equal(lib._readEnv({
+    ...ENV, NEXT_PUBLIC_FOO: secretShaped.split('').join(' '),
+  }), null, 'spasi di tengah token');
+  for (const ch of ['\u034f', '\u061c', '\u115f', '\u17b4', '\u180e',
+      '\u2064', '\u2800', '\u3164', '\ufe0f', '\uffa0', '\u00a0',
+      '\u202f', '\u3000']) {
+    assert.equal(lib._readEnv({
+      ...ENV,
+      NEXT_PUBLIC_FOO: 'sk_' + ch + 'live_' + ch + 'a'.repeat(16),
+    }), null, 'invisible U+' + ch.codePointAt(0).toString(16));
+  }
+  // Nama publik menyamar fullwidth/spasi/invisible ditolak.
+  assert.equal(lib._readEnv({
+    ...ENV, ['ＮＥＸＴ＿ＰＵＢＬＩＣ＿ＦＯＯ']: secretShaped,
+  }), null, 'nama fullwidth');
+  assert.equal(lib._readEnv({
+    ...ENV, ['NEXT_PUBLIC _FOO']: 'nilai-biasa',
+  }), null, 'nama berspasi');
+  assert.equal(lib._readEnv({
+    ...ENV, ['NEXT_PUBLIC\u034f_FOO']: 'nilai-biasa',
+  }), null, 'nama invisible luas');
+  assert.equal(lib._readEnv({
+    ...ENV, ['ＮＥＸＴ＿ＰＵＢＬＩＣ＿ＳＥＣＲＥＴ']: 'nilai-biasa',
+  }), null, 'nama secret fullwidth');
+  // Spasi apa pun di nilai publik ditolak, walau jinak.
+  for (const value of ['nilai biasa', 'nilai\tbiasa', 'nilai\u00a0biasa',
+      ' nilai-biasa', 'nilai-biasa ']) {
+    assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: value }), null,
+      JSON.stringify(value));
+  }
+  // Invisible luas/fullwidth di URL + kedua kunci ditolak.
+  assert.equal(lib._readEnv({
+    ...ENV,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      ENV.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY + '\ufe0f',
+  }), null, 'publishable invisible luas');
+  assert.equal(lib._readEnv({
+    ...ENV, SUPABASE_SECRET_KEY: ENV.SUPABASE_SECRET_KEY + '\u034f',
+  }), null, 'secret invisible luas');
+  assert.equal(lib._readEnv({
+    ...ENV, NEXT_PUBLIC_SUPABASE_URL: ENV.NEXT_PUBLIC_SUPABASE_URL + '\u061c',
+  }), null, 'url invisible luas');
+  assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'nilai-publik-biasa' }),
+    'publik jinak tanpa spasi tetap boleh');
+});
+
 await check('tanpa cookie: 401, secret tidak disentuh', async () => {
   const { fetchImpl, calls } = fakeFetch();
   const res = mockRes();

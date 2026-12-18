@@ -14,13 +14,22 @@ di luar allowlist persis, alias/spread/destructure env, Object/
 JSON/Reflect atas env, eval/Function telanjang, setTimeout alias/
 string, Reflect properti string, atob/fromCharCode nama properti
 dan sink DOM semua terlarang dalam bentuk obfuscation apa pun.
-Satu daftar pola secret bersama checker+runtime (regex runtime
-harus persis daftar ini), statement SQL allowlist persis utuh,
-CSP header utuh persis, README dan tests ikut dipindai pola secret
-(fixture test persis, bukan prefix), HTML allowlist tag/atribut
-(svg/iframe/base/object/embed/meta-refresh/srcdoc/javascript:
-terlarang), __pycache__ hanya nama pyc persis dan byte-nya
-dipindai pola secret.
+Computed member access bracket hanya literal tunggal atau variabel
+allowlist pada konteks persisnya (item[key], }[lang]): nama dinamis
+dari join/reverse/replace/regex .source/Buffer.from/TextDecoder/
+konkatenasi/template/ekspresi apa pun dan Object.defineProperty
+bernama dinamis terlarang, sedangkan join/replace sah non-member
+tetap boleh. Pandangan terlipat juga dipindai pola URL eksternal/
+analytics/cookie/script-src. Satu daftar pola secret bersama
+checker+runtime (regex runtime harus persis daftar ini; termasuk
+JWT dua segmen, GOCSPX-, npm_, pypi-, webhook Slack, blok PGP, dan
+URL berkredensial skema apa pun), statement SQL allowlist persis
+utuh, CSP header utuh persis, README dan tests ikut dipindai pola
+secret (fixture test persis, bukan prefix), HTML allowlist tag/
+atribut/type input-button/src hanya script/meta tiap jenis tepat
+satu (svg/iframe/base/object/embed/meta-refresh/srcdoc/javascript:
+terlarang), __pycache__ hanya nama pyc persis dan byte-nya dipindai
+pola secret termasuk pandangan UTF-16 dan sesudah NUL dibuang.
 Keluar nonzero + daftar pelanggaran bila ada yang dilanggar.
 """
 import html
@@ -49,6 +58,13 @@ SECRET_VALUE_PATTERNS = [
     r"sb_publishable_[A-Za-z0-9_-]{8,}",
     r"sbp_[A-Za-z0-9]{4,}",
     r"eyJ[A-Za-z0-9_-]{20,}",
+    r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]{8,})?",
+    r"GOCSPX-[A-Za-z0-9_-]{10,}",
+    r"npm_[A-Za-z0-9]{20,}",
+    r"pypi-[A-Za-z0-9_-]{10,}",
+    r"hooks\.slack\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+",
+    r"-----BEGIN PGP [A-Z ]+-----",
+    r"[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s\/:@]+:[^\s\/@]+@",
     r"[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}",
     r"sk_live_[A-Za-z0-9]{4,}",
     r"sk_test_[A-Za-z0-9]{4,}",
@@ -517,7 +533,7 @@ def check_js_normalized(rel, text, mode, problems):
         tokens, folded = normalize_js(text)
     except (ValueError, IndexError) as exc:
         problems.append(f"{rel}: JS gagal dinormalisasi ({exc})")
-        return ""
+        return "", ""
     found = set()
 
     def flag(why):
@@ -589,7 +605,8 @@ def check_js_normalized(rel, text, mode, problems):
                     if value == "Object" else {"parse", "stringify"}
                 if nxt != ("punct", ".") or i + 2 >= len(view) \
                         or view[i + 2][0] != "id" \
-                        or view[i + 2][1] not in methods:
+                        or view[i + 2][1] not in methods \
+                        or view[i + 3:i + 4] != [("punct", "(")]:
                     flag(f"alias {value} terlarang")
     # String nama publishable persis hanya satu di _lib.
     pub_count = sum(1 for kind, value in folded
@@ -597,6 +614,111 @@ def check_js_normalized(rel, text, mode, problems):
                     and value == "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
     if pub_count != (1 if mode == "lib" else 0):
         flag("string nama publishable harus persis satu di _lib")
+
+    # M1: computed member access bracket hanya literal tunggal
+    # (string/template polos/angka) atau variabel allowlist pada
+    # konteks persisnya item[key] / }[lang]. Isi bracket lain apa
+    # pun -- join/reverse/replace, regex .source, Buffer.from,
+    # TextDecoder, konkatenasi, template substitution, panggilan,
+    # variabel lain -- adalah nama properti dinamis dan terlarang.
+    # join/replace di luar posisi nama member tidak disentuh aturan
+    # ini (pemakaian sah sanitize/JWT tetap boleh).
+    def _matching_bracket(view, start):
+        depth = 0
+        for j in range(start, len(view)):
+            if view[j] == ("punct", "["):
+                depth += 1
+            elif view[j] == ("punct", "]"):
+                depth -= 1
+                if depth == 0:
+                    return j
+        return None
+
+    def _literal_name(inner):
+        return len(inner) == 1 and inner[0][0] in ("str", "tpl", "num")
+
+    for i, token in enumerate(tokens):
+        if token != ("punct", "["):
+            continue
+        end = _matching_bracket(tokens, i)
+        if end is None:
+            flag("bracket member tidak tertutup")
+            continue
+        inner = tokens[i + 1:end]
+        prev = tokens[i - 1] if i else None
+        after = tokens[end + 1] if end + 1 < len(tokens) else None
+        member = prev is not None and (
+            (prev[0] == "id" and prev[1] not in _JS_KEYWORDS
+             and prev[1] not in ("const", "let", "var", "function",
+                                 "class", "extends", "if", "while",
+                                 "for", "switch", "catch", "try",
+                                 "finally", "export", "default"))
+            or prev[0] in ("num", "str", "tpl", "re")
+            or prev in (("punct", ")"), ("punct", "]"),
+                        ("punct", "}"), ("punct", "?."),
+                        ("punct", "++"), ("punct", "--")))
+        # Computed property { [nama]: v } / { [nama]() {} } juga
+        # nama dinamis; array literal biasa tidak diikuti : / (
+        # sesudah ] pada posisi sesudah { atau ,.
+        computed_prop = (after == ("punct", ":")
+                         and prev != ("punct", "?")) or (
+            prev in (("punct", "{"), ("punct", ","),
+                     ("punct", ";"), ("punct", "}"))
+            and after == ("punct", "("))
+        if computed_prop:
+            if not _literal_name(inner):
+                flag("computed property bracket hanya literal")
+            continue
+        if not member:
+            continue
+        if _literal_name(inner):
+            continue
+        if inner == [("id", "key")] and prev == ("id", "item"):
+            continue
+        if inner == [("id", "lang")] and prev == ("punct", "}"):
+            continue
+        flag("computed member bracket hanya literal/allowlist "
+             "item[key]/}[lang], nama dinamis terlarang")
+    # Object.defineProperty (dan descriptor) nama dinamis terlarang:
+    # argumen kedua wajib literal string/template tunggal. Alias
+    # Object.defineProperty sudah gagal aturan panggilan langsung.
+    for i, (kind, value) in enumerate(tokens):
+        if kind != "id" or value not in (
+                "defineProperty", "getOwnPropertyDescriptor"):
+            continue
+        if tokens[i - 2:i] != [("id", "Object"), ("punct", ".")] \
+                and tokens[i - 2:i] != [("id", "Object"),
+                                         ("punct", "?.")]:
+            flag(f"{value} hanya Object.{value} langsung")
+            continue
+        # Pisah argumen tingkat atas di dalam kurung panggilan.
+        if tokens[i + 1:i + 2] != [("punct", "(")]:
+            flag(f"alias {value} terlarang")
+            continue
+        args = []
+        current = []
+        depth = 0
+        closed = False
+        for token in tokens[i + 2:]:
+            if token in (("punct", "("), ("punct", "["),
+                         ("punct", "{")):
+                depth += 1
+            elif token in (("punct", ")"), ("punct", "]"),
+                           ("punct", "}")):
+                if depth == 0 and token == ("punct", ")"):
+                    args.append(current)
+                    closed = True
+                    break
+                depth -= 1
+            if depth == 0 and token == ("punct", ","):
+                args.append(current)
+                current = []
+                continue
+            current.append(token)
+        if not closed or len(args) < 2 or not (
+                len(args[1]) == 1
+                and args[1][0][0] in ("str", "tpl")):
+            flag(f"{value} nama dinamis terlarang, hanya literal")
 
     # Klasifikasi setiap kemunculan e/env/process (pandangan belum
     # terlipat: bracket konkatenasi/dinamis tetap terlihat dan gagal).
@@ -684,7 +806,13 @@ def check_js_normalized(rel, text, mode, problems):
         flag("env hanya bentuk kanonis/akses allowlist persis")
     if mode == "lib" and entries_count != 1:
         flag("Object.entries(e) hanya pindai NEXT_PUBLIC persis satu")
-    return _render_js(folded)
+    # Urutan isi string literal terlipat: fragmen join seperti
+    # ['gt','ag'] / ['document','cookie'] terlihat sebagai satu
+    # rangkaian untuk pindai M2 (bukan pola secret: rangkaian string
+    # sah bisa membentuk pola secret semu antar-string).
+    strings_text = "".join(value for kind, value in folded
+                           if kind in ("str", "tpl"))
+    return _render_js(folded), strings_text
 
 
 # ── Audit HTML allowlist tag/atribut ────────────────────────────────
@@ -709,6 +837,45 @@ class _HtmlAudit(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.rel = rel
         self.problems = problems
+        self.meta_kinds = []
+        self.link_count = 0
+        self.script_count = 0
+        self.input_types = {}
+        self.button_types = {}
+        self.ids = []
+
+    def finish(self):
+        # Meta tiap jenis tepat satu, total tepat lima; link/script
+        # tepat satu; input tepat tiga id/type persis; button tepat
+        # empat id/type persis; id tidak boleh duplikat.
+        if sorted(self.meta_kinds) != ["charset", "csp", "referrer",
+                                       "robots", "viewport"]:
+            self.problems.append(
+                f"{self.rel}: meta tiap jenis harus tepat satu "
+                f"(charset/viewport/robots/referrer/CSP), "
+                f"dapat {self.meta_kinds}")
+        if self.link_count != 1:
+            self.problems.append(
+                f"{self.rel}: link harus tepat satu, dapat {self.link_count}")
+        if self.script_count != 1:
+            self.problems.append(
+                f"{self.rel}: script harus tepat satu, "
+                f"dapat {self.script_count}")
+        if self.input_types != {"email": "email",
+                                "password": "password",
+                                "mfa-code": "text"}:
+            self.problems.append(
+                f"{self.rel}: input id/type harus persis "
+                f"email/password/mfa-code, dapat {self.input_types}")
+        if self.button_types != {"logout": "button",
+                                 "login-submit": "submit",
+                                 "mfa-submit": "submit",
+                                 "refresh": "button"}:
+            self.problems.append(
+                f"{self.rel}: button id/type harus persis, "
+                f"dapat {self.button_types}")
+        if len(self.ids) != len(set(self.ids)):
+            self.problems.append(f"{self.rel}: id HTML duplikat terlarang")
 
     def _tag(self, tag, attrs):
         if tag not in _HTML_TAGS:
@@ -731,22 +898,68 @@ class _HtmlAudit(HTMLParser):
                                     "data:text/html")):
                 self.problems.append(
                     f"{self.rel}: URI skrip HTML terlarang {name}")
+        if "id" in values:
+            self.ids.append(values["id"])
+        # src hanya script sendiri; href hanya link css sendiri;
+        # type hanya input/button dengan nilai allowlist di bawah.
+        if "src" in values and tag != "script":
+            self.problems.append(
+                f"{self.rel}: src hanya pada script, bukan <{tag}>")
+        if "href" in values and tag != "link":
+            self.problems.append(
+                f"{self.rel}: href hanya pada link, bukan <{tag}>")
+        if "type" in values and tag not in ("input", "button"):
+            self.problems.append(
+                f"{self.rel}: type hanya input/button, bukan <{tag}>")
+        if tag == "input":
+            if values.get("type") not in ("email", "password", "text"):
+                self.problems.append(
+                    f"{self.rel}: type input di luar allowlist "
+                    f"{values.get('type')!r}")
+            self.input_types[values.get("id", "")] = values.get("type", "")
+        if tag == "button":
+            if values.get("type") not in ("submit", "button"):
+                self.problems.append(
+                    f"{self.rel}: type button di luar allowlist "
+                    f"{values.get('type')!r}")
+            self.button_types[values.get("id", "")] = values.get("type", "")
         if tag == "meta":
-            if "http-equiv" in values and \
-                    values["http-equiv"] != "Content-Security-Policy":
+            if set(values) == {"charset"} and values["charset"] == "utf-8":
+                self.meta_kinds.append("charset")
+            elif set(values) == {"name", "content"} and \
+                    values["name"] in ("viewport", "robots", "referrer"):
+                expected = {
+                    "viewport": "width=device-width, initial-scale=1",
+                    "robots": "noindex, nofollow",
+                    "referrer": "no-referrer",
+                }[values["name"]]
+                if values["content"] != expected:
+                    self.problems.append(
+                        f"{self.rel}: meta {values['name']} content "
+                        f"harus persis {expected!r}")
+                self.meta_kinds.append(values["name"])
+            elif set(values) == {"http-equiv", "content"} and \
+                    values["http-equiv"] == "Content-Security-Policy":
+                if values["content"] != ADMIN_CSP.replace(
+                        "; frame-ancestors 'none'", ""):
+                    self.problems.append(
+                        f"{self.rel}: meta CSP content harus utuh persis")
+                self.meta_kinds.append("csp")
+            else:
                 self.problems.append(
-                    f"{self.rel}: meta http-equiv hanya CSP persis")
-            if "name" in values and values["name"] not in (
-                    "viewport", "robots", "referrer"):
+                    f"{self.rel}: meta di luar allowlist persis {values}")
+                self.meta_kinds.append("lain")
+        if tag == "link":
+            self.link_count += 1
+            if values != {"rel": "stylesheet",
+                          "href": "/admin/admin.css"}:
                 self.problems.append(
-                    f"{self.rel}: meta name di luar allowlist")
-            if "charset" in values and values["charset"] != "utf-8":
+                    f"{self.rel}: link harus rel/href css sendiri persis")
+        if tag == "script":
+            self.script_count += 1
+            if values.get("src") != "/admin/admin.js":
                 self.problems.append(
-                    f"{self.rel}: meta charset harus utf-8")
-        if tag == "link" and values.get("href") != "/admin/admin.css":
-            self.problems.append(f"{self.rel}: link href harus css sendiri")
-        if tag == "script" and values.get("src") != "/admin/admin.js":
-            self.problems.append(f"{self.rel}: script src harus js sendiri")
+                    f"{self.rel}: script src harus js sendiri")
         if tag in ("a", "form") and any(
                 k in values for k in ("href", "action", "formaction")):
             self.problems.append(f"{self.rel}: tautan/aksi HTML terlarang")
@@ -779,8 +992,19 @@ def main() -> int:
             continue
         if rel == "tests/__pycache__/test_checker_mutations.cpython-312.pyc":
             data = path.read_bytes()
+            # Pandangan byte mentah, sesudah NUL dibuang, dan hasil
+            # decode UTF-16LE/BE: secret tersisip NUL/UTF-16 di pyc
+            # setara bentuk polosnya dan tetap gagal.
+            views = [data.decode("utf-8", "ignore"),
+                     data.replace(b"\x00", b"").decode("utf-8", "ignore"),
+                     data.decode("utf-16-le", "ignore"),
+                     data.decode("utf-16-be", "ignore"),
+                     data.replace(b"\x00", b"").decode(
+                         "utf-16-le", "ignore"),
+                     data.replace(b"\x00", b"").decode(
+                         "utf-16-be", "ignore")]
             for pattern in SECRET_VALUE_PATTERNS:
-                if re.search(pattern.encode(), data):  # pyc jarang ada
+                if any(re.search(pattern, view) for view in views):
                     problems.append(
                         f"{rel}: byte pyc memuat pola secret {pattern!r}")
             continue
@@ -841,14 +1065,56 @@ def main() -> int:
     # (konkatenasi sb_+secret_ di browser dan sejenisnya).
     js_modes = {"admin/admin.js": "browser", "api/admin/_lib.js": "lib"}
     js_modes.update({rel: "route" for rel in ROUTE_HANDLERS})
+    # M2: pandangan terlipat (konkatenasi/template/escape sudah
+    # menjadi bentuk polos) dipindai bukan hanya pola secret, juga
+    # URL eksternal, analytics, cookie/storage, dan script-src:
+    # 'https://'+host, 'gt'+'ag', 'document.'+'cookie',
+    # '<scr'+'ipt src=', createElement('scr'+'ipt'), el['sr'+'c']=,
+    # setAttribute('sr'+'c', ...) semua setara bentuk polosnya.
+    folded_patterns = (
+        [(pattern, "nilai secret konkatenasi terlarang")
+         for pattern in SECRET_VALUE_PATTERNS]
+        + [(pattern, "analytics konkatenasi terlarang")
+           for pattern in ANALYTICS_PATTERNS]
+        + [(r"https?://(?!example)", "URL eksternal konkatenasi terlarang"),
+           (r"[\'\"]//[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+            "URL eksternal protocol-relative konkatenasi terlarang"),
+           (r"document\.cookie|localStorage|sessionStorage",
+            "cookie/storage konkatenasi terlarang"),
+           (r"<script[^>]*src\s*=", "script-src konkatenasi terlarang"),
+           (r"createElement\([\'\"]script[\'\"]\)",
+            "script-src createElement konkatenasi terlarang"),
+           (r"\.src\s*=", "script-src assignment .src terlarang"),
+           (r"setAttribute\([\'\"]src[\'\"]",
+            "script-src setAttribute src terlarang"),
+           (r"script-src", "script-src konkatenasi terlarang")])
     for rel, mode in sorted(js_modes.items()):
-        folded_text = check_js_normalized(
+        folded_text, strings_text = check_js_normalized(
             rel, texts.get(rel, ""), mode, problems)
-        for pattern in SECRET_VALUE_PATTERNS:
-            if re.search(pattern, folded_text):
-                problems.append(
-                    f"{rel}: nilai secret konkatenasi terlarang "
-                    f"(pola {pattern!r})")
+        # Pandangan kedua tanpa spasi/kontrol/invisible: bentuk
+        # 'https ://', 'gt ag', '<script src =' setara polosnya.
+        squashed_text = re.sub(
+            "[\x00-\x20\u00ad\u200b-\u200f\u202a-\u202e"
+            "\u2060-\u2064\ufeff]+", "", folded_text)
+        squashed_strings = re.sub(
+            "[\x00-\x20\u00ad\u200b-\u200f\u202a-\u202e"
+            "\u2060-\u2064\ufeff]+", "", strings_text)
+        for pattern, why in folded_patterns:
+            views = [folded_text, squashed_text]
+            if why != "nilai secret konkatenasi terlarang":
+                views += [strings_text, squashed_strings]
+            if any(re.search(pattern, view, re.IGNORECASE)
+                   for view in views):
+                problems.append(f"{rel}: {why} (pola {pattern!r})")
+        # Fragmen join tanpa pemisah titik/kutip di rangkaian string.
+        for pattern, why in (
+                (r"document\.?cookie",
+                 "cookie/storage konkatenasi terlarang"),
+                (r"//[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+                 "URL eksternal protocol-relative konkatenasi "
+                 "terlarang")):
+            if re.search(pattern, strings_text, re.IGNORECASE):
+                problems.append(f"{rel}: {why} (pola {pattern!r})")
     # Isi route delegasi persis: tidak ada logika tambahan di route.
     for rel, handler in sorted(ROUTE_HANDLERS.items()):
         expected = (f"'use strict';\nconst {{ {handler} }} = "
@@ -882,7 +1148,10 @@ def main() -> int:
                 f"dapat {script_tags}")
         if texts.get(rel, "").lower().count("</script>") != 1:
             problems.append(f"{rel}: penutup script harus tepat satu")
-        _HtmlAudit(rel, problems).feed(texts.get(rel, ""))
+        audit = _HtmlAudit(rel, problems)
+        audit.feed(texts.get(rel, ""))
+        audit.close()
+        audit.finish()
         raw_html = re.sub(r"[\x00-\x20]+", "",
                           html.unescape(texts.get(rel, ""))).lower()
         for needle in ("javascript:", "vbscript:", "srcdoc", "<svg",
@@ -943,8 +1212,24 @@ def main() -> int:
         ("sb_publishable_", "hanya publishable key diterima di nama publik"),
         ("if (!secret.startsWith('sb_secret_') || secret.length <= 20) return null;",
          "secret wajib ada + hanya bentuk sb_secret_ (absen = 503)"),
-        ("name.startsWith('NEXT_PUBLIC_')",
+        ("normalizedName.startsWith('NEXT_PUBLIC_')",
          "semua NEXT_PUBLIC_* wajib dipindai secret-shaped"),
+        ("const normalizedName = normalizedForScan(name);",
+         "nama NEXT_PUBLIC wajib dinormalisasi NFKC/invisible"),
+        ("if (normalizedName !== name) return null;",
+         "nama NEXT_PUBLIC menyamar fullwidth/spasi/invisible wajib ditolak"),
+        (r"const INVISIBLE_CHAR_RE = /[\s\u0000-\u001f\u007f-\u009f"
+         r"\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5"
+         r"\u180b-\u180f\u200b-\u200f\u2028\u2029"
+         r"\u202a-\u202e\u2060-\u206f\u2800\u3164"
+         r"\ufe00-\ufe0f\ufeff\uffa0]/g;",
+         "daftar spasi/invisible luas wajib persis"),
+        ("return value.normalize('NFKC').replace(INVISIBLE_CHAR_RE, '');",
+         "normalisasi NFKC + buang spasi/invisible wajib"),
+        ("const normalizedValue = normalizedForScan(value);",
+         "nilai NEXT_PUBLIC wajib dinormalisasi sebelum dipindai"),
+        (r"if (/\s/.test(value)) return null;",
+         "spasi nilai publik apa pun wajib ditolak"),
 
 
         ("const SECRET_SHAPED_VALUE_RE = /" +
@@ -956,7 +1241,7 @@ def main() -> int:
          "BEARER|PWD|PASS|CERT|SALT|SEED|SERVICE|ACCESS|ADMIN|"
          "CONNECTION|DB[_-]?URL|BOT|MASTER)/i;",
          "nama NEXT_PUBLIC secret-shaped harus persis daftar penuh"),
-        ("name.endsWith('_PUBLISHABLE_KEY')",
+        ("normalizedName.endsWith('_PUBLISHABLE_KEY')",
          "pengecualian KEY hanya akhiran _PUBLISHABLE_KEY persis"),
         ("SECRET_SHAPED_NAME_RE.test(nameForCheck)",
          "nama NEXT_PUBLIC wajib dipindai sesudah pengecualian KEY"),
@@ -967,9 +1252,9 @@ def main() -> int:
         ("const isPublishable = name === "
          "'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY' &&",
          "pengecualian publishable hanya nama persis"),
-        ("if (!isPublishable && SECRET_SHAPED_VALUE_RE.test(value)) "
-         "return null;",
-         "nilai NEXT_PUBLIC secret-shaped wajib ditolak"),
+        ("if (!isPublishable && "
+         "SECRET_SHAPED_VALUE_RE.test(normalizedValue)) {",
+         "nilai NEXT_PUBLIC secret-shaped ternormalisasi wajib ditolak"),
         ("sk_live_", "nilai NEXT_PUBLIC sk_live_ wajib ditolak"),
         ("sk-proj-", "nilai NEXT_PUBLIC sk-proj- wajib ditolak"),
         ("sk-ant-", "nilai NEXT_PUBLIC sk-ant- wajib ditolak"),
@@ -982,7 +1267,13 @@ def main() -> int:
          r"\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069"
          r"\ufeff]/;",
          "kontrol C0/C1/bidi/ZWSP URL/kunci wajib ditolak"),
-        ("value === secret", "nilai publik sama dengan secret wajib ditolak"),
+        ("value === secret || normalizedValue === secret",
+         "nilai publik sama dengan secret wajib ditolak"),
+        ("normalizedForScan(url) !== url || "
+         "normalizedForScan(key) !== key ||",
+         "fullwidth/invisible URL/kunci wajib ditolak"),
+        ("normalizedForScan(secret) !== secret",
+         "fullwidth/invisible secret wajib ditolak"),
         ("e.VERCEL_ENV !== 'production'",
          "fail-closed kecuali VERCEL_ENV=production wajib"),
         ("e.HUTATSU_ADMIN_ALLOW_NONPROD === '1'",

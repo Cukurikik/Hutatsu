@@ -12,8 +12,16 @@ kurung/escape/komentar/bracket/konkatenasi env, alias/spread/
 Object/JSON/Reflect env, eval/Function/setTimeout alias, Reflect
 properti string, atob/fromCharCode, daftar secret bersama
 diperluas, nama/kontrol NEXT_PUBLIC, pyc nama persis+byte, HTML
-svg/meta-refresh/iframe-srcdoc/javascript/base/object/embed).
-Konstruksi secret palsu memakai join agar compiler tidak melipatnya
+svg/meta-refresh/iframe-srcdoc/javascript/base/object/embed) dan
+re-review 15:09 (M1 computed member bracket hanya literal/allowlist
+item[key]/}[lang], join/reverse/replace/regex-source/Buffer.from/
+TextDecoder/defineProperty nama dinamis; M2 pandangan terlipat URL
+eksternal/analytics/cookie/script-src; M3 JWT dua segmen/GOCSPX-/
+npm_/pypi-/webhook Slack/blok PGP/URL kredensial skema apa pun;
+M4 NEXT_PUBLIC NFKC+buang spasi/invisible luas+tolak spasi publik;
+LOW HTML type input-button/src hanya script/meta tepat satu, pyc
+UTF-16/NUL). Konstruksi secret palsu memakai join agar compiler
+tidak melipatnya
 menjadi byte secret-shaped di pyc test ini sendiri."""
 import os
 import shutil
@@ -66,6 +74,16 @@ class CheckerMutations(unittest.TestCase):
             if path.exists():
                 path.unlink()
             path.write_text(content, encoding="utf-8")
+            return run_checker(dst)
+
+    def add_bytes(self, rel: str, content: bytes) -> int:
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = self._copy(tmp)
+            path = dst / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.exists():
+                path.unlink()
+            path.write_bytes(content)
             return run_checker(dst)
 
     def append(self, rel: str, content: str) -> int:
@@ -231,10 +249,12 @@ class CheckerMutations(unittest.TestCase):
 
     def test_pindai_next_public_dilemahkan_gagal(self):
         self.assertNotEqual(self.mutate(
-            "api/admin/_lib.js", "name.startsWith('NEXT_PUBLIC_')",
-            "name.startsWith('NEXT_PUBLIC_SUPABASE_')"), 0)
+            "api/admin/_lib.js",
+            "normalizedName.startsWith('NEXT_PUBLIC_')",
+            "normalizedName.startsWith('NEXT_PUBLIC_SUPABASE_')"), 0)
         self.assertNotEqual(self.mutate(
-            "api/admin/_lib.js", "SECRET_SHAPED_VALUE_RE.test(value)",
+            "api/admin/_lib.js",
+            "SECRET_SHAPED_VALUE_RE.test(normalizedValue)",
             "false"), 0)
 
     def test_whitespace_kunci_dilemahkan_gagal(self):
@@ -430,8 +450,8 @@ class CheckerMutations(unittest.TestCase):
                 self.assertNotEqual(
                     self.mutate(lib, frag, replacement), 0)
         self.assertNotEqual(self.mutate(
-            lib, "name.endsWith('_PUBLISHABLE_KEY')",
-            "name.includes('PUBLISHABLE_KEY')"), 0)
+            lib, "normalizedName.endsWith('_PUBLISHABLE_KEY')",
+            "normalizedName.includes('PUBLISHABLE_KEY')"), 0)
         self.assertNotEqual(self.mutate(
             lib, "'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY' &&",
             "'NEXT_PUBLIC_FOO' &&"), 0)
@@ -643,6 +663,185 @@ class CheckerMutations(unittest.TestCase):
         self.assertNotEqual(self.mutate(
             html_rel, '<body data-lang="id">',
             '<body data-lang="id" onload="evil()">'), 0)
+
+
+    # ── Re-review 15:09 M1: computed member bracket ─────────────────
+    def test_computed_member_dinamis_gagal(self):
+        for code in (
+                "\nvar a1 = obj[['inner', 'HTML'].join('')];\n",
+                "\nvar a2 = obj['innerXHTML'.replace('X', '')];\n",
+                "\nvar a3 = obj['LMTHrenni'.split('').reverse().join('')];\n",
+                "\nvar a4 = obj[/innerHTML/.source];\n",
+                "\nvar a5 = obj[Buffer.from('aW5uZXJIVE1M', 'base64')"
+                ".toString()];\n",
+                "\nvar a6 = obj[new TextDecoder().decode(bytes)];\n",
+                "\nvar k7 = ['inner', 'HTML'].join(''); var a7 = obj[k7];\n",
+                "\nvar a8 = obj[key];\n",
+                "\nvar a9 = obj[lang];\n",
+                "\nvar a10 = obj['text' + 'Content'];\n",
+                "\nvar a11 = obj[`text${''}Content`];\n",
+                "\nvar a12 = obj?.[['inner', 'HTML'].join('')];\n",
+                "\nvar o13 = { [k7]: 1 };\n",
+                "\nObject.defineProperty(obj, ['inner', 'HTML'].join(''),"
+                " {});\n",
+                "\nObject.defineProperty(obj, k7, {});\n",
+                "\nObject.defineProperty(obj, /innerHTML/.source, {});\n",
+                "\nObject.defineProperty(obj, Buffer.from('eA==')"
+                ".toString(), {});\n",
+                "\nObject.defineProperty(obj, new TextDecoder()"
+                ".decode(bytes), {});\n",
+                "\nvar dp = Object.defineProperty; dp(obj, k7, {});\n"):
+            with self.subTest(code=code.strip()[:44]):
+                self.assertNotEqual(self.append("admin/admin.js", code), 0)
+        for code in (
+                "\nconst b1 = obj[['inner', 'HTML'].join('')];\n",
+                "\nconst b2 = obj[new TextDecoder().decode(bytes)];\n",
+                "\nObject.defineProperty(obj, 'innerXHTML'"
+                ".replace('X', ''), {});\n"):
+            with self.subTest(code=code.strip()[:44]):
+                self.assertNotEqual(
+                    self.append("api/admin/_lib.js", code), 0)
+        # join/replace sah non-member + literal/allowlist tetap boleh:
+        # paket asli memuatnya dan lolos (test_paket_asli_lolos), dan
+        # tambahan jinak berikut juga harus lolos.
+        self.assertEqual(self.append(
+            "admin/admin.js",
+            "\nvar jinak = ['a', 'b'].join('-').replace('-', '_');"
+            "\nvar jinak2 = obj['textContent']; var jinak3 = arr[0];\n"), 0)
+
+    # ── Re-review 15:09 M2: pandangan terlipat ──────────────────────
+    def test_terlipat_url_analytics_cookie_script_gagal(self):
+        for code in (
+                "\nvar u1 = 'https://' + 'evil.example/x';\n",
+                "\nvar u2 = 'http' + 's://evil.example/x';\n",
+                "\nvar u3 = '//' + 'evil.example/x';\n",
+                "\nvar u4 = 'gt' + 'ag';\n",
+                "\nvar u5 = 'google-' + 'analytics';\n",
+                "\nvar u6 = 'document.' + 'cookie';\n",
+                "\nvar u7 = document['cook' + 'ie'];\n",
+                "\nvar u8 = '<scr' + 'ipt src=\"/evil.js\">';\n",
+                "\nvar u9 = document.createElement('scr' + 'ipt');\n",
+                "\nvar u10 = el['sr' + 'c'] = '/evil.js';\n",
+                "\nel.src = '/evil.js';\n",
+                "\nel.setAttribute('sr' + 'c', '/evil.js');\n",
+                "\nvar u13 = 'script-' + 'src';\n",
+                "\nvar u14 = 'local' + 'Storage';\n",
+                "\nvar u15 = ['gt', 'ag'].join('');\n",
+                "\nvar u16 = ['document', 'cookie'].join('.');\n",
+                "\nvar u17 = ['<scr', 'ipt src=\"/evil.js\">'].join('');\n"):
+            with self.subTest(code=code.strip()[:44]):
+                self.assertNotEqual(self.append("admin/admin.js", code), 0)
+        self.assertNotEqual(self.append(
+            "api/admin/_lib.js",
+            "\nconst u15 = 'https://' + 'evil.example/x';\n"), 0)
+        self.assertNotEqual(self.append(
+            "api/admin/_lib.js",
+            "\nconst u16 = 'gt' + 'ag';\n"), 0)
+
+    # ── Re-review 15:09 M3: pola secret baru di paket ───────────────
+    def test_secret_baru_1509_di_paket_gagal(self):
+        values = [
+            "".join(["eyJ", "a" * 12, ".", "b" * 12]),
+            "".join(["GOCSPX", "-", "a" * 20]),
+            "".join(["npm", "_", "a" * 30]),
+            "".join(["pypi", "-", "a" * 30]),
+            "".join(["hooks", ".slack.com/services/T", "A" * 8,
+                     "/B", "B" * 8, "/", "c" * 16]),
+            "".join(["-----BEGIN PGP ", "PRIVATE KEY BLOCK-----"]),
+            "".join(["-----BEGIN PGP ", "MESSAGE-----"]),
+            "".join(["amqp", "://user:", "pass@host/vhost"]),
+            "".join(["mysql", "://user:", "pass@host/db"]),
+            "".join(["ftp", "://user:", "pass@host/path"]),
+            "".join(["custom+v1", "://user:", "pass@host/path"]),
+        ]
+        for value in values:
+            with self.subTest(value=value[:16]):
+                self.assertNotEqual(
+                    self.append("README.md", "\n" + value + "\n"), 0)
+        # Menghapus alternatif baru apa pun dari runtime gagal.
+        lib = "api/admin/_lib.js"
+        for frag in (r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
+                     r"(?:\.[A-Za-z0-9_-]{8,})?|",
+                     r"GOCSPX-[A-Za-z0-9_-]{10,}|",
+                     r"npm_[A-Za-z0-9]{20,}|",
+                     r"pypi-[A-Za-z0-9_-]{10,}|",
+                     r"hooks\.slack\.com\/services\/[A-Za-z0-9]+"
+                     r"\/[A-Za-z0-9]+\/[A-Za-z0-9]+|",
+                     r"-----BEGIN PGP [A-Z ]+-----|",
+                     r"[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\s\/:@]+"
+                     r":[^\s\/@]+@|"):
+            with self.subTest(frag=frag[:24]):
+                self.assertNotEqual(self.mutate(lib, frag, ""), 0)
+
+    # ── Re-review 15:09 M4: normalisasi NEXT_PUBLIC dilemahkan ──────
+    def test_normalisasi_next_public_dilemahkan_gagal(self):
+        lib = "api/admin/_lib.js"
+        for old, new in (
+                ("value.normalize('NFKC')", "value"),
+                (r"\u034f", ""), (r"\u061c", ""), (r"\u180b-\u180f", ""),
+                (r"\u2060-\u206f", ""), (r"\ufe00-\ufe0f", ""),
+                (r"\uffa0", ""),
+                ("if (normalizedName !== name) return null;", ""),
+                (r"if (/\s/.test(value)) return null;", ""),
+                ("normalizedValue === secret", "false"),
+                ("normalizedForScan(url) !== url", "false"),
+                ("normalizedForScan(key) !== key", "false"),
+                ("normalizedForScan(secret) !== secret", "false"),
+                ("const normalizedValue = normalizedForScan(value);",
+                 "const normalizedValue = value;"),
+                ("const normalizedName = normalizedForScan(name);",
+                 "const normalizedName = name;")):
+            with self.subTest(old=old[:36]):
+                self.assertNotEqual(self.mutate(lib, old, new), 0)
+
+    # ── Re-review 15:09 LOW: HTML type/src/meta + pyc UTF-16/NUL ────
+    def test_html_type_src_meta_tepat_satu_gagal(self):
+        html_rel = "admin/index.html"
+        for snippet in (
+                '<meta name="robots" content="index, follow">',
+                '<meta name="referrer" content="unsafe-url">',
+                '<meta charset="utf-8">',
+                '<meta name="viewport" content="width=device-width">',
+                '<meta http-equiv="Content-Security-Policy" '
+                'content="default-src *">',
+                '<meta name="description" content="x">',
+                '<link rel="stylesheet" href="/admin/admin.css">',
+                '<div src="/evil.js"></div>',
+                '<input id="evil" type="hidden" value="x">',
+                '<input id="evil2" type="image" src="/evil.png">',
+                '<div id="status"></div>'):
+            with self.subTest(snippet=snippet[:44]):
+                self.assertNotEqual(self.mutate(
+                    html_rel, "</body>", snippet + "</body>"), 0)
+        for old, new in (
+                ('<input id="email" type="email"',
+                 '<input id="email" type="text"'),
+                ('<input id="password" type="password"',
+                 '<input id="password" type="hidden"'),
+                ('<input id="mfa-code" type="text"',
+                 '<input id="mfa-code" type="number"'),
+                ('<button id="logout" type="button"',
+                 '<button id="logout" type="reset"'),
+                ('<link rel="stylesheet" href="/admin/admin.css">',
+                 '<link rel="stylesheet" type="text/css" '
+                 'href="/admin/admin.css">'),
+                ('<meta name="robots" content="noindex, nofollow">',
+                 '<meta name="robots" content="index, follow">')):
+            with self.subTest(old=old[:36]):
+                self.assertNotEqual(self.mutate(html_rel, old, new), 0)
+
+    def test_pyc_utf16_nul_secret_gagal(self):
+        exact = "tests/__pycache__/test_checker_mutations.cpython-312.pyc"
+        secret = "_".join(["sb", "secret", "pycutf16123456789"])
+        self.assertNotEqual(
+            self.add_bytes(exact, secret.encode("utf-16-le")), 0)
+        self.assertNotEqual(
+            self.add_bytes(exact, secret.encode("utf-16-be")), 0)
+        nul = b"\x00".join(bytes([b]) for b in secret.encode())
+        self.assertNotEqual(self.add_bytes(exact, nul), 0)
+        sisip = secret[:4].encode() + b"\x00\x00" + secret[4:].encode()
+        self.assertNotEqual(self.add_bytes(exact, sisip), 0)
+        self.assertEqual(self.add_bytes(exact, b"x\x00y"), 0)
 
 
 if __name__ == "__main__":
