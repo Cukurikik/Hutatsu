@@ -440,6 +440,24 @@ class PlaybackResolver {
   final Map<String, ({DateTime at, bool hadTitleMatch})> _noSource = {};
   static const Duration noSourceCooldown = Duration(minutes: 5);
 
+  /// Write generation per show (`zm://…/ep/` prefix), bumped by
+  /// [invalidateShow]. A sweep / progressive resolve captures the
+  /// generation when it starts and re-checks it before every cache
+  /// write it would make on landing — winner, [_noSource],
+  /// last-played, score. Removing the in-flight flight alone did not
+  /// stop a sweep started before the invalidation: it still landed
+  /// afterwards and wrote the OLD source straight back (or over a
+  /// newer sweep's winner, or a remembered "no source" that then
+  /// blocked the new source). A stale sweep still hands its caller
+  /// the streams it found; it just writes nothing.
+  final Map<String, int> _showGenerations = {};
+
+  int _generationFor(ZCanonical c) =>
+      _showGenerations['${ZmodeIds.showUrl(c)}/ep/'] ?? 0;
+
+  bool _generationCurrent(ZCanonical c, int generation) =>
+      _generationFor(c) == generation;
+
   bool _recentlyOverBudget(EntityId id) {
     final at = _overBudget[id];
     if (at == null) return false;
@@ -550,6 +568,9 @@ class PlaybackResolver {
     if (p == null) {
       throw ArgumentError('not a metadata episode url: $zmEpisodeUrl');
     }
+    // Captured before any await, same reason as [gen] above: taken
+    // later it would read whatever an invalidateShow already bumped.
+    final showGen = _generationFor(p.show);
     // A sweep that found nothing is remembered by the full path; a replay
     // through here answers from that memory instead of paying the sweep again.
     final flightKey = _winKey(zmEpisodeUrl, category);
@@ -774,18 +795,25 @@ class PlaybackResolver {
       if (!winnerWritten) {
         winnerWritten = true;
         firstHit = attempt;
-        _writeWinner(
-          _winKey(zmEpisodeUrl, category),
-          (
-            episodeUrl: attempt.episodeUrl,
-            sourceId: attempt.match.sourceId,
-            match: attempt.match,
-          ),
-          speculative: false,
-        );
-        if (!attempt.match.pinned) {
-          await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
-          await _scores?.bump(EntityId(attempt.match.sourceId));
+        // Stale generation (invalidateShow landed mid-sweep): the
+        // caller still gets these streams below, but nothing is
+        // written back over the invalidation.
+        if (_generationCurrent(p.show, showGen)) {
+          _writeWinner(
+            _winKey(zmEpisodeUrl, category),
+            (
+              episodeUrl: attempt.episodeUrl,
+              sourceId: attempt.match.sourceId,
+              match: attempt.match,
+            ),
+            speculative: false,
+          );
+          if (!attempt.match.pinned) {
+            await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
+            if (_generationCurrent(p.show, showGen)) {
+              await _scores?.bump(EntityId(attempt.match.sourceId));
+            }
+          }
         }
       }
       for (final s in attempt.streams) {
@@ -910,10 +938,14 @@ class PlaybackResolver {
           'url=$blocked',
         );
       }
-      _noSource[_winKey(zmEpisodeUrl, category)] = (
-        at: DateTime.now(),
-        hadTitleMatch: hadTitleMatch,
-      );
+      // A stale sweep's "nothing has it" must not block the source
+      // the viewer just switched to; the verdict still throws below.
+      if (_generationCurrent(p.show, showGen)) {
+        _noSource[_winKey(zmEpisodeUrl, category)] = (
+          at: DateTime.now(),
+          hadTitleMatch: hadTitleMatch,
+        );
+      }
       if (hadTitleMatch) {
         throw EpisodeNotAvailable(
           p.show,
@@ -963,6 +995,8 @@ class PlaybackResolver {
       ErrorReporting.debug('_resolve → ArgumentError: not a zm episode url', context: 'playback');
       throw ArgumentError('not a metadata episode url: $zmEpisodeUrl');
     }
+    // Captured before the first await, same reason as [gen] above.
+    final showGen = _generationFor(p.show);
     ErrorReporting.debug(
       '[playback] _resolve · url=$zmEpisodeUrl episode=${p.episode} '
       'show=${p.show.kind}/${p.show.id} fast=$fast',
@@ -1198,25 +1232,32 @@ class PlaybackResolver {
 
         // Written here rather than inside _tryCandidate so an abandoned
         // (timed-out) candidate that finishes later can never overwrite the
-        // winner of the source we actually settled on.
-        _writeWinner(
-          _winKey(zmEpisodeUrl, category),
-          (
-            episodeUrl: attempt.episodeUrl,
-            sourceId: attempt.match.sourceId,
-            match: attempt.match,
-          ),
-          speculative: false,
-        );
-        // Per-title only — remembered for THIS show's own re-ranking (see
-        // `_orderedCandidates`). This must never write the kind-wide
-        // `ZSourcePrefs` default: that's an explicit, rare user choice (the
-        // "source went quiet" recovery picker), and a single successful
-        // Auto Resolve play silently promoting itself to play EVERY title of
-        // the kind is exactly the bug this design fixes.
-        if (!attempt.match.pinned) {
-          await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
-          await _scores?.bump(EntityId(attempt.match.sourceId));
+        // winner of the source we actually settled on. The generation
+        // check is the same guard one level up: a sweep started before
+        // an invalidateShow lands stale and writes nothing back —
+        // its caller still receives the streams below.
+        if (_generationCurrent(p.show, showGen)) {
+          _writeWinner(
+            _winKey(zmEpisodeUrl, category),
+            (
+              episodeUrl: attempt.episodeUrl,
+              sourceId: attempt.match.sourceId,
+              match: attempt.match,
+            ),
+            speculative: false,
+          );
+          // Per-title only — remembered for THIS show's own re-ranking (see
+          // `_orderedCandidates`). This must never write the kind-wide
+          // `ZSourcePrefs` default: that's an explicit, rare user choice (the
+          // "source went quiet" recovery picker), and a single successful
+          // Auto Resolve play silently promoting itself to play EVERY title of
+          // the kind is exactly the bug this design fixes.
+          if (!attempt.match.pinned) {
+            await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
+            if (_generationCurrent(p.show, showGen)) {
+              await _scores?.bump(EntityId(attempt.match.sourceId));
+            }
+          }
         }
         ErrorReporting.debug(
           '[playback] $zmEpisodeUrl -> ${attempt.match.sourceId} '
@@ -1242,10 +1283,14 @@ class PlaybackResolver {
       // cfBlockedUrl covers suppressed searches.
     }
 
-    _noSource[_winKey(zmEpisodeUrl, category)] = (
-      at: DateTime.now(),
-      hadTitleMatch: hadTitleMatch,
-    );
+    // Stale generation: don't remember a "no source" the viewer
+    // already invalidated past; the verdict still throws below.
+    if (_generationCurrent(p.show, showGen)) {
+      _noSource[_winKey(zmEpisodeUrl, category)] = (
+        at: DateTime.now(),
+        hadTitleMatch: hadTitleMatch,
+      );
+    }
     if (hadTitleMatch) {
       ErrorReporting.debug(
         '[playback] _resolve → EpisodeNotAvailable '
@@ -1573,6 +1618,10 @@ class PlaybackResolver {
   /// intermittent rather than broken.
   void invalidateShow(ZCanonical c) {
     final prefix = '${ZmodeIds.showUrl(c)}/ep/';
+    // Bump FIRST: any sweep/progressive already running for this show
+    // captured the old generation and must land write-free, however
+    // the maps below happen to look right now.
+    _showGenerations[prefix] = (_showGenerations[prefix] ?? 0) + 1;
     // Each map walked on its own. A show whose sweep found nothing has a
     // _noSource entry and no winner, so keying the loop off _winners would
     // leave the remembered "no source" in place and the new source would
