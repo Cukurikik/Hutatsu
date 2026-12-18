@@ -155,4 +155,25 @@ void main() {
     final cat = TmdbCatalogue((p, q) async => null);
     expect(await cat.home(), isEmpty);
   });
+
+  test('detail adult flag is evidence only when TMDB reports it', () async {
+    const show = ZCanonical(ZKind.movie, EntityId('tmdb:438631'));
+    // No `adult` in the payload: unknown, not proven safe.
+    final unreported =
+        await TmdbCatalogue((p, q) async => _movie()).detail(show);
+    expect(unreported.isAdult, isFalse);
+    expect(unreported.adultFlagReported, isFalse);
+
+    final safe = await TmdbCatalogue(
+      (p, q) async => {..._movie(), 'adult': false},
+    ).detail(show);
+    expect(safe.isAdult, isFalse);
+    expect(safe.adultFlagReported, isTrue);
+
+    final adult = await TmdbCatalogue(
+      (p, q) async => {..._movie(), 'adult': true},
+    ).detail(show);
+    expect(adult.isAdult, isTrue);
+    expect(adult.adultFlagReported, isTrue);
+  });
 }

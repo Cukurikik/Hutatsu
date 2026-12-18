@@ -251,6 +251,10 @@ class SimklCatalogue implements VideoCatalogue {
           else if (t is String)
             t,
       ],
+      // Simkl has no adult field, so `isAdult`/`adultFlagReported`
+      // stay at their defaults: this catalogue proves nothing about
+      // the title either way, and the metadata merge must read it
+      // as unknown — never as explicit non-adult evidence.
     );
   }
 

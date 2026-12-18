@@ -356,6 +356,9 @@ class AniListCatalogue implements AnimeCatalogue {
       nativeTitle: t['native'] as String?,
       synonyms: [for (final x in (map['synonyms'] as List? ?? const [])) '$x'],
       isAdult: map['isAdult'] == true,
+      // Only a payload that actually carries the flag is evidence;
+      // a missing/null `isAdult` leaves the title unknown, not safe.
+      adultFlagReported: map['isAdult'] is bool,
     );
   }
 

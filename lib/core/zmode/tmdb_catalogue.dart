@@ -549,6 +549,8 @@ class TmdbCatalogue implements VideoCatalogue {
       endDate: _isoDate(m['last_air_date'] as String?),
       nativeTitle: (isTv ? m['original_name'] : m['original_title']) as String?,
       isAdult: m['adult'] == true,
+      // A payload without `adult` reported nothing: unknown, not safe.
+      adultFlagReported: m['adult'] is bool,
       tmdbIsTv: isTv,
     );
   }

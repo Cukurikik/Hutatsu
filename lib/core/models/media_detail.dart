@@ -154,6 +154,19 @@ final class MediaDetail extends Equatable {
 
   final bool isAdult;
 
+  /// Whether the catalogue that produced this detail actually
+  /// reported an adult flag (AniList `isAdult`, MAL `nsfw`, TMDB
+  /// `adult`), as opposed to [isAdult] merely holding its `false`
+  /// default. Simkl has no adult field at all, and a payload that
+  /// omits the flag proves nothing either — so `isAdult == false`
+  /// is only explicit non-adult evidence when this is true. The
+  /// metadata merge's knownSafe classification reads it that way;
+  /// treating the default as proof would fabricate safe evidence.
+  /// Runtime only: rebuilt from the catalogue on every load, and a
+  /// persisted detail reloaded without its catalogue stays unknown.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final bool adultFlagReported;
+
   /// The catalogue knows episodes exist but none are released yet (Stremio
   /// `behaviorHints.hasScheduledVideos`). The detail screen says "not yet
   /// aired" instead of "no episodes" — same empty list, honest reason.
@@ -214,6 +227,7 @@ final class MediaDetail extends Equatable {
     this.nativeTitle,
     this.synonyms = const [],
     this.isAdult = false,
+    this.adultFlagReported = false,
     this.hasScheduledVideos = false,
     this.isLive = false,
     this.metadataMerge,
@@ -272,6 +286,7 @@ final class MediaDetail extends Equatable {
     String? nativeTitle,
     List<String>? synonyms,
     bool? isAdult,
+    bool? adultFlagReported,
     bool? hasScheduledVideos,
     bool? isLive,
     DetailMetadataMerge? metadataMerge,
@@ -315,6 +330,7 @@ final class MediaDetail extends Equatable {
     nativeTitle: nativeTitle ?? this.nativeTitle,
     synonyms: synonyms ?? this.synonyms,
     isAdult: isAdult ?? this.isAdult,
+    adultFlagReported: adultFlagReported ?? this.adultFlagReported,
     hasScheduledVideos: hasScheduledVideos ?? this.hasScheduledVideos,
     isLive: isLive ?? this.isLive,
     metadataMerge: metadataMerge ?? this.metadataMerge,
@@ -361,6 +377,7 @@ final class MediaDetail extends Equatable {
     nativeTitle,
     synonyms,
     isAdult,
+    adultFlagReported,
     hasScheduledVideos,
     isLive,
     metadataMerge,

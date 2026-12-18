@@ -50,6 +50,7 @@ library;
 import 'package:equatable/equatable.dart';
 
 import '../models/media_detail.dart';
+import '../models/media_item.dart' show foldFullwidthLatin;
 import '../playback/source_transparency.dart';
 import '../privacy/adult_genre.dart';
 import '../profiles/profile_scope.dart';
@@ -161,9 +162,12 @@ class DetailMetaContribution extends Equatable {
   bool get isClassified => kind != DetailMetaSourceKind.extension;
 
   /// A contribution read off a fetched [MediaDetail]. A catalogue
-  /// detail's `isAdult == false` is an explicit non-adult marking;
-  /// an extension's is just the model default, so it stays unknown.
-  /// An adult genre/tag marks the title adult from either kind.
+  /// detail's `isAdult == false` is an explicit non-adult marking
+  /// only when that catalogue actually reported an adult flag
+  /// ([MediaDetail.adultFlagReported]: AniList/MAL/TMDB do, Simkl
+  /// has no such field); otherwise the `false` is just the model
+  /// default and stays unknown, exactly like an extension's. An
+  /// adult genre/tag marks the title adult from either kind.
   factory DetailMetaContribution.fromDetail(
     MediaDetail detail, {
     required String label,
@@ -189,7 +193,10 @@ class DetailMetaContribution extends Equatable {
       hasCover: detail.cover != null || detail.banner != null,
       isAdult: adultMarked
           ? true
-          : (kind == DetailMetaSourceKind.catalogue ? false : null),
+          : (kind == DetailMetaSourceKind.catalogue &&
+                    detail.adultFlagReported
+                ? false
+                : null),
     );
   }
 
@@ -337,6 +344,14 @@ class DetailMetadataMerge extends Equatable {
   /// Merge [raw] contributions in priority order (first = highest).
   /// Duplicate (kind, sanitized label) contributions keep the first
   /// occurrence only, so a source cannot argue with itself.
+  ///
+  /// Adult evidence is scanned from ALL of [raw] before the cap and
+  /// the dedupe: two extensions whose labels both sanitize to the
+  /// generic `Source`, or an adult marking past the contribution
+  /// cap, must still tighten the classification — dropping the
+  /// contribution that carries the marking must never drop the
+  /// marking itself. Safe evidence, by contrast, only counts from
+  /// contributions the merge actually kept.
   factory DetailMetadataMerge.merge(
     List<DetailMetaContribution> raw, {
     DetailMetaClassification? classificationOverride,
@@ -350,7 +365,10 @@ class DetailMetadataMerge extends Equatable {
     }
 
     final classification =
-        classificationOverride ?? _classify(contributions);
+        classificationOverride ??
+        (_hasAdultEvidence(raw)
+            ? DetailMetaClassification.adult
+            : _classify(contributions));
     final provenance = <DetailMetaField, List<String>>{};
     final chosen = <DetailMetaField, String>{};
     final conflicts = <DetailMetaConflict>[];
@@ -630,6 +648,14 @@ class DetailMetadataMerge extends Equatable {
   ];
 }
 
+/// Whether any contribution in [cs] marks the title adult, by flag
+/// or by adult genre. Read off the raw contributions, before
+/// normalization caps genre lists or sanitizes labels, so evidence
+/// the merge is about to drop still tightens the classification.
+bool _hasAdultEvidence(List<DetailMetaContribution> cs) => cs.any(
+  (c) => c.isAdult == true || c.genres.any(isAdultGenreName),
+);
+
 DetailMetaClassification _classify(List<DetailMetaContribution> cs) {
   var safe = false;
   for (final c in cs) {
@@ -768,8 +794,24 @@ List<String> _union(
   return out;
 }
 
-String _foldKey(String s) =>
-    s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+/// Dedupe/conflict key for a cast or genre name. Latin text folds
+/// the title way (case, spacing and punctuation stripped, fullwidth
+/// Latin folded first). A name with no Latin letters or digits at
+/// all — CJK, Arabic, Cyrillic cast and genres are ordinary Detail
+/// data — would fold to the empty string and every such name would
+/// dedupe against every other, silently dropping all but the
+/// first. Those fall back to the whole normalized string (trimmed,
+/// lowercased, whitespace collapsed), so distinct non-Latin names
+/// stay distinct while exact/case duplicates still dedupe. The
+/// fallback can never collide with a folded Latin key: it contains
+/// no `[a-z0-9]` for the fold to have kept.
+String _foldKey(String s) {
+  final folded = foldFullwidthLatin(
+    s,
+  ).toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  if (folded.isNotEmpty) return folded;
+  return s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+}
 
 bool _sameSet(Set<String> a, Set<String> b) =>
     a.length == b.length && a.containsAll(b);

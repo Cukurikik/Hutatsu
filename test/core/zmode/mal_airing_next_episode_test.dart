@@ -22,6 +22,7 @@ MalCatalogue _mal({
   required String status,
   required int episodes,
   String? startDate,
+  String? nsfw,
 }) {
   final dio = Dio()
     ..httpClientAdapter = _Adapter(
@@ -31,6 +32,7 @@ MalCatalogue _mal({
         'num_episodes': episodes,
         'status': status,
         'start_date': ?startDate,
+        'nsfw': ?nsfw,
       },
     );
   return MalCatalogue(dio);
@@ -83,6 +85,32 @@ void main() {
       startDate: _ago(200),
     ).detail(_show);
     expect(d.nextEpisode, isNull);
+  });
+
+  test('detail adult flag is evidence only when MAL reports nsfw', () async {
+    // No `nsfw` in the payload: unknown, not proven safe.
+    final unreported = await _mal(
+      status: 'finished_airing',
+      episodes: 13,
+    ).detail(_show);
+    expect(unreported.isAdult, isFalse);
+    expect(unreported.adultFlagReported, isFalse);
+
+    final safe = await _mal(
+      status: 'finished_airing',
+      episodes: 13,
+      nsfw: 'white',
+    ).detail(_show);
+    expect(safe.isAdult, isFalse);
+    expect(safe.adultFlagReported, isTrue);
+
+    final adult = await _mal(
+      status: 'finished_airing',
+      episodes: 13,
+      nsfw: 'black',
+    ).detail(_show);
+    expect(adult.isAdult, isTrue);
+    expect(adult.adultFlagReported, isTrue);
   });
 }
 

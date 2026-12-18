@@ -213,4 +213,27 @@ void main() {
     final d = await cat.detail(const ZCanonical(ZKind.anime, EntityId('mal:100')));
     expect(d.banner, 'https://img/banner.jpg');
   });
+
+  test('detail adult flag is evidence only when AniList reports it',
+      () async {
+    const show = ZCanonical(ZKind.anime, EntityId('mal:100'));
+    // No `isAdult` in the payload: unknown, not proven safe.
+    final unreported =
+        await AniListCatalogue((q, v) async => {'Media': _media()})
+            .detail(show);
+    expect(unreported.isAdult, isFalse);
+    expect(unreported.adultFlagReported, isFalse);
+
+    final safe = await AniListCatalogue(
+      (q, v) async => {'Media': {..._media(), 'isAdult': false}},
+    ).detail(show);
+    expect(safe.isAdult, isFalse);
+    expect(safe.adultFlagReported, isTrue);
+
+    final adult = await AniListCatalogue(
+      (q, v) async => {'Media': {..._media(), 'isAdult': true}},
+    ).detail(show);
+    expect(adult.isAdult, isTrue);
+    expect(adult.adultFlagReported, isTrue);
+  });
 }

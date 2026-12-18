@@ -121,6 +121,21 @@ void main() {
     );
   });
 
+  test('detail reports no adult flag: Simkl has none to report', () async {
+    // The merge must read a Simkl detail as unknown, never as
+    // explicit non-adult evidence — `isAdult` is only the default.
+    final cat = SimklCatalogue(
+      Dio()
+        ..httpClientAdapter = _Adapter(
+          location: '//simkl.com/movies/53894/fight-club',
+          record: const {'title': 'Fight Club'},
+        ),
+    );
+    final d = await cat.detail(movie);
+    expect(d.isAdult, isFalse);
+    expect(d.adultFlagReported, isFalse);
+  });
+
   test('resolving twice only asks once', () async {
     final adapter = _Adapter(location: '//simkl.com/movies/53894/fight-club');
     final cat = SimklCatalogue(Dio()..httpClientAdapter = adapter);

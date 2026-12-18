@@ -426,6 +426,174 @@ void main() {
     });
   });
 
+  group('review regressions M1-M3', () {
+    MediaDetail catalogueDetail({
+      bool isAdult = false,
+      bool adultFlagReported = false,
+    }) => MediaDetail(
+      id: const EntityId('tmdb:1'),
+      title: 'Title',
+      url: const WebUrl('zm://movie/tmdb:1'),
+      genres: const ['Drama'],
+      type: ProviderType.movie,
+      sourceId: const SourceId('zm'),
+      isAdult: isAdult,
+      adultFlagReported: adultFlagReported,
+    );
+
+    test('M1: Simkl reports no adult flag, so it proves nothing safe', () {
+      // A Simkl detail: `isAdult` holds the model default because
+      // Simkl has no adult field — that must read as unknown, never
+      // as explicit non-adult evidence unlocking weak sensitive
+      // fields for a restricted viewer.
+      final m = DetailMetadataMerge.merge([
+        DetailMetaContribution.fromDetail(
+          catalogueDetail(),
+          label: 'Simkl',
+          kind: DetailMetaSourceKind.catalogue,
+        ),
+        extension(
+          synopsis: 'Weak synopsis.',
+          cast: ['Ada'],
+          hasCover: true,
+          year: '2024',
+        ),
+      ]);
+      expect(m.contributions.first.isAdult, isNull);
+      expect(m.classification, DetailMetaClassification.unknown);
+      for (final gate in [
+        kidsViewer,
+        const DetailMetaGate(
+          identityLoaded: true,
+          isKids: false,
+          isGuest: true,
+          isIncognito: false,
+          adultToggle18: true,
+        ),
+        const DetailMetaGate(
+          identityLoaded: true,
+          isKids: false,
+          isGuest: false,
+          isIncognito: true,
+          adultToggle18: true,
+        ),
+      ]) {
+        final p = m.project(gate);
+        expect(p.synopsis, isNull);
+        expect(p.cast, isEmpty);
+        expect(p.hasCover, isFalse);
+        expect(p.provenance[DetailMetaField.year], ['Source']);
+        final labels = p.provenance.values.expand((e) => e).join(' ');
+        expect(labels, isNot(contains('HiAnime')));
+      }
+    });
+
+    test('M1: a catalogue that reported non-adult is knownSafe', () {
+      final reported = DetailMetadataMerge.merge([
+        DetailMetaContribution.fromDetail(
+          catalogueDetail(adultFlagReported: true),
+          label: 'AniList',
+          kind: DetailMetaSourceKind.catalogue,
+        ),
+        extension(synopsis: 'Weak synopsis.'),
+      ]);
+      expect(reported.classification, DetailMetaClassification.knownSafe);
+      expect(reported.project(kidsViewer).synopsis, 'Weak synopsis.');
+
+      // The same label with the flag missing from the payload is
+      // unknown again: the label proves nothing, the flag does.
+      final unreported = DetailMetadataMerge.merge([
+        DetailMetaContribution.fromDetail(
+          catalogueDetail(),
+          label: 'AniList',
+          kind: DetailMetaSourceKind.catalogue,
+        ),
+        extension(synopsis: 'Weak synopsis.'),
+      ]);
+      expect(unreported.classification, DetailMetaClassification.unknown);
+      expect(unreported.project(kidsViewer).synopsis, isNull);
+    });
+
+    test('M2: adult evidence dropped by label dedupe still tightens', () {
+      // Both extension labels sanitize to the generic 'Source', so
+      // dedupe keeps only the first — the second one's adult
+      // marking must not be dropped with it.
+      final m = DetailMetadataMerge.merge([
+        catalogue(genres: ['Action']),
+        extension(
+          label: 'https://evil.example/?token=secret123',
+          synopsis: 'Weak synopsis.',
+          cast: ['Ada'],
+          hasCover: true,
+        ),
+        extension(label: 'passw0rd-leak', isAdult: true),
+      ]);
+      expect(m.contributions.length, 2);
+      expect(m.classification, DetailMetaClassification.adult);
+      final p = m.project(kidsViewer);
+      expect(p.synopsis, isNull);
+      expect(p.cast, isEmpty);
+      expect(p.hasCover, isFalse);
+    });
+
+    test('M2: adult evidence past the contribution cap still tightens', () {
+      final m = DetailMetadataMerge.merge([
+        catalogue(genres: ['Action']),
+        for (var i = 0; i < 7; i++)
+          extension(label: 'Src$i', synopsis: 'Weak synopsis $i.'),
+        // Position 9: past maxContributions, dropped from the merge
+        // itself, but its adult marking still counts. The genre
+        // spelling at position 10 counts too.
+        extension(label: 'Late', isAdult: true),
+        extension(label: 'Later', genres: ['Hentai']),
+      ]);
+      expect(
+        m.contributions.length,
+        DetailMetadataMerge.maxContributions,
+      );
+      expect(m.classification, DetailMetaClassification.adult);
+      expect(m.project(kidsViewer).synopsis, isNull);
+    });
+
+    test('M3: non-Latin cast and genres survive dedupe intact', () {
+      final m = DetailMetadataMerge.merge([
+        catalogue(
+          cast: ['田中健', '佐藤花', '鈴木一郎'],
+          genres: ['アクション', 'ドラマ'],
+        ),
+        extension(cast: ['田中健', '高橋凛'], genres: ['アクション']),
+      ]);
+      // Three distinct Japanese names, none folded away; the exact
+      // duplicate from the extension still dedupes.
+      expect(m.cast, ['田中健', '佐藤花', '鈴木一郎', '高橋凛']);
+      expect(m.genres, ['アクション', 'ドラマ']);
+      // Cast overlaps on 田中健, so no cast conflict; the genre
+      // sets genuinely differ, so that conflict is recorded.
+      expect(
+        m.conflicts.map((c) => c.field),
+        isNot(contains(DetailMetaField.cast)),
+      );
+
+      // Case duplicates in a cased non-Latin script dedupe too.
+      final cyrillic = DetailMetadataMerge.merge([
+        catalogue(cast: ['Анна', 'анна', 'Борис']),
+      ]);
+      expect(cyrillic.cast, ['Анна', 'Борис']);
+    });
+
+    test('M3: non-Latin cast/genre disagreements are conflicts', () {
+      final m = DetailMetadataMerge.merge([
+        catalogue(cast: ['田中健'], genres: ['アクション']),
+        extension(cast: ['佐藤花'], genres: ['ドラマ']),
+      ]);
+      expect(m.cast, ['田中健', '佐藤花']);
+      expect(m.genres, ['アクション', 'ドラマ']);
+      final fields = m.conflicts.map((c) => c.field).toSet();
+      expect(fields, contains(DetailMetaField.cast));
+      expect(fields, contains(DetailMetaField.genres));
+    });
+  });
+
   group('provenance widget + gated synopsis', () {
     MediaItem item({bool isAdult = false}) => MediaItem(
       id: const EntityId('1'),

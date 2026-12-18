@@ -373,6 +373,8 @@ class MalCatalogue implements AnimeCatalogue {
       ],
       // 'white' is the safe bucket; 'gray' and 'black' are not.
       isAdult: (map['nsfw'] as String?) != null && map['nsfw'] != 'white',
+      // A payload without `nsfw` reported nothing: unknown, not safe.
+      adultFlagReported: map['nsfw'] is String,
     );
   }
 
