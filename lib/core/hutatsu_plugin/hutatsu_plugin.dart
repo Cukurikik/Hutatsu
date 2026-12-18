@@ -60,6 +60,7 @@ library;
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
 export 'runtime_quota/hutatsu_plugin_runtime_quota.dart';
+export 'executor_host/hutatsu_plugin_executor_host.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
