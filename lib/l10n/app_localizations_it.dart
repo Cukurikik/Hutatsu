@@ -7787,4 +7787,26 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get remoteConfigStatusUnsupported =>
       'Non disponibile su questo dispositivo';
+
+  @override
+  String get crashReportsTitle => 'Rapporti di arresto anomalo';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Se Hutatsu si arresta o incontra un errore grave, viene inviato un rapporto a Google Firebase Crashlytics con errore, stack trace, versione dell\'app, modello del dispositivo e sistema operativo e contesto statico come nome della schermata attuale e modalità contenuto. Titoli, ricerche, URL e ID account o profilo non vengono inviati. La segnalazione avviene solo per un profilo adulto connesso con incognito disattivato; ospite, Bambini e incognito non segnalano mai. Disattiva per fermare i rapporti su questo dispositivo ed eliminare quelli non inviati; quelli già inviati non possono essere ritirati. Per riattivare serve un profilo adulto connesso. Questo interruttore controlla solo i rapporti di arresto anomalo.';
+
+  @override
+  String get crashReportsStatusActive => 'Attivo — segnala per questo profilo';
+
+  @override
+  String get crashReportsStatusClosed =>
+      'Disattivato ora — nulla viene segnalato';
+
+  @override
+  String get crashReportsStatusFailed =>
+      'Avvio non riuscito — nulla viene segnalato';
+
+  @override
+  String get crashReportsStatusUnsupported =>
+      'Non disponibile su questo dispositivo';
 }

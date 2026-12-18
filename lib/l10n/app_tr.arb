@@ -3456,5 +3456,11 @@
 	"remoteConfigStatusClosed": "Şu an kapalı — yerel varsayılanlar kullanılıyor",
 	"remoteConfigStatusFetching": "Güncellemeler denetleniyor…",
 	"remoteConfigStatusFailed": "İndirilemedi — yerel varsayılanlar kullanılıyor",
-	"remoteConfigStatusUnsupported": "Bu cihazda kullanılamıyor"
+	"remoteConfigStatusUnsupported": "Bu cihazda kullanılamıyor",
+	"crashReportsTitle": "Kilitlenme raporları",
+	"crashReportsDisclosure": "Hutatsu kilitlenirse veya ciddi bir hatayla karşılaşırsa hata, yığın izi, uygulama sürümü, cihaz modeli ve işletim sistemi ile geçerli ekran adı ve içerik modu gibi statik bağlam Google Firebase Crashlytics'e gönderilir. Başlıklar, aramalar, URL'ler ve hesap veya profil kimlikleri gönderilmez. Raporlama yalnızca gizli mod kapalıyken oturum açmış yetişkin profili için olur; misafir, Çocuklar ve gizli mod asla raporlamaz. Bu cihazda kilitlenme raporlarını durdurmak ve gönderilmemiş raporları silmek için bunu kapatın; gönderilmiş raporlar geri alınamaz. Yeniden açmak oturum açmış yetişkin profili gerektirir. Bu anahtar yalnızca kilitlenme raporlarını denetler.",
+	"crashReportsStatusActive": "Etkin — bu profil için raporluyor",
+	"crashReportsStatusClosed": "Şu anda kapalı — hiçbir şey raporlanmıyor",
+	"crashReportsStatusFailed": "Başlatılamadı — hiçbir şey raporlanmıyor",
+	"crashReportsStatusUnsupported": "Bu cihazda kullanılamıyor"
 }

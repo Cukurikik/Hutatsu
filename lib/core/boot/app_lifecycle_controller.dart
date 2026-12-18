@@ -9,6 +9,7 @@ import 'package:hutatsu/core/download/chapter_downloader.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/remote_config/remote_config_service.dart';
+import 'package:hutatsu/core/logging/crash_reports.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/network/network_status.dart';
 import 'package:hutatsu/core/theme/theme_controller.dart';
@@ -42,6 +43,11 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
     final discord = sl.isRegistered<DiscordRpc>() ? sl<DiscordRpc>() : null;
     if (state == AppLifecycleState.resumed) {
       discord?.onForeground();
+      // Crashlytics (F1): resume re-evaluates the whole privacy
+      // gate immediately, not after the settle delay.
+      if (sl.isRegistered<CrashlyticsService>()) {
+        unawaited(sl<CrashlyticsService>().resume());
+      }
       // A blink of no network makes the startup session check fail, which
       // raises the "Reconnect to sync" banner — and nothing re-tested it,
       // because restore() only runs at launch. No-op unless that banner is up.
@@ -94,12 +100,23 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
       // The wallpaper may have changed while we were away. No-op unless
       // Material You is on, and only rebuilds if the colours actually moved.
       ThemeController.refresh();
-    } else if (state == AppLifecycleState.paused) {
-      // Opening the in-app player (native surface / immersive) fires paused
-      // even though the user is still watching. Do not drop Rich Presence.
-      discord?.onPaused();
-    } else if (state == AppLifecycleState.detached) {
-      discord?.onDetached();
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      // Crashlytics (F1): suspend closes collection so the SDK's
+      // persisted enabled flag cannot collect under whoever
+      // launches next (Kids/guest after a force-stop). Unsent
+      // reports are kept for a gate-open resume.
+      if (sl.isRegistered<CrashlyticsService>()) {
+        unawaited(sl<CrashlyticsService>().suspend());
+      }
+      if (state == AppLifecycleState.paused) {
+        // Opening the in-app player (native surface / immersive) fires paused
+        // even though the user is still watching. Do not drop Rich Presence.
+        discord?.onPaused();
+      } else if (state == AppLifecycleState.detached) {
+        discord?.onDetached();
+      }
     }
   }
 

@@ -7527,6 +7527,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remoteConfigStatusUnsupported => '此设备上不可用';
+
+  @override
+  String get crashReportsTitle => '崩溃报告';
+
+  @override
+  String get crashReportsDisclosure =>
+      '如果 Hutatsu 崩溃或出现严重错误，报告将发送到 Google Firebase Crashlytics，包含错误、堆栈跟踪、应用版本、设备型号和操作系统，以及当前屏幕名称和内容模式等静态上下文。标题、搜索、URL 以及账户或资料 ID 不会发送。仅当已登录的成人资料且无痕模式关闭时才会报告；访客、儿童和无痕模式从不报告。关闭此项可停止此设备上的崩溃报告并删除未发送的报告；已发送的报告无法撤回。重新开启需要已登录的成人资料。此开关仅控制崩溃报告。';
+
+  @override
+  String get crashReportsStatusActive => '已启用 — 正在为此资料报告';
+
+  @override
+  String get crashReportsStatusClosed => '当前关闭 — 不报告任何内容';
+
+  @override
+  String get crashReportsStatusFailed => '无法启动 — 不报告任何内容';
+
+  @override
+  String get crashReportsStatusUnsupported => '此设备上不可用';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13749,4 +13768,23 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get remoteConfigStatusUnsupported => '此裝置上不可用';
+
+  @override
+  String get crashReportsTitle => '當機報告';
+
+  @override
+  String get crashReportsDisclosure =>
+      '如果 Hutatsu 當機或出現嚴重錯誤，報告將傳送到 Google Firebase Crashlytics，包含錯誤、堆疊追蹤、應用程式版本、裝置型號和作業系統，以及目前畫面名稱和內容模式等靜態內容。標題、搜尋、URL 以及帳戶或個人檔案 ID 不會傳送。僅當已登入的成人個人檔案且無痕模式關閉時才會報告；訪客、兒童和無痕模式從不報告。關閉此項可停止此裝置上的當機報告並刪除未傳送的報告；已傳送的報告無法撤回。重新開啟需要已登入的成人個人檔案。此開關僅控制當機報告。';
+
+  @override
+  String get crashReportsStatusActive => '已啟用 — 正在為此個人檔案報告';
+
+  @override
+  String get crashReportsStatusClosed => '目前關閉 — 不報告任何內容';
+
+  @override
+  String get crashReportsStatusFailed => '無法啟動 — 不報告任何內容';
+
+  @override
+  String get crashReportsStatusUnsupported => '此裝置上不可用';
 }

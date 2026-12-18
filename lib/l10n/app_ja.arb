@@ -3305,5 +3305,11 @@
 	"remoteConfigStatusClosed": "現在オフ — ローカル既定値を使用中",
 	"remoteConfigStatusFetching": "更新を確認中…",
 	"remoteConfigStatusFailed": "ダウンロードできません — ローカル既定値を使用中",
-	"remoteConfigStatusUnsupported": "このデバイスでは利用できません"
+	"remoteConfigStatusUnsupported": "このデバイスでは利用できません",
+	"crashReportsTitle": "クラッシュレポート",
+	"crashReportsDisclosure": "Hutatsu がクラッシュしたり重大なエラーが発生したりすると、エラー、スタックトレース、アプリのバージョン、端末モデルと OS、現在の画面名やコンテンツモードなどの静的な情報が Google Firebase Crashlytics に送信されます。タイトル、検索、URL、アカウントやプロフィールの ID は送信されません。送信は、シークレットモードがオフでサインイン中の大人プロフィールでのみ行われます。ゲスト、キッズ、シークレットモードでは送信されません。これをオフにすると、この端末でのクラッシュレポートが停止し、未送信のレポートが削除されます。送信済みのレポートは取り消せません。再度オンにするにはサインイン中の大人プロフィールが必要です。このスイッチはクラッシュレポートのみを制御します。",
+	"crashReportsStatusActive": "有効 — このプロフィールで送信中",
+	"crashReportsStatusClosed": "現在オフ — 何も送信されません",
+	"crashReportsStatusFailed": "開始できません — 何も送信されません",
+	"crashReportsStatusUnsupported": "このデバイスでは利用できません"
 }

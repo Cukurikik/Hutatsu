@@ -51,6 +51,7 @@ import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
 import '../remote_config/remote_config_service.dart';
+import '../logging/crash_reports.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../widget/continue_widget_service.dart';
@@ -772,6 +773,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // service below can sync, or a first sync could fetch for a
   // device that opted out.
   await RemoteConfigOptOut.init();
+  // Crashlytics device-wide opt-out likewise, before its gate
+  // service below can sync.
+  await CrashlyticsOptOut.init();
   await PinnedSources.init(); // favourite sources pinned atop the source picker
   await SearchSourcePrefs.init();
   sl.registerSingleton<SearchSourcePrefs>(SearchSourcePrefs());
@@ -2197,6 +2201,43 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   remoteConfigFirebaseReady.addListener(syncRemoteConfig);
   sl<AuthCubit>().stream.listen((_) => syncRemoteConfig());
   syncRemoteConfig();
+
+  // Firebase Crashlytics (F1): crash reporting behind the same
+  // fail-closed gate as Analytics (F2) / Remote Config (F3) —
+  // loaded identity, signed in and healthy, non-Kids, incognito
+  // off, no device-wide opt-out, non-debug. Native collection
+  // defaults off; the service enables it only gate-open, and a
+  // definitively closed state disables + deletes unsent reports.
+  CrashlyticsGate crashlyticsGate() => CrashlyticsGate(
+    supported: crashlyticsPlatformSupported,
+    firebaseReady: crashlyticsFirebaseReady.value,
+    identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    signedInHealthy:
+        sl<AuthCubit>().state.isLoggedIn &&
+        !sl<AuthCubit>().state.needsReconnect,
+    isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+    optedOut: CrashlyticsOptOut.optedOut,
+    debugBuild: kDebugMode,
+  );
+  final crashlyticsService = CrashlyticsService(gate: crashlyticsGate);
+  sl.registerSingleton<CrashlyticsService>(crashlyticsService);
+  CrashReports.attach(crashlyticsService);
+  void syncCrashlytics() => unawaited(crashlyticsService.sync());
+  // Every gate input re-evaluates it. A profile/account context
+  // change additionally closes + deletes the previous context's
+  // unsent reports before re-evaluating.
+  sl<ViewerProfileStore>().contextRevision.addListener(
+    () => unawaited(crashlyticsService.identityContextChanged()),
+  );
+  sl<ViewerProfileStore>().identityRevision.addListener(syncCrashlytics);
+  sl<ViewerProfileStore>().active.addListener(syncCrashlytics);
+  IncognitoMode.notifier.addListener(syncCrashlytics);
+  CrashlyticsOptOut.notifier.addListener(syncCrashlytics);
+  crashlyticsFirebaseReady.addListener(syncCrashlytics);
+  sl<AuthCubit>().stream.listen((_) => syncCrashlytics());
+  syncCrashlytics();
+
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     // Profile switch / logout / account transition: clear the
     // previous identity's index first, then rebuild under the new.

@@ -7807,4 +7807,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get remoteConfigStatusUnsupported => 'غير متاح على هذا الجهاز';
+
+  @override
+  String get crashReportsTitle => 'تقارير الأعطال';
+
+  @override
+  String get crashReportsDisclosure =>
+      'إذا تعطّل Hutatsu أو واجه خطأً خطيرًا، يُرسل تقرير إلى Google Firebase Crashlytics يتضمن الخطأ وتتبّع المكدس وإصدار التطبيق وطراز الجهاز ونظام التشغيل وسياقًا ثابتًا مثل اسم الشاشة الحالية ووضع المحتوى. لا تُرسل العناوين أو عمليات البحث أو عناوين URL أو معرّفات الحساب أو الملف الشخصي. يحدث الإبلاغ فقط لملف شخصي بالغ مسجّل الدخول مع إيقاف وضع التخفي؛ الضيف والأطفال والتخفي لا يبلّغون أبدًا. أوقف هذا لإيقاف تقارير الأعطال على هذا الجهاز وحذف التقارير غير المرسلة؛ لا يمكن استرجاع التقارير المرسلة. إعادة التشغيل تحتاج ملفًا شخصيًا بالغًا مسجّل الدخول. هذا المفتاح يتحكم في تقارير الأعطال فقط.';
+
+  @override
+  String get crashReportsStatusActive => 'نشط — يبلّغ لهذا الملف الشخصي';
+
+  @override
+  String get crashReportsStatusClosed => 'متوقف الآن — لا يُبلَّغ عن شيء';
+
+  @override
+  String get crashReportsStatusFailed => 'تعذّر البدء — لا يُبلَّغ عن شيء';
+
+  @override
+  String get crashReportsStatusUnsupported => 'غير متاح على هذا الجهاز';
 }

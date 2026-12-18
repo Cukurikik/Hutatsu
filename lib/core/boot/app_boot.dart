@@ -59,12 +59,15 @@ Future<bool> _initFirebase() async {
     // Remote Config may only fetch once Firebase is really up;
     // until this flips its gate stays closed on local defaults.
     remoteConfigFirebaseReady.value = true;
-    // After initializeApp, and only if it worked — a build with no
-    // google-services.json has no Firebase to report to.
-    await CrashReports.enable();
+    // Crashlytics (F1) is NOT enabled here: native collection
+    // defaults off and the gate service enables it only for a
+    // loaded, signed-in, non-Kids, non-incognito, non-opted-out
+    // profile. This flag only says the SDK may be touched.
+    crashlyticsFirebaseReady.value = true;
     return true;
   } catch (e, st) {
     remoteConfigFirebaseReady.value = false;
+    crashlyticsFirebaseReady.value = false;
     ErrorReporting.logError(e, st);
     return false;
   }

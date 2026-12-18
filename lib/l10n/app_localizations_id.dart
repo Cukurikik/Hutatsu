@@ -7767,4 +7767,25 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get remoteConfigStatusUnsupported => 'Tidak tersedia di perangkat ini';
+
+  @override
+  String get crashReportsTitle => 'Laporan crash';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Jika Hutatsu crash atau mengalami error serius, laporan dikirim ke Google Firebase Crashlytics berisi error, stack trace, versi aplikasi, model perangkat dan OS, serta konteks statis seperti nama layar saat ini dan mode konten. Judul, pencarian, URL, dan ID akun atau profil tidak dikirim. Pelaporan hanya terjadi untuk profil dewasa yang masuk dengan mode penyamaran mati; tamu, Anak, dan penyamaran tidak pernah melapor. Matikan untuk menghentikan laporan crash di perangkat ini dan menghapus laporan yang belum terkirim; laporan yang sudah terkirim tidak bisa ditarik. Menyalakannya kembali butuh profil dewasa yang masuk. Sakelar ini hanya mengontrol laporan crash.';
+
+  @override
+  String get crashReportsStatusActive => 'Aktif — melapor untuk profil ini';
+
+  @override
+  String get crashReportsStatusClosed =>
+      'Mati saat ini — tidak ada yang dilaporkan';
+
+  @override
+  String get crashReportsStatusFailed =>
+      'Gagal mulai — tidak ada yang dilaporkan';
+
+  @override
+  String get crashReportsStatusUnsupported => 'Tidak tersedia di perangkat ini';
 }

@@ -2,6 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Firebase Crashlytics (F1): collection defaults OFF. Dart
+	     enables it only for a loaded, signed-in, non-Kids,
+	     non-incognito, non-opted-out profile. -->
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock a locked profile with Face ID or fingerprint.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

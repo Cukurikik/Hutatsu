@@ -13353,6 +13353,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not available on this device'**
   String get remoteConfigStatusUnsupported;
+
+  /// No description provided for @crashReportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports'**
+  String get crashReportsTitle;
+
+  /// No description provided for @crashReportsDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'If Hutatsu crashes or hits a serious error, a report is sent to Google Firebase Crashlytics with the error, stack trace, app version, device model and OS, and static context such as the current screen name and content mode. Titles, searches, URLs, and account or profile IDs are not sent. Reporting only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never report. Turn this off to stop crash reporting on this device and delete unsent reports; reports already sent cannot be taken back. Turning it back on needs a signed-in adult profile. This switch controls only crash reports.'**
+  String get crashReportsDisclosure;
+
+  /// No description provided for @crashReportsStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active — reporting for this profile'**
+  String get crashReportsStatusActive;
+
+  /// No description provided for @crashReportsStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Off right now — nothing is reported'**
+  String get crashReportsStatusClosed;
+
+  /// No description provided for @crashReportsStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start — nothing is reported'**
+  String get crashReportsStatusFailed;
+
+  /// No description provided for @crashReportsStatusUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get crashReportsStatusUnsupported;
 }
 
 class _AppLocalizationsDelegate

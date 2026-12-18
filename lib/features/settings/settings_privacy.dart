@@ -51,6 +51,40 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     if (mounted) setState(() {});
   }
 
+  bool get _crashReportsOn => !CrashlyticsOptOut.optedOut;
+
+  /// Turning crash reports back on undoes a device-wide opt-out,
+  /// so it needs a loaded, signed-in, non-Kids profile (the F2
+  /// rule): a Kids or guest session must not re-enable reporting
+  /// an adult turned off. Turning it off is always allowed.
+  bool get _canUndoCrashReportsOptOut =>
+      sl.isRegistered<ViewerProfileStore>() &&
+      sl.isRegistered<AuthCubit>() &&
+      sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+      sl<AuthCubit>().state.isLoggedIn &&
+      !sl<AuthCubit>().state.needsReconnect &&
+      !sl<ViewerProfileStore>().activeProfile.isKids;
+
+  Future<void> _onCrashReportsChanged(bool value) async {
+    if (value && !_canUndoCrashReportsOptOut) {
+      if (mounted) setState(() {});
+      return;
+    }
+    await CrashlyticsOptOut.set(!value);
+    if (sl.isRegistered<CrashlyticsService>()) {
+      unawaited(sl<CrashlyticsService>().sync());
+    }
+    if (mounted) setState(() {});
+  }
+
+  String _crashReportsStatusText(CrashlyticsStatus status) => switch (status) {
+    CrashlyticsStatus.active => context.l10n.crashReportsStatusActive,
+    CrashlyticsStatus.closed => context.l10n.crashReportsStatusClosed,
+    CrashlyticsStatus.failed => context.l10n.crashReportsStatusFailed,
+    CrashlyticsStatus.unsupported =>
+      context.l10n.crashReportsStatusUnsupported,
+  };
+
   String _remoteConfigStatusText(RemoteConfigStatus status) =>
       switch (status) {
         RemoteConfigStatus.active => context.l10n.remoteConfigStatusActive,
@@ -315,6 +349,51 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Text(
               context.l10n.remoteConfigDisclosure,
+              style: AppText.caption,
+            ),
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.bug_report_outlined,
+                title: context.l10n.crashReportsTitle,
+                subtitle: sl.isRegistered<CrashlyticsService>()
+                    ? null
+                    : context.l10n.crashReportsStatusUnsupported,
+                onTap: crashlyticsPlatformSupported
+                    ? () => _onCrashReportsChanged(!_crashReportsOn)
+                    : null,
+                trailing: ValueListenableBuilder<bool>(
+                  valueListenable: CrashlyticsOptOut.notifier,
+                  builder: (_, optedOut, _) => Switch.adaptive(
+                    value: !optedOut,
+                    activeTrackColor: AppColors.accent,
+                    activeThumbColor: AppColors.textPrimary,
+                    inactiveTrackColor: AppColors.surface2,
+                    inactiveThumbColor: AppColors.textSecondary,
+                    onChanged: crashlyticsPlatformSupported
+                        ? _onCrashReportsChanged
+                        : null,
+                  ),
+                ),
+              ),
+              if (sl.isRegistered<CrashlyticsService>())
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: ValueListenableBuilder<CrashlyticsStatus>(
+                    valueListenable: sl<CrashlyticsService>().status,
+                    builder: (_, status, _) => Text(
+                      _crashReportsStatusText(status),
+                      style: AppText.caption,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.crashReportsDisclosure,
               style: AppText.caption,
             ),
           ),

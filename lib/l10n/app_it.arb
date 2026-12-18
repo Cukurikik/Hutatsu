@@ -3305,5 +3305,11 @@
 	"remoteConfigStatusClosed": "Disattivato ora — valori locali in uso",
 	"remoteConfigStatusFetching": "Controllo aggiornamenti…",
 	"remoteConfigStatusFailed": "Download non riuscito — valori locali in uso",
-	"remoteConfigStatusUnsupported": "Non disponibile su questo dispositivo"
+	"remoteConfigStatusUnsupported": "Non disponibile su questo dispositivo",
+	"crashReportsTitle": "Rapporti di arresto anomalo",
+	"crashReportsDisclosure": "Se Hutatsu si arresta o incontra un errore grave, viene inviato un rapporto a Google Firebase Crashlytics con errore, stack trace, versione dell'app, modello del dispositivo e sistema operativo e contesto statico come nome della schermata attuale e modalità contenuto. Titoli, ricerche, URL e ID account o profilo non vengono inviati. La segnalazione avviene solo per un profilo adulto connesso con incognito disattivato; ospite, Bambini e incognito non segnalano mai. Disattiva per fermare i rapporti su questo dispositivo ed eliminare quelli non inviati; quelli già inviati non possono essere ritirati. Per riattivare serve un profilo adulto connesso. Questo interruttore controlla solo i rapporti di arresto anomalo.",
+	"crashReportsStatusActive": "Attivo — segnala per questo profilo",
+	"crashReportsStatusClosed": "Disattivato ora — nulla viene segnalato",
+	"crashReportsStatusFailed": "Avvio non riuscito — nulla viene segnalato",
+	"crashReportsStatusUnsupported": "Non disponibile su questo dispositivo"
 }

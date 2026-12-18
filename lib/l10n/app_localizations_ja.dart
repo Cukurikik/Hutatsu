@@ -7600,4 +7600,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get remoteConfigStatusUnsupported => 'このデバイスでは利用できません';
+
+  @override
+  String get crashReportsTitle => 'クラッシュレポート';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Hutatsu がクラッシュしたり重大なエラーが発生したりすると、エラー、スタックトレース、アプリのバージョン、端末モデルと OS、現在の画面名やコンテンツモードなどの静的な情報が Google Firebase Crashlytics に送信されます。タイトル、検索、URL、アカウントやプロフィールの ID は送信されません。送信は、シークレットモードがオフでサインイン中の大人プロフィールでのみ行われます。ゲスト、キッズ、シークレットモードでは送信されません。これをオフにすると、この端末でのクラッシュレポートが停止し、未送信のレポートが削除されます。送信済みのレポートは取り消せません。再度オンにするにはサインイン中の大人プロフィールが必要です。このスイッチはクラッシュレポートのみを制御します。';
+
+  @override
+  String get crashReportsStatusActive => '有効 — このプロフィールで送信中';
+
+  @override
+  String get crashReportsStatusClosed => '現在オフ — 何も送信されません';
+
+  @override
+  String get crashReportsStatusFailed => '開始できません — 何も送信されません';
+
+  @override
+  String get crashReportsStatusUnsupported => 'このデバイスでは利用できません';
 }
