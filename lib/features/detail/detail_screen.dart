@@ -6,10 +6,9 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cue/cue.dart';
 import 'package:flutter/foundation.dart'
-    show ValueListenable, defaultTargetPlatform, TargetPlatform, listEquals;
+    show ValueListenable, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:video_player/video_player.dart' as preview;
 import 'package:media_kit/media_kit.dart';
@@ -33,17 +32,11 @@ import '../../core/zmode/metadata_filters.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/app_toast.dart';
-import 'open_related.dart';
-import '../../core/ui/episode_unavailable_dialog.dart';
-import '../downloads/downloads_screen.dart';
-import '../downloads/episode_download_source_sheet.dart';
 import 'epub_export_sheet.dart';
 import 'chapter_download_range_sheet.dart';
-import 'stremio_episode_links_sheet.dart';
 import 'chapter_download_selection.dart';
 import '../../core/analytics/detail_funnel.dart';
 import '../../core/app_mode.dart';
-import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
 import '../../core/discord/discord_rpc.dart';
 import '../../core/metadata/title_logo_service.dart';
@@ -51,11 +44,10 @@ import '../../core/notify/subscription_store.dart';
 import '../../core/download/chapter_download.dart';
 import '../../core/download/chapter_download_store.dart';
 import '../../core/download/chapter_downloader.dart';
-import '../../core/download/download_manager.dart';
 import '../../core/models/episode.dart';
-import '../../core/models/episode_title.dart';
 import '../../core/models/media_detail.dart';
 import 'episode_filter.dart';
+import 'detail_bulk_mark.dart';
 import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';
 import 'detail_a11y.dart';
@@ -64,7 +56,6 @@ import 'detail_media_gallery.dart';
 import 'detail_personal_section.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/media_extras.dart';
-import '../../core/models/person.dart';
 import 'title_search_popup.dart';
 import '../../core/models/video_source.dart';
 import '../../core/models/provider_info.dart';
@@ -73,18 +64,15 @@ import '../../core/playback/filler_service.dart';
 import '../../core/playback/list_status_store.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/ui/episode_player_sheet.dart';
-import '../../core/ui/list_status_sheet.dart';
-import '../../core/ui/tracker_sync_sheet.dart';
 import '../../core/tracker/airing_countdown.dart';
-import '../../core/tracker/tracker_binding_store.dart';
-import '../../core/tracker/tracker_hub.dart';
-import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/playback/source_health_store.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/provider/js_call_scheduler.dart' show inProviderCaller;
 import '../player/mpv_player_pool.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/playback/title_prefs.dart';
-import '../../core/playback/watch_history.dart';
 import '../../core/provider/provider_manager.dart';
 import '../../core/reading/chapter_nav.dart';
 import '../../core/reading/read_history.dart';
@@ -94,11 +82,9 @@ import '../../core/repository/source_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/trailer/trailer_service.dart';
-import '../../core/tv/tv_art.dart';
-import '../../core/tv/tv_focusable.dart';
-import '../../core/tv/tv_keys.dart';
-import '../../core/tv/tv_smooth_scroll.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/zmode/match_store.dart';
+import '../../core/zmode/playback_resolver.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/aniyomi/aniyomi_image_provider.dart';
 import '../../core/kotatsu/kotatsu_image_provider.dart';
@@ -106,8 +92,6 @@ import '../../core/mihon/mihon_image_provider.dart';
 import '../../core/ui/route_observer.dart';
 import '../../core/ui/states.dart';
 import '../companion/remote_session.dart';
-import '../player/tv_playback_launch.dart';
-import '../../core/playback/playback_launch_outcome.dart';
 import 'cubit/detail_cubit.dart';
 import 'detail_handoff_wiring.dart';
 import 'wrong_title_sheet.dart';
@@ -118,21 +102,22 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'detail_episode_rows.dart';
+import 'detail_hero_meta.dart';
 import 'detail_episodes_header.dart';
 import 'detail_source_label.dart';
 import 'detail_status_views.dart';
-import 'detail_thumbnail_progress.dart';
 
-import 'detail_sheets.dart';
 import 'detail_download_actions.dart';
+import 'detail_prefetch.dart';
 import 'detail_playback_actions.dart';
 import 'detail_player_picker.dart';
 import 'detail_title_actions.dart';
 import 'detail_details_tab.dart';
 import 'detail_source_transparency.dart';
 import 'detail_overview_tab.dart';
-import 'detail_relations_tab.dart';
 import 'detail_tab_widgets.dart';
+import 'detail_screen_tv.dart';
+export 'detail_screen_tv.dart' show DetailScreenTv;
 export 'detail_status_views.dart' show detailTitleSearchScreen;
 part 'detail_hero.dart';
 part 'detail_native_trailer.dart';
@@ -140,8 +125,6 @@ part 'detail_info.dart';
 part 'detail_episodes.dart';
 part 'detail_skeleton.dart';
 
-part 'detail_screen_tv.dart';
-part 'detail_screen_tv_layout.dart';
 
 class DetailScreen extends StatelessWidget {
   const DetailScreen({
@@ -295,7 +278,12 @@ class _DetailViewState extends State<_DetailView>
   static double _heroFor(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final h = (size.width * 1.25).clamp(380.0, 560.0);
-    if (!isTabletLayout(context)) return h;
+    if (!isTabletLayout(context)) {
+      // Detail v2: cap the phone hero at half the screen height so the
+      // title facts, Play/Download and the favourite action row all sit
+      // on the first screen without scrolling, even on a short phone.
+      return math.min(h, math.max(300.0, size.height * 0.5));
+    }
     // Tablet: the same banner, but never taller than ~60% of the screen so
     // Play and the source row are still on screen without scrolling.
     if (isWideTabletLayout(context)) {
@@ -366,9 +354,11 @@ class _DetailViewState extends State<_DetailView>
   bool _hasEntered = false;
   Animation<double>? _routeAnimation;
 
-  // The episode url we've already kicked a background source-prefetch for, so we
-  // don't re-fire it on every rebuild (see _maybePrefetch).
-  WebUrl? _prefetchedEpUrl;
+  // Predictive prefetch for this visit: resume episode + the one after it
+  // (video) or the next chapter (manga), behind the Kids/incognito/NSFW
+  // gate, cancelled cleanly on close or gate close. See detail_prefetch.
+  final DetailPrefetchCoordinator _prefetchCoordinator =
+      DetailPrefetchCoordinator();
   bool _stremioSheetOpen = false;
   final Map<(String, String), Future<ReadEntry?>> _cloudReadHistoryLookups = {};
   final Set<(String, String)> _cloudReadHistoryChecked = {};
@@ -396,8 +386,6 @@ class _DetailViewState extends State<_DetailView>
     if (status != AnimationStatus.completed || _hasEntered || !mounted) return;
     setState(() => _hasEntered = true);
   }
-
-  Timer? _prefetchTimer;
 
   /// Last cubit state seen in build, for the handoff publish on
   /// tab change / episode open / dispose (dispose cannot read
@@ -580,7 +568,20 @@ class _DetailViewState extends State<_DetailView>
     });
     // Leaving before the stay-delay elapsed: no viewer is here to warm a menu
     // for, so the pending resolve never starts.
-    _scope.addDisposable(() => _prefetchTimer?.cancel());
+    _scope.addDisposable(_prefetchCoordinator.cancel);
+    // A gate flip AFTER the stay-delay fired (incognito on, profile
+    // switch into Kids, an NSFW switch off) must cancel the plan and
+    // drop its cache at once — not merely stop the next target while
+    // the already-warmed entries stay consumable.
+    void recheckPrefetchGate() => _prefetchCoordinator.recheckGate();
+    _scope.addListener(IncognitoMode.notifier, recheckPrefetchGate);
+    _scope.addListener(PlaybackPrefs.nsfwSwitchChanges, recheckPrefetchGate);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final profiles = sl<ViewerProfileStore>();
+      _scope.addListener(profiles.active, recheckPrefetchGate);
+      _scope.addListener(profiles.identityRevision, recheckPrefetchGate);
+      _scope.addListener(profiles.contextRevision, recheckPrefetchGate);
+    }
     // Back to generic "Browsing" when leaving the detail.
     _scope.addDisposable(() {
       if (sl.isRegistered<DiscordRpc>()) sl<DiscordRpc>().setBrowsing();
@@ -760,36 +761,186 @@ class _DetailViewState extends State<_DetailView>
     super.dispose();
   }
 
-  /// Background-resolve [epUrl]'s sources once for this title, so the next Play
-  /// reuses the work.
+  /// Predictive warm for this title: the resume episode plus the ONE
+  /// episode after it (video), or the ONE chapter after the reading
+  /// resume point (manga). Bounded, background-lane, and gated
+  /// fail-closed — Kids needs proven-safe, incognito warms nothing, an
+  /// adult title needs its own ecosystem's NSFW switch, and a source
+  /// in its fresh search-dead window is never probed on a guess (that
+  /// window proves a hard search error only; a 429/blocked source
+  /// reads as alive in the health store and is not skipped by it).
   ///
-  /// Only start after the viewer has demonstrably stayed on the page. The
-  /// prefetch is scoped to the selected source; Z Mode only prefetches when a
-  /// source is already matched, so opening a detail page never starts an
-  /// Auto Resolve sweep across every installed provider.
-  void _maybePrefetch(EpisodeUrl epUrl, SourceId sourceId) {
-    if (sourceId == stremioSourceId) return;
-    if (_prefetchedEpUrl == WebUrl(epUrl)) return;
-    final zMode = sourceId == ZmodeIds.sourceId;
-    if (zMode && _zModeMatchedSource() == null) return;
-    _prefetchedEpUrl = WebUrl(epUrl);
-    _prefetchTimer?.cancel();
-    _prefetchTimer = Timer(_prefetchStayDelay, () {
-      if (!mounted) return;
-      if (zMode) {
-        final matched = _zModeMatchedSource();
-        ProviderManager.inBackground(
-          () => sl<CatalogueRepository>().sources(
-            epUrl,
-            sourceId: matched?.sourceId ?? sourceId,
-            fast: true,
-          ),
-        ).catchError((_) => <VideoSource>[]);
-        return;
-      }
+  /// Only starts after the viewer has demonstrably stayed on the page.
+  /// Z Mode warms through the already-matched source ONLY, via the
+  /// resolver's matched-only prefetch: an empty matched answer never
+  /// falls back to an Auto Resolve sweep. The gate is re-read live
+  /// when the stay-delay fires, before each target, and from the
+  /// incognito/profile/NSFW listeners, so a flip at any point drops
+  /// the plan and its cache; leaving the page does the same.
+  void _scheduleDetailPrefetch(DetailPrefetchRequest request) {
+    final item = widget.item;
+    final detail = request.detail;
+    if (item.sourceId == stremioSourceId) {
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    final targets = detailPrefetchTargetIndices(
+      episodes: detail.episodes,
+      resumeIndex: request.resumeIndex,
+      type: detail.type,
+    );
+    if (targets.isEmpty) {
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    final isManga = detail.type == ProviderType.manga;
+    final zMode = item.sourceId == ZmodeIds.sourceId;
+    final matched = zMode && !isManga ? _zModeMatchedSource() : null;
+    if (zMode && !isManga && matched == null) {
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    // The detail's own source wins over the tapped item's: after an
+    // in-page source switch the episode list is the new source's, and
+    // warming it through the old source would resolve the wrong title.
+    final detailSourceId =
+        detail.sourceId.isNotEmpty && detail.sourceId != ZmodeIds.sourceId
+        ? detail.sourceId
+        : null;
+    final effectiveSourceId = isManga
+        ? (detailSourceId ?? item.sourceId)
+        : (matched?.sourceId ?? detailSourceId ?? item.sourceId);
+    if (effectiveSourceId == ZmodeIds.sourceId) {
+      // Catalogue partial with no matched source yet: nothing known to
+      // warm through. The matched detail landing reschedules.
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    final targetEpisodes = [for (final i in targets) detail.episodes[i]];
 
-      sl<SourceRepository>().prefetch(epUrl, sourceId: sourceId);
-    });
+    bool gateOpen() {
+      final prefs = sl.isRegistered<PlaybackPrefs>()
+          ? sl<PlaybackPrefs>()
+          : null;
+      final health = sl.isRegistered<SourceHealthStore>()
+          ? sl<SourceHealthStore>()
+          : null;
+      return detailPrefetchBlock(
+            incognito: IncognitoMode.on,
+            isKids: detailIsKidsProfile(),
+            itemIsAdult: item.isAdult,
+            detailIsAdult: detail.isAdult,
+            genres: [...item.genres, ...detail.genres],
+            ageRating: request.ageRating,
+            // Per ecosystem, never an OR across switches: a metadata
+            // title needs adultMetadata plus its resolving source's
+            // switch, an Aniyomi source needs showNsfwAniyomi, every
+            // other source needs nsfwSources. Fail closed when prefs
+            // are unavailable: adult warms nothing.
+            nsfwAllowed:
+                prefs != null &&
+                detailPrefetchNsfwAllowed(
+                  titleIsMetadata: zMode,
+                  effectiveSourceId: effectiveSourceId,
+                  nsfwSources: prefs.nsfwSources,
+                  adultMetadata: prefs.adultMetadata,
+                  showNsfwAniyomi: prefs.showNsfwAniyomi,
+                ),
+            sourceSkippable:
+                health?.isSkippable(EntityId(effectiveSourceId)) ?? false,
+          ) ==
+          DetailPrefetchBlock.none;
+    }
+
+    if (!gateOpen()) {
+      _prefetchCoordinator.cancel();
+      return;
+    }
+    _prefetchCoordinator.schedule(
+      key:
+          '${item.sourceId}|${item.url}|${request.category}|'
+          '${detail.type.name}|$effectiveSourceId|'
+          '${targetEpisodes.map((e) => e.url).join(',')}',
+      delay: _prefetchStayDelay,
+      stillAllowed: () => mounted && gateOpen(),
+      run: (alive) async {
+        bool live() => alive() && mounted && gateOpen();
+        for (final episode in targetEpisodes) {
+          if (!live()) return;
+          if (isManga) {
+            await ProviderManager.inBackground(
+              () => inProviderCaller(
+                () => sl<SourceRepository>().warmPages(
+                  ChapterUrl(episode.url),
+                  sourceId: effectiveSourceId,
+                ),
+                live,
+              ),
+            );
+          } else if (zMode) {
+            // Matched-only, fail-closed: the resolver warms exactly
+            // the matched source and an empty answer stops there —
+            // never an Auto Resolve sweep over every candidate.
+            // Sequential: the next episode only warms if this one
+            // settled and the viewer (and gate) are still here.
+            if (!sl.isRegistered<PlaybackResolver>()) return;
+            await ProviderManager.inBackground(
+              () => inProviderCaller(
+                () => sl<PlaybackResolver>().prefetchMatched(
+                  EpisodeUrl(episode.url),
+                  effectiveSourceId,
+                  category: request.category,
+                ),
+                live,
+              ),
+            ).catchError((_) => <VideoSource>[]);
+          } else {
+            // One-shot 2-minute prefetch entry, awaited so the two
+            // targets warm SEQUENTIALLY: the next guess only starts
+            // once this one settled and the gate is still open. The
+            // background lane serialises JS-provider calls behind the
+            // viewer's taps, and a queued call is abandoned if the
+            // viewer leaves.
+            await ProviderManager.inBackground(
+              () => inProviderCaller(
+                () => sl<SourceRepository>().prefetchAndWait(
+                  EpisodeUrl(episode.url),
+                  sourceId: effectiveSourceId,
+                ),
+                live,
+              ),
+            ).catchError((_) {});
+          }
+        }
+      },
+      onCancel: () {
+        for (final episode in targetEpisodes) {
+          if (isManga) {
+            if (!sl.isRegistered<SourceRepository>()) return;
+            sl<SourceRepository>().forgetWarmedPages(
+              ChapterUrl(episode.url),
+              sourceId: effectiveSourceId,
+            );
+          } else if (zMode) {
+            // The guess landed under the source's own episode URL
+            // plus the winner map; only the resolver knows both keys.
+            // Explicit Play cache for the same episode survives.
+            if (!sl.isRegistered<PlaybackResolver>()) return;
+            sl<PlaybackResolver>().cancelPrefetchedMatched(
+              EpisodeUrl(episode.url),
+              category: request.category,
+              sourceId: effectiveSourceId,
+            );
+          } else {
+            if (!sl.isRegistered<SourceRepository>()) return;
+            sl<SourceRepository>().cancelPrefetch(
+              EpisodeUrl(episode.url),
+              sourceId: effectiveSourceId,
+            );
+          }
+        }
+      },
+    );
   }
 
   /// The source already matched to this title, or null when none is — a local
@@ -812,7 +963,6 @@ class _DetailViewState extends State<_DetailView>
       setState(() => _showAppBarTitle = shouldShow);
     }
   }
-
 
   // Tracker-driven episode grey-out: the connected tracker's watched-episode
   // count, fetched once after the detail loads (null until then / no match).
@@ -1040,9 +1190,20 @@ class _DetailViewState extends State<_DetailView>
     if (mounted) setState(() {});
   }
 
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => detailProfileAware(_buildDetail);
+
+  Widget _buildDetail(BuildContext context) {
+    if (detailKidsClassification(
+          isKids: detailIsKidsProfile(),
+          itemIsAdult: widget.item.isAdult,
+          detailIsAdult: false,
+          genres: widget.item.genres,
+        ) ==
+        DetailKidsClassification.blocked) {
+      _prefetchCoordinator.cancel();
+      return const DetailKidsBlocked();
+    }
     if (sl<AppMode>().isTv) {
       return DetailScreenTv(
         item: widget.item,
@@ -1050,15 +1211,53 @@ class _DetailViewState extends State<_DetailView>
         initialSeason: widget.initialSeason,
         initialCategory: widget.initialCategory,
         initialEpisodeId: widget.initialEpisodeId,
-        onPrefetchEpisode: Platform.isAndroid
-            ? (episodeUrl) => _maybePrefetch(EpisodeUrl(episodeUrl), widget.item.sourceId)
+        onDetailPrefetch: Platform.isAndroid
+            ? _scheduleDetailPrefetch
             : null,
+        // TV Kids-blocked (detail/badge evidence) must cancel the
+        // coordinator the parent owns, cache included.
+        onPrefetchCancel: _prefetchCoordinator.cancel,
       );
     }
     _heroHeight = _heroFor(context);
-    if (!_hasEntered) {
-      if (context.read<DetailCubit>().state.status == DetailStatus.loading) {
+    // Kids + no classification evidence yet: a neutral loader, never
+    // the tapped art/title, until the detail proves the title safe.
+    if (detailKidsClassification(
+          isKids: detailIsKidsProfile(),
+          itemIsAdult: widget.item.isAdult,
+          detailIsAdult: false,
+          genres: widget.item.genres,
+        ) ==
+        DetailKidsClassification.unknown) {
+      final pending = context.read<DetailCubit>().state;
+      if (pending is DetailFailureState) {
+        // Error before classification: blocked, never the opening
+        // preview's art/title flash.
+        _prefetchCoordinator.cancel();
+        return const DetailKidsBlocked();
+      }
+      if (pending.detail == null) {
         return const DetailLoading();
+      }
+    }
+    if (!_hasEntered) {
+      final opening = context.read<DetailCubit>().state;
+      if (opening is DetailLoadingState) {
+        return const DetailLoading();
+      }
+      // The preview draws the tapped art and title; an adult detail that
+      // already landed must not flash through it in a Kids profile.
+      final openingDetail = opening.detail;
+      if (openingDetail != null &&
+          detailBlockedForKids(
+            isKids: detailIsKidsProfile(),
+            itemIsAdult: widget.item.isAdult,
+            detailIsAdult: openingDetail.isAdult,
+            genres: [...widget.item.genres, ...openingDetail.genres],
+            ageRating: opening.badges?.ageRating,
+          )) {
+        _prefetchCoordinator.cancel();
+        return const DetailKidsBlocked();
       }
       return _DetailOpeningPreview(item: widget.item, heroHeight: _heroHeight);
     }
@@ -1083,13 +1282,12 @@ class _DetailViewState extends State<_DetailView>
               // gate inside DetailFunnel decides whether anything
               // is emitted at all.
               listenWhen: (prev, curr) =>
-                  prev.status == DetailStatus.loading &&
-                  curr.status != DetailStatus.loading,
+                  prev is DetailLoadingState &&
+                  curr is! DetailLoadingState,
               listener: (context, state) {
                 DetailFunnel.recordDetail(
                   action: DetailFunnelAction.view,
-                  outcome: state.status == DetailStatus.success &&
-                          state.detail != null
+                  outcome: state is DetailContentState
                       ? DetailFunnelOutcome.success
                       : DetailFunnelOutcome.failure,
                   type: state.detail?.type ?? widget.item.type,
@@ -1105,21 +1303,24 @@ class _DetailViewState extends State<_DetailView>
                 // Everything after loading shares one key, so ordinary updates
                 // (cast arriving, a source switch) do not replay the fade.
                 Widget phase() {
-                  if (state.status == DetailStatus.loading) {
+                  if (state is DetailLoadingState) {
                     // Nothing is shown until there is something real to show:
                     // the whole screen is the page colour and one centred loader.
                     return const DetailLoading();
                   }
-                  if (state.cloudflareUrl != null) {
+                  // A Cloudflare challenge blocks the page whether the
+                  // load failed outright or a refresh of landed content
+                  // hit it — the solve view wins over both.
+                  final cloudflareUrl = state.cloudflareUrl;
+                  if (cloudflareUrl != null) {
                     return DetailCloudflareBlocked(
-                      url: WebUrl(state.cloudflareUrl!),
+                      url: WebUrl(cloudflareUrl),
                       isMangayomi:
                           widget.item.sourceId.startsWith('mg:') ||
                           (state.detail?.sourceId.startsWith('mg:') ?? false),
                     );
                   }
-                  if (state.status == DetailStatus.error ||
-                      state.detail == null) {
+                  if (state is DetailFailureState) {
                     // The row you tapped already carried a title and a cover, so a
                     // failed fetch does not have to blank the page — keep what we
                     // have and say what is missing over it. A rate limit especially:
@@ -1171,7 +1372,11 @@ class _DetailViewState extends State<_DetailView>
                           : context.l10n.failedToLoadThisTitle,
                     );
                   }
-                  return _buildBody(context, state, state.detail!);
+                  return _buildBody(
+                    context,
+                    state,
+                    (state as DetailContentState).detail,
+                  );
                 }
 
                 return AnimatedSwitcher(
@@ -1183,7 +1388,7 @@ class _DetailViewState extends State<_DetailView>
                     children: [...previous, ?current],
                   ),
                   child: KeyedSubtree(
-                    key: ValueKey(state.status == DetailStatus.loading),
+                    key: ValueKey(state is DetailLoadingState),
                     child: phase(),
                   ),
                 );
@@ -1220,6 +1425,8 @@ class _DetailViewState extends State<_DetailView>
       malId: item.malId,
       tmdbId: item.tmdbId,
       tmdbIsTv: item.tmdbIsTv,
+      genres: item.genres,
+      isAdult: item.isAdult,
     );
   }
 
@@ -1229,6 +1436,16 @@ class _DetailViewState extends State<_DetailView>
     MediaDetail detail, {
     bool sourceMetadataReady = true,
   }) {
+    if (detailBlockedForKids(
+      isKids: detailIsKidsProfile(),
+      itemIsAdult: widget.item.isAdult,
+      detailIsAdult: detail.isAdult,
+      genres: [...widget.item.genres, ...detail.genres],
+      ageRating: state.badges?.ageRating,
+    )) {
+      _prefetchCoordinator.cancel();
+      return const DetailKidsBlocked();
+    }
     final item = widget.item;
     final logoUrl = _logoUrl;
     final cubit = context.read<DetailCubit>();
@@ -1257,10 +1474,17 @@ class _DetailViewState extends State<_DetailView>
         ? _readResumeIndex(eps, sourceId: SourceId(readingSourceId))
         : null;
     final resumeIdx = isReading ? readResume!.index : resume.index;
-    // Warm the episode Play/Continue will start, but only after the viewer has
-    // remained on the detail page. Reading providers do not resolve video.
-    if (!isReading && eps.isNotEmpty) {
-      _maybePrefetch(EpisodeUrl(eps[resumeIdx].url), item.sourceId);
+    // Predictive warm (resume + next episode, or next chapter for manga),
+    // gated and cancelled by the coordinator; novel plans are empty.
+    if (eps.isNotEmpty) {
+      _scheduleDetailPrefetch(
+        DetailPrefetchRequest(
+          detail: detail,
+          resumeIndex: resumeIdx,
+          category: category,
+          ageRating: state.badges?.ageRating,
+        ),
+      );
     }
     final hasAnyMark = eps.any(
       (e) => store.get(item.sourceId, ShowId(item.url), EpisodeId(e.id)) != null,
@@ -1431,49 +1655,28 @@ class _DetailViewState extends State<_DetailView>
             ),
           ),
         ),
-        // Up to three genres under the title, as one quiet line — bright
-        // tracked caps (BannerMetaLine token), readable over the hero scrim.
+        // Rating, year, genres and badges on the banner itself (Detail
+        // v2 hero), with honest unknowns instead of silent gaps. The
+        // AnimatedSize keeps the late-arriving IMDb/age badges from
+        // shoving Play down in one jump.
         AnimatedSize(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
           alignment: wide ? Alignment.topLeft : Alignment.topCenter,
-          child: detail.genres.isEmpty
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Semantics(
-                    label:
-                        '${context.l10n.genres}: ${detail.genres.take(3).join(', ')}',
-                    child: ExcludeSemantics(
-                      child: Text(
-                        detail.genres
-                            .take(3)
-                            .map((g) => g.toUpperCase())
-                            .join(' \u2022 '),
-                        textAlign: wide ? TextAlign.left : TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.heroMeta,
-                      ),
-                    ),
-                  ),
-                ),
-        ),
-        // Quality / 18+ tags, when there are any. No year line.
-        if ((item.quality ?? '').trim().isNotEmpty || detail.isAdult)
-          Padding(
+          child: Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if ((item.quality ?? '').trim().isNotEmpty)
-                  MetaBadge(item.quality!.trim().toUpperCase()),
-                if ((item.quality ?? '').trim().isNotEmpty && detail.isAdult)
-                  const SizedBox(width: 8),
-                if (detail.isAdult) const MetaBadge('18+'),
-              ],
+            child: DetailHeroMeta(
+              imdbRating: state.badges?.imdbRating,
+              score: detail.score,
+              year: detail.year,
+              genres: detail.genres,
+              ageRating: state.badges?.ageRating,
+              quality: item.quality,
+              isAdult: detail.isAdult || item.isAdult,
+              centered: !wide,
             ),
           ),
+        ),
       ],
     );
 
@@ -1648,6 +1851,11 @@ class _DetailViewState extends State<_DetailView>
           onDownloadMany: isReading
               ? (eps) => _downloadChapters(eps, detail)
               : null,
+          // One tracker write for the highest bulk-marked episode/chapter,
+          // same fan-out as the long-press mark. Fire-and-forget: the local
+          // marks are already saved and painted.
+          onBulkMarked: (ep) =>
+              unawaited(scrobbleManualMark(item: item, ep: ep, detail: detail)),
           resumeChapter: readResume == null || eps.isEmpty
               ? null
               : eps[readResume.index],
@@ -1923,7 +2131,7 @@ class _DetailViewState extends State<_DetailView>
               // TrailerScreen and only appears once a trailer id has resolved.
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
+                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
                   // Scrolls sideways instead of overflowing when many
                   // actions meet a large system text size; identical
                   // space-around layout while everything fits.
@@ -1937,8 +2145,8 @@ class _DetailViewState extends State<_DetailView>
                           children: [
                       _IconAction(
                         icon: _inMyList
-                            ? Icons.check_rounded
-                            : Icons.add_rounded,
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
                         active: _inMyList,
                         // Reading-aware: a manga on your list is "Reading", not
                         // "Watching". Display only — the stored status is still

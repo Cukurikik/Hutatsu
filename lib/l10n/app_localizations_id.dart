@@ -8438,4 +8438,94 @@ class AppLocalizationsId extends AppLocalizations {
   String detailRating(String value) {
     return 'Rating $value';
   }
+
+  @override
+  String get detailRatingUnknown => 'Rating belum diketahui';
+
+  @override
+  String get detailYearUnknown => 'Tahun belum diketahui';
+
+  @override
+  String get detailGenreUnknown => 'Genre belum diketahui';
+
+  @override
+  String detailRatingValue(String value) {
+    return 'Rating $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return 'Tahun $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return 'Genre $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Tidak tersedia untuk profil Anak';
+
+  @override
+  String get detailKidsBlockedBody =>
+      'Judul ini ditandai untuk dewasa, jadi tetap disembunyikan di profil Anak.';
+
+  @override
+  String get unwatchedOnly => 'Hanya yang belum ditonton';
+
+  @override
+  String get unreadOnly => 'Hanya yang belum dibaca';
+
+  @override
+  String get sortAscending => 'Urut naik';
+
+  @override
+  String get sortDescending => 'Urut turun';
+
+  @override
+  String get previousSeason => 'Musim sebelumnya';
+
+  @override
+  String get nextSeason => 'Musim berikutnya';
+
+  @override
+  String get markAllWatched => 'Tandai semua sudah ditonton';
+
+  @override
+  String get markAllRead => 'Tandai semua sudah dibaca';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return 'Tandai $count episode sebagai sudah ditonton?';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return 'Tandai $count chapter sebagai sudah dibaca?';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return 'Ini menandai semua episode musim $season yang tersedia dan belum ditonton. Kamu bisa membatalkannya dari menu sesudahnya, tetapi progres tracker, bila tersinkron, tidak ikut dibatalkan.';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      'Ini menandai semua item di daftar ini yang tersedia dan belum selesai. Kamu bisa membatalkannya dari menu sesudahnya, tetapi progres tracker, bila tersinkron, tidak ikut dibatalkan.';
+
+  @override
+  String get undoBulkMark => 'Batalkan tanda massal';
+
+  @override
+  String get bulkMarkUndone => 'Tanda massal dibatalkan';
+
+  @override
+  String get undoBulkMarkUnavailable =>
+      'Pembatalan tanda itu sudah tidak tersedia';
+
+  @override
+  String get allEpisodesWatched => 'Semua episode sudah ditonton';
+
+  @override
+  String get allChaptersRead => 'Semua chapter sudah dibaca';
 }

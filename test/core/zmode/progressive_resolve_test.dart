@@ -571,6 +571,111 @@ void main() {
       expect(error, isA<PlaybackAborted>());
     });
   });
+
+  group('invalidateShow generation guard', () {
+    // A sweep/progressive started BEFORE invalidateShow captures the
+    // old write generation: it still hands its caller the streams,
+    // but landing must not write winner / last-played / score /
+    // no-source back over the invalidation.
+    test('stale sweep does not write the winner back', () async {
+      final src = _ProgSrc.fastSlow(
+        aSourcesDelay: const Duration(milliseconds: 300),
+        bSourcesDelay: const Duration(milliseconds: 300),
+      );
+      final r = resolver(sources: src, matcher: matcherFor(src));
+      final pending = r.resolveForPlayback(EpisodeUrl(ep2));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      r.invalidateShow(show);
+      final result = await pending;
+      expect(result.match.sourceId, 'src-a', reason: 'caller keeps streams');
+      expect(result.streams, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(ep2)), isNull);
+      expect(store.lastPlayed(show), isNull);
+      expect(scores.plays(EntityId('src-a')), 0);
+    });
+
+    test('stale sweep does not overwrite a newer winner', () async {
+      final src = _ProgSrc.fastSlow(
+        aSourcesDelay: const Duration(milliseconds: 600),
+        bSourcesDelay: const Duration(milliseconds: 600),
+      );
+      final r = resolver(sources: src, matcher: matcherFor(src));
+      final pending = r.resolveForPlayback(EpisodeUrl(ep2));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      r.invalidateShow(show);
+      // The viewer switched to src-b: the new resolve lands first and
+      // writes its winner while the stale sweep is still parked.
+      await prefs.set(show.kind, SourceId('src-b'));
+      src.bSourcesDelay = Duration.zero;
+      final events = await r.resolveProgressive(EpisodeUrl(ep2)).toList();
+      expect(events.last.match.sourceId, 'src-b');
+      expect(r.resolvedSourceId(EpisodeUrl(ep2)), 'src-b');
+      final stale = await pending;
+      expect(stale.match.sourceId, 'src-a', reason: 'caller keeps streams');
+      expect(
+        r.resolvedSourceId(EpisodeUrl(ep2)),
+        'src-b',
+        reason: 'stale landing must not overwrite the newer winner',
+      );
+      expect(store.lastPlayed(show), 'src-b');
+      expect(scores.plays(EntityId('src-a')), 0);
+      expect(scores.plays(EntityId('src-b')), 1);
+    });
+
+    test('stale progressive recordHit writes nothing', () async {
+      final src = _ProgSrc.fastSlow(
+        aSourcesDelay: const Duration(milliseconds: 300),
+        bSourcesDelay: const Duration(milliseconds: 300),
+      );
+      final r = resolver(sources: src, matcher: matcherFor(src));
+      final pending = r.resolveProgressive(EpisodeUrl(ep2)).toList();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      r.invalidateShow(show);
+      final events = await pending;
+      expect(events.last.done, isTrue);
+      expect(events.last.match.sourceId, 'src-a');
+      expect(events.last.streams, isNotEmpty, reason: 'caller keeps streams');
+      expect(r.resolvedSourceId(EpisodeUrl(ep2)), isNull);
+      expect(store.lastPlayed(show), isNull);
+      expect(scores.plays(EntityId('src-a')), 0);
+    });
+
+    for (final progressive in [false, true]) {
+      test(
+        'stale no-source verdict does not block the next sweep: '
+        'progressive=$progressive',
+        () async {
+          final src = _ProgSrc.fastSlow(
+            aHasEp2: false,
+            bHasEp2: false,
+            aEpisodesDelay: const Duration(milliseconds: 300),
+          );
+          final r = resolver(sources: src, matcher: matcherFor(src));
+          final pending = progressive
+              ? r.resolveProgressive(EpisodeUrl(ep2)).toList()
+              : r.resolveForPlayback(EpisodeUrl(ep2));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          r.invalidateShow(show);
+          await expectLater(pending, throwsA(isA<EpisodeNotAvailable>()));
+          // Not remembered: the next ask sweeps again instead of
+          // answering from the stale "no source" memory.
+          src.aEpisodesDelay = Duration.zero;
+          src.log.clear();
+          await expectLater(
+            progressive
+                ? r.resolveProgressive(EpisodeUrl(ep2)).toList()
+                : r.resolveForPlayback(EpisodeUrl(ep2)),
+            throwsA(isA<EpisodeNotAvailable>()),
+          );
+          expect(
+            src.log.where((l) => l.startsWith('episodes:')),
+            isNotEmpty,
+            reason: 'second ask must re-sweep, not replay the stale miss',
+          );
+        },
+      );
+    }
+  });
 }
 
 /// Same construction pattern as playback_resolver_test.dart's _SweepSrc:
@@ -580,6 +685,7 @@ void main() {
 class _ProgSrc implements SourceRepository {
   _ProgSrc.fastSlow({
     this.aHasEp2 = true,
+    this.bHasEp2 = true,
     this.aSourcesDelay = const Duration(milliseconds: 50),
     this.bSourcesDelay = const Duration(seconds: 5),
     this.aEpisodesDelay = Duration.zero,
@@ -598,14 +704,17 @@ class _ProgSrc implements SourceRepository {
   /// When false, src-a lists only ep 1 — the pinned-failure case.
   final bool aHasEp2;
 
+  /// When false, src-b lists only ep 1 — the nothing-has-it case.
+  final bool bHasEp2;
+
   /// Stream-fetch latency per source (the candidate-order test slows src-a
   /// below src-b; the pin-gate test speeds src-b up).
   Duration aSourcesDelay;
-  final Duration bSourcesDelay;
+  Duration bSourcesDelay;
 
   /// Episode-list latency for src-a (the pin-gate test slows the pinned
   /// miss above the non-pinned hit).
-  final Duration aEpisodesDelay;
+  Duration aEpisodesDelay;
 
   /// Every episode-list and stream fetch, per source.
   final log = <String>[];
@@ -683,7 +792,13 @@ class _ProgSrc implements SourceRepository {
               Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://a/1')),
             ];
     }
-    if (sourceId == 'src-b') return bEps;
+    if (sourceId == 'src-b') {
+      return bHasEp2
+          ? bEps
+          : const [
+              Episode(id: EntityId('1'), title: 'Ep 1', number: 1, url: WebUrl('https://b/1')),
+            ];
+    }
     return const [];
   }
 

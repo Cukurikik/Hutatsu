@@ -8173,6 +8173,94 @@ class AppLocalizationsZh extends AppLocalizations {
   String detailRating(String value) {
     return '评分 $value';
   }
+
+  @override
+  String get detailRatingUnknown => '评分未知';
+
+  @override
+  String get detailYearUnknown => '年份未知';
+
+  @override
+  String get detailGenreUnknown => '类型未知';
+
+  @override
+  String detailRatingValue(String value) {
+    return '评分 $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return '年份 $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return '类型 $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Kids 个人资料不可用';
+
+  @override
+  String get detailKidsBlockedBody => '此作品标记为成人内容，因此在 Kids 个人资料中保持隐藏。';
+
+  @override
+  String get unwatchedOnly => '仅未观看';
+
+  @override
+  String get unreadOnly => '仅未阅读';
+
+  @override
+  String get sortAscending => '升序排序';
+
+  @override
+  String get sortDescending => '降序排序';
+
+  @override
+  String get previousSeason => '上一季';
+
+  @override
+  String get nextSeason => '下一季';
+
+  @override
+  String get markAllWatched => '全部标为已观看';
+
+  @override
+  String get markAllRead => '全部标为已阅读';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return '将 $count 集标为已观看？';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return '将 $count 话标为已阅读？';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return '这会将第 $season 季所有可用且尚未观看的剧集标为已观看。之后可从菜单撤销，但已同步的追踪进度不会撤销。';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      '这会将此列表中所有可用且尚未完成的项目标为已完成。之后可从菜单撤销，但已同步的追踪进度不会撤销。';
+
+  @override
+  String get undoBulkMark => '撤销批量标记';
+
+  @override
+  String get bulkMarkUndone => '已撤销批量标记';
+
+  @override
+  String get undoBulkMarkUnavailable => '该标记已无法撤销';
+
+  @override
+  String get allEpisodesWatched => '全部剧集已观看';
+
+  @override
+  String get allChaptersRead => '全部话已阅读';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -15042,4 +15130,92 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String detailRating(String value) {
     return '評分 $value';
   }
+
+  @override
+  String get detailRatingUnknown => '評分未知';
+
+  @override
+  String get detailYearUnknown => '年份未知';
+
+  @override
+  String get detailGenreUnknown => '類型未知';
+
+  @override
+  String detailRatingValue(String value) {
+    return '評分 $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return '年份 $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return '類型 $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Kids 個人資料不可用';
+
+  @override
+  String get detailKidsBlockedBody => '此作品標記為成人內容，因此在 Kids 個人資料中保持隱藏。';
+
+  @override
+  String get unwatchedOnly => '僅未觀看';
+
+  @override
+  String get unreadOnly => '僅未閱讀';
+
+  @override
+  String get sortAscending => '升冪排序';
+
+  @override
+  String get sortDescending => '降冪排序';
+
+  @override
+  String get previousSeason => '上一季';
+
+  @override
+  String get nextSeason => '下一季';
+
+  @override
+  String get markAllWatched => '全部標為已觀看';
+
+  @override
+  String get markAllRead => '全部標為已閱讀';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return '將 $count 集標為已觀看？';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return '將 $count 話標為已閱讀？';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return '這會將第 $season 季所有可用且尚未觀看的劇集標為已觀看。之後可從選單復原，但已同步的追蹤進度不會復原。';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      '這會將此清單中所有可用且尚未完成的項目標為已完成。之後可從選單復原，但已同步的追蹤進度不會復原。';
+
+  @override
+  String get undoBulkMark => '復原批量標記';
+
+  @override
+  String get bulkMarkUndone => '已復原批量標記';
+
+  @override
+  String get undoBulkMarkUnavailable => '該標記已無法復原';
+
+  @override
+  String get allEpisodesWatched => '全部劇集已觀看';
+
+  @override
+  String get allChaptersRead => '全部話已閱讀';
 }

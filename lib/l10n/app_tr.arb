@@ -3,9 +3,21 @@
 	"metadataSources": "Meta veri kaynakları",
 	"metadataCover": "Poster",
 	"metadataConflict": "Kaynaklar farklı: {field}",
-	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"@metadataConflict": {
+		"placeholders": {
+			"field": {
+				"type": "String"
+			}
+		}
+	},
 	"metadataUnknown": "Henüz bilinmiyor: {fields}",
-	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
+	"@metadataUnknown": {
+		"placeholders": {
+			"fields": {
+				"type": "String"
+			}
+		}
+	},
 	"cancel": "İptal",
 	"ok": "OK",
 	"save": "Kaydet",
@@ -157,7 +169,13 @@
 	"pinAsHomeRow": "Ana sayfa satırı olarak sabitle",
 	"unpinHomeRow": "Sabitlemeyi kaldır",
 	"pinLimitReached": "En fazla {count} hizmet sabitleyebilirsin",
-	"@pinLimitReached": { "placeholders": { "count": { "type": "int" } } },
+	"@pinLimitReached": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"streamingRegion": "Yayın bölgesi",
 	"streamingRegionSubtitle": "Hangi ülkenin kataloğu gösterilsin",
 	"sourceHealth": "Kaynak durumu",
@@ -208,7 +226,9 @@
 	"reportSentBody": "Teşekkürler. Ne olduğunu anlatırsan bu kodu belirt: {ref}",
 	"@reportSentBody": {
 		"placeholders": {
-			"ref": { "type": "String" }
+			"ref": {
+				"type": "String"
+			}
 		}
 	},
 	"about": "Hakkında",
@@ -2963,22 +2983,52 @@
 	"modeAnime": "Anime",
 	"modeMovieTv": "Film/TV",
 	"sourceLabel": "Kaynak: {name}",
-	"@sourceLabel": {"placeholders": {"name": {"type": "String"}}},
+	"@sourceLabel": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"wrongTitle": "Yanlış başlık mı?",
 	"noSourceHasThisYet": "Bunu henüz hiçbir kaynak sağlamıyor",
 	"checkedTopSources": "En çok kullandığın kaynaklar denetlendi — hiçbirinde yoktu",
 	"pickTheRightTitle": "Doğru başlığı seç",
 	"searchThisSource": "Bu kaynakta ara",
 	"matchSaved": "Kaydedildi. Artık {name} ile eşleşiyor.",
-	"@matchSaved": {"placeholders": {"name": {"type": "String"}}},
+	"@matchSaved": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"chooseSource": "Bir kaynak seç",
 	"whichOneIsIt": "Hangisi?",
 	"searchingSourceShort": "{name} aranıyor",
-	"@searchingSourceShort": {"placeholders": {"name": {"type": "String"}}},
+	"@searchingSourceShort": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"matchResultCount": "{count, plural, one{1 sonuç} other{{count} sonuç}}",
-	"@matchResultCount": {"placeholders": {"count": {"type": "int"}}},
+	"@matchResultCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"nothingOnSource": "{name} üzerinde hiçbir şey yok",
-	"@nothingOnSource": {"placeholders": {"name": {"type": "String"}}},
+	"@nothingOnSource": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"sourceMayNotCarryIt": "Bu kaynak taşıyor olmayabilir. Başka bir kaynak dene.",
 	"currentMatchBadge": "GEÇERLİ",
 	"scheduleAndLists": "Yayın akışı ve listeler",
@@ -2995,7 +3045,13 @@
 	"sortNewest": "En yeni",
 	"sortTitle": "A-Z",
 	"filtersNeedProvider": "Filtreler {provider} gerektirir. Ayarlar'dan değiştir.",
-	"@filtersNeedProvider": {"placeholders": {"provider": {"type": "String"}}},
+	"@filtersNeedProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"format": "Biçim",
 	"minimumScore": "En düşük puan",
 	"searchAnime": "Anime ara",
@@ -3013,7 +3069,16 @@
 	"epub": "EPUB",
 	"exportAsEpub": "EPUB olarak dışa aktar",
 	"chaptersDownloadedCount": "{total} bölümden {done} tanesi indirildi",
-	"@chaptersDownloadedCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+	"@chaptersDownloadedCount": {
+		"placeholders": {
+			"done": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"noChaptersDownloadedToExport": "Henüz indirilmiş bölüm yok — önce birkaç tane indir.",
 	"allChapters": "Tüm bölümler",
 	"startChapter": "Başlangıç",
@@ -3023,9 +3088,24 @@
 	"fileNameLabel": "Dosya adı",
 	"folderLabel": "Klasör",
 	"exportingChapterProgress": "Bölüm {total} / {done}",
-	"@exportingChapterProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+	"@exportingChapterProgress": {
+		"placeholders": {
+			"done": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"exportedToFolder": "{folder} klasörüne aktarıldı",
-	"@exportedToFolder": {"placeholders": {"folder": {"type": "String"}}},
+	"@exportedToFolder": {
+		"placeholders": {
+			"folder": {
+				"type": "String"
+			}
+		}
+	},
 	"epubExportFailed": "EPUB kaydedilemedi",
 	"export": "Dışa aktar",
 	"keepDownloadsPrivate": "İndirilenleri gizli tut",
@@ -3088,7 +3168,13 @@
 	"nuvioOwnSettingsUnsupported": "Kendi ayarları henüz desteklenmiyor",
 	"nuvioRequestFailed": "Nuvio isteği başarısız",
 	"nuvioScrapersCount": "{count} kazıyıcı",
-	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}},
+	"@nuvioScrapersCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioDirectoryTitle": "Eklenti dizini",
 	"stremioDirectoryBrowse": "Eklenti dizinine göz at",
 	"stremioDirectoryNote": "Belgelenmiş eklentilerin aranabilir listesi. Bir eklentiye veya Denetle düğmesine dokunana kadar hiçbir şey kurulmaz veya getirilmez. Şüpheli olarak işaretlenen rozetler yalnızca addan gelir ve doğrulanmamıştır.",
@@ -3123,11 +3209,29 @@
 	"seanimeRepositoryRefreshed": "Pazar yeri yenilendi",
 	"seanimeRequestFailed": "Seanime isteği başarısız oldu",
 	"seanimeExtensionsCount": "{count} uzantı",
-	"@seanimeExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeFilteredCount": "{count} desteklenmiyor (torrent/eklenti/özel kaynak)",
-	"@seanimeFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeHiddenNsfwCount": "{count} gizli (18+ düğmesi kapalı)",
-	"@seanimeHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeOnlineStream": "Çevrimiçi yayın",
 	"seanimeConfigure": "Uzantıyı yapılandır",
 	"seanimeNeedsConfig": "Yapılandırma gerekli",
@@ -3143,13 +3247,31 @@
 	"shosetsuRepositoryRefreshed": "Depo yenilendi",
 	"shosetsuRequestFailed": "Shosetsu isteği başarısız",
 	"shosetsuExtensionsCount": "{count} uzantı",
-	"@shosetsuExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuHiddenNsfwCount": "{count} gizli (18+ anahtarı kapalı)",
-	"@shosetsuHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuConfigure": "Uzantıyı yapılandır",
 	"shosetsuNeedsConfig": "Ayarları var",
 	"shosetsuUnsupportedLibVer": "Shosetsu kitaplığı {libVer} gerekli",
-	"@shosetsuUnsupportedLibVer": {"placeholders": {"libVer": {"type": "String"}}},
+	"@shosetsuUnsupportedLibVer": {
+		"placeholders": {
+			"libVer": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuStaleIndex": "Kaydedilmiş dizin gösteriliyor — yenilenemedi",
 	"dexTrustTitle": "Uzantıyı doğrula",
 	"dexTrustFirstInstall": "{name} bu cihazda daha önce hiç doğrulanmadı. Deposu, karşılaştırılacak bir imzalayan veya karma bildirmiyor; kurulum parmak izini şimdi kaydedecek ve sonraki değişiklikler sorgulanacaktır.",
@@ -3192,9 +3314,27 @@
 	"kotatsuRepoLoadFailed": "Bu depo yüklenemedi.",
 	"kotatsuInstallFailed": "Bu eklenti kurulamadı. Önceki sürüm korundu.",
 	"kotatsuInstalledSources": "Eklenti kuruldu: {n} kaynak. İstediğiniz kaynakları Yüklü bölümünden etkinleştirin.",
-	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"@kotatsuInstalledSources": {
+		"placeholders": {
+			"n": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuEntrySummary": "v{version} · {manga} manga kaynağı · {novel} roman (atlanır)",
-	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"@kotatsuEntrySummary": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"manga": {
+				"type": "int"
+			},
+			"novel": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuNoRepos": "Henüz Kotatsu deposu eklenmedi.\nEklemek için \"Kotatsu deposu ekle\"ye dokunun.",
 	"kotatsuNoInstalled": "Yüklü Kotatsu kaynağı yok.",
 	"hayaseExtensions": "Hayase Uzantıları",
@@ -3234,11 +3374,29 @@
 	"echoRepositoryRefreshed": "Dizin yenilendi",
 	"echoRequestFailed": "Echo isteği başarısız",
 	"echoExtensionsCount": "{count} uzantı",
-	"@echoExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoFilteredCount": "{count} desteklenmiyor (izleyici/diğer/müzik dışı)",
-	"@echoFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoHiddenNsfwCount": "{count} gizli (18+ anahtarı kapalı)",
-	"@echoHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoAndroidOnly": "Echo uzantıları Android kodudur ve bu platformda çalışamaz. Dizinler burada yönetilebilir ancak uzantılar bu cihazda kurulmaz veya çalmaz.",
 	"echoSearchTracks": "Parça ara",
 	"echoLyrics": "Şarkı sözleri",
@@ -3298,7 +3456,16 @@
 	"echoMoveDown": "Aşağı taşı",
 	"echoCurrentTrack": "Geçerli parça",
 	"echoQueuePosition": "{total} parçadan {current}.",
-	"@echoQueuePosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+	"@echoQueuePosition": {
+		"placeholders": {
+			"current": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"echoPrevious": "Önceki",
 	"echoStop": "Durdur",
 	"statistics": "İstatistikler",
@@ -3405,11 +3572,29 @@
 	"transferErrorAdoptFailed": "Öğeler kaydedildi ancak profil eklenemedi. Uygulamayı yeniden başlatıp profillerinizi kontrol edin.",
 	"transferGuestBucketNote": "Oturumunuz kapalı: öğeler bu cihazda misafir verilerine gider ve hesap profili oluşturulmaz.",
 	"transferPreviewAdultRejected": "Çocuk profili için {count} yetişkin öğesi reddedildi",
-	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"@transferPreviewAdultRejected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"transferPreviewSenderKids": "Gönderen profil Çocuk profili: {value}",
-	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewSenderKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferPreviewTargetKids": "Hedef profil Çocuk profili: {value}",
-	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewTargetKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferErrorPreviewStale": "İnceleme sırasında bu cihazdaki veriler değişti. Hiçbir şey değiştirilmedi; aktarımı yeniden başlatın.",
 	"transferPairNote": "Bir cihaz QR kodunu gösterir, diğeri telefon kamerasıyla tarar. TV'den TV'ye ve masaüstü desteklenmez.",
 	"smartCollections": "Akıllı koleksiyonlar",
@@ -3497,9 +3682,21 @@
 	"widgetOpenToContinue": "Devam etmek için Hutatsu'yu aç",
 	"widgetEpisode": "Bölüm",
 	"widgetEpisodeNumber": "Bölüm {number}",
-	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"@widgetEpisodeNumber": {
+		"placeholders": {
+			"number": {
+				"type": "String"
+			}
+		}
+	},
 	"widgetMinutesLeft": "{minutes} dk kaldı",
-	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"@widgetMinutesLeft": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"widgetUnderMinuteLeft": "Bir dakikadan az kaldı",
 	"analyticsTitle": "Kullanım analitiği",
 	"analyticsBody": "Ekran adları ve Firebase uygulama/cihaz/oturum verileri; cihaz genelinde, misafirler, Kids ve gizli modda kapalı",
@@ -3662,5 +3859,36 @@
 	"detailPauseTrailer": "Fragmanı duraklat",
 	"detailTrailerFullscreen": "Fragmanı tam ekran aç",
 	"detailRating": "Puan {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
+	"detailRatingUnknown": "Puan bilinmiyor",
+	"detailYearUnknown": "Yıl bilinmiyor",
+	"detailGenreUnknown": "Tür bilinmiyor",
+	"detailRatingValue": "Puan {value}",
+	"detailYearValue": "Yıl {value}",
+	"detailGenresValue": "Türler {value}",
+	"detailKidsBlockedTitle": "Kids profilleri için kullanılamaz",
+	"detailKidsBlockedBody": "Bu başlık yetişkinler için işaretlendiğinden Kids profilinde gizli kalır.",
+	"unwatchedOnly": "Yalnızca izlenmeyenler",
+	"unreadOnly": "Yalnızca okunmayanlar",
+	"sortAscending": "Artan sırala",
+	"sortDescending": "Azalan sırala",
+	"previousSeason": "Önceki sezon",
+	"nextSeason": "Sonraki sezon",
+	"markAllWatched": "Tümünü izlendi işaretle",
+	"markAllRead": "Tümünü okundu işaretle",
+	"markAllWatchedQuestion": "{count} bölüm izlendi olarak işaretlensin mi?",
+	"markAllReadQuestion": "{count} bölüm okundu olarak işaretlensin mi?",
+	"bulkMarkSeasonWarning": "Bu, {season}. sezondaki henüz izlenmemiş tüm kullanılabilir bölümleri işaretler. Sonrasında menüden geri alabilirsiniz, ancak senkronize edilmişse takipçi ilerlemesi geri alınmaz.",
+	"bulkMarkListWarning": "Bu, bu listedeki henüz bitirilmemiş tüm kullanılabilir öğeleri işaretler. Sonrasında menüden geri alabilirsiniz, ancak senkronize edilmişse takipçi ilerlemesi geri alınmaz.",
+	"undoBulkMark": "Toplu işareti geri al",
+	"bulkMarkUndone": "Toplu işaret geri alındı",
+	"undoBulkMarkUnavailable": "Bu işaret için geri alma artık kullanılamıyor",
+	"allEpisodesWatched": "Tüm bölümler izlendi",
+	"allChaptersRead": "Tüm bölümler okundu"
 }

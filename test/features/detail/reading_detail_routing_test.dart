@@ -63,7 +63,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// the PUSH happened, not re-testing the reader's load path.
 ///
 /// `prefetch` calls are recorded (not just no-op'd) so a test can assert
-/// _maybePrefetch never fires `sources()`-resolution against a reading
+/// _scheduleDetailPrefetch never fires `sources()`-resolution against a reading
 /// title's chapter URL — Finding 1 of the fix round.
 class _StubSourceRepository implements SourceRepository {
   _StubSourceRepository(this._detail);
@@ -124,6 +124,17 @@ class _StubSourceRepository implements SourceRepository {
   void prefetch(EpisodeUrl url, {SourceId? sourceId}) {
     prefetchCalls.add(url);
   }
+
+  @override
+  Future<void> prefetchAndWait(EpisodeUrl url, {SourceId? sourceId}) async {
+    prefetchCalls.add(url);
+  }
+
+  @override
+  void cancelPrefetch(EpisodeUrl url, {SourceId? sourceId}) {}
+
+  @override
+  void forgetWarmedPages(ChapterUrl url, {SourceId? sourceId}) {}
 
   @override
   SourceId get sourceId => SourceId('test');
@@ -746,7 +757,7 @@ void main() {
         ),
       );
       await tester.pump(); // let the cubit's load() resolve
-      await tester.pump(); // flush _maybePrefetch's post-frame callback, if any
+      await tester.pump(); // flush _scheduleDetailPrefetch's post-frame callback, if any
 
       expect(find.text('Read'), findsWidgets);
       expect(find.text('Play'), findsNothing);
@@ -875,7 +886,7 @@ void main() {
   );
 
   testWidgets(
-    'reversing a partial chapter range preserves chapters and their reader index',
+    'sorting a partial chapter range descending preserves chapters and their reader index',
     (tester) async {
       tester.view.physicalSize = const Size(800, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -907,12 +918,12 @@ void main() {
       await tester.tap(find.byIcon(Icons.more_vert_rounded));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'reverse menu layout');
-      await tester.tap(find.text('Reverse list'));
+      await tester.tap(find.text('Sort descending'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'reversed list layout');
 
       // The selected normal range (chapters 1–50) remains the same set after
-      // reversal, so chapter 50 is first and is still tappable.
+      // sorting descending, so chapter 50 is first and is still tappable.
       expect(find.textContaining('Chapter 50'), findsOneWidget);
       await tester.tap(find.textContaining('Chapter 50'));
       await tester.pumpAndSettle();

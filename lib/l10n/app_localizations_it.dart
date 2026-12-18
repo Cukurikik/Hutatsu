@@ -8463,4 +8463,94 @@ class AppLocalizationsIt extends AppLocalizations {
   String detailRating(String value) {
     return 'Valutazione $value';
   }
+
+  @override
+  String get detailRatingUnknown => 'Valutazione sconosciuta';
+
+  @override
+  String get detailYearUnknown => 'Anno sconosciuto';
+
+  @override
+  String get detailGenreUnknown => 'Genere sconosciuto';
+
+  @override
+  String detailRatingValue(String value) {
+    return 'Valutazione $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return 'Anno $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return 'Generi $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Non disponibile per i profili Kids';
+
+  @override
+  String get detailKidsBlockedBody =>
+      'Questo titolo è contrassegnato per adulti, quindi resta nascosto in un profilo Kids.';
+
+  @override
+  String get unwatchedOnly => 'Solo non visti';
+
+  @override
+  String get unreadOnly => 'Solo non letti';
+
+  @override
+  String get sortAscending => 'Ordine crescente';
+
+  @override
+  String get sortDescending => 'Ordine decrescente';
+
+  @override
+  String get previousSeason => 'Stagione precedente';
+
+  @override
+  String get nextSeason => 'Stagione successiva';
+
+  @override
+  String get markAllWatched => 'Segna tutto come visto';
+
+  @override
+  String get markAllRead => 'Segna tutto come letto';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return 'Segnare $count episodi come visti?';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return 'Segnare $count capitoli come letti?';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return 'Questo segna tutti gli episodi disponibili della stagione $season non ancora visti. Potrai annullarlo dal menu in seguito, ma i progressi del tracker, se sincronizzati, non verranno annullati.';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      'Questo segna tutti gli elementi disponibili di questo elenco non ancora completati. Potrai annullarlo dal menu in seguito, ma i progressi del tracker, se sincronizzati, non verranno annullati.';
+
+  @override
+  String get undoBulkMark => 'Annulla contrassegno in blocco';
+
+  @override
+  String get bulkMarkUndone => 'Contrassegno in blocco annullato';
+
+  @override
+  String get undoBulkMarkUnavailable =>
+      'L’annullamento non è più disponibile per quel contrassegno';
+
+  @override
+  String get allEpisodesWatched => 'Tutti gli episodi visti';
+
+  @override
+  String get allChaptersRead => 'Tutti i capitoli letti';
 }

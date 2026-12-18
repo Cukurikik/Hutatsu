@@ -3,9 +3,21 @@
 	"metadataSources": "中繼資料來源",
 	"metadataCover": "海報",
 	"metadataConflict": "來源不一致：{field}",
-	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"@metadataConflict": {
+		"placeholders": {
+			"field": {
+				"type": "String"
+			}
+		}
+	},
 	"metadataUnknown": "尚不清楚：{fields}",
-	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
+	"@metadataUnknown": {
+		"placeholders": {
+			"fields": {
+				"type": "String"
+			}
+		}
+	},
 	"cancel": "取消",
 	"ok": "好的",
 	"save": "儲存",
@@ -2937,7 +2949,13 @@
 	"nuvioOwnSettingsUnsupported": "尚不支援自有設定",
 	"nuvioRequestFailed": "Nuvio 請求失敗",
 	"nuvioScrapersCount": "{count} 個抓取器",
-	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}},
+	"@nuvioScrapersCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioDirectoryTitle": "外掛目錄",
 	"stremioDirectoryBrowse": "瀏覽外掛目錄",
 	"stremioDirectoryNote": "可搜尋的已記錄外掛列表。在您點按某個外掛或其檢查按鈕之前，不會安裝或擷取任何內容。標記為疑似的徽章僅來自名稱，未經驗證。",
@@ -2972,11 +2990,29 @@
 	"seanimeRepositoryRefreshed": "市集已重新整理",
 	"seanimeRequestFailed": "Seanime 請求失敗",
 	"seanimeExtensionsCount": "{count} 個擴充功能",
-	"@seanimeExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeFilteredCount": "{count} 個不受支援（種子/插件/自訂來源）",
-	"@seanimeFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeHiddenNsfwCount": "{count} 個已隱藏（18+ 開關關閉）",
-	"@seanimeHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeOnlineStream": "線上串流",
 	"seanimeConfigure": "設定擴充功能",
 	"seanimeNeedsConfig": "需要設定",
@@ -2992,13 +3028,31 @@
 	"shosetsuRepositoryRefreshed": "儲存庫已重新整理",
 	"shosetsuRequestFailed": "Shosetsu 請求失敗",
 	"shosetsuExtensionsCount": "{count} 個擴充功能",
-	"@shosetsuExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuHiddenNsfwCount": "{count} 個已隱藏（18+ 開關關閉）",
-	"@shosetsuHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuConfigure": "設定擴充功能",
 	"shosetsuNeedsConfig": "有設定",
 	"shosetsuUnsupportedLibVer": "需要 Shosetsu 函式庫 {libVer}",
-	"@shosetsuUnsupportedLibVer": {"placeholders": {"libVer": {"type": "String"}}},
+	"@shosetsuUnsupportedLibVer": {
+		"placeholders": {
+			"libVer": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuStaleIndex": "顯示已儲存索引 — 無法重新整理",
 	"dexTrustTitle": "驗證擴充功能",
 	"dexTrustFirstInstall": "{name} 從未在此裝置上驗證過。其儲存庫未宣告可核對的簽署者或雜湊，因此安裝時會記錄其指紋，今後的變更將被詢問。",
@@ -3041,9 +3095,27 @@
 	"kotatsuRepoLoadFailed": "無法載入此儲存庫。",
 	"kotatsuInstallFailed": "無法安裝此外掛。已保留先前的版本。",
 	"kotatsuInstalledSources": "外掛已安裝：{n} 個來源。在「已安裝」中啟用你需要的來源。",
-	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"@kotatsuInstalledSources": {
+		"placeholders": {
+			"n": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuEntrySummary": "v{version} · {manga} 個漫畫來源 · {novel} 個小說（略過）",
-	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"@kotatsuEntrySummary": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"manga": {
+				"type": "int"
+			},
+			"novel": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuNoRepos": "尚未新增 Kotatsu 儲存庫。\n點按「新增 Kotatsu 儲存庫」來新增。",
 	"kotatsuNoInstalled": "未安裝 Kotatsu 來源。",
 	"hayaseExtensions": "Hayase 擴充功能",
@@ -3083,11 +3155,29 @@
 	"echoRepositoryRefreshed": "已重新整理索引",
 	"echoRequestFailed": "Echo 請求失敗",
 	"echoExtensionsCount": "{count} 個擴充功能",
-	"@echoExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoFilteredCount": "{count} 個不受支援（追蹤器/其他/非音樂）",
-	"@echoFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoHiddenNsfwCount": "{count} 個已隱藏（18+ 開關關閉）",
-	"@echoHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoAndroidOnly": "Echo 擴充功能是 Android 程式碼，無法在此平台上執行。可以在此管理索引，但擴充功能不會在此裝置上安裝或播放。",
 	"echoSearchTracks": "搜尋曲目",
 	"echoLyrics": "歌詞",
@@ -3147,7 +3237,16 @@
 	"echoMoveDown": "下移",
 	"echoCurrentTrack": "目前曲目",
 	"echoQueuePosition": "第{current}首，共{total}首",
-	"@echoQueuePosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+	"@echoQueuePosition": {
+		"placeholders": {
+			"current": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"echoPrevious": "上一首",
 	"echoStop": "停止",
 	"statistics": "統計",
@@ -3254,11 +3353,29 @@
 	"transferErrorAdoptFailed": "項目已儲存，但無法新增個人資料。請重新啟動應用程式並檢查您的個人資料。",
 	"transferGuestBucketNote": "您尚未登入：項目將進入此裝置上的訪客資料，不會建立帳戶個人資料。",
 	"transferPreviewAdultRejected": "已為兒童個人資料拒絕 {count} 個成人項目",
-	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"@transferPreviewAdultRejected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"transferPreviewSenderKids": "發送方資料為兒童：{value}",
-	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewSenderKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferPreviewTargetKids": "目標資料為兒童：{value}",
-	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewTargetKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferErrorPreviewStale": "檢閱期間此裝置上的資料發生了變化。未做任何變更；請重新開始傳輸。",
 	"transferPairNote": "一台裝置顯示 QR 碼，另一台用手機相機掃描。不支援電視對電視和桌面端。",
 	"smartCollections": "智慧收藏",
@@ -3346,9 +3463,21 @@
 	"widgetOpenToContinue": "開啟 Hutatsu 繼續觀看",
 	"widgetEpisode": "集數",
 	"widgetEpisodeNumber": "第 {number} 集",
-	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"@widgetEpisodeNumber": {
+		"placeholders": {
+			"number": {
+				"type": "String"
+			}
+		}
+	},
 	"widgetMinutesLeft": "還剩 {minutes} 分鐘",
-	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"@widgetMinutesLeft": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"widgetUnderMinuteLeft": "還剩不到一分鐘",
 	"analyticsTitle": "使用分析",
 	"analyticsBody": "畫面名稱加 Firebase 應用程式/裝置/工作階段資料；適用於整個裝置，訪客、Kids 和無痕模式下關閉",
@@ -3511,5 +3640,36 @@
 	"detailPauseTrailer": "暫停預告片",
 	"detailTrailerFullscreen": "全螢幕開啟預告片",
 	"detailRating": "評分 {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
+	"detailRatingUnknown": "評分未知",
+	"detailYearUnknown": "年份未知",
+	"detailGenreUnknown": "類型未知",
+	"detailRatingValue": "評分 {value}",
+	"detailYearValue": "年份 {value}",
+	"detailGenresValue": "類型 {value}",
+	"detailKidsBlockedTitle": "Kids 個人資料不可用",
+	"detailKidsBlockedBody": "此作品標記為成人內容，因此在 Kids 個人資料中保持隱藏。",
+	"unwatchedOnly": "僅未觀看",
+	"unreadOnly": "僅未閱讀",
+	"sortAscending": "升冪排序",
+	"sortDescending": "降冪排序",
+	"previousSeason": "上一季",
+	"nextSeason": "下一季",
+	"markAllWatched": "全部標為已觀看",
+	"markAllRead": "全部標為已閱讀",
+	"markAllWatchedQuestion": "將 {count} 集標為已觀看？",
+	"markAllReadQuestion": "將 {count} 話標為已閱讀？",
+	"bulkMarkSeasonWarning": "這會將第 {season} 季所有可用且尚未觀看的劇集標為已觀看。之後可從選單復原，但已同步的追蹤進度不會復原。",
+	"bulkMarkListWarning": "這會將此清單中所有可用且尚未完成的項目標為已完成。之後可從選單復原，但已同步的追蹤進度不會復原。",
+	"undoBulkMark": "復原批量標記",
+	"bulkMarkUndone": "已復原批量標記",
+	"undoBulkMarkUnavailable": "該標記已無法復原",
+	"allEpisodesWatched": "全部劇集已觀看",
+	"allChaptersRead": "全部話已閱讀"
 }

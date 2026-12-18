@@ -118,6 +118,12 @@ class SourceMatcher {
     List<String> metadataAliases = const [],
     MalId? malId,
     bool Function()? abandoned,
+
+    /// False for a speculative warm: the match is used in memory
+    /// only, never persisted as a guess — persisting it would leave
+    /// a viewing trace and undo a match deletion (or a prefetch
+    /// cancel) that landed while the warm was searching.
+    bool persistGuess = true,
   }) async {
     // On TV, JS providers may not be loaded in the runtime (loadAll was
     // skipped). Ensure the provider is loaded before searching so the JS
@@ -243,7 +249,7 @@ class SourceMatcher {
       pinned: false,
     );
     if (abandoned?.call() ?? false) return null;
-    await _store.save(c, m);
+    if (persistGuess) await _store.save(c, m);
     return m;
   }
 
@@ -277,6 +283,7 @@ class SourceMatcher {
     List<String> metadataAliases = const [],
     MalId? malId,
     bool Function()? abandoned,
+    bool persistGuess = true,
   }) async {
     if (abandoned?.call() ?? false) return null;
     final saved = _store.get(c, sourceId);
@@ -318,6 +325,7 @@ class SourceMatcher {
       metadataAliases: metadataAliases,
       malId: malId,
       abandoned: abandoned,
+      persistGuess: persistGuess,
     );
   }
 

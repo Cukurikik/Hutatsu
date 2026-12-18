@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/features/detail/detail_episodes_header.dart';
+import 'package:hutatsu/features/detail/episode_filter.dart';
 import 'package:hutatsu/features/detail/detail_thumbnail_progress.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
@@ -37,8 +38,10 @@ Widget _subject({Key? key}) => RepaintBoundary(
               currentSeason: 2,
               onSelectSeason: (_) {},
               onRefresh: () async {},
-              reverseList: false,
-              onToggleReverseList: () {},
+              sortDirection: EpisodeSortDirection.ascending,
+              onSelectSortDirection: (_) {},
+              unwatchedOnly: false,
+              onToggleUnwatchedOnly: () {},
               bookmarkedOnly: false,
               onToggleBookmarkFilter: () {},
               grid: false,

@@ -31,13 +31,15 @@ class _IconAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = active ? AppColors.accent : AppColors.textPrimary;
     // One semantics node: the tooltip is the spoken name ("Add to My
-    // List", not just the caption "My List"), with button role and the
-    // toggle state the accent colour only implies. The visual subtree
-    // is excluded so the caption is not announced a second time.
+    // List", not just the caption "My List"), with button role, focus
+    // and the toggle state the accent colour only implies. The visual
+    // subtree is excluded so the caption is not announced twice.
     return Semantics(
       button: true,
+      focusable: true,
       label: tooltip,
       toggled: toggleable ? active : null,
+      selected: toggleable ? active : null,
       onTap: onTap,
       child: ExcludeSemantics(
         child: Tooltip(

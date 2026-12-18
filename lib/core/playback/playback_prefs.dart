@@ -256,6 +256,12 @@ class PlaybackPrefs {
   /// live surfaces gated by it (Detail trailer/gallery) can close/open
   /// immediately instead of at next use. Mirrors [nsfwSourcesChanges].
   static final adultMetadataChanges = ValueNotifier<int>(0);
+  /// Bumped whenever ANY of the three NSFW switches ([nsfwSources],
+  /// [adultMetadata], [showNsfwAniyomi]) changes, so a live gate that
+  /// reads them per ecosystem (Detail predictive prefetch) can cancel
+  /// speculative work the moment its switch flips off, instead of at
+  /// the next rebuild or target boundary.
+  static final nsfwSwitchChanges = ValueNotifier<int>(0);
   static const String boxName = 'playback_prefs';
   static const PlayerId androidPlayerId = PlayerId('zangetsu.android.player');
 
@@ -1110,10 +1116,13 @@ class PlaybackPrefs {
   /// honoured as-is. Turning it on is gated behind a confirmation in
   /// Privacy settings. When off, NSFW sources are hidden from the source
   /// list + switcher and from extension catalogues.
-  bool get nsfwSources => _box.get('nsfwSources', defaultValue: false) as bool;
+  bool get nsfwSources => Hive.isBoxOpen(boxName)
+      ? _box.get('nsfwSources', defaultValue: false) == true
+      : false;
   Future<void> setNsfwSources(bool value) async {
     await _box.put('nsfwSources', value);
     nsfwSourcesChanges.value++;
+    nsfwSwitchChanges.value++;
   }
 
   /// Whether the metadata catalogues may return adult (18+) titles.
@@ -1123,11 +1132,13 @@ class PlaybackPrefs {
   /// enforced in [MetadataRepository] rather than only in the filter sheet, so
   /// a stale saved filter cannot bring adult results back after it is turned
   /// off. Simkl has no such flag, so it is unaffected either way.
-  bool get adultMetadata =>
-      _box.get('adultMetadata', defaultValue: false) as bool;
+  bool get adultMetadata => Hive.isBoxOpen(boxName)
+      ? _box.get('adultMetadata', defaultValue: false) == true
+      : false;
   Future<void> setAdultMetadata(bool value) async {
     await _box.put('adultMetadata', value);
     adultMetadataChanges.value++;
+    nsfwSwitchChanges.value++;
   }
 
   /// Whether Aniyomi sources flagged as NSFW (18+) are shown in the source
@@ -1137,10 +1148,13 @@ class PlaybackPrefs {
   /// When off, NSFW-flagged Aniyomi providers are hidden at display time
   /// and in the repo catalogue; they remain registered in AniyomiManager
   /// and are never unloaded.
-  bool get showNsfwAniyomi =>
-      _box.get('showNsfwAniyomi', defaultValue: false) as bool;
-  Future<void> setShowNsfwAniyomi(bool value) =>
-      _box.put('showNsfwAniyomi', value);
+  bool get showNsfwAniyomi => Hive.isBoxOpen(boxName)
+      ? _box.get('showNsfwAniyomi', defaultValue: false) == true
+      : false;
+  Future<void> setShowNsfwAniyomi(bool value) async {
+    await _box.put('showNsfwAniyomi', value);
+    nsfwSwitchChanges.value++;
+  }
 
   /// Whether the iOS Live Activity may show a real title on the Lock
   /// Screen (ronde 72). Off by default; even when on, only titles the

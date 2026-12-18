@@ -3,9 +3,21 @@
 	"metadataSources": "مصادر البيانات الوصفية",
 	"metadataCover": "الملصق",
 	"metadataConflict": "تختلف المصادر: {field}",
-	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"@metadataConflict": {
+		"placeholders": {
+			"field": {
+				"type": "String"
+			}
+		}
+	},
 	"metadataUnknown": "غير معروف بعد: {fields}",
-	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
+	"@metadataUnknown": {
+		"placeholders": {
+			"fields": {
+				"type": "String"
+			}
+		}
+	},
 	"cancel": "إلغاء",
 	"ok": "موافق",
 	"save": "حفظ",
@@ -157,7 +169,13 @@
 	"pinAsHomeRow": "تثبيت كصف في الرئيسية",
 	"unpinHomeRow": "إلغاء التثبيت",
 	"pinLimitReached": "يمكنك تثبيت {count} خدمة كحد أقصى",
-	"@pinLimitReached": { "placeholders": { "count": { "type": "int" } } },
+	"@pinLimitReached": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"streamingRegion": "منطقة البث",
 	"streamingRegionSubtitle": "كتالوج أي بلد تريد عرضه",
 	"sourceHealth": "حالة المصادر",
@@ -208,7 +226,9 @@
 	"reportSentBody": "شكرًا لك. إن أخبرتنا بما حدث، فاذكر هذا الرمز: {ref}",
 	"@reportSentBody": {
 		"placeholders": {
-			"ref": { "type": "String" }
+			"ref": {
+				"type": "String"
+			}
 		}
 	},
 	"about": "حول التطبيق",
@@ -1132,7 +1152,6 @@
 			}
 		}
 	},
-	"openInBrowser": "فتح في المتصفّح",
 	"openInBrowserSubtitle": "اقرأ هذا الفصل على موقع المصدر نفسه",
 	"readingSettings": "إعدادات القراءة",
 	"markedAsRead": "وُضعت علامة «مقروء»",
@@ -2964,22 +2983,52 @@
 	"modeAnime": "أنمي",
 	"modeMovieTv": "فيلم/تلفاز",
 	"sourceLabel": "المصدر: {name}",
-	"@sourceLabel": {"placeholders": {"name": {"type": "String"}}},
+	"@sourceLabel": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"wrongTitle": "عنوان خاطئ؟",
 	"noSourceHasThisYet": "لا يوجد مصدر يملك هذا بعد",
-  "checkedTopSources": "فحصنا أفضل مصادرك — ولم يكن أي منها يملكه",
+	"checkedTopSources": "فحصنا أفضل مصادرك — ولم يكن أي منها يملكه",
 	"pickTheRightTitle": "اختر العنوان الصحيح",
 	"searchThisSource": "ابحث في هذا المصدر",
 	"matchSaved": "حُفظ. تمت المطابقة مع {name} الآن.",
-	"@matchSaved": {"placeholders": {"name": {"type": "String"}}},
+	"@matchSaved": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"chooseSource": "اختر مصدرًا",
 	"whichOneIsIt": "أيّها هو؟",
 	"searchingSourceShort": "جارٍ البحث في {name}",
-	"@searchingSourceShort": {"placeholders": {"name": {"type": "String"}}},
+	"@searchingSourceShort": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"matchResultCount": "{count, plural, zero{{count} نتيجة} one{{count} نتيجة} two{نتيجتان} few{{count} نتائج} many{{count} نتيجة} other{{count} نتيجة}}",
-	"@matchResultCount": {"placeholders": {"count": {"type": "int"}}},
+	"@matchResultCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"nothingOnSource": "لا شيء في {name}",
-	"@nothingOnSource": {"placeholders": {"name": {"type": "String"}}},
+	"@nothingOnSource": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"sourceMayNotCarryIt": "قد لا يحتوي هذا المصدر عليه. جرّب مصدرًا آخر.",
 	"currentMatchBadge": "الحالي",
 	"scheduleAndLists": "جدول البث والقوائم",
@@ -2996,7 +3045,13 @@
 	"sortNewest": "الأحدث",
 	"sortTitle": "أ-ي",
 	"filtersNeedProvider": "تحتاج عوامل التصفية إلى {provider}. بدّله في الإعدادات.",
-	"@filtersNeedProvider": {"placeholders": {"provider": {"type": "String"}}},
+	"@filtersNeedProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"format": "الصيغة",
 	"minimumScore": "الحد الأدنى للتقييم",
 	"searchAnime": "ابحث في الأنمي",
@@ -3014,7 +3069,16 @@
 	"epub": "EPUB",
 	"exportAsEpub": "تصدير بصيغة EPUB",
 	"chaptersDownloadedCount": "{done} من {total} فصلًا منزّلًا",
-	"@chaptersDownloadedCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+	"@chaptersDownloadedCount": {
+		"placeholders": {
+			"done": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"noChaptersDownloadedToExport": "لم تُنزَّل فصول بعد — نزّل بعضها أولًا.",
 	"allChapters": "كل الفصول",
 	"startChapter": "البداية",
@@ -3024,9 +3088,24 @@
 	"fileNameLabel": "اسم الملف",
 	"folderLabel": "المجلد",
 	"exportingChapterProgress": "الفصل {done} من {total}",
-	"@exportingChapterProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+	"@exportingChapterProgress": {
+		"placeholders": {
+			"done": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"exportedToFolder": "صُدِّر إلى {folder}",
-	"@exportedToFolder": {"placeholders": {"folder": {"type": "String"}}},
+	"@exportedToFolder": {
+		"placeholders": {
+			"folder": {
+				"type": "String"
+			}
+		}
+	},
 	"epubExportFailed": "تعذّر حفظ ملف EPUB",
 	"export": "تصدير",
 	"keepDownloadsPrivate": "إبقاء التنزيلات خاصة",
@@ -3089,7 +3168,13 @@
 	"nuvioOwnSettingsUnsupported": "الإعدادات الخاصة غير مدعومة بعد",
 	"nuvioRequestFailed": "فشل طلب Nuvio",
 	"nuvioScrapersCount": "{count} أداة",
-	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}},
+	"@nuvioScrapersCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioDirectoryTitle": "دليل الإضافات",
 	"stremioDirectoryBrowse": "تصفح دليل الإضافات",
 	"stremioDirectoryNote": "قائمة قابلة للبحث بالإضافات الموثقة. لا يتم تثبيت أو جلب أي شيء حتى تنقر على إضافة أو زر التحقق الخاص بها. الشارات المميزة كمشتبه بها تأتي من الاسم فقط وليست موثقة.",
@@ -3124,11 +3209,29 @@
 	"seanimeRepositoryRefreshed": "تم تحديث السوق",
 	"seanimeRequestFailed": "فشل طلب Seanime",
 	"seanimeExtensionsCount": "{count} إضافة",
-	"@seanimeExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeFilteredCount": "{count} غير مدعوم (تورنت/مكون/مصدر مخصص)",
-	"@seanimeFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeHiddenNsfwCount": "{count} مخفي (مفتاح 18+ متوقف)",
-	"@seanimeHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeOnlineStream": "بث عبر الإنترنت",
 	"seanimeConfigure": "تكوين الإضافة",
 	"seanimeNeedsConfig": "يحتاج إلى تكوين",
@@ -3144,13 +3247,31 @@
 	"shosetsuRepositoryRefreshed": "تم تحديث المستودع",
 	"shosetsuRequestFailed": "فشل طلب Shosetsu",
 	"shosetsuExtensionsCount": "{count} إضافة",
-	"@shosetsuExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuHiddenNsfwCount": "{count} مخفية (مفتاح 18+ متوقف)",
-	"@shosetsuHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuConfigure": "إعداد الإضافة",
 	"shosetsuNeedsConfig": "لديها إعدادات",
 	"shosetsuUnsupportedLibVer": "تحتاج مكتبة Shosetsu {libVer}",
-	"@shosetsuUnsupportedLibVer": {"placeholders": {"libVer": {"type": "String"}}},
+	"@shosetsuUnsupportedLibVer": {
+		"placeholders": {
+			"libVer": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuStaleIndex": "عرض الفهرس المحفوظ — تعذّر التحديث",
 	"dexTrustTitle": "التحقق من الإضافة",
 	"dexTrustFirstInstall": "لم يتم التحقق من {name} على هذا الجهاز من قبل. لا يعلن مستودعه عن موقّع أو بصمة للتحقق منها، لذا سيتم تسجيل بصمته الآن وسيتم الاستفسار عن أي تغييرات لاحقة.",
@@ -3193,9 +3314,27 @@
 	"kotatsuRepoLoadFailed": "تعذّر تحميل هذا المستودع.",
 	"kotatsuInstallFailed": "تعذّر تثبيت هذه الإضافة. تم الاحتفاظ بالإصدار السابق.",
 	"kotatsuInstalledSources": "تم تثبيت الإضافة: {n} مصدرًا. فعّل ما تريده في «المثبتة».",
-	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"@kotatsuInstalledSources": {
+		"placeholders": {
+			"n": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuEntrySummary": "v{version} · {manga} مصدر مانغا · {novel} رواية (يتم تخطيها)",
-	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"@kotatsuEntrySummary": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"manga": {
+				"type": "int"
+			},
+			"novel": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuNoRepos": "لم تتم إضافة مستودعات Kotatsu بعد.\nاضغط «إضافة مستودع Kotatsu» لإضافة واحد.",
 	"kotatsuNoInstalled": "لا توجد مصادر Kotatsu مثبتة.",
 	"hayaseExtensions": "إضافات Hayase",
@@ -3235,11 +3374,29 @@
 	"echoRepositoryRefreshed": "تم تحديث الفهرس",
 	"echoRequestFailed": "فشل طلب Echo",
 	"echoExtensionsCount": "{count} إضافة",
-	"@echoExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoFilteredCount": "{count} غير مدعومة (متعقب/أخرى/غير موسيقى)",
-	"@echoFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoHiddenNsfwCount": "{count} مخفية (مفتاح 18+ متوقف)",
-	"@echoHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoAndroidOnly": "إضافات Echo هي كود أندرويد ولا يمكنها العمل على هذه المنصة. يمكن إدارة الفهارس هنا، لكن الإضافات لن تُثبَّت أو تُشغَّل على هذا الجهاز.",
 	"echoSearchTracks": "بحث المقاطع",
 	"echoLyrics": "كلمات الأغنية",
@@ -3299,7 +3456,16 @@
 	"echoMoveDown": "نقل لأسفل",
 	"echoCurrentTrack": "المقطع الحالي",
 	"echoQueuePosition": "{current} من {total}",
-	"@echoQueuePosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+	"@echoQueuePosition": {
+		"placeholders": {
+			"current": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"echoPrevious": "السابق",
 	"echoStop": "إيقاف",
 	"statistics": "الإحصائيات",
@@ -3406,11 +3572,29 @@
 	"transferErrorAdoptFailed": "تم حفظ العناصر، لكن تعذّرت إضافة الملف الشخصي. أعد تشغيل التطبيق وتحقق من ملفاتك الشخصية.",
 	"transferGuestBucketNote": "أنت غير مسجل الدخول: تذهب العناصر إلى بيانات الضيف على هذا الجهاز، ولا يتم إنشاء ملف شخصي للحساب.",
 	"transferPreviewAdultRejected": "تم رفض {count} عنصر للبالغين لملف الأطفال",
-	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"@transferPreviewAdultRejected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"transferPreviewSenderKids": "ملف المرسل للأطفال: {value}",
-	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewSenderKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferPreviewTargetKids": "ملف الوجهة للأطفال: {value}",
-	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewTargetKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferErrorPreviewStale": "تغيرت البيانات على هذا الجهاز أثناء المراجعة. لم يتغير شيء؛ ابدأ النقل من جديد.",
 	"transferPairNote": "يعرض أحد الجهازين رمز QR ويمسحه الآخر بكاميرا الهاتف. النقل من تلفاز إلى تلفاز وسطح المكتب غير مدعوم.",
 	"smartCollections": "المجموعات الذكية",
@@ -3498,9 +3682,21 @@
 	"widgetOpenToContinue": "افتح Hutatsu للمتابعة",
 	"widgetEpisode": "الحلقة",
 	"widgetEpisodeNumber": "الحلقة {number}",
-	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"@widgetEpisodeNumber": {
+		"placeholders": {
+			"number": {
+				"type": "String"
+			}
+		}
+	},
 	"widgetMinutesLeft": "تبقى {minutes} دقيقة",
-	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"@widgetMinutesLeft": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"widgetUnderMinuteLeft": "تبقى أقل من دقيقة",
 	"analyticsTitle": "تحليلات الاستخدام",
 	"analyticsBody": "أسماء الشاشات إضافة إلى بيانات تطبيق/جهاز/جلسة Firebase؛ على مستوى الجهاز، متوقفة للضيوف وKids والتصفح المتخفي",
@@ -3663,5 +3859,36 @@
 	"detailPauseTrailer": "إيقاف المقطع الدعائي مؤقتًا",
 	"detailTrailerFullscreen": "فتح المقطع الدعائي بملء الشاشة",
 	"detailRating": "التقييم {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
+	"detailRatingUnknown": "التقييم غير معروف",
+	"detailYearUnknown": "السنة غير معروفة",
+	"detailGenreUnknown": "النوع غير معروف",
+	"detailRatingValue": "التقييم {value}",
+	"detailYearValue": "السنة {value}",
+	"detailGenresValue": "الأنواع {value}",
+	"detailKidsBlockedTitle": "غير متاح لملفات Kids",
+	"detailKidsBlockedBody": "هذا العنوان مخصص للبالغين، لذا يبقى مخفيًا في ملف Kids.",
+	"unwatchedOnly": "غير المشاهدة فقط",
+	"unreadOnly": "غير المقروءة فقط",
+	"sortAscending": "ترتيب تصاعدي",
+	"sortDescending": "ترتيب تنازلي",
+	"previousSeason": "الموسم السابق",
+	"nextSeason": "الموسم التالي",
+	"markAllWatched": "تعليم الكل كمشاهَد",
+	"markAllRead": "تعليم الكل كمقروء",
+	"markAllWatchedQuestion": "تعليم {count} حلقة كمشاهدة؟",
+	"markAllReadQuestion": "تعليم {count} فصل كمقروء؟",
+	"bulkMarkSeasonWarning": "يعلّم هذا كل حلقة متاحة في الموسم {season} لم تُشاهد بعد. يمكنك التراجع من القائمة بعد ذلك، لكن تقدّم المتعقّب، إن تمت مزامنته، لن يُتراجع عنه.",
+	"bulkMarkListWarning": "يعلّم هذا كل عنصر متاح في هذه القائمة لم يُنهَ بعد. يمكنك التراجع من القائمة بعد ذلك، لكن تقدّم المتعقّب، إن تمت مزامنته، لن يُتراجع عنه.",
+	"undoBulkMark": "التراجع عن التعليم الجماعي",
+	"bulkMarkUndone": "تم التراجع عن التعليم الجماعي",
+	"undoBulkMarkUnavailable": "التراجع لم يعد متاحًا لذلك التعليم",
+	"allEpisodesWatched": "تمت مشاهدة كل الحلقات",
+	"allChaptersRead": "تمت قراءة كل الفصول"
 }

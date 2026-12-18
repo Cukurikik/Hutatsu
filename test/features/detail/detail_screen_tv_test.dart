@@ -2,8 +2,8 @@
 //
 // DI/BlocProvider setup mirrors root_shell_tv_test.dart: minimal GetIt stubs
 // (no Hive, no platform channels) + DetailCubit pre-loaded via a stub
-// SourceRepository. DetailScreenTv is part of detail_screen.dart's library,
-// so we import detail_screen.dart to access it.
+// SourceRepository. DetailScreenTv lives in detail_screen_tv.dart and is
+// re-exported by detail_screen.dart, which we import to access it.
 
 import 'dart:async';
 
@@ -24,15 +24,20 @@ import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/playback/filler_service.dart';
 import 'package:hutatsu/core/playback/list_status_store.dart';
 import 'package:hutatsu/core/playback/my_list.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/title_prefs.dart';
 import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/provider/base_provider.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/reading/read_history.dart';
+import 'package:hutatsu/core/reading/read_store.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/detail/cubit/detail_cubit.dart';
+import 'package:hutatsu/features/detail/detail_prefetch.dart';
 import 'package:hutatsu/features/detail/detail_screen.dart';
 import 'package:hutatsu/features/detail/wrong_title_sheet.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -66,6 +71,15 @@ class _StubSourceRepository implements SourceRepository {
 
   @override
   void prefetch(EpisodeUrl url, {SourceId? sourceId}) {}
+
+  @override
+  Future<void> prefetchAndWait(EpisodeUrl url, {SourceId? sourceId}) async {}
+
+  @override
+  void cancelPrefetch(EpisodeUrl url, {SourceId? sourceId}) {}
+
+  @override
+  void forgetWarmedPages(ChapterUrl url, {SourceId? sourceId}) {}
 
   @override
   SourceId get sourceId => SourceId('test');
@@ -213,6 +227,86 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
     MalId? malId,
     double? episodeNumber,
   }) async => null;
+}
+
+/// ReadStore with chapter c1 finished — read-resume lands on c2.
+class _FakeReadStore implements ReadStore {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  ({int pos, int total})? get(
+    SourceId sourceId,
+    ShowId showId,
+    ChapterId chapterId,
+  ) => chapterId == 'c1' ? (pos: 10, total: 10) : null;
+
+  @override
+  bool finished(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
+      chapterId == 'c1';
+}
+
+class _FakeReadHistory implements ReadHistory {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  ReadEntry? get(SourceId sourceId, ShowId showId) => null;
+}
+
+/// Loaded non-Kids profile: the gated synopsis (merge projection)
+/// only shows weak-source text to a known, unrestricted viewer.
+class _LoadedProfileStore implements ViewerProfileStore {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  final ValueNotifier<ViewerProfile?> active = ValueNotifier(
+    const ViewerProfile(id: EntityId('home'), name: 'Home'),
+  );
+
+  @override
+  final ValueNotifier<int> identityRevision = ValueNotifier(0);
+
+  @override
+  final ValueNotifier<int> contextRevision = ValueNotifier(0);
+
+  @override
+  bool get isLoadedForCurrentUser => true;
+
+  @override
+  ViewerProfile get activeProfile => active.value!;
+
+  @override
+  ProfileId get dataProfileId => const ProfileId('home');
+
+  @override
+  String get torrentIdentity => 'home';
+}
+
+class _FakePlaybackPrefs extends PlaybackPrefs {}
+
+/// Kids profile store for the blocked-page cancel test.
+class _KidsProfileStore implements ViewerProfileStore {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  final ValueNotifier<ViewerProfile?> active = ValueNotifier(
+    const ViewerProfile(id: EntityId('kids'), name: 'Kids', isKids: true),
+  );
+
+  @override
+  final ValueNotifier<int> identityRevision = ValueNotifier(0);
+
+  @override
+  final ValueNotifier<int> contextRevision = ValueNotifier(0);
+
+  @override
+  bool get isLoadedForCurrentUser => true;
+
+  @override
+  ViewerProfile get activeProfile => active.value!;
 }
 
 // ── Test data ─────────────────────────────────────────────────────────────────
@@ -394,14 +488,14 @@ void main() {
   testWidgets(
     'DetailScreenTv renders the Play button and episode tiles as TvFocusables',
     (tester) async {
-      final prefetches = <String>[];
+      final prefetches = <DetailPrefetchRequest>[];
       await tester.pumpWidget(
         BlocProvider<DetailCubit>.value(
           value: cubit,
           child: MaterialApp(
             home: DetailScreenTv(
               item: _testItem,
-              onPrefetchEpisode: prefetches.add,
+              onDetailPrefetch: prefetches.add,
             ),
           ),
         ),
@@ -410,7 +504,12 @@ void main() {
       // The rows below the first screen are built a moment later.
       await tester.pump(const Duration(milliseconds: 700));
       expect(prefetches, isNotEmpty);
-      expect(prefetches, everyElement('/e1'));
+      // Every request is for this title resuming at episode 1; the
+      // parent gate/coordinator decides warming resume + next.
+      for (final request in prefetches) {
+        expect(request.resumeIndex, 0);
+        expect(request.detail.episodes.first.url, '/e1');
+      }
 
       // The title shows in large type while no logo art is known.
       expect(find.text('Test Anime'), findsWidgets);
@@ -438,6 +537,95 @@ void main() {
           .widgetList<TvFocusable>(find.byType(TvFocusable))
           .toList();
       expect(focusables.length, greaterThanOrEqualTo(7));
+    },
+  );
+
+  testWidgets(
+    'TV manga prefetches from the reading resume point (M2)',
+    (tester) async {
+      sl.registerSingleton<ReadStore>(_FakeReadStore());
+      sl.registerSingleton<ReadHistory>(_FakeReadHistory());
+      const mangaItem = MediaItem(
+        id: EntityId('manga-show'),
+        title: 'Test Manga',
+        url: WebUrl('http://test/manga'),
+        type: ProviderType.manga,
+        sourceId: SourceId('test'),
+      );
+      const mangaDetail = MediaDetail(
+        id: EntityId('manga-show'),
+        title: 'Test Manga',
+        url: WebUrl('http://test/manga'),
+        type: ProviderType.manga,
+        sourceId: SourceId('test'),
+        episodes: [
+          Episode(id: EntityId('c1'), title: 'Chapter 1', url: WebUrl('/c1'), number: 1),
+          Episode(id: EntityId('c2'), title: 'Chapter 2', url: WebUrl('/c2'), number: 2),
+          Episode(id: EntityId('c3'), title: 'Chapter 3', url: WebUrl('/c3'), number: 3),
+        ],
+      );
+      final mangaCubit = DetailCubit(
+        repo: _StubSourceRepository(mangaDetail),
+        url: mangaItem.url,
+        sourceId: mangaItem.sourceId,
+        prefs: _FakeTitlePrefs(),
+      );
+      await mangaCubit.load();
+      addTearDown(mangaCubit.close);
+      final prefetches = <DetailPrefetchRequest>[];
+      await tester.pumpWidget(
+        BlocProvider<DetailCubit>.value(
+          value: mangaCubit,
+          child: MaterialApp(
+            home: DetailScreenTv(
+              item: mangaItem,
+              onDetailPrefetch: prefetches.add,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(prefetches, isNotEmpty);
+      // c1 finished reading → resume is c2 (index 1); the parent warms
+      // the chapter after it. The video resume target would say 0.
+      for (final request in prefetches) {
+        expect(request.resumeIndex, 1);
+        expect(request.detail.type, ProviderType.manga);
+      }
+    },
+  );
+
+  testWidgets(
+    'TV Kids-blocked page cancels the parent prefetch plan (M3)',
+    (tester) async {
+      sl.registerSingleton<ViewerProfileStore>(_KidsProfileStore());
+      final adultDetail = _testDetail.copyWith(
+        genres: const ['Hentai'],
+        isAdult: true,
+      );
+      final adultCubit = DetailCubit(
+        repo: _StubSourceRepository(adultDetail),
+        url: _testItem.url,
+        sourceId: _testItem.sourceId,
+        prefs: _FakeTitlePrefs(),
+      );
+      await adultCubit.load();
+      addTearDown(adultCubit.close);
+      var cancels = 0;
+      await tester.pumpWidget(
+        BlocProvider<DetailCubit>.value(
+          value: adultCubit,
+          child: MaterialApp(
+            home: DetailScreenTv(
+              item: _testItem,
+              onPrefetchCancel: () => cancels++,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(cancels, greaterThan(0));
     },
   );
 
@@ -735,14 +923,23 @@ void main() {
 
         expect(focusedIn('tv-detail-play'), isTrue);
 
-        // Down: the section pills, then the episode cards under them.
+        // Down: the section pills, the episode-list pills (unwatched /
+        // sort / bulk mark), then the episode cards under them.
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
         expect(focusedIn('tv-detail-section-0'), isTrue);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
+        expect(focusedIn('tv-unwatched-only'), isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
         expect(focusedIn('tv-ep-0'), isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        expect(focusedIn('tv-unwatched-only'), isTrue);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
         await tester.pumpAndSettle();
@@ -927,5 +1124,286 @@ void main() {
 
     expect(find.byKey(const ValueKey('tv-ep-54')), findsOneWidget);
     expect(find.byKey(const ValueKey('tv-ep-0')), findsNothing);
+  });
+
+  // ── D-pad audit (TV-detail god-file round): traversal of every section ──
+  //
+  // Proves there is no focus trap / lost focus in the hero actions, the
+  // section pills (episodes / cast / relations), the Details section,
+  // "Show more", the episode synopsis dialog, empty episode lists and
+  // remote Back. Down from Play to the cards is covered above.
+
+  bool focusedInKey(WidgetTester tester, String key) {
+    final ctx = tester.binding.focusManager.primaryFocus?.context;
+    if (ctx == null) return false;
+    var found = ctx.widget.key == ValueKey(key);
+    ctx.visitAncestorElements((e) {
+      if (e.widget.key == ValueKey(key)) found = true;
+      return !found;
+    });
+    return found;
+  }
+
+  Future<void> pumpTv(
+    WidgetTester tester,
+    DetailCubit c,
+    MediaItem item,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      BlocProvider<DetailCubit>.value(
+        value: c,
+        child: MaterialApp(home: DetailScreenTv(item: item)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+  }
+
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('D-pad audit: Left/Right stay among the hero actions', (
+    tester,
+  ) async {
+    await pumpTv(tester, cubit, _testItem);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focusedInKey(tester, 'tv-detail-download'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focusedInKey(tester, 'tv-detail-mylist'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focusedInKey(tester, 'tv-detail-ep-search'), isTrue);
+    // Right past the last action must not escape into the rows below.
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focusedInKey(tester, 'tv-detail-ep-search'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focusedInKey(tester, 'tv-detail-mylist'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    // Up from the hero has nowhere to go and keeps focus.
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+  });
+
+  testWidgets(
+    'D-pad audit: section pills switch episodes/cast/relations and '
+    'Down enters each body, Up returns to the pills',
+    (tester) async {
+      final detail = _testDetailWithRelations.copyWith(
+        cast: ['Actor One', 'Actor Two'],
+      );
+      final c = DetailCubit(
+        repo: _StubSourceRepository(detail),
+        url: detail.url,
+        sourceId: detail.sourceId,
+        prefs: _FakeTitlePrefs(),
+      );
+      await c.load();
+      addTearDown(c.close);
+      const item = MediaItem(
+        id: EntityId('rel-show'),
+        title: 'Relations Anime',
+        url: WebUrl('http://test/rel'),
+        type: ProviderType.anime,
+        sourceId: SourceId('test'),
+      );
+      await pumpTv(tester, c, item);
+      expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedInKey(tester, 'tv-detail-section-0'), isTrue);
+      // Moving onto a pill shows its section.
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-detail-section-1'), isTrue);
+      expect(find.byKey(const ValueKey('tv-cast-0')), findsOneWidget);
+      // Down lands on the card aligned under the pill (cast-1), Left
+      // reaches cast-0, and Up from the aligned card returns to the
+      // same pill without switching the section away.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedInKey(tester, 'tv-cast-1'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      expect(focusedInKey(tester, 'tv-cast-0'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-cast-1'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(focusedInKey(tester, 'tv-detail-section-1'), isTrue);
+      expect(find.byKey(const ValueKey('tv-cast-0')), findsOneWidget);
+
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-detail-section-2'), isTrue);
+      expect(find.byKey(const ValueKey('tv-rel-0')), findsOneWidget);
+      // Right past the last pill stays on it.
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-detail-section-2'), isTrue);
+      // Same alignment rule as Cast: Down lands on the related card
+      // under the Relations pill, Left reaches the first card, Up
+      // from the aligned card returns to the Relations pill.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedInKey(tester, 'tv-rel-1'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      expect(focusedInKey(tester, 'tv-rel-0'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-rel-1'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(focusedInKey(tester, 'tv-detail-section-2'), isTrue);
+      expect(find.byKey(const ValueKey('tv-rel-0')), findsOneWidget);
+
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      expect(focusedInKey(tester, 'tv-detail-section-0'), isTrue);
+      expect(find.byKey(const ValueKey('tv-ep-0')), findsOneWidget);
+    },
+  );
+
+  testWidgets('D-pad audit: Down from a card reaches Details, Up returns', (
+    tester,
+  ) async {
+    await pumpTv(tester, cubit, _testItem);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-detail-details'), isTrue);
+    // Down at the bottom glides/stays, never loses focus.
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-detail-details'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+  });
+
+  testWidgets('D-pad audit: Show more focuses Details and Up leaves it', (
+    tester,
+  ) async {
+    final detail = _testDetail.copyWith(
+      description: List.filled(40, 'A long synopsis sentence.').join(' '),
+    );
+    final c = DetailCubit(
+      repo: _StubSourceRepository(detail),
+      url: detail.url,
+      sourceId: detail.sourceId,
+      prefs: _FakeTitlePrefs(),
+    );
+    await c.load();
+    addTearDown(c.close);
+    sl.registerSingleton<ViewerProfileStore>(_LoadedProfileStore());
+    sl.registerSingleton<PlaybackPrefs>(_FakePlaybackPrefs());
+    await pumpTv(tester, c, _testItem);
+    expect(find.byKey(const ValueKey('tv-detail-more')), findsOneWidget);
+    // Down from Play reaches Show more (below the actions).
+    var reached = false;
+    for (var i = 0; i < 4 && !reached; i++) {
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      reached = focusedInKey(tester, 'tv-detail-more');
+    }
+    expect(reached, isTrue, reason: 'Show more must be D-pad reachable');
+    await press(tester, LogicalKeyboardKey.select);
+    expect(focusedInKey(tester, 'tv-detail-details'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedInKey(tester, 'tv-detail-details'), isFalse);
+    expect(tester.binding.focusManager.primaryFocus, isNotNull);
+  });
+
+  testWidgets(
+    'D-pad audit: episode synopsis dialog traps nothing — Down to Close, '
+    'OK closes and focus returns to the card; Back also closes',
+    (tester) async {
+      await pumpTv(tester, cubit, _testItem);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+
+      Future<void> longPressOk() async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+        await tester.pump(const Duration(milliseconds: 700));
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+      }
+
+      await longPressOk();
+      expect(find.byType(Dialog), findsOneWidget);
+      // The synopsis scroll autofocuses; Down at its end hands to Close.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.byType(Dialog), findsNothing);
+      expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+
+      await longPressOk();
+      expect(find.byType(Dialog), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(Dialog), findsNothing);
+      expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+    },
+  );
+
+  testWidgets('D-pad audit: empty episode list still traverses to Details', (
+    tester,
+  ) async {
+    final detail = _testDetail.copyWith(episodes: const []);
+    final c = DetailCubit(
+      repo: _StubSourceRepository(detail),
+      url: detail.url,
+      sourceId: detail.sourceId,
+      prefs: _FakeTitlePrefs(),
+    );
+    await c.load();
+    addTearDown(c.close);
+    await pumpTv(tester, c, _testItem);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-detail-section-0'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-unwatched-only'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-detail-details'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedInKey(tester, 'tv-detail-details'), isFalse);
+    expect(tester.binding.focusManager.primaryFocus, isNotNull);
+  });
+
+  testWidgets('D-pad audit: remote Back pops the TV detail page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      BlocProvider<DetailCubit>.value(
+        value: cubit,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                autofocus: true,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const DetailScreenTv(item: _testItem),
+                  ),
+                ),
+                child: const Text('open-detail'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open-detail'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    await press(tester, LogicalKeyboardKey.escape);
+    expect(find.text('open-detail'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tv-detail-play')), findsNothing);
   });
 }

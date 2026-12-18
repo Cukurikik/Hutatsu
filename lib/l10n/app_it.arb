@@ -3,9 +3,21 @@
 	"metadataSources": "Fonti dei metadati",
 	"metadataCover": "Poster",
 	"metadataConflict": "Le fonti differiscono: {field}",
-	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"@metadataConflict": {
+		"placeholders": {
+			"field": {
+				"type": "String"
+			}
+		}
+	},
 	"metadataUnknown": "Non ancora noto: {fields}",
-	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
+	"@metadataUnknown": {
+		"placeholders": {
+			"fields": {
+				"type": "String"
+			}
+		}
+	},
 	"cancel": "Annulla",
 	"ok": "OK",
 	"save": "Salva",
@@ -2937,7 +2949,13 @@
 	"nuvioOwnSettingsUnsupported": "Impostazioni proprie non ancora supportate",
 	"nuvioRequestFailed": "Richiesta Nuvio non riuscita",
 	"nuvioScrapersCount": "{count} scraper",
-	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}},
+	"@nuvioScrapersCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioDirectoryTitle": "Directory dei componenti aggiuntivi",
 	"stremioDirectoryBrowse": "Sfoglia la directory dei componenti aggiuntivi",
 	"stremioDirectoryNote": "Un elenco ricercabile di componenti aggiuntivi documentati. Nulla viene installato o scaricato finché non tocchi un componente o il suo pulsante Verifica. I badge contrassegnati come sospetti derivano solo dal nome e non sono verificati.",
@@ -2972,11 +2990,29 @@
 	"seanimeRepositoryRefreshed": "Marketplace aggiornato",
 	"seanimeRequestFailed": "Richiesta Seanime fallita",
 	"seanimeExtensionsCount": "{count} estensioni",
-	"@seanimeExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeFilteredCount": "{count} non supportate (torrent/plugin/custom-source)",
-	"@seanimeFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeHiddenNsfwCount": "{count} nascoste (interruttore 18+ disattivato)",
-	"@seanimeHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeOnlineStream": "Streaming online",
 	"seanimeConfigure": "Configura estensione",
 	"seanimeNeedsConfig": "Richiede configurazione",
@@ -2992,13 +3028,31 @@
 	"shosetsuRepositoryRefreshed": "Repository aggiornato",
 	"shosetsuRequestFailed": "Richiesta Shosetsu non riuscita",
 	"shosetsuExtensionsCount": "{count} estensioni",
-	"@shosetsuExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuHiddenNsfwCount": "{count} nascoste (interruttore 18+ disattivato)",
-	"@shosetsuHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuConfigure": "Configura estensione",
 	"shosetsuNeedsConfig": "Ha impostazioni",
 	"shosetsuUnsupportedLibVer": "Richiede la libreria Shosetsu {libVer}",
-	"@shosetsuUnsupportedLibVer": {"placeholders": {"libVer": {"type": "String"}}},
+	"@shosetsuUnsupportedLibVer": {
+		"placeholders": {
+			"libVer": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuStaleIndex": "Indice salvato mostrato — aggiornamento non riuscito",
 	"dexTrustTitle": "Verifica estensione",
 	"dexTrustFirstInstall": "{name} non è mai stata verificata su questo dispositivo. Il suo repository non dichiara un firmatario o un hash da confrontare, quindi l'installazione ne registrerà l'impronta e le modifiche future saranno messe in discussione.",
@@ -3041,9 +3095,27 @@
 	"kotatsuRepoLoadFailed": "Impossibile caricare questo repository.",
 	"kotatsuInstallFailed": "Impossibile installare questo plugin. La versione precedente è stata mantenuta.",
 	"kotatsuInstalledSources": "Plugin installato: {n} fonti. Attiva quelle che vuoi in Installate.",
-	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"@kotatsuInstalledSources": {
+		"placeholders": {
+			"n": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuEntrySummary": "v{version} · {manga} fonti manga · {novel} novel (saltate)",
-	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"@kotatsuEntrySummary": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"manga": {
+				"type": "int"
+			},
+			"novel": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuNoRepos": "Nessun repo Kotatsu aggiunto.\nTocca «Aggiungi repo Kotatsu» per aggiungerne uno.",
 	"kotatsuNoInstalled": "Nessuna fonte Kotatsu installata.",
 	"hayaseExtensions": "Estensioni Hayase",
@@ -3083,11 +3155,29 @@
 	"echoRepositoryRefreshed": "Indice aggiornato",
 	"echoRequestFailed": "Richiesta Echo non riuscita",
 	"echoExtensionsCount": "{count} estensioni",
-	"@echoExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoFilteredCount": "{count} non supportate (tracker/altro/non musica)",
-	"@echoFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoHiddenNsfwCount": "{count} nascoste (interruttore 18+ spento)",
-	"@echoHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoAndroidOnly": "Le estensioni Echo sono codice Android e non possono funzionare su questa piattaforma. Gli indici possono essere gestiti qui, ma le estensioni non si installeranno né riprodurranno su questo dispositivo.",
 	"echoSearchTracks": "Cerca brani",
 	"echoLyrics": "Testo",
@@ -3147,7 +3237,16 @@
 	"echoMoveDown": "Sposta giù",
 	"echoCurrentTrack": "Brano attuale",
 	"echoQueuePosition": "{current} di {total}",
-	"@echoQueuePosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+	"@echoQueuePosition": {
+		"placeholders": {
+			"current": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"echoPrevious": "Precedente",
 	"echoStop": "Ferma",
 	"statistics": "Statistiche",
@@ -3254,11 +3353,29 @@
 	"transferErrorAdoptFailed": "Gli elementi sono stati salvati, ma il profilo non è stato aggiunto. Riavvia l'app e controlla i tuoi profili.",
 	"transferGuestBucketNote": "Non hai effettuato l'accesso: gli elementi vanno nei dati ospite su questo dispositivo e non viene creato alcun profilo account.",
 	"transferPreviewAdultRejected": "{count} elementi per adulti rifiutati per un profilo Bambini",
-	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"@transferPreviewAdultRejected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"transferPreviewSenderKids": "Il profilo mittente è Bambini: {value}",
-	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewSenderKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferPreviewTargetKids": "Il profilo di destinazione è Bambini: {value}",
-	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewTargetKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferErrorPreviewStale": "I dati su questo dispositivo sono cambiati durante la revisione. Non è stato modificato nulla; riavvia il trasferimento.",
 	"transferPairNote": "Un dispositivo mostra il codice QR e l'altro lo scansiona con la fotocamera del telefono. Da TV a TV e desktop non sono supportati.",
 	"smartCollections": "Raccolte intelligenti",
@@ -3346,9 +3463,21 @@
 	"widgetOpenToContinue": "Apri Hutatsu per continuare",
 	"widgetEpisode": "Episodio",
 	"widgetEpisodeNumber": "Episodio {number}",
-	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"@widgetEpisodeNumber": {
+		"placeholders": {
+			"number": {
+				"type": "String"
+			}
+		}
+	},
 	"widgetMinutesLeft": "{minutes} min rimanenti",
-	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"@widgetMinutesLeft": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"widgetUnderMinuteLeft": "Meno di un minuto rimanente",
 	"analyticsTitle": "Analisi di utilizzo",
 	"analyticsBody": "Nomi di schermata più dati app/dispositivo/sessione Firebase; per tutto il dispositivo, disattivata per ospiti, Kids e incognito",
@@ -3511,5 +3640,36 @@
 	"detailPauseTrailer": "Metti in pausa il trailer",
 	"detailTrailerFullscreen": "Apri il trailer a schermo intero",
 	"detailRating": "Valutazione {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
+	"detailRatingUnknown": "Valutazione sconosciuta",
+	"detailYearUnknown": "Anno sconosciuto",
+	"detailGenreUnknown": "Genere sconosciuto",
+	"detailRatingValue": "Valutazione {value}",
+	"detailYearValue": "Anno {value}",
+	"detailGenresValue": "Generi {value}",
+	"detailKidsBlockedTitle": "Non disponibile per i profili Kids",
+	"detailKidsBlockedBody": "Questo titolo è contrassegnato per adulti, quindi resta nascosto in un profilo Kids.",
+	"unwatchedOnly": "Solo non visti",
+	"unreadOnly": "Solo non letti",
+	"sortAscending": "Ordine crescente",
+	"sortDescending": "Ordine decrescente",
+	"previousSeason": "Stagione precedente",
+	"nextSeason": "Stagione successiva",
+	"markAllWatched": "Segna tutto come visto",
+	"markAllRead": "Segna tutto come letto",
+	"markAllWatchedQuestion": "Segnare {count} episodi come visti?",
+	"markAllReadQuestion": "Segnare {count} capitoli come letti?",
+	"bulkMarkSeasonWarning": "Questo segna tutti gli episodi disponibili della stagione {season} non ancora visti. Potrai annullarlo dal menu in seguito, ma i progressi del tracker, se sincronizzati, non verranno annullati.",
+	"bulkMarkListWarning": "Questo segna tutti gli elementi disponibili di questo elenco non ancora completati. Potrai annullarlo dal menu in seguito, ma i progressi del tracker, se sincronizzati, non verranno annullati.",
+	"undoBulkMark": "Annulla contrassegno in blocco",
+	"bulkMarkUndone": "Contrassegno in blocco annullato",
+	"undoBulkMarkUnavailable": "L’annullamento non è più disponibile per quel contrassegno",
+	"allEpisodesWatched": "Tutti gli episodi visti",
+	"allChaptersRead": "Tutti i capitoli letti"
 }

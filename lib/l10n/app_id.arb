@@ -3,9 +3,21 @@
 	"metadataSources": "Sumber metadata",
 	"metadataCover": "Poster",
 	"metadataConflict": "Sumber berbeda: {field}",
-	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"@metadataConflict": {
+		"placeholders": {
+			"field": {
+				"type": "String"
+			}
+		}
+	},
 	"metadataUnknown": "Belum diketahui: {fields}",
-	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
+	"@metadataUnknown": {
+		"placeholders": {
+			"fields": {
+				"type": "String"
+			}
+		}
+	},
 	"cancel": "Batal",
 	"ok": "OK",
 	"save": "Simpan",
@@ -41,7 +53,7 @@
 	"@bootStageSupabase": {
 		"description": "Boot splash: label untuk tahap init Supabase."
 	},
-	"bootStageStarting": "Memulai\u2026",
+	"bootStageStarting": "Memulai…",
 	"@bootStageStarting": {
 		"description": "Boot splash: ditampilkan sebelum tahap pertama mulai."
 	},
@@ -68,7 +80,7 @@
 			}
 		}
 	},
-	"bootFallbackNote": "Melanjutkan tanpa {stage} \u2014 akan dicoba lagi di latar belakang.",
+	"bootFallbackNote": "Melanjutkan tanpa {stage} — akan dicoba lagi di latar belakang.",
 	"@bootFallbackNote": {
 		"description": "Boot splash: ditampilkan saat percobaan manual untuk sebuah tahap habis. Hanya untuk tahap yang punya background retry (Supabase).",
 		"placeholders": {
@@ -228,7 +240,13 @@
 	"pinAsHomeRow": "Sematkan sebagai baris beranda",
 	"unpinHomeRow": "Lepas",
 	"pinLimitReached": "Kamu bisa menyematkan {count} layanan",
-	"@pinLimitReached": { "placeholders": { "count": { "type": "int" } } },
+	"@pinLimitReached": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"streamingRegion": "Wilayah streaming",
 	"streamingRegionSubtitle": "Katalog negara mana yang ditampilkan",
 	"sourceHealth": "Status sumber",
@@ -279,7 +297,9 @@
 	"reportSentBody": "Terima kasih. Jika kamu memberi tahu kami apa yang terjadi, sebutkan kode ini: {ref}",
 	"@reportSentBody": {
 		"placeholders": {
-			"ref": { "type": "String" }
+			"ref": {
+				"type": "String"
+			}
 		}
 	},
 	"about": "Tentang",
@@ -1212,7 +1232,6 @@
 			}
 		}
 	},
-	"openInBrowser": "Buka di browser",
 	"openInBrowserSubtitle": "Baca bab ini di situs milik sumber",
 	"readingSettings": "Pengaturan baca",
 	"markedAsRead": "Ditandai sudah dibaca",
@@ -3044,22 +3063,52 @@
 	"modeAnime": "Anime",
 	"modeMovieTv": "Film/TV",
 	"sourceLabel": "Sumber: {name}",
-	"@sourceLabel": {"placeholders": {"name": {"type": "String"}}},
+	"@sourceLabel": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"wrongTitle": "Judul salah?",
 	"noSourceHasThisYet": "Belum ada sumber yang punya ini",
-  "checkedTopSources": "Sumber teratasmu sudah dicek — tidak satu pun punya ini",
+	"checkedTopSources": "Sumber teratasmu sudah dicek — tidak satu pun punya ini",
 	"pickTheRightTitle": "Pilih judul yang tepat",
 	"searchThisSource": "Cari di sumber ini",
 	"matchSaved": "Tersimpan. Sekarang cocok dengan {name}.",
-	"@matchSaved": {"placeholders": {"name": {"type": "String"}}},
+	"@matchSaved": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"chooseSource": "Pilih sumber",
 	"whichOneIsIt": "Yang mana?",
 	"searchingSourceShort": "Mencari {name}",
-	"@searchingSourceShort": {"placeholders": {"name": {"type": "String"}}},
+	"@searchingSourceShort": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"matchResultCount": "{count, plural, one{1 hasil} other{{count} hasil}}",
-	"@matchResultCount": {"placeholders": {"count": {"type": "int"}}},
+	"@matchResultCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"nothingOnSource": "Tidak ada di {name}",
-	"@nothingOnSource": {"placeholders": {"name": {"type": "String"}}},
+	"@nothingOnSource": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"sourceMayNotCarryIt": "Sumber ini mungkin tidak mempunya. Coba yang lain.",
 	"currentMatchBadge": "SEKARANG",
 	"scheduleAndLists": "Jadwal & daftar",
@@ -3076,7 +3125,13 @@
 	"sortNewest": "Terbaru",
 	"sortTitle": "A-Z",
 	"filtersNeedProvider": "Filter butuh {provider}. Ganti di Pengaturan.",
-	"@filtersNeedProvider": {"placeholders": {"provider": {"type": "String"}}},
+	"@filtersNeedProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"format": "Format",
 	"minimumScore": "Skor minimum",
 	"searchAnime": "Cari anime",
@@ -3094,7 +3149,16 @@
 	"epub": "EPUB",
 	"exportAsEpub": "Ekspor sebagai EPUB",
 	"chaptersDownloadedCount": "{done} dari {total} bab terunduh",
-	"@chaptersDownloadedCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+	"@chaptersDownloadedCount": {
+		"placeholders": {
+			"done": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"noChaptersDownloadedToExport": "Belum ada bab terunduh — unduh dulu beberapa.",
 	"allChapters": "Semua bab",
 	"startChapter": "Awal",
@@ -3104,9 +3168,24 @@
 	"fileNameLabel": "Nama file",
 	"folderLabel": "Folder",
 	"exportingChapterProgress": "Bab {done} dari {total}",
-	"@exportingChapterProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+	"@exportingChapterProgress": {
+		"placeholders": {
+			"done": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"exportedToFolder": "Diekspor ke {folder}",
-	"@exportedToFolder": {"placeholders": {"folder": {"type": "String"}}},
+	"@exportedToFolder": {
+		"placeholders": {
+			"folder": {
+				"type": "String"
+			}
+		}
+	},
 	"epubExportFailed": "Tidak bisa menyimpan EPUB",
 	"export": "Ekspor",
 	"keepDownloadsPrivate": "Jaga unduhan tetap privat",
@@ -3171,7 +3250,13 @@
 	"nuvioOwnSettingsUnsupported": "Pengaturan sendiri belum didukung",
 	"nuvioRequestFailed": "Permintaan Nuvio gagal",
 	"nuvioScrapersCount": "{count} scraper",
-	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}},
+	"@nuvioScrapersCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioDirectoryTitle": "Direktori add-on",
 	"stremioDirectoryBrowse": "Jelajahi direktori add-on",
 	"stremioDirectoryNote": "Daftar add-on terdokumentasi yang bisa dicari. Tidak ada yang terpasang atau diambil sampai kamu mengetuk add-on atau tombol Periksa-nya. Badge bertanda diduga berasal dari nama saja dan belum terverifikasi.",
@@ -3206,11 +3291,29 @@
 	"seanimeRepositoryRefreshed": "Marketplace diperbarui",
 	"seanimeRequestFailed": "Permintaan Seanime gagal",
 	"seanimeExtensionsCount": "{count} ekstensi",
-	"@seanimeExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeFilteredCount": "{count} tidak didukung (torrent/plugin/custom-source)",
-	"@seanimeFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeHiddenNsfwCount": "{count} disembunyikan (toggle 18+ mati)",
-	"@seanimeHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeOnlineStream": "Stream online",
 	"seanimeConfigure": "Konfigurasi ekstensi",
 	"seanimeNeedsConfig": "Butuh konfigurasi",
@@ -3226,13 +3329,31 @@
 	"shosetsuRepositoryRefreshed": "Repositori disegarkan",
 	"shosetsuRequestFailed": "Permintaan Shosetsu gagal",
 	"shosetsuExtensionsCount": "{count} ekstensi",
-	"@shosetsuExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuHiddenNsfwCount": "{count} tersembunyi (toggle 18+ mati)",
-	"@shosetsuHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuConfigure": "Atur ekstensi",
 	"shosetsuNeedsConfig": "Punya pengaturan",
 	"shosetsuUnsupportedLibVer": "Butuh library Shosetsu {libVer}",
-	"@shosetsuUnsupportedLibVer": {"placeholders": {"libVer": {"type": "String"}}},
+	"@shosetsuUnsupportedLibVer": {
+		"placeholders": {
+			"libVer": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuStaleIndex": "Menampilkan indeks tersimpan — gagal menyegarkan",
 	"dexTrustTitle": "Verifikasi ekstensi",
 	"dexTrustFirstInstall": "{name} belum pernah diverifikasi di perangkat ini. Repositorinya tidak menyatakan penandatangan atau hash untuk diperiksa, jadi instalasi mencatat sidik jarinya sekarang dan perubahan berikutnya akan dipertanyakan.",
@@ -3275,9 +3396,27 @@
 	"kotatsuRepoLoadFailed": "Repositori ini tidak bisa dimuat.",
 	"kotatsuInstallFailed": "Plugin ini tidak bisa dipasang. Versi sebelumnya dipertahankan.",
 	"kotatsuInstalledSources": "Plugin terpasang: {n} sumber. Aktifkan yang diinginkan di Terpasang.",
-	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"@kotatsuInstalledSources": {
+		"placeholders": {
+			"n": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuEntrySummary": "v{version} · {manga} sumber manga · {novel} novel (dilewati)",
-	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"@kotatsuEntrySummary": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"manga": {
+				"type": "int"
+			},
+			"novel": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuNoRepos": "Belum ada repo Kotatsu.\nKetuk \"Tambah repo Kotatsu\" untuk menambah.",
 	"kotatsuNoInstalled": "Tidak ada sumber Kotatsu terpasang.",
 	"hayaseExtensions": "Ekstensi Hayase",
@@ -3317,11 +3456,29 @@
 	"echoRepositoryRefreshed": "Indeks diperbarui",
 	"echoRequestFailed": "Permintaan Echo gagal",
 	"echoExtensionsCount": "{count} ekstensi",
-	"@echoExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoFilteredCount": "{count} tidak didukung (tracker/lainnya/bukan musik)",
-	"@echoFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoHiddenNsfwCount": "{count} disembunyikan (toggle 18+ mati)",
-	"@echoHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoAndroidOnly": "Ekstensi Echo adalah kode Android dan tidak dapat berjalan di platform ini. Indeks dapat dikelola di sini, tetapi ekstensi tidak akan terpasang atau memutar di perangkat ini.",
 	"echoSearchTracks": "Cari lagu",
 	"echoLyrics": "Lirik",
@@ -3381,7 +3538,16 @@
 	"echoMoveDown": "Pindah ke bawah",
 	"echoCurrentTrack": "Lagu saat ini",
 	"echoQueuePosition": "{current} dari {total}",
-	"@echoQueuePosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+	"@echoQueuePosition": {
+		"placeholders": {
+			"current": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"echoPrevious": "Sebelumnya",
 	"echoStop": "Berhenti",
 	"statistics": "Statistik",
@@ -3488,11 +3654,29 @@
 	"transferErrorAdoptFailed": "Item tersimpan, tetapi profil tidak bisa ditambahkan. Mulai ulang aplikasi dan periksa profilmu.",
 	"transferGuestBucketNote": "Kamu belum masuk: item masuk ke data tamu di perangkat ini, dan tidak ada profil akun yang dibuat.",
 	"transferPreviewAdultRejected": "{count} item dewasa ditolak untuk profil Anak",
-	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"@transferPreviewAdultRejected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"transferPreviewSenderKids": "Profil pengirim Anak: {value}",
-	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewSenderKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferPreviewTargetKids": "Profil tujuan Anak: {value}",
-	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewTargetKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferErrorPreviewStale": "Data di perangkat ini berubah saat pratinjau. Tidak ada yang diubah; mulai transfer lagi.",
 	"transferPairNote": "Satu perangkat menampilkan kode QR dan perangkat lain memindainya dengan kamera HP. TV-ke-TV dan desktop tidak didukung.",
 	"smartCollections": "Koleksi cerdas",
@@ -3580,9 +3764,21 @@
 	"widgetOpenToContinue": "Buka Hutatsu untuk melanjutkan",
 	"widgetEpisode": "Episode",
 	"widgetEpisodeNumber": "Episode {number}",
-	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"@widgetEpisodeNumber": {
+		"placeholders": {
+			"number": {
+				"type": "String"
+			}
+		}
+	},
 	"widgetMinutesLeft": "{minutes} mnt lagi",
-	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"@widgetMinutesLeft": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"widgetUnderMinuteLeft": "kurang dari semenit lagi",
 	"analyticsTitle": "Analitik penggunaan",
 	"analyticsBody": "Nama layar plus data aplikasi/perangkat/sesi Firebase; berlaku se-perangkat, mati untuk tamu, Kids, dan incognito",
@@ -3745,5 +3941,36 @@
 	"detailPauseTrailer": "Jeda trailer",
 	"detailTrailerFullscreen": "Buka trailer layar penuh",
 	"detailRating": "Rating {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
+	"detailRatingUnknown": "Rating belum diketahui",
+	"detailYearUnknown": "Tahun belum diketahui",
+	"detailGenreUnknown": "Genre belum diketahui",
+	"detailRatingValue": "Rating {value}",
+	"detailYearValue": "Tahun {value}",
+	"detailGenresValue": "Genre {value}",
+	"detailKidsBlockedTitle": "Tidak tersedia untuk profil Anak",
+	"detailKidsBlockedBody": "Judul ini ditandai untuk dewasa, jadi tetap disembunyikan di profil Anak.",
+	"unwatchedOnly": "Hanya yang belum ditonton",
+	"unreadOnly": "Hanya yang belum dibaca",
+	"sortAscending": "Urut naik",
+	"sortDescending": "Urut turun",
+	"previousSeason": "Musim sebelumnya",
+	"nextSeason": "Musim berikutnya",
+	"markAllWatched": "Tandai semua sudah ditonton",
+	"markAllRead": "Tandai semua sudah dibaca",
+	"markAllWatchedQuestion": "Tandai {count} episode sebagai sudah ditonton?",
+	"markAllReadQuestion": "Tandai {count} chapter sebagai sudah dibaca?",
+	"bulkMarkSeasonWarning": "Ini menandai semua episode musim {season} yang tersedia dan belum ditonton. Kamu bisa membatalkannya dari menu sesudahnya, tetapi progres tracker, bila tersinkron, tidak ikut dibatalkan.",
+	"bulkMarkListWarning": "Ini menandai semua item di daftar ini yang tersedia dan belum selesai. Kamu bisa membatalkannya dari menu sesudahnya, tetapi progres tracker, bila tersinkron, tidak ikut dibatalkan.",
+	"undoBulkMark": "Batalkan tanda massal",
+	"bulkMarkUndone": "Tanda massal dibatalkan",
+	"undoBulkMarkUnavailable": "Pembatalan tanda itu sudah tidak tersedia",
+	"allEpisodesWatched": "Semua episode sudah ditonton",
+	"allChaptersRead": "Semua chapter sudah dibaca"
 }

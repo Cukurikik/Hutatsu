@@ -8256,4 +8256,92 @@ class AppLocalizationsJa extends AppLocalizations {
   String detailRating(String value) {
     return '評価 $value';
   }
+
+  @override
+  String get detailRatingUnknown => '評価不明';
+
+  @override
+  String get detailYearUnknown => '年不明';
+
+  @override
+  String get detailGenreUnknown => 'ジャンル不明';
+
+  @override
+  String detailRatingValue(String value) {
+    return '評価 $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return '年 $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return 'ジャンル $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'Kids プロフィールでは利用できません';
+
+  @override
+  String get detailKidsBlockedBody => 'この作品は成人向けのため、Kids プロフィールでは表示されません。';
+
+  @override
+  String get unwatchedOnly => '未視聴のみ';
+
+  @override
+  String get unreadOnly => '未読のみ';
+
+  @override
+  String get sortAscending => '昇順に並べ替え';
+
+  @override
+  String get sortDescending => '降順に並べ替え';
+
+  @override
+  String get previousSeason => '前のシーズン';
+
+  @override
+  String get nextSeason => '次のシーズン';
+
+  @override
+  String get markAllWatched => 'すべて視聴済みにする';
+
+  @override
+  String get markAllRead => 'すべて既読にする';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return '$count話を視聴済みにしますか？';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return '$count話を既読にしますか？';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return 'シーズン$seasonの未視聴で利用可能なエピソードをすべて視聴済みにします。あとからメニューで取り消せますが、同期済みのトラッカー進捗は取り消されません。';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      'このリストの未完了で利用可能な項目をすべて完了済みにします。あとからメニューで取り消せますが、同期済みのトラッカー進捗は取り消されません。';
+
+  @override
+  String get undoBulkMark => '一括マークを取り消す';
+
+  @override
+  String get bulkMarkUndone => '一括マークを取り消しました';
+
+  @override
+  String get undoBulkMarkUnavailable => 'そのマークの取り消しはもうできません';
+
+  @override
+  String get allEpisodesWatched => 'すべてのエピソードを視聴済み';
+
+  @override
+  String get allChaptersRead => 'すべての話を既読';
 }

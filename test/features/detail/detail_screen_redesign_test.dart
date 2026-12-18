@@ -100,6 +100,15 @@ class _StubSourceRepository implements SourceRepository {
   void prefetch(EpisodeUrl url, {SourceId? sourceId}) {}
 
   @override
+  Future<void> prefetchAndWait(EpisodeUrl url, {SourceId? sourceId}) async {}
+
+  @override
+  void cancelPrefetch(EpisodeUrl url, {SourceId? sourceId}) {}
+
+  @override
+  void forgetWarmedPages(ChapterUrl url, {SourceId? sourceId}) {}
+
+  @override
   SourceId get sourceId => SourceId('test');
 
   @override
@@ -543,7 +552,7 @@ void main() {
     expect(title.getSemanticsData().flagsCollection.isHeader, isTrue);
     expect(title.getSemanticsData().flagsCollection.isButton, isTrue);
     expect(
-      find.bySemanticsLabel('Genre: Action, Fantasy'),
+      find.bySemanticsLabel(RegExp(r'Action, Fantasy')),
       findsOneWidget,
     );
 
@@ -605,7 +614,9 @@ void main() {
     };
     final handle = tester.ensureSemantics();
     await pumpDetail(tester);
-    await tester.tap(find.bySemanticsLabel('Episode'));
+    // First "Episode" label is the tab chip; the Overview facts
+    // below also carry an Episode count row in the union layout.
+    await tester.tap(find.bySemanticsLabel('Episode').first);
     await tester.pumpAndSettle();
     // Collapse the hero so the episode list is on stage.
     await tester.drag(find.byType(NestedScrollView), const Offset(0, -500));
@@ -672,5 +683,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     handle.dispose();
+  });
+
+  testWidgets(
+      'hero facts and quick actions fit the first screen on a short phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpDetail(tester);
+
+    // Rating/year/genres live on the hero now, not only in Overview.
+    expect(find.byKey(const ValueKey('detail-hero-meta')), findsOneWidget);
+    expect(find.text('7.4'), findsWidgets);
+    expect(find.text('2026'), findsWidgets);
+    expect(find.text('ACTION \u2022 FANTASY'), findsOneWidget);
+    // Play, Download and the favourite (My List) action are all visible
+    // without scrolling: their bottoms sit inside the 640dp viewport.
+    expect(find.text('Putar'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+    expect(find.text('My List'), findsOneWidget);
+    for (final finder in [
+      find.text('Putar'),
+      find.byIcon(Icons.file_download_outlined),
+      find.text('My List'),
+    ]) {
+      expect(finder, findsOneWidget);
+      expect(tester.getBottomRight(finder).dy, lessThanOrEqualTo(640));
+    }
+    expect(tester.takeException(), isNull);
   });
 }

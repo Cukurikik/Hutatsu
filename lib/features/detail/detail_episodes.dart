@@ -33,6 +33,7 @@ class _EpisodesTab extends StatefulWidget {
     this.onRefresh,
     required this.onDownload,
     this.onDownloadMany,
+    this.onBulkMarked,
     this.resumeChapter,
     this.onSwitchSource,
     this.isReading = false,
@@ -114,6 +115,11 @@ class _EpisodesTab extends StatefulWidget {
   /// per-episode through the source picker.
   final Future<void> Function(List<Episode> eps)? onDownloadMany;
 
+  /// After a bulk mark, the highest changed episode/chapter, so the parent
+  /// can send the one tracker scrobble (progress is a high-water mark).
+  /// Undo never calls this: trackers have no unwatch to send.
+  final ValueChanged<Episode>? onBulkMarked;
+
   /// Reading resume target from ReadStore / ReadHistory. Batch download starts
   /// here instead of at chapter one; an unfinished chapter is included.
   final Episode? resumeChapter;
@@ -145,6 +151,13 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   /// — picking a group is what makes it a single readable run.
   String? _scanlator;
   bool _bookmarkedOnly = false;
+
+  /// Hide finished episodes/chapters; partly-watched ones stay.
+  bool _unwatchedOnly = false;
+
+  /// The last bulk mark applied from this tab, undoable from the header
+  /// menu until another bulk mark replaces it or the title changes.
+  BulkMarkSession? _bulkSession;
   int _rangeIndex = 0;
   EpisodeId? _highlightEpId; // outlines a grid tile right after a jump
 
@@ -162,6 +175,12 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   void didUpdateWidget(covariant _EpisodesTab old) {
     super.didUpdateWidget(old);
     if (!widget.canBookmarkChapters) _bookmarkedOnly = false;
+    // A different title/source: the old bulk snapshots belong to it, and
+    // undoing them from here would write into the wrong show.
+    if (old.showId != widget.showId || old.sourceId != widget.sourceId) {
+      _bulkSession = null;
+      _unwatchedOnly = false;
+    }
     // Season switched (or the episode set changed) → reset to the resume chunk.
     if (old.currentSeason != widget.currentSeason ||
         old.seasonEps.length != widget.seasonEps.length) {
@@ -208,17 +227,33 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     ];
   }
 
-  List<Episode> get _filteredEps => _applyBookmarkFilter(_groupEps);
+  List<Episode> get _filteredEps {
+    var episodes = _applyBookmarkFilter(_groupEps);
+    if (_unwatchedOnly) {
+      episodes = filterUnfinished(episodes, _isFinished);
+    }
+    return episodes;
+  }
 
   List<Episode> _applyBookmarkFilter(List<Episode> chapters) =>
       _bookmarkedOnly ? chapters.where(_isBookmarked).toList() : chapters;
 
-  int _chapterPosition(Episode chapter) => widget.eps.indexOf(chapter) + 1;
+  /// Finished for filter purposes: local mark OR tracker progress, the
+  /// same merge the rows dim by. (fullIndex -1: resume is not "finished".)
+  bool _isFinished(Episode ep) =>
+      _stateFor(sl<ResumeStore>(), ep, -1).watched;
 
-  List<Episode> get _displayEps {
-    final episodes = _filteredEps;
-    return _reverseList ? episodes.reversed.toList(growable: false) : episodes;
-  }
+  /// A row's own position in the season/run — the honest fallback number
+  /// for a numberless episode, stable under filtering and sorting (the
+  /// filtered position would renumber chapters as filters change).
+  int _seasonPosition(Episode ep) => widget.seasonEps.indexOf(ep) + 1;
+
+  EpisodeSortDirection get _sortDirection => _reverseList
+      ? EpisodeSortDirection.descending
+      : EpisodeSortDirection.ascending;
+
+  List<Episode> get _displayEps =>
+      sortEpisodesSmart(_filteredEps, _sortDirection);
 
   String get _readingSource => widget.downloadSourceId.isNotEmpty
       ? widget.downloadSourceId
@@ -317,16 +352,12 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     // group's chapter rather than a position in the unfiltered run.
     final eps = _displayEps;
     var local = eps.indexWhere((e) => e.number?.toInt() == n);
-    if (local < 0) {
-      if (_bookmarkedOnly) {
-        if (n >= 1 &&
-            n <= widget.eps.length &&
-            widget.eps[n - 1].number == null) {
-          local = eps.indexOf(widget.eps[n - 1]);
-        }
-      } else if (n >= 1 && n <= eps.length) {
-        local = episodePositionForNumber(n, eps.length, reversed: _reverseList);
-      }
+    if (local < 0 && n >= 1 && n <= widget.seasonEps.length) {
+      // Numberless rows are labelled by season position, so jump by that
+      // identity — under a filter/sort the display position is not the
+      // number the user typed. Filtered out means nowhere to land.
+      final target = widget.seasonEps[n - 1];
+      if (target.number == null) local = eps.indexOf(target);
     }
     if (local < 0) return;
     setState(() {
@@ -357,10 +388,8 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     }
     final store = sl<ResumeStore>();
     final groupEps = _groupEps;
-    final eps = _applyBookmarkFilter(groupEps);
-    final displayEps = _reverseList
-        ? eps.reversed.toList(growable: false)
-        : eps;
+    final eps = _filteredEps;
+    final displayEps = sortEpisodesSmart(eps, _sortDirection);
     final total = eps.length;
     // A group with fewer chapters than the one before it can leave the range
     // index past the end, so clamp before slicing.
@@ -387,12 +416,22 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             currentSeason: widget.currentSeason,
             onSelectSeason: widget.onSelectSeason,
             onRefresh: widget.onRefresh,
-            reverseList: _reverseList,
-            onToggleReverseList: () => setState(() {
-              _reverseList = !_reverseList;
+            sortDirection: _sortDirection,
+            onSelectSortDirection: (direction) => setState(() {
+              final reversed = direction == EpisodeSortDirection.descending;
+              if (reversed == _reverseList) return;
+              _reverseList = reversed;
+              // Keep the same range SET selected across the flip (the
+              // reversed chunking mirrors the ascending one).
               if (rangeCount > 0) {
                 _rangeIndex = rangeCount - 1 - rangeIndex;
               }
+              _highlightEpId = null;
+            }),
+            unwatchedOnly: _unwatchedOnly,
+            onToggleUnwatchedOnly: () => setState(() {
+              _unwatchedOnly = !_unwatchedOnly;
+              _rangeIndex = 0;
               _highlightEpId = null;
             }),
             bookmarkedOnly: _bookmarkedOnly,
@@ -410,6 +449,11 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             onBulkDownload: widget.onDownloadMany != null && !sl<AppMode>().isTv
                 ? () => _openBulkDownload(groupEps)
                 : null,
+            // A film's single row has nothing bulk about it.
+            onBulkMark: widget.filmMeta == null
+                ? () => _bulkMark(groupEps)
+                : null,
+            onUndoBulkMark: _bulkSession == null ? null : _undoBulkMark,
           ),
         ),
         // Only when the tracker says the show is still airing. Sits under the
@@ -472,7 +516,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                 displayEps,
                 i,
                 reversed: _reverseList,
-                fallbackNumber: _bookmarkedOnly ? _chapterPosition : null,
+                fallbackNumber: _seasonPosition,
               ),
               onSelect: (i) => setState(() {
                 _rangeIndex = i;
@@ -480,7 +524,16 @@ class _EpisodesTabState extends State<_EpisodesTab> {
               }),
             ),
           ),
-        if (_bookmarkedOnly && eps.isEmpty)
+        if (_unwatchedOnly && eps.isEmpty)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              icon: Icons.done_all_rounded,
+              message: widget.isReading
+                  ? context.l10n.allChaptersRead
+                  : context.l10n.allEpisodesWatched,
+            ),
+          )
+        else if (_bookmarkedOnly && eps.isEmpty)
           SliverToBoxAdapter(
             child: EmptyState(
               icon: Icons.bookmark_border_rounded,
@@ -488,9 +541,9 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             ),
           )
         else if (_grid && widget.filmMeta == null)
-          _buildGrid(store, visible, slice.start, total)
+          _buildGrid(store, visible)
         else
-          _buildList(store, visible, slice.start, total),
+          _buildList(store, visible),
         const SliverToBoxAdapter(child: SizedBox(height: 48)),
       ],
     );
@@ -695,24 +748,93 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     showAppToast(context, context.l10n.queuedChapters(chapters.length));
   }
 
-  Widget _buildList(
-    ResumeStore store,
-    List<Episode> visible,
-    int offset,
-    int total,
-  ) {
+  /// Mark the whole current season / chapter run watched/read.
+  ///
+  /// Scope is [groupEps] — the season on screen (or the chosen scanlation
+  /// group's run) — never other seasons, and never rows a filter happens
+  /// to hide. Confirmation names the exact count that will change and
+  /// lands focus on Cancel; the applied mark stays undoable from the
+  /// header menu. Already-finished and unavailable rows are not targets.
+  Future<void> _bulkMark(List<Episode> groupEps) async {
+    final isReading = widget.isReading;
+    final sourceId = isReading ? SourceId(_readingSource) : widget.sourceId;
+    final showId = isReading ? widget.showId : ShowId(widget.showUrl);
+    final targets = bulkMarkTargets(
+      groupEps,
+      isReading: isReading,
+      sourceId: sourceId,
+      showId: showId,
+    );
+    if (targets.isEmpty) {
+      showAppToast(
+        context,
+        isReading
+            ? context.l10n.allChaptersRead
+            : context.l10n.allEpisodesWatched,
+      );
+      return;
+    }
+    final ok = await AppDialog.confirm(
+      context,
+      title: isReading
+          ? context.l10n.markAllReadQuestion(targets.length)
+          : context.l10n.markAllWatchedQuestion(targets.length),
+      message: widget.hasMultipleSeasons
+          ? context.l10n.bulkMarkSeasonWarning(widget.currentSeason)
+          : context.l10n.bulkMarkListWarning,
+      confirmLabel: isReading
+          ? context.l10n.markAllRead
+          : context.l10n.markAllWatched,
+      // Cancel takes the initial focus: a stray OK/Enter must not mark a
+      // season watched.
+      destructive: true,
+    );
+    if (ok != true || !mounted) return;
+    final session = await applyBulkMark(
+      targets,
+      isReading: isReading,
+      sourceId: sourceId,
+      showId: showId,
+      scope: groupEps,
+    );
+    if (!mounted) return;
+    setState(() => _bulkSession = session.count == 0 ? null : session);
+    // One scrobble, for the highest finished row of the whole scope --
+    // and none at all when a profile switch aborted the apply.
+    final scrobble = session.scrobbleTarget;
+    if (scrobble != null) widget.onBulkMarked?.call(scrobble);
+    showAppToast(
+      context,
+      isReading
+          ? context.l10n.markedChaptersAsRead(session.count)
+          : context.l10n.markedEpisodesAsWatched(session.count),
+    );
+  }
+
+  Future<void> _undoBulkMark() async {
+    final session = _bulkSession;
+    if (session == null) return;
+    final undone = await session.undo();
+    if (!mounted) return;
+    // Keep the session when undo aborted on a profile switch: switching
+    // back makes the same snapshots restorable again.
+    if (undone) setState(() => _bulkSession = null);
+    showAppToast(
+      context,
+      undone
+          ? context.l10n.bulkMarkUndone
+          : context.l10n.undoBulkMarkUnavailable,
+    );
+  }
+
+  Widget _buildList(ResumeStore store, List<Episode> visible) {
     return SliverList.builder(
       itemCount: visible.length,
       itemBuilder: (context, i) {
         final ep = visible[i];
         final fullIndex = widget.eps.indexOf(ep);
         final st = _stateFor(store, ep, fullIndex);
-        final fallbackNumber = _reverseList
-            ? total - offset - i
-            : offset + i + 1;
-        final epNum =
-            ep.number?.toInt() ??
-            (_bookmarkedOnly ? fullIndex + 1 : fallbackNumber);
+        final epNum = ep.number?.toInt() ?? _seasonPosition(ep);
         final singleMovie = widget.filmMeta != null && widget.eps.length == 1;
         final displayTitle =
             singleMovie && (widget.filmTitle?.isNotEmpty ?? false)
@@ -775,12 +897,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     );
   }
 
-  Widget _buildGrid(
-    ResumeStore store,
-    List<Episode> visible,
-    int offset,
-    int total,
-  ) {
+  Widget _buildGrid(ResumeStore store, List<Episode> visible) {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       sliver: SliverGrid.builder(
@@ -795,12 +912,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
           final ep = visible[i];
           final fullIndex = widget.eps.indexOf(ep);
           final st = _stateFor(store, ep, fullIndex);
-          final fallbackNumber = _reverseList
-              ? total - offset - i
-              : offset + i + 1;
-          final epNum =
-              ep.number?.toInt() ??
-              (_bookmarkedOnly ? fullIndex + 1 : fallbackNumber);
+          final epNum = ep.number?.toInt() ?? _seasonPosition(ep);
           return EpisodeGridTile(
             number: epNum,
             isWatched: st.watched,

@@ -8463,4 +8463,94 @@ class AppLocalizationsEs extends AppLocalizations {
   String detailRating(String value) {
     return 'Valoración $value';
   }
+
+  @override
+  String get detailRatingUnknown => 'Valoración desconocida';
+
+  @override
+  String get detailYearUnknown => 'Año desconocido';
+
+  @override
+  String get detailGenreUnknown => 'Género desconocido';
+
+  @override
+  String detailRatingValue(String value) {
+    return 'Valoración $value';
+  }
+
+  @override
+  String detailYearValue(String value) {
+    return 'Año $value';
+  }
+
+  @override
+  String detailGenresValue(String value) {
+    return 'Géneros $value';
+  }
+
+  @override
+  String get detailKidsBlockedTitle => 'No disponible para perfiles Kids';
+
+  @override
+  String get detailKidsBlockedBody =>
+      'Este título está marcado para adultos, así que permanece oculto en un perfil Kids.';
+
+  @override
+  String get unwatchedOnly => 'Solo sin ver';
+
+  @override
+  String get unreadOnly => 'Solo sin leer';
+
+  @override
+  String get sortAscending => 'Orden ascendente';
+
+  @override
+  String get sortDescending => 'Orden descendente';
+
+  @override
+  String get previousSeason => 'Temporada anterior';
+
+  @override
+  String get nextSeason => 'Temporada siguiente';
+
+  @override
+  String get markAllWatched => 'Marcar todo como visto';
+
+  @override
+  String get markAllRead => 'Marcar todo como leído';
+
+  @override
+  String markAllWatchedQuestion(int count) {
+    return '¿Marcar $count episodios como vistos?';
+  }
+
+  @override
+  String markAllReadQuestion(int count) {
+    return '¿Marcar $count capítulos como leídos?';
+  }
+
+  @override
+  String bulkMarkSeasonWarning(int season) {
+    return 'Esto marca todos los episodios disponibles de la temporada $season que aún no se han visto. Puedes deshacerlo desde el menú después, pero el progreso del tracker, si se sincronizó, no se deshará.';
+  }
+
+  @override
+  String get bulkMarkListWarning =>
+      'Esto marca todos los elementos disponibles de esta lista que aún no se han terminado. Puedes deshacerlo desde el menú después, pero el progreso del tracker, si se sincronizó, no se deshará.';
+
+  @override
+  String get undoBulkMark => 'Deshacer marcado masivo';
+
+  @override
+  String get bulkMarkUndone => 'Marcado masivo deshecho';
+
+  @override
+  String get undoBulkMarkUnavailable =>
+      'Deshacer ya no está disponible para ese marcado';
+
+  @override
+  String get allEpisodesWatched => 'Todos los episodios vistos';
+
+  @override
+  String get allChaptersRead => 'Todos los capítulos leídos';
 }

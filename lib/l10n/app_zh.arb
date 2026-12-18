@@ -3,9 +3,21 @@
 	"metadataSources": "元数据来源",
 	"metadataCover": "海报",
 	"metadataConflict": "来源不一致：{field}",
-	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"@metadataConflict": {
+		"placeholders": {
+			"field": {
+				"type": "String"
+			}
+		}
+	},
 	"metadataUnknown": "尚不清楚：{fields}",
-	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
+	"@metadataUnknown": {
+		"placeholders": {
+			"fields": {
+				"type": "String"
+			}
+		}
+	},
 	"cancel": "取消",
 	"ok": "好的",
 	"save": "保存",
@@ -2937,7 +2949,13 @@
 	"nuvioOwnSettingsUnsupported": "尚不支持自有设置",
 	"nuvioRequestFailed": "Nuvio 请求失败",
 	"nuvioScrapersCount": "{count} 个抓取器",
-	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}},
+	"@nuvioScrapersCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioDirectoryTitle": "插件目录",
 	"stremioDirectoryBrowse": "浏览插件目录",
 	"stremioDirectoryNote": "可搜索的已记录插件列表。在您点按某个插件或其检查按钮之前，不会安装或获取任何内容。标记为疑似的徽章仅来自名称，未经验证。",
@@ -2972,11 +2990,29 @@
 	"seanimeRepositoryRefreshed": "市场已刷新",
 	"seanimeRequestFailed": "Seanime 请求失败",
 	"seanimeExtensionsCount": "{count} 个扩展",
-	"@seanimeExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeFilteredCount": "{count} 个不受支持（种子/插件/自定义源）",
-	"@seanimeFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeHiddenNsfwCount": "{count} 个已隐藏（18+ 开关关闭）",
-	"@seanimeHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeOnlineStream": "在线流媒体",
 	"seanimeConfigure": "配置扩展",
 	"seanimeNeedsConfig": "需要配置",
@@ -2992,13 +3028,31 @@
 	"shosetsuRepositoryRefreshed": "仓库已刷新",
 	"shosetsuRequestFailed": "Shosetsu 请求失败",
 	"shosetsuExtensionsCount": "{count} 个扩展",
-	"@shosetsuExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuHiddenNsfwCount": "{count} 个已隐藏（18+ 开关关闭）",
-	"@shosetsuHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuConfigure": "配置扩展",
 	"shosetsuNeedsConfig": "有设置",
 	"shosetsuUnsupportedLibVer": "需要 Shosetsu 库 {libVer}",
-	"@shosetsuUnsupportedLibVer": {"placeholders": {"libVer": {"type": "String"}}},
+	"@shosetsuUnsupportedLibVer": {
+		"placeholders": {
+			"libVer": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuStaleIndex": "显示已保存索引 — 无法刷新",
 	"dexTrustTitle": "验证扩展",
 	"dexTrustFirstInstall": "{name} 从未在此设备上验证过。其仓库未声明可核对的签名者或哈希，因此安装时会记录其指纹，今后的变更将被询问。",
@@ -3041,9 +3095,27 @@
 	"kotatsuRepoLoadFailed": "无法加载此仓库。",
 	"kotatsuInstallFailed": "无法安装此插件。已保留之前的版本。",
 	"kotatsuInstalledSources": "插件已安装：{n} 个来源。在“已安装”中启用你需要的来源。",
-	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"@kotatsuInstalledSources": {
+		"placeholders": {
+			"n": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuEntrySummary": "v{version} · {manga} 个漫画来源 · {novel} 个小说（跳过）",
-	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"@kotatsuEntrySummary": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"manga": {
+				"type": "int"
+			},
+			"novel": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuNoRepos": "尚未添加 Kotatsu 仓库。\n点按“添加 Kotatsu 仓库”来添加。",
 	"kotatsuNoInstalled": "未安装 Kotatsu 来源。",
 	"hayaseExtensions": "Hayase 扩展",
@@ -3083,11 +3155,29 @@
 	"echoRepositoryRefreshed": "已刷新索引",
 	"echoRequestFailed": "Echo 请求失败",
 	"echoExtensionsCount": "{count} 个扩展",
-	"@echoExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoFilteredCount": "{count} 个不受支持（跟踪器/其他/非音乐）",
-	"@echoFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoHiddenNsfwCount": "{count} 个已隐藏（18+ 开关关闭）",
-	"@echoHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoAndroidOnly": "Echo 扩展是 Android 代码，无法在此平台上运行。可以在此处管理索引，但扩展不会在此设备上安装或播放。",
 	"echoSearchTracks": "搜索曲目",
 	"echoLyrics": "歌词",
@@ -3147,7 +3237,16 @@
 	"echoMoveDown": "下移",
 	"echoCurrentTrack": "当前曲目",
 	"echoQueuePosition": "第{current}首，共{total}首",
-	"@echoQueuePosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+	"@echoQueuePosition": {
+		"placeholders": {
+			"current": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"echoPrevious": "上一首",
 	"echoStop": "停止",
 	"statistics": "统计",
@@ -3254,11 +3353,29 @@
 	"transferErrorAdoptFailed": "项目已保存，但无法添加个人资料。请重启应用并检查您的个人资料。",
 	"transferGuestBucketNote": "您尚未登录：项目将进入此设备上的访客数据，不会创建账户个人资料。",
 	"transferPreviewAdultRejected": "已为儿童个人资料拒绝 {count} 个成人项目",
-	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"@transferPreviewAdultRejected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"transferPreviewSenderKids": "发送方资料为儿童：{value}",
-	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewSenderKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferPreviewTargetKids": "目标资料为儿童：{value}",
-	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewTargetKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferErrorPreviewStale": "审查期间此设备上的数据发生了变化。未做任何更改；请重新开始传输。",
 	"transferPairNote": "一台设备显示二维码，另一台用手机摄像头扫描。不支持电视到电视和桌面端。",
 	"smartCollections": "智能收藏",
@@ -3346,9 +3463,21 @@
 	"widgetOpenToContinue": "打开 Hutatsu 继续观看",
 	"widgetEpisode": "剧集",
 	"widgetEpisodeNumber": "第 {number} 集",
-	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"@widgetEpisodeNumber": {
+		"placeholders": {
+			"number": {
+				"type": "String"
+			}
+		}
+	},
 	"widgetMinutesLeft": "还剩 {minutes} 分钟",
-	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"@widgetMinutesLeft": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"widgetUnderMinuteLeft": "还剩不到一分钟",
 	"analyticsTitle": "使用分析",
 	"analyticsBody": "屏幕名称加 Firebase 应用/设备/会话数据；适用于整个设备，访客、Kids 和无痕模式下关闭",
@@ -3511,5 +3640,36 @@
 	"detailPauseTrailer": "暂停预告片",
 	"detailTrailerFullscreen": "全屏打开预告片",
 	"detailRating": "评分 {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
+	"detailRatingUnknown": "评分未知",
+	"detailYearUnknown": "年份未知",
+	"detailGenreUnknown": "类型未知",
+	"detailRatingValue": "评分 {value}",
+	"detailYearValue": "年份 {value}",
+	"detailGenresValue": "类型 {value}",
+	"detailKidsBlockedTitle": "Kids 个人资料不可用",
+	"detailKidsBlockedBody": "此作品标记为成人内容，因此在 Kids 个人资料中保持隐藏。",
+	"unwatchedOnly": "仅未观看",
+	"unreadOnly": "仅未阅读",
+	"sortAscending": "升序排序",
+	"sortDescending": "降序排序",
+	"previousSeason": "上一季",
+	"nextSeason": "下一季",
+	"markAllWatched": "全部标为已观看",
+	"markAllRead": "全部标为已阅读",
+	"markAllWatchedQuestion": "将 {count} 集标为已观看？",
+	"markAllReadQuestion": "将 {count} 话标为已阅读？",
+	"bulkMarkSeasonWarning": "这会将第 {season} 季所有可用且尚未观看的剧集标为已观看。之后可从菜单撤销，但已同步的追踪进度不会撤销。",
+	"bulkMarkListWarning": "这会将此列表中所有可用且尚未完成的项目标为已完成。之后可从菜单撤销，但已同步的追踪进度不会撤销。",
+	"undoBulkMark": "撤销批量标记",
+	"bulkMarkUndone": "已撤销批量标记",
+	"undoBulkMarkUnavailable": "该标记已无法撤销",
+	"allEpisodesWatched": "全部剧集已观看",
+	"allChaptersRead": "全部话已阅读"
 }

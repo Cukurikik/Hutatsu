@@ -3,9 +3,21 @@
 	"metadataSources": "メタデータの出典",
 	"metadataCover": "ポスター",
 	"metadataConflict": "出典で異なります: {field}",
-	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"@metadataConflict": {
+		"placeholders": {
+			"field": {
+				"type": "String"
+			}
+		}
+	},
 	"metadataUnknown": "まだ不明: {fields}",
-	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
+	"@metadataUnknown": {
+		"placeholders": {
+			"fields": {
+				"type": "String"
+			}
+		}
+	},
 	"cancel": "キャンセル",
 	"ok": "わかりました",
 	"save": "保存",
@@ -2937,7 +2949,13 @@
 	"nuvioOwnSettingsUnsupported": "独自設定はまだ未対応",
 	"nuvioRequestFailed": "Nuvio リクエストに失敗しました",
 	"nuvioScrapersCount": "スクレイパー {count} 件",
-	"@nuvioScrapersCount": {"placeholders": {"count": {"type": "int"}}},
+	"@nuvioScrapersCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioDirectoryTitle": "アドオンディレクトリ",
 	"stremioDirectoryBrowse": "アドオンディレクトリを見る",
 	"stremioDirectoryNote": "ドキュメント化されたアドオンの検索可能なリストです。アドオンまたはその確認ボタンをタップするまで、何もインストールも取得もされません。疑いと表示されたバッジは名前だけから推測したもので、未確認です。",
@@ -2972,11 +2990,29 @@
 	"seanimeRepositoryRefreshed": "マーケットプレイスを更新しました",
 	"seanimeRequestFailed": "Seanime リクエストに失敗しました",
 	"seanimeExtensionsCount": "{count} 件の拡張機能",
-	"@seanimeExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeFilteredCount": "{count} 件は未対応（トレント/プラグイン/カスタムソース）",
-	"@seanimeFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeHiddenNsfwCount": "{count} 件を非表示（18+ トグルがオフ）",
-	"@seanimeHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeOnlineStream": "オンラインストリーム",
 	"seanimeConfigure": "拡張機能を設定",
 	"seanimeNeedsConfig": "設定が必要です",
@@ -2992,13 +3028,31 @@
 	"shosetsuRepositoryRefreshed": "リポジトリを更新しました",
 	"shosetsuRequestFailed": "Shosetsuリクエストに失敗しました",
 	"shosetsuExtensionsCount": "{count} 件の拡張機能",
-	"@shosetsuExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuHiddenNsfwCount": "{count} 件非表示（18+トグル オフ）",
-	"@shosetsuHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@shosetsuHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuConfigure": "拡張機能を設定",
 	"shosetsuNeedsConfig": "設定があります",
 	"shosetsuUnsupportedLibVer": "Shosetsuライブラリ {libVer} が必要です",
-	"@shosetsuUnsupportedLibVer": {"placeholders": {"libVer": {"type": "String"}}},
+	"@shosetsuUnsupportedLibVer": {
+		"placeholders": {
+			"libVer": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuStaleIndex": "保存済みインデックスを表示中 — 更新できませんでした",
 	"dexTrustTitle": "拡張機能を確認",
 	"dexTrustFirstInstall": "{name} はこのデバイスでまだ検証されていません。リポジトリは照合できる署名者やハッシュを宣言していないため、インストール時にフィンガープリントを記録し、今後の変更は確認されます。",
@@ -3041,9 +3095,27 @@
 	"kotatsuRepoLoadFailed": "このリポジトリを読み込めませんでした。",
 	"kotatsuInstallFailed": "このプラグインをインストールできませんでした。前のバージョンが保持されました。",
 	"kotatsuInstalledSources": "プラグインをインストールしました：{n} 件のソース。「インストール済み」で使いたいものを有効にしてください。",
-	"@kotatsuInstalledSources": {"placeholders": {"n": {"type": "int"}}},
+	"@kotatsuInstalledSources": {
+		"placeholders": {
+			"n": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuEntrySummary": "v{version} · マンガソース {manga} 件 · 小説 {novel} 件（スキップ）",
-	"@kotatsuEntrySummary": {"placeholders": {"version": {"type": "String"}, "manga": {"type": "int"}, "novel": {"type": "int"}}},
+	"@kotatsuEntrySummary": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"manga": {
+				"type": "int"
+			},
+			"novel": {
+				"type": "int"
+			}
+		}
+	},
 	"kotatsuNoRepos": "Kotatsu リポジトリはまだ追加されていません。\n「Kotatsu リポジトリを追加」をタップしてください。",
 	"kotatsuNoInstalled": "Kotatsu ソースはインストールされていません。",
 	"hayaseExtensions": "Hayase 拡張機能",
@@ -3083,11 +3155,29 @@
 	"echoRepositoryRefreshed": "インデックスを更新しました",
 	"echoRequestFailed": "Echo リクエストに失敗しました",
 	"echoExtensionsCount": "{count} 件の拡張機能",
-	"@echoExtensionsCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoExtensionsCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoFilteredCount": "{count} 件は未対応（トラッカー/その他/音楽以外）",
-	"@echoFilteredCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoFilteredCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoHiddenNsfwCount": "{count} 件を非表示（18+ トグル オフ）",
-	"@echoHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@echoHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoAndroidOnly": "Echo 拡張機能は Android コードであり、このプラットフォームでは動作しません。インデックスはここで管理できますが、拡張機能はこのデバイスにインストールも再生もできません。",
 	"echoSearchTracks": "曲を検索",
 	"echoLyrics": "歌詞",
@@ -3147,7 +3237,16 @@
 	"echoMoveDown": "下へ移動",
 	"echoCurrentTrack": "現在の曲",
 	"echoQueuePosition": "{total}曲中{current}曲目",
-	"@echoQueuePosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+	"@echoQueuePosition": {
+		"placeholders": {
+			"current": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"echoPrevious": "前へ",
 	"echoStop": "停止",
 	"statistics": "統計",
@@ -3254,11 +3353,29 @@
 	"transferErrorAdoptFailed": "アイテムは保存されましたが、プロフィールを追加できませんでした。アプリを再起動してプロフィールを確認してください。",
 	"transferGuestBucketNote": "サインアウト中です。アイテムはこのデバイスのゲストデータに入り、アカウントプロフィールは作成されません。",
 	"transferPreviewAdultRejected": "キッズプロフィール向けに成人向けアイテム {count} 件を拒否しました",
-	"@transferPreviewAdultRejected": {"placeholders": {"count": {"type": "int"}}},
+	"@transferPreviewAdultRejected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"transferPreviewSenderKids": "送信プロフィールはキッズ: {value}",
-	"@transferPreviewSenderKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewSenderKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferPreviewTargetKids": "送信先プロフィールはキッズ: {value}",
-	"@transferPreviewTargetKids": {"placeholders": {"value": {"type": "String"}}},
+	"@transferPreviewTargetKids": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
 	"transferErrorPreviewStale": "確認中にこのデバイスのデータが変わりました。何も変更されていません。転送をやり直してください。",
 	"transferPairNote": "一方のデバイスがQRコードを表示し、もう一方がスマホのカメラで読み取ります。TV同士とデスクトップは未対応です。",
 	"smartCollections": "スマートコレクション",
@@ -3346,9 +3463,21 @@
 	"widgetOpenToContinue": "Hutatsuを開いて続きを見る",
 	"widgetEpisode": "エピソード",
 	"widgetEpisodeNumber": "エピソード {number}",
-	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
+	"@widgetEpisodeNumber": {
+		"placeholders": {
+			"number": {
+				"type": "String"
+			}
+		}
+	},
 	"widgetMinutesLeft": "残り{minutes}分",
-	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+	"@widgetMinutesLeft": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"widgetUnderMinuteLeft": "残り1分未満",
 	"analyticsTitle": "利用状況アナリティクス",
 	"analyticsBody": "画面名と Firebase のアプリ/端末/セッションデータ。端末全体に適用され、ゲスト、Kids、シークレットではオフ",
@@ -3511,5 +3640,36 @@
 	"detailPauseTrailer": "トレーラーを一時停止",
 	"detailTrailerFullscreen": "トレーラーを全画面で開く",
 	"detailRating": "評価 {value}",
-	"@detailRating": {"placeholders": {"value": {"type": "String"}}}
+	"@detailRating": {
+		"placeholders": {
+			"value": {
+				"type": "String"
+			}
+		}
+	},
+	"detailRatingUnknown": "評価不明",
+	"detailYearUnknown": "年不明",
+	"detailGenreUnknown": "ジャンル不明",
+	"detailRatingValue": "評価 {value}",
+	"detailYearValue": "年 {value}",
+	"detailGenresValue": "ジャンル {value}",
+	"detailKidsBlockedTitle": "Kids プロフィールでは利用できません",
+	"detailKidsBlockedBody": "この作品は成人向けのため、Kids プロフィールでは表示されません。",
+	"unwatchedOnly": "未視聴のみ",
+	"unreadOnly": "未読のみ",
+	"sortAscending": "昇順に並べ替え",
+	"sortDescending": "降順に並べ替え",
+	"previousSeason": "前のシーズン",
+	"nextSeason": "次のシーズン",
+	"markAllWatched": "すべて視聴済みにする",
+	"markAllRead": "すべて既読にする",
+	"markAllWatchedQuestion": "{count}話を視聴済みにしますか？",
+	"markAllReadQuestion": "{count}話を既読にしますか？",
+	"bulkMarkSeasonWarning": "シーズン{season}の未視聴で利用可能なエピソードをすべて視聴済みにします。あとからメニューで取り消せますが、同期済みのトラッカー進捗は取り消されません。",
+	"bulkMarkListWarning": "このリストの未完了で利用可能な項目をすべて完了済みにします。あとからメニューで取り消せますが、同期済みのトラッカー進捗は取り消されません。",
+	"undoBulkMark": "一括マークを取り消す",
+	"bulkMarkUndone": "一括マークを取り消しました",
+	"undoBulkMarkUnavailable": "そのマークの取り消しはもうできません",
+	"allEpisodesWatched": "すべてのエピソードを視聴済み",
+	"allChaptersRead": "すべての話を既読"
 }

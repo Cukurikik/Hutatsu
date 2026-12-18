@@ -40,6 +40,42 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 
 
+/// Push a manual watched/read mark out to whichever trackers are connected.
+///
+/// Only whole episode numbers: tracker progress is an integer, so a "12.5"
+/// recap or special would either round into a real episode or be rejected.
+/// Same fan-out the player uses when you finish an episode normally. A
+/// standalone function (not just a picker method) because the TV detail
+/// state and the bulk-mark flow need the same write without the picker.
+Future<void> scrobbleManualMark({
+  required MediaItem item,
+  required Episode ep,
+  required MediaDetail detail,
+}) async {
+  final n = ep.number;
+  if (n == null || n <= 0 || n != n.truncateToDouble()) return;
+  // A manga/novel mark must go out as manga (plus the novel flag), with
+  // the title attached. Omitting either made manual manga marks resolve
+  // as anime with no title fallback, so AniList missed and MangaBaka
+  // refused while Simkl logged a false ok.
+  final reading =
+      detail.type == ProviderType.manga || detail.type == ProviderType.novel;
+  await sl<TrackerHub>().scrobble(
+    malId: detail.malId ?? item.malId,
+    title: detail.title,
+    tmdbId: item.tmdbId,
+    tmdbIsTv: item.tmdbIsTv,
+    imdbId: item.imdbId,
+    episode: n.toInt(),
+    season: ep.season,
+    seasonEpisode: seasonEpisodeOf(detail.episodes, ep),
+    kind: reading ? MediaKind.manga : MediaKind.anime,
+    novel: detail.type == ProviderType.novel,
+    // Asked for by hand, so it goes out even with auto-tracking off.
+    auto: false,
+  );
+}
+
 /// Player and mirror picking for the detail screen, extracted from its
 /// state as its own class (god-file split round 2). Behaviour, text and
 /// mounted checks are unchanged; everything the state owned arrives as a
@@ -102,34 +138,9 @@ class DetailPlayerPickerActions {
   }
 
   /// Push a manual watched mark out to whichever trackers are connected.
-  ///
-  /// Only whole episode numbers: tracker progress is an integer, so a "12.5"
-  /// recap or special would either round into a real episode or be rejected.
-  /// Same fan-out the player uses when you finish an episode normally.
-  Future<void> scrobbleUpTo(Episode ep, MediaDetail detail) async {
-    final n = ep.number;
-    if (n == null || n <= 0 || n != n.truncateToDouble()) return;
-    // Same kind mapping as the entry fetch above: a manga/novel mark must go
-    // out as manga (plus the novel flag), with the title attached. Omitting
-    // either made manual manga marks resolve as anime with no title fallback,
-    // so AniList missed and MangaBaka refused while Simkl logged a false ok.
-    final reading =
-        detail.type == ProviderType.manga || detail.type == ProviderType.novel;
-    await sl<TrackerHub>().scrobble(
-      malId: detail.malId ?? itemOf().malId,
-      title: detail.title,
-      tmdbId: itemOf().tmdbId,
-      tmdbIsTv: itemOf().tmdbIsTv,
-      imdbId: itemOf().imdbId,
-      episode: n.toInt(),
-      season: ep.season,
-      seasonEpisode: seasonEpisodeOf(detail.episodes, ep),
-      kind: reading ? MediaKind.manga : MediaKind.anime,
-      novel: detail.type == ProviderType.novel,
-      // Asked for by hand, so it goes out even with auto-tracking off.
-      auto: false,
-    );
-  }
+  /// See [scrobbleManualMark].
+  Future<void> scrobbleUpTo(Episode ep, MediaDetail detail) =>
+      scrobbleManualMark(item: itemOf(), ep: ep, detail: detail);
 
   /// Open the source picker for this title from the empty episode list.
   ///

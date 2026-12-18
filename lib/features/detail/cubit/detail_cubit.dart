@@ -32,42 +32,62 @@ export '../../../core/models/episode_title.dart'
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../detail_media_gallery.dart';
 
-/// Lifecycle of the detail load. Mirrors Sozo Read's `DetailStatus`
-/// (we drop `initial` — the cubit starts in `loading` since `load()`
-/// fires immediately on construction).
-enum DetailStatus { loading, success, error }
+/// Why a detail load failed, as a sealed reason: a load either failed with
+/// a code the screen localises (`offline`, `rate_limited:<s>`,
+/// `load_failed`) or it is blocked by a Cloudflare challenge that needs the
+/// visible WebView solve — never both, and never neither. The old flat
+/// state carried `error` and `cloudflareUrl` side by side, so "failed with
+/// no reason" and "both reasons at once" were representable and every
+/// reader had to know which field won.
+sealed class DetailFailureReason extends Equatable {
+  const DetailFailureReason();
+}
 
-/// Immutable view-state for the Detail screen. Owns everything that used
-/// to live in `_DetailScreenState`'s setState fields: the fetched
-/// [MediaDetail], the sub/dub [category], the selected season, and the
-/// description-expanded flag. The scroll-driven app-bar title fade is
-/// pure UI state and intentionally stays widget-level.
-class DetailState extends Equatable {
-  const DetailState({
-    this.status = DetailStatus.loading,
-    this.detail,
-    this.category = 'sub',
-    this.selectedSeason = 1,
-    this.descExpanded = false,
-    this.error,
+/// The fetch failed; [code] is the localisation key the screen maps to a
+/// message, exactly as the old `DetailState.error` string was.
+final class DetailLoadFailure extends DetailFailureReason {
+  const DetailLoadFailure(this.code);
+
+  final String code;
+
+  @override
+  List<Object?> get props => [code];
+}
+
+/// The source (Mihon/Aniyomi) threw [CloudflareRequiredException], or a
+/// novel plugin's swallowed fetch failure was picked up from
+/// [NovelCloudflare]'s latch — [url] is the page to open in the visible
+/// WebView solve. Mirrors the old `DetailState.cloudflareUrl`.
+final class DetailCloudflareFailure extends DetailFailureReason {
+  const DetailCloudflareFailure(this.url);
+
+  final CloudflareUrl url;
+
+  @override
+  List<Object?> get props => [url];
+}
+
+/// Everything a landed detail brings with it: the detail itself plus the
+/// enrichment that arrives around it. Kept as one snapshot so a phase that
+/// retains the last good content (a reload, a failed refresh) retains all
+/// of it or none of it — the old flat state could hold cast for a detail
+/// that was no longer there, or badges with no detail at all.
+final class DetailContentData extends Equatable {
+  const DetailContentData({
+    required this.detail,
     this.cast = const [],
     this.relations = const [],
     this.seasons = const [],
-    this.cloudflareUrl,
+    this.badges,
     this.episodesLoading = false,
     this.extrasLoading = false,
-    this.badges,
   });
 
-  /// The age tag and IMDb score for the Overview's top row. Null until found,
-  /// and for titles that have neither.
-  final TitleBadges? badges;
+  final MediaDetail detail;
 
-  final DetailStatus status;
-  final MediaDetail? detail;
-
-  /// Cast + related titles, fetched async from a metadata API after the detail
-  /// loads (AniList for anime, TMDB for movie/TV). Empty until resolved.
+  /// Cast + related titles, fetched async from a metadata API after the
+  /// detail loads (AniList for anime, TMDB for movie/TV). Empty until
+  /// resolved.
   final List<CastMember> cast;
   final List<MediaRelation> relations;
 
@@ -75,19 +95,10 @@ class DetailState extends Equatable {
   /// the great majority of titles, which is what tells the Relations tab to
   /// draw no Seasons section at all. See [SeasonChain].
   final List<SeasonEntry> seasons;
-  final bool extrasLoading;
 
-  /// 'sub' | 'dub'. Drives the Sub/Dub toggle and the player `category`.
-  final String category;
-  final int selectedSeason;
-  final bool descExpanded;
-  final String? error;
-
-  /// Set when the source (Mihon/Aniyomi) throws [CloudflareRequiredException],
-  /// or a novel plugin's swallowed fetch failure is picked up from
-  /// [NovelCloudflare]'s latch — the URL to open in the visible WebView
-  /// solve. Null in every other state. Mirrors `HomeState.cloudflareUrl`.
-  final CloudflareUrl? cloudflareUrl;
+  /// The age tag and IMDb score for the Overview's top row. Null until
+  /// found, and for titles that have neither.
+  final TitleBadges? badges;
 
   /// True between the metadata landing and the episode list arriving. The
   /// screen is fully usable in that window — only the episode list is still
@@ -95,53 +106,241 @@ class DetailState extends Equatable {
   /// shows a skeleton instead of "no episodes".
   final bool episodesLoading;
 
-  DetailState copyWith({
-    DetailStatus? status,
+  /// True while Cast/Relations enrichment is in flight.
+  final bool extrasLoading;
+
+  DetailContentData copyWith({
     MediaDetail? detail,
-    String? category,
-    int? selectedSeason,
-    bool? descExpanded,
-    String? error,
     List<CastMember>? cast,
     List<MediaRelation>? relations,
     List<SeasonEntry>? seasons,
-    CloudflareUrl? cloudflareUrl,
-    bool clearCloudflareUrl = false,
+    TitleBadges? badges,
     bool? episodesLoading,
     bool? extrasLoading,
-    TitleBadges? badges,
-  }) => DetailState(
-    status: status ?? this.status,
+  }) => DetailContentData(
     detail: detail ?? this.detail,
-    category: category ?? this.category,
-    selectedSeason: selectedSeason ?? this.selectedSeason,
-    descExpanded: descExpanded ?? this.descExpanded,
-    error: error ?? this.error,
     cast: cast ?? this.cast,
     relations: relations ?? this.relations,
     seasons: seasons ?? this.seasons,
-    cloudflareUrl: clearCloudflareUrl
-        ? null
-        : (cloudflareUrl ?? this.cloudflareUrl),
+    badges: badges ?? this.badges,
     episodesLoading: episodesLoading ?? this.episodesLoading,
     extrasLoading: extrasLoading ?? this.extrasLoading,
-    badges: badges ?? this.badges,
   );
 
   @override
   List<Object?> get props => [
-    status,
     detail,
-    episodesLoading,
-    category,
-    selectedSeason,
-    descExpanded,
-    error,
     cast,
     relations,
     seasons,
-    cloudflareUrl,
     badges,
+    episodesLoading,
+    // The old flat state's props omitted this, so an extrasLoading-only
+    // emit compared equal and was dropped — the Overview's loading row
+    // could never turn on by itself. It is part of the value now.
+    extrasLoading,
+  ];
+}
+
+/// Immutable view-state for the Detail screen, as a sealed phase hierarchy:
+/// the old single class combined a `status` enum with a nullable detail, a
+/// nullable error and a nullable Cloudflare URL, so "success with no
+/// detail", "error with content and no reason" and "loading with an error"
+/// were all representable and every reader re-derived the phase from field
+/// combinations. Now the phase is the type, each phase carries only its
+/// own data, and readers switch exhaustively.
+///
+/// The fields on the base are the ones that genuinely span phases: the
+/// sub/dub [category] a (re)load must fetch, and the season/description
+/// choices the fallback body of a failed load still lets the user change.
+/// The scroll-driven app-bar title fade is pure UI state and stays
+/// widget-level, as before.
+sealed class DetailState extends Equatable {
+  const DetailState({
+    required this.category,
+    required this.selectedSeason,
+    required this.descExpanded,
+  });
+
+  /// 'sub' | 'dub'. Drives the Sub/Dub toggle and the player `category`.
+  final String category;
+  final int selectedSeason;
+  final bool descExpanded;
+
+  /// The content snapshot this phase holds: the live content in
+  /// [DetailContentState], the retained last-good content in
+  /// [DetailLoadingState] / [DetailFailureState] (null when nothing has
+  /// landed yet).
+  DetailContentData? get snapshot;
+
+  /// The detail on screen or retained from the last good load. Readers that
+  /// must classify the title in every phase (Kids gate, download actions)
+  /// use this; phase-specific readers switch on the type instead.
+  MediaDetail? get detail => snapshot?.detail;
+  List<CastMember> get cast => snapshot?.cast ?? const [];
+  List<MediaRelation> get relations => snapshot?.relations ?? const [];
+  List<SeasonEntry> get seasons => snapshot?.seasons ?? const [];
+  TitleBadges? get badges => snapshot?.badges;
+  bool get episodesLoading => snapshot?.episodesLoading ?? false;
+  bool get extrasLoading => snapshot?.extrasLoading ?? false;
+
+  /// The Cloudflare solve URL when this phase is blocked by a challenge:
+  /// a failed load, or content whose refresh hit the challenge (the phone
+  /// shows the solve view over the retained page; TV keeps the page).
+  CloudflareUrl? get cloudflareUrl => switch (this) {
+    DetailContentState(:final cloudflareUrl) => cloudflareUrl,
+    DetailFailureState(reason: DetailCloudflareFailure(:final url)) => url,
+    _ => null,
+  };
+
+  /// The failure code to localise, when this phase is a coded failure.
+  String? get error => switch (this) {
+    DetailFailureState(reason: DetailLoadFailure(:final code)) => code,
+    _ => null,
+  };
+
+  /// The same phase, holding [snapshot] instead. Enrichment lands in
+  /// whatever phase the screen has moved to meanwhile; it must never
+  /// resurrect a phase the user already left.
+  DetailState withSnapshot(DetailContentData snapshot) => switch (this) {
+    DetailLoadingState() => DetailLoadingState(
+      category: category,
+      selectedSeason: selectedSeason,
+      descExpanded: descExpanded,
+      retained: snapshot,
+    ),
+    DetailFailureState(:final reason) => DetailFailureState(
+      category: category,
+      selectedSeason: selectedSeason,
+      descExpanded: descExpanded,
+      reason: reason,
+      retained: snapshot,
+    ),
+    DetailContentState(:final cloudflareUrl) => DetailContentState(
+      category: category,
+      selectedSeason: selectedSeason,
+      descExpanded: descExpanded,
+      data: snapshot,
+      cloudflareUrl: cloudflareUrl,
+    ),
+  };
+
+  /// The same phase with the cross-phase choices updated.
+  DetailState withCommon({
+    String? category,
+    int? selectedSeason,
+    bool? descExpanded,
+  }) {
+    final cat = category ?? this.category;
+    final season = selectedSeason ?? this.selectedSeason;
+    final desc = descExpanded ?? this.descExpanded;
+    return switch (this) {
+      DetailLoadingState(:final retained) => DetailLoadingState(
+        category: cat,
+        selectedSeason: season,
+        descExpanded: desc,
+        retained: retained,
+      ),
+      DetailFailureState(:final reason, :final retained) => DetailFailureState(
+        category: cat,
+        selectedSeason: season,
+        descExpanded: desc,
+        reason: reason,
+        retained: retained,
+      ),
+      DetailContentState(:final data, :final cloudflareUrl) =>
+        DetailContentState(
+          category: cat,
+          selectedSeason: season,
+          descExpanded: desc,
+          data: data,
+          cloudflareUrl: cloudflareUrl,
+        ),
+    };
+  }
+}
+
+/// A load is in flight and nothing new has landed. [retained] is the last
+/// good content when this is a reload (retry after a failure, a re-open):
+/// the screens show the loader, but the Kids gate still classifies from
+/// the retained detail and a partial keeps its enrichment.
+final class DetailLoadingState extends DetailState {
+  const DetailLoadingState({
+    super.category = 'sub',
+    super.selectedSeason = 1,
+    super.descExpanded = false,
+    this.retained,
+  });
+
+  final DetailContentData? retained;
+
+  @override
+  DetailContentData? get snapshot => retained;
+
+  @override
+  List<Object?> get props => [category, selectedSeason, descExpanded, retained];
+}
+
+/// The load failed. [reason] says why — exactly one reason, by type.
+/// [retained] keeps the last good content when a partial had already
+/// landed, so the fallback body and Kids gate keep working from it.
+final class DetailFailureState extends DetailState {
+  const DetailFailureState({
+    super.category = 'sub',
+    super.selectedSeason = 1,
+    super.descExpanded = false,
+    required this.reason,
+    this.retained,
+  });
+
+  final DetailFailureReason reason;
+  final DetailContentData? retained;
+
+  @override
+  DetailContentData? get snapshot => retained;
+
+  @override
+  List<Object?> get props => [
+    category,
+    selectedSeason,
+    descExpanded,
+    reason,
+    retained,
+  ];
+}
+
+/// Content is on screen. [data.detail] is non-null by construction — the
+/// old "success but detail == null" combination cannot be built.
+/// [cloudflareUrl] is set only when a refresh of this content hit a
+/// Cloudflare challenge: the content stays, the phone overlays the solve
+/// view, and a successful refresh clears it.
+final class DetailContentState extends DetailState {
+  const DetailContentState({
+    super.category = 'sub',
+    super.selectedSeason = 1,
+    super.descExpanded = false,
+    required this.data,
+    this.cloudflareUrl,
+  });
+
+  final DetailContentData data;
+
+  @override
+  final CloudflareUrl? cloudflareUrl;
+
+  @override
+  DetailContentData get snapshot => data;
+
+  @override
+  MediaDetail get detail => data.detail;
+
+  @override
+  List<Object?> get props => [
+    category,
+    selectedSeason,
+    descExpanded,
+    data,
+    cloudflareUrl,
   ];
 }
 
@@ -169,11 +368,11 @@ class DetailCubit extends Cubit<DetailState> {
        // cut (set on detail fetch) agrees with the player category — otherwise
        // Default audio = Dub still resolved the sub list.
        super(
-         DetailState(
-           // A cross-device handoff restore wins over the
-           // remembered per-title choice: the viewer explicitly
-           // accepted continuing exactly where the other device
-           // left off.
+        DetailLoadingState(
+          // A cross-device handoff restore wins over the
+          // remembered per-title choice: the viewer explicitly
+          // accepted continuing exactly where the other device
+          // left off.
            category:
                initialCategory ??
                (prefs ?? sl<TitlePrefsStore>()).category(SourceId(sourceId ?? ''), ShowUrl(url)) ??
@@ -268,6 +467,89 @@ class DetailCubit extends Cubit<DetailState> {
   void _log(String msg, {String level = 'I'}) =>
       ErrorReporting.log('[detail] $msg', level: level);
 
+  /// The loading phase for a (re)load: cross-phase choices and the last
+  /// good snapshot ride along; any failure reason / Cloudflare overlay is
+  /// dropped by construction.
+  DetailLoadingState _loading() => DetailLoadingState(
+    category: state.category,
+    selectedSeason: state.selectedSeason,
+    descExpanded: state.descExpanded,
+    retained: state.snapshot,
+  );
+
+  /// Content data for [detail], keeping the enrichment already gathered
+  /// for this title (cast/relations/seasons/badges survive a partial, a
+  /// refresh and a category switch, as the old copyWith retained them).
+  DetailContentData _data(MediaDetail detail, {bool? episodesLoading}) =>
+      (state.snapshot ?? DetailContentData(detail: detail)).copyWith(
+        detail: detail,
+        episodesLoading: episodesLoading,
+      );
+
+  /// The content phase holding [data]. A Cloudflare overlay on the current
+  /// content survives unless [clearCloudflare] — a partial landing during
+  /// a refresh must not dismiss the solve view; the refresh succeeding
+  /// does.
+  DetailContentState _content(
+    DetailContentData data, {
+    String? category,
+    int? selectedSeason,
+    CloudflareUrl? cloudflareUrl,
+    bool clearCloudflare = false,
+  }) => DetailContentState(
+    category: category ?? state.category,
+    selectedSeason: selectedSeason ?? state.selectedSeason,
+    descExpanded: state.descExpanded,
+    data: data,
+    cloudflareUrl: clearCloudflare
+        ? null
+        : cloudflareUrl ??
+              (state is DetailContentState
+                  ? (state as DetailContentState).cloudflareUrl
+                  : null),
+  );
+
+  /// The failure phase for [reason], retaining the last good snapshot with
+  /// its episode skeleton down — a failed load must not leave it spinning.
+  DetailFailureState _failure(DetailFailureReason reason) => DetailFailureState(
+    category: state.category,
+    selectedSeason: state.selectedSeason,
+    descExpanded: state.descExpanded,
+    reason: reason,
+    retained: state.snapshot?.copyWith(episodesLoading: false),
+  );
+
+  /// A Cloudflare challenge landed. Content on screen stays content (with
+  /// the solve overlay); anything else becomes the failure phase. This is
+  /// the one place the old flat state could strand a challenge on a
+  /// loading phase no screen ever showed — now it surfaces.
+  DetailState _cloudflareBlocked(CloudflareUrl url) {
+    final s = state;
+    if (s is DetailContentState) {
+      return _content(
+        s.data.copyWith(episodesLoading: false),
+        cloudflareUrl: url,
+      );
+    }
+    return _failure(DetailCloudflareFailure(url));
+  }
+
+  /// Applies an enrichment update to the snapshot of whatever phase is
+  /// current. No snapshot, no emit: enrichment for a title that never
+  /// landed has nothing to attach to.
+  void _patchSnapshot(
+    DetailContentData Function(DetailContentData) update,
+  ) {
+    final snapshot = state.snapshot;
+    if (snapshot == null || isClosed) return;
+    emit(state.withSnapshot(update(snapshot)));
+  }
+
+  /// Brings the episode skeleton down without touching the phase — a
+  /// failed refresh keeps the page (or the failure) exactly as it was.
+  void _episodesSettled() =>
+      _patchSnapshot((s) => s.copyWith(episodesLoading: false));
+
   /// Initial fetch. Emits loading then success/error for the current
   /// [DetailState.category] (the per-title remembered choice, else 'sub').
   Future<void> load() async {
@@ -276,25 +558,19 @@ class DetailCubit extends Cubit<DetailState> {
       'load start url=$_url sourceId=${_sourceId ?? "active"} '
       'cat=${state.category} zmVideo=$_zmVideoDetail',
     );
-    emit(
-      state.copyWith(status: DetailStatus.loading, clearCloudflareUrl: true),
-    );
+    emit(_loading());
     try {
       final detail = await _fetchDetail(
         category: state.category,
         // Metadata titles paint catalogue episodes immediately; source matching
         // is deferred to Play / download / the source row on the Detail screen.
         onPartial: (partial) {
-          if (isClosed || state.status != DetailStatus.loading) return;
+          if (isClosed || state is! DetailLoadingState) return;
           _log(
             'load partial title="${partial.title}" eps=${partial.episodes.length} '
             '${sw.elapsedMilliseconds}ms',
           );
-          emit(state.copyWith(
-            status: DetailStatus.success,
-            detail: _withMerge(partial),
-            episodesLoading: !_zmVideoDetail,
-          ));
+          emit(_content(_data(_withMerge(partial), episodesLoading: !_zmVideoDetail)));
           // Cast and Relations run off malId/tmdbId/title, all of which are
           // here already — they were waiting on the source match and episode
           // fetch below, which they never use, so they landed a beat after the
@@ -319,11 +595,7 @@ class DetailCubit extends Cubit<DetailState> {
       final latched = detail.title.isEmpty ? NovelCloudflare.pendingUrl : null;
       if (latched != null) {
         _log('load cloudflare latched ${sw.elapsedMilliseconds}ms', level: 'W');
-        emit(state.copyWith(
-          status: DetailStatus.error,
-          cloudflareUrl: CloudflareUrl(latched),
-          episodesLoading: false,
-        ));
+        emit(_failure(DetailCloudflareFailure(CloudflareUrl(latched))));
         return;
       }
       NovelCloudflare.clear();
@@ -339,11 +611,7 @@ class DetailCubit extends Cubit<DetailState> {
           detail.episodes,
         ),
       );
-      emit(state.copyWith(
-        status: DetailStatus.success,
-        detail: _withMerge(carried),
-        episodesLoading: false,
-      ));
+      emit(_content(_data(_withMerge(carried), episodesLoading: false)));
       _enrich(carried);
     } on CloudflareRequiredException catch (e) {
       // The last emit in here without one: a catch is not covered by the
@@ -351,11 +619,7 @@ class DetailCubit extends Cubit<DetailState> {
       // the slow kind somebody backs out of.
       if (isClosed) return;
       _log('load cloudflare required ${e.url} ${sw.elapsedMilliseconds}ms', level: 'W');
-      emit(state.copyWith(
-        status: DetailStatus.error,
-        cloudflareUrl: CloudflareUrl(e.url),
-        episodesLoading: false,
-      ));
+      emit(_failure(DetailCloudflareFailure(CloudflareUrl(e.url))));
     } on ProviderCallAbandoned {
       // We asked for this: the screen closed while the call sat in the queue.
       // Returning here keeps it out of the log and skips the offline probe
@@ -375,13 +639,15 @@ class DetailCubit extends Cubit<DetailState> {
         level: 'E',
       );
       ErrorReporting.logError(e, st);
-      emit(state.copyWith(
-        status: DetailStatus.error,
-        error: limited != null
-            ? 'rate_limited:${limited.seconds}'
-            : (offline ? 'offline' : 'load_failed'),
-        episodesLoading: false,
-      ));
+      emit(
+        _failure(
+          DetailLoadFailure(
+            limited != null
+                ? 'rate_limited:${limited.seconds}'
+                : (offline ? 'offline' : 'load_failed'),
+          ),
+        ),
+      );
     }
   }
 
@@ -417,18 +683,22 @@ class DetailCubit extends Cubit<DetailState> {
         // PREVIOUS source's episodes sit on screen, looking like this
         // source's, until the new list lands.
         onPartial: (partial) {
-          if (stale() || state.status != DetailStatus.success) return;
+          if (stale() || state is! DetailContentState) return;
           _log(
             'refresh partial title="${partial.title}" eps=${partial.episodes.length} '
             '${sw.elapsedMilliseconds}ms',
           );
-          emit(state.copyWith(
-            detail: _withMerge(partial.copyWith(
-              malId: partial.malId ?? previous?.malId,
-              tmdbId: partial.tmdbId ?? previous?.tmdbId,
-            )),
-            episodesLoading: !_zmVideoDetail,
-          ));
+          emit(
+            _content(
+              _data(
+                _withMerge(partial.copyWith(
+                  malId: partial.malId ?? previous?.malId,
+                  tmdbId: partial.tmdbId ?? previous?.tmdbId,
+                )),
+                episodesLoading: !_zmVideoDetail,
+              ),
+            ),
+          );
         },
       );
       if (stale()) return;
@@ -437,7 +707,7 @@ class DetailCubit extends Cubit<DetailState> {
       final latched = fresh.title.isEmpty ? NovelCloudflare.pendingUrl : null;
       if (latched != null) {
         _log('refresh cloudflare latched ${sw.elapsedMilliseconds}ms', level: 'W');
-        emit(state.copyWith(cloudflareUrl: CloudflareUrl(latched), episodesLoading: false));
+        emit(_cloudflareBlocked(CloudflareUrl(latched)));
         return;
       }
       NovelCloudflare.clear();
@@ -454,18 +724,13 @@ class DetailCubit extends Cubit<DetailState> {
         '${sw.elapsedMilliseconds}ms',
       );
       emit(
-        state.copyWith(
-          status: DetailStatus.success,
-          detail: _withMerge(merged),
-          clearCloudflareUrl: true,
-          episodesLoading: false,
-        ),
+        _content(_data(_withMerge(merged), episodesLoading: false), clearCloudflare: true),
       );
       _enrich(merged, force: true);
     } on CloudflareRequiredException catch (e) {
       if (stale()) return;
       _log('refresh cloudflare required ${e.url} ${sw.elapsedMilliseconds}ms', level: 'W');
-      emit(state.copyWith(cloudflareUrl: CloudflareUrl(e.url), episodesLoading: false));
+      emit(_cloudflareBlocked(CloudflareUrl(e.url)));
     } catch (e, st) {
       _log('refresh failed ${sw.elapsedMilliseconds}ms: $e', level: 'E');
       ErrorReporting.logError(e, st);
@@ -473,8 +738,12 @@ class DetailCubit extends Cubit<DetailState> {
       // skeleton must still come down though: onPartial may have armed it,
       // and nothing else would ever turn it off.
       if (stale()) return;
-      if (state.status != DetailStatus.error) {
-        emit(state.copyWith(episodesLoading: false));
+      final current = state;
+      if (current is! DetailFailureState ||
+          current.reason is DetailCloudflareFailure) {
+        // Content (or a Cloudflare block, which the solve view already
+        // explains) stays exactly as it is; only the skeleton comes down.
+        _episodesSettled();
         return;
       }
       // Retrying from the failure banner: re-derive why it failed, or the
@@ -483,12 +752,15 @@ class DetailCubit extends Cubit<DetailState> {
       final limited = aniListRateLimitOf(e);
       final offline = limited == null && await isOfflineErrorConfirmed(e);
       if (stale()) return;
-      emit(state.copyWith(
-        error: limited != null
-            ? 'rate_limited:${limited.seconds}'
-            : (offline ? 'offline' : 'load_failed'),
-        episodesLoading: false,
-      ));
+      emit(
+        _failure(
+          DetailLoadFailure(
+            limited != null
+                ? 'rate_limited:${limited.seconds}'
+                : (offline ? 'offline' : 'load_failed'),
+          ),
+        ),
+      );
     }
   }
 
@@ -556,11 +828,11 @@ class DetailCubit extends Cubit<DetailState> {
   }
 
   Future<void> _enrichOnce(MediaDetail detail, {required bool force}) async {
-    emit(state.copyWith(extrasLoading: true));
+    _patchSnapshot((s) => s.copyWith(extrasLoading: true));
     try {
       await _enrichInner(detail, force: force);
     } finally {
-      if (!isClosed) emit(state.copyWith(extrasLoading: false));
+      if (!isClosed) _patchSnapshot((s) => s.copyWith(extrasLoading: false));
     }
   }
 
@@ -572,9 +844,7 @@ class DetailCubit extends Cubit<DetailState> {
   /// would put the catalogue's episodes back — the list would fill in and then
   /// visibly revert. So each result is applied to `state.detail` instead.
   void _patchDetail(MediaDetail Function(MediaDetail) apply) {
-    final current = state.detail;
-    if (current == null) return;
-    emit(state.copyWith(detail: apply(current)));
+    _patchSnapshot((s) => s.copyWith(detail: apply(s.detail)));
   }
 
   /// [detail] with its multi-source metadata merge attached. The
@@ -706,8 +976,11 @@ class DetailCubit extends Cubit<DetailState> {
         state.cast.isEmpty &&
         state.relations.isEmpty &&
         (detail.castMembers.isNotEmpty || detail.relations.isNotEmpty)) {
-      emit(
-        state.copyWith(cast: detail.castMembers, relations: detail.relations),
+      _patchSnapshot(
+        (s) => s.copyWith(
+          cast: detail.castMembers,
+          relations: detail.relations,
+        ),
       );
     }
     // Adult cast/relations are sensitive metadata: a closed gate means
@@ -767,8 +1040,11 @@ class DetailCubit extends Cubit<DetailState> {
     if (isClosed) return;
     if (_extrasAllowed(detail) &&
         (detail.castMembers.isNotEmpty || detail.relations.isNotEmpty)) {
-      emit(
-        state.copyWith(cast: detail.castMembers, relations: detail.relations),
+      _patchSnapshot(
+        (s) => s.copyWith(
+          cast: detail.castMembers,
+          relations: detail.relations,
+        ),
       );
     }
     _log('enrich done ${sw.elapsedMilliseconds}ms');
@@ -787,7 +1063,9 @@ class DetailCubit extends Cubit<DetailState> {
       final extras = await sl<MetadataEnrichment>().fetch(d);
       if (isClosed) return false;
       if (extras.cast.isEmpty && extras.relations.isEmpty) return false;
-      emit(state.copyWith(cast: extras.cast, relations: extras.relations));
+      _patchSnapshot(
+        (s) => s.copyWith(cast: extras.cast, relations: extras.relations),
+      );
       // After the tab has something to show, not before: the walk costs a
       // request per hop and nobody is waiting on it.
       unawaited(_loadSeasons(d));
@@ -820,7 +1098,7 @@ class DetailCubit extends Cubit<DetailState> {
         d.type == ProviderType.anime ||
         d.type == ProviderType.manga ||
         d.type == ProviderType.novel;
-    emit(state.copyWith(extrasLoading: true));
+    _patchSnapshot((s) => s.copyWith(extrasLoading: true));
     try {
       // The gate may have been closed at load and opened since (toggle,
       // profile load landing): badges/credits were gated then too.
@@ -834,12 +1112,12 @@ class DetailCubit extends Cubit<DetailState> {
       if (!fetched &&
           !isClosed &&
           (d.castMembers.isNotEmpty || d.relations.isNotEmpty)) {
-        emit(
-          state.copyWith(cast: d.castMembers, relations: d.relations),
+        _patchSnapshot(
+          (s) => s.copyWith(cast: d.castMembers, relations: d.relations),
         );
       }
     } finally {
-      if (!isClosed) emit(state.copyWith(extrasLoading: false));
+      if (!isClosed) _patchSnapshot((s) => s.copyWith(extrasLoading: false));
     }
   }
 
@@ -868,19 +1146,21 @@ class DetailCubit extends Cubit<DetailState> {
     }
     if (isClosed) return;
     if (found == null || found.isEmpty) return;
-    final current = state.detail;
-    final merged = current == null ? null : _withMerge(current);
-    emit(state.copyWith(
-      badges: found,
-      detail: merged?.copyWith(
-        metadataMerge: merged.metadataMerge!.withContribution(
-          DetailMetaContribution.fromBadges(
-            ageRating: found.ageRating,
-            imdbRating: found.imdbRating,
+    final foundBadges = found;
+    _patchSnapshot((s) {
+      final merged = _withMerge(s.detail);
+      return s.copyWith(
+        badges: foundBadges,
+        detail: merged.copyWith(
+          metadataMerge: merged.metadataMerge!.withContribution(
+            DetailMetaContribution.fromBadges(
+              ageRating: foundBadges.ageRating,
+              imdbRating: foundBadges.imdbRating,
+            ),
           ),
         ),
-      ),
-    ));
+      );
+    });
   }
 
   /// Walks the franchise so the Relations tab can show its seasons in order.
@@ -894,7 +1174,7 @@ class DetailCubit extends Cubit<DetailState> {
       if (isClosed || seasons.isEmpty) return;
       // The detail may have moved on while the walk was in flight.
       if (state.detail?.url != d.url) return;
-      emit(state.copyWith(seasons: seasons));
+      _patchSnapshot((s) => s.copyWith(seasons: seasons));
     } catch (e) {
       _log('seasons failed: $e', level: 'W');
     }
@@ -907,7 +1187,7 @@ class DetailCubit extends Cubit<DetailState> {
   Future<bool> setCategory(String cat) async {
     if (isClosed ||
         _switchingCategory ||
-        state.status != DetailStatus.success ||
+        state is! DetailContentState ||
         state.episodesLoading ||
         cat == state.category) {
       return true;
@@ -920,7 +1200,7 @@ class DetailCubit extends Cubit<DetailState> {
       if (stale()) return true;
       await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
       if (stale()) return true;
-      emit(state.copyWith(category: cat, detail: _withMerge(detail), selectedSeason: 1));
+      emit(_content(_data(_withMerge(detail)), category: cat, selectedSeason: 1));
       return true;
     } catch (e, st) {
       if (stale()) return true;
@@ -934,10 +1214,11 @@ class DetailCubit extends Cubit<DetailState> {
 
   void selectSeason(int s) {
     if (s == state.selectedSeason) return;
-    emit(state.copyWith(selectedSeason: s));
+    emit(state.withCommon(selectedSeason: s));
   }
 
-  void toggleDesc() => emit(state.copyWith(descExpanded: !state.descExpanded));
+  void toggleDesc() =>
+      emit(state.withCommon(descExpanded: !state.descExpanded));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

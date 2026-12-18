@@ -21,6 +21,62 @@ List<Episode> filterEpisodes(List<Episode> episodes, String query) {
   }).toList();
 }
 
+/// Display order for an episode/chapter list.
+enum EpisodeSortDirection { ascending, descending }
+
+/// Orders [episodes] by episode/chapter number in [direction].
+///
+/// Sources do not all hand over an ascending list (some reading sources are
+/// newest-first), so "ascending" cannot just mean "source order" and
+/// "descending" cannot just mean "reversed". The sort key is the number when
+/// the source reports one; a numberless row keeps its list position as the
+/// key, which is the same fallback its row label uses. Ties (the same chapter
+/// from several scanlation groups, a 12 and a 12.0) keep source order in
+/// BOTH directions — reversing duplicates would shuffle groups for no gain.
+/// Stable: Dart's [List.sort] is not, so the original index breaks ties.
+List<Episode> sortEpisodesSmart(
+  List<Episode> episodes,
+  EpisodeSortDirection direction,
+) {
+  final indexed = <(int, Episode)>[
+    for (var i = 0; i < episodes.length; i++) (i, episodes[i]),
+  ];
+  double keyOf((int, Episode) entry) =>
+      entry.$2.number ?? (entry.$1 + 1).toDouble();
+  indexed.sort((a, b) {
+    final byKey = keyOf(a).compareTo(keyOf(b));
+    if (byKey != 0) {
+      return direction == EpisodeSortDirection.ascending ? byKey : -byKey;
+    }
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final entry in indexed) entry.$2];
+}
+
+/// Only the episodes/chapters not yet finished, per [isFinished] (local mark
+/// merged with tracker progress by the caller). Partly-watched rows stay:
+/// they are exactly what a catch-up filter is for. Unavailable rows stay
+/// too — "not out yet" is honest information, not a finished episode.
+List<Episode> filterUnfinished(
+  List<Episode> episodes,
+  bool Function(Episode) isFinished,
+) => [
+  for (final e in episodes)
+    if (!isFinished(e)) e,
+];
+
+/// The season [delta] steps from [current] in the sorted [seasons], or null
+/// at either end (no wrap-around: jumping from the last season back to the
+/// first on one more press would be a surprise, not a shortcut).
+int? adjacentSeason(List<int> seasons, int current, int delta) {
+  final sorted = [...seasons]..sort();
+  final at = sorted.indexOf(current);
+  if (at < 0) return null;
+  final next = at + delta;
+  if (next < 0 || next >= sorted.length) return null;
+  return sorted[next];
+}
+
 /// How many range chips a list of [total] episodes needs.
 int episodeRangeCount(int total) => (total / kEpisodeRangeChunk).ceil();
 
@@ -28,8 +84,14 @@ int episodeRangeCount(int total) => (total / kEpisodeRangeChunk).ceil();
 int episodeRangeIndex(int localIndex, {int? total, bool reversed = false}) {
   if (localIndex < 0) return 0;
   if (!reversed || total == null) return localIndex ~/ kEpisodeRangeChunk;
-  final firstRangeLength = total % kEpisodeRangeChunk;
-  if (firstRangeLength == 0 || localIndex < firstRangeLength) return 0;
+  // Descending, the first (highest-numbered) range holds the remainder
+  // (120 -> 101-120, then 51-100, 1-50) so later ranges align to whole
+  // chunks. An exact multiple has no remainder: its first range is a
+  // full chunk (100 -> 51-100, then 1-50), never length 0, which used
+  // to land every index in range 0. Same rule as [episodeRangeSlice].
+  final remainder = total % kEpisodeRangeChunk;
+  final firstRangeLength = remainder == 0 ? kEpisodeRangeChunk : remainder;
+  if (localIndex < firstRangeLength) return 0;
   return 1 + (localIndex - firstRangeLength) ~/ kEpisodeRangeChunk;
 }
 
