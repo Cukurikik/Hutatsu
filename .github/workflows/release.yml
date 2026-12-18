@@ -121,16 +121,54 @@ jobs:
       - name: Write keystore + key.properties
         # key.properties is git-ignored; the keystore file lives only on
         # this runner and is deleted with it. Nothing secret is echoed.
+        # Python (not a shell heredoc) writes both files so passwords with
+        # spaces, '#', '=' or backslashes survive Java-properties escaping
+        # intact, base64 is validated strictly, and both files land 0600.
         run: |
-          set -e
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          cat > android/key.properties <<EOF
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyPassword=$ANDROID_KEY_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=$RUNNER_TEMP/release.keystore
-          EOF
-          echo "keystore + key.properties written (values not printed)."
+          set -euo pipefail
+          python3 <<'PY'
+          import base64, binascii, os, sys
+          try:
+              compact = "".join(os.environ["ANDROID_KEYSTORE_BASE64"].split())
+              raw = base64.b64decode(compact, validate=True)
+          except (binascii.Error, ValueError):
+              print("::error::ANDROID_KEYSTORE_BASE64 is not valid base64")
+              sys.exit(1)
+          if not raw:
+              print("::error::ANDROID_KEYSTORE_BASE64 decoded to an empty keystore")
+              sys.exit(1)
+          ks = os.path.join(os.environ["RUNNER_TEMP"], "release.keystore")
+          with open(ks, "wb") as f:
+              f.write(raw)
+          os.chmod(ks, 0o600)
+          def esc(v):
+              v = v.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+              if v[:1] in (" ", "#", "!"):
+                  v = "\\" + v
+              # Java Properties.load(InputStream) is ISO-8859-1: escape
+              # non-ASCII as unicode escapes so any password survives.
+              return "".join("\u0020" if c == " " else c if ord(c) < 128 else "\u%04x" % ord(c) for c in v)
+          lines = [
+              "storePassword=" + esc(os.environ["ANDROID_KEYSTORE_PASSWORD"]),
+              "keyPassword=" + esc(os.environ["ANDROID_KEY_PASSWORD"]),
+              "keyAlias=" + esc(os.environ["ANDROID_KEY_ALIAS"]),
+              "storeFile=" + ks,
+          ]
+          with open("android/key.properties", "w") as f:
+              f.write("\n".join(lines) + "\n")
+          os.chmod("android/key.properties", 0o600)
+          print("keystore + key.properties written 0600 (values not printed).")
+          PY
+          # Prove the keystore opens with the store password and really
+          # holds the named alias BEFORE a 30-minute build discovers it.
+          # Password comes from the environment, output is discarded.
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.keystore" \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD \
+              -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::keystore does not open, or alias ANDROID_KEY_ALIAS is absent from it (check the Paket 5 secrets)"
+            exit 1
+          fi
+          echo "keystore opens and alias present (values not printed)."
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -141,6 +179,9 @@ jobs:
         timeout-minutes: 30
         env:
           HUTATSU_NO_DISCORD: "1"
+          # Fail closed in Gradle too: no key.properties = no release
+          # artifact, never a silent debug-signed "release".
+          HUTATSU_REQUIRE_RELEASE_SIGNING: "1"
         run: |
           # Universal: every runnable Flutter release ABI in one
           # artifact, no ABI splits. 32-bit x86 is not a Flutter
@@ -151,10 +192,28 @@ jobs:
       - name: Verify release signatures
         # A release that is not actually signed must fail here, loudly,
         # instead of shipping as a "release".
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -e
           BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/36.0.0"
           "$BUILD_TOOLS/apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk
+          # The APK signer must be the OWNER key from the keystore, not the
+          # shared Android debug key. Compare SHA-256 certificate
+          # fingerprints (public values) apksigner vs keytool; a mismatch
+          # or a debug certificate fails the release loudly.
+          APK_FP=$("$BUILD_TOOLS/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -i "SHA-256" | head -1 | sed 's/.*: //' | tr -d ': ' | tr 'A-F' 'a-f')
+          KS_FP=$(keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" 2>/dev/null | grep -i "SHA256:" | head -1 | sed 's/.*SHA256: //' | tr -d ': ' | tr 'A-F' 'a-f')
+          if [ -z "$APK_FP" ] || [ -z "$KS_FP" ] || [ "$APK_FP" != "$KS_FP" ]; then
+            echo "::error::APK signing certificate does not match the owner keystore alias certificate"
+            exit 1
+          fi
+          if "$BUILD_TOOLS/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -qi "CN=Android Debug"; then
+            echo "::error::APK is signed with the Android debug key -- not a release"
+            exit 1
+          fi
+          echo "APK signer matches owner keystore certificate (fingerprint not printed)."
           # Universal-ABI proof: libapp.so must exist for every runnable
           # Flutter release ABI in the single APK (and the AAB base
           # module), and no incomplete 32-bit x86 folder may ship.

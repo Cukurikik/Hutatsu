@@ -15,14 +15,66 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing is read from android/key.properties (kept out of git). When
-// that file is absent the build falls back to debug signing, so `flutter run`
-// and CI still work without the release keystore.
+// Release signing is read from android/key.properties (kept out of git).
+// Paket 5 preparation, fail-closed:
+//  * A PRESENT but incomplete key.properties (missing/blank key, leftover
+//    YOUR_* placeholder, storeFile that does not exist) fails configuration
+//    immediately, naming the offending KEYS only -- values are never printed.
+//  * With HUTATSU_REQUIRE_RELEASE_SIGNING=1 (or -PrequireReleaseSigning),
+//    which .github/workflows/release.yml sets, an ABSENT key.properties is a
+//    hard error: a release artifact must never silently fall back to the
+//    shared debug key and ship as a "release".
+//  * Without that flag (local `flutter run`, ordinary CI) the debug fallback
+//    still works, but logs a loud warning that the artifact is debug-signed
+//    and not distributable as a release.
+val requireReleaseSigning =
+    System.getenv("HUTATSU_REQUIRE_RELEASE_SIGNING") == "1" ||
+        project.hasProperty("requireReleaseSigning")
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()
+var releaseStoreFile: java.io.File? = null
 if (hasReleaseKeystore) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    val requiredKeys = listOf("storePassword", "keyPassword", "keyAlias", "storeFile")
+    val missingKeys = requiredKeys.filter {
+        (keystoreProperties[it] as String?).isNullOrBlank()
+    }
+    require(missingKeys.isEmpty()) {
+        "android/key.properties is incomplete: missing or blank " +
+            missingKeys.joinToString(", ") +
+            " (see android/key.properties.example; values are never printed)"
+    }
+    val placeholderKeys = requiredKeys.filter {
+        (keystoreProperties[it] as String).trim().startsWith("YOUR_")
+    }
+    require(placeholderKeys.isEmpty()) {
+        "android/key.properties still holds example placeholders for " +
+            placeholderKeys.joinToString(", ") +
+            " -- fill in the real owner keystore values (never commit them)"
+    }
+    val storeFileValue = (keystoreProperties["storeFile"] as String).trim()
+    // Same resolution the signing config used before: relative paths are
+    // relative to android/app, absolute paths are used as-is.
+    releaseStoreFile =
+        if (java.io.File(storeFileValue).isAbsolute) java.io.File(storeFileValue)
+        else java.io.File(projectDir, storeFileValue)
+    require(releaseStoreFile!!.isFile) {
+        "android/key.properties storeFile does not exist -- point it at the " +
+            "owner release keystore (absolute path, no ~)"
+    }
+} else if (requireReleaseSigning) {
+    require(false) {
+        "HUTATSU_REQUIRE_RELEASE_SIGNING=1 but android/key.properties is " +
+            "absent -- refusing to build a release artifact with debug " +
+            "signing (Paket 5: supply the owner keystore + secrets first)"
+    }
+} else {
+    logger.warn(
+        "Hutatsu: android/key.properties absent -- release/profile builds " +
+            "fall back to DEBUG signing and are NOT distributable releases. " +
+            "Set HUTATSU_REQUIRE_RELEASE_SIGNING=1 to fail closed instead."
+    )
 }
 
 // Set HUTATSU_NO_DISCORD=1 (CI nightly) when the proprietary Discord SDK is
@@ -185,7 +237,7 @@ android {
             create("release") {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = (keystoreProperties["storeFile"] as String?)?.let { file(it) }
+                storeFile = releaseStoreFile
                 storePassword = keystoreProperties["storePassword"] as String
             }
             // Debug signed with the RELEASE key on purpose. A debug build is
@@ -198,7 +250,7 @@ android {
             create("debugWithReleaseKey") {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = (keystoreProperties["storeFile"] as String?)?.let { file(it) }
+                storeFile = releaseStoreFile
                 storePassword = keystoreProperties["storePassword"] as String
             }
         }
