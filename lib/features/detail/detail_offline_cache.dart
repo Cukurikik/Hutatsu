@@ -144,6 +144,9 @@ const Set<String> _adultGenres = {
   'pegi18',
   'usk18',
   'bbfc18',
+  // German age floor spelled out: `USK/FSK ab 18`, `ab 18 Jahren`
+  // join onto ab18; `ab 12`/`ab 16` do not.
+  'ab18',
   'rated18',
   'notsafeforwork',
   'agerestricted',
@@ -283,8 +286,30 @@ bool _isAdultGenre(String genre) {
   const rawMarkers = [
     '18禁',
     '18歳以上',
+    // Under-18 prohibited (JP) and minors prohibited, however the
+    // prohibition is phrased after the age; a lower age floor
+    // (`12歳未満禁止`) carries none of these spellings.
+    '18歳未満',
+    '未成年者禁止',
+    '未成年禁止',
+    // Traditional/simplified Chinese age floors and prohibitions:
+    // the 歲/岁 spellings do not land on the Japanese 歳 marker.
+    '18歲以上',
+    '19歲以上',
+    '18歲未滿',
+    '18歲以下禁止',
+    '18岁以上',
+    '19岁以上',
+    '18岁未满',
+    '未成年人禁止',
     '19금',
     '청불',
+    // Korean youth-viewing-prohibited rating and age floors:
+    // `청소년 관람불가`, `19세 이상`, `18세 이상`.
+    '청소년관람불가',
+    '청소년관람금지',
+    '19세이상',
+    '18세이상',
     'アダルト',
     '成人',
     '成年',
@@ -1561,16 +1586,18 @@ bool _valueHasCredential(String value) {
       return true;
     }
   }
-  // Colon/JSON form: `password: …`, `"api_key": "…"`. The name must
-  // judge credential-shaped, so `https://…` and `12:30` stay innocent.
+  // Colon/JSON form: `password: …`, `"api_key": "…"`, nested
+  // brackets included (`token[foo][bar]: …`, `data[token]: …`).
+  // The name must judge credential-shaped, so `https://…` and
+  // `12:30` stay innocent.
   for (final m in RegExp(
-    r'''["']?([A-Za-z][A-Za-z0-9_\-]*)["']?\s*:\s*\S''',
+    r'''["']?([A-Za-z][A-Za-z0-9_\-]*(?:\[[^\]\s]*\])*)["']?\s*:\s*\S''',
   ).allMatches(decoded)) {
     if (_isSignedParam(m.group(1)!)) return true;
   }
   if (RegExp(
-    r'\b(authorization|authorisation)["'
-    r"']?\s*(?::\s*|\s+)"
+    r'\b(proxy-authorization|authorization|authorisation)["'
+    r"']?\s*(?::\s*|=>\s*|=\s*|\s+)"
     r'(?!(?:the|is|was|are|a|an|required|missing|failed|error)\b)'
     r'(?:[A-Za-z][A-Za-z0-9._-]*\s+)?\S',
     caseSensitive: false,
@@ -1661,6 +1688,15 @@ const String _credentialProseName =
     r'|cookie|session|signature|passcode|passphrase|otp|pin|bearer'
     r'|jwt|hmac|csrf|mfa|totp)';
 
+/// A credential name wearing bracket segments, however deep:
+/// `token[foo][bar]` names the credential before the brackets,
+/// `data[foo][token][bar]` names it inside one. An innocent
+/// `page[foo][bar]` matches neither shape and stands.
+const String _credentialProseBracketName =
+    '(?:$_credentialProseName(?:\\[[^\\]\\s]*\\])*'
+    '|[A-Za-z][A-Za-z0-9_-]*(?:\\[[^\\]\\s]*\\])*'
+    '\\[$_credentialProseName\\](?:\\[[^\\]\\s]*\\])*)';
+
 /// Strips credential assignments written as prose or JSON rather than
 /// as URL parameters: `Authorization: Bearer …`, `password: …`,
 /// `token: …`, `api_key: …`, `"password": "…"`, `"api_key"="…"`.
@@ -1673,7 +1709,7 @@ String _stripCredentialProse(String value) {
   // space-separated; a bare `Digest response="…"` counts too.
   var out = value.replaceAll(
     RegExp(
-      r'''\b(?:(?:proxy-authorization|authorization|authorisation|www-authenticate)["']?\s*(?::\s*|\s+)Digest\b|Digest\b)(?:\s*[\w-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s,]+),?)+''',
+      r'''\b(?:(?:proxy-authorization|authorization|authorisation|www-authenticate)["']?\s*(?::\s*|=>\s*|=\s*|\s+)Digest\b|Digest\b)(?:\s*[\w-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s,]+),?)+''',
       caseSensitive: false,
     ),
     '',
@@ -1681,20 +1717,41 @@ String _stripCredentialProse(String value) {
   // Generic scheme: `Authorization: Token …`, `Authorization ApiKey …`
   // and any other scheme word carry the credential after them, not
   // only Bearer/Basic. Stopwords are not schemes, so narrative
-  // `Authorization is required` stands.
+  // `Authorization is required` stands. The space separator must
+  // not swallow an equals sign (`Authorization = Bearer …` is the
+  // equals rule below, not a scheme named `=`).
   out = out.replaceAll(
     RegExp(
       r'\b(?:proxy-authorization|authorization|authorisation)["'
-      r"']?\s*(?::\s*|\s+)"
+      r"']?\s*(?::\s*|\s+(?!=))"
       r'(?!(?:the|is|was|are|a|an|required|missing|failed|error)\b)'
       r'''(?:[A-Za-z][A-Za-z0-9._-]*\s+)?(?:"[^"]*"|'[^']*'|\S+)''',
       caseSensitive: false,
     ),
     '',
   );
+  // Equals/arrow separator with a generic scheme: `Authorization=
+  // Bearer …`, `Authorization = Token …`, `Proxy-Authorization=>
+  // Basic …` carry scheme and credential as two tokens. The plain
+  // equals rule below would eat only the scheme word and leave the
+  // credential standing, and the embedded-assignment wall only sees
+  // the first token. Requiring the scheme+space+credential shape
+  // keeps a URL query (`?authorization=Bearer%20…&page=2`, one
+  // token) on the URL wall, which drops the parameter whole and
+  // keeps its innocent neighbours.
   out = out.replaceAll(
     RegExp(
-      '["\']?$_credentialProseName(?:\\[[^\\]\\s]*\\])?["\']?\\s*:\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s,;]+)',
+      r'\b(?:proxy-authorization|authorization|authorisation)["'
+      r"']?\s*(?:=>|=)\s*"
+      r'(?!(?:the|is|was|are|a|an|required|missing|failed|error)\b)'
+      r'''[A-Za-z][A-Za-z0-9._-]*\s+(?:"[^"]*"|'[^']*'|\S+)''',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  out = out.replaceAll(
+    RegExp(
+      '["\']?$_credentialProseBracketName["\']?\\s*:\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s,;]+)',
       caseSensitive: false,
     ),
     '',
@@ -1712,9 +1769,9 @@ String _stripCredentialProse(String value) {
   // URL (`live.m3u8?`, `?&page=2`) before that wall ever saw it.
   out = out.replaceAll(
     RegExp(
-      '(?:["\']$_credentialProseName(?:\\[[^\\]\\s]*\\])?["\']\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s&;,]+)'
-      '|$_credentialProseName(?:\\[[^\\]\\s]*\\])?\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\')'
-      '|$_credentialProseName(?:\\[[^\\]\\s]*\\])?(?:\\s+=>\\s*|\\s*=>\\s+|=>|\\s+=\\s*|\\s*=\\s+)(?:[^\\s&;,]+))',
+      '(?:["\']$_credentialProseBracketName["\']\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s&;,]+)'
+      '|$_credentialProseBracketName\\s*(?:=>|=)\\s*(?:"[^"]*"|\'[^\']*\')'
+      '|$_credentialProseBracketName(?:\\s+=>\\s*|\\s*=>\\s+|=>|\\s+=\\s*|\\s*=\\s+)(?:[^\\s&;,]+))',
       caseSensitive: false,
     ),
     '',
@@ -1756,10 +1813,10 @@ final _embeddedUrl = RegExp(
   r'|(?:file|javascript|vbscript|intent|content|android-app|chrome|view-source|ftp|ftps|ws|wss|smb|ssh|rtsp|rtmp|rtmps):\S+'
   r'|[a-z][a-z0-9+.-]*://\S+'
   r'|(?:data:|blob:)\S+'
-  r'|#[\w\-~%]+(?:\[[^\]\s]*\])?=[^\s]*'
-  r'|(?:[\w\-~%.]+)?(?:;[\w\-~%]+(?:\[[^\]\s]*\])?=[^\s/;]*)+(?:/[^\s]*)?'
+  r'|#[\w\-~%]+(?:\[[^\]\s]*\])*=[^\s]*'
+  r'|(?:[\w\-~%.]+)?(?:;[\w\-~%]+(?:\[[^\]\s]*\])*=[^\s/;]*)+(?:/[^\s]*)?'
   r'|[\w\-~%./:]*%[0-9a-fA-F]{2}[^\s]*'
-  r'|[\w\-~%\u200B-\u200D\u2060\uFEFF\u0000]+(?:\[[^\]\s]*\])?=[^\s]*'
+  r'|[\w\-~%\u200B-\u200D\u2060\uFEFF\u0000]+(?:\[[^\]\s]*\])*=[^\s]*'
   r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|m3u|pls|hls|srt|vtt|ass|ssa|xspf|asx|mpd|m4s|mp4|m4v|mpg|mpeg|mkv|webm|ogv|m2ts|mts|ts|avi|mov|flv|wmv|asf|divx|isma|ismv|ism|3gpp|3gp|mp3|m4a|aac|ogg|opus|flac|wav|wma|f4v|m2v|sub|swf|rmvb|mp2|wax|smil)\.*(?:[/?#]\S*)?'
   r'|(?:\.{1,2}/|/)[\w\-./%~]*(?:[?#]\S*)?'
   r'|[\w\-~%]+/[\w\-./%~]*[?#]\S+',

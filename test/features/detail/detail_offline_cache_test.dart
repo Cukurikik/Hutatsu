@@ -2959,6 +2959,177 @@ void main() {
     }
   });
 
+  test('re-review7: intl age-floor genres classify, innocent write',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      'USK ab 18',
+      'FSK ab 18',
+      'USK/FSK ab 18',
+      'ab 18 Jahren',
+      '18歳未満禁止',
+      '18歳未満お断り',
+      '청소년 관람불가',
+      '19세 이상',
+      '18세 이상',
+      '18歲以上',
+      '19歲以上',
+      '18岁以上',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      'USK ab 12',
+      'FSK ab 16',
+      '12歳未満禁止',
+      '12세 이상',
+      '15세 이상',
+      '12歲以上',
+      '청소년 관람가',
+      'Action',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
+  test('re-review7: Authorization equals generic scheme, Proxy strip',
+      () async {
+    const prose = [
+      'Authorization=Bearer sekret',
+      'Authorization = Bearer sekret',
+      'Authorization=Token sekret',
+      'Authorization => CustomScheme sekret',
+      'Authorization=>ApiKey sekret',
+      'Proxy-Authorization=Basic sekret',
+      'Proxy-Authorization = Token sekret',
+      'Proxy-Authorization=>Bearer sekret',
+      'authorization=token sekret',
+      '"Authorization"=Bearer sekret',
+      'Authorization=Digest username="u", response="sekret"',
+      'Proxy-Authorization=Digest response=sekret',
+    ];
+    for (final line in prose) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'Episode: 1 $line tail',
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: line);
+      final snap = await read();
+      expect(snap!.detail.description, contains('tail'), reason: line);
+    }
+    // Nested equals-scheme values drop their parameter; innocent
+    // neighbours and narrative authorization stand.
+    store.map.clear();
+    final nested = _detail().copyWith(
+      description: 'Authorization is required tail',
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('https://src.example/watch/1'
+              '?next=Proxy-Authorization%3DBearer%20sekret&page=2'),
+        ),
+        Episode(
+          id: EntityId('e2'),
+          title: 'Episode 2',
+          number: 2,
+          url: WebUrl('https://src.example/watch/2'
+              '?authorization=Bearer%20sekret&page=2'),
+        ),
+      ],
+    );
+    await cache.write(detail: nested, category: 'sub', selectedSeason: 1);
+    expect(store.map.values.single.contains('sekret'), isFalse);
+    final nestedSnap = await read();
+    expect(nestedSnap!.detail.description,
+        contains('Authorization is required'));
+    expect(nestedSnap.detail.episodes[0].url,
+        'https://src.example/watch/1?page=2');
+    expect(nestedSnap.detail.episodes[1].url,
+        'https://src.example/watch/2?page=2');
+  });
+
+  test('re-review7: nested bracket prose equals/colon/JSON/fragment',
+      () async {
+    const prose = [
+      'token[foo][bar]=sekret',
+      'token[foo][bar] = sekret',
+      'token[foo][bar]="sekret"',
+      '"token[foo][bar]"="sekret"',
+      'token[foo][bar]: sekret',
+      '"token[foo][bar]": "sekret"',
+      '{"token[foo][bar]":"sekret"}',
+      '#token[foo][bar]=sekret',
+      ';token[foo][bar]=sekret',
+      'data[token][foo]=sekret',
+      'data[token][foo]: sekret',
+      '"data[foo][token]": "sekret"',
+      'password[foo][bar][baz]=sekret',
+    ];
+    for (final line in prose) {
+      store.map.clear();
+      final detail = _detail().copyWith(
+        description: 'Episode: 1 $line tail',
+      );
+      await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+      expect(store.map.values.single.contains('sekret'), isFalse,
+          reason: line);
+      final snap = await read();
+      expect(snap!.detail.description, contains('tail'), reason: line);
+    }
+    // Query and fragment spellings drop; innocent nested brackets
+    // stand in prose and in the address.
+    store.map.clear();
+    final detail = _detail().copyWith(
+      description: 'page[foo][bar]=2 and page[foo][bar]: 2 tail',
+      episodes: const [
+        Episode(
+          id: EntityId('e1'),
+          title: 'Episode 1',
+          number: 1,
+          url: WebUrl('https://src.example/watch/1'
+              '?token[foo][bar]=sekret&page=2'),
+        ),
+        Episode(
+          id: EntityId('e2'),
+          title: 'Episode 2',
+          number: 2,
+          url: WebUrl('https://src.example/watch/2'
+              '?page[foo][bar]=2#token[foo][bar]=sekret'),
+        ),
+      ],
+    );
+    await cache.write(detail: detail, category: 'sub', selectedSeason: 1);
+    expect(store.map.values.single.contains('sekret'), isFalse);
+    final snap = await read();
+    expect(snap!.detail.description, contains('page[foo][bar]=2'));
+    expect(snap.detail.episodes[0].url,
+        'https://src.example/watch/1?page=2');
+    expect(snap.detail.episodes[1].url, contains('page'));
+  });
+
   testWidgets('banner insets body instead of covering it; age ticks',
       (tester) async {
     await tester.pumpWidget(
