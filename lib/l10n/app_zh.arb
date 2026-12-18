@@ -3348,5 +3348,7 @@
 	"detailHandoffOpen": "打开",
 	"detailHandoffConflict": "两台设备保存了不同的位置。应该使用哪一个？",
 	"detailHandoffKeepMine": "使用这台设备",
-	"detailHandoffKeepOther": "使用另一台设备"
+	"detailHandoffKeepOther": "使用另一台设备",
+	"pluginInstallBannerTitle": "受管理的扩展",
+	"pluginInstallBannerBody": "Hutatsu 仅解释经过哈希验证的声明式条目。从不运行第三方代码。扩展在按个人资料启用之前保持关闭，儿童和无痕个人资料无法安装。"
 }

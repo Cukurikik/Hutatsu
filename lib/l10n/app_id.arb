@@ -3582,5 +3582,7 @@
 	"detailHandoffOpen": "Buka",
 	"detailHandoffConflict": "Kedua perangkat menyimpan posisi berbeda. Mana yang dipakai?",
 	"detailHandoffKeepMine": "Pakai perangkat ini",
-	"detailHandoffKeepOther": "Pakai perangkat lain"
+	"detailHandoffKeepOther": "Pakai perangkat lain",
+	"pluginInstallBannerTitle": "Ekstensi terkelola",
+	"pluginInstallBannerBody": "Hanya entry deklaratif terverifikasi hash yang ditafsirkan Hutatsu. Kode pihak ketiga tidak pernah dijalankan. Ekstensi tetap nonaktif sampai diaktifkan per profil, dan pemasangan tertutup untuk profil Anak dan mode samaran."
 }

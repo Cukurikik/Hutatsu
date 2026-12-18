@@ -3348,5 +3348,7 @@
 	"detailHandoffOpen": "Ouvrir",
 	"detailHandoffConflict": "Les deux appareils ont enregistré un endroit différent. Lequel garder ?",
 	"detailHandoffKeepMine": "Garder cet appareil",
-	"detailHandoffKeepOther": "Utiliser l'autre appareil"
+	"detailHandoffKeepOther": "Utiliser l'autre appareil",
+	"pluginInstallBannerTitle": "Extensions gérées",
+	"pluginInstallBannerBody": "Hutatsu n'interprète que les entrées déclaratives vérifiées par hachage. Le code tiers n'est jamais exécuté. Les extensions restent désactivées jusqu'à activation par profil, et l'installation est fermée pour les profils Enfant et navigation privée."
 }

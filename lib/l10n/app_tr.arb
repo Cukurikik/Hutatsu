@@ -3499,5 +3499,7 @@
 	"detailHandoffOpen": "Aç",
 	"detailHandoffConflict": "İki cihaz da farklı bir konum kaydetti. Hangisi geçerli olsun?",
 	"detailHandoffKeepMine": "Bu cihazı kullan",
-	"detailHandoffKeepOther": "Diğer cihazı kullan"
+	"detailHandoffKeepOther": "Diğer cihazı kullan",
+	"pluginInstallBannerTitle": "Yönetilen uzantılar",
+	"pluginInstallBannerBody": "Hutatsu yalnızca karma ile doğrulanmış bildirimsel girişleri yorumlar. Üçüncü taraf kodu asla çalıştırılmaz. Uzantılar profil başına etkinleştirilene kadar kapalı kalır ve kurulum Çocuk ve gizli profiller için kapalıdır."
 }

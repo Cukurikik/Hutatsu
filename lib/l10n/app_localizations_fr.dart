@@ -7947,4 +7947,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Utiliser l\'autre appareil';
+
+  @override
+  String get pluginInstallBannerTitle => 'Extensions gérées';
+
+  @override
+  String get pluginInstallBannerBody =>
+      'Hutatsu n\'interprète que les entrées déclaratives vérifiées par hachage. Le code tiers n\'est jamais exécuté. Les extensions restent désactivées jusqu\'à activation par profil, et l\'installation est fermée pour les profils Enfant et navigation privée.';
 }

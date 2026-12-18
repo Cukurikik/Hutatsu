@@ -3348,5 +3348,7 @@
 	"detailHandoffOpen": "開啟",
 	"detailHandoffConflict": "兩台裝置保存了不同的位置。應該使用哪一個？",
 	"detailHandoffKeepMine": "使用這台裝置",
-	"detailHandoffKeepOther": "使用另一台裝置"
+	"detailHandoffKeepOther": "使用另一台裝置",
+	"pluginInstallBannerTitle": "受管理的擴充功能",
+	"pluginInstallBannerBody": "Hutatsu 僅解釋經過雜湊驗證的宣告式項目。從不執行第三方程式碼。擴充功能在依個人檔案啟用之前保持關閉，兒童和無痕個人檔案無法安裝。"
 }

@@ -3348,5 +3348,7 @@
 	"detailHandoffOpen": "開く",
 	"detailHandoffConflict": "両方のデバイスに異なる位置が保存されています。どちらを使いますか？",
 	"detailHandoffKeepMine": "このデバイスを使う",
-	"detailHandoffKeepOther": "もう一方のデバイスを使う"
+	"detailHandoffKeepOther": "もう一方のデバイスを使う",
+	"pluginInstallBannerTitle": "管理対象の拡張機能",
+	"pluginInstallBannerBody": "Hutatsu はハッシュ検証済みの宣言的エントリのみを解釈します。サードパーティのコードは決して実行されません。拡張機能はプロフィールごとに有効化するまでオフのままで、キッズとシークレットプロフィールではインストールできません。"
 }

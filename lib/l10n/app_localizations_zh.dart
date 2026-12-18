@@ -7677,6 +7677,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => '使用另一台设备';
+
+  @override
+  String get pluginInstallBannerTitle => '受管理的扩展';
+
+  @override
+  String get pluginInstallBannerBody =>
+      'Hutatsu 仅解释经过哈希验证的声明式条目。从不运行第三方代码。扩展在按个人资料启用之前保持关闭，儿童和无痕个人资料无法安装。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14050,4 +14057,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get detailHandoffKeepOther => '使用另一台裝置';
+
+  @override
+  String get pluginInstallBannerTitle => '受管理的擴充功能';
+
+  @override
+  String get pluginInstallBannerBody =>
+      'Hutatsu 僅解釋經過雜湊驗證的宣告式項目。從不執行第三方程式碼。擴充功能在依個人檔案啟用之前保持關閉，兒童和無痕個人檔案無法安裝。';
 }

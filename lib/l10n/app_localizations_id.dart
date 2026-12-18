@@ -7918,4 +7918,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Pakai perangkat lain';
+
+  @override
+  String get pluginInstallBannerTitle => 'Ekstensi terkelola';
+
+  @override
+  String get pluginInstallBannerBody =>
+      'Hanya entry deklaratif terverifikasi hash yang ditafsirkan Hutatsu. Kode pihak ketiga tidak pernah dijalankan. Ekstensi tetap nonaktif sampai diaktifkan per profil, dan pemasangan tertutup untuk profil Anak dan mode samaran.';
 }

@@ -3500,5 +3500,7 @@
 	"detailHandoffOpen": "Abrir",
 	"detailHandoffConflict": "Os dois dispositivos salvaram pontos diferentes. Qual deve valer?",
 	"detailHandoffKeepMine": "Usar este dispositivo",
-	"detailHandoffKeepOther": "Usar o outro dispositivo"
+	"detailHandoffKeepOther": "Usar o outro dispositivo",
+	"pluginInstallBannerTitle": "Extensões gerenciadas",
+	"pluginInstallBannerBody": "O Hutatsu interpreta apenas entradas declarativas verificadas por hash. Código de terceiros nunca é executado. As extensões permanecem desativadas até serem ativadas por perfil, e a instalação é fechada para perfis infantis e anônimos."
 }

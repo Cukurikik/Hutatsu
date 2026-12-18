@@ -81,6 +81,7 @@ import '../../core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'settings_entries.dart';
+import 'hutatsu_plugin_install_banner.dart';
 
 part 'settings_playback.dart';
 part 'settings_storage.dart';
