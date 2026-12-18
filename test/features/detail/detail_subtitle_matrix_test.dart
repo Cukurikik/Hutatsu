@@ -2099,4 +2099,231 @@ void main() {
       });
     });
   });
+
+  group('re-review6 fix7 — provider echo, space companion, BCP47 tail', () {
+    List<String> codes(String? lang, {String? label, String? provider}) =>
+        normaliseDetailSubtitleLanguages(
+          lang,
+          label: label,
+          providerName: provider,
+        ).map((l) => l.code).toList();
+
+    void table(Map<String, List<String>> cases) {
+      for (final entry in cases.entries) {
+        expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          codes('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    }
+
+    test('HIGH provider echo never splits the locale unit', () {
+      // Removing the echo segment used to split the unit at its
+      // internal hyphen and rejoin with a spaced dash, so
+      // `ca-ES - IndoServer` became `ca - ES`: the region then
+      // replaced the base (es/id/pl/de/...) or vetoed it to
+      // unknown (es-MX, de-AT, ja-JP, ...). The unit is never
+      // split and the original separator is preserved, so the
+      // base survives in every separator shape.
+      const units = {
+        'ca-ES': 'ca',
+        'ms-ID': 'ms',
+        'uk-PL': 'uk',
+        'da-DE': 'da',
+        'id-ES': 'id',
+        'eu-ES': 'eu',
+        'gl-ES': 'gl',
+        'fil-ID': 'fil',
+        'my-TH': 'my',
+        'sl-IT': 'sl',
+        'pl-NL': 'pl',
+        'pt-AR': 'pt',
+        'es-MX': 'es',
+        'de-AT': 'de',
+        'ja-JP': 'ja',
+        'zh-TW': 'zh',
+        'ar-EG': 'ar',
+        'vi-VN': 'vi',
+        'sv-FI': 'sv',
+        'sr-Latn-DE': 'sr',
+        'en-CA': 'en',
+      };
+      for (final entry in units.entries) {
+        final unit = entry.key;
+        final base = [entry.value];
+        expect(
+          codes('$unit - IndoServer', provider: 'IndoServer'),
+          base,
+          reason: 'lang echo $unit',
+        );
+        expect(
+          codes('', label: '$unit - IndoServer', provider: 'IndoServer'),
+          base,
+          reason: 'label echo $unit',
+        );
+        expect(
+          codes('$unit-IndoServer', provider: 'IndoServer'),
+          base,
+          reason: 'glued echo $unit',
+        );
+        expect(
+          codes('$unit/IndoServer', provider: 'IndoServer'),
+          base,
+          reason: 'slash echo $unit',
+        );
+        expect(
+          codes('IndoServer - $unit', provider: 'IndoServer'),
+          base,
+          reason: 'echo first $unit',
+        );
+      }
+      // Phrase hyphens survive echo removal too.
+      expect(
+        codes('latin-american - IndoServer', provider: 'IndoServer'),
+        ['es'],
+      );
+      expect(
+        codes('bahasa-indonesia - IndoServer', provider: 'IndoServer'),
+        ['id'],
+      );
+      expect(
+        codes('English - Indo - Server', provider: 'IndoServer'),
+        ['en'],
+      );
+    });
+
+    test('HIGH matrix favourite: echo base passes, region does not', () {
+      final known = {
+        'e1': const [
+          DetailSubtitleTrackRef(
+            lang: 'ca-ES - IndoServer',
+            providerName: 'IndoServer',
+          ),
+        ],
+        'e2': const [
+          DetailSubtitleTrackRef(
+            lang: '',
+            label: 'ms-ID - IndoServer',
+            providerName: 'IndoServer',
+          ),
+        ],
+        'e3': const [
+          DetailSubtitleTrackRef(
+            lang: 'es-MX - IndoServer',
+            providerName: 'IndoServer',
+          ),
+        ],
+      };
+      final caFav = _matrix(favourite: 'ca', known: known);
+      expect(caFav.rowFor('e1')!.languages.map((l) => l.code), ['ca']);
+      expect(caFav.favouriteCount, 1);
+      final esFav = _matrix(favourite: 'es', known: known);
+      expect(esFav.rowFor('e1')!.hasLanguage('es'), isFalse);
+      // Only the real Spanish track (e3) counts for es.
+      expect(esFav.favouriteCount, 1);
+      final msFav = _matrix(favourite: 'ms', known: known);
+      expect(msFav.rowFor('e2')!.languages.map((l) => l.code), ['ms']);
+      expect(msFav.favouriteCount, 1);
+      final idFav = _matrix(favourite: 'id', known: known);
+      expect(idFav.rowFor('e2')!.hasLanguage('id'), isFalse);
+      expect(idFav.favouriteCount, 0);
+    });
+
+    test('MEDIUM space/bracket companion beside a locale unit is multi', () {
+      table({
+        'ms-ID English': ['ms', 'en'],
+        'ca-ES English': ['ca', 'en'],
+        '[ca-ES] English': ['ca', 'en'],
+        '(ca-ES) English': ['ca', 'en'],
+        'en-CA Japanese': ['en', 'ja'],
+        'ja-JP English': ['ja', 'en'],
+        'ca-ES Japanese': ['ca', 'ja'],
+        'ca-ES [English]': ['ca', 'en'],
+        'ca-ES (English)': ['ca', 'en'],
+        'English ms-ID': ['en', 'ms'],
+        'English [ca-ES]': ['en', 'ca'],
+        '[English] ca-ES': ['en', 'ca'],
+        '(English) ca-ES': ['en', 'ca'],
+        'ms-ID [English] (SDH)': ['ms', 'en'],
+        'ca-ES English (SDH)': ['ca', 'en'],
+        'English (US) Japanese': ['en', 'ja'],
+        'ca-ES[English]': ['ca', 'en'],
+        '[ca-ES]English': ['ca', 'en'],
+        // The region is never invented as a language: ca-ES
+        // beside English is Catalan+English, never Spanish.
+        'ca-ES English Japanese': ['ca', 'en', 'ja'],
+      });
+    });
+
+    test('LOW name-region, ISO639-3 base and BCP47 tail claim the base', () {
+      table({
+        'Spanish-MX': ['es'],
+        'German-AT': ['de'],
+        'English-US': ['en'],
+        'Japanese-JP': ['ja'],
+        'Ukrainian-UA': ['uk'],
+        'Filipino-PH': ['fil'],
+        'Danish-DK': ['da'],
+        'prs-AF': ['prs'],
+        'nan-TW': ['nan'],
+        'hak-TW': ['hak'],
+        'ca-valencia': ['ca'],
+        'sl-rozaj': ['sl'],
+        'en-US-x-private': ['en'],
+        'es-ES-u-co-trad': ['es'],
+        'ca-valencia-English': ['ca', 'en'],
+        'en-US-x-private+Japanese': ['en', 'ja'],
+        'es-ES-u-co-trad+English': ['es', 'en'],
+        'Spanish-MX+English': ['es', 'en'],
+        'Spanish-MX-English': ['es', 'en'],
+        'de-1996': ['de'],
+        'Catalan-valencia': ['ca'],
+      });
+    });
+
+    test('guard old tables stay intact', () {
+      table({
+        'English - IndoServer': ['en'],
+        'en-CA-Japanese': ['en', 'ja'],
+        'English/Server': ['unknown'],
+        'en-ID': ['en'],
+        'English Servers': ['unknown'],
+        'English Hub': ['unknown'],
+        'stream-id': ['unknown'],
+        'foo-ID': ['unknown'],
+        'en-foo': ['unknown'],
+        'prs-x': ['unknown'],
+        'en-foobar': ['unknown'],
+        'foo-valencia': ['unknown'],
+        'English - Server': ['unknown'],
+        'en-CA - Server': ['unknown'],
+        'english-indoserver': ['unknown'],
+        'Japanese-EN': ['ja'],
+        'pt-br': ['pt'],
+        'en-id-ja': ['en', 'id', 'ja'],
+        'en (foo)': ['unknown'],
+        'foo (ID)': ['unknown'],
+        'en-US blah': ['unknown'],
+        'en us': ['unknown'],
+        'ca-ES Foo': ['unknown'],
+        'Bahasa Melayu': ['ms'],
+        'Bahasa Indonesia': ['id'],
+        'Latin American': ['es'],
+        'English (SDH)': ['en'],
+        'SDH en-US': ['en'],
+        'ca-ES - Foo': ['ca'],
+        'ca-ES - English': ['ca', 'en'],
+      });
+      // Glued echo still vetoed with provider context.
+      for (final raw in ['IndoServer', 'IndoServer HD', 'English IndoServer']) {
+        expect(
+          codes('', label: raw, provider: 'IndoServer'),
+          ['unknown'],
+          reason: 'label+provider $raw',
+        );
+      }
+    });
+  });
 }

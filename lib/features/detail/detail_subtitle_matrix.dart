@@ -467,6 +467,23 @@ const Set<String> _scriptSubtags = {
   'tibt',
 };
 
+/// Registered BCP47 variant subtags sources really emit
+/// (`ca-valencia`, `sl-rozaj`). Whitelisted on purpose, like
+/// the script subtags: an arbitrary 5-8 letter slug segment
+/// (`en-foobar`, `english-indoserver`) is not a variant just
+/// because of its shape. Digit-led variants (`de-1996`,
+/// `de-1901`) are recognised by shape in [_isVariantSubtag].
+const Set<String> _variantSubtags = {
+  'valencia', 'rozaj', 'biske', 'nedis', 'lipaw', 'fonipa',
+  'fonkirsh', 'pinyin', 'wadegile', 'tongyong', 'basiceng',
+  'boont', 'scouse', 'oxendict', 'heploc', 'alalc97', 'baku1926',
+  '1606nict', '1636nict', '1694acad', '1959acad',
+};
+
+bool _isVariantSubtag(String segment) =>
+    _variantSubtags.contains(segment) ||
+    RegExp(r'^[0-9][a-z0-9]{3,7}$').hasMatch(segment);
+
 /// Languages [kSubtitleLanguages] does not cover, plus the extra
 /// spellings sources really emit for covered ones (`ina`/`in` for
 /// Indonesian is the big one — neither matches the canonical table).
@@ -531,7 +548,15 @@ final Map<String, DetailSubtitleLanguage> _extraByAlias = {
 /// the extra table's short aliases (`ina`, `fil`, `yue`) and ISO 639-1
 /// itself (`az`). A slug base outside this set (`foo-id`, `prs-x`) is
 /// not a locale tag anyone can vouch for, however code-shaped it is.
+/// ISO 639-3 bases with no ISO 639-1 code: a locale unit on one
+/// (`prs-AF`, `nan-TW`, `hak-TW`) claims that base exactly like
+/// `ca-ES` claims Catalan, while the bare code keeps its
+/// code-only reading (no display name is invented for it). An
+/// unnamed slug base (`foo-ID`, `prs-x`) still vouches nothing.
+const Set<String> _iso6393BaseCodes = {'prs', 'nan', 'hak'};
+
 final Set<String> _knownLanguageCodes = {
+  ..._iso6393BaseCodes,
   for (final lang in kSubtitleLanguages) ...{
     lang.iso1,
     lang.iso2,
@@ -553,6 +578,7 @@ final Set<String> _knownLanguageCodes = {
 /// and `br` (Breton) is a real ISO code no table here names, so
 /// it must never be read as a second language.
 final Set<String> _namedLanguageCodes = {
+  ..._iso6393BaseCodes,
   for (final lang in kSubtitleLanguages) ...{
     lang.iso1,
     lang.iso2,
@@ -781,8 +807,8 @@ const Set<String> _regionCountryNames = {
 /// The language an exact base claim names (`ca`, `eng`, `Catalan`,
 /// `latin-american`, `bahasa melayu`), or null when the claim is
 /// not a code/name the tables know. A bare code must be a known
-/// code spelling: `az`/`br` resolve as themselves, `foo`/`prs`
-/// vouch nothing as the base of a locale unit.
+/// code spelling: `az`/`br` resolve as themselves, `foo`
+/// vouches nothing as the base of a locale unit.
 DetailSubtitleLanguage? _languageForBaseClaim(String claim) {
   final clean = claim.trim().toLowerCase();
   if (clean.isEmpty) return null;
@@ -838,6 +864,7 @@ bool _isRegionParenContent(String rawContent) {
   if (RegExp(r'^[a-z]{2}$').hasMatch(lower) ||
       RegExp(r'^[0-9]{3}$').hasMatch(lower) ||
       _scriptSubtags.contains(lower) ||
+      _isVariantSubtag(lower) ||
       RegExp(r'^[0-9][a-z0-9]{3,7}$').hasMatch(lower)) {
     return true;
   }
@@ -881,21 +908,77 @@ DetailSubtitleLanguage? _localeUnitLanguage(String raw) {
   final lower = stripped.toLowerCase();
   bool validSubtag(String subtag, {required bool scriptAllowed}) =>
       (scriptAllowed && _scriptSubtags.contains(subtag)) ||
+      _isVariantSubtag(subtag) ||
       (RegExp(r'^[a-z]{2}$').hasMatch(subtag) &&
           !_isVetoToken(subtag) &&
           !_junkTokens.contains(subtag)) ||
       RegExp(r'^[0-9]{3}$').hasMatch(subtag) ||
       RegExp(r'^[0-9][a-z0-9]{3,7}$').hasMatch(subtag);
-  final codeUnit = RegExp(
-    r'^([a-z]{2,3})(?:[-_]([a-z]{4}|[a-z]{2}|[0-9]{3}|[0-9][a-z0-9]{3,7}))'
-    r'(?:[-_]([a-z]{2}|[0-9]{3}|[0-9][a-z0-9]{3,7}))?$',
-  ).firstMatch(lower);
-  if (codeUnit != null &&
-      _knownLanguageCodes.contains(codeUnit.group(1)) &&
-      validSubtag(codeUnit.group(2)!, scriptAllowed: true) &&
-      (codeUnit.group(3) == null ||
-          validSubtag(codeUnit.group(3)!, scriptAllowed: false))) {
-    return _languageForBaseClaim(codeUnit.group(1)!);
+  // Code locale unit parsed segment by segment, BCP47 order:
+  // base [-script] [-region] [-variant...] [-extension...]
+  // [-x-private...]. The base is the claim however long the
+  // tail is (`ca-valencia`, `sl-rozaj`, `en-US-x-private`,
+  // `es-ES-u-co-trad`, `prs-AF`); a tail segment that fits
+  // no slot (`en-foo`, `prs-x` with no private value) fails
+  // the whole unit instead of being read as a language.
+  final segments = lower.split(RegExp(r'[-_]'));
+  if (segments.length >= 2 &&
+      RegExp(r'^[a-z]{2,3}$').hasMatch(segments.first) &&
+      _knownLanguageCodes.contains(segments.first) &&
+      segments.every((segment) => RegExp(r'^[a-z0-9]+$').hasMatch(segment))) {
+    var i = 1;
+    if (i < segments.length && _scriptSubtags.contains(segments[i])) i++;
+    if (i < segments.length &&
+        ((RegExp(r'^[a-z]{2}$').hasMatch(segments[i]) &&
+                !_isVetoToken(segments[i]) &&
+                !_junkTokens.contains(segments[i])) ||
+            RegExp(r'^[0-9]{3}$').hasMatch(segments[i]))) {
+      i++;
+    }
+    var ok = i > 1;
+    while (i < segments.length) {
+      final segment = segments[i];
+      if (_isVariantSubtag(segment)) {
+        i++;
+        ok = true;
+        continue;
+      }
+      if (segment == 'x') {
+        // Private use: needs at least one following subtag, and
+        // everything after it is private ().
+        if (i + 1 >= segments.length ||
+            !segments.skip(i + 1).every((s) => s.length <= 8)) {
+          ok = false;
+          break;
+        }
+        i = segments.length;
+        ok = true;
+        break;
+      }
+      if (segment.length == 1) {
+        // Extension singleton ( in ) plus at
+        // least one 2-8 char value; values run until the next
+        // singleton or the end of the tag.
+        var j = i + 1;
+        while (j < segments.length &&
+            segments[j].length >= 2 &&
+            segments[j].length <= 8) {
+          j++;
+        }
+        if (j == i + 1) {
+          ok = false;
+          break;
+        }
+        i = j;
+        ok = true;
+        continue;
+      }
+      ok = false;
+      break;
+    }
+    if (ok && i == segments.length) {
+      return _languageForBaseClaim(segments.first);
+    }
   }
   final paren = RegExp(
     r'^(.+?)\s*[\(\[]([^\]\)]+)[\]\)]$',
@@ -905,7 +988,7 @@ DetailSubtitleLanguage? _localeUnitLanguage(String raw) {
     return _languageForBaseClaim(base) ?? _localeUnitLanguage(base);
   }
   final nameRegion = RegExp(
-    r'^(.+?)[-_]([A-Za-z]{2}|[0-9]{3}|[A-Za-z]{4})$',
+    r'^(.+?)[-_]([A-Za-z]{2}|[0-9]{3}|[A-Za-z]{4,8})$',
   ).firstMatch(stripped);
   if (nameRegion != null) {
     final base = nameRegion.group(1)!.trim();
@@ -930,14 +1013,106 @@ DetailSubtitleLanguage? _localeUnitLanguage(String raw) {
   return null;
 }
 
+/// Whether the bare hyphen between [left] (the segment text so
+/// far) and [rightToken] joins one locale/base unit instead of
+/// separating two segments: `ca-ES`, `sr-Latn-DE`,
+/// `ca-valencia`, `es-ES-u-co-trad`, `en-US-x-private`,
+/// `Spanish-MX`. Splitting there and rejoining with a spaced
+/// dash is what turned `ca-ES - IndoServer` into `ca - ES`,
+/// whose region then won (or vetoed) the base. A hyphen after
+/// a complete unit before a non-tail token (`en-CA-IndoServer`,
+/// `english-indoserver`) still separates.
+bool _hyphenJoinsUnit(String left, String rightToken) {
+  if (rightToken.isEmpty) return false;
+  final right = rightToken.toLowerCase();
+  final head = left.trim().replaceAll(RegExp(r'^[\(\[\{]+'), '').trim();
+  if (head.isEmpty) return false;
+  bool regionShape(String token) =>
+      (RegExp(r'^[a-z]{2}$').hasMatch(token) &&
+          !_isVetoToken(token) &&
+          !_junkTokens.contains(token)) ||
+      RegExp(r'^[0-9]{3}$').hasMatch(token);
+  // Name base + region/script/variant: `Spanish-MX`,
+  // `Serbian-Latn`, `Catalan-valencia`.
+  if (_isKnownNameClaim(head) &&
+      (regionShape(right) ||
+          _scriptSubtags.contains(right) ||
+          _isVariantSubtag(right))) {
+    return true;
+  }
+  final parts = head.toLowerCase().split(RegExp(r'[-_]'));
+  if (!_knownLanguageCodes.contains(parts.first) ||
+      !parts.every((part) => RegExp(r'^[a-z0-9]+$').hasMatch(part))) {
+    return false;
+  }
+  // Walk the BCP47 tail slots the head already fills, so the
+  // next token only joins when it can fill the next slot.
+  var i = 1;
+  var scriptOrRegion = false;
+  if (i < parts.length && _scriptSubtags.contains(parts[i])) {
+    i++;
+    scriptOrRegion = true;
+  }
+  var region = false;
+  if (i < parts.length && regionShape(parts[i])) {
+    i++;
+    region = true;
+    scriptOrRegion = true;
+  }
+  var extension = false;
+  var privateUse = false;
+  while (i < parts.length) {
+    final part = parts[i];
+    if (!extension && !privateUse && _isVariantSubtag(part)) {
+      i++;
+      continue;
+    }
+    if (part == 'x' && !privateUse) {
+      privateUse = true;
+      extension = false;
+      i++;
+      continue;
+    }
+    if (part.length == 1 && !privateUse) {
+      extension = true;
+      i++;
+      continue;
+    }
+    if (privateUse && part.length <= 8) {
+      i++;
+      continue;
+    }
+    if (extension && part.length >= 2 && part.length <= 8) {
+      i++;
+      continue;
+    }
+    return false;
+  }
+  if (privateUse) return right.length <= 8;
+  if (extension) {
+    // Another extension value, or a new singleton.
+    return (right.length >= 2 && right.length <= 8) || right.length == 1;
+  }
+  if (_isVariantSubtag(right) || right.length == 1) return true;
+  if (!scriptOrRegion && _scriptSubtags.contains(right)) return true;
+  if (!region && regionShape(right)) return true;
+  return false;
+}
+
 /// [raw] with a separator-delimited provider-echo segment removed:
-/// `English - IndoServer` and `en-CA - IndoServer` from provider
+/// `English - IndoServer` and `ca-ES - IndoServer` from provider
 /// IndoServer are the track's own claim plus its provider, like
 /// the `English · IndoServer` label form — the provider segment
 /// is identified exactly (decoration aside, across separators:
 /// `Indo - Server`), never read as a language, and what remains
 /// still faces every veto (`English Server - IndoServer` stays
-/// unknown on `server`). A single segment that is itself a
+/// unknown on `server`). Segmentation never splits a locale
+/// unit at its internal hyphen ([_hyphenJoinsUnit]) and the
+/// remaining segments are rejoined with their ORIGINAL
+/// separators, so `ca-ES - IndoServer` reduces to `ca-ES`
+/// itself — never `ca - ES`, whose region token would replace
+/// or veto the base — and `latin-american - IndoServer` keeps
+/// its phrase hyphen. A single segment that is itself a
 /// language claim is never removed (provider `English` must not
 /// eat the claim in `English - Indonesian`), and a glued echo
 /// with no separator (`English IndoServer`, `IndoServer HD`)
@@ -945,31 +1120,85 @@ DetailSubtitleLanguage? _localeUnitLanguage(String raw) {
 String? _withoutProviderEchoSegments(String raw, String? providerName) {
   final provider = _alnumOnly(providerName ?? '');
   if (provider.length < 4) return null;
-  final segments = raw
-      .split(RegExp(r'\s*(?:[-–—·|/+,;&])\s*'))
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
-  if (segments.length < 2) return null;
-  for (var start = 0; start < segments.length; start++) {
-    for (var end = start + 1; end <= segments.length; end++) {
-      if (start == 0 && end == segments.length) continue;
-      final slice = segments.sublist(start, end);
+  bool isSeparatorChar(String ch) => '-–—·|/+,;&'.contains(ch);
+  final segments = <String>[];
+  final separators = <String>[]; // separator before each segment
+  var start = 0;
+  var separatorBefore = '';
+  var i = 0;
+  while (i < raw.length) {
+    if (!isSeparatorChar(raw[i])) {
+      i++;
+      continue;
+    }
+    var sepStart = i;
+    while (sepStart > start && raw[sepStart - 1] == ' ') {
+      sepStart--;
+    }
+    var sepEnd = i + 1;
+    while (sepEnd < raw.length && raw[sepEnd] == ' ') {
+      sepEnd++;
+    }
+    final left = raw.substring(start, sepStart);
+    final rightToken =
+        RegExp(
+          r'^[A-Za-z0-9]+',
+        ).firstMatch(raw.substring(sepEnd))?.group(0) ??
+        '';
+    final bareHyphen = raw[i] == '-' && sepStart == i && sepEnd == i + 1;
+    if (bareHyphen && _hyphenJoinsUnit(left, rightToken)) {
+      i++;
+      continue;
+    }
+    segments.add(left.trim());
+    separators.add(separatorBefore);
+    separatorBefore = raw.substring(sepStart, sepEnd);
+    start = sepEnd;
+    i = sepEnd;
+  }
+  segments.add(raw.substring(start).trim());
+  separators.add(separatorBefore);
+  // Drop empty segments (leading/trailing separators), keeping
+  // each surviving segment's original separator.
+  final keptSegments = <String>[];
+  final keptSeparators = <String>[];
+  for (var k = 0; k < segments.length; k++) {
+    if (segments[k].isEmpty) continue;
+    keptSegments.add(segments[k]);
+    keptSeparators.add(separators[k]);
+  }
+  if (keptSegments.length < 2) return null;
+  for (var sliceStart = 0; sliceStart < keptSegments.length; sliceStart++) {
+    for (
+      var sliceEnd = sliceStart + 1;
+      sliceEnd <= keptSegments.length;
+      sliceEnd++
+    ) {
+      if (sliceStart == 0 && sliceEnd == keptSegments.length) continue;
+      final slice = keptSegments.sublist(sliceStart, sliceEnd);
       final joined = slice
-          .map((s) => _alnumOnly(_stripDecorationTokens(s)))
+          .map((segment) => _alnumOnly(_stripDecorationTokens(segment)))
           .join();
       if (joined != provider) continue;
-      if (slice.length == 1 &&
-          _languageForBaseClaim(_stripDecorationTokens(slice.single)) !=
-              null) {
-        continue;
+      if (slice.length == 1) {
+        final only = _stripDecorationTokens(slice.single);
+        if (_languageForBaseClaim(only) != null ||
+            _localeUnitLanguage(only) != null ||
+            _isKnownNameClaim(only)) {
+          continue;
+        }
       }
-      final remaining = [
-        ...segments.sublist(0, start),
-        ...segments.sublist(end),
+      final remaining = <int>[
+        for (var k = 0; k < keptSegments.length; k++)
+          if (k < sliceStart || k >= sliceEnd) k,
       ];
       if (remaining.isEmpty) continue;
-      return remaining.join(' - ');
+      final buffer = StringBuffer(keptSegments[remaining.first]);
+      for (final k in remaining.skip(1)) {
+        buffer.write(keptSeparators[k]);
+        buffer.write(keptSegments[k]);
+      }
+      return buffer.toString();
     }
   }
   return null;
@@ -1123,19 +1352,56 @@ bool _slugSegmentsAccounted(List<String> segments) {
         (_knownLanguageCodes.contains(segment) ||
             _knownLanguageNames.contains(segment))) {
       ok = from(i + 1);
-      if (!ok && _knownLanguageCodes.contains(segment)) {
+      if (!ok) {
+        // A region/script/variant tail rides on the claim before
+        // it, code or name: `ca-ES`, `Spanish-MX`, `English-US`,
+        // `Serbian-Latn-DE`, `Catalan-valencia`. The region is
+        // part of the unit, never a second language and never
+        // unaccounted just because its two letters name no
+        // language (`mx`, `at`, `us`, `jp`, `ph`, `dk`, `ua`).
+        // A code base may carry the full BCP47 tail after that
+        // (`ca-valencia`, `es-ES-u-co-trad`, `en-US-x-private`).
         var j = i + 1;
         if (j < segments.length && _scriptSubtags.contains(segments[j])) {
           j++;
         }
         if (j < segments.length &&
-            (RegExp(r'^[a-z]{2}$').hasMatch(segments[j]) ||
-                RegExp(r'^[0-9]{3}$').hasMatch(segments[j])) &&
-            !_isVetoToken(segments[j])) {
+            ((RegExp(r'^[a-z]{2}$').hasMatch(segments[j]) &&
+                    !_isVetoToken(segments[j]) &&
+                    !_junkTokens.contains(segments[j])) ||
+                RegExp(r'^[0-9]{3}$').hasMatch(segments[j]))) {
           j++;
         }
-        if (j < segments.length &&
-            RegExp(r'^[0-9][a-z0-9]{3,7}$').hasMatch(segments[j])) {
+        if (_knownLanguageCodes.contains(segment)) {
+          while (j < segments.length) {
+            final tail = segments[j];
+            if (_isVariantSubtag(tail)) {
+              j++;
+              continue;
+            }
+            if (tail == 'x') {
+              var k = j + 1;
+              while (k < segments.length && segments[k].length <= 8) {
+                k++;
+              }
+              if (k <= j + 1) break;
+              j = k;
+              continue;
+            }
+            if (tail.length == 1) {
+              var k = j + 1;
+              while (k < segments.length &&
+                  segments[k].length >= 2 &&
+                  segments[k].length <= 8) {
+                k++;
+              }
+              if (k <= j + 1) break;
+              j = k;
+              continue;
+            }
+            break;
+          }
+        } else if (j < segments.length && _isVariantSubtag(segments[j])) {
           j++;
         }
         if (j > i + 1) ok = from(j);
@@ -1236,11 +1502,18 @@ bool _looksLikeHostOrProvider(String rawInput) {
     final withoutLocaleUnits = stripped.replaceAllMapped(
       RegExp(
         '\\b([a-z]{2,3})[-_](?:${_scriptSubtags.join('|')}'
-        '|[a-z]{2}|[0-9]{3}|[0-9][a-z0-9]{3,7})'
-        '(?:[-_](?:[a-z]{2}|[0-9]{3}|[0-9][a-z0-9]{3,7}))?\\b',
+        '|[a-z]{2}|[0-9]{3}|${_variantSubtags.join('|')}'
+        '|[0-9][a-z0-9]{3,7})'
+        '(?:[-_](?:[a-z]{2}|[0-9]{3}|${_variantSubtags.join('|')}'
+        '|[0-9][a-z0-9]{3,7}))*'
+        '(?:[-_][a-z0-9](?:[-_][a-z0-9]{2,8})+)?'
+        '(?:[-_]x(?:[-_][a-z0-9]{1,8})+)?\\b',
       ),
       (match) =>
-          _knownLanguageCodes.contains(match.group(1)) ? ' ' : match.group(0)!,
+          _knownLanguageCodes.contains(match.group(1)) &&
+                  _localeUnitLanguage(match.group(0)!) != null
+              ? ' '
+              : match.group(0)!,
     );
     final remainingTokens = withoutLocaleUnits
         .split(RegExp(r'[^a-z0-9]+'))
@@ -1373,10 +1646,31 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
 /// phrase (decoration aside), a named code, or a locale tag whose
 /// base is a known code (`en-CA`, `zh-Hans`, `en (US)` — the
 /// capitalised region/script is part of the tag, never a second
-/// language). A bare unnamed-but-plausible code (`br`, `prs`) does
+/// language). A bare unnamed-but-plausible code (`br`) does
 /// not vouch for a second language on its own. [part] arrives in
 /// its raw case; judging lowercases a copy.
 bool _isKnownLanguagePart(String part) {
+  // A bracket-wrapped claim vouches as the claim inside it:
+  // `[English]`, `(Japanese)`, `[ca-ES]` beside a companion.
+  final trimmedPart = part.trim();
+  if (trimmedPart.length >= 2 &&
+      ((trimmedPart.startsWith('(') && trimmedPart.endsWith(')')) ||
+          (trimmedPart.startsWith('[') && trimmedPart.endsWith(']')) ||
+          (trimmedPart.startsWith('{') && trimmedPart.endsWith('}')))) {
+    final inner = trimmedPart.substring(1, trimmedPart.length - 1).trim();
+    if (!inner.contains(RegExp(r'[\(\)\[\]\{\}]'))) {
+      // Only a name or a unit inside brackets vouches: a bare
+      // code in brackets is a region claim (`ms (MY)`,
+      // `ca (ES)`), and so is a spelled-out country
+      // (`Malay (Indonesia)`, `Japanese (Japan)`) — neither is
+      // a second language. A language name in brackets beside
+      // a unit is (`ca-ES (English)`).
+      return _localeUnitLanguage(inner) != null ||
+          (inner.length >= 4 &&
+              _isKnownNameClaim(inner) &&
+              !_regionCountryNames.contains(inner.toLowerCase()));
+    }
+  }
   // A locale/base unit vouches as its base: `ca-ES`, `ms_ID`,
   // `English (US)`, `Japanese (Japan)`, `en (Canada)`,
   // `(en-CA)`, `Catalan-ES` — beside a strong separator each
@@ -1406,6 +1700,47 @@ bool _isKnownLanguagePart(String part) {
             .every((s) => _isLocaleSubtag(s) || _decorationWords.contains(s));
   }
   return false;
+}
+
+/// Atoms of a space/bracket companion spelling: bare runs and
+/// bracket groups, each with whether a space preceded it, so a
+/// part can be rejoined exactly (`English (US)`, `ca-ES
+/// [English]`, `[ca-ES] English`, `ca-ES[English]`). Null when
+/// the value carries a strong separator or an unmatched
+/// bracket — those shapes belong to the other split rules.
+List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
+  final atoms = <({String text, bool spaceBefore})>[];
+  var i = 0;
+  var spaceBefore = false;
+  while (i < raw.length) {
+    final ch = raw[i];
+    if (ch == ' ' || ch == '\t') {
+      spaceBefore = true;
+      i++;
+      continue;
+    }
+    if ('/+,;|&·–—'.contains(ch)) return null;
+    if (ch == '(' || ch == '[' || ch == '{') {
+      final close = ch == '(' ? ')' : (ch == '[' ? ']' : '}');
+      final end = raw.indexOf(close, i + 1);
+      if (end < 0) return null;
+      atoms.add((text: raw.substring(i, end + 1), spaceBefore: spaceBefore));
+      i = end + 1;
+    } else if (ch == ')' || ch == ']' || ch == '}') {
+      return null;
+    } else {
+      var end = i;
+      while (end < raw.length &&
+          !' \t()[]{} /+,;|&·–—'.contains(raw[end])) {
+        end++;
+      }
+      if (end == i) return null;
+      atoms.add((text: raw.substring(i, end), spaceBefore: spaceBefore));
+      i = end;
+    }
+    spaceBefore = false;
+  }
+  return atoms;
 }
 
 /// Every language one raw lang/label value claims, in listed
@@ -1528,6 +1863,66 @@ List<DetailSubtitleLanguage> _normaliseMany(
     final langs = splitParts(parts);
     if (langs != null) return langs;
   }
+  // Space/bracket companions split into vouched units:
+  // `ms-ID English`, `ca-ES Japanese`, `[ca-ES] English`,
+  // `(ca-ES) English`, `ca-ES [English]`, `ca-ES (English)`,
+  // `English (US) Japanese`. Every part must vouch on its own
+  // (decoration atoms ride along dropped); a part is at most
+  // three atoms so a name phrase or a name+region unit stays
+  // together (`Latin American English`, `English (US)
+  // Japanese`). An unknown companion vouches nothing and the
+  // whole value falls through to the single reading and its
+  // vetoes (`en-US blah` stays unknown, `English Foo` keeps
+  // its name claim, `English Server` already died above).
+  final atoms = _spaceBracketAtoms(rawTrim);
+  if (atoms != null && atoms.length >= 2) {
+    String joinAtoms(int from, int span) {
+      final buffer = StringBuffer(atoms[from].text);
+      for (var k = from + 1; k < from + span; k++) {
+        if (atoms[k].spaceBefore) buffer.write(' ');
+        buffer.write(atoms[k].text);
+      }
+      return buffer.toString();
+    }
+
+    bool decorationOnly(String part) => !RegExp(
+      r'[\p{L}\p{N}]',
+      unicode: true,
+    ).hasMatch(_stripDecorationTokens(part));
+    final memo = <int, List<String>?>{};
+    List<String>? partition(int index, int vouched) {
+      if (index >= atoms.length) {
+        return vouched >= 2 ? const [] : null;
+      }
+      final capped = vouched > 2 ? 2 : vouched;
+      final key = index * 3 + capped;
+      if (memo.containsKey(key)) return memo[key];
+      List<String>? result;
+      final remaining = atoms.length - index;
+      // The first part may not swallow the whole value: a
+      // partition is at least two parts by construction.
+      final maxSpan = index == 0
+          ? (remaining - 1 < 3 ? remaining - 1 : 3)
+          : (remaining < 3 ? remaining : 3);
+      for (var span = maxSpan; span >= 1 && result == null; span--) {
+        final part = joinAtoms(index, span);
+        if (decorationOnly(part)) {
+          result = partition(index + span, vouched);
+        } else if (partLanguages(part) != null) {
+          final rest = partition(index + span, vouched + 1);
+          if (rest != null) result = [part, ...rest];
+        }
+      }
+      memo[key] = result;
+      return result;
+    }
+
+    final spacedParts = partition(0, 0);
+    if (spacedParts != null) {
+      final langs = splitParts(spacedParts);
+      if (langs != null) return langs;
+    }
+  }
   if (rawTrim.contains('-')) {
     final rawSegments = rawTrim.split('-').map((s) => s.trim()).toList();
     if (rawSegments.every((s) => s.isNotEmpty)) {
@@ -1546,9 +1941,6 @@ List<DetailSubtitleLanguage> _normaliseMany(
           (RegExp(r'^[A-Z]{2}$').hasMatch(segment) &&
               !_isVetoToken(segment.toLowerCase())) ||
           RegExp(r'^[0-9]{3}$').hasMatch(segment);
-      bool isVariantSegment(String segment) =>
-          RegExp(r'^[0-9][a-zA-Z0-9]{3,7}$').hasMatch(segment) &&
-          !_decorationWords.contains(segment.toLowerCase());
       // Tokenise into units before splitting: locale tag, name
       // phrase, or single name/code segment.
       final units = <String>[];
@@ -1594,14 +1986,54 @@ List<DetailSubtitleLanguage> _normaliseMany(
           if (_scriptSubtags.contains(segments[j].toLowerCase())) {
             j++;
             if (j < segments.length && isRegionSegment(segments[j])) j++;
-          } else if (isRegionSegment(segments[j]) ||
-              isVariantSegment(segments[j])) {
+          } else if (isRegionSegment(segments[j])) {
             j++;
           }
-          if (j > i + 1 &&
-              j < segments.length &&
-              isVariantSegment(segments[j])) {
-            j++;
+          // BCP47 tail: variant, extension and private-use
+          // segments ride on the unit (`ca-valencia-English`,
+          // `es-ES-u-co-trad+English`, `en-US-x-private`), so
+          // the name after the tail is the second language and
+          // the tail itself never is. Extension/private values
+          // stop before a known language name: in a subtitle
+          // label that name is a second claim, not a keyword.
+          while (j < segments.length) {
+            final tail = segments[j];
+            final tailLower = tail.toLowerCase();
+            if (_isVariantSubtag(tailLower)) {
+              j++;
+              continue;
+            }
+            if (tailLower == 'x') {
+              var k = j + 1;
+              while (k < segments.length &&
+                  segments[k].length <= 8 &&
+                  RegExp(r'^[A-Za-z0-9]+$').hasMatch(segments[k]) &&
+                  !_knownLanguageNames.contains(
+                    segments[k].toLowerCase(),
+                  )) {
+                k++;
+              }
+              if (k <= j + 1) break;
+              j = k;
+              continue;
+            }
+            if (tail.length == 1 &&
+                RegExp(r'^[A-Za-z0-9]$').hasMatch(tail)) {
+              var k = j + 1;
+              while (k < segments.length &&
+                  segments[k].length >= 2 &&
+                  segments[k].length <= 8 &&
+                  RegExp(r'^[A-Za-z0-9]+$').hasMatch(segments[k]) &&
+                  !_knownLanguageNames.contains(
+                    segments[k].toLowerCase(),
+                  )) {
+                k++;
+              }
+              if (k <= j + 1) break;
+              j = k;
+              continue;
+            }
+            break;
           }
         }
         if (j > i + 1) {
@@ -1628,7 +2060,18 @@ List<DetailSubtitleLanguage> _normaliseMany(
         final lower = unit.toLowerCase();
         if (kept.isNotEmpty &&
             kind == 'part' &&
-            (isRegionSegment(unit) || _scriptSubtags.contains(lower))) {
+            (isRegionSegment(unit) ||
+                _scriptSubtags.contains(lower) ||
+                _isVariantSubtag(lower) ||
+                // A lowercase two-letter segment naming no
+                // language is a region after a claim, never a
+                // second language (`spanish-mx-japanese`,
+                // `english-us-japanese`); a known code keeps
+                // the dual reading (`en-id`, `ms-my` caveat).
+                (RegExp(r'^[a-z]{2}$').hasMatch(unit) &&
+                    !_knownLanguageCodes.contains(lower) &&
+                    !_isVetoToken(lower) &&
+                    !_junkTokens.contains(lower)))) {
           regionAbsorbed = true;
           continue;
         }
