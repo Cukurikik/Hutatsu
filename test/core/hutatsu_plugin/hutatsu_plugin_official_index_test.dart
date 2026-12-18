@@ -48,11 +48,11 @@ void main() {
     final baseUrl = registry['baseUrl'] as String;
     expect(
       baseUrl,
-      'https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins',
+      'https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins/',
     );
     // Konstanta bawaan aplikasi menunjuk index hasil
     // generate dari registry ini, bukan URL lain.
-    expect(hutatsuPluginOfficialIndexUrl, '$baseUrl/index.json');
+    expect(hutatsuPluginOfficialIndexUrl, '${baseUrl}index.json');
     expect(hutatsuPluginOfficialIndexUrls, {
       hutatsuPluginOfficialIndexUrl,
     });
@@ -74,9 +74,9 @@ void main() {
     ).index!.plugins.single;
     expect(
       seed.artifactUrl,
-      '$baseUrl/${registryPlugin['artifactPath']}',
+      '$baseUrl${registryPlugin['artifactPath']}',
     );
-    expect(seed.entryUrl, '$baseUrl/${registryPlugin['entryPath']}');
+    expect(seed.entryUrl, '$baseUrl${registryPlugin['entryPath']}');
     expect(
       seed.artifactUrl,
       'https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins'

@@ -221,7 +221,7 @@ void main() {
           reason: field,
         );
       }
-      for (final schema in [0, 2, '1', 1.0]) {
+      for (final schema in [0, 3, '1', 1.0]) {
         final map = manifestJson()..['schemaVersion'] = schema;
         expect(
           hutatsuPluginParseManifest(manifestRaw(map)).reject,
@@ -644,7 +644,7 @@ void main() {
       );
       expect(
         hutatsuPluginParseIndex(
-          indexRaw([manifestJson()], schemaVersion: 2),
+          indexRaw([manifestJson()], schemaVersion: 3),
           now: now,
         ).reject,
         HutatsuPluginIndexReject.badSchemaVersion,

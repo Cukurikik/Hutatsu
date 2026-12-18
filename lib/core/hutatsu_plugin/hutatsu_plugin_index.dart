@@ -66,6 +66,10 @@ const int hutatsuPluginIndexMaxBytes = 1024 * 1024;
 const int hutatsuPluginIndexMaxPlugins = 512;
 const int hutatsuPluginIndexSchemaVersion = 1;
 
+/// Schema index yang diterima: v1 live lama dan v2 resmi
+/// baru (entrySha256 terpin per manifest).
+const Set<int> hutatsuPluginIndexSchemaVersions = {1, 2};
+
 /// Freshness index: generatedAt tidak boleh lebih tua
 /// dari ini dan tidak boleh lebih dari 24 jam di masa
 /// depan, sama dengan index hutatsu_ext_a.
@@ -115,7 +119,8 @@ HutatsuPluginIndexResult hutatsuPluginParseIndex(
     }
   }
   if (decoded['schemaVersion'] is! int ||
-      decoded['schemaVersion'] != hutatsuPluginIndexSchemaVersion) {
+      !hutatsuPluginIndexSchemaVersions
+          .contains(decoded['schemaVersion'])) {
     return rejected(HutatsuPluginIndexReject.badSchemaVersion);
   }
   final generatedRaw = decoded['generatedAt'];

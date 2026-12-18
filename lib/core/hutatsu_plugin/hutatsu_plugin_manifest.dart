@@ -328,6 +328,11 @@ class HutatsuPluginManifestResult {
 
 const int hutatsuPluginManifestMaxBytes = 64 * 1024;
 const int hutatsuPluginManifestSchemaVersion = 1;
+
+/// Schema manifest yang diterima parser: v1 (index lama) dan
+/// v2 (index resmi baru, entrySha256 terpin). Keduanya wajib
+/// entrySha256; versi lain ditolak fail-closed.
+const Set<int> hutatsuPluginManifestSchemaVersions = {1, 2};
 const int hutatsuPluginMaxCapabilities = 23;
 const int hutatsuPluginMaxNameLength = 80;
 const int hutatsuPluginMaxAuthorLength = 80;
@@ -581,7 +586,7 @@ HutatsuPluginManifestResult hutatsuPluginManifestFromMap(
   }
   final schemaVersion = map['schemaVersion'];
   if (schemaVersion is! int ||
-      schemaVersion != hutatsuPluginManifestSchemaVersion) {
+      !hutatsuPluginManifestSchemaVersions.contains(schemaVersion)) {
     return rejected(HutatsuPluginManifestReject.badSchemaVersion);
   }
   final id = map['id'];
@@ -765,7 +770,8 @@ HutatsuPluginManifestResult hutatsuPluginParseManifest(String raw) {
 HutatsuPluginManifestReject? hutatsuPluginValidateManifestStructure(
   HutatsuPluginManifest manifest,
 ) {
-  if (manifest.schemaVersion != hutatsuPluginManifestSchemaVersion) {
+  if (!hutatsuPluginManifestSchemaVersions
+      .contains(manifest.schemaVersion)) {
     return HutatsuPluginManifestReject.badSchemaVersion;
   }
   if (!hutatsuPluginIsValidId(manifest.id)) {
