@@ -311,11 +311,14 @@ await check('L3 deviceName: bidi/zero-width dibuang', async () => {
     'ABCDEF');
 });
 
-await check('L6 format kode UI konsisten dengan server', async () => {
+await check('L6 format kode UI konsisten server + valid flag v', async () => {
   for (const rel of ['../pair/index.html', '../pair/en/index.html']) {
     const html = readFileSync(new URL(rel, import.meta.url), 'utf8');
     const pattern = html.match(/pattern="([^"]+)"/)[1];
-    const re = new RegExp('^(?:' + pattern + ')$');
+    // Browser mengompilasi atribut pattern HTML dengan flag v
+    // (unicodeSets); pattern invalid diabaikan diam-diam, jadi
+    // kompilasi di sini wajib flag v juga, bukan tanpa flag.
+    const re = new RegExp('^(?:' + pattern + ')$', 'v');
     for (const good of ['ABCD2345', 'abcd2345', 'ABCD-2345', 'ABCD 2345',
                         'A B C D 2 3 4 5']) {
       assert.ok(re.test(good), rel + ' harus menerima ' + good);

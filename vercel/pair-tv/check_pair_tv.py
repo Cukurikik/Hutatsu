@@ -80,7 +80,10 @@ def main() -> int:
         need(rel, 'id="check-device" type="submit"', "tombol periksa ber-id wajib (disable M1)")
         # L6: pattern UI = alfabet server (tanpa I/O/0/1), pemisah tunggal
         # spasi/strip di antara karakter diterima seperti normalisasi server.
-        need(rel, 'pattern="[A-HJ-NP-Za-hj-np-z2-9]([ -]?[A-HJ-NP-Za-hj-np-z2-9]){7}"',
+        # Strip wajib di-escape: browser mengompilasi pattern HTML dengan
+        # flag v, hyphen tak ter-escape di kelas karakter invalid di sana
+        # dan pattern invalid diam-diam diabaikan browser (tanpa validasi).
+        need(rel, 'pattern="[A-HJ-NP-Za-hj-np-z2-9]([ \\-]?[A-HJ-NP-Za-hj-np-z2-9]){7}"',
              "pattern kode UI harus sama dengan alfabet server")
         need(rel, 'maxlength="15"', "maxlength kode harus menampung bentuk berkelompok")
         need(rel, 'id="approve-section" hidden', "approve tersembunyi sebelum info")
