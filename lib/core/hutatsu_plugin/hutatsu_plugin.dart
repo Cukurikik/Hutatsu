@@ -62,12 +62,20 @@
 /// memperketat rencana (mode fetch/pendamping wajib/
 /// cap parameter/opt-in dewasa); kode pihak ketiga
 /// arbitrer tidak pernah didaftarkan/dijalankan.
+/// Interpreter produksi: penafsir host nyata per hook
+/// katalog deklaratif (catalog/search/metadata/
+/// chapter/page/subtitle) atas respons JSON ketat
+/// fetch ter-proxy, terdaftar di registry dengan
+/// deskriptor memperketat, plus factory host produksi
+/// (registry + transport Dio terisolasi); hook lain
+/// jujur unsupported, kode arbitrer tetap tidak jalan.
 library;
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
 export 'runtime_quota/hutatsu_plugin_runtime_quota.dart';
 export 'executor_host/hutatsu_plugin_executor_host.dart';
 export 'executor_host/hutatsu_plugin_interpreter_registry.dart';
+export 'executor_host/hutatsu_plugin_production_interpreters.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
