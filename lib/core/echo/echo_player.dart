@@ -1166,6 +1166,7 @@ class EchoPlayer extends ChangeNotifier {
     }
     final generation = _invalidateBackend();
     _transportDesiredPlaying = true;
+    _needsResolve = false;
     _position = Duration.zero;
     _duration = Duration.zero;
     _backendSeekTarget = Duration.zero;
@@ -1257,6 +1258,20 @@ class EchoPlayer extends ChangeNotifier {
           return;
         }
       }
+      if (generation != _generation || _disposed) {
+        await _stopBackend(owner: generation);
+        return;
+      }
+      // This generation still owns the surface, so it
+      // re-asserts its own intent before the play press:
+      // nothing that settled during the resolve/open — a
+      // failed or timed-out correction call above all —
+      // may leave wants-playing or needs-resolve pointing
+      // at a pause this generation never asked for, or
+      // the playing surface below would sit over a paused
+      // backend with seek dead (re-review 19:15 MEDIUM).
+      _transportDesiredPlaying = true;
+      _needsResolve = false;
       // The explicit play press is tracked like any
       // transport call: if it lands late, after a
       // pause-cancel/stop/next, its settle re-asserts the
@@ -1273,6 +1288,12 @@ class EchoPlayer extends ChangeNotifier {
         return;
       }
       if (!played) throw StateError('play failed');
+      // Same re-assertion at the playing publish: a
+      // correction settling during the play press must
+      // not leave this generation wanting paused or
+      // needing resolve under a playing state.
+      _transportDesiredPlaying = true;
+      _needsResolve = false;
       _setState(EchoPlaybackState.playing);
       _onTrackStarted?.call(track, _profileId);
     } catch (_) {
@@ -1561,7 +1582,15 @@ class EchoPlayer extends ChangeNotifier {
       // the open lands: silence it; the fresh play press
       // after the open starts the new track, and if this
       // correction lands after that press its own settle
-      // re-asserts playing.
+      // re-asserts playing. The correction is NOT primary
+      // over the resolving generation's intent: it borrows
+      // that intent token, so a primary failure/timeout
+      // would apply user-pause failure semantics (wants
+      // paused, needs-resolve, stop) to a generation that
+      // never paused, corrupting it under the playing
+      // state _playCurrent then publishes (re-review
+      // 19:15 MEDIUM). Non-primary, its failure changes
+      // nothing and its late landing re-asserts playing.
       if (playing &&
           generation != _generation &&
           _state == EchoPlaybackState.resolving &&
@@ -1571,7 +1600,7 @@ class EchoPlayer extends ChangeNotifier {
             playing: false,
             intent: _transportIntent,
             generation: _generation,
-            primary: true,
+            primary: false,
           ),
         );
       }
@@ -1580,7 +1609,17 @@ class EchoPlayer extends ChangeNotifier {
     // The backend now sits in the stale state. A newer
     // transport call still in flight lands after this one
     // and its settle re-evaluates; otherwise re-assert the
-    // newest intent on the backend now.
+    // newest intent on the backend now. These corrections
+    // stay primary, unlike the resolving correction above:
+    // the published state already matches the newest
+    // intent (playing, resp. paused), so a correction
+    // failure honestly errors, resp. pauses + needs-resolve
+    // + stops, instead of corrupting a live generation.
+    // A correction-play is never issued while resolving —
+    // the wanted-playing branch returns there and lets the
+    // fresh play press land — and one issued while playing
+    // is disowned by the intent bump of any next/stop, so
+    // its late failure cannot touch a newer generation.
     if (_transportInFlight > 0) return;
     if (wanted) {
       if (_state == EchoPlaybackState.resolving) {

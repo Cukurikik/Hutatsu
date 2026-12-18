@@ -717,6 +717,100 @@ void main() {
       expect(backend.events.last, 'pause');
     });
 
+    // Drives a stale resume play landing while next() is
+    // resolving: its settle issues the correction pause
+    // that silences the old stream, gated by [pauseGate]
+    // so the test decides how that correction ends.
+    Future<({Completer<void> openGate, Future<void> nexting})>
+    correctionPauseWhileResolving(Completer<void> pauseGate) async {
+      await player.playQueue([_track('a'), _track('b')], 0);
+      await player.pause();
+      final resumeGate = Completer<void>();
+      backend.playGates.add(resumeGate);
+      final resuming = player.resume();
+      await flush();
+      expect(player.transportWantsPlaying, isTrue);
+      backend.pauseGates.add(pauseGate);
+      final openGate = Completer<void>();
+      backend.openGates['https://example.test/b.mp3'] = openGate;
+      final nexting = player.next();
+      await untilOpened('https://example.test/b.mp3');
+      expect(player.state, EchoPlaybackState.resolving);
+      expect(player.current!.id, 'b');
+      // The stale resume play lands over the resolving
+      // track: the correction pause goes in flight.
+      resumeGate.complete();
+      await resuming;
+      await flush();
+      expect(player.state, EchoPlaybackState.resolving);
+      expect(backend.events.last, 'play');
+      return (openGate: openGate, nexting: nexting);
+    }
+
+    test('correction pause failure while resolving does not '
+        'corrupt the resolving generation', () async {
+      final pauseGate = Completer<void>();
+      final drive = await correctionPauseWhileResolving(pauseGate);
+      final stopsBefore = backend.stops;
+      // The correction pause is refused while b resolves:
+      // it is not the listener's pause intent, so it must
+      // not pause, needs-resolve or stop this generation.
+      pauseGate.completeError(StateError('pause failed'));
+      await flush();
+      expect(player.state, EchoPlaybackState.resolving);
+      expect(player.transportWantsPlaying, isTrue);
+      expect(player.needsResolve, isFalse);
+      expect(backend.stops, stopsBefore);
+      drive.openGate.complete();
+      await drive.nexting;
+      await flush();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.transportWantsPlaying, isTrue);
+      expect(player.needsResolve, isFalse);
+      expect(backend.events.last, 'play');
+      await player.seek(const Duration(seconds: 30));
+      expect(player.position, const Duration(seconds: 30));
+      expect(backend.seeks.last, const Duration(seconds: 30));
+    });
+
+    test('correction pause timeout while resolving does not '
+        'corrupt the resolving generation; its late landing '
+        're-asserts play', () async {
+      player.dispose();
+      player = makePlayer(playTimeout: const Duration(milliseconds: 50));
+      final pauseGate = Completer<void>();
+      final drive = await correctionPauseWhileResolving(pauseGate);
+      final stopsBefore = backend.stops;
+      // The correction pause caller times out while b is
+      // still resolving: no pause-failure state may land
+      // on this generation.
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(player.state, EchoPlaybackState.resolving);
+      expect(player.transportWantsPlaying, isTrue);
+      expect(player.needsResolve, isFalse);
+      expect(backend.stops, stopsBefore);
+      drive.openGate.complete();
+      await drive.nexting;
+      await flush();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.transportWantsPlaying, isTrue);
+      expect(player.needsResolve, isFalse);
+      expect(backend.events.last, 'play');
+      // The raw correction pause lands after the fresh
+      // play press: its settle re-asserts playing, so the
+      // backend ends playing, never silently paused under
+      // a playing surface.
+      pauseGate.complete();
+      await flush();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.transportWantsPlaying, isTrue);
+      expect(player.needsResolve, isFalse);
+      expect(backend.events.last, 'play');
+      await player.seek(const Duration(seconds: 30));
+      expect(player.position, const Duration(seconds: 30));
+      expect(backend.seeks.last, const Duration(seconds: 30));
+    });
+
     test('toggle is consistent during in-flight transport',
         () async {
       await player.playQueue([_track('a')], 0);
