@@ -9135,6 +9135,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get pluginExecutorOperationEpisodes => 'Episodi';
 
   @override
+  String get pluginKindNotification => 'Notification';
+
+  @override
+  String get pluginKindProfileSecurity => 'Profile security';
+
+  @override
+  String get pluginCapNotificationPolicyProvide =>
+      'Provide notification policy';
+
+  @override
+  String get pluginCapLockPolicyProvide => 'Provide profile lock policy';
+
+  @override
   String get pluginKindCast => 'Cast';
 
   @override
@@ -9488,4 +9501,43 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu interpreta solo voci dichiarative verificate tramite hash. Il codice di terze parti non viene mai eseguito. Le estensioni restano disattivate finché non vengono abilitate per profilo e l\'installazione è chiusa per profili Bambini e in incognito.';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'Lingue dei sottotitoli';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$known episodi su $total controllati';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'Le lingue compaiono quando la fonte di un episodio è stata risolta o l\'episodio è stato scaricato. Gli episodi non controllati sono sconosciuti, non senza sottotitoli.';
+
+  @override
+  String get detailSubtitleFavourite => 'Lingua dei sottotitoli preferita';
+
+  @override
+  String get detailSubtitleNoFavourite => 'Nessun preferito';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'Solo episodi noti con $language';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric =>
+      'Solo episodi nella mia lingua preferita';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'Lingua sconosciuta';
+
+  @override
+  String get detailSubtitleNoneKnown =>
+      'Nessuna traccia di sottotitoli nella fonte controllata';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'Nessun episodio controllato ha ancora sottotitoli in $language';
+  }
 }

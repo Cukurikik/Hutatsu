@@ -136,7 +136,9 @@ class TvDetailPill extends StatelessWidget {
     required this.onTap,
   });
 
-  /// Key for the focusable chip itself.
+  /// Key for the chip itself: on the focusable chip when enabled,
+  /// on the disabled semantics node when not, so the pill is
+  /// findable (and provably focus-free) in both states.
   final Key? focusKey;
 
   /// The chip's text.
@@ -145,11 +147,41 @@ class TvDetailPill extends StatelessWidget {
   /// Whether this is the season / range / version being shown.
   final bool selected;
 
-  /// What OK does.
-  final VoidCallback onTap;
+  /// What OK does. Null renders an honestly disabled pill: not
+  /// focusable, semantics disabled, dimmed — never a focusable
+  /// no-op the D-pad can land on.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final onTap = this.onTap;
+    if (onTap == null) {
+      return Semantics(
+        key: focusKey,
+        selected: selected,
+        enabled: false,
+        label: label,
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(17),
+          ),
+          child: ExcludeSemantics(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.35),
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       selected: selected,
       child: TvFocusable(

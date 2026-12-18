@@ -21,6 +21,8 @@ import '../../core/ui/badge.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'detail_a11y.dart';
+import 'detail_subtitle_matrix.dart';
+import 'detail_subtitle_section.dart';
 import 'detail_thumbnail_progress.dart';
 
 
@@ -44,6 +46,8 @@ class EpisodeGridTile extends StatelessWidget {
     this.available = true,
     this.bookmarked = false,
     this.unavailableLabel,
+    this.hasFavouriteSubtitle = false,
+    this.favouriteSubtitleLabel,
   });
 
   final int number;
@@ -61,6 +65,14 @@ class EpisodeGridTile extends StatelessWidget {
   /// Why it is unavailable, in the catalogue's own words, for the
   /// semantics label (the tile itself only dims).
   final String? unavailableLabel;
+  /// Known to carry the viewer's favourite subtitle language (the
+  /// matrix section above the list explains the full picture).
+  final bool hasFavouriteSubtitle;
+
+  /// Display label of that favourite language (`ID · Indonesian`),
+  /// so the star's semantics name the language that is present,
+  /// not just that some favourite exists.
+  final String? favouriteSubtitleLabel;
   final VoidCallback onTap;
 
   /// Long-press opens the "play this episode with" sheet. Optional so the
@@ -101,6 +113,11 @@ class EpisodeGridTile extends StatelessWidget {
           unavailableLabel != null &&
           unavailableLabel!.trim().isNotEmpty)
         unavailableLabel!.trim(),
+      if (hasFavouriteSubtitle)
+        favouriteSubtitleLabel == null
+            ? context.l10n.detailSubtitleFavourite
+            : '${context.l10n.detailSubtitleFavourite}: '
+                  '$favouriteSubtitleLabel',
     ].join(', ');
     final side = highlight
         ? BorderSide(color: AppColors.accent, width: 2)
@@ -166,6 +183,20 @@ class EpisodeGridTile extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                   ),
+                ),
+              ),
+            if (hasFavouriteSubtitle)
+              Positioned(
+                left: 4,
+                bottom: 6,
+                child: Icon(
+                  Icons.star_rounded,
+                  size: 13,
+                  color: isResume ? Colors.white : AppColors.accent,
+                  semanticLabel: favouriteSubtitleLabel == null
+                      ? context.l10n.detailSubtitleFavourite
+                      : '${context.l10n.detailSubtitleFavourite}: '
+                            '$favouriteSubtitleLabel',
                 ),
               ),
             if (isInProgress && fraction > 0) ...[
@@ -473,6 +504,8 @@ class EpisodeRow extends StatelessWidget {
     required this.sourceId,
     required this.showId,
     this.filler = false,
+    this.subtitleRow,
+    this.subtitleFavouriteCode,
   });
 
   final bool isMovie;
@@ -495,6 +528,11 @@ class EpisodeRow extends StatelessWidget {
   final VoidCallback onDownload;
   final SourceId sourceId;
   final ShowId showId;
+
+  /// Known subtitle languages for this episode, or null while the
+  /// matrix gate is closed / the episode is unchecked.
+  final DetailSubtitleEpisodeRow? subtitleRow;
+  final String? subtitleFavouriteCode;
 
   @override
   Widget build(BuildContext context) {
@@ -770,6 +808,10 @@ class EpisodeRow extends StatelessWidget {
                           ),
                         ),
                       ],
+                      DetailSubtitleEpisodeChips(
+                        row: subtitleRow,
+                        favouriteCode: subtitleFavouriteCode,
+                      ),
                       ],
                     ),
                   ),

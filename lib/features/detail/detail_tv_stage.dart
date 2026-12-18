@@ -12,7 +12,9 @@ import '../../core/models/episode.dart';
 import '../../core/models/media_detail.dart';
 import '../../core/models/media_extras.dart';
 import '../../core/models/provider_info.dart';
+import '../../core/di/injector.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/zmode/match_store.dart';
 import '../../core/zmode/zmode_ids.dart';
 import 'cubit/detail_cubit.dart';
 import 'wrong_title_sheet.dart';
@@ -29,6 +31,7 @@ import 'detail_personal_section.dart';
 import 'detail_source_transparency.dart';
 import 'detail_prefetch.dart';
 import 'detail_source_label.dart';
+import 'detail_subtitle_section.dart';
 
 import 'detail_player_picker.dart';
 import 'detail_overview_tab.dart';
@@ -370,6 +373,22 @@ extension DetailScreenTvStage on DetailScreenTvState {
           ),
     ];
 
+    // The source that would actually resolve episodes, for the
+    // subtitle matrix NSFW gate (matched source for a metadata
+    // title, a local lookup — no network).
+    final subtitleMatched = sl.isRegistered<MatchStore>()
+        ? () {
+            final parsed = ZmodeIds.parseShow(item.url);
+            return parsed == null
+                ? null
+                : sl<MatchStore>().bestFor(parsed)?.sourceId;
+          }()
+        : null;
+    final subtitleEffectiveSourceId =
+        detail.sourceId.isNotEmpty && detail.sourceId != ZmodeIds.sourceId
+        ? detail.sourceId
+        : (subtitleMatched ?? item.sourceId);
+
     // The sections behind the pills under the first screen. Cast and
     // Relations only appear when the title has them.
     final personalAllowed = detailPersonalAllowedNow(
@@ -413,6 +432,19 @@ extension DetailScreenTvStage on DetailScreenTvState {
               unawaited(scrobbleManualMark(item: item, ep: ep, detail: detail)),
           hasScheduledVideos: detail.hasScheduledVideos,
           extraPills: versions,
+          subtitleKnownTracks: widget.subtitleKnownTracks,
+          subtitleCategory: category,
+          subtitleGateInputs: DetailSubtitleGateInputs(
+            itemIsAdult: item.isAdult,
+            detailIsAdult: detail.isAdult,
+            genres: [...item.genres, ...detail.genres],
+            ageRating: state.badges?.ageRating,
+            effectiveSourceId: subtitleEffectiveSourceId,
+            titleIsMetadata: item.sourceId == ZmodeIds.sourceId,
+            isReading:
+                detail.type == ProviderType.manga ||
+                detail.type == ProviderType.novel,
+          ),
         ),
       ),
       if (cast.isNotEmpty)

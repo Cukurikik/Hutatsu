@@ -9137,6 +9137,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pluginExecutorOperationEpisodes => 'Episodios';
 
   @override
+  String get pluginKindNotification => 'Notification';
+
+  @override
+  String get pluginKindProfileSecurity => 'Profile security';
+
+  @override
+  String get pluginCapNotificationPolicyProvide =>
+      'Provide notification policy';
+
+  @override
+  String get pluginCapLockPolicyProvide => 'Provide profile lock policy';
+
+  @override
   String get pluginKindCast => 'Transmitir';
 
   @override
@@ -9491,4 +9504,43 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu solo interpreta entradas declarativas verificadas por hash. Nunca se ejecuta código de terceros. Las extensiones permanecen desactivadas hasta activarse por perfil, y la instalación está cerrada para perfiles infantiles e incógnito.';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'Idiomas de subtítulos';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$known de $total episodios comprobados';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'Los idiomas aparecen cuando la fuente de un episodio se ha resuelto o el episodio se ha descargado. Los episodios no comprobados son desconocidos, no sin subtítulos.';
+
+  @override
+  String get detailSubtitleFavourite => 'Idioma de subtítulos favorito';
+
+  @override
+  String get detailSubtitleNoFavourite => 'Sin favorito';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'Solo episodios que se sabe que tienen $language';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric =>
+      'Solo episodios con mi idioma favorito';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'Idioma desconocido';
+
+  @override
+  String get detailSubtitleNoneKnown =>
+      'Sin pista de subtítulos en la fuente comprobada';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'Aún ningún episodio comprobado tiene subtítulos en $language';
+  }
 }

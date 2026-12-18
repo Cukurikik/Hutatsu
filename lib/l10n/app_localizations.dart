@@ -15669,6 +15669,30 @@ abstract class AppLocalizations {
   /// **'Episodes'**
   String get pluginExecutorOperationEpisodes;
 
+  /// No description provided for @pluginKindNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification'**
+  String get pluginKindNotification;
+
+  /// No description provided for @pluginKindProfileSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile security'**
+  String get pluginKindProfileSecurity;
+
+  /// No description provided for @pluginCapNotificationPolicyProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide notification policy'**
+  String get pluginCapNotificationPolicyProvide;
+
+  /// No description provided for @pluginCapLockPolicyProvide.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide profile lock policy'**
+  String get pluginCapLockPolicyProvide;
+
   /// No description provided for @pluginKindCast.
   ///
   /// In en, this message translates to:
@@ -16322,6 +16346,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only hash-verified declarative entries are interpreted by Hutatsu. Third-party code is never run. Extensions stay off until enabled per profile, and install is closed for Kids and incognito profiles.'**
   String get pluginInstallBannerBody;
+
+  /// No description provided for @detailSubtitleMatrixTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle languages'**
+  String get detailSubtitleMatrixTitle;
+
+  /// No description provided for @detailSubtitleMatrixKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'{known} of {total} episodes checked'**
+  String detailSubtitleMatrixKnown(int known, int total);
+
+  /// No description provided for @detailSubtitleMatrixNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages appear once an episode\'s source has been resolved or the episode downloaded. Unchecked episodes are unknown, not subtitle-free.'**
+  String get detailSubtitleMatrixNote;
+
+  /// No description provided for @detailSubtitleFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite subtitle language'**
+  String get detailSubtitleFavourite;
+
+  /// No description provided for @detailSubtitleNoFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourite'**
+  String get detailSubtitleNoFavourite;
+
+  /// No description provided for @detailSubtitleOnlyFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Only episodes known to have {language}'**
+  String detailSubtitleOnlyFavourite(String language);
+
+  /// No description provided for @detailSubtitleOnlyFavouriteGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Only episodes with my favourite'**
+  String get detailSubtitleOnlyFavouriteGeneric;
+
+  /// No description provided for @detailSubtitleLanguageUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown language'**
+  String get detailSubtitleLanguageUnknown;
+
+  /// No description provided for @detailSubtitleNoneKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'No subtitle track on the checked source'**
+  String get detailSubtitleNoneKnown;
+
+  /// No description provided for @detailSubtitleNoFavouriteEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No checked episode is known to have {language} subtitles yet'**
+  String detailSubtitleNoFavouriteEpisodes(String language);
 }
 
 class _AppLocalizationsDelegate

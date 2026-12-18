@@ -1414,6 +1414,43 @@ class PlaybackPrefs {
   Future<void> setPreferredSubtitleLanguage(String value) =>
       setSubtitlePreference(value);
 
+  /// The Detail subtitle-matrix favourite language for one viewer
+  /// identity (`<owner>:<dataProfileId>`, the same scoping bulk-mark
+  /// and torrent consent use), or '' when that identity never chose
+  /// one. Deliberately separate from the global
+  /// [preferredSubtitleLanguage]: a favourite picked under one
+  /// account/profile must never surface under another, so there is no
+  /// fallback to the global preference and an empty/malformed identity
+  /// reads and writes nothing (fail-closed).
+  String detailSubtitleFavouriteFor(String? identity) {
+    final key = _detailSubtitleFavouriteKey(identity);
+    if (key == null || !Hive.isBoxOpen(boxName)) return '';
+    final value = _box.get(key);
+    return value is String ? value : '';
+  }
+
+  /// Stores (or clears, with '') the Detail subtitle-matrix favourite
+  /// for [identity] only. A malformed identity writes nothing.
+  Future<void> setDetailSubtitleFavouriteFor(
+    String? identity,
+    String value,
+  ) async {
+    final key = _detailSubtitleFavouriteKey(identity);
+    if (key == null || !Hive.isBoxOpen(boxName)) return;
+    if (value.isEmpty) {
+      await _box.delete(key);
+    } else {
+      await _box.put(key, value);
+    }
+  }
+
+  static String? _detailSubtitleFavouriteKey(String? identity) {
+    final clean = identity?.trim() ?? '';
+    final sep = clean.indexOf(':');
+    if (sep <= 0 || sep == clean.length - 1) return null;
+    return 'detailSubtitleFavourite:$clean';
+  }
+
   /// Whether to automatically download subtitles from OpenSubtitles when the
   /// loaded source carries no subtitle in the preferred language. Defaults to
   /// true — the player will attempt a silent download before falling back to

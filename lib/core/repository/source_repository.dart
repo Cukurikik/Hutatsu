@@ -1856,6 +1856,29 @@ class SourceRepository implements CatalogueRepository {
     unawaited(prefetchAndWait(episodeUrl, sourceId: sourceId));
   }
 
+  /// Sources an earlier resolve already produced for [episodeUrl], or
+  /// null when nothing is cached. Read-only: this never starts a
+  /// resolve, a probe or any network work — it returns the fresh
+  /// [_resolved] entry, or joins the one-shot prefetch future an
+  /// earlier [prefetch]/[prefetchAndWait] already started. The Detail
+  /// subtitle matrix uses it to learn the subtitle languages of the
+  /// episodes prefetch already warmed, without resolving anything new.
+  Future<List<VideoSource>?> peekResolvedSources(
+    EpisodeUrl episodeUrl, {
+    SourceId? sourceId,
+  }) async {
+    final key = _prefetchKey(WebUrl(episodeUrl), sourceId);
+    final resolved = _resolved.get(key);
+    if (resolved != null) return resolved;
+    final pending = _prefetch.get(key);
+    if (pending == null) return null;
+    try {
+      return await pending;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// [prefetch] that completes when the guessed resolve settles, so a
   /// caller warming two episodes can do them SEQUENTIALLY instead of
   /// launching both guesses at once. Deduped like [prefetch]: an

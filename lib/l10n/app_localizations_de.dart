@@ -9149,6 +9149,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pluginExecutorOperationEpisodes => 'Episoden';
 
   @override
+  String get pluginKindNotification => 'Notification';
+
+  @override
+  String get pluginKindProfileSecurity => 'Profile security';
+
+  @override
+  String get pluginCapNotificationPolicyProvide =>
+      'Provide notification policy';
+
+  @override
+  String get pluginCapLockPolicyProvide => 'Provide profile lock policy';
+
+  @override
   String get pluginKindCast => 'Cast';
 
   @override
@@ -9504,4 +9517,43 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu interpretiert nur hash-verifizierte deklarative Einträge. Code von Drittanbietern wird nie ausgeführt. Erweiterungen bleiben aus, bis sie pro Profil aktiviert werden, und die Installation ist für Kinder- und Inkognito-Profile geschlossen.';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'Untertitelsprachen';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$known von $total Episoden geprüft';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'Sprachen erscheinen, sobald die Quelle einer Episode aufgelöst oder die Episode heruntergeladen wurde. Ungeprüfte Episoden sind unbekannt, nicht ohne Untertitel.';
+
+  @override
+  String get detailSubtitleFavourite => 'Bevorzugte Untertitelsprache';
+
+  @override
+  String get detailSubtitleNoFavourite => 'Kein Favorit';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'Nur Episoden, die nachweislich $language haben';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric =>
+      'Nur Episoden mit meiner Lieblingssprache';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'Unbekannte Sprache';
+
+  @override
+  String get detailSubtitleNoneKnown =>
+      'Keine Untertitelspur in der geprüften Quelle';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'Noch keine geprüfte Episode mit $language-Untertiteln bekannt';
+  }
 }

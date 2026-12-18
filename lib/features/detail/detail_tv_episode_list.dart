@@ -12,12 +12,16 @@ import '../../core/models/episode_title.dart';
 import 'episode_filter.dart';
 import 'detail_bulk_mark.dart';
 import '../../core/playback/filler_service.dart';
+import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/resume_store.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'detail_a11y.dart';
+import 'detail_subtitle_matrix.dart';
+import 'detail_subtitle_section.dart';
 import 'detail_tv_episode_dialog.dart';
 import 'detail_tv_backdrop.dart';
 import 'detail_tv_hero_widgets.dart';
@@ -55,7 +59,20 @@ class TvEpisodeList extends StatefulWidget {
     this.query = '',
     this.hasScheduledVideos = false,
     this.extraPills = const [],
+    this.subtitleKnownTracks = const {},
+    this.subtitleGateInputs,
+    this.subtitleCategory = 'sub',
   });
+
+  /// Subtitle tracks already known per episode URL (parent prefetch
+  /// captures). Presence of a key means checked.
+  final Map<String, List<DetailSubtitleTrackRef>> subtitleKnownTracks;
+
+  /// Gate facts for the subtitle matrix; null hides it (fail-closed).
+  final DetailSubtitleGateInputs? subtitleGateInputs;
+
+  /// Sub/dub cut the known tracks and download sidecars belong to.
+  final String subtitleCategory;
 
   final List<Episode> eps;
   final List<Episode> seasonEps;
@@ -107,6 +124,15 @@ class TvEpisodeListState extends State<TvEpisodeList> {
   /// Last bulk mark from this section, undoable from its pill.
   BulkMarkSession? _bulkSession;
 
+  /// Subtitle matrix favourite/filter for this visit, and the matrix
+  /// as last built (the filter getter runs outside build).
+  final DetailSubtitleVisit _subtitleVisit = DetailSubtitleVisit();
+  DetailSubtitleMatrix? _subtitleMatrix;
+
+  void _onSubtitleGateFlip() {
+    if (mounted) setState(() {});
+  }
+
   EpisodeSortDirection get _sortDirection => _reverseList
       ? EpisodeSortDirection.descending
       : EpisodeSortDirection.ascending;
@@ -143,18 +169,51 @@ class TvEpisodeListState extends State<TvEpisodeList> {
     return _cards = ScrollController(initialScrollOffset: offset);
   }
 
-  @override
-  void dispose() {
-    _cards?.dispose();
-    super.dispose();
-  }
-
   List<Episode> get _filteredEps {
     var episodes = filterEpisodes(widget.seasonEps, widget.query);
     if (_unwatchedOnly) {
       episodes = filterUnfinished(episodes, _isWatched);
     }
+    final matrix = _subtitleMatrix;
+    if (_subtitleVisit.onlyFavourite && matrix != null) {
+      episodes = [
+        for (final ep in episodes)
+          if (detailSubtitleRowKeeps(
+            matrix.rowFor(ep.url),
+            favouriteCode: _subtitleVisit.favouriteCode,
+            onlyFavourite: true,
+          ))
+            ep,
+      ];
+    }
     return sortEpisodesSmart(episodes, _sortDirection);
+  }
+
+  /// Gate + matrix for this build; mirrors the phone tab.
+  DetailSubtitleVisitData? _subtitleData() {
+    final inputs = widget.subtitleGateInputs;
+    if (inputs == null) {
+      _subtitleVisit.sync(identity: null, gateOpen: false);
+      _subtitleMatrix = null;
+      return null;
+    }
+    DetailSubtitleVisitData compute() => detailSubtitleVisitData(
+      inputs: inputs,
+      episodes: widget.seasonEps,
+      knownTracksByKey: widget.subtitleKnownTracks,
+      category: widget.subtitleCategory,
+      sourceId: widget.sourceId,
+      showId: widget.showId,
+      favouriteCode: _subtitleVisit.favouriteCode,
+    );
+    var data = compute();
+    final before = _subtitleVisit.favouriteCode;
+    _subtitleVisit.sync(identity: data.identity, gateOpen: data.gateOpen);
+    if (data.gateOpen && _subtitleVisit.favouriteCode != before) {
+      data = compute();
+    }
+    _subtitleMatrix = data.matrix;
+    return data;
   }
 
   /// The range holding the episode Play continues from.
@@ -173,18 +232,60 @@ class TvEpisodeListState extends State<TvEpisodeList> {
   void initState() {
     super.initState();
     _rangeIndex = _initialRange();
+    // Live incognito/NSFW flips pull the matrix and its filter in
+    // the same frame; profile flips rebuild through the parent.
+    IncognitoMode.notifier.addListener(_onSubtitleGateFlip);
+    PlaybackPrefs.nsfwSwitchChanges.addListener(_onSubtitleGateFlip);
+  }
+
+  @override
+  void dispose() {
+    IncognitoMode.notifier.removeListener(_onSubtitleGateFlip);
+    PlaybackPrefs.nsfwSwitchChanges.removeListener(_onSubtitleGateFlip);
+    _cards?.dispose();
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(covariant TvEpisodeList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.showId != widget.showId || oldWidget.sourceId != widget.sourceId) {
+    final titleOrSourceChanged =
+        oldWidget.showId != widget.showId ||
+        oldWidget.sourceId != widget.sourceId;
+    final categoryChanged =
+        oldWidget.subtitleCategory != widget.subtitleCategory;
+    // Effective (matched) source changed in-page while
+    // [widget.sourceId] stayed put: the known tracks belong to a
+    // different source now, so the favourite filter resets.
+    final effectiveSourceChanged =
+        oldWidget.subtitleGateInputs?.effectiveSourceId !=
+        widget.subtitleGateInputs?.effectiveSourceId;
+    final seasonChanged = oldWidget.currentSeason != widget.currentSeason;
+    // One shared reset decision with the phone tab.
+    _subtitleVisit.resetFilterForContextChange(
+      titleOrSourceChanged: titleOrSourceChanged,
+      categoryChanged: categoryChanged,
+      effectiveSourceChanged: effectiveSourceChanged,
+      seasonChanged: seasonChanged,
+    );
+    if (titleOrSourceChanged) {
       _bulkSession = null;
       _unwatchedOnly = false;
+      _subtitleMatrix = null;
     }
-    if (oldWidget.currentSeason != widget.currentSeason ||
+    if (categoryChanged) {
+      _rangeIndex = 0;
+    }
+    if (effectiveSourceChanged) {
+      _subtitleMatrix = null;
+    }
+    if (seasonChanged ||
         oldWidget.query != widget.query ||
         oldWidget.seasonEps.length != widget.seasonEps.length) {
+      // A season change also drops the favourite filter: it was
+      // chosen against the old season's known rows (handled above;
+      // a query/count change alone does not drop it).
+      _subtitleMatrix = null;
       _rangeIndex = _initialRange();
     } else {
       final maxRange = episodeRangeCount(_filteredEps.length);
@@ -269,6 +370,7 @@ class TvEpisodeListState extends State<TvEpisodeList> {
   @override
   Widget build(BuildContext context) {
     final eps = widget.eps;
+    final subtitleMatrix = _subtitleData()?.matrix;
     final filtered = _filteredEps;
     final store = sl<ResumeStore>();
     final total = filtered.length;
@@ -284,7 +386,8 @@ class TvEpisodeListState extends State<TvEpisodeList> {
     final cards = _cardsController(
       EntityId(
         '${widget.currentSeason}|$rangeIndex|${widget.query}'
-        '|$_unwatchedOnly|$_reverseList',
+        '|$_unwatchedOnly|$_reverseList'
+        '|${_subtitleVisit.onlyFavourite}:${_subtitleVisit.favouriteCode}',
       ),
       resumeCard <= 0 ? 0 : resumeCard * (kTvEpisodeCardWidth + 14),
     );
@@ -361,7 +464,17 @@ class TvEpisodeListState extends State<TvEpisodeList> {
       );
     } else if (filtered.isEmpty) {
       body = _message(
-        _unwatchedOnly
+        _subtitleVisit.onlyFavourite && subtitleMatrix != null
+            ? context.l10n.detailSubtitleNoFavouriteEpisodes(
+                detailSubtitleLanguageLabel(
+                  context,
+                  detailSubtitleLanguageForCode(
+                        _subtitleVisit.favouriteCode,
+                      ) ??
+                      const DetailSubtitleLanguage(code: 'unknown'),
+                ),
+              )
+            : _unwatchedOnly
             ? context.l10n.allEpisodesWatched
             : context.l10n.noEpisodesMatchYourSearch,
       );
@@ -410,6 +523,15 @@ class TvEpisodeListState extends State<TvEpisodeList> {
                 ) ??
                 '';
             // Announced as before the redesign: "N. source title",
+            // plus known subtitle languages when the matrix has them.
+            final subtitleRow = subtitleMatrix?.rowFor(ep.url);
+            final subtitleLabel = subtitleRow == null || !subtitleRow.known
+                ? null
+                : subtitleRow.knownNone
+                ? context.l10n.detailSubtitleNoneKnown
+                : subtitleRow.languages
+                      .map((l) => detailSubtitleLanguageLabel(context, l))
+                      .join(', ');
             // plus the status the card only shows (watched check,
             // progress bar, filler tag, dimming) and its rating.
             final heading = [
@@ -454,7 +576,9 @@ class TvEpisodeListState extends State<TvEpisodeList> {
                 epNum: epNum,
                 displayTitle: displayTitle,
               ),
-              semanticLabel: heading,
+              semanticLabel: subtitleLabel == null
+                  ? heading
+                  : '$heading, $subtitleLabel',
               child: ExcludeSemantics(
                 child: RepaintBoundary(
                   child: TvDetailEpisodeCard(
@@ -474,6 +598,12 @@ class TvEpisodeListState extends State<TvEpisodeList> {
                     inProgress: inProgress,
                     resume: resume,
                     fraction: fraction,
+                    subtitleLabel: subtitleLabel,
+                    hasFavouriteSubtitle:
+                        subtitleRow?.hasLanguage(
+                          _subtitleVisit.favouriteCode,
+                        ) ??
+                        false,
                   ),
                 ),
               ),
@@ -486,6 +616,28 @@ class TvEpisodeListState extends State<TvEpisodeList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (subtitleMatrix != null)
+          DetailSubtitleSection(
+            matrix: subtitleMatrix,
+            onlyFavourite: _subtitleVisit.onlyFavourite,
+            isTv: true,
+            onSelectFavourite: (code) => _subtitleVisit
+                .setFavourite(
+                  code,
+                  stillActive: () => mounted,
+                  gateStillOpen: () =>
+                      detailSubtitleGateStillOpen(widget.subtitleGateInputs),
+                  onChanged: () {
+                    if (!mounted) return;
+                    setState(() => _rangeIndex = 0);
+                  },
+                )
+                .ignore(),
+            onToggleOnlyFavourite: () => setState(() {
+              _subtitleVisit.onlyFavourite = !_subtitleVisit.onlyFavourite;
+              _rangeIndex = 0;
+            }),
+          ),
         // The section pills above already say "Episodes".
         if (pills.isNotEmpty)
           SizedBox(

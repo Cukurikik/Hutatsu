@@ -10,6 +10,7 @@ import com.hutatsu.app.tsundoku.TsundokuBridge
 import com.hutatsu.app.ireader.IReaderBridge
 import com.hutatsu.app.kotatsu.KotatsuBridge
 import com.hutatsu.app.echo.EchoBridge
+import com.hutatsu.app.dexgate.HutatsuExtDexBridge
 import com.hutatsu.app.tiles.TileBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,10 @@ internal fun MainActivity.registerExtensionChannels(flutterEngine: FlutterEngine
     KotatsuBridge(applicationContext, extensionScope("kotatsu")).attach(kotatsuChannel)
     val echoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/echo")
     EchoBridge(applicationContext, extensionScope("echo")).attach(echoChannel)
+    // Ekstensi Terkelola R2.3: loader DEX in-process paket R2
+    // (gerbang pin native sebelum classloader, rollback di Dart).
+    val hutatsuExtChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/ext_dex")
+    HutatsuExtDexBridge.attach(applicationContext, extensionScope("hutatsu_ext"), hutatsuExtChannel)
 
     // Tile channel: decodes just the visible region of a tall manga/manhwa
     // page (BitmapRegionDecoder) instead of the whole page, for the reader's

@@ -9090,6 +9090,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pluginExecutorOperationEpisodes => 'Bölümler';
 
   @override
+  String get pluginKindNotification => 'Notification';
+
+  @override
+  String get pluginKindProfileSecurity => 'Profile security';
+
+  @override
+  String get pluginCapNotificationPolicyProvide =>
+      'Provide notification policy';
+
+  @override
+  String get pluginCapLockPolicyProvide => 'Provide profile lock policy';
+
+  @override
   String get pluginKindCast => 'Yayınla';
 
   @override
@@ -9441,4 +9454,43 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu yalnızca karma ile doğrulanmış bildirimsel girişleri yorumlar. Üçüncü taraf kodu asla çalıştırılmaz. Uzantılar profil başına etkinleştirilene kadar kapalı kalır ve kurulum Çocuk ve gizli profiller için kapalıdır.';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'Altyazı dilleri';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$total bölümden $known tanesi kontrol edildi';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'Diller, bir bölümün kaynağı çözüldüğünde veya bölüm indirildiğinde görünür. Kontrol edilmeyen bölümler bilinmiyor demektir, altyazısız demek değildir.';
+
+  @override
+  String get detailSubtitleFavourite => 'Favori altyazı dili';
+
+  @override
+  String get detailSubtitleNoFavourite => 'Favori yok';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'Yalnızca $language içerdiği bilinen bölümler';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric =>
+      'Yalnızca favori dilimdeki bölümler';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'Bilinmeyen dil';
+
+  @override
+  String get detailSubtitleNoneKnown =>
+      'Kontrol edilen kaynakta altyazı parçası yok';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'Henüz $language altyazısı olduğu bilinen kontrol edilmiş bölüm yok';
+  }
 }

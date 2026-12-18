@@ -9125,6 +9125,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pluginExecutorOperationEpisodes => 'الحلقات';
 
   @override
+  String get pluginKindNotification => 'Notification';
+
+  @override
+  String get pluginKindProfileSecurity => 'Profile security';
+
+  @override
+  String get pluginCapNotificationPolicyProvide =>
+      'Provide notification policy';
+
+  @override
+  String get pluginCapLockPolicyProvide => 'Provide profile lock policy';
+
+  @override
   String get pluginKindCast => 'بث';
 
   @override
@@ -9475,4 +9488,41 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'يفسّر Hutatsu فقط الإدخالات التصريحية المتحقق من بصمتها. لا يتم تشغيل كود طرف ثالث أبدًا. تبقى الإضافات متوقفة حتى يتم تفعيلها لكل ملف شخصي، والتثبيت مغلق لملفات الأطفال والوضع الخفي.';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'لغات الترجمة';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return 'تم فحص $known من $total حلقة';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'تظهر اللغات بعد حل مصدر الحلقة أو تنزيلها. الحلقات غير المفحوصة غير معروفة، وليست بلا ترجمة.';
+
+  @override
+  String get detailSubtitleFavourite => 'لغة الترجمة المفضلة';
+
+  @override
+  String get detailSubtitleNoFavourite => 'بلا مفضلة';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'الحلقات المعروف أنها تحتوي على $language فقط';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric => 'حلقات لغتي المفضلة فقط';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'لغة غير معروفة';
+
+  @override
+  String get detailSubtitleNoneKnown => 'لا يوجد مسار ترجمة في المصدر المفحوص';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'لا توجد حلقة مفحوصة معروفة بترجمة $language بعد';
+  }
 }

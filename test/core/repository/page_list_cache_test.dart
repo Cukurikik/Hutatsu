@@ -186,6 +186,32 @@ void main() {
       expect(fake.calls, ['c2', 'c2']);
     });
 
+    test('peekResolvedSources reads cache only, never resolves', () async {
+      final (repo, fake) = harness();
+      // Nothing cached: peek is null and asks the provider nothing.
+      expect(
+        await repo.peekResolvedSources(
+          EpisodeUrl('e2'),
+          sourceId: SourceId('ani:manga'),
+        ),
+        isNull,
+      );
+      expect(fake.videoCalls, isEmpty);
+      // After a prefetch warm, peek returns what it already resolved
+      // without a second provider call.
+      await repo.prefetchAndWait(
+        EpisodeUrl('e2'),
+        sourceId: SourceId('ani:manga'),
+      );
+      final peeked = await repo.peekResolvedSources(
+        EpisodeUrl('e2'),
+        sourceId: SourceId('ani:manga'),
+      );
+      expect(peeked, isNotNull);
+      expect(peeked, isNotEmpty);
+      expect(fake.videoCalls, ['e2']);
+    });
+
     test('cancelPrefetch drops a guessed resolve, Play re-resolves', () async {
       final (repo, fake) = harness();
       repo.prefetch(EpisodeUrl('e2'), sourceId: SourceId('ani:manga'));

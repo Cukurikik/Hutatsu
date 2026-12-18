@@ -112,6 +112,8 @@ import 'detail_status_views.dart';
 
 import 'detail_download_actions.dart';
 import 'detail_prefetch.dart';
+import 'detail_subtitle_matrix.dart';
+import 'detail_subtitle_section.dart';
 import 'detail_playback_actions.dart';
 import 'detail_player_picker.dart';
 import 'detail_title_actions.dart';
@@ -384,6 +386,14 @@ class _DetailViewState extends State<_DetailView>
   // gate, cancelled cleanly on close or gate close. See detail_prefetch.
   final DetailPrefetchCoordinator _prefetchCoordinator =
       DetailPrefetchCoordinator();
+
+  /// Subtitle tracks already known per episode URL, captured from the
+  /// resolves prefetch already ran (never a new fetch). Scoped to one
+  /// title/source/category: a scope change or a gate flip clears it,
+  /// so stale languages never outlive the source they came from.
+  final Map<String, List<DetailSubtitleTrackRef>> _subtitleKnownTracks = {};
+  String? _subtitleBasicScope;
+  String? _subtitleKnownScope;
   bool _stremioSheetOpen = false;
   final Map<(String, String), Future<ReadEntry?>> _cloudReadHistoryLookups = {};
   final Set<(String, String)> _cloudReadHistoryChecked = {};
@@ -630,7 +640,16 @@ class _DetailViewState extends State<_DetailView>
     // switch into Kids, an NSFW switch off) must cancel the plan and
     // drop its cache at once — not merely stop the next target while
     // the already-warmed entries stay consumable.
-    void recheckPrefetchGate() => _prefetchCoordinator.recheckGate();
+    void recheckPrefetchGate() {
+      _prefetchCoordinator.recheckGate();
+      // The same flip pulls the subtitle matrix: captured languages
+      // came from speculative resolves the flip just cancelled, and a
+      // new profile must not inherit the previous one's matrix.
+      if (_subtitleKnownTracks.isNotEmpty) {
+        _subtitleKnownTracks.clear();
+        if (mounted) setState(() {});
+      }
+    }
     _scope.addListener(IncognitoMode.notifier, recheckPrefetchGate);
     _scope.addListener(PlaybackPrefs.nsfwSwitchChanges, recheckPrefetchGate);
     if (sl.isRegistered<ViewerProfileStore>()) {
@@ -837,6 +856,14 @@ class _DetailViewState extends State<_DetailView>
   void _scheduleDetailPrefetch(DetailPrefetchRequest request) {
     final item = widget.item;
     final detail = request.detail;
+    final subtitleScope =
+        '${item.sourceId}|${item.url}|${detail.sourceId}|'
+        '${detail.type.name}|${request.category}';
+    if (subtitleScope != _subtitleBasicScope) {
+      _subtitleBasicScope = subtitleScope;
+      _subtitleKnownScope = null;
+      _subtitleKnownTracks.clear();
+    }
     if (item.sourceId == stremioSourceId) {
       _prefetchCoordinator.cancel();
       return;
@@ -874,6 +901,23 @@ class _DetailViewState extends State<_DetailView>
       return;
     }
     final targetEpisodes = [for (final i in targets) detail.episodes[i]];
+    final effectiveScope = '$subtitleScope|$effectiveSourceId';
+    if (effectiveScope != _subtitleKnownScope) {
+      _subtitleKnownScope = effectiveScope;
+      _subtitleKnownTracks.clear();
+    }
+    final captureScope = effectiveScope;
+    void captureSubtitleTracks(Episode episode, List<VideoSource> sources) {
+      // Empty means the resolve found nothing playable: subtitle
+      // languages stay unknown, never known-none.
+      if (sources.isEmpty || !mounted) return;
+      if (_subtitleKnownScope != captureScope) return;
+      setState(() {
+        _subtitleKnownTracks[episode.url] = detailSubtitleTracksOfSources(
+          sources,
+        );
+      });
+    }
 
     bool gateOpen() {
       final prefs = sl.isRegistered<PlaybackPrefs>()
@@ -941,7 +985,7 @@ class _DetailViewState extends State<_DetailView>
             // Sequential: the next episode only warms if this one
             // settled and the viewer (and gate) are still here.
             if (!sl.isRegistered<PlaybackResolver>()) return;
-            await ProviderManager.inBackground(
+            final sources = await ProviderManager.inBackground(
               () => inProviderCaller(
                 () => sl<PlaybackResolver>().prefetchMatched(
                   EpisodeUrl(episode.url),
@@ -951,6 +995,7 @@ class _DetailViewState extends State<_DetailView>
                 live,
               ),
             ).catchError((_) => <VideoSource>[]);
+            if (live()) captureSubtitleTracks(episode, sources);
           } else {
             // One-shot 2-minute prefetch entry, awaited so the two
             // targets warm SEQUENTIALLY: the next guess only starts
@@ -967,6 +1012,19 @@ class _DetailViewState extends State<_DetailView>
                 live,
               ),
             ).catchError((_) {});
+            // Read back what that warm already resolved — peek never
+            // starts a new resolve — so the matrix can show this
+            // episode's subtitle languages before Play.
+            if (live() && sl.isRegistered<SourceRepository>()) {
+              final sources = await sl<SourceRepository>()
+                  .peekResolvedSources(
+                    EpisodeUrl(episode.url),
+                    sourceId: effectiveSourceId,
+                  );
+              if (sources != null && live()) {
+                captureSubtitleTracks(episode, sources);
+              }
+            }
           }
         }
       },
@@ -1278,6 +1336,7 @@ class _DetailViewState extends State<_DetailView>
         initialCategory: widget.initialCategory,
         initialEpisodeId: widget.initialEpisodeId,
       initialEpisodeNumber: widget.initialEpisodeNumber,
+        subtitleKnownTracks: _subtitleKnownTracks,
         onDetailPrefetch: Platform.isAndroid
             ? _scheduleDetailPrefetch
             : null,
@@ -1957,6 +2016,21 @@ class _DetailViewState extends State<_DetailView>
           // Only a catalogue title has another source to fall back on.
           onSwitchSource: ZmodeIds.isZ(item.url) ? _switchSource : null,
           isReading: isReading,
+          subtitleKnownTracks: _subtitleKnownTracks,
+          subtitleCategory: category,
+          subtitleGateInputs: DetailSubtitleGateInputs(
+            itemIsAdult: item.isAdult,
+            detailIsAdult: detail.isAdult,
+            genres: [...item.genres, ...detail.genres],
+            ageRating: state.badges?.ageRating,
+            effectiveSourceId:
+                detail.sourceId.isNotEmpty &&
+                    detail.sourceId != ZmodeIds.sourceId
+                ? detail.sourceId
+                : (_zModeMatchedSource()?.sourceId ?? item.sourceId),
+            titleIsMetadata: item.sourceId == ZmodeIds.sourceId,
+            isReading: isReading,
+          ),
           canBookmarkChapters: detail.type == ProviderType.manga,
           filmMeta: _filmMeta(detail),
           filmTitle: detail.title,

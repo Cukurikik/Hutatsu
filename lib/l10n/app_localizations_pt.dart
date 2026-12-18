@@ -9143,6 +9143,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pluginExecutorOperationEpisodes => 'Episódios';
 
   @override
+  String get pluginKindNotification => 'Notification';
+
+  @override
+  String get pluginKindProfileSecurity => 'Profile security';
+
+  @override
+  String get pluginCapNotificationPolicyProvide =>
+      'Provide notification policy';
+
+  @override
+  String get pluginCapLockPolicyProvide => 'Provide profile lock policy';
+
+  @override
   String get pluginKindCast => 'Transmitir';
 
   @override
@@ -9499,4 +9512,43 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'O Hutatsu interpreta apenas entradas declarativas verificadas por hash. Código de terceiros nunca é executado. As extensões permanecem desativadas até serem ativadas por perfil, e a instalação é fechada para perfis infantis e anônimos.';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'Idiomas de legendas';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$known de $total episódios verificados';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'Os idiomas aparecem quando a fonte de um episódio foi resolvida ou o episódio foi baixado. Episódios não verificados são desconhecidos, não sem legendas.';
+
+  @override
+  String get detailSubtitleFavourite => 'Idioma de legendas favorito';
+
+  @override
+  String get detailSubtitleNoFavourite => 'Sem favorito';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'Apenas episódios conhecidos com $language';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric =>
+      'Apenas episódios no meu idioma favorito';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'Idioma desconhecido';
+
+  @override
+  String get detailSubtitleNoneKnown =>
+      'Sem faixa de legendas na fonte verificada';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'Nenhum episódio verificado tem legendas em $language ainda';
+  }
 }

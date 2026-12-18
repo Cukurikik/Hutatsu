@@ -9146,6 +9146,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pluginExecutorOperationEpisodes => 'Épisodes';
 
   @override
+  String get pluginKindNotification => 'Notification';
+
+  @override
+  String get pluginKindProfileSecurity => 'Profile security';
+
+  @override
+  String get pluginCapNotificationPolicyProvide =>
+      'Provide notification policy';
+
+  @override
+  String get pluginCapLockPolicyProvide => 'Provide profile lock policy';
+
+  @override
   String get pluginKindCast => 'Diffusion';
 
   @override
@@ -9501,4 +9514,43 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu n\'interprète que les entrées déclaratives vérifiées par hachage. Le code tiers n\'est jamais exécuté. Les extensions restent désactivées jusqu\'à activation par profil, et l\'installation est fermée pour les profils Enfant et navigation privée.';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'Langues des sous-titres';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$known épisodes sur $total vérifiés';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'Les langues apparaissent une fois la source d\'un épisode résolue ou l\'épisode téléchargé. Les épisodes non vérifiés sont inconnus, pas sans sous-titres.';
+
+  @override
+  String get detailSubtitleFavourite => 'Langue de sous-titres favorite';
+
+  @override
+  String get detailSubtitleNoFavourite => 'Aucun favori';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'Seulement les épisodes connus pour avoir $language';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric =>
+      'Seulement les épisodes dans ma langue favorite';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'Langue inconnue';
+
+  @override
+  String get detailSubtitleNoneKnown =>
+      'Aucune piste de sous-titres sur la source vérifiée';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'Aucun épisode vérifié ne propose encore de sous-titres en $language';
+  }
 }

@@ -8896,6 +8896,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pluginExecutorOperationEpisodes => 'エピソード';
 
   @override
+  String get pluginKindNotification => 'Notification';
+
+  @override
+  String get pluginKindProfileSecurity => 'Profile security';
+
+  @override
+  String get pluginCapNotificationPolicyProvide =>
+      'Provide notification policy';
+
+  @override
+  String get pluginCapLockPolicyProvide => 'Provide profile lock policy';
+
+  @override
   String get pluginKindCast => 'キャスト';
 
   @override
@@ -9232,4 +9245,41 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu はハッシュ検証済みの宣言的エントリのみを解釈します。サードパーティのコードは決して実行されません。拡張機能はプロフィールごとに有効化するまでオフのままで、キッズとシークレットプロフィールではインストールできません。';
+
+  @override
+  String get detailSubtitleMatrixTitle => '字幕言語';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$total話中$known話を確認済み';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      '言語は、エピソードのソースが解決されるかダウンロードされた後に表示されます。未確認のエピソードは不明であり、字幕なしではありません。';
+
+  @override
+  String get detailSubtitleFavourite => 'お気に入りの字幕言語';
+
+  @override
+  String get detailSubtitleNoFavourite => 'お気に入りなし';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return '$languageがあると分かっているエピソードのみ';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric => 'お気に入り言語のエピソードのみ';
+
+  @override
+  String get detailSubtitleLanguageUnknown => '不明な言語';
+
+  @override
+  String get detailSubtitleNoneKnown => '確認済みソースに字幕トラックがありません';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return '$language字幕があると分かっている確認済みエピソードはまだありません';
+  }
 }

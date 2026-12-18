@@ -9106,6 +9106,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get pluginExecutorOperationEpisodes => 'Episode';
 
   @override
+  String get pluginKindNotification => 'Notifikasi';
+
+  @override
+  String get pluginKindProfileSecurity => 'Keamanan profil';
+
+  @override
+  String get pluginCapNotificationPolicyProvide =>
+      'Mengatur kebijakan notifikasi';
+
+  @override
+  String get pluginCapLockPolicyProvide => 'Mengatur kebijakan kunci profil';
+
+  @override
   String get pluginKindCast => 'Cast';
 
   @override
@@ -9459,4 +9472,43 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hanya entry deklaratif terverifikasi hash yang ditafsirkan Hutatsu. Kode pihak ketiga tidak pernah dijalankan. Ekstensi tetap nonaktif sampai diaktifkan per profil, dan pemasangan tertutup untuk profil Anak dan mode samaran.';
+
+  @override
+  String get detailSubtitleMatrixTitle => 'Bahasa subtitle';
+
+  @override
+  String detailSubtitleMatrixKnown(int known, int total) {
+    return '$known dari $total episode sudah dicek';
+  }
+
+  @override
+  String get detailSubtitleMatrixNote =>
+      'Bahasa muncul setelah sumber episode ter-resolve atau episode diunduh. Episode yang belum dicek berarti belum diketahui, bukan tanpa subtitle.';
+
+  @override
+  String get detailSubtitleFavourite => 'Bahasa subtitle favorit';
+
+  @override
+  String get detailSubtitleNoFavourite => 'Tanpa favorit';
+
+  @override
+  String detailSubtitleOnlyFavourite(String language) {
+    return 'Hanya episode yang diketahui punya $language';
+  }
+
+  @override
+  String get detailSubtitleOnlyFavouriteGeneric =>
+      'Hanya episode dengan bahasa favorit saya';
+
+  @override
+  String get detailSubtitleLanguageUnknown => 'Bahasa belum diketahui';
+
+  @override
+  String get detailSubtitleNoneKnown =>
+      'Tidak ada track subtitle pada sumber yang sudah dicek';
+
+  @override
+  String detailSubtitleNoFavouriteEpisodes(String language) {
+    return 'Belum ada episode tercek yang diketahui punya subtitle $language';
+  }
 }

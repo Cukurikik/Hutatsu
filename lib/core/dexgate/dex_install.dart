@@ -1019,3 +1019,132 @@ String _echoStem(String path) {
       ? name.substring(0, name.length - '.apk'.length)
       : name;
 }
+
+/// Hutatsu pin identity (R2.3): channel-scoped like CloudStream,
+/// because the same site id in the official and community channels is
+/// two artifacts with different trust. Mirrors the identity the
+/// Kotlin loader checks against the pin mirror.
+String hutatsuIdentity(String channel, String siteId) =>
+    dexIdentity(DexEcosystem.hutatsu, siteId, tag: channel);
+
+/// A staged Hutatsu package that passed the gate: the pin to record
+/// plus the manifest package name the native loader needs.
+class HutatsuVerifiedApk {
+  const HutatsuVerifiedApk({required this.pin, required this.packageName});
+
+  final DexTrustPin pin;
+  final String packageName;
+}
+
+/// Verifies a staged Hutatsu managed-extension APK (R2.3), Echo
+/// pattern with the channel deciding what the index hash proves:
+///
+/// * official: the hash comes from the Ed25519-signed index (R2.2),
+///   so a match is index-verified origin — first install may be
+///   silent and signer-consistent updates run in the background.
+/// * community: the hash is download consistency only — first
+///   install is explicit TOFU and every hash-changing update needs
+///   explicit confirmation, even with a matching signer.
+///
+/// Trust info is mandatory: a null/unreadable manifest (no package,
+/// no versionCode) is fail-closed unreadable, never TOFU material.
+/// Signer continuity across updates is the pin's job, exactly as in
+/// [evaluateDexInstall] (changed/missing signer = confirmation,
+/// downgrade/same-version rebuild = hard reject).
+Future<HutatsuVerifiedApk> verifyStagedHutatsuApk({
+  required String channel,
+  required String siteId,
+  required String displayName,
+  required String indexHash,
+  required File staging,
+  required DexTrustPinStore store,
+  required ApkTrustInfoFetcher trustInfoFetcher,
+  DexTrustConfirm? confirm,
+  String repoLabel = '',
+}) async {
+  final identity = hutatsuIdentity(channel, siteId);
+  if ((channel != 'official' && channel != 'community') ||
+      !isSafeDexIdentityPart(siteId)) {
+    throw const DexTrustRefused(DexTrustReason.unreadable);
+  }
+  await store.ensureLoaded();
+  final pin = await store.pinFor(identity);
+  String? hash;
+  var unreadable = false;
+  try {
+    final size = await staging.length();
+    if (size == 0 || size > dexMaxFileBytes) {
+      throw DexTrustRefused(
+        size > dexMaxFileBytes
+            ? DexTrustReason.fileTooLarge
+            : DexTrustReason.unreadable,
+        displayName: displayName,
+      );
+    }
+    if (!await hasZipMagic(staging)) unreadable = true;
+    hash = await _hashFile(staging);
+  } on DexTrustRefused {
+    rethrow;
+  } catch (_) {
+    unreadable = true;
+  }
+  ApkTrustInfo? info;
+  if (!unreadable) {
+    try {
+      info = await trustInfoFetcher(staging.path);
+    } catch (_) {
+      info = null;
+    }
+  }
+  if (info == null ||
+      info.packageName.isEmpty ||
+      !isSafeDexIdentityPart(info.packageName) ||
+      info.code <= 0) {
+    unreadable = true;
+  }
+  final code = info?.code ?? 0;
+  final decision = evaluateDexInstall(
+    pin: pin,
+    hash: hash,
+    signers: info?.signers ?? const [],
+    code: code,
+    indexHash: IntegrityField.parse(indexHash),
+    pinStoreCorrupt: store.corrupt,
+    unreadable: unreadable,
+    indexHashConsistencyOnly: channel == 'community',
+  );
+  if (decision.rejected) {
+    logDexTrustVerdict(DexEcosystem.hutatsu, decision.reason!);
+    throw DexTrustRefused(decision.reason!, displayName: displayName);
+  }
+  if (decision.needsConfirm) {
+    logDexTrustVerdict(DexEcosystem.hutatsu, decision.reason!);
+    final challenge = DexTrustChallenge(
+      identity: identity,
+      ecosystem: DexEcosystem.hutatsu,
+      displayName: displayName,
+      reason: decision.reason!,
+      oldCode: pin?.code ?? 0,
+      newCode: code,
+      hash: hash!,
+      signers: info?.signers ?? const [],
+      permissions: info?.permissions ?? const [],
+      repoLabel: repoLabel,
+    );
+    final accepted = confirm != null && await confirm(challenge);
+    if (!accepted) {
+      throw DexTrustRefused(decision.reason!, displayName: displayName);
+    }
+  }
+  return HutatsuVerifiedApk(
+    pin: DexTrustPin(
+      identity: identity,
+      hash: hash!,
+      signers: info?.signers ?? const [],
+      code: code,
+      origin: decision.origin ?? DexTrustOrigin.tofu,
+      pinnedAtMs: store.clock.now().millisecondsSinceEpoch,
+    ),
+    packageName: info!.packageName,
+  );
+}
