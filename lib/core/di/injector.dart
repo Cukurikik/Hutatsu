@@ -54,6 +54,7 @@ import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
 import '../platform/platform_info.dart';
+import '../platform/display_refresh_rate_service.dart';
 import '../app_intents/quick_actions_service.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
@@ -2153,6 +2154,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   IncognitoMode.notifier.addListener(() {
     unawaited(sl<QuickActionsService>().sync());
+  // Android display refresh rate (flutter_displaymode): request the
+  // fastest mode at the active resolution only. Android phone/tablet
+  // only; TV mode switching can blank some panels and the native TV
+  // player owns its surface. Plugin failure is swallowed by the
+  // service and never blocks boot.
+  sl.registerSingleton<DisplayRefreshRateService>(
+    DisplayRefreshRateService(
+      supported: () => PlatformInfo.system().isAndroid && !sl<AppMode>().isTv,
+    ),
+  );
+  unawaited(sl<DisplayRefreshRateService>().sync());
   });
   LocaleController.revision.addListener(() {
     unawaited(sl<QuickActionsService>().sync());
