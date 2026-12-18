@@ -3534,6 +3534,87 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review12: genre ko subject/adverb/noun/particle/punct', () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // Subject spellings: 미성년 without 자, 미만자/이하자 after the
+      // floor, and the bare floor nouns.
+      '미성년 관람불가',
+      '미성년은 시청이 불가합니다',
+      '19세 미만자 관람불가',
+      '18세 이하자 시청금지',
+      '19세미만자 이용이 불가합니다',
+      '미만자 관람불가',
+      '이하자 시청이 불가합니다',
+      // Intensifiers on either side of the viewing noun.
+      '미성년자는 절대 시청이 불가합니다',
+      '청소년은 엄격히 관람이 금지됩니다',
+      '19세 미만은 전면 이용이 불가합니다',
+      '미성년자는 일체 관람할 수 없습니다',
+      '청소년 시청 절대 불가합니다',
+      '미성년자 관람 엄격히 금지됩니다',
+      // 재생/열람/감상 as the viewing noun.
+      '미성년자 재생불가',
+      '청소년 열람금지',
+      '19세 미만 감상불가',
+      '미성년자는 재생할 수 없습니다',
+      '청소년은 열람이 불가합니다',
+      '18세 이하는 감상이 금지됩니다',
+      // Particle 도 on subject or noun.
+      '미성년자도 시청이 불가합니다',
+      '청소년도 관람이 금지됩니다',
+      '미성년자는 시청도 불가합니다',
+      '19세 미만자도 재생이 불가합니다',
+      // Punctuation hugging the subject.
+      '미성년자: 시청이 불가합니다',
+      '[청소년] 관람이 금지됩니다',
+      '미성년자, 재생이 불가합니다',
+      '(19세 미만자) 감상이 금지됩니다',
+      '청소년 - 열람이 불가합니다',
+      // Combined spellings.
+      '미성년: 절대 재생도 불가합니다',
+      '청소년도 엄격히 열람할 수 없습니다',
+      '미성년자는 시청을 할 수 없습니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // Lower floors 12/15 stand, whatever the spelling.
+      '12세 미만자 시청이 불가합니다',
+      '15세 이하자 관람이 불가합니다',
+      '12세 미만은 절대 시청이 불가합니다',
+      '15세 미만자도 재생이 불가합니다',
+      '15세 미만 관람가',
+      // 가능합니다 labels stand.
+      '미성년자는 시청이 가능합니다',
+      '청소년도 재생이 가능합니다',
+      '미성년 감상이 가능합니다',
+      '미성년자: 열람이 가능합니다',
+      '19세 미만자도 시청이 가능합니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review10: 40KB unclosed-bracket description does not freeze',
       () async {
     final payloads = <String, String>{

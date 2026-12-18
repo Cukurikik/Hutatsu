@@ -388,20 +388,36 @@ bool _isAdultGenre(String genre) {
   // (`미성년자는 시청이 불가합니다`, `청소년은 관람이 금지됩니다`,
   // `19세 미만은 시청이 불가합니다`): the `.{0,3}` gap cannot span
   // topic particle + noun + `이`, so that construction is spelled
-  // out. A lower floor (`12세 미만 이용불가`, `12세 이하 관람불가`,
-  // `12세 미만은 시청이 불가합니다`), a minors-allowed label
+  // out. The subject also stands without `자` (`미성년 시청불가`),
+  // with it after the floor (`19세 미만자`, `18세 이하자`; a bare
+  // `미만자`/`이하자` counts only when no lower age precedes it),
+  // an intensifier may sit on either side of the viewing noun
+  // (`미성년자는 절대 시청이 불가합니다`, `청소년 시청 엄격히 금지`,
+  // `전면`/`일체` likewise), the noun may be `재생`/`열람`/`감상`,
+  // the particle may be `도` on subject or noun
+  // (`미성년자도 시청도 불가합니다`), and punctuation may hug the
+  // subject (`미성년자: 시청이 불가합니다`, `[청소년] 관람금지`):
+  // between subject, noun and ban only particles, intensifiers
+  // and punctuation may intervene, in bounded number. A lower
+  // floor (`12세 미만 이용불가`, `15세 이하자 관람이 불가합니다`,
+  // `12세 미만은 절대 시청이 불가합니다`), a minors-allowed label
   // (`미성년자 관람가`), a can-watch label
   // (`청소년은 관람할 수 있습니다`) and a can-use label
-  // (`미성년자는 시청이 가능합니다`) carry none of these pairs.
+  // (`미성년자는 시청이 가능합니다`, `청소년도 재생이 가능합니다`)
+  // carry none of these pairs: `가능` is not `불가`.
   if (RegExp(
-    r'(?:미성년자|청소년).{0,3}(?:관람불가|관람금지|이용불가|이용금지|시청불가|시청금지|금지|불가'
-    r'|(?:관람|시청|이용|볼)(?:할|을)?수없)'
-    r'|(?:18|19)세(?:미만|이하).{0,3}(?:관람불가|관람금지|이용불가|이용금지|시청불가|시청금지|금지|불가'
-    r'|(?:관람|시청|이용|볼)(?:할|을)?수없)'
-    r'|(?:미성년자|청소년)(?:에게는|에게|은|는|이|가)?'
-    r'(?:관람|시청|이용|사용|접속|입장)(?:이|가)(?:불가|금지)'
-    r'|(?:18|19)세(?:미만|이하)(?:에게는|에게|은|는|이|가)?'
-    r'(?:관람|시청|이용|사용|접속|입장)(?:이|가)(?:불가|금지)',
+    r'(?:미성년자?|청소년|(?:18|19)세(?:미만|이하)자?'
+    r'|(?<!\d세)(?:미만자|이하자))'
+    r'(?:.{0,3}(?:관람불가|관람금지|이용불가|이용금지|시청불가|시청금지|금지|불가'
+    r'|(?:관람|시청|이용|재생|열람|감상|볼)(?:할|을)?수없)'
+    r'|(?:에게는|에게|은|는|이|가|도|만|의|을|를'
+    r'|절대(?:적으로|로)?|엄격(?:히|하게)?|전면(?:적으로)?|일체'
+    r'|[:：,，、·・\-—–_/()\[\]{}<>「」『』!！?？.。~…;；"“”‘’`]){0,6}'
+    r'(?:(?:관람|시청|이용|사용|접속|입장|재생|열람|감상|볼)'
+    r'(?:에게는|에게|은|는|이|가|도|만|의|을|를'
+    r'|절대(?:적으로|로)?|엄격(?:히|하게)?|전면(?:적으로)?|일체'
+    r'|[:：,，、·・\-—–_/()\[\]{}<>「」『』!！?？.。~…;；"“”‘’`]){0,6})?'
+    r'(?:불가|금지|(?:할|을)?수없))',
   ).hasMatch(foldedCompact)) {
     return true;
   }
