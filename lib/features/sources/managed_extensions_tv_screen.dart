@@ -6,6 +6,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../l10n/l10n.dart';
+import 'managed_extension_detail_tv_screen.dart';
 
 /// Keadaan pasang satu sumber ekstensi terkelola di TV.
 /// Diisi host (install manager); layar ini tidak pernah
@@ -84,19 +85,23 @@ enum _Filter { all, official, community }
 /// pengguna sendiri. Tidak ada pemasangan otomatis
 /// komunitas dalam bentuk apa pun di layar ini.
 ///
-/// Aksi Select per baris: komunitas belum terpasang/
-/// pembaruan/gagal → [onInstallCommunity]; terpasang →
-/// [onToggleEnabled]. Setiap aksi memeriksa ulang
-/// gerbang hidup lewat [gateReader] tepat saat Select,
-/// sehingga balapan ganti profil tidak bisa memasang.
+/// Select per baris membuka detail sumber transparan
+/// (tahap 7.2) — identitas/URL index/izin per ekstensi
+/// terlihat sebelum apa pun terpasang; aksi pasang/
+/// toggle hanya ada di layar detail sesudah peringatan
+/// izin. Pembukaan detail memeriksa ulang gerbang
+/// hidup lewat [gateReader] tepat saat Select, sehingga
+/// balapan ganti profil tidak bisa membuka detail.
 /// Sumber yang bendera kepercayaannya tidak konsisten
 /// (resmi tanpa autoManaged, komunitas mengaku otomatis)
-/// tidak diberi aksi apa pun.
+/// tetap bisa dilihat detailnya tetapi tidak diberi
+/// aksi apa pun di sana.
 class ManagedExtensionsTvScreen extends StatefulWidget {
   const ManagedExtensionsTvScreen({
     super.key,
     required this.sources,
     this.statuses = const {},
+    this.permissionsBySourceId = const {},
     this.gate = const ManagedExtensionsTvGate(),
     this.gateReader,
     this.indexState = ManagedExtensionsTvIndexState.notPublished,
@@ -106,6 +111,13 @@ class ManagedExtensionsTvScreen extends StatefulWidget {
 
   final List<HutatsuPluginExtCatalogPlanSource> sources;
   final Map<String, ManagedExtensionTvStatus> statuses;
+
+  /// Izin terdeklarasi host per id sumber untuk layar
+  /// detail. Id yang tidak ada berarti izin belum
+  /// diketahui: detail menyatakannya jujur dan
+  /// pemasangan komunitas diblokir (fail-closed).
+  final Map<String, Set<HutatsuPluginCapability>>
+      permissionsBySourceId;
   final ManagedExtensionsTvGate gate;
 
   /// Pembaca gerbang hidup untuk cek ulang saat aksi;
@@ -187,101 +199,34 @@ class _ManagedExtensionsTvScreenState
 
   void _onSelect(HutatsuPluginExtCatalogPlanSource source) {
     // Cek ulang gerbang hidup + visibilitas tepat saat
-    // Select; keadaan saat build tidak cukup.
+    // Select; keadaan saat build tidak cukup. Detail
+    // memeriksa ulang lagi saat build dan saat aksi.
     final gate = _liveGate;
     if (!gate.isOpen) return;
     if (source.nsfw && !gate.adultToggle) return;
-    if (!_consistent(source)) return;
-    final status = widget.statuses[source.id] ??
-        const ManagedExtensionTvStatus();
-    switch (status.installState) {
-      case ManagedExtensionTvInstallState.installedEnabled:
-        widget.onToggleEnabled?.call(source, false);
-      case ManagedExtensionTvInstallState.installedDisabled:
-        widget.onToggleEnabled?.call(source, true);
-      case ManagedExtensionTvInstallState.notInstalled:
-      case ManagedExtensionTvInstallState.updateAvailable:
-      case ManagedExtensionTvInstallState.failed:
-        // Resmi terkelola otomatis: tidak pernah ada
-        // pemasangan manual dari layar ini.
-        if (!source.isVerifiedOfficial) {
-          widget.onInstallCommunity?.call(source);
-        }
-      case ManagedExtensionTvInstallState.installing:
-        break;
-    }
-  }
-
-  String _statusText(
-    BuildContext context,
-    HutatsuPluginExtCatalogPlanSource source,
-    ManagedExtensionTvStatus status,
-  ) {
-    final l10n = context.l10n;
-    final parts = <String>[
-      switch (status.installState) {
-        ManagedExtensionTvInstallState.notInstalled =>
-          source.isVerifiedOfficial
-              ? l10n.managedExtAutoManaged
-              : l10n.managedExtNotInstalled,
-        ManagedExtensionTvInstallState.installedEnabled =>
-          l10n.managedExtEnabled,
-        ManagedExtensionTvInstallState.installedDisabled =>
-          l10n.managedExtDisabled,
-        ManagedExtensionTvInstallState.updateAvailable =>
-          l10n.updateAvailable,
-        ManagedExtensionTvInstallState.installing =>
-          l10n.managedExtInstalling,
-        ManagedExtensionTvInstallState.failed =>
-          l10n.managedExtFailed,
-      },
-      switch (status.health) {
-        ManagedExtensionTvHealth.unknown =>
-          l10n.managedExtHealthUnknown,
-        ManagedExtensionTvHealth.healthy =>
-          l10n.managedExtHealthHealthy,
-        ManagedExtensionTvHealth.degraded =>
-          l10n.managedExtHealthDegraded,
-        ManagedExtensionTvHealth.down => l10n.managedExtHealthDown,
-        ManagedExtensionTvHealth.blocked =>
-          l10n.managedExtHealthBlocked,
-      },
-      if (status.installedVersion != null)
-        'v${status.installedVersion}',
-      if (status.availableVersion != null &&
-          status.installState ==
-              ManagedExtensionTvInstallState.updateAvailable)
-        '→ v${status.availableVersion}',
-    ];
-    return parts.join(' · ');
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ManagedExtensionDetailTvScreen(
+          source: source,
+          status: widget.statuses[source.id] ??
+              const ManagedExtensionTvStatus(),
+          gate: gate,
+          gateReader: widget.gateReader,
+          permissions: widget.permissionsBySourceId[source.id],
+          onInstallCommunity: widget.onInstallCommunity,
+          onToggleEnabled: widget.onToggleEnabled,
+        ),
+      ),
+    );
   }
 
   String? _actionHint(
     BuildContext context,
     HutatsuPluginExtCatalogPlanSource source,
-    ManagedExtensionTvStatus status,
   ) {
     final l10n = context.l10n;
     if (!_consistent(source)) return l10n.managedExtInconsistent;
-    return switch (status.installState) {
-      ManagedExtensionTvInstallState.installedEnabled =>
-        l10n.managedExtSelectDisable,
-      ManagedExtensionTvInstallState.installedDisabled =>
-        l10n.managedExtSelectEnable,
-      ManagedExtensionTvInstallState.notInstalled =>
-        source.isVerifiedOfficial
-            ? null
-            : l10n.managedExtSelectInstall,
-      ManagedExtensionTvInstallState.updateAvailable =>
-        source.isVerifiedOfficial
-            ? null
-            : l10n.managedExtSelectUpdate,
-      ManagedExtensionTvInstallState.failed =>
-        source.isVerifiedOfficial
-            ? null
-            : l10n.managedExtSelectRetry,
-      ManagedExtensionTvInstallState.installing => null,
-    };
+    return l10n.managedExtDetailSelect;
   }
 
   Widget _chip(BuildContext context, _Filter filter, String label) {
@@ -317,13 +262,13 @@ class _ManagedExtensionsTvScreenState
       ...source.languages,
       if (source.nsfw) '18+',
     ].join(' · ');
-    final hint = _actionHint(context, source, status);
+    final hint = _actionHint(context, source);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TvListFocusable(
         focusNode: _nodeFor(source.id),
         semanticLabel: '${source.label}. $meta. '
-            '${_statusText(context, source, status)}',
+            '${managedExtensionTvStatusText(context, source, status)}',
         onTap: () => _onSelect(source),
         child: Container(
           padding:
@@ -341,7 +286,7 @@ class _ManagedExtensionsTvScreenState
               Text(meta, style: AppText.caption),
               const SizedBox(height: 3),
               Text(
-                _statusText(context, source, status),
+                managedExtensionTvStatusText(context, source, status),
                 style: AppText.caption,
               ),
               if (hint != null) ...[
@@ -478,4 +423,51 @@ class _ManagedExtensionsTvScreenState
       ),
     );
   }
+}
+
+/// Teks status pasang/kesehatan/versi satu sumber,
+/// dipakai baris katalog dan layar detail supaya
+/// keduanya tidak pernah berbeda cerita.
+String managedExtensionTvStatusText(
+  BuildContext context,
+  HutatsuPluginExtCatalogPlanSource source,
+  ManagedExtensionTvStatus status,
+) {
+  final l10n = context.l10n;
+  final parts = <String>[
+    switch (status.installState) {
+      ManagedExtensionTvInstallState.notInstalled =>
+        source.isVerifiedOfficial
+            ? l10n.managedExtAutoManaged
+            : l10n.managedExtNotInstalled,
+      ManagedExtensionTvInstallState.installedEnabled =>
+        l10n.managedExtEnabled,
+      ManagedExtensionTvInstallState.installedDisabled =>
+        l10n.managedExtDisabled,
+      ManagedExtensionTvInstallState.updateAvailable =>
+        l10n.updateAvailable,
+      ManagedExtensionTvInstallState.installing =>
+        l10n.managedExtInstalling,
+      ManagedExtensionTvInstallState.failed =>
+        l10n.managedExtFailed,
+    },
+    switch (status.health) {
+      ManagedExtensionTvHealth.unknown =>
+        l10n.managedExtHealthUnknown,
+      ManagedExtensionTvHealth.healthy =>
+        l10n.managedExtHealthHealthy,
+      ManagedExtensionTvHealth.degraded =>
+        l10n.managedExtHealthDegraded,
+      ManagedExtensionTvHealth.down => l10n.managedExtHealthDown,
+      ManagedExtensionTvHealth.blocked =>
+        l10n.managedExtHealthBlocked,
+    },
+    if (status.installedVersion != null)
+      'v${status.installedVersion}',
+    if (status.availableVersion != null &&
+        status.installState ==
+            ManagedExtensionTvInstallState.updateAvailable)
+      '→ v${status.availableVersion}',
+  ];
+  return parts.join(' · ');
 }

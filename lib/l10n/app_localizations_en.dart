@@ -8002,4 +8002,147 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get managedExtInconsistent => 'Inconsistent source — actions disabled';
+
+  @override
+  String get managedExtDetailTitle => 'Extension details';
+
+  @override
+  String get managedExtDetailSelect => 'Press OK for details and permissions';
+
+  @override
+  String get managedExtTrust => 'Trust';
+
+  @override
+  String get managedExtSourceId => 'Source ID';
+
+  @override
+  String get managedExtSiteId => 'Site ID';
+
+  @override
+  String get managedExtIndexHost => 'Index host';
+
+  @override
+  String get managedExtIndexUrl => 'Index URL';
+
+  @override
+  String get managedExtAdultContent => 'Adult content (18+)';
+
+  @override
+  String get managedExtAutoUpdate => 'Automatic updates';
+
+  @override
+  String get managedExtManualOnly => 'Manual install only';
+
+  @override
+  String get managedExtRefreshHours => 'Refresh interval (hours)';
+
+  @override
+  String get managedExtPermissions => 'Permissions';
+
+  @override
+  String get managedExtPermissionsUnknown =>
+      'Permissions unknown — what this extension can access has not been declared. Installing is blocked until they are known.';
+
+  @override
+  String get managedExtPermissionsNone => 'No permissions declared.';
+
+  @override
+  String get managedExtPermissionSensitive => 'Sensitive';
+
+  @override
+  String get managedExtSensitiveWarning =>
+      'Warning: this extension requests sensitive permissions, marked below. They need your explicit approval.';
+
+  @override
+  String get managedExtCommunityWarning =>
+      'Community extension — unverified. Hutatsu has not reviewed it. Install it only if you trust its source.';
+
+  @override
+  String get managedExtOfficialNote =>
+      'Official per-site extension — verified by Hutatsu and managed automatically. Nothing to enter.';
+
+  @override
+  String get managedExtActionInstall => 'Install it yourself (unverified)';
+
+  @override
+  String get managedExtActionUpdate => 'Update it yourself';
+
+  @override
+  String get managedExtActionRetry => 'Retry install';
+
+  @override
+  String get managedExtActionEnable => 'Enable';
+
+  @override
+  String get managedExtActionDisable => 'Disable';
+
+  @override
+  String get managedExtPermCatalogProvide => 'Provide catalog';
+
+  @override
+  String get managedExtPermSearchProvide => 'Provide search';
+
+  @override
+  String get managedExtPermMediaResolve => 'Resolve media links';
+
+  @override
+  String get managedExtPermPlaybackProvide => 'Provide playback';
+
+  @override
+  String get managedExtPermSubtitleProvide => 'Provide subtitles';
+
+  @override
+  String get managedExtPermChapterProvide => 'Provide chapters';
+
+  @override
+  String get managedExtPermPageProvide => 'Provide pages';
+
+  @override
+  String get managedExtPermTtsProvide =>
+      'Text-to-speech (reads your current text)';
+
+  @override
+  String get managedExtPermDictionaryProvide =>
+      'Dictionary lookups (sees words you look up)';
+
+  @override
+  String get managedExtPermReadingModeProvide =>
+      'Reading modes (sees what you read)';
+
+  @override
+  String get managedExtPermMetadataProvide => 'Provide metadata';
+
+  @override
+  String get managedExtPermSyncRead => 'Read your sync data';
+
+  @override
+  String get managedExtPermSyncWrite => 'Write your sync data';
+
+  @override
+  String get managedExtPermTrackerSyncProvide =>
+      'Sync with trackers (watch/read status)';
+
+  @override
+  String get managedExtPermBackupProvide =>
+      'Backup access (encrypted backup data)';
+
+  @override
+  String get managedExtPermNetworkFetch => 'Network access';
+
+  @override
+  String get managedExtPermOwnStorage => 'Own storage';
+
+  @override
+  String get managedExtPermDownloadWrite => 'Write downloads';
+
+  @override
+  String get managedExtPermNotificationShow => 'Show notifications';
+
+  @override
+  String get managedExtPermCastProvide =>
+      'Cast to devices (sends media and title)';
+
+  @override
+  String get managedExtPermLockPolicyProvide =>
+      'Profile lock policy (can only tighten)';
 }

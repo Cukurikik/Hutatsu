@@ -59,6 +59,8 @@ Widget app({
       ManagedExtensionsTvIndexState.ready,
   void Function(HutatsuPluginExtCatalogPlanSource)? onInstall,
   void Function(HutatsuPluginExtCatalogPlanSource, bool)? onToggle,
+  Map<String, Set<HutatsuPluginCapability>> permissions =
+      const {},
 }) {
   return MaterialApp(
     locale: const Locale('en'),
@@ -72,6 +74,7 @@ Widget app({
       indexState: indexState,
       onInstallCommunity: onInstall,
       onToggleEnabled: onToggle,
+      permissionsBySourceId: permissions,
     ),
   );
 }
@@ -100,20 +103,37 @@ void main() {
       find.textContaining('install it yourself only'),
       findsOneWidget,
     );
-    // Resmi tidak menawarkan pasang manual; komunitas ya.
-    expect(find.textContaining('Press OK to install'),
-        findsOneWidget);
+    // Select membuka detail+izin dulu, bukan langsung
+    // pasang (7.2): kedua baris menawarkan detail.
+    expect(
+      find.textContaining('Press OK for details'),
+      findsNWidgets(2),
+    );
   });
 
-  testWidgets('D-pad: chip ke baris komunitas, Select pasang manual',
+  testWidgets(
+      'D-pad: baris komunitas -> detail izin -> pasang manual',
       (tester) async {
     final installed = <String>[];
     await tester.pumpWidget(app(
       sources: [community()],
       onInstall: (s) => installed.add(s.id),
+      permissions: const {
+        'komunitas.satu': {HutatsuPluginCapability.catalogProvide},
+      },
     ));
     await tester.pumpAndSettle();
-    // Autofokus chip All; turun ke baris, Select.
+    // Autofokus chip All; turun ke baris, Select membuka
+    // detail (belum memasang apa pun).
+    await dpad(tester, LogicalKeyboardKey.arrowDown);
+    await dpad(tester, LogicalKeyboardKey.select);
+    expect(installed, isEmpty);
+    expect(
+      find.textContaining('Community extension — unverified'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Provide catalog'), findsOneWidget);
+    // Turun ke aksi pasang di detail, Select.
     await dpad(tester, LogicalKeyboardKey.arrowDown);
     await dpad(tester, LogicalKeyboardKey.select);
     expect(installed, ['komunitas.satu']);
@@ -131,6 +151,13 @@ void main() {
     await tester.pumpAndSettle();
     await dpad(tester, LogicalKeyboardKey.arrowDown);
     await dpad(tester, LogicalKeyboardKey.select);
+    // Detail resmi: transparan, tanpa aksi pasang manual.
+    expect(
+      find.textContaining('Official per-site extension'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Install it yourself'),
+        findsNothing);
     expect(installs, 0);
     expect(toggles, 0);
   });
@@ -153,6 +180,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Enabled · Healthy · v1.2.3'),
         findsOneWidget);
+    await dpad(tester, LogicalKeyboardKey.arrowDown);
+    await dpad(tester, LogicalKeyboardKey.select);
     await dpad(tester, LogicalKeyboardKey.arrowDown);
     await dpad(tester, LogicalKeyboardKey.select);
     expect(toggles, [false]);
@@ -280,11 +309,17 @@ void main() {
         ),
       },
       onInstall: (s) => installs.add(s.id),
+      permissions: const {
+        'komunitas.satu': {HutatsuPluginCapability.catalogProvide},
+      },
     ));
     await tester.pumpAndSettle();
     expect(find.textContaining('Update available'), findsOneWidget);
     expect(find.textContaining('v1.0.0'), findsOneWidget);
     expect(find.textContaining('v1.1.0'), findsOneWidget);
+    await dpad(tester, LogicalKeyboardKey.arrowDown);
+    await dpad(tester, LogicalKeyboardKey.select);
+    expect(installs, isEmpty);
     await dpad(tester, LogicalKeyboardKey.arrowDown);
     await dpad(tester, LogicalKeyboardKey.select);
     expect(installs, ['komunitas.satu']);

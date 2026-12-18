@@ -7789,6 +7789,139 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get managedExtInconsistent => '来源不一致 — 操作已禁用';
+
+  @override
+  String get managedExtDetailTitle => '扩展详情';
+
+  @override
+  String get managedExtDetailSelect => '按确定查看详情和权限';
+
+  @override
+  String get managedExtTrust => '信任级别';
+
+  @override
+  String get managedExtSourceId => '来源 ID';
+
+  @override
+  String get managedExtSiteId => '站点 ID';
+
+  @override
+  String get managedExtIndexHost => '索引主机';
+
+  @override
+  String get managedExtIndexUrl => '索引 URL';
+
+  @override
+  String get managedExtAdultContent => '成人内容 (18+)';
+
+  @override
+  String get managedExtAutoUpdate => '自动更新';
+
+  @override
+  String get managedExtManualOnly => '仅手动安装';
+
+  @override
+  String get managedExtRefreshHours => '刷新间隔（小时）';
+
+  @override
+  String get managedExtPermissions => '权限';
+
+  @override
+  String get managedExtPermissionsUnknown => '权限未知——尚未声明此扩展可访问的内容。在权限明确之前禁止安装。';
+
+  @override
+  String get managedExtPermissionsNone => '未声明任何权限。';
+
+  @override
+  String get managedExtPermissionSensitive => '敏感';
+
+  @override
+  String get managedExtSensitiveWarning => '警告：此扩展请求敏感权限（见下方标记），需要您的明确批准。';
+
+  @override
+  String get managedExtCommunityWarning =>
+      '社区扩展——未经验证。Hutatsu 未对其进行审查。仅在您信任其来源时安装。';
+
+  @override
+  String get managedExtOfficialNote => '官方站点扩展——经 Hutatsu 验证并自动管理，无需填写任何内容。';
+
+  @override
+  String get managedExtActionInstall => '自行安装（未经验证）';
+
+  @override
+  String get managedExtActionUpdate => '自行更新';
+
+  @override
+  String get managedExtActionRetry => '重试安装';
+
+  @override
+  String get managedExtActionEnable => '启用';
+
+  @override
+  String get managedExtActionDisable => '停用';
+
+  @override
+  String get managedExtPermCatalogProvide => '提供目录';
+
+  @override
+  String get managedExtPermSearchProvide => '提供搜索';
+
+  @override
+  String get managedExtPermMediaResolve => '解析媒体链接';
+
+  @override
+  String get managedExtPermPlaybackProvide => '提供播放';
+
+  @override
+  String get managedExtPermSubtitleProvide => '提供字幕';
+
+  @override
+  String get managedExtPermChapterProvide => '提供章节';
+
+  @override
+  String get managedExtPermPageProvide => '提供页面';
+
+  @override
+  String get managedExtPermTtsProvide => '文本转语音（朗读您当前文本）';
+
+  @override
+  String get managedExtPermDictionaryProvide => '词典查询（查看您查询的词）';
+
+  @override
+  String get managedExtPermReadingModeProvide => '阅读模式（查看您阅读的内容）';
+
+  @override
+  String get managedExtPermMetadataProvide => '提供元数据';
+
+  @override
+  String get managedExtPermSyncRead => '读取您的同步数据';
+
+  @override
+  String get managedExtPermSyncWrite => '写入您的同步数据';
+
+  @override
+  String get managedExtPermTrackerSyncProvide => '与追踪器同步（观看/阅读状态）';
+
+  @override
+  String get managedExtPermBackupProvide => '备份访问（加密备份数据）';
+
+  @override
+  String get managedExtPermNetworkFetch => '网络访问';
+
+  @override
+  String get managedExtPermOwnStorage => '自有存储';
+
+  @override
+  String get managedExtPermDownloadWrite => '写入下载内容';
+
+  @override
+  String get managedExtPermNotificationShow => '显示通知';
+
+  @override
+  String get managedExtPermCastProvide => '投屏到设备（发送媒体和标题）';
+
+  @override
+  String get managedExtPermLockPolicyProvide => '个人资料锁定策略（只能加强）';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14274,4 +14407,138 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get managedExtInconsistent => '來源不一致 — 操作已停用';
+
+  @override
+  String get managedExtDetailTitle => '擴充功能詳細資料';
+
+  @override
+  String get managedExtDetailSelect => '按確定查看詳細資料與權限';
+
+  @override
+  String get managedExtTrust => '信任等級';
+
+  @override
+  String get managedExtSourceId => '來源 ID';
+
+  @override
+  String get managedExtSiteId => '站點 ID';
+
+  @override
+  String get managedExtIndexHost => '索引主機';
+
+  @override
+  String get managedExtIndexUrl => '索引 URL';
+
+  @override
+  String get managedExtAdultContent => '成人內容 (18+)';
+
+  @override
+  String get managedExtAutoUpdate => '自動更新';
+
+  @override
+  String get managedExtManualOnly => '僅手動安裝';
+
+  @override
+  String get managedExtRefreshHours => '重新整理間隔（小時）';
+
+  @override
+  String get managedExtPermissions => '權限';
+
+  @override
+  String get managedExtPermissionsUnknown =>
+      '權限未知——尚未聲明此擴充功能可存取的內容。在權限明確之前禁止安裝。';
+
+  @override
+  String get managedExtPermissionsNone => '未聲明任何權限。';
+
+  @override
+  String get managedExtPermissionSensitive => '敏感';
+
+  @override
+  String get managedExtSensitiveWarning => '警告：此擴充功能要求敏感權限（見下方標記），需要您的明確批准。';
+
+  @override
+  String get managedExtCommunityWarning =>
+      '社群擴充功能——未經驗證。Hutatsu 未對其進行審查。僅在您信任其來源時安裝。';
+
+  @override
+  String get managedExtOfficialNote => '官方站點擴充功能——經 Hutatsu 驗證並自動管理，無需填寫任何內容。';
+
+  @override
+  String get managedExtActionInstall => '自行安裝（未經驗證）';
+
+  @override
+  String get managedExtActionUpdate => '自行更新';
+
+  @override
+  String get managedExtActionRetry => '重試安裝';
+
+  @override
+  String get managedExtActionEnable => '啟用';
+
+  @override
+  String get managedExtActionDisable => '停用';
+
+  @override
+  String get managedExtPermCatalogProvide => '提供目錄';
+
+  @override
+  String get managedExtPermSearchProvide => '提供搜尋';
+
+  @override
+  String get managedExtPermMediaResolve => '解析媒體連結';
+
+  @override
+  String get managedExtPermPlaybackProvide => '提供播放';
+
+  @override
+  String get managedExtPermSubtitleProvide => '提供字幕';
+
+  @override
+  String get managedExtPermChapterProvide => '提供章節';
+
+  @override
+  String get managedExtPermPageProvide => '提供頁面';
+
+  @override
+  String get managedExtPermTtsProvide => '文字轉語音（朗讀您目前文字）';
+
+  @override
+  String get managedExtPermDictionaryProvide => '字典查詢（查看您查詢的詞）';
+
+  @override
+  String get managedExtPermReadingModeProvide => '閱讀模式（查看您閱讀的內容）';
+
+  @override
+  String get managedExtPermMetadataProvide => '提供中繼資料';
+
+  @override
+  String get managedExtPermSyncRead => '讀取您的同步資料';
+
+  @override
+  String get managedExtPermSyncWrite => '寫入您的同步資料';
+
+  @override
+  String get managedExtPermTrackerSyncProvide => '與追蹤器同步（觀看/閱讀狀態）';
+
+  @override
+  String get managedExtPermBackupProvide => '備份存取（加密備份資料）';
+
+  @override
+  String get managedExtPermNetworkFetch => '網路存取';
+
+  @override
+  String get managedExtPermOwnStorage => '自有儲存空間';
+
+  @override
+  String get managedExtPermDownloadWrite => '寫入下載內容';
+
+  @override
+  String get managedExtPermNotificationShow => '顯示通知';
+
+  @override
+  String get managedExtPermCastProvide => '投放至裝置（傳送媒體與標題）';
+
+  @override
+  String get managedExtPermLockPolicyProvide => '個人資料鎖定策略（只能加強）';
 }

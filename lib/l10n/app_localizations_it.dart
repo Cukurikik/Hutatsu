@@ -8057,4 +8057,146 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get managedExtInconsistent =>
       'Sorgente incoerente — azioni disattivate';
+
+  @override
+  String get managedExtDetailTitle => 'Dettagli estensione';
+
+  @override
+  String get managedExtDetailSelect => 'Premi OK per dettagli e autorizzazioni';
+
+  @override
+  String get managedExtTrust => 'Fiducia';
+
+  @override
+  String get managedExtSourceId => 'ID fonte';
+
+  @override
+  String get managedExtSiteId => 'ID sito';
+
+  @override
+  String get managedExtIndexHost => 'Host indice';
+
+  @override
+  String get managedExtIndexUrl => 'URL indice';
+
+  @override
+  String get managedExtAdultContent => 'Contenuti per adulti (18+)';
+
+  @override
+  String get managedExtAutoUpdate => 'Aggiornamenti automatici';
+
+  @override
+  String get managedExtManualOnly => 'Solo installazione manuale';
+
+  @override
+  String get managedExtRefreshHours => 'Intervallo di aggiornamento (ore)';
+
+  @override
+  String get managedExtPermissions => 'Autorizzazioni';
+
+  @override
+  String get managedExtPermissionsUnknown =>
+      'Autorizzazioni sconosciute: non è stato dichiarato a cosa può accedere questa estensione. L\'installazione è bloccata finché non saranno note.';
+
+  @override
+  String get managedExtPermissionsNone => 'Nessuna autorizzazione dichiarata.';
+
+  @override
+  String get managedExtPermissionSensitive => 'Sensibile';
+
+  @override
+  String get managedExtSensitiveWarning =>
+      'Avviso: questa estensione richiede autorizzazioni sensibili, contrassegnate sotto. Richiedono la tua approvazione esplicita.';
+
+  @override
+  String get managedExtCommunityWarning =>
+      'Estensione della community, non verificata. Hutatsu non l\'ha revisionata. Installala solo se ti fidi della fonte.';
+
+  @override
+  String get managedExtOfficialNote =>
+      'Estensione ufficiale per sito, verificata da Hutatsu e gestita automaticamente. Niente da inserire.';
+
+  @override
+  String get managedExtActionInstall => 'Installala tu stesso (non verificata)';
+
+  @override
+  String get managedExtActionUpdate => 'Aggiornala tu stesso';
+
+  @override
+  String get managedExtActionRetry => 'Riprova installazione';
+
+  @override
+  String get managedExtActionEnable => 'Attiva';
+
+  @override
+  String get managedExtActionDisable => 'Disattiva';
+
+  @override
+  String get managedExtPermCatalogProvide => 'Fornire catalogo';
+
+  @override
+  String get managedExtPermSearchProvide => 'Fornire ricerca';
+
+  @override
+  String get managedExtPermMediaResolve => 'Risolvere link multimediali';
+
+  @override
+  String get managedExtPermPlaybackProvide => 'Fornire riproduzione';
+
+  @override
+  String get managedExtPermSubtitleProvide => 'Fornire sottotitoli';
+
+  @override
+  String get managedExtPermChapterProvide => 'Fornire capitoli';
+
+  @override
+  String get managedExtPermPageProvide => 'Fornire pagine';
+
+  @override
+  String get managedExtPermTtsProvide =>
+      'Sintesi vocale (legge il testo attuale)';
+
+  @override
+  String get managedExtPermDictionaryProvide =>
+      'Dizionario (vede le parole cercate)';
+
+  @override
+  String get managedExtPermReadingModeProvide =>
+      'Modalità di lettura (vede cosa leggi)';
+
+  @override
+  String get managedExtPermMetadataProvide => 'Fornire metadati';
+
+  @override
+  String get managedExtPermSyncRead => 'Leggere i dati di sincronizzazione';
+
+  @override
+  String get managedExtPermSyncWrite => 'Scrivere i dati di sincronizzazione';
+
+  @override
+  String get managedExtPermTrackerSyncProvide =>
+      'Sincronizzare tracker (stato)';
+
+  @override
+  String get managedExtPermBackupProvide => 'Accesso ai backup (cifrati)';
+
+  @override
+  String get managedExtPermNetworkFetch => 'Accesso alla rete';
+
+  @override
+  String get managedExtPermOwnStorage => 'Archiviazione propria';
+
+  @override
+  String get managedExtPermDownloadWrite => 'Scrivere download';
+
+  @override
+  String get managedExtPermNotificationShow => 'Mostrare notifiche';
+
+  @override
+  String get managedExtPermCastProvide =>
+      'Trasmettere ai dispositivi (media e titolo)';
+
+  @override
+  String get managedExtPermLockPolicyProvide =>
+      'Criteri di blocco profilo (solo rafforzare)';
 }

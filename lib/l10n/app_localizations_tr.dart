@@ -8026,4 +8026,146 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get managedExtInconsistent => 'Tutarsız kaynak — eylemler devre dışı';
+
+  @override
+  String get managedExtDetailTitle => 'Eklenti ayrıntıları';
+
+  @override
+  String get managedExtDetailSelect =>
+      'Ayrıntılar ve izinler için OK\'ye basın';
+
+  @override
+  String get managedExtTrust => 'Güven';
+
+  @override
+  String get managedExtSourceId => 'Kaynak kimliği';
+
+  @override
+  String get managedExtSiteId => 'Site kimliği';
+
+  @override
+  String get managedExtIndexHost => 'Dizin ana bilgisayarı';
+
+  @override
+  String get managedExtIndexUrl => 'Dizin URL\'si';
+
+  @override
+  String get managedExtAdultContent => 'Yetişkin içeriği (18+)';
+
+  @override
+  String get managedExtAutoUpdate => 'Otomatik güncellemeler';
+
+  @override
+  String get managedExtManualOnly => 'Yalnızca elle kurulum';
+
+  @override
+  String get managedExtRefreshHours => 'Yenileme aralığı (saat)';
+
+  @override
+  String get managedExtPermissions => 'İzinler';
+
+  @override
+  String get managedExtPermissionsUnknown =>
+      'İzinler bilinmiyor — bu eklentinin neye erişebileceği bildirilmedi. Bilinene kadar kurulum engellendi.';
+
+  @override
+  String get managedExtPermissionsNone => 'Bildirilen izin yok.';
+
+  @override
+  String get managedExtPermissionSensitive => 'Hassas';
+
+  @override
+  String get managedExtSensitiveWarning =>
+      'Uyarı: bu eklenti aşağıda işaretli hassas izinler istiyor. Açık onayınızı gerektirir.';
+
+  @override
+  String get managedExtCommunityWarning =>
+      'Topluluk eklentisi — doğrulanmamış. Hutatsu incelemedi. Yalnızca kaynağına güveniyorsanız kurun.';
+
+  @override
+  String get managedExtOfficialNote =>
+      'Site başına resmi eklenti — Hutatsu tarafından doğrulandı ve otomatik yönetiliyor. Girilecek bir şey yok.';
+
+  @override
+  String get managedExtActionInstall => 'Kendiniz kurun (doğrulanmamış)';
+
+  @override
+  String get managedExtActionUpdate => 'Kendiniz güncelleyin';
+
+  @override
+  String get managedExtActionRetry => 'Kurulumu yeniden dene';
+
+  @override
+  String get managedExtActionEnable => 'Etkinleştir';
+
+  @override
+  String get managedExtActionDisable => 'Devre dışı bırak';
+
+  @override
+  String get managedExtPermCatalogProvide => 'Katalog sağlama';
+
+  @override
+  String get managedExtPermSearchProvide => 'Arama sağlama';
+
+  @override
+  String get managedExtPermMediaResolve => 'Medya bağlantılarını çözümleme';
+
+  @override
+  String get managedExtPermPlaybackProvide => 'Oynatma sağlama';
+
+  @override
+  String get managedExtPermSubtitleProvide => 'Altyazı sağlama';
+
+  @override
+  String get managedExtPermChapterProvide => 'Bölüm sağlama';
+
+  @override
+  String get managedExtPermPageProvide => 'Sayfa sağlama';
+
+  @override
+  String get managedExtPermTtsProvide => 'Metin okuma (geçerli metninizi okur)';
+
+  @override
+  String get managedExtPermDictionaryProvide =>
+      'Sözlük (aradığınız kelimeleri görür)';
+
+  @override
+  String get managedExtPermReadingModeProvide =>
+      'Okuma modları (okuduğunuzu görür)';
+
+  @override
+  String get managedExtPermMetadataProvide => 'Üst veri sağlama';
+
+  @override
+  String get managedExtPermSyncRead => 'Senkronizasyon verilerinizi okuma';
+
+  @override
+  String get managedExtPermSyncWrite => 'Senkronizasyon verilerinizi yazma';
+
+  @override
+  String get managedExtPermTrackerSyncProvide =>
+      'Takipçilerle senkronizasyon (durum)';
+
+  @override
+  String get managedExtPermBackupProvide => 'Yedek erişimi (şifreli veri)';
+
+  @override
+  String get managedExtPermNetworkFetch => 'Ağ erişimi';
+
+  @override
+  String get managedExtPermOwnStorage => 'Kendi depolaması';
+
+  @override
+  String get managedExtPermDownloadWrite => 'İndirmeleri yazma';
+
+  @override
+  String get managedExtPermNotificationShow => 'Bildirim gösterme';
+
+  @override
+  String get managedExtPermCastProvide =>
+      'Cihazlara yayınlama (medya ve başlık)';
+
+  @override
+  String get managedExtPermLockPolicyProvide =>
+      'Profil kilit ilkesi (yalnızca sıkılaştırma)';
 }
