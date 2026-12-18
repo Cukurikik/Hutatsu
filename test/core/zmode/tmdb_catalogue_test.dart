@@ -185,4 +185,15 @@ void main() {
     expect(trending[1].releaseYear, 2011);
   });
 
+  test('empty/invalid first_air_date falls back to a valid release_date',
+      () async {
+    for (final bad in ['', 'not-a-date', '2011-99-99']) {
+      final row = {..._tv(), 'first_air_date': bad, 'release_date': '2009-05-01'};
+      final cat = TmdbCatalogue((p, q) async => {'results': [row]});
+      final rows = await cat.home();
+      final trending = rows.firstWhere((r) => r.title == 'Trending').items;
+      expect(trending.single.releaseYear, 2009, reason: bad);
+    }
+  });
+
 }

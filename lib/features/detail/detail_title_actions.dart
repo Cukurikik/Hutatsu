@@ -141,6 +141,7 @@ class DetailTitleActions {
         await myList.fillReleaseYearIfUnknown(
           itemOf(),
           detailReleaseYearFor(itemOf(), detail),
+          automatic: true,
         );
       } catch (_) {
         // Best-effort backfill; the page never pays for it.

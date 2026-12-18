@@ -45,9 +45,20 @@ int? parseReleaseYear(Object? value) {
 int? _yearFromString(String raw) {
   final v = raw.trim();
   // `2020` or an ISO date `2020-04-01`; nothing looser, so a title or
-  // a timestamp string can never be misread as a year.
-  final m = RegExp(r'^(\d{4})(?:-\d{2}-\d{2})?$').firstMatch(v);
-  return m == null ? null : int.parse(m.group(1)!);
+  // a timestamp string can never be misread as a year. A date-shaped
+  // string must also BE a date: `2020-99-99` and `2019-02-29` prove
+  // no year, however year-like their first four digits look.
+  final m = RegExp(r'^(\d{4})(?:-(\d{2})-(\d{2}))?$').firstMatch(v);
+  if (m == null) return null;
+  final year = int.parse(m.group(1)!);
+  if (m.group(2) == null) return year;
+  final month = int.parse(m.group(2)!);
+  final day = int.parse(m.group(3)!);
+  if (month < 1 || month > 12 || day < 1) return null;
+  final leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+  const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  final maxDay = month == 2 && leap ? 29 : daysInMonth[month - 1];
+  return day <= maxDay ? year : null;
 }
 
 int? _releaseYearFromJson(Object? value) => parseReleaseYear(value);

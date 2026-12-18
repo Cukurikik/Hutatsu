@@ -724,6 +724,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
         await _myList.fillReleaseYearIfUnknown(
           widget.item,
           detailReleaseYearFor(widget.item, detail),
+          automatic: true,
         );
       } catch (_) {
         // Best-effort backfill; the page never pays for it.

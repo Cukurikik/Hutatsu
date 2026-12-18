@@ -14,6 +14,7 @@ import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/my_list.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
@@ -110,6 +111,8 @@ void main() {
       expect(parseReleaseYear(2020.0), 2020);
       expect(parseReleaseYear(' 2020 '), 2020);
       expect(parseReleaseYear('2020-04-01'), 2020);
+      expect(parseReleaseYear('2020-02-29'), 2020); // leap year
+      expect(parseReleaseYear('2000-02-29'), 2000); // divisible by 400
       expect(parseReleaseYear(1900), 1900);
       expect(parseReleaseYear(2100), 2100);
     });
@@ -128,6 +131,14 @@ void main() {
         'year 2020',
         '202',
         '20201',
+        // Date-shaped but not a real calendar date.
+        '2020-99-99',
+        '2020-13-01',
+        '2020-00-10',
+        '2020-01-00',
+        '2020-02-30',
+        '2019-02-29',
+        '1900-02-29',
         true,
         [2020],
         {'year': 2020},
@@ -218,6 +229,7 @@ void main() {
     });
 
     tearDown(() async {
+      IncognitoMode.notifier.value = false;
       await Hive.deleteFromDisk();
       if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
     });
@@ -323,6 +335,72 @@ void main() {
       expect(scoped.all().single.releaseYear, isNull);
       expect(await scoped.fillReleaseYearIfUnknown(_item(), 2016), isTrue);
       expect(scoped.all().single.releaseYear, 2016);
+    });
+
+    test('automatic detail fill fail-closes in incognito; explicit add '
+        'still fills', () async {
+      await store.add(_item());
+      final rowsBefore = fake.rows.length;
+      IncognitoMode.notifier.value = true;
+      // The detail-refresh path: no Hive write, no sync push, no
+      // pending-queue write.
+      expect(
+        await store.fillReleaseYearIfUnknown(_item(), 2016, automatic: true),
+        isFalse,
+      );
+      expect(store.all().single.releaseYear, isNull);
+      expect(fake.rows, hasLength(rowsBefore));
+      expect(store.pendingKeys(), isEmpty);
+      // Explicit re-add is the user recording on purpose: allowed.
+      await store.add(_item(year: 2016));
+      expect(store.all().single.releaseYear, 2016);
+      expect(fake.rows.single['release_year'], 2016);
+    });
+
+    test('account switch mid-fill never pushes to the new account', () async {
+      await store.add(_item());
+      // Identity reads: capture sees user1, the pre-push re-check
+      // sees user2 — the switch landed during the Hive write.
+      var reads = 0;
+      final fake2 = _FakeRemote();
+      final racing = MyListStore(
+        SupabaseService(),
+        () => ++reads == 1 ? 'user1' : 'user2',
+        remote: fake2,
+      );
+      expect(await racing.fillReleaseYearIfUnknown(_item(), 2016), isTrue);
+      // Local fill stands, nothing reached either account's remote
+      // through this call, and the row is honestly pending.
+      expect(racing.all().single.releaseYear, 2016);
+      expect(fake2.rows, isEmpty);
+      expect(racing.pendingKeys(), isNotEmpty);
+    });
+
+    test('profile switch mid-fill never pushes under the new profile',
+        () async {
+      var profile = 'p1';
+      var reads = 0;
+      final fake2 = _FakeRemote();
+      final racing = MyListStore(
+        SupabaseService(),
+        () => 'user1',
+        remote: fake2,
+        // First profile read captures p1; later reads see p2.
+        currentProfileId: () => ++reads == 1 ? profile : 'p2',
+      );
+      // Seed p1's row through the plain store's box shape: add via
+      // a p1-scoped store sharing the same Hive box.
+      final seed = MyListStore(
+        SupabaseService(),
+        () => 'user1',
+        remote: fake,
+        currentProfileId: () => 'p1',
+      );
+      await seed.add(_item());
+      expect(await racing.fillReleaseYearIfUnknown(_item(), 2016), isTrue);
+      expect(fake2.rows, isEmpty);
+      profile = 'p1';
+      expect(seed.all().single.releaseYear, 2016);
     });
 
     test('failed cloud fill stays local and queues a pending retry',

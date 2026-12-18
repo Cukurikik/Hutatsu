@@ -16,6 +16,7 @@ import '../supabase/supabase_service.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_rows.dart';
 import '../sync/sync_types.dart';
+import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -417,9 +418,26 @@ class MyListStore {
   /// not understand survive untouched. Profile-scoped by the same key
   /// as every other write, so one profile's refresh cannot touch
   /// another's row. Returns whether a year was filled.
-  Future<bool> fillReleaseYearIfUnknown(MediaItem m, int? year) async {
+  ///
+  /// [automatic] marks the detail-refresh backfill, as opposed to an
+  /// explicit add/re-add: incognito pauses recording, so an
+  /// automatic fill fail-closes while it is on — checked again
+  /// immediately before the Hive write and before the sync push,
+  /// so flipping it on mid-flight stops every write that has not
+  /// landed yet. An explicit add is the user recording on purpose
+  /// and still fills.
+  Future<bool> fillReleaseYearIfUnknown(
+    MediaItem m,
+    int? year, {
+    bool automatic = false,
+  }) async {
     final valid = parseReleaseYear(year);
     if (valid == null) return false;
+    if (automatic && IncognitoMode.on) return false;
+    // Capture the account+profile identity up front: the Hive write
+    // below awaits, and an account switch landing in that window
+    // must not push this profile's row into the new account.
+    final uid = _currentUserId();
     final profileId = _profileId;
     final k = _key(m, profileId);
     final stored = _box.get(k);
@@ -427,10 +445,27 @@ class MyListStore {
     if (parseReleaseYear(stored['releaseYear']) != null) return false;
     final patched = Map<dynamic, dynamic>.from(stored)
       ..['releaseYear'] = valid;
+    // Last check before the write lands; no await between here and
+    // the put being issued.
+    if (automatic && IncognitoMode.on) return false;
     await _box.put(k, patched);
     revision.value++;
-    final uid = _currentUserId();
     if (uid == null) return true;
+    if (_currentUserId() != uid || _profileId != profileId) {
+      // Identity moved under us: the local fill stands (it is this
+      // profile's row either way), but nothing is pushed to the new
+      // account. Pending is the honest not-synced state, exactly as
+      // for an offline failure; retry re-reads the local row then.
+      _markPending(k, profileId);
+      return true;
+    }
+    if (automatic && IncognitoMode.on) {
+      // Incognito flipped on while the local write landed: do not
+      // compound it with a sync push (or a pending-queue write).
+      // The local year rides the next explicit/status push, whose
+      // cloud row reads the stored year as fallback.
+      return true;
+    }
     // Push the filled year so other devices converge on it. The row
     // is rebuilt from the stored record when it parses; a record this
     // build cannot parse keeps its local fill and is left for a build
@@ -537,8 +572,10 @@ class MyListStore {
     // ignore the extra key. Read the stored row as fallback so a
     // status push from a year-less in-memory item can never downgrade
     // a year another path already proved.
+    // Parsed, not trusted: a MediaItem constructed past its assert
+    // (release mode) with an absurd year must not send it.
     'release_year':
-        m.releaseYear ??
+        parseReleaseYear(m.releaseYear) ??
         parseReleaseYear(_box.get(_key(m, profileId))?['releaseYear']),
     'added_at':
         (_box.get(_key(m, profileId))?['savedAtMs'] as num?)?.toInt() ??

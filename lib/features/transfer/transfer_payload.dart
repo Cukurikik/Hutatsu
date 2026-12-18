@@ -6,6 +6,7 @@ import '../../core/collections/dedupe.dart';
 import '../../core/collections/reconcile_order.dart';
 import '../../core/collections/stable_sort.dart';
 import '../../core/hive/hive_key.dart';
+import '../../core/models/media_item.dart' show parseReleaseYear;
 import '../../core/network/public_https_url.dart';
 import '../../core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -687,10 +688,33 @@ Object? _cleanValue(_Spec spec, Object? value, int nowMs) {
   }
 }
 
+Map<String, dynamic> _withoutNulls(Map<String, dynamic> row) => {
+  for (final e in row.entries)
+    if (e.value != null) e.key: e.value,
+};
+
 /// The existing my-list row plus the sender's proven release year,
 /// or null when no fill applies: sender year absent/invalid (already
-/// cleaned), existing year already valid (never replaced), or the
-/// merged row would not itself pass transfer row cleaning.
+/// cleaned), existing year already valid in ANY shape the model
+/// reads (`2011`, `2011.0`, `'2011'`, `'2011-04-01'` — never
+/// replaced), or filling would lose or change anything.
+///
+/// A production receiver row is `MediaItem.toJson()` verbatim from
+/// Hive: many null-valued keys plus `coverHeaders: null`. Nulls
+/// carry no data, so the write is the CLEANED row (allowlist only,
+/// no nulls — exactly what [isValidTransferWrite] accepts) and
+/// dropping a null loses nothing. But cleaning must otherwise be
+/// the identity on the existing row, checked twice:
+/// - cleaned(merged) == merged without nulls: no non-null field
+///   outside the allowlist (`coverHeaders` with headers, a future
+///   field) is silently dropped, and no value is truncated,
+///   clamped, retyped or stamped on the way through;
+/// - cleaned(current) == current without nulls: the journal
+///   snapshot of the previous row can be restored verbatim
+///   ([isValidJournalRestore] holds the same equality), so a
+///   rollback never strands the filled row.
+/// Any row failing either check is left completely untouched —
+/// the fill is best-effort, the existing row is not ours to edit.
 Map<String, dynamic>? _yearFillRow(
   Map<String, dynamic> incoming,
   Map<String, dynamic> current,
@@ -698,14 +722,18 @@ Map<String, dynamic>? _yearFillRow(
 ) {
   final year = incoming['releaseYear'];
   if (year is! int) return null;
-  final existing = current['releaseYear'];
-  if (existing is int && existing >= 1900 && existing <= 2100) {
+  if (parseReleaseYear(current['releaseYear']) != null) return null;
+  final cleanedCurrent = _cleanRow('myList', current, nowMs: nowMs);
+  if (cleanedCurrent == null ||
+      !_deepEquals(cleanedCurrent, _withoutNulls(current))) {
     return null;
   }
   final merged = {...current, 'releaseYear': year};
   final cleaned = _cleanRow('myList', merged, nowMs: nowMs);
-  if (cleaned == null || !_deepEquals(cleaned, merged)) return null;
-  return merged;
+  if (cleaned == null || !_deepEquals(cleaned, _withoutNulls(merged))) {
+    return null;
+  }
+  return cleaned;
 }
 
 /// True when a keyed-row legacy key carries more `::` segments
@@ -2562,6 +2590,9 @@ TransferMergePlan computeTransferPlan({
         continue;
       }
       final currentRow = existingById[id];
+      final yearFill = collection == 'myList' && currentRow != null
+          ? _yearFillRow(row, currentRow, planNowMs)
+          : null;
       if (currentRow == null) {
         newRows++;
         writes.add(TransferWrite(box, scopedKey, valueOf(row)));
@@ -2577,18 +2608,15 @@ TransferMergePlan computeTransferPlan({
         ).single;
         updatedRows++;
         writes.add(TransferWrite(box, scopedKey, valueOf(winner)));
-      } else if (collection == 'myList' &&
-          _yearFillRow(row, currentRow, planNowMs) != null) {
+      } else if (yearFill != null) {
         // Existing wins whole — except a release year it never
-        // recorded and the sender proves. The write is the existing
-        // row plus that one key, and only when the result is itself
-        // a valid transfer row (an existing row carrying e.g.
-        // coverHeaders stays untouched rather than failing commit
-        // validation or losing fields).
+        // recorded and the sender proves. [_yearFillRow] only
+        // produces a write when cleaning the existing production
+        // row is lossless (null-valued keys aside) and the journal
+        // can restore the previous row verbatim; anything else
+        // stays untouched rather than losing fields.
         updatedRows++;
-        writes.add(
-          TransferWrite(box, scopedKey, _yearFillRow(row, currentRow, planNowMs)),
-        );
+        writes.add(TransferWrite(box, scopedKey, yearFill));
       } else {
         existingRows++;
         if (!_deepEquals(valueOf(row), valueOf(currentRow))) conflicts++;
@@ -2934,6 +2962,7 @@ bool _validLibraryWrite(
   Object? value, {
   required bool existed,
   required List<Map<String, dynamic>> knownProfiles,
+  bool journal = false,
 }) {
   final bucket = _libraryKeyBucket(collection, key, knownProfiles);
   if (bucket == null) return false;
@@ -2960,6 +2989,15 @@ bool _validLibraryWrite(
   if (scanForbiddenTransferKeys(value).isNotEmpty) return false;
   final row = Map<String, dynamic>.from(value);
   final nowMs = DateTime.now().millisecondsSinceEpoch;
+  // A plan write is exactly a cleaned row, nulls and all refused.
+  // A journal restore is the exact inverse of a commit, and the
+  // previous value it snapshots is the receiver's own Hive row —
+  // `MediaItem.toJson()` shape, many null-valued keys included.
+  // Nulls carry no data (the profile-list validation already
+  // treats them so), so a restore may carry them; every non-null
+  // field must still clean to itself, allowlist included, so a
+  // crafted journal gains nothing from the tolerance.
+  final comparable = journal ? _withoutNulls(row) : row;
   if (collection == 'readPositions') {
     final cleaned = _cleanRow(
       collection,
@@ -2968,11 +3006,11 @@ bool _validLibraryWrite(
     );
     if (cleaned == null) return false;
     cleaned.remove('key');
-    if (!_deepEquals(cleaned, row)) return false;
+    if (!_deepEquals(cleaned, comparable)) return false;
     return !kidsBucket || !_rowAdultForKids(row);
   }
   final cleaned = _cleanRow(collection, row, nowMs: nowMs);
-  if (cleaned == null || !_deepEquals(cleaned, row)) return false;
+  if (cleaned == null || !_deepEquals(cleaned, comparable)) return false;
   final idField = collection == 'myList' ? 'id' : 'showId';
   final identity = '${row['sourceId']}::${row[idField]}';
   final bound =
@@ -3061,6 +3099,7 @@ bool isValidJournalRestore(
       value,
       existed: existed,
       knownProfiles: knownProfiles ?? existingProfiles,
+      journal: true,
     );
   }
   if (box == 'viewer_profiles') {
