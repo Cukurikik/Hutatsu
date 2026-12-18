@@ -1321,5 +1321,208 @@ void main() {
         expect(bad, throwsArgumentError);
       }
     });
+
+    test('MEDIUM bypass pra-pindai kedalaman ditolak skala 20k', () {
+      // Semua vektor re-review: pra-pindai lama mengira
+      // dangkal, DOM bersarang 20k, parse kuadratik.
+      // Hasil kosong membuktikan penolakan pra-parse
+      // tanpa test timing yang flaky.
+      const n = 20000;
+      final divs = '<div>' * n;
+      String closeTrick(String open, String close) =>
+          List.generate(
+            200,
+            (_) => '${'<div>' * 100}$open${'</div>' * 100}$close',
+          ).join();
+      final vectors = <String, String>{
+        'komentar abrupt <!-->': '<!-->$divs<h1>X</h1>',
+        'komentar abrupt <!--->': '<!--->$divs<h1>X</h1>',
+        'komentar --!>': '<!-- x --!>$divs<h1>X</h1>',
+        'atribut tak berkuotasi a=b="': '<div a=b=">$divs"><h1>X</h1>',
+        "atribut tak berkuotasi a=b='": "<div a=b='>$divs'><h1>X</h1>",
+        'svg plaintext': '<svg><plaintext>$divs<h1>X</h1>',
+        'math plaintext': '<math><plaintext>$divs<h1>X</h1>',
+        'svg script breakout': '<svg><script>$divs</script><h1>X</h1>',
+        'svg style breakout': '<svg><style>$divs</style><h1>X</h1>',
+        'math script breakout':
+            '<math><script>$divs</script><h1>X</h1>',
+        'math style breakout': '<math><style>$divs</style><h1>X</h1>',
+        'close-trick select':
+            '${closeTrick('<select>', '</select>')}<h1>X</h1>',
+        'close-trick table':
+            '${closeTrick('<table>', '</table>')}<h1>X</h1>',
+        'close-trick caption':
+            '${closeTrick('<table><caption>', '</caption></table>')}'
+            '<h1>X</h1>',
+        'close-trick foreignObject':
+            '${closeTrick('<svg><foreignObject>', '</foreignObject></svg>')}'
+            '<h1>X</h1>',
+        'close-trick sel':
+            '${closeTrick('<table><tr><td>', '</td></tr></table>')}'
+            '<h1>X</h1>',
+        'rekonstruksi formatting':
+            '${'<div><b><i><u>x</div>y' * 7000}<h1>X</h1>',
+        'penutup generik span':
+            '${'<span><div></span>' * 10000}<h1>X</h1>',
+        'path svg self-closing palsu':
+            '<svg>${'<path d=x/>' * n}</svg><h1>X</h1>',
+        'nama tag script=x': '<script=x>$divs</script><h1>X</h1>',
+        'biaya parse kedalaman x token':
+            '${'<div>' * 200}${'<span>x</span>' * 100000}<h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Pintu lain ikut menolak vektor yang sama.
+      expect(
+        hutatsuExtBParseListing(
+          '<!-->${'<div>' * n}<a href="/x/">X</a>',
+          base,
+        ),
+        isEmpty,
+      );
+      expect(
+        hutatsuExtBParseEpisode(
+          '<svg><script>${'<div>' * n}</script>'
+          '<iframe src="https://embed.example.com/e/x"></iframe>',
+          base,
+        ).sources,
+        isEmpty,
+      );
+    });
+
+    test('halaman sah skala besar tidak ditolak pra-pindai', () {
+      final legit = <String, String>{
+        'li implisit 5000': '<ul>${'<li>item' * 5000}</ul><h1>X</h1>',
+        'option implisit 5000':
+            '<select>${'<option>x' * 5000}</select><h1>X</h1>',
+        'tr/td implisit 3000 baris':
+            '<table>${'<tr><td>x<td>y' * 3000}</table><h1>X</h1>',
+        'dt/dd implisit 3000': '<dl>${'<dt>a<dd>b' * 3000}</dl><h1>X</h1>',
+        'path svg self-closing 5000':
+            '<svg>${'<path d="M0 0"/>' * 5000}</svg><h1>X</h1>',
+        'div teks script 5000':
+            '<script>${'<div>' * 5000}</script><h1>X</h1>',
+        'div teks komentar 5000':
+            '<!-- ${'<div>' * 5000} --><h1>X</h1>',
+        'komentar abrupt sah': '<!--><h1>X</h1>',
+        'caption sah':
+            '<table><caption><div>cap</div></caption>'
+            '<tr><td>x</td></tr></table><h1>X</h1>',
+        'foreignObject sah':
+            '<svg><foreignObject><div>hi</div></foreignObject></svg>'
+            '<h1>X</h1>',
+        'script svg sah': '<svg><script>var x=1;</script></svg><h1>X</h1>',
+        'kartu span tak tertutup 1000':
+            '${'<div><span>x</div>' * 1000}<h1>X</h1>',
+        'anchor 2000': '${'<a href="/x/">judul</a>' * 2000}<h1>X</h1>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('LOW listing title kosong fallback teks, h1 kedua dipakai', () {
+      final items = hutatsuExtBParseListing(
+        '<a href="/film/" title="">Judul Teks</a>',
+        base,
+      );
+      expect(items.single.title, 'Judul Teks');
+      expect(
+        hutatsuExtBParseDetail('<h1>  </h1><h1>Kedua</h1>', base).title,
+        'Kedua',
+      );
+    });
+
+    test('LOW pageNonton komentar bukan metode, onclick metode', () {
+      const drakorBase = 'https://drakor.example.com/nonton/drama/';
+      expect(
+        hutatsuExtBParseDetail(
+          "<!-- pageNonton('lite') --><h1>X</h1>",
+          drakorBase,
+        ).serverMethods,
+        isEmpty,
+      );
+      expect(
+        hutatsuExtBParseDetail(
+          "<p>pageNonton('lite')</p><h1>X</h1>",
+          drakorBase,
+        ).serverMethods,
+        isEmpty,
+      );
+      expect(
+        hutatsuExtBParseDetail(
+          '<button onclick="pageNonton(\'max\')">x</button><h1>X</h1>',
+          drakorBase,
+        ).serverMethods,
+        ['max'],
+      );
+    });
+
+    test('LOW data-embed invalid fallback data-src', () {
+      final episode = hutatsuExtBParseEpisode(
+        '<div data-embed="bukan-url!!" '
+        'data-src="https://putarin.example.xyz/e/abc"></div>',
+        base,
+      );
+      expect(
+        episode.sources.single.url,
+        'https://putarin.example.xyz/e/abc',
+      );
+    });
+
+    test('LOW tab p01 ditolak manual, id p01 dinormalisasi parser', () {
+      const ajax = 'https://film.example.com/wp-admin/admin-ajax.php';
+      expect(
+        () => HutatsuExtBMuviProRequest(
+          postId: '1',
+          tab: 'p01',
+          ajaxUrl: ajax,
+        ),
+        throwsArgumentError,
+      );
+      final marker = hutatsuExtBParseMuviPro(
+        '<div id="muvipro_player_content_id" data-id="7">'
+        '<div id="p01"></div></div>',
+        base,
+      );
+      expect(marker?.tabs, ['p1']);
+    });
+
+    test('LOW ajaxUrl manual wajib path admin-ajax tanpa query', () {
+      for (final bad in [
+        'https://film.example.com/wp-admin/admin-ajax.php?x=1',
+        'https://film.example.com/wp-admin/admin-ajax.php#x',
+        'https://jahat.example.com/lain.php',
+        'https://film.example.com/wp-admin/admin-ajax.php/extra',
+      ]) {
+        expect(
+          () => HutatsuExtBMuviProRequest(
+            postId: '1',
+            tab: 'p1',
+            ajaxUrl: bad,
+          ),
+          throwsArgumentError,
+          reason: bad,
+        );
+        expect(
+          () => HutatsuExtBMuviProMarker(
+            postId: '1',
+            tabs: const ['p1'],
+            ajaxUrl: bad,
+          ),
+          throwsArgumentError,
+          reason: bad,
+        );
+      }
+    });
   });
 }

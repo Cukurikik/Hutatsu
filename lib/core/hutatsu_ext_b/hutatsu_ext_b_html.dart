@@ -130,7 +130,18 @@ class HutatsuExtBSubtitleTrack {
 /// mengirim apa pun dan mekanisme POST ini belum diuji live
 /// (inspeksi GET-only: GET admin-ajax menjawab 0 byte).
 final RegExp _postIdPattern = RegExp(r'^\d{1,12}$');
-final RegExp _tabPattern = RegExp(r'^p(\d{1,3})$');
+final RegExp _tabPattern = RegExp(r'^p([1-9]\d?)$');
+
+/// ajaxUrl manual wajib endpoint admin-ajax persis tanpa
+/// query/fragment: konstruktor tidak punya base untuk cek
+/// same-origin, jadi URL bebas host+query tidak boleh
+/// menyelundupkan tujuan POST lain lewat penanda manual.
+bool _isValidAjaxUrl(String canonical) {
+  final uri = Uri.parse(canonical);
+  return uri.path == '/wp-admin/admin-ajax.php' &&
+      !uri.hasQuery &&
+      !uri.hasFragment;
+}
 
 bool _isValidMuviProTab(String tab) {
   final match = _tabPattern.firstMatch(tab);
@@ -159,8 +170,13 @@ class HutatsuExtBMuviProMarker {
     }
     final canonical = hutatsuExtBCanonicalHttpsUrl(ajaxUrl);
     if (canonical == null ||
+        !_isValidAjaxUrl(canonical) ||
         hutatsuExtBIsBlacklistedHost(Uri.parse(canonical).host)) {
-      throw ArgumentError.value(ajaxUrl, 'ajaxUrl', 'wajib https bersih');
+      throw ArgumentError.value(
+        ajaxUrl,
+        'ajaxUrl',
+        'wajib https bersih path /wp-admin/admin-ajax.php tanpa query',
+      );
     }
     return HutatsuExtBMuviProMarker._(
       postId: postId,
@@ -208,8 +224,13 @@ class HutatsuExtBMuviProRequest {
     }
     final canonical = hutatsuExtBCanonicalHttpsUrl(ajaxUrl);
     if (canonical == null ||
+        !_isValidAjaxUrl(canonical) ||
         hutatsuExtBIsBlacklistedHost(Uri.parse(canonical).host)) {
-      throw ArgumentError.value(ajaxUrl, 'ajaxUrl', 'wajib https bersih');
+      throw ArgumentError.value(
+        ajaxUrl,
+        'ajaxUrl',
+        'wajib https bersih path /wp-admin/admin-ajax.php tanpa query',
+      );
     }
     return HutatsuExtBMuviProRequest._(
       postId: postId,
@@ -298,269 +319,1325 @@ String _capText(String value, int max) {
   return value.substring(0, end);
 }
 
+/// Elemen void HTML: tidak pernah masuk tumpukan.
 const Set<String> _voidElements = {
-  'area',
-  'base',
-  'br',
-  'col',
-  'embed',
-  'hr',
-  'img',
-  'input',
-  'link',
-  'meta',
-  'param',
-  'source',
-  'track',
-  'wbr',
+  'area', 'base', 'basefont', 'bgsound', 'br', 'col', 'embed', 'frame',
+  'hr', 'image', 'img', 'input', 'isindex', 'keygen', 'link', 'meta',
+  'param', 'source', 'track', 'wbr',
 };
 
-/// Elemen yang isinya teks mentah/RCDATA: tag di dalamnya
-/// bukan elemen DOM, jadi tidak menambah kedalaman.
+/// Elemen raw-text/RCDATA di konten HTML: isinya teks,
+/// tag di dalamnya bukan elemen DOM. Di konten asing
+/// (SVG/MathML) elemen-elemen ini BUKAN raw-text.
 const Set<String> _rawTextElements = {
-  'script',
-  'style',
-  'xmp',
-  'iframe',
-  'noembed',
-  'noframes',
-  // package:html memperlakukan noscript sebagai RAWTEXT.
-  'noscript',
-  'textarea',
-  'title',
+  'script', 'style', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript',
+  'textarea', 'title',
 };
 
-/// Tag pembuka yang menutup implisit elemen teratas ini
-/// (aturan optional-end-tag HTML), supaya daftar `<li>`
-/// panjang tanpa `</li>` tidak dihitung bersarang.
-const Map<String, Set<String>> _implicitClose = {
-  'li': {'li'},
-  'dt': {'dt', 'dd'},
-  'dd': {'dt', 'dd'},
-  'tr': {'td', 'th', 'tr'},
-  'td': {'td', 'th'},
-  'th': {'td', 'th'},
-  'thead': {'td', 'th', 'tr', 'thead', 'tbody', 'tfoot'},
-  'tbody': {'td', 'th', 'tr', 'thead', 'tbody', 'tfoot'},
-  'tfoot': {'td', 'th', 'tr', 'thead', 'tbody', 'tfoot'},
-  'option': {'option'},
-  'optgroup': {'option', 'optgroup'},
-  'rt': {'rt', 'rp'},
-  'rp': {'rt', 'rp'},
-  'a': {'a'},
-  'button': {'button'},
-  'h1': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
-  'h2': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
-  'h3': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
-  'h4': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
-  'h5': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
-  'h6': {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
+/// Elemen formatting: masuk daftar active formatting,
+/// bisa direkonstruksi (diklon) sesudah ditutup paksa
+/// oleh tag penutup blok, menumbuhkan kedalaman DOM
+/// tanpa tag pembuka baru di teks sumber.
+const Set<String> _formattingElements = {
+  'a', 'b', 'big', 'code', 'em', 'font', 'i', 'nobr', 's', 'small',
+  'strike', 'strong', 'tt', 'u',
 };
 
-/// Tag blok yang menutup `<p>` terbuka teratas.
+/// Kategori "special" HTML: tag penutup generik yang
+/// harus melewati elemen special tidak cocok diabaikan
+/// parser (mis. `</span>` di bawah `<div>`).
+const Set<String> _specialElements = {
+  'address', 'applet', 'area', 'article', 'aside', 'base', 'basefont',
+  'bgsound', 'blockquote', 'body', 'br', 'button', 'caption', 'center',
+  'col', 'colgroup', 'dd', 'details', 'dir', 'div', 'dl', 'dt', 'embed',
+  'fieldset', 'figcaption', 'figure', 'footer', 'form', 'frame',
+  'frameset', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header',
+  'hgroup', 'hr', 'html', 'iframe', 'img', 'input', 'isindex', 'li',
+  'link', 'listing', 'main', 'marquee', 'menu', 'meta', 'nav', 'noembed',
+  'noframes', 'noscript', 'object', 'ol', 'p', 'param', 'plaintext', 'pre',
+  'script', 'search', 'section', 'select', 'source', 'style', 'summary',
+  'table', 'tbody', 'td', 'template', 'textarea', 'tfoot', 'th', 'thead',
+  'title', 'tr', 'track', 'ul', 'wbr', 'xmp', 'mi', 'mo', 'mn', 'ms',
+  'mtext', 'annotation-xml', 'foreignobject', 'desc',
+};
+
+/// Batas scope bawaan: tag penutup blok di dalam elemen
+/// ini tidak menutup elemen di bawahnya (trik
+/// select/table/caption/foreignObject `</div>`).
+const Set<String> _scopeBarriers = {
+  'applet', 'caption', 'html', 'table', 'td', 'th', 'marquee', 'object',
+  'template', 'foreignobject', 'desc', 'title', 'mi', 'mo', 'mn', 'ms',
+  'mtext', 'annotation-xml',
+};
+
+/// Tag penutup blok spesifik: ditutup bila dalam scope.
+const Set<String> _specificEndTags = {
+  'address', 'article', 'aside', 'blockquote', 'button', 'center',
+  'details', 'dialog', 'dir', 'div', 'dl', 'fieldset', 'figcaption',
+  'figure', 'footer', 'header', 'hgroup', 'listing', 'main', 'menu', 'nav',
+  'ol', 'pre', 'search', 'section', 'summary', 'ul',
+};
+
+/// Tag pembuka blok yang menutup `<p>` dalam button scope.
 const Set<String> _closesParagraph = {
-  'address',
-  'article',
-  'aside',
-  'blockquote',
-  'details',
-  'div',
-  'dl',
-  'fieldset',
-  'figcaption',
-  'figure',
-  'footer',
-  'form',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'header',
-  'hgroup',
-  'hr',
-  'main',
-  'menu',
-  'nav',
-  'ol',
-  'p',
-  'pre',
-  'section',
-  'table',
-  'ul',
+  'address', 'article', 'aside', 'blockquote', 'center', 'details',
+  'dialog', 'dir', 'div', 'dl', 'fieldset', 'figcaption', 'figure',
+  'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup',
+  'hr', 'listing', 'main', 'menu', 'nav', 'ol', 'p', 'plaintext', 'pre',
+  'search', 'section', 'summary', 'table', 'ul', 'xmp',
 };
 
-bool _inForeignContent(List<String> stack) {
-  for (var i = stack.length - 1; i >= 0; i--) {
-    final tag = stack[i];
-    // Titik integrasi HTML di dalam SVG/MathML: isinya
-    // kembali HTML, self-closing tidak lagi dihormati.
-    if (tag == 'foreignobject' ||
-        tag == 'desc' ||
-        tag == 'title' ||
-        tag == 'annotation-xml' ||
-        tag == 'mi' ||
-        tag == 'mo' ||
-        tag == 'mn' ||
-        tag == 'ms' ||
-        tag == 'mtext') {
-      return false;
-    }
-    if (tag == 'svg' || tag == 'math') return true;
-  }
-  return false;
+/// Tag breakout konten asing: di dalam SVG/MathML tag
+/// ini mengeluarkan parser dari konten asing.
+const Set<String> _breakoutElements = {
+  'b', 'big', 'blockquote', 'body', 'br', 'center', 'code', 'dd', 'div',
+  'dl', 'dt', 'em', 'embed', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head',
+  'hr', 'i', 'img', 'li', 'listing', 'menu', 'meta', 'nobr', 'ol', 'p',
+  'pre', 'ruby', 's', 'small', 'span', 'strong', 'strike', 'sub', 'sup',
+  'table', 'tt', 'u', 'ul', 'var',
+};
+
+/// Tag struktur tabel.
+const Set<String> _tableStructure = {
+  'caption', 'col', 'colgroup', 'tbody', 'td', 'tfoot', 'th', 'thead',
+  'tr',
+};
+
+/// Konteks mode penyisipan tabel/template terdekat.
+const Set<String> _contextElements = {
+  'table', 'tbody', 'thead', 'tfoot', 'tr', 'td', 'th', 'caption',
+  'colgroup', 'template',
+};
+
+/// Tag pembuka yang TIDAK merekonstruksi active
+/// formatting sebelum disisipkan.
+const Set<String> _noReconstruct = {
+  'address', 'article', 'aside', 'base', 'basefont', 'bgsound',
+  'blockquote', 'body', 'caption', 'center', 'col', 'colgroup', 'dd',
+  'details', 'dialog', 'dir', 'div', 'dl', 'dt', 'fieldset', 'figcaption',
+  'figure', 'footer', 'form', 'frame', 'frameset', 'h1', 'h2', 'h3', 'h4',
+  'h5', 'h6', 'head', 'header', 'hgroup', 'hr', 'html', 'iframe', 'li',
+  'link', 'listing', 'main', 'menu', 'meta', 'nav', 'noembed', 'noframes',
+  'noscript', 'ol', 'optgroup', 'option', 'p', 'param', 'plaintext', 'pre',
+  'rb', 'rp', 'rt', 'rtc', 'script', 'search', 'section', 'source',
+  'style', 'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead',
+  'title', 'track', 'ul',
+};
+
+enum _ScanResult { ok, reject, done }
+
+class _ScanEntry {
+  _ScanEntry({
+    required this.name,
+    required this.id,
+    required this.foreign,
+    required this.integration,
+    required this.root,
+    required this.context,
+    required this.selectMode,
+    required this.selectInTable,
+  });
+
+  final String name;
+  final int id;
+
+  /// Elemen namespace asing (SVG/MathML).
+  final bool foreign;
+
+  /// Titik integrasi: isinya kembali konten HTML.
+  final bool integration;
+
+  /// Akar asing terdekat: `svg`/`math`/null.
+  final String? root;
+
+  /// Konteks tabel/template terdekat di tumpukan.
+  final String? context;
+  final bool selectMode;
+  final bool selectInTable;
 }
 
-/// Pindai iteratif kedalaman sarang tag mentah, sebelum
-/// parse apa pun. Bukan parser kedua: hanya menghitung
-/// tumpukan tag terbuka dengan aturan void/raw-text/
-/// optional-end-tag/self-closing-asing yang memengaruhi
+class _ActiveFormatting {
+  _ActiveFormatting(this.name, this.signature, this.id);
+
+  _ActiveFormatting.marker()
+      : name = '',
+        signature = '',
+        id = -1;
+
+  final String name;
+  final String signature;
+  int id;
+  bool get isMarker => id < 0;
+}
+
+final RegExp _numericEntity = RegExp(r'&#(x[0-9a-fA-F]+|\d+);');
+
+String _decodeNumericEntities(String value) =>
+    value.replaceAllMapped(_numericEntity, (match) {
+      final body = match.group(1)!;
+      final code = body.startsWith('x')
+          ? int.tryParse(body.substring(1), radix: 16)
+          : int.tryParse(body);
+      if (code == null || code < 0 || code > 0x10ffff) {
+        return match.group(0)!;
+      }
+      return String.fromCharCode(code);
+    });
+
+/// Pra-pindai kedalaman sebelum parse apa pun, setia
+/// tokenizer + mode penyisipan yang memengaruhi
 /// kedalaman DOM, fail-closed melewati
-/// [hutatsuExtBMaxHtmlDepth]. Self-closing pada elemen
-/// HTML biasa (`<div/>`) TIDAK menutup elemen di parser
-/// HTML, jadi di sini pun dihitung terbuka — kalau tidak,
-/// `<div/>` berulang melewati guard lalu tetap meledak.
+/// [hutatsuExtBMaxHtmlDepth].
+///
+/// Parser package:html berjalan kuadratik pada sarang
+/// dalam, jadi cek DOM pasca-parse saja tidak cukup:
+/// parse-nya sendiri yang meledak. Pindai ini tidak
+/// boleh meremehkan kedalaman DOM. Kelas bypass yang
+/// ditangani persis: komentar abrupt `<!-->`/`<!--->`
+/// dan penutup `--!>`; atribut tak berkuotasi berisi
+/// kuotasi (`a=b="`) dan self-closing palsu
+/// (`d=x/`, `/ >`); nama tag berisi `=` (`<script=x>`
+/// bukan script); plaintext/script/style di konten
+/// asing (bukan raw-text, div breakout); CDATA hanya
+/// di elemen asing; tag penutup yang diabaikan DOM di
+/// select/table/caption/sel/foreignObject dan elemen
+/// scope lain; tag penutup generik melewati elemen
+/// special; rekonstruksi active formatting (klon
+/// `<b><i>` sesudah `</div>` + teks) dan adoption
+/// agency `</b>`/`</form>` yang menyisakan anaknya.
+///
+/// Biaya pindai sendiri dibatasi anggaran kerja:
+/// pencarian tumpukan/active yang berulang melewati
+/// anggaran ditolak sebelum parse, jadi pindai tetap
+/// linear kecil pada input 2 MiB. Halaman sah dangkal
+/// (li/option/tr implisit, path SVG self-closing,
+/// div teks di script/komentar) tidak ditolak.
 bool _isHtmlDepthSafe(String html) {
-  final stack = <String>[];
   final length = html.length;
+  final stack = <_ScanEntry>[];
+  final counts = <String, int>{};
+  final stackIds = <int>{};
+  final active = <_ActiveFormatting>[];
+  var nextId = 0;
+  var work = 0;
+  final workBudget = 3000000 + length * 4;
+  var budgetExceeded = false;
+  // Anggaran biaya parse: token x kedalaman. Kedalaman
+  // <=256 saja belum membatasi halaman 2 MiB berisi
+  // ratusan ribu token di kedalaman 200 (parse linear
+  // berkonstanta besar); halaman sah film/drakor jauh
+  // di bawah anggaran ini.
+  var parseCost = 0;
+  bool chargeParse(int n) {
+    parseCost += n;
+    if (parseCost > 16000000) budgetExceeded = true;
+    return !budgetExceeded;
+  }
+  var seenHtml = false;
+  var seenHead = false;
+  var seenBody = false;
   var i = 0;
-  bool isLetter(int unit) =>
-      (unit >= 0x41 && unit <= 0x5a) || (unit >= 0x61 && unit <= 0x7a);
-  bool isNameChar(int unit) =>
-      isLetter(unit) ||
-      (unit >= 0x30 && unit <= 0x39) ||
-      unit == 0x2d ||
-      unit == 0x3a;
+
+  bool charge(int n) {
+    work += n;
+    if (work > workBudget) budgetExceeded = true;
+    return !budgetExceeded;
+  }
+
+  int countOf(String name) => counts[name] ?? 0;
+
+  bool pushEntry(
+    String name, {
+    bool foreign = false,
+    bool integration = false,
+    String? root,
+  }) {
+    final parent = stack.isEmpty ? null : stack.last;
+    final entry = _ScanEntry(
+      name: name,
+      id: nextId++,
+      foreign: foreign,
+      integration: integration,
+      root: foreign
+          ? ((name == 'svg' || name == 'math') ? name : (root ?? parent?.root))
+          : null,
+      context:
+          _contextElements.contains(name) ? name : parent?.context,
+      selectMode: name == 'select'
+          ? true
+          : name == 'template'
+              ? false
+              : (parent?.selectMode ?? false),
+      selectInTable: name == 'select'
+          ? const {'table', 'tbody', 'thead', 'tfoot', 'tr'}
+              .contains(parent?.context)
+          : (parent?.selectInTable ?? false),
+    );
+    stack.add(entry);
+    stackIds.add(entry.id);
+    counts[name] = countOf(name) + 1;
+    return stack.length <= hutatsuExtBMaxHtmlDepth && !budgetExceeded;
+  }
+
+  void clearToMarker() {
+    while (active.isNotEmpty) {
+      charge(1);
+      if (active.removeLast().isMarker) break;
+    }
+  }
+
+  _ScanEntry? popTop() {
+    if (stack.isEmpty) return null;
+    charge(1);
+    final entry = stack.removeLast();
+    stackIds.remove(entry.id);
+    counts[entry.name] = countOf(entry.name) - 1;
+    // Sel/caption yang tertutup membersihkan active
+    // formatting sampai marker-nya.
+    if (entry.name == 'caption' ||
+        entry.name == 'td' ||
+        entry.name == 'th') {
+      clearToMarker();
+    }
+    return entry;
+  }
+
+  bool popUpToIndex(int index) {
+    while (stack.length > index) {
+      popTop();
+      if (budgetExceeded) return false;
+    }
+    return true;
+  }
+
+  bool spliceIndex(int index) {
+    charge(stack.length - index);
+    final entry = stack.removeAt(index);
+    stackIds.remove(entry.id);
+    counts[entry.name] = countOf(entry.name) - 1;
+    return !budgetExceeded;
+  }
+
+  /// Indeks elemen bernama [names] dalam scope, -1 bila
+  /// batas scope ditemui dulu / tidak ada.
+  int findInScope(Set<String> names, Set<String> barriers) {
+    for (var idx = stack.length - 1; idx >= 0; idx--) {
+      charge(1);
+      if (budgetExceeded) return -1;
+      final name = stack[idx].name;
+      if (names.contains(name)) return idx;
+      if (barriers.contains(name)) return -1;
+    }
+    return -1;
+  }
+
+  int findById(int id) {
+    for (var idx = stack.length - 1; idx >= 0; idx--) {
+      charge(1);
+      if (budgetExceeded) return -1;
+      if (stack[idx].id == id) return idx;
+    }
+    return -1;
+  }
+
+  bool closeParagraph() {
+    if (countOf('p') == 0) return true;
+    final index = findInScope(
+      const {'p'},
+      {..._scopeBarriers, 'button'},
+    );
+    if (index < 0) return !budgetExceeded;
+    return popUpToIndex(index);
+  }
+
+  /// Rekonstruksi active formatting: klon elemen
+  /// formatting yang sudah keluar tumpukan tetapi masih
+  /// aktif, bersarang di posisi sekarang.
+  bool reconstruct() {
+    if (active.isEmpty) return true;
+    final last = active.last;
+    if (last.isMarker || stackIds.contains(last.id)) return true;
+    var start = active.length - 1;
+    while (start >= 0 &&
+        !active[start].isMarker &&
+        !stackIds.contains(active[start].id)) {
+      charge(1);
+      if (budgetExceeded) return false;
+      start--;
+    }
+    for (var idx = start + 1; idx < active.length; idx++) {
+      if (!pushEntry(active[idx].name)) return false;
+      active[idx].id = stack.last.id;
+    }
+    return true;
+  }
+
+  bool insertMarker() {
+    active.add(_ActiveFormatting.marker());
+    return active.length <= 1024;
+  }
+
+  bool addActive(String name, Map<String, String>? attrs) {
+    final signature = attrs == null || attrs.isEmpty
+        ? name
+        : '$name\u0000${(attrs.keys.toList()..sort()).map((k) => '$k=${attrs[k]}').join('\u0000')}';
+    // Noah's Ark: maksimum 3 entri identik sesudah marker.
+    var identical = 0;
+    var earliest = -1;
+    for (var idx = active.length - 1; idx >= 0; idx--) {
+      charge(1);
+      if (budgetExceeded) return false;
+      final entry = active[idx];
+      if (entry.isMarker) break;
+      if (entry.signature == signature) {
+        identical++;
+        earliest = idx;
+      }
+    }
+    if (identical >= 3 && earliest >= 0) {
+      charge(active.length - earliest);
+      active.removeAt(earliest);
+    }
+    active.add(_ActiveFormatting(name, signature, stack.last.id));
+    return active.length <= 1024 && !budgetExceeded;
+  }
+
+  _ActiveFormatting? findActiveAfterMarker(String name) {
+    for (var idx = active.length - 1; idx >= 0; idx--) {
+      charge(1);
+      if (budgetExceeded) return null;
+      final entry = active[idx];
+      if (entry.isMarker) return null;
+      if (entry.name == name) return entry;
+    }
+    return null;
+  }
+
+  bool removeActive(_ActiveFormatting entry) {
+    final index = active.indexOf(entry);
+    if (index < 0) return true;
+    charge(active.length - index);
+    active.removeAt(index);
+    return !budgetExceeded;
+  }
+
+  bool clearBackTo(Set<String> names) {
+    while (stack.isNotEmpty && !names.contains(stack.last.name)) {
+      popTop();
+      if (budgetExceeded) return false;
+    }
+    return true;
+  }
+
+  bool isWs(int unit) =>
+      unit == 0x20 ||
+      unit == 0x09 ||
+      unit == 0x0a ||
+      unit == 0x0c ||
+      unit == 0x0d;
+
+  /// Token tag setia tokenizer: nama tag sampai
+  /// whitespace/`/`/`>` (jadi `<script=x>` bukan
+  /// script), atribut berkuotasi/tak berkuotasi persis
+  /// keadaan tokenizer (kuotasi di nilai tak berkuotasi
+  /// adalah isi nilai, `/` di nilai tak berkuotasi
+  /// bukan self-closing, `/ >` bukan self-closing).
+  /// EOF di dalam tag: token tidak diterbitkan parser.
+  ({
+    String name,
+    int end,
+    bool selfClosing,
+    bool eof,
+    Map<String, String>? attrs,
+  }) parseTag(int lt, bool isClose) {
+    var j = lt + (isClose ? 2 : 1);
+    final nameStart = j;
+    while (j < length) {
+      final unit = html.codeUnitAt(j);
+      if (isWs(unit) || unit == 0x2f || unit == 0x3e) break;
+      j++;
+    }
+    final name = html.substring(nameStart, j).toLowerCase();
+    final capture = !isClose &&
+        (_formattingElements.contains(name) || name == 'annotation-xml');
+    final attrs = capture ? <String, String>{} : null;
+    var selfClosing = false;
+    while (true) {
+      while (j < length && isWs(html.codeUnitAt(j))) {
+        j++;
+      }
+      if (j >= length) {
+        return (
+          name: name,
+          end: length,
+          selfClosing: false,
+          eof: true,
+          attrs: attrs,
+        );
+      }
+      final unit = html.codeUnitAt(j);
+      if (unit == 0x3e) {
+        return (
+          name: name,
+          end: j + 1,
+          selfClosing: selfClosing,
+          eof: false,
+          attrs: attrs,
+        );
+      }
+      if (unit == 0x2f) {
+        if (j + 1 < length && html.codeUnitAt(j + 1) == 0x3e) {
+          return (
+            name: name,
+            end: j + 2,
+            selfClosing: true,
+            eof: false,
+            attrs: attrs,
+          );
+        }
+        j++; // slash liar: kembali ke sebelum-nama-atribut
+        continue;
+      }
+      // Nama atribut: `=` pertama adalah bagian nama.
+      final attrStart = j;
+      if (unit == 0x3d) j++;
+      while (j < length) {
+        final u = html.codeUnitAt(j);
+        if (isWs(u) || u == 0x2f || u == 0x3e || u == 0x3d) break;
+        j++;
+      }
+      final attrName = html.substring(attrStart, j).toLowerCase();
+      while (j < length && isWs(html.codeUnitAt(j))) {
+        j++;
+      }
+      String? value;
+      if (j < length && html.codeUnitAt(j) == 0x3d) {
+        j++;
+        while (j < length && isWs(html.codeUnitAt(j))) {
+          j++;
+        }
+        if (j >= length) {
+          return (
+            name: name,
+            end: length,
+            selfClosing: false,
+            eof: true,
+            attrs: attrs,
+          );
+        }
+        final q = html.codeUnitAt(j);
+        if (q == 0x22 || q == 0x27) {
+          final close = html.indexOf(html[j], j + 1);
+          if (close < 0) {
+            return (
+              name: name,
+              end: length,
+              selfClosing: false,
+              eof: true,
+              attrs: attrs,
+            );
+          }
+          value = html.substring(j + 1, close);
+          j = close + 1;
+        } else if (q == 0x3e) {
+          value = ''; // nilai hilang; tag berakhir di putaran berikut
+        } else {
+          final valueStart = j;
+          while (j < length) {
+            final u = html.codeUnitAt(j);
+            if (isWs(u) || u == 0x3e) break;
+            j++;
+          }
+          value = html.substring(valueStart, j);
+        }
+      }
+      if (attrs != null && attrName.isNotEmpty) {
+        attrs.putIfAbsent(attrName, () => value ?? '');
+      }
+    }
+  }
+
+  /// Lompat isi raw-text/RCDATA ke tag penutup yang
+  /// tepat (`</nama` + whitespace/`/`/`>`). Mengembalikan
+  /// false bila tidak ada: sisa dokumen adalah teks.
+  bool skipRawText(String name) {
+    var from = i;
+    while (true) {
+      final candidate = html.indexOf('</', from);
+      if (candidate < 0) return false;
+      charge(1);
+      if (budgetExceeded) return false;
+      final nameEnd = candidate + 2 + name.length;
+      if (nameEnd <= length &&
+          html.substring(candidate + 2, nameEnd).toLowerCase() == name &&
+          (nameEnd == length ||
+              isWs(html.codeUnitAt(nameEnd)) ||
+              html.codeUnitAt(nameEnd) == 0x2f ||
+              html.codeUnitAt(nameEnd) == 0x3e)) {
+        i = candidate;
+        return true;
+      }
+      from = candidate + 2;
+    }
+  }
+
+  _ScanResult handleStart(
+    String name,
+    bool selfClosing,
+    Map<String, String>? attrs,
+  ) {
+    if (budgetExceeded) return _ScanResult.reject;
+    final top = stack.isEmpty ? null : stack.last;
+
+    // Mode select: hampir semua tag lain diabaikan.
+    if (top != null && top.selectMode) {
+      if (top.selectInTable &&
+          (name == 'table' || _tableStructure.contains(name))) {
+        final index = findInScope(const {'select'}, const {});
+        if (index < 0 || !popUpToIndex(index)) {
+          return _ScanResult.reject;
+        }
+        return handleStart(name, selfClosing, attrs);
+      }
+      switch (name) {
+        case 'option':
+          if (stack.last.name == 'option') popTop();
+          return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+        case 'optgroup':
+          if (stack.last.name == 'option') popTop();
+          if (stack.isNotEmpty && stack.last.name == 'optgroup') {
+            popTop();
+          }
+          return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+        case 'hr':
+          if (stack.last.name == 'option') popTop();
+          if (stack.isNotEmpty && stack.last.name == 'optgroup') {
+            popTop();
+          }
+          return _ScanResult.ok;
+        case 'script':
+          if (!pushEntry(name)) return _ScanResult.reject;
+          return skipRawText(name) ? _ScanResult.ok : _ScanResult.done;
+        case 'template':
+          return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+        case 'input':
+        case 'keygen':
+        case 'textarea':
+          final index = findInScope(const {'select'}, const {});
+          if (index < 0 || !popUpToIndex(index)) {
+            return _ScanResult.reject;
+          }
+          return handleStart(name, selfClosing, attrs);
+        case 'select':
+          final index = findInScope(const {'select'}, const {});
+          if (index < 0 || !popUpToIndex(index)) {
+            return _ScanResult.reject;
+          }
+          return _ScanResult.ok;
+        default:
+          return _ScanResult.ok; // diabaikan parser
+      }
+    }
+
+    // Konten asing: breakout mengeluarkan parser,
+    // selain itu elemen asing (void/raw-text HTML tidak
+    // berlaku; self-closing dihormati).
+    if (top != null && top.foreign && !top.integration) {
+      final isFontBreakout = name == 'font' &&
+          attrs != null &&
+          (attrs.containsKey('color') ||
+              attrs.containsKey('face') ||
+              attrs.containsKey('size'));
+      if (_breakoutElements.contains(name) || isFontBreakout) {
+        while (stack.isNotEmpty &&
+            stack.last.foreign &&
+            !stack.last.integration) {
+          popTop();
+          if (budgetExceeded) return _ScanResult.reject;
+        }
+        return handleStart(name, selfClosing, attrs);
+      }
+      if (selfClosing) return _ScanResult.ok;
+      final root =
+          (name == 'svg' || name == 'math') ? name : top.root;
+      var integration = false;
+      if (root == 'svg' &&
+          (name == 'foreignobject' ||
+              name == 'desc' ||
+              name == 'title')) {
+        integration = true;
+      } else if (root == 'math' &&
+          (name == 'mi' ||
+              name == 'mo' ||
+              name == 'mn' ||
+              name == 'ms' ||
+              name == 'mtext')) {
+        integration = true;
+      } else if (root == 'math' && name == 'annotation-xml') {
+        final encoding = _decodeNumericEntities(
+          attrs?['encoding'] ?? '',
+        ).trim().toLowerCase();
+        integration =
+            encoding == 'text/html' || encoding == 'application/xhtml+xml';
+      }
+      return pushEntry(
+        name,
+        foreign: true,
+        integration: integration,
+        root: root,
+      )
+          ? _ScanResult.ok
+          : _ScanResult.reject;
+    }
+
+    final context = top?.context;
+
+    // Mode tabel: struktur tabel, caption/sel/colgroup.
+    if (context == 'colgroup') {
+      if (name == 'col') return _ScanResult.ok;
+      if (name == 'template') {
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      }
+      if (name == 'html') return _ScanResult.ok;
+      popTop(); // colgroup tertutup, proses ulang
+      return handleStart(name, selfClosing, attrs);
+    }
+    if ((context == 'caption' || context == 'td' || context == 'th') &&
+        _tableStructure.contains(name)) {
+      final index = findInScope(
+        context == 'caption' ? const {'caption'} : const {'td', 'th'},
+        const {'table', 'template', 'html'},
+      );
+      if (index < 0 || !popUpToIndex(index)) {
+        return _ScanResult.reject;
+      }
+      return handleStart(name, selfClosing, attrs);
+    }
+    if (context == 'table' ||
+        context == 'tbody' ||
+        context == 'thead' ||
+        context == 'tfoot' ||
+        context == 'tr') {
+      if (name == 'caption' ||
+          name == 'colgroup' ||
+          name == 'thead' ||
+          name == 'tbody' ||
+          name == 'tfoot') {
+        if (!clearBackTo(const {'table', 'template', 'html'})) {
+          return _ScanResult.reject;
+        }
+        if (!pushEntry(name)) return _ScanResult.reject;
+        if (name == 'caption' && !insertMarker()) {
+          return _ScanResult.reject;
+        }
+        return _ScanResult.ok;
+      }
+      if (name == 'col') {
+        if (!clearBackTo(const {'table', 'template', 'html'})) {
+          return _ScanResult.reject;
+        }
+        return pushEntry('colgroup')
+            ? _ScanResult.ok
+            : _ScanResult.reject;
+      }
+      if (name == 'tr') {
+        if (context == 'tr') {
+          final index = findInScope(
+            const {'tr'},
+            const {'table', 'template', 'html'},
+          );
+          if (index < 0 || !popUpToIndex(index)) {
+            return _ScanResult.reject;
+          }
+        }
+        if (!clearBackTo(
+          const {'tbody', 'thead', 'tfoot', 'table', 'template', 'html'},
+        )) {
+          return _ScanResult.reject;
+        }
+        if (stack.isNotEmpty && stack.last.name == 'table') {
+          if (!pushEntry('tbody')) return _ScanResult.reject;
+        }
+        return pushEntry('tr') ? _ScanResult.ok : _ScanResult.reject;
+      }
+      if (name == 'td' || name == 'th') {
+        if (!clearBackTo(
+          const {
+            'tr',
+            'tbody',
+            'thead',
+            'tfoot',
+            'table',
+            'template',
+            'html',
+          },
+        )) {
+          return _ScanResult.reject;
+        }
+        if (stack.isNotEmpty && stack.last.name == 'table') {
+          if (!pushEntry('tbody')) return _ScanResult.reject;
+        }
+        if (stack.isNotEmpty &&
+            const {'tbody', 'thead', 'tfoot'}
+                .contains(stack.last.name)) {
+          if (!pushEntry('tr')) return _ScanResult.reject;
+        }
+        if (!pushEntry(name)) return _ScanResult.reject;
+        return insertMarker() ? _ScanResult.ok : _ScanResult.reject;
+      }
+      if (name == 'table') {
+        final index = findInScope(
+          const {'table'},
+          const {'template', 'html'},
+        );
+        if (index >= 0) {
+          if (!popUpToIndex(index)) return _ScanResult.reject;
+          return handleStart(name, selfClosing, attrs);
+        }
+      }
+      if (name == 'form' &&
+          top != null &&
+          const {'table', 'tbody', 'thead', 'tfoot', 'tr'}
+              .contains(top.name)) {
+        // Form di tabel langsung tidak masuk tumpukan.
+        return _ScanResult.ok;
+      }
+      if (name == 'plaintext') return _ScanResult.done;
+      // Selain itu foster parenting: jatuh ke dispatch
+      // normal, elemen tetap masuk tumpukan.
+    }
+
+    // Struktur tabel di luar tabel: diabaikan, kecuali
+    // di dalam template (mode template tabel).
+    if (_tableStructure.contains(name)) {
+      if (context != 'template') return _ScanResult.ok;
+      if (name == 'col') return _ScanResult.ok;
+      if (!pushEntry(name)) return _ScanResult.reject;
+      if ((name == 'caption' || name == 'td' || name == 'th') &&
+          !insertMarker()) {
+        return _ScanResult.reject;
+      }
+      return _ScanResult.ok;
+    }
+
+    // Rekonstruksi active formatting untuk tag inline/
+    // tak dikenal/void tertentu.
+    if (!_noReconstruct.contains(name) &&
+        !_formattingElements.contains(name) &&
+        name != 'button' &&
+        name != 'select' &&
+        name != 'object' &&
+        name != 'applet' &&
+        name != 'marquee' &&
+        name != 'svg' &&
+        name != 'math' &&
+        name != 'template' &&
+        name != 'textarea' &&
+        name != 'xmp') {
+      if (!reconstruct()) return _ScanResult.reject;
+    }
+
+    switch (name) {
+      case 'html':
+        if (seenHtml) return _ScanResult.ok;
+        seenHtml = true;
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'head':
+        if (seenHead || seenBody) return _ScanResult.ok;
+        seenHead = true;
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'body':
+        if (seenBody) return _ScanResult.ok;
+        seenBody = true;
+        if (stack.isNotEmpty && stack.last.name == 'head') popTop();
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'plaintext':
+        // Sisa dokumen teks mentah (hanya konten HTML;
+        // select/asing sudah ditangani di atas).
+        return _ScanResult.done;
+      case 'svg':
+      case 'math':
+        if (!reconstruct()) return _ScanResult.reject;
+        if (selfClosing) return _ScanResult.ok;
+        return pushEntry(name, foreign: true, root: name)
+            ? _ScanResult.ok
+            : _ScanResult.reject;
+      case 'template':
+        if (!reconstruct()) return _ScanResult.reject;
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'select':
+        if (!reconstruct()) return _ScanResult.reject;
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'button':
+        if (countOf('button') > 0) {
+          final index = findInScope(const {'button'}, _scopeBarriers);
+          if (index >= 0 && !popUpToIndex(index)) {
+            return _ScanResult.reject;
+          }
+        }
+        if (!reconstruct()) return _ScanResult.reject;
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'object':
+      case 'applet':
+      case 'marquee':
+        if (!reconstruct()) return _ScanResult.reject;
+        if (!pushEntry(name)) return _ScanResult.reject;
+        return insertMarker() ? _ScanResult.ok : _ScanResult.reject;
+      case 'form':
+        // Form bersarang diabaikan parser.
+        if (countOf('form') > 0) {
+          final formIndex = findInScope(const {'form'}, const {});
+          final templateIndex =
+              findInScope(const {'template'}, const {});
+          if (formIndex >= 0 && templateIndex < formIndex) {
+            return _ScanResult.ok;
+          }
+        }
+        if (!closeParagraph()) return _ScanResult.reject;
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'table':
+        if (!closeParagraph()) return _ScanResult.reject;
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'li':
+      case 'dt':
+      case 'dd':
+        // Putaran spec: buang elemen non-special dan
+        // address/div/p sampai li/dt/dd tertutup atau
+        // elemen special lain menghentikan.
+        final targets =
+            name == 'li' ? const {'li'} : const {'dt', 'dd'};
+        while (stack.isNotEmpty) {
+          charge(1);
+          if (budgetExceeded) return _ScanResult.reject;
+          final current = stack.last.name;
+          if (targets.contains(current)) {
+            popTop();
+            break;
+          }
+          if (_specialElements.contains(current) &&
+              current != 'address' &&
+              current != 'div' &&
+              current != 'p') {
+            break;
+          }
+          popTop();
+        }
+        if (!closeParagraph()) return _ScanResult.reject;
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'option':
+        if (stack.isNotEmpty && stack.last.name == 'option') {
+          popTop();
+        }
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'optgroup':
+        if (stack.isNotEmpty && stack.last.name == 'option') {
+          popTop();
+        }
+        if (stack.isNotEmpty && stack.last.name == 'optgroup') {
+          popTop();
+        }
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'rb':
+      case 'rtc':
+      case 'rp':
+      case 'rt':
+        while (stack.isNotEmpty &&
+            const {'rb', 'rp', 'rt', 'rtc'}.contains(stack.last.name) &&
+            stack.last.name != name) {
+          popTop();
+        }
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      default:
+        break;
+    }
+
+    if (_rawTextElements.contains(name)) {
+      if (name == 'xmp' || name == 'textarea') {
+        if (name == 'xmp' && !closeParagraph()) {
+          return _ScanResult.reject;
+        }
+        if (!reconstruct()) return _ScanResult.reject;
+      }
+      // Self-closing elemen HTML diabaikan: tetap raw.
+      if (!pushEntry(name)) return _ScanResult.reject;
+      return skipRawText(name) ? _ScanResult.ok : _ScanResult.done;
+    }
+    if (_voidElements.contains(name)) {
+      if (name == 'hr' && !closeParagraph()) {
+        return _ScanResult.reject;
+      }
+      return _ScanResult.ok;
+    }
+    if (name == 'a' || name == 'nobr') {
+      // Adoption agency awal: a/nobr aktif lama dicabut
+      // dari active + tumpukan, anak special-nya tetap.
+      final existing = findActiveAfterMarker(name);
+      if (existing != null) {
+        final index = findById(existing.id);
+        if (!removeActive(existing)) return _ScanResult.reject;
+        if (index >= 0 && !spliceIndex(index)) {
+          return _ScanResult.reject;
+        }
+      }
+      if (!reconstruct()) return _ScanResult.reject;
+      if (!pushEntry(name)) return _ScanResult.reject;
+      return addActive(name, attrs)
+          ? _ScanResult.ok
+          : _ScanResult.reject;
+    }
+    if (_formattingElements.contains(name)) {
+      if (!reconstruct()) return _ScanResult.reject;
+      if (!pushEntry(name)) return _ScanResult.reject;
+      return addActive(name, attrs)
+          ? _ScanResult.ok
+          : _ScanResult.reject;
+    }
+    if (name == 'p' || _closesParagraph.contains(name)) {
+      if (!closeParagraph()) return _ScanResult.reject;
+      if (const {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'}.contains(name) &&
+          stack.isNotEmpty &&
+          const {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'}
+              .contains(stack.last.name)) {
+        popTop();
+      }
+      return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+    }
+    // Inline/tak dikenal/frameset/dll: masuk tumpukan.
+    // Self-closing elemen HTML biasa tidak menutup.
+    return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+  }
+
+  _ScanResult handleEnd(String name) {
+    if (budgetExceeded) return _ScanResult.reject;
+    final top = stack.isEmpty ? null : stack.last;
+
+    if (top != null && top.selectMode) {
+      if (top.selectInTable &&
+          (name == 'table' || _tableStructure.contains(name))) {
+        final index = findInScope(const {'select'}, const {});
+        if (index < 0 || !popUpToIndex(index)) {
+          return _ScanResult.reject;
+        }
+        return handleEnd(name);
+      }
+      switch (name) {
+        case 'option':
+          if (stack.last.name == 'option') {
+            popTop();
+          } else if (stack.last.name == 'optgroup' &&
+              stack.length >= 2 &&
+              stack[stack.length - 2].name == 'option') {
+            if (!spliceIndex(stack.length - 2)) {
+              return _ScanResult.reject;
+            }
+          }
+          return _ScanResult.ok;
+        case 'optgroup':
+          if (stack.last.name == 'option' &&
+              stack.length >= 2 &&
+              stack[stack.length - 2].name == 'optgroup') {
+            popTop();
+          }
+          if (stack.isNotEmpty && stack.last.name == 'optgroup') {
+            popTop();
+          }
+          return _ScanResult.ok;
+        case 'select':
+          final index = findInScope(const {'select'}, const {});
+          if (index >= 0 && !popUpToIndex(index)) {
+            return _ScanResult.reject;
+          }
+          return _ScanResult.ok;
+        default:
+          return _ScanResult.ok; // diabaikan di select
+      }
+    }
+
+    // Tag penutup konten asing: cocok dengan elemen
+    // asing sebelum elemen HTML ditemui menutup sampai
+    // elemen itu; selain itu aturan in-body.
+    if (top != null && top.foreign && !top.integration) {
+      for (var idx = stack.length - 1; idx >= 0; idx--) {
+        charge(1);
+        if (budgetExceeded) return _ScanResult.reject;
+        final entry = stack[idx];
+        if (entry.foreign && entry.name == name) {
+          return popUpToIndex(idx)
+              ? _ScanResult.ok
+              : _ScanResult.reject;
+        }
+        if (!entry.foreign) break;
+      }
+    }
+
+    if (name == 'br') {
+      return reconstruct() ? _ScanResult.ok : _ScanResult.reject;
+    }
+    if (name == 'body' || name == 'html') {
+      return _ScanResult.ok; // tidak mengeluarkan tumpukan
+    }
+    if (name == 'head') {
+      if (stack.isNotEmpty && stack.last.name == 'head') popTop();
+      return _ScanResult.ok;
+    }
+    if (name == 'template') {
+      if (countOf('template') == 0) return _ScanResult.ok;
+      final index = findInScope(const {'template'}, const {});
+      if (index >= 0 && !popUpToIndex(index)) {
+        return _ScanResult.reject;
+      }
+      return _ScanResult.ok;
+    }
+    if (name == 'table' || _tableStructure.contains(name)) {
+      if (name == 'col') return _ScanResult.ok;
+      if (countOf(name) == 0) return _ScanResult.ok;
+      final barriers = name == 'table'
+          ? const {'template', 'html'}
+          : const {'table', 'template', 'html'};
+      final index = findInScope({name}, barriers);
+      if (index >= 0 && !popUpToIndex(index)) {
+        return _ScanResult.reject;
+      }
+      return _ScanResult.ok;
+    }
+    if (name == 'form') {
+      if (countOf('form') == 0) return _ScanResult.ok;
+      final index = findInScope(const {'form'}, _scopeBarriers);
+      if (index < 0) return _ScanResult.ok;
+      // Implied end di atas form, lalu form dicabut dari
+      // tumpukan; anak special-nya tetap terbuka.
+      while (stack.length - 1 > index &&
+          const {
+            'dd',
+            'dt',
+            'li',
+            'optgroup',
+            'option',
+            'p',
+            'rb',
+            'rp',
+            'rt',
+            'rtc',
+          }.contains(stack.last.name)) {
+        popTop();
+      }
+      if (stack.length - 1 == index) {
+        popTop();
+        return _ScanResult.ok;
+      }
+      return spliceIndex(index) ? _ScanResult.ok : _ScanResult.reject;
+    }
+    if (name == 'p') {
+      if (countOf('p') == 0) return _ScanResult.ok;
+      final index = findInScope(
+        const {'p'},
+        {..._scopeBarriers, 'button'},
+      );
+      if (index >= 0 && !popUpToIndex(index)) {
+        return _ScanResult.reject;
+      }
+      return _ScanResult.ok;
+    }
+    if (name == 'li' || name == 'dd' || name == 'dt') {
+      if (countOf(name) == 0) return _ScanResult.ok;
+      final barriers = name == 'li'
+          ? {..._scopeBarriers, 'ol', 'ul'}
+          : _scopeBarriers;
+      final index = findInScope({name}, barriers);
+      if (index >= 0 && !popUpToIndex(index)) {
+        return _ScanResult.reject;
+      }
+      return _ScanResult.ok;
+    }
+    if (const {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'}.contains(name)) {
+      final index = findInScope(
+        const {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'},
+        _scopeBarriers,
+      );
+      if (index >= 0 && !popUpToIndex(index)) {
+        return _ScanResult.reject;
+      }
+      return _ScanResult.ok;
+    }
+    if (name == 'applet' || name == 'marquee' || name == 'object') {
+      if (countOf(name) == 0) return _ScanResult.ok;
+      final index = findInScope({name}, _scopeBarriers);
+      if (index >= 0) {
+        if (!popUpToIndex(index)) return _ScanResult.reject;
+        clearToMarker();
+      }
+      return _ScanResult.ok;
+    }
+    if (_specificEndTags.contains(name)) {
+      if (countOf(name) == 0) return _ScanResult.ok;
+      final index = findInScope({name}, _scopeBarriers);
+      if (index >= 0 && !popUpToIndex(index)) {
+        return _ScanResult.reject;
+      }
+      return _ScanResult.ok;
+    }
+    if (_formattingElements.contains(name)) {
+      final entry = findActiveAfterMarker(name);
+      if (entry == null) {
+        // Bukan formatting aktif: aturan generik di bawah.
+      } else {
+        final index = findById(entry.id);
+        if (index < 0) {
+          // Sudah keluar tumpukan: cabut dari active saja.
+          return removeActive(entry)
+              ? _ScanResult.ok
+              : _ScanResult.reject;
+        }
+        // Di bawah batas scope: diabaikan parser.
+        for (var idx = stack.length - 1; idx > index; idx--) {
+          charge(1);
+          if (_scopeBarriers.contains(stack[idx].name)) {
+            return _ScanResult.ok;
+          }
+        }
+        if (!removeActive(entry)) return _ScanResult.reject;
+        // Anak special tetap terbuka (adoption agency);
+        // anak inline ikut tertutup.
+        var hasSpecialAbove = false;
+        for (var idx = index + 1; idx < stack.length; idx++) {
+          charge(1);
+          if (_specialElements.contains(stack[idx].name)) {
+            hasSpecialAbove = true;
+            break;
+          }
+        }
+        if (hasSpecialAbove) {
+          return spliceIndex(index)
+              ? _ScanResult.ok
+              : _ScanResult.reject;
+        }
+        return popUpToIndex(index)
+            ? _ScanResult.ok
+            : _ScanResult.reject;
+      }
+    }
+    // Tag penutup generik: cocok sebelum elemen special
+    // lain menutup sampai elemen itu; special dulu
+    // berarti diabaikan.
+    if (countOf(name) == 0) return _ScanResult.ok;
+    for (var idx = stack.length - 1; idx >= 0; idx--) {
+      charge(1);
+      if (budgetExceeded) return _ScanResult.reject;
+      final entryName = stack[idx].name;
+      if (entryName == name) {
+        return popUpToIndex(idx) ? _ScanResult.ok : _ScanResult.reject;
+      }
+      if (_specialElements.contains(entryName)) {
+        return _ScanResult.ok;
+      }
+    }
+    return _ScanResult.ok;
+  }
+
+  bool textReconstructs() {
+    if (stack.isEmpty) return true;
+    final top = stack.last;
+    if (top.selectMode) return false;
+    if (top.foreign && !top.integration) return false;
+    return true;
+  }
+
   while (i < length) {
     final lt = html.indexOf('<', i);
-    if (lt < 0) break;
-    i = lt;
+    if (lt < 0) {
+      if (textReconstructs() && !reconstruct()) return false;
+      break;
+    }
+    if (lt > i) {
+      // Token karakter merekonstruksi active formatting.
+      if (!chargeParse(32 + stack.length)) return false;
+      if (textReconstructs() && !reconstruct()) return false;
+      i = lt;
+    }
     if (html.startsWith('<!--', i)) {
-      final end = html.indexOf('-->', i + 4);
-      if (end < 0) return true; // sisa dokumen komentar
-      i = end + 3;
+      // Komentar: abrupt `<!-->`/`<!--->` selesai
+      // seketika; selain itu berakhir di `-->`/`--!>`.
+      if (html.startsWith('<!-->', i)) {
+        i += 5;
+        continue;
+      }
+      if (html.startsWith('<!--->', i)) {
+        i += 6;
+        continue;
+      }
+      final normalEnd = html.indexOf('-->', i + 4);
+      final bangEnd = html.indexOf('--!>', i + 4);
+      if (normalEnd < 0 && bangEnd < 0) return true;
+      if (bangEnd >= 0 && (normalEnd < 0 || bangEnd < normalEnd)) {
+        i = bangEnd + 4;
+      } else {
+        i = normalEnd + 3;
+      }
       continue;
     }
     if (i + 1 >= length) break;
-    final next = html[i + 1];
-    if (next == '!' &&
-        html.startsWith('<![CDATA[', i) &&
-        _inForeignContent(stack)) {
-      // CDATA sah hanya di konten asing (SVG/MathML);
-      // isinya teks, tag di dalamnya bukan elemen.
-      final end = html.indexOf(']]>', i + 9);
-      if (end < 0) return true;
-      i = end + 3;
-      continue;
-    }
-    if (next == '!' || next == '?') {
-      // Doctype / bogus comment (termasuk CDATA di konten
-      // HTML): berakhir di '>' pertama.
+    final next = html.codeUnitAt(i + 1);
+    final isLetter =
+        (next >= 0x41 && next <= 0x5a) || (next >= 0x61 && next <= 0x7a);
+    if (next == 0x21 && html.startsWith('<![CDATA[', i)) {
+      final top = stack.isEmpty ? null : stack.last;
+      if (top != null && top.foreign) {
+        final end = html.indexOf(']]>', i + 9);
+        if (end < 0) return true;
+        i = end + 3;
+        continue;
+      }
+      // CDATA di konten HTML: bogus comment.
       final end = html.indexOf('>', i + 2);
       if (end < 0) break;
       i = end + 1;
       continue;
     }
-    final isClose = next == '/';
-    var j = i + (isClose ? 2 : 1);
-    if (j >= length || !isLetter(html.codeUnitAt(j))) {
-      i++; // '<' teks biasa
+    if (next == 0x21 || next == 0x3f) {
+      // Doctype/bogus comment: berakhir di `>` pertama.
+      final end = html.indexOf('>', i + 2);
+      if (end < 0) break;
+      i = end + 1;
       continue;
     }
-    final nameStart = j;
-    while (j < length && isNameChar(html.codeUnitAt(j))) {
-      j++;
-    }
-    final name = html.substring(nameStart, j).toLowerCase();
-    // Akhir tag menghormati nilai atribut berkuotasi.
-    // Kuotasi hanya membuka nilai sesudah '=': apostrof di
-    // nilai tak berkuotasi (`title=don't`) adalah isi
-    // nilai, bukan pembuka kuotasi yang menelan tag-tag
-    // berikutnya dari pindai.
-    var quote = 0;
-    var k = j;
-    while (k < length) {
-      final unit = html.codeUnitAt(k);
-      if (quote != 0) {
-        if (unit == quote) quote = 0;
-      } else if (unit == 0x22 || unit == 0x27) {
-        var p = k - 1;
-        while (p > j && ' \t\n\r\f'.contains(html[p])) {
-          p--;
-        }
-        if (html[p] == '=') quote = unit;
-      } else if (unit == 0x3e) {
-        break;
+    if (next == 0x2f) {
+      if (i + 2 < length &&
+          ((html.codeUnitAt(i + 2) >= 0x41 &&
+                  html.codeUnitAt(i + 2) <= 0x5a) ||
+              (html.codeUnitAt(i + 2) >= 0x61 &&
+                  html.codeUnitAt(i + 2) <= 0x7a))) {
+        final token = parseTag(i, true);
+        if (token.eof) return true;
+        if (!chargeParse(128 + stack.length)) return false;
+        i = token.end;
+        final result = handleEnd(token.name);
+        if (result == _ScanResult.reject) return false;
+        continue;
       }
-      k++;
-    }
-    if (k >= length) break; // tag tak berakhir: diabaikan parser
-    var m = k - 1;
-    while (m > j && ' \t\n\r\f'.contains(html[m])) {
-      m--;
-    }
-    final selfClosing = html[m] == '/';
-    i = k + 1;
-    if (isClose) {
-      final index = stack.lastIndexOf(name);
-      if (index >= 0) stack.length = index;
+      if (html.startsWith('</>', i)) {
+        i += 3;
+        continue;
+      }
+      final end = html.indexOf('>', i + 2);
+      if (end < 0) break;
+      i = end + 1;
       continue;
     }
-    if (name == 'plaintext') return true; // sisa dokumen teks
-    // Elemen tunggal dokumen/form: pembuka berikutnya
-    // diabaikan parser, anaknya tetap di kedalaman sama.
-    if ((name == 'html' ||
-            name == 'head' ||
-            name == 'body' ||
-            name == 'form') &&
-        stack.contains(name)) {
+    if (!isLetter) {
+      // `<` teks biasa: token karakter.
+      if (textReconstructs() && !reconstruct()) return false;
+      i++;
       continue;
     }
-    if (name == 'select' && stack.contains('select')) {
-      stack.length = stack.lastIndexOf('select');
-      continue;
-    }
-    final implicit = _implicitClose[name];
-    if (implicit != null) {
-      while (stack.isNotEmpty && implicit.contains(stack.last)) {
-        stack.removeLast();
-      }
-    }
-    if (_closesParagraph.contains(name)) {
-      while (stack.isNotEmpty && stack.last == 'p') {
-        stack.removeLast();
-      }
-    }
-    if (_voidElements.contains(name)) continue;
-    final foreign =
-        name == 'svg' || name == 'math' || _inForeignContent(stack);
-    if (selfClosing && foreign) continue;
-    stack.add(name);
-    if (stack.length > hutatsuExtBMaxHtmlDepth) return false;
-    if (_rawTextElements.contains(name) &&
-        (!foreign || name == 'script' || name == 'style')) {
-      // Isi raw-text bukan elemen: lompat ke tag penutupnya
-      // (atau akhir dokumen bila tidak ada).
-      var searchFrom = i;
-      var found = -1;
-      while (true) {
-        final candidate = html.indexOf('</', searchFrom);
-        if (candidate < 0) break;
-        final nameEnd = candidate + 2 + name.length;
-        if (nameEnd < length &&
-            html.substring(candidate + 2, nameEnd).toLowerCase() == name &&
-            ' \t\n\r\f/>'.contains(html[nameEnd])) {
-          found = candidate;
-          break;
-        }
-        searchFrom = candidate + 2;
-      }
-      if (found < 0) return true;
-      i = found;
-    }
+    final token = parseTag(i, false);
+    if (token.eof) return true;
+    if (!chargeParse(128 + stack.length)) return false;
+    i = token.end;
+    final result = handleStart(token.name, token.selfClosing, token.attrs);
+    if (result == _ScanResult.reject) return false;
+    if (result == _ScanResult.done) return true;
   }
-  return true;
+  return !budgetExceeded;
 }
 
 /// Cek kedalaman DOM hasil parse, iteratif dengan tumpukan
@@ -781,8 +1858,11 @@ List<HutatsuExtBListingItem> hutatsuExtBParseListing(
     final url =
         _resolveHttps(anchor.attributes['href'], base, sameOriginOnly: true);
     if (url == null) continue;
-    final title =
-        _capText((anchor.attributes['title'] ?? anchor.text).trim(), 500);
+    final titleAttr = anchor.attributes['title']?.trim() ?? '';
+    final title = _capText(
+      titleAttr.isNotEmpty ? titleAttr : anchor.text.trim(),
+      500,
+    );
     // Judul kosong tidak menandai URL terlihat: tautan
     // berjudul ke URL yang sama sesudahnya tetap diambil.
     if (title.isEmpty || !seen.add(url)) continue;
@@ -833,7 +1913,14 @@ HutatsuExtBDetail hutatsuExtBParseDetail(String html, String baseUrl) {
       .querySelector('meta[property="$property"]')
       ?.attributes['content']
       ?.trim();
-  final h1Title = doc.querySelector('h1')?.text.trim() ?? '';
+  var h1Title = '';
+  for (final h1 in doc.querySelectorAll('h1')) {
+    final text = h1.text.trim();
+    if (text.isNotEmpty) {
+      h1Title = text;
+      break;
+    }
+  }
   final title = h1Title.isNotEmpty ? h1Title : (meta('og:title') ?? '');
   final synopsis = meta('og:description') ??
       doc.querySelector('meta[name="description"]')?.attributes['content'];
@@ -854,10 +1941,25 @@ HutatsuExtBDetail hutatsuExtBParseDetail(String html, String baseUrl) {
       ? null
       : int.tryParse(durationMatch.group(1)!);
   final methods = <String>{};
-  for (final match in _pageNonton.allMatches(html)) {
-    final method = match.group(1)!;
-    if (method == 'lite' || method == 'max' || method == 'fast') {
-      methods.add(method);
+  // Hanya dari script/onclick/href DOM: pageNonton di
+  // komentar HTML atau teks biasa bukan metode server.
+  final methodSources = <String>[
+    for (final script in doc.querySelectorAll('script')) script.text,
+    for (final element in doc.querySelectorAll('[onclick]'))
+      element.attributes['onclick'] ?? '',
+    for (final element in doc.querySelectorAll('a[href]'))
+      if ((element.attributes['href'] ?? '')
+          .trim()
+          .toLowerCase()
+          .startsWith('javascript:'))
+        element.attributes['href'] ?? '',
+  ];
+  for (final source in methodSources) {
+    for (final match in _pageNonton.allMatches(source)) {
+      final method = match.group(1)!;
+      if (method == 'lite' || method == 'max' || method == 'fast') {
+        methods.add(method);
+      }
     }
   }
   String? playUrl;
@@ -1066,12 +2168,17 @@ HutatsuExtBEpisode hutatsuExtBParseEpisode(
   // data-embed putarin (bioskopkeren) + data-src non-img.
   for (final element in doc.querySelectorAll('[data-embed], [data-src]')) {
     if (element.localName == 'img') continue;
-    // Atribut kosong tidak memblokir atribut berikutnya.
+    // Atribut kosong/rusak tidak memblokir atribut
+    // berikutnya: data-embed invalid fallback data-src.
     final dataEmbed = element.attributes['data-embed']?.trim() ?? '';
-    final raw = dataEmbed.isNotEmpty
-        ? dataEmbed
-        : (element.attributes['data-src'] ?? '');
-    add(hutatsuExtBDecodeEmbed(raw), labelOf('data-embed', element.text));
+    final decoded = dataEmbed.isEmpty
+        ? null
+        : hutatsuExtBDecodeEmbed(dataEmbed);
+    add(
+      decoded ??
+          hutatsuExtBDecodeEmbed(element.attributes['data-src'] ?? ''),
+      labelOf('data-embed', element.text),
+    );
   }
 
   // data-iframe base64 Abyss (kitanonton2); label server/
