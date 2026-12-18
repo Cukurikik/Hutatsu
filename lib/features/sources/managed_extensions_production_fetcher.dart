@@ -4,13 +4,17 @@
 /// [PublicAssetResolver]) → cache terakhir bagus
 /// device-local → index bawaan aplikasi.
 ///
-/// Wilayah ronde ini hanya registrasi fetcher; hub UI
-/// (daytona2) dan loader record entry (box6) tidak
-/// disentuh. Fetcher ini hanya mengambil + memvalidasi
-/// index v1 dengan parser ketat yang sudah ada
-/// (cap 1 MiB/512 entri, field kredensial ditolak,
-/// blacklist manifest, generatedAt tidak basi/masa
-/// depan jauh) dan memetakan entri kind=extension
+/// Wilayah ronde ini hanya verifier/pin + rantai
+/// fetcher; hub UI (daytona2) dan loader record
+/// entry (box6) tidak disentuh. Kandidat jaringan
+/// dan cache wajib envelope schema v2 yang lolos
+/// verifier Ed25519 terhadap pin kunci publik
+/// aplikasi (`managed_extensions_index_signature.dart`)
+/// sebelum payload index v1-nya divalidasi parser
+/// ketat yang sudah ada (cap 1 MiB/512 entri, field
+/// kredensial ditolak, blacklist manifest,
+/// generatedAt tidak basi/masa depan jauh), lalu
+/// entri kind=extension dipetakan
 /// menjadi sumber resmi terkelola otomatis. Ia tidak
 /// mengunduh artefak, tidak menjalankan kode, tidak
 /// memasang apa pun — komunitas tidak pernah masuk
@@ -20,12 +24,19 @@
 /// publik Worker R2, tanpa Authorization/Cookie.
 ///
 /// Kejujuran live: deploy/publish index R2 belum
-/// diklaim live dari branch ini. Origin yang belum
-/// terbit/gagal menghasilkan status gagal + retry
-/// jujur, atau katalog cache/bawaan berlabel offline
-/// — bukan katalog karangan dan bukan klaim live.
-/// Index live v1 wajib republish sebelum
-/// 2027-01-17 07:17 UTC; index v2 tidak diklaim live.
+/// diklaim live dari branch ini. Pin kunci publik
+/// produksi masih kosong (kunci penandatangan owner
+/// belum ada), jadi kandidat jaringan/cache
+/// fail-closed ditolak `signatureRejected` sampai
+/// owner/pipeline mengisi pin dari publish pertama
+/// yang sah — index live v1 tak bertanda tangan
+/// tidak dipercaya rantai ini. Index live v1 wajib
+/// republish sebelum 2027-01-17 07:17 UTC; index
+/// v2 tidak diklaim live. Satu-satunya kandidat
+/// tanpa Ed25519 adalah asset bawaan, dikecualikan
+/// EKSPLISIT karena dipercaya dari tanda tangan
+/// paket aplikasi (lihat [_fallback]); jaringan
+/// dan cache tidak pernah dikecualikan.
 ///
 /// Gerbang Kids/incognito/identitas belum termuat
 /// diperiksa di sini SEBELUM transport/cache/bawaan
@@ -45,6 +56,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin.dart';
 import '../../core/public_assets/public_asset_resolver.dart';
 import 'managed_extensions_fetch_registration.dart';
+import 'managed_extensions_index_signature.dart';
 import 'managed_extensions_offline_status.dart';
 import 'managed_extensions_tv_screen.dart';
 import 'managed_extensions_tv_wiring.dart';
@@ -62,8 +74,10 @@ const String managedExtensionsBundledIndexAsset =
     'assets/hutatsu_plugin_index.json';
 
 /// Kunci cache device-local index terakhir bagus.
-/// Hanya byte index publik yang sudah lolos parser
-/// ketat yang ditulis; nol kredensial/token/query.
+/// Hanya envelope bertanda tangan yang sudah lolos
+/// verifier Ed25519 + parser ketat yang ditulis,
+/// dan dibaca ulang lewat verifier yang sama;
+/// nol kredensial/token/query.
 const String managedExtensionsIndexCacheKey =
     'managed_ext_index_cache_v1';
 
@@ -172,7 +186,10 @@ class ManagedExtensionsProductionFetcher {
     ManagedExtensionsIndexBundledRead? bundledRead,
     ManagedExtensionsTvGate Function()? gateReader,
     DateTime Function()? now,
+    List<ManagedExtensionsIndexPin> pins =
+        managedExtensionsIndexPinnedKeys,
   }) : _resolver = resolver,
+       _pins = pins,
        _transport = transport ?? managedExtensionsProductionTransport(),
        _cacheRead = cacheRead ?? _productionCacheRead,
        _cacheWrite = cacheWrite ?? _productionCacheWrite,
@@ -187,6 +204,12 @@ class ManagedExtensionsProductionFetcher {
   final ManagedExtensionsIndexBundledRead _bundledRead;
   final ManagedExtensionsTvGate Function() _gateReader;
   final DateTime Function() _now;
+
+  /// Pin kunci publik verifier envelope. Produksi
+  /// memakai pin aplikasi (masih kosong = jaringan/
+  /// cache fail-closed); seam test menyuntik pin
+  /// kunci uji sendiri.
+  final List<ManagedExtensionsIndexPin> _pins;
 
   Future<ManagedExtensionsFetchOutcome>? _inFlight;
 
@@ -235,7 +258,7 @@ class ManagedExtensionsProductionFetcher {
       );
     }
     final cacheFloor = _floorOf(cacheRaw);
-    final cacheIndex = _parseFresh(cacheRaw, now);
+    final cacheIndex = _parseVerifiedFresh(cacheRaw, now);
 
     final uri = _resolver.assetUrl(
       managedExtensionsProductionIndexKey,
@@ -303,7 +326,28 @@ class ManagedExtensionsProductionFetcher {
         now: now,
       );
     }
-    final parsed = hutatsuPluginParseIndex(raw, now: now);
+    // Envelope wajib lolos verifier Ed25519/pin
+    // sebelum payload dipercaya parser: tak
+    // bertanda tangan, kunci tak dikenal, tanda
+    // tangan salah, dan pin belum diisi semuanya
+    // ditolak jujur, cache bagus tidak ditimpa.
+    final verified = managedExtensionsVerifySignedIndex(
+      raw,
+      pins: _pins,
+    );
+    final payloadRaw = verified.indexRaw;
+    if (payloadRaw == null) {
+      return _fallback(
+        cacheIndex: cacheIndex,
+        failure:
+            ManagedExtensionsFetchFailure.signatureRejected,
+        now: now,
+      );
+    }
+    final parsed = hutatsuPluginParseIndex(
+      payloadRaw,
+      now: now,
+    );
     final index = parsed.index;
     if (index == null) {
       return _fallback(
@@ -343,7 +387,13 @@ class ManagedExtensionsProductionFetcher {
   }
 
   /// Kandidat offline sesudah origin gagal: cache
-  /// terakhir bagus dulu, lalu index bawaan. Kegagalan
+  /// terakhir bagus (sudah diverifikasi Ed25519
+  /// ulang saat dibaca) dulu, lalu index bawaan.
+  /// Asset bawaan adalah SATU-SATUNYA kandidat yang
+  /// dikecualikan eksplisit dari verifier Ed25519:
+  /// ia dipercaya dari tanda tangan paket aplikasi
+  /// dan tetap wajib lolos parser ketat yang sama.
+  /// Kegagalan
   /// origin + retryAt (429) tetap dinyatakan jujur
   /// bersama katalog offline; tanpa kandidat apa pun
   /// semua-gagal jujur, bukan daftar karangan.
@@ -390,20 +440,50 @@ class ManagedExtensionsProductionFetcher {
     );
   }
 
+  /// Parse kandidat bawaan (pengecualian Ed25519
+  /// eksplisit, lihat [_fallback]).
   HutatsuPluginIndex? _parseFresh(String? raw, DateTime now) {
     if (raw == null || raw.isEmpty) return null;
     return hutatsuPluginParseIndex(raw, now: now).index;
   }
 
-  /// Garis bawah anti-rollback dari cache: index cache
-  /// yang sah pada generatedAt-nya sendiri tetap jadi
-  /// lantai walau sudah basi untuk disajikan (jam
-  /// perangkat mundur tidak menghidupkan index lama).
+  /// Parse kandidat cache: envelope wajib lolos
+  /// verifier Ed25519/pin ulang setiap dibaca,
+  /// supaya cache yang diubah lokal tidak pernah
+  /// dipercaya hanya karena pernah ditulis.
+  HutatsuPluginIndex? _parseVerifiedFresh(
+    String? raw,
+    DateTime now,
+  ) {
+    if (raw == null || raw.isEmpty) return null;
+    final verified = managedExtensionsVerifySignedIndex(
+      raw,
+      pins: _pins,
+    );
+    final payloadRaw = verified.indexRaw;
+    if (payloadRaw == null) return null;
+    return hutatsuPluginParseIndex(payloadRaw, now: now).index;
+  }
+
+  /// Garis bawah anti-rollback dari cache: hanya
+  /// envelope cache yang lolos verifier Ed25519/pin
+  /// yang boleh jadi lantai (cache tak bertanda
+  /// tangan/diubah lokal tidak bisa memblokir index
+  /// jaringan sah yang lebih baru). Index sah pada
+  /// generatedAt-nya sendiri tetap jadi lantai walau
+  /// sudah basi untuk disajikan (jam perangkat
+  /// mundur tidak menghidupkan index lama).
   HutatsuPluginIndex? _floorOf(String? raw) {
     if (raw == null || raw.isEmpty) return null;
+    final verified = managedExtensionsVerifySignedIndex(
+      raw,
+      pins: _pins,
+    );
+    final payloadRaw = verified.indexRaw;
+    if (payloadRaw == null) return null;
     Object? decoded;
     try {
-      decoded = jsonDecode(raw);
+      decoded = jsonDecode(payloadRaw);
     } on FormatException {
       return null;
     }
@@ -414,7 +494,10 @@ class ManagedExtensionsProductionFetcher {
       generatedRaw,
     );
     if (generatedAt == null) return null;
-    return hutatsuPluginParseIndex(raw, now: generatedAt).index;
+    return hutatsuPluginParseIndex(
+      payloadRaw,
+      now: generatedAt,
+    ).index;
   }
 
   /// Retry-After 429: detik atau HTTP-date, lantai

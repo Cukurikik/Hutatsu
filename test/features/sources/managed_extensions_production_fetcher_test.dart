@@ -1,5 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:ed25519_edwards/ed25519_edwards.dart'
+    as ed25519;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -8,6 +12,7 @@ import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin.dart';
 import 'package:hutatsu/core/public_assets/public_asset_resolver.dart';
 import 'package:hutatsu/features/sources/managed_extensions_boot_fetcher.dart';
 import 'package:hutatsu/features/sources/managed_extensions_fetch_registration.dart';
+import 'package:hutatsu/features/sources/managed_extensions_index_signature.dart';
 import 'package:hutatsu/features/sources/managed_extensions_offline_status.dart';
 import 'package:hutatsu/features/sources/managed_extensions_production_fetcher.dart';
 import 'package:hutatsu/features/sources/managed_extensions_tv_screen.dart';
@@ -38,16 +43,66 @@ Map<String, dynamic> _manifest({
   };
 }
 
-String _indexRaw({
+Map<String, dynamic> _indexMap({
   DateTime? generatedAt,
   List<Map<String, dynamic>>? plugins,
 }) {
-  return jsonEncode({
+  return {
     'schemaVersion': 1,
     'generatedAt': (generatedAt ?? DateTime.utc(2026, 12, 19, 5))
         .toIso8601String(),
     'plugins': plugins ?? [_manifest()],
-  });
+  };
+}
+
+/// Index v1 polos: hanya sah sebagai asset bawaan
+/// (pengecualian Ed25519 eksplisit tanda tangan
+/// paket aplikasi) atau fixture tak bertanda tangan
+/// yang wajib ditolak dari jaringan/cache.
+String _indexRaw({
+  DateTime? generatedAt,
+  List<Map<String, dynamic>>? plugins,
+}) {
+  return jsonEncode(
+    _indexMap(generatedAt: generatedAt, plugins: plugins),
+  );
+}
+
+// Kunci UJI fixture saja (seed deterministik di
+// test, bukan kunci produksi/owner): kandidat
+// jaringan/cache wajib envelope bertanda tangan
+// kunci ini dan fetcher test mem-pin kunci
+// publiknya.
+final _testPrivateKey = ed25519.newKeyFromSeed(
+  Uint8List.fromList(List.generate(32, (i) => i + 7)),
+);
+final _testPin = ManagedExtensionsIndexPin(
+  keyId: 'test-2026',
+  publicKeyBase64: base64Encode(
+    ed25519.public(_testPrivateKey).bytes,
+  ),
+);
+
+String _signedIndexRaw({
+  DateTime? generatedAt,
+  List<Map<String, dynamic>>? plugins,
+}) {
+  final envelope = <String, dynamic>{
+    'schemaVersion': 2,
+    'keyId': _testPin.keyId,
+    'publicKey': _testPin.publicKeyBase64,
+    'index': _indexMap(
+      generatedAt: generatedAt,
+      plugins: plugins,
+    ),
+  };
+  final canonical = managedExtensionsIndexCanonicalBytes(
+    envelope,
+  )!;
+  envelope['signature'] = base64Encode(
+    ed25519.sign(_testPrivateKey, canonical),
+  );
+  return jsonEncode(envelope);
 }
 
 const _openGate = ManagedExtensionsTvGate(identityLoaded: true);
@@ -108,6 +163,7 @@ void main() {
     void Function(String raw)? onCacheWrite,
     void Function()? onCacheRead,
     void Function()? onBundledRead,
+    List<ManagedExtensionsIndexPin>? pins,
   }) {
     return ManagedExtensionsProductionFetcher(
       resolver: resolver,
@@ -115,7 +171,7 @@ void main() {
           transport ??
           (_) async => ManagedExtensionsIndexHttpResponse(
             statusCode: 200,
-            bodyBytes: utf8.encode(_indexRaw()),
+            bodyBytes: utf8.encode(_signedIndexRaw()),
           ),
       cacheRead: () async {
         onCacheRead?.call();
@@ -128,6 +184,7 @@ void main() {
       },
       gateReader: () => gate,
       now: () => now,
+      pins: pins ?? [_testPin],
     );
   }
 
@@ -140,7 +197,7 @@ void main() {
         return ManagedExtensionsIndexHttpResponse(
           statusCode: 200,
           bodyBytes: utf8.encode(
-            _indexRaw(
+            _signedIndexRaw(
               plugins: [
                 _manifest(),
                 _manifest(id: 'contoh.player', kind: 'player'),
@@ -167,6 +224,15 @@ void main() {
       contains(HutatsuPluginCapability.catalogProvide),
     );
     expect(written, isNotNull);
+    // Cache menyimpan envelope bertanda tangan apa
+    // adanya, diverifikasi ulang saat dibaca.
+    expect(
+      managedExtensionsVerifySignedIndex(
+        written!,
+        pins: [_testPin],
+      ).isOk,
+      isTrue,
+    );
   });
 
   test('gerbang Kids/incognito/identitas: nol transport/cache/bawaan', () async {
@@ -205,7 +271,7 @@ void main() {
             statusCode: 429,
             headers: {'retry-after': '3600'},
           ),
-      cache: _indexRaw(),
+      cache: _signedIndexRaw(),
     )();
     expect(outcome.provenance, ManagedExtIndexProvenance.cache);
     expect(outcome.failure, ManagedExtensionsFetchFailure.rateLimited);
@@ -253,7 +319,7 @@ void main() {
             statusCode: 302,
             headers: {'location': 'https://evil.example/index.json'},
           ),
-      cache: _indexRaw(),
+      cache: _signedIndexRaw(),
     )();
     expect(outcome.provenance, ManagedExtIndexProvenance.cache);
     expect(outcome.failure, ManagedExtensionsFetchFailure.network);
@@ -266,13 +332,15 @@ void main() {
         statusCode: 200,
         bodyBytes: utf8.encode('{"rusak":true}'),
       ),
-      cache: _indexRaw(),
+      cache: _signedIndexRaw(),
       onCacheWrite: (_) => writes++,
     )();
     expect(outcome.provenance, ManagedExtIndexProvenance.cache);
+    // {"rusak":true} bukan envelope bertanda tangan:
+    // ditolak verifier sebelum parser.
     expect(
       outcome.failure,
-      ManagedExtensionsFetchFailure.invalidIndex,
+      ManagedExtensionsFetchFailure.signatureRejected,
     );
     expect(writes, 0);
   });
@@ -282,10 +350,12 @@ void main() {
       transport: (_) async => ManagedExtensionsIndexHttpResponse(
         statusCode: 200,
         bodyBytes: utf8.encode(
-          _indexRaw(generatedAt: DateTime.utc(2026, 12, 18, 5)),
+          _signedIndexRaw(
+            generatedAt: DateTime.utc(2026, 12, 18, 5),
+          ),
         ),
       ),
-      cache: _indexRaw(),
+      cache: _signedIndexRaw(),
     )();
     expect(outcome.provenance, ManagedExtIndexProvenance.cache);
     expect(
@@ -296,12 +366,14 @@ void main() {
   });
 
   test('segenerasi beda isi ditolak, byte sama diterima live', () async {
-    final cache = _indexRaw();
+    final cache = _signedIndexRaw();
     final different = await fetcher(
       transport: (_) async => ManagedExtensionsIndexHttpResponse(
         statusCode: 200,
         bodyBytes: utf8.encode(
-          _indexRaw(plugins: [_manifest(id: 'resmi.dua')]),
+          _signedIndexRaw(
+            plugins: [_manifest(id: 'resmi.dua')],
+          ),
         ),
       ),
       cache: cache,
@@ -343,7 +415,9 @@ void main() {
     final outcome = await fetcher(
       transport: (_) async =>
           const ManagedExtensionsIndexHttpResponse(statusCode: 500),
-      cache: _indexRaw(generatedAt: DateTime.utc(2026, 10, 1)),
+      cache: _signedIndexRaw(
+        generatedAt: DateTime.utc(2026, 10, 1),
+      ),
       bundled: _indexRaw(),
     )();
     expect(outcome.provenance, ManagedExtIndexProvenance.bundled);
@@ -357,7 +431,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
         return ManagedExtensionsIndexHttpResponse(
           statusCode: 200,
-          bodyBytes: utf8.encode(_indexRaw()),
+          bodyBytes: utf8.encode(_signedIndexRaw()),
         );
       },
     );
@@ -381,7 +455,7 @@ void main() {
         transportCalls++;
         return ManagedExtensionsIndexHttpResponse(
           statusCode: 200,
-          bodyBytes: utf8.encode(_indexRaw()),
+          bodyBytes: utf8.encode(_signedIndexRaw()),
         );
       }
       final first = registerManagedExtensionsProductionFetcher(
@@ -391,6 +465,7 @@ void main() {
         bundledRead: () async => null,
         gateReader: () => _openGate,
         now: () => now,
+        pins: [_testPin],
         schedule: scheduler.call,
       );
       expect(first.productionRegisteredNow, isTrue);
@@ -472,6 +547,110 @@ void main() {
     expect(transportCalls, 0);
     expect(outcome.sources, isEmpty);
   });
+
+  test(
+    'index jaringan tak bertanda tangan ditolak jujur, '
+    'bawaan polos tetap tampil (pengecualian eksplisit)',
+    () async {
+      var writes = 0;
+      final outcome = await fetcher(
+        transport: (_) async => ManagedExtensionsIndexHttpResponse(
+          statusCode: 200,
+          bodyBytes: utf8.encode(_indexRaw()),
+        ),
+        bundled: _indexRaw(),
+        onCacheWrite: (_) => writes++,
+      )();
+      expect(
+        outcome.failure,
+        ManagedExtensionsFetchFailure.signatureRejected,
+      );
+      expect(outcome.provenance, ManagedExtIndexProvenance.bundled);
+      expect(outcome.sources, hasLength(1));
+      expect(writes, 0);
+    },
+  );
+
+  test(
+    'pin produksi kosong: jaringan/cache fail-closed, '
+    'hanya bawaan yang tampil',
+    () async {
+      final outcome = await fetcher(
+        pins: const [],
+        cache: _signedIndexRaw(),
+        bundled: _indexRaw(),
+      )();
+      expect(
+        outcome.failure,
+        ManagedExtensionsFetchFailure.signatureRejected,
+      );
+      expect(outcome.provenance, ManagedExtIndexProvenance.bundled);
+    },
+  );
+
+  test(
+    'cache tak bertanda tangan/diubah tidak dipercaya '
+    'dan tidak jadi lantai rollback',
+    () async {
+      // Cache polos segenerasi lebih baru tidak boleh
+      // memblokir kandidat jaringan bertanda tangan
+      // yang lebih tua darinya.
+      final outcome = await fetcher(
+        transport: (_) async => ManagedExtensionsIndexHttpResponse(
+          statusCode: 200,
+          bodyBytes: utf8.encode(
+            _signedIndexRaw(
+              generatedAt: DateTime.utc(2026, 12, 18, 5),
+            ),
+          ),
+        ),
+        cache: _indexRaw(),
+      )();
+      expect(
+        outcome.provenance,
+        ManagedExtIndexProvenance.livePrimary,
+      );
+      expect(outcome.failure, ManagedExtensionsFetchFailure.none);
+    },
+  );
+
+  test(
+    'envelope sah tetapi payload rusak: invalidIndex, '
+    'cache bagus tidak ditimpa',
+    () async {
+      var writes = 0;
+      final envelope = <String, dynamic>{
+        'schemaVersion': 2,
+        'keyId': _testPin.keyId,
+        'publicKey': _testPin.publicKeyBase64,
+        'index': {
+          'schemaVersion': 1,
+          'generatedAt': '2026-12-19T05:00:00.000Z',
+          'plugins': <dynamic>[],
+        },
+      };
+      envelope['signature'] = base64Encode(
+        ed25519.sign(
+          _testPrivateKey,
+          managedExtensionsIndexCanonicalBytes(envelope)!,
+        ),
+      );
+      final outcome = await fetcher(
+        transport: (_) async => ManagedExtensionsIndexHttpResponse(
+          statusCode: 200,
+          bodyBytes: utf8.encode(jsonEncode(envelope)),
+        ),
+        cache: _signedIndexRaw(),
+        onCacheWrite: (_) => writes++,
+      )();
+      expect(outcome.provenance, ManagedExtIndexProvenance.cache);
+      expect(
+        outcome.failure,
+        ManagedExtensionsFetchFailure.invalidIndex,
+      );
+      expect(writes, 0);
+    },
+  );
 
   test('429 Retry-After HTTP-date sah dan mustahil', () async {
     final sah = await fetcher(

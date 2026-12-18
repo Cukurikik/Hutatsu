@@ -26,16 +26,20 @@
 /// sini. Nol API key/account ID di aplikasi.
 ///
 /// Kejujuran live: deploy/publish index R2 belum
-/// diklaim live dari branch ini; origin gagal/belum
-/// terbit = status gagal + retry atau katalog
-/// cache/bawaan offline jujur. Index live v1 wajib
-/// republish sebelum 2027-01-17 07:17 UTC; v2 tidak
-/// diklaim live.
+/// diklaim live dari branch ini; pin kunci publik
+/// produksi masih kosong (kunci penandatangan owner
+/// belum ada) sehingga kandidat jaringan/cache
+/// fail-closed ditolak verifier Ed25519 sampai pin
+/// diisi owner/pipeline, dan yang tampil hanya
+/// katalog bawaan offline jujur atau status gagal +
+/// retry. Index live v1 wajib republish sebelum
+/// 2027-01-17 07:17 UTC; v2 tidak diklaim live.
 library;
 
 import 'package:get_it/get_it.dart';
 
 import '../../features/sources/managed_extensions_boot_fetcher.dart';
+import '../../features/sources/managed_extensions_index_signature.dart';
 import '../../features/sources/managed_extensions_production_fetcher.dart';
 import '../../features/sources/managed_extensions_tv_screen.dart';
 import '../public_assets/public_asset_resolver.dart';
@@ -55,6 +59,8 @@ registerManagedExtensionsProductionFetcher({
   ManagedExtensionsIndexBundledRead? bundledRead,
   ManagedExtensionsTvGate Function()? gateReader,
   DateTime Function()? now,
+  List<ManagedExtensionsIndexPin> pins =
+      managedExtensionsIndexPinnedKeys,
   ManagedExtensionsBootSchedule? schedule,
   Duration initialDelay = const Duration(seconds: 2),
   GetIt? locator,
@@ -67,6 +73,7 @@ registerManagedExtensionsProductionFetcher({
     bundledRead: bundledRead,
     gateReader: gateReader,
     now: now,
+    pins: pins,
   );
   return registerManagedExtensionsProductionBootFetch(
     fetch: fetcher.call,

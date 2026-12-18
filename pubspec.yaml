@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23753
+version: 2.3.7+23754
 
 environment:
   sdk: ^3.11.5
@@ -91,6 +91,10 @@ dependencies:
 
   # Hashing (SHA-256)
   crypto: ^3.0.6
+
+  # Verifikasi tanda tangan Ed25519 index Ekstensi
+  # Terkelola terhadap pin kunci publik aplikasi.
+  ed25519_edwards: ^0.3.1
 
   # AES-256-CTR for decrypting source lists from providers (e.g. AllAnime).
   pointycastle: ^3.9.1
