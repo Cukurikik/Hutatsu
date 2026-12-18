@@ -33,6 +33,7 @@ HutatsuPluginManifest manifest({
     entryUrl: 'https://plugins.example.com/$id/entry.json',
     artifactUrl: 'https://cdn.example.com/$id.zip',
     sha256: sha256 ?? artifactHash,
+    entrySha256: hutatsuPluginSha256Hex(entryBytes),
     nsfw: nsfw,
     minAppVersion: minAppVersion,
     author: author,

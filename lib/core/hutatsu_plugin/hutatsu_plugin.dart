@@ -7,6 +7,14 @@
 /// atas kind, provenance, pin hash, aktivasi per profil)
 /// ada di install/; eksekusi kode plugin belum ada,
 /// nol network/konten nyata.
+/// fail-closed. Seam eksekusi deklaratif: entry terikat
+/// entrySha256 di manifest, hash artefak+entry diverifikasi
+/// saat install DAN load, runtime non-deklaratif ditolak —
+/// kode pihak ketiga arbitrer tidak dijalankan.
+/// Executor deklaratif (Tahap 3.1) menjalankan rencana
+/// terverifikasi menjadi search/detail/episodes nyata
+/// lewat fetch host ter-injeksi, dengan gate profil/
+/// capability/NSFW dan cap timeout/respons/item.
 ///
 /// Di atas fondasi: plugin reader (TTS, kamus, mode
 /// baca) dengan kontrak data minimal — hanya teks
@@ -27,8 +35,14 @@
 /// menjalankan unduhan.
 library;
 
+export 'cast/hutatsu_plugin_cast.dart';
+export 'cast/hutatsu_plugin_cast_session.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'install/hutatsu_plugin_install.dart';
+export 'hutatsu_plugin_entry.dart';
+export 'hutatsu_plugin_execution.dart';
+export 'hutatsu_plugin_executor.dart';
+export 'hutatsu_plugin_operations.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
 export 'hutatsu_plugin_manifest.dart';

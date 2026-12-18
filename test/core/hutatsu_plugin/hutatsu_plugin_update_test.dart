@@ -48,6 +48,7 @@ HutatsuPluginManifest manifestFor(
     entryUrl: 'https://plugins.example.com/player/entry.json',
     artifactUrl: 'https://cdn.example.com/player.zip',
     sha256: sha256 ?? hutatsuPluginSha256Hex(artifactFor(version)),
+    entrySha256: hutatsuPluginSha256Hex(entryFor(version)),
     nsfw: nsfw,
     minAppVersion: minAppVersion,
   );
@@ -767,6 +768,7 @@ void main() {
         entryUrl: 'https://127.0.0.1/entry.json',
         artifactUrl: 'https://cdn.example.com/player.zip',
         sha256: hutatsuPluginSha256Hex(artifactFor('2.0.0')),
+        entrySha256: hutatsuPluginSha256Hex(entryFor('2.0.0')),
         nsfw: false,
         minAppVersion: '2.3.0',
       );

@@ -8981,4 +8981,44 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pluginCapDownloadPolicyProvide => 'توفير سياسة التنزيل';
+
+  @override
+  String get pluginExecutorTitle => 'منفّذ الإضافة';
+
+  @override
+  String get pluginExecutorDeclarativeOnly =>
+      'تصريحي فقط: تفسّر Hutatsu خطة موثّقة؛ لا يُشغَّل كود طرف ثالث أبدًا.';
+
+  @override
+  String get pluginExecutorStatusIdle => 'خامل';
+
+  @override
+  String get pluginExecutorStatusRunning => 'يعمل';
+
+  @override
+  String get pluginExecutorStatusSucceeded => 'نجح';
+
+  @override
+  String get pluginExecutorStatusFailed => 'فشل';
+
+  @override
+  String get pluginExecutorStatusBlocked => 'محظور';
+
+  @override
+  String get pluginExecutorLastOperation => 'آخر عملية';
+
+  @override
+  String get pluginExecutorOperationSearch => 'بحث';
+
+  @override
+  String get pluginExecutorOperationDetail => 'التفاصيل';
+
+  @override
+  String get pluginExecutorOperationEpisodes => 'الحلقات';
+
+  @override
+  String get pluginKindCast => 'بث';
+
+  @override
+  String get pluginCapCastProvide => 'توفير البث';
 }

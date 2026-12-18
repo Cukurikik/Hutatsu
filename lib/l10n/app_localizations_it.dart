@@ -8991,4 +8991,44 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get pluginCapDownloadPolicyProvide => 'Fornire la policy di download';
+
+  @override
+  String get pluginExecutorTitle => 'Esecutore estensione';
+
+  @override
+  String get pluginExecutorDeclarativeOnly =>
+      'Solo dichiarativo: Hutatsu interpreta un piano verificato; il codice di terzi non viene mai eseguito.';
+
+  @override
+  String get pluginExecutorStatusIdle => 'In attesa';
+
+  @override
+  String get pluginExecutorStatusRunning => 'In corso';
+
+  @override
+  String get pluginExecutorStatusSucceeded => 'Riuscito';
+
+  @override
+  String get pluginExecutorStatusFailed => 'Fallito';
+
+  @override
+  String get pluginExecutorStatusBlocked => 'Bloccato';
+
+  @override
+  String get pluginExecutorLastOperation => 'Ultima operazione';
+
+  @override
+  String get pluginExecutorOperationSearch => 'Cerca';
+
+  @override
+  String get pluginExecutorOperationDetail => 'Dettaglio';
+
+  @override
+  String get pluginExecutorOperationEpisodes => 'Episodi';
+
+  @override
+  String get pluginKindCast => 'Cast';
+
+  @override
+  String get pluginCapCastProvide => 'Fornire il cast';
 }

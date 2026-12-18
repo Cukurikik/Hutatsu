@@ -3830,5 +3830,18 @@
 		}
 	},
 	"pluginKindDownload": "下載",
-	"pluginCapDownloadPolicyProvide": "提供下載策略"
+	"pluginCapDownloadPolicyProvide": "提供下載策略",
+	"pluginExecutorTitle": "擴充功能執行器",
+	"pluginExecutorDeclarativeOnly": "僅宣告式：由 Hutatsu 解釋已驗證的計劃；從不執行第三方程式碼。",
+	"pluginExecutorStatusIdle": "閒置",
+	"pluginExecutorStatusRunning": "執行中",
+	"pluginExecutorStatusSucceeded": "成功",
+	"pluginExecutorStatusFailed": "失敗",
+	"pluginExecutorStatusBlocked": "已封鎖",
+	"pluginExecutorLastOperation": "上次操作",
+	"pluginExecutorOperationSearch": "搜尋",
+	"pluginExecutorOperationDetail": "詳情",
+	"pluginExecutorOperationEpisodes": "集數",
+	"pluginKindCast": "投放",
+	"pluginCapCastProvide": "提供投放"
 }

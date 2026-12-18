@@ -4131,5 +4131,18 @@
 		}
 	},
 	"pluginKindDownload": "Unduhan",
-	"pluginCapDownloadPolicyProvide": "Menyediakan kebijakan unduhan"
+	"pluginCapDownloadPolicyProvide": "Menyediakan kebijakan unduhan",
+	"pluginExecutorTitle": "Executor ekstensi",
+	"pluginExecutorDeclarativeOnly": "Deklaratif saja: rencana terverifikasi ditafsirkan Hutatsu; kode pihak ketiga tidak pernah dijalankan.",
+	"pluginExecutorStatusIdle": "Siaga",
+	"pluginExecutorStatusRunning": "Berjalan",
+	"pluginExecutorStatusSucceeded": "Berhasil",
+	"pluginExecutorStatusFailed": "Gagal",
+	"pluginExecutorStatusBlocked": "Ditahan",
+	"pluginExecutorLastOperation": "Operasi terakhir",
+	"pluginExecutorOperationSearch": "Pencarian",
+	"pluginExecutorOperationDetail": "Detail",
+	"pluginExecutorOperationEpisodes": "Episode",
+	"pluginKindCast": "Cast",
+	"pluginCapCastProvide": "Menyediakan cast"
 }

@@ -3830,5 +3830,18 @@
 		}
 	},
 	"pluginKindDownload": "ダウンロード",
-	"pluginCapDownloadPolicyProvide": "ダウンロードポリシーを提供"
+	"pluginCapDownloadPolicyProvide": "ダウンロードポリシーを提供",
+	"pluginExecutorTitle": "拡張機能エグゼキュータ",
+	"pluginExecutorDeclarativeOnly": "宣言型のみ：検証済みプランをHutatsuが解釈します。サードパーティのコードは実行されません。",
+	"pluginExecutorStatusIdle": "待機中",
+	"pluginExecutorStatusRunning": "実行中",
+	"pluginExecutorStatusSucceeded": "成功",
+	"pluginExecutorStatusFailed": "失敗",
+	"pluginExecutorStatusBlocked": "ブロック",
+	"pluginExecutorLastOperation": "直近の操作",
+	"pluginExecutorOperationSearch": "検索",
+	"pluginExecutorOperationDetail": "詳細",
+	"pluginExecutorOperationEpisodes": "エピソード",
+	"pluginKindCast": "キャスト",
+	"pluginCapCastProvide": "キャストを提供"
 }

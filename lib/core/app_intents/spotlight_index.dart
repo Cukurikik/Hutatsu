@@ -7,8 +7,8 @@ import '../../l10n/app_localizations_en.dart';
 import '../locale/locale_controller.dart';
 
 import '../models/media_item.dart';
-import '../models/provider_info.dart';
 import '../privacy/adult_genre.dart';
+import '../share/share_link.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Spotlight indexing of the active profile's library (ronde 73).
@@ -141,18 +141,10 @@ bool spotlightItemAllowed(MediaItem item, SpotlightGate gate) {
 
 /// The `hutatsu://open?…` tap target for [item] — the same payload
 /// ShareLink encodes, under the app scheme. No cover: see above.
-String spotlightDeepLink(MediaItem item) => Uri(
-  scheme: 'hutatsu',
-  host: 'open',
-  queryParameters: {
-    's': item.sourceId,
-    'u': item.url,
-    't': item.title,
-    'y': item.type == ProviderType.movie ? 'm' : 'a',
-    if (item.savedFrom != null && item.savedFrom!.isNotEmpty)
-      'p': item.savedFrom!,
-  },
-).toString();
+String spotlightDeepLink(MediaItem item) =>
+    // The shared encoder: cover omitted (see above), and
+    // manga/novel keep their type instead of falling to anime.
+    ShareLink.deepLinkForItem(item);
 
 /// Builds the index payload from [items] (the active profile's
 /// library) under [gate]. Empty when the gate refuses — the caller

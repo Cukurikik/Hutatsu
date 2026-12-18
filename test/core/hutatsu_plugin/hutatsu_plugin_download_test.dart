@@ -66,6 +66,7 @@ HutatsuPluginManifest manifest({
     entryUrl: 'https://plugins.example.com/unduhan/entry.json',
     artifactUrl: 'https://cdn.example.com/unduhan.zip',
     sha256: hutatsuPluginSha256Hex(artifact()),
+    entrySha256: hutatsuPluginSha256Hex(entry()),
     nsfw: nsfw,
     minAppVersion: '2.3.0',
   );
@@ -223,6 +224,7 @@ void main() {
         'entry': 'https://plugins.example.com/unduhan/entry.json',
         'artifact': 'https://cdn.example.com/unduhan.zip',
         'sha256': hutatsuPluginSha256Hex(artifact()),
+        'entrySha256': hutatsuPluginSha256Hex(entry()),
         'nsfw': false,
         'minAppVersion': '2.3.0',
       });

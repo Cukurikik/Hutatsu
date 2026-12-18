@@ -1127,7 +1127,6 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/core/share/share_link.dart": [
     [],
     [
-      "///   `https://…/Zangetsu-Site/open/?s=<source>&u=<url>&t=<title>&y=<a|m>&c=<cover>`",
       "/// The legacy `zangetsu://open` scheme is still accepted, the same way",
     ],
   ],
@@ -1304,13 +1303,6 @@ const _libBaseline = <String, List<List<String>>>{
     ],
     [
       "/// Expects `zangetsu-remote://remote?v=1&address=IP:PORT` with a 6-digit",
-    ],
-  ],
-  "lib/features/detail/detail_title_actions.dart": [
-    [],
-    [
-      "// Native OS share sheet with a Zangetsu deep link: on tap it opens the app",
-      "// straight to this title (on its source) if installed, else the Zangetsu",
     ],
   ],
   "lib/features/detail/epub_export_sheet.dart": [
@@ -2639,7 +2631,7 @@ void main() {
     test('legacy pattern lines per root do not move (ratchet 1035)', () {
       const expected = <String, int>{
         '(root)': 23,
-        'lib': 483,
+        'lib': 480,
         'test': 267,
         'android/app/src/main': 96,
         'android (outside main)': 3,

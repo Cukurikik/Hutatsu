@@ -22,6 +22,7 @@ enum HutatsuPluginKind {
   metadata,
   sync,
   download,
+  cast,
 }
 
 /// Kemampuan (izin per kemampuan) plugin: enum tertutup.
@@ -49,6 +50,7 @@ enum HutatsuPluginCapability {
   downloadWrite,
   downloadPolicyProvide,
   notificationShow,
+  castProvide,
 }
 
 extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
@@ -81,6 +83,10 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         // (downloadWrite bukan untuk kind download);
         // host yang menjalankan unduhan.
         HutatsuPluginCapability.downloadPolicyProvide ||
+        // Cast mengirim media + judul (non-dewasa) ke
+        // perangkat lain di jaringan: sensitif, wajib
+        // persetujuan eksplisit per kemampuan.
+        HutatsuPluginCapability.castProvide ||
         HutatsuPluginCapability.notificationShow =>
           true,
         _ => false,
@@ -106,6 +112,8 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
           const {HutatsuPluginKind.reader},
         HutatsuPluginCapability.metadataProvide =>
           const {HutatsuPluginKind.metadata},
+        HutatsuPluginCapability.castProvide =>
+          const {HutatsuPluginKind.cast},
         HutatsuPluginCapability.syncRead ||
         HutatsuPluginCapability.syncWrite ||
         HutatsuPluginCapability.trackerSyncProvide ||
@@ -162,6 +170,8 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
           'Mengatur kebijakan antrean dan budget unduhan',
         HutatsuPluginCapability.notificationShow =>
           'Menampilkan notifikasi',
+        HutatsuPluginCapability.castProvide =>
+          'Mengirim media ke target cast yang disetujui',
       };
 }
 
@@ -190,6 +200,7 @@ class HutatsuPluginManifest {
     required this.entryUrl,
     required this.artifactUrl,
     required this.sha256,
+    required this.entrySha256,
     required this.nsfw,
     required this.minAppVersion,
     this.author,
@@ -204,12 +215,10 @@ class HutatsuPluginManifest {
   final List<HutatsuPluginCapability> capabilities;
 
   /// URL entry plugin: HTTPS absolut bersih tanpa user-info
-  /// dan tanpa query. CAVEAT SEAM: entry remote ini BELUM
-  /// ter-hash/terikat persetujuan — [sha256] hanya mengikat
-  /// artefak. Seam pemasangan/eksekusi nanti wajib
-  /// mengambil entry, memverifikasi hash/pin-nya, dan
-  /// mengikatnya ke persetujuan sebelum menjalankan apa
-  /// pun; fondasi ini tidak mengklaim entry aman.
+  /// dan tanpa query. Isi entry terikat [entrySha256] di
+  /// manifest yang sama (bukan pin TOFU saat install):
+  /// seam install DAN load wajib memverifikasi hash byte
+  /// entry terhadap nilai ini sebelum apa pun dijalankan.
   final String entryUrl;
 
   /// URL artefak plugin: HTTPS absolut bersih tanpa user-info.
@@ -217,6 +226,13 @@ class HutatsuPluginManifest {
 
   /// SHA-256 artefak (64 hex huruf kecil), wajib.
   final String sha256;
+
+  /// SHA-256 byte entry deklaratif (64 hex huruf kecil),
+  /// wajib. Menutup asimetri TOFU lama: entry tidak lagi
+  /// di-pin apa adanya saat install, melainkan terikat
+  /// hash + identitas manifest sejak awal dan ikut
+  /// ikatan persetujuan pengguna.
+  final String entrySha256;
 
   /// Wajib eksplisit di manifest; ketiadaan ditolak parser,
   /// tidak dianggap false.
@@ -254,6 +270,7 @@ enum HutatsuPluginManifestReject {
   blacklistedHost,
   privateHost,
   badSha256,
+  badEntrySha256,
   badNsfw,
   badMinAppVersion,
   badAuthor,
@@ -287,6 +304,7 @@ const Set<String> _manifestFields = {
   'entry',
   'artifact',
   'sha256',
+  'entrySha256',
   'nsfw',
   'minAppVersion',
   'author',
@@ -303,6 +321,7 @@ const Set<String> _requiredFields = {
   'entry',
   'artifact',
   'sha256',
+  'entrySha256',
   'nsfw',
   'minAppVersion',
 };
@@ -599,6 +618,10 @@ HutatsuPluginManifestResult hutatsuPluginManifestFromMap(
   if (sha is! String || !hutatsuExtAIsSha256(sha)) {
     return rejected(HutatsuPluginManifestReject.badSha256);
   }
+  final entrySha = map['entrySha256'];
+  if (entrySha is! String || !hutatsuExtAIsSha256(entrySha)) {
+    return rejected(HutatsuPluginManifestReject.badEntrySha256);
+  }
   final nsfw = map['nsfw'];
   if (nsfw is! bool) {
     return rejected(HutatsuPluginManifestReject.badNsfw);
@@ -650,6 +673,7 @@ HutatsuPluginManifestResult hutatsuPluginManifestFromMap(
       entryUrl: hutatsuPluginCanonicalHttpsUrl(entry)!,
       artifactUrl: hutatsuPluginCanonicalHttpsUrl(artifact)!,
       sha256: sha,
+      entrySha256: entrySha,
       nsfw: nsfw,
       minAppVersion: minAppVersion,
       author: author,
@@ -797,6 +821,9 @@ String hutatsuPluginManifestRejectMessage(
       'Domain plugin menunjuk alamat privat, ditolak.',
     HutatsuPluginManifestReject.badSha256 =>
       'Hash SHA-256 plugin rusak, ditolak.',
+    HutatsuPluginManifestReject.badEntrySha256 =>
+      'Hash SHA-256 entry plugin rusak atau belum '
+          'terikat di manifest, ditolak.',
     HutatsuPluginManifestReject.badNsfw =>
       'Flag NSFW plugin wajib bool eksplisit, ditolak.',
     HutatsuPluginManifestReject.badMinAppVersion =>

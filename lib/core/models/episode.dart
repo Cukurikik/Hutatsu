@@ -185,3 +185,31 @@ int? seasonEpisodeOf(List<Episode> eps, Episode ep) {
   }
   return null;
 }
+
+/// The episode a handoff/deep link asked to land on, inside
+/// [seasonEps] (already filtered to the link's season): exact
+/// [episodeId] first, then exact [episodeNumber]. Ids are
+/// source-local, so a recipient resolving the same title
+/// through a different source has different ids for the same
+/// episode — the number is what survives that. Null when the
+/// list carries neither (not loaded yet, or the episode is
+/// gone); callers keep the id/number and re-resolve when the
+/// list lands. Never guesses a nearest episode: landing on
+/// the wrong one is worse than landing on none.
+Episode? resolveLinkedEpisode(
+  List<Episode> seasonEps, {
+  String? episodeId,
+  double? episodeNumber,
+}) {
+  if (episodeId != null) {
+    for (final e in seasonEps) {
+      if (e.id == episodeId) return e;
+    }
+  }
+  if (episodeNumber != null) {
+    for (final e in seasonEps) {
+      if (e.number == episodeNumber) return e;
+    }
+  }
+  return null;
+}

@@ -8963,4 +8963,44 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pluginCapDownloadPolicyProvide => 'Menyediakan kebijakan unduhan';
+
+  @override
+  String get pluginExecutorTitle => 'Executor ekstensi';
+
+  @override
+  String get pluginExecutorDeclarativeOnly =>
+      'Deklaratif saja: rencana terverifikasi ditafsirkan Hutatsu; kode pihak ketiga tidak pernah dijalankan.';
+
+  @override
+  String get pluginExecutorStatusIdle => 'Siaga';
+
+  @override
+  String get pluginExecutorStatusRunning => 'Berjalan';
+
+  @override
+  String get pluginExecutorStatusSucceeded => 'Berhasil';
+
+  @override
+  String get pluginExecutorStatusFailed => 'Gagal';
+
+  @override
+  String get pluginExecutorStatusBlocked => 'Ditahan';
+
+  @override
+  String get pluginExecutorLastOperation => 'Operasi terakhir';
+
+  @override
+  String get pluginExecutorOperationSearch => 'Pencarian';
+
+  @override
+  String get pluginExecutorOperationDetail => 'Detail';
+
+  @override
+  String get pluginExecutorOperationEpisodes => 'Episode';
+
+  @override
+  String get pluginKindCast => 'Cast';
+
+  @override
+  String get pluginCapCastProvide => 'Menyediakan cast';
 }

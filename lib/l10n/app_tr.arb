@@ -4049,5 +4049,18 @@
 		}
 	},
 	"pluginKindDownload": "İndirme",
-	"pluginCapDownloadPolicyProvide": "İndirme politikası sağla"
+	"pluginCapDownloadPolicyProvide": "İndirme politikası sağla",
+	"pluginExecutorTitle": "Uzantı yürütücü",
+	"pluginExecutorDeclarativeOnly": "Yalnızca bildirimsel: doğrulanmış planı Hutatsu yorumlar; üçüncü taraf kodu asla çalıştırılmaz.",
+	"pluginExecutorStatusIdle": "Beklemede",
+	"pluginExecutorStatusRunning": "Çalışıyor",
+	"pluginExecutorStatusSucceeded": "Başarılı",
+	"pluginExecutorStatusFailed": "Başarısız",
+	"pluginExecutorStatusBlocked": "Engellendi",
+	"pluginExecutorLastOperation": "Son işlem",
+	"pluginExecutorOperationSearch": "Arama",
+	"pluginExecutorOperationDetail": "Ayrıntı",
+	"pluginExecutorOperationEpisodes": "Bölümler",
+	"pluginKindCast": "Yayınla",
+	"pluginCapCastProvide": "Yayın sağla"
 }

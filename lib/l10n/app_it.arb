@@ -3830,5 +3830,18 @@
 		}
 	},
 	"pluginKindDownload": "Download",
-	"pluginCapDownloadPolicyProvide": "Fornire la policy di download"
+	"pluginCapDownloadPolicyProvide": "Fornire la policy di download",
+	"pluginExecutorTitle": "Esecutore estensione",
+	"pluginExecutorDeclarativeOnly": "Solo dichiarativo: Hutatsu interpreta un piano verificato; il codice di terzi non viene mai eseguito.",
+	"pluginExecutorStatusIdle": "In attesa",
+	"pluginExecutorStatusRunning": "In corso",
+	"pluginExecutorStatusSucceeded": "Riuscito",
+	"pluginExecutorStatusFailed": "Fallito",
+	"pluginExecutorStatusBlocked": "Bloccato",
+	"pluginExecutorLastOperation": "Ultima operazione",
+	"pluginExecutorOperationSearch": "Cerca",
+	"pluginExecutorOperationDetail": "Dettaglio",
+	"pluginExecutorOperationEpisodes": "Episodi",
+	"pluginKindCast": "Cast",
+	"pluginCapCastProvide": "Fornire il cast"
 }

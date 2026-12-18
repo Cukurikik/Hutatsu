@@ -195,9 +195,12 @@ sealed class ShareDecision {
 }
 
 /// Open Detail for a Hutatsu link (existing gate applies).
+/// Carries the whole [ShareTarget] so an exact-episode link
+/// shared into the inbox still lands on that episode.
 final class ShareOpenDetail extends ShareDecision {
-  const ShareOpenDetail(this.item);
-  final MediaItem item;
+  const ShareOpenDetail(this.target);
+  final ShareTarget target;
+  MediaItem get item => target.item;
 }
 
 /// Open Search with a sanitized query.
@@ -335,32 +338,39 @@ String? canonicalSavedUrl(String raw) {
 /// (legacy scheme too, via [ShareLink.parse]) or the site
 /// `/open/` https URL carrying the same query. Anything else is
 /// not a Hutatsu link, however similar it looks.
-MediaItem? hutatsuLinkItem(String raw) {
+ShareTarget? hutatsuLinkTarget(String raw) {
   final uri = Uri.tryParse(raw.trim());
   if (uri == null) return null;
-  final direct = ShareLink.parse(uri);
+  final direct = ShareLink.parseTarget(uri);
   if (direct != null) return direct;
   final site = Uri.parse(Environment.siteOpenUrl);
   final isSiteOpen =
       uri.scheme == 'https' &&
       uri.host == site.host &&
-      (uri.path == '/open/' || uri.path == '/open');
+      (uri.path == '/open/' || uri.path == '/open') &&
+      uri.userInfo.isEmpty &&
+      !uri.hasPort;
   if (!isSiteOpen) return null;
-  return ShareLink.parse(
+  // Rebuild through queryParametersAll so a duplicated identity
+  // parameter stays duplicated and parseTarget can refuse it,
+  // instead of queryParameters silently collapsing it first.
+  return ShareLink.parseTarget(
     Uri(
       scheme: Environment.openLinkScheme,
       host: Environment.openLinkHost,
-      queryParameters: uri.queryParameters,
+      queryParameters: uri.queryParametersAll,
     ),
   );
 }
+
+MediaItem? hutatsuLinkItem(String raw) => hutatsuLinkTarget(raw)?.item;
 
 /// Classifies one item under [gate]. Pure: navigation and
 /// persistence happen in the caller, fetching never happens.
 ShareDecision classifyShareItem(ShareInboxItem item, ShareGate gate) {
   if (!gate.allows(item.action)) return const ShareDiscard();
   final value = item.value;
-  final hutatsu = hutatsuLinkItem(value);
+  final hutatsu = hutatsuLinkTarget(value);
   if (hutatsu != null) return ShareOpenDetail(hutatsu);
   // Dangerous/non-web schemes are discarded whole, never
   // reinterpreted as a search query. (A title like "Re:Zero"

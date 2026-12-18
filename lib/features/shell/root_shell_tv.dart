@@ -24,6 +24,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_keys.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
+import '../../core/tv/tv_tab_focus_memory.dart';
 import '../../core/ui/dock_visibility.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/reconnect.dart';
@@ -131,6 +132,12 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
 
   final ValueNotifier<int> _searchFocusSignal = ValueNotifier<int>(0);
 
+  /// Last content leaf focused on each tab, so switching away and back
+  /// returns to where the viewer left that tab instead of its first item.
+  /// Search is exempt: reselecting it auto-focuses the field by design
+  /// (see [_searchFocusSignal]). Cleared on profile switch.
+  final TvTabFocusMemory _tabFocusMemory = TvTabFocusMemory();
+
   // ── D-pad bridge: rail ↔ content (unchanged from the original) ────────────
   final FocusScopeNode _railScope = FocusScopeNode(debugLabel: 'tv-rail-scope');
   final FocusScopeNode _contentScope = FocusScopeNode(
@@ -177,11 +184,15 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
   }
 
   void _onProfileChanged() {
+    // Fail-closed: focus positions belong to the previous profile (e.g. an
+    // adult tab position must never be restored under a Kids profile).
+    _tabFocusMemory.clear();
     if (!mounted) return;
     setState(() {});
   }
 
   void _onProfileContextChanged() {
+    _tabFocusMemory.clear();
     if (!mounted) return;
     final profileId = sl<ViewerProfileStore>().activeId;
     if (sl.isRegistered<HomeCubit>()) {
@@ -292,18 +303,60 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
     return KeyEventResult.ignored;
   }
 
-  /// Move focus from the rail back into the content — the last-focused item if
-  /// it's still around, else the first focusable one.
-  void _focusContentFromRail() {
-    final lastFocused = _contentScope.focusedChild;
-    if (lastFocused != null && lastFocused.canRequestFocus) {
-      lastFocused.requestFocus();
-    } else {
+  /// Record the content leaf holding focus as this tab's position, if focus
+  /// is really in the content (not the rail, a dialog, or a pushed route —
+  /// those nodes are not descendants of [_contentScope]).
+  void _rememberContentFocus() {
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null) return;
+    var node = primary.parent;
+    while (node != null) {
+      if (identical(node, _contentScope)) {
+        _tabFocusMemory.remember(_index, primary);
+        return;
+      }
+      node = node.parent;
+    }
+  }
+
+  /// Land focus on tab [i] after it becomes visible: the position the viewer
+  /// left it in when that node is still usable, else its first focusable
+  /// descendant (the old behaviour). Search keeps its field autofocus.
+  void _restoreTabFocus(int i) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _index != i) return;
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      final remembered =
+          i == _searchRailItem ? null : _tabFocusMemory.recall(i);
+      if (remembered != null) {
+        remembered.requestFocus();
+        return;
+      }
       _contentScope.traversalDescendants
           .where((n) => n.canRequestFocus)
           .firstOrNull
           ?.requestFocus();
+    });
+  }
+
+  /// Move focus from the rail back into the content — the last-focused item if
+  /// it's still around, else this tab's remembered position, else the first
+  /// focusable one.
+  void _focusContentFromRail() {
+    final lastFocused = _contentScope.focusedChild;
+    if (TvTabFocusMemory.isUsable(lastFocused)) {
+      lastFocused!.requestFocus();
+      return;
     }
+    final remembered = _tabFocusMemory.recall(_index);
+    if (remembered != null) {
+      remembered.requestFocus();
+      return;
+    }
+    _contentScope.traversalDescendants
+        .where((n) => n.canRequestFocus)
+        .firstOrNull
+        ?.requestFocus();
   }
 
   /// Move focus into the rail so it appears (its onFocusChange drives
@@ -314,6 +367,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
   /// uses), which reliably takes. The normal case hits the fast path and the
   /// post-frame check early-returns, so behaviour is unchanged when it works.
   void _openRail() {
+    _rememberContentFocus();
     final node = _navNodes[_index];
     if (node.canRequestFocus) {
       node.requestFocus();
@@ -415,6 +469,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
   }
 
   void _onItemSelected(int i) {
+    _rememberContentFocus();
     setState(() {
       _index = i;
       if (isAppleTv) _mountedPages.add(i);
@@ -423,13 +478,7 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
       unawaited(sl<MyListStore>().pullFromCloud());
     }
     if (i == _searchRailItem) _searchFocusSignal.value++;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _contentScope.traversalDescendants
-          .where((n) => n.canRequestFocus)
-          .firstOrNull
-          ?.requestFocus();
-    });
+    _restoreTabFocus(i);
   }
 
   /// tvOS: load provider JS before [HomeCubit] hits QuickJS — a cloud-restore
@@ -458,7 +507,11 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
     // as this PopScope, so Flutter fires us too. Stand down like the phone shell.
     if (shellBackIntercepted.value) return;
     if (_index != 0) {
+      // Back to Home: remember where this tab was left and restore Home's
+      // own position — focus used to stay parked in the now-hidden tab.
+      _rememberContentFocus();
       setState(() => _index = 0);
+      _restoreTabFocus(0);
       return;
     }
     final now = DateTime.now();

@@ -27,6 +27,7 @@ HutatsuPluginManifest pluginManifest({
   entryUrl: 'https://plugins.example.com/$id/entry.json',
   artifactUrl: 'https://cdn.example.com/$id.zip',
   sha256: artifactHash,
+  entrySha256: hutatsuPluginSha256Hex(entryBytes),
   nsfw: nsfw,
   minAppVersion: '2.3.0',
   author: 'Penulis Contoh',
@@ -107,6 +108,7 @@ HutatsuPluginManifest officialManifest() => HutatsuPluginManifest(
       'https://hutatsu-assets.njirlah.workers.dev/ext-index/plugins'
       '/metadata-basic/1.0.0/artifact.json',
   sha256: artifactHash,
+  entrySha256: hutatsuPluginSha256Hex(entryBytes),
   nsfw: false,
   minAppVersion: '2.3.7',
   author: 'Hutatsu',

@@ -8946,4 +8946,44 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginCapDownloadPolicyProvide => 'İndirme politikası sağla';
+
+  @override
+  String get pluginExecutorTitle => 'Uzantı yürütücü';
+
+  @override
+  String get pluginExecutorDeclarativeOnly =>
+      'Yalnızca bildirimsel: doğrulanmış planı Hutatsu yorumlar; üçüncü taraf kodu asla çalıştırılmaz.';
+
+  @override
+  String get pluginExecutorStatusIdle => 'Beklemede';
+
+  @override
+  String get pluginExecutorStatusRunning => 'Çalışıyor';
+
+  @override
+  String get pluginExecutorStatusSucceeded => 'Başarılı';
+
+  @override
+  String get pluginExecutorStatusFailed => 'Başarısız';
+
+  @override
+  String get pluginExecutorStatusBlocked => 'Engellendi';
+
+  @override
+  String get pluginExecutorLastOperation => 'Son işlem';
+
+  @override
+  String get pluginExecutorOperationSearch => 'Arama';
+
+  @override
+  String get pluginExecutorOperationDetail => 'Ayrıntı';
+
+  @override
+  String get pluginExecutorOperationEpisodes => 'Bölümler';
+
+  @override
+  String get pluginKindCast => 'Yayınla';
+
+  @override
+  String get pluginCapCastProvide => 'Yayın sağla';
 }

@@ -4049,5 +4049,18 @@
 		}
 	},
 	"pluginKindDownload": "تنزيل",
-	"pluginCapDownloadPolicyProvide": "توفير سياسة التنزيل"
+	"pluginCapDownloadPolicyProvide": "توفير سياسة التنزيل",
+	"pluginExecutorTitle": "منفّذ الإضافة",
+	"pluginExecutorDeclarativeOnly": "تصريحي فقط: تفسّر Hutatsu خطة موثّقة؛ لا يُشغَّل كود طرف ثالث أبدًا.",
+	"pluginExecutorStatusIdle": "خامل",
+	"pluginExecutorStatusRunning": "يعمل",
+	"pluginExecutorStatusSucceeded": "نجح",
+	"pluginExecutorStatusFailed": "فشل",
+	"pluginExecutorStatusBlocked": "محظور",
+	"pluginExecutorLastOperation": "آخر عملية",
+	"pluginExecutorOperationSearch": "بحث",
+	"pluginExecutorOperationDetail": "التفاصيل",
+	"pluginExecutorOperationEpisodes": "الحلقات",
+	"pluginKindCast": "بث",
+	"pluginCapCastProvide": "توفير البث"
 }

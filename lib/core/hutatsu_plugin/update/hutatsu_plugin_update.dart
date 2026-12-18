@@ -177,6 +177,7 @@ Map<String, dynamic> _manifestToMap(HutatsuPluginManifest manifest) {
     'entry': manifest.entryUrl,
     'artifact': manifest.artifactUrl,
     'sha256': manifest.sha256,
+    'entrySha256': manifest.entrySha256,
     'nsfw': manifest.nsfw,
     'minAppVersion': manifest.minAppVersion,
     if (manifest.author != null) 'author': manifest.author,

@@ -55,6 +55,7 @@ class DetailScreenTv extends StatefulWidget {
     this.initialSeason = 1,
     this.initialCategory,
     this.initialEpisodeId,
+    this.initialEpisodeNumber,
   });
   final MediaItem item;
 
@@ -75,6 +76,11 @@ class DetailScreenTv extends StatefulWidget {
   final int initialSeason;
   final String? initialCategory;
   final String? initialEpisodeId;
+
+  /// Exact-episode deep link number (see DetailRouteArgs).
+  /// TV opens on the link's season; per-episode focus
+  /// restore on TV is the handoff round's seam, not this one.
+  final double? initialEpisodeNumber;
 
   @override
   State<DetailScreenTv> createState() => DetailScreenTvState();
