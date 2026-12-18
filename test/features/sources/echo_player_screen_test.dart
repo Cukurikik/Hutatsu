@@ -15,7 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/echo/echo_declarative_lyrics.dart';
 import 'package:hutatsu/core/echo/echo_library.dart';
+import 'package:hutatsu/core/echo/echo_lyric_view.dart';
 import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
@@ -135,12 +137,15 @@ void main() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
+  EchoLyricsResolution? lyricsResolution;
+  EchoLyricsGateContext? lyricsGate;
+
   Future<void> pumpFull(WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         locale: Locale('en'),
         localizationsDelegates: [
           AppLocalizations.delegate,
@@ -149,7 +154,10 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: EchoPlayerScreen(),
+        home: EchoPlayerScreen(
+          lyricsResolution: lyricsResolution,
+          lyricsGate: lyricsGate,
+        ),
       ),
     );
     await tester.pump();
@@ -292,6 +300,71 @@ void main() {
     // nothing resolved or auto-played on open.
     expect(player.state, EchoPlaybackState.paused);
     expect(player.needsResolve, isTrue);
+  });
+
+  group('synced lyrics wiring', () {
+    const openGate = EchoLyricsGateContext(
+      identityLoaded: true,
+      isKids: false,
+      incognito: false,
+      adultContentEnabled: false,
+    );
+    EchoLyricsResolution resolution() => resolveEchoLyrics(
+      gate: openGate,
+      trackExplicit: false,
+      pluginEntries: const [],
+      builtin: EchoLyricsCandidate.builtin(
+        lrc: '[00:01.00]first line\n[00:05.00]second line',
+      ),
+    );
+
+    testWidgets('validated lyrics render in the full player', (
+      tester,
+    ) async {
+      lyricsResolution = resolution();
+      lyricsGate = openGate;
+      addTearDown(() {
+        lyricsResolution = null;
+        lyricsGate = null;
+      });
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      backend.positionCtrl.add(const Duration(seconds: 2));
+      await pumpFull(tester);
+      expect(find.byType(EchoSyncedLyricsView), findsOneWidget);
+      // The renderer paints lines and exposes the active one
+      // as a semantics label, not a Text widget.
+      expect(find.bySemanticsLabel(RegExp('first line')), findsWidgets);
+    });
+
+    testWidgets('kids gate leaves no lyrics section or text', (
+      tester,
+    ) async {
+      lyricsResolution = resolution();
+      lyricsGate = const EchoLyricsGateContext(
+        identityLoaded: true,
+        isKids: true,
+        incognito: false,
+        adultContentEnabled: false,
+      );
+      addTearDown(() {
+        lyricsResolution = null;
+        lyricsGate = null;
+      });
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('first line')), findsNothing);
+      expect(find.text('Up next'), findsOneWidget);
+    });
+
+    testWidgets('no resolution renders no lyrics section', (
+      tester,
+    ) async {
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+      expect(find.text('Up next'), findsOneWidget);
+    });
   });
 
   group('R79 review fixes', () {

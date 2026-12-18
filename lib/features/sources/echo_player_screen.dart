@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/echo/echo_declarative_lyrics.dart';
 import '../../core/echo/echo_library.dart';
+import '../../core/echo/echo_lyric_view.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
 import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
@@ -48,15 +51,34 @@ String echoFormatRate(double rate) {
 /// such entries, this is the second, fail-closed wall. A
 /// profile switch stops the player, so this screen falls to
 /// its empty state instead of showing the old profile's
-/// track. Lyrics and catalog/radio live on their own
-/// branches (R77/R78) and are not invented here.
+/// track. Synced lyrics render through the flutter_lyric
+/// seam when a validated resolution is supplied; with no
+/// resolution (no production lyrics source yet) the section
+/// is absent rather than invented.
 class EchoPlayerScreen extends StatefulWidget {
-  const EchoPlayerScreen({super.key, this.player, this.library});
+  const EchoPlayerScreen({
+    super.key,
+    this.player,
+    this.library,
+    this.lyricsResolution,
+    this.lyricsGate,
+  });
 
   /// Injectable for widget tests; production resolves the
   /// shared singletons.
   final EchoPlayer? player;
   final EchoLibraryStore? library;
+
+  /// Validated synced-lyrics resolution for the current
+  /// track, when a lyrics source supplies one. Null (the
+  /// production default until a source is wired) renders no
+  /// lyrics section at all.
+  final EchoLyricsResolution? lyricsResolution;
+
+  /// Gate snapshot override for tests; production derives
+  /// it from the loaded profile, incognito and the library
+  /// adult gate, fail-closed when identity is not loaded.
+  final EchoLyricsGateContext? lyricsGate;
 
   @override
   State<EchoPlayerScreen> createState() => _EchoPlayerScreenState();
@@ -315,6 +337,10 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             textAlign: TextAlign.center,
           ),
         ],
+        if (_lyricsSection(track) case final lyrics?) ...[
+          const SizedBox(height: 24),
+          lyrics,
+        ],
         const SizedBox(height: 24),
         Row(
           children: [
@@ -370,6 +396,52 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             ),
           ),
       ],
+    );
+  }
+
+  EchoLyricsGateContext get _lyricsGate {
+    final override = widget.lyricsGate;
+    if (override != null) return override;
+    final profiles = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return EchoLyricsGateContext(
+      identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
+      isKids: profiles?.activeProfile.isKids ?? true,
+      incognito: IncognitoMode.on,
+      adultContentEnabled: _library.explicitAllowed,
+    );
+  }
+
+  /// Synced lyrics for the current track, or nothing. The
+  /// document check runs the same fail-closed gate the view
+  /// re-checks before mounting, so a blocked gate, a missing
+  /// candidate or no resolution leaves no empty section, no
+  /// lyric text and no semantics behind. Position rides the
+  /// player's own ticks (this screen rebuilds on them).
+  Widget? _lyricsSection(EchoTrack track) {
+    final resolution = widget.lyricsResolution;
+    if (resolution == null) return null;
+    final gate = _lyricsGate;
+    final document = echoLyricDocumentFor(
+      gate: gate,
+      trackExplicit: track.isExplicit,
+      resolution: resolution,
+    );
+    if (document == null) return null;
+    return Container(
+      height: _isTv ? 300 : 220,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: EchoSyncedLyricsView(
+        gate: gate,
+        trackExplicit: track.isExplicit,
+        resolution: resolution,
+        position: _player.position,
+      ),
     );
   }
 
