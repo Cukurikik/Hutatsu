@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_mode.dart';
@@ -72,7 +71,11 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
 
   // Slider drag value: seeking happens once, on release,
   // never as a stream of backend seeks while dragging.
+  // Keyed to the track it started on, so a track change or
+  // a state that makes seeking a no-op mid-drag can never
+  // leave a stuck drag value on the next track (LOW).
   double? _dragValue;
+  String? _dragTrackKey;
 
   EchoPlayer get _player => widget.player ?? sl<EchoPlayer>();
   EchoLibraryStore get _library =>
@@ -150,15 +153,19 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     final queue = _player.queue;
     final favorite = _library.isFavorite(track);
     final incognito = IncognitoMode.on;
-    // Upcoming first for the eye, but every row keeps its
-    // real queue index for jump/remove/move.
-    final order = <int>[
+    // Three honest sections (MEDIUM-3): Up next is only
+    // what has not played yet — the only rows that can move
+    // or be removed — then the current track, then what
+    // already played. Every row keeps its real queue index
+    // for jump/remove/move.
+    final upcoming = <int>[
       for (var i = _player.index + 1; i < queue.length; i++) i,
-      for (var i = 0; i <= _player.index && i < queue.length; i++) i,
     ];
-    final rendered = order.length < _queueLimit
-        ? order.length
-        : _queueLimit;
+    final played = <int>[
+      for (var i = 0; i < _player.index && i < queue.length; i++) i,
+    ];
+    final totalRows = queue.length;
+    final rendered = totalRows < _queueLimit ? totalRows : _queueLimit;
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 12, 20, 40),
       children: [
@@ -307,14 +314,45 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
               child: Text(l10n.echoUpNext, style: AppText.headline),
             ),
             TextButton(
-              onPressed: _player.clearUpcoming,
+              // Nothing upcoming: clearing is a no-op, so the
+              // control says so instead of lying (MEDIUM-3).
+              onPressed: upcoming.isEmpty
+                  ? null
+                  : _player.clearUpcoming,
               child: Text(l10n.echoClearUpcoming),
             ),
           ],
         ),
-        for (var r = 0; r < rendered; r++)
-          _queueRow(context, queue[order[r]], order[r]),
-        if (order.length > rendered)
+        ..._queueSection(
+          context,
+          queue,
+          upcoming,
+          budget: rendered,
+          editable: true,
+        ),
+        if (rendered > upcoming.length) ...[
+          const SizedBox(height: 16),
+          Text(l10n.echoCurrentTrack, style: AppText.headline),
+          _queueRow(
+            context,
+            queue[_player.index],
+            _player.index,
+            editable: false,
+          ),
+        ],
+        if (played.isNotEmpty &&
+            rendered > upcoming.length + 1) ...[
+          const SizedBox(height: 16),
+          Text(l10n.echoPreviouslyPlayed, style: AppText.headline),
+          ..._queueSection(
+            context,
+            queue,
+            played,
+            budget: rendered - upcoming.length - 1,
+            editable: false,
+          ),
+        ],
+        if (totalRows > rendered)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
@@ -325,6 +363,24 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
           ),
       ],
     );
+  }
+
+  /// Up to [budget] rows of one queue section, in queue
+  /// order. [editable] rows (upcoming only) carry move and
+  /// remove; current/played rows are jump-only.
+  List<Widget> _queueSection(
+    BuildContext context,
+    List<EchoTrack> queue,
+    List<int> indexes, {
+    required int budget,
+    required bool editable,
+  }) {
+    final count = indexes.length < budget ? indexes.length : budget;
+    return [
+      for (var r = 0; r < count; r++)
+        _queueRow(context, queue[indexes[r]], indexes[r],
+            editable: editable),
+    ];
   }
 
   Widget _cover(EchoTrack track) {
@@ -343,52 +399,79 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
       ),
     );
     final url = track.coverUrl;
-    if (url == null || url.isEmpty) return placeholder;
-    // The cover URL was validated public-https when the
-    // track was mapped, and re-validated by the library
-    // before it was ever stored; a dead or hostile image
-    // host falls back to the placeholder, never an error.
+    // A live track's cover has only passed the loose
+    // public-https mapping check, not the library's cover
+    // allowlist (HIGH-2): re-validate with exactly the
+    // library rule before anything is fetched, so a token /
+    // signature / fragment cover degrades to the
+    // placeholder and is never requested or cached.
+    // Incognito fetches and caches no cover at all.
+    if (url == null ||
+        url.isEmpty ||
+        IncognitoMode.on ||
+        !isSafeEchoCoverUrl(url)) {
+      return placeholder;
+    }
     return Semantics(
       label: track.title,
       image: true,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
-        child: CachedNetworkImage(
-          imageUrl: url,
+        // Image.network keeps only the in-memory cache: no
+        // cover URL — credentialed or not — ever lands in a
+        // disk cache from this screen.
+        child: Image.network(
+          url,
           width: size,
           height: size,
           fit: BoxFit.cover,
-          memCacheWidth: 640,
-          placeholder: (_, _) => placeholder,
-          errorWidget: (_, _, _) => placeholder,
+          cacheWidth: 640,
+          loadingBuilder: (_, child, progress) =>
+              progress == null ? child : placeholder,
+          errorBuilder: (_, _, _) => placeholder,
         ),
       ),
     );
   }
+
+  bool get _seekable =>
+      !_player.needsResolve &&
+      (_player.state == EchoPlaybackState.playing ||
+          _player.state == EchoPlaybackState.paused);
 
   Widget _seekBar(BuildContext context) {
     final duration = _player.duration;
     final known = duration > Duration.zero;
     final position = _player.position;
     final maxMs = known ? duration.inMilliseconds.toDouble() : 1.0;
-    final value = (_dragValue ??
+    final seekable = known && _seekable;
+    // A drag value only counts for the track it started on
+    // and only while seeking is actually possible; anything
+    // else is a stuck value from a previous track/state.
+    final drag =
+        seekable && _dragTrackKey == echoTrackIdentity(_player.current!)
+        ? _dragValue
+        : null;
+    final value = (drag ??
             position.inMilliseconds.clamp(0, known ? duration.inMilliseconds : 0).toDouble())
         .clamp(0.0, maxMs);
-    final seekable = known &&
-        !_player.needsResolve &&
-        (_player.state == EchoPlaybackState.playing ||
-            _player.state == EchoPlaybackState.paused);
     return Column(
       children: [
         Slider(
           value: value,
           max: maxMs,
           onChanged: seekable
-              ? (v) => setState(() => _dragValue = v)
+              ? (v) => setState(() {
+                  _dragValue = v;
+                  _dragTrackKey = echoTrackIdentity(_player.current!);
+                })
               : null,
           onChangeEnd: seekable
               ? (v) {
-                  setState(() => _dragValue = null);
+                  setState(() {
+                    _dragValue = null;
+                    _dragTrackKey = null;
+                  });
                   _player.seek(Duration(milliseconds: v.round()));
                 }
               : null,
@@ -398,8 +481,8 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
           children: [
             Text(
               echoFormatDuration(
-                _dragValue != null
-                    ? Duration(milliseconds: _dragValue!.round())
+                drag != null
+                    ? Duration(milliseconds: drag.round())
                     : position,
               ),
               style: AppText.caption,
@@ -440,8 +523,9 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
           tooltip: l10n.echoSeekBack,
           iconSize: 28,
           icon: const Icon(Icons.replay_10_rounded),
-          onPressed: () =>
-              _player.seekBy(const Duration(seconds: -10)),
+          onPressed: _seekable
+              ? () => _player.seekBy(const Duration(seconds: -10))
+              : null,
         ),
         IconButton(
           tooltip: _player.isPlaying || resolving
@@ -461,8 +545,9 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
           tooltip: l10n.echoSeekForward,
           iconSize: 28,
           icon: const Icon(Icons.forward_10_rounded),
-          onPressed: () =>
-              _player.seekBy(const Duration(seconds: 10)),
+          onPressed: _seekable
+              ? () => _player.seekBy(const Duration(seconds: 10))
+              : null,
         ),
         IconButton(
           tooltip: l10n.next,
@@ -490,7 +575,12 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     );
   }
 
-  Widget _queueRow(BuildContext context, EchoTrack track, int index) {
+  Widget _queueRow(
+    BuildContext context,
+    EchoTrack track,
+    int index, {
+    required bool editable,
+  }) {
     final l10n = context.l10n;
     final current = index == _player.index;
     final queueLength = _player.queue.length;
@@ -519,33 +609,47 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: l10n.move,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.keyboard_arrow_up_rounded),
-              onPressed: index == 0
-                  ? null
-                  : () => _player.moveInQueue(index, index - 1),
-            ),
-            IconButton(
-              tooltip: l10n.move,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded),
-              onPressed: index + 1 >= queueLength
-                  ? null
-                  : () => _player.moveInQueue(index, index + 1),
-            ),
-            IconButton(
-              tooltip: l10n.echoRemoveFromQueue,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => _player.removeFromQueue(index),
-            ),
-          ],
-        ),
+        // Only upcoming rows are editable (MEDIUM-3): the
+        // current track cannot be moved or removed from Up
+        // next, played rows are history, and move-up stops
+        // at the current-track boundary instead of crossing
+        // into what already played.
+        trailing: editable
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l10n.echoMoveUp,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.keyboard_arrow_up_rounded,
+                    ),
+                    onPressed: index <= _player.index + 1
+                        ? null
+                        : () =>
+                              _player.moveInQueue(index, index - 1),
+                  ),
+                  IconButton(
+                    tooltip: l10n.echoMoveDown,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                    ),
+                    onPressed: index + 1 >= queueLength
+                        ? null
+                        : () =>
+                              _player.moveInQueue(index, index + 1),
+                  ),
+                  IconButton(
+                    tooltip: l10n.echoRemoveFromQueue,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () =>
+                        _player.removeFromQueue(index),
+                  ),
+                ],
+              )
+            : null,
         onTap: current ? null : () => _player.jumpTo(index),
       ),
     );

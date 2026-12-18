@@ -13,6 +13,12 @@ import 'echo_track.dart';
 /// (`vo: 'null'`, the Piper TTS pattern) — no new player
 /// dependency, and never a player from the video pool.
 abstract interface class EchoAudioBackend {
+  /// Loads [stream] WITHOUT starting playback. media_kit's
+  /// open defaults to autoplay, so a late-landing open
+  /// would hijack the surface after a gate close, profile
+  /// switch, pause-cancel or next; the player presses play
+  /// explicitly only after re-checking generation and
+  /// playability (R79 review HIGH-1).
   Future<void> open(EchoStream stream);
   Future<void> play();
   Future<void> pause();
@@ -34,8 +40,12 @@ class MediaKitEchoBackend implements EchoAudioBackend {
   final Player _player;
 
   @override
-  Future<void> open(EchoStream stream) =>
-      _player.open(Media(stream.url, httpHeaders: stream.headers));
+  Future<void> open(EchoStream stream) => _player.open(
+    Media(stream.url, httpHeaders: stream.headers),
+    // Never autoplay: see the interface contract. A stream
+    // that lands late loads paused, never sounding.
+    play: false,
+  );
 
   @override
   Future<void> play() => _player.play();
@@ -146,9 +156,11 @@ class EchoPlayer extends ChangeNotifier {
     Random? random,
     Duration openTimeout = const Duration(seconds: 30),
     Duration playTimeout = const Duration(seconds: 15),
+    Duration stopTimeout = const Duration(seconds: 5),
   }) : _manager = manager,
        _openTimeout = openTimeout,
        _playTimeout = playTimeout,
+       _stopTimeout = stopTimeout,
        _backend = backend ?? MediaKitEchoBackend(),
        _onBeforePlay = onBeforePlay,
        _onPublish = onPublish,
@@ -201,8 +213,13 @@ class EchoPlayer extends ChangeNotifier {
   /// backend call is bounded, a timed-out open falls through
   /// to the next resolved stream, and a timed-out play lands
   /// in the honest error state with the backend stopped.
+  /// Stop is bounded too (R79 review MEDIUM-1): the clean
+  /// state is published before the backend is awaited, so a
+  /// hung native stop never keeps the old profile's
+  /// metadata on screen.
   final Duration _openTimeout;
   final Duration _playTimeout;
+  final Duration _stopTimeout;
 
   late final StreamSubscription<bool> _completedSub;
   late final StreamSubscription<Duration> _positionSub;
@@ -230,9 +247,12 @@ class EchoPlayer extends ChangeNotifier {
   EchoRepeatMode _repeat = EchoRepeatMode.off;
 
   /// Session playback rate. Deliberately not persisted with
-  /// the queue: a restored queue starts at 1x, paused, exactly
-  /// as ronde 76 left it, and the rate is re-applied after
-  /// every fresh stream open (mpv may reset it on open).
+  /// the queue: a fresh app session starts at 1x, while a
+  /// queue restored inside this session keeps the rate the
+  /// listener already chose here (it is their live
+  /// preference, not the old queue's). The rate is
+  /// re-applied after every fresh stream open (mpv may
+  /// reset it on open).
   double _rate = 1.0;
 
   /// True for a restored (or pause-cancelled) queue that has
@@ -245,6 +265,52 @@ class EchoPlayer extends ChangeNotifier {
   Duration _duration = Duration.zero;
   int _generation = 0;
   bool _disposed = false;
+
+  /// Generation that currently owns the backend (R79 review
+  /// HIGH-1). Every invalidation claims ownership for its
+  /// new generation, so a stale completion — an open, play
+  /// or seek landing after stop/next/gate-close — can tell
+  /// the backend now belongs to a newer generation and must
+  /// not stop it. Only the owner stops the backend.
+  int _backendOwner = 0;
+
+  /// Latest rate/seek intent (R79 review MEDIUM-2): a slow
+  /// backend call from an older intent must never overwrite
+  /// a newer intent's rate or position when it lands.
+  int _rateIntent = 0;
+  int _seekIntent = 0;
+
+  /// Coalesced cycleRate target: rapid taps accumulate here
+  /// and reach the backend once, at the final rate, instead
+  /// of racing reads of the not-yet-updated [_rate].
+  double? _pendingCycleRate;
+  Future<bool>? _cycleFuture;
+
+  /// Target of the seek currently in flight, so seekBy
+  /// presses accumulate from where the listener is heading,
+  /// not from the stale reported position.
+  Duration? _pendingSeekTarget;
+
+  /// Invalidates every in-flight resolve/open/play and
+  /// claims backend ownership for the new generation.
+  /// Returns the new generation, which is also the owner
+  /// token for [_stopBackend].
+  int _invalidateBackend() {
+    _pendingSeekTarget = null;
+    _backendOwner = ++_generation;
+    return _generation;
+  }
+
+  /// Bounded backend stop, owner-only: a stale generation
+  /// completing late never stops the newer generation's
+  /// backend, and a hung native stop never pins the caller
+  /// (state is always published before this is awaited).
+  Future<void> _stopBackend({required int owner}) async {
+    if (owner != _backendOwner) return;
+    try {
+      await _backend.stop().timeout(_stopTimeout);
+    } catch (_) {}
+  }
 
   EchoPlaybackState get state => _state;
   EchoTrack? get current =>
@@ -288,15 +354,13 @@ class EchoPlayer extends ChangeNotifier {
   /// would erase the hidden tracks the gate is only
   /// hiding, not deleting (fix3 MEDIUM-5).
   Future<void> _endVisiblePreservingHidden() async {
-    _generation++;
+    final owner = _invalidateBackend();
     _needsResolve = true;
     _position = Duration.zero;
     _duration = Duration.zero;
     _queueChanged();
-    try {
-      await _backend.stop();
-    } catch (_) {}
     _setState(EchoPlaybackState.paused);
+    await _stopBackend(owner: owner);
   }
 
   /// Starts [track] as the only visible entry while hidden
@@ -529,8 +593,8 @@ class EchoPlayer extends ChangeNotifier {
       return;
     }
     if (_entries.isNotEmpty) {
-      _generation++;
-      unawaited(_backend.stop().catchError((Object _) {}));
+      final owner = _invalidateBackend();
+      unawaited(_stopBackend(owner: owner));
     }
     // Rebuild the full play order: visible tracks with
     // hidden tracks inserted at their anchors.
@@ -714,7 +778,7 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   void _clearLiveQueue() {
-    _generation++;
+    final owner = _invalidateBackend();
     _entries = const [];
     _sourceOrder = const [];
     _hidden = const [];
@@ -723,7 +787,7 @@ class EchoPlayer extends ChangeNotifier {
     _needsResolve = false;
     _profileId = null;
     if (activeInstance == this) activeInstance = null;
-    unawaited(_backend.stop().catchError((Object _) {}));
+    unawaited(_stopBackend(owner: owner));
     _setState(EchoPlaybackState.idle);
   }
 
@@ -818,6 +882,11 @@ class EchoPlayer extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Jumps to a queue entry and plays it — including from
+  /// paused (R79 review LOW, decided): a jump is the
+  /// listener explicitly choosing that track, like tapping
+  /// it in search, unlike remove-current which lands paused
+  /// because nobody chose the track it lands on.
   Future<void> jumpTo(int index) async {
     if (index < 0 || index >= _entries.length || index == _index) return;
     if (_gated(_entries[index].track)) return;
@@ -852,16 +921,14 @@ class EchoPlayer extends ChangeNotifier {
         // Last visible entry removed while gated tracks are
         // hidden: they stay preserved in the snapshot (and
         // for gate reopen) instead of being erased with it.
-        _generation++;
+        final owner = _invalidateBackend();
         _index = -1;
         _needsResolve = true;
         _position = Duration.zero;
         _duration = Duration.zero;
         _queueChanged();
-        try {
-          await _backend.stop();
-        } catch (_) {}
         _setState(EchoPlaybackState.idle);
+        await _stopBackend(owner: owner);
       }
       return;
     }
@@ -908,14 +975,12 @@ class EchoPlayer extends ChangeNotifier {
       // Paused/error/restored: the backend may still hold the
       // removed track, so resume must resolve the new current
       // fresh — and nothing starts playing on its own.
-      _generation++;
+      final owner = _invalidateBackend();
       _needsResolve = true;
       _position = Duration.zero;
       _duration = Duration.zero;
-      try {
-        await _backend.stop();
-      } catch (_) {}
       _setState(EchoPlaybackState.paused);
+      await _stopBackend(owner: owner);
     }
   }
 
@@ -1001,7 +1066,7 @@ class EchoPlayer extends ChangeNotifier {
       _handleAdultGateClosed();
       return;
     }
-    final generation = ++_generation;
+    final generation = _invalidateBackend();
     _position = Duration.zero;
     _duration = Duration.zero;
     _setState(EchoPlaybackState.resolving);
@@ -1015,6 +1080,13 @@ class EchoPlayer extends ChangeNotifier {
         profileId: _profileId,
       );
       if (generation != _generation || _disposed) return;
+      // The gate may have closed, the profile switched or
+      // the extension died while resolving: never even open
+      // a stream that is no longer playable (HIGH-1).
+      if (!_manager.isTrackPlayable(track, _profileId)) {
+        _handleAdultGateClosed();
+        return;
+      }
       // Try each resolved stream in order (R59 review
       // LOW-3): one dead mirror must not fail the track.
       Object? lastError;
@@ -1028,19 +1100,33 @@ class EchoPlayer extends ChangeNotifier {
           lastError = e;
           if (generation != _generation || _disposed) return;
           if (e is TimeoutException) {
-            // The open may still land natively later; stop so
-            // a late success cannot start under the next
-            // stream (or under silence after an error).
-            try {
-              await _backend.stop();
-            } catch (_) {}
+            // The open may still land natively later; it
+            // loads paused (open never autoplays), and this
+            // owner stop clears it so it cannot sit loaded
+            // under the next stream. A newer generation's
+            // backend is never stopped from here.
+            await _stopBackend(owner: generation);
             if (generation != _generation || _disposed) return;
+            if (!_manager.isTrackPlayable(track, _profileId)) {
+              _handleAdultGateClosed();
+              return;
+            }
           }
         }
       }
       if (!opened) throw lastError ?? StateError('no stream opened');
       if (generation != _generation || _disposed) {
-        await _backend.stop();
+        // Stale open landed late: it loaded paused, and the
+        // backend belongs to the newer generation now —
+        // stopping it here would kill the new track.
+        await _stopBackend(owner: generation);
+        return;
+      }
+      // Re-check playability immediately before the explicit
+      // play press: gate close / profile switch / extension
+      // stop during the open must not start sounding.
+      if (!_manager.isTrackPlayable(track, _profileId)) {
+        _handleAdultGateClosed();
         return;
       }
       if (_rate != 1.0) {
@@ -1052,13 +1138,17 @@ class EchoPlayer extends ChangeNotifier {
           _rate = 1.0;
         }
         if (generation != _generation || _disposed) {
-          await _backend.stop();
+          await _stopBackend(owner: generation);
+          return;
+        }
+        if (!_manager.isTrackPlayable(track, _profileId)) {
+          _handleAdultGateClosed();
           return;
         }
       }
       await _backend.play().timeout(_playTimeout);
       if (generation != _generation || _disposed) {
-        await _backend.stop();
+        await _stopBackend(owner: generation);
         return;
       }
       _setState(EchoPlaybackState.playing);
@@ -1066,12 +1156,11 @@ class EchoPlayer extends ChangeNotifier {
     } catch (_) {
       if (generation != _generation || _disposed) return;
       // A timed-out or failed play may still start natively;
-      // error means silence, so stop before publishing it.
-      try {
-        await _backend.stop();
-      } catch (_) {}
-      if (generation != _generation || _disposed) return;
+      // error means silence. Publish the honest error first,
+      // then stop as owner — a hung stop must not pin the
+      // surface in resolving (MEDIUM-1).
       _setState(EchoPlaybackState.error);
+      await _stopBackend(owner: generation);
     }
   }
 
@@ -1083,6 +1172,12 @@ class EchoPlayer extends ChangeNotifier {
   /// a rate change.
   Future<bool> setRate(double rate) async {
     if (!echoPlaybackRates.contains(rate)) return false;
+    // A direct set supersedes any coalesced cycle still
+    // waiting to apply, and any slower backend call from an
+    // older intent landing later must not overwrite this
+    // one (MEDIUM-2).
+    _pendingCycleRate = null;
+    final intent = ++_rateIntent;
     if (rate == _rate) return true;
     if (_state == EchoPlaybackState.playing ||
         _state == EchoPlaybackState.paused) {
@@ -1098,19 +1193,31 @@ class EchoPlayer extends ChangeNotifier {
       } catch (_) {
         return false;
       }
-      if (_disposed) return false;
+      if (_disposed || intent != _rateIntent) return false;
     }
     _rate = rate;
     if (!_disposed) notifyListeners();
     return true;
   }
 
-  /// Cycles to the next offered rate, wrapping to the slowest.
+  /// Cycles to the next offered rate, wrapping to the
+  /// slowest. Rapid taps coalesce (MEDIUM-2): they
+  /// accumulate on the pending target and reach the backend
+  /// once, at the final rate, instead of every tap reading
+  /// the same not-yet-updated rate and landing on the same
+  /// next step.
   Future<bool> cycleRate() {
-    final at = echoPlaybackRates.indexOf(_rate);
-    final next =
+    final base = _pendingCycleRate ?? _rate;
+    final at = echoPlaybackRates.indexOf(base);
+    _pendingCycleRate =
         echoPlaybackRates[(at + 1) % echoPlaybackRates.length];
-    return setRate(next);
+    return _cycleFuture ??= Future.microtask(() async {
+      final target = _pendingCycleRate;
+      _pendingCycleRate = null;
+      _cycleFuture = null;
+      if (target == null) return false;
+      return setRate(target);
+    });
   }
 
   /// Re-resolves the current track after an error (ronde 79):
@@ -1135,27 +1242,39 @@ class EchoPlayer extends ChangeNotifier {
       // A pause tap while resolving cancels the resolve and
       // keeps the queue paused (LOW): the track must not
       // start a moment later, and the queue is not discarded
-      // for a pause. Resume resolves fresh.
-      _generation++;
+      // for a pause. Resume resolves fresh. Ownership moves
+      // to the new generation, so the cancelled open landing
+      // late loads paused and never stops a later track.
+      final owner = _invalidateBackend();
       _needsResolve = true;
-      try {
-        await _backend.stop();
-      } catch (_) {}
       _setState(EchoPlaybackState.paused);
+      await _stopBackend(owner: owner);
       return;
     }
     if (_state != EchoPlaybackState.playing) return;
     final generation = _generation;
-    await _backend.pause();
-    if (generation != _generation || _disposed) {
-      // Stop won the race (R59 review MEDIUM-2): a late pause
-      // must not resurrect a paused state over an empty
-      // queue, and the backend is stopped again in case the
-      // pause landed after the stop natively.
-      await _backend.stop();
+    // Publish the listener's intent before awaiting the
+    // backend (MEDIUM-1); a hung pause must not keep the
+    // surface claiming to play.
+    _setState(EchoPlaybackState.paused);
+    try {
+      await _backend.pause().timeout(_playTimeout);
+    } catch (_) {
+      if (generation != _generation || _disposed) return;
+      // Pause never confirmed: silence honestly instead of
+      // claiming paused over a possibly sounding backend,
+      // and make resume resolve fresh.
+      _needsResolve = true;
+      await _stopBackend(owner: generation);
       return;
     }
-    _setState(EchoPlaybackState.paused);
+    if (generation != _generation || _disposed) {
+      // Stop/next won the race: the backend belongs to the
+      // newer generation, whose own stop/open already
+      // ordered after this pause natively. Never stop it
+      // from this stale completion.
+      await _stopBackend(owner: generation);
+    }
   }
 
   Future<void> resume() async {
@@ -1182,9 +1301,22 @@ class EchoPlayer extends ChangeNotifier {
         _state != EchoPlaybackState.paused) {
       return;
     }
-    await _backend.play();
+    // Gates re-checked after the arbitration await too: the
+    // profile or 18+ gate may have flipped under it.
+    if (!_manager.isTrackPlayable(track, _profileId)) {
+      await stop(clearPersistedQueue: false);
+      return;
+    }
+    try {
+      await _backend.play().timeout(_playTimeout);
+    } catch (_) {
+      if (generation != _generation || _disposed) return;
+      _setState(EchoPlaybackState.error);
+      await _stopBackend(owner: generation);
+      return;
+    }
     if (generation != _generation || _disposed) {
-      await _backend.stop();
+      await _stopBackend(owner: generation);
       return;
     }
     _setState(EchoPlaybackState.playing);
@@ -1215,14 +1347,27 @@ class EchoPlayer extends ChangeNotifier {
       target = _duration;
     }
     final generation = _generation;
+    final intent = ++_seekIntent;
+    _pendingSeekTarget = target;
     try {
       await _backend.seek(target).timeout(_playTimeout);
     } catch (_) {
       // A failed seek keeps the honest position and the
       // playing state; it never throws into the surface.
+      if (intent == _seekIntent) _pendingSeekTarget = null;
       return;
     }
-    if (generation != _generation || _disposed) return;
+    // A newer seek, track change or stop superseded this
+    // one while it was in flight: its late landing must not
+    // drag the published position back (MEDIUM-2).
+    if (generation != _generation ||
+        _disposed ||
+        intent != _seekIntent ||
+        (_state != EchoPlaybackState.playing &&
+            _state != EchoPlaybackState.paused)) {
+      return;
+    }
+    _pendingSeekTarget = null;
     _position = target;
     // Re-publish so the media session position follows a
     // seek while paused (R59 review LOW-3).
@@ -1230,8 +1375,11 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   /// Relative seek for the full player's -10s/+10s controls;
-  /// clamping and failure isolation are [seek]'s.
-  Future<void> seekBy(Duration delta) => seek(_position + delta);
+  /// clamping and failure isolation are [seek]'s. Presses
+  /// accumulate from the in-flight seek target, so two
+  /// quick +10s presses land +20s, not +10s twice.
+  Future<void> seekBy(Duration delta) =>
+      seek((_pendingSeekTarget ?? _position) + delta);
 
   Future<void> next() async {
     if (_entries.isEmpty) return;
@@ -1322,7 +1470,7 @@ class EchoPlayer extends ChangeNotifier {
   /// or resumes afterwards.
   Future<void> stop({bool clearPersistedQueue = true}) async {
     if (activeInstance == this) activeInstance = null;
-    _generation++;
+    final owner = _invalidateBackend();
     _entries = const [];
     _sourceOrder = const [];
     _hidden = const [];
@@ -1335,10 +1483,12 @@ class EchoPlayer extends ChangeNotifier {
     _profileId = null;
     _position = Duration.zero;
     _duration = Duration.zero;
-    try {
-      await _backend.stop();
-    } catch (_) {}
+    // Idle with no metadata is published before the backend
+    // is awaited (MEDIUM-1): a hung native stop — e.g. on a
+    // profile switch — never keeps the old profile's track
+    // on screen, and the stop itself is bounded.
     _setState(EchoPlaybackState.idle);
+    await _stopBackend(owner: owner);
   }
 
   /// Disable/master-off/remove of an extension: its entries
@@ -1392,7 +1542,7 @@ class EchoPlayer extends ChangeNotifier {
     }
     // Current track's extension stopped: land paused on the
     // next surviving entry after it, else the previous one.
-    _generation++;
+    final owner = _invalidateBackend();
     var landing = -1;
     final currentAt = oldEntries.indexWhere(
       (e) => e.id == currentEntry!.id,
@@ -1418,7 +1568,7 @@ class EchoPlayer extends ChangeNotifier {
     _position = Duration.zero;
     _duration = Duration.zero;
     _queueChanged();
-    unawaited(_backend.stop().catchError((Object _) {}));
+    unawaited(_stopBackend(owner: owner));
     _setState(
       _entries.isEmpty
           ? EchoPlaybackState.idle
@@ -1452,12 +1602,12 @@ class EchoPlayer extends ChangeNotifier {
     final fullSource = _mergedSourceIds();
     _installFullQueue(fullPlay, fullSource, landingId: currentEntry?.id);
     if (currentGated) {
-      _generation++;
+      final owner = _invalidateBackend();
       _needsResolve = true;
       _position = Duration.zero;
       _duration = Duration.zero;
       _queueChanged();
-      unawaited(_backend.stop().catchError((Object _) {}));
+      unawaited(_stopBackend(owner: owner));
       _setState(
         _entries.isEmpty
             ? EchoPlaybackState.idle
@@ -1503,7 +1653,7 @@ class EchoPlayer extends ChangeNotifier {
   void dispose() {
     if (activeInstance == this) activeInstance = null;
     _disposed = true;
-    _generation++;
+    _invalidateBackend();
     unawaited(_completedSub.cancel());
     unawaited(_positionSub.cancel());
     unawaited(_durationSub.cancel());

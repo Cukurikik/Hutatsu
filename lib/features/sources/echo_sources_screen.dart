@@ -84,7 +84,16 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
 
   // Mini-bar slider drag value (ronde 79): one seek on
   // release, never a stream of backend seeks while dragging.
+  // Keyed to its track so a track/state change mid-drag
+  // cannot leave a stuck value behind (LOW).
   double? _miniDragValue;
+  String? _miniDragTrackKey;
+
+  // Double-tap guard for opening the full player (LOW):
+  // the mini-bar title and its open button both push the
+  // route, and a fast double tap must not stack two
+  // player screens.
+  var _playerRouteOpen = false;
 
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
   EchoManager get _manager => sl<EchoManager>();
@@ -545,12 +554,18 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     return screen;
   }
 
-  void _openPlayer(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const EchoPlayerScreen(),
-      ),
-    );
+  Future<void> _openPlayer(BuildContext context) async {
+    if (_playerRouteOpen) return;
+    _playerRouteOpen = true;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const EchoPlayerScreen(),
+        ),
+      );
+    } finally {
+      _playerRouteOpen = false;
+    }
   }
 
   Widget? _miniBar(BuildContext context) {
@@ -559,9 +574,27 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
       listenable: _player,
       builder: (context, _) {
         final track = _player.current;
-        if (track == null) return const SizedBox.shrink();
+        // Fail-closed like the full player: an explicit
+        // track under a closed gate shows no metadata here
+        // either, even in the frame before the player hides
+        // the entry.
+        if (track == null || !_library.isVisible(track)) {
+          return const SizedBox.shrink();
+        }
         final duration = _player.duration;
         final position = _player.position;
+        // Seeking is only real while a loaded track is
+        // playing or paused; in resolving/error/needs-
+        // resolve the slider must not pretend (LOW).
+        final seekable =
+            !_player.needsResolve &&
+            (_player.state == EchoPlaybackState.playing ||
+                _player.state == EchoPlaybackState.paused);
+        final miniDrag =
+            seekable &&
+                _miniDragTrackKey == echoTrackIdentity(track)
+            ? _miniDragValue
+            : null;
         return Container(
           color: AppColors.surface,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -671,24 +704,30 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               ),
               if (duration > Duration.zero)
                 Slider(
-                  value: (_miniDragValue ??
+                  value: (miniDrag ??
                           position.inMilliseconds
                               .clamp(0, duration.inMilliseconds)
                               .toDouble())
                       .clamp(0.0, duration.inMilliseconds.toDouble()),
                   max: duration.inMilliseconds.toDouble(),
-                  onChanged: _player.needsResolve
-                      ? null
-                      : (value) =>
-                            setState(() => _miniDragValue = value),
-                  onChangeEnd: _player.needsResolve
-                      ? null
-                      : (value) {
-                          setState(() => _miniDragValue = null);
+                  onChanged: seekable
+                      ? (value) => setState(() {
+                          _miniDragValue = value;
+                          _miniDragTrackKey =
+                              echoTrackIdentity(track);
+                        })
+                      : null,
+                  onChangeEnd: seekable
+                      ? (value) {
+                          setState(() {
+                            _miniDragValue = null;
+                            _miniDragTrackKey = null;
+                          });
                           _player.seek(
                             Duration(milliseconds: value.round()),
                           );
-                        },
+                        }
+                      : null,
                 ),
             ],
           ),

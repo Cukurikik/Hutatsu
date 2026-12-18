@@ -7109,6 +7109,18 @@ class AppLocalizationsIt extends AppLocalizations {
   String get echoUpNext => 'A seguire';
 
   @override
+  String get echoPreviouslyPlayed => 'Riprodotti in precedenza';
+
+  @override
+  String get echoMoveUp => 'Sposta su';
+
+  @override
+  String get echoMoveDown => 'Sposta giù';
+
+  @override
+  String get echoCurrentTrack => 'Brano attuale';
+
+  @override
   String echoQueuePosition(int current, int total) {
     return '$current di $total';
   }

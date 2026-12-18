@@ -7141,6 +7141,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoUpNext => 'التالي في القائمة';
 
   @override
+  String get echoPreviouslyPlayed => 'تم تشغيله سابقًا';
+
+  @override
+  String get echoMoveUp => 'نقل لأعلى';
+
+  @override
+  String get echoMoveDown => 'نقل لأسفل';
+
+  @override
+  String get echoCurrentTrack => 'المقطع الحالي';
+
+  @override
   String echoQueuePosition(int current, int total) {
     return '$current من $total';
   }

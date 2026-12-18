@@ -7090,6 +7090,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoUpNext => 'Berikutnya dalam antrean';
 
   @override
+  String get echoPreviouslyPlayed => 'Sudah diputar';
+
+  @override
+  String get echoMoveUp => 'Pindah ke atas';
+
+  @override
+  String get echoMoveDown => 'Pindah ke bawah';
+
+  @override
+  String get echoCurrentTrack => 'Lagu saat ini';
+
+  @override
   String echoQueuePosition(int current, int total) {
     return '$current dari $total';
   }

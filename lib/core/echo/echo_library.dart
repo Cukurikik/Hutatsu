@@ -1721,6 +1721,15 @@ bool _isTokenShapedSegment(String segment) {
   return segment.length >= 32 && digits >= 6 && distinct >= 14;
 }
 
+/// The library cover allowlist, exported for display
+/// surfaces (R79 review HIGH-2): a live track's cover has
+/// only passed the loose public-https mapping check, so
+/// the player re-validates with exactly this rule before
+/// fetching anything — a token/signature/fragment cover
+/// degrades to the placeholder, never a request or a
+/// cached credential.
+bool isSafeEchoCoverUrl(String raw) => _isSafeCoverUrl(raw);
+
 bool _isSafeCoverUrl(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty ||

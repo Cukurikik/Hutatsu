@@ -12292,6 +12292,30 @@ abstract class AppLocalizations {
   /// **'Up next'**
   String get echoUpNext;
 
+  /// No description provided for @echoPreviouslyPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Played earlier'**
+  String get echoPreviouslyPlayed;
+
+  /// No description provided for @echoMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get echoMoveUp;
+
+  /// No description provided for @echoMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get echoMoveDown;
+
+  /// No description provided for @echoCurrentTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Current track'**
+  String get echoCurrentTrack;
+
   /// No description provided for @echoQueuePosition.
   ///
   /// In en, this message translates to:

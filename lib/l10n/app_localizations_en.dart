@@ -7059,6 +7059,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echoUpNext => 'Up next';
 
   @override
+  String get echoPreviouslyPlayed => 'Played earlier';
+
+  @override
+  String get echoMoveUp => 'Move up';
+
+  @override
+  String get echoMoveDown => 'Move down';
+
+  @override
+  String get echoCurrentTrack => 'Current track';
+
+  @override
   String echoQueuePosition(int current, int total) {
     return '$current of $total';
   }

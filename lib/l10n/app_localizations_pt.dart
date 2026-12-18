@@ -7122,6 +7122,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get echoUpNext => 'A seguir';
 
   @override
+  String get echoPreviouslyPlayed => 'Reproduzido antes';
+
+  @override
+  String get echoMoveUp => 'Mover para cima';
+
+  @override
+  String get echoMoveDown => 'Mover para baixo';
+
+  @override
+  String get echoCurrentTrack => 'Faixa atual';
+
+  @override
   String echoQueuePosition(int current, int total) {
     return '$current de $total';
   }

@@ -7085,6 +7085,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoUpNext => 'Sıradaki';
 
   @override
+  String get echoPreviouslyPlayed => 'Daha önce çalındı';
+
+  @override
+  String get echoMoveUp => 'Yukarı taşı';
+
+  @override
+  String get echoMoveDown => 'Aşağı taşı';
+
+  @override
+  String get echoCurrentTrack => 'Geçerli parça';
+
+  @override
   String echoQueuePosition(int current, int total) {
     return '$total parçadan $current.';
   }

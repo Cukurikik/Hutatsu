@@ -6951,6 +6951,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoUpNext => '次の曲';
 
   @override
+  String get echoPreviouslyPlayed => '再生済み';
+
+  @override
+  String get echoMoveUp => '上へ移動';
+
+  @override
+  String get echoMoveDown => '下へ移動';
+
+  @override
+  String get echoCurrentTrack => '現在の曲';
+
+  @override
   String echoQueuePosition(int current, int total) {
     return '$total曲中$current曲目';
   }

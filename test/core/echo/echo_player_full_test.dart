@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/echo/echo_library.dart';
 import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
@@ -54,12 +55,17 @@ class _FakeBackend implements EchoAudioBackend {
   final List<String> opened = [];
   final List<double> rates = [];
   final List<Duration> seeks = [];
+  final List<String> events = [];
   var plays = 0;
   var stops = 0;
   var failRate = false;
   var failSeek = false;
   Completer<void>? openGate;
   Completer<void>? playGate;
+  Completer<void>? stopGate;
+  final Map<String, Completer<void>> openGates = {};
+  final List<Completer<void>> rateGates = [];
+  final List<Completer<void>> seekGates = [];
   final Set<String> hangOpenUrls = {};
   final completedCtrl = StreamController<bool>.broadcast();
   final positionCtrl = StreamController<Duration>.broadcast();
@@ -68,9 +74,11 @@ class _FakeBackend implements EchoAudioBackend {
   @override
   Future<void> open(EchoStream stream) async {
     opened.add(stream.url);
+    events.add('open:${stream.url}');
     if (hangOpenUrls.contains(stream.url)) {
       await Completer<void>().future;
     }
+    await openGates[stream.url]?.future;
     await openGate?.future;
   }
 
@@ -78,21 +86,29 @@ class _FakeBackend implements EchoAudioBackend {
   Future<void> play() async {
     await playGate?.future;
     plays++;
+    events.add('play');
   }
 
   @override
   Future<void> pause() async {}
   @override
-  Future<void> stop() async => stops++;
+  Future<void> stop() async {
+    stops++;
+    events.add('stop');
+    await stopGate?.future;
+  }
+
   @override
   Future<void> seek(Duration position) async {
     if (failSeek) throw StateError('seek failed');
+    if (seekGates.isNotEmpty) await seekGates.removeAt(0).future;
     seeks.add(position);
   }
 
   @override
   Future<void> setRate(double rate) async {
     if (failRate) throw StateError('rate failed');
+    if (rateGates.isNotEmpty) await rateGates.removeAt(0).future;
     rates.add(rate);
   }
 
@@ -118,12 +134,21 @@ void main() {
   EchoPlayer makePlayer({
     Duration openTimeout = const Duration(seconds: 30),
     Duration playTimeout = const Duration(seconds: 15),
+    Duration stopTimeout = const Duration(seconds: 5),
   }) => EchoPlayer(
     manager: manager,
     backend: backend,
     openTimeout: openTimeout,
     playTimeout: playTimeout,
+    stopTimeout: stopTimeout,
   );
+
+  Future<void> untilOpened(String url) async {
+    for (var i = 0; i < 50 && !backend.opened.contains(url); i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(backend.opened, contains(url));
+  }
 
   setUp(() {
     manager = _FakeManager();
@@ -279,6 +304,215 @@ void main() {
       expect(backend.stops, greaterThanOrEqualTo(1));
       // The queue survives for retry/next; nothing was cleared.
       expect(player.current!.id, 'a');
+    });
+  });
+
+  group('R79 review fixes', () {
+    test('open loads paused; play is explicit and after open', () async {
+      await player.playQueue([_track('a')], 0);
+      expect(backend.events, [
+        'open:https://example.test/a.mp3',
+        'play',
+      ]);
+      expect(backend.plays, 1);
+    });
+
+    test('late open after stop never plays, never re-stops', () async {
+      final gate = Completer<void>();
+      backend.openGates['https://example.test/a.mp3'] = gate;
+      final playing = player.playQueue([_track('a')], 0);
+      await untilOpened('https://example.test/a.mp3');
+      await player.stop();
+      expect(player.state, EchoPlaybackState.idle);
+      final stopsAfterStop = backend.stops;
+      gate.complete();
+      await playing;
+      expect(backend.plays, 0);
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.current, isNull);
+      // The stale completion must not stop the backend again:
+      // ownership moved to the stop generation.
+      expect(backend.stops, stopsAfterStop);
+    });
+
+    test('late open after next does not stop the new track', () async {
+      final gate = Completer<void>();
+      backend.openGates['https://example.test/a.mp3'] = gate;
+      final playing = player.playQueue([_track('a'), _track('b')], 0);
+      await untilOpened('https://example.test/a.mp3');
+      await player.next();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'b');
+      final stopsBefore = backend.stops;
+      gate.complete();
+      await playing;
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'b');
+      expect(backend.plays, 1);
+      expect(backend.stops, stopsBefore);
+    });
+
+    test('gate closing during open refuses the play press', () async {
+      final gate = Completer<void>();
+      backend.openGates['https://example.test/x.mp3'] = gate;
+      final playing = player.playQueue([_track('x', explicit: true)], 0);
+      await untilOpened('https://example.test/x.mp3');
+      manager.nsfw = false;
+      gate.complete();
+      await playing;
+      expect(backend.plays, 0);
+      expect(player.current, isNull);
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.hiddenCount, 1);
+    });
+
+    test('unplayable flip during open refuses the play press', () async {
+      final gate = Completer<void>();
+      backend.openGates['https://example.test/a.mp3'] = gate;
+      final playing = player.playQueue([_track('a')], 0);
+      await untilOpened('https://example.test/a.mp3');
+      // Profile switch / extension stop under the open.
+      manager.playable = false;
+      gate.complete();
+      await playing;
+      expect(backend.plays, 0);
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.current, isNull);
+    });
+
+    test('pause-cancel during open, late land stays silent, '
+        'resume resolves fresh', () async {
+      final gate = Completer<void>();
+      backend.openGates['https://example.test/a.mp3'] = gate;
+      final playing = player.playQueue([_track('a')], 0);
+      await untilOpened('https://example.test/a.mp3');
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      gate.complete();
+      await playing;
+      expect(backend.plays, 0);
+      expect(player.state, EchoPlaybackState.paused);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.plays, 1);
+    });
+
+    test('hung stop publishes idle at once and is bounded', () async {
+      player.dispose();
+      player = makePlayer(stopTimeout: const Duration(milliseconds: 50));
+      await player.playQueue([_track('a')], 0);
+      expect(player.state, EchoPlaybackState.playing);
+      final gate = Completer<void>();
+      backend.stopGate = gate;
+      final stopping = player.stop();
+      // Clean state is synchronous: no old metadata waits on
+      // the hung native stop.
+      expect(player.state, EchoPlaybackState.idle);
+      expect(player.current, isNull);
+      await stopping;
+      gate.complete();
+    });
+
+    test('a stale rate landing never overwrites a newer intent',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      final g1 = Completer<void>();
+      final g2 = Completer<void>();
+      backend.rateGates.addAll([g1, g2]);
+      final f1 = player.setRate(1.5);
+      final f2 = player.setRate(2.0);
+      g2.complete();
+      expect(await f2, isTrue);
+      expect(player.rate, 2.0);
+      g1.complete();
+      expect(await f1, isFalse);
+      expect(player.rate, 2.0);
+    });
+
+    test('rapid cycleRate taps coalesce to the final rate', () async {
+      await player.playQueue([_track('a')], 0);
+      final results = await Future.wait([
+        player.cycleRate(),
+        player.cycleRate(),
+        player.cycleRate(),
+      ]);
+      expect(results, [isTrue, isTrue, isTrue]);
+      expect(player.rate, 1.75);
+      expect(backend.rates, [1.75]);
+    });
+
+    test('a stale seek landing never drags position back', () async {
+      await player.playQueue([_track('a')], 0);
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      await Future<void>.delayed(Duration.zero);
+      final g1 = Completer<void>();
+      final g2 = Completer<void>();
+      backend.seekGates.addAll([g1, g2]);
+      final s1 = player.seek(const Duration(seconds: 10));
+      final s2 = player.seek(const Duration(seconds: 50));
+      g2.complete();
+      await s2;
+      expect(player.position, const Duration(seconds: 50));
+      g1.complete();
+      await s1;
+      expect(player.position, const Duration(seconds: 50));
+    });
+
+    test('quick seekBy presses accumulate', () async {
+      await player.playQueue([_track('a')], 0);
+      backend.durationCtrl.add(const Duration(minutes: 3));
+      await Future<void>.delayed(Duration.zero);
+      final g1 = Completer<void>();
+      final g2 = Completer<void>();
+      backend.seekGates.addAll([g1, g2]);
+      final b1 = player.seekBy(const Duration(seconds: 10));
+      final b2 = player.seekBy(const Duration(seconds: 10));
+      g1.complete();
+      g2.complete();
+      await Future.wait([b1, b2]);
+      expect(backend.seeks.last, const Duration(seconds: 20));
+      expect(player.position, const Duration(seconds: 20));
+    });
+
+    test('jump from paused plays the chosen track (decided)',
+        () async {
+      await player.playQueue([_track('a'), _track('b')], 0);
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      await player.jumpTo(1);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'b');
+    });
+
+    test('rate is a session preference: kept across in-session '
+        'restore, 1x for a fresh player', () async {
+      await player.setRate(1.5);
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('a')],
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.rate, 1.5);
+      final fresh = makePlayer();
+      expect(fresh.rate, 1.0);
+      fresh.dispose();
+    });
+
+    test('hung resume play lands in error with backend stopped',
+        () async {
+      player.dispose();
+      player = makePlayer(playTimeout: const Duration(milliseconds: 50));
+      await player.playQueue([_track('a')], 0);
+      await player.pause();
+      backend.playGate = Completer<void>();
+      await player.resume();
+      expect(player.state, EchoPlaybackState.error);
+      expect(backend.stops, greaterThanOrEqualTo(1));
     });
   });
 }

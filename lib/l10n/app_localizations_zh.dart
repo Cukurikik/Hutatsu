@@ -6896,6 +6896,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoUpNext => '接下来播放';
 
   @override
+  String get echoPreviouslyPlayed => '之前播放';
+
+  @override
+  String get echoMoveUp => '上移';
+
+  @override
+  String get echoMoveDown => '下移';
+
+  @override
+  String get echoCurrentTrack => '当前曲目';
+
+  @override
   String echoQueuePosition(int current, int total) {
     return '第$current首，共$total首';
   }
@@ -13277,6 +13289,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoUpNext => '接下來播放';
+
+  @override
+  String get echoPreviouslyPlayed => '之前播放';
+
+  @override
+  String get echoMoveUp => '上移';
+
+  @override
+  String get echoMoveDown => '下移';
+
+  @override
+  String get echoCurrentTrack => '目前曲目';
 
   @override
   String echoQueuePosition(int current, int total) {
