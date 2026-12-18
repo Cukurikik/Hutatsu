@@ -1515,6 +1515,188 @@ void main() {
       );
     });
 
+    test('MEDIUM annotation-xml encoding entitas integrasi ditolak',
+        () {
+      // `text&sol;html` terdekode tokenizer menjadi
+      // text/html: annotation-xml titik integrasi,
+      // `<article/>` self-closing diabaikan dan
+      // bersarang 20k (parse ~9 detik sebelum fix).
+      // Semua bentuk kuotasi mendekode entitas sama.
+      final articles = '<article/>' * 20000;
+      final vectors = <String, String>{
+        'sol kuotasi ganda':
+            '<math><annotation-xml encoding="text&sol;html">'
+                '$articles</annotation-xml></math><h1>X</h1>',
+        'sol kuotasi tunggal':
+            "<math><annotation-xml encoding='text&sol;html'>"
+                '$articles</annotation-xml></math><h1>X</h1>',
+        'sol tak berkuotasi':
+            '<math><annotation-xml encoding=text&sol;html>'
+                '$articles</annotation-xml></math><h1>X</h1>',
+        'plus kuotasi ganda':
+            '<math><annotation-xml '
+                'encoding="application/xhtml&plus;xml">'
+                '$articles</annotation-xml></math><h1>X</h1>',
+        'plus tak berkuotasi':
+            '<math><annotation-xml '
+                'encoding=application/xhtml&plus;xml>'
+                '$articles</annotation-xml></math><h1>X</h1>',
+        'numerik tanpa titik koma':
+            '<math><annotation-xml encoding="text&#47html">'
+                '$articles</annotation-xml></math><h1>X</h1>',
+        'heksadesimal tanpa titik koma':
+            '<math><annotation-xml encoding="text&#x2fhtml">'
+                '$articles</annotation-xml></math><h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Integrasi dangkal tetap lolos.
+      expect(
+        hutatsuExtBParseDetail(
+          '<math><annotation-xml encoding="text&sol;html">'
+          '${'<article/>' * 100}</annotation-xml></math><h1>X</h1>',
+          base,
+        ).title,
+        'X',
+      );
+      // Encoding bukan integrasi persis parser (entitas
+      // asing / spasi di sekeliling nilai): isinya
+      // konten asing, article self-closing dangkal
+      // lolos skala besar, tetapi option asing
+      // bersarang tetap ditolak kedalaman (di integrasi
+      // HTML option implisit menutup option sebelumnya,
+      // jadi fail-closed buta akan meloloskannya).
+      for (final encoding in ['x&y;', ' text/html ']) {
+        expect(
+          hutatsuExtBParseDetail(
+            '<math><annotation-xml encoding="$encoding">'
+            '$articles</annotation-xml></math><h1>X</h1>',
+            base,
+          ).title,
+          'X',
+          reason: encoding,
+        );
+        expect(
+          hutatsuExtBParseDetail(
+            '<math><annotation-xml encoding="$encoding">'
+            '${'<option>' * 20000}</annotation-xml></math><h1>X</h1>',
+            base,
+          ).title,
+          '',
+          reason: encoding,
+        );
+      }
+    });
+
+    test('MEDIUM template foster tabel/colgroup di-charge', () {
+      // Template di konteks tabel di-foster-parent
+      // sebelum table (bukan exempt): 60k template
+      // parse kuadratik ~3,9 detik sebelum fix.
+      // `</br>`/`</p>` di colgroup juga foster sesudah
+      // colgroup tertutup dan col membuka colgroup baru.
+      final templates = '<template></template>' * 60000;
+      final vectors = <String, String>{
+        'template table': '<table>$templates</table><h1>X</h1>',
+        'template tbody':
+            '<table><tbody>$templates</tbody></table><h1>X</h1>',
+        'template thead':
+            '<table><thead>$templates</thead></table><h1>X</h1>',
+        'template tfoot':
+            '<table><tfoot>$templates</tfoot></table><h1>X</h1>',
+        'template tr':
+            '<table><tr>$templates</tr></table><h1>X</h1>',
+        'template colgroup':
+            '<table><colgroup>$templates</colgroup></table><h1>X</h1>',
+        'tutup br colgroup':
+            '<table><colgroup>${'</br><col>' * 60000}'
+                '</colgroup></table><h1>X</h1>',
+        'tutup p colgroup':
+            '<table><colgroup>${'</p><col>' * 60000}'
+                '</colgroup></table><h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Skala sah tetap lolos: template foster seribu,
+      // template di caption (masuk isi caption, bukan
+      // foster), teks+col colgroup (teks foster menyatu
+      // satu node), col colgroup normal.
+      final legit = <String, String>{
+        'template table 1000':
+            '<table>${'<template></template>' * 1000}</table><h1>X</h1>',
+        'template colgroup 1000':
+            '<table><colgroup>${'<template></template>' * 1000}'
+                '</colgroup></table><h1>X</h1>',
+        'template caption 10000':
+            '<table><caption>${'<template></template>' * 10000}'
+                '</caption></table><h1>X</h1>',
+        'teks+col colgroup 20000':
+            '<table><colgroup>${'x<col>' * 20000}'
+                '</colgroup></table><h1>X</h1>',
+        'col colgroup 20000':
+            '<table><colgroup>${'<col>' * 20000}'
+                '</colgroup></table><h1>X</h1>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('LOW isindex ekspansi di-charge, di form/select tidak', () {
+      // Satu isindex mengembang jadi form/hr/label/
+      // input/hr: 40k token murah wajib ditolak
+      // amplifikasi, di body maupun template/caption.
+      final vectors = <String, String>{
+        'isindex body 40000': '${'<isindex>' * 40000}<h1>X</h1>',
+        'isindex template 40000':
+            '<template>${'<isindex>' * 40000}</template><h1>X</h1>',
+        'isindex caption 40000':
+            '<table><caption>${'<isindex>' * 40000}'
+                '</caption></table><h1>X</h1>',
+        'isindex sesudah tutup form 40000':
+            '<form></form>${'<isindex>' * 40000}<h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Isindex di dalam form/select/form-tabel
+      // diabaikan parser tanpa ekspansi: skala sama
+      // tidak false-reject. Isindex sah seribu lolos.
+      final legit = <String, String>{
+        'isindex 1000': '${'<isindex>' * 1000}<h1>X</h1>',
+        'isindex form 40000':
+            '<form>${'<isindex>' * 40000}</form><h1>X</h1>',
+        'isindex select 40000':
+            '<select>${'<isindex>' * 40000}</select><h1>X</h1>',
+        'isindex form tabel 40000':
+            '<table><form>${'<isindex>' * 40000}</table><h1>X</h1>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+    });
+
     test('LOW select script + script double-escape tidak false-reject',
         () {
       // Script di select ditutup parser; entri pra-pindai

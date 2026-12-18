@@ -429,16 +429,27 @@ const Set<String> _noReconstruct = {
 /// sebelum `<table>` (package:html memindai daftar anak
 /// induk dengan `indexOf(table)` tiap penyisipan, jadi
 /// biayanya kuadratik terhadap node foster sebelumnya).
+/// `colgroup` ikut: `<template>` di dalamnya, teks
+/// non-whitespace, dan `</br>`/`</p>` di-foster sebelum
+/// table (colgroup tertutup, token diproses ulang di
+/// mode tabel), sedangkan `<col>` sendiri masuk
+/// colgroup tanpa foster dan tidak di-charge di sini.
 const Set<String> _tableModeElements = {
-  'table', 'tbody', 'thead', 'tfoot', 'tr',
+  'table', 'tbody', 'thead', 'tfoot', 'tr', 'colgroup',
 };
 
 /// Tag yang disisipkan di mode tabel tanpa foster
-/// parenting (struktur tabel, script/style/template di
-/// head, form langsung di tabel, html/head/body).
+/// parenting (struktur tabel, script/style di tabel,
+/// form langsung di tabel, html/head/body). `template`
+/// TIDAK exempt: template di table/tbody/thead/tfoot/
+/// tr/colgroup di-foster-parent sebelum `<table>`
+/// persis seperti div/br, jadi wajib di-charge foster;
+/// template di caption/sel/template lain masuk isinya
+/// dan tidak kena charge karena puncaknya bukan elemen
+/// mode tabel.
 const Set<String> _fosterExempt = {
   'caption', 'col', 'colgroup', 'tbody', 'thead', 'tfoot', 'tr', 'td',
-  'th', 'script', 'style', 'template', 'form', 'html', 'head', 'body',
+  'th', 'script', 'style', 'form', 'html', 'head', 'body',
   'plaintext',
 };
 
@@ -501,12 +512,31 @@ class _ActiveFormatting {
   bool get isMarker => id < 0;
 }
 
-final RegExp _numericEntity = RegExp(r'&#(x[0-9a-fA-F]+|\d+);');
+/// Entitas atribut `encoding` annotation-xml yang bisa
+/// menghasilkan nilai integrasi `text/html` /
+/// `application/xhtml+xml`: numerik desimal/heksadesimal
+/// (titik koma opsional, tokenizer tetap mendekode
+/// `&#47html`/`&#x2fhtml`) dan named entity `&sol;`
+/// (`/`) / `&plus;` (`+`). Named entity lain tidak ada
+/// yang menghasilkan huruf ASCII/`/`/`+` nilai itu,
+/// jadi `&` lain (mis. `x&y;`) memang bukan integrasi
+/// dan isinya tetap konten asing persis seperti parser
+/// — bukan fail-closed buta yang akan meremehkan
+/// kedalaman elemen asing seperti `<option>` bersarang
+/// (di HTML option implisit menutup option sebelumnya).
+/// Berlaku semua bentuk kuotasi (ganda/tunggal/tak
+/// berkuotasi): tokenizer mendekode entitas di ketiganya
+/// dan [parseTag] menangkap nilai ketiganya.
+final RegExp _encodingEntity = RegExp(
+  r'&(?:#([xX][0-9a-fA-F]+|\d+);?|(sol|plus);)',
+);
 
-String _decodeNumericEntities(String value) =>
-    value.replaceAllMapped(_numericEntity, (match) {
+String _decodeEncodingEntities(String value) =>
+    value.replaceAllMapped(_encodingEntity, (match) {
+      final named = match.group(2);
+      if (named != null) return named == 'sol' ? '/' : '+';
       final body = match.group(1)!;
-      final code = body.startsWith('x')
+      final code = body.startsWith('x') || body.startsWith('X')
           ? int.tryParse(body.substring(1), radix: 16)
           : int.tryParse(body);
       if (code == null || code < 0 || code > 0x10ffff) {
@@ -545,9 +575,14 @@ String _decodeNumericEntities(String value) =>
 /// `indexOf` penutup per komentar kuadratik pada
 /// `<!--x-->` berulang) dan di-charge per token.
 /// Amplifikasi parse di-charge ke anggaran yang sama:
-/// tiap klon rekonstruksi formatting dan tiap token
-/// foster-parenting tabel (sebesar node foster
-/// sebelumnya, meniru pindai `indexOf(table)` parser).
+/// tiap klon rekonstruksi formatting, tiap token
+/// foster-parenting tabel (termasuk `template` di
+/// table/tbody/tr/colgroup dan `</br>`/`</p>`/teks di
+/// colgroup, sebesar node foster sebelumnya, meniru
+/// pindai `indexOf(table)` parser), dan ekspansi
+/// `<isindex>` menjadi form/hr/label/input/hr. Nilai
+/// `encoding` annotation-xml didekode entitasnya
+/// (`text&sol;html` adalah titik integrasi).
 /// Halaman sah dangkal (li/option/tr implisit, path
 /// SVG self-closing, div teks di script/komentar,
 /// script di select, script double-escape) tidak
@@ -576,6 +611,15 @@ bool _isHtmlDepthSafe(String html) {
   var seenHtml = false;
   var seenHead = false;
   var seenBody = false;
+  // Form pointer parser: terpasang saat elemen form
+  // disisipkan (termasuk form langsung di tabel yang
+  // tidak masuk tumpukan) dan hanya dibersihkan
+  // `</form>`; form yang terpop implisit (</div>,
+  // </table>, </template>) pointer-nya tetap terpasang.
+  // Selama terpasang `<isindex>` diabaikan parser tanpa
+  // ekspansi, jadi charge amplifikasinya hanya saat
+  // pointer kosong.
+  var formPointer = false;
   var i = 0;
 
   bool charge(int n) {
@@ -1268,9 +1312,14 @@ bool _isHtmlDepthSafe(String html) {
               name == 'mtext')) {
         integration = true;
       } else if (root == 'math' && name == 'annotation-xml') {
-        final encoding = _decodeNumericEntities(
+        // Persis parser: nilai terdekode entitas (termasuk
+        // `text&sol;html`) dibandingkan utuh sesudah
+        // lower-case, tanpa trim — ` text/html ` BUKAN
+        // titik integrasi, isinya konten asing dan
+        // self-closing/`<option>` bersarang dihitung asing.
+        final encoding = _decodeEncodingEntities(
           attrs?['encoding'] ?? '',
-        ).trim().toLowerCase();
+        ).toLowerCase();
         integration =
             encoding == 'text/html' || encoding == 'application/xhtml+xml';
       }
@@ -1393,7 +1442,10 @@ bool _isHtmlDepthSafe(String html) {
           top != null &&
           const {'table', 'tbody', 'thead', 'tfoot', 'tr'}
               .contains(top.name)) {
-        // Form di tabel langsung tidak masuk tumpukan.
+        // Form di tabel langsung tidak masuk tumpukan,
+        // tetapi form pointer tetap terpasang (isindex
+        // berikutnya diabaikan sampai `</form>`).
+        formPointer = true;
         return _ScanResult.ok;
       }
       if (name == 'plaintext') return _ScanResult.done;
@@ -1495,6 +1547,7 @@ bool _isHtmlDepthSafe(String html) {
           }
         }
         if (!closeParagraph()) return _ScanResult.reject;
+        formPointer = true;
         return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
       case 'table':
         if (!closeParagraph()) return _ScanResult.reject;
@@ -1565,6 +1618,24 @@ bool _isHtmlDepthSafe(String html) {
     }
     if (_voidElements.contains(name)) {
       if (name == 'hr' && !closeParagraph()) {
+        return _ScanResult.reject;
+      }
+      // `<isindex>` bukan satu node: parser
+      // mengembangkannya jadi form > hr + label
+      // (teks + input) + hr (6 node) dari satu token
+      // murah, jadi node ekstra di-charge seperti token
+      // tag lain. Di dalam form (form pointer terpasang)
+      // isindex diabaikan tanpa ekspansi dan tidak
+      // di-charge; di select/asing ia tidak sampai sini.
+      // Foster-nya satu node form sebelum table, jadi
+      // akuntansi foster di bawah tetap satu. Isindex
+      // tertekan form pointer (mis. form langsung di
+      // tabel) tidak menyisipkan node apa pun, jadi
+      // tidak kena charge foster juga.
+      if (name == 'isindex' && formPointer) {
+        return _ScanResult.ok;
+      }
+      if (name == 'isindex' && !chargeParse(5 * 128)) {
         return _ScanResult.reject;
       }
       // Void tidak masuk tumpukan tetapi tetap node DOM:
@@ -1720,6 +1791,12 @@ bool _isHtmlDepthSafe(String html) {
       return _ScanResult.ok;
     }
     if (name == 'form') {
+      // `</form>` membersihkan form pointer walau form
+      // tidak di tumpukan (form tabel / terpop implisit)
+      // atau di bawah batas scope (caption/template);
+      // di select token ini diabaikan dan tidak sampai
+      // sini, pointer tetap terpasang persis parser.
+      formPointer = false;
       if (countOf('form') == 0) return _ScanResult.ok;
       final index = findInScope(const {'form'}, _scopeBarriers);
       if (index < 0) return _ScanResult.ok;
