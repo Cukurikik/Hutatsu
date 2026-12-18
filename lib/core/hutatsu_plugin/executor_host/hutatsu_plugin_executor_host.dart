@@ -502,6 +502,13 @@ class HutatsuExecutorHost {
   HutatsuInterpreterRegistryStatus get interpreterStatus =>
       _registry.status;
 
+  /// Jam monotonik host (ms). Pemanggil UI wajib
+  /// memakai jam yang sama ini untuk mengonversi
+  /// sisa karantina wall-clock dan sisa tunggu:
+  /// jam monotonik lain yang asal mulainya beda
+  /// bisa melepas karantina lebih dini.
+  int nowMs() => _nowMs();
+
   /// Status kuota/breaker satu ekstensi untuk UI.
   HutatsuRuntimeQuotaStatus quotaStatus(String extensionId) =>
       _quota.status(extensionId, _nowMs());

@@ -69,6 +69,12 @@
 /// deskriptor memperketat, plus factory host produksi
 /// (registry + transport Dio terisolasi); hook lain
 /// jujur unsupported, kode arbitrer tetap tidak jalan.
+/// Pemanggil UI deklaratif: layar menyerahkan record
+/// install terverifikasi + maksud katalog/pencarian,
+/// pemanggil membangun rencana immutable dari template
+/// endpoint entry terverifikasi ke host produksi dan
+/// mengekspos keadaan jujur tanpa query/URL; hasil
+/// basi tidak menimpa layar, label komunitas wajib.
 library;
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
@@ -76,6 +82,7 @@ export 'runtime_quota/hutatsu_plugin_runtime_quota.dart';
 export 'executor_host/hutatsu_plugin_executor_host.dart';
 export 'executor_host/hutatsu_plugin_interpreter_registry.dart';
 export 'executor_host/hutatsu_plugin_production_interpreters.dart';
+export 'executor_host/hutatsu_plugin_declarative_ui_caller.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
