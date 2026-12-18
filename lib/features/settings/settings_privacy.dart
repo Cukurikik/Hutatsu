@@ -153,11 +153,59 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       sl<ViewerProfileStore>().isLoadedForCurrentUser &&
       !sl<ViewerProfileStore>().activeProfile.isKids;
 
+  /// Adult (18+) tiles are fail-closed: enabling needs a loaded
+  /// identity, a healthy signed-in session, a non-Kids profile, and
+  /// incognito off (see [SettingsAdultGate]). Unregistered stores
+  /// read as not-loaded / Kids so a missing identity can never
+  /// enable. Disabling is always allowed.
+  SettingsAdultGate get _adultGate => SettingsAdultGate(
+    identityLoaded:
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    signedInHealthy:
+        sl.isRegistered<AuthCubit>() &&
+        sl<AuthCubit>().state.isLoggedIn &&
+        !sl<AuthCubit>().state.needsReconnect,
+    isKids:
+        !sl.isRegistered<ViewerProfileStore>() ||
+        sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+  );
+
+  bool get _canEnableAdult => _adultGate.canEnable;
+
+  /// A tile/switch/checkbox is disabled only in the enable
+  /// direction: when the setting is already on it stays tappable so
+  /// it can always be turned back off, gate or no gate.
+  bool _adultControlEnabled(bool current) => current || _canEnableAdult;
+
+  @override
+  void initState() {
+    super.initState();
+    // Incognito can flip from this very screen (or elsewhere) while
+    // it is open; rebuild so the adult tiles' disabled state follows.
+    IncognitoMode.notifier.addListener(_onIncognitoChanged);
+  }
+
+  @override
+  void dispose() {
+    IncognitoMode.notifier.removeListener(_onIncognitoChanged);
+    super.dispose();
+  }
+
+  void _onIncognitoChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// The catalogue's own 18+ switch, separate from the source ones above: this
   /// governs what AniList, MAL and TMDB may return, not which sources appear.
   Future<void> _onAdultMetaChanged(bool value) async {
     final prefs = sl<PlaybackPrefs>();
     if (value) {
+      if (!_canEnableAdult) {
+        if (mounted) setState(() {});
+        return;
+      }
       final ok = await AppDialog.confirm(
         context,
         title: context.l10n.enableAdultCatalogue,
@@ -165,6 +213,12 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
         confirmLabel: context.l10n.enable,
       );
       if (ok != true) return;
+      // The gate may have flipped while the dialog was up (Kids
+      // switch, sign-out, incognito): re-check before enabling.
+      if (!_canEnableAdult) {
+        if (mounted) setState(() {});
+        return;
+      }
     }
     await prefs.setAdultMetadata(value);
     if (sl.isRegistered<HomeCubit>()) {
@@ -238,6 +292,10 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   Future<void> _onNsfwChanged(bool value) async {
     final prefs = sl<PlaybackPrefs>();
     if (value) {
+      if (!_canEnableAdult) {
+        if (mounted) setState(() {});
+        return;
+      }
       final ok = await AppDialog.confirm(
         context,
         title: context.l10n.enableNSFWSources,
@@ -245,6 +303,12 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
         confirmLabel: context.l10n.enable,
       );
       if (ok != true) return;
+      // The gate may have flipped while the dialog was up (Kids
+      // switch, sign-out, incognito): re-check before enabling.
+      if (!_canEnableAdult) {
+        if (mounted) setState(() {});
+        return;
+      }
       await prefs.setNsfwSources(true);
     } else {
       await prefs.setNsfwSources(false);
@@ -256,6 +320,10 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   Future<void> _onNsfwAniChanged(bool value) async {
     final prefs = sl<PlaybackPrefs>();
     if (value) {
+      if (!_canEnableAdult) {
+        if (mounted) setState(() {});
+        return;
+      }
       final ok = await AppDialog.confirm(
         context,
         title: context.l10n.showNSFWAniyomiSources,
@@ -263,6 +331,12 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
         confirmLabel: context.l10n.enable,
       );
       if (ok != true) return;
+      // The gate may have flipped while the dialog was up (Kids
+      // switch, sign-out, incognito): re-check before enabling.
+      if (!_canEnableAdult) {
+        if (mounted) setState(() {});
+        return;
+      }
       await prefs.setShowNsfwAniyomi(true);
     } else {
       await prefs.setShowNsfwAniyomi(false);
@@ -492,28 +566,36 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                 icon: Icons.shield_outlined,
                 title: context.l10n.enableNSFWSources2,
                 subtitle: context.l10n.showSourcesMarked18,
-                onTap: () => _onNsfwChanged(!_nsfw),
+                onTap: _adultControlEnabled(_nsfw)
+                    ? () => _onNsfwChanged(!_nsfw)
+                    : null,
                 trailing: Switch.adaptive(
                   value: _nsfw,
                   activeTrackColor: AppColors.accent,
                   activeThumbColor: AppColors.textPrimary,
                   inactiveTrackColor: AppColors.surface2,
                   inactiveThumbColor: AppColors.textSecondary,
-                  onChanged: _onNsfwChanged,
+                  onChanged: _adultControlEnabled(_nsfw)
+                      ? _onNsfwChanged
+                      : null,
                 ),
               ),
               SettingsTile(
                 icon: Icons.no_adult_content_outlined,
                 title: context.l10n.adultCatalogue,
                 subtitle: context.l10n.adultCatalogueSubtitle,
-                onTap: () => _onAdultMetaChanged(!_adultMeta),
+                onTap: _adultControlEnabled(_adultMeta)
+                    ? () => _onAdultMetaChanged(!_adultMeta)
+                    : null,
                 // A checkbox, not a switch: this one gates a capability the
                 // search screen then exposes as its own toggle, so it reads as
                 // "allowed" rather than "on".
                 trailing: Checkbox(
                   value: _adultMeta,
                   activeColor: AppColors.accent,
-                  onChanged: (v) => _onAdultMetaChanged(v ?? false),
+                  onChanged: _adultControlEnabled(_adultMeta)
+                      ? (v) => _onAdultMetaChanged(v ?? false)
+                      : null,
                 ),
               ),
               // Live Activity exists only on iPhone: showing this on
@@ -629,14 +711,18 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                 icon: Icons.extension_outlined,
                 title: context.l10n.showNSFWSources,
                 subtitle: context.l10n.adultAniyomiExtensions,
-                onTap: () => _onNsfwAniChanged(!_nsfwAni),
+                onTap: _adultControlEnabled(_nsfwAni)
+                    ? () => _onNsfwAniChanged(!_nsfwAni)
+                    : null,
                 trailing: Switch.adaptive(
                   value: _nsfwAni,
                   activeTrackColor: AppColors.accent,
                   activeThumbColor: AppColors.textPrimary,
                   inactiveTrackColor: AppColors.surface2,
                   inactiveThumbColor: AppColors.textSecondary,
-                  onChanged: _onNsfwAniChanged,
+                  onChanged: _adultControlEnabled(_nsfwAni)
+                      ? _onNsfwAniChanged
+                      : null,
                 ),
               ),
             ],
