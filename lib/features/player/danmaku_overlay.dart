@@ -19,9 +19,10 @@ import 'package:flutter/material.dart';
 /// * Only scroll/top/bottom items are exposed. The package's "special"
 ///   positioned/rotated items are deliberately not part of this seam.
 ///
-/// There is no danmaku source provider yet: the player wiring mounts
-/// this overlay with the real gate/opt-in/playing state and no feed,
-/// so a future provider only has to call [DanmakuOverlayController.add].
+/// Provider wiring lives in danmaku_provider.dart: the player mounts
+/// this overlay with the real gate/opt-in/playing state and a feed
+/// controller that providers reach only through
+/// [DanmakuOverlayController.add].
 const int kDanmakuMaxActiveItems = 120;
 const int kDanmakuMaxTextLength = 100;
 

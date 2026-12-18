@@ -88,6 +88,7 @@ import 'player_controls_config.dart';
 import 'player_tv_controls.dart';
 import 'parental_guide_card.dart';
 import 'danmaku_overlay.dart';
+import 'danmaku_provider.dart';
 import 'seek_preview.dart';
 import 'color_profiles.dart';
 import 'shader_presets.dart';
@@ -2090,7 +2091,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       cover: widget.cover,
       coverHeaders: widget.coverHeaders,
       showUrl: widget.showUrl,
-      category: widget.category,
+      category: _c.activeCategory,
       malId: widget.malId,
       scrobbleTitle: widget.scrobbleTitle,
       tmdbId: widget.tmdbId,
@@ -3290,15 +3291,32 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
         // Danmaku layer over the video, under the loading backdrop and
         // controls. Default OFF/opt-in and fail-closed gated inside
-        // _PlayerDanmakuOverlay; with no danmaku source provider yet it
-        // renders nothing until a feed exists and the user opts in.
+        // _PlayerDanmakuOverlay; the provider feed is only requested
+        // after opt-in + gate pass, and the production registry stays
+        // empty until a real source is chosen.
         Positioned.fill(
           child: _PlayerDanmakuOverlay(
             playingStream: _c.player.stream.playing,
             initialPlaying: _c.player.state.playing,
+            positionStream: _c.player.stream.position,
+            initialPosition: _c.player.state.position,
             provenSafeContent: provenSafeTitle(
               genres: widget.showGenres,
               isAdult: widget.showIsAdult,
+            ),
+            request: DanmakuRequest(
+              sourceId: _c.playingSourceId,
+              episodeId: EpisodeId(_c.currentEpisode.id),
+              episodeUrl: _c.currentEpisodeUrl,
+              showUrl: widget.showUrl,
+              showTitle: widget.showTitle,
+              episodeNumber: _c.currentEpisode.number,
+              season: _c.currentEpisode.season ?? seasonOf(_c.currentEpisode),
+              category: _c.activeCategory,
+              malId: widget.malId,
+              tmdbId: widget.tmdbId,
+              tmdbIsTv: widget.tmdbIsTv,
+              imdbId: widget.imdbId,
             ),
           ),
         ),
