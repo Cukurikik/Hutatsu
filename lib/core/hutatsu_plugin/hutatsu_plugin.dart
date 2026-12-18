@@ -32,6 +32,7 @@ export 'player/hutatsu_plugin_eq.dart';
 export 'player/hutatsu_plugin_player.dart';
 export 'player/hutatsu_plugin_skip.dart';
 export 'player/hutatsu_plugin_subtitle.dart';
+export 'sandbox/hutatsu_plugin_sandbox.dart';
 export 'search/hutatsu_plugin_search.dart';
 export 'tracker/hutatsu_plugin_tracker.dart';
 export 'hutatsu_plugin_strict_json.dart';
