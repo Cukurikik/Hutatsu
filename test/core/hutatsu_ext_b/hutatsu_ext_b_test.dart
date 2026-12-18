@@ -1937,6 +1937,265 @@ void main() {
       }
     });
 
+    test('MEDIUM body abaian tidak blokir end-tag generik', () {
+      // Body pertama di div/span/button/template/
+      // foreignObject/annotation-xml integrasi diabaikan
+      // parser (body implisit sudah ada). Scanner lama
+      // mem-push-nya di posisi mana pun: entri body
+      // special memblokir tag penutup generik di
+      // bawahnya (`</span>`/`</custom-x>`) sehingga
+      // tabel foster sesudahnya masuk kolam saudara
+      // body baru yang kosong, padahal parser menutup
+      // span/custom dan foster memindai 40k saudara
+      // pendahulu di induknya. Body hanya di-push di
+      // akar/bawah html/menutup head, lain diabaikan +
+      // seenBody.
+      final brs = '<br>' * 40000;
+      final foster = '<table>${'<br>' * 1000}</table>';
+      final vectors = <String, String>{
+        'body div span': '<div>$brs<span><body></span>$foster'
+            '</div><h1>X</h1>',
+        'body span custom': '<span>$brs<custom-x><body></custom-x>'
+            '$foster</span><h1>X</h1>',
+        'body button span': '<button>$brs<span><body></span>'
+            '$foster</button><h1>X</h1>',
+        'body template span': '<template>$brs<span><body></span>'
+            '$foster</template><h1>X</h1>',
+        'body foreignObject span':
+            '<svg><foreignObject>$brs<span><body></span>$foster'
+                '</foreignObject></svg><h1>X</h1>',
+        'body annotation span':
+            '<math><annotation-xml encoding="text/html">'
+                '$brs<span><body></span>$foster'
+                '</annotation-xml></math><h1>X</h1>',
+        'body div di head span':
+            '<html><head><div>$brs<span><body></span>$foster'
+                '</div><h1>X</h1>',
+        // Body abaian tetap seen: body kedua di akar
+        // sesudahnya juga diabaikan, bukan mem-push
+        // entri pereset saudara.
+        'body abaian lalu body akar':
+            '<div><span><body></span></div>$brs<body>$foster'
+                '<h1>X</h1>',
+        // Body sah sesudah konten mewarisi pendahulunya.
+        'body akar sesudah br': '$brs<body>$foster<h1>X</h1>',
+        'body bawah html sesudah br':
+            '<html>$brs<body>$foster<h1>X</h1>',
+        'body menutup head isi br':
+            '<html><head>$brs<body>$foster<h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Bentuk sama skala sah tetap lolos, termasuk body
+      // di template dan dokumen normal.
+      final fosterSmall = '<table>${'<br>' * 100}</table>';
+      final legit = <String, String>{
+        'body div span foster kecil':
+            '<div>$brs<span><body></span>$fosterSmall</div>'
+                '<h1>X</h1>',
+        'body template kecil':
+            '<template><body><p>x</p></template><h1>X</h1>',
+        'body sah dokumen normal':
+            '<html><head><title>t</title></head>'
+                '<body><p>x</p><table><br></table>'
+                '<h1>X</h1></body></html>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('MEDIUM end template tidak pop melewati special', () {
+      // `</template>` parser tidak mem-pop melewati
+      // elemen special: div/h1/li/section/button/form/
+      // table/foreignObject SVG di atas template membuat
+      // token diabaikan dan template beserta isinya
+      // tetap terbuka. Scanner lama mem-pop sampai
+      // template melewati special itu sehingga tabel
+      // foster sesudahnya reset ke kolam saudara akar,
+      // padahal parser foster di dalam special dengan
+      // 40k saudara pendahulu. Implied end tags di atas
+      // special juga tidak terpop.
+      final brs = '<br>' * 40000;
+      final foster = '<table>${'<br>' * 1000}</table>';
+      final vectors = <String, String>{
+        'template div': '<template><div>$brs</template>$foster'
+            '<h1>X</h1>',
+        'template h1': '<template><h1>$brs</template>$foster'
+            '<h1>X</h1>',
+        'template blockquote':
+            '<template><blockquote>$brs</template>$foster'
+                '<h1>X</h1>',
+        'template li': '<template><li>$brs</template>$foster'
+            '<h1>X</h1>',
+        'template section':
+            '<template><section>$brs</template>$foster<h1>X</h1>',
+        'template button':
+            '<template><button>$brs</template>$foster<h1>X</h1>',
+        'template form':
+            '<template><form>$brs</template>$foster<h1>X</h1>',
+        'template span div':
+            '<template><span><div>$brs</template>$foster<h1>X</h1>',
+        'template div span':
+            '<template><div><span>$brs</template>$foster<h1>X</h1>',
+        'template bersarang div':
+            '<template><template><div>$brs</template>$foster'
+                '</template><h1>X</h1>',
+        'template table':
+            '<template>$brs<table></template>$foster<h1>X</h1>',
+        'template foreignObject':
+            '<template><svg><foreignObject>$brs</template>'
+                '$foster<h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Implied end tags yang memang dilewati parser
+      // tetap menutup template: span/option/rb bukan
+      // special, struktur tabel thorough
+      // (caption/colgroup/tbody/tr/td), dan elemen yang
+      // special-nya tidak dikenal parser (main/menu)
+      // tidak menghalangi, jadi foster sesudahnya di
+      // akar dan skala besar sah. Special foster kecil
+      // dan template tertutup normal juga lolos.
+      final fosterSmall = '<table>${'<br>' * 100}</table>';
+      final legit = <String, String>{
+        'template span tutup': '<template><span>$brs</template>'
+            '$foster<h1>X</h1>',
+        'template option tutup':
+            '<template><option>$brs</template>$foster<h1>X</h1>',
+        'template rb tutup': '<template><rb>$brs</template>'
+            '$foster<h1>X</h1>',
+        'template td tutup': '<template><td>$brs</template>'
+            '$foster<h1>X</h1>',
+        'template caption tutup':
+            '<template><caption>$brs</template>$foster<h1>X</h1>',
+        'template tbody tr td tutup':
+            '<template><tbody><tr><td>$brs</template>$foster'
+                '<h1>X</h1>',
+        'template colgroup tutup':
+            '<template><colgroup>${'<col>' * 40000}</template>'
+                '$foster<h1>X</h1>',
+        'template main tutup': '<template><main>$brs</template>'
+            '$foster<h1>X</h1>',
+        'template menu tutup': '<template><menu>$brs</template>'
+            '$foster<h1>X</h1>',
+        'template b tutup': '<template><b>$brs</template>'
+            '$foster<h1>X</h1>',
+        'template div foster kecil':
+            '<template><div>$brs</template>$fosterSmall<h1>X</h1>',
+        'template div tertutup normal':
+            '<template><div>$brs</div></template>$foster'
+                '<h1>X</h1>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+    });
+
+    test('LOW isi head sah tidak ikut kolam saudara body', () {
+      // Meta/komentar/title/script sah di head tinggal
+      // di head, komentar sebelum <html> anak dokumen,
+      // komentar/meta di html sebelum/sesudah head anak
+      // html/head: foster tabel di body tidak memindai
+      // mereka. Scanner lama menghitung semuanya ke
+      // kolam saudara head/akar/html lalu memindahkannya
+      // ke body saat head tertutup, jadi halaman sah
+      // bermeta/berkomentar 40k + foster 1000
+      // false-reject. Hanya konten yang pindah ke body
+      // yang ditransfer; sesudah konten body mulai,
+      // meta/komentar yang sama adalah isi body dan
+      // tetap saudara pendahulu foster.
+      final foster = '<table>${'<br>' * 1000}</table>';
+      final metas = '<meta>' * 40000;
+      final comments = '<!--c-->' * 40000;
+      final legit = <String, String>{
+        'meta head 40000':
+            '<html><head>$metas</head><body>$foster'
+                '<h1>X</h1></body></html>',
+        'komentar head 40000':
+            '<html><head>$comments</head><body>$foster'
+                '<h1>X</h1></body></html>',
+        'komentar sebelum html 40000':
+            '$comments<html><head><title>t</title></head>'
+                '<body>$foster<h1>X</h1></body></html>',
+        'meta sebelum html 40000':
+            '$metas<html><head><title>t</title></head>'
+                '<body>$foster<h1>X</h1></body></html>',
+        'komentar html sebelum head 40000':
+            '<html>$comments<head><title>t</title></head>'
+                '<body>$foster<h1>X</h1></body></html>',
+        'komentar sesudah head 40000':
+            '<html><head><title>t</title></head>$comments'
+                '<body>$foster<h1>X</h1></body></html>',
+        'meta sesudah head 40000':
+            '<html><head><title>t</title></head>$metas'
+                '<body>$foster<h1>X</h1></body></html>',
+        'isi head campuran 42000':
+            '<html><head>${'<meta><link><!--c-->'
+                '<title>t</title><script>s</script>'
+                '<style>s</style>' * 7000}</head>'
+                '<body>$foster<h1>X</h1></body></html>',
+        'noscript head 40000':
+            '<html><head>${'<noscript>n</noscript>' * 40000}'
+                '</head><body>$foster<h1>X</h1></body></html>',
+        'whitespace komentar head':
+            '<html><head>${' <!--c--> ' * 20000}</head>'
+                '<body>$foster<h1>X</h1></body></html>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+      // Penjaga arah sebaliknya: konten yang memang
+      // pindah/masuk body tetap dihitung penuh.
+      final vectors = <String, String>{
+        'meta sesudah br di head':
+            '<html><head><br>$metas</head><body>$foster'
+                '<h1>X</h1>',
+        'komentar sesudah br akar': '<br>$comments$foster'
+            '<h1>X</h1>',
+        'meta sesudah br akar': '<br>$metas$foster<h1>X</h1>',
+        'komentar body 40000': '<body>$comments$foster'
+            '<h1>X</h1></body>',
+        'meta body 40000': '<body>$metas$foster<h1>X</h1></body>',
+        'noscript sesudah head':
+            '<html><head><title>t</title></head>'
+                '${'<noscript>n</noscript>' * 40000}'
+                '<body>$foster<h1>X</h1>',
+        'template di head 40000':
+            '<html><head>${'<template></template>' * 40000}'
+                '</head><body>$foster<h1>X</h1>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+    });
+
     test('LOW input hidden di tabel tidak false-reject foster', () {
       // Input type=hidden di mode tabel disisipkan parser
       // ke tabel/tbody/tr tanpa foster parenting, jadi

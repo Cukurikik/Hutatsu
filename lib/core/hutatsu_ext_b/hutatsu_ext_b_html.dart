@@ -460,6 +460,39 @@ const Set<String> _fosterExempt = {
   'th', 'script', 'style', 'form', 'plaintext',
 };
 
+/// Elemen isi head yang sah: sebelum konten body mulai,
+/// elemen ini tinggal di head (termasuk yang datang
+/// sebelum `<html>`/`<head>` eksplisit atau sesudah
+/// `</head>` sebelum `<body>`), bukan saudara isi body,
+/// jadi tidak masuk kolam saudara pendahulu foster dan
+/// tidak ikut berpindah ke body saat head tertutup.
+/// `noscript` hanya sah di dalam head/sebelum head:
+/// sesudah `</head>` parser memindahkannya ke body.
+/// `template` BUKAN isi head: template di head
+/// dipindahkan parser ke body.
+const Set<String> _headContentElements = {
+  'base', 'basefont', 'bgsound', 'link', 'meta', 'noframes',
+  'noscript', 'script', 'style', 'title',
+};
+
+/// Elemen di atas `<template>` yang dilewati parser
+/// saat `</template>` (implied end tags thorough untuk
+/// struktur tabel, ditambah elemen yang kategori
+/// special-nya tidak dikenal parser package:html dan
+/// nama integrasi asing selain foreignObject SVG).
+/// Elemen bukan special lain (span, option, rb, elemen
+/// tak dikenal, formatting) juga dilewati; elemen
+/// special di luar daftar ini (div, p, li, section,
+/// button, form, table, select, foreignObject SVG)
+/// menghalangi: `</template>` diabaikan parser dan
+/// template beserta isinya tetap terbuka.
+const Set<String> _templatePopThrough = {
+  'caption', 'colgroup', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr',
+  'dialog', 'figcaption', 'hgroup', 'main', 'menu', 'search',
+  'summary', 'annotation-xml', 'desc', 'foreignobject', 'mi', 'mo',
+  'mn', 'ms', 'mtext',
+};
+
 enum _ScanResult { ok, reject, done }
 
 class _ScanEntry {
@@ -626,17 +659,28 @@ String _decodeAttrEntities(String value) =>
 /// distribusi satu foster per tabel di banyak tabel
 /// tetap kuadratik; html/head/body pertama di mode
 /// tabel diabaikan parser, jadi scanner tidak
-/// mem-push-nya, html/head/frameset hanya di-push di
-/// posisi sahnya (html akar sebelum head/body, head
-/// bawah html sebelum body, frameset akar/html/
-/// frameset sebelum body) dan form diabaikan selama
-/// form pointer terpasang — token struktur yang
-/// diabaikan parser di div/span/button/template/
-/// foreignObject/annotation-xml integrasi tidak boleh
-/// mereset hitungan saudara pendahulu foster, token
-/// sah sesudah konten mewarisi hitungan itu, dan
-/// hitungan isi head berpindah ke induknya saat head
-/// tertutup karena isinya menjadi isi body; input
+/// mem-push-nya, html/head/frameset/body hanya
+/// di-push di posisi sahnya (html akar sebelum
+/// head/body, head bawah html sebelum body, frameset
+/// akar/html/frameset sebelum body, body akar/bawah
+/// html/menutup head) dan form diabaikan selama form
+/// pointer terpasang — token struktur yang diabaikan
+/// parser di div/span/button/template/foreignObject/
+/// annotation-xml integrasi tidak boleh mereset
+/// hitungan saudara pendahulu foster (body abaian
+/// yang di-push juga special sehingga memblokir tag
+/// penutup generik saudara pendahulunya, mis.
+/// `<div>br x40k<span><body></span>` + foster),
+/// token sah sesudah konten mewarisi hitungan itu,
+/// `</template>` hanya menutup template bila tidak
+/// ada elemen special penghalang di atasnya (implied
+/// end tags dilewati, special lain berarti token
+/// diabaikan parser dan tidak ada yang terpop), dan
+/// hanya isi head yang pindah ke body (br/div/teks/
+/// template, bukan meta/komentar/title/script sah)
+/// yang hitungannya berpindah ke induknya saat head
+/// tertutup — komentar sebelum `<html>` anak dokumen,
+/// bukan kolam saudara body; input
 /// `type=hidden` di tabel
 /// disisipkan ke tabel tanpa foster), dan ekspansi
 /// `<isindex>` menjadi form/hr/label/input/hr. Nilai
@@ -670,6 +714,12 @@ bool _isHtmlDepthSafe(String html) {
   var seenHtml = false;
   var seenHead = false;
   var seenBody = false;
+  // Konten yang memaksa body implisit sudah mulai:
+  // sesudah ini meta/komentar/title di akar/html/head
+  // adalah isi body (saudara pendahulu foster),
+  // sebelumnya isi head/dokumen/html yang tidak masuk
+  // kolam saudara body.
+  var bodyContentStarted = false;
   // Form pointer parser: terpasang saat elemen form
   // disisipkan (termasuk form langsung di tabel yang
   // tidak masuk tumpukan) dan hanya dibersihkan
@@ -696,7 +746,52 @@ bool _isHtmlDepthSafe(String html) {
   /// Catat satu node anak disisipkan ke [parent]
   /// (null = akar/body implisit). Teks yang menyatu
   /// dengan teks sebelumnya bukan saudara baru.
-  void noteChild(_ScanEntry? parent, {bool isText = false}) {
+  /// Di induk fase head (akar sebelum body, html, head)
+  /// sebelum konten body mulai, isi head sah
+  /// (meta/komentar/title/script/dll. dan teks
+  /// whitespace) tidak masuk kolam saudara body:
+  /// komentar sebelum `<html>` anak dokumen, komentar
+  /// di head/html anak head/html, meta/title tinggal
+  /// di head — foster parenting tabel di body tidak
+  /// memindai mereka, dan hitungan head yang berpindah
+  /// saat head tertutup hanya konten yang memang
+  /// pindah ke body. Konten lain di induk fase head
+  /// (br/div/teks non-whitespace/template) memulai
+  /// konten body; sesudah itu token yang sama di
+  /// induk fase head adalah isi body dan tetap
+  /// dihitung (`<head><br><meta>` x40k tetap saudara
+  /// pendahulu foster). Token struktur
+  /// html/head/body/frameset dicatat seperti semula
+  /// (warisan hitungannya diatur pushEntry) tetapi
+  /// tidak memulai konten body.
+  void noteChild(
+    _ScanEntry? parent, {
+    bool isText = false,
+    String? name,
+    bool isComment = false,
+    bool isWhitespaceText = false,
+  }) {
+    final headPhaseParent = parent == null ||
+        parent.name == 'html' ||
+        parent.name == 'head';
+    if (headPhaseParent && !bodyContentStarted) {
+      final headContent = isComment ||
+          isWhitespaceText ||
+          (name != null &&
+              _headContentElements.contains(name) &&
+              // Noscript sesudah </head> masuk body,
+              // bukan head.
+              !(name == 'noscript' &&
+                  seenHead &&
+                  parent?.name != 'head'));
+      if (headContent) return;
+      if (name != 'html' &&
+          name != 'head' &&
+          name != 'body' &&
+          name != 'frameset') {
+        bodyContentStarted = true;
+      }
+    }
     if (parent == null) {
       if (!isText || !rootLastChildText) rootChildCount++;
       rootLastChildText = isText;
@@ -726,16 +821,17 @@ bool _isHtmlDepthSafe(String html) {
     _ScanEntry? top, {
     bool isText = false,
     bool exempt = false,
+    String? name,
   }) {
     if (top == null ||
         exempt ||
         !_tableModeElements.contains(top.name)) {
-      noteChild(top, isText: isText);
+      noteChild(top, isText: isText, name: name);
       return true;
     }
     final table = top.table;
     if (table == null) {
-      noteChild(top, isText: isText);
+      noteChild(top, isText: isText, name: name);
       return true;
     }
     if (!chargeParse(table.precedingSiblings + table.fostered)) {
@@ -743,7 +839,7 @@ bool _isHtmlDepthSafe(String html) {
     }
     if (!isText || !table.lastFosterText) {
       table.fostered++;
-      noteChild(table.parentEntry, isText: isText);
+      noteChild(table.parentEntry, isText: isText, name: name);
     }
     table.lastFosterText = isText;
     return true;
@@ -766,7 +862,7 @@ bool _isHtmlDepthSafe(String html) {
     // dicatat (chargeFoster mencatatnya).
     final domParent = fostered ? parent.table?.parentEntry : parent;
     final preceding = childCountOf(domParent);
-    if (!chargeFoster(parent, exempt: exempt)) {
+    if (!chargeFoster(parent, exempt: exempt, name: name)) {
       return false;
     }
     final entry = _ScanEntry(
@@ -834,16 +930,20 @@ bool _isHtmlDepthSafe(String html) {
     stackIds.remove(entry.id);
     counts[entry.name] = countOf(entry.name) - 1;
     if (entry.name == 'head') {
-      // Isi head yang bukan elemen head (br/div/teks)
-      // dipindahkan parser ke body implisit, jadi
-      // hitungan saudaranya ikut pindah ke induk
+      // Isi head yang bukan elemen head (br/div/teks/
+      // template) dipindahkan parser ke body implisit,
+      // jadi hitungan saudaranya ikut pindah ke induk
       // head (html/akar, kolam saudara body berikutnya)
       // saat head tertutup — `</head>`, `<body>`, atau
       // pop implisit lain. Tanpa ini tabel sesudah
       // `</head>` reset dan foster-nya lolos charge
-      // saudara pendahulu di body. Warisan awal head
-      // sudah dihitung induknya, jadi hanya selisihnya
-      // yang dipindahkan.
+      // saudara pendahulu di body. Isi head sah
+      // (meta/komentar/title/script) tidak pernah masuk
+      // childCount head (lihat noteChild), jadi tidak
+      // ikut berpindah dan tidak false-reject halaman
+      // sah bermeta/berkomentar banyak. Warisan awal
+      // head sudah dihitung induknya, jadi hanya
+      // selisihnya yang dipindahkan.
       final moved = entry.childCount - entry.inheritedSiblings;
       if (moved > 0) {
         final parent = entry.parentEntry;
@@ -1740,7 +1840,31 @@ bool _isHtmlDepthSafe(String html) {
       case 'body':
         if (seenBody) return _ScanResult.ok;
         seenBody = true;
-        if (stack.isNotEmpty && stack.last.name == 'head') popTop();
+        // Hanya posisi akar/bawah html/menutup head yang
+        // sah: body pertama di div/span/button/template/
+        // foreignObject/annotation-xml integrasi/frameset
+        // (dan di dalam elemen head yang sudah memaksa
+        // body, mis. div di head) diabaikan parser karena
+        // body implisit sudah ada. Mem-push-nya mereset
+        // kolam saudara pendahulu foster ke entri body
+        // baru dan, karena body elemen special, memblokir
+        // tag penutup generik di bawahnya sehingga
+        // saudara pendahulu di induknya hilang dari
+        // hitungan (`<div>br x40k<span><body></span>` +
+        // tabel foster: parser menutup span dan foster
+        // memindai 40k saudara di div). Diabaikan + seen,
+        // anaknya tetap dihitung di induk yang sama
+        // persis parser; body sah sesudah konten di
+        // akar/html tetap mewarisi pendahulunya lewat
+        // pushEntry.
+        final bodyParent = stack.isEmpty ? null : stack.last.name;
+        if (bodyParent != null &&
+            bodyParent != 'html' &&
+            bodyParent != 'head') {
+          return _ScanResult.ok;
+        }
+        if (bodyParent == 'head') popTop();
+        bodyContentStarted = true;
         return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
       case 'plaintext':
         // Sisa dokumen teks mentah (hanya konten HTML;
@@ -1753,7 +1877,7 @@ bool _isHtmlDepthSafe(String html) {
           // Elemen asing self-closing tetap disisipkan
           // (di-foster bila langsung di mode tabel).
           final current = stack.isEmpty ? null : stack.last;
-          return chargeFoster(current)
+          return chargeFoster(current, name: name)
               ? _ScanResult.ok
               : _ScanResult.reject;
         }
@@ -1900,7 +2024,7 @@ bool _isHtmlDepthSafe(String html) {
         noteChild(current);
         return _ScanResult.ok;
       }
-      return chargeFoster(current)
+      return chargeFoster(current, name: name)
           ? _ScanResult.ok
           : _ScanResult.reject;
     }
@@ -2018,7 +2142,7 @@ bool _isHtmlDepthSafe(String html) {
       // mode tabel), bukan sekadar rekonstruksi.
       if (!reconstruct()) return _ScanResult.reject;
       final current = stack.isEmpty ? null : stack.last;
-      return chargeFoster(current)
+      return chargeFoster(current, name: name)
           ? _ScanResult.ok
           : _ScanResult.reject;
     }
@@ -2031,7 +2155,42 @@ bool _isHtmlDepthSafe(String html) {
     }
     if (name == 'template') {
       if (countOf('template') == 0) return _ScanResult.ok;
-      final index = findInScope(const {'template'}, const {});
+      // Parser tidak mem-pop melewati elemen special:
+      // implied end tags di atas template (span/option/
+      // rb/elemen tak dikenal/formatting, struktur
+      // tabel thorough caption/colgroup/tbody/td/tr
+      // dll., elemen asing selain foreignObject SVG)
+      // ikut tertutup dan template terpop hanya bila
+      // puncak sesudahnya template, tetapi special
+      // lain di atas template (div/p/li/section/button/
+      // form/table/select/foreignObject SVG) membuat
+      // `</template>` diabaikan — template dan isinya
+      // tetap terbuka, jadi tidak ada yang terpop,
+      // termasuk implied di atas special itu
+      // (`<template><div><span>br x40k</template>` +
+      // foster: tabel tetap di span dengan 40k saudara
+      // pendahulu). Lookahead dulu sebelum mem-pop
+      // apa pun; mem-pop sampai template melewati
+      // special mereset kolam saudara foster di dalam
+      // special itu.
+      var index = -1;
+      for (var idx = stack.length - 1; idx >= 0; idx--) {
+        charge(1);
+        if (budgetExceeded) return _ScanResult.reject;
+        final entry = stack[idx];
+        if (entry.name == 'template') {
+          index = idx;
+          break;
+        }
+        final blockedForeignObject = entry.foreign &&
+            entry.integration &&
+            entry.name == 'foreignobject';
+        final popThrough = !blockedForeignObject &&
+            (entry.foreign ||
+                !_specialElements.contains(entry.name) ||
+                _templatePopThrough.contains(entry.name));
+        if (!popThrough) break;
+      }
       if (index >= 0 && !popUpToIndex(index)) {
         return _ScanResult.reject;
       }
@@ -2087,7 +2246,7 @@ bool _isHtmlDepthSafe(String html) {
       // elemen p kosong lalu menutupnya: di mode tabel
       // penyisipan itu di-foster.
       if (countOf('p') == 0) {
-        return chargeFoster(top)
+        return chargeFoster(top, name: name)
             ? _ScanResult.ok
             : _ScanResult.reject;
       }
@@ -2096,7 +2255,7 @@ bool _isHtmlDepthSafe(String html) {
         {..._scopeBarriers, 'button'},
       );
       if (index < 0) {
-        return chargeFoster(top)
+        return chargeFoster(top, name: name)
             ? _ScanResult.ok
             : _ScanResult.reject;
       }
@@ -2224,7 +2383,24 @@ bool _isHtmlDepthSafe(String html) {
         }
       }
     }
-    noteChild(top, isText: true);
+    // Teks whitespace fase head tinggal di head/diabaikan
+    // sebelum body, bukan saudara isi body; teks
+    // non-whitespace fase head pindah ke body dan
+    // memulai konten body (noteChild yang mencatatnya).
+    final headPhaseTop = top == null ||
+        top.name == 'html' ||
+        top.name == 'head';
+    var whitespaceOnly = false;
+    if (headPhaseTop && !bodyContentStarted) {
+      whitespaceOnly = true;
+      for (var k = start; k < end; k++) {
+        if (!isWs(html.codeUnitAt(k))) {
+          whitespaceOnly = false;
+          break;
+        }
+      }
+    }
+    noteChild(top, isText: true, isWhitespaceText: whitespaceOnly);
     return true;
   }
 
@@ -2246,7 +2422,7 @@ bool _isHtmlDepthSafe(String html) {
     if (html.startsWith('<!--', i)) {
       // Komentar adalah token DOM: charge seperti tag.
       if (!chargeParse(128 + stack.length)) return false;
-      noteChild(stack.isEmpty ? null : stack.last);
+      noteChild(stack.isEmpty ? null : stack.last, isComment: true);
       // Komentar: abrupt `<!-->`/`<!--->` selesai
       // seketika; selain itu berakhir di `-->`/`--!>`.
       if (html.startsWith('<!-->', i)) {
@@ -2298,7 +2474,7 @@ bool _isHtmlDepthSafe(String html) {
         continue;
       }
       // CDATA di konten HTML: bogus comment.
-      noteChild(top);
+      noteChild(top, isComment: true);
       final end = html.indexOf('>', i + 2);
       if (end < 0) break;
       i = end + 1;
@@ -2308,7 +2484,7 @@ bool _isHtmlDepthSafe(String html) {
       // Doctype/bogus comment: berakhir di `>` pertama,
       // tetap token DOM yang di-charge.
       if (!chargeParse(128 + stack.length)) return false;
-      noteChild(stack.isEmpty ? null : stack.last);
+      noteChild(stack.isEmpty ? null : stack.last, isComment: true);
       final end = html.indexOf('>', i + 2);
       if (end < 0) break;
       i = end + 1;
@@ -2333,7 +2509,7 @@ bool _isHtmlDepthSafe(String html) {
         i += 3;
         continue;
       }
-      noteChild(stack.isEmpty ? null : stack.last);
+      noteChild(stack.isEmpty ? null : stack.last, isComment: true);
       final end = html.indexOf('>', i + 2);
       if (end < 0) break;
       i = end + 1;
