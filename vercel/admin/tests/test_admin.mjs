@@ -297,10 +297,10 @@ await check('env: pola secret 15:09 ditolak di NEXT_PUBLIC_*', async () => {
   assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'nilai-publik-biasa' }));
 });
 
-await check('env: NEXT_PUBLIC NFKC/spasi/invisible luas + tolak spasi', async () => {
+await check('env: NEXT_PUBLIC NFKD/spasi/invisible luas + tolak spasi', async () => {
   const joined = (...parts) => parts.join('');
   const secretShaped = joined('sk_', 'live_', 'a'.repeat(16));
-  // Fullwidth (NFKC), spasi di tengah token, invisible luas di
+  // Fullwidth (NFKD), spasi di tengah token, invisible luas di
   // tengah token: semua setara bentuk polosnya dan ditolak.
   assert.equal(lib._readEnv({
     ...ENV, NEXT_PUBLIC_FOO: 'ｓｋ＿ｌｉｖｅ＿' + 'ａ'.repeat(16),
@@ -383,6 +383,56 @@ await check('env: secret provider 15:22 ditolak di NEXT_PUBLIC_*', async () => {
       value.slice(0, 16));
   }
   assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'nilai-publik-biasa' }));
+});
+
+await check('env: secret 15:42 apikey/provider/URL 0-1 slash/NFKD', async () => {
+  const joined = (...parts) => parts.join('');
+  const values = [
+    joined('api', 'key=', 'a'.repeat(16)),
+    joined('api', 'Key=', 'a'.repeat(16)),
+    joined('API', 'KEY=', 'a'.repeat(16)),
+    joined('apikey', ':', 'a'.repeat(16)),
+    joined('api', 'Key:', 'a'.repeat(16)),
+    joined('re_', 'a'.repeat(24)),
+    joined('sq0', 'atp-', 'a'.repeat(24)),
+    joined('sq0', 'csp-', 'a'.repeat(24)),
+    joined('AGE-SECRET', '-KEY-', 'A'.repeat(24)),
+    joined('SK', '0123456789abcdef'.repeat(2)),
+    joined('secret_', 'a'.repeat(24)),
+    joined('https:', 'user:', 'pass@host/db'),
+    joined('https:/', 'user:', 'pass@host/db'),
+    joined('https:\\', 'user:', 'pass@host/db'),
+    joined('https:', 'user@host/db'),
+    joined('ftp:/', 'user@host/path'),
+    joined('custom:', ':pass@host/db'),
+    // Precomposed: NFKD mengurai lalu Mn dibuang, setara polos.
+    joined('\u015b', 'k_live_', 'a'.repeat(16)),
+    joined('sk_liv', '\u00e8_', 'a'.repeat(16)),
+    joined('\u0159', 'e_', 'a'.repeat(24)),
+  ];
+  for (const value of values) {
+    assert.equal(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: value }), null,
+      value.slice(0, 16));
+  }
+  // Nama/kunci precomposed ditolak; nilai jinak precomposed boleh.
+  assert.equal(lib._readEnv({
+    ...ENV, ['NEXT_PUBLIC_\u015aECRET']: 'nilai-biasa',
+  }), null, 'nama precomposed');
+  assert.equal(lib._readEnv({
+    ...ENV,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      ENV.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY + '\u00e9',
+  }), null, 'publishable precomposed');
+  assert.equal(lib._readEnv({
+    ...ENV, SUPABASE_SECRET_KEY: ENV.SUPABASE_SECRET_KEY + '\u00e9',
+  }), null, 'secret precomposed');
+  assert.ok(lib._readEnv({
+    ...ENV, NEXT_PUBLIC_FOO: 'caf\u00e9-publik',
+  }), 'nilai jinak precomposed tetap boleh');
+  assert.ok(lib._readEnv({ ...ENV, NEXT_PUBLIC_FOO: 'nilai-publik-biasa' }));
+  assert.ok(lib._readEnv({
+    ...ENV, NEXT_PUBLIC_FOO: 'mailto:owner@example.com',
+  }), 'mailto email publik tetap boleh');
 });
 
 await check('env: invisible tag/variation astral + Mn/Me/Cf ditolak', async () => {

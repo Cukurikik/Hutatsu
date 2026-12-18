@@ -40,6 +40,16 @@ astral + strip Mn/Me/Cf runtime, __defineGetter__/Setter/lookup,
 secret Discord/Telegram/shpat_/dop_v1_/lin_api_/ntn_/hvs./xapp-/
 glrt-/AccountKey=/api_key=/Basic base64/SK_LIVE case-insensitive,
 analytics mixpanel/posthog semua terlarang/ditolak.
+Re-review 15:42: serviceWorker/navigator/storage/OPFS
+(getDirectory)/BroadcastChannel/WebTransport/RTCPeerConnection/
+worklet/XMLHttpRequest/WebAssembly/Proxy/btoa terlarang checker
+(identifier, string, bracket/konkatenasi/template terlipat),
+normalisasi NFKD sebelum strip Mn/Me/Cf runtime+checker (huruf
+precomposed setara huruf polosnya, bukan hanya combining mark
+terpisah), URL berkredensial skema 0-1 slash, apikey=/apiKey=
+(termasuk bentuk titik dua selain header cfg. sah), provider
+re_/sq0atp-/AGE-SECRET-KEY-/Twilio SK 32hex/Notion secret_,
+analytics segment/amplitude semua terlarang/ditolak.
 Keluar nonzero + daftar pelanggaran bila ada yang dilanggar.
 """
 import html
@@ -74,7 +84,7 @@ SECRET_VALUE_PATTERNS = [
     r"pypi-[A-Za-z0-9_-]{10,}",
     r"hooks\.slack\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+",
     r"-----BEGIN PGP [A-Z ]+-----",
-    r"[A-Za-z][A-Za-z0-9+.-]*:[/\\]{2,}(?:[^\s/@:]*:[^\s/@]*|[^\s/@:]+)@",
+    r"(?:[A-Za-z][A-Za-z0-9+.-]*:[/\\]{2,}(?:[^\s/@:]*:[^\s/@]*|[^\s/@:]+)@|(?<![A-Za-z0-9+.-])(?![Mm][Aa][Ii][Ll][Tt][Oo]:)[A-Za-z][A-Za-z0-9+.-]*:[/\\]?(?:[A-Za-z0-9._~%!$&()*+,=-]*:[A-Za-z0-9._~%!$&()*+,=-]*|[A-Za-z0-9._~%!$&()*+,=-]+)@)",
     r"(?:^|[\s'\"=(])[/\\]{2,}[^\s/@:]*:[^\s/@]*@",
     r"[Bb][Ee][Aa][Rr][Ee][Rr]\s+[A-Za-z0-9._-]{16,}",
     r"sk_live_[A-Za-z0-9]{4,}",
@@ -112,8 +122,13 @@ SECRET_VALUE_PATTERNS = [
     r"hv[sb]\.[A-Za-z0-9_-]{16,}",
     r"xapp-[A-Za-z0-9-]{10,}",
     r"gl(?:rt|dt|soat)-[A-Za-z0-9_-]{10,}",
+    r"(?<![A-Za-z0-9])re_[A-Za-z0-9_-]{16,}",
+    r"sq0(?:atp|csp)-[A-Za-z0-9_-]{16,}",
+    r"AGE-SECRET-KEY-[A-Za-z0-9]{16,}",
+    r"(?<![A-Za-z0-9])SK[0-9a-fA-F]{32}",
+    r"(?<![A-Za-z0-9_])secret_[A-Za-z0-9]{16,}",
     r"(?:AccountKey|SharedAccessKey)\s*=\s*[\"\']?[A-Za-z0-9+/]{16,}={0,2}",
-    r"api[-_]key[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9._-]{8,}",
+    r"api[-_]?key[\"']?\s*(?:=\s*[\"']?[A-Za-z0-9._-]{8,}|:\s*[\"']?(?!cfg\.)[A-Za-z0-9._-]{8,})",
     r"[Bb][Aa][Ss][Ii][Cc]\s+[A-Za-z0-9+/]{8,}={0,2}",
 ]
 BROWSER_FILES = ["admin/index.html", "admin/en/index.html",
@@ -121,7 +136,7 @@ BROWSER_FILES = ["admin/index.html", "admin/en/index.html",
 ANALYTICS_PATTERNS = [
     r"gtag", r"google-analytics", r"googletagmanager", r"plausible",
     r"umami", r"vercel-insights", r"speed-insights", r"_vercel/insights",
-    r"analytics", r"mixpanel", r"posthog",
+    r"analytics", r"mixpanel", r"posthog", r"segment", r"amplitude",
 ]
 # Kolom secret pairing tidak boleh di-select/disebut di kode server;
 # penyebutan di komentar larangan SQL/README tidak termasuk deployable JS.
@@ -216,6 +231,10 @@ _FORBIDDEN_IDENTS = {
     "indexedDB", "caches", "cookieStore", "sendBeacon",
     "EventSource", "Worker", "SharedWorker", "ServiceWorker",
     "WebSocket", "TextDecoder", "reverse",
+    "serviceWorker", "navigator", "storage", "getDirectory",
+    "BroadcastChannel", "WebTransport", "RTCPeerConnection",
+    "worklet", "paintWorklet", "audioWorklet", "XMLHttpRequest",
+    "WebAssembly", "Proxy", "btoa",
     "__defineGetter__", "__defineSetter__",
     "__lookupGetter__", "__lookupSetter__",
 }
@@ -228,6 +247,10 @@ _SINK_SUBSTRINGS = ("innerHTML", "outerHTML", "insertAdjacentHTML",
                     "sessionStorage", "srcdoc", "indexedDB",
                     "cookieStore", "sendBeacon", "EventSource",
                     "WebSocket", "TextDecoder", "Buffer", "reverse",
+                    "serviceWorker", "navigator", "storage",
+                    "getDirectory", "BroadcastChannel", "WebTransport",
+                    "RTCPeerConnection", "worklet", "Worklet",
+                    "XMLHttpRequest", "WebAssembly", "Proxy", "btoa",
                     "__defineGetter__", "__defineSetter__",
                     "__lookupGetter__", "__lookupSetter__")
 _PUNCTS = ("...", "===", "!==", ">>>=", ">>>", "<<=", ">>=", "**=",
@@ -439,7 +462,7 @@ class _JsScanner:
                 self.i += 1
             else:
                 break
-        name = unicodedata.normalize("NFKC", "".join(out))
+        name = unicodedata.normalize("NFKD", "".join(out))
         return "".join(
             ch for ch in name
             if unicodedata.category(ch) not in ("Mn", "Me", "Cf")
@@ -569,10 +592,24 @@ def _seq(tokens, start, expected):
     return tokens[start:start + len(expected)] == expected
 
 
+def _nfkd_strip(text):
+    """NFKD lalu buang Mn/Me/Cf/FFF0-FFF8 (spasi dipertahankan).
+
+    Huruf precomposed (huruf+aksen satu codepoint) terurai dulu
+    menjadi huruf polos + combining mark, lalu mark dibuang:
+    bentuk menyamar setara bentuk polosnya. NFKC tidak cukup
+    karena ia menyusun ulang pasangan itu.
+    """
+    return "".join(
+        ch for ch in unicodedata.normalize("NFKD", text)
+        if unicodedata.category(ch) not in ("Mn", "Me", "Cf")
+        and not 0xFFF0 <= ord(ch) <= 0xFFF8)
+
+
 def _squash_view(text):
-    """Buang spasi/kontrol/invisible/Mn/Me/Cf untuk pandangan kedua."""
+    """NFKD, lalu buang spasi/kontrol/invisible/Mn/Me/Cf."""
     out = []
-    for ch in text:
+    for ch in unicodedata.normalize("NFKD", text):
         code = ord(ch)
         if ch.isspace() or code < 0x20 or 0x7F <= code <= 0x9F \
                 or unicodedata.category(ch) in ("Mn", "Me", "Cf") \
@@ -1121,6 +1158,7 @@ def main() -> int:
                          "utf-16-le", "ignore"),
                      data.replace(b"\x00", b"").decode(
                          "utf-16-be", "ignore")]
+            views += [_nfkd_strip(view) for view in views]
             for pattern in SECRET_VALUE_PATTERNS:
                 if any(re.search(pattern, view) for view in views):
                     problems.append(
@@ -1162,11 +1200,19 @@ def main() -> int:
                         f"{rel}: fixture {fake} harus token persis "
                         f"x{expected_count}, bukan prefix/salinan ekstra")
                 text = re.sub(bounded, "", text)
+        view = _nfkd_strip(text)
         for pattern in SECRET_VALUE_PATTERNS:
             forbid_text(rel, text, pattern, "nilai secret terlarang di paket")
+            if view != text:
+                forbid_text(rel, view, pattern,
+                            "nilai secret NFKD terlarang di paket")
     for rel in DEPLOYABLE:
+        deployable_view = _nfkd_strip(texts.get(rel, ""))
         for pattern in ANALYTICS_PATTERNS:
             forbid(rel, pattern, "analytics terlarang di rute admin")
+            if deployable_view != texts.get(rel, ""):
+                forbid_text(rel, deployable_view, pattern,
+                            "analytics NFKD terlarang di rute admin")
         # Skema http(s) apa pun dengan isi sesudah titik dua adalah
         # URL eksternal: userinfo (example@host), backslash, dan
         # host tanpa TLD tidak lagi lolos pengecualian example.
@@ -1386,7 +1432,7 @@ def main() -> int:
         ("normalizedName.startsWith('NEXT_PUBLIC_')",
          "semua NEXT_PUBLIC_* wajib dipindai secret-shaped"),
         ("const normalizedName = normalizedForScan(name);",
-         "nama NEXT_PUBLIC wajib dinormalisasi NFKC/invisible"),
+         "nama NEXT_PUBLIC wajib dinormalisasi NFKD/invisible"),
         ("if (normalizedName !== name) return null;",
          "nama NEXT_PUBLIC menyamar fullwidth/spasi/invisible wajib ditolak"),
         (r"const INVISIBLE_CHAR_RE = /(?:[\s\u0000-\u001f"
@@ -1397,8 +1443,9 @@ def main() -> int:
          r"\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]"
          r"|\p{Mn}|\p{Me}|\p{Cf})/gu;",
          "daftar spasi/invisible luas + Mn/Me/Cf wajib persis"),
-        ("return value.normalize('NFKC').replace(INVISIBLE_CHAR_RE, '');",
-         "normalisasi NFKC + buang spasi/invisible wajib"),
+        ("return value.normalize('NFKD').replace(INVISIBLE_CHAR_RE, '');",
+         "normalisasi NFKD sebelum strip Mn/Me/Cf + buang "
+         "spasi/invisible wajib (NFKC menyusun ulang precomposed)"),
         ("const normalizedValue = normalizedForScan(value);",
          "nilai NEXT_PUBLIC wajib dinormalisasi sebelum dipindai"),
         (r"if (/\s/.test(value)) return null;",

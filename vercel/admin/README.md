@@ -53,12 +53,16 @@ Isi:
   boleh — semua terlarang; `Buffer` hanya decode JWT persis satu
   konteks di `_lib.js` (body dibaca tanpa Buffer), `TextDecoder`/
   `.reverse()`, `indexedDB`/`caches`/`cookieStore`/`sendBeacon`/
-  `EventSource`/`Worker`/`WebSocket`, dan
+  `EventSource`/`Worker`/`WebSocket`, `serviceWorker`/`navigator`/
+  `storage`/`getDirectory` (OPFS)/`BroadcastChannel`/
+  `WebTransport`/`RTCPeerConnection`/worklet/`XMLHttpRequest`/
+  `WebAssembly`/`Proxy`/`btoa`, dan
   `__defineGetter__`/`__defineSetter__`/`__lookupGetter__`/
   `__lookupSetter__` terlarang; CSS `@import`/`url()` terlarang
   bentuk escape/komentar/kapital apa pun; pandangan terlipat juga
   dipindai pola URL eksternal (userinfo, backslash, protocol-
-  relative tanpa TLD/IP), analytics (termasuk mixpanel/posthog),
+  relative tanpa TLD/IP), analytics (termasuk mixpanel/posthog/
+  segment/amplitude),
   cookie/script-src; satu daftar pola
   secret bersama checker dan runtime, HTML allowlist tag/atribut/
   type input-button (src hanya script sendiri, meta tiap jenis
@@ -100,17 +104,21 @@ Isi:
    karakter kontrol C0/C1/bidi/zero-width di nama env, nilai publik,
    URL, dan kedua kunci, spasi apa pun di nilai publik, atau nama/
    nilai berbentuk secret pada `NEXT_PUBLIC_*` mana pun sesudah
-   normalisasi NFKC + buang spasi/invisible luas (fullwidth, spasi
-   di tengah token, FFF0-FFF8, tag E0001/E0020-E007F, variation
-   selector astral E0100-E01EF, dan semua Mn/Me/Cf tidak
-   menyamarkan; nama publik menyamar fullwidth/spasi/invisible
-   ditolak) — nilai pola bersama checker+runtime case-insensitive
+   normalisasi NFKD sebelum strip Mn/Me/Cf + buang spasi/
+   invisible luas (fullwidth, huruf precomposed beraksen satu
+   codepoint, spasi di tengah token, FFF0-FFF8, tag
+   E0001/E0020-E007F, variation selector astral E0100-E01EF, dan
+   semua Mn/Me/Cf tidak menyamarkan; nama publik menyamar
+   fullwidth/precomposed/spasi/invisible ditolak) — nilai pola
+   bersama checker+runtime case-insensitive
    (antara lain SK_LIVE/sk_test, rk_live, sbp_, whsec_, AKIA/ASIA,
    JWT dua segmen, GOCSPX-, npm_, pypi-, webhook Slack/Discord,
    token Discord/Telegram, shpat_, dop_v1_, lin_api_, ntn_, hvs.,
-   xapp-, glrt-, AccountKey=, api_key=, Basic base64, blok PGP,
-   URL berkredensial skema apa pun termasuk user/password kosong
-   dan backslash, Bearer, AIza, xai-, hf_, glpat-, SG., ya29.)
+   xapp-, glrt-, re_, sq0atp-, AGE-SECRET-KEY-, Twilio SK+32hex,
+   Notion secret_, AccountKey=, api_key=/apikey=/apiKey=, Basic
+   base64, blok PGP, URL berkredensial skema apa pun termasuk
+   0-1 slash, user/password kosong, dan backslash, Bearer, AIza,
+   xai-, hf_, glpat-, SG., ya29.)
    dan nama mengandung antara lain KEY (kecuali akhiran persis _PUBLISHABLE_KEY), DSN, WEBHOOK,
    SIGNING, JWT, SESSION, BEARER, PWD/PASS, CERT, SALT, SEED,
    SERVICE, ACCESS, ADMIN, CONNECTION, DB_URL, BOT, MASTER ikut

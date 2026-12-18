@@ -18,7 +18,7 @@ item[key]/}[lang], join/reverse/replace/regex-source/Buffer.from/
 TextDecoder/defineProperty nama dinamis; M2 pandangan terlipat URL
 eksternal/analytics/cookie/script-src; M3 JWT dua segmen/GOCSPX-/
 npm_/pypi-/webhook Slack/blok PGP/URL kredensial skema apa pun;
-M4 NEXT_PUBLIC NFKC+buang spasi/invisible luas+tolak spasi publik;
+M4 NEXT_PUBLIC NFKD+buang spasi/invisible luas+tolak spasi publik;
 LOW HTML type input-button/src hanya script/meta tepat satu, pyc
 UTF-16/NUL) dan re-review 15:22 (bracket template+?. terlipat,
 URL userinfo/backslash/protocol-relative tanpa TLD, storage/
@@ -27,7 +27,13 @@ TextDecoder/.reverse(), kredensial user kosong, invisible tag/
 variation astral+Mn/Me/Cf, defineGetter/Setter/lookup, secret
 Discord/Telegram/shpat_/dop_v1_/lin_api_/ntn_/hvs./xapp-/glrt-/
 AccountKey=/api_key=/Basic/SK_LIVE case-insensitive, analytics
-mixpanel/posthog). Konstruksi secret palsu memakai join agar compiler
+mixpanel/posthog) dan re-review 15:42 (serviceWorker/navigator/
+storage/OPFS/BroadcastChannel/WebTransport/RTCPeerConnection/
+worklet/XMLHttpRequest/WebAssembly/Proxy/btoa, NFKD sebelum strip
+Mn/Me/Cf runtime+checker, URL kredensial skema 0-1 slash,
+apikey=/apiKey=, provider re_/sq0atp-/AGE-SECRET-KEY-/Twilio
+SK+32hex/Notion secret_, analytics segment/amplitude).
+Konstruksi secret palsu memakai join agar compiler
 tidak melipatnya
 menjadi byte secret-shaped di pyc test ini sendiri."""
 import os
@@ -775,8 +781,14 @@ class CheckerMutations(unittest.TestCase):
                      r"hooks\.slack\.com\/services\/[A-Za-z0-9]+"
                      r"\/[A-Za-z0-9]+\/[A-Za-z0-9]+|",
                      r"-----BEGIN PGP [A-Z ]+-----|",
-                     r"[A-Za-z][A-Za-z0-9+.-]*:[/\\]{2,}"
-                     r"(?:[^\s/@:]*:[^\s/@]*|[^\s/@:]+)@|"):
+                     r"(?:[A-Za-z][A-Za-z0-9+.-]*:[/\\]{2,}"
+                     r"(?:[^\s/@:]*:[^\s/@]*|[^\s/@:]+)@|"
+                     r"(?<![A-Za-z0-9+.-])"
+                     r"(?![Mm][Aa][Ii][Ll][Tt][Oo]:)"
+                     r"[A-Za-z][A-Za-z0-9+.-]*:[/\\]?"
+                     r"(?:[A-Za-z0-9._~%!$&()*+,=-]*:"
+                     r"[A-Za-z0-9._~%!$&()*+,=-]*|"
+                     r"[A-Za-z0-9._~%!$&()*+,=-]+)@)|"):
             with self.subTest(frag=frag[:24]):
                 self.assertNotEqual(self.mutate(lib, frag, ""), 0)
 
@@ -784,7 +796,8 @@ class CheckerMutations(unittest.TestCase):
     def test_normalisasi_next_public_dilemahkan_gagal(self):
         lib = "api/admin/_lib.js"
         for old, new in (
-                ("value.normalize('NFKC')", "value"),
+                ("value.normalize('NFKD')", "value"),
+                ("value.normalize('NFKD')", "value.normalize('NFKC')"),
                 (r"\u034f", ""), (r"\u061c", ""), (r"\u180b-\u180f", ""),
                 (r"\u2060-\u206f", ""), (r"\ufe00-\ufe0f", ""),
                 (r"\uffa0", ""),
@@ -994,7 +1007,7 @@ class CheckerMutations(unittest.TestCase):
                      r"hv[sb]\.[A-Za-z0-9_-]{16,}|",
                      r"xapp-[A-Za-z0-9-]{10,}|",
                      r"gl(?:rt|dt|soat)-[A-Za-z0-9_-]{10,}|",
-                     r"api[-_]key",
+                     r"api[-_]?key",
                      r"[Bb][Aa][Ss][Ii][Cc]"):
             with self.subTest(frag=frag[:24]):
                 self.assertNotEqual(self.mutate(lib, frag, ""), 0)
@@ -1021,6 +1034,106 @@ class CheckerMutations(unittest.TestCase):
         self.assertNotEqual(self.append(
             "admin/admin.css", "\n/* posthog */ .x { color: red; }\n"), 0)
 
+
+    # ── Re-review 15:42 M1: sink serviceWorker/storage/channel ────
+    def test_sink_1542_serviceworker_storage_channel_gagal(self):
+        for code in (
+                "\nnavigator.serviceWorker.register('/sw.js');\n",
+                "\nnavigator.storage.getDirectory();\n",
+                "\nvar c1 = new BroadcastChannel('x');\n",
+                "\nvar c2 = new WebTransport('/x');\n",
+                "\nvar c3 = new RTCPeerConnection();\n",
+                "\nCSS.paintWorklet.addModule('/x.js');\n",
+                "\nnavigator.audioWorklet.addModule('/x.js');\n",
+                "\nvar c6 = new XMLHttpRequest();\n",
+                "\nWebAssembly.instantiate(bytes);\n",
+                "\nvar c8 = new Proxy({}, {});\n",
+                "\nvar c9 = btoa('x');\n",
+                "\nvar c10 = obj['service' + 'Worker'];\n",
+                "\nvar c11 = obj[`BroadcastChannel`];\n",
+                "\nvar c12 = obj['XMLHttp' + 'Request'];\n",
+                "\nvar c13 = 'WebAssembly';\n",
+                "\nvar c14 = obj?.storage;\n",
+                "\nvar c15 = getDirectory();\n",
+                "\nvar c16 = obj['Pro' + 'xy'];\n",
+                "\nvar c17 = obj[`btoa`];\n"):
+            with self.subTest(code=code.strip()[:44]):
+                self.assertNotEqual(self.append("admin/admin.js", code), 0)
+        self.assertNotEqual(self.append(
+            "api/admin/_lib.js",
+            "\nconst x1 = new XMLHttpRequest();\n"), 0)
+        # Kata jinak mirip tetap sah.
+        self.assertEqual(self.append(
+            "admin/admin.js",
+            "\nvar jinakSink = 'panel';\n"
+            "var jinakProksi = 'proksi';\n"), 0)
+
+    # ── Re-review 15:42 M2/M3: secret apikey/provider/URL/NFKD ────
+    def test_secret_1542_apikey_provider_url01_nfkd_gagal(self):
+        values = [
+            "".join(["api", "key=", "a" * 16]),
+            "".join(["api", "Key=", "a" * 16]),
+            "".join(["API", "KEY=", "a" * 16]),
+            "".join(["apikey", ":", "a" * 16]),
+            "".join(["api", "Key:", "a" * 16]),
+            "".join(["re_", "a" * 24]),
+            "".join(["sq0", "atp-", "a" * 24]),
+            "".join(["sq0", "csp-", "a" * 24]),
+            "".join(["AGE-SECRET", "-KEY-", "A" * 24]),
+            "".join(["SK", "0123456789abcdef" * 2]),
+            "".join(["secret_", "a" * 24]),
+            "".join(["https:", "user:", "pass@host/db"]),
+            "".join(["https:/", "user:", "pass@host/db"]),
+            "".join(["https:\\", "user:", "pass@host/db"]),
+            "".join(["https:", "user@host/db"]),
+            "".join(["ftp:/", "user@host/path"]),
+            "".join(["custom:", ":pass@host/db"]),
+            "".join(["\u015b", "k_live_", "a" * 16]),
+            "".join(["sk_liv", "\u00e8_", "a" * 16]),
+        ]
+        for value in values:
+            with self.subTest(value=value[:16]):
+                self.assertNotEqual(
+                    self.append("README.md", "\n" + value + "\n"), 0)
+        # mailto: email publik bukan kredensial, tetap sah.
+        self.assertEqual(self.append(
+            "README.md",
+            "".join(["\nmailto:", "owner", "@example.com\n"])), 0)
+        # NFKD checker: string + identifier precomposed di JS.
+        self.assertNotEqual(self.append(
+            "admin/admin.js",
+            "".join(["\nvar n1 = '", "\u015b", "k_live_",
+                     "a" * 16, "';\n"])), 0)
+        self.assertNotEqual(self.append(
+            "admin/admin.js",
+            "\nvar n2 = \\u015berviceWorker;\n"), 0)
+        # Menghapus alternatif baru apa pun dari runtime gagal.
+        lib = "api/admin/_lib.js"
+        for frag in (r"(?<![A-Za-z0-9])re_[A-Za-z0-9_-]{16,}|",
+                     r"sq0(?:atp|csp)-[A-Za-z0-9_-]{16,}|",
+                     r"AGE-SECRET-KEY-[A-Za-z0-9]{16,}|",
+                     r"(?<![A-Za-z0-9])SK[0-9a-fA-F]{32}|",
+                     r"(?<![A-Za-z0-9_])secret_[A-Za-z0-9]{16,}|",
+                     r"api[-_]?key[\"']?\s*(?:=\s*[\"']?"
+                     r"[A-Za-z0-9._-]{8,}|:\s*[\"']?(?!cfg\.)"
+                     r"[A-Za-z0-9._-]{8,})|"):
+            with self.subTest(frag=frag[:24]):
+                self.assertNotEqual(self.mutate(lib, frag, ""), 0)
+
+    def test_analytics_segment_amplitude_gagal(self):
+        for code in ("\nvar a1 = 'segment';\n",
+                     "\nvar a2 = 'amplitude';\n",
+                     "\nvar a3 = 'seg' + 'ment';\n",
+                     "\nvar a4 = ['ampl', 'itude'].join('');\n",
+                     "\nvar a5 = 'SEGMENT';\n",
+                     "\nvar a6 = 'Amplitude';\n"):
+            with self.subTest(code=code.strip()[:36]):
+                self.assertNotEqual(self.append("admin/admin.js", code), 0)
+        self.assertNotEqual(self.append(
+            "admin/admin.css", "\n/* amplitude */ .x { color: red; }\n"), 0)
+        self.assertNotEqual(self.append(
+            "admin/admin.css",
+            "".join(["\n/* ", "\u015b", "egment */ .x { color: red; }\n"])), 0)
 
     def test_pyc_utf16_nul_secret_gagal(self):
         exact = "tests/__pycache__/test_checker_mutations.cpython-312.pyc"
