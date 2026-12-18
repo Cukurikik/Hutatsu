@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23720
+version: 2.3.7+23721
 
 environment:
   sdk: ^3.11.5
@@ -198,6 +198,8 @@ dependencies:
   http: ^1.6.0
   shared_preferences: ^2.5.5
 dev_dependencies:
+  # Golden tests (CI mode, font Ahem): dev-only, tidak masuk runtime/APK.
+  alchemist: 0.15.0
   video_player_platform_interface: ^6.9.0
   # Test-only: gives the EPUB tests a REAL XML parse, which catches what a
   # hand-rolled tag-balance check cannot (an unescaped '&', a bad attribute)
