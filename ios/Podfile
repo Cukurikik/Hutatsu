@@ -34,6 +34,11 @@ target 'Runner' do
   target 'RunnerTests' do
     inherit! :search_paths
   end
+  # Patrol E2E UI tests (see patrol_test/README.md for the one-time
+  # Xcode target creation this entry pairs with).
+  target 'RunnerUITests' do
+    inherit! :complete
+  end
 end
 
 post_install do |installer|

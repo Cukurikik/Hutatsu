@@ -97,7 +97,10 @@ android {
 
     defaultConfig {
         applicationId = "com.hutatsu.app"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Patrol E2E runner; extends AndroidJUnitRunner so the
+        // existing Kotlin androidTest suites run unchanged.
+        testInstrumentationRunner = "pl.leancode.patrol.PatrolJUnitRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -236,6 +239,9 @@ android {
         // Pull Android resources (manifests, res/) into the JVM unit-test
         // classpath so Robolectric can shadow Activity / Application / etc.
         unitTests.isIncludeAndroidResources = true
+        // Patrol runs each Dart test in its own instrumentation process
+        // with package data cleared between tests.
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 }
 
@@ -268,6 +274,7 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestUtil("androidx.test:orchestrator:1.5.1")
     val discordSdk = rootProject.file("discord-sdk/discord_partner_sdk.aar")
     if (noDiscord) {
         logger.warn("HUTATSU_NO_DISCORD: skipping proprietary Discord SDK.")

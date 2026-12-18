@@ -1,0 +1,62 @@
+name: Patrol E2E nightly
+
+# Nightly Patrol E2E smoke on an Android emulator. Local file only until
+# the owner pushes; nothing here runs on push/PR and no secret is used:
+# the smoke tests pump only the boot splash seam (no credentials, no
+# content, no network). HUTATSU_NO_DISCORD=1 matches nightly.yml (the
+# proprietary Discord SDK is gitignored); HUTATSU_NIGHTLY is deliberately
+# NOT set so the package stays com.hutatsu.app, matching the patrol
+# block in pubspec.yaml. Firebase config is likewise absent and the
+# google-services plugin is conditional on the file existing.
+on:
+  schedule:
+    # 17:30 UTC = 02:30 JST next day (GitHub cron is always UTC).
+    - cron: "30 17 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: patrol-nightly
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  patrol-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HUTATSU_NO_DISCORD: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Install patrol_cli (pinned, compatible with patrol 4.11.0)
+        # patrol_cli >= 4.7.0 pairs with patrol >= 4.9.0 (the CLI's own
+        # compatibility table); 4.10.0 is the latest stable CLI.
+        run: dart pub global activate patrol_cli 4.10.0
+
+      - name: Run Patrol smoke tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: patrol test --target patrol_test/boot_smoke_test.dart
