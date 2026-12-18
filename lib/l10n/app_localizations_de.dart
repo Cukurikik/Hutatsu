@@ -7250,7 +7250,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Einige intelligente Downloads haben unbekannte Größe (eigener Ordner); neue pausieren, bis Größen bekannt sind.';
+      'Einige intelligente Downloads haben unbekannte Größe (eigener Ordner); neue pausieren, bis Größen bekannt sind. Lösche den Download unbekannter Größe, um die Pause aufzuheben.';
 
   @override
   String get smartBudget => 'Download-Speicherbudget';
@@ -7276,7 +7276,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Einige Downloads haben unbekannte Größe; intelligente pausieren, bis Größen bekannt sind oder das Budget ausgeschaltet wird. Manuelle gehen weiter.';
+      'Einige Downloads haben unbekannte Größe; intelligente pausieren, bis Größen bekannt sind oder das Budget ausgeschaltet wird. Manuelle gehen weiter. Lösche den Download unbekannter Größe, um die Pause aufzuheben.';
 
   @override
   String get smartLimitsNote =>

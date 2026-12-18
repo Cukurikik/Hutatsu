@@ -7081,7 +7081,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      '一部のスマートダウンロードはサイズ不明（カスタムフォルダ）のため、サイズが分かるまで新規は一時停止します。';
+      '一部のスマートダウンロードはサイズ不明（カスタムフォルダ）のため、サイズが分かるまで新規は一時停止します。 サイズ不明のダウンロードを削除すると保留が解除されます。';
 
   @override
   String get smartBudget => 'ダウンロード容量の上限';
@@ -7107,7 +7107,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'サイズ不明のダウンロードがあるため、サイズが分かるか上限をオフにするまでスマートダウンロードは保留中です。手動ダウンロードは可能です。';
+      'サイズ不明のダウンロードがあるため、サイズが分かるか上限をオフにするまでスマートダウンロードは保留中です。手動ダウンロードは可能です。 サイズ不明のダウンロードを削除すると保留が解除されます。';
 
   @override
   String get smartLimitsNote =>

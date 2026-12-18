@@ -778,6 +778,199 @@ void main() {
       expect(p.budgetExceeded, isTrue);
       expect(p.enqueue, isEmpty);
     });
+
+    test('B10 manual unknown partial does not lock a due smart retry', () {
+      // Reviewer probe: one failed MANUAL download with an
+      // unmeasured partial (HLS/torrent/canceled) plus a due smart
+      // retry whose own partial is also unmeasured. The retry gets
+      // the one unknown slot; every other smart item still holds.
+      final manualUnknown = item(
+        id: 'm',
+        origin: DownloadOrigin.manual,
+        profileId: null,
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 1,
+      );
+      final retry = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 6,
+        smartAttempts: 1,
+        nextRetryAtMs: 5000,
+      );
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100000),
+        items: [manualUnknown, retry],
+        shows: [
+          show(
+            existing: {'e6.0': retry},
+            estimates: {'e6.0': 500, 'e7.0': 500, 'e8.0': 500},
+          ),
+        ],
+      );
+      expect(p.budgetUnknownCount, 2);
+      expect(numbers(p), [6]); // the retry only
+      expect(p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+    });
+
+    test('B10b without a due retry the unknown hold stays fail-safe', () {
+      final manualUnknown = item(
+        id: 'm',
+        origin: DownloadOrigin.manual,
+        profileId: null,
+        status: SmartItemStatus.canceled,
+        bytes: 0,
+        number: 1,
+      );
+      // Retry still in backoff: no slot, nothing starts.
+      final backoff = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 6,
+        smartAttempts: 1,
+        nextRetryAtMs: 20000,
+      );
+      final held = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100000),
+        items: [manualUnknown, backoff],
+        shows: [
+          show(
+            existing: {'e6.0': backoff},
+            estimates: {'e6.0': 500, 'e7.0': 500, 'e8.0': 500},
+          ),
+        ],
+      );
+      expect(held.enqueue, isEmpty);
+      expect(held.holds.values,
+          contains(SmartHoldReason.budgetUnknownSize));
+      // Exhausted retry: also no slot.
+      final exhausted = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 6,
+        smartAttempts: 3,
+      );
+      final held2 = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100000),
+        items: [manualUnknown, exhausted],
+        shows: [
+          show(
+            existing: {'e6.0': exhausted},
+            estimates: {'e6.0': 500, 'e7.0': 500, 'e8.0': 500},
+          ),
+        ],
+      );
+      expect(held2.enqueue, isEmpty);
+    });
+
+    test('B10c only ONE due retry uses the unknown slot per cycle', () {
+      SmartItem due(String id, double n) => item(
+            id: id,
+            status: SmartItemStatus.failed,
+            bytes: 0,
+            number: n,
+            smartAttempts: 1,
+            nextRetryAtMs: 5000,
+          );
+      final r6 = due('f6', 6);
+      final r7 = due('f7', 7);
+      final p = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetBytes: 100000),
+        items: [r6, r7],
+        shows: [
+          show(
+            existing: {'e6.0': r6, 'e7.0': r7},
+            estimates: {'e6.0': 500, 'e7.0': 500, 'e8.0': 500},
+          ),
+        ],
+      );
+      expect(numbers(p), [6]);
+      expect(p.holds.values, contains(SmartHoldReason.budgetUnknownSize));
+    });
+
+    test('B11 retry projection is max(partial, estimate), not the sum',
+        () {
+      // Reviewer probe: measured partial 40 already in usage,
+      // estimate 50, budget 80. Final size 50 fits; 40 + 50 = 90
+      // double-counts the same item and must not hold.
+      final retry = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 40,
+        number: 6,
+        smartAttempts: 1,
+        nextRetryAtMs: 5000,
+      );
+      final fits = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 80),
+        items: [retry],
+        shows: [
+          show(existing: {'e6.0': retry}, estimates: {'e6.0': 50}),
+        ],
+      );
+      expect(fits.budgetUsageBytes, 40);
+      expect(numbers(fits), [6]);
+      // A final size that truly passes the budget still holds.
+      final tooBig = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 1, budgetBytes: 45),
+        items: [retry],
+        shows: [
+          show(existing: {'e6.0': retry}, estimates: {'e6.0': 50}),
+        ],
+      );
+      expect(tooBig.enqueue, isEmpty);
+      expect(tooBig.holds.values,
+          contains(SmartHoldReason.budgetExceeded));
+    });
+
+    test('B12 corrupt cap/budget holds explicitly, never unlimited', () {
+      final budgetCorrupt = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetCorrupt: true),
+        shows: [show(estimates: {'e6.0': 1, 'e7.0': 1, 'e8.0': 1})],
+      );
+      expect(budgetCorrupt.enqueue, isEmpty);
+      expect(budgetCorrupt.budgetCorrupt, isTrue);
+      expect(budgetCorrupt.holds.values,
+          contains(SmartHoldReason.budgetUnknownSize));
+      final capCorrupt = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, capCorrupt: true),
+        shows: [show(estimates: {'e6.0': 1, 'e7.0': 1, 'e8.0': 1})],
+      );
+      expect(capCorrupt.enqueue, isEmpty);
+      expect(capCorrupt.capCorrupt, isTrue);
+      expect(capCorrupt.holds.values,
+          contains(SmartHoldReason.unknownSize));
+      // Even a due retry gets no slot through a corrupt limit.
+      final retry = item(
+        id: 'f',
+        status: SmartItemStatus.failed,
+        bytes: 0,
+        number: 6,
+        smartAttempts: 1,
+        nextRetryAtMs: 5000,
+      );
+      final retryHeld = plan(
+        prefs: const SmartDownloadPrefs(
+            enabled: true, count: 3, budgetCorrupt: true),
+        items: [retry],
+        shows: [
+          show(existing: {'e6.0': retry}, estimates: {'e6.0': 1}),
+        ],
+      );
+      expect(retryHeld.enqueue, isEmpty);
+    });
   });
 
   group('priority, retry, opt-in, idempotent, profile', () {

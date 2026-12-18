@@ -7224,7 +7224,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Sebagian unduhan pintar ukurannya belum diketahui (folder khusus), jadi unduhan pintar baru ditahan sampai ukurannya diketahui.';
+      'Sebagian unduhan pintar ukurannya belum diketahui (folder khusus), jadi unduhan pintar baru ditahan sampai ukurannya diketahui. Hapus unduhan yang ukurannya belum diketahui untuk melepas tahanannya.';
 
   @override
   String get smartBudget => 'Budget penyimpanan unduhan';
@@ -7250,7 +7250,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Sebagian unduhan ukurannya belum diketahui, jadi unduhan pintar ditahan sampai ukurannya diketahui atau budget dimatikan. Unduhan manual tetap bisa.';
+      'Sebagian unduhan ukurannya belum diketahui, jadi unduhan pintar ditahan sampai ukurannya diketahui atau budget dimatikan. Unduhan manual tetap bisa. Hapus unduhan yang ukurannya belum diketahui untuk melepas tahanannya.';
 
   @override
   String get smartLimitsNote =>

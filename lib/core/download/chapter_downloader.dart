@@ -365,11 +365,17 @@ class ChapterDownloader extends ChangeNotifier {
       if (_stopped(id)) return;
       ErrorReporting.error(
         '[chapters] ${rec.showTitle} · ${rec.chapterTitle} failed — $e');
-      // Partial pages stay in the .part folder so a retry skips them.
+      // Partial pages stay in the .part folder so a retry skips
+      // them. Persist their measured size: `rec` here is the
+      // pre-download snapshot (bytes 0), and discarding the
+      // measured partial would read as unknown-size to the smart
+      // budget gate and lock every smart start behind it.
+      final partialBytes = await _measureDir(partDir);
       _live.remove(id);
       await _store.put(
         rec.copyWith(
           status: ChapterDownloadStatus.failed,
+          bytes: partialBytes > 0 ? partialBytes : rec.bytes,
           error: () => _humanError(e),
         ),
       );
@@ -384,17 +390,44 @@ class ChapterDownloader extends ChangeNotifier {
         notifyListeners();
       } else if (_paused.remove(id)) {
         // Paused by a closing BG window: park as interrupted
-        // (failed, no error), part files intact for resume.
+        // (failed, no error), part files intact for resume. The
+        // measured .part size is persisted for the same reason
+        // as in the catch above (progress writes are throttled,
+        // so the stored bytes can lag the files on disk).
         _live.remove(id);
         final fresh = _store.get(id) ?? rec;
+        final partialBytes = await _measureDir(partDir);
         await _store.put(
           fresh.copyWith(
             status: ChapterDownloadStatus.failed,
+            bytes: partialBytes > 0 ? partialBytes : fresh.bytes,
             error: () => null,
           ),
         );
         notifyListeners();
       }
+    }
+  }
+
+  /// Total bytes of the files under [dir] (the `.part` staging
+  /// folder), 0 when it does not exist or cannot be read. Best
+  /// effort: a stat failure must never mask the real failure.
+  static Future<int> _measureDir(Directory? dir) async {
+    if (dir == null) return 0;
+    try {
+      var total = 0;
+      await for (final entity in dir.list(recursive: true)) {
+        if (entity is File) {
+          try {
+            total += await entity.length();
+          } catch (_) {
+            // One unreadable file must not lose the rest.
+          }
+        }
+      }
+      return total;
+    } catch (_) {
+      return 0;
     }
   }
 

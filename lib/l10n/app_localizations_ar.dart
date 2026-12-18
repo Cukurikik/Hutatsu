@@ -7272,7 +7272,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'بعض التنزيلات الذكية حجمها غير معروف (مجلد مخصص)، لذا تتوقف الجديدة حتى تُعرف الأحجام.';
+      'بعض التنزيلات الذكية حجمها غير معروف (مجلد مخصص)، لذا تتوقف الجديدة حتى تُعرف الأحجام. احذف التنزيل غير معروف الحجم لإلغاء التوقف.';
 
   @override
   String get smartBudget => 'ميزانية تخزين التنزيلات';
@@ -7298,7 +7298,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'بعض التنزيلات حجمها غير معروف، لذا تتوقف الذكية حتى تُعرف الأحجام أو تُعطَّل الميزانية. اليدوية ما تزال تعمل.';
+      'بعض التنزيلات حجمها غير معروف، لذا تتوقف الذكية حتى تُعرف الأحجام أو تُعطَّل الميزانية. اليدوية ما تزال تعمل. احذف التنزيل غير معروف الحجم لإلغاء التوقف.';
 
   @override
   String get smartLimitsNote =>

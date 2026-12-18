@@ -7250,7 +7250,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Certains téléchargements intelligents ont une taille inconnue (dossier personnalisé) ; les nouveaux sont en pause jusqu\'à connaître les tailles.';
+      'Certains téléchargements intelligents ont une taille inconnue (dossier personnalisé) ; les nouveaux sont en pause jusqu\'à connaître les tailles. Supprimez le téléchargement de taille inconnue pour lever la pause.';
 
   @override
   String get smartBudget => 'Budget de stockage des téléchargements';
@@ -7276,7 +7276,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Certains téléchargements ont une taille inconnue ; les intelligents sont en pause jusqu\'à la connaître ou désactiver le budget. Les manuels fonctionnent toujours.';
+      'Certains téléchargements ont une taille inconnue ; les intelligents sont en pause jusqu\'à la connaître ou désactiver le budget. Les manuels fonctionnent toujours. Supprimez le téléchargement de taille inconnue pour lever la pause.';
 
   @override
   String get smartLimitsNote =>

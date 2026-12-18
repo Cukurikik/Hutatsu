@@ -407,6 +407,33 @@ void main() {
     expect(find.textContaining('raise the budget'), findsNothing);
   });
 
+  testWidgets('corrupt budget shows held/unknown, stepper clears it',
+      (tester) async {
+    var prefs = const SmartDownloadPrefs(
+      enabled: true,
+      budgetCorrupt: true,
+    );
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => harness(
+          prefs: prefs,
+          onChanged: (v) => setState(() => prefs = v),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Honest UI: unknown/held with the delete-record escape named,
+    // and only the cap row may say "No limit".
+    expect(find.textContaining('unknown size'), findsWidgets);
+    expect(find.textContaining('Delete the unknown-size'), findsWidgets);
+    expect(find.textContaining('No limit'), findsOneWidget);
+    // Minus turns the corrupt budget off and clears the flag.
+    await tester.tap(find.byKey(const ValueKey('smart-budget-minus')));
+    await tester.pumpAndSettle();
+    expect(prefs.budgetCorrupt, isFalse);
+    expect(prefs.budgetBytes, 0);
+  });
+
   test('cap step choices never include a literal 0 GB label path', () {
     expect(smartCapChoicesGb.first, 0);
     expect(smartCapStepGb(0, 1), 1);

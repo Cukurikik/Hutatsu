@@ -60,6 +60,20 @@ DownloadRecord? manualRetryRecord(DownloadRecord rec) {
   );
 }
 
+/// Measured partial bytes on disk for [rec] right now: recorded
+/// progress × expected total, clamped; 0 when either is unknown
+/// (HLS/torrent never learn a total). Captured into
+/// [DownloadRecord.partialBytes] at cancel time, before progress
+/// resets, so the smart budget gate sees a measured partial
+/// instead of an unknown that holds every smart start.
+int measuredPartialBytes(DownloadRecord rec) {
+  if (rec.bytesTotal <= 0 || rec.progress <= 0) return rec.partialBytes;
+  final fraction = rec.progress > 1 ? 1.0 : rec.progress;
+  final partial = (rec.bytesTotal * fraction).round();
+  final clamped = partial > rec.bytesTotal ? rec.bytesTotal : partial;
+  return clamped > rec.partialBytes ? clamped : rec.partialBytes;
+}
+
 /// Owns offline downloads. Direct-file (MP4/MKV) sources go through
 /// background_downloader (true background); HLS (m3u8) sources go through the
 /// in-app [HlsDownloader] (segment fetch + decrypt + concat, foreground). Both
@@ -1883,7 +1897,14 @@ class DownloadManager extends ChangeNotifier {
     // Mark canceled FIRST so any in-flight resolve/update sees it and bails
     // (otherwise a resolve finishing after cancel would re-enqueue, leaving the
     // tile stuck "loading" despite saying canceled).
-    _put(rec.copyWith(status: DownloadStatus.canceled, progress: 0));
+    final current = _records[rec.id] ?? rec;
+    _put(
+      current.copyWith(
+        status: DownloadStatus.canceled,
+        progress: 0,
+        partialBytes: measuredPartialBytes(current),
+      ),
+    );
     notifyListeners();
     if (rec.isTorrent) {
       try {
@@ -2162,7 +2183,12 @@ class DownloadManager extends ChangeNotifier {
           // this update, and it must not eat the user's
           // resumable pause (fix3 LOW).
           if (rec.status != DownloadStatus.paused) {
-            _put(rec.copyWith(status: DownloadStatus.canceled));
+            _put(
+              rec.copyWith(
+                status: DownloadStatus.canceled,
+                partialBytes: measuredPartialBytes(rec),
+              ),
+            );
           }
         case TaskStatus.notFound:
         case TaskStatus.failed:

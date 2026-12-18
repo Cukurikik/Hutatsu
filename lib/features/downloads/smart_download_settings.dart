@@ -118,7 +118,12 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     final budgetRemaining = prefs.clampedBudgetBytes > effectiveBudgetUsage
         ? prefs.clampedBudgetBytes - effectiveBudgetUsage
         : 0;
-    var budgetLabel = prefs.clampedBudgetBytes > 0
+    // A corrupt stored limit is shown honestly as unknown/held,
+    // never as "No limit": the steppers below rewrite it (minus
+    // turns it off, plus sets 1 GB), clearing the corrupt flag.
+    var budgetLabel = prefs.budgetCorrupt
+        ? l10n.smartBudgetUnknownSize
+        : prefs.clampedBudgetBytes > 0
         ? l10n.smartBudgetUsage(
             formatApproxBytes(effectiveBudgetUsage),
             bytesLabel(prefs.clampedBudgetBytes),
@@ -132,7 +137,9 @@ class SmartDownloadSettingsSection extends StatelessWidget {
           '$budgetLabel \u00b7 '
           '${l10n.smartBudgetUnknown(effectiveBudgetUnknown)}';
     }
-    final poolLabel = prefs.clampedCapBytes > 0
+    final poolLabel = prefs.capCorrupt
+        ? l10n.smartUnknownSize
+        : prefs.clampedCapBytes > 0
         ? l10n.smartPoolUsage(
             formatApproxBytes(effectivePoolBytes),
             bytesLabel(prefs.clampedCapBytes),
@@ -149,10 +156,13 @@ class SmartDownloadSettingsSection extends StatelessWidget {
             SmartHoldReason.unknownSize => l10n.smartUnknownSize,
             SmartHoldReason.budgetExceeded => l10n.smartBudgetExceeded,
             SmartHoldReason.budgetUnknownSize => l10n.smartBudgetUnknownSize,
-            _ => effectiveBudgetUnknown > 0 &&
-                    prefs.clampedBudgetBytes > 0
+            _ => prefs.budgetCorrupt ||
+                    (effectiveBudgetUnknown > 0 &&
+                        prefs.clampedBudgetBytes > 0)
                 ? l10n.smartBudgetUnknownSize
-                : effectivePoolUnknown > 0 && prefs.clampedCapBytes > 0
+                : prefs.capCorrupt ||
+                      (effectivePoolUnknown > 0 &&
+                          prefs.clampedCapBytes > 0)
                 ? l10n.smartUnknownSize
                 : null,
           };
@@ -196,15 +206,16 @@ class SmartDownloadSettingsSection extends StatelessWidget {
           context,
           title:
               '${l10n.smartStorageCap}: '
-              '${prefs.clampedCapBytes == 0 ? l10n.smartNoCap : bytesLabel(prefs.clampedCapBytes)}',
+              '${prefs.capCorrupt ? '?' : prefs.clampedCapBytes == 0 ? l10n.smartNoCap : bytesLabel(prefs.clampedCapBytes)}',
           subtitle: poolLabel,
           enabled: enabled,
           minusKey: const ValueKey('smart-cap-minus'),
           plusKey: const ValueKey('smart-cap-plus'),
-          onMinus: prefs.clampedCapBytes > 0
+          onMinus: prefs.clampedCapBytes > 0 || prefs.capCorrupt
               ? () => onChanged(
                   prefs.copyWith(
                     capBytes: smartCapStepBytes(prefs.clampedCapBytes, -1),
+                    capCorrupt: false,
                   ),
                 )
               : null,
@@ -214,6 +225,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
               ? () => onChanged(
                   prefs.copyWith(
                     capBytes: smartCapStepBytes(prefs.clampedCapBytes, 1),
+                    capCorrupt: false,
                   ),
                 )
               : null,
@@ -222,20 +234,21 @@ class SmartDownloadSettingsSection extends StatelessWidget {
           context,
           title:
               '${l10n.smartBudget}: '
-              '${prefs.clampedBudgetBytes == 0 ? l10n.smartNoCap : bytesLabel(prefs.clampedBudgetBytes)}',
+              '${prefs.budgetCorrupt ? '?' : prefs.clampedBudgetBytes == 0 ? l10n.smartNoCap : bytesLabel(prefs.clampedBudgetBytes)}',
           subtitle: budgetLabel,
           enabled: enabled,
           minusKey: const ValueKey('smart-budget-minus'),
           plusKey: const ValueKey('smart-budget-plus'),
           // Any positive budget can step down — a sub-1GB budget
           // steps to 0 (off), never stuck on with a dead minus.
-          onMinus: prefs.clampedBudgetBytes > 0
+          onMinus: prefs.clampedBudgetBytes > 0 || prefs.budgetCorrupt
               ? () => onChanged(
                   prefs.copyWith(
                     budgetBytes: smartCapStepBytes(
                       prefs.clampedBudgetBytes,
                       -1,
                     ),
+                    budgetCorrupt: false,
                   ),
                 )
               : null,
@@ -248,6 +261,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
                       prefs.clampedBudgetBytes,
                       1,
                     ),
+                    budgetCorrupt: false,
                   ),
                 )
               : null,

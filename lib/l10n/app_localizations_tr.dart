@@ -7217,7 +7217,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Bazı akıllı indirmelerin boyutu bilinmiyor (özel klasör); boyutlar bilinene kadar yenileri bekletilir.';
+      'Bazı akıllı indirmelerin boyutu bilinmiyor (özel klasör); boyutlar bilinene kadar yenileri bekletilir. Bekletmeyi kaldırmak için boyutu bilinmeyen indirmeyi silin.';
 
   @override
   String get smartBudget => 'İndirme depolama bütçesi';
@@ -7243,7 +7243,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Bazı indirmelerin boyutu bilinmiyor; boyutlar bilinene veya bütçe kapatılana kadar akıllılar bekletilir. Manuel indirmeler çalışır.';
+      'Bazı indirmelerin boyutu bilinmiyor; boyutlar bilinene veya bütçe kapatılana kadar akıllılar bekletilir. Manuel indirmeler çalışır. Bekletmeyi kaldırmak için boyutu bilinmeyen indirmeyi silin.';
 
   @override
   String get smartLimitsNote =>

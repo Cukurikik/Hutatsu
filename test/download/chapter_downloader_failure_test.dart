@@ -60,6 +60,21 @@ class _ImgAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Page 0 lands (4 bytes), page 1 is a permanent 404: the chapter
+/// fails with a measured .part partial on disk.
+class _SecondPage404Adapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, _, _) async {
+    if (o.uri.path.endsWith('p1.jpg')) {
+      return ResponseBody.fromBytes(const [], 404);
+    }
+    return ResponseBody.fromBytes(Uint8List.fromList([1, 2, 3, 4]), 200);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 /// Throws from dirFor exactly once (the first chapter's lookup), then
 /// behaves like the real store — a path_provider failure on one chapter.
 class _ThrowOnceDirStore extends ChapterDownloadStore {
@@ -104,8 +119,9 @@ void main() {
   Future<ChapterDownloader> buildDownloader(
     ChapterDownloadStore store, {
     Duration fetchDelay = Duration.zero,
+    HttpClientAdapter? adapterOverride,
   }) async {
-    final adapter = _ImgAdapter(delay: fetchDelay);
+    final adapter = adapterOverride ?? _ImgAdapter(delay: fetchDelay);
     final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 2)));
     dio.httpClientAdapter = adapter;
     return ChapterDownloader(_PagesRepo(), store, dio: dio);
@@ -220,6 +236,40 @@ void main() {
         );
       }
       expect(rec.status, ChapterDownloadStatus.done);
+    },
+  );
+
+  test(
+    'a failed chapter persists its measured .part partial bytes',
+    () async {
+      // Reviewer probe: page 0 lands in .part, page 1 404s. The
+      // failed record must carry the measured partial (4 bytes),
+      // not the pre-download snapshot's 0 — 0 reads as
+      // unknown-size to the smart budget gate and locks it.
+      final store = ChapterDownloadStore();
+      downloader = await buildDownloader(
+        store,
+        adapterOverride: _SecondPage404Adapter(),
+      );
+      final id = ChapterDownload.idFor(
+        SourceId('src'),
+        ChapterUrl('https://x/c0'),
+      );
+      await downloader.enqueue(
+        chapter: _chapters(1).first,
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
+        showTitle: 'Show',
+        mode: ContentMode.manga,
+      );
+      // Queued/downloading records read back as failed+no-error
+      // (mid-flight remap), so wait for the real failure message.
+      final failed = await waitUntil(
+        () => store.get(EntityId(id))?.error != null,
+      );
+      expect(failed, isTrue, reason: 'chapter never failed');
+      final rec = store.get(EntityId(id))!;
+      expect(rec.bytes, 4);
     },
   );
 }

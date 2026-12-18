@@ -609,6 +609,110 @@ void main() {
     expect(service.lastHold, SmartHoldReason.budgetUnknownSize);
   });
 
+  test('manual unknown partial + due retry: retry starts, rest hold',
+      () async {
+    // Reviewer probe at the executor level: the pre-fetch budget
+    // gate must not return before fetching when a due smart retry
+    // exists, or the manual unknown locks smart forever.
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 3, budgetBytes: 100000);
+    host.store['m'] = testItem(
+      id: 'm',
+      origin: DownloadOrigin.manual,
+      profileId: null,
+      status: SmartItemStatus.failed,
+      bytes: 0, // unmeasured partial: unknown
+      number: 1,
+      showId: 'other',
+    );
+    host.store['f'] = testItem(
+      id: 'f',
+      status: SmartItemStatus.failed,
+      bytes: 0, // its own partial is unmeasured too
+      number: 6,
+      smartAttempts: 1,
+      nextRetryAtMs: 5000,
+    );
+    host.showList = [
+      host.makeShow(estimates: {'e6.0': 500, 'e7.0': 500, 'e8.0': 500}),
+    ];
+    await service.runOnce();
+    expect(host.showsCalls, 1); // fetched: gate let the retry through
+    expect(host.enqueuedVideo, ['e6.0']); // the retry only
+    expect(service.lastHold, SmartHoldReason.budgetUnknownSize);
+  });
+
+  test('M1 cap lowered mid-dispatch holds the next show storageFull',
+      () async {
+    // Reviewer probe: dispatch revalidation must cover the cap,
+    // not only the budget. Show A reserves 400 of a 1000 cap; the
+    // user lowers the cap to 500 while A dispatches, so show B
+    // (400 more) must hold explicitly instead of passing the cap.
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 1, capBytes: 1000);
+    host.showList = [
+      host.makeShow(
+          showId: 'showA', estimates: {'e6.0': 400}, anchorUpdatedAt: 2000),
+      host.makeShow(
+          showId: 'showB', estimates: {'e6.0': 400}, anchorUpdatedAt: 1000),
+    ];
+    host.anchorsList = [
+      testAnchor(showId: 'showA', updatedAt: 2000),
+      testAnchor(showId: 'showB', updatedAt: 1000),
+    ];
+    host.onEnqueue = () {
+      prefs = const SmartDownloadPrefs(
+          enabled: true, count: 1, capBytes: 500);
+    };
+    await service.runOnce();
+    expect(host.enqueuedVideo, ['e6.0']); // show A only
+    expect(service.lastHold, SmartHoldReason.storageFull);
+  });
+
+  test('M1 pool unknown appearing mid-dispatch holds the next show',
+      () async {
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 1, capBytes: 100000);
+    host.showList = [
+      host.makeShow(
+          showId: 'showA', estimates: {'e6.0': 100}, anchorUpdatedAt: 2000),
+      host.makeShow(
+          showId: 'showB', estimates: {'e6.0': 100}, anchorUpdatedAt: 1000),
+    ];
+    host.anchorsList = [
+      testAnchor(showId: 'showA', updatedAt: 2000),
+      testAnchor(showId: 'showB', updatedAt: 1000),
+    ];
+    host.onEnqueue = () {
+      // A done smart item with unknown size (SAF) lands in the pool
+      // while show A dispatches.
+      host.store['pool-unknown'] = testItem(
+        id: 'pool-unknown',
+        bytes: 0,
+        number: 99,
+        showId: 'other',
+      );
+    };
+    await service.runOnce();
+    expect(host.enqueuedVideo, ['e6.0']);
+    expect(service.lastHold, SmartHoldReason.unknownSize);
+  });
+
+  test('corrupt budget holds before fetch, never unlimited', () async {
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 3, budgetCorrupt: true);
+    await service.runOnce();
+    expect(host.showsCalls, 0);
+    expect(host.enqueuedVideo, isEmpty);
+    expect(service.lastHold, SmartHoldReason.budgetUnknownSize);
+    prefs = const SmartDownloadPrefs(
+        enabled: true, count: 3, capCorrupt: true);
+    await service.runOnce();
+    expect(host.showsCalls, 0);
+    expect(host.enqueuedVideo, isEmpty);
+    expect(service.lastHold, SmartHoldReason.unknownSize);
+  });
+
   test('M2 grace-cycle eviction gives no phantom budget credit',
       () async {
     prefs = const SmartDownloadPrefs(
@@ -782,6 +886,33 @@ void main() {
         rec(status: DownloadStatus.failed, progress: 2, bytesTotal: 1000),
       ),
       1000, // clamped to the total
+    );
+    // Cancel captures the measured partial before progress resets:
+    // a canceled record with progress 0 but a captured partialBytes
+    // is measured, not unknown.
+    final canceled = DownloadRecord(
+      id: const EntityId('x'),
+      sourceId: const SourceId('s'),
+      showId: const ShowId('sh'),
+      showTitle: 'T',
+      showUrl: const ShowUrl('u'),
+      episodeId: const EpisodeId('e'),
+      episodeUrl: const EpisodeUrl('eu'),
+      episodeTitle: 'E1',
+      category: 'sub',
+      quality: 'best',
+      createdAt: 1,
+      status: DownloadStatus.canceled,
+      progress: 0,
+      bytesTotal: 1000,
+      partialBytes: 400,
+    );
+    expect(smartVideoPartialBytes(canceled), 400);
+    // Round-trips, and (re)starting clears the stale partial.
+    expect(DownloadRecord.fromMap(canceled.toMap()).partialBytes, 400);
+    expect(
+      canceled.copyWith(status: DownloadStatus.downloading).partialBytes,
+      0,
     );
   });
 
@@ -1141,7 +1272,7 @@ void main() {
       expect(p.smart.budgetBytes, 5 << 30);
     });
 
-    test('corrupt stored types fail safe to 0/defaults, never crash',
+    test('corrupt stored types hold explicitly, never crash/unlimited',
         () async {
       final box = Hive.box(DownloadPrefs.boxName);
       await box.put('smart:budgetBytes', 1.5); // double, not int
@@ -1151,14 +1282,43 @@ void main() {
       await box.put('smart:wifiOnly', 1);
       await box.put('smart:deleteFinished', 'no');
       final p = DownloadPrefs();
+      // Values read 0 but flagged corrupt: the planner holds
+      // smart starts instead of treating them as "no limit".
       expect(p.smart.budgetBytes, 0);
+      expect(p.smart.budgetCorrupt, isTrue);
       expect(p.smart.capBytes, 0);
+      expect(p.smart.capCorrupt, isTrue);
       expect(p.smart.count, 3);
       expect(p.smart.enabled, isFalse);
       expect(p.smart.wifiOnly, isTrue);
       expect(p.smart.deleteFinished, isFalse);
       await box.put('smart:budgetBytes', '1000000');
       expect(p.smart.budgetBytes, 0);
+      expect(p.smart.budgetCorrupt, isTrue);
+      // An unrelated toggle (flag still set) must not rewrite the
+      // corrupt value as 0 = no limit.
+      await p.setSmart(p.smart.copyWith(enabled: true));
+      expect(p.smart.budgetCorrupt, isTrue);
+      expect(p.smart.capCorrupt, isTrue);
+      // Explicitly setting the limit clears the corruption.
+      await p.setSmart(
+        p.smart.copyWith(
+          budgetBytes: 5 << 30,
+          budgetCorrupt: false,
+          capBytes: 0,
+          capCorrupt: false,
+        ),
+      );
+      expect(p.smart.budgetBytes, 5 << 30);
+      expect(p.smart.budgetCorrupt, isFalse);
+      expect(p.smart.capBytes, 0);
+      expect(p.smart.capCorrupt, isFalse);
+      // Negative stored values are corrupt too, absent is clean.
+      await box.put('smart:budgetBytes', -5);
+      expect(p.smart.budgetCorrupt, isTrue);
+      await box.delete('smart:budgetBytes');
+      expect(p.smart.budgetBytes, 0);
+      expect(p.smart.budgetCorrupt, isFalse);
     });
   });
 

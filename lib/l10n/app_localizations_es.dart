@@ -7242,7 +7242,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Algunas descargas inteligentes tienen tamaño desconocido (carpeta personalizada); las nuevas se pausan hasta conocerlo.';
+      'Algunas descargas inteligentes tienen tamaño desconocido (carpeta personalizada); las nuevas se pausan hasta conocerlo. Elimina la descarga de tamaño desconocido para quitar la pausa.';
 
   @override
   String get smartBudget => 'Presupuesto de almacenamiento';
@@ -7268,7 +7268,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Algunas descargas tienen tamaño desconocido; las inteligentes se pausan hasta conocerlo o desactivar el presupuesto. Las manuales siguen funcionando.';
+      'Algunas descargas tienen tamaño desconocido; las inteligentes se pausan hasta conocerlo o desactivar el presupuesto. Las manuales siguen funcionando. Elimina la descarga de tamaño desconocido para quitar la pausa.';
 
   @override
   String get smartLimitsNote =>

@@ -7192,7 +7192,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartUnknownSize =>
-      'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known.';
+      'Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known. Delete the unknown-size download to clear the hold.';
 
   @override
   String get smartBudget => 'Download storage budget';
@@ -7218,7 +7218,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartBudgetUnknownSize =>
-      'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work.';
+      'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work. Delete the unknown-size download to clear the hold.';
 
   @override
   String get smartLimitsNote =>

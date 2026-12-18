@@ -95,6 +95,7 @@ class DownloadRecord {
     this.status = DownloadStatus.queued,
     this.progress = 0,
     this.bytesTotal = 0,
+    this.partialBytes = 0,
     this.filePath,
     this.supersededPath,
     this.error,
@@ -134,6 +135,15 @@ class DownloadRecord {
   final DownloadStatus status;
   final double progress; // 0..1
   final int bytesTotal; // expected file size in bytes (0 when unknown)
+
+  /// Measured partial bytes left on disk when this download was
+  /// canceled (progress × expected total at cancel time). Cancel
+  /// resets [progress] to 0, which used to erase the only size
+  /// signal and read as unknown-size to the smart budget gate
+  /// forever; this keeps the measured figure. 0 = unmeasured
+  /// (HLS/torrent with no known total), never "free". Cleared
+  /// when the download (re)starts or completes.
+  final int partialBytes;
   final String? filePath; // final shared-storage path once complete
 
   /// File left behind by the download this one replaced, deleted once this one
@@ -180,6 +190,7 @@ class DownloadRecord {
     DownloadStatus? status,
     double? progress,
     int? bytesTotal,
+    int? partialBytes,
     String? Function()? filePath,
     String? Function()? supersededPath,
     String? Function()? error,
@@ -211,6 +222,15 @@ class DownloadRecord {
     status: status ?? this.status,
     progress: progress ?? this.progress,
     bytesTotal: bytesTotal ?? this.bytesTotal,
+    partialBytes:
+        partialBytes ??
+        (status == DownloadStatus.queued ||
+                status == DownloadStatus.resolving ||
+                status == DownloadStatus.downloading ||
+                status == DownloadStatus.finalizing ||
+                status == DownloadStatus.done
+            ? 0
+            : this.partialBytes),
     filePath: filePath != null ? filePath() : this.filePath,
     supersededPath: supersededPath != null
         ? supersededPath()
@@ -251,6 +271,7 @@ class DownloadRecord {
     'status': status.name,
     'progress': progress,
     'bytesTotal': bytesTotal,
+    'partialBytes': partialBytes,
     'filePath': filePath,
     'supersededPath': supersededPath,
     'error': error,
@@ -290,6 +311,7 @@ class DownloadRecord {
       status: _statusFromName(m['status'] as String?),
       progress: (m['progress'] as num?)?.toDouble() ?? 0,
       bytesTotal: (m['bytesTotal'] as num?)?.toInt() ?? 0,
+      partialBytes: (m['partialBytes'] as num?)?.toInt() ?? 0,
       filePath: m['filePath'] as String?,
       supersededPath: m['supersededPath'] as String?,
       error: m['error'] as String?,
