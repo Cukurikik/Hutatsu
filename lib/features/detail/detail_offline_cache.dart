@@ -107,7 +107,50 @@ const Set<String> _adultGenres = {
   'only18+',
   '18only',
   'only18',
+  '+18',
+  '18plus',
+  '21+',
+  'r21',
+  'nc17',
+  'tvma',
+  'ma18+',
+  'r18g',
+  'dewasa',
+  'khususdewasa',
+  '18tahunkeatas',
+  '18+tahun',
+  'ecchi',
+  'smut',
+  'lewd',
+  'mesum',
 };
+
+/// Folds fullwidth ASCII (`ｔｏｋｅｎ`, `１８＋`, ideographic space) to
+/// ASCII and drops invisible joiners / zero-width / null / control
+/// characters. Credential names, genre labels and source ids are all
+/// judged after this fold, so a spelling variant cannot launder any
+/// of them past its wall.
+String _foldInvisible(String value, {bool keepWhitespace = false}) {
+  final buf = StringBuffer();
+  for (final rune in value.runes) {
+    if (rune >= 0xFF01 && rune <= 0xFF5E) {
+      buf.writeCharCode(rune - 0xFEE0);
+    } else if (rune == 0x3000) {
+      buf.write(' ');
+    } else if (rune == 0x200B ||
+        rune == 0x200C ||
+        rune == 0x200D ||
+        rune == 0xFEFF ||
+        rune == 0x00AD ||
+        (rune < 0x20 && !(keepWhitespace && (rune == 0x09 || rune == 0x0A || rune == 0x0D))) ||
+        rune == 0x7F) {
+      continue;
+    } else {
+      buf.writeCharCode(rune);
+    }
+  }
+  return buf.toString();
+}
 
 /// Genre/tag classification survives the spellings sources actually use:
 /// punctuation (`R.18`, `Hentai!`, `Adult (18+)`), emoji (🔞), fullwidth
@@ -117,19 +160,16 @@ const Set<String> _adultGenres = {
 /// only match as a token or the whole joined string, so an innocent
 /// compound containing them by accident does not classify.
 bool _isAdultGenre(String genre) {
-  final buf = StringBuffer();
-  for (final rune in genre.replaceAll('🔞', ' 18+ ').runes) {
-    // Fullwidth ASCII (！-～) and ideographic space fold to ASCII.
-    if (rune >= 0xFF01 && rune <= 0xFF5E) {
-      buf.writeCharCode(rune - 0xFEE0);
-    } else if (rune == 0x3000) {
-      buf.write(' ');
-    } else {
-      buf.writeCharCode(rune);
-    }
+  // Zero-width/null/fullwidth spellings fold first (`Ｅｃｃｈｉ`,
+  // `Ec\u200Bchi`, `１８禁`); the Japanese markers are checked on the
+  // folded raw string because tokenizing would drop them entirely.
+  final folded = _foldInvisible(genre.replaceAll('🔞', ' 18+ '));
+  if (folded.contains('18禁') ||
+      folded.contains('アダルト') ||
+      folded.contains('成人')) {
+    return true;
   }
-  final tokens = buf
-      .toString()
+  final tokens = folded
       .toLowerCase()
       .split(RegExp(r'[^a-z0-9+]+'))
       .where((t) => t.isNotEmpty)
@@ -164,9 +204,11 @@ bool detailOfflineIsAdult(
 /// Source ids compare trimmed and lower-cased everywhere the cache
 /// looks one up (key, envelope, NSFW flag): ` SRC `, `Src` and `src`
 /// are the same source, and a case/whitespace variant must not slip
-/// past the NSFW lookup or miss its own snapshot.
+/// past the NSFW lookup or miss its own snapshot. Fullwidth and
+/// zero-width/null spellings fold too (`ｎｓｆｗ－ｓｒｃ`,
+/// `nsfw\u200B-src` are `nsfw-src`).
 String normalizeDetailOfflineSourceId(String sourceId) =>
-    sourceId.trim().toLowerCase();
+    _foldInvisible(sourceId).trim().toLowerCase();
 
 /// Bounds for persisted view progress. A tampered envelope (or a buggy
 /// caller) cannot park an absurd season/progress in the snapshot: both
@@ -884,7 +926,7 @@ class DetailOfflineCache {
 }
 
 final _credentialKey = RegExp(
-  r'(token|secret|password|passwd|pwd|credential|authorization|cookie|(?:api|access|private|public|session|secret|sign|auth)[_-]?key|key[_-]?pair|google[_-]?access[_-]?id|hdntl|hdnea|hdnts|session|bearer|jwt|signature|signed[_-]?url)',
+  r'(token|secret|password|passwd|pwd|credential|authorization|authorisation|cookie|(?:api|access|private|public|session|secret|sign|auth)[_-]?key|key[_-]?pair|google[_-]?access[_-]?id|hdntl|hdnea|hdnts|session|bearer|jwt|signature|signed[_-]?url)',
   caseSensitive: false,
 );
 
@@ -946,20 +988,41 @@ const Set<String> _signedParams = {
   'hdntl',
   'hdnts',
   'authorization',
+  'authorisation',
   'pwd',
   'passcode',
   'passphrase',
   'google_access_id',
   'client_id',
+  'credential_id',
+  'token_value',
+  'secret_value',
+  'pwd_hash',
+  'password_hash',
+  'otp_code',
+  'pin_code',
+  'auth_code',
+  'access_code',
+  'tokens',
+  'api_keys',
+  'private',
 };
 
 bool _isSignedParam(String name) {
+  // An encoded equals/colon decoded into the name (`token%3Dsekret`
+  // judged as `token=sekret`, `password%3Asekret`) still names the
+  // credential before the separator.
+  var rawName = name;
+  final sep = rawName.indexOf(RegExp(r'[=:]'));
+  if (sep >= 0) rawName = rawName.substring(0, sep);
   // Tabs/newlines/control characters inside a name (`tok\ten`,
   // `%09token`) are stripped the way browsers strip them from URLs —
   // they do not launder a credential parameter into an innocent one.
+  // Fullwidth (`ｔｏｋｅｎ`) and zero-width/null (`tok\u200Ben`)
+  // spellings fold the same way.
   // camelCase → snake_case before lower-casing: accessToken must land on
   // access_token, Key-Pair-Id on key_pair_id.
-  var n = name
+  var n = _foldInvisible(rawName)
       .replaceAll(RegExp(r'[\s\u0000-\u001f\u007f]'), '')
       // Acronym boundary first: AWSAccessKeyId → AWS_Access_Key_Id.
       .replaceAllMapped(
@@ -988,6 +1051,54 @@ bool _isSignedParam(String name) {
       n.endsWith('_key') ||
       n.endsWith('_access_id') ||
       n.endsWith('_access_key_id')) {
+    return true;
+  }
+  // A credential word as one snake_case part authenticates wherever
+  // it sits: credential_id, token_value, secret_value, pwd_hash,
+  // password_hash, otp_code, pin_code, auth_code, tokens, api_keys,
+  // is_private. Whole parts only — `author`, `pinned` and `monkey`
+  // are innocent. `code` counts with an access/verification partner
+  // (access_code), not alone (episode codes are metadata).
+  final parts = n.split('_').where((p) => p.isNotEmpty).toSet();
+  const credentialParts = {
+    'token',
+    'tokens',
+    'secret',
+    'secrets',
+    'password',
+    'passwords',
+    'passwd',
+    'pwd',
+    'credential',
+    'credentials',
+    'authorization',
+    'authorisation',
+    'auth',
+    'oauth',
+    'otp',
+    'pin',
+    'bearer',
+    'cookie',
+    'session',
+    'signature',
+    'passcode',
+    'passphrase',
+    'private',
+    'apikey',
+    'apikeys',
+    'keys',
+  };
+  if (parts.any(credentialParts.contains)) return true;
+  if (parts.contains('code') &&
+      parts.intersection({
+        'access',
+        'verification',
+        'security',
+        'login',
+        'reset',
+        'activation',
+        'confirm',
+      }).isNotEmpty) {
     return true;
   }
   // The same compounds without any separator: authkey, accesskey,
@@ -1019,8 +1130,35 @@ bool _isSignedParam(String name) {
     'key',
     'pass',
     'pin',
+    'authorisation',
+    'tokens',
+    'apikeys',
+    'private',
+    'credentialid',
+    'tokenvalue',
+    'secretvalue',
+    'pwdhash',
+    'passwordhash',
+    'otpcode',
+    'pincode',
+    'authcode',
+    'accesscode',
   };
   if (compactExact.contains(compact)) return true;
+  // Glued head+tail with no separator and no camelCase to split on
+  // (all-lowercase `tokenvalue`, `usertokenvalue`): a credential head
+  // with a value/hash/code/id tail, anchored so `secretary` and
+  // `pinterest` stay innocent.
+  if (RegExp(
+    r'^(token|secret|password|passwd|pwd|credential|otp)(value|hash|code|id|key|s)$',
+  ).hasMatch(compact)) {
+    return true;
+  }
+  if (RegExp(
+    r'(token|secret|password|credential|otp|pin|auth|access)(value|hash|code|id)$',
+  ).hasMatch(compact)) {
+    return true;
+  }
   const compactSuffixes = [
     'token',
     'secret',
@@ -1033,6 +1171,7 @@ bool _isSignedParam(String name) {
     'credentials',
     'signature',
     'authorization',
+    'authorisation',
     'apikey',
     'accesskey',
     'privatekey',
@@ -1071,6 +1210,11 @@ String _decodeRepeated(String value, {bool query = false}) {
 /// persisted, wherever a source chose to put it.
 const List<String> _streamExtensions = [
   '.m3u8',
+  '.m3u',
+  '.pls',
+  '.hls',
+  '.srt',
+  '.vtt',
   '.mpd',
   '.mp4',
   '.m4v',
@@ -1093,18 +1237,49 @@ const List<String> _streamExtensions = [
 
 bool _isStreamPath(String path) {
   // Trailing slashes do not launder a stream: /live.m3u8/ is still one.
-  var p = path.toLowerCase();
+  // Fullwidth/zero-width spellings (`live．ｍ３ｕ`) fold first.
+  var p = _foldInvisible(path).toLowerCase();
   while (p.endsWith('/')) {
     p = p.substring(0, p.length - 1);
   }
   return _streamExtensions.any(p.endsWith);
 }
 
+/// Schemes that are never a safe page address: local files, script,
+/// Android intent/content providers, session blobs and the streaming
+/// transports. Only http/https (and relative/protocol-relative page
+/// paths) are kept as addresses; everything else blanks.
+const List<String> _dangerousSchemes = [
+  'file',
+  'javascript',
+  'vbscript',
+  'intent',
+  'content',
+  'android-app',
+  'chrome',
+  'view-source',
+  'blob',
+  'magnet',
+  'ftp',
+  'ftps',
+  'ws',
+  'wss',
+  'smb',
+  'ssh',
+  'rtsp',
+  'rtmp',
+  'rtmps',
+];
+
+bool _hasDangerousScheme(String lower) =>
+    _dangerousSchemes.any((s) => lower.startsWith('$s:'));
+
 /// Whether a query VALUE smuggles a stream (`?file=video.mp4`,
-/// `?url=https://cdn.example/live.m3u8`, percent-encoded or not).
+/// `?file=live.m3u`, `?url=https://cdn.example/live.m3u8`,
+/// `?next=file:///etc/passwd`, percent-encoded or not).
 bool _valueIsStream(String value) {
-  final lower = _decodeRepeated(value).toLowerCase();
-  if (lower.startsWith('magnet:')) return true;
+  final lower = _foldInvisible(_decodeRepeated(value)).toLowerCase().trim();
+  if (_hasDangerousScheme(lower)) return true;
   if (_isPlayableDataUri(lower)) return true;
   return _streamExtensions.any(
     (ext) => RegExp('${RegExp.escape(ext)}' r'($|[/?#&])').hasMatch(lower),
@@ -1112,14 +1287,28 @@ bool _valueIsStream(String value) {
 }
 
 /// A query VALUE that itself carries a credential assignment
-/// (`?next=/home%3Ftoken%3D…`, double-encoded or not): the outer
-/// parameter looks innocent, the nested one authenticates.
+/// (`?next=/home%3Ftoken%3D…`, `?next=password%3A…`, JSON
+/// `{"password":"…"}` nested in a value, double-encoded or not): the
+/// outer parameter looks innocent, the nested one authenticates.
 bool _valueHasCredential(String value) {
-  final decoded = _decodeRepeated(value);
+  final decoded = _foldInvisible(_decodeRepeated(value));
   for (final m in RegExp(r'([A-Za-z0-9_\-.%]+)=').allMatches(decoded)) {
     if (_isSignedParam(_decodeRepeated(m.group(1)!, query: true))) {
       return true;
     }
+  }
+  // Colon/JSON form: `password: …`, `"api_key": "…"`. The name must
+  // judge credential-shaped, so `https://…` and `12:30` stay innocent.
+  for (final m in RegExp(
+    r'''["']?([A-Za-z][A-Za-z0-9_\-]*)["']?\s*:\s*\S''',
+  ).allMatches(decoded)) {
+    if (_isSignedParam(m.group(1)!)) return true;
+  }
+  if (RegExp(
+    r'\b(authorization|authorisation)\s+(bearer|basic)\s+\S',
+    caseSensitive: false,
+  ).hasMatch(decoded)) {
+    return true;
   }
   return false;
 }
@@ -1146,7 +1335,11 @@ Object? _sanitize(Object? value) {
   if (value is Map) {
     return {
       for (final e in value.entries)
-        if (!_credentialKey.hasMatch('${e.key}'))
+        // Map keys judge by the same wall as parameters (decoded,
+        // folded): authorisation, credentialId, tokenValue,
+        // otpCode, accessCode, tokens, apiKeys, private all drop.
+        if (!_credentialKey.hasMatch(_foldInvisible('${e.key}')) &&
+            !_isSignedParam(_decodeRepeated('${e.key}', query: true)))
           '${e.key}': _sanitize(e.value),
     };
   }
@@ -1155,8 +1348,68 @@ Object? _sanitize(Object? value) {
   return value;
 }
 
+/// Credential names as they appear in prose/JSON, longest first so
+/// `access_token` wins over `token`.
+const String _credentialProseName =
+    r'(?:proxy-authorization|authorization|authorisation'
+    r'|access[_-]?token|refresh[_-]?token|id[_-]?token|auth[_-]?token'
+    r'|accessToken|refreshToken|idToken|authToken'
+    r'|api[_-]?keys?|apiKeys?|client[_-]?secret'
+    r'|private[_-]?key|access[_-]?key|secret[_-]?key'
+    r'|credentialId|tokenValue|secretValue|passwordHash|pwdHash'
+    r'|otpCode|pinCode|authCode|accessCode'
+    r'|tokens?|passwords?|passwd|pwd|secrets?|credentials?'
+    r'|cookie|session|signature|passcode|passphrase|otp|pin|bearer)';
+
+/// Strips credential assignments written as prose or JSON rather than
+/// as URL parameters: `Authorization: Bearer …`, `password: …`,
+/// `token: …`, `api_key: …`, `"password": "…"`, `"api_key"="…"`.
+/// Innocent colon prose (`Episode: 1`, `Title: Foo`) stands — only a
+/// credential-shaped name loses its value.
+String _stripCredentialProse(String value) {
+  var out = value.replaceAll(
+    RegExp(
+      r'\b(?:proxy-authorization|authorization|authorisation)["'
+      r"']?\s*(?::\s*(?:Bearer|Basic)?\s*|\s+(?:Bearer|Basic)\s+)"
+      r'''(?:"[^"]*"|'[^']*'|\S+)''',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  out = out.replaceAll(
+    RegExp(
+      '["\']?$_credentialProseName["\']?\\s*:\\s*(?:"[^"]*"|\'[^\']*\'|\\S+)',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  // Quoted JSON-style equals: `"password"="…"`, `token="…"`. Bare
+  // unquoted `token=…` is left to the embedded-assignment wall, which
+  // knows not to eat the rest of a URL query string.
+  out = out.replaceAll(
+    RegExp(
+      '(?:["\']$_credentialProseName["\']\\s*=\\s*(?:"[^"]*"|\'[^\']*\'|\\S+)|$_credentialProseName\\s*=\\s*(?:"[^"]*"|\'[^\']*\'))',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  // A bare Bearer credential with no header name in front of it.
+  // Token-shaped only (digit/dot/underscore/hyphen inside, or long),
+  // so narrative `bearer bonds` stands.
+  out = out.replaceAll(
+    RegExp(
+      r'\bBearer\s+(?:(?=[A-Za-z0-9._\-~+/=]*[0-9._\-])[A-Za-z0-9._\-~+/=]{4,}'
+      r'|[A-Za-z0-9._\-~+/=]{16,})',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  return out;
+}
+
 /// Embedded links in prose: absolute, protocol-relative and magnet
-/// (any case), playable data:/blob: URIs, bare credential fragments
+/// (any case), playable data:/blob: URIs, dangerous schemes
+/// (file:/javascript:/intent:/content:/…), bare credential fragments
 /// (`#access_token=…`), relative matrix params (`watch;token=…/1`),
 /// percent-encoded addresses (`watch%3Ftoken%3D…`, `live.M3U8%3F…`),
 /// bare credential assignments (`token=…`) and relative stream paths.
@@ -1165,12 +1418,14 @@ Object? _sanitize(Object? value) {
 /// or dropped through the same wall as a standalone URL.
 final _embeddedUrl = RegExp(
   r'(?:https?://|//|magnet:)\S+'
+  r'|(?:file|javascript|vbscript|intent|content|android-app|chrome|view-source|ftp|ftps|ws|wss|smb|ssh|rtsp|rtmp|rtmps):\S+'
+  r'|[a-z][a-z0-9+.-]*://\S+'
   r'|(?:data:|blob:)\S+'
   r'|#[\w\-~%]+=[^\s]*'
   r'|(?:[\w\-~%.]+)?(?:;[\w\-~%]+=[^\s/;]*)+(?:/[^\s]*)?'
   r'|[\w\-~%./:]*%[0-9a-fA-F]{2}[^\s]*'
-  r'|[\w\-~%]+=[^\s]*'
-  r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|mpd|mp4|m4v|mkv|webm|m2ts|ts|avi|mov|flv|wmv|3gp|mp3|aac|ogg|opus|flac|wav)(?:[/?#]\S*)?'
+  r'|[\w\-~%\u200B-\u200D\uFEFF\u0000]+=[^\s]*'
+  r'|(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]*\.(?:m3u8|m3u|pls|hls|srt|vtt|mpd|mp4|m4v|mkv|webm|m2ts|ts|avi|mov|flv|wmv|3gp|mp3|aac|ogg|opus|flac|wav)(?:[/?#]\S*)?'
   r'|(?:\.{1,2}/|/)[\w\-./%~]*(?:[?#]\S*)?'
   r'|[\w\-~%]+/[\w\-./%~]*[?#]\S+',
   caseSensitive: false,
@@ -1183,8 +1438,7 @@ String? _decodedCredentialForm(String core) {
   final decoded = _decodeRepeated(core);
   if (decoded == core) return null;
   final lower = decoded.toLowerCase();
-  if (lower.startsWith('magnet:') ||
-      lower.startsWith('blob:') ||
+  if (_hasDangerousScheme(lower) ||
       _isPlayableDataUri(lower) ||
       _valueIsStream(decoded) ||
       _valueHasCredential(decoded)) {
@@ -1200,16 +1454,57 @@ String _sanitizeString(String value) {
   // plain relative (watch/1?token=…, ../live.m3u8) all go through the
   // same wall. Plain words survive it unchanged.
   if (trimmed.isNotEmpty && !trimmed.contains(RegExp(r'\s'))) {
-    if (trimmed.toLowerCase().startsWith('magnet:')) return '';
+    // Fullwidth/zero-width/null spellings judge folded (`ｔｏｋｅｎ＝…`,
+    // `tok\u200Ben=…`, `ｆｉｌｅ：///…`); an innocent folded form
+    // (`Ｒｅ：Ｚｅｒｏ`) keeps the original spelling.
+    final folded = _foldInvisible(trimmed);
+    if (folded != trimmed &&
+        (_hasDangerousScheme(folded.toLowerCase()) ||
+            _valueHasCredential(folded) ||
+            _valueIsStream(folded) ||
+            _isStreamPath(folded.split(RegExp(r'[?#]')).first))) {
+      return _sanitizeString(folded);
+    }
+    if (_hasDangerousScheme(trimmed.toLowerCase())) return '';
     // A bare matrix/fragment credential is not an address to keep.
     if (trimmed.startsWith(';')) return '';
-    // Percent-encoded address (`watch%3Ftoken%3D…`, `live.M3U8%3F…`):
-    // decode first, then run the decoded form through the same wall.
+    // Colon/JSON credential as a lone token: `password:…`,
+    // `"api_key":"…"`, `Authorization:Bearer…`.
+    final proseStripped = _stripCredentialProse(trimmed);
+    if (proseStripped != trimmed) return proseStripped.trim();
+    // Percent-encoded address (`watch%3Ftoken%3D…&page=3`,
+    // `live.M3U8%3F…`): decode first, then run the decoded form
+    // through the same wall, so innocent pairs survive decoding.
     // Absolute URLs skip this — their query values are checked nested
     // inside _sanitizeUrl instead of decoding the whole address.
     if (!trimmed.contains('://')) {
       final decoded = _decodedCredentialForm(trimmed);
       if (decoded != null) return _sanitizeString(decoded);
+    }
+    // Bare assignment(s) as a lone token: `token=…` / `file=live.m3u`
+    // drop, `page=2` stands, `token=…&page=2` keeps the page. (Also
+    // where an encoded-equals form lands after decoding:
+    // `token%3D…` → `token=…` → here.)
+    if (!trimmed.contains('/') &&
+        !trimmed.contains('?') &&
+        !trimmed.contains('#') &&
+        !trimmed.contains(';') &&
+        trimmed.contains('=')) {
+      final keptPairs = <String>[];
+      var dropped = false;
+      for (final pair in trimmed.split('&')) {
+        final eq = pair.indexOf('=');
+        final name = eq < 0 ? pair : pair.substring(0, eq);
+        final rest = eq < 0 ? '' : pair.substring(eq + 1);
+        if (_isSignedParam(_decodeRepeated(name, query: true)) ||
+            _valueIsStream(rest) ||
+            _valueHasCredential(rest)) {
+          dropped = true;
+        } else {
+          keptPairs.add(pair);
+        }
+      }
+      return dropped ? keptPairs.join('&') : value;
     }
     final uri = Uri.tryParse(trimmed);
     if (uri == null) return value;
@@ -1222,10 +1517,10 @@ String _sanitizeString(String value) {
         uri.scheme == 'http' ||
         uri.scheme == 'https' ||
         uri.scheme == 'data' ||
-        uri.scheme == 'blob' ||
-        uri.scheme == 'rtsp' ||
-        uri.scheme == 'rtmp' ||
-        uri.scheme == 'rtmps' ||
+        // Any other hierarchical scheme (intent://, content://,
+        // ftp://, ws://, …) enters the wall and blanks there: only
+        // http/https page addresses are safe to keep.
+        trimmed.contains('://') ||
         trimmed.startsWith('//') ||
         trimmed.startsWith('/') ||
         trimmed.startsWith('./') ||
@@ -1238,10 +1533,33 @@ String _sanitizeString(String value) {
     return _sanitizeUrl(uri, original: trimmed);
   }
   // Prose (synopses, descriptions): every embedded link goes through the
-  // same wall — stream links blank out, signed parameters strip.
-  final lower = value.toLowerCase();
+  // same wall — stream links blank out, signed parameters strip, and
+  // colon/JSON credential assignments (`password: …`,
+  // `"api_key": "…"`, `Authorization: Bearer …`) lose their values.
+  // Fullwidth/zero-width/null spellings judge folded when folding
+  // reveals a credential, a dangerous scheme or a stream; innocent
+  // fullwidth prose keeps its original spelling.
+  var working = value;
+  final foldedProse = _foldInvisible(value, keepWhitespace: true);
+  if (foldedProse != value) {
+    final foldedLower = foldedProse.toLowerCase();
+    if (_valueHasCredential(foldedProse) ||
+        _dangerousSchemes.any((s) => foldedLower.contains('$s:')) ||
+        _streamExtensions.any(foldedLower.contains)) {
+      working = foldedProse;
+    }
+  }
+  // Browsers strip tabs/newlines inside URLs, so `tok\ten=…` in prose
+  // is a credential assignment wearing a tab. Join only where an
+  // assignment follows — ordinary tabbed prose keeps its whitespace.
+  working = working.replaceAllMapped(
+    RegExp(r'(?<=[\w%&=/?#;.\-])[\t\r\n]+(?=[\w\-~%]*[=:])'),
+    (_) => '',
+  );
+  working = _stripCredentialProse(working);
+  final lower = working.toLowerCase();
   if (!lower.contains('://') &&
-      !lower.contains('magnet:') &&
+      !_dangerousSchemes.any((s) => lower.contains('$s:')) &&
       !lower.contains('//') &&
       !lower.contains('?') &&
       !lower.contains('#') &&
@@ -1250,17 +1568,10 @@ String _sanitizeString(String value) {
       !lower.contains('=') &&
       !lower.contains('data:') &&
       !lower.contains('blob:') &&
-      !value.contains('\t') &&
       !_streamExtensions.any(lower.contains)) {
-    return value;
+    return working;
   }
-  // Browsers strip tabs/newlines inside URLs, so `tok\ten=…` in prose
-  // is a credential assignment wearing a tab. Join only where an
-  // assignment follows — ordinary tabbed prose keeps its whitespace.
-  final joined = value.replaceAllMapped(
-    RegExp(r'(?<=[\w%&=/?#;.\-])[\t\r\n]+(?=[\w\-~%]*=)'),
-    (_) => '',
-  );
+  final joined = working;
   return joined.replaceAllMapped(_embeddedUrl, (m) {
     final link = m.group(0)!;
     // Trailing sentence punctuation is not part of the link.
@@ -1269,6 +1580,8 @@ String _sanitizeString(String value) {
     final suffix = trail == null ? '' : link.substring(trail.start);
     if (core.isEmpty) return suffix;
     final coreLower = core.toLowerCase();
+    // Dangerous schemes blank whole, wherever they hide in prose.
+    if (_hasDangerousScheme(coreLower)) return suffix;
     // Bare fragment: `#access_token=…` drops whole (the fragment is
     // where tokens hide); an innocent `#chapter=2` anchor stands.
     if (core.startsWith('#')) {
@@ -1323,27 +1636,40 @@ String _sanitizeString(String value) {
   });
 }
 
+bool _segmentIsCredential(String segment) {
+  final eq = segment.indexOf('=');
+  if (eq > 0) {
+    final name = segment.substring(0, eq);
+    final rest = segment.substring(eq + 1);
+    return _isSignedParam(_decodeRepeated(name, query: true)) ||
+        _valueIsStream(rest) ||
+        _valueHasCredential(rest);
+  }
+  return _valueHasCredential(segment);
+}
+
 String _sanitizeUrl(Uri uri, {required String original}) {
   final scheme = uri.scheme.toLowerCase();
-  if (scheme == 'magnet') return '';
-  // blob: is a session-bound playable address; data:video/audio and
-  // the manifest data URIs are playable by mime type. data:image and
-  // friends are metadata and stand.
-  if (scheme == 'blob') return '';
+  // data:video/audio and the manifest data URIs are playable by mime
+  // type. data:image and friends are metadata and stand.
   if (scheme == 'data') {
     return _isPlayableDataUri(original.toLowerCase()) ? '' : original;
   }
-  // Streaming schemes are playable by definition, extension or not.
-  if (scheme == 'rtsp' || scheme == 'rtmp' || scheme == 'rtmps') return '';
-  // Opaque non-hierarchical URIs (urn:, mailto:) carry no host/query to
-  // strip and are not playable addresses here.
-  if (scheme.isNotEmpty && uri.host.isEmpty && !original.contains('//')) {
-    return _isStreamPath(uri.path) ? '' : original;
+  // Only http/https page addresses (and relative/protocol-relative
+  // paths, scheme empty) are safe to keep. Every other scheme —
+  // file:, javascript:, intent:, content:, blob:, magnet:, the
+  // streaming transports, ftp/ws/… — blanks whole.
+  if (scheme.isNotEmpty && scheme != 'http' && scheme != 'https') {
+    return '';
   }
   // Matrix parameters (`/watch;token=…/1`) ride in the path; the segment
   // before the first `;` is the address, the rest can authenticate.
+  // A whole segment that is itself a credential/stream assignment
+  // (`/token=…/1`, `/file=live.m3u`, decoded from `token%3D…` too)
+  // drops; an innocent `/genre=action` segment stands.
   final segments = [
-    for (final s in uri.pathSegments) s.split(';').first,
+    for (final s in uri.pathSegments)
+      if (!_segmentIsCredential(s.split(';').first)) s.split(';').first,
   ];
   final path = '/${segments.join('/')}';
   // A playable stream (or torrent magnet) is never persisted, wherever a

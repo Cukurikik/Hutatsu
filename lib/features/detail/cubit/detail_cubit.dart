@@ -284,6 +284,14 @@ class DetailCubit extends Cubit<DetailState> {
   /// the gate again (the flip was undone meanwhile).
   bool _gateHidden = false;
 
+  /// Identity flip for landing/partial purposes. An empty fetch
+  /// identity means the profile had not loaded yet when the fetch
+  /// started — resolving to a known identity mid-fetch is not a flip
+  /// to another identity. A known identity changing (or vanishing)
+  /// is.
+  static bool _identityFlipped(String? from, String now) =>
+      from != null && from.isNotEmpty && from != now;
+
   @override
   Future<void> close() {
     IncognitoMode.notifier.removeListener(_regateOffline);
@@ -308,12 +316,15 @@ class DetailCubit extends Cubit<DetailState> {
     } else if (_partialPaint) {
       // Hide on an identity flip, or on the adult gate closing under
       // an adult partial it had allowed at paint time. A partial
-      // painted with the gate already closed (incognito browsing)
-      // keeps the fresh page's existing gates.
-      final identityFlipped = gate.identity != _partialIdentity;
+      // painted with the gate already closed by incognito alone
+      // keeps the fresh page's existing gates — incognito is privacy,
+      // not prohibition. Kids is prohibition: a partial painted in
+      // incognito hides the moment Kids turns on, even though the
+      // gate was never open for it.
+      final identityFlipped = _identityFlipped(_partialIdentity, gate.identity);
       final adultGateClosed = _partialAdult &&
-          _partialAdultAllowed &&
-          !gate.allows(adult: true);
+          !gate.allows(adult: true) &&
+          (_partialAdultAllowed || (gate.profileLoaded && gate.isKids));
       if (!identityFlipped && !adultGateClosed) return;
     } else {
       return;
@@ -407,8 +418,11 @@ class DetailCubit extends Cubit<DetailState> {
       seedAdult: _seedAdult,
       sourceId: _cacheSourceId,
     );
-    if (gate.identity != _contentIdentity ||
-        (adult && _contentAdultAllowed && !gate.allows(adult: true))) {
+    if (_identityFlipped(_contentIdentity, gate.identity) ||
+        (adult &&
+            !gate.allows(adult: true) &&
+            (_contentAdultAllowed ||
+                (gate.profileLoaded && gate.isKids)))) {
       _hiddenAdultAllowed = _contentAdultAllowed;
       _gateHidden = true;
       return false;
@@ -429,22 +443,47 @@ class DetailCubit extends Cubit<DetailState> {
     return true;
   }
 
-  /// Whether the landing full detail must stay hidden: the re-gate hid
-  /// a painted snapshot/partial mid-fetch and the gate still does not
-  /// allow this content under the identity the fetch started in.
-  bool _landingBlocked(MediaDetail detail) {
-    if (!_gateHidden) return false;
+  /// Whether the landing full detail must stay hidden. Checked on
+  /// EVERY landing, not only after the re-gate hid a painted
+  /// snapshot/partial: a fetch that painted nothing (no snapshot, no
+  /// partial) while the identity flipped or the adult gate closed
+  /// open→closed must not repaint the adult page under the new gate
+  /// just because there was nothing on screen to hide.
+  ///
+  /// Incognito is not Kids: a fetch started in incognito (gate closed
+  /// by privacy alone) may land in incognito, but Kids is prohibition
+  /// — an adult landing under a loaded Kids profile blocks whether
+  /// the fetch started open, in incognito, or already under Kids.
+  /// The closed placeholder gate (profile not loaded yet, isKids
+  /// defaulting true) is unknown, not Kids.
+  bool _landingBlocked(
+    MediaDetail detail, {
+    required String? fetchIdentity,
+    required bool fetchAdultAllowed,
+  }) {
     final gate = _offline.gate;
     final adult = _offline.classifyAdult(
       detail,
       seedAdult: _seedAdult,
       sourceId: _cacheSourceId,
     );
-    if (gate.identity != _contentIdentity) return true;
-    if (adult && _hiddenAdultAllowed && !gate.allows(adult: true)) {
+    final blocked =
+        _identityFlipped(fetchIdentity, gate.identity) ||
+        (adult &&
+            !gate.allows(adult: true) &&
+            (fetchAdultAllowed ||
+                _hiddenAdultAllowed ||
+                (gate.profileLoaded && gate.isKids)));
+    if (blocked) {
+      _hiddenAdultAllowed = fetchAdultAllowed || _hiddenAdultAllowed;
+      _gateHidden = true;
       return true;
     }
     _gateHidden = false;
+    if ((fetchIdentity == null || fetchIdentity.isEmpty) &&
+        gate.identity.isNotEmpty) {
+      _contentIdentity = gate.identity;
+    }
     return false;
   }
 
@@ -605,8 +644,11 @@ class DetailCubit extends Cubit<DetailState> {
   /// Initial fetch. Emits loading then success/error for the current
   /// [DetailState.category] (the per-title remembered choice, else 'sub').
   Future<void> load() async {
-    _contentIdentity = _offline.gate.identity;
-    _contentAdultAllowed = _offline.gate.allows(adult: true);
+    final fetchIdentity = _offline.gate.identity;
+    final fetchAdultAllowed = _offline.gate.allows(adult: true);
+    _contentIdentity = fetchIdentity;
+    _contentAdultAllowed = fetchAdultAllowed;
+    _hiddenAdultAllowed = false;
     _gateHidden = false;
     final sw = Stopwatch()..start();
     _log(
@@ -684,7 +726,11 @@ class DetailCubit extends Cubit<DetailState> {
         return;
       }
       NovelCloudflare.clear();
-      if (_landingBlocked(detail)) {
+      if (_landingBlocked(
+        detail,
+        fetchIdentity: fetchIdentity,
+        fetchAdultAllowed: fetchAdultAllowed,
+      )) {
         _emitGateHidden();
         return;
       }
@@ -783,8 +829,11 @@ class DetailCubit extends Cubit<DetailState> {
   /// so its per-episode metadata has to be fetched again.
   Future<void> refresh({bool dropCache = true}) async {
     if (isClosed) return;
-    _contentIdentity = _offline.gate.identity;
-    _contentAdultAllowed = _offline.gate.allows(adult: true);
+    final fetchIdentity = _offline.gate.identity;
+    final fetchAdultAllowed = _offline.gate.allows(adult: true);
+    _contentIdentity = fetchIdentity;
+    _contentAdultAllowed = fetchAdultAllowed;
+    _hiddenAdultAllowed = false;
     _gateHidden = false;
     final revision = _latestCategory.next();
     bool stale() => isClosed || !_latestCategory.isCurrent(revision);
@@ -829,7 +878,11 @@ class DetailCubit extends Cubit<DetailState> {
         return;
       }
       NovelCloudflare.clear();
-      if (_landingBlocked(fresh)) {
+      if (_landingBlocked(
+        fresh,
+        fetchIdentity: fetchIdentity,
+        fetchAdultAllowed: fetchAdultAllowed,
+      )) {
         _emitGateHidden();
         return;
       }
@@ -1246,17 +1299,23 @@ class DetailCubit extends Cubit<DetailState> {
     }
     _switchingCategory = true;
     final fetchIdentity = _offline.gate.identity;
-    _contentAdultAllowed = _offline.gate.allows(adult: true);
+    final fetchAdultAllowed = _offline.gate.allows(adult: true);
+    _contentAdultAllowed = fetchAdultAllowed;
+    _hiddenAdultAllowed = false;
     _gateHidden = false;
     final revision = _latestCategory.next();
     bool stale() => isClosed || !_latestCategory.isCurrent(revision);
     try {
       final detail = await _fetchDetail(category: cat);
       if (stale()) return true;
-      // A flip hid the painted page while this fetch ran: the landing
-      // detail stays hidden under the closed gate, same as load().
+      // Landing re-gate, same as load(): identity flip or adult gate
+      // closing mid-fetch blocks even when nothing was painted/hidden.
       _contentIdentity = fetchIdentity;
-      if (_landingBlocked(detail)) {
+      if (_landingBlocked(
+        detail,
+        fetchIdentity: fetchIdentity,
+        fetchAdultAllowed: fetchAdultAllowed,
+      )) {
         _emitGateHidden();
         return true;
       }
@@ -1267,7 +1326,9 @@ class DetailCubit extends Cubit<DetailState> {
       _lastSnapshotIdentity = null;
       _partialPaint = false;
       _partialIdentity = null;
-      _contentIdentity = fetchIdentity;
+      // Landing may have adopted a resolved identity (fetch started
+      // before the profile loaded); keep it for the persist below.
+      final effectiveIdentity = _contentIdentity ?? fetchIdentity;
       _contentFetchedAt = _offline.clockNow();
       emit(state.copyWith(
         category: cat,
@@ -1285,7 +1346,7 @@ class DetailCubit extends Cubit<DetailState> {
         seedAdult: _seedAdult,
         progress: state.cachedProgress,
         savedAt: _contentFetchedAt,
-        expectedIdentity: fetchIdentity,
+        expectedIdentity: effectiveIdentity,
       );
       return true;
     } catch (e, st) {
