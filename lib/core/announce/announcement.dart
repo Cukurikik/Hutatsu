@@ -177,6 +177,13 @@ class AnnouncementStore {
     });
   }
 
+  /// Removes a stored row WITHOUT a tombstone. Not a user
+  /// deletion: for a write that landed after its gate closed
+  /// (a push recorded while the profile switched to Kids), so
+  /// the row must not surface — but a legitimate re-delivery
+  /// under an adult profile may still record it later.
+  Future<void> discard(EntityId id) => _box.delete(_key(id));
+
   Future<void> _bury(EntityId id) =>
       _box.put(_tombstone(id), [id, _clock.now().millisecondsSinceEpoch]);
 

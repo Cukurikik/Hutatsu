@@ -109,6 +109,20 @@ void main() {
     expect(store.all(), isEmpty);
   });
 
+  test('discard removes without tombstone, re-delivery records (M3)',
+      () async {
+    // A push write that landed after its gate closed is
+    // discarded: gone from the list, but not user-deleted, so
+    // a legitimate re-delivery can record it again.
+    await store.saveNew(_a(EntityId('push_x')), 1);
+    await store.discard(EntityId('push_x'));
+    expect(store.all(), isEmpty);
+    expect(store.isDeleted(EntityId('push_x')), isFalse);
+    expect(store.has(EntityId('push_x')), isFalse);
+    await store.saveNew(_a(EntityId('push_x')), 2);
+    expect(store.all().map((a) => a.id), ['push_x']);
+  });
+
   test('removing something that is not there is harmless', () async {
     expect(await store.remove(EntityId('ghost')), isNull);
     expect(store.isDeleted(EntityId('ghost')), isTrue, reason: 'and it stays blocked');

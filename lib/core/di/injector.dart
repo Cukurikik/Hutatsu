@@ -2261,7 +2261,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     incognito: IncognitoMode.on,
     optedOut: PushOptOut.optedOut,
   );
-  final pushService = PushService(gate: pushGate);
+  final pushService = PushService(
+    gate: pushGate,
+    // Readable even if the gate closure throws, so the
+    // protective close can guard its SDK contact.
+    supportedProbe: () => pushPlatformSupported,
+    firebaseReadyProbe: () => pushFirebaseReady.value,
+  );
   sl.registerSingleton<PushService>(pushService);
   void syncPush() => unawaited(pushService.sync());
   // Every gate input re-evaluates it. A profile/account

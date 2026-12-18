@@ -991,7 +991,7 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/platform/apple_tv.dart": [
     [
-      "final v = await const MethodChannel('com.spyou.watch_app/device')",
+      "'com.spyou.watch_app/device',",
     ],
     [],
   ],

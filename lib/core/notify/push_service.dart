@@ -8,8 +8,10 @@ import '../announce/announcement.dart';
 import '../di/injector.dart';
 import '../hive/safe_box.dart';
 import '../logging/error_reporting.dart';
+import '../network/public_https_url.dart';
 import '../platform/apple_tv.dart';
 import '../platform/platform_info.dart';
+import '../profiles/profile_scope.dart';
 import 'notification_router.dart';
 import 'notification_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -44,9 +46,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///
 /// Incoming payloads are validated against an allowlist before
 /// anything is shown or stored: title/body (sanitized, capped),
-/// an https image, and a `route` data field that must name one
-/// of [pushRouteAllowlist]. Free-form URLs (`url`/`link` data,
-/// which pre-F4 builds stored as a tappable action) are dropped,
+/// a public-https image (no private/loopback/metadata host, no
+/// non-standard port — see [isPublicHttpsUrl]), and a `route`
+/// data field that must name one of [pushRouteAllowlist].
+/// Free-form URLs (`url`/`link` data, which pre-F4 builds
+/// stored as a tappable action) are dropped,
 /// never stored and never opened. Firebase is not auth here
 /// (Supabase is), and there is no Firestore/Storage involvement.
 
@@ -176,8 +180,10 @@ class ValidatedPushMessage {
   final String title;
   final String body;
 
-  /// https image URL, or null. Plain http, credentialed, and
-  /// hostless URLs are dropped.
+  /// Public-https image URL, or null. Plain http, credentialed,
+  /// hostless, private/loopback/link-local/metadata hosts,
+  /// ambiguous numeric hosts, and non-standard ports are
+  /// dropped (see [isPublicHttpsUrl]).
   final String? imageUrl;
 
   /// Allowlisted route name from the `route` data field, or
@@ -191,7 +197,15 @@ final RegExp _controlChars = RegExp(r'[\u0000-\u001F\u007F]');
 
 String _sanitizeText(String? raw, int cap) {
   if (raw == null) return '';
-  final cleaned = raw.replaceAll(_controlChars, ' ').trim();
+  // C0/DEL controls become spaces (words must not join), then
+  // the profile-text stripper removes the rest of the unsafe
+  // set exactly: C1 controls, U+061C, U+200E/F, the bidi
+  // overrides U+202A–202E and isolates U+2066–2069, and U+FEFF.
+  // A broadcast title must not be able to spoof its own layout
+  // with an RTL override any more than a profile name may.
+  final cleaned = stripUnsafeProfileChars(
+    raw.replaceAll(_controlChars, ' '),
+  ).trim();
   // Cap by rune, not UTF-16 unit, so an emoji at the boundary
   // is dropped whole instead of split into a lone surrogate.
   return cleaned.runes.length <= cap
@@ -202,12 +216,14 @@ String _sanitizeText(String? raw, int cap) {
 String? _validateImageUrl(String? raw) {
   if (raw == null || raw.isEmpty || raw.length > 2048) return null;
   final uri = Uri.tryParse(raw);
-  if (uri == null ||
-      uri.scheme != 'https' ||
-      uri.host.isEmpty ||
-      uri.userInfo.isNotEmpty) {
-    return null;
-  }
+  // The shared public-https boundary, not a scheme check: a
+  // payload-chosen image URL is fetched by this device (big
+  // picture download, notifications list, announcement sheet),
+  // so 127.0.0.1, 192.168.1.1:8443, localhost, [::1],
+  // 169.254.169.254, metadata.google.internal, and the
+  // ambiguous numeric spellings 2130706433 / 0x7f000001 must
+  // all be refused here, before anything stores the URL.
+  if (uri == null || !isPublicHttpsUrl(uri)) return null;
   return raw;
 }
 
@@ -226,25 +242,60 @@ ValidatedPushMessage? validatePushMessage(RemoteMessage message) {
   final route = rawRoute is String && pushRouteAllowlist.contains(rawRoute)
       ? rawRoute
       : null;
+  final imageUrl = _validateImageUrl(
+    notification.android?.imageUrl ?? notification.apple?.imageUrl,
+  );
+  // Plausible sentTime only: a day of clock skew into the
+  // future, and no further into the past than FCM's maximum
+  // 28-day message TTL — anything older is a forged or broken
+  // stamp and must not backdate the notifications list.
+  var sentTime = message.sentTime;
+  if (sentTime != null) {
+    final now = DateTime.now();
+    if (sentTime.isAfter(now.add(const Duration(days: 1))) ||
+        sentTime.isBefore(now.subtract(const Duration(days: 28)))) {
+      sentTime = null;
+    }
+  }
   final rawId = message.messageId;
+  // The fallback id hashes the sent stamp in as well as the
+  // content: two identical broadcasts sent at different times
+  // are two announcements, and a content-only hash would let
+  // the store's idempotency swallow the second one. (With no
+  // usable stamp at all, identical content still dedupes —
+  // nothing distinguishes the two deliveries then.)
+  final fallbackSeed = [
+    title,
+    body,
+    imageUrl ?? '',
+    route ?? '',
+    '${sentTime?.millisecondsSinceEpoch ?? 0}',
+  ].join('\u0000');
   final id = rawId != null && _messageIdPattern.hasMatch(rawId)
       ? rawId
-      : 'h${(title + body).hashCode & 0x7fffffff}';
-  var sentTime = message.sentTime;
-  if (sentTime != null &&
-      sentTime.isAfter(DateTime.now().add(const Duration(days: 1)))) {
-    sentTime = null;
-  }
+      : 'h${_fnv1a(fallbackSeed)}';
   return ValidatedPushMessage(
     id: id,
     title: title.isEmpty ? 'Hutatsu' : title,
     body: body,
-    imageUrl: _validateImageUrl(
-      notification.android?.imageUrl ?? notification.apple?.imageUrl,
-    ),
+    imageUrl: imageUrl,
     route: route,
     sentTime: sentTime,
   );
+}
+
+/// FNV-1a 32-bit, hex. Deterministic across restarts, unlike
+/// [String.hashCode], so the fallback id dedupes a re-delivered
+/// broadcast even after the app relaunches.
+String _fnv1a(String seed) {
+  var hash = 0x811c9dc5;
+  for (final unit in seed.codeUnits) {
+    hash ^= unit & 0xff;
+    hash = (hash * 0x01000193) & 0xffffffff;
+    hash ^= (unit >> 8) & 0xff;
+    hash = (hash * 0x01000193) & 0xffffffff;
+  }
+  return hash.toRadixString(16).padLeft(8, '0');
 }
 
 /// Background/terminated data-message handler, registered with
@@ -494,22 +545,67 @@ abstract final class PushOptOut {
   }
 }
 
+/// Records or displays one validated message. [mayHandle] is
+/// the live gate re-check: the production recorder/shower
+/// consult it again immediately before the store write / the
+/// plugin show completes, so a Kids/opt-out switch that lands
+/// while an image download or a Hive write is in flight drops
+/// the message instead of surfacing it under the new profile.
+typedef PushMessageHandler =
+    FutureOr<void> Function(
+      ValidatedPushMessage message,
+      bool Function() mayHandle,
+    );
+
 class PushService {
   PushService({
     required PushGate Function() gate,
     PushBackend? backend,
-    void Function(ValidatedPushMessage message)? recorder,
-    void Function(ValidatedPushMessage message)? foregroundShower,
+    PushMessageHandler? recorder,
+    PushMessageHandler? foregroundShower,
     void Function(String route)? routeOpener,
     DateTime Function()? now,
     Duration closeRetryDelay = const Duration(seconds: 30),
+    Duration sdkStepTimeout = const Duration(seconds: 20),
+    Duration permissionTimeout = const Duration(minutes: 2),
+    bool Function()? supportedProbe,
+    bool Function()? firebaseReadyProbe,
   }) : _gate = gate,
        _backend = backend ?? FirebasePushBackend(),
-       _recorder = recorder ?? _recordToAnnouncementStore,
-       _foregroundShower = foregroundShower ?? _showForeground,
+       _recorder = recorder,
+       _foregroundShower = foregroundShower,
        _routeOpener = routeOpener ?? openPushRoute,
        _now = now ?? DateTime.now,
-       _closeRetryDelay = closeRetryDelay;
+       _closeRetryDelay = closeRetryDelay,
+       _sdkStepTimeout = sdkStepTimeout,
+       _permissionTimeout = permissionTimeout,
+       // The platform/Firebase facts, readable even when the
+       // full gate closure throws (identity store gone, auth
+       // cubit unregistered): the protective close after a
+       // gate throw must know whether the SDK may be touched
+       // at all. The injector passes the exact probes; the
+       // defaults derive them from the gate and, if even that
+       // throws, answer "unknown, try protectively" — every
+       // protective step is best-effort and swallows the SDK
+       // throw a missing Firebase app produces.
+       _supportedProbe =
+           supportedProbe ??
+           (() {
+             try {
+               return gate().supported;
+             } catch (_) {
+               return true;
+             }
+           }),
+       _firebaseReadyProbe =
+           firebaseReadyProbe ??
+           (() {
+             try {
+               return gate().firebaseReady;
+             } catch (_) {
+               return true;
+             }
+           });
 
   /// How long a failed gate-open start backs off before a
   /// plain sync retries it. Resume always retries: it is the
@@ -519,11 +615,30 @@ class PushService {
 
   final PushGate Function() _gate;
   final PushBackend _backend;
-  final void Function(ValidatedPushMessage message) _recorder;
-  final void Function(ValidatedPushMessage message) _foregroundShower;
+  final PushMessageHandler? _recorder;
+  final PushMessageHandler? _foregroundShower;
   final void Function(String route) _routeOpener;
   final DateTime Function() _now;
   final Duration _closeRetryDelay;
+
+  /// Bound on every awaited SDK step of an open (and of a
+  /// protective close), so a hung subscribe/auto-init/
+  /// foreground/initial read cannot queue a Kids/opt-out close
+  /// behind it without limit. A step that lands after its
+  /// timeout is reconciled by a late-landing handler (re-close
+  /// or repair), never silently trusted.
+  final Duration _sdkStepTimeout;
+
+  /// Bound on the OS permission prompt wait. Deliberately
+  /// long and deliberately only a Dart-side wait bound: a
+  /// timeout does not (and cannot) cancel the system prompt,
+  /// which stays on screen for the human. Timing out fails
+  /// the open protectively; when the human finally answers,
+  /// the late answer re-syncs — subscribing if the adult gate
+  /// is still open, closing definitively if it is not.
+  final Duration _permissionTimeout;
+  final bool Function() _supportedProbe;
+  final bool Function() _firebaseReadyProbe;
 
   final ValueNotifier<PushStatus> status = ValueNotifier<PushStatus>(
     PushStatus.closed,
@@ -558,13 +673,35 @@ class PushService {
   /// has completed; reset once identity is known either way.
   bool _unknownClosed = false;
 
-  /// Scheduled retry of a failed definitive close, so a
-  /// transient SDK failure does not leave a live subscription
-  /// under Kids/guest until some unrelated sync happens to
-  /// run. Bounded; a later sync also retries via [_closedClean].
+  /// Scheduled retry of a failed protective close — definitive
+  /// or unknown-identity alike — so a transient SDK failure
+  /// does not leave a live subscription under Kids/guest (or
+  /// while identity is still loading) until some unrelated
+  /// sync happens to run. Bounded; a later sync also retries
+  /// via [_closedClean] / [_unknownClosed].
   Timer? _closeRetryTimer;
   int _closeRetryAttempts = 0;
+  bool _closeRetryDefinitive = false;
   static const int _maxCloseRetryAttempts = 5;
+
+  /// A tap-to-launch message from a previous identity context
+  /// still has to be consumed and dropped: the context changed
+  /// while Firebase was not ready (or the definitive close
+  /// could not consume it), so the next sync that can touch
+  /// the SDK drops it before any open may record it under the
+  /// new profile.
+  bool _dropStaleInitial = false;
+
+  /// The one protective close an unsupported platform (tvOS)
+  /// with a Firebase config gets: a leftover subscription or
+  /// token from a build that could subscribe is torn down
+  /// once per unsupported stretch instead of never — and
+  /// instead of on every sync.
+  bool _unsupportedCloseAttempted = false;
+
+  /// Serializes message handling so a foreground arrival and a
+  /// tap cannot interleave their record/show steps.
+  Future<void> _messageQueue = Future<void>.value();
 
   /// True only while subscribed for a gate-open adult profile
   /// right now.
@@ -599,34 +736,75 @@ class PushService {
     _permissionDenied = false;
     _closedClean = false;
     _unknownClosed = false;
+    _unsupportedCloseAttempted = false;
+    // Whatever tap-to-launch message is pending belongs to the
+    // previous context. It is dropped by the definitive close
+    // below when the SDK can be touched; when Firebase is not
+    // ready yet (or the close cannot consume it), the flag
+    // makes the first sync that can touch the SDK consume-drop
+    // it before an open under the new context records it.
+    _dropStaleInitial = true;
     final gate = _gate();
-    if (gate.supported && gate.firebaseReady) {
-      await _closeProtective(definitive: true);
+    if (gate.firebaseReady && _protectiveGuardAllows()) {
+      if (await _closeProtective(definitive: true)) {
+        _dropStaleInitial = false;
+      }
     }
     await _sync(recheckPermission: false);
   });
+
+  /// Whether a protective close may touch the SDK right now:
+  /// Firebase must be ready, and an unsupported platform gets
+  /// exactly one protective attempt per stretch (tvOS with a
+  /// config may hold a leftover subscription; a platform with
+  /// no plugin at all must not be poked on every sync — its
+  /// steps throw and are swallowed, bounded, once).
+  bool _protectiveGuardAllows() {
+    bool ready;
+    bool supported;
+    try {
+      ready = _firebaseReadyProbe();
+    } catch (_) {
+      ready = false;
+    }
+    if (!ready) return false;
+    try {
+      supported = _supportedProbe();
+    } catch (_) {
+      supported = false;
+    }
+    if (supported) return true;
+    if (_unsupportedCloseAttempted) return false;
+    _unsupportedCloseAttempted = true;
+    return true;
+  }
 
   Future<void> _enqueue(Future<void> Function() op) {
     // Never throws: a throwing gate closure must close the
     // gate, not crash a profile switch or escape to the zone
     // from a fire-and-forget listener.
     final run = _queue.then((_) => op()).catchError((Object e) async {
-      _lastError = e;
       _subscribed = false;
       _closedClean = false;
       _unknownClosed = false;
       status.value = PushStatus.closed;
-      // A throwing gate closure must close natively too: a
-      // previous subscribe would otherwise keep delivering
-      // under a state we can no longer evaluate. Best-effort —
-      // without a Firebase app / on an unsupported platform
-      // this throws and is swallowed.
-      try {
-        await _backend.unsubscribeFromTopic(pushBroadcastTopic);
-      } catch (_) {}
-      try {
-        await _backend.setAutoInitEnabled(false);
-      } catch (_) {}
+      // A throwing gate closure must close natively too, with
+      // the full definitive protective close: a previous
+      // subscribe would otherwise keep delivering (and a token
+      // and tap-to-launch message would survive) under a state
+      // we can no longer evaluate. The supported/Firebase-ready
+      // probes still guard the SDK contact; when they say the
+      // SDK cannot be touched yet, the stale initial message
+      // is consume-dropped by the first sync that can.
+      _dropStaleInitial = true;
+      if (_protectiveGuardAllows()) {
+        if (await _closeProtective(definitive: true)) {
+          _dropStaleInitial = false;
+        }
+      }
+      // The gate failure is the diagnostic, even if a
+      // protective step also failed on the way.
+      _lastError = e;
     });
     _queue = run;
     return run;
@@ -637,8 +815,22 @@ class PushService {
     if (!gate.supported) {
       _subscribed = false;
       status.value = PushStatus.unsupported;
+      // Unsupported is not automatically clean: tvOS ships a
+      // messaging registrant, so with a Firebase config present
+      // a leftover subscription/token (pre-F4 build, another
+      // flavor) could still deliver to a surface that must
+      // never push. One definitive protective close per
+      // unsupported stretch tears it down; without Firebase
+      // ready the SDK is not touched at all.
+      if (gate.firebaseReady && _protectiveGuardAllows()) {
+        if (await _closeProtective(definitive: true)) {
+          _dropStaleInitial = false;
+        }
+        status.value = PushStatus.unsupported;
+      }
       return;
     }
+    _unsupportedCloseAttempted = false;
     if (!gate.firebaseReady) {
       // Cannot touch the SDK without a Firebase app. If a
       // later retry initializes it, the ready listener
@@ -667,6 +859,19 @@ class PushService {
       return;
     }
     _warnedNoFirebase = false;
+    if (_dropStaleInitial) {
+      // A previous context's tap-to-launch message is still
+      // pending (the context changed before Firebase was
+      // ready, or a definitive close could not consume it).
+      // Consume and drop it now, before any open under the
+      // current context can record it. On failure the flag
+      // stays and _syncOpen skips its initial read, so the
+      // stale message is never recorded by the back door.
+      try {
+        await _bounded(_backend.getInitialMessage());
+        _dropStaleInitial = false;
+      } catch (_) {}
+    }
     if (gate.open) {
       await _syncOpen(recheckPermission: recheckPermission);
       return;
@@ -687,7 +892,6 @@ class PushService {
   }
 
   Future<void> _syncOpen({required bool recheckPermission}) async {
-    _cancelCloseRetry();
     _closedClean = false;
     _unknownClosed = false;
     if (_subscribed) {
@@ -695,11 +899,12 @@ class PushService {
         // The user may have revoked the OS permission in
         // system settings while backgrounded. A revoked
         // permission closes definitively; a check that itself
-        // fails keeps the live subscription (the gate is still
-        // open) and the next resume re-checks.
+        // fails (or times out) keeps the live subscription
+        // (the gate is still open) and the next resume
+        // re-checks.
         bool? granted;
         try {
-          granted = await _backend.hasPermission();
+          granted = await _bounded(_backend.hasPermission());
         } catch (_) {
           granted = null;
         }
@@ -707,12 +912,13 @@ class PushService {
           _subscribed = false;
           _permissionDenied = true;
           await _closeProtective(definitive: true);
-          status.value = _gate().open
+          status.value = _gateOpenSafe()
               ? PushStatus.permissionDenied
               : PushStatus.closed;
           return;
         }
       }
+      _cancelCloseRetry();
       status.value = PushStatus.active;
       return;
     }
@@ -731,20 +937,31 @@ class PushService {
       status.value = PushStatus.failed;
       return;
     }
+    // A real open attempt supersedes any pending protective
+    // retry; the early returns above must not cancel one.
+    _cancelCloseRetry();
     try {
-      await _backend.setAutoInitEnabled(true);
+      await _openStep(_backend.setAutoInitEnabled(true));
       if (!await _stillOpenOrClose()) return;
       // After a denial, resume only re-checks; it never
-      // re-prompts. A first open asks.
+      // re-prompts. A first open asks. The prompt wait is
+      // bounded by [_permissionTimeout] — a Dart-side bound
+      // only; the system prompt itself is never cancelled,
+      // and a late answer is reconciled by
+      // [_permissionAnsweredLate].
       final permitted = _permissionDenied
-          ? await _backend.hasPermission()
-          : await _backend.requestPermission();
+          ? await _bounded(_backend.hasPermission())
+          : await _bounded(
+              _backend.requestPermission(),
+              timeout: _permissionTimeout,
+              onLateValue: _permissionAnsweredLate,
+            );
       if (!permitted) {
         _permissionDenied = true;
         // A subscription from a previous session may still be
         // live; a denied permission closes it definitively.
         await _closeProtective(definitive: true);
-        status.value = _gate().open
+        status.value = _gateOpenSafe()
             ? PushStatus.permissionDenied
             : PushStatus.closed;
         return;
@@ -752,35 +969,205 @@ class PushService {
       _permissionDenied = false;
       if (!await _stillOpenOrClose()) return;
       _attachListeners();
-      await _backend.setForegroundPresentation(true);
+      await _openStep(_backend.setForegroundPresentation(true));
       if (!await _stillOpenOrClose()) return;
       // Subscribing needs a token, and on iOS a token needs
       // APNs configured for the Firebase project. Without it
       // this throws and lands in the failed state below —
       // recorded and retryable, never an uncaught zone error
       // and never a half-open gate.
-      await _backend.subscribeToTopic(pushBroadcastTopic);
+      await _openStep(_backend.subscribeToTopic(pushBroadcastTopic));
       if (!await _stillOpenOrClose()) return;
       _subscribed = true;
       _lastFailureAt = null;
       _lastError = null;
       status.value = PushStatus.active;
-      // A tap-to-launch read failure must not fail the whole
-      // start: the subscription is live, and the message (if
-      // any) is still consumed by the next definitive close or
-      // re-open. Swallow it here instead of landing in the
-      // failed state with a live subscription.
-      try {
-        final initial = await _backend.getInitialMessage();
-        if (initial != null) _handleOpened(initial);
-      } catch (_) {}
+      // A tap-to-launch read failure (or timeout) must not
+      // fail the whole start: the subscription is live, and
+      // the message (if any) is still consumed by the next
+      // definitive close or re-open — or, if the read lands
+      // late, handled then while the gate is still open.
+      // Skipped entirely while a stale initial from a previous
+      // context is still waiting to be consume-dropped.
+      if (!_dropStaleInitial) {
+        try {
+          final initial = await _bounded(
+            _backend.getInitialMessage(),
+            onLateValue: (message) {
+              if (message != null && _mayHandle()) {
+                _enqueueMessage(() => _handleOpened(message));
+              }
+            },
+          );
+          if (initial != null) {
+            await _enqueueMessage(() => _handleOpened(initial));
+          }
+        } catch (_) {}
+      }
     } catch (e, st) {
+      // A gate closure that throws mid-open is not an open
+      // failure: let the queue's catch run the full
+      // definitive protective close for an unevaluable state.
+      final gateNow = _gate();
       _subscribed = false;
+      // Failure must not leave a half-open device behind: a
+      // previous session's subscription (or one this attempt
+      // landed before failing) is unsubscribed, foreground
+      // presentation and auto-init go back off, and only then
+      // does the status claim failed/not-subscribed. The
+      // token and any tap-to-launch message are kept — this
+      // is still a legitimate adult context, and deleting the
+      // token would only force re-registration churn on the
+      // retry that may record that message. (If the gate has
+      // meanwhile closed definitively, the close is definitive
+      // instead — token and initial message go too.)
+      await _closeProtective(definitive: _definitivelyClosed(gateNow));
       _lastFailureAt = _now();
       _lastError = e;
-      status.value = _gate().open ? PushStatus.failed : PushStatus.closed;
+      status.value = _gateOpenSafe()
+          ? PushStatus.failed
+          : PushStatus.closed;
       ErrorReporting.logError(e, st, context: 'push');
     }
+  }
+
+  bool _gateOpenSafe() {
+    try {
+      return _gate().open;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// One bounded SDK step of an open transition. If the step
+  /// lands after its timeout, the device state it just changed
+  /// (auto-init on, foreground on, subscribed) no longer
+  /// matches a failed/closed gate, so it is re-closed then.
+  Future<T> _openStep<T>(Future<T> future) => _bounded(
+    future,
+    onLateValue: (_) => _recloseAfterLateOpenStep(),
+  );
+
+  /// Await [future] for at most [timeout] (default
+  /// [_sdkStepTimeout]). The underlying SDK operation is not
+  /// cancelled — Dart cannot cancel it — so a late completion
+  /// is handed to [onLateValue] for reconciliation instead of
+  /// being trusted or dropped on the floor. Late errors are
+  /// consumed here so they never reach the zone.
+  Future<T> _bounded<T>(
+    Future<T> future, {
+    Duration? timeout,
+    void Function(T value)? onLateValue,
+  }) {
+    final completer = Completer<T>();
+    var timedOut = false;
+    final timer = Timer(timeout ?? _sdkStepTimeout, () {
+      timedOut = true;
+      if (!completer.isCompleted) {
+        completer.completeError(
+          TimeoutException('push SDK step timed out'),
+        );
+      }
+    });
+    future.then(
+      (value) {
+        if (timedOut) {
+          onLateValue?.call(value);
+        } else {
+          timer.cancel();
+          if (!completer.isCompleted) completer.complete(value);
+        }
+      },
+      onError: (Object e, StackTrace st) {
+        if (!timedOut) {
+          timer.cancel();
+          if (!completer.isCompleted) completer.completeError(e, st);
+        }
+      },
+    );
+    return completer.future;
+  }
+
+  /// An open step (auto-init/foreground/subscribe) landed
+  /// after its timeout had already failed the open. Unless a
+  /// later open has since subscribed for the live adult gate,
+  /// close again matching the current state, so the late
+  /// landing cannot resurrect delivery under Kids/opt-out or
+  /// behind a failed status.
+  void _recloseAfterLateOpenStep() {
+    unawaited(
+      _enqueue(() async {
+        if (_subscribed && _gateOpenSafe()) return;
+        final gate = _gate();
+        if (!gate.firebaseReady) return;
+        if (!gate.supported) {
+          if (_protectiveGuardAllows()) {
+            await _closeProtective(definitive: true);
+          }
+        } else if (gate.open) {
+          if (status.value == PushStatus.failed ||
+              status.value == PushStatus.permissionDenied) {
+            await _closeProtective(
+              definitive: status.value == PushStatus.permissionDenied,
+            );
+          }
+        } else if (_definitivelyClosed(gate)) {
+          _unknownClosed = false;
+          await _closeProtective(definitive: true);
+        } else {
+          _unknownClosed = await _closeProtective(definitive: false);
+        }
+      }),
+    );
+  }
+
+  /// A protective-close step landed after its timeout (and
+  /// after a later open may have subscribed again): an
+  /// unsubscribe/deleteToken/auto-init-off landing under a
+  /// live adult subscription would silently break it, so the
+  /// open is redone. No-op when nothing is subscribed.
+  void _repairAfterLateCloseStep() {
+    unawaited(
+      _enqueue(() async {
+        if (!_subscribed || !_gateOpenSafe()) return;
+        _subscribed = false;
+        await _sync(recheckPermission: true);
+      }),
+    );
+  }
+
+  /// The human answered the permission prompt after
+  /// [_permissionTimeout] had already failed the open. The
+  /// prompt was never cancelled, so the answer is real:
+  /// re-sync from it — subscribe if the adult gate is still
+  /// open and permission was granted, close definitively if
+  /// the gate has since closed.
+  void _permissionAnsweredLate(bool granted) {
+    unawaited(
+      _enqueue(() async {
+        if (_subscribed && _gateOpenSafe()) return;
+        final gate = _gate();
+        if (!gate.firebaseReady) return;
+        if (!gate.supported) {
+          if (_protectiveGuardAllows()) {
+            await _closeProtective(definitive: true);
+          }
+          return;
+        }
+        if (gate.open) {
+          _permissionDenied = !granted;
+          // Resume semantics: the human just answered, so the
+          // failure backoff must not swallow the grant.
+          await _sync(recheckPermission: true);
+        } else if (_definitivelyClosed(gate)) {
+          _subscribed = false;
+          status.value = PushStatus.closed;
+          await _closeProtective(definitive: true);
+        } else {
+          _unknownClosed = await _closeProtective(definitive: false);
+        }
+      }),
+    );
   }
 
   /// After each awaited SDK step of an open transition, the
@@ -793,14 +1180,15 @@ class PushService {
     if (now.open) return true;
     _subscribed = false;
     status.value = PushStatus.closed;
-    if (now.supported && now.firebaseReady) {
-      if (_definitivelyClosed(now)) {
+    if (now.firebaseReady && _protectiveGuardAllows()) {
+      if (!now.supported || _definitivelyClosed(now)) {
         _unknownClosed = false;
         await _closeProtective(definitive: true);
       } else {
         _unknownClosed = await _closeProtective(definitive: false);
       }
     }
+    if (!now.supported) status.value = PushStatus.unsupported;
     return false;
   }
 
@@ -817,20 +1205,32 @@ class PushService {
       gate.optedOut ||
       gate.incognito;
 
-  /// Protective close, best-effort per step. Definitive:
+  /// Protective close, best-effort per step, each step
+  /// bounded by [_sdkStepTimeout] so a hung close cannot queue
+  /// everything behind it forever either. Definitive:
   /// unsubscribe, foreground presentation off, auto-init off,
   /// delete the token, and consume any tap-to-launch message
   /// so it is dropped rather than recorded under whoever
-  /// signs in next. Unknown-identity: unsubscribe,
-  /// presentation off, auto-init off only. Returns whether
-  /// every step succeeded; a failed definitive close clears
-  /// [_closedClean] (next sync retries) and schedules a
-  /// bounded retry of its own.
+  /// signs in next. Non-definitive (identity still loading,
+  /// or a failed open in a legitimate adult context):
+  /// unsubscribe, presentation off, auto-init off only — the
+  /// token and any tap-to-launch message survive. Returns
+  /// whether every step succeeded; a failed close of either
+  /// kind schedules a bounded retry of its own (and a later
+  /// sync retries via [_closedClean] / [_unknownClosed]).
   Future<bool> _closeProtective({required bool definitive}) async {
     var ok = true;
-    Future<void> step(Future<void> Function() run) async {
+    Future<void> step(
+      Future<void> Function() run, {
+      bool repairLate = true,
+    }) async {
       try {
-        await run();
+        await _bounded(
+          run(),
+          onLateValue: repairLate
+              ? (_) => _repairAfterLateCloseStep()
+              : null,
+        );
       } catch (e) {
         ok = false;
         _lastError = e;
@@ -842,15 +1242,22 @@ class PushService {
     await step(() => _backend.setAutoInitEnabled(false));
     if (definitive) {
       await step(() => _backend.deleteToken());
-      await step(() async {
-        await _backend.getInitialMessage();
-      });
+      // Consuming the initial message is the point of this
+      // step; a late landing still consumes it, and must not
+      // trigger a repair re-open.
+      await step(
+        () async {
+          await _backend.getInitialMessage();
+        },
+        repairLate: false,
+      );
       _closedClean = ok;
-      if (ok) {
-        _cancelCloseRetry();
-      } else {
-        _scheduleCloseRetry();
-      }
+      if (ok) _dropStaleInitial = false;
+    }
+    if (ok) {
+      _cancelCloseRetry();
+    } else {
+      _scheduleCloseRetry(definitive: definitive);
     }
     return ok;
   }
@@ -859,26 +1266,55 @@ class PushService {
     _closeRetryTimer?.cancel();
     _closeRetryTimer = null;
     _closeRetryAttempts = 0;
+    _closeRetryDefinitive = false;
   }
 
-  void _scheduleCloseRetry() {
+  void _scheduleCloseRetry({required bool definitive}) {
     if (_closeRetryAttempts >= _maxCloseRetryAttempts) return;
+    // A definitive failure upgrades a pending unknown retry;
+    // never the other way round.
+    _closeRetryDefinitive = _closeRetryDefinitive || definitive;
     _closeRetryTimer?.cancel();
     _closeRetryTimer = Timer(_closeRetryDelay, () {
       _closeRetryAttempts++;
+      final retryDefinitive = _closeRetryDefinitive;
       unawaited(
         _enqueue(() async {
-          if (_closedClean) return;
+          if (_closedClean && retryDefinitive) return;
+          // A live adult subscription is never torn down by a
+          // stale retry.
+          if (_subscribed && _gateOpenSafe()) return;
           final gate = _gate();
-          // Only retry while the state is still definitively
-          // closed: if the gate opened meanwhile, the
-          // subscription belongs to the live adult session and
-          // must not be torn down under it. An
-          // identity-loading state defers to the sync that
-          // resolves it.
-          if (!gate.supported || !gate.firebaseReady) return;
-          if (gate.open || !_definitivelyClosed(gate)) return;
-          await _closeProtective(definitive: true);
+          if (!gate.firebaseReady) return;
+          if (!gate.supported) {
+            // The unsupported protective close gets its
+            // bounded retries too (the one-attempt guard is
+            // for syncs, not for this timer).
+            await _closeProtective(definitive: true);
+            return;
+          }
+          if (gate.open) {
+            // Only a failed/denied open still owes a
+            // protective close; an active one does not.
+            if (status.value == PushStatus.failed ||
+                status.value == PushStatus.permissionDenied) {
+              await _closeProtective(definitive: retryDefinitive);
+            }
+            return;
+          }
+          if (_definitivelyClosed(gate)) {
+            _unknownClosed = false;
+            await _closeProtective(definitive: true);
+          } else {
+            // Identity still loading: retry the close that
+            // failed, at the strength it failed at — an
+            // unknown close stays unsubscribe-only, a
+            // definitive one (identity-context change) stays
+            // definitive.
+            _unknownClosed = await _closeProtective(
+              definitive: retryDefinitive,
+            );
+          }
         }),
       );
     });
@@ -897,11 +1333,11 @@ class PushService {
     _listenersAttached = true;
     _backend.registerBackgroundHandler();
     _backend.onMessage.listen(
-      _handleForeground,
+      (message) => _enqueueMessage(() => _handleForeground(message)),
       onError: (Object _) {},
     );
     _backend.onMessageOpenedApp.listen(
-      _handleOpened,
+      (message) => _enqueueMessage(() => _handleOpened(message)),
       onError: (Object _) {},
     );
   }
@@ -914,22 +1350,48 @@ class PushService {
     }
   }
 
-  void _handleForeground(RemoteMessage message) {
-    if (!_mayHandle()) return;
-    final validated = validatePushMessage(message);
-    if (validated == null) return;
-    // Foreground: FCM stays silent up front, so redraw it
-    // (Android; iOS presents via the system options set on
-    // gate open) and record it in the notifications list.
-    _foregroundShower(validated);
-    _recorder(validated);
+  Future<void> _enqueueMessage(Future<void> Function() op) {
+    final run = _messageQueue.then((_) => op()).catchError((
+      Object e,
+      StackTrace st,
+    ) {
+      ErrorReporting.logError(e, st, context: 'push');
+    });
+    _messageQueue = run;
+    return run;
   }
 
-  void _handleOpened(RemoteMessage message) {
+  Future<void> _handleForeground(RemoteMessage message) async {
     if (!_mayHandle()) return;
     final validated = validatePushMessage(message);
     if (validated == null) return;
-    _recorder(validated);
+    // Record first (a quick store write that re-checks the
+    // live gate before and after writing), then redraw —
+    // FCM stays silent in the foreground on Android; iOS
+    // presents via the system options set on gate open. The
+    // gate is re-checked between the two and again inside
+    // the shower immediately before the plugin show, so a
+    // Kids/opt-out switch landing during the record or the
+    // image download drops the display.
+    await (_recorder ?? _recordToAnnouncementStore)(
+      validated,
+      _mayHandle,
+    );
+    if (!_mayHandle()) return;
+    await (_foregroundShower ?? _showForeground)(validated, _mayHandle);
+  }
+
+  Future<void> _handleOpened(RemoteMessage message) async {
+    if (!_mayHandle()) return;
+    final validated = validatePushMessage(message);
+    if (validated == null) return;
+    await (_recorder ?? _recordToAnnouncementStore)(
+      validated,
+      _mayHandle,
+    );
+    // A profile switch during the record must not let the tap
+    // open its route under the new profile either.
+    if (!_mayHandle()) return;
     final route = validated.route;
     if (route != null) _routeOpener(route);
   }
@@ -938,41 +1400,48 @@ class PushService {
   /// list. Idempotent (keyed by message id) so recording the
   /// same message twice is a no-op. No action URL is stored:
   /// free-form links from a payload are dropped by validation.
-  static void _recordToAnnouncementStore(ValidatedPushMessage message) {
+  /// The live gate is re-checked immediately before the write
+  /// and again after it lands: if it closed in between, the
+  /// row is discarded (without a tombstone, so a legitimate
+  /// re-delivery to an adult can still record).
+  Future<void> _recordToAnnouncementStore(
+    ValidatedPushMessage message,
+    bool Function() mayHandle,
+  ) async {
     try {
+      if (!mayHandle()) return;
       if (!sl.isRegistered<AnnouncementStore>()) return;
       final store = sl<AnnouncementStore>();
       final id = EntityId('push_${message.id}');
       if (store.has(id)) return;
-      unawaited(
-        store
-            .saveNew(
-              Announcement(
-                id: id,
-                title: message.title,
-                body: message.body,
-                date: _today(message.sentTime),
-                imageUrl: ImageUrl.fromNullable(message.imageUrl),
-              ),
-              message.sentTime?.millisecondsSinceEpoch ??
-                  DateTime.now().millisecondsSinceEpoch,
-            )
-            .catchError((Object _) {}),
+      await store.saveNew(
+        Announcement(
+          id: id,
+          title: message.title,
+          body: message.body,
+          date: _today(message.sentTime),
+          imageUrl: ImageUrl.fromNullable(message.imageUrl),
+        ),
+        message.sentTime?.millisecondsSinceEpoch ??
+            DateTime.now().millisecondsSinceEpoch,
       );
+      if (!mayHandle()) await store.discard(id);
     } catch (_) {}
   }
 
-  static void _showForeground(ValidatedPushMessage message) {
-    unawaited(
-      NotificationService.instance
-          .showMessage(
-            id: EntityNumericId(message.id.hashCode & 0x7fffffff),
-            title: message.title,
-            body: message.body,
-            imageUrl: ImageUrl.fromNullable(message.imageUrl),
-          )
-          .catchError((Object _) {}),
-    );
+  Future<void> _showForeground(
+    ValidatedPushMessage message,
+    bool Function() mayHandle,
+  ) async {
+    try {
+      await NotificationService.instance.showMessage(
+        id: EntityNumericId(message.id.hashCode & 0x7fffffff),
+        title: message.title,
+        body: message.body,
+        imageUrl: ImageUrl.fromNullable(message.imageUrl),
+        shouldShow: mayHandle,
+      );
+    } catch (_) {}
   }
 
   static String _today(DateTime? t) {

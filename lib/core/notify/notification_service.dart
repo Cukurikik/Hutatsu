@@ -6,6 +6,7 @@ import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../network/public_https_url.dart';
 import '../platform/apple_tv.dart';
 import '../platform/platform_info.dart';
 import 'notification_router.dart';
@@ -23,13 +24,39 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///     surface and stays a no-op.
 ///   • Push broadcasts ([showMessage]) work on iOS too: APNs does the waking,
 ///     so none of the above applies.
+/// The plugin show call, seam-injected in tests so the
+/// gate re-check before display can be proven without a
+/// platform channel.
+typedef NotificationPluginShow =
+    Future<void> Function(
+      EntityNumericId id,
+      String title,
+      String body,
+      NotificationDetails details,
+      String? payload,
+    );
+
 class NotificationService {
-  NotificationService._({PlatformInfo? platform})
-    : _platform = platform ?? PlatformInfo.system();
+  NotificationService._({
+    PlatformInfo? platform,
+    Dio? dio,
+    NotificationPluginShow? pluginShow,
+    Future<void> Function()? initializer,
+  }) : _platform = platform ?? PlatformInfo.system(),
+       _dio = dio ?? NetworkClientProfile.unbounded.create(),
+       _pluginShow = pluginShow,
+       _initializer = initializer;
 
   @visibleForTesting
-  NotificationService.withPlatform(PlatformInfo platform)
-    : _platform = platform;
+  NotificationService.withPlatform(
+    PlatformInfo platform, {
+    Dio? dio,
+    NotificationPluginShow? pluginShow,
+    Future<void> Function()? initializer,
+  }) : _platform = platform,
+       _dio = dio ?? NetworkClientProfile.unbounded.create(),
+       _pluginShow = pluginShow,
+       _initializer = initializer;
 
   static final NotificationService instance = NotificationService._();
 
@@ -37,7 +64,9 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
-  final Dio _dio = NetworkClientProfile.unbounded.create();
+  final Dio _dio;
+  final NotificationPluginShow? _pluginShow;
+  final Future<void> Function()? _initializer;
   // Native (CS worker) notification taps come over this channel.
   static const MethodChannel _notifChannel = MethodChannel(
     'zangetsu/notifications',
@@ -69,6 +98,12 @@ class NotificationService {
 
   Future<void> init() async {
     if (_inited || !_platform.isMobile) return;
+    final initializer = _initializer;
+    if (initializer != null) {
+      await initializer();
+      _inited = true;
+      return;
+    }
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     // PushService owns the runtime permission request, so local notifications
     // do not request the same Android permission a second time.
@@ -194,18 +229,27 @@ class NotificationService {
   /// messages, which Android does not display on its own (backgrounded ones the
   /// system draws itself, image included). [imageUrl], when set and reachable,
   /// renders as a big-picture notification; [payload] is optional tap data.
+  ///
+  /// [shouldShow] is the caller's live gate (push privacy):
+  /// re-checked after init, after the image download, and
+  /// immediately before the plugin show, so a profile switch
+  /// to Kids/opt-out landing mid-download drops the display
+  /// instead of surfacing it under the new profile.
   Future<void> showMessage({
     required EntityNumericId id,
     required String title,
     required String body,
     ImageUrl? imageUrl,
     String? payload,
+    bool Function()? shouldShow,
   }) async {
     // iOS draws foreground pushes itself once
     // setForegroundNotificationPresentationOptions is set (see PushService),
     // so redrawing here would show every broadcast twice.
     if (!_platform.isAndroid) return;
+    if (shouldShow != null && !shouldShow()) return;
     if (!_inited) await init();
+    if (shouldShow != null && !shouldShow()) return;
     StyleInformation? style;
     if (imageUrl != null && imageUrl.isNotEmpty) {
       final picture = await _downloadBitmap(WebUrl(imageUrl));
@@ -218,6 +262,7 @@ class NotificationService {
         );
       }
     }
+    if (shouldShow != null && !shouldShow()) return;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         'announcements',
@@ -228,28 +273,67 @@ class NotificationService {
         styleInformation: style,
       ),
     );
-    await _plugin.show(id, title, body, details, payload: payload);
+    final pluginShow = _pluginShow;
+    if (pluginShow != null) {
+      await pluginShow(id, title, body, details, payload);
+    } else {
+      await _plugin.show(id, title, body, details, payload: payload);
+    }
   }
 
   /// Download a remote image into a temp file for a big-picture notification.
   /// Returns null on any failure so the notification still shows as text.
+  ///
+  /// The URL is payload-chosen, so every hop — the initial URL
+  /// and each redirect target — must pass the public-https
+  /// boundary ([isPublicHttpsUrl]) BEFORE it is requested.
+  /// Redirects are followed manually (at most 3) for exactly
+  /// that reason: Dio's automatic following would fetch a
+  /// redirect to 169.254.169.254 or a LAN host before any
+  /// after-the-fact check could refuse it.
   Future<FilePathAndroidBitmap?> _downloadBitmap(WebUrl url) async {
     try {
-      final res = await _dio.get<List<int>>(
-        url,
-        options: Options(
-          responseType: ResponseType.bytes,
-          receiveTimeout: const Duration(seconds: 10),
-          sendTimeout: const Duration(seconds: 10),
-        ),
-      );
-      final bytes = res.data;
-      if (bytes == null || bytes.isEmpty) return null;
-      final file = File(
-        '${Directory.systemTemp.path}/notif_${url.hashCode}.img',
-      );
-      await file.writeAsBytes(bytes);
-      return FilePathAndroidBitmap(file.path);
+      var uri = Uri.tryParse(url);
+      for (var hop = 0; hop <= 3; hop++) {
+        if (uri == null || !isPublicHttpsUrl(uri)) return null;
+        final res = await _dio.getUri<ResponseBody>(
+          uri,
+          options: Options(
+            responseType: ResponseType.stream,
+            receiveTimeout: const Duration(seconds: 10),
+            sendTimeout: const Duration(seconds: 10),
+            followRedirects: false,
+            validateStatus: (status) =>
+                status != null && status >= 200 && status < 400,
+          ),
+        );
+        final status = res.statusCode ?? 0;
+        if (status >= 300) {
+          final location = res.headers.value('location');
+          // Drain-cancel the redirect body before the next hop.
+          await res.data?.stream.listen((_) {}).cancel();
+          if (location == null || location.isEmpty) return null;
+          uri = uri.resolve(location);
+          continue;
+        }
+        final body = res.data;
+        if (body == null) return null;
+        // A big picture is not a file download: stream with a
+        // hard cap and abort past it, instead of buffering an
+        // unbounded payload into memory and temp.
+        final bytes = <int>[];
+        await for (final chunk in body.stream) {
+          bytes.addAll(chunk);
+          if (bytes.length > 8 * 1024 * 1024) return null;
+        }
+        if (bytes.isEmpty) return null;
+        final file = File(
+          '${Directory.systemTemp.path}/notif_${url.hashCode}.img',
+        );
+        await file.writeAsBytes(bytes);
+        return FilePathAndroidBitmap(file.path);
+      }
+      return null;
     } catch (_) {
       return null;
     }

@@ -140,6 +140,60 @@ void main() {
       }
     });
 
+    test('private/loopback/metadata image hosts are dropped (M1)', () {
+      // Reviewer probes: every one must be refused at the
+      // boundary, before the URL is stored or fetched.
+      for (final image in [
+        'https://127.0.0.1/x.png',
+        'https://192.168.1.1:8443/x.png',
+        'https://192.168.1.1/x.png',
+        'https://localhost/x.png',
+        'https://[::1]/x.png',
+        'https://169.254.169.254/latest/meta-data',
+        'https://metadata.google.internal/x.png',
+        'https://2130706433/x.png',
+        'https://0x7f000001/x.png',
+        'https://10.0.0.5/x.png',
+        'https://172.16.0.9/x.png',
+        'https://[fe80::1]/x.png',
+        'https://example.com:8443/x.png',
+        'https://router/x.png',
+        'https://nas.local/x.png',
+      ]) {
+        expect(
+          validatePushMessage(_message(imageUrl: image))!.imageUrl,
+          isNull,
+          reason: image,
+        );
+      }
+      // A public https image on the standard port still passes.
+      expect(
+        validatePushMessage(
+          _message(imageUrl: 'https://cdn.example.com:443/x.png'),
+        )!.imageUrl,
+        'https://cdn.example.com:443/x.png',
+      );
+    });
+
+    test('bidi/C1/format chars are stripped from title/body (M2)', () {
+      final unsafe = [
+        '\u0080', '\u009f', // C1 controls
+        '\u061c', // Arabic letter mark
+        '\u200e', '\u200f', // LRM / RLM
+        '\u202a', '\u202b', '\u202c', '\u202d', '\u202e',
+        '\u2066', '\u2067', '\u2068', '\u2069',
+        '\ufeff',
+      ];
+      final validated = validatePushMessage(
+        _message(
+          title: 'A${unsafe.join()}B',
+          body: 'C${unsafe.join()}D',
+        ),
+      );
+      expect(validated!.title, 'AB');
+      expect(validated.body, 'CD');
+    });
+
     test('malformed message id falls back to a content hash', () {
       for (final id in [null, '', 'has spaces', 'a' * 200, 'id/with/slash']) {
         final validated = validatePushMessage(_message(messageId: id));
@@ -157,8 +211,35 @@ void main() {
         _message(sentTime: DateTime.now().add(const Duration(days: 30))),
       );
       expect(validated!.sentTime, isNull);
-      final past = DateTime(2026, 12, 18);
+      final past = DateTime.now().subtract(const Duration(days: 1));
       expect(validatePushMessage(_message(sentTime: past))!.sentTime, past);
+    });
+
+    test('implausibly old sentTime is dropped (L2)', () {
+      final old = DateTime.now().subtract(const Duration(days: 29));
+      expect(validatePushMessage(_message(sentTime: old))!.sentTime, isNull);
+      final withinTtl = DateTime.now().subtract(const Duration(days: 27));
+      expect(
+        validatePushMessage(_message(sentTime: withinTtl))!.sentTime,
+        withinTtl,
+      );
+    });
+
+    test('fallback id distinguishes identical broadcasts by time (L2)', () {
+      final t1 = DateTime.now().subtract(const Duration(hours: 2));
+      final t2 = DateTime.now().subtract(const Duration(hours: 1));
+      final a = validatePushMessage(
+        _message(messageId: null, sentTime: t1),
+      )!;
+      final b = validatePushMessage(
+        _message(messageId: null, sentTime: t2),
+      )!;
+      final aAgain = validatePushMessage(
+        _message(messageId: null, sentTime: t1),
+      )!;
+      expect(a.id, isNot(b.id));
+      // Same content + same stamp still dedupes idempotently.
+      expect(a.id, aAgain.id);
     });
   });
 

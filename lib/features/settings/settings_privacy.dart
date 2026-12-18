@@ -87,10 +87,17 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool get _canUndoPushOptOut =>
       sl.isRegistered<ViewerProfileStore>() &&
       sl.isRegistered<AuthCubit>() &&
-      sl<ViewerProfileStore>().isLoadedForCurrentUser &&
-      sl<AuthCubit>().state.isLoggedIn &&
-      !sl<AuthCubit>().state.needsReconnect &&
-      !sl<ViewerProfileStore>().activeProfile.isKids;
+      PushGate(
+        supported: pushPlatformSupported,
+        firebaseReady: pushFirebaseReady.value,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        signedInHealthy:
+            sl<AuthCubit>().state.isLoggedIn &&
+            !sl<AuthCubit>().state.needsReconnect,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        incognito: IncognitoMode.on,
+        optedOut: PushOptOut.optedOut,
+      ).canUndoOptOut;
 
   Future<void> _onPushNotificationsChanged(bool value) async {
     if (value && !_canUndoPushOptOut) {

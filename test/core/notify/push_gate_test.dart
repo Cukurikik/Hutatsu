@@ -22,7 +22,12 @@ class _FakeBackend implements PushBackend {
   bool hasPermissionGranted = true;
   Object? subscribeError;
   Completer<void>? subscribeGate;
+  Completer<bool>? permissionGate;
+  Completer<void>? autoInitGate;
+  Completer<void>? foregroundGate;
+  Completer<RemoteMessage?>? initialGate;
   int unsubscribeFailures = 0;
+  int initialFailures = 0;
   RemoteMessage? initialMessage;
 
   int count(String call) => calls.where((c) => c == call).length;
@@ -30,6 +35,7 @@ class _FakeBackend implements PushBackend {
   @override
   Future<bool> requestPermission() async {
     calls.add('requestPermission');
+    if (permissionGate != null) return permissionGate!.future;
     return permissionGranted;
   }
 
@@ -42,11 +48,15 @@ class _FakeBackend implements PushBackend {
   @override
   Future<void> setAutoInitEnabled(bool enabled) async {
     calls.add('autoInit:$enabled');
+    if (enabled && autoInitGate != null) await autoInitGate!.future;
   }
 
   @override
   Future<void> setForegroundPresentation(bool enabled) async {
     calls.add('foreground:$enabled');
+    if (enabled && foregroundGate != null) {
+      await foregroundGate!.future;
+    }
   }
 
   @override
@@ -84,6 +94,11 @@ class _FakeBackend implements PushBackend {
   @override
   Future<RemoteMessage?> getInitialMessage() async {
     calls.add('getInitialMessage');
+    if (initialGate != null) return initialGate!.future;
+    if (initialFailures > 0) {
+      initialFailures--;
+      throw StateError('initial read failed');
+    }
     final message = initialMessage;
     initialMessage = null;
     return message;
@@ -171,8 +186,8 @@ void main() {
       final service = PushService(
         gate: _gate,
         backend: backend,
-        recorder: recorded.add,
-        foregroundShower: (_) {},
+        recorder: (m, _) => recorded.add(m),
+        foregroundShower: (_, _) {},
         routeOpener: opened.add,
       );
       await service.sync();
@@ -205,8 +220,8 @@ void main() {
       final service = PushService(
         gate: _gate,
         backend: backend,
-        recorder: recorded.add,
-        foregroundShower: shown.add,
+        recorder: (m, _) => recorded.add(m),
+        foregroundShower: (m, _) => shown.add(m),
         routeOpener: opened.add,
       );
       await service.sync();
@@ -244,8 +259,8 @@ void main() {
         final service = PushService(
           gate: () => entry.value,
           backend: backend,
-          recorder: (_) => fail('closed gate must not record'),
-          foregroundShower: (_) => fail('closed gate must not show'),
+          recorder: (_, _) => fail('closed gate must not record'),
+          foregroundShower: (_, _) => fail('closed gate must not show'),
           routeOpener: (_) => fail('closed gate must not open'),
         );
         await service.sync();
@@ -268,9 +283,8 @@ void main() {
       }
     });
 
-    test('unsupported and Firebase-not-ready never touch the SDK', () async {
+    test('Firebase-not-ready never touches the SDK', () async {
       for (final gate in [
-        _gate(supported: false),
         _gate(firebaseReady: false),
         _gate(supported: false, firebaseReady: false),
       ]) {
@@ -285,6 +299,38 @@ void main() {
       }
     });
 
+    test(
+      'unsupported with Firebase ready closes protectively once (L4)',
+      () async {
+        // tvOS: no push surface, but a config + registrant may
+        // hold a leftover subscription/token. One definitive
+        // protective close per unsupported stretch, never a
+        // permission ask or a subscribe, and repeated syncs do
+        // not keep touching the SDK.
+        final backend = _FakeBackend()
+          ..initialMessage = _message(messageId: 'stale');
+        final service = PushService(
+          gate: () => _gate(supported: false),
+          backend: backend,
+          recorder: (_, _) => fail('unsupported must not record'),
+          foregroundShower: (_, _) => fail('unsupported must not show'),
+          routeOpener: (_) => fail('unsupported must not open'),
+        );
+        await service.sync();
+        expect(service.status.value, PushStatus.unsupported);
+        expect(backend.calls, [
+          'unsubscribe:all',
+          'foreground:false',
+          'autoInit:false',
+          'deleteToken',
+          'getInitialMessage',
+        ]);
+        expect(backend.initialMessage, isNull);
+        await service.sync();
+        expect(backend.calls, hasLength(5));
+      },
+    );
+
     test('unknown identity unsubscribes only, then adult subscribes',
         () async {
       var gate = _gate(identityLoaded: false);
@@ -294,8 +340,8 @@ void main() {
       final service = PushService(
         gate: () => gate,
         backend: backend,
-        recorder: recorded.add,
-        foregroundShower: (_) {},
+        recorder: (m, _) => recorded.add(m),
+        foregroundShower: (_, _) {},
         routeOpener: (_) {},
       );
       await service.sync();
@@ -324,8 +370,8 @@ void main() {
       final service = PushService(
         gate: () => gate,
         backend: backend,
-        recorder: (_) => fail('Kids must not record'),
-        foregroundShower: (_) => fail('Kids must not show'),
+        recorder: (_, _) => fail('Kids must not record'),
+        foregroundShower: (_, _) => fail('Kids must not show'),
         routeOpener: (_) => fail('Kids must not open'),
       );
       await service.sync();
@@ -345,8 +391,8 @@ void main() {
       final service = PushService(
         gate: () => gate,
         backend: backend,
-        recorder: recorded.add,
-        foregroundShower: shown.add,
+        recorder: (m, _) => recorded.add(m),
+        foregroundShower: (m, _) => shown.add(m),
         routeOpener: (_) => fail('closed gate must not open'),
       );
       await service.sync();
@@ -381,8 +427,8 @@ void main() {
       final service = PushService(
         gate: () => gate,
         backend: backend,
-        recorder: (_) {},
-        foregroundShower: (_) {},
+        recorder: (_, _) {},
+        foregroundShower: (_, _) {},
         routeOpener: (_) {},
       );
       final opening = service.sync();
@@ -407,8 +453,8 @@ void main() {
       final service = PushService(
         gate: _gate,
         backend: backend,
-        recorder: (_) {},
-        foregroundShower: (_) {},
+        recorder: (_, _) {},
+        foregroundShower: (_, _) {},
         routeOpener: (_) {},
       );
       await service.sync();
@@ -436,18 +482,54 @@ void main() {
       expect(backend.count('deleteToken'), 2);
     });
 
-    test('throwing gate closure closes protectively, never throws',
-        () async {
-      final backend = _FakeBackend();
-      final service = PushService(
-        gate: () => throw StateError('gate exploded'),
-        backend: backend,
-      );
-      await service.sync();
-      expect(service.status.value, PushStatus.closed);
-      expect(backend.calls, ['unsubscribe:all', 'autoInit:false']);
-      expect(service.lastError, isA<StateError>());
-    });
+    test(
+      'throwing gate closure closes fully protectively (M5)',
+      () async {
+        final backend = _FakeBackend()
+          ..initialMessage = _message(messageId: 'stale');
+        final service = PushService(
+          gate: () => throw StateError('gate exploded'),
+          backend: backend,
+          supportedProbe: () => true,
+          firebaseReadyProbe: () => true,
+        );
+        await service.sync();
+        expect(service.status.value, PushStatus.closed);
+        // The full definitive close, not unsubscribe-only:
+        // foreground off, auto-init off, token deleted, and
+        // the tap-to-launch message consumed and dropped.
+        expect(backend.calls, [
+          'unsubscribe:all',
+          'foreground:false',
+          'autoInit:false',
+          'deleteToken',
+          'getInitialMessage',
+        ]);
+        expect(backend.initialMessage, isNull);
+        expect(service.lastError, isA<StateError>());
+      },
+    );
+
+    test(
+      'throwing gate with SDK unusable touches nothing (M5 guard)',
+      () async {
+        for (final probes in [
+          (supported: true, ready: false),
+          (supported: false, ready: false),
+        ]) {
+          final backend = _FakeBackend();
+          final service = PushService(
+            gate: () => throw StateError('gate exploded'),
+            backend: backend,
+            supportedProbe: () => probes.supported,
+            firebaseReadyProbe: () => probes.ready,
+          );
+          await service.sync();
+          expect(service.status.value, PushStatus.closed);
+          expect(backend.calls, isEmpty, reason: '$probes');
+        }
+      },
+    );
   });
 
   group('PushService permission + failure', () {
@@ -458,8 +540,8 @@ void main() {
       final service = PushService(
         gate: _gate,
         backend: backend,
-        recorder: (_) {},
-        foregroundShower: (_) {},
+        recorder: (_, _) {},
+        foregroundShower: (_, _) {},
         routeOpener: (_) {},
       );
       await service.sync();
@@ -493,8 +575,8 @@ void main() {
       final service = PushService(
         gate: _gate,
         backend: backend,
-        recorder: (_) {},
-        foregroundShower: (_) {},
+        recorder: (_, _) {},
+        foregroundShower: (_, _) {},
         routeOpener: (_) {},
       );
       await service.sync();
@@ -515,8 +597,8 @@ void main() {
       final service = PushService(
         gate: _gate,
         backend: backend,
-        recorder: (_) {},
-        foregroundShower: (_) {},
+        recorder: (_, _) {},
+        foregroundShower: (_, _) {},
         routeOpener: (_) {},
         now: () => now,
       );
@@ -524,10 +606,24 @@ void main() {
       expect(service.status.value, PushStatus.failed);
       expect(service.lastError, isA<StateError>());
       expect(backend.count('subscribe:all'), 1);
+      // M6: the failed open closed protectively before claiming
+      // failed/not-subscribed — unsubscribe, foreground off,
+      // auto-init off — but kept the token and initial message
+      // for the legitimate adult retry.
+      expect(backend.calls.sublist(backend.calls.indexOf('subscribe:all')), [
+        'subscribe:all',
+        'unsubscribe:all',
+        'foreground:false',
+        'autoInit:false',
+      ]);
+      expect(backend.count('deleteToken'), 0);
+      expect(backend.count('getInitialMessage'), 0);
 
       // Plain sync inside the backoff does not hammer the SDK.
+      final callsBeforeBackoffSync = backend.calls.length;
       await service.sync();
       expect(backend.count('subscribe:all'), 1);
+      expect(backend.calls, hasLength(callsBeforeBackoffSync));
       expect(service.status.value, PushStatus.failed);
 
       // After the backoff a plain sync retries.
@@ -546,8 +642,8 @@ void main() {
       final service = PushService(
         gate: _gate,
         backend: backend,
-        recorder: (_) {},
-        foregroundShower: (_) {},
+        recorder: (_, _) {},
+        foregroundShower: (_, _) {},
         routeOpener: (_) {},
       );
       await service.sync();
@@ -556,6 +652,282 @@ void main() {
       await service.resume();
       expect(service.status.value, PushStatus.active);
     });
+  });
+
+  group('PushService review-fix regressions', () {
+    test('unknown close failure retries on its own (M4)', () async {
+      final backend = _FakeBackend()
+        ..unsubscribeFailures = 1
+        ..initialMessage = _message(messageId: 'tap-launch');
+      final service = PushService(
+        gate: () => _gate(identityLoaded: false),
+        backend: backend,
+        closeRetryDelay: const Duration(milliseconds: 10),
+      );
+      await service.sync();
+      expect(service.status.value, PushStatus.closed);
+      expect(backend.count('unsubscribe:all'), 1);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // The bounded retry re-ran the unknown close — still
+      // unsubscribe-only: token and initial message survive
+      // until identity resolves.
+      expect(backend.count('unsubscribe:all'), 2);
+      expect(backend.count('deleteToken'), 0);
+      expect(backend.initialMessage, isNotNull);
+    });
+
+    test('gate closing during record drops show and route (M3)',
+        () async {
+      var gate = _gate();
+      final backend = _FakeBackend();
+      final shown = <ValidatedPushMessage>[];
+      final opened = <String>[];
+      bool Function()? capturedMayHandle;
+      var recordGate = Completer<void>();
+      final recordStarted = Completer<void>();
+      final service = PushService(
+        gate: () => gate,
+        backend: backend,
+        recorder: (m, mayHandle) async {
+          capturedMayHandle = mayHandle;
+          if (!recordStarted.isCompleted) recordStarted.complete();
+          await recordGate.future;
+        },
+        foregroundShower: (m, _) => shown.add(m),
+        routeOpener: opened.add,
+      );
+      await service.sync();
+      backend.messageController.add(_message(messageId: 'fg'));
+      await recordStarted.future;
+      // Kids switch lands while the record write is in flight.
+      gate = _gate(isKids: true);
+      expect(capturedMayHandle!(), isFalse);
+      recordGate.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(shown, isEmpty);
+
+      // Same for a tap: record completes after the switch, the
+      // route must not open under Kids.
+      gate = _gate();
+      await service.sync();
+      expect(service.status.value, PushStatus.active);
+      recordGate = Completer<void>();
+      backend.openedController.add(
+        _message(messageId: 'tap', data: {'route': '/history'}),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      gate = _gate(isKids: true);
+      recordGate.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(opened, isEmpty);
+    });
+
+    test(
+      'subscribe timeout fails protectively, late landing re-closes (M7)',
+      () async {
+        var gate = _gate();
+        final backend = _FakeBackend()..subscribeGate = Completer<void>();
+        final service = PushService(
+          gate: () => gate,
+          backend: backend,
+          recorder: (_, _) {},
+          foregroundShower: (_, _) {},
+          routeOpener: (_) {},
+          sdkStepTimeout: const Duration(milliseconds: 20),
+          closeRetryDelay: const Duration(milliseconds: 10),
+        );
+        // The hung subscribe must not queue the close behind it
+        // without limit: sync returns failed + protective.
+        await service.sync();
+        expect(service.status.value, PushStatus.failed);
+        expect(service.subscribed, isFalse);
+        expect(backend.count('unsubscribe:all'), 1);
+        expect(backend.calls, contains('autoInit:false'));
+        expect(backend.count('deleteToken'), 0);
+
+        gate = _gate(isKids: true);
+        await service.sync();
+        expect(service.status.value, PushStatus.closed);
+        expect(backend.count('deleteToken'), 1);
+        final unsubscribesBeforeLate = backend.count('unsubscribe:all');
+
+        // The subscribe finally lands under Kids: it is
+        // re-closed definitively instead of resurrecting
+        // delivery.
+        backend.subscribeGate!.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(
+          backend.count('unsubscribe:all'),
+          greaterThan(unsubscribesBeforeLate),
+        );
+        expect(service.subscribed, isFalse);
+        expect(service.status.value, PushStatus.closed);
+      },
+    );
+
+    test('auto-init and foreground timeouts fail protectively (M7)',
+        () async {
+      for (final hang in ['autoInit', 'foreground']) {
+        final backend = _FakeBackend();
+        if (hang == 'autoInit') {
+          backend.autoInitGate = Completer<void>();
+        } else {
+          backend.foregroundGate = Completer<void>();
+        }
+        final service = PushService(
+          gate: _gate,
+          backend: backend,
+          recorder: (_, _) {},
+          foregroundShower: (_, _) {},
+          routeOpener: (_) {},
+          sdkStepTimeout: const Duration(milliseconds: 20),
+          closeRetryDelay: const Duration(milliseconds: 10),
+        );
+        await service.sync();
+        expect(service.status.value, PushStatus.failed, reason: hang);
+        expect(backend.count('subscribe:all'), 0, reason: hang);
+        expect(backend.count('unsubscribe:all'), 1, reason: hang);
+        expect(backend.calls, contains('foreground:false'), reason: hang);
+        expect(backend.calls, contains('autoInit:false'), reason: hang);
+        // Late landing while still failed: re-closed again.
+        backend.autoInitGate?.complete();
+        backend.foregroundGate?.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(backend.count('unsubscribe:all'), 2, reason: hang);
+        expect(service.status.value, PushStatus.failed, reason: hang);
+      }
+    });
+
+    test(
+      'permission timeout does not cancel prompt, late grant opens (M7)',
+      () async {
+        final backend = _FakeBackend()
+          ..permissionGate = Completer<bool>();
+        final service = PushService(
+          gate: _gate,
+          backend: backend,
+          recorder: (_, _) {},
+          foregroundShower: (_, _) {},
+          routeOpener: (_) {},
+          permissionTimeout: const Duration(milliseconds: 20),
+          closeRetryDelay: const Duration(milliseconds: 10),
+        );
+        await service.sync();
+        // Wait bound hit: failed + protective, nothing
+        // subscribed, and the (fake) prompt is still pending —
+        // a Dart timeout cannot cancel the system prompt.
+        expect(service.status.value, PushStatus.failed);
+        expect(backend.count('subscribe:all'), 0);
+        expect(backend.count('unsubscribe:all'), 1);
+
+        // The human finally grants: the late answer re-syncs
+        // past the failure backoff and subscribes.
+        backend.permissionGate!.complete(true);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(service.status.value, PushStatus.active);
+        expect(backend.count('subscribe:all'), 1);
+      },
+    );
+
+    test('late permission grant under Kids closes, never subscribes (M7)',
+        () async {
+      var gate = _gate();
+      final backend = _FakeBackend()..permissionGate = Completer<bool>();
+      final service = PushService(
+        gate: () => gate,
+        backend: backend,
+        recorder: (_, _) {},
+        foregroundShower: (_, _) {},
+        routeOpener: (_) {},
+        permissionTimeout: const Duration(milliseconds: 20),
+        closeRetryDelay: const Duration(milliseconds: 10),
+      );
+      await service.sync();
+      expect(service.status.value, PushStatus.failed);
+      gate = _gate(isKids: true);
+      await service.sync();
+      expect(service.status.value, PushStatus.closed);
+      backend.permissionGate!.complete(true);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(backend.count('subscribe:all'), 0);
+      expect(service.status.value, PushStatus.closed);
+      expect(backend.count('deleteToken'), greaterThanOrEqualTo(1));
+    });
+
+    test('initial read timeout keeps active, late message records (M7)',
+        () async {
+      final backend = _FakeBackend()
+        ..initialGate = Completer<RemoteMessage?>();
+      final recorded = <ValidatedPushMessage>[];
+      final service = PushService(
+        gate: _gate,
+        backend: backend,
+        recorder: (m, _) => recorded.add(m),
+        foregroundShower: (_, _) {},
+        routeOpener: (_) {},
+        sdkStepTimeout: const Duration(milliseconds: 20),
+        closeRetryDelay: const Duration(milliseconds: 10),
+      );
+      await service.sync();
+      expect(service.status.value, PushStatus.active);
+      expect(recorded, isEmpty);
+      backend.initialGate!.complete(_message(messageId: 'late-tap'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(recorded.single.id, 'late-tap');
+    });
+
+    test(
+      'stale initial across context change before Firebase ready (L1)',
+      () async {
+        var gate = _gate(firebaseReady: false);
+        final backend = _FakeBackend()
+          ..initialMessage = _message(messageId: 'previous-context');
+        final recorded = <ValidatedPushMessage>[];
+        final service = PushService(
+          gate: () => gate,
+          backend: backend,
+          recorder: (m, _) => recorded.add(m),
+          foregroundShower: (_, _) {},
+          routeOpener: (_) => fail('stale tap must not open a route'),
+        );
+        await service.sync();
+        await service.identityContextChanged();
+        expect(backend.calls, isEmpty);
+        // Firebase becomes ready under the new adult context:
+        // the previous context's tap is consume-dropped before
+        // the open, never recorded.
+        gate = _gate();
+        await service.sync();
+        expect(service.status.value, PushStatus.active);
+        expect(recorded, isEmpty);
+        expect(backend.initialMessage, isNull);
+        expect(backend.count('subscribe:all'), 1);
+      },
+    );
+
+    test(
+      'stale initial dropped when definitive close could not consume (L1)',
+      () async {
+        final backend = _FakeBackend()
+          ..initialMessage = _message(messageId: 'previous-context')
+          ..initialFailures = 1;
+        final recorded = <ValidatedPushMessage>[];
+        final service = PushService(
+          gate: _gate,
+          backend: backend,
+          recorder: (m, _) => recorded.add(m),
+          foregroundShower: (_, _) {},
+          routeOpener: (_) => fail('stale tap must not open a route'),
+          closeRetryDelay: const Duration(milliseconds: 10),
+        );
+        await service.identityContextChanged();
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(service.status.value, PushStatus.active);
+        expect(recorded, isEmpty);
+        expect(backend.initialMessage, isNull);
+        expect(backend.count('subscribe:all'), 1);
+      },
+    );
   });
 
   group('PushOptOut', () {
@@ -664,6 +1036,14 @@ void main() {
           reason: plist,
         );
       }
+    });
+
+    test('settings undo-opt-out uses PushGate.canUndoOptOut (L3)', () {
+      final text = File(
+        'lib/features/settings/settings_privacy.dart',
+      ).readAsStringSync();
+      expect(text, contains('PushGate('));
+      expect(text, contains(').canUndoOptOut'));
     });
 
     test('strings exist in exactly 12 ARB files, disclosure names Firebase',

@@ -297,7 +297,10 @@ void main() {
       // (opt-out init/persist, sync guard, fetch failure; all
       // context: 'remote_config'/'remote_config_opt_out', no
       // account/profile/title data), so logError 26 -> 30.
-      expect(logError, 30, reason: 'log-only error sites');
+      // Firebase F4 fix: +1 logError site in push_service (the
+      // message-handler failure line, context: 'push', no
+      // message body or token), so logError 30 -> 31.
+      expect(logError, 31, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
       expect(showError, 17, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast)');
     });

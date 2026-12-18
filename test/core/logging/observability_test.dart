@@ -420,7 +420,10 @@ void main() {
       // queue is unchanged.
       // Firebase F3: +4 migrated (the remote_config_service
       // logError sites above); the [tag] queue is unchanged.
-      expect(migrated, 211);
+      // Firebase F4 fix: +1 migrated (the push message-handler
+      // failure line, context: 'push'); the [tag] queue is
+      // unchanged.
+      expect(migrated, 212);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.
