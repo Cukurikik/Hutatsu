@@ -27,7 +27,7 @@ import '../../core/ui/detail_prefs.dart';
 import '../../core/ui/poster_palette.dart';
 import '../../core/ui/mobile_hero_art.dart';
 import '../../core/ui/tmdb_hero_banner.dart';
-import '../../core/metadata/synopsis.dart';
+import 'detail_metadata_provenance.dart';
 import '../../core/models/film.dart';
 import '../../core/zmode/metadata_filters.dart';
 import '../../core/theme/theme_controller.dart';
@@ -1302,7 +1302,7 @@ class _DetailViewState extends State<_DetailView>
           relations: state.relations,
           seasons: state.seasons,
           onOpenRelation: _openRelation,
-          synopsis: cleanSynopsis(detail.description) ?? '',
+          synopsis: gatedDetailSynopsis(item, detail),
           genres: detail.genres,
           year: detail.year,
           runtimeMins: detail.durationMins,
@@ -1331,8 +1331,9 @@ class _DetailViewState extends State<_DetailView>
             episodeCount: eps.length,
             isMovie: detail.isFilm,
             year: detail.year,
-            description: cleanSynopsis(detail.description),
+            description: gatedDetailSynopsis(item, detail),
             detail: detail,
+            item: item,
             embedded: true,
           ),
         ),

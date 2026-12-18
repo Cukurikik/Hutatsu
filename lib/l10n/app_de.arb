@@ -1,5 +1,11 @@
 {
 	"@@locale": "de",
+	"metadataSources": "Metadatenquellen",
+	"metadataCover": "Poster",
+	"metadataConflict": "Quellen unterscheiden sich: {field}",
+	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"metadataUnknown": "Noch unbekannt: {fields}",
+	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
 	"cancel": "Abbrechen",
 	"ok": "Ok",
 	"save": "Speichern",

@@ -1,5 +1,11 @@
 {
 	"@@locale": "zh",
+	"metadataSources": "元数据来源",
+	"metadataCover": "海报",
+	"metadataConflict": "来源不一致：{field}",
+	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"metadataUnknown": "尚不清楚：{fields}",
+	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
 	"cancel": "取消",
 	"ok": "好的",
 	"save": "保存",

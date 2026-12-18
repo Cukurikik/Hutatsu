@@ -1,5 +1,11 @@
 {
 	"@@locale": "fr",
+	"metadataSources": "Sources des métadonnées",
+	"metadataCover": "Affiche",
+	"metadataConflict": "Les sources diffèrent : {field}",
+	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"metadataUnknown": "Pas encore connu : {fields}",
+	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
 	"cancel": "Annuler",
 	"ok": "D'ACCORD",
 	"save": "Enregistrer",

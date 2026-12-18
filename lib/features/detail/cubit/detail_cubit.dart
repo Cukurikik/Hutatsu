@@ -9,6 +9,7 @@ import '../../../core/error/exceptions.dart';
 import '../../../core/anilist/anilist_network_policy.dart';
 import '../../../core/error/network_failure.dart';
 import '../../../core/lnreader/novel_cloudflare.dart';
+import '../../../core/metadata/detail_metadata_merge.dart';
 import '../../../core/metadata/episode_metadata_service.dart';
 import '../../../core/metadata/metadata_enrichment.dart';
 import '../../../core/metadata/title_badges.dart';
@@ -273,7 +274,7 @@ class DetailCubit extends Cubit<DetailState> {
           );
           emit(state.copyWith(
             status: DetailStatus.success,
-            detail: partial,
+            detail: _withMerge(partial),
             episodesLoading: !_zmVideoDetail,
           ));
           // Cast and Relations run off malId/tmdbId/title, all of which are
@@ -322,7 +323,7 @@ class DetailCubit extends Cubit<DetailState> {
       );
       emit(state.copyWith(
         status: DetailStatus.success,
-        detail: carried,
+        detail: _withMerge(carried),
         episodesLoading: false,
       ));
       _enrich(carried);
@@ -404,10 +405,10 @@ class DetailCubit extends Cubit<DetailState> {
             '${sw.elapsedMilliseconds}ms',
           );
           emit(state.copyWith(
-            detail: partial.copyWith(
+            detail: _withMerge(partial.copyWith(
               malId: partial.malId ?? previous?.malId,
               tmdbId: partial.tmdbId ?? previous?.tmdbId,
-            ),
+            )),
             episodesLoading: !_zmVideoDetail,
           ));
         },
@@ -437,7 +438,7 @@ class DetailCubit extends Cubit<DetailState> {
       emit(
         state.copyWith(
           status: DetailStatus.success,
-          detail: merged,
+          detail: _withMerge(merged),
           clearCloudflareUrl: true,
           episodesLoading: false,
         ),
@@ -556,6 +557,54 @@ class DetailCubit extends Cubit<DetailState> {
     final current = state.detail;
     if (current == null) return;
     emit(state.copyWith(detail: apply(current)));
+  }
+
+  /// [detail] with its multi-source metadata merge attached. The
+  /// metadata repository attaches catalogue+extension merges itself;
+  /// a source-only detail gets a single weak (extension) contribution
+  /// here, credited by its sanitized source id (a raw id that does
+  /// not sanitize reads as the generic "Source", never verbatim).
+  /// Badges already on screen join as the lowest-priority
+  /// contribution, so a refresh keeps IMDb provenance/conflicts.
+  MediaDetail _withMerge(MediaDetail detail) {
+    // A zm:// detail that arrives without a merge (a repository
+    // path that predates it) is still catalogue data, not a weak
+    // extension claim — crediting it as an extension would gate
+    // its synopsis away from restricted viewers for no reason.
+    final isCatalogue =
+        detail.sourceId == ZmodeIds.sourceId || ZmodeIds.isZ(_url);
+    var merge = detail.metadataMerge ??
+        DetailMetadataMerge.merge([
+          DetailMetaContribution.fromDetail(
+            detail,
+            label: isCatalogue
+                ? switch (prefer) {
+                    PreferredProvider.anilist => 'AniList',
+                    PreferredProvider.mal => 'MyAnimeList',
+                    PreferredProvider.tmdb => 'TMDB',
+                    PreferredProvider.simkl => 'Simkl',
+                    null => 'Catalogue',
+                  }
+                : detail.sourceId,
+            kind: isCatalogue
+                ? DetailMetaSourceKind.catalogue
+                : DetailMetaSourceKind.extension,
+          ),
+        ]);
+    final badges = state.badges;
+    if (badges != null &&
+        !merge.contributions
+            .any((c) => c.kind == DetailMetaSourceKind.badges)) {
+      merge = merge.withContribution(
+        DetailMetaContribution.fromBadges(
+          ageRating: badges.ageRating,
+          imdbRating: badges.imdbRating,
+        ),
+      );
+    }
+    return identical(merge, detail.metadataMerge)
+        ? detail
+        : detail.copyWith(metadataMerge: merge);
   }
 
   Future<void> _enrichInner(MediaDetail detail, {bool force = false}) async {
@@ -772,7 +821,19 @@ class DetailCubit extends Cubit<DetailState> {
     }
     if (isClosed) return;
     if (found == null || found.isEmpty) return;
-    emit(state.copyWith(badges: found));
+    final current = state.detail;
+    final merged = current == null ? null : _withMerge(current);
+    emit(state.copyWith(
+      badges: found,
+      detail: merged?.copyWith(
+        metadataMerge: merged.metadataMerge!.withContribution(
+          DetailMetaContribution.fromBadges(
+            ageRating: found.ageRating,
+            imdbRating: found.imdbRating,
+          ),
+        ),
+      ),
+    ));
   }
 
   /// Walks the franchise so the Relations tab can show its seasons in order.
@@ -812,7 +873,7 @@ class DetailCubit extends Cubit<DetailState> {
       if (stale()) return true;
       await _prefs.setCategory(_prefsSourceId, ShowUrl(_url), cat);
       if (stale()) return true;
-      emit(state.copyWith(category: cat, detail: detail, selectedSeason: 1));
+      emit(state.copyWith(category: cat, detail: _withMerge(detail), selectedSeason: 1));
       return true;
     } catch (e, st) {
       if (stale()) return true;

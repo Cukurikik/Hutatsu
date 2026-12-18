@@ -9,6 +9,22 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
+  String get metadataSources => 'Sumber metadata';
+
+  @override
+  String get metadataCover => 'Poster';
+
+  @override
+  String metadataConflict(String field) {
+    return 'Sumber berbeda: $field';
+  }
+
+  @override
+  String metadataUnknown(String fields) {
+    return 'Belum diketahui: $fields';
+  }
+
+  @override
   String get cancel => 'Batal';
 
   @override

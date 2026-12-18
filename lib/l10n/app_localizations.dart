@@ -117,6 +117,30 @@ abstract class AppLocalizations {
     Locale('zh', 'TW'),
   ];
 
+  /// No description provided for @metadataSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata sources'**
+  String get metadataSources;
+
+  /// No description provided for @metadataCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster'**
+  String get metadataCover;
+
+  /// No description provided for @metadataConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources differ: {field}'**
+  String metadataConflict(String field);
+
+  /// No description provided for @metadataUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not known yet: {fields}'**
+  String metadataUnknown(String fields);
+
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:

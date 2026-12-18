@@ -9,6 +9,22 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get metadataSources => 'Fontes de metadados';
+
+  @override
+  String get metadataCover => 'Pôster';
+
+  @override
+  String metadataConflict(String field) {
+    return 'As fontes diferem: $field';
+  }
+
+  @override
+  String metadataUnknown(String fields) {
+    return 'Ainda não se sabe: $fields';
+  }
+
+  @override
   String get cancel => 'Cancelar';
 
   @override

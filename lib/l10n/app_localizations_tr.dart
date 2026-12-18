@@ -9,6 +9,22 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get metadataSources => 'Meta veri kaynakları';
+
+  @override
+  String get metadataCover => 'Poster';
+
+  @override
+  String metadataConflict(String field) {
+    return 'Kaynaklar farklı: $field';
+  }
+
+  @override
+  String metadataUnknown(String fields) {
+    return 'Henüz bilinmiyor: $fields';
+  }
+
+  @override
   String get cancel => 'İptal';
 
   @override

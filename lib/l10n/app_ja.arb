@@ -1,5 +1,11 @@
 {
 	"@@locale": "ja",
+	"metadataSources": "メタデータの出典",
+	"metadataCover": "ポスター",
+	"metadataConflict": "出典で異なります: {field}",
+	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"metadataUnknown": "まだ不明: {fields}",
+	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
 	"cancel": "キャンセル",
 	"ok": "わかりました",
 	"save": "保存",

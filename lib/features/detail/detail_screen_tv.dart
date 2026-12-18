@@ -972,7 +972,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       if (detail.studios.isNotEmpty) detail.studios.first,
       if (sourceName.isNotEmpty) sourceName,
     ];
-    final synopsis = cleanSynopsis(detail.description) ?? '';
+    final synopsis = gatedDetailSynopsis(item, detail);
 
     final cast = state.cast.isNotEmpty
         ? state.cast
@@ -1408,6 +1408,10 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                                 ('English', detail.englishTitle!),
                               if ((detail.nativeTitle ?? '').isNotEmpty)
                                 ('Native', detail.nativeTitle!),
+                              // Metadata provenance/conflicts ride the
+                              // same D-pad focusable facts section; no
+                              // new focus stop, no layout change.
+                              ...detailMetadataFacts(context, item, detail),
                             ],
                           ),
                         ),

@@ -1,5 +1,11 @@
 {
 	"@@locale": "id",
+	"metadataSources": "Sumber metadata",
+	"metadataCover": "Poster",
+	"metadataConflict": "Sumber berbeda: {field}",
+	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"metadataUnknown": "Belum diketahui: {fields}",
+	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
 	"cancel": "Batal",
 	"ok": "OK",
 	"save": "Simpan",

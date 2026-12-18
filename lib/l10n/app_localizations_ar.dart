@@ -9,6 +9,22 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get metadataSources => 'مصادر البيانات الوصفية';
+
+  @override
+  String get metadataCover => 'الملصق';
+
+  @override
+  String metadataConflict(String field) {
+    return 'تختلف المصادر: $field';
+  }
+
+  @override
+  String metadataUnknown(String fields) {
+    return 'غير معروف بعد: $fields';
+  }
+
+  @override
   String get cancel => 'إلغاء';
 
   @override

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 
+import '../metadata/detail_metadata_merge.dart';
 import 'episode.dart';
 import 'media_extras.dart';
 import 'provider_info.dart';
@@ -165,6 +166,14 @@ final class MediaDetail extends Equatable {
   @JsonKey(includeFromJson: false, includeToJson: false)
   final bool isLive;
 
+  /// Multi-source metadata merge (catalogue + extension + badges)
+  /// with per-field provenance and conflicts. Runtime-only, like
+  /// [castMembers]: rebuilt on every load, never persisted, and the
+  /// UI projects it through the viewer gate before showing any
+  /// sensitive field. Null until the repository/cubit attaches it.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final DetailMetadataMerge? metadataMerge;
+
   const MediaDetail({
     required this.id,
     required this.title,
@@ -207,6 +216,7 @@ final class MediaDetail extends Equatable {
     this.isAdult = false,
     this.hasScheduledVideos = false,
     this.isLive = false,
+    this.metadataMerge,
   }) : assert(score == null || (score >= 0 && score <= 100),
             'score is on the 0..100 scale'),
         assert(
@@ -264,6 +274,7 @@ final class MediaDetail extends Equatable {
     bool? isAdult,
     bool? hasScheduledVideos,
     bool? isLive,
+    DetailMetadataMerge? metadataMerge,
   }) => MediaDetail(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -306,6 +317,7 @@ final class MediaDetail extends Equatable {
     isAdult: isAdult ?? this.isAdult,
     hasScheduledVideos: hasScheduledVideos ?? this.hasScheduledVideos,
     isLive: isLive ?? this.isLive,
+    metadataMerge: metadataMerge ?? this.metadataMerge,
   );
 
   @override
@@ -351,6 +363,7 @@ final class MediaDetail extends Equatable {
     isAdult,
     hasScheduledVideos,
     isLive,
+    metadataMerge,
   ];
 }
 

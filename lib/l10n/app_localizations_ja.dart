@@ -9,6 +9,22 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get metadataSources => 'メタデータの出典';
+
+  @override
+  String get metadataCover => 'ポスター';
+
+  @override
+  String metadataConflict(String field) {
+    return '出典で異なります: $field';
+  }
+
+  @override
+  String metadataUnknown(String fields) {
+    return 'まだ不明: $fields';
+  }
+
+  @override
   String get cancel => 'キャンセル';
 
   @override

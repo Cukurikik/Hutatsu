@@ -9,6 +9,22 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get metadataSources => '元数据来源';
+
+  @override
+  String get metadataCover => '海报';
+
+  @override
+  String metadataConflict(String field) {
+    return '来源不一致：$field';
+  }
+
+  @override
+  String metadataUnknown(String fields) {
+    return '尚不清楚：$fields';
+  }
+
+  @override
   String get cancel => '取消';
 
   @override
@@ -7639,6 +7655,22 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
 class AppLocalizationsZhTw extends AppLocalizationsZh {
   AppLocalizationsZhTw() : super('zh_TW');
+
+  @override
+  String get metadataSources => '中繼資料來源';
+
+  @override
+  String get metadataCover => '海報';
+
+  @override
+  String metadataConflict(String field) {
+    return '來源不一致：$field';
+  }
+
+  @override
+  String metadataUnknown(String fields) {
+    return '尚不清楚：$fields';
+  }
 
   @override
   String get cancel => '取消';

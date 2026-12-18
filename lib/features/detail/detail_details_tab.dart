@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 
 import '../../core/zmode/metadata_filters.dart';
 import '../../core/models/media_detail.dart';
+import '../../core/models/media_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
 
 
+import 'detail_metadata_provenance.dart';
 import 'detail_tab_widgets.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,6 +28,7 @@ class DetailsTab extends StatelessWidget {
     required this.episodeCount,
     required this.year,
     this.detail,
+    this.item,
     required this.description,
     this.reading = false,
     this.isMovie = false,
@@ -46,6 +49,10 @@ class DetailsTab extends StatelessWidget {
   /// The whole record, for the provider extras below. Optional: a
   /// source-only title has none of them, and the rows simply do not appear.
   final MediaDetail? detail;
+
+  /// The listing item, for the metadata-provenance gate (adult
+  /// evidence can live on the item). Null hides the section.
+  final MediaItem? item;
 
   /// Manga/novel: the count row reads "Chapters". Display wording only.
   final bool reading;
@@ -108,6 +115,12 @@ class DetailsTab extends StatelessWidget {
               ),
             ),
             if (tags.isNotEmpty) ...[const SizedBox(height: 14), ...tags],
+            if (item != null && detail != null)
+              DetailMetadataProvenance(
+                item: item!,
+                detail: detail!,
+                reading: reading,
+              ),
           ],
         ),
       );
@@ -180,6 +193,12 @@ class DetailsTab extends StatelessWidget {
           const SizedBox(height: 8),
           Text(desc, style: AppText.body),
         ],
+        if (item != null && detail != null)
+          DetailMetadataProvenance(
+            item: item!,
+            detail: detail!,
+            reading: reading,
+          ),
       ],
     );
   }

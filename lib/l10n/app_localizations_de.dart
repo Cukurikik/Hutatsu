@@ -9,6 +9,22 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get metadataSources => 'Metadatenquellen';
+
+  @override
+  String get metadataCover => 'Poster';
+
+  @override
+  String metadataConflict(String field) {
+    return 'Quellen unterscheiden sich: $field';
+  }
+
+  @override
+  String metadataUnknown(String fields) {
+    return 'Noch unbekannt: $fields';
+  }
+
+  @override
   String get cancel => 'Abbrechen';
 
   @override

@@ -1,5 +1,11 @@
 {
 	"@@locale": "ar",
+	"metadataSources": "مصادر البيانات الوصفية",
+	"metadataCover": "الملصق",
+	"metadataConflict": "تختلف المصادر: {field}",
+	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"metadataUnknown": "غير معروف بعد: {fields}",
+	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
 	"cancel": "إلغاء",
 	"ok": "موافق",
 	"save": "حفظ",

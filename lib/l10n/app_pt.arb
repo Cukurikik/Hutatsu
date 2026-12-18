@@ -1,5 +1,11 @@
 {
 	"@@locale": "pt",
+	"metadataSources": "Fontes de metadados",
+	"metadataCover": "Pôster",
+	"metadataConflict": "As fontes diferem: {field}",
+	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"metadataUnknown": "Ainda não se sabe: {fields}",
+	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
 	"cancel": "Cancelar",
 	"ok": "OK",
 	"save": "Salvar",

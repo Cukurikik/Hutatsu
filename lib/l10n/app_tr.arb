@@ -1,5 +1,11 @@
 {
 	"@@locale": "tr",
+	"metadataSources": "Meta veri kaynakları",
+	"metadataCover": "Poster",
+	"metadataConflict": "Kaynaklar farklı: {field}",
+	"@metadataConflict": {"placeholders": {"field": {"type": "String"}}},
+	"metadataUnknown": "Henüz bilinmiyor: {fields}",
+	"@metadataUnknown": {"placeholders": {"fields": {"type": "String"}}},
 	"cancel": "İptal",
 	"ok": "OK",
 	"save": "Kaydet",

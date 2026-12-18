@@ -7,6 +7,8 @@ import '../provider/cf_solve_needed.dart';
 import '../models/episode.dart';
 import '../models/episode_title.dart';
 import '../models/home_section.dart';
+import '../metadata/detail_metadata_merge.dart';
+import '../privacy/adult_genre.dart';
 import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
@@ -811,6 +813,87 @@ class MetadataRepository implements CatalogueRepository {
 
   // ── a title ──────────────────────────────────────────────────────────────
 
+  /// The catalogue name a contribution is credited to: the tracker
+  /// the title was opened from when there is one, else the catalogue
+  /// answering for this kind — the same rule the Detail source label
+  /// follows, so provenance never credits the wrong catalogue.
+  String _catalogueLabel(PreferredProvider? prefer, ZKind kind) =>
+      switch (prefer) {
+        PreferredProvider.anilist => 'AniList',
+        PreferredProvider.mal => 'MyAnimeList',
+        PreferredProvider.tmdb => 'TMDB',
+        PreferredProvider.simkl => 'Simkl',
+        null => nameForKind(kind),
+      };
+
+  /// Attach the multi-source metadata merge to catalogue detail [d]:
+  /// the catalogue first, the matched extension second when its
+  /// detail was fetched. Non-sensitive fields the catalogue lacks
+  /// (score, year, genres, status) are filled from the merge so the
+  /// page shows them; the synopsis and cast are NOT copied into the
+  /// record from a weak source — they reach the UI only through the
+  /// merge's viewer-gated projection, so a Kids/guest/incognito
+  /// viewer (or an adult title with the 18+ toggle off) never sees
+  /// sensitive text an unclassified source supplied for a title no
+  /// catalogue has proven safe.
+  /// The extension label credited in provenance. A label lookup
+  /// must never break the detail load it merely annotates.
+  String _extensionLabel(SourceId sourceId) {
+    try {
+      return _src.displayName(sourceId);
+    } catch (_) {
+      return 'Source';
+    }
+  }
+
+  MediaDetail _withMetadataMerge(
+    MediaDetail d, {
+    required PreferredProvider? prefer,
+    required ZKind kind,
+    MediaDetail? extensionDetail,
+    String? extensionLabel,
+    int? episodeCount,
+  }) {
+    final merge = DetailMetadataMerge.merge([
+      DetailMetaContribution.fromDetail(
+        d,
+        label: _catalogueLabel(prefer, kind),
+        kind: DetailMetaSourceKind.catalogue,
+        episodeCount: episodeCount,
+      ),
+      if (extensionDetail != null)
+        DetailMetaContribution.fromDetail(
+          extensionDetail,
+          label: extensionLabel ?? 'Source',
+          kind: DetailMetaSourceKind.extension,
+        ),
+    ]);
+    // Genres filled into the record exclude adult names a weak
+    // source added: detail.genres feeds ungated surfaces (the hero
+    // genre line), while the merge's gated projection is where an
+    // adult genre may appear. The adult MARKING still lands on the
+    // record, so every existing adult gate closes on it.
+    final filledGenres = [
+      ...d.genres,
+      for (final g in merge.genres)
+        if (!isAdultGenreName(g) &&
+            !d.genres.any((x) => x.toLowerCase() == g.toLowerCase()))
+          g,
+    ];
+    return d.copyWith(
+      metadataMerge: merge,
+      score: d.score ?? merge.score,
+      year: d.year ?? merge.year?.toString(),
+      genres: filledGenres,
+      status: d.status == MediaStatus.unknown
+          ? (merge.status ?? d.status)
+          : d.status,
+      isAdult:
+          d.isAdult ||
+          merge.classification == DetailMetaClassification.adult,
+    );
+  }
+
   @override
   Future<MediaDetail> detail(
     WebUrl url, {
@@ -847,9 +930,14 @@ class MetadataRepository implements CatalogueRepository {
 
     // Video: paint catalogue episodes immediately. Reading: chapters still
     // wait on source match below, so strip them from the partial.
-    final partial = c.kind == ZKind.manga || c.kind == ZKind.novel
+    final partialBase = c.kind == ZKind.manga || c.kind == ZKind.novel
         ? d.copyWith(episodes: const <Episode>[])
         : d;
+    final partial = _withMetadataMerge(
+      partialBase,
+      prefer: prefer,
+      kind: c.kind,
+    );
     if (onPartial != null) {
       onPartial(partial);
       ErrorReporting.info(
@@ -896,7 +984,12 @@ class MetadataRepository implements CatalogueRepository {
         // manga), but those urls have no source behind them — drop them
         // rather than hand the reader a real-looking list that throws when
         // it tries to read one.
-        return d.copyWith(episodes: const <Episode>[]);
+        return _withMetadataMerge(
+          d.copyWith(episodes: const <Episode>[]),
+          prefer: prefer,
+          kind: c.kind,
+          episodeCount: 0,
+        );
       }
       final chapters = await _src.episodes(WebUrl(m.showUrl), sourceId: m.sourceId);
       ErrorReporting.info(
@@ -910,7 +1003,12 @@ class MetadataRepository implements CatalogueRepository {
       // resolver and was quietly losing 24 fields on every manga and novel:
       // score, tags, cast, relations, synonyms, dates, and coverHeaders, which
       // header-locked cover hosts need to render at all.
-      return d.copyWith(id: EntityId(m.showId), episodes: chapters, sourceId: m.sourceId);
+      return _withMetadataMerge(
+        d.copyWith(id: EntityId(m.showId), episodes: chapters, sourceId: m.sourceId),
+        prefer: prefer,
+        kind: c.kind,
+        episodeCount: 0,
+      );
     }
 
     // Video: the catalogue's list has already been painted (onPartial above),
@@ -950,7 +1048,7 @@ class MetadataRepository implements CatalogueRepository {
         '[metadata] detail video no source match, keeping catalogue eps '
         '${sw.elapsedMilliseconds}ms',
       );
-      return d;
+      return _withMetadataMerge(d, prefer: prefer, kind: c.kind);
     }
     // The source's DETAIL, not just its episode list — same request either
     // way (a provider's getEpisodes is getDetail with the rest discarded), and
@@ -981,7 +1079,13 @@ class MetadataRepository implements CatalogueRepository {
     // A source that matched the title but lists nothing (yet) must not wipe
     // the catalogue's list out from under the screen.
     if (srcEpisodes.isEmpty) {
-      return d;
+      return _withMetadataMerge(
+        d,
+        prefer: prefer,
+        kind: c.kind,
+        extensionDetail: srcDetail,
+        extensionLabel: _extensionLabel(m.sourceId),
+      );
     }
     // Union, longest wins: the SOURCE decides what plays, the CATALOGUE
     // decides what exists AND how episodes are labelled. Display (title,
@@ -1006,7 +1110,14 @@ class MetadataRepository implements CatalogueRepository {
     // release-date matter, not a source gap.
     final firstUnaired = d.nextEpisode;
     final airsAt = d.airingAt;
-    return d.copyWith(
+    final merged = _withMetadataMerge(
+      d,
+      prefer: prefer,
+      kind: c.kind,
+      extensionDetail: srcDetail,
+      extensionLabel: _extensionLabel(m.sourceId),
+    );
+    return merged.copyWith(
       // From the SOURCE — see above. Null-safe: a source that reports neither
       // leaves the toggle hidden, exactly as before.
       subCount: srcDetail.subCount,
