@@ -163,6 +163,7 @@ void _driftGuard() {
       // restoring it onto another device would replay mutations
       // under the wrong device identity.
       'cloud_sync_v1': 'sync engine state, device-scoped',
+      'detail_handoff_local': 'handoff dismissal memory, device-scoped',
       // Ronde 70: smart collection definitions are backed up by
       // LibraryBackup for the ACTIVE profile only; carrying the
       // whole box in SettingsBackup would duplicate that restore
