@@ -3790,6 +3790,7 @@
 	"echoLyricsRateLimited": "Lyrics lookup is rate limited. Try again later.",
 	"echoLyricsUnavailable": "Lyrics are unavailable right now.",
 	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Visualizer",
 	"echoUpNext": "Up next",
 	"echoPreviouslyPlayed": "Played earlier",
 	"echoMoveUp": "Move up",

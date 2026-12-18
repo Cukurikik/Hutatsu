@@ -3525,5 +3525,6 @@
 	"echoEqNight": "ليلي",
 	"echoSleepRemaining": "النوم بعد {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
-	"echoLyricsKaraoke": "كاريوكي"
+	"echoLyricsKaraoke": "كاريوكي",
+	"echoVisualizer": "المؤثرات البصرية"
 }

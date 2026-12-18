@@ -12436,6 +12436,12 @@ abstract class AppLocalizations {
   /// **'Karaoke'**
   String get echoLyricsKaraoke;
 
+  /// No description provided for @echoVisualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Visualizer'**
+  String get echoVisualizer;
+
   /// No description provided for @echoUpNext.
   ///
   /// In en, this message translates to:

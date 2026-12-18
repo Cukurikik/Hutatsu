@@ -7038,6 +7038,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoLyricsKaraoke => 'カラオケ';
 
   @override
+  String get echoVisualizer => 'ビジュアライザー';
+
+  @override
   String get echoUpNext => '次の曲';
 
   @override

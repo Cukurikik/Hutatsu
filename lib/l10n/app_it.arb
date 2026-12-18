@@ -3373,5 +3373,6 @@
 	"echoEqNight": "Notte",
 	"echoSleepRemaining": "Sonno tra {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
-	"echoLyricsKaraoke": "Karaoke"
+	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Visualizzatore"
 }

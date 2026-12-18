@@ -7228,6 +7228,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoLyricsKaraoke => 'كاريوكي';
 
   @override
+  String get echoVisualizer => 'المؤثرات البصرية';
+
+  @override
   String get echoUpNext => 'التالي في القائمة';
 
   @override

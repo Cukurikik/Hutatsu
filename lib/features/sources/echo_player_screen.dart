@@ -9,6 +9,7 @@ import '../../core/echo/echo_lyric_view.dart';
 import '../../core/echo/echo_eq_preset.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
+import '../../core/echo/echo_visualizer.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
@@ -143,6 +144,12 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
   // state only, default off (the plain synced view, exactly
   // as before); deliberately not persisted.
   bool _karaoke = false;
+
+  // Ambient visualizer toggle. Session state only, default
+  // off; the bars are a deterministic pattern seeded by the
+  // track, not an audio-level measurement (the backend
+  // exposes no PCM/FFT/level stream — see echo_visualizer).
+  bool _visualizer = false;
 
   String get _profileScope {
     if (!sl.isRegistered<ViewerProfileStore>()) return 'unregistered';
@@ -340,6 +347,17 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
       padding: EdgeInsets.fromLTRB(20, 12, 20, 40),
       children: [
         Center(child: _cover(track)),
+        if (_visualizer) ...[
+          const SizedBox(height: 16),
+          EchoVisualizer(
+            seed: echoVisualizerSeed(
+              '${track.extensionKey}|${track.id}',
+            ),
+            playing: _player.isPlaying,
+            color: AppColors.accent,
+            semanticLabel: l10n.echoVisualizer,
+          ),
+        ],
         const SizedBox(height: 20),
         Text(
           track.title,
@@ -472,6 +490,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         const SizedBox(height: 4),
         Center(child: _sleepTimerButton(context)),
         Center(child: _eqPresetButton(context)),
+        Center(child: _visualizerButton(context)),
         if (incognito) ...[
           const SizedBox(height: 8),
           Text(
@@ -967,6 +986,27 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
       label: Text(
         '${l10n.echoEq} · ${_eqPresetLabel(context, _player.eqPreset)}',
       ),
+    );
+  }
+
+  /// Visualizer toggle: a plain session switch like the
+  /// karaoke chip. It only exists inside the visible-track
+  /// body, so a closed explicit gate renders neither the
+  /// bars nor this control.
+  Widget _visualizerButton(BuildContext context) {
+    final l10n = context.l10n;
+    return TextButton.icon(
+      onPressed: () =>
+          setState(() => _visualizer = !_visualizer),
+      icon: Icon(
+        _visualizer
+            ? Icons.graphic_eq_rounded
+            : Icons.graphic_eq_outlined,
+        color: _visualizer
+            ? AppColors.accent
+            : AppColors.textSecondary,
+      ),
+      label: Text(l10n.echoVisualizer),
     );
   }
 

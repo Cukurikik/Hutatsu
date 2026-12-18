@@ -7172,6 +7172,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoLyricsKaraoke => 'Karaoke';
 
   @override
+  String get echoVisualizer => 'Görselleştirici';
+
+  @override
   String get echoUpNext => 'Sıradaki';
 
   @override

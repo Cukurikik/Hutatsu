@@ -6983,6 +6983,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoLyricsKaraoke => '卡拉OK';
 
   @override
+  String get echoVisualizer => '可视化';
+
+  @override
   String get echoUpNext => '接下来播放';
 
   @override
@@ -13408,6 +13411,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoLyricsKaraoke => '卡拉OK';
+
+  @override
+  String get echoVisualizer => '視覺化';
 
   @override
   String get echoUpNext => '接下來播放';
