@@ -441,22 +441,53 @@ class PlaybackResolver {
   static const Duration noSourceCooldown = Duration(minutes: 5);
 
   /// Write generation per show (`zm://…/ep/` prefix), bumped by
-  /// [invalidateShow]. A sweep / progressive resolve captures the
-  /// generation when it starts and re-checks it before every cache
-  /// write it would make on landing — winner, [_noSource],
-  /// last-played, score. Removing the in-flight flight alone did not
-  /// stop a sweep started before the invalidation: it still landed
-  /// afterwards and wrote the OLD source straight back (or over a
-  /// newer sweep's winner, or a remembered "no source" that then
-  /// blocked the new source). A stale sweep still hands its caller
-  /// the streams it found; it just writes nothing.
+  /// [invalidateShow], plus one per episode url, bumped by
+  /// [invalidateWinner]. A sweep / progressive resolve / speculative
+  /// warm captures both when it starts and re-checks them before
+  /// every cache write it would make on landing — winner,
+  /// [_noSource], last-played, score — and before a join or
+  /// promotion revives it. Removing the in-flight flight alone did
+  /// not stop a sweep started before the invalidation: it still
+  /// landed afterwards and wrote the OLD source straight back (or
+  /// over a newer sweep's winner, or a remembered "no source" that
+  /// then blocked the new source). A stale sweep still hands its
+  /// caller the streams it found; it just writes nothing. The
+  /// episode token is separate so retrying one episode does not
+  /// stale a warm or sweep for its neighbour.
   final Map<String, int> _showGenerations = {};
+  final Map<String, int> _episodeGenerations = {};
 
   int _generationFor(ZCanonical c) =>
       _showGenerations['${ZmodeIds.showUrl(c)}/ep/'] ?? 0;
 
-  bool _generationCurrent(ZCanonical c, int generation) =>
-      _generationFor(c) == generation;
+  int _episodeGenerationFor(EpisodeUrl zmEpisodeUrl) =>
+      _episodeGenerations[zmEpisodeUrl] ?? 0;
+
+  _WriteGeneration _captureGeneration(
+    ZCanonical c,
+    EpisodeUrl zmEpisodeUrl,
+  ) => (
+    show: _generationFor(c),
+    episode: _episodeGenerationFor(zmEpisodeUrl),
+  );
+
+  bool _generationCurrent(
+    ZCanonical c,
+    EpisodeUrl zmEpisodeUrl,
+    _WriteGeneration generation,
+  ) =>
+      _generationFor(c) == generation.show &&
+      _episodeGenerationFor(zmEpisodeUrl) == generation.episode;
+
+  /// Whether [warm] still belongs to the current show/episode
+  /// generation. A warm captured before an [invalidateShow] /
+  /// [invalidateWinner] is stale: joining, promoting or reviving it
+  /// would resurrect the source the invalidation just dropped.
+  bool _warmGenerationCurrent(_SpeculativeWarm warm) =>
+      (warm.showPrefix == null ||
+          (_showGenerations[warm.showPrefix] ?? 0) ==
+              warm.showGeneration) &&
+      _episodeGenerationFor(warm.zmEpisodeUrl) == warm.episodeGeneration;
 
   bool _recentlyOverBudget(EntityId id) {
     final at = _overBudget[id];
@@ -570,7 +601,7 @@ class PlaybackResolver {
     }
     // Captured before any await, same reason as [gen] above: taken
     // later it would read whatever an invalidateShow already bumped.
-    final showGen = _generationFor(p.show);
+    final showGen = _captureGeneration(p.show, zmEpisodeUrl);
     // A sweep that found nothing is remembered by the full path; a replay
     // through here answers from that memory instead of paying the sweep again.
     final flightKey = _winKey(zmEpisodeUrl, category);
@@ -588,11 +619,11 @@ class PlaybackResolver {
     // the guess is cancelled, never joined. An empty warm (matched
     // source lacks the episode) falls through to the real sweep.
     final warm = _speculativeWarms[flightKey];
-    if (warm?.future != null) {
+    if (warm?.future != null && _warmGenerationCurrent(warm!)) {
       if (IncognitoMode.on) {
         cancelPrefetchedMatched(zmEpisodeUrl, category: category);
       } else {
-        warm!.promoted = true;
+        warm.promoted = true;
         warm.cancelled = false;
         // Promote the repository layer in the same synchronous step:
         // a cancel that already tombstoned the stream resolve must
@@ -618,7 +649,9 @@ class PlaybackResolver {
         }
         if (gen != _sweepGen) throw const PlaybackAborted();
         final warmedWinner = _winners[flightKey];
-        if (warmed.isNotEmpty && warmedWinner != null) {
+        if (warmed.isNotEmpty &&
+            warmedWinner != null &&
+            _warmGenerationCurrent(warm)) {
           final consumption = _beginWinnerConsumption(flightKey);
           // Through the explicit path, so the resolved-stream entry
           // is promoted out of guesshood with the winner.
@@ -798,7 +831,7 @@ class PlaybackResolver {
         // Stale generation (invalidateShow landed mid-sweep): the
         // caller still gets these streams below, but nothing is
         // written back over the invalidation.
-        if (_generationCurrent(p.show, showGen)) {
+        if (_generationCurrent(p.show, zmEpisodeUrl, showGen)) {
           _writeWinner(
             _winKey(zmEpisodeUrl, category),
             (
@@ -810,7 +843,7 @@ class PlaybackResolver {
           );
           if (!attempt.match.pinned) {
             await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
-            if (_generationCurrent(p.show, showGen)) {
+            if (_generationCurrent(p.show, zmEpisodeUrl, showGen)) {
               await _scores?.bump(EntityId(attempt.match.sourceId));
             }
           }
@@ -940,7 +973,7 @@ class PlaybackResolver {
       }
       // A stale sweep's "nothing has it" must not block the source
       // the viewer just switched to; the verdict still throws below.
-      if (_generationCurrent(p.show, showGen)) {
+      if (_generationCurrent(p.show, zmEpisodeUrl, showGen)) {
         _noSource[_winKey(zmEpisodeUrl, category)] = (
           at: DateTime.now(),
           hadTitleMatch: hadTitleMatch,
@@ -996,7 +1029,7 @@ class PlaybackResolver {
       throw ArgumentError('not a metadata episode url: $zmEpisodeUrl');
     }
     // Captured before the first await, same reason as [gen] above.
-    final showGen = _generationFor(p.show);
+    final showGen = _captureGeneration(p.show, zmEpisodeUrl);
     ErrorReporting.debug(
       '[playback] _resolve · url=$zmEpisodeUrl episode=${p.episode} '
       'show=${p.show.kind}/${p.show.id} fast=$fast',
@@ -1236,7 +1269,7 @@ class PlaybackResolver {
         // check is the same guard one level up: a sweep started before
         // an invalidateShow lands stale and writes nothing back —
         // its caller still receives the streams below.
-        if (_generationCurrent(p.show, showGen)) {
+        if (_generationCurrent(p.show, zmEpisodeUrl, showGen)) {
           _writeWinner(
             _winKey(zmEpisodeUrl, category),
             (
@@ -1254,7 +1287,7 @@ class PlaybackResolver {
           // the kind is exactly the bug this design fixes.
           if (!attempt.match.pinned) {
             await _store.rememberLastPlayed(p.show, attempt.match.sourceId);
-            if (_generationCurrent(p.show, showGen)) {
+            if (_generationCurrent(p.show, zmEpisodeUrl, showGen)) {
               await _scores?.bump(EntityId(attempt.match.sourceId));
             }
           }
@@ -1285,7 +1318,7 @@ class PlaybackResolver {
 
     // Stale generation: don't remember a "no source" the viewer
     // already invalidated past; the verdict still throws below.
-    if (_generationCurrent(p.show, showGen)) {
+    if (_generationCurrent(p.show, zmEpisodeUrl, showGen)) {
       _noSource[_winKey(zmEpisodeUrl, category)] = (
         at: DateTime.now(),
         hadTitleMatch: hadTitleMatch,
@@ -1329,11 +1362,14 @@ class PlaybackResolver {
     // first links), promoting it to explicit. Incognito never joins
     // a guess; it cancels it and resolves fresh below.
     final warm = _speculativeWarms[key];
-    if (fast && warm?.future != null && _winners[key] == null) {
+    if (fast &&
+        warm?.future != null &&
+        _warmGenerationCurrent(warm!) &&
+        _winners[key] == null) {
       if (IncognitoMode.on) {
         cancelPrefetchedMatched(zmEpisodeUrl, category: category);
       } else {
-        warm!.promoted = true;
+        warm.promoted = true;
         warm.cancelled = false;
         // Same cross-layer promotion as resolveProgressive: lift a
         // tombstone a cancel already placed on the stream resolve.
@@ -1350,7 +1386,9 @@ class PlaybackResolver {
           warmed = const []; // guess failed: explicit sweep below
         }
         final warmedWinner = _winners[key];
-        if (warmed.isNotEmpty && warmedWinner != null) {
+        if (warmed.isNotEmpty &&
+            warmedWinner != null &&
+            _warmGenerationCurrent(warm)) {
           final consumption = _beginWinnerConsumption(key);
           try {
             final streams = await _sources.sources(
@@ -1449,6 +1487,12 @@ class PlaybackResolver {
   /// asking to try again, so a source that timed out on the previous attempt
   /// must be eligible. Background sweeps keep the cooldown until this runs.
   void invalidateWinner(EpisodeUrl zmEpisodeUrl) {
+    // Bump FIRST: a sweep / warm for this episode that started
+    // before the retry captured the old episode generation and must
+    // land write-free, however the maps below happen to look. The
+    // show token is untouched — the neighbour episodes keep theirs.
+    _episodeGenerations[zmEpisodeUrl] =
+        (_episodeGenerations[zmEpisodeUrl] ?? 0) + 1;
     // Also drops a remembered "nothing has this episode": Retry and the
     // player's own source-switch both come through here, and they must get a
     // real sweep rather than the cached no.
@@ -1456,26 +1500,59 @@ class PlaybackResolver {
     // EVERY category: the keys carry one now, and a caller retrying an episode
     // means "forget what you know about it", not "forget the sub cut".
     bool mine(String k) => k == zmEpisodeUrl || k.startsWith('$zmEpisodeUrl|');
-    // BOTH maps, independently. A sweep that found nothing leaves a _noSource
-    // entry and no winner at all, so walking _winners alone would clear
-    // nothing and Retry would keep answering from the remembered no.
+    // Each map walked on its own. A sweep that found nothing leaves a
+    // _noSource entry and no winner at all, so walking _winners alone
+    // would clear nothing and Retry would keep answering from the
+    // remembered no. The in-flight flight goes too: a retry joining
+    // the pre-invalidation sweep would be answered by the very
+    // resolve it asked to forget, and that sweep's landing is stale
+    // now anyway.
     final winners = _winners.keys.where(mine).toList();
     final misses = _noSource.keys.where(mine).toList();
+    final flights = _inFlight.keys.where(mine).toList();
+    // A speculative warm for this episode was resolving the source
+    // being forgotten: tombstone it, forced even when Play promoted
+    // it, or its late landing writes that source straight back. A
+    // settled warm is dropped from the map outright (its resolved
+    // entry goes with the cancel); an in-flight one stays
+    // tombstoned, and the generation guard keeps any later join,
+    // promotion or re-schedule from reviving it — re-scheduling
+    // starts a fresh warm instead.
+    final warms = _speculativeWarms.entries
+        .where((e) => mine(e.key))
+        .toList();
+    for (final entry in warms) {
+      final warm = entry.value;
+      warm.cancelled = true;
+      warm.promoted = false;
+      if (warm.episodeUrl != null) {
+        _sources.cancelPrefetch(warm.episodeUrl!, sourceId: warm.sourceId);
+      }
+      if (warm.future == null) _speculativeWarms.remove(entry.key);
+    }
     for (final k in winners) {
       _dropWinner(k);
     }
     for (final k in misses) {
       _noSource.remove(k);
     }
+    for (final k in flights) {
+      _inFlight.remove(k);
+    }
     for (final k in _unplayable.keys.where(mine).toList()) {
       _unplayable.remove(k);
     }
     final clearedBudget = _overBudget.isNotEmpty;
     if (clearedBudget) _overBudget.clear();
-    if (winners.isNotEmpty || misses.isNotEmpty || clearedBudget) {
+    if (winners.isNotEmpty ||
+        misses.isNotEmpty ||
+        flights.isNotEmpty ||
+        warms.isNotEmpty ||
+        clearedBudget) {
       ErrorReporting.debug(
         '[playback] invalidateWinner · $zmEpisodeUrl '
-        '(${winners.length} winner(s), ${misses.length} miss(es)'
+        '(${winners.length} winner(s), ${misses.length} miss(es), '
+        '${flights.length} flight(s), ${warms.length} warm(s) tombstoned'
         '${clearedBudget ? ', over-budget cleared' : ''})',
       );
     }
@@ -1636,9 +1713,10 @@ class PlaybackResolver {
     // source straight back into _winners after the switch. Forced
     // even when Play promoted the warm — the join then lands empty
     // and falls through to a sweep on the new source. A settled warm
-    // is dropped from the map outright; an in-flight one stays so
-    // re-scheduling the same guess revives it instead of duplicating
-    // the resolve.
+    // is dropped from the map outright; an in-flight one stays
+    // tombstoned, and its captured generation is stale now, so no
+    // join, promotion or re-schedule can revive it — re-scheduling
+    // starts a fresh warm on the current generation instead.
     final warms = _speculativeWarms.entries
         .where((e) => e.key.startsWith(prefix))
         .toList();
@@ -1926,7 +2004,8 @@ class PlaybackResolver {
     final key = _winKey(zmEpisodeUrl, category);
     final existing = _speculativeWarms[key];
     if (existing != null && existing.future != null) {
-      if (existing.sourceId == sourceId) {
+      if (existing.sourceId == sourceId &&
+          _warmGenerationCurrent(existing)) {
         // Same guess re-scheduled (cancel/re-enter): revive the
         // running warm instead of starting a duplicate resolve.
         // The repository layer revives in the same step: in the
@@ -1942,9 +2021,22 @@ class PlaybackResolver {
         }
         return existing.future!;
       }
+      // A different source, or the same source from a stale
+      // generation (an invalidateShow / invalidateWinner landed
+      // since it started): never revive that warm. Cancel it and
+      // start fresh below on the current generation.
       _cancelWarm(key, existing);
     }
-    final warm = _SpeculativeWarm(sourceId);
+    final parsed = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
+    final warm = _SpeculativeWarm(
+      sourceId,
+      zmEpisodeUrl: zmEpisodeUrl,
+      showPrefix: parsed == null
+          ? null
+          : '${ZmodeIds.showUrl(parsed.show)}/ep/',
+      showGeneration: parsed == null ? 0 : _generationFor(parsed.show),
+      episodeGeneration: _episodeGenerationFor(zmEpisodeUrl),
+    );
     _speculativeWarms[key] = warm;
     final future = _prefetchMatched(key, zmEpisodeUrl, warm, category);
     warm.future = future;
@@ -1988,6 +2080,15 @@ class PlaybackResolver {
   ) async {
     final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p == null) return const [];
+    // An explicit pick for a DIFFERENT source already owns this
+    // episode (useProbed writes the bare key): the guess is
+    // obsolete and must neither warm nor write over the pick.
+    bool barePickIsOther() {
+      final bare = _winners[zmEpisodeUrl];
+      return bare != null && bare.sourceId != warm.sourceId;
+    }
+
+    if (barePickIsOther()) return const [];
     final winnerAtStart = _winners[key];
     if (winnerAtStart != null) {
       if (winnerAtStart.sourceId != warm.sourceId) return const [];
@@ -1999,11 +2100,18 @@ class PlaybackResolver {
         winnerAtStart.episodeUrl,
         sourceId: winnerAtStart.sourceId,
       );
-      if (warm.cancelled && !warm.promoted) {
-        _sources.cancelPrefetch(
-          winnerAtStart.episodeUrl,
-          sourceId: winnerAtStart.sourceId,
-        );
+      if ((warm.cancelled && !warm.promoted) ||
+          !_warmGenerationCurrent(warm)) {
+        // Only cancel the repository entry while this warm still
+        // owns the key: a fresh warm that replaced a stale one
+        // shares the repository resolve, and cancelling here would
+        // tombstone the fresh guess instead.
+        if (identical(_speculativeWarms[key], warm)) {
+          _sources.cancelPrefetch(
+            winnerAtStart.episodeUrl,
+            sourceId: winnerAtStart.sourceId,
+          );
+        }
         return const [];
       }
       return streams;
@@ -2019,15 +2127,20 @@ class PlaybackResolver {
       warm.sourceId,
       t,
       category: category,
-      abandoned: () => warm.cancelled && !warm.promoted,
+      abandoned: () =>
+          (warm.cancelled && !warm.promoted) ||
+          !_warmGenerationCurrent(warm),
       persistGuess: false,
     );
     // Matched source has no such episode: stop. No sweep, ever, on a
     // speculative warm.
     if (match == null || ep == null) return const [];
     warm.episodeUrl = EpisodeUrl(ep.url);
-    if (warm.cancelled && !warm.promoted) return const [];
-    if (_winners[key] != null) {
+    if ((warm.cancelled && !warm.promoted) ||
+        !_warmGenerationCurrent(warm)) {
+      return const [];
+    }
+    if (_winners[key] != null || barePickIsOther()) {
       // An explicit sweep (or another warm) landed a winner while
       // this guess was matching: the warm is redundant now, and
       // warming on would only risk overwriting that winner.
@@ -2038,11 +2151,17 @@ class PlaybackResolver {
       sourceId: match.sourceId,
     );
     if (streams.isEmpty) return const [];
-    if (warm.cancelled && !warm.promoted) {
-      _sources.cancelPrefetch(EpisodeUrl(ep.url), sourceId: match.sourceId);
+    if ((warm.cancelled && !warm.promoted) ||
+        !_warmGenerationCurrent(warm)) {
+      // Same ownership rule as the winner-at-start path: a stale
+      // warm replaced by a fresh one must not cancel the shared
+      // repository resolve out from under the fresh guess.
+      if (identical(_speculativeWarms[key], warm)) {
+        _sources.cancelPrefetch(EpisodeUrl(ep.url), sourceId: match.sourceId);
+      }
       return const [];
     }
-    if (_winners[key] != null) {
+    if (_winners[key] != null || barePickIsOther()) {
       // A winner appeared while the streams resolved. Never
       // overwrite it and never re-mark it speculative: provenance
       // stays with whoever wrote it, so cancelling this guess
@@ -2230,6 +2349,9 @@ class PlaybackResolver {
   /// stopped short of the streams is enough — the player resolves them for the
   /// one source that was picked, which is the work that had to happen anyway.
   Future<void> useProbed(EpisodeUrl zmEpisodeUrl, SourceProbe probe) async {
+    // Everything up to the rememberLastPlayed await below is
+    // synchronous, so the generation captured there is the one this
+    // pick started on.
     final url = probe.episodeUrl;
     final m = probe.match;
     if (url == null || m == null) return;
@@ -2241,25 +2363,63 @@ class PlaybackResolver {
     );
     // A hand-picked source is explicit: no speculative cancel may
     // drop this winner or a warm Play has now taken over. Category
-    // winners for the same episode are marked consumed too, not
+    // winners for the PICKED source are marked consumed too, not
     // merely un-flagged, so a slower empty consumption of an
-    // identical one cannot hand its provenance back.
+    // identical one cannot hand its provenance back. A landed guess
+    // for another source is obsolete the moment the viewer picks:
+    // drop it with its stream entry instead of marking it consumed
+    // over the pick. An explicit winner for another source is not
+    // this pick's to drop.
     for (final k in {..._winners.keys, ..._speculativeWinners}) {
       if (k == zmEpisodeUrl || k.startsWith('$zmEpisodeUrl|')) {
-        _markWinnerConsumed(k);
+        final winner = _winners[k];
+        if (winner == null) continue;
+        if (winner.sourceId == m.sourceId) {
+          _markWinnerConsumed(k);
+        } else if (_speculativeWinners.contains(k)) {
+          _dropWinner(k);
+          _sources.cancelPrefetch(
+            winner.episodeUrl,
+            sourceId: winner.sourceId,
+          );
+        }
       }
     }
+    // Only a warm for the PICKED source, still on the current
+    // generation, is promoted. Promoting another source's guess
+    // made it explicit and cancel-proof, so it landed over the
+    // pick; promoting a stale warm resurrects the source an
+    // invalidation just dropped. The other guess stays speculative
+    // and cancellable, and its landing writes no winner over the
+    // pick (see _prefetchMatched).
     for (final entry in _speculativeWarms.entries) {
       if (entry.key == zmEpisodeUrl ||
           entry.key.startsWith('$zmEpisodeUrl|')) {
-        entry.value.promoted = true;
-        entry.value.cancelled = false;
+        final warm = entry.value;
+        if (warm.sourceId != m.sourceId ||
+            !_warmGenerationCurrent(warm)) {
+          continue;
+        }
+        warm.promoted = true;
+        warm.cancelled = false;
+        if (warm.episodeUrl != null) {
+          _sources.promotePrefetch(
+            warm.episodeUrl!,
+            sourceId: warm.sourceId,
+          );
+        }
       }
     }
     final p = ZmodeIds.parseEpisode(WebUrl(zmEpisodeUrl));
     if (p != null && !m.pinned) {
+      // Captured before the await: an invalidation landing while
+      // last-played is remembered must not let this pick credit
+      // the source it just forgot.
+      final generation = _captureGeneration(p.show, zmEpisodeUrl);
       await _store.rememberLastPlayed(p.show, m.sourceId);
-      await _scores?.bump(EntityId(m.sourceId));
+      if (_generationCurrent(p.show, zmEpisodeUrl, generation)) {
+        await _scores?.bump(EntityId(m.sourceId));
+      }
     }
   }
 
@@ -2469,13 +2629,34 @@ class _WinnerConsumption {
   bool consumed = false;
 }
 
+/// The write generation a sweep / warm captured at start: the
+/// show token (bumped by invalidateShow) and the episode token
+/// (bumped by invalidateWinner). Landing writes and join/promotion
+/// revivals are allowed only while both are still current.
+typedef _WriteGeneration = ({int show, int episode});
+
 /// One speculative matched-source warm: which source it guessed, the
 /// source episode URL once known, and whether a cancel tombstoned it
 /// or an explicit Play join promoted it meanwhile.
 class _SpeculativeWarm {
-  _SpeculativeWarm(this.sourceId);
+  _SpeculativeWarm(
+    this.sourceId, {
+    required this.zmEpisodeUrl,
+    required this.showPrefix,
+    required this.showGeneration,
+    required this.episodeGeneration,
+  });
 
   final SourceId sourceId;
+
+  /// The metadata episode this guess is for, and the show/episode
+  /// generation it captured when it started. [showPrefix] is null
+  /// only for a non-metadata url, which no invalidateShow can name;
+  /// the episode token still guards it.
+  final EpisodeUrl zmEpisodeUrl;
+  final String? showPrefix;
+  final int showGeneration;
+  final int episodeGeneration;
   EpisodeUrl? episodeUrl;
   Future<List<VideoSource>>? future;
   bool cancelled = false;

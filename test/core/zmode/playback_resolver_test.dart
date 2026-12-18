@@ -136,6 +136,9 @@ class _SweepSrc implements SourceRepository {
     speculativeLog.add('speculative:$episodeUrl:$sourceId');
     final gate = speculativeGate;
     if (gate != null) {
+      // A fresh speculative call revives the repository pending
+      // resolve, like SourceRepository.sourcesSpeculative.
+      speculativeCancelled = false;
       return gate.future.then(
         (streams) => speculativeCancelled ? const <VideoSource>[] : streams,
       );
@@ -393,7 +396,7 @@ void main() {
       ],
     );
 
-    PlaybackResolver resolverFor(_SweepSrc src) {
+    PlaybackResolver resolverFor(_SweepSrc src, {String? preferred}) {
       final matcher = SourceMatcher(
         sources: src,
         store: store,
@@ -401,8 +404,23 @@ void main() {
         candidates: (_) =>
             src.loadedSources.map((e) => (id: EntityId(e.id), name: e.name)).toList(),
       );
-      return resolver(sources: src, matcher: matcher);
+      return resolver(sources: src, matcher: matcher, preferred: preferred);
     }
+
+    SourceProbe probeFor(String sourceId, String episodeUrl) => SourceProbe(
+      sourceId: SourceId(sourceId),
+      name: sourceId,
+      episodeUrl: EpisodeUrl(episodeUrl),
+      match: SourceMatch(
+        sourceId: SourceId(sourceId),
+        showUrl: ShowUrl(
+          sourceId == 'src-a' ? 'https://a/show' : 'https://b/show',
+        ),
+        showId: ShowId(sourceId == 'src-a' ? 'a' : 'b'),
+        showTitle: 'FMA',
+        pinned: false,
+      ),
+    );
 
     test('matched source empty: no Auto Resolve sweep (H1)', () async {
       final src = sweepSrc(aHasEp2: false);
@@ -973,6 +991,254 @@ void main() {
       );
       expect(streams, isNotEmpty);
       expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+    });
+
+    // Re-review probe: invalidateShow tombstones the warm, so a Play
+    // afterwards must not join/promote the stale guess back to life
+    // (that wrote the OLD source's winner after the switch). Play
+    // sweeps on the new source while the guess is still gated; the
+    // guess then lands empty and writes nothing. Both join paths.
+    test('sources() does not join a warm stale after invalidateShow',
+        () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src, preferred: 'src-b');
+      final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+      r.invalidateShow(_show);
+      final play = r.sources(EpisodeUrl(_ep2), fast: true);
+      await pumpEventQueue();
+      // The sweep ran instead of waiting on the gated guess.
+      expect(src.log, contains('sources:https://b/2:src-b'));
+      expect(src.revivedSpeculative, isEmpty,
+          reason: 'stale warm must not be promoted');
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect((await play).single.url, 'https://b/stream');
+      expect(await warm, isEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b');
+    });
+
+    test('resolveProgressive does not join a stale warm', () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src, preferred: 'src-b');
+      final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+      r.invalidateShow(_show);
+      final first = r.resolveProgressive(EpisodeUrl(_ep2)).first;
+      await pumpEventQueue();
+      expect(src.log, contains('sources:https://b/2:src-b'));
+      expect(src.revivedSpeculative, isEmpty,
+          reason: 'stale warm must not be promoted');
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect((await first).match.sourceId, 'src-b');
+      expect(await warm, isEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b');
+    });
+
+    // Re-scheduling the same guess after invalidateShow must not
+    // revive the tombstoned warm either: a fresh warm starts on the
+    // current generation, and the stale one lands write-free
+    // without cancelling the fresh guess's repository resolve.
+    test('re-prefetch after invalidateShow starts a fresh warm', () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final first = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      r.invalidateShow(_show);
+      final second = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      expect(src.speculativeLog, hasLength(2),
+          reason: 'stale warm was revived instead of replaced');
+      expect(src.revivedSpeculative, isEmpty,
+          reason: 'stale warm must not be revived');
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await first, isEmpty);
+      expect(await second, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+    });
+
+    // Re-review probe: useProbed promoted EVERY warm for the
+    // episode, so picking src-b made the src-a guess explicit and
+    // cancel-proof, and it landed over the pick. Only the picked
+    // source's warm may be promoted; the other guess stays
+    // speculative, writes no winner over the pick, and its cancel
+    // still drops what it cached.
+    test('useProbed does not promote another source warm', () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      await r.useProbed(EpisodeUrl(_ep2), probeFor('src-b', 'https://b/2'));
+      expect(src.revivedSpeculative, isEmpty,
+          reason: 'another source warm must not be promoted');
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await warm, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull,
+          reason: 'the other source guess overwrote the pick');
+      expect(scores.plays(EntityId('src-b')), 1);
+      expect(scores.plays(EntityId('src-a')), 0);
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+    });
+
+    // Landed variant: the other source's guess already wrote its
+    // speculative winner when the pick lands. Marking it consumed
+    // would leave it cancel-proof over the pick; it is dropped
+    // with its stream entry instead.
+    test('useProbed drops a landed other-source guess', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src);
+      await r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      await r.useProbed(EpisodeUrl(_ep2), probeFor('src-b', 'https://b/2'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull,
+          reason: 'landed guess survived the pick as category winner');
+      expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+      expect(scores.plays(EntityId('src-b')), 1);
+      expect(scores.plays(EntityId('src-a')), 0);
+    });
+
+    // Positive control: the picked source's own warm IS promoted,
+    // so its landing is explicit and a Detail cancel keeps it.
+    test('useProbed promotes the same source warm', () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      await r.useProbed(EpisodeUrl(_ep2), probeFor('src-a', 'https://a/2'));
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await warm, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      r.cancelPrefetchedMatched(EpisodeUrl(_ep2), sourceId: SourceId('src-a'));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      expect(src.cancelledSpeculative, isEmpty);
+    });
+
+    // LOW probe: useProbed credited the picked source after its
+    // rememberLastPlayed await with no generation check, so an
+    // invalidation landing in that window still scored the source
+    // it had just forgotten.
+    test('useProbed score bump is generation-guarded', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src);
+      final pending =
+          r.useProbed(EpisodeUrl(_ep2), probeFor('src-b', 'https://b/2'));
+      // Lands synchronously, before the rememberLastPlayed await
+      // settles and the score bump would run.
+      r.invalidateShow(_show);
+      await pending;
+      expect(scores.plays(EntityId('src-b')), 0,
+          reason: 'stale useProbed credited the forgotten source');
+      await r.useProbed(EpisodeUrl(_ep2), probeFor('src-b', 'https://b/2'));
+      expect(scores.plays(EntityId('src-b')), 1);
+    });
+
+    // Re-review probe: invalidateWinner dropped the winner but left
+    // the warm alive, so the guess landed afterwards and wrote the
+    // forgotten source straight back. It must tombstone the warm —
+    // in flight and settled — like invalidateShow does.
+    test('invalidateWinner tombstones an in-flight warm', () async {
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final warm = r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      await pumpEventQueue();
+      expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
+      r.invalidateWinner(EpisodeUrl(_ep2));
+      expect(src.cancelledSpeculative, ['cancel:https://a/2:src-a']);
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await warm, isEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+      // A fresh schedule after the retry warms for real...
+      src.speculativeGate = null;
+      final streams =
+          await r.prefetchMatched(EpisodeUrl(_ep2), SourceId('src-a'));
+      expect(streams, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-a');
+      // ...and invalidating the settled warm drops its stream
+      // entry with the winner.
+      r.invalidateWinner(EpisodeUrl(_ep2));
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), isNull);
+      expect(src.cancelledSpeculative, hasLength(2));
+    });
+
+    // The episode token is per episode: retrying ep2 must not stale
+    // the ep1 guess, which Play can still join and promote.
+    test('invalidateWinner leaves neighbour episode warm joinable',
+        () async {
+      const ep1 = 'zm://anime/mal:100/ep/1';
+      final src = sweepSrc(aHasEp2: true);
+      src.speculativeGate = Completer<List<VideoSource>>();
+      final r = resolverFor(src);
+      final warm = r.prefetchMatched(EpisodeUrl(ep1), SourceId('src-a'));
+      await pumpEventQueue();
+      expect(src.speculativeLog, ['speculative:https://a/1:src-a']);
+      r.invalidateWinner(EpisodeUrl(_ep2));
+      final play = r.sources(EpisodeUrl(ep1), fast: true);
+      await pumpEventQueue();
+      expect(src.revivedSpeculative, ['promote:https://a/1:src-a']);
+      src.speculativeGate!.complete(const [
+        VideoSource(url: WebUrl('https://a/stream')),
+      ]);
+      expect(await play, isNotEmpty);
+      expect(await warm, isNotEmpty);
+      expect(r.resolvedSourceId(EpisodeUrl(ep1)), 'src-a');
+    });
+
+    // Re-review probe: invalidateWinner also left the in-flight
+    // flight registered, so the retry joined the very sweep it
+    // asked to forget, and that sweep landed writing winner,
+    // last-played and score. The flight goes, the retry sweeps
+    // fresh, and the stale sweep lands write-free.
+    test('invalidateWinner drops flight and stales its sweep', () async {
+      final src = sweepSrc(aHasEp2: true);
+      final r = resolverFor(src);
+      final gateA1 = Completer<List<VideoSource>>();
+      final gateB1 = Completer<List<VideoSource>>();
+      src.sourcesGates.addAll([gateA1, gateB1]);
+      final stale = r.resolveForPlayback(EpisodeUrl(_ep2));
+      await pumpEventQueue();
+      expect(src.log.where((l) => l.startsWith('sources:')), hasLength(2));
+      r.invalidateWinner(EpisodeUrl(_ep2));
+      await prefs.set(_show.kind, SourceId('src-b'));
+      final gateB2 = Completer<List<VideoSource>>();
+      final gateA2 = Completer<List<VideoSource>>();
+      src.sourcesGates.addAll([gateB2, gateA2]);
+      final fresh = r.resolveForPlayback(EpisodeUrl(_ep2));
+      await pumpEventQueue();
+      expect(src.log.where((l) => l.startsWith('sources:')), hasLength(4),
+          reason: 'retry joined the stale flight instead of sweeping');
+      const aStream = [VideoSource(url: WebUrl('https://a/stream'))];
+      const bStream = [VideoSource(url: WebUrl('https://b/stream'))];
+      gateB2.complete(bStream);
+      gateA2.complete(aStream);
+      gateA1.complete(aStream);
+      gateB1.complete(bStream);
+      expect((await fresh).match.sourceId, 'src-b');
+      expect((await stale).match.sourceId, 'src-a',
+          reason: 'stale caller keeps its streams');
+      expect(r.resolvedSourceId(EpisodeUrl(_ep2)), 'src-b');
+      expect(store.lastPlayed(_show), 'src-b');
+      expect(scores.plays(EntityId('src-a')), 0);
+      expect(scores.plays(EntityId('src-b')), 1);
     });
   });
 
