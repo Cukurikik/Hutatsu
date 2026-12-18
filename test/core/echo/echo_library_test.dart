@@ -106,6 +106,12 @@ Future<void> settle() async {
   for (var i = 0; i < 5; i++) {
     await Future<void>.delayed(Duration.zero);
   }
+  // Real time too: queue persistence lands through Hive file IO
+  // (unawaited saveQueue in the wiring), and zero-delay turns do
+  // not wait for IO under parallel suite load — the purge write
+  // had not landed when the saved queue was read (merge
+  // gelombang5 suite, deterministic at concurrency=2).
+  await Future<void>.delayed(const Duration(milliseconds: 30));
 }
 
 void main() {
