@@ -25,6 +25,8 @@ export 'install/hutatsu_plugin_install_manager.dart';
 export 'install/hutatsu_plugin_install_wiring.dart';
 export 'install/hutatsu_plugin_lifecycle.dart';
 export 'hutatsu_plugin_index.dart';
+export 'hutatsu_plugin_index_fetch.dart';
+export 'hutatsu_plugin_index_http_transport.dart';
 export 'hutatsu_plugin_manifest.dart';
 export 'hutatsu_plugin_reader.dart';
 export 'hutatsu_plugin_sync.dart';
