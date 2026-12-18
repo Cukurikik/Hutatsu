@@ -370,6 +370,8 @@ const Set<String> _decorationWords = {
   'subs',
   'subtitle',
   'subtitles',
+  'signs',
+  'songs',
   'cc',
   'sdh',
   'forced',
@@ -642,8 +644,9 @@ const Set<String> _iso6391Codes = {
 bool _isKnownBareCode(String code) =>
     code.length == 3 || _iso6391Codes.contains(code);
 
-String _alnumOnly(String raw) =>
-    raw.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+String _alnumOnly(String raw) => _foldFullwidthPunctuation(
+  raw,
+).toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
 /// True when [raw] merely echoes [providerName] (case-insensitive,
 /// punctuation/spacing ignored): `IndoServer HD`, `english-server`.
@@ -705,9 +708,12 @@ bool _isBoundedNameCandidate(String name) =>
 /// `ca-ES。English` read exactly like their `:`/`;`/`,` forms,
 /// `（中文）`/`「中文」`/`【中文】` like `[中文]`, and a fullwidth
 /// host (`https：／／example.com`) folds into the host shape the
-/// veto already knows instead of slipping past it. Only
-/// punctuation folds — fullwidth letters/digits are not a
-/// spelling any table vouches for. The ideographic comma and
+/// veto already knows instead of slipping past it. The whole
+/// fullwidth ASCII block folds, letters and digits included:
+/// `ｅｎ`, `Ｅｎｇｌｉｓｈ`, `ｃａ－ＥＳ`, `ｍｓ-ＩＤ` and
+/// `ca-ES（ＵＳ）` read exactly like their ASCII spellings, and
+/// a fullwidth host word (`Ｈｕｂ`, `Ｓｅｒｖｅｒｓ`) folds
+/// into the veto vocabulary instead of slipping past it. The ideographic comma and
 /// full stop fold to the list comma, never to a dot: a dot
 /// would read as a host shape (`ca-ES.IndoServer`), and in a
 /// subtitle label both marks separate claims, they do not end
@@ -716,10 +722,7 @@ bool _isBoundedNameCandidate(String name) =>
 String _foldFullwidthPunctuation(String raw) {
   final buffer = StringBuffer();
   for (final unit in raw.codeUnits) {
-    if ((unit >= 0xff01 && unit <= 0xff0f) ||
-        (unit >= 0xff1a && unit <= 0xff20) ||
-        (unit >= 0xff3b && unit <= 0xff40) ||
-        (unit >= 0xff5b && unit <= 0xff5e)) {
+    if (unit >= 0xff01 && unit <= 0xff5e) {
       buffer.writeCharCode(unit - 0xfee0);
     } else if (unit == 0x3000) {
       buffer.write(' ');
@@ -776,7 +779,30 @@ String _foldFullwidthPunctuation(String raw) {
       buffer.writeCharCode(unit);
     }
   }
-  return buffer.toString();
+  final chars = buffer.toString().split('');
+  const quotePairs = {
+    '«': '»',
+    '‹': '›',
+    '“': '”',
+    '‘': '’',
+    '„': '“',
+    '"': '"',
+  };
+  for (var i = 0; i < chars.length; i++) {
+    final closer = quotePairs[chars[i]];
+    if (closer == null) continue;
+    final end = chars.indexOf(closer, i + 1);
+    if (end <= i + 1) continue;
+    if (chars.sublist(i + 1, end).join().trim().isEmpty) continue;
+    // A paired quote/guillemet is a bracket tail or companion
+    // (`ca-ES «US»`, `ca-ES “English”`, `ca-ES ‘中文’`); the
+    // content still faces every veto (`“Hub”` stays unknown).
+    // An unpaired guillemet keeps its separator reading.
+    chars[i] = '[';
+    chars[end] = ']';
+    i = end;
+  }
+  return chars.join();
 }
 
 /// Strong separators beyond the spaced hyphen: every one splits a
@@ -785,12 +811,13 @@ String _foldFullwidthPunctuation(String raw) {
 /// dot and its halfwidth form, tilde, equals, backslash and the
 /// rare bullets (‣ ◦ ▪ ●) plus broken bar and division slash included,
 /// and the glued decorative/arrow/dash/slash separators
-/// (» « › ‹ ⁃ ★ ◆ ■ ○ → ﹣ − ‒ ― ⁄ ⧵ ╱) split exactly the same.
+/// (» « › ‹ ⁃ ★ ◆ ■ ○ → ﹣ − ‒ ― ⁄ ⧵ ╱ ▶ ▸ ☆ ◇ ⇒ ➜ ✦ …)
+/// split exactly the same.
 /// Colon and underscore are separators too, but guarded below: a
 /// colon inside a URL/time and an underscore inside a locale unit
 /// (`ms_ID`, `bahasa_melayu`) must never split.
 const String _strongSeparatorChars =
-    '/+,;|&·•‧⋅・･~=\\–—‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱';
+    '/+,;|&·•‧⋅・･~=\\–—‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱▶▸☆◇⇒➜✦…';
 
 /// Whether the colon at [i] separates two claims (`ca-ES: English`,
 /// `English:IndoServer`, a trailing `ca-ES:`) rather than sitting
@@ -912,11 +939,19 @@ bool _hasUnvouchedCjk(String raw) {
     }
     if (_cjkBracketQualifiers.contains(run.group(0)) &&
         before >= 0 &&
-        (raw[before] == '(' || raw[before] == '[') &&
+        (raw[before] == '(' || raw[before] == '[' || raw[before] == '{') &&
         after < raw.length &&
-        (raw[after] == ')' || raw[after] == ']')) {
+        (raw[after] == ')' || raw[after] == ']' || raw[after] == '}')) {
       // `中文（简体）` / `中文（ 简体 ）` / `日本語（字幕）`: the bracketed qualifier
       // rides on the native base name, it is not a companion.
+      continue;
+    }
+    if (_cjkGluedQualifierLanguage(run.group(0)!) != null) {
+      bool gluedAt(int index) =>
+          index >= 0 &&
+          index < raw.length &&
+          _isWordChar(raw[index].toLowerCase());
+      if (gluedAt(run.start - 1) || gluedAt(run.end)) return true;
       continue;
     }
     if (!_knownLanguageNames.contains(run.group(0)!.toLowerCase())) {
@@ -970,7 +1005,9 @@ DetailSubtitleLanguage? _canonicalLanguage(String clean) {
 /// [_isVetoToken]); real codes ending in `s` (`es`, `ms`, `prs`)
 /// stem to nothing in the veto tables and stay storable.
 DetailSubtitleLanguage? detailSubtitleLanguageForCode(String? code) {
-  final clean = code?.trim().toLowerCase() ?? '';
+  final clean = _foldFullwidthPunctuation(
+    code?.trim() ?? '',
+  ).toLowerCase();
   if (clean.isEmpty || _junkTokens.contains(clean) || _isVetoToken(clean)) {
     return null;
   }
@@ -1011,7 +1048,11 @@ final RegExp _decorationTokenPattern = RegExp(
 /// before, and host vocabulary is never decoration, so
 /// `English Server HD` still fails on `server`.
 String _stripDecorationTokens(String raw) {
-  var out = raw.replaceAll(_decorationTokenPattern, ' ');
+  var out = raw.replaceAll(
+    RegExp(r'\bsigns\s*(?:&|and|/)\s*songs\b', caseSensitive: false),
+    ' ',
+  );
+  out = out.replaceAll(_decorationTokenPattern, ' ');
   out = out.replaceAll(RegExp(r'[\(\[\{]\s*[\)\]\}]'), ' ');
   out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
   out = out.replaceAll(RegExp(r'^[-_ ]+|[-_ ]+$'), '');
@@ -1034,7 +1075,8 @@ const Set<String> _regionCountryNames = {
   'bangladesh', 'pakistan', 'iran', 'iraq', 'egypt', 'greece', 'czechia',
   'denmark', 'sweden', 'norway', 'finland', 'hungary', 'romania',
   'bulgaria', 'croatia', 'serbia', 'slovakia', 'slovenia', 'lithuania',
-  'latvia', 'estonia', 'catalonia', 'u.s.', 'u.k.', 'usa',
+  'latvia', 'estonia', 'catalonia', 'españa', 'espana', 'catalunya',
+  'cataluña', 'u.s.', 'u.k.', 'usa', 'u.s.a.', 'u.s.a',
 };
 
 /// The language an exact base claim names (`ca`, `eng`, `Catalan`,
@@ -1045,6 +1087,8 @@ const Set<String> _regionCountryNames = {
 DetailSubtitleLanguage? _languageForBaseClaim(String claim) {
   final clean = claim.trim().toLowerCase();
   if (clean.isEmpty) return null;
+  final gluedQualifier = _cjkGluedQualifierLanguage(clean);
+  if (gluedQualifier != null) return gluedQualifier;
   final phrase = clean.replaceAll(RegExp(r'[-_]'), ' ');
   for (final form in {clean, phrase}) {
     final extra = _extraByAlias[form];
@@ -1101,7 +1145,53 @@ const Set<String> _cjkBracketQualifiers = {
   '자막',
   '吹替',
   '配音',
+  // Subtitle-version spellings: `ca-ES（字幕版）`,
+  // `中文（简体字幕）`, `日本語【字幕版】`, `한국어（자막판）`
+  // claim their base alone. A server version
+  // (`中文（服务器版）`) is no qualifier and stays unknown.
+  '字幕版',
+  '简体字幕',
+  '繁體字幕',
+  '繁体字幕',
+  '简體字幕',
+  '简体字幕版',
+  '繁體字幕版',
+  '繁体字幕版',
+  '中文字幕',
+  '자막판',
+  '吹替版',
+  '配音版',
 };
+
+/// The language of a glued native/script name + track qualifier
+/// with no brackets: `繁體字幕` / `简体字幕` are Chinese,
+/// `中文字幕` Chinese, `日本語字幕` Japanese, `한국어자막판`
+/// Korean. A bare qualifier (`字幕版` alone) claims nothing,
+/// and a server suffix (`中文服务器版`) is no qualifier.
+DetailSubtitleLanguage? _cjkGluedQualifierLanguage(String run) {
+  const suffixes = [
+    '字幕版',
+    '자막판',
+    '吹替版',
+    '配音版',
+    '字幕',
+    '자막',
+    '吹替',
+    '配音',
+  ];
+  for (final suffix in suffixes) {
+    if (!run.endsWith(suffix) || run.length <= suffix.length) continue;
+    final prefix = run.substring(0, run.length - suffix.length);
+    if (const {'简体', '简體', '繁體', '繁体'}.contains(prefix)) {
+      return const DetailSubtitleLanguage(code: 'zh', name: 'Chinese');
+    }
+    if (prefix.codeUnits.every((unit) => unit > 127) &&
+        _knownLanguageNames.contains(prefix)) {
+      return _languageForBaseClaim(prefix);
+    }
+  }
+  return null;
+}
 
 /// Whether parenthesised [rawContent] is a region claim: a region
 /// code (`ES`, `419`), a whitelisted script (`Hans`), a spelled-out
@@ -1110,7 +1200,15 @@ const Set<String> _cjkBracketQualifiers = {
 /// lowercase unknown word (`foo`) are not regions.
 bool _isRegionParenContent(String rawContent) {
   final content = rawContent.trim();
+  if (content.length >= 2 && _isBracketWrapped(content)) {
+    // `ca-ES ((US))` wears its region in nested brackets;
+    // `((Hub))` unwraps to the same veto as `(Hub)`.
+    return _isRegionParenContent(
+      content.substring(1, content.length - 1),
+    );
+  }
   if (_cjkBracketQualifiers.contains(content)) return true;
+  if (!_hasWordText(content)) return true;
   final lower = content.toLowerCase();
   if (content.isEmpty ||
       _junkTokens.contains(lower) ||
@@ -1130,6 +1228,12 @@ bool _isRegionParenContent(String rawContent) {
     return true;
   }
   if (_regionCountryNames.contains(lower)) return true;
+  if (RegExp(r'^(?:[A-Z]\.){2,}$').hasMatch(content) ||
+      RegExp(r'^[A-Z](?:\.[A-Z])+\.?$').hasMatch(content)) {
+    // Dotted initialism region: `ca-ES (U.S.A.)`,
+    // `en-CA (C.A.)` claim their base alone.
+    return true;
+  }
   return RegExp(
     r'^(?:[A-Z][a-z]+|[A-Z]{2,})(?:[ -](?:[A-Z][a-z]+|[A-Z]{2,}))*$',
   ).hasMatch(content);
@@ -1142,6 +1246,13 @@ bool _isRegionParenContent(String rawContent) {
 bool _isBracketWrapped(String value) {
   final trimmed = value.trim();
   if (trimmed.length < 2) return false;
+  // A value with no brackets at all (`USA`, `中文`, `字幕版`)
+  // is not wrapped: unwrapping it would strip its first and
+  // last characters and judge the remainder.
+  if (!'([{'.contains(trimmed[0]) ||
+      !')]}'.contains(trimmed[trimmed.length - 1])) {
+    return false;
+  }
   final stack = <String>[];
   for (var i = 0; i < trimmed.length; i++) {
     final ch = trimmed[i];
@@ -1153,6 +1264,34 @@ bool _isBracketWrapped(String value) {
     }
   }
   return stack.isEmpty;
+}
+
+/// The balanced bracket group at the very end of [stripped]
+/// and the base before it: `ca-ES {US}`, `ca-ES ((US))`,
+/// `English (US)`. Null when the value does not end in a
+/// bracket group with a non-empty base.
+({String base, String content})? _bracketTail(String stripped) {
+  final value = stripped.trim();
+  if (value.length < 3) return null;
+  final last = value[value.length - 1];
+  if (last != ')' && last != ']' && last != '}') return null;
+  var depth = 0;
+  for (var i = value.length - 1; i >= 0; i--) {
+    final ch = value[i];
+    if (ch == ')' || ch == ']' || ch == '}') depth++;
+    if (ch == '(' || ch == '[' || ch == '{') {
+      depth--;
+      if (depth == 0) {
+        final base = value.substring(0, i).trim();
+        if (base.isEmpty) return null;
+        return (
+          base: base,
+          content: value.substring(i + 1, value.length - 1).trim(),
+        );
+      }
+    }
+  }
+  return null;
 }
 
 /// The language of one locale/base unit, resolved from its BASE
@@ -1271,12 +1410,10 @@ DetailSubtitleLanguage? _localeUnitLanguage(String raw) {
       return _languageForBaseClaim(segments.first);
     }
   }
-  final paren = RegExp(
-    r'^(.+?)\s*[\(\[]([^\]\)]+)[\]\)]$',
-  ).firstMatch(stripped);
-  if (paren != null && _isRegionParenContent(paren.group(2)!)) {
-    final base = paren.group(1)!.trim();
-    return _languageForBaseClaim(base) ?? _localeUnitLanguage(base);
+  final tail = _bracketTail(stripped);
+  if (tail != null && _isRegionParenContent(tail.content)) {
+    return _languageForBaseClaim(tail.base) ??
+        _localeUnitLanguage(tail.base);
   }
   final nameRegion = RegExp(
     r'^(.+?)[-_]([A-Za-z]{2}|[0-9]{3}|[A-Za-z]{4,8})$',
@@ -1321,16 +1458,17 @@ DetailSubtitleLanguage? _wholeUnitLanguage(String raw) {
   final unit = _localeUnitLanguage(raw);
   if (unit == null) return null;
   final stripped = _stripDecorationTokens(raw.trim());
-  final paren = RegExp(
-    r'^(.+?)\s*[\(\[]([^\)\]]+)[\]\)]$',
-  ).firstMatch(stripped);
+  final tail = _bracketTail(stripped);
   // Only a bracket tail needs this reading: a bare tag
   // (`ca-ES`, `Spanish-MX`) already claims its base through
   // the chain, and a lowercase dual (`en-id`) must keep
   // claiming both — it is no unit tail.
-  if (paren == null) return null;
+  if (tail == null) return null;
   {
-    final content = paren.group(2)!.trim();
+    var content = tail.content;
+    while (content.length >= 2 && _isBracketWrapped(content)) {
+      content = content.substring(1, content.length - 1).trim();
+    }
     // A two-letter ASCII content is a region code, never a
     // name companion (`en-CA (CA)` is English alone, however
     // `ca` also spells Catalan); a native name (`中文`) is.
@@ -1489,11 +1627,11 @@ String _cleanEchoRemainder(String value) {
     out = next;
   }
   out = out.trim();
-  while (out.isNotEmpty && '])}:;,_-–—·•‧⋅・･~=/\\|&+‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(out[0])) {
+  while (out.isNotEmpty && '])}:;,_-–—·•‧⋅・･~=/\\|&+‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱▶▸☆◇⇒➜✦…'.contains(out[0])) {
     out = out.substring(1).trim();
   }
   while (out.isNotEmpty &&
-      '([{ :;,_-–—·•‧⋅・･~=/\\|&+‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(out[out.length - 1])) {
+      '([{ :;,_-–—·•‧⋅・･~=/\\|&+‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱▶▸☆◇⇒➜✦…'.contains(out[out.length - 1])) {
     out = out.substring(0, out.length - 1).trim();
   }
   return out;
@@ -1652,7 +1790,7 @@ String? _withoutProviderEchoSegments(String raw, String? providerName) {
 String? _withoutOneProviderEchoSegment(String raw, String? providerName) {
   final provider = _alnumOnly(providerName ?? '');
   if (provider.length < 4) return null;
-  bool isSeparatorChar(String ch) => '-–—·•‧⋅・･~=_\\|/+,;&:‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(ch);
+  bool isSeparatorChar(String ch) => '-–—·•‧⋅・･~=_\\|/+,;&:‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱▶▸☆◇⇒➜✦…'.contains(ch);
   final segments = <String>[];
   final separators = <String>[]; // separator before each segment
   var start = 0;
@@ -1730,7 +1868,7 @@ String? _withoutOneProviderEchoSegment(String raw, String? providerName) {
           .map((match) => match.group(0)!.toLowerCase())
           .join();
       final providerWords = RegExp(r'[\p{L}\p{N}]+', unicode: true)
-          .allMatches(providerName ?? '')
+          .allMatches(_foldFullwidthPunctuation(providerName ?? ''))
           .map((match) => match.group(0)!.toLowerCase())
           .join();
       if (sliceWords != provider && sliceWords != providerWords) {
@@ -2022,6 +2160,94 @@ String? _localeUnitCompanionReduction(String raw) {
   return null;
 }
 
+/// Languages of a dot-separated spelling (`ca-ES.English`,
+/// `ca-ES. English`, `English.Japanese`, `ca-ES.中文`), or
+/// null when no dot separates two vouched claims. A dot is
+/// also the host shape, so both sides must vouch on their
+/// own, a bare code beside a bare code never splits
+/// (`en.id`, `eng.jpn` stay host-shaped), and a bare code
+/// beside a mere name never splits either (`English.id` is a
+/// host, `ca-ES.en` beside a locale unit is a claim). Dots
+/// inside brackets (`ca-ES (U.S.A.)`) and doubled dots are
+/// not separators, and `example.com` / `ca-ES.example.com`
+/// vouch on neither side and stay unknown. A provider echo
+/// side (`ca-ES.IndoServer`, `IndoServer.Japanese`,
+/// `ca-ES.IndoServer Japanese` from IndoServer) strips
+/// exactly like an echo segment beside any other separator.
+List<DetailSubtitleLanguage>? _dotSeparatorLanguages(
+  String raw,
+  String? providerName,
+) {
+  if (!raw.contains('.')) return null;
+
+  ({List<DetailSubtitleLanguage> langs, bool bareCode})? sideLanguages(
+    String side,
+  ) {
+    final trimmed = side.trim();
+    if (trimmed.isEmpty) return null;
+    final provider = _alnumOnly(providerName ?? '');
+    if (provider.length >= 4 &&
+        _alnumOnly(_stripDecorationTokens(trimmed)) == provider) {
+      final words = RegExp(r'[\p{L}\p{N}]+', unicode: true)
+          .allMatches(_stripDecorationTokens(trimmed))
+          .map((match) => match.group(0)!.toLowerCase())
+          .join();
+      if (words == provider) {
+        return (langs: const <DetailSubtitleLanguage>[], bareCode: false);
+      }
+    }
+    final claim = _echoEdgeCompanion(trimmed, providerName) ?? trimmed;
+    final langs = _normaliseMany(claim, providerName: providerName);
+    if (langs.length >= 2) return (langs: langs, bareCode: false);
+    if (langs.length == 1 && _isKnownLanguagePart(claim)) {
+      return (
+        langs: langs,
+        bareCode: RegExp(r'^[A-Za-z]{2,3}$').hasMatch(claim.trim()),
+      );
+    }
+    return null;
+  }
+
+  var depth = 0;
+  for (var i = 0; i < raw.length; i++) {
+    final ch = raw[i];
+    if (ch == '(' || ch == '[' || ch == '{') depth++;
+    if (ch == ')' || ch == ']' || ch == '}') {
+      if (depth > 0) depth--;
+    }
+    if (ch != '.' || depth != 0) continue;
+    if ((i > 0 && raw[i - 1] == '.') ||
+        (i + 1 < raw.length && raw[i + 1] == '.')) {
+      continue;
+    }
+    final left = raw.substring(0, i).trim();
+    final right = raw.substring(i + 1).trim();
+    if (left.isEmpty || right.isEmpty) continue;
+    final leftSide = sideLanguages(left);
+    if (leftSide == null) continue;
+    final rightSide = sideLanguages(right);
+    if (rightSide == null) continue;
+    if (leftSide.langs.isEmpty && rightSide.langs.isEmpty) continue;
+    if (leftSide.bareCode && rightSide.bareCode) continue;
+    if (leftSide.bareCode &&
+        _localeUnitLanguage(right) == null &&
+        rightSide.langs.length < 2) {
+      continue;
+    }
+    if (rightSide.bareCode &&
+        _localeUnitLanguage(left) == null &&
+        leftSide.langs.length < 2) {
+      continue;
+    }
+    final seen = <String>{};
+    return [
+      for (final lang in [...leftSide.langs, ...rightSide.langs])
+        if (seen.add(lang.code)) lang,
+    ];
+  }
+  return null;
+}
+
 /// Singular stems of one alnum [token], digit numbering stripped
 /// from either end: `servers`, `servers2`, `2servers` and
 /// `server2s` all stem to `server`; `boxes` to `box`, `proxies`
@@ -2244,7 +2470,7 @@ bool _looksLikeHostOrProvider(String rawInput) {
   // Parenthesised region/script on a known code: `en (US)`,
   // `zh (TW)`, `fil (PH)`.
   final parenRegion = RegExp(
-    r'^([a-z]{2,3})\s*[\(\[]([a-z]{2}|[0-9]{3}|[a-z]{4})[\)\]]$',
+    r'^([a-z]{2,3})\s*[\(\[\{]([a-z]{2}|[0-9]{3}|[a-z]{4})[\)\]\}]$',
   ).firstMatch(stripped);
   if (parenRegion != null &&
       _knownLanguageCodes.contains(parenRegion.group(1)) &&
@@ -2343,6 +2569,8 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
   // canonical table's token matching, which cannot see them.
   final extra = _extraByAlias[clean];
   if (extra != null) return extra;
+  final gluedQualifier = _cjkGluedQualifierLanguage(clean);
+  if (gluedQualifier != null) return gluedQualifier;
   // Locale/base unit BEFORE canonical token matching: the
   // canonical table tokenises `ca-ES` into ca+es and would
   // return Spanish (es is listed, ca is extra-table), `ms-ID`
@@ -2360,7 +2588,7 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
   for (final match in RegExp(
     r'\b[a-z]{2,3}[-_](?:[a-z]{2}|[0-9]{3}|[a-z]{4,8})'
     r'(?:[-_][a-z0-9]{2,8})*\b'
-    r'|\b[a-z]{2,3}\s*[\(\[][^\)\]]+[\)\]]',
+    r'|\b[a-z]{2,3}\s*[\(\[\{][^\)\]\}]+[\)\]\}]',
     caseSensitive: false,
   ).allMatches(raw ?? '')) {
     if (_localeUnitLanguage(match.group(0)!) != null) return null;
@@ -2414,7 +2642,7 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
   // vetoed above.
   final stripped = _stripDecorationTokens(clean);
   final parenRegion = RegExp(
-    r'^([a-z]{2,3})\s*[\(\[]([a-z]{2}|[0-9]{3}|[a-z]{4})[\)\]]$',
+    r'^([a-z]{2,3})\s*[\(\[\{]([a-z]{2}|[0-9]{3}|[a-z]{4})[\)\]\}]$',
   ).firstMatch(stripped);
   final codeMatch = _codeLike.firstMatch(stripped);
   final base =
@@ -2442,6 +2670,7 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
 /// its raw case; judging lowercases a copy.
 bool _isKnownLanguagePart(String part) {
   final trimmedPart = part.trim();
+  if (_cjkGluedQualifierLanguage(trimmedPart) != null) return true;
   // Decoration beside a bracketed claim vouches as the claim:
   // `[HD] [English]`, `HD [English]`, `(SDH) (Japanese)`. The
   // decoration-stripped form is strictly shorter, so the
@@ -2475,6 +2704,14 @@ bool _isKnownLanguagePart(String part) {
     // a second language. A language name in brackets beside
     // a unit is (`ca-ES (English)`).
     return _localeUnitLanguage(inner) != null ||
+        _cjkGluedQualifierLanguage(inner) != null ||
+        (inner.length == 3 &&
+            RegExp(r'^[A-Za-z]{3}$').hasMatch(inner) &&
+            _namedLanguageCodes.contains(inner.toLowerCase()) &&
+            !_regionCountryNames.contains(inner.toLowerCase()) &&
+            !_junkTokens.contains(inner.toLowerCase()) &&
+            !_hostWords.contains(inner.toLowerCase()) &&
+            !_decorationWords.contains(inner.toLowerCase())) ||
         (inner.length >= 4 &&
             _isKnownNameClaim(inner) &&
             !_regionCountryNames.contains(inner.toLowerCase())) ||
@@ -2500,7 +2737,7 @@ bool _isKnownLanguagePart(String part) {
   final phrase = stripped.replaceAll(RegExp(r'[-_]'), ' ');
   if (_knownLanguageNames.contains(phrase)) return true;
   final parenRegion = RegExp(
-    r'^([a-z]{2,3})\s*[\(\[]([a-z]{2}|[0-9]{3}|[a-z]{4})[\)\]]$',
+    r'^([a-z]{2,3})\s*[\(\[\{]([a-z]{2}|[0-9]{3}|[a-z]{4})[\)\]\}]$',
   ).firstMatch(stripped);
   if (parenRegion != null &&
       _knownLanguageCodes.contains(parenRegion.group(1)) &&
@@ -2537,7 +2774,7 @@ List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
       i++;
       continue;
     }
-    if ('/+,;|&·•‧⋅・･~=\\:–—‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(ch)) return null;
+    if ('/+,;|&·•‧⋅・･~=\\:–—‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱▶▸☆◇⇒➜✦…'.contains(ch)) return null;
     if (ch == '(' || ch == '[' || ch == '{') {
       // The group ends at its matching close, nested pairs
       // included: `[[English]]` and `(English (US))` are one
@@ -2562,7 +2799,7 @@ List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
     } else {
       var end = i;
       while (end < raw.length &&
-          !' \t()[]{} /+,;|&·•‧⋅・･~=\\:–—‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱'.contains(raw[end])) {
+          !' \t()[]{} /+,;|&·•‧⋅・･~=\\:–—‣◦▪●¦∕»«›‹⁃★◆■○→﹣−‒―⁄⧵╱▶▸☆◇⇒➜✦…'.contains(raw[end])) {
         end++;
       }
       if (end == i) return null;
@@ -2641,6 +2878,8 @@ List<DetailSubtitleLanguage> _normaliseMany(
   // reduction can drop it and claim the base alone.
   if (_hasUnvouchedCjk(rawTrim)) return const [];
   rawTrim = _localeUnitCompanionReduction(rawTrim) ?? rawTrim;
+  final dotLangs = _dotSeparatorLanguages(rawTrim, providerName);
+  if (dotLangs != null) return dotLangs;
   final clean = rawTrim.toLowerCase();
   if (_junkTokens.contains(clean)) return const [];
   if (_hostLike.hasMatch(clean) ||

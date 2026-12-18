@@ -3233,4 +3233,227 @@ expect(_matrix(favourite: 'id', known: known).favouriteCount, 0);
 expect(_matrix(favourite: 'ja', known: known).favouriteCount, 1);
 });
 });
+
+group('re-review12 fix13 — CJK qualifier, ISO3, fullwidth, quotes, dot', () {
+  List<String> codes(String? lang, {String? label, String? provider}) =>
+      normaliseDetailSubtitleLanguages(
+        lang,
+        label: label,
+        providerName: provider,
+      ).map((l) => l.code).toList();
+
+  void table(Map<String, List<String>> cases) {
+    for (final entry in cases.entries) {
+      expect(
+        codes(entry.key, provider: 'IndoServer'),
+        entry.value,
+        reason: 'lang+provider ${entry.key}',
+      );
+      expect(
+        codes('', label: entry.key, provider: 'IndoServer'),
+        entry.value,
+        reason: 'label+provider ${entry.key}',
+      );
+    }
+  }
+
+  void tablePlain(Map<String, List<String>> cases) {
+    for (final entry in cases.entries) {
+      expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+      expect(
+        codes('', label: entry.key),
+        entry.value,
+        reason: 'label ${entry.key}',
+      );
+    }
+  }
+
+  test('M1 CJK subtitle-version qualifier claims base alone', () {
+    tablePlain({
+      'ca-ES\uff08\u5b57\u5e55\u7248\uff09': ['ca'],
+      'ca-ES\uff08\u7b80\u4f53\u5b57\u5e55\uff09': ['ca'],
+      'ca-ES\uff08\u7e41\u9ad4\u5b57\u5e55\uff09': ['ca'],
+      'ca-ES [\u5b57\u5e55\u7248]': ['ca'],
+      '\u7e41\u9ad4\u5b57\u5e55': ['zh'],
+      '\u7b80\u4f53\u5b57\u5e55': ['zh'],
+      '\u4e2d\u6587\uff08\u7b80\u4f53\u5b57\u5e55\uff09': ['zh'],
+      '\u4e2d\u6587(\u5b57\u5e55\u7248)': ['zh'],
+      '\u65e5\u672c\u8a9e\u3010\u5b57\u5e55\u7248\u3011': ['ja'],
+      '\ud55c\uad6d\uc5b4\uff08\uc790\ub9c9\ud310\uff09': ['ko'],
+      'ca-ES \u7e41\u9ad4\u5b57\u5e55': ['ca', 'zh'],
+      // A server version is no qualifier; a bare qualifier
+      // and a bare script beside a claim vouch nothing.
+      '\u4e2d\u6587\uff08\u670d\u52a1\u5668\u7248\uff09': ['unknown'],
+      'ca-ES\uff08\u670d\u52a1\u5668\u7248\uff09': ['unknown'],
+      '\u5b57\u5e55\u7248': ['unknown'],
+      'ca-ES \u00b7 \u7b80\u4f53': ['unknown'],
+    });
+  });
+
+  test('M2 bracketed ISO3 companion claims both', () {
+    tablePlain({
+      'ca-ES (eng)': ['ca', 'en'],
+      'ca-ES (jpn)': ['ca', 'ja'],
+      'ca-ES (ind)': ['ca', 'id'],
+      '(eng)': ['en'],
+      '(jpn)': ['ja'],
+      '(ind)': ['id'],
+      'ca-ES (cat)': ['ca'],
+      // A country bracket and a two-letter region stay tails;
+      // an unknown or host bracket vouches nothing.
+      'ca-ES (USA)': ['ca'],
+      'en-CA (CA)': ['en'],
+      'ca-ES (foo)': ['unknown'],
+      'ca-ES (hub)': ['unknown'],
+    });
+  });
+
+  test('M3 fullwidth letters and digits fold like ASCII', () {
+    tablePlain({
+      '\uff45\uff4e': ['en'],
+      '\uff25\uff4e\uff47\uff4c\uff49\uff53\uff48': ['en'],
+      '\uff43\uff41\uff0d\uff25\uff33': ['ca'],
+      '\uff43\uff41-\uff25\uff33\uff08\u5b57\u5e55\uff09': ['ca'],
+      '\uff4d\uff53-\uff29\uff24': ['ms'],
+      'ca-ES\uff08\uff35\uff33\uff09': ['ca'],
+      '\uff43\uff41-\uff25\uff33 English': ['ca', 'en'],
+      '\uff11\uff10\uff18\uff10\uff50 English': ['en'],
+      // Folding never launders a host word or a digit glue.
+      '\uff28\uff55\uff42': ['unknown'],
+      '\uff33\uff45\uff52\uff56\uff45\uff52\uff53': ['unknown'],
+      'ca-ES \uff28\uff55\uff42': ['unknown'],
+      'English \uff33\uff45\uff52\uff56\uff45\uff52\uff53': ['unknown'],
+      '\uff45\uff4e\uff11\uff12\uff13': ['unknown'],
+    });
+  });
+
+  test('M4 curly quote guillemet tail and companion', () {
+    tablePlain({
+      'ca-ES {US}': ['ca'],
+      'ca-ES {\u5b57\u5e55}': ['ca'],
+      'ca-ES \u00abUS\u00bb': ['ca'],
+      'ca-ES \u2039US\u203a': ['ca'],
+      'ca-ES \u00ab\u5b57\u5e55\u00bb': ['ca'],
+      'ca-ES \u201cUS\u201d': ['ca'],
+      'ca-ES{US}': ['ca'],
+      'ca-ES\u00abUS\u00bb': ['ca'],
+      'ca-ES \u201cEnglish\u201d': ['ca', 'en'],
+      'ca-ES \u2018English\u2019': ['ca', 'en'],
+      'ca-ES \u201c\u4e2d\u6587\u201d': ['ca', 'zh'],
+      'ca-ES\u201cEnglish\u201d': ['ca', 'en'],
+      'ca-ES {English}': ['ca', 'en'],
+      'ca-ES {\u4e2d\u6587}': ['ca', 'zh'],
+      'ca-ES {eng}': ['ca', 'en'],
+      'ca-ES \u201ceng\u201d': ['ca', 'en'],
+      'ca-ES {Hub}': ['unknown'],
+      'ca-ES \u201cHub\u201d': ['unknown'],
+      'ca-ES \u00abHub\u00bb': ['unknown'],
+      'ca-ES {Servers}': ['unknown'],
+    });
+  });
+
+  test('LOW glued decorative separators like the middle dot', () {
+    for (final sep in [
+      '\u25b6', '\u25b8', '\u2606', '\u25c7',
+      '\u21d2', '\u279c', '\u2726', '\u2026',
+    ]) {
+      table({
+        'ca-ES${sep}IndoServer Japanese': ['ca', 'ja'],
+        'IndoServer${sep}Japanese': ['ja'],
+        'ca-ES - Indo${sep}Server English': ['ca', 'en'],
+      });
+      tablePlain({
+        'ca-ES${sep}English': ['ca', 'en'],
+        'ca-ES$sep\u4e2d\u6587': ['ca', 'zh'],
+        'English${sep}Japanese': ['en', 'ja'],
+        'ca-ES$sep\u4e2d\u6587\u670d\u52a1\u5668': ['unknown'],
+      });
+    }
+  });
+
+  test('LOW dot separator never opens a host', () {
+    tablePlain({
+      'ca-ES.English': ['ca', 'en'],
+      'ca-ES. English': ['ca', 'en'],
+      'English.Japanese': ['en', 'ja'],
+      'ca-ES.\u4e2d\u6587': ['ca', 'zh'],
+      'example.com': ['unknown'],
+      'ca-ES.example.com': ['unknown'],
+      'en.id': ['unknown'],
+      'English.id': ['unknown'],
+      'ca-ES.English Hub': ['unknown'],
+      'ca-ES.\u4e2d\u6587\u670d\u52a1\u5668': ['unknown'],
+    });
+    table({
+      'ca-ES.IndoServer Japanese': ['ca', 'ja'],
+      'IndoServer.Japanese': ['ja'],
+      'ca-ES.IndoServer': ['ca'],
+    });
+  });
+
+  test('LOW parenthesised region and decoration tails', () {
+    tablePlain({
+      'ca-ES (U.S.A.)': ['ca'],
+      'English (U.S.A.)': ['en'],
+      'en-CA (C.A.)': ['en'],
+      'ca-ES (Espa\u00f1a)': ['ca'],
+      'ca-ES (Signs & Songs)': ['ca'],
+      'English (Signs & Songs)': ['en'],
+      'ca-ES ((US))': ['ca'],
+      'ca-ES (ca-ES)': ['ca'],
+      'ca-ES (US)': ['ca'],
+      '(ca-ES)': ['ca'],
+      'ca-ES ((English))': ['ca', 'en'],
+      '((US))': ['unknown'],
+      '(US)': ['unknown'],
+      'ca-ES ((Hub))': ['unknown'],
+    });
+  });
+
+  test('guard region favourite hub plural zh server intact', () {
+    table({
+      'ca-ES\u25b6\u4e2d\u6587\u670d\u52a1\u5668': ['unknown'],
+      'ca-ES \u201c\u4e2d\u6587\u670d\u52a1\u5668\u201d': ['unknown'],
+      'ca-ES {Servers}': ['unknown'],
+      'en-ID': ['en'],
+    });
+    expect(detailSubtitleLanguageForCode('\uff45\uff53')?.code, 'es');
+    expect(detailSubtitleLanguageForCode('\uff49\uff44')?.code, 'id');
+    expect(detailSubtitleLanguageForCode('\uff45\uff4e')?.code, 'en');
+    expect(detailSubtitleLanguageForCode('\uff28\uff55\uff42'), isNull);
+    expect(
+      detailSubtitleLanguageForCode(
+        '\uff33\uff45\uff52\uff56\uff45\uff52\uff53',
+      ),
+      isNull,
+    );
+    final known = {
+      'e1': const [
+        DetailSubtitleTrackRef(
+          lang: 'ca-ES\uff08\u5b57\u5e55\u7248\uff09',
+          providerName: 'IndoServer',
+        ),
+      ],
+      'e2': const [
+        DetailSubtitleTrackRef(
+          lang: 'ms-ID (ID)',
+          providerName: 'IndoServer',
+        ),
+      ],
+      'e3': const [
+        DetailSubtitleTrackRef(
+          lang: '',
+          label: '\uff43\uff41-\uff25\uff33 English',
+          providerName: 'IndoServer',
+        ),
+      ],
+    };
+    // Base alone: ca/ms favourites pass, region es/id never.
+    expect(_matrix(favourite: 'ca', known: known).favouriteCount, 2);
+    expect(_matrix(favourite: 'ms', known: known).favouriteCount, 1);
+    expect(_matrix(favourite: 'es', known: known).favouriteCount, 0);
+    expect(_matrix(favourite: 'id', known: known).favouriteCount, 0);
+    expect(_matrix(favourite: 'en', known: known).favouriteCount, 1);
+  });
+});
 }
