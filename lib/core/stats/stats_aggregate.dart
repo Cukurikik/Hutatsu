@@ -478,9 +478,11 @@ class StatsResult {
   /// from every valid row of the profile (not just the period).
   final List<MonthlyTrendPoint> monthlyTrend;
 
-  /// Deduped rows dropped by the Kids gate (adult or unknown adult
-  /// flag after duplicate merging) whose date falls inside the
-  /// selected period, when [aggregateStats] ran with kidsSafeOnly.
+  /// Deduped rows dropped by the Kids gate — adult or unknown
+  /// adult flag after duplicate merging, plus proven-safe rows
+  /// vetoed by adult evidence for the same title on another row —
+  /// whose date falls inside the selected period, when
+  /// [aggregateStats] ran with kidsSafeOnly.
   /// Period-scoped and deduped, never a raw cross-period duplicate
   /// count. Count only: their titles and genres never reach any
   /// other field.
@@ -512,7 +514,17 @@ Comparator<RankedStat> _rankedOrder = ((RankedStat a, RankedStat b) =>
 /// identity, unit) whose copies disagree — false+true or false+null —
 /// is not proven safe and the whole merged row is gated out, so a
 /// clean copy can never smuggle its conflicting twin's title into a
-/// Kids top list. Unknown is never read as safe.
+/// Kids top list. Adult evidence also vetoes ACROSS deduped rows:
+/// every deduped row proven adult (`isAdult == true`) seeds a veto
+/// set of its identity key and external keys, and any row sharing
+/// one of those keys — same identity on another unit/day, a twin
+/// under another identity with a shared external key, an anonymous
+/// row carrying the same external key — is gated out whole, however
+/// clean its own snapshot says it is. Unknown (null) never seeds a
+/// veto across rows: a false row beside a null row of the same
+/// title on a different unit/day still counts; only the false+null
+/// duplicate pair itself is vetoed, by the merge above. Unknown is
+/// never read as safe.
 StatsResult aggregateStats(
   List<LedgerEntry> entries, {
   required String profileId,
@@ -555,23 +567,37 @@ StatsResult aggregateStats(
   // a duplicate daily row must not double-count anywhere, including the
   // active-day threshold. The Kids gate runs on these deduped rows:
   // _mergeDuplicate only keeps isAdult == false when EVERY copy said
-  // false, so a conflicting duplicate pair is vetoed as a whole.
+  // false, so a conflicting duplicate pair is vetoed as a whole, and
+  // _kidsVetoedRows spreads proven-adult evidence across rows that
+  // share an identity or external key, so a clean snapshot of the
+  // same title on another unit/day (or its twin under another
+  // source) cannot leak into Kids numbers or top titles.
   final dedupedRows = [...merged.values, ...anonymous];
+  final vetoedRows =
+      kidsSafeOnly ? _kidsVetoedRows(dedupedRows) : const <int>{};
+  bool kidsSafe(int index, LedgerEntry e) =>
+      e.isAdult == false && !vetoedRows.contains(index);
   final allRows = kidsSafeOnly
-      ? [for (final e in dedupedRows) if (e.isAdult == false) e]
+      ? [
+          for (var i = 0; i < dedupedRows.length; i++)
+            if (kidsSafe(i, dedupedRows[i])) dedupedRows[i],
+        ]
       : dedupedRows;
   // Honest count for the note on screen: deduped gated rows inside
   // the selected period only, not raw duplicates across all time.
-  final excludedKidsEntries = kidsSafeOnly
-      ? dedupedRows
-            .where(
-              (e) =>
-                  e.isAdult != false &&
-                  e.localDate.compareTo(start) >= 0 &&
-                  e.localDate.compareTo(end) < 0,
-            )
-            .length
-      : 0;
+  // A false row vetoed by adult evidence elsewhere counts here too:
+  // it was dropped by the gate inside this period.
+  var excludedKidsEntries = 0;
+  if (kidsSafeOnly) {
+    for (var i = 0; i < dedupedRows.length; i++) {
+      final e = dedupedRows[i];
+      if (!kidsSafe(i, e) &&
+          e.localDate.compareTo(start) >= 0 &&
+          e.localDate.compareTo(end) < 0) {
+        excludedKidsEntries++;
+      }
+    }
+  }
   final rows = [
     for (final e in allRows)
       if (e.localDate.compareTo(start) >= 0 &&
@@ -942,6 +968,56 @@ class _Agg {
   final Set<String> units = {};
 }
 
+
+/// Title keys a deduped row can be matched by: its canonical
+/// identity plus its cross-source external keys, namespaced so an
+/// identity string can never collide with an external key.
+/// External keys are trimmed and case-folded (a legacy spelling
+/// like `MAL:777` is the same catalogue key as `mal:777`) and
+/// empty keys match nothing.
+List<String> _titleKeys(LedgerEntry e) => [
+  if (e.identityKey != null) 'identity:${e.identityKey}',
+  for (final key in e.externalKeys)
+    if (key.trim().isNotEmpty) 'external:${key.trim().toLowerCase()}',
+];
+
+/// Indexes of deduped rows vetoed for Kids by proven-adult
+/// evidence. Every deduped row with `isAdult == true` seeds the
+/// veto with its [_titleKeys]; the veto then spreads to every row
+/// sharing one of those keys — same identity on another unit or
+/// day, a twin identity sharing an external key, an anonymous row
+/// (no identity) carrying the same external key — and onward
+/// through those rows' keys, because a chain of shared keys is
+/// still one title. A null row never seeds: unknown beside false
+/// on a different row does not veto the false row (the false+null
+/// duplicate pair is already merged to null and gated on its own).
+Set<int> _kidsVetoedRows(List<LedgerEntry> dedupedRows) {
+  final rowsByKey = <String, List<int>>{};
+  final keysByRow = <List<String>>[];
+  for (var i = 0; i < dedupedRows.length; i++) {
+    final keys = _titleKeys(dedupedRows[i]);
+    keysByRow.add(keys);
+    for (final key in keys) {
+      rowsByKey.putIfAbsent(key, () => []).add(i);
+    }
+  }
+  final vetoed = <int>{};
+  final queue = <int>[];
+  for (var i = 0; i < dedupedRows.length; i++) {
+    if (dedupedRows[i].isAdult == true && vetoed.add(i)) queue.add(i);
+  }
+  final spreadKeys = <String>{};
+  while (queue.isNotEmpty) {
+    final row = queue.removeLast();
+    for (final key in keysByRow[row]) {
+      if (!spreadKeys.add(key)) continue;
+      for (final other in rowsByKey[key] ?? const <int>[]) {
+        if (vetoed.add(other)) queue.add(other);
+      }
+    }
+  }
+  return vetoed;
+}
 
 /// Adult flag for a duplicate pair (same date/kind/identity/unit),
 /// stricter than [mergeLedgerAdult]: false survives only when BOTH

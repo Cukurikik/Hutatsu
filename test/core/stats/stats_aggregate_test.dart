@@ -20,6 +20,7 @@ LedgerEntry e({
   bool completed = false,
   int schemaVersion = 1,
   bool? isAdult,
+  List<String> externalKeys = const [],
 }) => LedgerEntry(
   profileId: profileId,
   localDate: localDate,
@@ -41,6 +42,7 @@ LedgerEntry e({
   completed: completed,
   schemaVersion: schemaVersion,
   isAdult: isAdult,
+  externalKeys: externalKeys,
 );
 
 StatsResult agg(
@@ -812,6 +814,185 @@ void main() {
       expect(r.topTitles.map((t) => t.name), contains('Judul Aman'));
       expect(r.topTitles.map((t) => t.name), contains('Judul Pasangan'));
       expect(r.excludedKidsEntries, 1);
+    });
+
+    test('adult evidence vetoes same identity on another unit/day', () {
+      // Probe: the false and true rows are different deduped rows
+      // (another unit, or another day), so the duplicate-pair merge
+      // never sees the conflict — the cross-row veto must.
+      for (final rows in [
+        [
+          e(localDate: '2026-12-16', unit: 'ep1', title: 'Judul Sama',
+              recordedMs: 600000, completed: true, isAdult: false),
+          e(localDate: '2026-12-16', unit: 'ep2', title: 'Judul Sama',
+              recordedMs: 900000, completed: true, isAdult: true),
+        ],
+        [
+          e(localDate: '2026-12-16', unit: 'ep1', title: 'Judul Sama',
+              recordedMs: 600000, completed: true, isAdult: false),
+          e(localDate: '2026-12-15', unit: 'ep1', title: 'Judul Sama',
+              recordedMs: 900000, completed: true, isAdult: true),
+        ],
+      ]) {
+        final withSafe = [
+          ...rows,
+          e(localDate: '2026-12-16', showId: 's2', title: 'Judul Aman',
+              recordedMs: 300000, completed: true, isAdult: false),
+        ];
+        for (final input in [withSafe, withSafe.reversed.toList()]) {
+          final r = agg(input, kidsSafeOnly: true);
+          expect(r.recordedMs, 300000);
+          expect(r.episodesFinished, 1);
+          expect(r.topTitles.map((t) => t.name), ['Judul Aman']);
+          // The adult row and the vetoed false row, both deduped.
+          expect(r.excludedKidsEntries, 2);
+        }
+        // Non-Kids is unchanged: both rows count, title sums whole.
+        final open = agg(withSafe);
+        expect(open.recordedMs, 1800000);
+        expect(open.topTitles.first.name, 'Judul Sama');
+        expect(open.topTitles.first.recordedMs, 1500000);
+        expect(open.excludedKidsEntries, 0);
+      }
+    });
+
+    test('adult evidence vetoes a twin identity sharing externalKeys',
+        () {
+      // Probe: different identity (another source/id), same
+      // external key — one title, so the clean twin leaks nothing.
+      final r = agg([
+        e(localDate: '2026-12-16', title: 'Kembar Aman',
+            recordedMs: 600000, completed: true, isAdult: false,
+            externalKeys: const ['mal:777']),
+        e(localDate: '2026-12-15', sourceId: 'src2', showId: 's9',
+            title: 'Kembar Dewasa', recordedMs: 900000, completed: true,
+            isAdult: true, externalKeys: const ['mal:777']),
+        e(localDate: '2026-12-16', showId: 's2', title: 'Judul Aman',
+            recordedMs: 300000, completed: true, isAdult: false),
+      ], kidsSafeOnly: true);
+      expect(r.recordedMs, 300000);
+      expect(r.episodesFinished, 1);
+      expect(r.topTitles.map((t) => t.name), ['Judul Aman']);
+      expect(r.excludedKidsEntries, 2);
+    });
+
+    test('veto spreads through a chain of shared external keys', () {
+      // True --mal:1-- false --al:2-- false: a chain of shared
+      // keys is still one title, so the far end is vetoed too.
+      final r = agg([
+        e(localDate: '2026-12-14', showId: 's9', title: 'Judul Rantai',
+            recordedMs: 900000, completed: true, isAdult: true,
+            externalKeys: const ['mal:1']),
+        e(localDate: '2026-12-15', sourceId: 'src2', showId: 's8',
+            title: 'Judul Rantai', recordedMs: 600000, completed: true,
+            isAdult: false, externalKeys: const ['mal:1', 'al:2']),
+        e(localDate: '2026-12-16', sourceId: 'src3', showId: 's7',
+            title: 'Judul Rantai', recordedMs: 600000, completed: true,
+            isAdult: false, externalKeys: const ['al:2']),
+        e(localDate: '2026-12-16', showId: 's2', title: 'Judul Aman',
+            recordedMs: 300000, completed: true, isAdult: false),
+      ], kidsSafeOnly: true);
+      expect(r.recordedMs, 300000);
+      expect(r.topTitles.map((t) => t.name), ['Judul Aman']);
+      expect(r.excludedKidsEntries, 3);
+    });
+
+    test('anonymous rows sharing externalKeys join the veto', () {
+      // Probe: no identity at all, only the external key matches —
+      // in both directions (anonymous false beside identified
+      // true, and anonymous true beside identified false).
+      final anonFalse = agg([
+        e(localDate: '2026-12-16', showId: '', title: 'Anonim',
+            recordedMs: 600000, isAdult: false,
+            externalKeys: const ['mal:888']),
+        e(localDate: '2026-12-15', showId: 's9', title: 'Judul Dewasa',
+            recordedMs: 900000, completed: true, isAdult: true,
+            externalKeys: const ['mal:888']),
+        e(localDate: '2026-12-16', showId: 's2', title: 'Judul Aman',
+            recordedMs: 300000, completed: true, isAdult: false),
+      ], kidsSafeOnly: true);
+      expect(anonFalse.recordedMs, 300000);
+      expect(anonFalse.excludedKidsEntries, 2);
+
+      final anonTrue = agg([
+        e(localDate: '2026-12-15', showId: '', title: 'Anonim Dewasa',
+            recordedMs: 900000, isAdult: true,
+            externalKeys: const ['mal:999']),
+        e(localDate: '2026-12-16', title: 'Judul Sama',
+            recordedMs: 600000, completed: true, isAdult: false,
+            externalKeys: const ['mal:999']),
+        e(localDate: '2026-12-16', showId: 's2', title: 'Judul Aman',
+            recordedMs: 300000, completed: true, isAdult: false),
+      ], kidsSafeOnly: true);
+      expect(anonTrue.recordedMs, 300000);
+      expect(anonTrue.topTitles.map((t) => t.name), ['Judul Aman']);
+      expect(anonTrue.excludedKidsEntries, 2);
+    });
+
+    test('false beside null on a different row is not vetoed', () {
+      // Only proven-adult evidence vetoes across rows. Unknown on
+      // another unit/day (or on a twin identity) gates its own row
+      // but leaves the proven-safe row counting; the false+null
+      // duplicate pair above stays vetoed by the merge.
+      final sameIdentity = agg([
+        e(localDate: '2026-12-16', unit: 'ep1', title: 'Judul Ragu',
+            recordedMs: 600000, completed: true, isAdult: false),
+        e(localDate: '2026-12-15', unit: 'ep2', title: 'Judul Ragu',
+            recordedMs: 900000, completed: true),
+      ], kidsSafeOnly: true);
+      expect(sameIdentity.recordedMs, 600000);
+      expect(sameIdentity.episodesFinished, 1);
+      expect(sameIdentity.topTitles.map((t) => t.name), ['Judul Ragu']);
+      expect(sameIdentity.excludedKidsEntries, 1);
+
+      final twin = agg([
+        e(localDate: '2026-12-16', title: 'Kembar Aman',
+            recordedMs: 600000, completed: true, isAdult: false,
+            externalKeys: const ['mal:555']),
+        e(localDate: '2026-12-15', sourceId: 'src2', showId: 's9',
+            title: 'Kembar Misterius', recordedMs: 900000,
+            completed: true, externalKeys: const ['mal:555']),
+      ], kidsSafeOnly: true);
+      expect(twin.recordedMs, 600000);
+      expect(twin.topTitles.map((t) => t.name), ['Kembar Aman']);
+      expect(twin.excludedKidsEntries, 1);
+    });
+
+    test('vetoed false rows count in excluded, period-scoped', () {
+      // Adult evidence outside the period still vetoes inside it,
+      // but only the gated rows inside the period are counted.
+      final rows = [
+        e(localDate: '2026-11-10', unit: 'ep2', title: 'Judul Sama',
+            recordedMs: 900000, completed: true, isAdult: true),
+        e(localDate: '2026-12-16', unit: 'ep1', title: 'Judul Sama',
+            recordedMs: 600000, completed: true, isAdult: false),
+        e(localDate: '2026-12-16', showId: 's2', title: 'Judul Aman',
+            recordedMs: 300000, completed: true, isAdult: false),
+      ];
+      final month =
+          agg(rows, period: StatsPeriod.month, kidsSafeOnly: true);
+      expect(month.recordedMs, 300000);
+      expect(month.topTitles.map((t) => t.name), ['Judul Aman']);
+      // Only December's vetoed false row; November's adult row is
+      // gated everywhere but outside this period's count.
+      expect(month.excludedKidsEntries, 1);
+      expect(month.prevRecordedMs, 0);
+      final all = agg(rows, kidsSafeOnly: true);
+      expect(all.excludedKidsEntries, 2);
+
+      // Reverse: December evidence vetoes November's false row in
+      // the previous-period numbers, still counted once in period.
+      final reversed = agg([
+        e(localDate: '2026-11-10', unit: 'ep1', title: 'Judul Sama',
+            recordedMs: 600000, completed: true, isAdult: false),
+        e(localDate: '2026-12-16', unit: 'ep2', title: 'Judul Sama',
+            recordedMs: 900000, completed: true, isAdult: true),
+        e(localDate: '2026-12-16', showId: 's2', title: 'Judul Aman',
+            recordedMs: 300000, completed: true, isAdult: false),
+      ], period: StatsPeriod.month, kidsSafeOnly: true);
+      expect(reversed.recordedMs, 300000);
+      expect(reversed.prevRecordedMs, 0);
+      expect(reversed.excludedKidsEntries, 1);
     });
 
     test('future and invalid adult rows are not counted as excluded', () {
