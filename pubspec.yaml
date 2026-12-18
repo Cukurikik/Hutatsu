@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23750
+version: 2.3.7+23751
 
 environment:
   sdk: ^3.11.5
@@ -324,6 +324,9 @@ flutter:
     - assets/js/seanime_sucrase.js
     # Bundled Stremio addon directory (ronde 50), loaded lazily.
     - assets/stremio_directory.json
+    # Bundled managed-extension index (last offline resort);
+    # empty seed until the release snapshot is stamped.
+    - assets/hutatsu_plugin_index.json
     # require()/fetch shims + plugin loader that runs LNReader plugins on top.
     - assets/js/lnreader_harness.js
     # Brand wordmark ("Hutatsu" lettering, white) for header/splash.

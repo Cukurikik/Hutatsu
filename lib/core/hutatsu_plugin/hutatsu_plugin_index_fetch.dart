@@ -363,8 +363,9 @@ class HutatsuPluginIndexFetcher {
   _LocalCandidate? _parseLocal(
     List<int>? bytes,
     String? etag,
-    DateTime now,
-  ) {
+    DateTime now, {
+    Duration? maxAge,
+  }) {
     if (bytes == null ||
         bytes.length > hutatsuPluginIndexFetchMaxStreamBytes) {
       return null;
@@ -385,7 +386,11 @@ class HutatsuPluginIndexFetcher {
     } on FormatException {
       return null;
     }
-    final result = hutatsuPluginParseIndex(raw, now: now);
+    final result = hutatsuPluginParseIndex(
+      raw,
+      now: now,
+      maxAge: maxAge,
+    );
     final index = result.index;
     if (index == null) return null;
     return _LocalCandidate(index, bytes, etag);
@@ -486,7 +491,17 @@ class HutatsuPluginIndexFetcher {
     final readBundled = bundledRead;
     if (readBundled != null) {
       try {
-        bundled = _parseLocal(await readBundled(), null, now);
+        // Asset bawaan dipercaya dari tanda tangan paket
+        // aplikasi dan hanya pilihan terakhir, jadi umur
+        // maksimumnya lebih panjang; semua pemeriksaan
+        // lain (masa depan, blacklist, kredensial,
+        // manifest, kosong) tetap sama.
+        bundled = _parseLocal(
+          await readBundled(),
+          null,
+          now,
+          maxAge: hutatsuPluginIndexBundledMaxAge,
+        );
       } catch (_) {
         bundled = null;
       }

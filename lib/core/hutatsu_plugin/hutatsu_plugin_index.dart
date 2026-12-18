@@ -70,6 +70,17 @@ const int hutatsuPluginIndexSchemaVersion = 1;
 /// dari ini dan tidak boleh lebih dari 24 jam di masa
 /// depan, sama dengan index hutatsu_ext_a.
 const Duration hutatsuPluginIndexMaxAge = Duration(days: 30);
+
+/// Umur maksimum index bawaan aplikasi (asset di dalam
+/// paket bertanda tangan aplikasi): lebih panjang dari
+/// index jaringan/cache karena asset hanya segar saat
+/// aplikasi diperbarui, dan ia hanya disajikan sebagai
+/// pilihan terakhir sesudah origin + cache gagal. Batas
+/// masa depan, blacklist, field kredensial, dan validasi
+/// manifest tetap sama ketatnya; asset kosong tetap
+/// ditolak (tidak ada katalog karangan).
+const Duration hutatsuPluginIndexBundledMaxAge =
+    Duration(days: 180);
 const Duration hutatsuPluginIndexMaxFutureSkew = Duration(hours: 24);
 
 const Set<String> _indexFields = {'schemaVersion', 'generatedAt', 'plugins'};
@@ -77,6 +88,12 @@ const Set<String> _indexFields = {'schemaVersion', 'generatedAt', 'plugins'};
 HutatsuPluginIndexResult hutatsuPluginParseIndex(
   String raw, {
   DateTime? now,
+
+  /// Perpanjangan umur maksimum khusus index bawaan;
+  /// nilai di bawah [hutatsuPluginIndexMaxAge] diabaikan
+  /// (parameter ini tidak bisa memperketat/melonggarkan
+  /// index jaringan atau cache).
+  Duration? maxAge,
 }) {
   HutatsuPluginIndexResult rejected(HutatsuPluginIndexReject reject) =>
       HutatsuPluginIndexResult.rejected(reject);
@@ -130,7 +147,16 @@ HutatsuPluginIndexResult hutatsuPluginParseIndex(
   if (generatedAt.isAfter(reference.add(hutatsuPluginIndexMaxFutureSkew))) {
     return rejected(HutatsuPluginIndexReject.generatedAtTooFarFuture);
   }
-  if (generatedAt.isBefore(reference.subtract(hutatsuPluginIndexMaxAge))) {
+  // Dijepit dua arah: hanya perpanjangan bawaan,
+  // tidak pernah melebihi umur maksimum asset.
+  final effectiveMaxAge = maxAge == null
+      ? hutatsuPluginIndexMaxAge
+      : maxAge < hutatsuPluginIndexMaxAge
+      ? hutatsuPluginIndexMaxAge
+      : maxAge > hutatsuPluginIndexBundledMaxAge
+      ? hutatsuPluginIndexBundledMaxAge
+      : maxAge;
+  if (generatedAt.isBefore(reference.subtract(effectiveMaxAge))) {
     return rejected(HutatsuPluginIndexReject.generatedAtStale);
   }
   final rawPlugins = decoded['plugins'];

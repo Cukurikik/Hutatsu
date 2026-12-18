@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/cache/profile_cache_purge.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_gate.dart';
+import '../../core/hutatsu_plugin/hutatsu_plugin_index_bundled.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_cache.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_fetch.dart';
 
@@ -19,9 +20,13 @@ import '../../core/hutatsu_plugin/hutatsu_plugin_index_fetch.dart';
 /// wiring produksi. Tanpa [contextProvider], konteks
 /// fail-closed (identitas belum termuat + Kids).
 ///
-/// Batas jujur: index bawaan (asset) dan verifier tanda
-/// tangan Ed25519 belum ada di branch ini, jadi rantai
-/// produksi adalah origin publik R2 → cache terakhir bagus.
+/// Rantai produksi: origin publik R2 → cache terakhir
+/// bagus → index bawaan aplikasi (asset
+/// `assets/hutatsu_plugin_index.json`, pilihan terakhir
+/// offline). Asset yang dikirim saat ini masih benih
+/// kosong sampai snapshot resmi distempel saat rilis,
+/// jadi ia ditolak parser dan tidak mengarang katalog.
+/// Verifier tanda tangan Ed25519 belum ada di branch ini.
 /// Komunitas tidak masuk index resmi ini; tidak ada yang
 /// dipasang dari sini — resmi dikelola otomatis oleh
 /// lapisan install, komunitas tetap pilihan eksplisit user
@@ -31,6 +36,10 @@ class HutatsuPluginIndexHub {
     HutatsuPluginIndexFetcher? fetcher,
     HutatsuPluginIndexDeviceCache? cache,
     http.Client? client,
+
+    /// Pembaca index bawaan; bawaan asset aplikasi.
+    /// Diabaikan bila [fetcher] disuntikkan utuh.
+    HutatsuPluginIndexBundledRead? bundledRead,
     HutatsuPluginGateContext Function()? contextProvider,
   }) : _cache = cache ?? HutatsuPluginIndexDeviceCache.production(),
        _contextProvider = contextProvider ?? _failClosedContext {
@@ -39,6 +48,8 @@ class HutatsuPluginIndexHub {
         hutatsuPluginIndexProductionFetcher(
           client: client ?? http.Client(),
           cache: _cache,
+          bundledRead:
+              bundledRead ?? hutatsuPluginIndexBundledRead(),
         );
   }
 
@@ -59,7 +70,8 @@ class HutatsuPluginIndexHub {
   /// Konteks profil segar, dibaca hidup setiap pemanggilan.
   HutatsuPluginGateContext context() => _contextProvider();
 
-  /// Muat index lewat rantai origin → cache terakhir bagus.
+  /// Muat index lewat rantai origin → cache terakhir
+  /// bagus → index bawaan aplikasi.
   /// Konteks dibaca segar di sini dan gate di dalam fetcher
   /// menolak sebelum cache/jaringan disentuh bila profil
   /// belum termuat, Kids, atau incognito.
