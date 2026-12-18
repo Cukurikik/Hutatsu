@@ -1730,6 +1730,104 @@ void main() {
       expect(backend.rates.last, 1.0);
       expect(h.store.writes, isEmpty);
     });
+
+    // Re-review-5: a listener rate call that supersedes a
+    // hanging re-assertion inherits its honest-pause duty.
+    // Its own timeout must not leave the track sounding at
+    // the stale kids rate under the new pending label.
+    test('P5 setRate timeout replacing a hanging discard '
+        're-assert pauses honestly, late landing settles '
+        'for the resume', () async {
+      final h = await hangingDiscardReassert();
+      final userGate = Completer<void>();
+      backend.rateGates.add(userGate);
+      final setting = player.setRate(1.25);
+      await settle(0);
+      expect(backend.rateAttempts.last, 1.25);
+      expect(player.rate, 1.25);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(await setting, isFalse);
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.25);
+      expect(player.position, const Duration(seconds: 42));
+      expect(backend.rates.last, 0.75);
+      expect(h.store.writes, isEmpty);
+      userGate.complete();
+      h.reassertGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.25);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(backend.seeks.last, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+    });
+
+    test('P6 cycleRate timeout replacing a hanging discard '
+        're-assert pauses honestly, late landing settles '
+        'for the resume', () async {
+      final h = await hangingDiscardReassert();
+      final userGate = Completer<void>();
+      backend.rateGates.add(userGate);
+      final cycling = player.cycleRate();
+      await settle(0);
+      expect(backend.rateAttempts.last, 1.25);
+      expect(player.rate, 1.25);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(await cycling, isFalse);
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.25);
+      expect(player.position, const Duration(seconds: 42));
+      expect(backend.rates.last, 0.75);
+      expect(h.store.writes, isEmpty);
+      userGate.complete();
+      h.reassertGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 1.25);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.25);
+      expect(backend.rates.last, 1.25);
+      expect(backend.seeks.last, const Duration(seconds: 42));
+      expect(h.store.writes, isEmpty);
+    });
+
+    // Re-review-5: an explicit pause then resume confirms
+    // the desired rate on the loaded backend; the older
+    // hanging re-assertion timing out afterwards must not
+    // pause the track the listener just resumed.
+    test('P7 discard re-assert timeout after pause and '
+        'resume confirmed the desired rate does not pause '
+        'the resumed track', () async {
+      final h = await hangingDiscardReassert();
+      await player.pause();
+      expect(player.state, EchoPlaybackState.paused);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      expect(backend.rates.last, 1.0);
+      await settle(160);
+      expect(player.current!.id, 'a');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.needsResolve, isFalse);
+      expect(player.rate, 1.0);
+      expect(player.position, const Duration(seconds: 42));
+      h.reassertGate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      expect(backend.rates.last, 1.0);
+      expect(h.store.writes, isEmpty);
+    });
   });
 
   group('EchoRateStore (Hive)', () {

@@ -2234,54 +2234,82 @@ class EchoPlayer extends ChangeNotifier {
     _reassertRateIntent(desired);
   }
 
-  /// Re-asserts the newest rate intent after a stale call
-  /// landed over it. A refused re-assertion settles through
-  /// [_rateBackendSettled], but a hung one only returns
+  /// One rate call whose timeout carries the honest-pause
+  /// duty (re-review-5): a re-assertion, and equally a
+  /// listener setRate/cycleRate that superseded a hanging
+  /// re-assertion — superseding it must not shed the duty
+  /// with the old intent. A refused call settles through
+  /// [_rateBackendSettled] (which already pauses or falls
+  /// back to the pending rate), but a hung one only returns
   /// false at the bound while the raw call stays tracked:
   /// if an unconfirmed rate (adopt-pending or
   /// discard-protected) is still pending and the track is
-  /// sounding at the stale rate under its label, that must
-  /// not outlive the bound — pause
-  /// honestly with the position kept, exactly like the
-  /// settle-failure landing, and let the late landing
-  /// settle for the resume retry. Only the newest intent
-  /// on the same generation/entry may pause: a replacement
-  /// track, a newer rate intent, or a listener pause owns
-  /// the surface instead.
-  void _reassertRateIntent(double desired) {
-    _pendingRateTarget = desired;
-    final intent = _rateIntent;
+  /// sounding at the stale rate under the desired label,
+  /// that must not outlive the bound — pause honestly with
+  /// the position kept, exactly like the settle-failure
+  /// landing, and let the late landing settle for the
+  /// resume retry. Only the newest rate intent on the same
+  /// generation/entry and the same transport intent may
+  /// pause: a replacement track, a newer rate intent, or
+  /// an explicit pause/resume owns the surface instead —
+  /// the resume confirms the desired rate itself, so the
+  /// older call timing out afterwards must not pause the
+  /// track the listener just resumed, above all once the
+  /// backend already landed the pending/desired rate.
+  Future<bool> _applyRateGuarded(double desired, int intent) async {
     final generation = _generation;
     final entryId = currentEntryId;
-    unawaited(
-      _applyRate(desired, intent).then((applied) {
-        if (applied || _disposed || intent != _rateIntent) return;
-        if (_protectedSessionRate == null &&
-            (_adoptPendingRate == null ||
-                (_rateStore?.incognitoOn ?? false))) {
-          return;
-        }
-        if (_rateConfirmInFlight > 0) return;
-        if (_state != EchoPlaybackState.playing ||
-            _transportDesiredPlaying != true ||
-            generation != _generation ||
-            entryId != currentEntryId) {
-          return;
-        }
-        final pending =
-            _protectedSessionRate ?? _adoptPendingRate!;
-        _rate = pending;
-        _pendingRateTarget = pending;
-        if (_protectedSessionRate == null) _rateLoaded = false;
-        _ratePersistIdentity = null;
-        notifyListeners();
-        if (entryId != null && _position > Duration.zero) {
-          _resumeEntryId = entryId;
-          _resumePosition = _position;
-        }
-        unawaited(_pauseForUnconfirmedRate(generation: generation));
-      }),
-    );
+    final transportIntent = _transportIntent;
+    final applied = await _applyRate(desired, intent);
+    if (applied || _disposed || intent != _rateIntent) {
+      return applied;
+    }
+    if (_protectedSessionRate == null &&
+        (_adoptPendingRate == null ||
+            (_rateStore?.incognitoOn ?? false))) {
+      return applied;
+    }
+    if (_rateConfirmInFlight > 0) return applied;
+    if (_state != EchoPlaybackState.playing ||
+        _transportDesiredPlaying != true ||
+        generation != _generation ||
+        entryId != currentEntryId ||
+        transportIntent != _transportIntent) {
+      return applied;
+    }
+    final pending = _protectedSessionRate ?? _adoptPendingRate!;
+    if (_backendRate == desired || _backendRate == pending) {
+      // Already sounding at the desired (or the protected /
+      // adopt-pending) rate: not the stale rate, no pause.
+      return applied;
+    }
+    _rate = desired;
+    _pendingRateTarget = desired;
+    if (_protectedSessionRate == null) _rateLoaded = false;
+    // A listener choice that lands late (or confirms on
+    // the resume retry) still persists exactly once for
+    // the identity it was chosen under; a re-assertion of
+    // an adopted/protected rate never writes.
+    if (intent != _userRateIntent) _ratePersistIdentity = null;
+    // Keep the listener's newest position intent: a seek
+    // still in flight at the bound is the position the
+    // resume must seek back to, not the pre-seek display.
+    final keptPosition = _pendingSeekTarget ?? _position;
+    _position = keptPosition;
+    notifyListeners();
+    if (entryId != null && keptPosition > Duration.zero) {
+      _resumeEntryId = entryId;
+      _resumePosition = keptPosition;
+    }
+    unawaited(_pauseForUnconfirmedRate(generation: generation));
+    return applied;
+  }
+
+  /// Re-asserts the newest rate intent after a stale call
+  /// landed over it, through the guarded path above.
+  void _reassertRateIntent(double desired) {
+    _pendingRateTarget = desired;
+    unawaited(_applyRateGuarded(desired, _rateIntent));
   }
 
   /// Sets the playback rate to one of [echoPlaybackRates].
@@ -2289,10 +2317,13 @@ class EchoPlayer extends ChangeNotifier {
   /// the current rate kept. A backend failure likewise
   /// reverts to the rate actually playing instead of
   /// claiming one that is not; the track itself never
-  /// fails for a rate change. While resolving the rate is
-  /// applied to the backend at once and re-applied after
-  /// the open lands, so the label never claims a rate the
-  /// stream will not play at (LOW).
+  /// fails for a rate change — except that a hung call
+  /// over a still-unconfirmed adopt/protected rate pauses
+  /// honestly at the bound instead of sounding at the
+  /// stale rate (see [_applyRateGuarded]). While resolving
+  /// the rate is applied to the backend at once and
+  /// re-applied after the open lands, so the label never
+  /// claims a rate the stream will not play at (LOW).
   Future<bool> setRate(double rate) async {
     if (!echoPlaybackRates.contains(rate)) return false;
     _ensureRateForIdentity();
@@ -2345,7 +2376,7 @@ class EchoPlayer extends ChangeNotifier {
       notifyListeners();
       return true;
     }
-    return _applyRate(rate, intent);
+    return _applyRateGuarded(rate, intent);
   }
 
   /// Cycles to the next offered rate, wrapping to the
@@ -2412,7 +2443,7 @@ class EchoPlayer extends ChangeNotifier {
         notifyListeners();
         return true;
       }
-      return _applyRate(batch, _cycleIntent);
+      return _applyRateGuarded(batch, _cycleIntent);
     });
   }
 
