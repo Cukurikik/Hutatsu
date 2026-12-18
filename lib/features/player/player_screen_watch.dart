@@ -21,6 +21,8 @@ import 'player_screen.dart';
 import 'player_controls_overlay.dart';
 import 'player_episodes_panel.dart';
 import 'player_sheets_color.dart';
+import 'player_overlays.dart';
+import '../../core/live_activity/local_live_activity.dart' show provenSafeTitle;
 
 extension PlayerScreenStateWatch on PlayerScreenState {
   // ── Anime4K enhancement (real-time GLSL upscaler) ─────────────────────────
@@ -251,6 +253,16 @@ extension PlayerScreenStateWatch on PlayerScreenState {
           ),
         ),
 
+        Positioned.fill(
+          child: PlayerDanmakuOverlay(
+            playingStream: psC.player.stream.playing,
+            initialPlaying: psC.player.state.playing,
+            provenSafeContent: provenSafeTitle(
+              genres: widget.showGenres,
+              isAdult: widget.showIsAdult,
+            ),
+          ),
+        ),
         Positioned.fill(
           child: StreamBuilder<int?>(
             stream: psC.player.stream.width,
