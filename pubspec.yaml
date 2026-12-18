@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23733
+version: 2.3.7+23734
 
 environment:
   sdk: ^3.11.5
@@ -121,6 +121,11 @@ dependencies:
   # DartCastAdapter host seam; no native plugin, so the universal
   # 4-ABI APK is unaffected. Pinned exact (pub.dev Top10 #7).
   dart_cast: 0.8.1
+  # Pure-Dart HTTP cache interceptor (Apache-2.0) behind the
+  # fail-closed PublicHttpCache host seam; volatile in-memory store
+  # only, no native plugin, so the universal 4-ABI APK is
+  # unaffected. Pinned exact (pub.dev ronde 11).
+  dio_cache_interceptor: 4.1.0
   # Dominant-colour extraction for the colour-matched hero banner
   palette_generator: ^0.3.3+3
 
