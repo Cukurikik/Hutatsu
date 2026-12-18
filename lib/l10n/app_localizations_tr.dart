@@ -7734,4 +7734,28 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'Bir dakikadan az kaldı';
+
+  @override
+  String get remoteConfigTitle => 'Uzaktan yapılandırma';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu, Firebase Remote Config\'den kişisel olmayan özellik bayrakları ve acil durdurma anahtarları (örneğin bir bakım anahtarı) indirebilir. Hesap, profil, başlık veya arama verisi gönderilmez ve hiçbir şey kişisel olarak sana hedeflenmez. İndirme yalnızca gizli mod kapalıyken oturum açmış bir yetişkin profili için olur; misafir, Çocuk ve gizli mod asla indirmez. Firebase, yapılandırmayı sunmak için gereken uygulama kurulumunu ve temel cihaz ayrıntılarını alır. Bu cihazdaki indirmeleri durdurmak için bunu kapat — uygulama güvenli yerel varsayılanları kullanır. Geri açmak oturum açmış bir yetişkin profili gerektirir. Bu anahtar yalnızca Remote Config\'i kontrol eder, çökme raporlarını veya bildirimleri değil.';
+
+  @override
+  String get remoteConfigStatusActive => 'Etkin — bu profil için denetlendi';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Şu an kapalı — yerel varsayılanlar kullanılıyor';
+
+  @override
+  String get remoteConfigStatusFetching => 'Güncellemeler denetleniyor…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'İndirilemedi — yerel varsayılanlar kullanılıyor';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'Bu cihazda kullanılamıyor';
 }

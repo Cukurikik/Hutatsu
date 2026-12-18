@@ -8,6 +8,7 @@ import 'package:hutatsu/core/background/ios_background_tasks.dart';
 import 'package:hutatsu/core/download/chapter_downloader.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/remote_config/remote_config_service.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/network/network_status.dart';
 import 'package:hutatsu/core/theme/theme_controller.dart';
@@ -83,6 +84,12 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
           }
         }
         unawaited(NetworkStatus.refresh());
+        // Remote Config: re-evaluate the privacy gate on resume
+        // (it may have closed while backgrounded) and refetch
+        // only if the gate is open and the last fetch is stale.
+        if (sl.isRegistered<RemoteConfigService>()) {
+          unawaited(sl<RemoteConfigService>().sync());
+        }
       });
       // The wallpaper may have changed while we were away. No-op unless
       // Material You is on, and only rebuilds if the colours actually moved.

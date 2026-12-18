@@ -3298,5 +3298,12 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "還剩 {minutes} 分鐘",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "還剩不到一分鐘"
+	"widgetUnderMinuteLeft": "還剩不到一分鐘",
+	"remoteConfigTitle": "遠端設定",
+	"remoteConfigDisclosure": "Hutatsu 可以從 Firebase Remote Config 下載非個人化的功能開關和緊急停用開關（例如維護開關）。不會傳送任何帳戶、個人檔案、標題或搜尋資料，也沒有任何針對你個人的內容。只有在無痕模式關閉且已登入的成人檔案下才會下載；訪客、兒童和無痕模式永不下載。Firebase 會收到提供設定所需的應用程式安裝資訊和基本裝置詳情。關閉此項可停止此裝置上的下載——應用程式將使用安全的本機預設值。重新開啟需要已登入的成人檔案。此開關僅控制 Remote Config，不控制當機報告或通知。",
+	"remoteConfigStatusActive": "已啟用 — 已為此檔案檢查",
+	"remoteConfigStatusClosed": "目前已關閉 — 正在使用本機預設值",
+	"remoteConfigStatusFetching": "正在檢查更新…",
+	"remoteConfigStatusFailed": "無法下載 — 正在使用本機預設值",
+	"remoteConfigStatusUnsupported": "此裝置上不可用"
 }

@@ -13311,6 +13311,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'under a minute left'**
   String get widgetUnderMinuteLeft;
+
+  /// No description provided for @remoteConfigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote configuration'**
+  String get remoteConfigTitle;
+
+  /// No description provided for @remoteConfigDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu can download non-personal feature flags and kill switches (for example a maintenance switch) from Firebase Remote Config. No account, profile, title, or search data is sent, and nothing is targeted at you personally. Downloading only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never download. Firebase receives the app installation and basic device details needed to serve the configuration. Turn this off to stop downloads on this device — the app then uses safe local defaults. Turning it back on needs a signed-in adult profile. This switch controls only Remote Config, not crash reports or notifications.'**
+  String get remoteConfigDisclosure;
+
+  /// No description provided for @remoteConfigStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active — checked for this profile'**
+  String get remoteConfigStatusActive;
+
+  /// No description provided for @remoteConfigStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Off right now — local defaults in use'**
+  String get remoteConfigStatusClosed;
+
+  /// No description provided for @remoteConfigStatusFetching.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get remoteConfigStatusFetching;
+
+  /// No description provided for @remoteConfigStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download — local defaults in use'**
+  String get remoteConfigStatusFailed;
+
+  /// No description provided for @remoteConfigStatusUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get remoteConfigStatusUnsupported;
 }
 
 class _AppLocalizationsDelegate

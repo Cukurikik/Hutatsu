@@ -3450,5 +3450,12 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "{minutes} min restantes",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "Menos de um minuto restante"
+	"widgetUnderMinuteLeft": "Menos de um minuto restante",
+	"remoteConfigTitle": "Configuração remota",
+	"remoteConfigDisclosure": "O Hutatsu pode baixar sinalizadores de recursos e interruptores de emergência não pessoais (por exemplo, um interruptor de manutenção) do Firebase Remote Config. Nenhum dado de conta, perfil, título ou pesquisa é enviado, e nada é direcionado pessoalmente a você. O download só acontece para um perfil adulto conectado com o modo anônimo desligado; convidado, Crianças e anônimo nunca baixam. O Firebase recebe a instalação do app e os detalhes básicos do dispositivo necessários para fornecer a configuração. Desligue para parar os downloads neste dispositivo — o app usará valores locais seguros. Ligar de novo exige um perfil adulto conectado. Este interruptor controla apenas o Remote Config, não relatórios de falhas nem notificações.",
+	"remoteConfigStatusActive": "Ativo — verificado para este perfil",
+	"remoteConfigStatusClosed": "Desligado agora — valores locais em uso",
+	"remoteConfigStatusFetching": "Verificando atualizações…",
+	"remoteConfigStatusFailed": "Não foi possível baixar — valores locais em uso",
+	"remoteConfigStatusUnsupported": "Não disponível neste dispositivo"
 }

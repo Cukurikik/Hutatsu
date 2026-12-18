@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23717
+version: 2.3.7+23718
 
 environment:
   sdk: ^3.11.5
@@ -180,6 +180,10 @@ dependencies:
   firebase_analytics: ^12.4.5
   supabase_flutter: ^2.16.0
   firebase_messaging: ^16.4.3
+  # Remote Config (F3): pinned to the release built against
+  # firebase_core ^4.12.1 exactly, so adding it cannot drag a
+  # core upgrade into the lockfile.
+  firebase_remote_config: 6.5.5
   fluttertoast: ^10.0.0
   dynamic_color: ^2.1.0
   local_auth: ^3.0.2

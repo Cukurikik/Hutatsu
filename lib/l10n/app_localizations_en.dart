@@ -7708,4 +7708,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'under a minute left';
+
+  @override
+  String get remoteConfigTitle => 'Remote configuration';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu can download non-personal feature flags and kill switches (for example a maintenance switch) from Firebase Remote Config. No account, profile, title, or search data is sent, and nothing is targeted at you personally. Downloading only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never download. Firebase receives the app installation and basic device details needed to serve the configuration. Turn this off to stop downloads on this device — the app then uses safe local defaults. Turning it back on needs a signed-in adult profile. This switch controls only Remote Config, not crash reports or notifications.';
+
+  @override
+  String get remoteConfigStatusActive => 'Active — checked for this profile';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Off right now — local defaults in use';
+
+  @override
+  String get remoteConfigStatusFetching => 'Checking for updates…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'Couldn\'t download — local defaults in use';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'Not available on this device';
 }

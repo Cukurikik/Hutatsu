@@ -7742,4 +7742,29 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'kurang dari semenit lagi';
+
+  @override
+  String get remoteConfigTitle => 'Konfigurasi jarak jauh';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu dapat mengunduh feature flag dan kill switch non-personal (misalnya sakelar pemeliharaan) dari Firebase Remote Config. Tidak ada data akun, profil, judul, atau pencarian yang dikirim, dan tidak ada yang ditargetkan ke kamu secara pribadi. Pengunduhan hanya terjadi untuk profil dewasa yang masuk dengan mode penyamaran mati; tamu, Anak, dan penyamaran tidak pernah mengunduh. Firebase menerima instalasi aplikasi dan detail perangkat dasar yang dibutuhkan untuk menyajikan konfigurasi. Matikan untuk menghentikan unduhan di perangkat ini — aplikasi lalu memakai nilai bawaan lokal yang aman. Menyalakannya kembali butuh profil dewasa yang masuk. Sakelar ini hanya mengontrol Remote Config, bukan laporan crash atau notifikasi.';
+
+  @override
+  String get remoteConfigStatusActive =>
+      'Aktif — sudah diperiksa untuk profil ini';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Mati saat ini — nilai bawaan lokal dipakai';
+
+  @override
+  String get remoteConfigStatusFetching => 'Memeriksa pembaruan…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'Gagal mengunduh — nilai bawaan lokal dipakai';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'Tidak tersedia di perangkat ini';
 }

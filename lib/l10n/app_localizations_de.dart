@@ -7769,4 +7769,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'Weniger als eine Minute übrig';
+
+  @override
+  String get remoteConfigTitle => 'Remote-Konfiguration';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu kann nicht-personenbezogene Feature-Flags und Kill-Switches (zum Beispiel einen Wartungsschalter) aus Firebase Remote Config herunterladen. Es werden keine Konto-, Profil-, Titel- oder Suchdaten gesendet, und nichts ist persönlich auf dich zugeschnitten. Heruntergeladen wird nur für ein angemeldetes Erwachsenenprofil bei ausgeschaltetem Inkognito-Modus; Gast, Kinder und Inkognito laden nie herunter. Firebase erhält die App-Installation und grundlegende Gerätedetails, die zum Bereitstellen der Konfiguration nötig sind. Schalte dies aus, um Downloads auf diesem Gerät zu stoppen — die App nutzt dann sichere lokale Standardwerte. Zum Wiedereinschalten ist ein angemeldetes Erwachsenenprofil nötig. Dieser Schalter steuert nur Remote Config, nicht Absturzberichte oder Benachrichtigungen.';
+
+  @override
+  String get remoteConfigStatusActive => 'Aktiv — für dieses Profil geprüft';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Gerade aus — lokale Standardwerte aktiv';
+
+  @override
+  String get remoteConfigStatusFetching => 'Suche nach Updates…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'Download fehlgeschlagen — lokale Standardwerte aktiv';
+
+  @override
+  String get remoteConfigStatusUnsupported =>
+      'Auf diesem Gerät nicht verfügbar';
 }

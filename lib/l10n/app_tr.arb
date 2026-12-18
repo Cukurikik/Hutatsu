@@ -3449,5 +3449,12 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "{minutes} dk kaldı",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "Bir dakikadan az kaldı"
+	"widgetUnderMinuteLeft": "Bir dakikadan az kaldı",
+	"remoteConfigTitle": "Uzaktan yapılandırma",
+	"remoteConfigDisclosure": "Hutatsu, Firebase Remote Config'den kişisel olmayan özellik bayrakları ve acil durdurma anahtarları (örneğin bir bakım anahtarı) indirebilir. Hesap, profil, başlık veya arama verisi gönderilmez ve hiçbir şey kişisel olarak sana hedeflenmez. İndirme yalnızca gizli mod kapalıyken oturum açmış bir yetişkin profili için olur; misafir, Çocuk ve gizli mod asla indirmez. Firebase, yapılandırmayı sunmak için gereken uygulama kurulumunu ve temel cihaz ayrıntılarını alır. Bu cihazdaki indirmeleri durdurmak için bunu kapat — uygulama güvenli yerel varsayılanları kullanır. Geri açmak oturum açmış bir yetişkin profili gerektirir. Bu anahtar yalnızca Remote Config'i kontrol eder, çökme raporlarını veya bildirimleri değil.",
+	"remoteConfigStatusActive": "Etkin — bu profil için denetlendi",
+	"remoteConfigStatusClosed": "Şu an kapalı — yerel varsayılanlar kullanılıyor",
+	"remoteConfigStatusFetching": "Güncellemeler denetleniyor…",
+	"remoteConfigStatusFailed": "İndirilemedi — yerel varsayılanlar kullanılıyor",
+	"remoteConfigStatusUnsupported": "Bu cihazda kullanılamıyor"
 }

@@ -293,7 +293,11 @@ void main() {
       expect(warning, 8, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
-      expect(logError, 26, reason: 'log-only error sites');
+      // Firebase F3: +4 logError sites in remote_config_service
+      // (opt-out init/persist, sync guard, fetch failure; all
+      // context: 'remote_config'/'remote_config_opt_out', no
+      // account/profile/title data), so logError 26 -> 30.
+      expect(logError, 30, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
       expect(showError, 17, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast)');
     });

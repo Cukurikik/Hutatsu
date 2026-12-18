@@ -7505,6 +7505,28 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => '还剩不到一分钟';
+
+  @override
+  String get remoteConfigTitle => '远程配置';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu 可以从 Firebase Remote Config 下载非个人化的功能开关和紧急停用开关（例如维护开关）。不会发送任何账户、个人资料、标题或搜索数据，也没有任何针对你个人的内容。只有在隐身模式关闭且已登录的成人资料下才会下载；访客、儿童和隐身模式永不下载。Firebase 会收到提供配置所需的应用程序安装信息和基本设备详情。关闭此项可停止此设备上的下载——应用将使用安全的本地默认值。重新开启需要已登录的成人资料。此开关仅控制 Remote Config，不控制崩溃报告或通知。';
+
+  @override
+  String get remoteConfigStatusActive => '已启用 — 已为此资料检查';
+
+  @override
+  String get remoteConfigStatusClosed => '当前已关闭 — 正在使用本地默认值';
+
+  @override
+  String get remoteConfigStatusFetching => '正在检查更新…';
+
+  @override
+  String get remoteConfigStatusFailed => '无法下载 — 正在使用本地默认值';
+
+  @override
+  String get remoteConfigStatusUnsupported => '此设备上不可用';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13705,4 +13727,26 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get widgetUnderMinuteLeft => '還剩不到一分鐘';
+
+  @override
+  String get remoteConfigTitle => '遠端設定';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu 可以從 Firebase Remote Config 下載非個人化的功能開關和緊急停用開關（例如維護開關）。不會傳送任何帳戶、個人檔案、標題或搜尋資料，也沒有任何針對你個人的內容。只有在無痕模式關閉且已登入的成人檔案下才會下載；訪客、兒童和無痕模式永不下載。Firebase 會收到提供設定所需的應用程式安裝資訊和基本裝置詳情。關閉此項可停止此裝置上的下載——應用程式將使用安全的本機預設值。重新開啟需要已登入的成人檔案。此開關僅控制 Remote Config，不控制當機報告或通知。';
+
+  @override
+  String get remoteConfigStatusActive => '已啟用 — 已為此檔案檢查';
+
+  @override
+  String get remoteConfigStatusClosed => '目前已關閉 — 正在使用本機預設值';
+
+  @override
+  String get remoteConfigStatusFetching => '正在檢查更新…';
+
+  @override
+  String get remoteConfigStatusFailed => '無法下載 — 正在使用本機預設值';
+
+  @override
+  String get remoteConfigStatusUnsupported => '此裝置上不可用';
 }

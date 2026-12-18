@@ -50,6 +50,7 @@ import '../../features/player/mpv_player_pool.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
+import '../remote_config/remote_config_service.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../widget/continue_widget_service.dart';
@@ -767,6 +768,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
+  // Remote Config device-wide opt-out must be loaded before the
+  // service below can sync, or a first sync could fetch for a
+  // device that opted out.
+  await RemoteConfigOptOut.init();
   await PinnedSources.init(); // favourite sources pinned atop the source picker
   await SearchSourcePrefs.init();
   sl.registerSingleton<SearchSourcePrefs>(SearchSourcePrefs());
@@ -2159,6 +2164,39 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // previous account/profile left behind; the contextRevision
   // listener below rebuilds once the real identity loads.
   unawaited(sl<SpotlightIndexService>().clearAndRefresh());
+
+  // Firebase Remote Config (F3): non-personal feature flags and
+  // kill switches behind the same fail-closed gate as Analytics
+  // (F2) — loaded identity, signed in and healthy, non-Kids,
+  // incognito off, no device-wide opt-out. Guest/unknown/Kids/
+  // incognito/opt-out never touch the SDK; the first sync below
+  // runs before identity loads, so it closes without fetching.
+  RemoteConfigGate remoteConfigGate() => RemoteConfigGate(
+    supported: remoteConfigPlatformSupported,
+    firebaseReady: remoteConfigFirebaseReady.value,
+    identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    signedInHealthy:
+        sl<AuthCubit>().state.isLoggedIn &&
+        !sl<AuthCubit>().state.needsReconnect,
+    isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+    optedOut: RemoteConfigOptOut.optedOut,
+  );
+  sl.registerSingleton<RemoteConfigService>(
+    RemoteConfigService(gate: remoteConfigGate),
+  );
+  void syncRemoteConfig() => unawaited(sl<RemoteConfigService>().sync());
+  // Every input of the gate re-evaluates it: identity load/switch,
+  // profile edit, incognito, opt-out, Firebase readiness, and any
+  // auth emission (login/logout/reconnect flag).
+  sl<ViewerProfileStore>().contextRevision.addListener(syncRemoteConfig);
+  sl<ViewerProfileStore>().identityRevision.addListener(syncRemoteConfig);
+  sl<ViewerProfileStore>().active.addListener(syncRemoteConfig);
+  IncognitoMode.notifier.addListener(syncRemoteConfig);
+  RemoteConfigOptOut.notifier.addListener(syncRemoteConfig);
+  remoteConfigFirebaseReady.addListener(syncRemoteConfig);
+  sl<AuthCubit>().stream.listen((_) => syncRemoteConfig());
+  syncRemoteConfig();
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     // Profile switch / logout / account transition: clear the
     // previous identity's index first, then rebuild under the new.

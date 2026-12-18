@@ -25,6 +25,44 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool get _widgetTitles => sl<PlaybackPrefs>().widgetShowTitles;
   bool get _shareExt => sl<PlaybackPrefs>().shareExtensionEnabled;
 
+  bool get _remoteConfigOn => !RemoteConfigOptOut.optedOut;
+
+  /// Turning Remote Config back on undoes a device-wide opt-out,
+  /// so it needs a loaded, signed-in, non-Kids profile (the F2
+  /// rule): a Kids or guest session must not re-enable downloads
+  /// an adult turned off. Turning it off is always allowed.
+  bool get _canUndoRemoteConfigOptOut =>
+      sl.isRegistered<ViewerProfileStore>() &&
+      sl.isRegistered<AuthCubit>() &&
+      sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+      sl<AuthCubit>().state.isLoggedIn &&
+      !sl<AuthCubit>().state.needsReconnect &&
+      !sl<ViewerProfileStore>().activeProfile.isKids;
+
+  Future<void> _onRemoteConfigChanged(bool value) async {
+    if (value && !_canUndoRemoteConfigOptOut) {
+      if (mounted) setState(() {});
+      return;
+    }
+    await RemoteConfigOptOut.set(!value);
+    if (sl.isRegistered<RemoteConfigService>()) {
+      unawaited(sl<RemoteConfigService>().sync());
+    }
+    if (mounted) setState(() {});
+  }
+
+  String _remoteConfigStatusText(RemoteConfigStatus status) =>
+      switch (status) {
+        RemoteConfigStatus.active => context.l10n.remoteConfigStatusActive,
+        RemoteConfigStatus.closed => context.l10n.remoteConfigStatusClosed,
+        RemoteConfigStatus.fetching =>
+          context.l10n.remoteConfigStatusFetching,
+        RemoteConfigStatus.fetchFailed =>
+          context.l10n.remoteConfigStatusFailed,
+        RemoteConfigStatus.unsupported =>
+          context.l10n.remoteConfigStatusUnsupported,
+      };
+
   /// Continue widget exists on Android + iPhone (ronde 75).
   bool get _widgetTileVisible =>
       localLiveActivityPlatformSupported ||
@@ -232,6 +270,51 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Text(
               context.l10n.incognitoModeBlurb,
+              style: AppText.caption,
+            ),
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.tune_outlined,
+                title: context.l10n.remoteConfigTitle,
+                subtitle: sl.isRegistered<RemoteConfigService>()
+                    ? null
+                    : context.l10n.remoteConfigStatusUnsupported,
+                onTap: remoteConfigPlatformSupported
+                    ? () => _onRemoteConfigChanged(!_remoteConfigOn)
+                    : null,
+                trailing: ValueListenableBuilder<bool>(
+                  valueListenable: RemoteConfigOptOut.notifier,
+                  builder: (_, optedOut, _) => Switch.adaptive(
+                    value: !optedOut,
+                    activeTrackColor: AppColors.accent,
+                    activeThumbColor: AppColors.textPrimary,
+                    inactiveTrackColor: AppColors.surface2,
+                    inactiveThumbColor: AppColors.textSecondary,
+                    onChanged: remoteConfigPlatformSupported
+                        ? _onRemoteConfigChanged
+                        : null,
+                  ),
+                ),
+              ),
+              if (sl.isRegistered<RemoteConfigService>())
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: ValueListenableBuilder<RemoteConfigStatus>(
+                    valueListenable: sl<RemoteConfigService>().status,
+                    builder: (_, status, _) => Text(
+                      _remoteConfigStatusText(status),
+                      style: AppText.caption,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.remoteConfigDisclosure,
               style: AppText.caption,
             ),
           ),

@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import 'package:hutatsu/core/analytics/analytics.dart';
+import 'package:hutatsu/core/remote_config/remote_config_service.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/boot/boot_progress.dart';
 import 'package:hutatsu/core/boot/boot_gate.dart';
@@ -55,11 +56,15 @@ Future<bool> _initFirebase() async {
   try {
     await Firebase.initializeApp().timeout(const Duration(seconds: 8));
     Analytics.enabled = true;
+    // Remote Config may only fetch once Firebase is really up;
+    // until this flips its gate stays closed on local defaults.
+    remoteConfigFirebaseReady.value = true;
     // After initializeApp, and only if it worked — a build with no
     // google-services.json has no Firebase to report to.
     await CrashReports.enable();
     return true;
   } catch (e, st) {
+    remoteConfigFirebaseReady.value = false;
     ErrorReporting.logError(e, st);
     return false;
   }

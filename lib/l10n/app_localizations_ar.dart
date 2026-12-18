@@ -7783,4 +7783,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'تبقى أقل من دقيقة';
+
+  @override
+  String get remoteConfigTitle => 'التكوين عن بُعد';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'يمكن لـ Hutatsu تنزيل أعلام ميزات ومفاتيح إيقاف غير شخصية (مثل مفتاح الصيانة) من Firebase Remote Config. لا تُرسل أي بيانات حساب أو ملف شخصي أو عنوان أو بحث، ولا شيء يستهدفك شخصيًا. يحدث التنزيل فقط لملف بالغ مسجّل الدخول مع إيقاف وضع التخفي؛ الضيف والأطفال والتخفي لا ينزّلون أبدًا. يتلقى Firebase تثبيت التطبيق وتفاصيل الجهاز الأساسية اللازمة لتقديم التكوين. أوقف هذا لإيقاف التنزيلات على هذا الجهاز — سيستخدم التطبيق قيمًا محلية آمنة. إعادة تشغيله تتطلب ملف بالغ مسجّل الدخول. يتحكم هذا المفتاح في Remote Config فقط، وليس تقارير الأعطال أو الإشعارات.';
+
+  @override
+  String get remoteConfigStatusActive => 'نشط — تم التحقق لهذا الملف';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'متوقف الآن — القيم المحلية قيد الاستخدام';
+
+  @override
+  String get remoteConfigStatusFetching => 'جارٍ التحقق من التحديثات…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'تعذّر التنزيل — القيم المحلية قيد الاستخدام';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'غير متاح على هذا الجهاز';
 }

@@ -7578,4 +7578,26 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => '残り1分未満';
+
+  @override
+  String get remoteConfigTitle => 'リモート設定';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'Hutatsu は Firebase Remote Config から、個人情報ではない機能フラグやキルスイッチ（例：メンテナンス用スイッチ）をダウンロードできます。アカウント、プロフィール、タイトル、検索のデータは送信されず、個人を対象にしたものもありません。ダウンロードは、シークレットモードがオフでサインイン済みの大人プロフィールでのみ行われます。ゲスト、キッズ、シークレットモードでは決してダウンロードしません。Firebase は、設定を提供するために必要なアプリのインストール情報と基本的なデバイス情報を受け取ります。これをオフにするとこのデバイスでのダウンロードが止まり、安全なローカル既定値が使われます。再びオンにするにはサインイン済みの大人プロフィールが必要です。このスイッチは Remote Config のみを制御し、クラッシュレポートや通知は制御しません。';
+
+  @override
+  String get remoteConfigStatusActive => '有効 — このプロフィール用に確認済み';
+
+  @override
+  String get remoteConfigStatusClosed => '現在オフ — ローカル既定値を使用中';
+
+  @override
+  String get remoteConfigStatusFetching => '更新を確認中…';
+
+  @override
+  String get remoteConfigStatusFailed => 'ダウンロードできません — ローカル既定値を使用中';
+
+  @override
+  String get remoteConfigStatusUnsupported => 'このデバイスでは利用できません';
 }

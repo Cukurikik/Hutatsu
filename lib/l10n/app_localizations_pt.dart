@@ -7775,4 +7775,29 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'Menos de um minuto restante';
+
+  @override
+  String get remoteConfigTitle => 'Configuração remota';
+
+  @override
+  String get remoteConfigDisclosure =>
+      'O Hutatsu pode baixar sinalizadores de recursos e interruptores de emergência não pessoais (por exemplo, um interruptor de manutenção) do Firebase Remote Config. Nenhum dado de conta, perfil, título ou pesquisa é enviado, e nada é direcionado pessoalmente a você. O download só acontece para um perfil adulto conectado com o modo anônimo desligado; convidado, Crianças e anônimo nunca baixam. O Firebase recebe a instalação do app e os detalhes básicos do dispositivo necessários para fornecer a configuração. Desligue para parar os downloads neste dispositivo — o app usará valores locais seguros. Ligar de novo exige um perfil adulto conectado. Este interruptor controla apenas o Remote Config, não relatórios de falhas nem notificações.';
+
+  @override
+  String get remoteConfigStatusActive => 'Ativo — verificado para este perfil';
+
+  @override
+  String get remoteConfigStatusClosed =>
+      'Desligado agora — valores locais em uso';
+
+  @override
+  String get remoteConfigStatusFetching => 'Verificando atualizações…';
+
+  @override
+  String get remoteConfigStatusFailed =>
+      'Não foi possível baixar — valores locais em uso';
+
+  @override
+  String get remoteConfigStatusUnsupported =>
+      'Não disponível neste dispositivo';
 }

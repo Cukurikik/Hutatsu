@@ -3979,5 +3979,12 @@
 	"@widgetEpisodeNumber": {"placeholders": {"number": {"type": "String"}}},
 	"widgetMinutesLeft": "{minutes} min left",
 	"@widgetMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
-	"widgetUnderMinuteLeft": "under a minute left"
+	"widgetUnderMinuteLeft": "under a minute left",
+	"remoteConfigTitle": "Remote configuration",
+	"remoteConfigDisclosure": "Hutatsu can download non-personal feature flags and kill switches (for example a maintenance switch) from Firebase Remote Config. No account, profile, title, or search data is sent, and nothing is targeted at you personally. Downloading only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never download. Firebase receives the app installation and basic device details needed to serve the configuration. Turn this off to stop downloads on this device — the app then uses safe local defaults. Turning it back on needs a signed-in adult profile. This switch controls only Remote Config, not crash reports or notifications.",
+	"remoteConfigStatusActive": "Active — checked for this profile",
+	"remoteConfigStatusClosed": "Off right now — local defaults in use",
+	"remoteConfigStatusFetching": "Checking for updates…",
+	"remoteConfigStatusFailed": "Couldn't download — local defaults in use",
+	"remoteConfigStatusUnsupported": "Not available on this device"
 }
