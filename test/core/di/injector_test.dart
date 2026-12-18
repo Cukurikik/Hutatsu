@@ -83,6 +83,9 @@ const _lazyTypes = {
   'MpvPlayerPool',
   'TrackerRelay',
   'CastProxyServer',
+  // pub.dev Top10 #7: dart_cast adapter stays lazy so no discovery
+  // provider exists until a gated cast surface asks.
+  'DartCastAdapter',
   'HomeCubit',
   'StreamingProvidersService',
   // Ronde 59: Echo music player stays lazy so no media
@@ -152,16 +155,16 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 121, reason: '112 in initDependencies (ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Cloudflare C5: SyncEngine eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.total, 122, reason: '113 in initDependencies (pub.dev Top10 #7: DartCastAdapter lazy; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Cloudflare C5: SyncEngine eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
       expect(counts.eager, 114);
-      expect(counts.lazy, 7);
+      expect(counts.lazy, 8);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
       // expectation must be updated together with a lifetime test for it.
       expect(counts.factory, 0);
     });
 
-    test('lazy registrations are exactly the seven deferred services', () {
+    test('lazy registrations are exactly the eight deferred services', () {
       final counts = countRegistrations(readDiModule());
       expect(counts.lazyTypes, _lazyTypes);
     });
