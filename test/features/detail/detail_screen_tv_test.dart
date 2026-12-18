@@ -2,8 +2,8 @@
 //
 // DI/BlocProvider setup mirrors root_shell_tv_test.dart: minimal GetIt stubs
 // (no Hive, no platform channels) + DetailCubit pre-loaded via a stub
-// SourceRepository. DetailScreenTv is part of detail_screen.dart's library,
-// so we import detail_screen.dart to access it.
+// SourceRepository. DetailScreenTv lives in detail_screen_tv.dart and is
+// re-exported by detail_screen.dart, which we import to access it.
 
 import 'dart:async';
 
@@ -930,5 +930,284 @@ void main() {
 
     expect(find.byKey(const ValueKey('tv-ep-54')), findsOneWidget);
     expect(find.byKey(const ValueKey('tv-ep-0')), findsNothing);
+  });
+
+  // ── D-pad audit (TV-detail god-file round): traversal of every section ──
+  //
+  // Proves there is no focus trap / lost focus in the hero actions, the
+  // section pills (episodes / cast / relations), the Details section,
+  // "Show more", the episode synopsis dialog, empty episode lists and
+  // remote Back. Down from Play to the cards is covered above.
+
+  bool focusedInKey(WidgetTester tester, String key) {
+    final ctx = tester.binding.focusManager.primaryFocus?.context;
+    if (ctx == null) return false;
+    var found = ctx.widget.key == ValueKey(key);
+    ctx.visitAncestorElements((e) {
+      if (e.widget.key == ValueKey(key)) found = true;
+      return !found;
+    });
+    return found;
+  }
+
+  Future<void> pumpTv(
+    WidgetTester tester,
+    DetailCubit c,
+    MediaItem item,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      BlocProvider<DetailCubit>.value(
+        value: c,
+        child: MaterialApp(home: DetailScreenTv(item: item)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+  }
+
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('D-pad audit: Left/Right stay among the hero actions', (
+    tester,
+  ) async {
+    await pumpTv(tester, cubit, _testItem);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focusedInKey(tester, 'tv-detail-download'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focusedInKey(tester, 'tv-detail-mylist'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focusedInKey(tester, 'tv-detail-ep-search'), isTrue);
+    // Right past the last action must not escape into the rows below.
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focusedInKey(tester, 'tv-detail-ep-search'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focusedInKey(tester, 'tv-detail-mylist'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    // Up from the hero has nowhere to go and keeps focus.
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+  });
+
+  testWidgets(
+    'D-pad audit: section pills switch episodes/cast/relations and '
+    'Down enters each body, Up returns to the pills',
+    (tester) async {
+      final detail = _testDetailWithRelations.copyWith(
+        cast: ['Actor One', 'Actor Two'],
+      );
+      final c = DetailCubit(
+        repo: _StubSourceRepository(detail),
+        url: detail.url,
+        sourceId: detail.sourceId,
+        prefs: _FakeTitlePrefs(),
+      );
+      await c.load();
+      addTearDown(c.close);
+      const item = MediaItem(
+        id: EntityId('rel-show'),
+        title: 'Relations Anime',
+        url: WebUrl('http://test/rel'),
+        type: ProviderType.anime,
+        sourceId: SourceId('test'),
+      );
+      await pumpTv(tester, c, item);
+      expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedInKey(tester, 'tv-detail-section-0'), isTrue);
+      // Moving onto a pill shows its section.
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-detail-section-1'), isTrue);
+      expect(find.byKey(const ValueKey('tv-cast-0')), findsOneWidget);
+      // Down lands on the card aligned under the pill (cast-1), Left
+      // reaches cast-0, and Up from the aligned card returns to the
+      // same pill without switching the section away.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedInKey(tester, 'tv-cast-1'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      expect(focusedInKey(tester, 'tv-cast-0'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-cast-1'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(focusedInKey(tester, 'tv-detail-section-1'), isTrue);
+      expect(find.byKey(const ValueKey('tv-cast-0')), findsOneWidget);
+
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-detail-section-2'), isTrue);
+      expect(find.byKey(const ValueKey('tv-rel-0')), findsOneWidget);
+      // Right past the last pill stays on it.
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-detail-section-2'), isTrue);
+      // Same alignment rule as Cast: Down lands on the related card
+      // under the Relations pill, Left reaches the first card, Up
+      // from the aligned card returns to the Relations pill.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedInKey(tester, 'tv-rel-1'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      expect(focusedInKey(tester, 'tv-rel-0'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedInKey(tester, 'tv-rel-1'), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(focusedInKey(tester, 'tv-detail-section-2'), isTrue);
+      expect(find.byKey(const ValueKey('tv-rel-0')), findsOneWidget);
+
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      expect(focusedInKey(tester, 'tv-detail-section-0'), isTrue);
+      expect(find.byKey(const ValueKey('tv-ep-0')), findsOneWidget);
+    },
+  );
+
+  testWidgets('D-pad audit: Down from a card reaches Details, Up returns', (
+    tester,
+  ) async {
+    await pumpTv(tester, cubit, _testItem);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-detail-details'), isTrue);
+    // Down at the bottom glides/stays, never loses focus.
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-detail-details'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+  });
+
+  testWidgets('D-pad audit: Show more focuses Details and Up leaves it', (
+    tester,
+  ) async {
+    final detail = _testDetail.copyWith(
+      description: List.filled(40, 'A long synopsis sentence.').join(' '),
+    );
+    final c = DetailCubit(
+      repo: _StubSourceRepository(detail),
+      url: detail.url,
+      sourceId: detail.sourceId,
+      prefs: _FakeTitlePrefs(),
+    );
+    await c.load();
+    addTearDown(c.close);
+    await pumpTv(tester, c, _testItem);
+    expect(find.byKey(const ValueKey('tv-detail-more')), findsOneWidget);
+    // Down from Play reaches Show more (below the actions).
+    var reached = false;
+    for (var i = 0; i < 4 && !reached; i++) {
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      reached = focusedInKey(tester, 'tv-detail-more');
+    }
+    expect(reached, isTrue, reason: 'Show more must be D-pad reachable');
+    await press(tester, LogicalKeyboardKey.select);
+    expect(focusedInKey(tester, 'tv-detail-details'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedInKey(tester, 'tv-detail-details'), isFalse);
+    expect(tester.binding.focusManager.primaryFocus, isNotNull);
+  });
+
+  testWidgets(
+    'D-pad audit: episode synopsis dialog traps nothing — Down to Close, '
+    'OK closes and focus returns to the card; Back also closes',
+    (tester) async {
+      await pumpTv(tester, cubit, _testItem);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+
+      Future<void> longPressOk() async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+        await tester.pump(const Duration(milliseconds: 700));
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+      }
+
+      await longPressOk();
+      expect(find.byType(Dialog), findsOneWidget);
+      // The synopsis scroll autofocuses; Down at its end hands to Close.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.byType(Dialog), findsNothing);
+      expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+
+      await longPressOk();
+      expect(find.byType(Dialog), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(Dialog), findsNothing);
+      expect(focusedInKey(tester, 'tv-ep-0'), isTrue);
+    },
+  );
+
+  testWidgets('D-pad audit: empty episode list still traverses to Details', (
+    tester,
+  ) async {
+    final detail = _testDetail.copyWith(episodes: const []);
+    final c = DetailCubit(
+      repo: _StubSourceRepository(detail),
+      url: detail.url,
+      sourceId: detail.sourceId,
+      prefs: _FakeTitlePrefs(),
+    );
+    await c.load();
+    addTearDown(c.close);
+    await pumpTv(tester, c, _testItem);
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-detail-section-0'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-unwatched-only'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedInKey(tester, 'tv-detail-details'), isTrue);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedInKey(tester, 'tv-detail-details'), isFalse);
+    expect(tester.binding.focusManager.primaryFocus, isNotNull);
+  });
+
+  testWidgets('D-pad audit: remote Back pops the TV detail page', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      BlocProvider<DetailCubit>.value(
+        value: cubit,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                autofocus: true,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const DetailScreenTv(item: _testItem),
+                  ),
+                ),
+                child: const Text('open-detail'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open-detail'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(focusedInKey(tester, 'tv-detail-play'), isTrue);
+    await press(tester, LogicalKeyboardKey.escape);
+    expect(find.text('open-detail'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tv-detail-play')), findsNothing);
   });
 }

@@ -6,10 +6,9 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cue/cue.dart';
 import 'package:flutter/foundation.dart'
-    show ValueListenable, defaultTargetPlatform, TargetPlatform, listEquals;
+    show ValueListenable, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:video_player/video_player.dart' as preview;
 import 'package:media_kit/media_kit.dart';
@@ -33,16 +32,10 @@ import '../../core/zmode/metadata_filters.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/app_toast.dart';
-import 'open_related.dart';
-import '../../core/ui/episode_unavailable_dialog.dart';
-import '../downloads/downloads_screen.dart';
-import '../downloads/episode_download_source_sheet.dart';
 import 'epub_export_sheet.dart';
 import 'chapter_download_range_sheet.dart';
-import 'stremio_episode_links_sheet.dart';
 import 'chapter_download_selection.dart';
 import '../../core/app_mode.dart';
-import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
 import '../../core/discord/discord_rpc.dart';
 import '../../core/metadata/title_logo_service.dart';
@@ -50,9 +43,7 @@ import '../../core/notify/subscription_store.dart';
 import '../../core/download/chapter_download.dart';
 import '../../core/download/chapter_download_store.dart';
 import '../../core/download/chapter_downloader.dart';
-import '../../core/download/download_manager.dart';
 import '../../core/models/episode.dart';
-import '../../core/models/episode_title.dart';
 import '../../core/models/media_detail.dart';
 import 'episode_filter.dart';
 import 'detail_bulk_mark.dart';
@@ -60,7 +51,6 @@ import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/media_extras.dart';
-import '../../core/models/person.dart';
 import 'title_search_popup.dart';
 import '../../core/models/video_source.dart';
 import '../../core/models/provider_info.dart';
@@ -69,18 +59,12 @@ import '../../core/playback/filler_service.dart';
 import '../../core/playback/list_status_store.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/ui/episode_player_sheet.dart';
-import '../../core/ui/list_status_sheet.dart';
-import '../../core/ui/tracker_sync_sheet.dart';
 import '../../core/tracker/airing_countdown.dart';
-import '../../core/tracker/tracker_binding_store.dart';
-import '../../core/tracker/tracker_hub.dart';
-import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../player/mpv_player_pool.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/playback/title_prefs.dart';
-import '../../core/playback/watch_history.dart';
 import '../../core/provider/provider_manager.dart';
 import '../../core/reading/chapter_nav.dart';
 import '../../core/reading/read_history.dart';
@@ -90,10 +74,6 @@ import '../../core/repository/source_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/trailer/trailer_service.dart';
-import '../../core/tv/tv_art.dart';
-import '../../core/tv/tv_focusable.dart';
-import '../../core/tv/tv_keys.dart';
-import '../../core/tv/tv_smooth_scroll.dart';
 import '../../core/zmode/match_store.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/aniyomi/aniyomi_image_provider.dart';
@@ -102,7 +82,6 @@ import '../../core/mihon/mihon_image_provider.dart';
 import '../../core/ui/route_observer.dart';
 import '../../core/ui/states.dart';
 import '../companion/remote_session.dart';
-import '../player/tv_playback_launch.dart';
 import 'cubit/detail_cubit.dart';
 import 'wrong_title_sheet.dart';
 import '../../l10n/l10n.dart';
@@ -116,17 +95,16 @@ import 'detail_hero_meta.dart';
 import 'detail_episodes_header.dart';
 import 'detail_source_label.dart';
 import 'detail_status_views.dart';
-import 'detail_thumbnail_progress.dart';
 
-import 'detail_sheets.dart';
 import 'detail_download_actions.dart';
 import 'detail_playback_actions.dart';
 import 'detail_player_picker.dart';
 import 'detail_title_actions.dart';
 import 'detail_details_tab.dart';
 import 'detail_overview_tab.dart';
-import 'detail_relations_tab.dart';
 import 'detail_tab_widgets.dart';
+import 'detail_screen_tv.dart';
+export 'detail_screen_tv.dart' show DetailScreenTv;
 export 'detail_status_views.dart' show detailTitleSearchScreen;
 part 'detail_hero.dart';
 part 'detail_native_trailer.dart';
@@ -134,8 +112,6 @@ part 'detail_info.dart';
 part 'detail_episodes.dart';
 part 'detail_skeleton.dart';
 
-part 'detail_screen_tv.dart';
-part 'detail_screen_tv_layout.dart';
 
 class DetailScreen extends StatelessWidget {
   const DetailScreen({
@@ -690,7 +666,6 @@ class _DetailViewState extends State<_DetailView>
     }
   }
 
-
   // Tracker-driven episode grey-out: the connected tracker's watched-episode
   // count, fetched once after the detail loads (null until then / no match).
   int? _trackerProgress;
@@ -907,7 +882,6 @@ class _DetailViewState extends State<_DetailView>
   void _refreshAfterReading(Object? _) {
     if (mounted) setState(() {});
   }
-
 
   @override
   Widget build(BuildContext context) => detailProfileAware(_buildDetail);
