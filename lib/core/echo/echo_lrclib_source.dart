@@ -193,6 +193,18 @@ class EchoLrclibLyricsSource {
   /// on profile switch and when incognito turns on.
   void clearCache() => _cache.clear();
 
+  String? _cacheScope;
+
+  /// Binds the cache to one profile/incognito scope. A scope
+  /// change drops every cached candidate, so lyrics fetched
+  /// under one profile can never be served to another — even
+  /// when the screen that fetched them has closed and a new
+  /// one opens under the new profile.
+  void bindScope(String scope) {
+    if (_cacheScope != null && _cacheScope != scope) clearCache();
+    _cacheScope = scope;
+  }
+
   EchoLyricsBlockReason? _gateBlock(
     EchoLyricsGateContext gate,
     EchoLrclibRequest request,

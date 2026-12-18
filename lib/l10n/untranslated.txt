@@ -295,7 +295,11 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ],
 
   "de": [
@@ -708,7 +712,11 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ],
 
   "es": [
@@ -1121,7 +1129,11 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ],
 
   "fr": [
@@ -1534,7 +1546,11 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ],
 
   "id": [
@@ -2203,7 +2219,11 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ],
 
   "ja": [
@@ -2616,7 +2636,11 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ],
 
   "pt": [
@@ -2915,7 +2939,11 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ],
 
   "tr": [
@@ -3214,7 +3242,11 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ],
 
   "zh": [
@@ -3627,7 +3659,11 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ],
 
   "zh_TW": [
@@ -4040,6 +4076,10 @@
     "communityBlockNsfw",
     "communityScanPassed",
     "communityHashPresent",
-    "communitySignerConsistent"
+    "communitySignerConsistent",
+    "echoLyricsLoading",
+    "echoLyricsNotFound",
+    "echoLyricsRateLimited",
+    "echoLyricsUnavailable"
   ]
 }

@@ -12406,6 +12406,30 @@ abstract class AppLocalizations {
   /// **'Forward 10 seconds'**
   String get echoSeekForward;
 
+  /// No description provided for @echoLyricsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading lyrics…'**
+  String get echoLyricsLoading;
+
+  /// No description provided for @echoLyricsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No synced lyrics found for this track.'**
+  String get echoLyricsNotFound;
+
+  /// No description provided for @echoLyricsRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics lookup is rate limited. Try again later.'**
+  String get echoLyricsRateLimited;
+
+  /// No description provided for @echoLyricsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics are unavailable right now.'**
+  String get echoLyricsUnavailable;
+
   /// No description provided for @echoUpNext.
   ///
   /// In en, this message translates to:

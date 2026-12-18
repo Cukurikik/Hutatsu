@@ -105,6 +105,21 @@ void main() {
       expect(fake.calls, hasLength(1));
     });
 
+    test('bindScope change drops cache across profiles', () async {
+      final fake = _FakeTransport((_) async => _json(_record()));
+      final source = EchoLrclibLyricsSource(transport: fake.call);
+      source.bindScope('profile-a|incognito=false');
+      await source.fetch(gate: _gate(), request: _request());
+      await source.fetch(gate: _gate(), request: _request());
+      expect(fake.calls, hasLength(1)); // same scope: cache hit
+      source.bindScope('profile-b|incognito=false');
+      await source.fetch(gate: _gate(), request: _request());
+      expect(fake.calls, hasLength(2)); // new scope: refetch
+      source.bindScope('profile-b|incognito=true');
+      await source.fetch(gate: _gate(), request: _request());
+      expect(fake.calls, hasLength(3)); // incognito flip: refetch
+    });
+
     test('unknown explicit with 18+ on fetches, candidate stays explicit',
         () async {
       final fake = _FakeTransport((_) async => _json(_record()));
