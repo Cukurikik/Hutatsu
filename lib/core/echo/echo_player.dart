@@ -170,7 +170,7 @@ class EchoPlayer extends ChangeNotifier {
     onQueueChanged,
     Random? random,
     EchoRatePersistence? rateStore,
-    DateTime Function()? now,
+    Duration Function()? monotonicElapsed,
     Duration openTimeout = const Duration(seconds: 30),
     Duration playTimeout = const Duration(seconds: 15),
     Duration stopTimeout = const Duration(seconds: 5),
@@ -184,7 +184,7 @@ class EchoPlayer extends ChangeNotifier {
        _onTrackStarted = onTrackStarted,
        _onQueueChanged = onQueueChanged,
        _rateStore = rateStore,
-       _now = now ?? DateTime.now,
+       _monotonicElapsedOverride = monotonicElapsed,
        _random = random ?? Random() {
     _completedSub = _backend.completed.listen((done) {
       if (done) unawaited(_advance());
@@ -259,7 +259,19 @@ class EchoPlayer extends ChangeNotifier {
   _onQueueChanged;
   final Random _random;
   final EchoRatePersistence? _rateStore;
-  final DateTime Function() _now;
+
+  /// Monotonic elapsed source for the sleep-timer countdown
+  /// (tests inject a fake; production reads [_sleepStopwatch]).
+  /// A wall-clock jump — NTP correction, manual clock change,
+  /// timezone travel — must never lengthen or shorten the
+  /// countdown: the firing [Timer] already runs on monotonic
+  /// time, so the displayed remaining time reads the same
+  /// kind of clock and the two can never disagree.
+  final Duration Function()? _monotonicElapsedOverride;
+  final Stopwatch _sleepStopwatch = Stopwatch()..start();
+
+  Duration _monotonicElapsed() =>
+      _monotonicElapsedOverride?.call() ?? _sleepStopwatch.elapsed;
 
   /// A stream open or play press that never answers must not
   /// pin the surface in resolving forever (ronde 79): each
@@ -396,10 +408,13 @@ class EchoPlayer extends ChangeNotifier {
   /// the end-of-track flag consumed by [_advance]. The
   /// intent counter makes every cancel/re-arm supersede a
   /// callback already queued, the same discipline as the
-  /// transport/rate/seek intents.
+  /// transport/rate/seek intents. [_sleepArmedAtElapsed] is
+  /// the monotonic elapsed reading at arm time; remaining
+  /// time is total minus monotonic elapsed since, never a
+  /// wall-clock deadline.
   Timer? _sleepTimer;
   Timer? _sleepTicker;
-  DateTime? _sleepDeadline;
+  Duration? _sleepArmedAtElapsed;
   Duration? _sleepTotal;
   bool _sleepAtEndOfTrack = false;
   int _sleepIntent = 0;
@@ -614,21 +629,28 @@ class EchoPlayer extends ChangeNotifier {
 
   /// Whether a sleep timer is armed, timed or end-of-track.
   bool get sleepTimerActive =>
-      _sleepDeadline != null || _sleepAtEndOfTrack;
+      _sleepArmedAtElapsed != null || _sleepAtEndOfTrack;
 
   /// Armed to stop when the current track finishes instead
   /// of advancing (repeat-one included: sleep wins).
   bool get sleepAtEndOfTrack => _sleepAtEndOfTrack;
 
   /// Time left on a timed sleep timer; null when off or
-  /// armed for end-of-track. Never negative, and rounded
-  /// up to whole seconds so a freshly armed 15 minutes
-  /// reads 15:00, not 14:59, until a full second passes.
+  /// armed for end-of-track. Derived from monotonic elapsed
+  /// time since arming, so a wall-clock jump cannot move
+  /// it. Never negative, never longer than the armed total
+  /// before rounding, and rounded up to whole seconds so
+  /// a freshly armed 15 minutes reads 15:00, not 14:59,
+  /// until a full second passes.
   Duration? get sleepTimerRemaining {
-    final deadline = _sleepDeadline;
-    if (deadline == null) return null;
-    final remaining = deadline.difference(_now());
-    if (remaining.isNegative) return Duration.zero;
+    final armedAt = _sleepArmedAtElapsed;
+    final total = _sleepTotal;
+    if (armedAt == null || total == null) return null;
+    var remaining = total - (_monotonicElapsed() - armedAt);
+    if (remaining <= Duration.zero) return Duration.zero;
+    // A monotonic source never runs backwards; clamp anyway
+    // so the countdown can never read longer than armed.
+    if (remaining > total) remaining = total;
     return Duration(
       seconds: (remaining.inMilliseconds + 999) ~/ 1000,
     );
@@ -855,7 +877,7 @@ class EchoPlayer extends ChangeNotifier {
     _sleepTicker?.cancel();
     _sleepAtEndOfTrack = false;
     _sleepTotal = duration;
-    _sleepDeadline = _now().add(duration);
+    _sleepArmedAtElapsed = _monotonicElapsed();
     _sleepTimer = Timer(
       duration,
       () => unawaited(_sleepExpired(intent)),
@@ -885,7 +907,7 @@ class EchoPlayer extends ChangeNotifier {
     _sleepTicker?.cancel();
     _sleepTimer = null;
     _sleepTicker = null;
-    _sleepDeadline = null;
+    _sleepArmedAtElapsed = null;
     _sleepTotal = null;
     _sleepAtEndOfTrack = true;
     notifyListeners();
@@ -909,7 +931,7 @@ class EchoPlayer extends ChangeNotifier {
     _sleepTicker?.cancel();
     _sleepTimer = null;
     _sleepTicker = null;
-    _sleepDeadline = null;
+    _sleepArmedAtElapsed = null;
     _sleepTotal = null;
     _sleepAtEndOfTrack = false;
   }
