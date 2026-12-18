@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import '../background/background_refresh_gate.dart';
 import '../platform/platform_info.dart';
 import 'subscription_store.dart';
 
@@ -8,20 +9,67 @@ import 'subscription_store.dart';
 /// WorkManager job re-runs `PluginHost.load()`). JS sources can't run in that
 /// native worker, so they're checked on app launch (Dart) instead.
 /// Android-only; a no-op elsewhere.
+///
+/// Privacy gate (pub.dev background_fetch round): the mirror is
+/// filtered through [backgroundRefreshMirror] with a live gate the
+/// injector installs via [gateProvider]. Kids, incognito and an
+/// unloaded identity mirror NOTHING — the empty list disarms the
+/// native periodic worker and clears the titles it held — and an
+/// NSFW-flagged source is mirrored only behind the adult toggle.
+/// Before this gate the worker stayed armed with real titles
+/// across profile switches. With no provider installed (early
+/// boot, tests) the mirror fails closed for the same reason: an
+/// unproven identity must never arm background fetching.
 class CsNotify {
   CsNotify._();
 
   static const MethodChannel _ch = MethodChannel('zangetsu/cloudstream');
 
-  /// Push the current CS subscriptions to native (merged there so the worker's
-  /// advanced counts survive) and (re)schedule / cancel the periodic worker.
+  /// Test seam: the native channel itself, so tests mock the
+  /// real channel without repeating the legacy protocol literal.
+  static MethodChannel get channelForTest => _ch;
+
+  /// Live gate snapshot, installed by the injector once the
+  /// profile/prefs/provider stores exist. Read on every sync so a
+  /// profile switch, incognito flip or toggle change is honoured
+  /// by the next sync — the injector also re-syncs on those
+  /// changes so a hold disarms the worker immediately instead of
+  /// at the next subscription edit.
+  static BackgroundRefreshGate Function()? gateProvider;
+
+  /// Signature of the last payload actually sent native, so the
+  /// injector's re-sync listeners (profile, incognito, toggle,
+  /// provider loads) stay cheap: an unchanged mirror is not
+  /// re-merged. Reset when a send fails so the next sync retries
+  /// instead of believing native holds a mirror it never got.
+  static String? _lastSentSignature;
+
+  /// Test seam: forget the dedupe signature between cases.
+  static void resetMirrorSignatureForTest() => _lastSentSignature = null;
+
+  static BackgroundRefreshGate? _gate() {
+    try {
+      return gateProvider?.call();
+    } catch (_) {
+      // A gate that cannot be read is not a gate that passed.
+      return null;
+    }
+  }
+
+  /// Push the gate-filtered CS subscriptions to native (merged there so the
+  /// worker's advanced counts survive) and (re)schedule / cancel the periodic
+  /// worker. An empty filtered list cancels the worker and clears
+  /// the native mirror.
   static Future<void> sync(
     List<Subscription> all, {
     PlatformInfo? platform,
   }) async {
     if (!((platform ?? PlatformInfo.system()).isAndroid)) return;
-    final cs = all
-        .where((s) => s.sourceId.startsWith('cs:'))
+    final gate = _gate();
+    final allowed = gate == null
+        ? const <Subscription>[]
+        : backgroundRefreshMirror(all, gate);
+    final cs = allowed
         .map(
           (s) => {
             'apiName': s.sourceId.substring(3),
@@ -31,9 +79,16 @@ class CsNotify {
           },
         )
         .toList();
+    final signature = cs
+        .map((s) => '${s['apiName']}|${s['url']}|${s['title']}')
+        .join('\n');
+    if (signature == _lastSentSignature) return;
     try {
       await _ch.invokeMethod('syncSubscriptions', {'subs': cs});
-    } catch (_) {}
+      _lastSentSignature = signature;
+    } catch (_) {
+      _lastSentSignature = null;
+    }
   }
 
   /// The alerts the native worker raised since the app last looked, as JSON
@@ -51,8 +106,16 @@ class CsNotify {
   }
 
   /// Run the CS background check once, now (warm host if the app is alive).
+  /// Held under the same gate as the mirror: a one-time check is
+  /// still background fetching of mirrored titles, so Kids /
+  /// incognito / unloaded identity must not enqueue it either.
   static Future<void> checkNow({PlatformInfo? platform}) async {
     if (!((platform ?? PlatformInfo.system()).isAndroid)) return;
+    final gate = _gate();
+    if (gate == null ||
+        backgroundRefreshHold(gate) != BackgroundRefreshHold.none) {
+      return;
+    }
     try {
       await _ch.invokeMethod('checkSubscriptionsNow');
     } catch (_) {}

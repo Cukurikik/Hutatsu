@@ -24,6 +24,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.BackoffPolicy
 import androidx.work.WorkManager
 import com.hutatsu.app.aniyomi.AniyomiBridge
 import com.hutatsu.app.cast.CastManager
@@ -1220,6 +1221,9 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                         runCatching {
                             WorkManager.getInstance(applicationContext).enqueue(
                                 OneTimeWorkRequestBuilder<SubscriptionWorker>()
+                                    .setBackoffCriteria(
+                                        BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES,
+                                    )
                                     .setConstraints(
                                         Constraints.Builder()
                                             .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -2431,6 +2435,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
             return
         }
         val req = PeriodicWorkRequestBuilder<SubscriptionWorker>(6, TimeUnit.HOURS)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
