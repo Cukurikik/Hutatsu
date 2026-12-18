@@ -15,7 +15,14 @@ import '../hutatsu_ext_a/hutatsu_ext_a_index.dart';
 import 'hutatsu_plugin_strict_json.dart';
 import 'hutatsu_plugin_url.dart';
 
-enum HutatsuPluginKind { extension, player, reader, metadata, sync }
+enum HutatsuPluginKind {
+  extension,
+  player,
+  reader,
+  metadata,
+  sync,
+  download,
+}
 
 /// Kemampuan (izin per kemampuan) plugin: enum tertutup.
 /// Kemampuan sensitif wajib persetujuan eksplisit per
@@ -40,6 +47,7 @@ enum HutatsuPluginCapability {
   networkFetch,
   ownStorage,
   downloadWrite,
+  downloadPolicyProvide,
   notificationShow,
 }
 
@@ -66,6 +74,13 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         HutatsuPluginCapability.backupProvide ||
         HutatsuPluginCapability.networkFetch ||
         HutatsuPluginCapability.downloadWrite ||
+        // Kebijakan unduhan mengatur antrean/budget/
+        // konkurensi unduhan pengguna: sensitif, wajib
+        // persetujuan eksplisit per kemampuan. Plugin
+        // kebijakan tidak menulis unduhan sendiri
+        // (downloadWrite bukan untuk kind download);
+        // host yang menjalankan unduhan.
+        HutatsuPluginCapability.downloadPolicyProvide ||
         HutatsuPluginCapability.notificationShow =>
           true,
         _ => false,
@@ -101,6 +116,8 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
             HutatsuPluginKind.player,
             HutatsuPluginKind.reader,
           },
+        HutatsuPluginCapability.downloadPolicyProvide =>
+          const {HutatsuPluginKind.download},
         HutatsuPluginCapability.networkFetch ||
         HutatsuPluginCapability.ownStorage ||
         HutatsuPluginCapability.notificationShow =>
@@ -141,6 +158,8 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
           'Penyimpanan khusus plugin ini',
         HutatsuPluginCapability.downloadWrite =>
           'Menulis unduhan',
+        HutatsuPluginCapability.downloadPolicyProvide =>
+          'Mengatur kebijakan antrean dan budget unduhan',
         HutatsuPluginCapability.notificationShow =>
           'Menampilkan notifikasi',
       };
@@ -252,7 +271,7 @@ class HutatsuPluginManifestResult {
 
 const int hutatsuPluginManifestMaxBytes = 64 * 1024;
 const int hutatsuPluginManifestSchemaVersion = 1;
-const int hutatsuPluginMaxCapabilities = 19;
+const int hutatsuPluginMaxCapabilities = 20;
 const int hutatsuPluginMaxNameLength = 80;
 const int hutatsuPluginMaxAuthorLength = 80;
 const int hutatsuPluginMaxIdLength = 64;

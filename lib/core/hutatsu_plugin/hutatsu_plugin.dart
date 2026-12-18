@@ -19,6 +19,10 @@
 /// fail-closed pola yang sama. Update terkelola:
 /// cek versi, pin hash entry, rollback satu versi,
 /// changelog ekstensi, apply atomik fail-closed.
+/// Plugin unduhan: kebijakan antrean/budget/konkurensi
+/// deklaratif terikat pin hash entry; plugin hanya
+/// bisa memperketat batas pengguna, host yang
+/// menjalankan unduhan.
 library;
 
 export 'hutatsu_plugin_artifact.dart';
@@ -30,6 +34,7 @@ export 'hutatsu_plugin_sync.dart';
 export 'metadata/hutatsu_plugin_metadata.dart';
 export 'player/hutatsu_plugin_player.dart';
 export 'sideload/hutatsu_plugin_sideload.dart';
+export 'download/hutatsu_plugin_download.dart';
 export 'update/hutatsu_plugin_update.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';
