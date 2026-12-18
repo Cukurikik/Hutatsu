@@ -8,6 +8,8 @@ import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/playback/watch_history.dart';
+import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
 import 'package:hutatsu/features/home/smart_collection_facts.dart';
 
@@ -174,6 +176,55 @@ void main() {
     // Blank half states no identity.
     expect(SmartFactsBuilder.keyOf(MyListEntry(item('', 'c'), null)), '');
     expect(SmartFactsBuilder.keyOf(MyListEntry(item('a', ' '), null)), '');
+  });
+
+  test('history join cannot be forged with :: in either half', () {
+    MediaItem item(String source, String id) => MediaItem(
+      id: EntityId(id),
+      title: 'T',
+      url: WebUrl('https://x.test'),
+      type: ProviderType.anime,
+      sourceId: SourceId(source),
+    );
+    final builder = SmartFactsBuilder(
+      adultAllowed: true,
+      watchHistory: [
+        HistoryEntry(
+          sourceId: SourceId('a::b'),
+          showId: ShowId('c'),
+          showTitle: 'A',
+          showUrl: ShowUrl('https://x/a'),
+          category: 'anime',
+          episodeId: EpisodeId('e1'),
+          episodeNumber: 1,
+          episodeUrl: EpisodeUrl('https://x/a/1'),
+          position: Duration.zero,
+          duration: const Duration(minutes: 24),
+          updatedAt: 1000,
+        ),
+      ],
+      readHistory: [
+        ReadEntry(
+          sourceId: SourceId('a::b'),
+          showId: ShowId('c'),
+          title: 'A',
+          chapterId: ChapterId('ch1'),
+          chapterUrl: ChapterUrl('https://x/a/ch1'),
+          pos: 1,
+          total: 10,
+          updatedMs: 2000,
+          type: ProviderType.manga,
+        ),
+      ],
+    );
+    final a = builder.factsOf(MyListEntry(item('a::b', 'c'), null));
+    final b = builder.factsOf(MyListEntry(item('a', 'b::c'), null));
+    expect(a.hasHistory, isTrue);
+    expect(a.lastActivityMs, 2000);
+    // The forge twin shares the old sourceId::id join; its
+    // history must not read as this title's.
+    expect(b.hasHistory, isFalse);
+    expect(b.lastActivityMs, isNull);
   });
 
   test('fromStores with a not-yet-loaded profile store fails closed', () async {

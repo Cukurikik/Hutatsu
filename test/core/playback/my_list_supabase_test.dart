@@ -191,12 +191,20 @@ class FakeMyListRemote implements MyListRemote {
   Future<Set<String>> deletedKeysFor(
     String userKey, {
     ProfileId? profileId,
-  }) async => {
-    for (final row in tombstones)
-      if (row['user_key'] == userKey &&
-          row['profile_scope'] == (profileId ?? ''))
-        '${row['source_id']}::${row['item_id']}',
-  };
+  }) async {
+    // Mirrors the real remote: exact length-prefixed identity.
+    final keys = <String>{};
+    for (final row in tombstones) {
+      if (row['user_key'] != userKey ||
+          row['profile_scope'] != (profileId ?? '')) {
+        continue;
+      }
+      final sourceId = '${row['source_id']}';
+      final itemId = '${row['item_id']}';
+      keys.add('ml1:${sourceId.length}:$sourceId:${itemId.length}:$itemId');
+    }
+    return keys;
+  }
 }
 
 MediaItem _item({SourceId sourceId = const SourceId('src'), EntityId id = const EntityId('id')}) => MediaItem(
@@ -884,7 +892,7 @@ void main() {
     await store.remove(_item(id: EntityId('x')));
 
     expect(store.all().map((m) => m.id), isNot(contains('x')));
-    expect(store.pendingDeleteKeys(), contains('src::x'));
+    expect(store.pendingDeleteKeys(), contains('ml1:3:src:1:x'));
     expect(fake.rows.any((r) => r['item_id'] == 'x'), isTrue);
 
     await store.pullFromCloud();
@@ -1268,6 +1276,188 @@ void main() {
     expect(box.containsKey('p:kid::ml1:3:src:6:shared'), isTrue);
     expect(scoped.all().single.releaseYear, 2020);
     expect(scoped.all().single.savedAtMs, 111);
+  });
+
+  test('pending delete cannot be forged with :: in either half', () async {
+    final a = forge('a::b', 'c', 'A');
+    final b = forge('a', 'b::c', 'B');
+    await store.add(a);
+    await store.add(b);
+    await store.seedCloudIfNeeded();
+    fake.failNextDelete = true;
+    await store.remove(a);
+
+    // Exact mark for A only; the shared legacy join is not used.
+    expect(store.pendingDeleteKeys(), {'ml1:4:a::b:1:c'});
+
+    // Pull: A's cloud row stays deleted locally, B is untouched.
+    await store.pullFromCloud();
+    expect(store.all().map((m) => m.title), ['B']);
+
+    // Retry deletes exactly A in the cloud, never B.
+    await store.retryPending();
+    expect(fake.rows.map((r) => r['title']), ['B']);
+    expect(store.pendingDeleteKeys(), isEmpty);
+  });
+
+  test('legacy pending delete is read as-is, exact twin clears with it',
+      () async {
+    final a = forge('a::b', 'c', 'A');
+    final b = forge('a', 'b::c', 'B');
+    await store.add(a);
+    await store.add(b);
+    // Pre-update entry: the old join, parsed as the old build
+    // wrote it (first :: splits -> source a, id b::c), plus the
+    // exact mark for that same parsed identity.
+    await Hive.box(MyListStore.syncMetaBox).put('mylist_pending_delete', [
+      'a::b::c',
+      'ml1:1:a:4:b::c',
+    ]);
+
+    await store.retryPending();
+    expect(fake.rows.map((r) => r['title']), ['A']);
+    expect(store.pendingDeleteKeys(), isEmpty);
+  });
+
+  test('legacy pending delete blocks apply and clears on re-add', () async {
+    await store.add(_item(id: EntityId('x')));
+    await store.seedCloudIfNeeded();
+    // Pre-update legacy entry for src/x.
+    await Hive.box(MyListStore.syncMetaBox).put('mylist_pending_delete', [
+      'src::x',
+    ]);
+    await Hive.box<Map>(MyListStore.boxName).delete('ml1:3:src:1:x');
+
+    await store.pullFromCloud();
+    expect(store.all(), isEmpty, reason: 'legacy entry still blocks apply');
+
+    await store.add(_item(id: EntityId('x')));
+    expect(store.pendingDeleteKeys(), isEmpty);
+    expect(store.all(), hasLength(1));
+  });
+
+  test('pushAll: forge twin pending add does not resurrect a delete',
+      () async {
+    final a = forge('a::b', 'c', 'A');
+    final b = forge('a', 'b::c', 'B');
+    await store.add(a);
+    await store.add(b);
+    // B deleted in the cloud; the local copy is stale.
+    await fake.deleteRow('user1', SourceId('a'), ItemId('b::c'));
+    // A legacy-spelled pending add physically naming A sits
+    // under the shared legacy join.
+    final box = Hive.box<Map>(MyListStore.boxName);
+    await box.put('a::b::c', a.toJson());
+    await Hive.box(MyListStore.syncMetaBox).put('mylist_pending', [
+      'a::b::c',
+    ]);
+
+    final r = await store.pushAllLocalToCloud();
+    expect(r.failed, 0);
+    expect(fake.rows.map((row) => row['title']), ['A']);
+  });
+
+  test('toggle/heal/cloud relocate a mismatched occupant', () async {
+    final box = Hive.box<Map>(MyListStore.boxName);
+    final other = _item(id: EntityId('other')).copyWith(title: 'Other');
+    // Toggle: Other sits under X's exact key.
+    await box.put('ml1:3:src:1:x', other.toJson());
+    await store.add(_item(id: EntityId('x')).copyWith(title: 'X'));
+    expect(store.all().map((m) => m.title).toSet(), {'X', 'Other'});
+    expect(box.containsKey('ml1:3:src:5:other'), isTrue);
+
+    // Heal: legacy row for Legacy, occupant under its exact key.
+    await box.put(
+      'src::legacy',
+      _item(id: EntityId('legacy')).copyWith(title: 'Legacy').toJson(),
+    );
+    await box.put(
+      'ml1:3:src:6:legacy',
+      _item(id: EntityId('squatter')).copyWith(title: 'Squatter').toJson(),
+    );
+    await store.add(
+      _item(id: EntityId('legacy')).copyWith(releaseYear: 2020),
+    );
+    expect(
+      store.all().map((m) => m.title).toSet(),
+      {'X', 'Other', 'Legacy', 'Squatter'},
+    );
+    expect(box.containsKey('ml1:3:src:8:squatter'), isTrue);
+    expect(box.containsKey('src::legacy'), isFalse);
+
+    // Cloud apply: occupant under Cloudy's exact key.
+    await box.put(
+      'ml1:3:src:6:cloudy',
+      _item(id: EntityId('tenant')).copyWith(title: 'Tenant').toJson(),
+    );
+    fake.rows.add({
+      'user_key': 'user1',
+      'source_id': 'src',
+      'item_id': 'cloudy',
+      'title': 'Cloudy',
+      'url': 'https://cloud/cloudy',
+      'type': 'anime',
+      'status': 'watching',
+      'added_at': 999,
+    });
+    await store.pullFromCloud();
+    expect(store.all().map((m) => m.title), containsAll(['Cloudy', 'Tenant']));
+    expect(box.containsKey('ml1:3:src:6:tenant'), isTrue);
+  });
+
+  test('duplicate spellings merge legacy evidence in all/backfill/heal',
+      () async {
+    final box = Hive.box<Map>(MyListStore.boxName);
+    // all(): new row is live, legacy evidence folds in.
+    await box.putAll({
+      'src::dup': _item(id: EntityId('dup'))
+          .copyWith(title: 'Old', releaseYear: 2020, isAdult: true)
+          .toJson(),
+      'ml1:3:src:3:dup': _item(id: EntityId('dup'))
+          .copyWith(title: 'New')
+          .toJson(),
+    });
+    final listed = store.all().single;
+    expect(listed.title, 'New');
+    expect(listed.releaseYear, 2020);
+    expect(listed.isAdult, isTrue);
+
+    // Backfill: cloud lacks the evidence, legacy duplicate has it.
+    fake.rows.add({
+      'user_key': 'user1',
+      'source_id': 'src',
+      'item_id': 'dup',
+      'title': 'Cloud',
+      'url': 'u',
+      'type': 'anime',
+      'status': 'completed',
+      'added_at': 555,
+      'release_year': null,
+      'is_adult': false,
+    });
+    final r = await store.pushAllLocalToCloud();
+    expect(r, (pushed: 1, failed: 0));
+    expect(fake.rows.single['release_year'], 2020);
+    expect(fake.rows.single['is_adult'], isTrue);
+    // Duplicate collapsed into the exact key with evidence.
+    expect(box.containsKey('src::dup'), isFalse);
+    final stored = store.all().single;
+    expect(stored.releaseYear, 2020);
+    expect(stored.isAdult, isTrue);
+
+    // Heal: a fresh duplicate pair collapses on add() even
+    // when the incoming copy carries no new evidence.
+    await box.putAll({
+      'src::dup2': _item(id: EntityId('dup2'))
+          .copyWith(releaseYear: 2021, isAdult: true)
+          .toJson(),
+      'ml1:3:src:4:dup2': _item(id: EntityId('dup2')).toJson(),
+    });
+    await store.add(_item(id: EntityId('dup2')));
+    expect(box.containsKey('src::dup2'), isFalse);
+    final healed = store.all().firstWhere((m) => m.id == 'dup2');
+    expect(healed.releaseYear, 2021);
+    expect(healed.isAdult, isTrue);
   });
 
   // A list written by a build with extra ProviderType values (the manga branch

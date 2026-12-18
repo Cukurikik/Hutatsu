@@ -491,6 +491,51 @@ void main() {
       expect(r.gatedCount, 1);
     });
 
+    test('kids gate: blank/unknown tracker namespace states no identity', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'a',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['a', 'mal::5', 'mal:foo:5', 'tmdb::5'],
+          ),
+          // Same malformed spellings, no adult evidence: a blank
+          // or unknown namespace is not a namespace these two
+          // rows can twin on.
+          facts(
+            key: 'b',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['b', 'mal::5', 'mal:foo:5', 'tmdb::5'],
+          ),
+          // A known namespace still twins and vetoes.
+          facts(
+            key: 'c',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['c', 'mal:anime:5'],
+          ),
+          facts(
+            key: 'd',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['d', 'mal:anime:5'],
+          ),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['b']);
+      expect(r.gatedCount, 3);
+    });
+
     test('member order: legacy alias keys still reconcile', () {
       final c = collection(
         rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],

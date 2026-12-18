@@ -304,6 +304,32 @@ class MyListStore {
       raw['sourceId'] == '$sourceId' &&
       raw['id'] == '$itemId';
 
+  /// Every stored row for the exact source+id in [profileId]'s
+  /// bucket, new spelling first, then an exact legacy row. Both
+  /// can exist at once (a restore or an older build wrote the
+  /// legacy spelling beside the new one); callers that read
+  /// evidence merge the duplicate instead of ignoring it.
+  List<({String key, Map raw, bool isNew})> _exactRows(
+    Object? sourceId,
+    Object? itemId,
+    ProfileId profileId,
+  ) {
+    final out = <({String key, Map raw, bool isNew})>[];
+    final current = _keyFromIds(sourceId, itemId, profileId);
+    final legacy = _legacyKeyFromIds(sourceId, itemId, profileId);
+    final currentRaw = _box.get(current);
+    if (_rowMatches(currentRaw, sourceId, itemId)) {
+      out.add((key: current, raw: currentRaw!, isNew: true));
+    }
+    if (legacy != current) {
+      final legacyRaw = _box.get(legacy);
+      if (_rowMatches(legacyRaw, sourceId, itemId)) {
+        out.add((key: legacy, raw: legacyRaw!, isNew: false));
+      }
+    }
+    return out;
+  }
+
   /// The stored row for the exact source+id in [profileId]'s
   /// bucket: new key first, then an exact legacy row.
   ({String key, Map raw})? _findRow(
@@ -311,14 +337,149 @@ class MyListStore {
     Object? itemId,
     ProfileId profileId,
   ) {
-    for (final key in {
-      _keyFromIds(sourceId, itemId, profileId),
-      _legacyKeyFromIds(sourceId, itemId, profileId),
-    }) {
-      final raw = _box.get(key);
-      if (_rowMatches(raw, sourceId, itemId)) return (key: key, raw: raw!);
+    final rows = _exactRows(sourceId, itemId, profileId);
+    return rows.isEmpty ? null : (key: rows.first.key, raw: rows.first.raw);
+  }
+
+  /// Smart evidence from a duplicate row folded into [primary]:
+  /// a valid year the primary lacks, adult OR, and the other
+  /// smart fields only where the primary states none. Display
+  /// fields stay the primary's — the new-spelling row is the
+  /// live one, the legacy duplicate only contributes evidence
+  /// it alone carries.
+  Map<String, dynamic> _mergeSmartEvidenceRaw(
+    Map primary,
+    Map? secondary,
+  ) {
+    final out = Map<String, dynamic>.from(primary);
+    if (secondary == null) return out;
+    out['releaseYear'] =
+        _cloudYear(out['releaseYear']) ??
+        _cloudYear(secondary['releaseYear']) ??
+        out['releaseYear'];
+    if (secondary['isAdult'] == true) out['isAdult'] = true;
+    out['imdbId'] =
+        _cloudText(out['imdbId']) ??
+        _cloudText(secondary['imdbId']) ??
+        out['imdbId'];
+    out['genres'] =
+        _cloudGenres(out['genres']) ??
+        _cloudGenres(secondary['genres']) ??
+        out['genres'];
+    out['score'] =
+        _cloudScore(out['score']) ??
+        _cloudScore(secondary['score']) ??
+        out['score'];
+    out['savedFrom'] =
+        _cloudText(out['savedFrom']) ??
+        _cloudText(secondary['savedFrom']) ??
+        out['savedFrom'];
+    return out;
+  }
+
+  /// Year/adult evidence of a duplicate folded into [primary]
+  /// for display: the primary's valid year wins, adult is OR.
+  MediaItem _withMergedEvidence(MediaItem primary, MediaItem secondary) {
+    final year =
+        validReleaseYear(primary.releaseYear) ??
+        validReleaseYear(secondary.releaseYear);
+    final adult = primary.isAdult || secondary.isAdult;
+    if (year == primary.releaseYear && adult == primary.isAdult) {
+      return primary;
     }
-    return null;
+    return primary.copyWith(releaseYear: year, isAdult: adult);
+  }
+
+  /// Preserve a row that states no usable identity under a
+  /// quarantine key in the same profile bucket, so a put over
+  /// its key never destroys it. It stays visible in [all]
+  /// exactly as it was under the occupied key.
+  Future<void> _quarantineOccupant(
+    String key,
+    Map raw,
+    ProfileId profileId,
+  ) async {
+    var n = 0;
+    while (true) {
+      final quarantine = profileScopedKey(
+        profileId,
+        hiveKey('mq1:${key.length}:$key:$n'),
+      );
+      if (quarantine != key && !_box.containsKey(quarantine)) {
+        await _box.put(quarantine, raw);
+        await _box.delete(key);
+        return;
+      }
+      n++;
+    }
+  }
+
+  /// Before a put lands on [key] for the exact source+id, move
+  /// a mismatched occupant — a different title physically
+  /// sitting under this spelling (cross-spelling restore,
+  /// hashed-key collision) — to its own anti-forge key, so the
+  /// put never clobbers it. An exact duplicate already at the
+  /// occupant's home absorbs its evidence; a legacy duplicate
+  /// of the occupant folds in too. Cycles and identity-less
+  /// rows quarantine instead of looping or being destroyed.
+  Future<void> _relocateMismatchOccupant(
+    String key,
+    Object? sourceId,
+    Object? itemId,
+    ProfileId profileId, [
+    Set<String>? visited,
+  ]) async {
+    final raw = _box.get(key);
+    if (raw == null || _rowMatches(raw, sourceId, itemId)) return;
+    final occupantSource = raw['sourceId'];
+    final occupantId = raw['id'];
+    if (occupantSource is! String || occupantId is! String) {
+      await _quarantineOccupant(key, raw, profileId);
+      return;
+    }
+    final home = _keyFromIds(occupantSource, occupantId, profileId);
+    final seen = visited ?? <String>{};
+    if (home == key || seen.contains(home)) {
+      await _quarantineOccupant(key, raw, profileId);
+      return;
+    }
+    seen.add(key);
+    await _relocateMismatchOccupant(
+      home,
+      occupantSource,
+      occupantId,
+      profileId,
+      seen,
+    );
+    final legacy = _legacyKeyFromIds(occupantSource, occupantId, profileId);
+    final legacyRaw = (legacy == key || legacy == home)
+        ? null
+        : _box.get(legacy);
+    final hasLegacyDuplicate = _rowMatches(
+      legacyRaw,
+      occupantSource,
+      occupantId,
+    );
+    final homeRaw = _box.get(home);
+    if (homeRaw == null) {
+      await _box.put(
+        home,
+        hasLegacyDuplicate
+            ? _mergeSmartEvidenceRaw(raw, legacyRaw)
+            : Map<String, dynamic>.from(raw),
+      );
+    } else if (_rowMatches(homeRaw, occupantSource, occupantId)) {
+      var merged = _mergeSmartEvidenceRaw(homeRaw, raw);
+      if (hasLegacyDuplicate) {
+        merged = _mergeSmartEvidenceRaw(merged, legacyRaw);
+      }
+      await _box.put(home, merged);
+    } else {
+      await _quarantineOccupant(key, raw, profileId);
+      return;
+    }
+    if (hasLegacyDuplicate) await _box.delete(legacy);
+    await _box.delete(key);
   }
 
   bool _containsIds(Object? sourceId, Object? itemId, ProfileId profileId) =>
@@ -327,7 +488,10 @@ class MyListStore {
   /// Move an exact legacy row onto the new key (a write just
   /// landed for this title). A legacy key holding the forge
   /// twin is left alone; an exact duplicate under both
-  /// spellings collapses to the new key.
+  /// spellings collapses to the new key with the legacy row's
+  /// smart evidence merged in (year the new row lacks, adult
+  /// OR), never dropped. A mismatched occupant on the new key
+  /// relocates to its own key first.
   Future<void> _migrateLegacyRow(
     Object? sourceId,
     Object? itemId,
@@ -338,11 +502,14 @@ class MyListStore {
     if (legacy == current) return;
     final raw = _box.get(legacy);
     if (!_rowMatches(raw, sourceId, itemId)) return;
+    await _relocateMismatchOccupant(current, sourceId, itemId, profileId);
     final existing = _box.get(current);
     if (existing == null) {
       await _box.put(current, raw!);
-    } else if (!_rowMatches(existing, sourceId, itemId)) {
-      return; // new key holds another row; never overwrite it
+    } else if (_rowMatches(existing, sourceId, itemId)) {
+      await _box.put(current, _mergeSmartEvidenceRaw(existing, raw));
+    } else {
+      return; // occupant could not move; never overwrite it
     }
     await _box.delete(legacy);
   }
@@ -404,11 +571,18 @@ class MyListStore {
         indexByIdentity[identity] = out.length;
         out.add(item);
         newSpelling.add(isNew);
-      } else if (isNew && !newSpelling[existing]) {
+      } else {
         // Same exact title under both spellings: the new-key
-        // row is the live one, the legacy twin never duplicates.
-        out[existing] = item;
-        newSpelling[existing] = true;
+        // row is the live one and the legacy duplicate never
+        // lists twice — but evidence only the duplicate
+        // carries (a year, an adult mark) folds into the live
+        // row instead of vanishing with the dedupe.
+        if (isNew && !newSpelling[existing]) {
+          out[existing] = _withMergedEvidence(item, out[existing]);
+          newSpelling[existing] = true;
+        } else {
+          out[existing] = _withMergedEvidence(out[existing], item);
+        }
       }
     }
     return out;
@@ -456,19 +630,32 @@ class MyListStore {
     }
     if (!readOk) return (pushed: 0, failed: 1);
     final pending = pendingKeys(profileId);
+    // Pending identities from the rows the pending keys (either
+    // spelling) physically name, exactly: a legacy-spelled
+    // pending add for the forge twin must not count as this
+    // title's pending add and resurrect a cloud delete.
+    final pendingIdentities = <(String, String)>{
+      for (final k in pending)
+        if (_box.get(k) case final Map raw
+            when raw['sourceId'] is String && raw['id'] is String)
+          ('${raw['sourceId']}', '${raw['id']}'),
+    };
     var pushed = 0, failed = 0;
     for (final m in _allFor(EntityId(profileId))) {
       final cloud = cloudRows[('${m.sourceId}', '${m.id}')];
       if (cloud != null && !_cloudNeedsSmartBackfill(cloud, m, profileId)) {
-        continue; // already in cloud, nothing to fill — don't clobber
+        // Already in cloud, nothing to fill — don't clobber.
+        // A duplicate under both spellings still collapses
+        // locally with its evidence merged into the new key.
+        if (_exactRows(m.sourceId, m.id, profileId).length > 1) {
+          await _migrateLegacyRow(m.sourceId, m.id, profileId);
+        }
+        continue;
       }
       if (cloud == null &&
-          (deletedKeys.contains(_exactIdKey('${m.sourceId}', '${m.id}')) ||
-              deletedKeys.contains(_deleteKey(m.sourceId, ItemId(m.id)))) &&
+          _pendingDeleteMatches(deletedKeys, m.sourceId, m.id) &&
           !pending.contains(_key(m, profileId)) &&
-          !pending.contains(
-            _legacyKeyFromIds(m.sourceId, m.id, profileId),
-          )) {
+          !pendingIdentities.contains(('${m.sourceId}', '${m.id}'))) {
         continue; // don't resurrect a cloud delete from a stale local cache
       }
       try {
@@ -476,6 +663,7 @@ class MyListStore {
         pushed++;
         await _migrateLegacyRow(m.sourceId, m.id, profileId);
         _clearPendingFor(m.sourceId, m.id, profileId);
+        _clearExactPendingDelete(m.sourceId, m.id, profileId);
       } catch (_) {
         failed++;
       }
@@ -494,35 +682,49 @@ class MyListStore {
     MediaItem m,
     ProfileId profileId,
   ) {
-    final storedRaw = _findRow(m.sourceId, m.id, profileId)?.raw;
+    // Both spellings count: evidence only the legacy duplicate
+    // carries still triggers (and fills) the backfill.
+    final rows = _exactRows(m.sourceId, m.id, profileId);
+    final storedRaw = rows.isEmpty ? null : rows.first.raw;
     final stored = storedRaw == null ? null : _itemFromHive(storedRaw);
-    bool missing(Object? cloudValue, Object? a, Object? b) =>
-        cloudValue == null && (a != null || b != null);
+    final altRaw = rows.length > 1 ? rows[1].raw : null;
+    final alt = altRaw == null ? null : _itemFromHive(altRaw);
+    bool missing(Object? cloudValue, Object? a, Object? b, Object? c) =>
+        cloudValue == null && (a != null || b != null || c != null);
     return missing(
           _cloudYear(cloud['release_year']),
           validReleaseYear(m.releaseYear),
           validReleaseYear(stored?.releaseYear),
+          validReleaseYear(alt?.releaseYear) ??
+              _cloudYear(altRaw?['releaseYear']),
         ) ||
-        (cloud['is_adult'] != true && (m.isAdult || (stored?.isAdult ?? false))) ||
+        (cloud['is_adult'] != true &&
+            (m.isAdult ||
+                (stored?.isAdult ?? false) ||
+                (alt?.isAdult ?? altRaw?['isAdult'] == true))) ||
         missing(
           _cloudText(cloud['imdb_id']),
           _cloudText(m.imdbId),
           _cloudText(stored?.imdbId),
+          _cloudText(alt?.imdbId) ?? _cloudText(altRaw?['imdbId']),
         ) ||
         missing(
           _cloudGenres(cloud['genres']),
           _cloudGenres(m.genres),
           _cloudGenres(stored?.genres),
+          _cloudGenres(alt?.genres) ?? _cloudGenres(altRaw?['genres']),
         ) ||
         missing(
           _cloudScore(cloud['score']),
           _cloudScore(m.score),
           _cloudScore(stored?.score),
+          _cloudScore(alt?.score) ?? _cloudScore(altRaw?['score']),
         ) ||
         missing(
           _cloudText(cloud['saved_from']),
           _cloudText(m.savedFrom),
           _cloudText(stored?.savedFrom),
+          _cloudText(alt?.savedFrom) ?? _cloudText(altRaw?['savedFrom']),
         );
   }
 
@@ -594,6 +796,7 @@ class MyListStore {
         try {
           await _remote.upsert(_cloudRow(uid, m, profileId));
           _clearPendingFor(m.sourceId, m.id, profileId);
+          _clearExactPendingDelete(m.sourceId, m.id, profileId);
         } catch (_) {
           _markPending(_key(m, profileId), profileId);
         }
@@ -610,27 +813,41 @@ class MyListStore {
   /// mark. Everything else — savedAtMs included — is the stored
   /// row's, untouched. Returns whether anything changed.
   Future<bool> _mergeEvidence(MediaItem m, ProfileId profileId) async {
-    final found = _findRow(m.sourceId, m.id, profileId);
-    if (found == null) return false;
+    final rows = _exactRows(m.sourceId, m.id, profileId);
+    if (rows.isEmpty) return false;
+    final found = rows.first;
     final stored = _itemFromHive(found.raw);
     if (stored == null) return false;
+    // A legacy duplicate beside the live row contributes its
+    // evidence too, and collapses into the new key on this
+    // write even when the incoming copy adds nothing new.
+    final duplicateRaw = rows.length > 1 ? rows[1].raw : null;
+    final base =
+        _itemFromHive(_mergeSmartEvidenceRaw(found.raw, duplicateRaw)) ??
+        stored;
     final year =
         validReleaseYear(m.releaseYear) ??
-        validReleaseYear(stored.releaseYear);
-    final adult = stored.isAdult || m.isAdult;
-    if (year == stored.releaseYear && adult == stored.isAdult) {
-      return false;
-    }
+        validReleaseYear(base.releaseYear);
+    final adult = base.isAdult || m.isAdult;
+    final merged = base.copyWith(releaseYear: year, isAdult: adult);
+    final changed =
+        merged.releaseYear != stored.releaseYear ||
+        merged.isAdult != stored.isAdult ||
+        merged.imdbId != stored.imdbId ||
+        merged.genres.join('\u0000') != stored.genres.join('\u0000') ||
+        merged.score != stored.score ||
+        merged.savedFrom != stored.savedFrom;
+    if (!changed && duplicateRaw == null) return false;
     // The heal is a write, so an exact legacy row migrates to
-    // the anti-forge key with its evidence merged in.
+    // the anti-forge key with its evidence merged in; a
+    // mismatched occupant on that key relocates first.
     final key = _key(m, profileId);
-    await _box.put(
-      key,
-      stored.copyWith(releaseYear: year, isAdult: adult).toJson(),
-    );
+    await _relocateMismatchOccupant(key, m.sourceId, m.id, profileId);
+    await _box.put(key, merged.toJson());
     if (found.key != key) await _box.delete(found.key);
+    if (duplicateRaw != null) await _box.delete(rows[1].key);
     revision.value++;
-    return true;
+    return changed;
   }
 
   /// Records which catalogue a metadata title came from, once, on the way in.
@@ -668,6 +885,9 @@ class MyListStore {
     if (adding && uid == null) return;
     final stamped = adding ? _stamped(m) : m;
     if (adding) {
+      // A mismatched occupant under this spelling is another
+      // title; it relocates to its own key before the put.
+      await _relocateMismatchOccupant(k, m.sourceId, m.id, profileId);
       await _box.put(k, stamped.toJson());
     } else {
       await _deleteRowBoth(m.sourceId, m.id, profileId);
@@ -781,8 +1001,13 @@ class MyListStore {
     // it already has win, and local values only fill what the
     // cloud is missing — filling evidence must not rewrite
     // the row another device saved.
-    final localRaw = _findRow(m.sourceId, m.id, profileId)?.raw;
+    final localRows = _exactRows(m.sourceId, m.id, profileId);
+    final localRaw = localRows.isEmpty ? null : localRows.first.raw;
     final local = localRaw == null ? null : _itemFromHive(localRaw);
+    // A legacy duplicate beside the live row contributes the
+    // smart evidence the live row lacks (year, adult OR, …).
+    final altRaw = localRows.length > 1 ? localRows[1].raw : null;
+    final alt = altRaw == null ? null : _itemFromHive(altRaw);
     String? text(Object? v) =>
         v is String && v.trim().isNotEmpty ? v : null;
     Object? headersOf(Object? v) => switch (v) {
@@ -843,27 +1068,38 @@ class MyListStore {
       'release_year':
           _cloudYear(cloudRow?['release_year']) ??
           validReleaseYear(m.releaseYear) ??
-          validReleaseYear(local?.releaseYear),
+          validReleaseYear(local?.releaseYear) ??
+          validReleaseYear(alt?.releaseYear) ??
+          _cloudYear(altRaw?['releaseYear']),
       'is_adult':
           cloudRow?['is_adult'] == true ||
           m.isAdult ||
-          (local?.isAdult ?? false),
+          (local?.isAdult ?? false) ||
+          (alt?.isAdult ?? altRaw?['isAdult'] == true),
       'imdb_id':
           _cloudText(cloudRow?['imdb_id']) ??
           _cloudText(m.imdbId) ??
-          _cloudText(local?.imdbId),
+          _cloudText(local?.imdbId) ??
+          _cloudText(alt?.imdbId) ??
+          _cloudText(altRaw?['imdbId']),
       'genres':
           _cloudGenres(cloudRow?['genres']) ??
           _cloudGenres(m.genres) ??
-          _cloudGenres(local?.genres),
+          _cloudGenres(local?.genres) ??
+          _cloudGenres(alt?.genres) ??
+          _cloudGenres(altRaw?['genres']),
       'score':
           _cloudScore(cloudRow?['score']) ??
           _cloudScore(m.score) ??
-          _cloudScore(local?.score),
+          _cloudScore(local?.score) ??
+          _cloudScore(alt?.score) ??
+          _cloudScore(altRaw?['score']),
       'saved_from':
           _cloudText(cloudRow?['saved_from']) ??
           _cloudText(m.savedFrom) ??
-          _cloudText(local?.savedFrom),
+          _cloudText(local?.savedFrom) ??
+          _cloudText(alt?.savedFrom) ??
+          _cloudText(altRaw?['savedFrom']),
     };
   }
 
@@ -884,6 +1120,7 @@ class MyListStore {
       await _remote.upsert(_cloudRow(uid, m, profileId));
       await _migrateLegacyRow(m.sourceId, m.id, profileId);
       _clearPendingFor(m.sourceId, m.id, profileId);
+      _clearExactPendingDelete(m.sourceId, m.id, profileId);
     } catch (_) {
       /* best-effort */
     }
@@ -924,8 +1161,16 @@ class MyListStore {
     if (s.remove(k)) Hive.box(syncMetaBox).put(key, s.toList());
   }
 
-  /// `sourceId::itemId` pairs whose cloud DELETE failed. A later pull must
-  /// not resurrect them, and [retryPending] re-sends the delete.
+  /// Titles whose cloud DELETE failed. A later pull must not
+  /// resurrect them, and [retryPending] re-sends the delete.
+  /// New marks spell the exact length-prefixed identity
+  /// (`ml1:<len>:<source>:<len>:<id>`), so the forge pair
+  /// `a::b`+`c` / `a`+`b::c` never share one pending delete
+  /// the way the old `sourceId::itemId` join allowed. Entries
+  /// written before that spelling existed are read as-is:
+  /// only a pre-update entry can still carry the legacy join,
+  /// and it is parsed/matched exactly as the old build wrote
+  /// it — its inherent ambiguity is not reinterpreted.
   Set<String> pendingDeleteKeys([ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return <String>{};
     final raw = Hive.box(
@@ -934,7 +1179,54 @@ class MyListStore {
     return raw is List ? raw.map((e) => '$e').toSet() : <String>{};
   }
 
-  String _deleteKey(SourceId sourceId, ItemId itemId) => '$sourceId::$itemId';
+  String _deleteKey(SourceId sourceId, ItemId itemId) =>
+      _exactIdKey('$sourceId', '$itemId');
+
+  String _legacyDeleteKey(Object? sourceId, Object? itemId) =>
+      '$sourceId::$itemId';
+
+  /// Whether [keys] holds a pending delete for the exact
+  /// source+id, in either spelling: the exact mark, or a
+  /// pre-update legacy entry spelling this title's old join.
+  bool _pendingDeleteMatches(
+    Set<String> keys,
+    Object? sourceId,
+    Object? itemId,
+  ) =>
+      keys.contains(_exactIdKey('$sourceId', '$itemId')) ||
+      keys.contains(_legacyDeleteKey(sourceId, itemId));
+
+  /// Strict parse of an exact pending-delete mark: both
+  /// length prefixes must be canonical and consume the whole
+  /// string, so a legacy entry that merely starts with `ml1:`
+  /// falls back to the legacy parse instead of misreading.
+  ({String sourceId, String itemId})? _parseExactDeleteKey(String raw) {
+    if (!raw.startsWith('ml1:')) return null;
+    var pos = 4;
+    String? readSegment() {
+      final colon = raw.indexOf(':', pos);
+      if (colon < 0) return null;
+      final lengthText = raw.substring(pos, colon);
+      if (lengthText.isEmpty || lengthText.length > 9) return null;
+      final length = int.tryParse(lengthText);
+      if (length == null || length < 0 || '$length' != lengthText) {
+        return null;
+      }
+      final start = colon + 1;
+      final end = start + length;
+      if (end > raw.length) return null;
+      pos = end;
+      return raw.substring(start, end);
+    }
+
+    final sourceId = readSegment();
+    if (sourceId == null) return null;
+    if (pos >= raw.length || raw[pos] != ':') return null;
+    pos++;
+    final itemId = readSegment();
+    if (itemId == null || pos != raw.length) return null;
+    return (sourceId: sourceId, itemId: itemId);
+  }
 
   void _markPendingDelete(SourceId sourceId, ItemId itemId, [ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
@@ -943,6 +1235,30 @@ class MyListStore {
     Hive.box(syncMetaBox).put(key, s.toList());
   }
 
+  /// A successful automatic upsert (backfill/heal/status/
+  /// retry-add) proves this exact title lives in the cloud,
+  /// so its exact pending delete is stale. A legacy spelling
+  /// is left alone here — it may be the forge twin's, and
+  /// only an explicit toggle re-add clears both.
+  void _clearExactPendingDelete(
+    Object? sourceId,
+    Object? itemId,
+    ProfileId profileId,
+  ) => _clearPendingDeleteRaw(
+    _exactIdKey('$sourceId', '$itemId'),
+    profileId,
+  );
+
+  void _clearPendingDeleteRaw(String raw, [ProfileId? profileId]) {
+    if (!Hive.isBoxOpen(syncMetaBox)) return;
+    final key = _metaKey(_pendingDeleteKey, profileId);
+    final s = pendingDeleteKeys(profileId);
+    if (s.remove(raw)) Hive.box(syncMetaBox).put(key, s.toList());
+  }
+
+  /// The title is synced again (re-added or delete landed):
+  /// clear both spellings of its pending delete, so a
+  /// pre-update legacy entry cannot block or re-delete it.
   void _clearPendingDelete(
     SourceId sourceId,
     ItemId itemId, [
@@ -951,7 +1267,9 @@ class MyListStore {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _metaKey(_pendingDeleteKey, profileId);
     final s = pendingDeleteKeys(profileId);
-    if (s.remove(_deleteKey(sourceId, itemId))) {
+    final removedExact = s.remove(_deleteKey(sourceId, itemId));
+    final removedLegacy = s.remove(_legacyDeleteKey(sourceId, itemId));
+    if (removedExact || removedLegacy) {
       Hive.box(syncMetaBox).put(key, s.toList());
     }
   }
@@ -968,13 +1286,26 @@ class MyListStore {
     final pendingDeletes = pendingDeleteKeys(profileId);
     if (pending.isEmpty && pendingDeletes.isEmpty) return;
     for (final raw in pendingDeletes) {
-      final split = raw.indexOf('::');
-      if (split <= 0) {
-        _clearPendingDelete(SourceId(raw), ItemId(''), profileId);
-        continue;
+      // Exact marks parse by length prefix — a `::` inside
+      // either half is data, not a separator. A pre-update
+      // legacy entry parses as the old build wrote it (first
+      // `::` splits), read as-is. An entry with no separator
+      // at all names nothing and is dropped.
+      final exact = _parseExactDeleteKey(raw);
+      final String sourceId;
+      final String itemId;
+      if (exact != null) {
+        sourceId = exact.sourceId;
+        itemId = exact.itemId;
+      } else {
+        final split = raw.indexOf('::');
+        if (split < 0) {
+          _clearPendingDeleteRaw(raw, profileId);
+          continue;
+        }
+        sourceId = raw.substring(0, split);
+        itemId = raw.substring(split + 2);
       }
-      final sourceId = raw.substring(0, split);
-      final itemId = raw.substring(split + 2);
       try {
         await _remote.deleteRow(
           uid,
@@ -982,7 +1313,17 @@ class MyListStore {
           ItemId(itemId),
           profileId: ProfileId.fromNullable(_remoteProfileId(EntityId(profileId))),
         );
-        _clearPendingDelete(SourceId(sourceId), ItemId(itemId), profileId);
+        // Clear this entry itself; a legacy entry also clears
+        // the exact mark for the identity it parsed to (the
+        // same title), while an exact entry leaves a legacy
+        // spelling alone — that one may be the forge twin's.
+        _clearPendingDeleteRaw(raw, profileId);
+        if (exact == null) {
+          _clearPendingDeleteRaw(
+            _exactIdKey(sourceId, itemId),
+            profileId,
+          );
+        }
       } catch (_) {
         /* keep pending, retry next launch */
       }
@@ -1011,6 +1352,7 @@ class MyListStore {
         await _migrateLegacyRow(m.sourceId, m.id, profileId);
         _clearPending(k, profileId);
         _clearPendingFor(m.sourceId, m.id, profileId);
+        _clearExactPendingDelete(m.sourceId, m.id, profileId);
       } catch (_) {
         /* keep pending, retry next launch */
       }
@@ -1165,6 +1507,16 @@ class MyListStore {
   ) async {
     final pendingDeletes = pendingDeleteKeys(profileId);
     final pendingAdds = pendingKeys(profileId);
+    // Pending identities exactly, from the rows the pending
+    // keys physically name: a legacy-spelled pending add for
+    // the forge twin does not shield this title from a cloud
+    // delete.
+    final pendingIdentities = <(String, String)>{
+      for (final k in pendingAdds)
+        if (_box.get(k) case final Map raw
+            when raw['sourceId'] is String && raw['id'] is String)
+          ('${raw['sourceId']}', '${raw['id']}'),
+    };
     for (final change in changes) {
       final row = change['row'] as Map<String, dynamic>?;
       final sourceId = '${row?['source_id'] ?? change['source_id']}';
@@ -1172,9 +1524,7 @@ class MyListStore {
       if (change['deleted'] == true) {
         final pendingEither =
             pendingAdds.contains(_keyFromIds(sourceId, itemId, profileId)) ||
-            pendingAdds.contains(
-              _legacyKeyFromIds(sourceId, itemId, profileId),
-            );
+            pendingIdentities.contains((sourceId, itemId));
         if (!pendingEither) {
           await _deleteRowBoth(sourceId, itemId, profileId);
           _onStatusPulled?.call(
@@ -1195,7 +1545,7 @@ class MyListStore {
   ) async {
     final sourceId = '${row['source_id']}';
     final itemId = '${row['item_id']}';
-    if (pendingDeletes.contains(_deleteKey(SourceId(sourceId), ItemId(itemId)))) return;
+    if (_pendingDeleteMatches(pendingDeletes, sourceId, itemId)) return;
     final headers = row['cover_headers'];
     Object? coverHeaders;
     try {
@@ -1218,10 +1568,17 @@ class MyListStore {
     // Dual-read: an exact legacy row is the local base (its
     // evidence merges in) and migrates to the new key below;
     // a forge twin under the legacy key is not this title and
-    // is neither read nor touched.
-    final localFound = _findRow(sourceId, itemId, profileId);
+    // is neither read nor touched. When both spellings hold
+    // the exact row, the legacy duplicate's evidence folds in
+    // as well and the duplicate collapses on this write.
+    final localRows = _exactRows(sourceId, itemId, profileId);
+    final localFound = localRows.isEmpty ? null : localRows.first;
     final localRaw = localFound?.raw;
     final local = localRaw == null ? null : _itemFromHive(localRaw);
+    final duplicateRaw = localRows.length > 1 ? localRows[1].raw : null;
+    final duplicate = duplicateRaw == null
+        ? null
+        : _itemFromHive(duplicateRaw);
     final newKey = _keyFromIds(sourceId, itemId, profileId);
     final rawItem = <String, dynamic>{
       if (localRaw != null) ...Map<String, dynamic>.from(localRaw),
@@ -1245,27 +1602,38 @@ class MyListStore {
     rawItem['releaseYear'] =
         _cloudYear(row['release_year']) ??
         validReleaseYear(local?.releaseYear) ??
-        _cloudYear(localRaw?['releaseYear']);
+        _cloudYear(localRaw?['releaseYear']) ??
+        validReleaseYear(duplicate?.releaseYear) ??
+        _cloudYear(duplicateRaw?['releaseYear']);
     rawItem['isAdult'] =
         row['is_adult'] == true ||
-        (local?.isAdult ?? localRaw?['isAdult'] == true);
+        (local?.isAdult ?? localRaw?['isAdult'] == true) ||
+        (duplicate?.isAdult ?? duplicateRaw?['isAdult'] == true);
     rawItem['imdbId'] =
         _cloudText(row['imdb_id']) ??
         _cloudText(local?.imdbId) ??
-        _cloudText(localRaw?['imdbId']);
+        _cloudText(localRaw?['imdbId']) ??
+        _cloudText(duplicate?.imdbId) ??
+        _cloudText(duplicateRaw?['imdbId']);
     rawItem['genres'] =
         _cloudGenres(row['genres']) ??
         _cloudGenres(local?.genres) ??
         _cloudGenres(localRaw?['genres']) ??
+        _cloudGenres(duplicate?.genres) ??
+        _cloudGenres(duplicateRaw?['genres']) ??
         const <String>[];
     rawItem['score'] =
         _cloudScore(row['score']) ??
         _cloudScore(local?.score) ??
-        _cloudScore(localRaw?['score']);
+        _cloudScore(localRaw?['score']) ??
+        _cloudScore(duplicate?.score) ??
+        _cloudScore(duplicateRaw?['score']);
     rawItem['savedFrom'] =
         _cloudText(row['saved_from']) ??
         _cloudText(local?.savedFrom) ??
-        _cloudText(localRaw?['savedFrom']);
+        _cloudText(localRaw?['savedFrom']) ??
+        _cloudText(duplicate?.savedFrom) ??
+        _cloudText(duplicateRaw?['savedFrom']);
     // Hive cold reads hand nested maps back as
     // Map<dynamic, dynamic>; normalise like _itemFromHive so
     // the generated decoder never throws on the local base.
@@ -1281,10 +1649,12 @@ class MyListStore {
     } catch (_) {
       // Keep future/unknown types on disk so a later build can
       // decode them — under the new key, migrating an exact
-      // legacy row over with the merged raw shape.
+      // legacy row over with the merged raw shape. A
+      // mismatched occupant relocates before the put.
+      await _relocateMismatchOccupant(newKey, sourceId, itemId, profileId);
       await _box.put(newKey, rawItem);
-      if (localFound != null && localFound.key != newKey) {
-        await _box.delete(localFound.key);
+      for (final old in localRows) {
+        if (old.key != newKey) await _box.delete(old.key);
       }
       _clearPendingFor(sourceId, itemId, profileId);
       return;
@@ -1297,9 +1667,10 @@ class MyListStore {
       tmdbIsTv: item.tmdbNamespaceIsTv,
     );
     final key = _key(item, profileId);
+    await _relocateMismatchOccupant(key, sourceId, itemId, profileId);
     await _box.put(key, item.toJson());
-    if (localFound != null && localFound.key != key) {
-      await _box.delete(localFound.key);
+    for (final old in localRows) {
+      if (old.key != key) await _box.delete(old.key);
     }
     _clearPendingFor(sourceId, itemId, profileId);
     final cloudStatus = row['status'] as String?;
@@ -1374,12 +1745,18 @@ class MyListStore {
       final meta = Hive.box(syncMetaBox);
       for (final key in meta.keys.toList()) {
         final value = '$key';
-        if (_isMyListSyncMetaKey(value)) {
+        // Pending queues are profile-scoped
+        // (`p:<profile>::mylist_pending[_delete]`); a logout
+        // wipe must not leave another profile's pending
+        // deletes behind to block the next account's pull.
+        if (_isMyListSyncMetaKey(value) ||
+            value == _pendingKey ||
+            value == _pendingDeleteKey ||
+            value.endsWith('::$_pendingKey') ||
+            value.endsWith('::$_pendingDeleteKey')) {
           await meta.delete(key);
         }
       }
-      await meta.delete(_pendingKey);
-      await meta.delete(_pendingDeleteKey);
     }
     revision.value++;
   }

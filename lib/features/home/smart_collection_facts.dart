@@ -30,12 +30,14 @@ class SmartFactsBuilder {
     List<ReadEntry> readHistory = const [],
   }) {
     for (final h in watchHistory) {
-      _watchByKey.putIfAbsent('${h.sourceId}::${h.showId}', () => h);
+      final key = _historyKey('${h.sourceId}', '${h.showId}');
+      if (key != null) _watchByKey.putIfAbsent(key, () => h);
       final mal = h.malId;
       if (mal != null) _watchByMal.putIfAbsent(mal, () => h);
     }
     for (final r in readHistory) {
-      _readByKey.putIfAbsent('${r.sourceId}::${r.showId}', () => r);
+      final key = _historyKey('${r.sourceId}', '${r.showId}');
+      if (key != null) _readByKey.putIfAbsent(key, () => r);
     }
   }
 
@@ -88,6 +90,17 @@ class SmartFactsBuilder {
   static String legacyKeyOf(MyListEntry e) =>
       '${e.item.sourceId}::${e.item.id}';
 
+  /// Exact history join key: length-prefixed halves, like
+  /// [keyOf], so watch/read history for the forge twin
+  /// (`a::b`+`c`) never reads as history for `a`+`b::c` the
+  /// way the old `sourceId::showId` join allowed. Null when
+  /// either half is blank — a blank half states no identity
+  /// to join on.
+  static String? _historyKey(String source, String id) {
+    if (source.trim().isEmpty || id.trim().isEmpty) return null;
+    return 'hk1:${source.length}:$source:${id.length}:$id';
+  }
+
   /// Fingerprint of the history inputs an evaluation depends on,
   /// for the screens' cache keys (N4): watching/reading bumps the
   /// stores' revisions, so unwatched/stale tabs re-evaluate when
@@ -107,10 +120,11 @@ class SmartFactsBuilder {
     // — derive those, or an AniList-only title has no anilist
     // twin key and the kids veto misses its marked copy.
     final ids = trackerIdsFromItem(item);
+    final historyKey = _historyKey('${item.sourceId}', '${item.id}');
     final watch =
-        _watchByKey[legacyKeyOf(entry)] ??
+        (historyKey == null ? null : _watchByKey[historyKey]) ??
         (ids.malId == null ? null : _watchByMal[ids.malId!]);
-    final read = _readByKey[legacyKeyOf(entry)];
+    final read = historyKey == null ? null : _readByKey[historyKey];
     int? lastActivity;
     for (final t in [watch?.updatedAt, read?.updatedMs]) {
       if (t == null || t <= 0) continue;

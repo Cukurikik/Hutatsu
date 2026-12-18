@@ -306,25 +306,55 @@ SmartEvaluation<T> evaluateSmartCollection<T>(
   // separator-only keys (`::`), tracker keys with a blank,
   // zero, or negative id — namespaced spellings included
   // (`mal:`, `mal:0`, `mal:anime:0`, `mal:manga:`,
-  // `tmdb:tv:0`) — never union two rows into twins.
+  // `tmdb:tv:0`) — never union two rows into twins. A tracker
+  // prefix with a blank or unknown namespace (`mal::5`,
+  // `mal:foo:5`) states no namespace at all: it is malformed,
+  // not a fifth namespace two rows may twin on, so it is
+  // rejected outright instead of falling through as a plain
+  // string identity.
   bool isIdentityKey(String k) {
     final t = k.trim();
     if (t.isEmpty) return false;
     if (t.replaceAll(RegExp(r'[:\s]'), '').isEmpty) return false;
-    final tracker = RegExp(
-      r'^(mal|anilist|imdb|tmdb)'
-      r'(?::(anime|manga|novel|tv|movie))?:\s*(-?\d+)?$',
-    ).firstMatch(t);
-    if (tracker != null) {
-      final id = tracker.group(3);
-      if (id == null) return false;
-      final n = int.tryParse(id);
+    final lower = t.toLowerCase();
+    bool trackerPrefixed(String name) =>
+        lower == name || lower.startsWith('$name:');
+    if (trackerPrefixed('mal') ||
+        trackerPrefixed('anilist') ||
+        trackerPrefixed('tmdb')) {
+      // Numeric catalogues: an optional KNOWN namespace (MAL
+      // anime/manga/novel, TMDB tv/movie; AniList has none) and
+      // a positive numeric id, nothing else.
+      final tracker = RegExp(
+        r'^(mal|anilist|tmdb)'
+        r'(?::(anime|manga|novel|tv|movie))?:\s*(-?\d+)$',
+        caseSensitive: false,
+      ).firstMatch(t);
+      if (tracker == null) return false;
+      final name = tracker.group(1)!.toLowerCase();
+      final namespace = tracker.group(2)?.toLowerCase();
+      final namespaceOk = switch (name) {
+        'mal' =>
+          namespace == null ||
+              namespace == 'anime' ||
+              namespace == 'manga' ||
+              namespace == 'novel',
+        'tmdb' => namespace == null || namespace == 'tv' || namespace == 'movie',
+        _ => namespace == null,
+      };
+      if (!namespaceOk) return false;
+      final n = int.tryParse(tracker.group(3)!);
+      return n != null && n > 0;
+    }
+    if (trackerPrefixed('imdb')) {
       // IMDb ids are alphanumeric (`tt123`), not bare numbers,
-      // so a numeric suffix there is still a stated identity;
-      // the numeric catalogues state nothing at or below zero.
-      if (tracker.group(1) != 'imdb' && (n == null || n <= 0)) {
-        return false;
-      }
+      // so any single non-blank segment is a stated identity;
+      // a blank or extra segment (`imdb:`, `imdb::tt1`,
+      // `imdb:foo:tt1`) is malformed like the numeric ones.
+      return RegExp(
+        r'^imdb:\s*[^:\s]+$',
+        caseSensitive: false,
+      ).hasMatch(t);
     }
     return true;
   }
