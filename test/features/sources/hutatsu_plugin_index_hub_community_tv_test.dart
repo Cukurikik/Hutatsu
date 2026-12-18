@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/hutatsu_plugin/community/hutatsu_plugin_community_hub_seam.dart';
 import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin_gate.dart';
 import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin_index.dart';
 import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin_index_fetch.dart';
@@ -33,17 +34,39 @@ HutatsuPluginManifest _plugin({
   );
 }
 
-HutatsuPluginCatalogCandidate _candidate({
+HutatsuCommunityHubEntry _entry({
   String id = 'komunitas.satu',
   String name = 'Komunitas Satu',
   bool nsfw = false,
   HutatsuPluginSource source =
       HutatsuPluginSource.communityVerified,
+  HutatsuCommunityEcosystem ecosystem =
+      HutatsuCommunityEcosystem.aniyomiMihon,
+  HutatsuCommunitySignerStatus signerStatus =
+      HutatsuCommunitySignerStatus.consistent,
+  HutatsuCommunityScanStatus scanStatus =
+      HutatsuCommunityScanStatus.passed,
+  HutatsuCommunityNsfwDeclaration? nsfwDeclaration,
+  DateTime? quarantineUntil,
 }) {
-  return HutatsuPluginCatalogCandidate(
-    manifest: _plugin(id: id, name: name, nsfw: nsfw),
-    source: source,
-    entrySha256Pin: 'b' * 64,
+  return HutatsuCommunityHubEntry(
+    candidate: HutatsuPluginCatalogCandidate(
+      manifest: _plugin(id: id, name: name, nsfw: nsfw),
+      source: source,
+      entrySha256Pin: 'b' * 64,
+    ),
+    ecosystem: ecosystem,
+    signerStatus: signerStatus,
+    signerFingerprint: 'AA:BB:CC',
+    scanStatus: scanStatus,
+    nsfwDeclaration:
+        nsfwDeclaration ??
+        (nsfw
+            ? HutatsuCommunityNsfwDeclaration
+                  .declaredAdult
+            : HutatsuCommunityNsfwDeclaration
+                  .declaredSafe),
+    quarantineUntil: quarantineUntil,
   );
 }
 
@@ -107,7 +130,7 @@ void main() {
       HutatsuPluginInstallConfirmation? seen;
       await tester.pumpWidget(
         _app(
-          communityLoader: () async => [_candidate()],
+          communityLoader: () async => [_entry()],
           communityInstaller: (candidate, confirmation) async {
             installs++;
             seen = confirmation;
@@ -170,7 +193,7 @@ void main() {
             contextProvider: () => blocked,
             communityLoader: () async {
               communityLoads++;
-              return [_candidate()];
+              return [_entry()];
             },
             communityInstaller: (_, _) async => _installed(),
           ),
@@ -198,7 +221,7 @@ void main() {
           contextProvider: () =>
               _context(adultToggle18: adult),
           communityLoader: () async => [
-            _candidate(
+            _entry(
               id: 'komunitas.dewasa',
               name: 'Komunitas Dewasa',
               nsfw: true,
@@ -215,7 +238,7 @@ void main() {
           contextProvider: () =>
               _context(adultToggle18: adult),
           communityLoader: () async => [
-            _candidate(
+            _entry(
               id: 'komunitas.dewasa',
               name: 'Komunitas Dewasa',
               nsfw: true,
@@ -271,7 +294,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         _app(
-          communityLoader: () async => [_candidate()],
+          communityLoader: () async => [_entry()],
           communityInstaller: (_, _) async =>
               throw StateError('fixture rahasia'),
         ),
@@ -300,7 +323,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           communityLoader: () async => [
-            _candidate(
+            _entry(
               id: 'resmi.samaran',
               name: 'Resmi Samaran',
               source: HutatsuPluginSource.officialIndex,
@@ -332,7 +355,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           isTv: true,
-          communityLoader: () async => [_candidate()],
+          communityLoader: () async => [_entry()],
           communityInstaller: (_, _) async {
             installs++;
             return _installed();
@@ -382,7 +405,7 @@ void main() {
         _app(
           isTv: true,
           contextProvider: () => _context(isKids: true),
-          communityLoader: () async => [_candidate()],
+          communityLoader: () async => [_entry()],
           communityInstaller: (_, _) async => _installed(),
         ),
       );
@@ -413,7 +436,7 @@ void main() {
           ),
           communityLoader: () async {
             communityLoads++;
-            return [_candidate()];
+            return [_entry()];
           },
           communityInstaller: (_, _) async => _installed(),
         ),
@@ -427,6 +450,101 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Komunitas Satu'), findsOneWidget);
       expect(communityLoads, 2);
+    },
+  );
+
+  testWidgets(
+    'seam komunitas: ekosistem berlabel belum '
+    'terverifikasi, entri karantina/pindai gagal '
+    'ditahan tanpa nama dan tanpa tombol pasang',
+    (tester) async {
+      var installs = 0;
+      await tester.pumpWidget(
+        _app(
+          communityLoader: () async => [
+            _entry(
+              ecosystem:
+                  HutatsuCommunityEcosystem.cloudStream,
+            ),
+            _entry(
+              id: 'komunitas.karantina',
+              name: 'Komunitas Karantina',
+              scanStatus:
+                  HutatsuCommunityScanStatus.quarantined,
+            ),
+            _entry(
+              id: 'komunitas.gagal',
+              name: 'Komunitas Gagal Pindai',
+              signerStatus:
+                  HutatsuCommunitySignerStatus.changed,
+            ),
+          ],
+          communityInstaller: (_, _) async {
+            installs++;
+            return _installed();
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Komunitas Satu'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'CloudStream · Komunitas · belum terverifikasi',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Pindai dasar lolos'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Komunitas Karantina'),
+        findsNothing,
+      );
+      expect(
+        find.text('Komunitas Gagal Pindai'),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('2 entri komunitas ditahan'),
+        findsOneWidget,
+      );
+      expect(find.text('Pasang'), findsOneWidget);
+      expect(installs, 0);
+    },
+  );
+
+  testWidgets(
+    'seam komunitas: tidak terdeklarasi NSFW '
+    'disembunyikan tanpa toggle 18+',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          communityLoader: () async => [
+            _entry(
+              id: 'komunitas.tanpa-deklarasi',
+              name: 'Komunitas Tanpa Deklarasi',
+              nsfwDeclaration:
+                  HutatsuCommunityNsfwDeclaration
+                      .undeclared,
+            ),
+          ],
+          communityInstaller: (_, _) async =>
+              _installed(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Komunitas Tanpa Deklarasi'),
+        findsNothing,
+      );
+      expect(
+        find.textContaining(
+          '1 entri komunitas 18+/tidak terdeklarasi',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Pasang'), findsNothing);
     },
   );
 }

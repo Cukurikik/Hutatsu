@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_hub_seam.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_gate.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_fetch.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_manifest.dart';
@@ -20,12 +21,15 @@ import '../../core/tv/tv_list_focusable.dart';
 typedef HutatsuPluginIndexHubLoader =
     Future<HutatsuPluginIndexFetchResult> Function();
 
-/// Kandidat katalog komunitas untuk layar hub. Sumber
+/// Entri katalog komunitas untuk layar hub. Sumber
 /// nyata (loader record/fetcher komunitas) diserahkan
-/// wilayahnya lewat seam ini; layar tidak mengarang
-/// kandidat dan tidak memasang saat katalog dimuat.
+/// wilayahnya lewat seam ini lengkap dengan ekosistem
+/// dan status cek tanda tangan/pindai/karantina; layar
+/// mengevaluasinya lewat [HutatsuCommunityHubSeam],
+/// tidak mengarang entri, dan tidak memasang saat
+/// katalog dimuat.
 typedef HutatsuPluginCommunityLoader =
-    Future<List<HutatsuPluginCatalogCandidate>> Function();
+    Future<List<HutatsuCommunityHubEntry>> Function();
 
 /// Pemasangan komunitas sesudah konfirmasi eksplisit
 /// pengguna di dialog label belum terverifikasi.
@@ -49,12 +53,19 @@ enum _CommunityState { notConnected, loading, ready, failed }
 /// otomatis: tanpa tombol pasang manual dan tanpa isian
 /// pengguna.
 ///
-/// Bagian komunitas hanya menampilkan kandidat dari
-/// [communityLoader], selalu berlabel belum
-/// terverifikasi, dan hanya dipasang atas ketukan
-/// eksplisit pengguna yang mengakui label itu di dialog
-/// konfirmasi (pin entry ditampilkan). Memuat/menyegarkan
-/// katalog dan hasil retry latar tidak pernah memasang.
+/// Bagian komunitas hanya menampilkan entri dari
+/// [communityLoader] yang lolos seam komunitas
+/// (ekosistem Aniyomi/Mihon, CloudStream,
+/// LNReader/Shosetsu, Hayase, Shiru, dan lain-lain;
+/// tanda tangan konsisten, hash tercantum, pindai
+/// dasar lolos, karantina singkat lewat), selalu
+/// berlabel belum terverifikasi, dan hanya dipasang
+/// atas ketukan eksplisit pengguna yang mengakui label
+/// itu di dialog konfirmasi (pin entry ditampilkan).
+/// Entri yang ditahan cek dihitung jujur tanpa nama.
+/// Memuat/menyegarkan katalog dan hasil retry latar
+/// tidak pernah memasang, dan layar tidak menjalankan
+/// kode arbitrer apa pun.
 /// Tanpa loader/installer komunitas, bagian itu jujur
 /// menyatakan belum terhubung — bukan layar kosong dan
 /// bukan daftar karangan.
@@ -132,8 +143,8 @@ class _HutatsuPluginIndexHubScreenState
 
   _CommunityState _communityState =
       _CommunityState.notConnected;
-  List<HutatsuPluginCatalogCandidate> _community =
-      const [];
+  List<HutatsuCommunityHubEntry> _community = const [];
+  int _communityOverflow = 0;
   int _communityGeneration = 0;
   String? _installingId;
   String? _installStatus;
@@ -194,6 +205,7 @@ class _HutatsuPluginIndexHubScreenState
       _communityGeneration++;
       setState(() {
         _community = const [];
+        _communityOverflow = 0;
         _communityState = widget.communityLoader == null
             ? _CommunityState.notConnected
             : _CommunityState.loading;
@@ -256,6 +268,7 @@ class _HutatsuPluginIndexHubScreenState
         setState(() {
           _communityState = _CommunityState.notConnected;
           _community = const [];
+          _communityOverflow = 0;
         });
       }
       return;
@@ -268,6 +281,7 @@ class _HutatsuPluginIndexHubScreenState
       if (mounted) {
         setState(() {
           _community = const [];
+          _communityOverflow = 0;
           _communityState = _CommunityState.loading;
         });
       }
@@ -277,9 +291,9 @@ class _HutatsuPluginIndexHubScreenState
     if (mounted) {
       setState(() => _communityState = _CommunityState.loading);
     }
-    List<HutatsuPluginCatalogCandidate> candidates;
+    List<HutatsuCommunityHubEntry> entries;
     try {
-      candidates = await loader();
+      entries = await loader();
     } catch (_) {
       // Gagal jujur, nol daftar karangan; pesan mentah
       // loader tidak diteruskan (bisa memuat URL).
@@ -288,24 +302,26 @@ class _HutatsuPluginIndexHubScreenState
       }
       setState(() {
         _community = const [];
+        _communityOverflow = 0;
         _communityState = _CommunityState.failed;
       });
       return;
     }
     if (!mounted || generation != _communityGeneration) return;
-    // Bagian komunitas hanya untuk jalur manual belum
-    // terverifikasi: kandidat resmi tidak dilabel ulang
-    // dan tidak ditawarkan pasang manual di sini.
-    // Duplikat id: yang pertama menang, deterministik.
-    final seen = <String>{};
-    final filtered = <HutatsuPluginCatalogCandidate>[];
-    for (final candidate in candidates) {
-      if (!candidate.unverified) continue;
-      if (!seen.add(candidate.manifest.id)) continue;
-      filtered.add(candidate);
-    }
+    // Simpan terbatas; evaluasi seam (gate segar,
+    // tanda tangan/hash/pindai/karantina, duplikat,
+    // batas katalog, filter 18+) terjadi tiap build
+    // supaya flip profil/toggle langsung berlaku.
+    // Kelebihan di atas batas simpan dihitung sebagai
+    // ditahan, tidak dirender.
+    const storageCap = 1000;
     setState(() {
-      _community = List.unmodifiable(filtered);
+      _community = List.unmodifiable(
+        entries.take(storageCap),
+      );
+      _communityOverflow = entries.length > storageCap
+          ? entries.length - storageCap
+          : 0;
       _communityState = _CommunityState.ready;
     });
   }
@@ -324,6 +340,7 @@ class _HutatsuPluginIndexHubScreenState
         );
         _loading = false;
         _community = const [];
+        _communityOverflow = 0;
         _communityState = widget.communityLoader == null
             ? _CommunityState.notConnected
             : _CommunityState.loading;
@@ -436,13 +453,19 @@ class _HutatsuPluginIndexHubScreenState
   }
 
   Future<void> _confirmInstall(
-    HutatsuPluginCatalogCandidate candidate,
+    HutatsuCommunityHubEntry entry,
   ) async {
+    final candidate = entry.candidate;
     final installer = widget.communityInstaller;
     if (installer == null || _installingId != null) return;
     final gate = _context();
     if (_gateBlocked(gate) ||
-        (candidate.manifest.nsfw && !gate.adultToggle18)) {
+        (entry.effectiveNsfw && !gate.adultToggle18) ||
+        HutatsuCommunityHubSeam.catalogBlock(
+              entry,
+              now: _now(),
+            ) !=
+            null) {
       setState(() {
         _installStatus =
             'Katalog ekstensi tidak tersedia untuk '
@@ -466,10 +489,33 @@ class _HutatsuPluginIndexHubScreenState
           style: AppText.body,
         ),
         const SizedBox(height: 8),
+        Text(
+          'Jalur: ${entry.ecosystem.label} · komunitas '
+          'belum terverifikasi.',
+          style: AppText.caption,
+        ),
+        const SizedBox(height: 8),
         const Text(
           'Ekstensi komunitas ini belum terverifikasi. '
           'Pasang hanya bila kamu percaya sumbernya; '
           'ekstensi mulai nonaktif sesudah terpasang.',
+        ),
+        if (entry.effectiveNsfw && !plugin.nsfw) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Deklarasi 18+ tidak ada untuk entri ini; '
+            'diperlakukan sebagai 18+.',
+            style: AppText.caption,
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          'Cek katalog: pindai dasar lolos, tanda '
+          'tangan konsisten'
+          '${entry.signerFingerprint == null ? '' : ' (${entry.signerFingerprint})'}, '
+          'hash tercantum. Cek ini tidak membuat '
+          'ekstensi menjadi terverifikasi.',
+          style: AppText.caption,
         ),
         if (sensitive.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -481,6 +527,11 @@ class _HutatsuPluginIndexHubScreenState
         const SizedBox(height: 8),
         Text(
           'Pin entry SHA-256: ${candidate.entrySha256Pin}',
+          style: AppText.caption,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'SHA-256 artefak: ${plugin.sha256}',
           style: AppText.caption,
         ),
       ],
@@ -543,12 +594,20 @@ class _HutatsuPluginIndexHubScreenState
       );
     }
     if (acknowledged != true || !mounted) return;
-    // Profil bisa berubah selama dialog terbuka:
-    // periksa ulang gate segar sebelum installer
-    // disentuh, fail-closed.
-    final fresh = _context();
-    if (_gateBlocked(fresh) ||
-        (plugin.nsfw && !fresh.adultToggle18)) {
+    // Profil/cek bisa berubah selama dialog terbuka:
+    // rencana seam dievaluasi ulang dengan konteks
+    // segar sebelum installer disentuh, fail-closed.
+    // Hanya ketukan + pengakuan dialog ini yang
+    // membuat rencana siap; muat/refresh tidak bisa.
+    final plan =
+        HutatsuCommunityHubSeam.planExplicitInstall(
+          entry,
+          context: _context(),
+          now: _now(),
+          explicitTap: true,
+          unverifiedAcknowledged: true,
+        );
+    if (!plan.isReady) {
       setState(() {
         _installStatus =
             'Katalog ekstensi tidak tersedia untuk '
@@ -565,10 +624,7 @@ class _HutatsuPluginIndexHubScreenState
     try {
       result = await installer(
         candidate,
-        HutatsuPluginInstallConfirmation.fromDisplayedCandidate(
-          candidate,
-          unverifiedAcknowledged: true,
-        ),
+        plan.confirmation!,
       );
     } catch (_) {
       threw = true;
@@ -614,6 +670,7 @@ class _HutatsuPluginIndexHubScreenState
     required String label,
     required Color labelColor,
     Widget? action,
+    String? detail,
   }) {
     final author = plugin.author;
     return Container(
@@ -644,6 +701,10 @@ class _HutatsuPluginIndexHubScreenState
             '${plugin.nsfw ? ' · 18+' : ''}',
             style: AppText.caption,
           ),
+          if (detail != null) ...[
+            const SizedBox(height: 4),
+            Text(detail, style: AppText.caption),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [
@@ -691,15 +752,21 @@ class _HutatsuPluginIndexHubScreenState
   }
 
   Widget _communityTile(
-    HutatsuPluginCatalogCandidate candidate, {
+    HutatsuCommunityHubEntry entry, {
     required bool autofocus,
   }) {
-    final plugin = candidate.manifest;
+    final plugin = entry.manifest;
     final installed = _installedIds.contains(plugin.id);
     final installing = _installingId == plugin.id;
     final label = installed
-        ? 'Komunitas · belum terverifikasi · terpasang'
-        : 'Komunitas · belum terverifikasi';
+        ? '${entry.ecosystem.label} · Komunitas · '
+              'belum terverifikasi · terpasang'
+        : '${entry.ecosystem.label} · Komunitas · '
+              'belum terverifikasi';
+    final detail =
+        'Pindai dasar lolos · tanda tangan konsisten '
+        '· hash tercantum'
+        '${entry.effectiveNsfw && !plugin.nsfw ? ' · 18+ tidak terdeklarasi' : ''}';
     if (widget.isTv) {
       return TvListFocusable(
         key: ValueKey('hub-community-${plugin.id}'),
@@ -707,8 +774,9 @@ class _HutatsuPluginIndexHubScreenState
         focusNode: autofocus ? _firstTileFocusNode : null,
         waitForKeyUp: true,
         semanticLabel:
-            '${plugin.name}, komunitas, belum '
-            'terverifikasi${installed ? ', terpasang' : ''}',
+            '${plugin.name}, ${entry.ecosystem.label}, '
+            'komunitas, belum terverifikasi'
+            '${installed ? ', terpasang' : ''}',
         onTap: () {
           if (widget.communityInstaller == null) {
             setState(() {
@@ -720,13 +788,14 @@ class _HutatsuPluginIndexHubScreenState
             return;
           }
           if (!installed && _installingId == null) {
-            unawaited(_confirmInstall(candidate));
+            unawaited(_confirmInstall(entry));
           }
         },
         child: _tileBody(
           plugin: plugin,
           label: label,
           labelColor: AppColors.warning,
+          detail: detail,
           action: Text(
             installing
                 ? 'Memasang…'
@@ -742,6 +811,7 @@ class _HutatsuPluginIndexHubScreenState
       plugin: plugin,
       label: label,
       labelColor: AppColors.warning,
+      detail: detail,
       action: widget.communityInstaller == null
           ? Text(
               'Pemasangan belum terhubung',
@@ -751,7 +821,7 @@ class _HutatsuPluginIndexHubScreenState
               onPressed: installed || _installingId != null
                   ? null
                   : () => unawaited(
-                      _confirmInstall(candidate),
+                      _confirmInstall(entry),
                     ),
               child: Text(
                 installing
@@ -767,8 +837,10 @@ class _HutatsuPluginIndexHubScreenState
   List<Widget> _content({
     required bool gateBlocked,
     required List<HutatsuPluginManifest> visible,
-    required List<HutatsuPluginCatalogCandidate>
+    required List<HutatsuCommunityHubEntry>
     visibleCommunity,
+    required int withheldCommunity,
+    required int hiddenNsfwCommunity,
   }) {
     final result = _result;
     var autofocusAssigned = false;
@@ -860,11 +932,29 @@ class _HutatsuPluginIndexHubScreenState
                 : const SizedBox.shrink(),
         },
         if (_communityState == _CommunityState.ready &&
+            withheldCommunity > 0) ...[
+          const SizedBox(height: 12),
+          _banner(
+            '$withheldCommunity entri komunitas ditahan '
+            'cek tanda tangan/hash/pindai/karantina dan '
+            'tidak ditawarkan untuk dipasang.',
+          ),
+        ],
+        if (_communityState == _CommunityState.ready &&
+            hiddenNsfwCommunity > 0) ...[
+          const SizedBox(height: 12),
+          _banner(
+            '$hiddenNsfwCommunity entri komunitas '
+            '18+/tidak terdeklarasi disembunyikan; '
+            'aktifkan toggle 18+ untuk melihatnya.',
+          ),
+        ],
+        if (_communityState == _CommunityState.ready &&
             visibleCommunity.isNotEmpty) ...[
           const SizedBox(height: 12),
-          for (final candidate in visibleCommunity)
+          for (final entry in visibleCommunity)
             _communityTile(
-              candidate,
+              entry,
               autofocus: nextAutofocus(),
             ),
         ],
@@ -883,19 +973,28 @@ class _HutatsuPluginIndexHubScreenState
     final visible = gateBlocked || result == null
         ? const <HutatsuPluginManifest>[]
         : result.visiblePlugins(gateContext);
-    final visibleCommunity = gateBlocked
-        ? const <HutatsuPluginCatalogCandidate>[]
-        : _community
-              .where(
-                (candidate) =>
-                    !candidate.manifest.nsfw ||
-                    gateContext.adultToggle18,
-              )
-              .toList(growable: false);
+    // Seam komunitas dievaluasi dari konteks segar
+    // tiap build: gate Kids/incognito/identitas,
+    // filter 18+ (termasuk tidak terdeklarasi), dan
+    // cek tanda tangan/hash/pindai/karantina berlaku
+    // tanpa menunggu fetch baru.
+    final communityView =
+        HutatsuCommunityHubSeam.evaluate(
+          _community,
+          context: gateContext,
+          now: _now(),
+        );
+    final visibleCommunity = communityView.visible;
     final content = _content(
       gateBlocked: gateBlocked,
       visible: visible,
       visibleCommunity: visibleCommunity,
+      withheldCommunity: gateBlocked
+          ? 0
+          : communityView.withheldCount +
+                _communityOverflow,
+      hiddenNsfwCommunity:
+          communityView.hiddenNsfwCount,
     );
     final canRefresh = !_loading && !_retryBlocked;
     if (!widget.isTv) {
