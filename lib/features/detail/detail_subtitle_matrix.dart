@@ -235,6 +235,38 @@ const Set<String> _junkTokens = {
   'secondary',
   'tv',
   'app',
+  // Distant/standalone host words (see _hostWords): `English Hub`,
+  // `Indo Files`, a bare `hub`/`net`/`box` — where a track was
+  // served from, never a language or a favourite. None of these is
+  // a language name or code (`net`/`box` included).
+  'hub',
+  'hubs',
+  'file',
+  'files',
+  'storage',
+  'storages',
+  'network',
+  'networks',
+  'upload',
+  'uploads',
+  'drive',
+  'drives',
+  'cache',
+  'caches',
+  'delivery',
+  'deliveries',
+  'broadcast',
+  'broadcasts',
+  'box',
+  'boxes',
+  'net',
+  'nets',
+  'tube',
+  'tubes',
+  'zone',
+  'zones',
+  'vault',
+  'vaults',
 };
 
 /// Host/provider vocabulary. A lang/label containing one of these as
@@ -291,6 +323,41 @@ const Set<String> _hostWords = {
   'media',
   'tv',
   'app',
+  // Host words at any distance from the language token, plurals
+  // included: `English Hub`, `Hub English`, `English Files`,
+  // `Indo Files`, `English Box`. A full language name standing as
+  // its own phrase does NOT survive these (`English - IndoServer`
+  // does; `English Hub` does not) — the vocabulary is the veto.
+  // Deliberately absent: channel/movie/film/series/episode/cinema
+  // and plus/max name content or tiers, not a host.
+  'hub',
+  'hubs',
+  'file',
+  'files',
+  'storage',
+  'storages',
+  'network',
+  'networks',
+  'upload',
+  'uploads',
+  'drive',
+  'drives',
+  'cache',
+  'caches',
+  'delivery',
+  'deliveries',
+  'broadcast',
+  'broadcasts',
+  'box',
+  'boxes',
+  'net',
+  'nets',
+  'tube',
+  'tubes',
+  'zone',
+  'zones',
+  'vault',
+  'vaults',
 };
 
 /// Decoration vocabulary a real label may carry next to its language:
@@ -446,7 +513,12 @@ const Map<String, (String, List<String>)> _extraLanguages = {
   // matching them. Splitting them out would orphan stored favourites
   // and contradict the canonical table, so the fold stays and a test
   // locks it.
-  'zh': ('Chinese', ['yue', 'cmn']),
+  // Native script spellings sources really emit: Simplified and
+  // Traditional Chinese in their own characters. The bare native
+  // name (中文) rides the canonical table; these two phrases are
+  // not in it, and the bounded-match guard below keeps a glued
+  // invention (简体中文服务器) from passing on their prefix.
+  'zh': ('Chinese', ['yue', 'cmn', '简体中文', '繁體中文']),
 };
 
 final Map<String, DetailSubtitleLanguage> _extraByAlias = {
@@ -466,8 +538,32 @@ final Set<String> _knownLanguageCodes = {
     lang.iso2t,
   },
   for (final alias in _extraByAlias.keys)
-    if (alias.length <= 3 && !alias.contains(' ')) alias,
+    if (alias.length <= 3 &&
+        alias.codeUnits.every((unit) => unit < 128) &&
+        !alias.contains(' '))
+      alias,
   ..._iso6391Codes,
+}..removeAll(_junkTokens);
+
+/// Code spellings that name a language in the tables themselves
+/// (canonical ISO-1/2/2T, extra-table canonical codes and their
+/// short aliases) — narrower than [_knownLanguageCodes], which
+/// also holds every ISO 639-1 code. A dual-language hyphen pair
+/// (`en-id`) must be built from these: `pt-br` is a locale tag,
+/// and `br` (Breton) is a real ISO code no table here names, so
+/// it must never be read as a second language.
+final Set<String> _namedLanguageCodes = {
+  for (final lang in kSubtitleLanguages) ...{
+    lang.iso1,
+    lang.iso2,
+    lang.iso2t,
+  },
+  for (final entry in _extraLanguages.entries) ...{
+    entry.key,
+    for (final alias in entry.value.$2)
+      if (alias.length <= 3 && alias.codeUnits.every((unit) => unit < 128))
+        alias,
+  },
 }..removeAll(_junkTokens);
 
 /// Every language name/alias phrase the tables know, lowercased:
@@ -534,29 +630,47 @@ bool _echoesProvider(String raw, String? providerName) {
   return _alnumOnly(raw).contains(provider);
 }
 
-bool _isAsciiAlnum(String ch) {
+final RegExp _unicodeWordChar = RegExp(r'^[\p{L}\p{N}]$', unicode: true);
+
+bool _isWordChar(String ch) {
   final c = ch.codeUnitAt(0);
-  return (c >= 0x61 && c <= 0x7a) || (c >= 0x30 && c <= 0x39);
+  if ((c >= 0x61 && c <= 0x7a) || (c >= 0x30 && c <= 0x39)) return true;
+  // A letter/digit in any script glues just as hard as an ASCII
+  // one: 中文 inside 中文服务器 or 假中文 is a glued invention, not
+  // a decorated label, and `english` glued to a CJK character is
+  // not bounded either.
+  return c > 127 && _unicodeWordChar.hasMatch(ch);
 }
 
 /// [needle] occurs in [haystack] (both already lowercased) with no
-/// ASCII letter OR digit glued to either side: `english` in
+/// letter OR digit glued to either side: `english` in
 /// `english (sdh)` yes, in `englishserver` / `english123` no; `indo`
-/// in `indo hd` yes, in `animeindo` / `indoserver` / `indo123` no.
-/// This is the line between a decorated language label and a
-/// provider/host name that happens to contain a language name.
+/// in `indo hd` yes, in `animeindo` / `indoserver` / `indo123` no;
+/// 中文 in `中文 (sdh)` yes, in `中文服务器` no. This is the line
+/// between a decorated language label and a provider/host name
+/// that happens to contain a language name.
 bool _containsBounded(String haystack, String needle) {
   var from = 0;
   while (true) {
     final at = haystack.indexOf(needle, from);
     if (at < 0) return false;
-    final beforeOk = at == 0 || !_isAsciiAlnum(haystack[at - 1]);
+    final beforeOk = at == 0 || !_isWordChar(haystack[at - 1]);
     final end = at + needle.length;
-    final afterOk = end >= haystack.length || !_isAsciiAlnum(haystack[end]);
+    final afterOk = end >= haystack.length || !_isWordChar(haystack[end]);
     if (beforeOk && afterOk) return true;
     from = at + 1;
   }
 }
+
+/// Whether [name] may bounded-match inside a decorated label.
+/// Three-plus characters as before, plus a known two-character
+/// native name (中文): two ASCII letters are a code, never a name
+/// to find inside a label, but a two-ideograph native name is the
+/// whole name — and [_containsBounded]'s letter-aware boundary
+/// keeps it from matching glued inside a longer invented word.
+bool _isBoundedNameCandidate(String name) =>
+    name.length >= 3 ||
+    (name.length == 2 && name.codeUnits.every((unit) => unit > 127));
 
 /// Canonical-table match with the boundary rule above. Mirrors
 /// `languageOfSource` (whole string, decorated name, standalone
@@ -579,7 +693,7 @@ DetailSubtitleLanguage? _canonicalLanguage(String clean) {
       return DetailSubtitleLanguage(code: lang.iso1, name: lang.name);
     }
     for (final name in names) {
-      if (name.length >= 3 && _containsBounded(clean, name)) {
+      if (_isBoundedNameCandidate(name) && _containsBounded(clean, name)) {
         return DetailSubtitleLanguage(code: lang.iso1, name: lang.name);
       }
     }
@@ -612,6 +726,32 @@ DetailSubtitleLanguage? detailSubtitleLanguageForCode(String? code) {
     return DetailSubtitleLanguage(code: clean);
   }
   return null;
+}
+
+final RegExp _decorationTokenPattern = RegExp(
+  r'\b(?:' +
+      (_decorationWords.toList()
+            ..sort((a, b) => b.length.compareTo(a.length)))
+          .join('|') +
+      r')\b',
+  caseSensitive: false,
+);
+
+/// [raw] with decoration tokens (SDH/CC/HD/sub/…) removed, case of
+/// the remainder preserved: `en-US (SDH)` → `en-US`, `SDH en-US` →
+/// `en-US`, `latin-american (SDH)` → `latin-american`, `en (US)` →
+/// `en (US)`. The companion veto judges what is left, so a locale
+/// tag wearing decoration is recognised as the tag it is instead
+/// of a bare code with a foreign companion — while `en us` (no
+/// hyphen, no parentheses) and `foo id` stay exactly as vetoed as
+/// before, and host vocabulary is never decoration, so
+/// `English Server HD` still fails on `server`.
+String _stripDecorationTokens(String raw) {
+  var out = raw.replaceAll(_decorationTokenPattern, ' ');
+  out = out.replaceAll(RegExp(r'[\(\[\{]\s*[\)\]\}]'), ' ');
+  out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
+  out = out.replaceAll(RegExp(r'^[-_ ]+|[-_ ]+$'), '');
+  return out;
 }
 
 /// True when [clean] (lowercased) is shaped like a host/provider
@@ -666,9 +806,16 @@ bool _looksLikeHostOrProvider(String clean) {
       }
     }
   }
+  // Judge the shape with decoration removed: `en-US (SDH)`,
+  // `SDH en-US` and `en_US (SDH)` are the locale tag `en-US`
+  // wearing SDH, not a bare code with a foreign companion (`us`).
+  // Host vocabulary above was checked on the original tokens, so
+  // stripping decoration can never launder a host word away.
+  final stripped = _stripDecorationTokens(clean);
+  if (stripped.isEmpty) return false;
   // Slug-shaped: every segment must be accounted for.
-  if (RegExp(r'^[a-z0-9]+([-_][a-z0-9]+)+$').hasMatch(clean)) {
-    final segments = clean.split(RegExp(r'[-_]'));
+  if (RegExp(r'^[a-z0-9]+([-_][a-z0-9]+)+$').hasMatch(stripped)) {
+    final segments = stripped.split(RegExp(r'[-_]'));
     // Hyphenated phrase, decoration segments aside:
     // `bahasa-indonesia`, `bahasa-melayu-sdh`, `latin-american-hd`.
     final phrase = segments
@@ -689,14 +836,31 @@ bool _looksLikeHostOrProvider(String clean) {
     if (!isPhrase && !isDecoratedSlug && !isLocaleTag) return true;
     return false;
   }
+  // Parenthesised region/script on a known code: `en (US)`,
+  // `zh (TW)`, `fil (PH)`. The parentheses are what make it a
+  // region claim — spaced `en us` stays vetoed below, and a
+  // parenthesised non-region (`en (foo)`) or an unknown base
+  // (`foo (ID)`) earns nothing.
+  final parenRegion = RegExp(
+    r'^([a-z]{2,3})\s*[\(\[]([a-z]{2}|[0-9]{3}|[a-z]{4})[\)\]]$',
+  ).firstMatch(stripped);
+  if (parenRegion != null &&
+      _knownLanguageCodes.contains(parenRegion.group(1)) &&
+      _isLocaleSubtag(parenRegion.group(2)!)) {
+    return false;
+  }
   // Bare-code evidence with an unknown companion. A name/alias
   // phrase anywhere is its own evidence and skips this veto.
+  final strippedTokens = stripped
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((t) => t.isNotEmpty)
+      .toList();
   final hasNameEvidence = _knownLanguageNames.any(
-    (name) => name.length >= 4 && _containsBounded(clean, name),
+    (name) => name.length >= 4 && _containsBounded(stripped, name),
   );
   if (!hasNameEvidence &&
-      tokens.any(_knownLanguageCodes.contains) &&
-      tokens.any(
+      strippedTokens.any(_knownLanguageCodes.contains) &&
+      strippedTokens.any(
         (t) =>
             !_knownLanguageCodes.contains(t) &&
             !_decorationWords.contains(t) &&
@@ -746,42 +910,57 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
   // name glued inside a provider/host word never matches.
   final canonical = _canonicalLanguage(clean);
   if (canonical != null) return canonical;
-  // Decorated extra-table names: `Bahasa Melayu (SDH)`, `Tagalog [CC]`.
+  // Decorated extra-table names: `Bahasa Melayu (SDH)`, `Tagalog [CC]`,
+  // 简体中文 / 繁體中文 wearing decoration. The letter-aware boundary
+  // keeps 简体中文服务器 (glued) out.
   for (final entry in _extraByAlias.entries) {
-    if (entry.key.length >= 3 && _containsBounded(clean, entry.key)) {
+    if (_isBoundedNameCandidate(entry.key) &&
+        _containsBounded(clean, entry.key)) {
       return entry.value;
     }
   }
-  // Hyphenated/underscored name phrase, decoration aside:
-  // `latin-american`, `latin-american-hd`. The bounded checks above
-  // cannot see a phrase whose space became a hyphen, and no single
-  // segment of it names the language on its own.
-  if (RegExp(r'^[a-z0-9]+([-_][a-z0-9]+)+$').hasMatch(clean)) {
-    final phrase = clean
-        .split(RegExp(r'[-_]'))
-        .where((s) => !_decorationWords.contains(s))
-        .join(' ');
-    for (final lang in kSubtitleLanguages) {
-      final names = [
-        lang.name.toLowerCase(),
-        ...lang.native.map((n) => n.toLowerCase()),
-        ...lang.aliases.map((a) => a.toLowerCase()),
-      ];
-      if (names.contains(phrase)) {
-        return DetailSubtitleLanguage(code: lang.iso1, name: lang.name);
+  // Name phrase with its space hyphenated/underscored and/or
+  // decoration riding along: `latin-american`, `latin-american-hd`,
+  // `latin-american (SDH)`, `bahasa-melayu [CC]`. The bounded
+  // checks above cannot see a phrase whose space became a hyphen,
+  // and no single segment of it names the language on its own.
+  // Safe to de-hyphenate here: host/provider slugs (`foo-id`,
+  // `english-indoserver`) were already vetoed above.
+  final phrase = _stripDecorationTokens(
+    clean.replaceAll(RegExp(r'[-_]'), ' '),
+  ).replaceAll(RegExp(r'[^a-z0-9\u0080-\uffff ]'), ' ');
+  final phraseClean = phrase.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (phraseClean.isNotEmpty && phraseClean != clean) {
+    final byPhraseName = _canonicalLanguage(phraseClean);
+    if (byPhraseName != null) return byPhraseName;
+    final byPhrase = _extraByAlias[phraseClean];
+    if (byPhrase != null) return byPhrase;
+    for (final entry in _extraByAlias.entries) {
+      if (_isBoundedNameCandidate(entry.key) &&
+          _containsBounded(phraseClean, entry.key)) {
+        return entry.value;
       }
     }
-    final byPhrase = _extraByAlias[phrase];
-    if (byPhrase != null) return byPhrase;
   }
   // Region/script suffixes on an extra-table or bare code:
-  // `ms-my`, `fil-ph`. A two-letter base must be a known ISO code
-  // (`xx`/`xx-yy` stay unknown); a bare three-letter code that is
-  // not registered junk keeps its code (`prs`), but an unknown
-  // slug base (`prs-x`) was already vetoed above.
-  final codeMatch = _codeLike.firstMatch(clean);
-  if (codeMatch != null) {
-    final base = codeMatch.group(1)!;
+  // `ms-my`, `fil-ph` — decoration aside, so `ms-MY (SDH)` and
+  // the parenthesised `ms (MY)` reach the same base (a two-letter
+  // extra-table code like `ms` has no bounded-name or canonical
+  // token path to fall back on). A two-letter base must be a
+  // known ISO code (`xx`/`xx-yy` stay unknown); a bare
+  // three-letter code that is not registered junk keeps its code
+  // (`prs`), but an unknown slug base (`prs-x`) was already
+  // vetoed above.
+  final stripped = _stripDecorationTokens(clean);
+  final parenRegion = RegExp(
+    r'^([a-z]{2,3})\s*[\(\[]([a-z]{2}|[0-9]{3}|[a-z]{4})[\)\]]$',
+  ).firstMatch(stripped);
+  final codeMatch = _codeLike.firstMatch(stripped);
+  final base =
+      (parenRegion != null && _isLocaleSubtag(parenRegion.group(2)!))
+      ? parenRegion.group(1)
+      : codeMatch?.group(1);
+  if (base != null) {
     if (_junkTokens.contains(base)) return null;
     final byBase = _extraByAlias[base];
     if (byBase != null) return byBase;
@@ -791,29 +970,165 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
   return null;
 }
 
-/// Normalises one track's raw fields to a language. [lang] wins; [label]
-/// is only consulted when [lang] says nothing usable, and a label that
-/// looks like a host/URL is never read as a language. Anything else is
-/// honestly [DetailSubtitleLanguage.unknownCode] — never a guess from
-/// the source or host that served the track.
-DetailSubtitleLanguage normaliseDetailSubtitleLanguage(
+/// Whether one side of a dual-language spelling (`en` / `id` in
+/// `en/id`, `English` / `Indonesian`, `en-US` in `en-US/id`) is a
+/// language claim the tables can vouch for: a known name/alias
+/// phrase (decoration aside), a named code, or a locale tag with a
+/// named base. An unnamed-but-plausible code (`br`, `prs`) does
+/// not vouch for a second language.
+bool _isKnownLanguagePart(String part) {
+  final stripped = _stripDecorationTokens(part);
+  if (_knownLanguageNames.contains(stripped) ||
+      _namedLanguageCodes.contains(stripped)) {
+    return true;
+  }
+  final phrase = stripped.replaceAll(RegExp(r'[-_]'), ' ');
+  if (_knownLanguageNames.contains(phrase)) return true;
+  if (RegExp(r'^[a-z0-9]+([-_][a-z0-9]+)+$').hasMatch(stripped)) {
+    final segments = stripped.split(RegExp(r'[-_]'));
+    return _namedLanguageCodes.contains(segments.first) &&
+        segments
+            .skip(1)
+            .every((s) => _isLocaleSubtag(s) || _decorationWords.contains(s));
+  }
+  return false;
+}
+
+/// Every language one raw lang/label value claims, in listed
+/// order, deduplicated — empty when it claims nothing usable.
+///
+/// A bilingual track really does carry two languages, and the
+/// matrix merges all of them per episode, so `en-id`, `id-en`,
+/// `en/id` and `English/Indonesian` yield both instead of
+/// whichever the canonical table happens to list first. The
+/// separators are read strictly:
+///
+/// * `/` is never a locale separator, so slash pairs split at any
+///   case (`EN/ID`), but every side must be a vouched language
+///   part — `English/Server` and `en/hub` already died on the
+///   host veto, `and/or` on the companion veto.
+/// * `-` splits only a two-part spelling whose sides are both
+///   vouched parts, and a code+code pair only when both codes are
+///   named in the tables AND written lowercase: BCP-47 locale
+///   tags capitalise the region, so `en-ID`, `ms-MY` and `pt-BR`
+///   stay single-language locale tags, while lowercase `en-id`
+///   is the dual spelling sources emit. (Caveat, accepted: a
+///   sloppy lowercase locale tag whose region is also a named
+///   language code — `ms-my`, `en-ca` — reads as dual. The
+///   capitalised tag is the unambiguous locale spelling and the
+///   one the tables/tests lock.)
+/// * Name phrases never split on their own hyphen:
+///   `latin-american` (neither side vouches alone) and
+///   `bahasa-indonesia` fall through to the phrase reading.
+///
+/// Anything else is the single-language reading of [_normaliseOne].
+List<DetailSubtitleLanguage> _normaliseMany(
+  String? raw, {
+  String? providerName,
+}) {
+  final rawTrim = raw?.trim() ?? '';
+  final clean = rawTrim.toLowerCase();
+  if (_junkTokens.contains(clean)) return const [];
+  if (_hostLike.hasMatch(clean) ||
+      _echoesProvider(clean, providerName) ||
+      _looksLikeHostOrProvider(clean)) {
+    return const [];
+  }
+  List<DetailSubtitleLanguage> dedupe(List<DetailSubtitleLanguage> langs) {
+    final seen = <String>{};
+    return [
+      for (final lang in langs)
+        if (seen.add(lang.code)) lang,
+    ];
+  }
+
+  if (clean.contains('/')) {
+    final parts = clean
+        .split('/')
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.length >= 2) {
+      final langs = <DetailSubtitleLanguage>[];
+      var vouched = true;
+      for (final part in parts) {
+        final lang = _normaliseOne(part, providerName: providerName);
+        if (lang == null || !_isKnownLanguagePart(part)) {
+          vouched = false;
+          break;
+        }
+        langs.add(lang);
+      }
+      if (vouched) return dedupe(langs);
+    }
+  }
+  final coreRaw = _stripDecorationTokens(rawTrim);
+  final core = coreRaw.toLowerCase();
+  if (core.contains('-') && !core.contains(' ') && !core.contains('/')) {
+    final parts = core.split('-');
+    final rawParts = coreRaw.split('-');
+    if (parts.length == 2 && parts.every((p) => p.isNotEmpty)) {
+      final first = _normaliseOne(parts[0], providerName: providerName);
+      final second = _normaliseOne(parts[1], providerName: providerName);
+      if (first != null &&
+          second != null &&
+          _isKnownLanguagePart(parts[0]) &&
+          _isKnownLanguagePart(parts[1])) {
+        final codeShaped = RegExp(r'^[a-z]{2,3}$');
+        final codePair =
+            codeShaped.hasMatch(parts[0]) && codeShaped.hasMatch(parts[1]);
+        final lowercaseNamedPair =
+            rawParts[0] == parts[0] &&
+            rawParts[1] == parts[1] &&
+            _namedLanguageCodes.contains(parts[0]) &&
+            _namedLanguageCodes.contains(parts[1]);
+        if (!codePair || lowercaseNamedPair) {
+          return dedupe([first, second]);
+        }
+      }
+    }
+  }
+  final single = _normaliseOne(rawTrim, providerName: providerName);
+  return single == null ? const [] : [single];
+}
+
+/// Normalises one track's raw fields to every language it claims
+/// (see [_normaliseMany] for dual spellings). [lang] wins; [label]
+/// is only consulted when [lang] says nothing usable, and a label
+/// that looks like a host/URL is never read as a language.
+/// Anything else is honestly [DetailSubtitleLanguage.unknownCode]
+/// — never a guess from the source or host that served the track.
+List<DetailSubtitleLanguage> normaliseDetailSubtitleLanguages(
   String? lang, {
   String? label,
   String? providerName,
 }) {
-  final fromLang = _normaliseOne(lang, providerName: providerName);
-  if (fromLang != null) return fromLang;
+  final fromLang = _normaliseMany(lang, providerName: providerName);
+  if (fromLang.isNotEmpty) return fromLang;
   final cleanLabel = label?.trim() ?? '';
   if (cleanLabel.isNotEmpty) {
     // A display label may carry "English · Provider"; only the track's
     // own part before the separator may name a language, and that
-    // part still faces the host/provider vetoes in _normaliseOne.
+    // part still faces the host/provider vetoes in _normaliseMany.
     final ownPart = cleanLabel.split('·').first;
-    final fromLabel = _normaliseOne(ownPart, providerName: providerName);
-    if (fromLabel != null) return fromLabel;
+    final fromLabel = _normaliseMany(ownPart, providerName: providerName);
+    if (fromLabel.isNotEmpty) return fromLabel;
   }
-  return _unknownLanguage;
+  return const [_unknownLanguage];
 }
+
+/// The primary (first-listed) language of one track — the
+/// singular reading of [normaliseDetailSubtitleLanguages]. The
+/// matrix itself merges every language a dual track claims.
+DetailSubtitleLanguage normaliseDetailSubtitleLanguage(
+  String? lang, {
+  String? label,
+  String? providerName,
+}) => normaliseDetailSubtitleLanguages(
+  lang,
+  label: label,
+  providerName: providerName,
+).first;
 
 /// Stable language order everywhere in the matrix: the favourite first,
 /// then alphabetical by name (code when unnamed), unknown last.
@@ -927,12 +1242,15 @@ DetailSubtitleMatrix buildDetailSubtitleMatrix({
     }
     final byCode = <String, DetailSubtitleLanguage>{};
     for (final track in tracks) {
-      final language = normaliseDetailSubtitleLanguage(
+      // A dual-language track (`en-id`) contributes every language
+      // it claims to the episode row, not just the first-listed.
+      for (final language in normaliseDetailSubtitleLanguages(
         track.lang,
         label: track.label,
         providerName: track.providerName,
-      );
-      byCode[language.code] = language;
+      )) {
+        byCode[language.code] = language;
+      }
     }
     final languages = sortDetailSubtitleLanguages(
       byCode.values,

@@ -1380,4 +1380,211 @@ void main() {
       expect(v.onlyFavourite, isFalse);
     });
   });
+
+  group('re-review2 fix3 — locale+decoration, host words, dual, native', () {
+    List<String> codes(String? lang, {String? label}) =>
+        normaliseDetailSubtitleLanguages(lang, label: label)
+            .map((l) => l.code)
+            .toList();
+
+    test('M1 locale tag + decoration resolves, lang and label', () {
+      final cases = <String, String>{
+        'en-US (SDH)': 'en',
+        'en-GB [CC]': 'en',
+        'en-US SDH': 'en',
+        'en-US HD': 'en',
+        'zh-TW (SDH)': 'zh',
+        'zh-CN [CC]': 'zh',
+        'zh-Hans (SDH)': 'zh',
+        'zh-Hant [CC]': 'zh',
+        'fil-PH (SDH)': 'fil',
+        'ja-JP (SDH)': 'ja',
+        'ms-MY (SDH)': 'ms',
+        'en (US)': 'en',
+        'zh (TW)': 'zh',
+        // Same class, extra-table two-letter base: no canonical
+        // token path exists for `ms`, decoration or parentheses.
+        'ms (MY)': 'ms',
+        'fil (PH)': 'fil',
+        'latin-american (SDH)': 'es',
+        'SDH en-US': 'en',
+        'en_US (SDH)': 'en',
+      };
+      for (final entry in cases.entries) {
+        expect(_code(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          _code('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+        // Exactly one language: the region/script segment is not
+        // read as a second language (ms-MY is not Malay+Burmese).
+        expect(codes(entry.key), [entry.value], reason: 'plural ${entry.key}');
+      }
+      // Decoration stripping does not launder a foreign companion
+      // or a host slug, and spaced locale stays unaccepted.
+      for (final raw in [
+        'en-US (foo)',
+        'en-US blah',
+        'en (foo)',
+        'foo (ID)',
+        'en us',
+        'foo id SDH',
+        'stream-id (SDH)',
+        'English Server HD',
+      ]) {
+        expect(_code(raw), 'unknown', reason: 'lang $raw');
+        expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+      }
+    });
+
+    test('M2 distant/standalone host words stay unknown', () {
+      for (final raw in [
+        'English Hub',
+        'Indo Hub',
+        'Indonesia Hub',
+        'Hub English',
+        'English Files',
+        'English File',
+        'English Storage',
+        'English Network',
+        'English Upload',
+        'English Drive',
+        'English Cache',
+        'English Delivery',
+        'English Broadcast',
+        'English Box',
+        'English Tube',
+        'English Zone',
+        'English Vault',
+        'Indo Files',
+        // Plurals are the same host vocabulary.
+        'English Hubs',
+        'English Networks',
+        'English Boxes',
+        'English Vaults',
+        'Indo Drives',
+        // Standalone: not a language, not a favourite.
+        'hub',
+        'net',
+        'box',
+      ]) {
+        expect(_code(raw), 'unknown', reason: 'lang $raw');
+        expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+      }
+      for (final raw in ['hub', 'net', 'box']) {
+        expect(
+          detailSubtitleLanguageForCode(raw),
+          isNull,
+          reason: 'favourite $raw',
+        );
+      }
+      // Through the matrix, sidecar-shaped refs included.
+      final matrix = _matrix(
+        known: {
+          'e1': const [
+            DetailSubtitleTrackRef(lang: 'English Hub'),
+            DetailSubtitleTrackRef(lang: '', label: 'Indo Files'),
+          ],
+        },
+      );
+      expect(matrix.rowFor('e1')!.languages.map((l) => l.code), ['unknown']);
+    });
+
+    test('L1 dual-language track contributes both languages', () {
+      expect(codes('en-id'), ['en', 'id']);
+      expect(codes('id-en'), ['id', 'en']);
+      expect(codes('en/id'), ['en', 'id']);
+      expect(codes('English/Indonesian'), ['en', 'id']);
+      expect(codes('', label: 'en-id'), ['en', 'id']);
+      expect(codes('', label: 'English/Indonesian'), ['en', 'id']);
+      expect(codes('und', label: 'en/id'), ['en', 'id']);
+      // Singular reading is the first-listed (primary) language.
+      expect(_code('en-id'), 'en');
+      expect(_code('id-en'), 'id');
+      // Lang still wins over label; a dual lang is not diluted.
+      expect(codes('en-id', label: 'Japanese'), ['en', 'id']);
+      expect(codes('ja', label: 'English/Indonesian'), ['ja']);
+      // Capitalised region = locale tag, single language; an
+      // unnamed region code never becomes a second language.
+      expect(codes('en-ID'), ['en']);
+      expect(codes('ms-MY'), ['ms']);
+      expect(codes('pt-BR'), ['pt']);
+      expect(codes('pt-br'), ['pt']);
+      expect(codes('en-US'), ['en']);
+      expect(codes('zh-TW'), ['zh']);
+      // Name phrases do not split on their own hyphen.
+      expect(codes('latin-american'), ['es']);
+      expect(codes('bahasa-indonesia'), ['id']);
+      // A host side kills the pair; invented sides vouch nothing.
+      for (final raw in ['English/Server', 'en/server', 'English/Hub', 'and/or']) {
+        expect(codes(raw), ['unknown'], reason: raw);
+      }
+      // Matrix: one dual track fills both chips, summary counts
+      // both, and the favourite filter keeps the episode for id.
+      final matrix = _matrix(
+        favourite: 'id',
+        known: {
+          'e1': const [DetailSubtitleTrackRef(lang: 'en-id')],
+          'e2': const [DetailSubtitleTrackRef(lang: 'eng')],
+        },
+      );
+      expect(matrix.rowFor('e1')!.languages.map((l) => l.code), ['id', 'en']);
+      expect(matrix.rowFor('e1')!.hasLanguage('id'), isTrue);
+      expect(matrix.favouriteCount, 1);
+      expect(
+        matrix.summary.map((e) => '${e.language.code}:${e.episodeCount}'),
+        ['id:1', 'en:2'],
+      );
+    });
+
+    test('L2 native Chinese names resolve, glued inventions do not', () {
+      for (final raw in ['中文 (SDH)', '中文 [CC]', '简体中文', '繁體中文']) {
+        expect(_code(raw), 'zh', reason: 'lang $raw');
+        expect(_code('', label: raw), 'zh', reason: 'label $raw');
+      }
+      for (final raw in ['中文服务器', '假中文', '简体中文服务器']) {
+        expect(_code(raw), 'unknown', reason: 'lang $raw');
+        expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+      }
+    });
+
+    test('regression: old mandatory tables, compact', () {
+      for (final raw in [
+        'stream-id',
+        'foo-id',
+        'en-foo',
+        'English Server',
+        'Indo Server HD',
+        'English123',
+        'id2',
+        'en us',
+        'prs-x',
+        'stream.id',
+        'IndoServer HD',
+      ]) {
+        expect(_code(raw), 'unknown', reason: 'lang $raw');
+        expect(_code('', label: raw), 'unknown', reason: 'label $raw');
+      }
+      final cases = <String, String>{
+        'English (SDH)': 'en',
+        'Indonesia (SDH)': 'id',
+        'en-US': 'en',
+        'pt-BR': 'pt',
+        'latin-american': 'es',
+        'bahasa-indonesia': 'id',
+        'English - IndoServer': 'en',
+        'prs': 'prs',
+        'yue': 'zh',
+      };
+      for (final entry in cases.entries) {
+        expect(_code(entry.key), entry.value, reason: 'lang ${entry.key}');
+        expect(
+          _code('', label: entry.key),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    });
+  });
 }
