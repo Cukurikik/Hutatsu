@@ -22,6 +22,7 @@ SmartFacts facts({
   bool isAdult = false,
   bool adultAllowed = true,
   List<String> identityKeys = const [],
+  List<String> orderAliases = const [],
   int? progress,
   bool hasHistory = false,
   int? lastActivityMs,
@@ -40,6 +41,7 @@ SmartFacts facts({
   isAdult: isAdult,
   adultAllowed: adultAllowed,
   identityKeys: identityKeys,
+  orderAliases: orderAliases,
   progress: progress,
   hasHistory: hasHistory,
   lastActivityMs: lastActivityMs,
@@ -417,6 +419,107 @@ void main() {
       );
       expect(r.matched.map((f) => f.key), ['src::1', 'zm::mal:21']);
       expect(r.gatedCount, 0);
+    });
+
+    test('kids gate: veto is transitive through a bridge row', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      // A (adult) shares mal with B; B shares imdb with C. A and
+      // C share no key directly — the closure must still veto C.
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'a',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['a', 'mal:anime:21'],
+          ),
+          facts(
+            key: 'b',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['b', 'mal:anime:21', 'imdb:tt1'],
+          ),
+          facts(
+            key: 'c',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['c', 'imdb:tt1'],
+          ),
+          facts(key: 'd', genres: ['Action'], adultAllowed: false),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), ['d']);
+      expect(r.gatedCount, 3);
+    });
+
+    test('kids gate: blank identity never vetoes together', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: '',
+            genres: ['Action'],
+            isAdult: true,
+            adultAllowed: false,
+            identityKeys: ['', '  ', '::', 'mal:', 'mal:0'],
+          ),
+          // Same blank spellings, no adult evidence: a different
+          // row that must not be vetoed by the blank twin.
+          facts(
+            key: '',
+            genres: ['Action'],
+            adultAllowed: false,
+            identityKeys: ['', '::', 'mal:0'],
+          ),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      // Adult blank row gated on its own evidence; clean blank
+      // row matched (and not collapsed into the first).
+      expect(r.matched, hasLength(1));
+      expect(r.matched.single.isAdult, isFalse);
+      expect(r.gatedCount, 1);
+    });
+
+    test('member order: legacy alias keys still reconcile', () {
+      final c = collection(
+        rules: [SmartRule(kind: SmartRuleKind.genre, values: ['Action'])],
+        // Saved before the anti-forge key: legacy sourceId::id.
+        memberOrder: ['src::2', 'src::1'],
+      );
+      final r = evaluateSmartCollection(
+        c,
+        [
+          facts(
+            key: 'mk1:3:src:1:1',
+            genres: ['Action'],
+            orderAliases: ['src::1'],
+          ),
+          facts(
+            key: 'mk1:3:src:2:1',
+            genres: ['Action'],
+            orderAliases: ['src::2'],
+          ),
+          facts(key: 'mk1:3:src:3:1', genres: ['Action']),
+        ],
+        (f) => f,
+        nowMs: now,
+      );
+      expect(r.matched.map((f) => f.key), [
+        'mk1:3:src:2:1',
+        'mk1:3:src:1:1',
+        'mk1:3:src:3:1',
+      ]);
     });
 
     test('member order is sticky via reconcileOrder; new appends', () {

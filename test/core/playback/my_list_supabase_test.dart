@@ -268,6 +268,135 @@ void main() {
     expect(row['url'], 'https://x/id');
   });
 
+  MediaItem rich({int? year = 2020, bool adult = true, int? savedAtMs}) =>
+      MediaItem(
+        id: EntityId('rich'),
+        sourceId: SourceId('zm'),
+        title: 'Rich',
+        url: WebUrl('zm://anime/mal:21'),
+        type: ProviderType.anime,
+        malId: MalId(21),
+        imdbId: ImdbId('tt1234567'),
+        genres: const ['Action', 'Drama'],
+        score: 87,
+        savedFrom: 'AniList',
+        releaseYear: year,
+        isAdult: adult,
+        savedAtMs: savedAtMs,
+      );
+
+  test('cloud row carries smart fields; pull restores them', () async {
+    await store.add(rich(savedAtMs: 4242));
+    final row = fake.rows.single;
+    expect(row['release_year'], 2020);
+    expect(row['is_adult'], isTrue);
+    expect(row['imdb_id'], 'tt1234567');
+    expect(row['genres'], ['Action', 'Drama']);
+    expect(row['score'], 87);
+    expect(row['saved_from'], 'AniList');
+
+    await Hive.box<Map>(MyListStore.boxName).clear();
+    await store.pullFromCloud();
+    final restored = store.all().single;
+    expect(restored.releaseYear, 2020);
+    expect(restored.isAdult, isTrue);
+    expect(restored.imdbId, 'tt1234567');
+    expect(restored.genres, ['Action', 'Drama']);
+    expect(restored.score, 87);
+    expect(restored.savedFrom, 'AniList');
+    expect(restored.savedAtMs, 4242);
+  });
+
+  test('pull of an old null/false cloud row preserves local evidence',
+      () async {
+    await store.add(rich(savedAtMs: 4242));
+    // An older build re-upserts the row without the new fields.
+    fake.rows.single
+      ..['release_year'] = null
+      ..['is_adult'] = false
+      ..['imdb_id'] = null
+      ..['genres'] = null
+      ..['score'] = null
+      ..['saved_from'] = null;
+    await store.pullFromCloud();
+    final item = store.all().single;
+    expect(item.releaseYear, 2020);
+    expect(item.isAdult, isTrue);
+    expect(item.imdbId, 'tt1234567');
+    expect(item.genres, ['Action', 'Drama']);
+    expect(item.score, 87);
+    expect(item.savedFrom, 'AniList');
+    expect(item.savedAtMs, 4242);
+  });
+
+  test('corrupt cloud smart fields read as no evidence', () async {
+    fake.rows.add({
+      'user_key': 'user1',
+      'source_id': 'src',
+      'item_id': 'corrupt',
+      'title': 'Corrupt',
+      'url': 'https://x/corrupt',
+      'type': 'anime',
+      'added_at': 100,
+      'release_year': '2021-02-31',
+      'is_adult': 'yes',
+      'imdb_id': '  ',
+      'genres': 'not-a-list',
+      'score': 999,
+      'saved_from': '',
+      'sync_version': 1,
+    });
+    fake.versions['user1|'] = 1;
+    await store.pullFromCloud();
+    final item = store.all().single;
+    expect(item.releaseYear, isNull);
+    expect(item.isAdult, isFalse);
+    expect(item.imdbId, isNull);
+    expect(item.genres, isEmpty);
+    expect(item.score, isNull);
+    expect(item.savedFrom, isNull);
+  });
+
+  test('add() heals an old row with new year/adult, keeps savedAt/status',
+      () async {
+    final withStatus = MyListStore(
+      SupabaseService(),
+      () => 'user1',
+      remote: fake,
+      statusOf: (_) => 'watching',
+    );
+    await withStatus.add(rich(year: null, adult: false, savedAtMs: 111));
+    expect(withStatus.all().single.releaseYear, isNull);
+
+    await withStatus.add(rich(savedAtMs: 999));
+    final healed = withStatus.all().single;
+    expect(healed.releaseYear, 2020);
+    expect(healed.isAdult, isTrue);
+    expect(healed.savedAtMs, 111);
+    expect(fake.rows.single['release_year'], 2020);
+    expect(fake.rows.single['is_adult'], isTrue);
+    expect(fake.rows.single['status'], 'watching');
+    expect(fake.rows.single['added_at'], 111);
+
+    // No new evidence: no rewrite, and an unmarked copy never
+    // lowers the adult mark or erases the year.
+    final version = fake.rows.single['sync_version'];
+    await withStatus.add(rich(year: null, adult: false));
+    expect(fake.rows.single['sync_version'], version);
+    expect(withStatus.all().single.isAdult, isTrue);
+    expect(withStatus.all().single.releaseYear, 2020);
+  });
+
+  test('pushStatus heals local evidence before pushing', () async {
+    await store.add(rich(year: null, adult: false, savedAtMs: 111));
+    await store.pushStatus(rich());
+    expect(store.all().single.releaseYear, 2020);
+    expect(store.all().single.isAdult, isTrue);
+    expect(store.all().single.savedAtMs, 111);
+    expect(fake.rows.single['release_year'], 2020);
+    expect(fake.rows.single['is_adult'], isTrue);
+  });
+
   test('sync and deleting another title keep the newest title first', () async {
     await ListStatusStore.init();
     final cubit = MyListCubit(

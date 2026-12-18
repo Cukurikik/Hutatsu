@@ -164,7 +164,7 @@ void main() {
     final saved = store.all().single;
     expect(saved.name, 'Aksi saya');
     expect(saved.rules.single.kind, SmartRuleKind.genre);
-    expect(saved.memberOrder, ['src::1']);
+    expect(saved.memberOrder, ['mk1:3:src:1:1']);
   });
 
   testWidgets('back without saving changes nothing', (tester) async {
@@ -460,7 +460,7 @@ void main() {
     expect(find.textContaining('remembered order'), findsOneWidget);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(store.all().single.memberOrder, ['src::2']);
+    expect(store.all().single.memberOrder, ['mk1:3:src:1:2']);
   });
 
   test('N4 history revision key changes when history is written', () {

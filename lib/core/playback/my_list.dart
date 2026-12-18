@@ -374,9 +374,53 @@ class MyListStore {
   /// sheet, where picking any status implies membership. My List belongs to a
   /// signed-in account; signed-in offline writes still stay local and retry.
   Future<void> add(MediaItem m) async {
-    if (_currentUserId() == null) return;
-    if (_box.containsKey(_key(m))) return;
+    final uid = _currentUserId();
+    if (uid == null) return;
+    final profileId = _profileId;
+    if (_box.containsKey(_key(m, profileId))) {
+      // Already listed is not a no-op when the incoming copy
+      // carries new evidence (a catalogue/detail year or adult
+      // mark the saved row predates): merge it into the stored
+      // row and push best-effort, without touching savedAt or
+      // the watch status. No new evidence, no write at all.
+      if (await _mergeEvidence(m, profileId)) {
+        try {
+          await _remote.upsert(_cloudRow(uid, m, profileId));
+          _clearPending(_key(m, profileId), profileId);
+        } catch (_) {
+          _markPending(_key(m, profileId), profileId);
+        }
+      }
+      return;
+    }
     await toggle(m);
+  }
+
+  /// Merge incoming year/adult evidence into the stored row for
+  /// [m]. A valid incoming year is newer evidence and wins; no
+  /// incoming year keeps the stored one. Adult only rises (OR):
+  /// an unmarked incoming copy never lowers a stored adult
+  /// mark. Everything else — savedAtMs included — is the stored
+  /// row's, untouched. Returns whether anything changed.
+  Future<bool> _mergeEvidence(MediaItem m, ProfileId profileId) async {
+    final key = _key(m, profileId);
+    final raw = _box.get(key);
+    if (raw == null) return false;
+    final stored = _itemFromHive(raw);
+    if (stored == null) return false;
+    final year =
+        validReleaseYear(m.releaseYear) ??
+        validReleaseYear(stored.releaseYear);
+    final adult = stored.isAdult || m.isAdult;
+    if (year == stored.releaseYear && adult == stored.isAdult) {
+      return false;
+    }
+    await _box.put(
+      key,
+      stored.copyWith(releaseYear: year, isAdult: adult).toJson(),
+    );
+    revision.value++;
+    return true;
   }
 
   /// Records which catalogue a metadata title came from, once, on the way in.
@@ -412,8 +456,9 @@ class MyListStore {
     final adding = !_box.containsKey(k);
     final uid = _currentUserId();
     if (adding && uid == null) return;
+    final stamped = adding ? _stamped(m) : m;
     if (adding) {
-      await _box.put(k, _stamped(m).toJson());
+      await _box.put(k, stamped.toJson());
     } else {
       await _box.delete(k);
     }
@@ -425,7 +470,9 @@ class MyListStore {
     }
     try {
       if (adding) {
-        await _remote.upsert(_cloudRow(uid, m, profileId));
+        // The stamped copy, so saved_from / savedAt reach the
+        // cloud row too, not just the local box.
+        await _remote.upsert(_cloudRow(uid, stamped, profileId));
         _clearPendingDelete(m.sourceId, ItemId(m.id), profileId);
       } else {
         await _remote.deleteRow(
@@ -451,25 +498,96 @@ class MyListStore {
     }
   }
 
-  Map<String, dynamic> _cloudRow(String uid, MediaItem m, ProfileId profileId) => {
-    'user_key': uid,
-    if (profileId != kDefaultProfileId) 'profile_id': profileId,
-    'item_id': m.id,
-    'source_id': m.sourceId,
-    'title': m.title,
-    'cover': m.cover,
-    'cover_headers': m.coverHeaders,
-    'url': m.url,
-    'type': m.type.name,
-    // Watch status (Watching/Completed/…) rides on the same row so it survives
-    // reinstalls + syncs across devices. Null when the item has no status. Every
-    // upsert carries the CURRENT local status so a re-sync never wipes it.
-    'status': _statusOf?.call(m),
-    'added_at':
-        (_box.get(_key(m, profileId))?['savedAtMs'] as num?)?.toInt() ??
-        m.savedAtMs ??
-        DateTime.now().millisecondsSinceEpoch,
-  };
+  // ── cloud field validation ─────────────────────────────────────
+  // Cloud columns are typed (see the mylist smart-fields
+  // migrations); a corrupt local value must read as "no
+  // evidence" (null) on the wire, never as a value the column
+  // check would reject or a later pull would judge by.
+
+  static String? _cloudText(Object? v) {
+    if (v is! String) return null;
+    final t = v.trim();
+    return t.isEmpty ? null : t;
+  }
+
+  static int? _cloudScore(Object? v) {
+    if (v is! num || !v.isFinite || v != v.truncate()) return null;
+    final n = v.toInt();
+    return (n >= 0 && n <= 100) ? n : null;
+  }
+
+  /// Strict cloud year: an integral number or plain four-digit
+  /// string inside 1900..2100. A date string in the year column
+  /// is corrupt, not metadata to re-parse.
+  static int? _cloudYear(Object? v) {
+    if (v is int) return validReleaseYear(v);
+    if (v is double) {
+      return (v.isFinite && v == v.truncateToDouble())
+          ? validReleaseYear(v.toInt())
+          : null;
+    }
+    if (v is String && RegExp(r'^\d{4}$').hasMatch(v.trim())) {
+      return validReleaseYear(int.parse(v.trim()));
+    }
+    return null;
+  }
+
+  static List<String>? _cloudGenres(Object? v) {
+    Object? raw = v;
+    if (raw is String) {
+      try {
+        raw = jsonDecode(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (raw is! List) return null;
+    final out = <String>[
+      for (final g in raw)
+        if (g is String && g.trim().isNotEmpty) g.trim(),
+    ];
+    return out.isEmpty ? null : out;
+  }
+
+  Map<String, dynamic> _cloudRow(String uid, MediaItem m, ProfileId profileId) {
+    // Merge with the stored row so a push from a bare copy
+    // (status push, heal) never clobbers evidence the saved
+    // row already carries with null/false: year is the
+    // incoming valid year else the stored one, adult is OR,
+    // every other field is incoming non-null else stored.
+    final localRaw = _box.get(_key(m, profileId));
+    final local = localRaw == null ? null : _itemFromHive(localRaw);
+    return {
+      'user_key': uid,
+      if (profileId != kDefaultProfileId) 'profile_id': profileId,
+      'item_id': m.id,
+      'source_id': m.sourceId,
+      'title': m.title,
+      'cover': m.cover,
+      'cover_headers': m.coverHeaders,
+      'url': m.url,
+      'type': m.type.name,
+      // Watch status (Watching/Completed/…) rides on the same row so it survives
+      // reinstalls + syncs across devices. Null when the item has no status. Every
+      // upsert carries the CURRENT local status so a re-sync never wipes it.
+      'status': _statusOf?.call(m),
+      'added_at':
+          (localRaw?['savedAtMs'] as num?)?.toInt() ??
+          m.savedAtMs ??
+          DateTime.now().millisecondsSinceEpoch,
+      // Smart-collection evidence, so a reinstall / second
+      // device judges year rules and the kids gate from the
+      // same facts instead of starting unknown/unmarked.
+      'release_year':
+          validReleaseYear(m.releaseYear) ??
+          validReleaseYear(local?.releaseYear),
+      'is_adult': m.isAdult || (local?.isAdult ?? false),
+      'imdb_id': _cloudText(m.imdbId) ?? _cloudText(local?.imdbId),
+      'genres': _cloudGenres(m.genres) ?? _cloudGenres(local?.genres),
+      'score': _cloudScore(m.score) ?? _cloudScore(local?.score),
+      'saved_from': _cloudText(m.savedFrom) ?? _cloudText(local?.savedFrom),
+    };
+  }
 
   /// Best-effort push of [m]'s current local watch status to its cloud row.
   /// Called after the user changes a status (the row already exists locally, so
@@ -479,6 +597,11 @@ class MyListStore {
     final uid = _currentUserId();
     if (uid == null) return;
     final profileId = _profileId;
+    // A status change from a detail page carries that page's
+    // year/adult evidence: heal the stored row first so local
+    // and cloud agree, still without touching savedAt/status
+    // beyond the status change the caller already made.
+    await _mergeEvidence(m, profileId);
     try {
       await _remote.upsert(_cloudRow(uid, m, profileId));
     } catch (_) {
@@ -758,29 +881,75 @@ class MyListStore {
     } catch (_) {
       coverHeaders = null;
     }
+    // Merge, never clobber: a cloud row written by an older
+    // build (null year/genres/score/…, is_adult false) must not
+    // erase evidence this device already saved. Year is the
+    // cloud's valid year else the local one; adult is OR
+    // (cloud false never lowers a local mark); every other
+    // field is cloud non-null/non-empty else local. The local
+    // row is the base so fields the cloud never carried
+    // (englishTitle, banner, tracker ids, …) survive the pull.
+    final localKey = _keyFromIds(row['source_id'], row['item_id'], profileId);
+    final localRaw = _box.get(localKey);
+    final local = localRaw == null ? null : _itemFromHive(localRaw);
     final rawItem = <String, dynamic>{
+      if (localRaw != null) ...Map<String, dynamic>.from(localRaw),
       'id': row['item_id'],
-      'title': row['title'],
-      'cover': row['cover'],
-      'coverHeaders': coverHeaders,
-      'url': row['url'],
-      'type': row['type'],
       'sourceId': row['source_id'],
-      'savedAtMs':
-          _box.get(
-            _keyFromIds(row['source_id'], row['item_id'], profileId),
-          )?['savedAtMs'] ??
-          ((row['added_at'] as num?)?.toInt() == 0 ? null : row['added_at']),
     };
+    void overlay(String key, Object? value) {
+      if (value == null) return;
+      if (value is String && value.isEmpty) return;
+      rawItem[key] = value;
+    }
+
+    overlay('title', row['title']);
+    overlay('cover', row['cover']);
+    overlay('coverHeaders', coverHeaders);
+    overlay('url', row['url']);
+    overlay('type', row['type']);
+    rawItem['savedAtMs'] =
+        localRaw?['savedAtMs'] ??
+        ((row['added_at'] as num?)?.toInt() == 0 ? null : row['added_at']);
+    rawItem['releaseYear'] =
+        _cloudYear(row['release_year']) ??
+        validReleaseYear(local?.releaseYear) ??
+        _cloudYear(localRaw?['releaseYear']);
+    rawItem['isAdult'] =
+        row['is_adult'] == true ||
+        (local?.isAdult ?? localRaw?['isAdult'] == true);
+    rawItem['imdbId'] =
+        _cloudText(row['imdb_id']) ??
+        _cloudText(local?.imdbId) ??
+        _cloudText(localRaw?['imdbId']);
+    rawItem['genres'] =
+        _cloudGenres(row['genres']) ??
+        _cloudGenres(local?.genres) ??
+        _cloudGenres(localRaw?['genres']) ??
+        const <String>[];
+    rawItem['score'] =
+        _cloudScore(row['score']) ??
+        _cloudScore(local?.score) ??
+        _cloudScore(localRaw?['score']);
+    rawItem['savedFrom'] =
+        _cloudText(row['saved_from']) ??
+        _cloudText(local?.savedFrom) ??
+        _cloudText(localRaw?['savedFrom']);
+    // Hive cold reads hand nested maps back as
+    // Map<dynamic, dynamic>; normalise like _itemFromHive so
+    // the generated decoder never throws on the local base.
+    final rawHeaders = rawItem['coverHeaders'];
+    if (rawHeaders is Map) {
+      rawItem['coverHeaders'] = rawHeaders.map(
+        (k, v) => MapEntry('$k', '$v'),
+      );
+    }
     MediaItem item;
     try {
       item = MediaItem.fromJson(rawItem);
     } catch (_) {
       // Keep future/unknown types on disk so a later build can decode them.
-      await _box.put(
-        _keyFromIds(row['source_id'], row['item_id'], profileId),
-        rawItem,
-      );
+      await _box.put(localKey, rawItem);
       return;
     }
     final ids = trackerIdsFromItem(item);
@@ -788,6 +957,7 @@ class MyListStore {
       malId: ids.malId,
       anilistId: ids.anilistId,
       tmdbId: ids.tmdbId,
+      tmdbIsTv: item.tmdbNamespaceIsTv,
     );
     final key = _key(item, profileId);
     await _box.put(key, item.toJson());

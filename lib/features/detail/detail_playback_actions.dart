@@ -300,13 +300,17 @@ class DetailPlaybackActions {
       // through this early return, so without this they never got it.
       if (sl<AuthCubit>().state.isLoggedIn &&
           sl<PlaybackPrefs>().autoAddToMyList &&
-          !IncognitoMode.on &&
-          !myList.contains(itemOf())) {
-        // Saved copy carries the detail's explicit year when the
-        // tapped row had none (smart-collection year rules).
+          !IncognitoMode.on) {
+        // Saved copy carries the detail's explicit year/adult
+        // evidence when the tapped row had none. Already listed:
+        // add() only heals that evidence — status stays as the
+        // user left it, never reset to Watching by a play.
         final saveItem = itemOf().withDetailReleaseYear(detail);
+        final alreadyListed = myList.contains(itemOf());
         myList.add(saveItem);
-        listStatus.setStatus(saveItem, WatchStatus.watching);
+        if (!alreadyListed) {
+          listStatus.setStatus(saveItem, WatchStatus.watching);
+        }
       }
       openReader(episodes, index, detail, peek: peek);
       return;
@@ -317,11 +321,15 @@ class DetailPlaybackActions {
     // already listed; fire-and-forget so it never delays playback.
     if (sl<AuthCubit>().state.isLoggedIn &&
         sl<PlaybackPrefs>().autoAddToMyList &&
-        !IncognitoMode.on &&
-        !myList.contains(itemOf())) {
+        !IncognitoMode.on) {
+      // Already listed: add() heals year/adult evidence only;
+      // the user's status is not reset by playing.
       final saveItem = itemOf().withDetailReleaseYear(detail);
+      final alreadyListed = myList.contains(itemOf());
       myList.add(saveItem);
-      listStatus.setStatus(saveItem, WatchStatus.watching);
+      if (!alreadyListed) {
+        listStatus.setStatus(saveItem, WatchStatus.watching);
+      }
     }
 
     // The player uses these counts to offer its own version switch.

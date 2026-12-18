@@ -24,10 +24,16 @@ TABLE_FIELDS = {
     "mylist": (
         "user_key", "source_id", "item_id", "title", "cover", "cover_headers",
         "url", "type", "status", "added_at",
+        # Koleksi Cerdas v2 evidence (migration
+        # 20261218030000 / sql 017 must land before these replay).
+        "release_year", "is_adult", "imdb_id", "genres", "score",
+        "saved_from",
     ),
     "profile_mylist": (
         "user_key", "profile_id", "source_id", "item_id", "title", "cover",
         "cover_headers", "url", "type", "status", "added_at",
+        "release_year", "is_adult", "imdb_id", "genres", "score",
+        "saved_from",
     ),
     "list_categories": ("id", "user_key", "name", "position", "created_at"),
     "profile_list_categories": ("user_key", "profile_id", "id", "name", "position"),

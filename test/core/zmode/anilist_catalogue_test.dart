@@ -62,6 +62,8 @@ void main() {
     expect(item.sourceId, ZmodeIds.sourceId);
     expect(item.type, ProviderType.anime);
     expect(item.malId, 100);
+    // AniList's own id rides along even with a MAL id present.
+    expect(item.anilistId, 1);
     expect(item.title, 'Fullmetal Alchemist');
     expect(item.englishTitle, 'FMA');
     expect(item.banner, 'https://img/banner.jpg');
@@ -186,6 +188,7 @@ void main() {
     final rows = await cat.search('x', ZKind.anime);
     expect(rows.single.url, 'zm://anime/al:77');
     expect(rows.single.malId, isNull);
+    expect(rows.single.anilistId, 77);
   });
 
   test('manga and novel carry their own kind and type', () async {

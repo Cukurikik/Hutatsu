@@ -39,11 +39,14 @@ class MalCatalogue implements AnimeCatalogue {
       // start_date, not just start_season: the seasonal rows below sort and
       // filter on the actual date, and a season alone can't tell a show that
       // began this season from one merely still running through it.
-      'start_season,start_date,mean,media_type';
+      // nsfw rides the LIST fields too: a list row saved without
+      // opening detail must still carry its adult mark for the
+      // kids gate, not claim safe by omission.
+      'start_season,start_date,mean,media_type,nsfw';
   static const String _detailFields =
       '$_listFields,synopsis,studios,media_type,num_chapters,'
       'mean,num_list_users,average_episode_duration,source,'
-      'start_date,end_date,nsfw';
+      'start_date,end_date';
 
   Future<Response<dynamic>> _get(String path, Map<String, dynamic> q) =>
       _dio.get<dynamic>(
@@ -372,13 +375,18 @@ class MalCatalogue implements AnimeCatalogue {
         for (final x in (titles['synonyms'] as List? ?? const [])) '$x',
       ],
       // 'white' is the safe bucket; 'gray' and 'black' are not.
-      isAdult: (map['nsfw'] as String?) != null && map['nsfw'] != 'white',
+      isAdult: _isAdultNsfw(map['nsfw']),
     );
   }
 
   @override
   Future<List<Episode>> episodes(ZCanonical c) async =>
       (await detail(c)).episodes;
+
+  /// MAL nsfw buckets: 'white' safe, 'gray'/'black' adult.
+  /// Anything else (missing, unknown spelling) states no adult
+  /// evidence rather than guessing.
+  static bool _isAdultNsfw(Object? nsfw) => nsfw == 'gray' || nsfw == 'black';
 
   static int? _score(Object? mean) {
     final v = (mean as num?)?.toDouble();
@@ -514,6 +522,9 @@ class MalCatalogue implements AnimeCatalogue {
             year: (m['start_season'] as Map?)?['year'],
             date: m['start_date'],
           ),
+          // 'gray'/'black' nsfw buckets are adult; 'white' and a
+          // missing field state no adult evidence.
+          isAdult: _isAdultNsfw(m['nsfw']),
         ),
       );
     }

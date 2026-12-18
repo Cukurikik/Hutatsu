@@ -1,10 +1,12 @@
 import '../../core/collections/smart_collection.dart';
 import '../../core/collections/smart_collection_evaluator.dart';
 import '../../core/models/media_item.dart';
+import '../../core/models/provider_info.dart';
 import '../../core/di/injector.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/read_history.dart';
+import '../../core/tracker/tracker_item_url.dart';
 import 'cubit/my_list_cubit.dart';
 
 /// Assembles evaluator facts for own-list entries (ronde 70).
@@ -42,10 +44,19 @@ class SmartFactsBuilder {
   /// gate FAILS CLOSED: with no profile store there is no evidence
   /// this viewer may see adult titles, so they stay gated).
   factory SmartFactsBuilder.fromStores() {
+    // Fail closed twice over: no profile store registered, or a
+    // store registered but not yet loaded for the current user
+    // (its active profile may still be the previous account's)
+    // — either way there is no evidence this viewer may see
+    // adult titles.
+    final profiles = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
     return SmartFactsBuilder(
-      adultAllowed: sl.isRegistered<ViewerProfileStore>()
-          ? sl<ViewerProfileStore>().adultMetadataAllowed
-          : false,
+      adultAllowed:
+          profiles != null &&
+          profiles.isLoadedForCurrentUser &&
+          profiles.adultMetadataAllowed,
       watchHistory: sl.isRegistered<WatchHistory>()
           ? sl<WatchHistory>().all()
           : const [],
@@ -60,7 +71,22 @@ class SmartFactsBuilder {
   final _watchByMal = <int, HistoryEntry>{};
   final _readByKey = <String, ReadEntry>{};
 
-  static String keyOf(MyListEntry e) => '${e.item.sourceId}::${e.item.id}';
+  /// Anti-forge member key: length-prefixed halves, so a source
+  /// or id containing `::` can never impersonate another row
+  /// (`a::b`+`c` vs `a`+`b::c` were the same `sourceId::id`
+  /// string). Empty when either half is blank — that row states
+  /// no identity and shares none.
+  static String keyOf(MyListEntry e) {
+    final source = '${e.item.sourceId}';
+    final id = '${e.item.id}';
+    if (source.trim().isEmpty || id.trim().isEmpty) return '';
+    return 'mk1:${source.length}:$source:${id.length}:$id';
+  }
+
+  /// The pre-anti-forge `sourceId::id` spelling, read only as a
+  /// member-order alias for orders saved before [keyOf] changed.
+  static String legacyKeyOf(MyListEntry e) =>
+      '${e.item.sourceId}::${e.item.id}';
 
   /// Fingerprint of the history inputs an evaluation depends on,
   /// for the screens' cache keys (N4): watching/reading bumps the
@@ -75,10 +101,16 @@ class SmartFactsBuilder {
   SmartFacts factsOf(MyListEntry entry) {
     final item = entry.item;
     final key = keyOf(entry);
+    // Tracker ids: the item's own fields win, but a saved row
+    // whose fields were never persisted still carries its
+    // identity in the zm url / catalogue id (`al:<n>` included)
+    // — derive those, or an AniList-only title has no anilist
+    // twin key and the kids veto misses its marked copy.
+    final ids = trackerIdsFromItem(item);
     final watch =
-        _watchByKey[key] ??
-        (item.malId == null ? null : _watchByMal[item.malId!]);
-    final read = _readByKey[key];
+        _watchByKey[legacyKeyOf(entry)] ??
+        (ids.malId == null ? null : _watchByMal[ids.malId!]);
+    final read = _readByKey[legacyKeyOf(entry)];
     int? lastActivity;
     for (final t in [watch?.updatedAt, read?.updatedMs]) {
       if (t == null || t <= 0) continue;
@@ -100,26 +132,58 @@ class SmartFactsBuilder {
       isAdult: item.isAdult,
       adultAllowed: adultAllowed,
       // Twin identities for the kids gate: this row's member key
-      // plus every tracker identity it carries, TMDB split by its
-      // movie/TV namespace (the link kind wins over the flag — see
-      // MediaItem.tmdbNamespaceIsTv). Corrupt non-positive ids and
-      // a blank IMDb id state no identity and are left out.
+      // plus every tracker identity it carries (fields first,
+      // derived from the zm url / catalogue id when the fields
+      // were never saved). MAL is split by its anime/manga/novel
+      // namespace — MAL reuses numbers across them, so anime 21
+      // and manga 21 are different titles and must not veto each
+      // other; the zm link kind wins, the item type is the
+      // fallback. TMDB likewise split movie/TV (link kind wins
+      // over the flag — see MediaItem.tmdbNamespaceIsTv).
+      // Corrupt non-positive ids and a blank IMDb id state no
+      // identity and are left out.
       identityKeys: [
-        key,
-        if (item.malId != null && item.malId! > 0) 'mal:${item.malId}',
-        if (item.anilistId != null && item.anilistId! > 0)
-          'anilist:${item.anilistId}',
-        if (item.tmdbId != null && item.tmdbId! > 0)
-          'tmdb:${item.tmdbNamespaceIsTv ? 'tv' : 'movie'}:${item.tmdbId}',
+        if (key.isNotEmpty) key,
+        if (ids.malId != null && ids.malId! > 0)
+          'mal:${_malNamespace(item)}:${ids.malId}',
+        if (ids.anilistId != null && ids.anilistId! > 0)
+          'anilist:${ids.anilistId}',
+        if (ids.tmdbId != null && ids.tmdbId! > 0)
+          'tmdb:${item.tmdbNamespaceIsTv ? 'tv' : 'movie'}:${ids.tmdbId}',
         if (item.imdbId != null && item.imdbId!.trim().isNotEmpty)
           'imdb:${item.imdbId!.trim().toLowerCase()}',
       ],
+      orderAliases: [if (key.isNotEmpty) legacyKeyOf(entry)],
       progress: entry.progress,
       hasHistory: watch != null || read != null,
       lastActivityMs: lastActivity,
       // savedAtMs 0/negative is corrupt, not a 1970 save date.
       savedAtMs: (item.savedAtMs ?? 0) > 0 ? item.savedAtMs : null,
     );
+  }
+
+  /// MAL namespace for [item]: the `zm://<kind>/...` link kind
+  /// when it spells anime/manga/novel, else the item type
+  /// (manga/novel stay themselves, everything else is anime —
+  /// MAL's anime catalogue is where a bare MAL id lives).
+  static String _malNamespace(MediaItem item) {
+    const prefix = 'zm://';
+    final url = '${item.url}';
+    if (url.startsWith(prefix)) {
+      final rest = url.substring(prefix.length);
+      final slash = rest.indexOf('/');
+      if (slash > 0) {
+        final kind = rest.substring(0, slash);
+        if (kind == 'anime' || kind == 'manga' || kind == 'novel') {
+          return kind;
+        }
+      }
+    }
+    return switch (item.type) {
+      ProviderType.manga => 'manga',
+      ProviderType.novel => 'novel',
+      _ => 'anime',
+    };
   }
 
   /// Evaluates [collection] over [entries] with this builder.

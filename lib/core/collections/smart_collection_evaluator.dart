@@ -47,13 +47,18 @@ final class SmartFacts {
     this.isAdult = false,
     this.adultAllowed = true,
     this.identityKeys = const [],
+    this.orderAliases = const [],
     this.progress,
     this.hasHistory = false,
     this.lastActivityMs,
     this.savedAtMs,
   });
 
-  /// Stable member identity (`sourceId::id`), used for ordering.
+  /// Stable member identity, used for ordering. Empty when the
+  /// row states no identity (blank source or id): such a row
+  /// shares no identity with any other row, so it can neither
+  /// veto nor be vetoed as a twin — but an adult blank row is
+  /// still gated on its own evidence.
   final String key;
   final List<String> genres;
   final WatchStatus? watchStatus;
@@ -89,6 +94,12 @@ final class SmartFacts {
   /// always counts [key] itself, even when a caller leaves this
   /// empty.
   final List<String> identityKeys;
+
+  /// Former spellings of [key] a saved member order may still
+  /// hold (the pre-anti-forge `sourceId::id` join). Read ONLY
+  /// for ordering reconciliation — never as veto identity, or
+  /// the forgeable old join would veto twins again.
+  final List<String> orderAliases;
 
   /// Tracker progress; null on the own list. > 0 proves started.
   final int? progress;
@@ -291,27 +302,82 @@ SmartEvaluation<T> evaluateSmartCollection<T>(
   // then evaluate — a twin later in the list must be vetoed by an
   // adult twin earlier in it, and vice versa.
   final allFacts = [for (final item in items) factsOf(item)];
+  // A blank identity states nothing: empty/whitespace keys,
+  // separator-only keys (`::`), tracker keys with a blank or
+  // zero id (`mal:`, `mal:0`, `tmdb:tv:0`) never union two
+  // rows into twins.
+  bool isIdentityKey(String k) {
+    final t = k.trim();
+    if (t.isEmpty) return false;
+    if (t.replaceAll(RegExp(r'[:\s]'), '').isEmpty) return false;
+    if (RegExp(r'^(mal|anilist):0+$').hasMatch(t)) return false;
+    if (RegExp(r'^tmdb:(tv|movie):0+$').hasMatch(t)) return false;
+    if (RegExp(r'^(mal|anilist|imdb):$').hasMatch(t)) return false;
+    if (RegExp(r'^tmdb:(tv|movie):$').hasMatch(t)) return false;
+    return true;
+  }
+
   Set<String> keysOf(SmartFacts f) => {
-    if (f.key.isNotEmpty) f.key,
+    if (isIdentityKey(f.key)) f.key,
     for (final k in f.identityKeys)
-      if (k.isNotEmpty) k,
+      if (isIdentityKey(k)) k,
   };
-  final adultKeys = <String>{
-    for (final f in allFacts)
-      if (f.isAdult) ...keysOf(f),
+  // Transitive twin closure (union-find): A shares a key with
+  // B, B shares another key with C — all three are one title,
+  // so adult evidence on any of them vetoes the whole
+  // component. A direct-key-only veto let C through whenever
+  // the adult mark sat on A and the bridge row B was unmarked.
+  final parent = List<int>.generate(items.length, (i) => i);
+  int find(int i) {
+    var root = i;
+    while (parent[root] != root) {
+      root = parent[root];
+    }
+    while (parent[i] != root) {
+      final next = parent[i];
+      parent[i] = root;
+      i = next;
+    }
+    return root;
+  }
+
+  void union(int a, int b) {
+    final ra = find(a);
+    final rb = find(b);
+    if (ra != rb) parent[rb] = ra;
+  }
+
+  final firstByKey = <String, int>{};
+  for (var i = 0; i < items.length; i++) {
+    for (final k in keysOf(allFacts[i])) {
+      final first = firstByKey[k];
+      if (first == null) {
+        firstByKey[k] = i;
+      } else {
+        union(first, i);
+      }
+    }
+  }
+  final adultRoots = <int>{
+    for (var i = 0; i < items.length; i++)
+      if (allFacts[i].isAdult) find(i),
   };
   final matched = <T>[];
-  final matchedKeys = <String>[];
+  final matchedFacts = <SmartFacts>[];
   var unknown = 0;
   var gated = 0;
   for (var i = 0; i < items.length; i++) {
     final item = items[i];
     final facts = allFacts[i];
-    // Kids gate, twin-aware: adult evidence on any row sharing an
-    // identity key vetoes this row too. Every vetoed row counts in
-    // gatedCount; none is matched or unknown. When adult content
-    // is allowed for this profile nothing is vetoed.
-    if (!facts.adultAllowed && keysOf(facts).any(adultKeys.contains)) {
+    // Kids gate, twin-aware and transitive: adult evidence
+    // anywhere in this row's identity component vetoes this
+    // row too. The row's own adult mark gates it even with a
+    // blank key / no identity keys at all — no identity is not
+    // a pass. Every vetoed row counts in gatedCount; none is
+    // matched or unknown. When adult content is allowed for
+    // this profile nothing is vetoed.
+    if (!facts.adultAllowed &&
+        (facts.isAdult || adultRoots.contains(find(i)))) {
       gated++;
       continue;
     }
@@ -322,7 +388,7 @@ SmartEvaluation<T> evaluateSmartCollection<T>(
     switch (verdict) {
       case SmartVerdict.yes:
         matched.add(item);
-        matchedKeys.add(facts.key);
+        matchedFacts.add(facts);
       case SmartVerdict.unknown:
         unknown++;
       case SmartVerdict.no:
@@ -331,13 +397,33 @@ SmartEvaluation<T> evaluateSmartCollection<T>(
   }
   // Sticky member order: saved order wins, new matches append,
   // duplicate identity keys collapse first-wins (reconcileOrder).
+  // A saved order written before the anti-forge member key
+  // still names rows by their legacy `sourceId::id` alias:
+  // translate each saved key through the matched rows' aliases
+  // (first matched row wins an ambiguous alias — the old join
+  // could not tell its forge pair apart, and inventing a
+  // distinction now would be a guess). Blank-key rows have no
+  // sticky slot: each gets a unique synthetic ordering key so
+  // reconcileOrder never collapses two distinct blank rows
+  // into one.
   final keyOf = <T, String>{};
+  final aliasToKey = <String, String>{};
   for (var i = 0; i < matched.length; i++) {
-    keyOf.putIfAbsent(matched[i], () => matchedKeys[i]);
+    final facts = matchedFacts[i];
+    final orderingKey = facts.key.isEmpty ? '\u0000blank:$i' : facts.key;
+    keyOf.putIfAbsent(matched[i], () => orderingKey);
+    if (facts.key.isNotEmpty) {
+      for (final alias in facts.orderAliases) {
+        if (alias.isNotEmpty) aliasToKey.putIfAbsent(alias, () => facts.key);
+      }
+    }
   }
+  final savedOrder = [
+    for (final k in collection.memberOrder) aliasToKey[k] ?? k,
+  ];
   final ordered = reconcileOrder<T, String>(
     matched,
-    collection.memberOrder,
+    savedOrder,
     (item) => keyOf[item],
   );
   return SmartEvaluation(

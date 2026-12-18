@@ -18,6 +18,7 @@ Map<String, dynamic> _node(
   String mediaType, {
   String? startDate,
   int? seasonYear,
+  String? nsfw,
 }) => {
   'node': {
     'id': id,
@@ -27,6 +28,7 @@ Map<String, dynamic> _node(
     'start_date': ?startDate,
     if (seasonYear != null)
       'start_season': {'year': seasonYear, 'season': 'spring'},
+    'nsfw': ?nsfw,
   },
 };
 
@@ -88,6 +90,45 @@ void main() {
     );
     // And the fields are actually requested.
     expect(lastQuery.first['fields'], contains('start_season,start_date'));
+  });
+
+  test('list rows carry the nsfw adult mark, and ask for it', () async {
+    final dio = Dio()
+      ..httpClientAdapter = _Adapter((q) {
+        lastQuery.add(q);
+        return {
+          'data': [
+            _node(EntityNumericId(1), 'Gray', 'manga', nsfw: 'gray'),
+            _node(EntityNumericId(2), 'Black', 'manga', nsfw: 'black'),
+            _node(EntityNumericId(3), 'White', 'manga', nsfw: 'white'),
+            _node(EntityNumericId(4), 'Unmarked', 'manga'),
+          ],
+        };
+      });
+    lastQuery = [];
+    final rows = await MalCatalogue(dio).search('a', ZKind.manga);
+    expect(rows.map((i) => i.isAdult), [true, true, false, false]);
+    expect(lastQuery.first['fields'], contains('nsfw'));
+  });
+
+  test('detail carries the nsfw adult mark for enrich', () async {
+    final dio = Dio()
+      ..httpClientAdapter = _Adapter((q) {
+        lastQuery.add(q);
+        return {
+          'id': 9,
+          'title': 'Adult Detail',
+          'media_type': 'manga',
+          'nsfw': 'black',
+          'start_date': '2020-01-01',
+        };
+      });
+    lastQuery = [];
+    final detail = await MalCatalogue(dio).detail(
+      const ZCanonical(ZKind.manga, EntityId('mal:9')),
+    );
+    expect(detail.isAdult, isTrue);
+    expect(lastQuery.first['fields'], contains('nsfw'));
   });
 
   test('a filtered kind asks for more than it needs', () async {

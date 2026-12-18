@@ -209,6 +209,7 @@ class _Spec {
     this.maxLength = 2048,
     this.dropBelowMin = false,
     this.httpsOnly = false,
+    this.strictRange = false,
   });
   final _FieldKind kind;
   final num? min;
@@ -224,6 +225,12 @@ class _Spec {
   /// Tracker ids below 1 are not ids at all and drop; ordinary
   /// numeric settings/rows clamp up to their minimum instead.
   final bool dropBelowMin;
+
+  /// Integer must be integral and inside [min]..[max] exactly;
+  /// out-of-range or fractional values drop instead of clamping
+  /// (a release year of 1800 clamped to 1900 would invent a
+  /// year the sender never stated).
+  final bool strictRange;
 }
 
 const _idStr = _Spec(_FieldKind.string, maxLength: 1024);
@@ -241,6 +248,12 @@ const _trackerId = _Spec(
   dropBelowMin: true,
 );
 const _stamp = _Spec(_FieldKind.timestamp);
+const _releaseYear = _Spec(
+  _FieldKind.integer,
+  min: 1900,
+  max: 2100,
+  strictRange: true,
+);
 
 /// Row fields that may move, per collection — an allowlist, never a
 /// denylist. Anything else a sender's store contains (tracker tokens,
@@ -283,6 +296,7 @@ const Map<String, Map<String, _Spec>> _rowSpecs = {
     'genres': _Spec(_FieldKind.stringList, maxLength: 64),
     'status': _shortStr,
     'score': _Spec(_FieldKind.integer, min: 0, max: 100),
+    'releaseYear': _releaseYear,
     'isAdult': _bool,
   },
   'history': {
@@ -633,6 +647,15 @@ Object? _cleanValue(_Spec spec, Object? value, int nowMs) {
       return value is bool ? value : null;
     case _FieldKind.integer:
       if (value is! num || !value.isFinite) return null;
+      if (spec.strictRange) {
+        if (value != value.truncate()) return null;
+        final v = value.toInt();
+        if ((spec.min != null && v < spec.min!) ||
+            (spec.max != null && v > spec.max!)) {
+          return null;
+        }
+        return v;
+      }
       var v = value.toInt();
       if (spec.min != null && v < spec.min!) {
         if (spec.dropBelowMin) return null;

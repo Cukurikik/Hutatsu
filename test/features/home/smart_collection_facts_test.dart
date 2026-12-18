@@ -6,6 +6,8 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/features/home/cubit/my_list_cubit.dart';
 import 'package:hutatsu/features/home/smart_collection_facts.dart';
 
@@ -30,12 +32,13 @@ void main() {
     expect(facts.isAdult, isTrue);
     expect(facts.adultAllowed, isFalse);
     expect(facts.identityKeys, [
-      'zm::mal:21',
-      'mal:21',
+      'mk1:2:zm:6:mal:21',
+      'mal:anime:21',
       'anilist:99',
       'tmdb:movie:5',
       'imdb:tt1234567',
     ]);
+    expect(facts.orderAliases, ['zm::mal:21']);
   });
 
   test('TMDB identity uses the link namespace over the flag', () {
@@ -73,7 +76,102 @@ void main() {
     );
     final facts = SmartFactsBuilder(adultAllowed: true)
         .factsOf(MyListEntry(item, null));
-    expect(facts.identityKeys, ['src::x']);
+    expect(facts.identityKeys, ['mk1:3:src:1:x']);
+  });
+
+  test('al: catalogue id derives the anilist twin key', () {
+    // Saved before anilistId was persisted: only the al: id/url
+    // states the identity. Field wins when both exist.
+    final derived = MediaItem(
+      id: EntityId('al:123'),
+      title: 'AL only',
+      url: WebUrl('zm://anime/al:123'),
+      type: ProviderType.anime,
+      sourceId: SourceId('zm'),
+    );
+    final facts = SmartFactsBuilder(adultAllowed: false)
+        .factsOf(MyListEntry(derived, null));
+    expect(facts.identityKeys, contains('anilist:123'));
+    final fieldWins = MediaItem(
+      id: EntityId('al:123'),
+      title: 'AL only',
+      url: WebUrl('zm://anime/al:123'),
+      type: ProviderType.anime,
+      sourceId: SourceId('zm'),
+      anilistId: AnilistId(999),
+    );
+    final facts2 = SmartFactsBuilder(adultAllowed: false)
+        .factsOf(MyListEntry(fieldWins, null));
+    expect(facts2.identityKeys, contains('anilist:999'));
+    expect(facts2.identityKeys, isNot(contains('anilist:123')));
+  });
+
+  test('MAL identity is namespaced anime/manga/novel', () {
+    MediaItem item(String url, ProviderType type) => MediaItem(
+      id: EntityId('mal:21'),
+      title: 'T',
+      url: WebUrl(url),
+      type: type,
+      sourceId: SourceId('zm'),
+      malId: MalId(21),
+    );
+    final b = SmartFactsBuilder(adultAllowed: true);
+    expect(
+      b.factsOf(MyListEntry(item('zm://anime/mal:21', ProviderType.anime), null)).identityKeys,
+      contains('mal:anime:21'),
+    );
+    expect(
+      b.factsOf(MyListEntry(item('zm://manga/mal:21', ProviderType.manga), null)).identityKeys,
+      contains('mal:manga:21'),
+    );
+    expect(
+      b.factsOf(MyListEntry(item('zm://novel/mal:21', ProviderType.novel), null)).identityKeys,
+      contains('mal:novel:21'),
+    );
+    // No zm link: the item type names the namespace.
+    final source = MediaItem(
+      id: EntityId('x'),
+      title: 'T',
+      url: WebUrl('https://x.test'),
+      type: ProviderType.manga,
+      sourceId: SourceId('src'),
+      malId: MalId(21),
+    );
+    expect(
+      b.factsOf(MyListEntry(source, null)).identityKeys,
+      contains('mal:manga:21'),
+    );
+  });
+
+  test('member key cannot be forged with :: in either half', () {
+    MediaItem item(String source, String id) => MediaItem(
+      id: EntityId(id),
+      title: 'T',
+      url: WebUrl('https://x.test'),
+      type: ProviderType.anime,
+      sourceId: SourceId(source),
+    );
+    final a = SmartFactsBuilder.keyOf(MyListEntry(item('a::b', 'c'), null));
+    final b = SmartFactsBuilder.keyOf(MyListEntry(item('a', 'b::c'), null));
+    expect(a, isNot(b));
+    // Blank half states no identity.
+    expect(SmartFactsBuilder.keyOf(MyListEntry(item('', 'c'), null)), '');
+    expect(SmartFactsBuilder.keyOf(MyListEntry(item('a', ' '), null)), '');
+  });
+
+  test('fromStores with a not-yet-loaded profile store fails closed', () async {
+    final store = ViewerProfileStore(currentUserId: () => 'user-1');
+    // Registered but never loaded for this user: the active
+    // profile may be a previous account's, so adult stays gated
+    // even though the default profile is not a kids profile.
+    expect(store.isLoadedForCurrentUser, isFalse);
+    expect(store.adultMetadataAllowed, isTrue);
+    sl.registerSingleton<ViewerProfileStore>(store);
+    try {
+      expect(SmartFactsBuilder.fromStores().adultAllowed, isFalse);
+    } finally {
+      await sl.unregister<ViewerProfileStore>();
+    }
   });
 
   test('fromStores without a profile store fails closed', () {

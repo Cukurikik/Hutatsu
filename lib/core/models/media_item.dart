@@ -56,20 +56,64 @@ int? _releaseYearFromJson(Object? value) {
 /// or a partial-date map (`{'year': 2020}`, AniList's `startDate`).
 /// Anything else is null. A title is never consulted — a year
 /// spelled in a name is decoration, not metadata.
+bool _isLeapYear(int y) => (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+
+int _daysInMonth(int y, int m) => switch (m) {
+  2 => _isLeapYear(y) ? 29 : 28,
+  4 || 6 || 9 || 11 => 30,
+  _ => 31,
+};
+
+/// A calendar date that actually exists: month 1..12 and a day
+/// that month of that year really has (no Feb 31, no Apr 31,
+/// Feb 29 only in leap years).
+bool _isRealDate(int y, int m, int d) =>
+    m >= 1 && m <= 12 && d >= 1 && d <= _daysInMonth(y, m);
+
 int? _releaseYearFromMetadata(Object? value) {
   final strict = _releaseYearFromJson(value);
   if (strict != null) return strict;
   if (value is DateTime) return validReleaseYear(value.year);
-  if (value is Map) return _releaseYearFromJson(value['year']);
+  if (value is Map) {
+    // Partial-date map (AniList startDate): a stated month/day
+    // must be a real calendar date, not just a plausible year
+    // riding on an impossible day.
+    final year = _releaseYearFromJson(value['year']);
+    if (year == null) return null;
+    final month = value['month'];
+    final day = value['day'];
+    if (month != null) {
+      if (month is! int || month < 1 || month > 12) return null;
+      if (day != null && (day is! int || !_isRealDate(year, month, day))) {
+        return null;
+      }
+    } else if (day != null) {
+      return null;
+    }
+    return year;
+  }
   if (value is String) {
+    // Strict ISO shape only: YYYY-MM[-DD] with two-digit month
+    // and day, optionally followed by a well-formed time. A
+    // single-digit month, trailing junk, or an impossible
+    // calendar date states no year at all.
     final m = RegExp(
-      r'^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?(?:[T ].*)?$',
+      r'^(\d{4})-(\d{2})(?:-(\d{2}))?'
+      r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?'
+      r'(?:Z|[+-]\d{2}:?\d{2})?)?$',
     ).firstMatch(value.trim());
     if (m == null) return null;
+    final year = int.parse(m.group(1)!);
     final month = int.parse(m.group(2)!);
     final day = m.group(3) == null ? 1 : int.parse(m.group(3)!);
-    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-    return validReleaseYear(int.parse(m.group(1)!));
+    if (!_isRealDate(year, month, day)) return null;
+    if (m.group(4) != null) {
+      final hh = int.parse(m.group(4)!);
+      final mm = int.parse(m.group(5)!);
+      final ss = m.group(6) == null ? 0 : int.parse(m.group(6)!);
+      if (hh > 23 || mm > 59 || ss > 60) return null;
+    }
+    return validReleaseYear(year);
   }
   return null;
 }
@@ -278,6 +322,8 @@ final class MediaItem extends Equatable {
     String? savedFrom,
     int? savedAtMs,
     int? releaseYear,
+    bool? isAdult,
+    bool? tmdbIsTv,
   }) => MediaItem(
     id: id,
     title: title ?? this.title,
@@ -298,7 +344,7 @@ final class MediaItem extends Equatable {
     malId: malId ?? this.malId,
     anilistId: anilistId ?? this.anilistId,
     tmdbId: tmdbId ?? this.tmdbId,
-    tmdbIsTv: tmdbIsTv,
+    tmdbIsTv: tmdbIsTv ?? this.tmdbIsTv,
     imdbId: imdbId ?? this.imdbId,
     savedFrom: savedFrom ?? this.savedFrom,
     savedAtMs: savedAtMs ?? this.savedAtMs,
@@ -310,22 +356,26 @@ final class MediaItem extends Equatable {
     status: status,
     score: score,
     releaseYear: releaseYear ?? this.releaseYear,
-    isAdult: isAdult,
+    isAdult: isAdult ?? this.isAdult,
   );
 
-  /// This row enriched with [detail]'s explicit release year
+  /// This row enriched from [detail]: its explicit release year
   /// ([MediaDetail.year], else its start date) when the row itself
-  /// carries none — the detail page is where a title saved from a
-  /// year-less list row learns its year. A row that already states
-  /// a valid year keeps it; a detail that states none changes
-  /// nothing.
+  /// carries none, and its adult mark OR-ed in — the detail page
+  /// is where a title saved from a year-less / unmarked list row
+  /// (MAL/Simkl rows state no adult flag) learns both. A row that
+  /// already states a valid year keeps it. Adult evidence only
+  /// ever rises: a detail saying adult raises the row, a detail
+  /// saying nothing (false) never lowers adult evidence the row
+  /// already carries. A detail that states neither changes
+  /// nothing (returns this).
   MediaItem withDetailReleaseYear(MediaDetail detail) {
-    if (validReleaseYear(releaseYear) != null) return this;
-    final year = parseReleaseYear(
-      year: detail.year,
-      startDate: detail.startDate,
-    );
-    return year == null ? this : copyWith(releaseYear: year);
+    final year =
+        validReleaseYear(releaseYear) ??
+        parseReleaseYear(year: detail.year, startDate: detail.startDate);
+    final adult = isAdult || detail.isAdult;
+    if (year == releaseYear && adult == isAdult) return this;
+    return copyWith(releaseYear: year, isAdult: adult);
   }
 
   /// The one official dedupe identity of a [MediaItem] (round 63).

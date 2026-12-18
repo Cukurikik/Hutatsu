@@ -28,6 +28,11 @@ class LibraryEventTest(unittest.TestCase):
             "profile_list_categories", "mylist_categories",
             "profile_mylist_categories",
         })
+        # Koleksi Cerdas v2 evidence replays on both mylist tables.
+        for table in ("mylist", "profile_mylist"):
+            for field in ("release_year", "is_adult", "imdb_id",
+                          "genres", "score", "saved_from"):
+                self.assertIn(field, TABLE_FIELDS[table])
         self.assertNotIn("mylist_sync_clock", TABLE_FIELDS)
         self.assertNotIn("mylist_sync_tombstones", TABLE_FIELDS)
 

@@ -61,10 +61,18 @@ void maybeAutoAddToMyList(MediaItem item) {
     return;
   }
   final list = sl<MyListStore>();
+  if (list.contains(item)) {
+    // Already listed: heal year/adult evidence from the
+    // detail-enriched copy only — no status reset on play.
+    if (sl<PlaybackPrefs>().autoAddToMyList && !IncognitoMode.on) {
+      unawaited(list.add(item));
+    }
+    return;
+  }
   if (!shouldAutoAddToMyList(
     autoAddEnabled: sl<PlaybackPrefs>().autoAddToMyList,
     incognito: IncognitoMode.on,
-    alreadyListed: list.contains(item),
+    alreadyListed: false,
   )) {
     return;
   }

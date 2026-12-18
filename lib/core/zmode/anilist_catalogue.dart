@@ -454,6 +454,21 @@ class AniListCatalogue implements AnimeCatalogue {
     ];
   }
 
+  /// AniList id from the payload's `id`, falling back to an
+  /// `al:<n>` canonical id. Non-positive / unparseable states
+  /// no identity.
+  static AnilistId? _anilistIdOf(Map<String, dynamic> m, ZCanonical c) {
+    final raw = m['id'];
+    final n = raw is int
+        ? raw
+        : raw is num
+        ? raw.toInt()
+        : c.id.startsWith('al:')
+        ? int.tryParse(c.id.substring(3))
+        : null;
+    return (n != null && n > 0) ? AnilistId(n) : null;
+  }
+
   static MediaItem _item(Map<String, dynamic> m, ZKind kind) {
     final c = _canonical(m, kind);
     final t = m['title'] as Map? ?? const {};
@@ -469,6 +484,11 @@ class AniListCatalogue implements AnimeCatalogue {
       type: _providerType(kind),
       sourceId: ZmodeIds.sourceId,
       malId: MalId.fromNullable(m['idMal'] as int?),
+      // AniList's own id rides along even when a MAL id exists:
+      // the saved row's anilist twin identity (kids veto) must
+      // not depend on re-deriving it from an `al:` catalogue id
+      // that only appears when idMal is null.
+      anilistId: _anilistIdOf(m, c),
       genres: [for (final g in (m['genres'] as List? ?? const [])) '$g'],
       // Already 0-100 here; the other three scale theirs to match.
       score: m['averageScore'] as int?,

@@ -63,6 +63,19 @@ Future<void> showListStatusSheet(
   final statusStore = sl<ListStatusStore>();
   final current = statusStore.statusOf(item);
   final inList = current != null || myList.contains(item);
+  // Detail pages hand this sheet a detail-enriched copy (year /
+  // adult evidence). When the title is already listed AND the
+  // copy actually carries evidence, run the safe enrich/add so
+  // an old saved row heals even if the sheet is then dismissed
+  // — add() merges evidence only, never membership, savedAt,
+  // or status. No evidence: nothing to heal, no write. Not
+  // listed: opening the sheet alone must not create membership.
+  final hasEvidence =
+      validReleaseYear(item.releaseYear) != null || item.isAdult;
+  if (hasEvidence && myList.contains(item)) {
+    await myList.add(item);
+    if (!context.mounted) return;
+  }
 
   // Single source of truth for "is this a reading title" — derived from the
   // ITEM, not the global content mode. The label (below) and the tracker
@@ -94,20 +107,17 @@ Future<void> showListStatusSheet(
   if (picked == _kCategories) {
     if (!signedIn && !requireLogin(context, action: 'manage My List')) return;
     // Adding to a category implies the title belongs in the list at all.
-    if (!inList) {
-      await myList.add(item);
-      onChanged?.call();
-    }
+    // add() also heals an already-listed row's year/adult evidence.
+    if (!inList || hasEvidence) await myList.add(item);
+    if (!inList) onChanged?.call();
     if (context.mounted) await showCategoryPicker(context, item);
     return;
   }
 
   if (picked == _kSeries) {
     if (!signedIn && !requireLogin(context, action: 'manage My List')) return;
-    if (!inList) {
-      await myList.add(item);
-      onChanged?.call();
-    }
+    if (!inList || hasEvidence) await myList.add(item);
+    if (!inList) onChanged?.call();
     if (context.mounted) await showSeriesSheet(context, item);
     return;
   }

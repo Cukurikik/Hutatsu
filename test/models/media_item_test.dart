@@ -250,6 +250,24 @@ void main() {
       expect(parseReleaseYear(date: '2020-13-01'), isNull);
       expect(parseReleaseYear(date: '2020-02-40'), isNull);
       expect(parseReleaseYear(), isNull);
+      // Real calendar only, strict shape only.
+      expect(parseReleaseYear(date: '2020-02-29'), 2020); // leap
+      expect(parseReleaseYear(date: '2021-02-29'), isNull);
+      expect(parseReleaseYear(date: '2021-04-31'), isNull);
+      expect(parseReleaseYear(date: '2021-02-31'), isNull);
+      expect(parseReleaseYear(date: '2021-1-01'), isNull);
+      expect(parseReleaseYear(date: '2021-01-1'), isNull);
+      expect(parseReleaseYear(date: '2021-01-01junk'), isNull);
+      expect(parseReleaseYear(date: '2021-01-01T25:00:00'), isNull);
+      expect(parseReleaseYear(date: '2021-01-01 10:30:00'), 2021);
+      expect(
+        parseReleaseYear(startDate: {'year': 2021, 'month': 2, 'day': 29}),
+        isNull,
+      );
+      expect(
+        parseReleaseYear(startDate: {'year': 2020, 'month': 2, 'day': 29}),
+        2020,
+      );
     });
 
     test('withDetailReleaseYear enriches only a year-less row', () {
@@ -290,6 +308,43 @@ void main() {
       expect(
         dated.withDetailReleaseYear(detail(year: '2018')),
         same(dated),
+      );
+    });
+
+    test('copyWith isAdult; detail adult ORs, never lowers', () {
+      MediaDetail detail({String? year, bool isAdult = false}) => MediaDetail(
+        id: EntityId('x'),
+        title: 'X',
+        url: WebUrl('https://x.test'),
+        type: ProviderType.anime,
+        sourceId: SourceId('example'),
+        year: year,
+        isAdult: isAdult,
+      );
+      final bare = row({});
+      expect(bare.copyWith(isAdult: true).isAdult, isTrue);
+      expect(bare.copyWith(isAdult: true).copyWith(title: 'Y').isAdult,
+          isTrue);
+      // Detail adult raises a year-less row and fills the year.
+      final raised = bare.withDetailReleaseYear(
+        detail(year: '2019', isAdult: true),
+      );
+      expect(raised.isAdult, isTrue);
+      expect(raised.releaseYear, 2019);
+      // Detail false never lowers stored adult evidence, even
+      // when it does fill the year.
+      final marked = row({'isAdult': true});
+      final kept = marked.withDetailReleaseYear(detail(year: '2019'));
+      expect(kept.isAdult, isTrue);
+      expect(kept.releaseYear, 2019);
+      // Dated + marked + silent detail: unchanged instance.
+      final datedMarked = row({'releaseYear': 2015, 'isAdult': true});
+      expect(datedMarked.withDetailReleaseYear(detail()), same(datedMarked));
+      // Dated unmarked + adult detail: adult still rises.
+      final dated = row({'releaseYear': 2015});
+      expect(
+        dated.withDetailReleaseYear(detail(isAdult: true)).isAdult,
+        isTrue,
       );
     });
   });
