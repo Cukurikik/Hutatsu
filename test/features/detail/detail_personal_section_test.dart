@@ -164,6 +164,25 @@ void main() {
       ]);
     });
 
+    test('long episode keys hash instead of colliding on truncation', () {
+      final prefix = 'e' * 300;
+      final a = '${prefix}A';
+      final b = '${prefix}B';
+      final keyA = personalEpisodeKey(a);
+      final keyB = personalEpisodeKey(b);
+      expect(keyA, isNot(keyB));
+      expect(keyA.runes.length, lessThanOrEqualTo(maxEpisodeKeyRunes));
+      // Idempotent, and short ids pass through untouched.
+      expect(personalEpisodeKey(keyA), keyA);
+      expect(personalEpisodeKey('ep1'), 'ep1');
+      final entry = PersonalTitleEntry.fromMap({
+        'episodeNotes': {a: 'note A', b: 'note B'},
+        'episodeLabels': {a: 'Episode A', b: 'Episode B'},
+      });
+      expect(entry!.episodeNotes, {keyA: 'note A', keyB: 'note B'});
+      expect(entry.episodeLabels, {keyA: 'Episode A', keyB: 'Episode B'});
+    });
+
     test('episode keys strip bidi/control spoofing chars', () {
       final entry = PersonalTitleEntry.fromMap({
         'episodeNotes': {'ep\u202E1\u200B': 'note'},
@@ -397,6 +416,71 @@ void main() {
       expect(await second, isTrue);
       expect(store.entryFor(_item)?.note, 'second (newer)');
     });
+
+    // Re-review probe: two concurrent writes, BOTH gates close
+    // mid-write. Generation-only rollback leaked 'first' (first
+    // rollback skipped as superseded, second restored 'first' as
+    // its previous). Serialized per key, final must be 'before'.
+    test('two concurrent saves, both gates close: final is before',
+        () async {
+      await store.save(
+        _item,
+        const PersonalTitleEntry(note: 'before'),
+        stillAllowed: () => true,
+      );
+      bool Function() closesMidWrite() {
+        var checks = 0;
+        return () => ++checks == 1;
+      }
+
+      final first = store.save(
+        _item,
+        const PersonalTitleEntry(note: 'first'),
+        stillAllowed: closesMidWrite(),
+      );
+      final second = store.save(
+        _item,
+        const PersonalTitleEntry(note: 'second'),
+        stillAllowed: closesMidWrite(),
+      );
+      expect(await first, isFalse);
+      expect(await second, isFalse);
+      expect(store.entryFor(_item)?.note, 'before');
+    });
+
+    test('concurrent save+delete, both gates close: final is before',
+        () async {
+      await store.save(
+        _item,
+        const PersonalTitleEntry(note: 'before'),
+        stillAllowed: () => true,
+      );
+      bool Function() closesMidWrite() {
+        var checks = 0;
+        return () => ++checks == 1;
+      }
+
+      final save = store.save(
+        _item,
+        const PersonalTitleEntry(note: 'first'),
+        stillAllowed: closesMidWrite(),
+      );
+      final delete = store.delete(_item, stillAllowed: closesMidWrite());
+      expect(await save, isFalse);
+      expect(await delete, isFalse);
+      expect(store.entryFor(_item)?.note, 'before');
+
+      // Reverse order: delete first, then save, both gates close.
+      final delete2 = store.delete(_item, stillAllowed: closesMidWrite());
+      final save2 = store.save(
+        _item,
+        const PersonalTitleEntry(note: 'second'),
+        stillAllowed: closesMidWrite(),
+      );
+      expect(await delete2, isFalse);
+      expect(await save2, isFalse);
+      expect(store.entryFor(_item)?.note, 'before');
+    });
   });
 
   group('DetailPersonalSection widget', () {
@@ -507,6 +591,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('personal-edit')), findsOneWidget);
       expect(find.text('my private note'), findsOneWidget);
+      // Gate closing hides the TV section too, at once.
+      allowed = false;
+      store.revision.value++;
+      await tester.pumpAndSettle();
+      expect(find.text('my private note'), findsNothing);
+      expect(find.byKey(const ValueKey('personal-edit')), findsNothing);
+    });
+
+    testWidgets('save refused by closed gate toasts and stays open',
+        (tester) async {
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('personal-edit')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(TextField), findsWidgets);
+      allowed = false;
+      store.revision.value++;
+      await tester.pump();
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Save'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+      // Not a silent close: toast shown, dialog still open, the
+      // stored entry untouched.
+      expect(find.text('Something went wrong'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+      expect(store.entryFor(_item)?.note, 'my private note');
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets(
@@ -585,24 +701,43 @@ void main() {
   });
 
   group('Android backup rules (personal box excluded)', () {
-    test('both rules files exclude personal_titles, keep companion', () {
-      for (final path in [
-        'android/app/src/main/res/xml/companion_backup_rules.xml',
-        'android/app/src/main/res/xml/companion_extraction_rules.xml',
-      ]) {
-        final xml = File(path).readAsStringSync();
-        expect(xml, contains('app_flutter/personal_titles.hive'),
-            reason: path);
-        expect(xml, contains('companion_pairing.xml'), reason: path);
-      }
-      final extraction = File(
-        'android/app/src/main/res/xml/companion_extraction_rules.xml',
-      ).readAsStringSync();
-      // Cloud backup and device transfer both carry the exclude.
+    // Exact (domain, path) pairs, not substrings: Hive lives in
+    // <dataDir>/app_flutter (getDir("flutter")), which is the
+    // backup "root" domain. domain="file" would point at the
+    // nonexistent files/app_flutter and exclude nothing.
+    List<(String, String)> excludesOf(String path) => [
+      for (final m in RegExp(
+        r'<exclude domain="([^"]+)" path="([^"]+)"/>',
+      ).allMatches(File(path).readAsStringSync()))
+        (m.group(1)!, m.group(2)!),
+    ];
+
+    const personal = [
+      ('root', 'app_flutter/personal_titles.hive'),
+      ('root', 'app_flutter/personal_titles.lock'),
+      ('root', 'app_flutter/personal_titles.hive.corrupt'),
+    ];
+    const companion = ('sharedpref', 'companion_pairing.xml');
+
+    test('backup rules: exact domains and paths', () {
       expect(
-        'app_flutter/personal_titles.hive'.allMatches(extraction).length,
-        greaterThanOrEqualTo(2),
+        excludesOf(
+          'android/app/src/main/res/xml/companion_backup_rules.xml',
+        ).toSet(),
+        {companion, ...personal},
       );
+    });
+
+    test('extraction rules: cloud + transfer, exact domains', () {
+      final excludes = excludesOf(
+        'android/app/src/main/res/xml/companion_extraction_rules.xml',
+      );
+      // Each exclude appears once per section (cloud-backup and
+      // device-transfer), companion included, nothing else.
+      for (final pair in [companion, ...personal]) {
+        expect(excludes.where((e) => e == pair).length, 2, reason: '$pair');
+      }
+      expect(excludes.length, 8);
     });
   });
 }

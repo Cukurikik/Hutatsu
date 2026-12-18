@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
@@ -154,13 +155,8 @@ class PersonalTitleEntry {
       final key = e.key;
       final value = e.value;
       if (key is! String || value is! String) continue;
-      // Episode keys are ids, never display text: strip the same
-      // control/bidi/zero-width set as note text so a spoofed key
-      // cannot shadow or split a real episode's note.
-      final cleanKey = _sanitizeText(key, maxEpisodeKeyRunes);
-      if (cleanKey.isEmpty || cleanKey.runes.length > maxEpisodeKeyRunes) {
-        continue;
-      }
+      final cleanKey = personalEpisodeKey(key);
+      if (cleanKey.isEmpty) continue;
       final cleanValue = sanitize(value);
       if (cleanValue.isEmpty) continue;
       out[cleanKey] = cleanValue;
@@ -212,6 +208,22 @@ String _sanitizeText(String raw, int maxRunes, {bool multiline = false}) {
   ).trim();
   if (kept.runes.length <= maxRunes) return kept;
   return String.fromCharCodes(kept.runes.take(maxRunes)).trim();
+}
+
+/// Canonical key for one episode/chapter note. Episode keys are
+/// ids, never display text: strip the same control/bidi/zero-width
+/// set as note text so a spoofed key cannot shadow or split a real
+/// episode's note. An id longer than [maxEpisodeKeyRunes] is NOT
+/// truncated — two long ids sharing a 256-rune prefix would collide
+/// and one note would silently overwrite the other — it keeps a
+/// readable prefix plus a hash of the full sanitized id, so distinct
+/// long ids stay distinct. Idempotent: a canonical key maps to
+/// itself, so the editor and the store agree on the same key.
+String personalEpisodeKey(String raw) {
+  final clean = _sanitizeText(raw, raw.runes.length);
+  if (clean.runes.length <= maxEpisodeKeyRunes) return clean;
+  final prefix = String.fromCharCodes(clean.runes.take(200));
+  return '$prefix#${md5.convert(utf8.encode(clean))}';
 }
 
 String sanitizePersonalNote(String raw) =>
@@ -399,6 +411,32 @@ class PersonalTitleStore {
   int _nextGeneration(String key) =>
       _keyGenerations[key] = (_keyGenerations[key] ?? 0) + 1;
 
+  /// Per-key write queue. Save/delete for one title run strictly
+  /// one at a time, rollback included: with two concurrent writes
+  /// whose gates both close mid-write, generation alone leaks —
+  /// the first rollback is skipped as superseded and the second
+  /// restores the first write as its "previous", leaving a write
+  /// behind that no gate ever approved. Serialized, the second
+  /// write only starts after the first has fully rolled back, so
+  /// its previous value is the pre-write state and the final row
+  /// is exactly what was there before both. Different keys (and
+  /// different identities) never block each other.
+  final Map<String, Future<void>> _keyQueues = {};
+
+  Future<bool> _serialized(String key, Future<bool> Function() op) {
+    final previous = _keyQueues[key] ?? Future<void>.value();
+    final result = previous.then((_) => op());
+    // The queue tail swallows errors so one failed write cannot
+    // poison every later write for the key; the caller still sees
+    // the error on [result] itself.
+    final tail = result.then<void>((_) {}, onError: (_) {});
+    _keyQueues[key] = tail;
+    tail.whenComplete(() {
+      if (identical(_keyQueues[key], tail)) _keyQueues.remove(key);
+    });
+    return result;
+  }
+
   String _prefixFor(String identity) =>
       'o:${hiveKey(identity, maxBytes: 96)}::';
 
@@ -453,11 +491,30 @@ class PersonalTitleStore {
     MediaItem item,
     PersonalTitleEntry entry, {
     required bool Function() stillAllowed,
-  }) async {
-    final box = _boxOrNull;
+  }) {
     final identity = currentIdentity;
-    if (box == null || identity == null || !stillAllowed()) return false;
+    if (identity == null) return Future<bool>.value(false);
     final key = _keyFor(identity, item.sourceId, item.id);
+    return _serialized(
+      key,
+      () => _saveLocked(item, entry, identity, key, stillAllowed),
+    );
+  }
+
+  Future<bool> _saveLocked(
+    MediaItem item,
+    PersonalTitleEntry entry,
+    String identity,
+    String key,
+    bool Function() stillAllowed,
+  ) async {
+    final box = _boxOrNull;
+    // Re-checked at execution time, not call time: a write queued
+    // behind another for this key must not land if the gate closed
+    // (or the identity switched) while it waited.
+    if (box == null || currentIdentity != identity || !stillAllowed()) {
+      return false;
+    }
     final generation = _nextGeneration(key);
     final episodeNotes = PersonalTitleEntry._stringMap(
       entry.episodeNotes,
@@ -513,11 +570,26 @@ class PersonalTitleStore {
   Future<bool> delete(
     MediaItem item, {
     required bool Function() stillAllowed,
-  }) async {
-    final box = _boxOrNull;
+  }) {
     final identity = currentIdentity;
-    if (box == null || identity == null || !stillAllowed()) return false;
+    if (identity == null) return Future<bool>.value(false);
     final key = _keyFor(identity, item.sourceId, item.id);
+    return _serialized(
+      key,
+      () => _deleteLocked(item, identity, key, stillAllowed),
+    );
+  }
+
+  Future<bool> _deleteLocked(
+    MediaItem item,
+    String identity,
+    String key,
+    bool Function() stillAllowed,
+  ) async {
+    final box = _boxOrNull;
+    if (box == null || currentIdentity != identity || !stillAllowed()) {
+      return false;
+    }
     final generation = _nextGeneration(key);
     final previous = box.get(key);
     await box.delete(key);

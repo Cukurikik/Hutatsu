@@ -337,21 +337,34 @@ class DetailPersonalSection extends StatelessWidget {
           onTap: () async {
             final draft = editorKey.currentState?.draft(isAdult: isAdult);
             if (draft == null || !stillBound()) {
-              Navigator.of(context, rootNavigator: true).pop();
-              return;
-            }
-            try {
-              await store.save(item, draft, stillAllowed: stillBound);
-            } catch (_) {
-              // Hive write failed: say so instead of closing as if
-              // the note had saved.
+              // Gate closed / identity switched / editor pulled:
+              // say so and stay open (fail-closed, body already
+              // empty) instead of closing silently as if saved.
+              // Cancel remains the way out.
               if (context.mounted) {
                 showAppToast(context, l10n.somethingWentWrong);
               }
+              return;
             }
-            if (context.mounted) {
-              Navigator.of(context, rootNavigator: true).pop();
+            bool saved;
+            try {
+              saved = await store.save(
+                item,
+                draft,
+                stillAllowed: stillBound,
+              );
+            } catch (_) {
+              saved = false;
             }
+            if (!context.mounted) return;
+            if (!saved) {
+              // Gate closed mid-write (rolled back) or box not
+              // ready: nothing was kept. Toast and keep the editor
+              // open so the draft is not silently discarded.
+              showAppToast(context, l10n.somethingWentWrong);
+              return;
+            }
+            Navigator.of(context, rootNavigator: true).pop();
           },
         ),
       ],
@@ -378,13 +391,19 @@ class DetailPersonalSection extends StatelessWidget {
       confirmLabel: l10n.delete,
       destructive: true,
     );
-    if (!confirmed || !stillBound()) return;
+    if (!confirmed) return;
+    bool deleted;
     try {
-      await store.delete(item, stillAllowed: stillBound);
+      deleted =
+          stillBound() &&
+          await store.delete(item, stillAllowed: stillBound);
     } catch (_) {
-      if (context.mounted) {
-        showAppToast(context, l10n.somethingWentWrong);
-      }
+      deleted = false;
+    }
+    if (!deleted && context.mounted) {
+      // Gate closed / identity switched / write failed: the entry
+      // is still there — say so instead of silent no-op.
+      showAppToast(context, l10n.somethingWentWrong);
     }
   }
 }
@@ -442,7 +461,7 @@ class _PersonalEditorState extends State<_PersonalEditor> {
 
   void _selectEpisode(Episode episode, int index) {
     _flushEpisodeNote();
-    final id = '${episode.id}';
+    final id = personalEpisodeKey('${episode.id}');
     setState(() {
       _selectedEpisodeId = id;
       _episodeNote.text = _episodeNotes[id] ?? '';
@@ -546,7 +565,7 @@ class _PersonalEditorState extends State<_PersonalEditor> {
                   itemBuilder: (context, index) {
                     final episode = widget.episodes[index];
                     final number = episode.number?.toInt() ?? index + 1;
-                    final id = '${episode.id}';
+                    final id = personalEpisodeKey('${episode.id}');
                     return ChoiceChip(
                       label: Text(
                         widget.isReading
