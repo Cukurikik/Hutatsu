@@ -42,9 +42,18 @@
 /// pin hash entry dengan kontras WCAG AA wajib,
 /// tanpa network dan tanpa teks bacaan menyeberang
 /// ke plugin; batas pengguna menang atas preset dan
-/// penyesuaiannya dilaporkan jujur.
+/// penyesuaiannya dilaporkan jujur. Capability gate
+/// per hook (Ekstensi Terkelola 3.2): satu pintu
+/// keputusan fail-closed sebelum host menafsirkan
+/// hook deklaratif player/reader/metadata/sync/
+/// extension, dengan pin entrySha256, opt-in per
+/// profil, konten dewasa per panggilan, dan
+/// Kids/incognito/identitas diperiksa paling dulu;
+/// dispatch callback player/metadata memakai gate
+/// yang sama cakupan wholeManifest.
 library;
 
+export 'capability/hutatsu_plugin_capability_gate.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
