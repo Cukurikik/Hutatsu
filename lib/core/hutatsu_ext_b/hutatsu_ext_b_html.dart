@@ -515,6 +515,16 @@ class _ScanEntry {
   /// ini (perkiraan jumlah saudara anak berikutnya).
   int childCount = 0;
 
+  /// Bagian [childCount] yang diwarisi dari saudara
+  /// pendahulu di induknya (html/head/frameset yang
+  /// disisipkan sesudah konten: parser mengabaikan
+  /// tokennya atau memindahkan konten itu ke body,
+  /// jadi tabel di dalamnya tetap membayar saudara
+  /// pendahulu itu, bukan reset ke nol). Transfer
+  /// hitungan head saat pop hanya memindahkan selisih
+  /// di atas warisan ini supaya tidak dobel.
+  int inheritedSiblings = 0;
+
   /// Anak terakhir yang disisipkan adalah teks (teks
   /// berikutnya menyatu, bukan node saudara baru).
   bool lastChildText = false;
@@ -616,7 +626,18 @@ String _decodeAttrEntities(String value) =>
 /// distribusi satu foster per tabel di banyak tabel
 /// tetap kuadratik; html/head/body pertama di mode
 /// tabel diabaikan parser, jadi scanner tidak
-/// mem-push-nya, dan input `type=hidden` di tabel
+/// mem-push-nya, html/head/frameset hanya di-push di
+/// posisi sahnya (html akar sebelum head/body, head
+/// bawah html sebelum body, frameset akar/html/
+/// frameset sebelum body) dan form diabaikan selama
+/// form pointer terpasang — token struktur yang
+/// diabaikan parser di div/span/button/template/
+/// foreignObject/annotation-xml integrasi tidak boleh
+/// mereset hitungan saudara pendahulu foster, token
+/// sah sesudah konten mewarisi hitungan itu, dan
+/// hitungan isi head berpindah ke induknya saat head
+/// tertutup karena isinya menjadi isi body; input
+/// `type=hidden` di tabel
 /// disisipkan ke tabel tanpa foster), dan ekspansi
 /// `<isindex>` menjadi form/hr/label/input/hr. Nilai
 /// `encoding` annotation-xml didekode entitasnya
@@ -780,6 +801,18 @@ bool _isHtmlDepthSafe(String html) {
       final inherited =
           preceding - (domParent?.name == 'html' ? 1 : 0);
       entry.childCount = inherited > 0 ? inherited : 0;
+      entry.inheritedSiblings = entry.childCount;
+    }
+    if (name == 'html' || name == 'head' || name == 'frameset') {
+      // Token struktur yang sah posisinya tetapi datang
+      // sesudah konten (html di akar sesudah br, head
+      // bawah html sesudah br, frameset sesudah head)
+      // tidak boleh mereset hitungan saudara: konten
+      // pendahulu itu isi body implisit di induk yang
+      // sama, dan tabel sesudah token ini membayar
+      // pendahulu itu saat foster parenting.
+      entry.childCount = preceding;
+      entry.inheritedSiblings = preceding;
     }
     stack.add(entry);
     stackIds.add(entry.id);
@@ -800,6 +833,27 @@ bool _isHtmlDepthSafe(String html) {
     final entry = stack.removeLast();
     stackIds.remove(entry.id);
     counts[entry.name] = countOf(entry.name) - 1;
+    if (entry.name == 'head') {
+      // Isi head yang bukan elemen head (br/div/teks)
+      // dipindahkan parser ke body implisit, jadi
+      // hitungan saudaranya ikut pindah ke induk
+      // head (html/akar, kolam saudara body berikutnya)
+      // saat head tertutup — `</head>`, `<body>`, atau
+      // pop implisit lain. Tanpa ini tabel sesudah
+      // `</head>` reset dan foster-nya lolos charge
+      // saudara pendahulu di body. Warisan awal head
+      // sudah dihitung induknya, jadi hanya selisihnya
+      // yang dipindahkan.
+      final moved = entry.childCount - entry.inheritedSiblings;
+      if (moved > 0) {
+        final parent = entry.parentEntry;
+        if (parent == null) {
+          rootChildCount += moved;
+        } else {
+          parent.childCount += moved;
+        }
+      }
+    }
     // Sel/caption yang tertutup membersihkan active
     // formatting sampai marker-nya.
     if (entry.name == 'caption' ||
@@ -1565,7 +1619,10 @@ bool _isHtmlDepthSafe(String html) {
               .contains(top.name)) {
         // Form di tabel langsung tidak masuk tumpukan,
         // tetapi form pointer tetap terpasang (isindex
-        // berikutnya diabaikan sampai `</form>`).
+        // berikutnya diabaikan sampai `</form>`). Bila
+        // pointer sudah terpasang form ini diabaikan
+        // parser tanpa node baru.
+        if (formPointer) return _ScanResult.ok;
         formPointer = true;
         noteChild(top);
         return _ScanResult.ok;
@@ -1639,10 +1696,46 @@ bool _isHtmlDepthSafe(String html) {
       case 'html':
         if (seenHtml) return _ScanResult.ok;
         seenHtml = true;
+        // Hanya posisi akar sebelum head/body yang sah:
+        // html pertama di div/span/button/template/
+        // foreignObject/annotation-xml integrasi diabaikan
+        // parser (html implisit sudah ada), dan mem-push-nya
+        // mereset hitungan saudara pendahulu foster di
+        // induknya. Diabaikan + seen, anaknya tetap dihitung
+        // di induk yang sama persis parser.
+        if (stack.isNotEmpty || seenHead || seenBody) {
+          return _ScanResult.ok;
+        }
         return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
       case 'head':
         if (seenHead || seenBody) return _ScanResult.ok;
         seenHead = true;
+        // Hanya bawah html sebelum body yang sah: head
+        // pertama di div/span/button/template/
+        // foreignObject/annotation-xml integrasi (dan head
+        // di akar tanpa html eksplisit) diabaikan parser;
+        // mem-push-nya mereset hitungan saudara pendahulu
+        // foster. Diabaikan + seen; isi head di akar tetap
+        // dihitung di akar dan diwarisi body berikutnya.
+        if (stack.isEmpty || stack.last.name != 'html') {
+          return _ScanResult.ok;
+        }
+        return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
+      case 'frameset':
+        // Hanya akar/bawah html/frameset bersarang sebelum
+        // body yang sah: frameset di button, sesudah konten
+        // body, di template/foreignObject integrasi, atau di
+        // mode tabel diabaikan parser, dan mem-push-nya
+        // mereset hitungan saudara pendahulu foster di
+        // induknya. Diabaikan tanpa push; anaknya tetap
+        // dihitung di induk yang sama.
+        final framesetParent = stack.isEmpty ? null : stack.last.name;
+        if (seenBody ||
+            (framesetParent != null &&
+                framesetParent != 'html' &&
+                framesetParent != 'frameset')) {
+          return _ScanResult.ok;
+        }
         return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
       case 'body':
         if (seenBody) return _ScanResult.ok;
@@ -1689,15 +1782,14 @@ bool _isHtmlDepthSafe(String html) {
         if (!pushEntry(name)) return _ScanResult.reject;
         return insertMarker() ? _ScanResult.ok : _ScanResult.reject;
       case 'form':
-        // Form bersarang diabaikan parser.
-        if (countOf('form') > 0) {
-          final formIndex = findInScope(const {'form'}, const {});
-          final templateIndex =
-              findInScope(const {'template'}, const {});
-          if (formIndex >= 0 && templateIndex < formIndex) {
-            return _ScanResult.ok;
-          }
-        }
+        // Form pointer terpasang berarti form diabaikan
+        // parser — bersarang, di template, maupun sesudah
+        // form pertama terpop implisit (</div>/</table>/
+        // </template>) tanpa `</form>`. Mem-push-nya
+        // mereset hitungan saudara pendahulu foster di
+        // induknya, jadi abaikan persis parser; pointer
+        // hanya dibersihkan `</form>`.
+        if (formPointer) return _ScanResult.ok;
         if (!closeParagraph()) return _ScanResult.reject;
         formPointer = true;
         return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
@@ -1846,7 +1938,7 @@ bool _isHtmlDepthSafe(String html) {
       }
       return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
     }
-    // Inline/tak dikenal/frameset/dll: masuk tumpukan.
+    // Inline/tak dikenal/dll: masuk tumpukan.
     // Self-closing elemen HTML biasa tidak menutup.
     return pushEntry(name) ? _ScanResult.ok : _ScanResult.reject;
   }

@@ -1808,6 +1808,135 @@ void main() {
       }
     });
 
+    test('MEDIUM html/head/frameset/form abaian tidak reset saudara',
+        () {
+      // Html/head pertama di div/span/button/template/
+      // foreignObject/annotation-xml integrasi diabaikan
+      // parser, frameset di button/sesudah konten dan form
+      // selama form pointer terpasang juga diabaikan.
+      // Scanner lama mem-push-nya sehingga hitungan saudara
+      // pendahulu foster reset ke nol: 40k saudara + tabel
+      // foster 1000 lolos padahal `indexOf(table)` parser
+      // memindai 40k pendahulu tiap foster (kuadratik).
+      // Token hanya di-push di posisi sahnya, lain
+      // diabaikan + seen; token sah sesudah konten mewarisi
+      // hitungan pendahulunya dan isi head berpindah ke
+      // body/akar saat head tertutup.
+      final brs = '<br>' * 40000;
+      final foster = '<table>${'<br>' * 1000}</table>';
+      final vectors = <String, String>{
+        'html div': '<div>$brs<html>$foster</div><h1>X</h1>',
+        'head div': '<div>$brs<head>$foster</div><h1>X</h1>',
+        'html span': '<span>$brs<html>$foster</span><h1>X</h1>',
+        'head span': '<span>$brs<head>$foster</span><h1>X</h1>',
+        'html button':
+            '<button>$brs<html>$foster</button><h1>X</h1>',
+        'head button':
+            '<button>$brs<head>$foster</button><h1>X</h1>',
+        'html template':
+            '<template>$brs<html>$foster</template><h1>X</h1>',
+        'head template':
+            '<template>$brs<head>$foster</template><h1>X</h1>',
+        'html foreignObject':
+            '<svg><foreignObject>$brs<html>$foster'
+                '</foreignObject></svg><h1>X</h1>',
+        'head foreignObject':
+            '<svg><foreignObject>$brs<head>$foster'
+                '</foreignObject></svg><h1>X</h1>',
+        'html annotation':
+            '<math><annotation-xml encoding="text/html">'
+                '$brs<html>$foster</annotation-xml></math>'
+                '<h1>X</h1>',
+        'head annotation':
+            '<math><annotation-xml encoding="text/html">'
+                '$brs<head>$foster</annotation-xml></math>'
+                '<h1>X</h1>',
+        'frameset button':
+            '<button>$brs<frameset>$foster</button><h1>X</h1>',
+        'frameset sesudah konten div':
+            '<div>$brs<frameset>$foster</div><h1>X</h1>',
+        'frameset sesudah body':
+            '<body>$brs<frameset>$foster</body><h1>X</h1>',
+        'form pointer pop implisit div':
+            '<div><form></div>$brs<form>$foster<h1>X</h1>',
+        'form pointer di template':
+            '<form><template>$brs<form>$foster</template>'
+                '</form><h1>X</h1>',
+        'form pointer form tabel':
+            '<table><form></table>$brs<form>$foster<h1>X</h1>',
+        'form pointer pop implisit template':
+            '<template><form></template>$brs<form>$foster'
+                '<h1>X</h1>',
+        // Token sah sesudah konten mewarisi pendahulunya.
+        'html akar sesudah br': '$brs<html>$foster<h1>X</h1>',
+        'head bawah html sesudah br':
+            '<html>$brs<head>$foster<h1>X</h1>',
+        // Isi head menjadi isi body: hitungan saudaranya
+        // berpindah saat `</head>`/`<body>` menutup head.
+        'isi head tutup head body':
+            '<html><head>$brs</head><body>$foster'
+                '<h1>X</h1></body></html>',
+        'isi head tutup head tanpa body':
+            '<html><head>$brs</head>$foster<h1>X</h1></html>',
+        'isi head ditutup body':
+            '<html><head>$brs<body>$foster<h1>X</h1>'
+                '</body></html>',
+      };
+      for (final entry in vectors.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          '',
+          reason: entry.key,
+        );
+      }
+      // Bentuk sama skala sah tetap lolos, termasuk dokumen
+      // normal, head sah, head tanpa html eksplisit, dan
+      // form/frameset sah kecil.
+      final fosterSmall = '<table>${'<br>' * 100}</table>';
+      final legit = <String, String>{
+        'html div foster kecil':
+            '<div>$brs<html>$fosterSmall</div><h1>X</h1>',
+        'head template foster kecil':
+            '<template>$brs<head>$fosterSmall</template>'
+                '<h1>X</h1>',
+        'frameset button foster kecil':
+            '<button>$brs<frameset>$fosterSmall</button>'
+                '<h1>X</h1>',
+        'form pointer foster kecil':
+            '<div><form></div>$brs<form>$fosterSmall<h1>X</h1>',
+        'isi head foster kecil':
+            '<html><head>$brs</head><body>$fosterSmall'
+                '<h1>X</h1></body></html>',
+        'dokumen normal':
+            '<!doctype html><!--c--><html><head>'
+                '<title>t</title><meta charset="utf-8"></head>'
+                '<body><p>x</p><table><tr><td>y</td></tr>'
+                '</table><h1>X</h1></body></html>',
+        'head sah meta banyak foster kecil':
+            '<html><head>${'<meta>' * 1000}</head><body>'
+                '$fosterSmall<h1>X</h1></body></html>',
+        'head tanpa html eksplisit':
+            '<head><title>t</title></head><body><p>x</p>'
+                '<table><br></table><h1>X</h1></body>',
+        'form sah berurutan':
+            '<form><p>a</p></form><form><p>b</p></form>'
+                '<h1>X</h1>',
+        'form template sah':
+            '<template><form><p>a</p></form></template>'
+                '<h1>X</h1>',
+        'frameset kecil sesudah body':
+            '<body><p>x</p><frameset><frame></frameset>'
+                '<h1>X</h1></body>',
+      };
+      for (final entry in legit.entries) {
+        expect(
+          hutatsuExtBParseDetail(entry.value, base).title,
+          'X',
+          reason: entry.key,
+        );
+      }
+    });
+
     test('LOW input hidden di tabel tidak false-reject foster', () {
       // Input type=hidden di mode tabel disisipkan parser
       // ke tabel/tbody/tr tanpa foster parenting, jadi
