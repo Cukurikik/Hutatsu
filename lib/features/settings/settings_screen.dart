@@ -85,6 +85,7 @@ import '../sources/sources_screen.dart';
 import 'source_priority_screen.dart';
 import 'player_controls_screen.dart';
 import 'connected_services_screen.dart';
+import 'plugin_settings_screen.dart';
 import 'settings_route.dart';
 import 'settings_search_index.dart';
 import 'cubit/settings_cubit.dart';
@@ -1402,6 +1403,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
         if (mounted) setState(() {});
       },
+    ),
+    _SettingsEntry(
+      section: SettingsSection.advanced,
+      id: EntityId(LeafParent.plugins),
+      icon: Icons.extension_outlined,
+      title: l10n.plugins,
+      subtitle: l10n.pluginsSubtitle,
+      keywords:
+          'plugin plugins extension player reader metadata sync '
+          'install sideload index permissions',
+      onTapContext: (rowContext) => _push(
+        const PluginSettingsScreen(),
+        originRect: _originFor(rowContext),
+      ),
     ),
     _SettingsEntry(
       section: SettingsSection.advanced,

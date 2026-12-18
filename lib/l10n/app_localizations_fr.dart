@@ -7008,4 +7008,253 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get echoUpdateExtension => 'Mettre à jour l\'extension';
+
+  @override
+  String get plugins => 'Extensions';
+
+  @override
+  String get pluginsSubtitle =>
+      'Installer et gérer les extensions de ce profil';
+
+  @override
+  String get pluginNotRunningYet =>
+      'Les extensions installées ne s\'exécutent pas encore. L\'exécution arrivera dans une mise à jour ultérieure ; l\'installation ne fait qu\'enregistrer et vérifier l\'extension.';
+
+  @override
+  String get pluginInstalledEmpty =>
+      'Aucune extension installée pour le moment.';
+
+  @override
+  String get pluginAddFromIndex => 'Ajouter depuis un index';
+
+  @override
+  String get pluginSideload => 'Installer manuellement';
+
+  @override
+  String get pluginIndexUrlLabel => 'URL de l\'index (https)';
+
+  @override
+  String get pluginFetchIndex => 'Récupérer l\'index';
+
+  @override
+  String get pluginChooseFromIndex => 'Choisir une extension';
+
+  @override
+  String get pluginManifestPasteLabel =>
+      'Coller le manifeste de l\'extension (JSON)';
+
+  @override
+  String get pluginExpectedHashLabel => 'Empreinte SHA-256 attendue';
+
+  @override
+  String get pluginSideloadWarning =>
+      'Les installations manuelles proviennent de l\'extérieur de tout index. Continuez seulement si vous faites confiance à la source et si l\'empreinte correspond à celle de l\'éditeur.';
+
+  @override
+  String get pluginSideloadAck =>
+      'Je comprends le risque de l\'installation manuelle';
+
+  @override
+  String get pluginConsentTitle => 'Autorisations de l\'extension';
+
+  @override
+  String get pluginConsentBody =>
+      'Cette extension demande les autorisations ci-dessous. Les autorisations sensibles exigent votre accord explicite, une par une.';
+
+  @override
+  String get pluginSensitive => 'Sensible';
+
+  @override
+  String get pluginUpdateConsentAck =>
+      'Je comprends que cette mise à jour modifie l\'extension et ses autorisations, et qu\'elle sera désactivée pour tous les profils.';
+
+  @override
+  String get pluginEnableForProfile => 'Activée pour ce profil';
+
+  @override
+  String get pluginDisabled => 'Désactivée';
+
+  @override
+  String get pluginUninstallTitle => 'Désinstaller l\'extension ?';
+
+  @override
+  String get pluginUninstallBody =>
+      'L\'extension, son artefact vérifié et ses interrupteurs par profil seront supprimés.';
+
+  @override
+  String get pluginProvenanceOfficial => 'Index officiel';
+
+  @override
+  String get pluginProvenanceCommunity => 'Index communautaire';
+
+  @override
+  String get pluginProvenanceSideload => 'Installation manuelle';
+
+  @override
+  String get pluginKindExtension => 'Extension';
+
+  @override
+  String get pluginKindPlayer => 'Lecteur';
+
+  @override
+  String get pluginKindReader => 'Lecteur de lecture';
+
+  @override
+  String get pluginKindMetadata => 'Métadonnées';
+
+  @override
+  String get pluginKindSync => 'Synchronisation';
+
+  @override
+  String get pluginCapCatalogProvide => 'Fournir un catalogue';
+
+  @override
+  String get pluginCapSearchProvide => 'Fournir la recherche';
+
+  @override
+  String get pluginCapMediaResolve => 'Résoudre les URL de médias';
+
+  @override
+  String get pluginCapPlaybackProvide => 'Fournir la lecture';
+
+  @override
+  String get pluginCapSubtitleProvide => 'Fournir des sous-titres';
+
+  @override
+  String get pluginCapChapterProvide => 'Fournir des chapitres';
+
+  @override
+  String get pluginCapPageProvide => 'Fournir des pages';
+
+  @override
+  String get pluginCapMetadataProvide => 'Fournir des métadonnées';
+
+  @override
+  String get pluginCapSyncRead => 'Lire les données de synchronisation';
+
+  @override
+  String get pluginCapSyncWrite => 'Écrire les données de synchronisation';
+
+  @override
+  String get pluginCapNetworkFetch => 'Récupérer des données du réseau';
+
+  @override
+  String get pluginCapOwnStorage => 'Utiliser son propre stockage';
+
+  @override
+  String get pluginCapDownloadWrite => 'Écrire des téléchargements';
+
+  @override
+  String get pluginCapNotificationShow => 'Afficher des notifications';
+
+  @override
+  String get pluginKidsBlocked =>
+      'Les extensions ne sont pas disponibles pour les profils Enfant.';
+
+  @override
+  String get pluginIncognitoBlocked =>
+      'Les extensions ne peuvent pas être installées ou activées en mode incognito.';
+
+  @override
+  String get pluginIdentityBlocked =>
+      'Votre profil n\'est pas encore chargé, les extensions sont donc indisponibles.';
+
+  @override
+  String get pluginAdultToggleNeeded =>
+      'Cette extension est réservée aux adultes. Activez d\'abord les interrupteurs 18+ dans Confidentialité.';
+
+  @override
+  String get pluginHashMismatch =>
+      'Le fichier téléchargé ne correspond pas à son empreinte SHA-256, rien n\'a donc été installé.';
+
+  @override
+  String get pluginFetchFailed =>
+      'La source de l\'extension est injoignable. Rien n\'a été modifié.';
+
+  @override
+  String get pluginIndexInvalid =>
+      'Cet index n\'est pas un index d\'extensions valide. Rien n\'a été installé.';
+
+  @override
+  String get pluginManifestInvalid =>
+      'Ce manifeste n\'est pas valide. Rien n\'a été installé.';
+
+  @override
+  String get pluginAlreadyInstalled => 'Cette extension est déjà installée.';
+
+  @override
+  String get pluginNotInstalled => 'Cette extension n\'est pas installée.';
+
+  @override
+  String get pluginTooMany =>
+      'Trop d\'extensions sont installées. Désinstallez-en une d\'abord.';
+
+  @override
+  String get pluginInstalledBadge => 'Installée';
+
+  @override
+  String get pluginUpdateBadge => 'Mise à jour disponible';
+
+  @override
+  String get pluginDetailManifestHash => 'SHA-256 du manifeste';
+
+  @override
+  String get pluginDetailArtifactHash => 'SHA-256 de l\'artefact';
+
+  @override
+  String get pluginDetailEntryHash => 'SHA-256 d\'entrée (épinglé)';
+
+  @override
+  String get pluginDetailIndexSource => 'Source de l\'index';
+
+  @override
+  String get pluginDetailAuthor => 'Auteur';
+
+  @override
+  String get pluginUnknownAuthor => 'Inconnu';
+
+  @override
+  String get pluginNsfwBadge => '18+';
+
+  @override
+  String get pluginStoreCorrupt =>
+      'Certains enregistrements d\'extensions étaient endommagés et ont été ignorés.';
+
+  @override
+  String get pluginNoChange => 'Cette extension est déjà à jour.';
+
+  @override
+  String get pluginConsentNeeded =>
+      'Approuvez chaque autorisation sensible pour continuer.';
+
+  @override
+  String get pluginGateRejected =>
+      'Cette extension a été refusée par les contrôles de sécurité. Rien n\'a été modifié.';
+
+  @override
+  String get pluginVersionTooOld =>
+      'Cette extension nécessite une version plus récente de Hutatsu.';
+
+  @override
+  String get pluginUrlRejected =>
+      'Cette adresse n\'est pas une adresse https publique autorisée.';
+
+  @override
+  String get pluginSideloadHashNeeded =>
+      'L\'installation manuelle exige l\'empreinte SHA-256 exacte de l\'éditeur.';
+
+  @override
+  String get pluginWorking => 'En cours…';
+
+  @override
+  String get pluginDetailVersion => 'Version';
+
+  @override
+  String get pluginDetailKind => 'Type';
+
+  @override
+  String get pluginDetailSource => 'Source';
+
+  @override
+  String get pluginDisableAction => 'Désactiver';
 }

@@ -6977,4 +6977,250 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get echoUpdateExtension => 'Uzantıyı güncelle';
+
+  @override
+  String get plugins => 'Eklentiler';
+
+  @override
+  String get pluginsSubtitle =>
+      'Bu profil için eklentileri yükleyin ve yönetin';
+
+  @override
+  String get pluginNotRunningYet =>
+      'Yüklenen eklentiler henüz çalışmıyor. Çalıştırma sonraki bir güncellemeyle gelecek; yükleme yalnızca eklentiyi kaydeder ve doğrular.';
+
+  @override
+  String get pluginInstalledEmpty => 'Henüz yüklü eklenti yok.';
+
+  @override
+  String get pluginAddFromIndex => 'Dizinden ekle';
+
+  @override
+  String get pluginSideload => 'Elle yükle';
+
+  @override
+  String get pluginIndexUrlLabel => 'Dizin URL\'si (https)';
+
+  @override
+  String get pluginFetchIndex => 'Dizini getir';
+
+  @override
+  String get pluginChooseFromIndex => 'Bir eklenti seçin';
+
+  @override
+  String get pluginManifestPasteLabel =>
+      'Eklenti bildirimini yapıştırın (JSON)';
+
+  @override
+  String get pluginExpectedHashLabel => 'Beklenen SHA-256 özeti';
+
+  @override
+  String get pluginSideloadWarning =>
+      'Elle yüklemeler herhangi bir dizinin dışından gelir. Yalnızca kaynağa güveniyorsanız ve özet yayıncının verdiğiyle eşleşiyorsa devam edin.';
+
+  @override
+  String get pluginSideloadAck => 'Elle yüklemenin riskini anlıyorum';
+
+  @override
+  String get pluginConsentTitle => 'Eklenti izinleri';
+
+  @override
+  String get pluginConsentBody =>
+      'Bu eklenti aşağıdaki izinleri istiyor. Hassas izinler tek tek açık onayınızı gerektirir.';
+
+  @override
+  String get pluginSensitive => 'Hassas';
+
+  @override
+  String get pluginUpdateConsentAck =>
+      'Bu güncellemenin eklentiyi ve izinlerini değiştirdiğini ve her profil için kapatılacağını anlıyorum.';
+
+  @override
+  String get pluginEnableForProfile => 'Bu profil için etkin';
+
+  @override
+  String get pluginDisabled => 'Kapalı';
+
+  @override
+  String get pluginUninstallTitle => 'Eklenti kaldırılsın mı?';
+
+  @override
+  String get pluginUninstallBody =>
+      'Eklenti, doğrulanmış dosyası ve profil başına anahtarları kaldırılacak.';
+
+  @override
+  String get pluginProvenanceOfficial => 'Resmi dizin';
+
+  @override
+  String get pluginProvenanceCommunity => 'Topluluk dizini';
+
+  @override
+  String get pluginProvenanceSideload => 'Elle yükleme';
+
+  @override
+  String get pluginKindExtension => 'Uzantı';
+
+  @override
+  String get pluginKindPlayer => 'Oynatıcı';
+
+  @override
+  String get pluginKindReader => 'Okuyucu';
+
+  @override
+  String get pluginKindMetadata => 'Üst veri';
+
+  @override
+  String get pluginKindSync => 'Eşitleme';
+
+  @override
+  String get pluginCapCatalogProvide => 'Katalog sağla';
+
+  @override
+  String get pluginCapSearchProvide => 'Arama sağla';
+
+  @override
+  String get pluginCapMediaResolve => 'Medya URL\'lerini çöz';
+
+  @override
+  String get pluginCapPlaybackProvide => 'Oynatma sağla';
+
+  @override
+  String get pluginCapSubtitleProvide => 'Altyazı sağla';
+
+  @override
+  String get pluginCapChapterProvide => 'Bölüm sağla';
+
+  @override
+  String get pluginCapPageProvide => 'Sayfa sağla';
+
+  @override
+  String get pluginCapMetadataProvide => 'Üst veri sağla';
+
+  @override
+  String get pluginCapSyncRead => 'Eşitleme verilerini oku';
+
+  @override
+  String get pluginCapSyncWrite => 'Eşitleme verilerini yaz';
+
+  @override
+  String get pluginCapNetworkFetch => 'Ağdan veri getir';
+
+  @override
+  String get pluginCapOwnStorage => 'Kendi depolamasını kullan';
+
+  @override
+  String get pluginCapDownloadWrite => 'İndirmeleri yaz';
+
+  @override
+  String get pluginCapNotificationShow => 'Bildirimleri göster';
+
+  @override
+  String get pluginKidsBlocked =>
+      'Eklentiler Çocuk profillerinde kullanılamaz.';
+
+  @override
+  String get pluginIncognitoBlocked =>
+      'Eklentiler gizli modda yüklenemez veya açılamaz.';
+
+  @override
+  String get pluginIdentityBlocked =>
+      'Profiliniz henüz yüklenmedi, bu yüzden eklentiler kullanılamıyor.';
+
+  @override
+  String get pluginAdultToggleNeeded =>
+      'Bu eklenti yetişkinler içindir. Önce Gizlilik\'teki 18+ anahtarlarını açın.';
+
+  @override
+  String get pluginHashMismatch =>
+      'İndirilen dosya SHA-256 özetiyle eşleşmiyor, bu yüzden hiçbir şey yüklenmedi.';
+
+  @override
+  String get pluginFetchFailed =>
+      'Eklenti kaynağına ulaşılamadı. Hiçbir şey değişmedi.';
+
+  @override
+  String get pluginIndexInvalid =>
+      'Bu dizin geçerli bir eklenti dizini değil. Hiçbir şey yüklenmedi.';
+
+  @override
+  String get pluginManifestInvalid =>
+      'Bu bildirim geçerli değil. Hiçbir şey yüklenmedi.';
+
+  @override
+  String get pluginAlreadyInstalled => 'Bu eklenti zaten yüklü.';
+
+  @override
+  String get pluginNotInstalled => 'Bu eklenti yüklü değil.';
+
+  @override
+  String get pluginTooMany => 'Çok fazla eklenti yüklü. Önce birini kaldırın.';
+
+  @override
+  String get pluginInstalledBadge => 'Yüklü';
+
+  @override
+  String get pluginUpdateBadge => 'Güncelleme var';
+
+  @override
+  String get pluginDetailManifestHash => 'Bildirim SHA-256';
+
+  @override
+  String get pluginDetailArtifactHash => 'Dosya SHA-256';
+
+  @override
+  String get pluginDetailEntryHash => 'Giriş SHA-256 (sabitlendi)';
+
+  @override
+  String get pluginDetailIndexSource => 'Dizin kaynağı';
+
+  @override
+  String get pluginDetailAuthor => 'Yazar';
+
+  @override
+  String get pluginUnknownAuthor => 'Bilinmiyor';
+
+  @override
+  String get pluginNsfwBadge => '18+';
+
+  @override
+  String get pluginStoreCorrupt =>
+      'Kaydedilmiş bazı eklenti kayıtları bozuktu ve yok sayıldı.';
+
+  @override
+  String get pluginNoChange => 'Bu eklenti zaten güncel.';
+
+  @override
+  String get pluginConsentNeeded =>
+      'Devam etmek için her hassas izni onaylayın.';
+
+  @override
+  String get pluginGateRejected =>
+      'Bu eklenti güvenlik denetimleri tarafından reddedildi. Hiçbir şey değişmedi.';
+
+  @override
+  String get pluginVersionTooOld =>
+      'Bu eklenti Hutatsu\'nun daha yeni bir sürümünü gerektiriyor.';
+
+  @override
+  String get pluginUrlRejected =>
+      'Bu adres izin verilen genel bir https adresi değil.';
+
+  @override
+  String get pluginSideloadHashNeeded =>
+      'Elle yükleme, yayıncının tam SHA-256 özetini gerektirir.';
+
+  @override
+  String get pluginWorking => 'Çalışıyor…';
+
+  @override
+  String get pluginDetailVersion => 'Sürüm';
+
+  @override
+  String get pluginDetailKind => 'Tür';
+
+  @override
+  String get pluginDetailSource => 'Kaynak';
+
+  @override
+  String get pluginDisableAction => 'Kapat';
 }

@@ -7033,4 +7033,244 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get echoUpdateExtension => 'تحديث الإضافة';
+
+  @override
+  String get plugins => 'الإضافات';
+
+  @override
+  String get pluginsSubtitle => 'ثبّت الإضافات وأدرها لهذا الملف';
+
+  @override
+  String get pluginNotRunningYet =>
+      'الإضافات المثبتة لا تعمل بعد. سيأتي التشغيل في تحديث لاحق؛ التثبيت يسجّل الإضافة ويتحقق منها فقط.';
+
+  @override
+  String get pluginInstalledEmpty => 'لا توجد إضافات مثبتة بعد.';
+
+  @override
+  String get pluginAddFromIndex => 'إضافة من فهرس';
+
+  @override
+  String get pluginSideload => 'تثبيت يدوي';
+
+  @override
+  String get pluginIndexUrlLabel => 'رابط الفهرس (https)';
+
+  @override
+  String get pluginFetchIndex => 'جلب الفهرس';
+
+  @override
+  String get pluginChooseFromIndex => 'اختر إضافة';
+
+  @override
+  String get pluginManifestPasteLabel => 'الصق بيان الإضافة (JSON)';
+
+  @override
+  String get pluginExpectedHashLabel => 'بصمة SHA-256 المتوقعة';
+
+  @override
+  String get pluginSideloadWarning =>
+      'التثبيت اليدوي يأتي من خارج أي فهرس. تابع فقط إذا كنت تثق بالمصدر وكانت البصمة مطابقة لما أعطاك الناشر.';
+
+  @override
+  String get pluginSideloadAck => 'أفهم مخاطر التثبيت اليدوي';
+
+  @override
+  String get pluginConsentTitle => 'أذونات الإضافة';
+
+  @override
+  String get pluginConsentBody =>
+      'تطلب هذه الإضافة الأذونات التالية. الأذونات الحساسة تحتاج موافقتك الصريحة، واحدًا تلو الآخر.';
+
+  @override
+  String get pluginSensitive => 'حساس';
+
+  @override
+  String get pluginUpdateConsentAck =>
+      'أفهم أن هذا التحديث يغيّر الإضافة وأذوناتها، وستتوقف عن كل الملفات.';
+
+  @override
+  String get pluginEnableForProfile => 'مفعّلة لهذا الملف';
+
+  @override
+  String get pluginDisabled => 'متوقفة';
+
+  @override
+  String get pluginUninstallTitle => 'إلغاء تثبيت الإضافة؟';
+
+  @override
+  String get pluginUninstallBody =>
+      'ستتم إزالة الإضافة وملفها الموثّق ومفاتيحها لكل ملف.';
+
+  @override
+  String get pluginProvenanceOfficial => 'فهرس رسمي';
+
+  @override
+  String get pluginProvenanceCommunity => 'فهرس مجتمعي';
+
+  @override
+  String get pluginProvenanceSideload => 'تثبيت يدوي';
+
+  @override
+  String get pluginKindExtension => 'امتداد';
+
+  @override
+  String get pluginKindPlayer => 'مشغّل';
+
+  @override
+  String get pluginKindReader => 'قارئ';
+
+  @override
+  String get pluginKindMetadata => 'بيانات وصفية';
+
+  @override
+  String get pluginKindSync => 'مزامنة';
+
+  @override
+  String get pluginCapCatalogProvide => 'تقديم كتالوج';
+
+  @override
+  String get pluginCapSearchProvide => 'تقديم بحث';
+
+  @override
+  String get pluginCapMediaResolve => 'حل روابط الوسائط';
+
+  @override
+  String get pluginCapPlaybackProvide => 'تقديم تشغيل';
+
+  @override
+  String get pluginCapSubtitleProvide => 'تقديم ترجمة';
+
+  @override
+  String get pluginCapChapterProvide => 'تقديم فصول';
+
+  @override
+  String get pluginCapPageProvide => 'تقديم صفحات';
+
+  @override
+  String get pluginCapMetadataProvide => 'تقديم بيانات وصفية';
+
+  @override
+  String get pluginCapSyncRead => 'قراءة بيانات المزامنة';
+
+  @override
+  String get pluginCapSyncWrite => 'كتابة بيانات المزامنة';
+
+  @override
+  String get pluginCapNetworkFetch => 'جلب بيانات من الشبكة';
+
+  @override
+  String get pluginCapOwnStorage => 'استخدام تخزينه الخاص';
+
+  @override
+  String get pluginCapDownloadWrite => 'كتابة تنزيلات';
+
+  @override
+  String get pluginCapNotificationShow => 'عرض إشعارات';
+
+  @override
+  String get pluginKidsBlocked => 'الإضافات غير متاحة لملفات الأطفال.';
+
+  @override
+  String get pluginIncognitoBlocked =>
+      'لا يمكن تثبيت الإضافات أو تفعيلها في وضع التخفي.';
+
+  @override
+  String get pluginIdentityBlocked =>
+      'لم يتم تحميل ملفك بعد، لذا الإضافات غير متاحة.';
+
+  @override
+  String get pluginAdultToggleNeeded =>
+      'هذه الإضافة للبالغين. فعّل مفاتيح 18+ في الخصوصية أولًا.';
+
+  @override
+  String get pluginHashMismatch =>
+      'الملف المنزّل لا يطابق بصمة SHA-256، لذا لم يتم تثبيت شيء.';
+
+  @override
+  String get pluginFetchFailed => 'تعذر الوصول إلى مصدر الإضافة. لم يتغير شيء.';
+
+  @override
+  String get pluginIndexInvalid =>
+      'ذلك الفهرس ليس فهرس إضافات صالحًا. لم يتم تثبيت شيء.';
+
+  @override
+  String get pluginManifestInvalid => 'ذلك البيان غير صالح. لم يتم تثبيت شيء.';
+
+  @override
+  String get pluginAlreadyInstalled => 'هذه الإضافة مثبتة بالفعل.';
+
+  @override
+  String get pluginNotInstalled => 'هذه الإضافة غير مثبتة.';
+
+  @override
+  String get pluginTooMany =>
+      'هناك إضافات مثبتة كثيرة جدًا. ألغِ تثبيت واحدة أولًا.';
+
+  @override
+  String get pluginInstalledBadge => 'مثبتة';
+
+  @override
+  String get pluginUpdateBadge => 'تحديث متاح';
+
+  @override
+  String get pluginDetailManifestHash => 'SHA-256 البيان';
+
+  @override
+  String get pluginDetailArtifactHash => 'SHA-256 الملف';
+
+  @override
+  String get pluginDetailEntryHash => 'SHA-256 المدخل (مثبّت)';
+
+  @override
+  String get pluginDetailIndexSource => 'مصدر الفهرس';
+
+  @override
+  String get pluginDetailAuthor => 'المؤلف';
+
+  @override
+  String get pluginUnknownAuthor => 'غير معروف';
+
+  @override
+  String get pluginNsfwBadge => '18+';
+
+  @override
+  String get pluginStoreCorrupt =>
+      'بعض سجلات الإضافات المحفوظة تالفة وتم تجاهلها.';
+
+  @override
+  String get pluginNoChange => 'هذه الإضافة محدّثة بالفعل.';
+
+  @override
+  String get pluginConsentNeeded => 'وافق على كل إذن حساس للمتابعة.';
+
+  @override
+  String get pluginGateRejected =>
+      'رفضت فحوصات الأمان هذه الإضافة. لم يتغير شيء.';
+
+  @override
+  String get pluginVersionTooOld =>
+      'تحتاج هذه الإضافة إلى إصدار أحدث من Hutatsu.';
+
+  @override
+  String get pluginUrlRejected => 'ذلك العنوان ليس عنوان https عامًا مسموحًا.';
+
+  @override
+  String get pluginSideloadHashNeeded =>
+      'التثبيت اليدوي يحتاج بصمة SHA-256 الدقيقة من الناشر.';
+
+  @override
+  String get pluginWorking => 'جارٍ العمل…';
+
+  @override
+  String get pluginDetailVersion => 'الإصدار';
+
+  @override
+  String get pluginDetailKind => 'النوع';
+
+  @override
+  String get pluginDetailSource => 'المصدر';
+
+  @override
+  String get pluginDisableAction => 'إيقاف';
 }

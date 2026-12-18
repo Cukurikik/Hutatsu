@@ -25,6 +25,7 @@ const _pages = {
   'lib/features/settings/settings_privacy.dart': LeafParent.privacy,
   'lib/features/settings/settings_storage.dart': LeafParent.storage,
   'lib/features/settings/download_location_screen.dart': LeafParent.downloads,
+  'lib/features/settings/plugin_settings_screen.dart': LeafParent.plugins,
 };
 
 void main() {
@@ -70,6 +71,7 @@ void main() {
         LeafParent.privacy,
         LeafParent.storage,
         LeafParent.downloads,
+        LeafParent.plugins,
       };
       for (final l in settingsLeaves) {
         expect(known, contains(l.parentId));

@@ -31,6 +31,7 @@ abstract final class LeafParent {
   static const privacy = 'privacy';
   static const storage = 'storage';
   static const downloads = 'downloads';
+  static const plugins = 'plugins';
 }
 
 class SettingsLeaf {
@@ -534,5 +535,22 @@ final settingsLeaves = <SettingsLeaf>[
     EntityId(LeafParent.downloads),
     (l) => l.keepDownloadsPrivate,
     keywords: 'private hidden app storage downloads folder',
+  ),
+
+  // Advanced → PluginSettingsScreen
+  SettingsLeaf(
+    EntityId(LeafParent.plugins),
+    (l) => l.plugins,
+    keywords: 'plugin extension player reader metadata sync install',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.plugins),
+    (l) => l.pluginAddFromIndex,
+    keywords: 'plugin index repository install community official',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.plugins),
+    (l) => l.pluginSideload,
+    keywords: 'plugin manual sideload manifest hash install',
   ),
 ];

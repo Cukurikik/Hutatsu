@@ -189,6 +189,11 @@ void _driftGuard() {
       // Per-source opt-in is a device decision; a restore must
       // not silently enable hundreds of plugin sources.
       'kotatsu_enabled': 'device-local opt-in, never restored',
+      // Plugin seam: records pin verified artifact files on
+      // this device and carry per-profile consent/enabled
+      // switches; restoring them would import install and
+      // consent decisions without the verified artifacts.
+      'hutatsu_plugins': 'device-local plugin installs + consent, never restored',
       'tmdb_banner_cache_v4': 'cache',
     };
 
