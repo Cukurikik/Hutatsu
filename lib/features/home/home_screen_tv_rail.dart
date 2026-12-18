@@ -10,7 +10,7 @@ const double kTvHomeCardScale = 0.72;
 /// One labelled horizontal row of D-pad-focusable poster cards for a [HomeSection].
 /// Public (not `_TvRail`) so tests can pump it directly and other TV pages
 /// (the Schedule) can show Home's rows.
-class TvRail extends StatelessWidget {
+class TvRail extends StatefulWidget {
   /// Creates one row for [section].
   const TvRail({
     super.key,
@@ -82,7 +82,45 @@ class TvRail extends StatelessWidget {
   final bool firstAutofocus;
 
   @override
+  State<TvRail> createState() => _TvRailState();
+}
+
+class _TvRailState extends State<TvRail> {
+  /// Last focused card in this row, restored when D-pad Up/Down re-enters
+  /// the row (see [TvRailFocusRegion]).
+  final TvRailFocusMemory _memory = TvRailFocusMemory();
+  final ScrollController _scroll = ScrollController();
+
+  int get _cardCount =>
+      widget.section.items.length + (widget.onSeeAll != null ? 1 : 0);
+
+  @override
+  void didUpdateWidget(TvRail old) {
+    super.didUpdateWidget(old);
+    _memory.prune(_cardCount);
+  }
+
+  @override
+  void dispose() {
+    _memory.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final section = widget.section;
+    final onTap = widget.onTap;
+    final onLongPress = widget.onLongPress;
+    final onSeeAll = widget.onSeeAll;
+    final firstAutofocus = widget.firstAutofocus;
+    final focusScrollAlignment = widget.focusScrollAlignment;
+    final focusScrollCurve = widget.focusScrollCurve;
+    final focusScrollDuration = widget.focusScrollDuration;
+    final focusScrollEdgeMargin = widget.focusScrollEdgeMargin;
+    final plainPosters = widget.plainPosters;
+    final showTitle = widget.showTitle;
+    final subtitleOf = widget.subtitleOf;
     final items = section.items;
     final defaultWide = posterLayout(context) == PosterCardLayout.wide;
     final firstAspect = items.isEmpty
@@ -139,7 +177,23 @@ class TvRail extends StatelessWidget {
           below(posterTitleInside(context, wide: aspect > 1, item: item));
       return next > height ? next : height;
     });
-    return Padding(
+    return TvRailFocusRegion(
+      memory: _memory,
+      itemCount: _cardCount,
+      // Only used to rebuild a remembered card that scrolled out of the
+      // lazy row; the focused card's own reveal corrects the exact offset.
+      estimateItemOffset: (index) => index * (cardWidth + 16),
+      scrollToOffset: (offset) {
+        if (_scroll.hasClients) {
+          _scroll.jumpTo(
+            offset.clamp(
+              _scroll.position.minScrollExtent,
+              _scroll.position.maxScrollExtent,
+            ),
+          );
+        }
+      },
+      child: Padding(
       padding: EdgeInsets.only(
         top: !showTitle
             ? 0
@@ -179,6 +233,7 @@ class TvRail extends StatelessWidget {
           SizedBox(
             height: rowHeight,
             child: ListView.builder(
+              controller: _scroll,
               scrollDirection: Axis.horizontal,
               // Don't clip the focused card's scale-up + accent glow. Combined
               // with the extra row headroom above, the top rail (pinned under
@@ -197,9 +252,16 @@ class TvRail extends StatelessWidget {
                       child: SizedBox(
                         width: cardWidth,
                         height: cardHeight,
-                        child: TvFocusable(
+                        child: _reportFocusIndex(
+                          items.length,
+                          TvFocusable(
+                          focusNode: _memory.nodeFor(items.length),
                           onTap: onSeeAll!,
                           waitForKeyUp: true,
+                          focusScrollAlignment: focusScrollAlignment,
+                          focusScrollCurve: focusScrollCurve,
+                          focusScrollDuration: focusScrollDuration,
+                          focusScrollEdgeMargin: focusScrollEdgeMargin,
                           variant: TvFocusVariant.float,
                           scale: 1.10,
                           semanticLabel: context.l10n.seeAll,
@@ -232,6 +294,7 @@ class TvRail extends StatelessWidget {
                                 ),
                               ],
                             ),
+                          ),
                           ),
                         ),
                       ),
@@ -296,7 +359,9 @@ class TvRail extends StatelessWidget {
                       children: [
                         _reportFocus(
                           item,
+                          index,
                           TvFocusable(
+                            focusNode: _memory.nodeFor(index),
                             autofocus: firstAutofocus && index == 0,
                             variant: TvFocusVariant.float,
                             scale: 1.06,
@@ -309,7 +374,7 @@ class TvRail extends StatelessWidget {
                             // owns OK (and held-OK when [onLongPress] is set).
                             onLongPress: onLongPress == null
                                 ? null
-                                : () => onLongPress!(item),
+                                : () => onLongPress(item),
                             semanticLabel: subtitle == null
                                 ? item.title
                                 : '${item.title}. $subtitle',
@@ -379,14 +444,15 @@ class TvRail extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
   }
 
   /// Lays [badgeOf]'s label on [card]'s top-left corner and dims it while
   /// unfocused when [dimmedOf] says so. Returns [card] unchanged otherwise.
   Widget _decorate(MediaItem item, bool focused, Widget card) {
-    final badge = badgeOf?.call(item);
-    final dim = !focused && (dimmedOf?.call(item) ?? false);
+    final badge = widget.badgeOf?.call(item);
+    final dim = !focused && (widget.dimmedOf?.call(item) ?? false);
     if (badge == null && !dim) return card;
     return Stack(
       children: [
@@ -407,21 +473,33 @@ class TvRail extends StatelessWidget {
     );
   }
 
-  /// Wraps a poster so its focus is reported through [onFocusItem]. The
-
-  /// wrapper never takes focus itself, so D-pad traversal is unchanged.
-  Widget _reportFocus(MediaItem item, Widget child) {
-    final report = onFocusItem;
-    if (report == null) return child;
+  /// Wraps a poster so its focus is reported through
+  /// [TvRail.onFocusItem] and remembered as this row's re-entry card.
+  /// The wrapper never takes focus itself, so D-pad traversal is unchanged.
+  Widget _reportFocus(MediaItem item, int index, Widget child) {
+    final report = widget.onFocusItem;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       onFocusChange: (focused) {
-        if (focused) report(item);
+        if (!focused) return;
+        _memory.noteFocused(index);
+        report?.call(item);
       },
       child: child,
     );
   }
+
+  /// Like [_reportFocus] for the trailing "See all" card: remembered as
+  /// the row's re-entry card, but no backdrop item to report.
+  Widget _reportFocusIndex(int index, Widget child) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (focused) _memory.noteFocused(index);
+    },
+    child: child,
+  );
 }
 
 /// A home poster that widens from portrait to a 16:9 landscape card showing
