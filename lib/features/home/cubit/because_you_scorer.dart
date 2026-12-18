@@ -587,8 +587,9 @@ List<BecauseYouPick> scoreBecauseYou({
   /// (a clean copy of a dropped title is still dropped), and a
   /// positive copy of the same title loses its quote. Adult-gated
   /// exactly like positive seeds: when adult is not allowed an
-  /// adult dropped title is ignored entirely, so adult taste
-  /// cannot even suppress a Kids row.
+  /// adult dropped title contributes veto evidence only (its
+  /// clean twin is never suggested or quoted), never affinity
+  /// suppression, so adult taste cannot suppress a Kids row.
   List<BecauseYouSeed> negativeSeeds = const [],
 }) {
   // Seeds: genre-bearing only, adult-gated, deduped by identity key
@@ -623,10 +624,12 @@ List<BecauseYouPick> scoreBecauseYou({
   // adult must not seed through a clean copy from another row or
   // source, and must not be suggested through one either. Collect
   // every identity of the adult copies first — adult seeds, adult
-  // candidates in the pool (whatever their genres or exclusions:
-  // the evidence counts even when that copy could never be a
-  // pick), and the caller's veto-only identities — then drop any
-  // seed or candidate sharing one.
+  // dropped titles (veto evidence only: usableFrom still bars
+  // them from usableNegative, so their genres never subtract
+  // from affinity), adult candidates in the pool (whatever their
+  // genres or exclusions: the evidence counts even when that
+  // copy could never be a pick), and the caller's veto-only
+  // identities — then drop any seed or candidate sharing one.
   Set<String> seedIdentities(BecauseYouSeed seed) =>
       becauseYouSeedIdentities(seed);
   final adultVeto = <String>{
@@ -634,6 +637,8 @@ List<BecauseYouPick> scoreBecauseYou({
       for (final key in adultVetoIdentities)
         becauseYouNormalizeIdentityKey(key),
       for (final seed in seeds)
+        if (seed.isAdult) ...seedIdentities(seed),
+      for (final seed in negativeSeeds)
         if (seed.isAdult) ...seedIdentities(seed),
       for (final item in candidates)
         if (item.isAdult) ...becauseYouItemIdentities(item),
@@ -675,9 +680,16 @@ List<BecauseYouPick> scoreBecauseYou({
   // Dropped identities, from every adult-gate-passing dropped copy
   // (even a genre-less one): a dropped title is never quoted via a
   // positive copy and never suggested via a clean candidate copy.
+  // A dropped copy that itself intersects the adult veto is
+  // excluded when adult is not allowed: adult evidence must not
+  // strip the quote from a same-title remake (a different work,
+  // e.g. Foo mal:2) that the veto itself does not touch.
   final droppedIdentities = <String>{
     for (final seed in negativeSeeds)
-      if (adultAllowed || !seed.isAdult) ...seedIdentities(seed),
+      if ((adultAllowed || !seed.isAdult) &&
+          (adultAllowed ||
+              !seedIdentities(seed).any(adultVeto.contains)))
+        ...seedIdentities(seed),
   };
   // Candidate suppression uses identity evidence only, not the
   // folded title: a remake sharing a dropped title's name is a

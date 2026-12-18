@@ -24,6 +24,7 @@ MediaItem _item(
 
 BecauseYouSeed _seed(
   String title, {
+  String? key,
   List<String> genres = const ['Action'],
   bool completed = true,
   int weight = becauseYouCompletedWeight,
@@ -32,7 +33,7 @@ BecauseYouSeed _seed(
   BecauseYouSignal? signal,
   Set<String> identityKeys = const {},
 }) => BecauseYouSeed(
-  key: 'seed:$title',
+  key: key ?? 'seed:$title',
   title: title,
   genres: genres,
   completed: completed,
@@ -162,6 +163,59 @@ void main() {
         adultAllowed: false,
       );
       expect(picks, hasLength(6));
+      expect(picks.first.score, becauseYouCompletedWeight);
+    });
+
+    test('adult dropped twin (mal:99) clean copy is never suggested '
+        'adult-off, affinity unsuppressed', () {
+      final picks = scoreBecauseYou(
+        candidates: [
+          _item('Twin', sourceId: 'other', malId: 99),
+          ..._candidates(6),
+        ],
+        seeds: [_seed('Done')],
+        negativeSeeds: [
+          _seed(
+            'Twin',
+            weight: becauseYouDroppedWeight,
+            isAdult: true,
+            identityKeys: const {'mal:99'},
+          ),
+        ],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+      );
+      // Veto only: the clean twin of the adult dropped title is
+      // not suggested back, but its genres do not subtract from
+      // affinity either.
+      expect(picks, hasLength(6));
+      expect(picks.any((p) => p.item.title == 'Twin'), isFalse);
+      expect(picks.first.score, becauseYouCompletedWeight);
+    });
+
+    test('adult-vetoed dropped Foo does not strip the quote from '
+        'the Foo remake (mal:2) adult-off', () {
+      final picks = scoreBecauseYou(
+        candidates: _candidates(6),
+        seeds: [
+          _seed('Foo', key: 'zm:mal:2', identityKeys: const {'mal:2'}),
+        ],
+        negativeSeeds: [
+          _seed(
+            'Foo',
+            key: 'zm:mal:1',
+            weight: becauseYouDroppedWeight,
+            identityKeys: const {'mal:1'},
+          ),
+        ],
+        exclusions: BecauseYouExclusions(),
+        adultAllowed: false,
+        // Adult evidence for the original Foo (mal:1) only; the
+        // remake (mal:2) shares the title but no vetoed identity.
+        adultVetoIdentities: const {'mal:1'},
+      );
+      expect(picks, hasLength(6));
+      expect(picks.every((p) => p.reason.seedTitle == 'Foo'), isTrue);
       expect(picks.first.score, becauseYouCompletedWeight);
     });
 

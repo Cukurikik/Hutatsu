@@ -82,6 +82,7 @@ void main() {
     await Hive.openBox(ViewerProfileStore.boxName);
     await sl.reset();
     profiles = ViewerProfileStore();
+    await profiles.loadForUser();
     String profileId() => profiles.dataProfileId;
     myList = MyListStore(
       SupabaseService(),
@@ -1373,6 +1374,28 @@ void main() {
   test('v2 unknown profile (no store) forms no row', () async {
     await seedCompleted();
     await sl.unregister<ViewerProfileStore>();
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      isEmpty,
+    );
+  });
+
+  test('v2 registered but not-yet-loaded profile store forms no row',
+      () async {
+    await seedCompleted();
+    // Positive control: the loaded store forms the row.
+    expect(
+      becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
+      hasLength(6),
+    );
+    // A fresh store is registered but loadForUser has not run: it
+    // still reports the default non-Kids profile, so registration
+    // alone must fail closed — and must not serve the memoised
+    // picks from the loaded state above.
+    await sl.unregister<ViewerProfileStore>();
+    final unloaded = ViewerProfileStore();
+    expect(unloaded.isLoadedForCurrentUser, isFalse);
+    sl.registerSingleton<ViewerProfileStore>(unloaded);
     expect(
       becauseYouPicks(sections: _sections(_candidates()), kind: ZKind.anime),
       isEmpty,

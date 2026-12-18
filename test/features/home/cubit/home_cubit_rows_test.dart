@@ -154,9 +154,12 @@ void main() {
     await ZModePrefs.init(); // on + anime by default → layout 'anilist::anime'
     await HomeRowsPrefs.init();
     // Production registers the profile store in the injector
-    // before Home; the because-you row fail-closes without it.
+    // before Home; the because-you row fail-closes without it
+    // and before it has loaded for the current user.
     await Hive.openBox(ViewerProfileStore.boxName);
-    sl.registerSingleton<ViewerProfileStore>(ViewerProfileStore());
+    final profiles = ViewerProfileStore();
+    await profiles.loadForUser();
+    sl.registerSingleton<ViewerProfileStore>(profiles);
   });
 
   tearDown(() async {

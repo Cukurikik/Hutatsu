@@ -236,10 +236,13 @@ List<BecauseYouPick> becauseYouPicks({
   final profiles = sl.isRegistered<ViewerProfileStore>()
       ? sl<ViewerProfileStore>()
       : null;
-  // Fail-closed on an unknown profile (no store registered): we
+  // Fail-closed on an unknown profile (no store registered, or
+  // registered but not yet loaded for the current user): we
   // cannot prove whose taste this is or that it is not a Kids
   // profile, so no row — the same shape the statistics gate uses.
-  if (profiles == null) return const [];
+  // A store that has not loaded still reports the default
+  // (non-Kids) profile, so registration alone is not proof.
+  if (profiles == null || !profiles.isLoadedForCurrentUser) return const [];
   final profileId = profiles.dataProfileId;
   if (!BecauseYouPrefs.enabledFor(profileId)) return const [];
 
