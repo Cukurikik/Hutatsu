@@ -70,7 +70,16 @@ Isi:
   kegagalan SMTP upstream. Membedakan kegagalan kirim hanya untuk akun
   nyata adalah oracle keberadaan akun, jadi hasil upstream sengaja tidak
   dibedakan; wording UI kondisional ("jika email terdaftar…") supaya
-  tetap jujur. Rate limit per IP (20/15 menit) + per email ter-hash
+  tetap jujur. **Padding timing:** semua jalur generik itu — termasuk
+  format email tidak valid dan `400 captcha_required` — dipadding ke
+  lantai 750 ms (`MAIL_MIN_RESPONSE_MS`) supaya upstream instan vs lambat
+  tidak menjadi timing oracle keberadaan akun. Sisa risiko jujur: bila
+  SMTP/Auth upstream untuk akun nyata lebih lambat dari lantai 750 ms,
+  selisih waktu di atas lantai masih bisa teramati; naikkan lantai atau
+  tambah WAF bila pengukuran live menunjukkan sebaran SMTP melewatinya.
+  Cek keberadaan/panjang token captcha berjalan **sebelum** rate limit
+  per email, jadi permintaan tanpa token tidak membakar bucket email
+  korban. Rate limit per IP (20/15 menit) + per email ter-hash
   SHA-256 (5/jam, bucket bersama forgot+resend; email mentah tidak masuk
   bucket/log) → `429`. Origin same-host + `Sec-Fetch-Site`, content-type
   JSON ketat, body cap (mail 8 KiB, confirm/update 4 KiB → `413`), method
@@ -98,7 +107,14 @@ Isi:
   config Supabase saat cutover. Sesudah sukses: cabut sesi lain
   `scope=others` (fallback fail-safe `scope=global` bila others gagal),
   lalu sign-out lokal `scope=local` + hapus cookie. Kata sandi tidak
-  pernah masuk log/respons.
+  pernah masuk log/respons. **Revoke parsial jujur:** bila `scope=others`
+  dan fallback `scope=global` sama-sama gagal, respons tetap `200` (kata
+  sandi sudah berubah) dengan `sessions_revoked:false`; UI
+  memperingatkan di halaman update dan **tidak** auto-redirect ke
+  halaman yang mengklaim sesi tercabut. Caveat access token: pencabutan
+  sesi mencabut refresh token, tetapi access token perangkat lain yang
+  sudah terbit masih mungkin sah hingga 1 jam (umur access token Auth)
+  sesudah reset — jangan janjikan perangkat lain terputus seketika.
 - **Konfirmasi email tidak meninggalkan sesi web:** sesudah verify,
   sesi hasil verify langsung di-logout `scope=local`, cookie tidak pernah
   dipasang, refresh token dibuang, lalu arahkan masuk di aplikasi.
@@ -187,9 +203,15 @@ template/aplikasi siap = pengguna baru terkunci di luar.
    30/jam). Autoconfirm masih `true`.
 3. **Set `site_url` + allowlist persis.** `site_url` →
    `https://hutatsu.vercel.app` (atau domain kustom owner bila V7 sudah
-   jalan; tanpa path). `uri_allow_list`: pertahankan empat deep link lama
-   `hutatsu://auth-callback`, `hutatsu://pair`, `hutatsu://open`,
-   `hutatsu://room`, tambah **persis** tanpa wildcard:
+   jalan; tanpa path dan **tanpa trailing slash** — template menambah
+   `/auth/confirm?...`, trailing slash membuat slash ganda).
+   `uri_allow_list`: **baca dan verifikasi nilai aktual** yang sedang
+   terpasang di proyek owner (dashboard/Management API) sebelum mengubah,
+   catat apa adanya, dan pertahankan entri yang benar-benar ada dan masih
+   dipakai — **jangan menyalin daftar dari README ini membabi buta**
+   (deep link lama bisa sudah berubah; menyalin daftar basi bisa
+   menghapus entri hidup atau menghidupkan entri mati). Sesudah set,
+   baca ulang nilai aktual dan cocokkan. Tambah **persis** tanpa wildcard:
    `https://hutatsu.vercel.app/auth/update-password/` dan
    `https://hutatsu.vercel.app/auth/confirmed/`. Dilarang wildcard
    `https://*.vercel.app/**` atau `https://**` — itu mengizinkan situs
@@ -198,16 +220,36 @@ template/aplikasi siap = pengguna baru terkunci di luar.
    Set juga Email OTP expiration ≤3600 detik dan minimum kata sandi Auth
    config = 8 (samakan aplikasi); aktifkan leaked-password protection
    bila plan mendukung (verifikasi ketersediaan plan, jangan asumsikan).
+   Periksa juga **secure password change** / reauthentication Auth: bila
+   aktif, perubahan kata sandi bisa menuntut reauth (nonce) untuk sesi
+   yang tidak baru; sesi recovery paket ini baru terbit dari verify,
+   tetapi verifikasi di staging bahwa setting itu tidak memblokir alur
+   reset ini sebelum flip — jangan mematikan secure password change
+   hanya supaya alur jalan tanpa keputusan owner. Ingat caveat access
+   token di atas: revoke tidak memotong access token terbit ≤1 jam.
 4. **Ganti template email** Confirm signup + Reset password dengan
    `templates/confirm-signup.html` (`type=email`) dan
    `templates/recovery.html` (`type=recovery`). Simpan template lama
    untuk rollback. Periksa tidak ada sisa `{{ .ConfirmationURL }}` atau
-   `{{ .RedirectTo }}`, dan `type` tidak tertukar.
+   `{{ .RedirectTo }}`, dan `type` tidak tertukar. **Caveat template
+   lain:** template bawaan Supabase untuk magiclink, email-change, dan
+   invite masih pola implicit `{{ .ConfirmationURL }}` (fragment berisi
+   token) dan paket ini **tidak** menanganinya (type allowlist hanya
+   `recovery` + `email`). Jangan aktifkan magiclink/email-change dari
+   aplikasi/web sebelum template-nya diganti pola `token_hash` dan
+   allowlist type diperluas lewat ronde tersendiri; membiarkannya default
+   sambil mengaktifkan fiturnya membocorkan token ke fragment URL.
 5. **Uji ujung-ke-ujung** dengan akun uji (checklist verifikasi live di
    bawah), termasuk simulasi scanner dan token dipakai ulang.
-   Autoconfirm masih `true` selama uji reset; uji konfirmasi memakai
-   akun uji yang dibuat sesudah langkah 6 di jendela uji terkendali,
-   atau proyek staging bila ada.
+   Autoconfirm masih `true` selama seluruh uji ini. **Uji konfirmasi
+   pra-flip tidak sirkular:** jangan flip autoconfirm hanya untuk bisa
+   menguji konfirmasi (itu membuktikan sesudah membahayakan). Buat akun
+   uji **belum terkonfirmasi** tanpa flip — lewat admin API/dashboard
+   Auth owner (jalur aman owner, bukan paket ini, nol secret di repo)
+   atau akun lama yang memang belum terkonfirmasi — lalu uji tautan
+   konfirmasi + resend (`/api/auth/resend`) ke akun itu; atau pakai
+   proyek staging terpisah dengan autoconfirm `false` di sana. Konfirmasi
+   terbukti bekerja **sebelum** flip produksi di langkah 7.
 6. **Patch aplikasi** (ronde box tersendiri, belum dilakukan paket ini):
    `resetPasswordForEmail(email, redirectTo:
    'https://hutatsu.vercel.app/auth/update-password/')`,
@@ -227,13 +269,15 @@ template/aplikasi siap = pengguna baru terkunci di luar.
    autoconfirm sudah terkonfirmasi dan tidak terdampak; signup baru
    tidak dapat sesi sebelum klik tautan konfirmasi.
 
-**Rollback satu saklar:** bila signup macet sesudah flip, kembalikan
-`mailer_autoconfirm=true` (tanpa deploy) sambil diagnosis. Rollback
-template: pasang kembali template lama yang disimpan di langkah 4.
-Rollback deploy web: rollback Vercel 1 langkah (sadari auto-assign mati
-sesudah rollback). Rollback `site_url`/allowlist: kembalikan nilai lama
-yang dicatat sebelum langkah 3. Catat semua nilai lama sebelum mengubah
-apa pun.
+**Rollback urutan terbalik dari cutover:** bila signup macet sesudah
+flip, kembalikan `mailer_autoconfirm=true` lebih dulu (tanpa deploy)
+sambil diagnosis — jangan rollback template/deploy/site_url selagi
+autoconfirm masih `false`, itu memperpanjang kunci pengguna baru.
+Sesudah autoconfirm kembali `true`, baru bila perlu: rollback template
+(pasang kembali template lama langkah 4), rollback `site_url`/allowlist
+ke nilai aktual lama yang dicatat sebelum langkah 3, terakhir rollback
+deploy web Vercel 1 langkah (sadari auto-assign mati sesudah rollback).
+Catat semua nilai lama sebelum mengubah apa pun.
 
 ## Langkah merge ke situs (saat branch situs merge)
 
@@ -242,11 +286,19 @@ apa pun.
    `/auth/reset-complete/` + varian `en/`) dan `api/auth/` ke
    `api/auth/` root situs.
 2. Gabungkan `headers` dari `headers.vercel.json` ke `vercel.json` root.
-3. Pasang dua env publik di Vercel Production (Preview memakai proyek
-   Supabase yang sama — sadari sesi/data uji tercampur produksi; email
-   auth tidak pernah diarahkan ke URL preview). Jangan pasang
-   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` sebelum widget captcha terintegrasi.
-4. Kecualikan `/auth/*` dan `/api/auth/*` dari analytics/speed-insights
+3. Pasang dua env publik di Vercel **Production saja** — jangan pasang
+   di Preview/Development. Preview tanpa env menjawab `503` fail-closed
+   dan itu disengaja: env di Preview mengarahkan deployment preview ke
+   proyek Supabase produksi (sesi/data uji tercampur, permukaan auth
+   publik di URL preview). Email auth tidak pernah diarahkan ke URL
+   preview. Jangan pasang `NEXT_PUBLIC_TURNSTILE_SITE_KEY` sebelum
+   widget captcha terintegrasi.
+4. Kecualikan `/auth/*` dan `/api/auth/*` dari service worker/PWA situs:
+   service worker jangan meng-cache, precache, atau menyajikan halaman
+   auth dari cache, dan navigation fallback PWA jangan menangkap
+   `/auth/*` (halaman basi/token di cache = celah). Verifikasi sesudah
+   deploy bahwa membuka `/auth/confirm` tidak dilayani service worker.
+   Kecualikan juga `/auth/*` dan `/api/auth/*` dari analytics/speed-insights
    root situs (guard V6 sudah mendenylist segmen `auth`/`forgot`/
    `confirm`/`reset`/`verify`; verifikasi HTML `/auth/confirm` live
    tidak memuat skrip analytics apa pun — URL-nya membawa token).
@@ -285,6 +337,24 @@ apa pun.
       cookie recovery `__Host-` httpOnly dan hilang sesudah update.
 - [ ] Email uji: SPF/DKIM/DMARC pass, masuk inbox, tautan asli tanpa
       click tracking, From domain owner.
+
+## Sisa risiko / caveat yang belum tertutup paket ini
+
+- Timing di atas lantai 750 ms bila SMTP/Auth lambat (lihat padding di
+  atas); access token perangkat lain sah ≤1 jam sesudah revoke, dan
+  `sessions_revoked:false` berarti refresh token pun belum tentu tercabut.
+- Rate limit in-memory per instance + header IP tepercaya hanya di
+  belakang edge Vercel; tanpa WAF/Upstash dan captcha widget, form email
+  publik tetap permukaan email-bombing yang dimitigasi parsial.
+- URL confirm membawa `token_hash` yang bisa terekam log platform
+  sebelum halaman membersihkannya; token sekali-pakai + kedaluwarsa
+  pendek adalah mitigasi, bukan penghapusan.
+- Template magiclink/email-change/invite bawaan masih implicit dan di
+  luar allowlist paket ini; jangan aktifkan fiturnya sebelum ronde
+  template `token_hash` tersendiri.
+- Halaman confirm yang dimuat ulang sesudah URL dibersihkan kehilangan
+  token dari memori; pengguna harus minta tautan baru (disengaja,
+  anti-prefetch + anti-simpan-token).
 
 ## Di luar lingkup (gerbang owner / ronde lain)
 

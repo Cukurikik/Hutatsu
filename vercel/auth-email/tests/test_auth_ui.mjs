@@ -189,4 +189,37 @@ await check('update: mismatch/short nol fetch, sukses navigasi allowlist', async
   assert.equal(h.els.password.value, '', 'kolom kata sandi dibersihkan');
 });
 
+await check('update: sessions_revoked:false peringatan jujur tanpa redirect', async () => {
+  const h = harness({
+    page: 'update-password', pathname: '/auth/update-password/',
+  });
+  h.els.password.value = 'kata-sandi-baru';
+  h.els['password-repeat'].value = 'kata-sandi-baru';
+  h.els['update-form'].dispatch('submit');
+  assert.equal(h.calls.length, 1);
+  h.pending[0].respond(200, {
+    ok: true, sessions_revoked: false, redirect: '/auth/reset-complete/',
+  });
+  await tick(); await tick();
+  assert.deepEqual(h.navigated, [], 'tidak auto-redirect klaim tercabut');
+  assert.ok(h.els.status.textContent.includes('berhasil diubah'));
+  assert.ok(h.els.status.textContent.includes('perangkat lain'));
+  assert.ok(h.els.status.textContent.includes('1 jam'));
+  assert.equal(h.els['update-submit'].disabled, true,
+    'sesi reset sudah dibuang, tombol tetap nonaktif');
+  // sessions_revoked:true tetap navigasi allowlist.
+  const h2 = harness({
+    page: 'update-password', lang: 'en',
+    pathname: '/auth/update-password/en/',
+  });
+  h2.els.password.value = 'kata-sandi-baru';
+  h2.els['password-repeat'].value = 'kata-sandi-baru';
+  h2.els['update-form'].dispatch('submit');
+  h2.pending[0].respond(200, {
+    ok: true, sessions_revoked: true, redirect: '/auth/reset-complete/en/',
+  });
+  await tick(); await tick();
+  assert.deepEqual(h2.navigated, ['/auth/reset-complete/en/']);
+});
+
 console.log('UI PROBE OK ' + passed + '/' + passed);

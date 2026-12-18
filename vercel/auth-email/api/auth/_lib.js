@@ -19,12 +19,18 @@
  * - Form forgot/resend menjawab generik yang sama ada/tidak ada akun
  *   (anti-enumerasi), termasuk bila upstream gagal: membedakan kegagalan
  *   kirim hanya untuk akun nyata adalah oracle keberadaan akun. Wording UI
- *   kondisional ("jika email terdaftar...") supaya tetap jujur.
+ *   kondisional ("jika email terdaftar...") supaya tetap jujur. Semua
+ *   jalur generik (termasuk format email tidak valid dan captcha-required)
+ *   dipadding ke lantai waktu respons yang sama supaya waktu upstream
+ *   instan vs lambat tidak menjadi timing oracle; sisa risiko bila SMTP
+ *   upstream lebih lambat dari lantai dicatat di README.
  * - Sesi recovery: access token hanya cookie __Host- httpOnly, maks
  *   15 menit; refresh token tidak disimpan dan tidak pernah ke JS browser.
  *   Update password memvalidasi getUser() server-side sebelum PUT user,
  *   lalu mencabut sesi lain (scope=others, fallback scope=global bila
- *   others gagal) dan sign-out lokal (scope=local) + hapus cookie.
+ *   others gagal) dan sign-out lokal (scope=local) + hapus cookie. Bila
+ *   others DAN global gagal, respons jujur sessions_revoked:false (kata
+ *   sandi tetap berubah, UI memperingatkan tanpa mengklaim tercabut).
  *   Konfirmasi email tidak meninggalkan sesi web: logout scope=local
  *   segera, cookie tidak pernah dipasang.
  * - Env hanya nama publik Supabase URL/publishable (+ sitekey captcha
@@ -55,6 +61,7 @@ const UPSTREAM_TIMEOUT_MS = 8000;
 const RECOVERY_COOKIE_MAX_AGE = 900; // 15 menit
 const PASSWORD_MIN = 8; // samakan aplikasi (auth_screens: length < 8 ditolak)
 const PASSWORD_MAX = 256;
+const MAIL_MIN_RESPONSE_MS = 750; // lantai padding anti timing-oracle mail
 
 // Tujuan tetap per type + bahasa. Tidak ada masukan URL yang masuk peta ini.
 const DESTINATIONS = {
@@ -110,11 +117,12 @@ function readEnv(env) {
   let parsed;
   try { parsed = new URL(url); } catch (_) { return null; }
   if (parsed.protocol !== 'https:') return null;
+  if (parsed.port) return null; // port eksplisit ditolak fail-closed
   if (!/^[a-z0-9-]+\.supabase\.co$/.test(parsed.hostname)) return null;
   if (parsed.pathname !== '/' && parsed.pathname !== '') return null;
   if (parsed.search || parsed.hash || parsed.username || parsed.password) return null;
   // Hanya publishable key. Secret/service key ditolak fail-closed.
-  if (!key.startsWith('sb_publishable_') || key.length <= 20) return null;
+  if (!/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(key)) return null;
   // Sitekey captcha publik opsional; salah bentuk = fail-closed juga,
   // jangan diam-diam menganggap captcha tidak dikonfigurasi.
   const sitekey = (env && env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) || '';
@@ -159,6 +167,12 @@ function originOk(req) {
   let parsed;
   try { parsed = new URL(origin); } catch (_) { return false; }
   if (parsed.host !== host) return false;
+  // Origin sah hanya scheme://host[:port]; path/query/fragment/userinfo
+  // berarti header bukan Origin browser yang wajar -> tolak.
+  if ((parsed.pathname !== '/' && parsed.pathname !== '') ||
+      parsed.search || parsed.hash || parsed.username || parsed.password) {
+    return false;
+  }
   if (parsed.protocol === 'https:') return true;
   // http hanya untuk pengembangan lokal.
   return parsed.protocol === 'http:' &&
@@ -170,7 +184,7 @@ function originOk(req) {
 function readBody(req, maxBytes) {
   return new Promise((resolve) => {
     const type = String(req.headers['content-type'] || '');
-    if (!type.toLowerCase().startsWith('application/json')) {
+    if (!/^application\/json(;.*)?$/i.test(type.trim())) {
       return resolve({ invalid: true });
     }
     const declared = Number(req.headers['content-length']);
@@ -193,12 +207,25 @@ function readBody(req, maxBytes) {
     const chunks = [];
     let settled = false;
     const done = (result) => { if (!settled) { settled = true; resolve(result); } };
+    let oversize = false;
     req.on('data', (chunk) => {
+      if (oversize) return; // drain: buang sisa stream, jangan destroy
       size += chunk.length;
-      if (size > maxBytes) { done({ tooLarge: true }); req.destroy(); return; }
+      if (size > maxBytes) {
+        oversize = true;
+        chunks.length = 0;
+        // Pause lalu resume untuk drain sisa body supaya respons 413
+        // terkirim bersih di koneksi yang sama; memutus socket
+        // paksa dan bisa membuat klien melihat error jaringan, bukan 413.
+        if (typeof req.pause === 'function') req.pause();
+        done({ tooLarge: true });
+        if (typeof req.resume === 'function') req.resume();
+        return;
+      }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (oversize) return;
       try { done({ value: JSON.parse(Buffer.concat(chunks).toString('utf8')) }); }
       catch (_) { done({ invalid: true }); }
     });
@@ -265,10 +292,14 @@ function langOf(body) {
 }
 
 function depsOf(deps) {
+  const clock = (deps && deps.clock) || Date.now;
   return {
     fetch: (deps && deps.fetch) || globalThis.fetch,
     env: (deps && deps.env) || process.env,
-    now: (deps && deps.now) || Date.now(),
+    now: deps && typeof deps.now === 'number' ? deps.now : clock(),
+    clock,
+    sleep: (deps && deps.sleep) ||
+      ((ms) => new Promise((resolve) => setTimeout(resolve, ms))),
   };
 }
 
@@ -276,7 +307,17 @@ function depsOf(deps) {
 // (POST /auth/v1/resend type=signup). Respons selalu generik yang sama.
 function makeMailHandler(action) {
   return async function handleMail(req, res, deps) {
-    const { fetch: fetchImpl, env, now } = depsOf(deps);
+    const { fetch: fetchImpl, env, now, clock, sleep } = depsOf(deps);
+    const startedAt = clock();
+    // Padding lantai: jalur generik tidak boleh menjawab lebih cepat dari
+    // MAIL_MIN_RESPONSE_MS, apa pun jalur internalnya (format tidak valid,
+    // captcha-required, upstream instan/lambat). clock/sleep injectable
+    // untuk probe; produksi memakai Date.now/setTimeout.
+    const sendPadded = async (status, body, extraHeaders) => {
+      const remaining = MAIL_MIN_RESPONSE_MS - (clock() - startedAt);
+      if (remaining > 0) await sleep(remaining);
+      return sendJson(res, status, body, extraHeaders);
+    };
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'method_not_allowed' });
     if (!originOk(req)) return sendJson(res, 403, { error: 'forbidden' });
     const cfg = readEnv(env);
@@ -296,23 +337,26 @@ function makeMailHandler(action) {
     // Akun dengan bentuk itu tidak mungkin ada; membedakan jawabannya
     // hanya memberi oracle dan membocorkan validasi server.
     if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
-      return sendJson(res, 200, { ok: true });
+      return sendPadded(200, { ok: true });
+    }
+    // Captcha dicek SEBELUM rate limit per email: permintaan tanpa token
+    // tidak boleh membakar bucket email korban (5x tanpa token lalu
+    // permintaan bertoken sah tidak boleh kena 429).
+    const captchaToken = typeof body.captchaToken === 'string'
+      ? body.captchaToken : '';
+    if (captchaToken.length > 4096) {
+      return sendPadded(400, { error: 'bad_request' });
+    }
+    // Seam captcha fail-closed: sitekey terpasang = token wajib. Jangan
+    // pernah meneruskan permintaan tanpa token berharap Auth meloloskan.
+    if (cfg.captchaRequired && !captchaToken) {
+      return sendPadded(400, { error: 'captcha_required' });
     }
     const emailKey = crypto.createHash('sha256')
       .update(email.toLowerCase()).digest('hex');
     if (rateLimited('mail-email:' + emailKey, MAIL_MAX_PER_EMAIL,
                     MAIL_EMAIL_WINDOW_MS, now)) {
       return sendJson(res, 429, { error: 'too_many_attempts' }, { 'Retry-After': '3600' });
-    }
-    const captchaToken = typeof body.captchaToken === 'string'
-      ? body.captchaToken : '';
-    if (captchaToken.length > 4096) {
-      return sendJson(res, 400, { error: 'bad_request' });
-    }
-    // Seam captcha fail-closed: sitekey terpasang = token wajib. Jangan
-    // pernah meneruskan permintaan tanpa token berharap Auth meloloskan.
-    if (cfg.captchaRequired && !captchaToken) {
-      return sendJson(res, 400, { error: 'captcha_required' });
     }
     // Body upstream dibangun ulang; field browser lain tidak diteruskan.
     // redirect_to sengaja tidak dikirim: tautan email dibangun template
@@ -328,8 +372,9 @@ function makeMailHandler(action) {
       cfg.base + (action === 'resend' ? '/auth/v1/resend' : '/auth/v1/recover'),
       { method: 'POST', headers: authHeaders(cfg), body: JSON.stringify(upstreamBody) });
     // Hasil upstream sengaja tidak dibedakan: akun ada/tidak ada, batas
-    // kirim Auth, dan kegagalan SMTP semuanya jawaban generik yang sama.
-    return sendJson(res, 200, { ok: true });
+    // kirim Auth, dan kegagalan SMTP semuanya jawaban generik yang sama,
+    // dipadding ke lantai yang sama dengan jalur generik lain.
+    return sendPadded(200, { ok: true });
   };
 }
 
@@ -397,12 +442,14 @@ async function handleUpdatePassword(req, res, deps) {
   const { fetch: fetchImpl, env, now } = depsOf(deps);
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'method_not_allowed' });
   if (!originOk(req)) return sendJson(res, 403, { error: 'forbidden' });
+  // Env divalidasi sebelum rate limit (sama seperti mail/confirm):
+  // konfigurasi rusak menjawab 503 fail-closed, bukan 429 yang menutupi.
+  const cfg = readEnv(env);
+  if (!cfg) return sendJson(res, 503, { error: 'unavailable' });
   if (rateLimited('update-ip:' + clientIp(req), UPDATE_MAX_PER_IP,
                   UPDATE_WINDOW_MS, now)) {
     return sendJson(res, 429, { error: 'too_many_attempts' }, { 'Retry-After': '900' });
   }
-  const cfg = readEnv(env);
-  if (!cfg) return sendJson(res, 503, { error: 'unavailable' });
   const token = sessionToken(req);
   if (!token) return sendJson(res, 401, { error: 'session_expired' });
   // getUser server-side sebelum password disentuh: isi cookie tidak
@@ -445,18 +492,25 @@ async function handleUpdatePassword(req, res, deps) {
       method: 'POST',
       headers: authHeaders(cfg, token),
     });
+  let sessionsRevoked = others.ok;
   if (!others.ok) {
-    await upstreamJson(fetchImpl, cfg.base + '/auth/v1/logout?scope=global', {
-      method: 'POST',
-      headers: authHeaders(cfg, token),
-    });
+    const global = await upstreamJson(
+      fetchImpl, cfg.base + '/auth/v1/logout?scope=global', {
+        method: 'POST',
+        headers: authHeaders(cfg, token),
+      });
+    sessionsRevoked = global.ok;
   }
   await upstreamJson(fetchImpl, cfg.base + '/auth/v1/logout?scope=local', {
     method: 'POST',
     headers: authHeaders(cfg, token),
   });
+  // Kata sandi sudah berubah apa pun hasil revoke, jadi tetap 200; tetapi
+  // bila others DAN global gagal, sessions_revoked:false supaya UI
+  // memperingatkan jujur dan tidak mengklaim sesi lain tercabut.
   return sendJson(res, 200,
-    { ok: true, redirect: DESTINATIONS.resetDone[langOf(parsed.value)] },
+    { ok: true, sessions_revoked: sessionsRevoked,
+      redirect: DESTINATIONS.resetDone[langOf(parsed.value)] },
     { 'Set-Cookie': sessionCookie('', 0) });
 }
 

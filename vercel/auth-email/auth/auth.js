@@ -45,6 +45,11 @@
         'dan jangan memakai kata sandi lama.',
       sessionExpired: 'Sesi reset sudah berakhir. Minta tautan reset ' +
         'baru, lalu buka tautan terbaru dari email Anda.',
+      sessionsNotRevoked: 'Kata sandi berhasil diubah, tetapi sesi di ' +
+        'perangkat lain belum tentu tercabut dan masih mungkin aktif ' +
+        'hingga 1 jam. Masuk lagi di aplikasi Hutatsu dengan kata sandi ' +
+        'baru; bila Anda mencurigai perangkat lain, segera ganti kata ' +
+        'sandi lagi dari aplikasi.',
       genericError: 'Terjadi kesalahan. Coba lagi.'
     },
     en: {
@@ -72,6 +77,11 @@
         'and do not reuse the old password.',
       sessionExpired: 'The reset session has ended. Request a new ' +
         'reset link, then open the newest link from your email.',
+      sessionsNotRevoked: 'Your password has been changed, but sessions ' +
+        'on other devices may not have been revoked and could stay ' +
+        'active for up to 1 hour. Sign in again in the Hutatsu app with ' +
+        'the new password; if you suspect another device, change your ' +
+        'password again from the app right away.',
       genericError: 'Something went wrong. Please try again.'
     }
   };
@@ -229,6 +239,13 @@
           passwordInput.value = '';
           repeatInput.value = '';
           if (r.status === 200 && r.data && r.data.ok) {
+            if (r.data.sessions_revoked === false) {
+              // Revoke parsial: jangan auto-redirect ke halaman yang
+              // mengklaim sesi tercabut. Peringatkan jujur di sini;
+              // tombol tetap nonaktif karena sesi reset sudah dibuang.
+              setStatus(t.sessionsNotRevoked);
+              return;
+            }
             goTo(r.data.redirect);
             return;
           }

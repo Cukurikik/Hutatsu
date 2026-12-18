@@ -152,6 +152,30 @@ class CheckerMutations(unittest.TestCase):
                         encoding="utf-8")
         self.assert_caught(package)
 
+    def test_autoclick_caught(self):
+        package = self.copy_package()
+        self.mutate(package, "auth/auth.js",
+                    "confirmBtn.addEventListener('click', function () {",
+                    "confirmBtn.click();\n"
+                    "    confirmBtn.addEventListener('click', function () {")
+        self.assert_caught(package)
+
+    def test_type_concat_caught(self):
+        package = self.copy_package()
+        self.mutate(package, "api/auth/_lib.js",
+                    "(type !== 'recovery' && type !== 'email') ||",
+                    "(type !== 'rec' + 'overy' && type !== 'email') ||")
+        self.assert_caught(package)
+
+    def test_publishable_concat_caught(self):
+        package = self.copy_package()
+        self.mutate(package, "api/auth/_lib.js",
+                    "if (!/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(key)) "
+                    "return null;",
+                    "if (!key.startsWith('sb_publish' + 'able_')) "
+                    "return null;")
+        self.assert_caught(package)
+
     def test_external_script_caught(self):
         package = self.copy_package()
         self.mutate(package, "auth/forgot-password/index.html",

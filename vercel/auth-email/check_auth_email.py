@@ -160,6 +160,9 @@ def main() -> int:
         ("sendMail('/api/auth/forgot')", "POST forgot wajib"),
         ("sendMail('/api/auth/resend')", "POST resend wajib"),
         ("postJson('/api/auth/update-password'", "POST update wajib"),
+        ("sessions_revoked === false",
+         "revoke parsial wajib diperingatkan UI, bukan auto-redirect"),
+        ("sessionsNotRevoked", "wording peringatan revoke parsial wajib"),
     ]:
         need(js, needle, why)
     for pattern, why in [
@@ -170,6 +173,8 @@ def main() -> int:
         (r"params\.get\('next'\)|params\.get\(\"next\"\)|searchParams\.get\('redirect",
          "parameter next/redirect tidak boleh dibaca"),
         (r"fetch\(\s*['\"]https?:", "fetch eksternal terlarang"),
+        (r"\.click\s*\(",
+         "klik programatik terlarang (auto-verify interstitial)"),
     ]:
         forbid(js, pattern, why)
     js_text = texts.get(js, "")
@@ -195,8 +200,8 @@ def main() -> int:
         ("'/auth/v1/verify'", "verifyOtp token_hash server-side wajib"),
         ("JSON.stringify({ type, token_hash: tokenHash })",
          "body verify persis type+token_hash"),
-        ("type !== 'recovery' && type !== 'email'",
-         "type allowlist recovery+email wajib"),
+        ("(type !== 'recovery' && type !== 'email') ||",
+         "type allowlist recovery+email persis sampai ) || wajib"),
         ("tokenHash.startsWith('pkce_')", "token PKCE wajib ditolak"),
         ("DESTINATIONS", "peta tujuan tetap wajib"),
         ("'/auth/update-password/'", "tujuan recovery tetap wajib"),
@@ -210,7 +215,19 @@ def main() -> int:
         ("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "seam captcha publik wajib"),
         ("captcha_required", "captcha fail-closed wajib"),
         ("gotrue_meta_security", "token captcha diteruskan ke Auth wajib"),
-        ("sb_publishable_", "hanya publishable key diterima"),
+        ("if (!/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(key)) return null;",
+         "baris publishable key persis (charset ketat) wajib"),
+        ("if (parsed.port) return null;", "env port eksplisit wajib ditolak"),
+        ("MAIL_MIN_RESPONSE_MS = 750",
+         "lantai padding timing mail 750ms wajib"),
+        ("sendPadded(200, { ok: true })",
+         "jalur generik mail wajib dipadding"),
+        ("sendPadded(400, { error: 'captcha_required' })",
+         "captcha-required wajib dipadding"),
+        ("sessions_revoked: sessionsRevoked",
+         "hasil revoke wajib dilaporkan jujur ke UI"),
+        ("/^application\\/json(;.*)?$/i",
+         "content-type application/json persis wajib"),
         ("__Host-hutatsu_recovery", "cookie __Host- wajib"),
         ("HttpOnly; Secure; SameSite=Lax", "cookie sesi httpOnly wajib"),
         ("RECOVERY_COOKIE_MAX_AGE = 900", "cookie recovery maks 15 menit"),
@@ -250,6 +267,8 @@ def main() -> int:
          "type di luar allowlist recovery+email terlarang"),
         (r"refresh_token\s*[:=]\s*[^,}\s]",
          "refresh token tidak boleh disimpan/dikembalikan"),
+        (r"req\.destroy\s*\(",
+         "readBody oversize wajib pause/drain 413, bukan destroy socket"),
     ]:
         forbid(lib, pattern, why)
     lib_text = texts.get(lib, "")
@@ -266,6 +285,18 @@ def main() -> int:
             and order == sorted(order)):
         problems.append(
             f"{lib}: urutan update harus getUser, PUT, others, local")
+    # Captcha sebelum bucket email: tanpa token tidak membakar kuota korban.
+    captcha_at = lib_text.find("captcha_required")
+    email_bucket_at = lib_text.find("rateLimited('mail-email:'")
+    if not (0 <= captcha_at < email_bucket_at):
+        problems.append(
+            f"{lib}: cek captcha harus sebelum rate limit per email")
+    # Update: env sebelum rate limit (503 fail-closed tidak tertutup 429).
+    upd_slice = lib_text[lib_text.find('handleUpdatePassword'):]
+    if not (0 <= upd_slice.find("readEnv(env)")
+            < upd_slice.find("rateLimited('update-ip:'")):
+        problems.append(
+            f"{lib}: validasi env update harus sebelum rate limit")
     # Confirm email: logout local sesudah verify, tanpa Set-Cookie di cabang
     # email. Cabang recovery satu-satunya Set-Cookie token di confirm.
     confirm_at = lib_text.find("handleConfirm")
@@ -334,6 +365,19 @@ def main() -> int:
         ("emailRedirectTo", "patch aplikasi emailRedirectTo wajib"),
         ("resetPasswordForEmail", "patch aplikasi reset wajib"),
         ("captcha", "gerbang captcha wajib di runbook"),
+        ("lantai 750", "padding timing + sisa risiko SMTP wajib di runbook"),
+        ("sessions_revoked:false",
+         "revoke parsial + caveat access token wajib di runbook"),
+        ("service worker", "pengecualian SW/PWA /auth/* wajib di runbook"),
+        ("tanpa trailing slash", "site_url tanpa trailing slash wajib"),
+        ("Production saja", "env Production saja wajib di runbook"),
+        ("secure password change",
+         "secure password change/reauth wajib di runbook"),
+        ("magiclink", "caveat template magiclink/email-change wajib"),
+        ("nilai aktual", "verifikasi uri_allow_list aktual wajib"),
+        ("tidak sirkular", "uji konfirmasi pra-flip tidak sirkular wajib"),
+        ("autoconfirm=true` lebih dulu",
+         "rollback terbalik autoconfirm dulu wajib"),
     ]:
         need(readme, needle, why)
     # Resend provider email ditolak owner: hanya boleh disebut sebagai
