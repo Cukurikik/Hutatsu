@@ -35,6 +35,9 @@ import 'nuvio_sources_screen.dart';
 import 'seanime_sources_screen.dart';
 import 'hayase_sources_screen.dart';
 import 'echo_sources_screen.dart';
+import 'hutatsu_site_ext_screen.dart';
+import 'hutatsu_site_ext_wiring.dart';
+import '../../core/hutatsu_site_ext/hutatsu_site_ext.dart';
 import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
@@ -280,6 +283,24 @@ class _HubPhoneView extends StatelessWidget {
             active: activeIsHutatsu && !activeIsReading,
             updateCount: zUpdates,
             onTap: () => open((nav) => nav.pushHutatsuSources<void>()),
+          ),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.extension_outlined,
+            title: 'Ekstensi per Situs',
+            desc: 'Katalog resmi anime, donghua, film, dan drakor',
+            info: '${hutatsuSiteExtCatalog().length} situs',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const HutatsuSiteExtScreen(
+                    contextProvider: hutatsuSiteExtRealContext,
+                  ),
+                ),
+              ),
+            ),
           ),
           if (sl.isRegistered<StremioManager>()) ...[
             const SizedBox(height: 12),
@@ -958,6 +979,20 @@ class _HubTvViewState extends State<_HubTvView> {
                       title: context.l10n.zangetsuProviders,
                       subtitle: '$hutatsuCount installed',
                       onTap: () => _openRoute((nav) => nav.pushHutatsuSources<void>()),
+                    ),
+                    row(
+                      icon: Icons.extension_outlined,
+                      title: 'Ekstensi per Situs',
+                      subtitle: '${hutatsuSiteExtCatalog().length} situs katalog resmi',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const HutatsuSiteExtScreen(
+                              contextProvider: hutatsuSiteExtRealContext,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                     if (sl.isRegistered<StremioManager>())
                       row(
