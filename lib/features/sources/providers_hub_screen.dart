@@ -316,6 +316,7 @@ class _HubPhoneView extends StatelessWidget {
               (nav) => nav.push<void>(
                 MaterialPageRoute(
                   builder: (_) => HutatsuPluginIndexHubScreen(
+                    isTv: false,
                     loader: hutatsuPluginIndexHub().load,
                     retryResults:
                         hutatsuPluginIndexHub().retryResults,
@@ -1025,6 +1026,7 @@ class _HubTvViewState extends State<_HubTvView> {
                         (nav) => nav.push<void>(
                           MaterialPageRoute(
                             builder: (_) => HutatsuPluginIndexHubScreen(
+                              isTv: true,
                               loader: hutatsuPluginIndexHub().load,
                               retryResults: hutatsuPluginIndexHub()
                                   .retryResults,
