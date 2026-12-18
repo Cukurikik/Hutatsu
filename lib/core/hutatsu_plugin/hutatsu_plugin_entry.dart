@@ -15,6 +15,7 @@ import 'dart:convert';
 
 import 'cast/hutatsu_plugin_cast.dart';
 import 'metadata/hutatsu_plugin_poster.dart';
+import 'metadata/hutatsu_plugin_rating.dart';
 import 'profile_security/hutatsu_plugin_profile_security.dart';
 import 'hutatsu_plugin_manifest.dart';
 import 'hutatsu_plugin_operations.dart';
@@ -39,6 +40,7 @@ class HutatsuPluginEntry {
     this.castProfile,
     this.lockPolicy,
     this.posterProfile,
+    this.ratingProfile,
   })  : hooks = List.unmodifiable(hooks),
         provides = Map.unmodifiable(provides),
         operations = Map.unmodifiable(operations);
@@ -77,6 +79,12 @@ class HutatsuPluginEntry {
   /// tanpa deklarasi artwork dan planner poster menolak
   /// fail-closed.
   final HutatsuPluginPosterProfile? posterProfile;
+
+  /// Profil rating deklaratif (kind=metadata saja,
+  /// opsional, boleh bersama profil poster); null
+  /// berarti entry metadata tanpa deklarasi rating dan
+  /// planner rating menolak fail-closed.
+  final HutatsuPluginRatingProfile? ratingProfile;
 }
 
 enum HutatsuPluginEntryReject {
@@ -103,6 +111,7 @@ enum HutatsuPluginEntryReject {
   badCast,
   badLockPolicy,
   badPoster,
+  badRating,
   identityMismatch,
   hookNotInManifest,
 }
@@ -128,6 +137,7 @@ const Set<String> _entryFields = {
   'cast',
   'lockPolicy',
   'poster',
+  'rating',
 };
 
 const Set<String> _requiredEntryFields = {
@@ -326,15 +336,43 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
     if (posterProfile == null) {
       return rejected(HutatsuPluginEntryReject.badPoster);
     }
-    // Provides tidak boleh mengklaim artwork yang tidak
-    // dinyatakan profil, dan tidak boleh menyatakan
-    // false untuk artwork yang dinyatakan (kontradiksi).
-    final declared = posterProfile.declaredKinds
-        .map((artworkKind) => artworkKind.wireName)
-        .toSet();
+  }
+  HutatsuPluginRatingProfile? ratingProfile;
+  if (map.containsKey('rating')) {
+    // Profil rating hanya untuk kind=metadata; parser
+    // profil mewajibkan hook tunggal metadataProvide
+    // (hook ekstra network/notifikasi/unduhan ditolak).
+    if (kind != HutatsuPluginKind.metadata) {
+      return rejected(HutatsuPluginEntryReject.badRating);
+    }
+    ratingProfile = hutatsuPluginParseRatingProfile(map['rating'], hooks);
+    if (ratingProfile == null) {
+      return rejected(HutatsuPluginEntryReject.badRating);
+    }
+  }
+  if (posterProfile != null || ratingProfile != null) {
+    // Provides tidak boleh mengklaim fitur yang tidak
+    // dinyatakan profil (jenis artwork poster dan/atau
+    // rating), dan tidak boleh menyatakan false untuk
+    // fitur yang dinyatakan (kontradiksi).
+    final declared = <String>{
+      if (posterProfile != null)
+        ...posterProfile.declaredKinds
+            .map((artworkKind) => artworkKind.wireName),
+      if (ratingProfile != null) 'rating',
+    };
     for (final provide in provides.entries) {
       if (!declared.contains(provide.key) || !provide.value) {
-        return rejected(HutatsuPluginEntryReject.badPoster);
+        // Reject menunjuk profil yang diklaim: kunci
+        // jenis artwork ke poster, kunci lain ke rating
+        // bila profil rating ada.
+        final isArtworkKey =
+            hutatsuPluginArtworkKindFromWire(provide.key) != null;
+        return rejected(
+          posterProfile != null && (isArtworkKey || ratingProfile == null)
+              ? HutatsuPluginEntryReject.badPoster
+              : HutatsuPluginEntryReject.badRating,
+        );
       }
     }
   }
@@ -350,6 +388,7 @@ HutatsuPluginEntryResult hutatsuPluginParseEntry(List<int> bytes) {
       castProfile: castProfile,
       lockPolicy: lockPolicy,
       posterProfile: posterProfile,
+      ratingProfile: ratingProfile,
     ),
   );
 }
@@ -424,6 +463,8 @@ String hutatsuPluginEntryRejectMessage(HutatsuPluginEntryReject reject) {
       'Kebijakan kunci deklaratif entry plugin tidak sah, ditolak.',
     HutatsuPluginEntryReject.badPoster =>
       'Profil poster deklaratif entry plugin tidak sah, ditolak.',
+    HutatsuPluginEntryReject.badRating =>
+      'Profil rating deklaratif entry plugin tidak sah, ditolak.',
     HutatsuPluginEntryReject.identityMismatch =>
       'Identitas entry plugin tidak sama dengan manifest, ditolak.',
     HutatsuPluginEntryReject.hookNotInManifest =>

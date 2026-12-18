@@ -35,6 +35,7 @@ import 'hutatsu_plugin_gate.dart';
 import 'hutatsu_plugin_manifest.dart';
 import 'hutatsu_plugin_operations.dart';
 import 'metadata/hutatsu_plugin_poster.dart';
+import 'metadata/hutatsu_plugin_rating.dart';
 import 'profile_security/hutatsu_plugin_profile_security.dart';
 
 enum HutatsuPluginExecutionPhase { install, load }
@@ -115,6 +116,7 @@ class HutatsuPluginDeclarativePlan {
     this.castProfile,
     this.lockPolicy,
     this.posterProfile,
+    this.ratingProfile,
     this.nsfw = false,
   })  : hooks = Set.unmodifiable(hooks),
         capabilities = Set.unmodifiable(capabilities),
@@ -147,6 +149,11 @@ class HutatsuPluginDeclarativePlan {
   /// (kind=metadata saja); planner poster hanya memakai
   /// profil di rencana ini.
   final HutatsuPluginPosterProfile? posterProfile;
+
+  /// Profil rating terverifikasi dari entry
+  /// (kind=metadata saja); planner rating hanya memakai
+  /// profil di rencana ini.
+  final HutatsuPluginRatingProfile? ratingProfile;
 
   /// Flag NSFW manifest terverifikasi; executor menahan
   /// plugin NSFW utuh bila toggle 18+ mati.
@@ -325,6 +332,7 @@ HutatsuPluginExecutionResult hutatsuPluginPrepareExecution(
       castProfile: entry.castProfile,
       lockPolicy: entry.lockPolicy,
       posterProfile: entry.posterProfile,
+      ratingProfile: entry.ratingProfile,
       nsfw: request.manifest.nsfw,
     ),
   );
