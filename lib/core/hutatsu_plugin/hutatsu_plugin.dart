@@ -91,6 +91,7 @@ export 'executor_host/hutatsu_plugin_interpreter_registry.dart';
 export 'executor_host/hutatsu_plugin_production_interpreters.dart';
 export 'executor_host/hutatsu_plugin_declarative_ui_caller.dart';
 export 'executor_host/hutatsu_plugin_declarative_hub_route.dart';
+export 'executor_host/hutatsu_plugin_declarative_record_loader.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
