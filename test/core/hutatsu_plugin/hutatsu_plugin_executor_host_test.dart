@@ -96,6 +96,8 @@ class Fixture {
     this.declaredLength,
     this.retryAfterSeconds,
     this.transportThrows = false,
+    this.transportErrorKind,
+    this.streamErrorKind,
     this.interpreterThrows = false,
     HutatsuRuntimeQuotaPolicy policy =
         const HutatsuRuntimeQuotaPolicy(),
@@ -105,19 +107,33 @@ class Fixture {
         chunks = chunks ?? [utf8.encode('{"items":[]}')] {
     host = HutatsuExecutorHost(
       contextProvider: () => this.ctx,
-      transport: (url, {required deadlineMs, required maxResponseBytes}) async {
+      transport: (url,
+          {required timeout,
+          required maxResponseBytes,
+          required abortSignal}) async {
         fetchCalls++;
         onFetch?.call();
         lastUrl = url;
         lastMaxBytes = maxResponseBytes;
+        lastTimeout = timeout;
+        if (transportErrorKind != null) {
+          throw HutatsuExecutorTransportException(
+            transportErrorKind!,
+          );
+        }
         if (transportThrows) {
           throw StateError('bocor https://x/?q=rahasia');
         }
+        final kind = streamErrorKind;
         return HutatsuExecutorHostFetchResponse(
           statusCode: statusCode,
           declaredLength: declaredLength,
           retryAfterSeconds: retryAfterSeconds,
-          body: Stream.fromIterable(this.chunks),
+          body: kind == null
+              ? Stream.fromIterable(this.chunks)
+              : Stream<List<int>>.error(
+                  HutatsuExecutorTransportException(kind),
+                ),
         );
       },
       interpreters: withInterpreter
@@ -143,6 +159,9 @@ class Fixture {
   final int? declaredLength;
   final int? retryAfterSeconds;
   final bool transportThrows;
+  final HutatsuExecutorTransportErrorKind?
+      transportErrorKind;
+  final HutatsuExecutorTransportErrorKind? streamErrorKind;
   final bool interpreterThrows;
   final void Function()? onFetch;
   late HutatsuExecutorHost host;
@@ -151,6 +170,7 @@ class Fixture {
   int interpretCalls = 0;
   Uri? lastUrl;
   int? lastMaxBytes;
+  Duration? lastTimeout;
   List<int>? lastBytes;
 }
 
@@ -402,8 +422,9 @@ void main() {
       final host = HutatsuExecutorHost(
         contextProvider: context,
         transport: (url,
-            {required deadlineMs,
-            required maxResponseBytes}) async {
+            {required timeout,
+            required maxResponseBytes,
+            required abortSignal}) async {
           await Future<void>.delayed(
             const Duration(milliseconds: 400),
           );
@@ -433,8 +454,9 @@ void main() {
       final host = HutatsuExecutorHost(
         contextProvider: context,
         transport: (url,
-            {required deadlineMs,
-            required maxResponseBytes}) async {
+            {required timeout,
+            required maxResponseBytes,
+            required abortSignal}) async {
           await gate.future;
           return HutatsuExecutorHostFetchResponse(
             statusCode: 200,
@@ -536,6 +558,61 @@ void main() {
       expect(result.unverifiedCommunityLabel, isTrue);
       expect(f.fetchCalls, 0);
       expect(f.interpretCalls, 0);
+    });
+
+    test('galat transport tersanitasi dipetakan jujur',
+        () async {
+      final tooLarge = Fixture(
+        transportErrorKind: HutatsuExecutorTransportErrorKind
+            .responseTooLarge,
+      );
+      final r1 = await tooLarge.host
+          .execute<String>(plan(manifest()));
+      expect(r1.failure,
+          HutatsuExecutorHostFailure.responseTooLarge);
+      expect(tooLarge.lastTimeout, isNotNull);
+      expect(tooLarge.lastTimeout! > Duration.zero, isTrue);
+
+      final timedOut = Fixture(
+        transportErrorKind:
+            HutatsuExecutorTransportErrorKind.timedOut,
+      );
+      final r2 = await timedOut.host
+          .execute<String>(plan(manifest()));
+      expect(
+          r2.failure, HutatsuExecutorHostFailure.timedOut);
+
+      final network = Fixture(
+        transportErrorKind:
+            HutatsuExecutorTransportErrorKind.network,
+      );
+      final r3 = await network.host
+          .execute<String>(plan(manifest()));
+      expect(r3.failure,
+          HutatsuExecutorHostFailure.fetchFailed);
+      expect(r3.messageId.contains('rahasia'), isFalse);
+    });
+
+    test('galat stream tersanitasi dipetakan jujur',
+        () async {
+      final tooLarge = Fixture(
+        streamErrorKind: HutatsuExecutorTransportErrorKind
+            .responseTooLarge,
+      );
+      final r1 = await tooLarge.host
+          .execute<String>(plan(manifest()));
+      expect(r1.failure,
+          HutatsuExecutorHostFailure.responseTooLarge);
+      expect(tooLarge.interpretCalls, 0);
+
+      final timedOut = Fixture(
+        streamErrorKind:
+            HutatsuExecutorTransportErrorKind.timedOut,
+      );
+      final r2 = await timedOut.host
+          .execute<String>(plan(manifest()));
+      expect(
+          r2.failure, HutatsuExecutorHostFailure.timedOut);
     });
   });
 }

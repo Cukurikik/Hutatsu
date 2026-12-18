@@ -129,17 +129,59 @@ class HutatsuExecutorHostFetchResponse {
   final int? retryAfterSeconds;
 }
 
+/// Jenis galat transport tersanitasi. Tidak pernah
+/// membawa URL, judul, query, token, header, atau
+/// rincian galat asal: hanya enum tertutup ini.
+enum HutatsuExecutorTransportErrorKind {
+  invalidRequest,
+  timedOut,
+  cancelled,
+  responseTooLarge,
+  network,
+}
+
+/// Galat transport host yang aman ditampilkan/dicatat:
+/// enum + pesan tetap, tanpa isi permintaan/respons.
+class HutatsuExecutorTransportException implements Exception {
+  const HutatsuExecutorTransportException(this.kind);
+
+  final HutatsuExecutorTransportErrorKind kind;
+
+  String get messageId => switch (kind) {
+        HutatsuExecutorTransportErrorKind.invalidRequest =>
+          'Permintaan ekstensi tidak sah.',
+        HutatsuExecutorTransportErrorKind.timedOut =>
+          'Pengambilan data ekstensi melewati batas waktu.',
+        HutatsuExecutorTransportErrorKind.cancelled =>
+          'Pengambilan data ekstensi dibatalkan.',
+        HutatsuExecutorTransportErrorKind.responseTooLarge =>
+          'Respons ekstensi melebihi batas ukuran.',
+        HutatsuExecutorTransportErrorKind.network =>
+          'Pengambilan data ekstensi gagal.',
+      };
+
+  @override
+  String toString() =>
+      'HutatsuExecutorTransportException($kind): $messageId';
+}
+
 /// Transport GET ter-proxy milik host. Kontrak:
 /// hanya GET ke [url] persis, tanpa header kredensial
 /// atas nama ekstensi, tanpa mengikuti redirect,
-/// berhenti sesudah [deadlineMs] monotonik dan tidak
-/// mengembalikan lebih dari [maxResponseBytes] yang
-/// berguna (host tetap menghitung chunk sendiri).
+/// deadline TOTAL [timeout] ditegakkan transport
+/// sendiri (header + body, bukan hanya host),
+/// [abortSignal] selesai = batalkan permintaan yang
+/// sedang berjalan sungguhan (timeout/dispose host),
+/// dan tidak mengembalikan lebih dari
+/// [maxResponseBytes] yang berguna (host tetap
+/// menghitung chunk sendiri). Galat dilempar sebagai
+/// [HutatsuExecutorTransportException] tersanitasi.
 typedef HutatsuExecutorHostTransport
     = Future<HutatsuExecutorHostFetchResponse> Function(
   Uri url, {
-  required int deadlineMs,
+  required Duration timeout,
   required int maxResponseBytes,
+  required Future<void> abortSignal,
 });
 
 /// Yang diterima interpreter deklaratif host: rencana
@@ -829,12 +871,42 @@ class HutatsuExecutorHost {
         try {
           response = await _transport(
             fetchTarget,
-            deadlineMs: lease.deadlineMs,
+            timeout: Duration(
+              milliseconds: lease.remainingMs(_nowMs()),
+            ),
             maxResponseBytes: lease.maxResponseBytes,
+            abortSignal: call.aborted.future,
           );
-        } catch (_) {
+        } catch (error) {
           // Rincian galat transport bisa memuat URL/
-          // query: tidak pernah diteruskan.
+          // query: tidak pernah diteruskan; hanya jenis
+          // tersanitasi yang dipetakan jujur.
+          if (error is HutatsuExecutorTransportException) {
+            return switch (error.kind) {
+              HutatsuExecutorTransportErrorKind
+                    .responseTooLarge =>
+                failed(
+                  HutatsuExecutorHostFailure.responseTooLarge,
+                  HutatsuRuntimeQuotaOutcome.responseTooLarge,
+                ),
+              HutatsuExecutorTransportErrorKind.timedOut =>
+                failed(
+                  HutatsuExecutorHostFailure.timedOut,
+                  HutatsuRuntimeQuotaOutcome.timeout,
+                ),
+              HutatsuExecutorTransportErrorKind.cancelled =>
+                failed(
+                  HutatsuExecutorHostFailure.cancelled,
+                  HutatsuRuntimeQuotaOutcome.cancelled,
+                ),
+              HutatsuExecutorTransportErrorKind.invalidRequest ||
+              HutatsuExecutorTransportErrorKind.network =>
+                failed(
+                  HutatsuExecutorHostFailure.fetchFailed,
+                  HutatsuRuntimeQuotaOutcome.failure,
+                ),
+            };
+          }
           return failed(
             HutatsuExecutorHostFailure.fetchFailed,
             HutatsuRuntimeQuotaOutcome.failure,
@@ -888,10 +960,22 @@ class HutatsuExecutorHost {
             }
             collected.addAll(chunk);
           },
-          onError: (Object _) {
+          onError: (Object error) {
             if (!done.isCompleted) {
               done.complete(
-                HutatsuRuntimeQuotaChunk.invalidChunk,
+                switch (error) {
+                  HutatsuExecutorTransportException(
+                    kind: HutatsuExecutorTransportErrorKind
+                        .responseTooLarge,
+                  ) =>
+                    HutatsuRuntimeQuotaChunk.responseTooLarge,
+                  HutatsuExecutorTransportException(
+                    kind: HutatsuExecutorTransportErrorKind
+                        .timedOut,
+                  ) =>
+                    HutatsuRuntimeQuotaChunk.timedOut,
+                  _ => HutatsuRuntimeQuotaChunk.invalidChunk,
+                },
               );
             }
           },
