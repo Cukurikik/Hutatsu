@@ -10,21 +10,26 @@ final artifactHash = hutatsuPluginSha256Hex(artifactBytes);
 final entryBytes = utf8.encode('entry-plugin-widget');
 const indexUrl = 'https://plugins.example.com/index.json';
 
-HutatsuPluginManifest pluginManifest() => HutatsuPluginManifest(
+HutatsuPluginManifest pluginManifest({
+  String id = 'contoh.player',
+  String name = 'Contoh Player',
+  bool nsfw = false,
+}) => HutatsuPluginManifest(
   schemaVersion: 1,
-  id: 'contoh.player',
-  name: 'Contoh Player',
+  id: id,
+  name: name,
   version: '1.2.3',
   kind: HutatsuPluginKind.player,
   capabilities: const [
     HutatsuPluginCapability.playbackProvide,
     HutatsuPluginCapability.networkFetch,
   ],
-  entryUrl: 'https://plugins.example.com/contoh.player/entry.json',
-  artifactUrl: 'https://cdn.example.com/contoh.player.zip',
+  entryUrl: 'https://plugins.example.com/$id/entry.json',
+  artifactUrl: 'https://cdn.example.com/$id.zip',
   sha256: artifactHash,
-  nsfw: false,
+  nsfw: nsfw,
   minAppVersion: '2.3.0',
+  author: 'Penulis Contoh',
 );
 
 class FakeStore implements HutatsuPluginInstallStore {
@@ -50,6 +55,15 @@ class FakeArtifacts implements HutatsuPluginArtifactStore {
 
   @override
   Future<void> delete(String pluginId) async => files.remove(pluginId);
+
+  @override
+  String keyFor(String pluginId) => pluginId;
+
+  @override
+  Future<List<String>> listKeys() async => files.keys.toList();
+
+  @override
+  Future<void> deleteKey(String key) async => files.remove(key);
 }
 
 class FakeFetcher implements HutatsuPluginFetcher {
@@ -87,13 +101,15 @@ HutatsuPluginInstallManager fakeManager() => HutatsuPluginInstallManager(
 PluginSettingsContext settingsContext({
   bool isKids = false,
   bool isIncognito = false,
+  bool identityLoaded = true,
+  bool adultToggle18 = false,
 }) {
   return PluginSettingsContext(
     gateContext: HutatsuPluginGateContext(
-      identityLoaded: true,
+      identityLoaded: identityLoaded,
       isKids: isKids,
       isIncognito: isIncognito,
-      adultToggle18: false,
+      adultToggle18: adultToggle18,
       currentAppVersion: '2.3.7',
     ),
     profileKey: 'owner:default',
@@ -178,9 +194,26 @@ void main() {
     await tester.tap(find.text('Fetch index'));
     await tester.pumpAndSettle();
     expect(find.text('Choose a plugin'), findsOneWidget);
+    // Chooser menampilkan identitas sumber: provenance,
+    // URL index, author, host artefak.
+    expect(find.textContaining(indexUrl), findsOneWidget);
+    expect(find.textContaining('Penulis Contoh'), findsOneWidget);
+    expect(find.textContaining('cdn.example.com'), findsOneWidget);
     await tester.tap(find.text('Contoh Player'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Plugin permissions'), findsOneWidget);
+    // Consent menampilkan author+provenance+index URL+
+    // host artefak/entry persis yang disetujui.
+    expect(find.text('Penulis Contoh'), findsOneWidget);
+    expect(find.text('Community index'), findsOneWidget);
+    expect(find.text(indexUrl), findsOneWidget);
+    expect(find.text('cdn.example.com'), findsOneWidget);
+    expect(find.text('plugins.example.com'), findsOneWidget);
+    // Fokus awal D-pad di Batal.
+    final cancelButton = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Cancel'),
+    );
+    expect(cancelButton.autofocus, isTrue);
     expect(
       find.text('Fetch data from the network (Sensitive)'),
       findsOneWidget,
@@ -254,5 +287,65 @@ void main() {
       {'owner:default'},
     );
     expect(find.textContaining('Enabled for this profile'), findsOneWidget);
+  });
+
+  testWidgets('M2: NSFW tersembunyi Kids/incognito/identitas, '
+      'uninstall terkunci', (tester) async {
+    final fetcher = FakeFetcher();
+    fetcher.responses['https://cdn.example.com/contoh.dewasa.zip'] =
+        artifactBytes;
+    fetcher.responses['https://plugins.example.com/contoh.dewasa/entry.json'] =
+        entryBytes;
+    final manager = HutatsuPluginInstallManager(
+      store: FakeStore(),
+      artifacts: FakeArtifacts(),
+      fetcher: fetcher,
+    );
+    final adult = settingsContext(adultToggle18: true).gateContext;
+    await manager.installFromIndex(
+      manifest: pluginManifest(),
+      indexUrl: indexUrl,
+      approvedCapabilities: const {
+        HutatsuPluginCapability.networkFetch,
+      },
+      context: adult,
+    );
+    await manager.installFromIndex(
+      manifest: pluginManifest(
+        id: 'contoh.dewasa',
+        name: 'Plugin Dewasa Rahasia',
+        nsfw: true,
+      ),
+      indexUrl: indexUrl,
+      approvedCapabilities: const {
+        HutatsuPluginCapability.networkFetch,
+      },
+      context: adult,
+    );
+
+    for (final blocked in [
+      settingsContext(isKids: true),
+      settingsContext(isIncognito: true),
+      settingsContext(identityLoaded: false),
+    ]) {
+      await pumpScreen(tester, manager: manager, context: blocked);
+      expect(find.text('Plugin Dewasa Rahasia'), findsNothing);
+      expect(find.text('Contoh Player'), findsOneWidget);
+      expect(
+        find.text('Some installed plugins are hidden in this profile.'),
+        findsOneWidget,
+      );
+      // Detail non-NSFW boleh dilihat, uninstall terkunci.
+      await tester.tap(find.text('Contoh Player'));
+      await tester.pumpAndSettle();
+      final uninstallButton = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Uninstall'),
+      );
+      expect(uninstallButton.onPressed, isNull);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+    }
+    // Record utuh sesudah semua konteks terblokir.
+    expect((await manager.load()).records, hasLength(2));
   });
 }

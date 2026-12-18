@@ -104,6 +104,40 @@ class HutatsuPluginFileArtifactStore
     final temp = File('${file.path}.tmp');
     if (await temp.exists()) await temp.delete();
   }
+
+  @override
+  String keyFor(String pluginId) =>
+      hutatsuPluginSha256Hex(pluginId.codeUnits);
+
+  static final RegExp _keyPattern = RegExp(r'^[0-9a-f]{64}$');
+
+  @override
+  Future<List<String>> listKeys() async {
+    final root = await _root();
+    if (!await root.exists()) return const [];
+    final keys = <String>[];
+    await for (final entity in root.list()) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (!name.endsWith('.artifact')) continue;
+      final key = name.substring(0, name.length - '.artifact'.length);
+      // Hanya file berbentuk kunci kita sendiri yang
+      // boleh masuk daftar sapuan; file asing di folder
+      // yang sama tidak pernah disentuh.
+      if (_keyPattern.hasMatch(key)) keys.add(key);
+    }
+    return keys;
+  }
+
+  @override
+  Future<void> deleteKey(String key) async {
+    if (!_keyPattern.hasMatch(key)) return;
+    final root = await _root();
+    final file = File('${root.path}/$key.artifact');
+    if (await file.exists()) await file.delete();
+    final temp = File('${file.path}.tmp');
+    if (await temp.exists()) await temp.delete();
+  }
 }
 
 /// Fetcher nyata seam pemasangan. URL wajib lolos

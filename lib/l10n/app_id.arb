@@ -3386,7 +3386,7 @@
 	"pluginDetailAuthor": "Penulis",
 	"pluginUnknownAuthor": "Tidak diketahui",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "Sebagian catatan plugin tersimpan rusak dan diabaikan.",
+	"pluginStoreCorrupt": "Sebagian catatan plugin tersimpan rusak, jadi perubahan plugin dijeda untuk melindungi data tersimpan.",
 	"pluginNoChange": "Plugin ini sudah terbaru.",
 	"pluginConsentNeeded": "Setujui setiap izin sensitif untuk melanjutkan.",
 	"pluginGateRejected": "Plugin ini ditolak pemeriksaan keamanan. Tidak ada yang diubah.",
@@ -3397,5 +3397,8 @@
 	"pluginDetailVersion": "Versi",
 	"pluginDetailKind": "Jenis",
 	"pluginDetailSource": "Sumber",
-	"pluginDisableAction": "Nonaktifkan"
+	"pluginDisableAction": "Nonaktifkan",
+	"pluginDetailArtifactHost": "Host artefak",
+	"pluginDetailEntryHost": "Host entry",
+	"pluginHiddenInProfile": "Sebagian plugin terpasang disembunyikan di profil ini."
 }

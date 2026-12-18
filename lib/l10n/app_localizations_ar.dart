@@ -7236,7 +7236,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pluginStoreCorrupt =>
-      'بعض سجلات الإضافات المحفوظة تالفة وتم تجاهلها.';
+      'بعض سجلات الإضافات المحفوظة تالفة، لذا تم إيقاف تغييرات الإضافات مؤقتًا لحماية البيانات المحفوظة.';
 
   @override
   String get pluginNoChange => 'هذه الإضافة محدّثة بالفعل.';
@@ -7273,4 +7273,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pluginDisableAction => 'إيقاف';
+
+  @override
+  String get pluginDetailArtifactHost => 'مضيف ملف الإضافة';
+
+  @override
+  String get pluginDetailEntryHost => 'مضيف نقطة الدخول';
+
+  @override
+  String get pluginHiddenInProfile =>
+      'بعض الإضافات المثبتة مخفية في هذا الملف الشخصي.';
 }

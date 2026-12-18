@@ -7216,7 +7216,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pluginStoreCorrupt =>
-      'Einige gespeicherte Plugin-Einträge waren beschädigt und wurden ignoriert.';
+      'Einige gespeicherte Plugin-Einträge sind beschädigt, daher sind Plugin-Änderungen zum Schutz der gespeicherten Daten pausiert.';
 
   @override
   String get pluginNoChange => 'Dieses Plugin ist bereits aktuell.';
@@ -7255,4 +7255,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pluginDisableAction => 'Ausschalten';
+
+  @override
+  String get pluginDetailArtifactHost => 'Artefakt-Host';
+
+  @override
+  String get pluginDetailEntryHost => 'Entry-Host';
+
+  @override
+  String get pluginHiddenInProfile =>
+      'Einige installierte Plugins sind in diesem Profil ausgeblendet.';
 }

@@ -3152,7 +3152,7 @@
 	"pluginDetailAuthor": "Auteur",
 	"pluginUnknownAuthor": "Inconnu",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "Certains enregistrements d'extensions étaient endommagés et ont été ignorés.",
+	"pluginStoreCorrupt": "Certains enregistrements d'extensions sont endommagés, les modifications d'extensions sont donc suspendues pour protéger les données enregistrées.",
 	"pluginNoChange": "Cette extension est déjà à jour.",
 	"pluginConsentNeeded": "Approuvez chaque autorisation sensible pour continuer.",
 	"pluginGateRejected": "Cette extension a été refusée par les contrôles de sécurité. Rien n'a été modifié.",
@@ -3163,5 +3163,8 @@
 	"pluginDetailVersion": "Version",
 	"pluginDetailKind": "Type",
 	"pluginDetailSource": "Source",
-	"pluginDisableAction": "Désactiver"
+	"pluginDisableAction": "Désactiver",
+	"pluginDetailArtifactHost": "Hôte de l'artefact",
+	"pluginDetailEntryHost": "Hôte d'entrée",
+	"pluginHiddenInProfile": "Certaines extensions installées sont masquées dans ce profil."
 }

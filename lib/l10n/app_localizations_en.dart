@@ -7158,7 +7158,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginStoreCorrupt =>
-      'Some saved plugin records were damaged and were ignored.';
+      'Some saved plugin records are damaged, so plugin changes are paused to protect the saved data.';
 
   @override
   String get pluginNoChange => 'This plugin is already up to date.';
@@ -7197,4 +7197,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginDisableAction => 'Switch off';
+
+  @override
+  String get pluginDetailArtifactHost => 'Artifact host';
+
+  @override
+  String get pluginDetailEntryHost => 'Entry host';
+
+  @override
+  String get pluginHiddenInProfile =>
+      'Some installed plugins are hidden in this profile.';
 }

@@ -7184,7 +7184,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginStoreCorrupt =>
-      'Kaydedilmiş bazı eklenti kayıtları bozuktu ve yok sayıldı.';
+      'Kaydedilmiş bazı eklenti kayıtları bozuk, bu yüzden kaydedilen verileri korumak için eklenti değişiklikleri duraklatıldı.';
 
   @override
   String get pluginNoChange => 'Bu eklenti zaten güncel.';
@@ -7223,4 +7223,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginDisableAction => 'Kapat';
+
+  @override
+  String get pluginDetailArtifactHost => 'Artefakt sunucusu';
+
+  @override
+  String get pluginDetailEntryHost => 'Giriş sunucusu';
+
+  @override
+  String get pluginHiddenInProfile =>
+      'Kurulu bazı eklentiler bu profilde gizli.';
 }

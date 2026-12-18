@@ -7042,7 +7042,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pluginNsfwBadge => '18+';
 
   @override
-  String get pluginStoreCorrupt => '保存されたプラグイン記録の一部が破損していたため無視されました。';
+  String get pluginStoreCorrupt =>
+      '保存されたプラグイン記録の一部が破損しているため、保存データを守るためにプラグインの変更を一時停止しています。';
 
   @override
   String get pluginNoChange => 'このプラグインはすでに最新です。';
@@ -7076,4 +7077,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pluginDisableAction => 'オフにする';
+
+  @override
+  String get pluginDetailArtifactHost => 'アーティファクトのホスト';
+
+  @override
+  String get pluginDetailEntryHost => 'エントリーのホスト';
+
+  @override
+  String get pluginHiddenInProfile => 'インストール済みプラグインの一部はこのプロファイルでは非表示です。';
 }

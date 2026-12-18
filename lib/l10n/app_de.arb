@@ -3152,7 +3152,7 @@
 	"pluginDetailAuthor": "Autor",
 	"pluginUnknownAuthor": "Unbekannt",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "Einige gespeicherte Plugin-Einträge waren beschädigt und wurden ignoriert.",
+	"pluginStoreCorrupt": "Einige gespeicherte Plugin-Einträge sind beschädigt, daher sind Plugin-Änderungen zum Schutz der gespeicherten Daten pausiert.",
 	"pluginNoChange": "Dieses Plugin ist bereits aktuell.",
 	"pluginConsentNeeded": "Stimmen Sie jeder sensiblen Berechtigung zu, um fortzufahren.",
 	"pluginGateRejected": "Dieses Plugin wurde von den Sicherheitsprüfungen abgelehnt. Nichts wurde geändert.",
@@ -3163,5 +3163,8 @@
 	"pluginDetailVersion": "Version",
 	"pluginDetailKind": "Typ",
 	"pluginDetailSource": "Quelle",
-	"pluginDisableAction": "Ausschalten"
+	"pluginDisableAction": "Ausschalten",
+	"pluginDetailArtifactHost": "Artefakt-Host",
+	"pluginDetailEntryHost": "Entry-Host",
+	"pluginHiddenInProfile": "Einige installierte Plugins sind in diesem Profil ausgeblendet."
 }

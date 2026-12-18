@@ -3304,7 +3304,7 @@
 	"pluginDetailAuthor": "المؤلف",
 	"pluginUnknownAuthor": "غير معروف",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "بعض سجلات الإضافات المحفوظة تالفة وتم تجاهلها.",
+	"pluginStoreCorrupt": "بعض سجلات الإضافات المحفوظة تالفة، لذا تم إيقاف تغييرات الإضافات مؤقتًا لحماية البيانات المحفوظة.",
 	"pluginNoChange": "هذه الإضافة محدّثة بالفعل.",
 	"pluginConsentNeeded": "وافق على كل إذن حساس للمتابعة.",
 	"pluginGateRejected": "رفضت فحوصات الأمان هذه الإضافة. لم يتغير شيء.",
@@ -3315,5 +3315,8 @@
 	"pluginDetailVersion": "الإصدار",
 	"pluginDetailKind": "النوع",
 	"pluginDetailSource": "المصدر",
-	"pluginDisableAction": "إيقاف"
+	"pluginDisableAction": "إيقاف",
+	"pluginDetailArtifactHost": "مضيف ملف الإضافة",
+	"pluginDetailEntryHost": "مضيف نقطة الدخول",
+	"pluginHiddenInProfile": "بعض الإضافات المثبتة مخفية في هذا الملف الشخصي."
 }

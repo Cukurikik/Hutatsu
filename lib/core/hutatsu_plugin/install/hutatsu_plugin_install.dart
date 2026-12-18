@@ -25,7 +25,18 @@
 ///   diaktifkan ulang.
 /// - Record tersimpan yang rusak/tidak cocok pin hash
 ///   manifest-nya dibuang saat dimuat (dihitung, tidak
-///   diam-diam dianggap terpasang).
+///   diam-diam dianggap terpasang). Selama ada record
+///   rusak, SEMUA mutasi menolak dan dokumen tersimpan
+///   dipertahankan apa adanya, supaya record rusak tidak
+///   terhapus diam-diam oleh mutasi berikutnya.
+/// - Gate tahap non-hash (versi/URL/NSFW/sensitif/
+///   sideload ack+hash-vs-manifest) berjalan SEBELUM
+///   fetch artefak/entry apa pun; hash byte artefak
+///   diverifikasi gate sesudah fetch.
+/// - Record NSFW disembunyikan dari daftar pada konteks
+///   Kids/incognito/identitas belum termuat, dan
+///   uninstall wajib konteks gate yang tidak terblokir;
+///   menonaktifkan tetap selalu boleh (arah aman).
 library;
 
 import 'dart:convert';
@@ -68,6 +79,10 @@ const int hutatsuPluginInstallArtifactMaxBytes = 16 * 1024 * 1024;
 /// Cap fetch entry (hanya untuk pin hash, tidak disimpan
 /// isinya dan tidak dijalankan).
 const int hutatsuPluginInstallEntryMaxBytes = 1024 * 1024;
+
+/// Cap ukuran dokumen record tersimpan saat dimuat;
+/// dokumen lebih besar = korup terhitung, tidak di-parse.
+const int hutatsuPluginInstallDocumentMaxChars = 1024 * 1024;
 
 const int _maxEnabledProfiles = 16;
 const int _maxProfileIdLength = 128;
@@ -317,6 +332,18 @@ abstract interface class HutatsuPluginArtifactStore {
   Future<void> write(String pluginId, List<int> bytes);
   Future<List<int>?> read(String pluginId);
   Future<void> delete(String pluginId);
+
+  /// Kunci opak artefak yang ada di penyimpanan (untuk
+  /// sapu artefak yatim). Kunci bukan id plugin dan
+  /// tidak boleh ditafsir pemanggil selain dibandingkan
+  /// dengan [keyFor].
+  Future<List<String>> listKeys();
+
+  /// Kunci opak untuk id plugin ini.
+  String keyFor(String pluginId);
+
+  /// Hapus artefak berkunci opak dari [listKeys].
+  Future<void> deleteKey(String key);
 }
 
 enum HutatsuPluginFetchFailure {
@@ -361,6 +388,10 @@ enum HutatsuPluginInstallDecision {
   noChange,
   artifactMissingLocal,
   storeFailed,
+
+  /// Dokumen tersimpan mengandung record rusak; mutasi
+  /// ditolak dan dokumen dipertahankan apa adanya.
+  storeCorrupt,
 }
 
 class HutatsuPluginInstallResult {
@@ -422,6 +453,28 @@ class HutatsuPluginInstallState {
     }
     return null;
   }
+
+  /// Record yang boleh terlihat pada konteks ini: record
+  /// NSFW disembunyikan untuk Kids/incognito/identitas
+  /// belum termuat (nama/detailnya tidak bocor).
+  List<HutatsuPluginInstalledRecord> visibleRecords(
+    HutatsuPluginGateContext context,
+  ) => [
+    for (final record in records)
+      if (hutatsuPluginRecordVisibleInContext(record, context)) record,
+  ];
+}
+
+/// Apakah record boleh ditampilkan pada konteks ini.
+/// Fail-closed: konteks terblokir (identitas belum
+/// termuat/Kids/incognito) menyembunyikan record NSFW.
+bool hutatsuPluginRecordVisibleInContext(
+  HutatsuPluginInstalledRecord record,
+  HutatsuPluginGateContext context,
+) {
+  final blocked =
+      !context.identityLoaded || context.isKids || context.isIncognito;
+  return !(blocked && record.manifest.nsfw);
 }
 
 class HutatsuPluginInstallManager {
@@ -468,6 +521,12 @@ class HutatsuPluginInstallManager {
         droppedRecords: 0,
       );
     }
+    if (document.length > hutatsuPluginInstallDocumentMaxChars) {
+      return const HutatsuPluginInstallState(
+        records: [],
+        droppedRecords: 1,
+      );
+    }
     Object? decoded;
     try {
       decoded = jsonDecode(document);
@@ -486,10 +545,16 @@ class HutatsuPluginInstallManager {
         droppedRecords: 1,
       );
     }
+    final rawPlugins = decoded['plugins'] as List;
     final records = <HutatsuPluginInstalledRecord>[];
     final seenIds = <String>{};
-    var dropped = 0;
-    for (final raw in decoded['plugins'] as List) {
+    // Cap muat sama dengan cap install: kelebihan dari
+    // 32 record adalah korup terhitung dan tidak
+    // di-parse lebih jauh.
+    var dropped = rawPlugins.length > hutatsuPluginMaxInstalled
+        ? rawPlugins.length - hutatsuPluginMaxInstalled
+        : 0;
+    for (final raw in rawPlugins.take(hutatsuPluginMaxInstalled)) {
       final record = HutatsuPluginInstalledRecord.fromJson(raw);
       if (record == null || !seenIds.add(record.id)) {
         dropped++;
@@ -512,6 +577,127 @@ class HutatsuPluginInstallManager {
         'plugins': [for (final record in sorted) record.toJson()],
       }),
     );
+  }
+
+  /// Mutasi menolak selama dokumen tersimpan mengandung
+  /// record rusak: menulis ulang dari record sah saja
+  /// akan menghapus record rusak diam-diam. Dokumen
+  /// dipertahankan apa adanya sampai diperbaiki/dihapus
+  /// di luar seam ini.
+  HutatsuPluginInstallResult? _corruptRefusal(
+    HutatsuPluginInstallState state,
+  ) {
+    if (state.droppedRecords == 0) return null;
+    return const HutatsuPluginInstallResult(
+      HutatsuPluginInstallDecision.storeCorrupt,
+    );
+  }
+
+  /// Sapu artefak yatim (berkunci tanpa record) secara
+  /// best-effort. Hanya aman dipanggil dengan daftar
+  /// record lengkap dari dokumen tidak korup; kegagalan
+  /// sapu tidak menggagalkan operasi utama dan artefak
+  /// yatim tidak pernah aktif tanpa record.
+  Future<int> _sweepOrphanArtifacts(
+    List<HutatsuPluginInstalledRecord> records,
+  ) async {
+    try {
+      final expected = {
+        for (final record in records) _artifacts.keyFor(record.id),
+      };
+      var removed = 0;
+      for (final key in await _artifacts.listKeys()) {
+        if (expected.contains(key)) continue;
+        try {
+          await _artifacts.deleteKey(key);
+          removed++;
+        } catch (_) {
+          // Yatim yang gagal dihapus dicoba lagi sapuan
+          // berikutnya; tidak pernah aktif tanpa record.
+        }
+      }
+      return removed;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Bersihkan artefak yatim bila dokumen tersimpan
+  /// utuh. Menolak menyapu (0) bila ada record rusak,
+  /// karena artefak record rusak itu masih mungkin
+  /// milik data yang bisa dipulihkan.
+  Future<int> cleanupOrphanArtifacts() {
+    return _serialized(() async {
+      final state = await _load();
+      if (state.droppedRecords > 0) return 0;
+      return _sweepOrphanArtifacts(state.records);
+    });
+  }
+
+  /// Gate tahap non-hash sebelum fetch apa pun: gate
+  /// fondasi dengan artefak belum ada berhenti di
+  /// artifactMissing sesudah semua cek konteks/versi/
+  /// URL/NSFW/sensitif/sideload ack+consent; cek
+  /// hash-vs-manifest (yang di gate berjalan sesudah cek
+  /// keberadaan artefak) dilakukan di sini supaya hash
+  /// sideload yang salah juga nol fetch. Hasil
+  /// artifactMissing berarti lolos tahap ini.
+  HutatsuPluginGateResult _preFetchGate({
+    required HutatsuPluginManifest manifest,
+    required HutatsuPluginProvenance provenance,
+    required Set<HutatsuPluginCapability> approvedCapabilities,
+    required HutatsuPluginGateContext context,
+    required bool sideloadWarningAcknowledged,
+    required bool sideloadExplicitConsent,
+    required String? sideloadExpectedSha256,
+  }) {
+    final isSideload = provenance == HutatsuPluginProvenance.sideload;
+    final gate = hutatsuPluginGate(
+      _contextWithConsent(context, approvedCapabilities),
+      HutatsuPluginGateRequest(
+        manifest: manifest,
+        action: isSideload
+            ? HutatsuPluginGateAction.sideload
+            : HutatsuPluginGateAction.install,
+        source: provenance.gateSource,
+        consentBinding: HutatsuPluginConsentBinding.fromManifest(manifest),
+        sideloadWarningAcknowledged: sideloadWarningAcknowledged,
+        sideloadExplicitConsent: sideloadExplicitConsent,
+        sideloadExpectedSha256: sideloadExpectedSha256,
+      ),
+    );
+    if (gate.decision != HutatsuPluginGateDecision.artifactMissing) {
+      return gate;
+    }
+    if (manifest.sha256.isEmpty) {
+      return HutatsuPluginGateResult(
+        HutatsuPluginGateDecision.hashMissing,
+      );
+    }
+    if (!hutatsuPluginIsSha256(manifest.sha256)) {
+      return HutatsuPluginGateResult(
+        HutatsuPluginGateDecision.hashMalformed,
+      );
+    }
+    if (isSideload) {
+      final expected = sideloadExpectedSha256;
+      if (expected == null || expected.isEmpty) {
+        return HutatsuPluginGateResult(
+          HutatsuPluginGateDecision.sideloadHashMissing,
+        );
+      }
+      if (!hutatsuPluginIsSha256(expected)) {
+        return HutatsuPluginGateResult(
+          HutatsuPluginGateDecision.sideloadHashMalformed,
+        );
+      }
+      if (expected != manifest.sha256) {
+        return HutatsuPluginGateResult(
+          HutatsuPluginGateDecision.sideloadHashMismatch,
+        );
+      }
+    }
+    return gate;
   }
 
   /// Penolakan konteks sebelum network apa pun: profil
@@ -766,6 +952,8 @@ class HutatsuPluginInstallManager {
       );
     }
     final state = await _load();
+    final corrupt = _corruptRefusal(state);
+    if (corrupt != null) return corrupt;
     final existing = state.byId(manifest.id);
     if (!isUpdate && existing != null) {
       return HutatsuPluginInstallResult(
@@ -793,15 +981,19 @@ class HutatsuPluginInstallManager {
       final bindingChanged = !HutatsuPluginConsentBinding.fromManifest(
         existing.manifest,
       ).matches(manifest);
-      if (!bindingChanged &&
-          existing.provenance == provenance &&
-          existing.indexUrl == indexUrl) {
+      // Ganti sumber (index/provenance) walau manifest
+      // identik adalah perubahan kepercayaan: wajib
+      // persetujuan eksplisit, tidak diam-diam pindah.
+      final sourceChanged =
+          existing.provenance != provenance ||
+          existing.indexUrl != indexUrl;
+      if (!bindingChanged && !sourceChanged) {
         return HutatsuPluginInstallResult(
           HutatsuPluginInstallDecision.noChange,
           record: existing,
         );
       }
-      if (bindingChanged && !explicitUpdateConsent) {
+      if ((bindingChanged || sourceChanged) && !explicitUpdateConsent) {
         return HutatsuPluginInstallResult(
           HutatsuPluginInstallDecision.updateConsentRequired,
           record: existing,
@@ -809,9 +1001,31 @@ class HutatsuPluginInstallManager {
       }
     }
 
-    // Ambil artefak + entry, verifikasi lewat gate, baru
-    // catat. Kegagalan apa pun sebelum ini tidak mengubah
-    // keadaan terpasang (termasuk update: versi lama utuh).
+    // Gate tahap non-hash dulu: NSFW tanpa toggle,
+    // sensitif tanpa consent, minAppVersion terlalu baru,
+    // URL terlarang, dan sideload ack/hash salah ditolak
+    // dengan NOL fetch artefak/entry.
+    final preGate = _preFetchGate(
+      manifest: manifest,
+      provenance: provenance,
+      approvedCapabilities: approvedCapabilities,
+      context: context,
+      sideloadWarningAcknowledged: sideloadWarningAcknowledged,
+      sideloadExplicitConsent: sideloadExplicitConsent,
+      sideloadExpectedSha256: sideloadExpectedSha256,
+    );
+    if (preGate.decision != HutatsuPluginGateDecision.artifactMissing) {
+      return HutatsuPluginInstallResult(
+        HutatsuPluginInstallDecision.gateRejected,
+        gateDecision: preGate.decision,
+        manifestReject: preGate.manifestReject,
+      );
+    }
+
+    // Ambil artefak + entry, verifikasi hash lewat gate,
+    // baru catat. Kegagalan apa pun sebelum ini tidak
+    // mengubah keadaan terpasang (termasuk update: versi
+    // lama utuh).
     final List<int> artifactBytes;
     final List<int> entryBytes;
     try {
@@ -876,6 +1090,20 @@ class HutatsuPluginInstallManager {
       sideloadWarningAcknowledged:
           isSideload && sideloadWarningAcknowledged,
     );
+    // Byte artefak lama dibaca dulu supaya update yang
+    // gagal simpan bisa mengembalikan artefak lama:
+    // record lama tidak boleh mengklaim aktif dengan
+    // artefak versi baru yang tidak cocok hash-nya.
+    List<int>? previousArtifact;
+    if (existing != null) {
+      try {
+        previousArtifact = await _artifacts.read(manifest.id);
+      } catch (_) {
+        return const HutatsuPluginInstallResult(
+          HutatsuPluginInstallDecision.storeFailed,
+        );
+      }
+    }
     try {
       await _artifacts.write(manifest.id, artifactBytes);
     } catch (_) {
@@ -891,22 +1119,29 @@ class HutatsuPluginInstallManager {
     try {
       await _save(next);
     } catch (_) {
-      // Rollback artefak hanya untuk install baru; update
-      // yang gagal simpan mempertahankan record lama,
-      // artefaknya mungkin sudah tertimpa — aktivasi
-      // berikutnya memverifikasi hash dan fail-closed
-      // bila tidak cocok dengan manifest lama.
-      if (existing == null) {
-        try {
+      // Rollback artefak: install baru dihapus, update
+      // dikembalikan ke byte lama (atau dihapus bila
+      // sebelumnya memang tidak ada) supaya record lama
+      // yang dipertahankan tetap jujur soal artefaknya.
+      // Rollback yang ikut gagal meninggalkan artefak
+      // yatim/tidak cocok: aktivasi memverifikasi hash
+      // dan fail-closed, sapuan berikutnya membersihkan
+      // yang yatim.
+      try {
+        if (existing != null && previousArtifact != null) {
+          await _artifacts.write(manifest.id, previousArtifact);
+        } else {
           await _artifacts.delete(manifest.id);
-        } catch (_) {
-          // Artefak yatim tanpa record tidak pernah aktif.
         }
+      } catch (_) {
+        // Lihat catatan di atas; keadaan tercatat tetap
+        // record lama/tidak ada record.
       }
       return const HutatsuPluginInstallResult(
         HutatsuPluginInstallDecision.storeFailed,
       );
     }
+    await _sweepOrphanArtifacts(next);
     return HutatsuPluginInstallResult(
       HutatsuPluginInstallDecision.ok,
       record: record,
@@ -933,6 +1168,8 @@ class HutatsuPluginInstallManager {
         );
       }
       final state = await _load();
+      final corrupt = _corruptRefusal(state);
+      if (corrupt != null) return corrupt;
       final record = state.byId(pluginId);
       if (record == null) {
         return const HutatsuPluginInstallResult(
@@ -1047,17 +1284,46 @@ class HutatsuPluginInstallManager {
     });
   }
 
-  /// Uninstall bersih: artefak dihapus dulu, lalu record.
-  /// Selalu boleh (arah aman) tanpa konteks profil;
-  /// kegagalan hapus artefak mempertahankan record supaya
-  /// keadaan jujur dan bisa diulang.
-  Future<HutatsuPluginInstallResult> uninstall(String pluginId) {
+  /// Uninstall: record dihapus dan disimpan DULU, baru
+  /// artefak dihapus. Gagal simpan = tidak ada yang
+  /// berubah (record+artefak utuh, status aktif jujur);
+  /// gagal hapus artefak sesudah record hilang
+  /// dilaporkan storeFailed dan artefak yatimnya
+  /// dibersihkan sapuan berikutnya. Wajib konteks gate
+  /// tidak terblokir: Kids/incognito/identitas belum
+  /// termuat tidak bisa uninstall (menonaktifkan lewat
+  /// [setEnabled] tetap selalu boleh).
+  Future<HutatsuPluginInstallResult> uninstall(
+    String pluginId, {
+    required HutatsuPluginGateContext context,
+  }) {
     return _serialized(() async {
+      final block = _contextBlock(context);
+      if (block != null) {
+        return HutatsuPluginInstallResult(
+          HutatsuPluginInstallDecision.gateRejected,
+          gateDecision: block,
+        );
+      }
       final state = await _load();
+      final corrupt = _corruptRefusal(state);
+      if (corrupt != null) return corrupt;
       final record = state.byId(pluginId);
       if (record == null) {
         return const HutatsuPluginInstallResult(
           HutatsuPluginInstallDecision.notInstalled,
+        );
+      }
+      final next = [
+        for (final other in state.records)
+          if (other.id != pluginId) other,
+      ];
+      try {
+        await _save(next);
+      } catch (_) {
+        return HutatsuPluginInstallResult(
+          HutatsuPluginInstallDecision.storeFailed,
+          record: record,
         );
       }
       try {
@@ -1068,17 +1334,7 @@ class HutatsuPluginInstallManager {
           record: record,
         );
       }
-      try {
-        await _save([
-          for (final other in state.records)
-            if (other.id != pluginId) other,
-        ]);
-      } catch (_) {
-        return HutatsuPluginInstallResult(
-          HutatsuPluginInstallDecision.storeFailed,
-          record: record,
-        );
-      }
+      await _sweepOrphanArtifacts(next);
       return HutatsuPluginInstallResult(
         HutatsuPluginInstallDecision.ok,
         record: record,

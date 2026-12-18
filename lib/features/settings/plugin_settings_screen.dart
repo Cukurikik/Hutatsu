@@ -113,9 +113,16 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
 
   Future<void> _reload() async {
     final state = await _manager.load();
+    // Sapu artefak yatim hanya bila dokumen utuh;
+    // manager menolak menyapu dokumen korup.
+    if (state.droppedRecords == 0) {
+      await _manager.cleanupOrphanArtifacts();
+    }
     if (!mounted) return;
     setState(() => _state = state);
   }
+
+  String _hostOf(String url) => Uri.tryParse(url)?.host ?? url;
 
   void _showMessage(String message) {
     if (!mounted) return;
@@ -160,6 +167,8 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
         l10n.pluginIndexInvalid,
       HutatsuPluginInstallDecision.fetchFailed =>
         l10n.pluginFetchFailed,
+      HutatsuPluginInstallDecision.storeCorrupt =>
+        l10n.pluginStoreCorrupt,
       HutatsuPluginInstallDecision.gateRejected => _gateMessage(
         l10n,
         result.gateDecision,
@@ -266,6 +275,10 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
     final pluginContext = _context;
     final gate = pluginContext.gateContext;
     final state = _state;
+    // Record NSFW tidak terlihat sama sekali pada
+    // konteks Kids/incognito/identitas belum termuat.
+    final visible = state?.visibleRecords(gate) ?? const [];
+    final hiddenCount = (state?.records.length ?? 0) - visible.length;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: settingsAppBar(l10n.plugins),
@@ -294,6 +307,11 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
               icon: Icons.warning_amber_rounded,
               text: l10n.pluginStoreCorrupt,
             ),
+          if (hiddenCount > 0 && visible.isNotEmpty)
+            _Banner(
+              icon: Icons.visibility_off_outlined,
+              text: l10n.pluginHiddenInProfile,
+            ),
           if (_busy)
             Padding(
               padding: const EdgeInsets.symmetric(
@@ -315,7 +333,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
           SettingsSectionLabel(l10n.plugins),
           SettingsCard(
             children: [
-              if (state == null || state.records.isEmpty)
+              if (state == null || visible.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 15,
@@ -331,7 +349,9 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                       const SizedBox(width: 14),
                       Expanded(
                         child: Text(
-                          l10n.pluginInstalledEmpty,
+                          hiddenCount > 0
+                              ? l10n.pluginHiddenInProfile
+                              : l10n.pluginInstalledEmpty,
                           style: AppText.body,
                         ),
                       ),
@@ -339,11 +359,11 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                   ),
                 )
               else
-                for (var i = 0; i < state.records.length; i++)
+                for (var i = 0; i < visible.length; i++)
                   _recordTile(
                     l10n,
                     pluginContext,
-                    state.records[i],
+                    visible[i],
                     autofocus: i == 0,
                   ),
             ],
@@ -354,7 +374,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
               SettingsTile(
                 icon: Icons.cloud_download_outlined,
                 title: l10n.pluginAddFromIndex,
-                autofocus: state == null || state.records.isEmpty,
+                autofocus: state == null || visible.isEmpty,
                 onTap: pluginContext.blocked || _busy
                     ? null
                     : _addFromIndex,
@@ -427,6 +447,25 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
   Future<void> _showDetail(HutatsuPluginInstalledRecord record) async {
     final l10n = context.l10n;
     final pluginContext = _context;
+    // Detail record NSFW terkunci pada konteks
+    // terblokir, walau daftar sudah menyembunyikannya
+    // (konteks bisa berubah sesudah daftar tampil).
+    if (!hutatsuPluginRecordVisibleInContext(
+      record,
+      pluginContext.gateContext,
+    )) {
+      _showMessage(
+        _gateMessage(
+          l10n,
+          !pluginContext.gateContext.identityLoaded
+              ? HutatsuPluginGateDecision.identityNotLoaded
+              : pluginContext.gateContext.isKids
+              ? HutatsuPluginGateDecision.kidsProfile
+              : HutatsuPluginGateDecision.incognito,
+        ),
+      );
+      return;
+    }
     final manifest = record.manifest;
     final enabledHere = record.enabledProfileIds.contains(
       pluginContext.profileKey,
@@ -461,6 +500,14 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                   label: l10n.pluginDetailIndexSource,
                   value: record.indexUrl!,
                 ),
+              _DetailRow(
+                label: l10n.pluginDetailArtifactHost,
+                value: _hostOf(manifest.artifactUrl),
+              ),
+              _DetailRow(
+                label: l10n.pluginDetailEntryHost,
+                value: _hostOf(manifest.entryUrl),
+              ),
               const SizedBox(height: 12),
               Text(l10n.pluginConsentTitle, style: AppText.headline),
               const SizedBox(height: 4),
@@ -493,7 +540,11 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop('uninstall'),
+            // Uninstall terkunci pada konteks terblokir;
+            // menonaktifkan tetap boleh.
+            onPressed: pluginContext.blocked
+                ? null
+                : () => Navigator.of(dialogContext).pop('uninstall'),
             child: Text(l10n.uninstall),
           ),
           TextButton(
@@ -532,7 +583,12 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
         destructive: true,
       );
       if (confirmed) {
-        await _run(() => _manager.uninstall(record.id));
+        await _run(
+          () => _manager.uninstall(
+            record.id,
+            context: _context.gateContext,
+          ),
+        );
       }
     }
   }
@@ -572,7 +628,18 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
         title: Text(l10n.pluginChooseFromIndex),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView.builder(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${_provenanceLabel(l10n, _manager.provenanceForIndex(preview.indexUrl!))}'
+                ' · ${preview.indexUrl}',
+                style: AppText.caption,
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView.builder(
             shrinkWrap: true,
             itemCount: preview.plugins.length,
             itemBuilder: (itemContext, index) {
@@ -589,13 +656,18 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                 title: Text(manifest.name),
                 subtitle: Text(
                   'v${manifest.version} · '
-                  '${_kindLabel(l10n, manifest.kind)}'
+                  '${_kindLabel(l10n, manifest.kind)} · '
+                  '${manifest.author ?? l10n.pluginUnknownAuthor} · '
+                  '${_hostOf(manifest.artifactUrl)}'
                   '${manifest.nsfw ? ' · ${l10n.pluginNsfwBadge}' : ''}'
                   '$badge',
                 ),
                 onTap: () => Navigator.of(dialogContext).pop(manifest),
               );
             },
+                ),
+              ),
+            ],
           ),
         ),
         actions: [
@@ -611,6 +683,8 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
     final consent = await _askConsent(
       chosen,
       isUpdate: installed != null,
+      provenance: _manager.provenanceForIndex(preview.indexUrl!),
+      indexUrl: preview.indexUrl,
     );
     if (!mounted || consent == null) return;
     await _run(
@@ -655,6 +729,8 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
     final consent = await _askConsent(
       manifest,
       isUpdate: installed != null,
+      provenance: HutatsuPluginProvenance.sideload,
+      indexUrl: null,
     );
     if (!mounted || consent == null) return;
     await _run(
@@ -681,6 +757,8 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
   Future<_Consent?> _askConsent(
     HutatsuPluginManifest manifest, {
     required bool isUpdate,
+    required HutatsuPluginProvenance provenance,
+    required String? indexUrl,
   }) {
     final l10n = context.l10n;
     final approved = <HutatsuPluginCapability>{};
@@ -707,6 +785,30 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                     style: AppText.caption,
                   ),
                   const SizedBox(height: 8),
+                  // Identitas sumber persis yang disetujui:
+                  // author, provenance, index, dan host
+                  // artefak/entry — bukan nama plugin saja.
+                  _DetailRow(
+                    label: l10n.pluginDetailAuthor,
+                    value: manifest.author ?? l10n.pluginUnknownAuthor,
+                  ),
+                  _DetailRow(
+                    label: l10n.pluginDetailSource,
+                    value: _provenanceLabel(l10n, provenance),
+                  ),
+                  if (indexUrl != null)
+                    _DetailRow(
+                      label: l10n.pluginDetailIndexSource,
+                      value: indexUrl,
+                    ),
+                  _DetailRow(
+                    label: l10n.pluginDetailArtifactHost,
+                    value: _hostOf(manifest.artifactUrl),
+                  ),
+                  _DetailRow(
+                    label: l10n.pluginDetailEntryHost,
+                    value: _hostOf(manifest.entryUrl),
+                  ),
                   Text(l10n.pluginConsentBody, style: AppText.caption),
                   const SizedBox(height: 8),
                   for (final capability in manifest.capabilities)
@@ -755,6 +857,8 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
             ),
             actions: [
               TextButton(
+                // Fokus awal D-pad di Batal (arah aman).
+                autofocus: true,
                 onPressed: () => Navigator.of(dialogContext).pop(),
                 child: Text(l10n.cancel),
               ),

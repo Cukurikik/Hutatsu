@@ -7218,7 +7218,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pluginStoreCorrupt =>
-      'Certains enregistrements d\'extensions étaient endommagés et ont été ignorés.';
+      'Certains enregistrements d\'extensions sont endommagés, les modifications d\'extensions sont donc suspendues pour protéger les données enregistrées.';
 
   @override
   String get pluginNoChange => 'Cette extension est déjà à jour.';
@@ -7257,4 +7257,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pluginDisableAction => 'Désactiver';
+
+  @override
+  String get pluginDetailArtifactHost => 'Hôte de l\'artefact';
+
+  @override
+  String get pluginDetailEntryHost => 'Hôte d\'entrée';
+
+  @override
+  String get pluginHiddenInProfile =>
+      'Certaines extensions installées sont masquées dans ce profil.';
 }

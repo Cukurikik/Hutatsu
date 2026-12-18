@@ -7209,7 +7209,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pluginStoreCorrupt =>
-      'Algunos registros de complementos guardados estaban dañados y se ignoraron.';
+      'Algunos registros de complementos guardados están dañados, por lo que los cambios de complementos están pausados para proteger los datos guardados.';
 
   @override
   String get pluginNoChange => 'Este complemento ya está actualizado.';
@@ -7248,4 +7248,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pluginDisableAction => 'Desactivar';
+
+  @override
+  String get pluginDetailArtifactHost => 'Host del artefacto';
+
+  @override
+  String get pluginDetailEntryHost => 'Host de entrada';
+
+  @override
+  String get pluginHiddenInProfile =>
+      'Algunos complementos instalados están ocultos en este perfil.';
 }

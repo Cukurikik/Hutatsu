@@ -3152,7 +3152,7 @@
 	"pluginDetailAuthor": "作者",
 	"pluginUnknownAuthor": "不明",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "保存されたプラグイン記録の一部が破損していたため無視されました。",
+	"pluginStoreCorrupt": "保存されたプラグイン記録の一部が破損しているため、保存データを守るためにプラグインの変更を一時停止しています。",
 	"pluginNoChange": "このプラグインはすでに最新です。",
 	"pluginConsentNeeded": "続行するにはすべての機密権限を承認してください。",
 	"pluginGateRejected": "このプラグインは安全チェックで拒否されました。何も変更されていません。",
@@ -3163,5 +3163,8 @@
 	"pluginDetailVersion": "バージョン",
 	"pluginDetailKind": "種類",
 	"pluginDetailSource": "ソース",
-	"pluginDisableAction": "オフにする"
+	"pluginDisableAction": "オフにする",
+	"pluginDetailArtifactHost": "アーティファクトのホスト",
+	"pluginDetailEntryHost": "エントリーのホスト",
+	"pluginHiddenInProfile": "インストール済みプラグインの一部はこのプロファイルでは非表示です。"
 }

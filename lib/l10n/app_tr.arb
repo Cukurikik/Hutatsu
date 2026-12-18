@@ -3303,7 +3303,7 @@
 	"pluginDetailAuthor": "Yazar",
 	"pluginUnknownAuthor": "Bilinmiyor",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "Kaydedilmiş bazı eklenti kayıtları bozuktu ve yok sayıldı.",
+	"pluginStoreCorrupt": "Kaydedilmiş bazı eklenti kayıtları bozuk, bu yüzden kaydedilen verileri korumak için eklenti değişiklikleri duraklatıldı.",
 	"pluginNoChange": "Bu eklenti zaten güncel.",
 	"pluginConsentNeeded": "Devam etmek için her hassas izni onaylayın.",
 	"pluginGateRejected": "Bu eklenti güvenlik denetimleri tarafından reddedildi. Hiçbir şey değişmedi.",
@@ -3314,5 +3314,8 @@
 	"pluginDetailVersion": "Sürüm",
 	"pluginDetailKind": "Tür",
 	"pluginDetailSource": "Kaynak",
-	"pluginDisableAction": "Kapat"
+	"pluginDisableAction": "Kapat",
+	"pluginDetailArtifactHost": "Artefakt sunucusu",
+	"pluginDetailEntryHost": "Giriş sunucusu",
+	"pluginHiddenInProfile": "Kurulu bazı eklentiler bu profilde gizli."
 }

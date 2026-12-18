@@ -3152,7 +3152,7 @@
 	"pluginDetailAuthor": "作者",
 	"pluginUnknownAuthor": "未知",
 	"pluginNsfwBadge": "18+",
-	"pluginStoreCorrupt": "一些已儲存的外掛程式記錄已損壞並被忽略。",
+	"pluginStoreCorrupt": "一些已儲存的外掛程式記錄已損壞，因此外掛程式變更已暫停，以保護已儲存的資料。",
 	"pluginNoChange": "此外掛程式已是最新。",
 	"pluginConsentNeeded": "批准每個敏感權限以繼續。",
 	"pluginGateRejected": "此外掛程式被安全檢查拒絕。未做任何變更。",
@@ -3163,5 +3163,8 @@
 	"pluginDetailVersion": "版本",
 	"pluginDetailKind": "類型",
 	"pluginDetailSource": "來源",
-	"pluginDisableAction": "關閉"
+	"pluginDisableAction": "關閉",
+	"pluginDetailArtifactHost": "成品主機",
+	"pluginDetailEntryHost": "入口主機",
+	"pluginHiddenInProfile": "一些已安裝的外掛程式在此個人檔案中被隱藏。"
 }

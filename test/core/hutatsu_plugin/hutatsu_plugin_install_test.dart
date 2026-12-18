@@ -20,6 +20,8 @@ HutatsuPluginManifest manifest({
   ],
   String? sha256,
   bool nsfw = false,
+  String minAppVersion = '2.3.0',
+  String? author,
 }) {
   return HutatsuPluginManifest(
     schemaVersion: 1,
@@ -32,7 +34,8 @@ HutatsuPluginManifest manifest({
     artifactUrl: 'https://cdn.example.com/$id.zip',
     sha256: sha256 ?? artifactHash,
     nsfw: nsfw,
-    minAppVersion: '2.3.0',
+    minAppVersion: minAppVersion,
+    author: author,
   );
 }
 
@@ -81,6 +84,18 @@ class FakeArtifacts implements HutatsuPluginArtifactStore {
   Future<void> delete(String pluginId) async {
     if (failDelete) throw StateError('hapus gagal');
     files.remove(pluginId);
+  }
+
+  @override
+  String keyFor(String pluginId) => pluginId;
+
+  @override
+  Future<List<String>> listKeys() async => files.keys.toList();
+
+  @override
+  Future<void> deleteKey(String key) async {
+    if (failDelete) throw StateError('hapus gagal');
+    files.remove(key);
   }
 }
 
@@ -209,6 +224,8 @@ void main() {
         result.gateDecision,
         HutatsuPluginGateDecision.sensitiveCapabilityNotApproved,
       );
+      // Gate tahap non-hash sebelum fetch apa pun.
+      expect(h.fetcher.fetched, isEmpty);
       expect((await h.manager.load()).records, isEmpty);
     });
 
@@ -231,6 +248,7 @@ void main() {
         result.gateDecision,
         HutatsuPluginGateDecision.nsfwNeedsAdultToggle,
       );
+      expect(h.fetcher.fetched, isEmpty);
       final ok = await h.install(
         plugin: manifest(nsfw: true),
         gateContext: context(adultToggle18: true),
@@ -310,6 +328,8 @@ void main() {
         HutatsuPluginGateDecision.sideloadHashMismatch,
       );
       expect((await h.manager.load()).records, isEmpty);
+      // Ack/consent/hash sideload salah: nol fetch.
+      expect(h.fetcher.fetched, isEmpty);
 
       final ok = await sideload();
       expect(ok.isOk, isTrue);
@@ -551,21 +571,38 @@ void main() {
         enabled: true,
         context: context(),
       );
-      final result = await h.manager.uninstall('contoh.player');
+      final result = await h.manager.uninstall(
+        'contoh.player',
+        context: context(),
+      );
       expect(result.isOk, isTrue);
       expect((await h.manager.load()).records, isEmpty);
       expect(h.artifacts.files, isEmpty);
-      final again = await h.manager.uninstall('contoh.player');
+      final again = await h.manager.uninstall(
+        'contoh.player',
+        context: context(),
+      );
       expect(again.decision, HutatsuPluginInstallDecision.notInstalled);
     });
 
-    test('uninstall gagal hapus artefak mempertahankan record', () async {
+    test('uninstall gagal hapus artefak: record hilang, yatim disapu',
+        () async {
       final h = Harness();
       await h.install();
       h.artifacts.failDelete = true;
-      final result = await h.manager.uninstall('contoh.player');
+      final result = await h.manager.uninstall(
+        'contoh.player',
+        context: context(),
+      );
+      // Record sudah terhapus+tersimpan sebelum artefak
+      // dihapus; kegagalan hapus dilaporkan jujur dan
+      // artefak yatim tidak mengklaim terpasang/aktif.
       expect(result.decision, HutatsuPluginInstallDecision.storeFailed);
-      expect((await h.manager.load()).records, hasLength(1));
+      expect((await h.manager.load()).records, isEmpty);
+      expect(h.artifacts.files.keys, ['contoh.player']);
+      h.artifacts.failDelete = false;
+      expect(await h.manager.cleanupOrphanArtifacts(), 1);
+      expect(h.artifacts.files, isEmpty);
     });
 
     test('record tersimpan rusak/pin diubah dibuang saat muat', () async {
@@ -632,6 +669,300 @@ void main() {
       final result = await h.install();
       expect(result.decision, HutatsuPluginInstallDecision.storeFailed);
       expect(h.artifacts.files, isEmpty);
+    });
+
+    test('M1: minAppVersion terlalu baru nol fetch', () async {
+      final h = Harness();
+      final result = await h.install(
+        plugin: manifest(minAppVersion: '9.9.9'),
+      );
+      expect(
+        result.gateDecision,
+        HutatsuPluginGateDecision.appVersionTooOld,
+      );
+      expect(h.fetcher.fetched, isEmpty);
+    });
+
+    test('M2: record NSFW tersembunyi di konteks terblokir', () async {
+      final h = Harness();
+      await h.install();
+      final dewasa = manifest(id: 'contoh.dewasa', nsfw: true);
+      h.fetcher.responses['https://cdn.example.com/contoh.dewasa.zip'] =
+          artifactBytes;
+      h.fetcher.responses['https://plugins.example.com/contoh.dewasa/entry.json'] =
+          entryBytes;
+      final ok = await h.install(
+        plugin: dewasa,
+        gateContext: context(adultToggle18: true),
+      );
+      expect(ok.isOk, isTrue);
+      final state = await h.manager.load();
+      expect(state.records, hasLength(2));
+      for (final blocked in [
+        context(isKids: true),
+        context(isIncognito: true),
+        context(identityLoaded: false),
+      ]) {
+        final visible = state.visibleRecords(blocked);
+        expect(visible.map((r) => r.id), ['contoh.player']);
+      }
+      expect(state.visibleRecords(context()), hasLength(2));
+      // Uninstall terkunci konteks terblokir, termasuk
+      // plugin non-NSFW; record utuh.
+      for (final blocked in [
+        context(isKids: true),
+        context(isIncognito: true),
+        context(identityLoaded: false),
+      ]) {
+        final result = await h.manager.uninstall(
+          'contoh.dewasa',
+          context: blocked,
+        );
+        expect(
+          result.decision,
+          HutatsuPluginInstallDecision.gateRejected,
+        );
+      }
+      expect((await h.manager.load()).records, hasLength(2));
+      expect(h.artifacts.files, hasLength(2));
+    });
+
+    test('M3: dokumen korup menolak semua mutasi, dokumen utuh',
+        () async {
+      final h = Harness();
+      await h.install();
+      await h.manager.setEnabled(
+        pluginId: 'contoh.player',
+        profileId: 'owner:default',
+        enabled: true,
+        context: context(),
+      );
+      final decoded =
+          jsonDecode(h.store.document!) as Map<String, dynamic>;
+      (decoded['plugins'] as List).add({'rusak': true});
+      h.store.document = jsonEncode(decoded);
+      final preserved = h.store.document;
+      final state = await h.manager.load();
+      expect(state.records, hasLength(1));
+      expect(state.droppedRecords, 1);
+
+      final other = manifest(id: 'contoh.lain');
+      h.fetcher.responses['https://cdn.example.com/contoh.lain.zip'] =
+          artifactBytes;
+      h.fetcher.responses['https://plugins.example.com/contoh.lain/entry.json'] =
+          entryBytes;
+      final fetchedBefore = h.fetcher.fetched.length;
+      expect(
+        (await h.install(plugin: other)).decision,
+        HutatsuPluginInstallDecision.storeCorrupt,
+      );
+      expect(h.fetcher.fetched.length, fetchedBefore);
+      expect(
+        (await h.manager.updateFromIndex(
+          manifest: manifest(version: '1.3.0'),
+          indexUrl: indexUrl,
+          approvedCapabilities: const {
+            HutatsuPluginCapability.networkFetch,
+          },
+          explicitConsent: true,
+          context: context(),
+        )).decision,
+        HutatsuPluginInstallDecision.storeCorrupt,
+      );
+      expect(
+        (await h.manager.setEnabled(
+          pluginId: 'contoh.player',
+          profileId: 'owner:default',
+          enabled: false,
+          context: context(),
+        )).decision,
+        HutatsuPluginInstallDecision.storeCorrupt,
+      );
+      expect(
+        (await h.manager.uninstall(
+          'contoh.player',
+          context: context(),
+        )).decision,
+        HutatsuPluginInstallDecision.storeCorrupt,
+      );
+      // Dokumen persis sama: record rusak tidak terhapus
+      // diam-diam oleh mutasi mana pun.
+      expect(h.store.document, preserved);
+      expect(h.artifacts.files.keys, ['contoh.player']);
+      // Sapuan yatim juga menolak dokumen korup.
+      h.artifacts.files['yatim.plugin'] = artifactBytes;
+      expect(await h.manager.cleanupOrphanArtifacts(), 0);
+      expect(h.artifacts.files.keys, contains('yatim.plugin'));
+    });
+
+    test('M3: muat >32 record = korup terhitung, cap dokumen', () async {
+      final h = Harness();
+      final records = [
+        for (var i = 0; i < 33; i++)
+          HutatsuPluginInstalledRecord(
+            manifest: manifest(id: 'contoh.p$i'),
+            manifestSha256:
+                hutatsuPluginManifestPin(manifest(id: 'contoh.p$i')),
+            entrySha256: hutatsuPluginSha256Hex(entryBytes),
+            provenance: HutatsuPluginProvenance.community,
+            indexUrl: indexUrl,
+            approvedCapabilities: const {
+              HutatsuPluginCapability.networkFetch,
+            },
+            enabledProfileIds: const {},
+            installedAt: now,
+            updatedAt: now,
+            sideloadWarningAcknowledged: false,
+          ).toJson(),
+      ];
+      h.store.document = jsonEncode({
+        'schemaVersion': 1,
+        'plugins': records,
+      });
+      final state = await h.manager.load();
+      expect(state.records, hasLength(hutatsuPluginMaxInstalled));
+      expect(state.droppedRecords, 1);
+
+      h.store.document =
+          'x' * (hutatsuPluginInstallDocumentMaxChars + 1);
+      final huge = await h.manager.load();
+      expect(huge.records, isEmpty);
+      expect(huge.droppedRecords, 1);
+    });
+
+    test('M3: artefak yatim disapu sesudah install berhasil', () async {
+      final h = Harness();
+      h.artifacts.files['yatim.plugin'] = artifactBytes;
+      expect((await h.install()).isOk, isTrue);
+      expect(h.artifacts.files.keys, ['contoh.player']);
+    });
+
+    test('L1: ganti index manifest identik wajib consent eksplisit',
+        () async {
+      final h = Harness();
+      await h.install();
+      await h.manager.setEnabled(
+        pluginId: 'contoh.player',
+        profileId: 'owner:default',
+        enabled: true,
+        context: context(),
+      );
+      const otherIndex = 'https://lain.example.com/index.json';
+      final fetchedBefore = h.fetcher.fetched.length;
+      final refused = await h.manager.updateFromIndex(
+        manifest: manifest(),
+        indexUrl: otherIndex,
+        approvedCapabilities: const {
+          HutatsuPluginCapability.networkFetch,
+        },
+        explicitConsent: false,
+        context: context(),
+      );
+      expect(
+        refused.decision,
+        HutatsuPluginInstallDecision.updateConsentRequired,
+      );
+      expect(h.fetcher.fetched.length, fetchedBefore);
+      var state = await h.manager.load();
+      expect(state.records.single.indexUrl, indexUrl);
+      expect(state.records.single.enabledProfileIds, {'owner:default'});
+
+      final ok = await h.manager.updateFromIndex(
+        manifest: manifest(),
+        indexUrl: otherIndex,
+        approvedCapabilities: const {
+          HutatsuPluginCapability.networkFetch,
+        },
+        explicitConsent: true,
+        context: context(),
+      );
+      expect(ok.isOk, isTrue);
+      state = await h.manager.load();
+      expect(state.records.single.indexUrl, otherIndex);
+      expect(state.records.single.enabledProfileIds, isEmpty);
+
+      // Pindah provenance ke sideload juga wajib consent.
+      final sideloadRefused = await h.manager.updateViaSideload(
+        manifest: manifest(),
+        approvedCapabilities: const {
+          HutatsuPluginCapability.networkFetch,
+        },
+        context: context(),
+        warningAcknowledged: true,
+        explicitConsent: false,
+        expectedSha256: artifactHash,
+      );
+      expect(
+        sideloadRefused.decision,
+        HutatsuPluginInstallDecision.updateConsentRequired,
+      );
+    });
+
+    test('L2: uninstall gagal simpan tidak mengubah apa pun', () async {
+      final h = Harness();
+      await h.install();
+      await h.manager.setEnabled(
+        pluginId: 'contoh.player',
+        profileId: 'owner:default',
+        enabled: true,
+        context: context(),
+      );
+      h.store.failWrite = true;
+      final result = await h.manager.uninstall(
+        'contoh.player',
+        context: context(),
+      );
+      expect(result.decision, HutatsuPluginInstallDecision.storeFailed);
+      final state = await h.manager.load();
+      expect(state.records, hasLength(1));
+      expect(h.artifacts.files['contoh.player'], artifactBytes);
+      expect(
+        h.manager.isActiveFor(
+          state.records.single,
+          profileId: 'owner:default',
+          context: context(),
+        ),
+        isTrue,
+      );
+    });
+
+    test('L2: update gagal simpan mengembalikan artefak lama', () async {
+      final h = Harness();
+      await h.install();
+      await h.manager.setEnabled(
+        pluginId: 'contoh.player',
+        profileId: 'owner:default',
+        enabled: true,
+        context: context(),
+      );
+      final newBytes = utf8.encode('artefak-versi-baru');
+      h.fetcher.responses['https://cdn.example.com/contoh.player.zip'] =
+          newBytes;
+      h.store.failWrite = true;
+      final result = await h.manager.updateFromIndex(
+        manifest: manifest(
+          version: '1.3.0',
+          sha256: hutatsuPluginSha256Hex(newBytes),
+        ),
+        indexUrl: indexUrl,
+        approvedCapabilities: const {
+          HutatsuPluginCapability.networkFetch,
+        },
+        explicitConsent: true,
+        context: context(),
+      );
+      expect(result.decision, HutatsuPluginInstallDecision.storeFailed);
+      final state = await h.manager.load();
+      expect(state.records.single.manifest.version, '1.2.3');
+      expect(h.artifacts.files['contoh.player'], artifactBytes);
+      expect(
+        h.manager.isActiveFor(
+          state.records.single,
+          profileId: 'owner:default',
+          context: context(),
+        ),
+        isTrue,
+      );
     });
   });
 }
