@@ -7,6 +7,7 @@
 /// profile name by default.
 library;
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:intl/intl.dart';
@@ -537,6 +538,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     )
                   else
                     _statCard(l10n.statsTopGenre, l10n.statsNoGenreData),
+                  if (result.topGenres.isNotEmpty)
+                    _genreChartCard(context, result),
                   if (result.topFormats.isNotEmpty)
                     _statCard(
                       l10n.statsTopFormat,
@@ -895,6 +898,171 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       ),
     );
   }
+
+  /// Genre time as grouped bars. Recorded and estimated stay separate
+  /// rods (never summed into one bar); unknown-duration units are not
+  /// plotted at all and keep their own honest card above.
+  Widget _genreChartCard(BuildContext context, StatsResult result) {
+    final l10n = context.l10n;
+    final genres = result.topGenres.take(5).toList();
+    double minutes(int ms) => ms / 60000;
+    final maxMinutes = genres.fold<double>(
+      0,
+      (m, g) => [
+        m,
+        minutes(g.recordedMs),
+        minutes(g.estimatedMs),
+      ].reduce((a, b) => a > b ? a : b),
+    );
+    final summary = [
+      l10n.statsTopGenre,
+      for (final g in genres)
+        '${g.name}: ${l10n.statsRecordedTime} '
+            '${statsDurationLabel(l10n, g.recordedMs)}, '
+            '${l10n.statsEstimatedTime} '
+            '${statsDurationLabel(l10n, g.estimatedMs)}',
+    ].join('. ');
+    return _card(
+      // Focusable so TV D-pad traversal can land on the chart summary
+      // and continue down to Share instead of the button staying
+      // unbuilt below the fold.
+      Focus(
+        child: Semantics(
+        label: summary,
+        child: ExcludeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.statsTopGenre,
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 16,
+                children: [
+                  _legendDot(AppColors.accent, l10n.statsRecordedTime),
+                  _legendDot(
+                    AppColors.textTertiary,
+                    l10n.statsEstimatedTime,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 120,
+                child: BarChart(
+                  BarChartData(
+                    maxY: maxMinutes <= 0 ? 1 : maxMinutes * 1.15,
+                    alignment: BarChartAlignment.spaceAround,
+                    barTouchData: BarTouchData(enabled: false),
+                    gridData: FlGridData(
+                      drawVerticalLine: false,
+                      getDrawingHorizontalLine: (_) => FlLine(
+                        color: AppColors.hairline,
+                        strokeWidth: 1,
+                      ),
+                    ),
+                    borderData: FlBorderData(show: false),
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 36,
+                          getTitlesWidget: (value, meta) => Text(
+                            '${value.round()}m',
+                            style: TextStyle(
+                              color: AppColors.textTertiary,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                      ),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 28,
+                          getTitlesWidget: (value, meta) {
+                            final i = value.toInt();
+                            if (i < 0 || i >= genres.length) {
+                              return const SizedBox.shrink();
+                            }
+                            return SideTitleWidget(
+                              meta: meta,
+                              child: SizedBox(
+                                width: 56,
+                                child: Text(
+                                  genres[i].name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    barGroups: [
+                      for (var i = 0; i < genres.length; i++)
+                        BarChartGroupData(
+                          x: i,
+                          barsSpace: 3,
+                          barRods: [
+                            BarChartRodData(
+                              toY: minutes(genres[i].recordedMs),
+                              color: AppColors.accent,
+                              width: 12,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            BarChartRodData(
+                              toY: minutes(genres[i].estimatedMs),
+                              color: AppColors.textTertiary,
+                              width: 12,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 300),
+                ),
+              ),
+            ],
+          ),
+        ),
+        ),
+      ),
+    );
+  }
+
+  Widget _legendDot(Color color, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 6),
+      Text(
+        label,
+        style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+      ),
+    ],
+  );
 
   Widget _card(Widget child) => Container(
     margin: const EdgeInsets.only(bottom: 12),

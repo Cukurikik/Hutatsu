@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:table_calendar/table_calendar.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
@@ -678,7 +679,11 @@ class _ScheduleBodyState extends State<ScheduleBody>
     );
   }
 
-  // ── week day tabs ("Mon, Jul 13 (12)", scrollable) ──────────────────
+  // ── week calendar (table_calendar, pub.dev ronde 3) ────────────────
+  // Phone only: TV keeps its own D-pad screen (schedule_screen_tv.dart).
+  // The loaded data covers today..today+6, so the calendar range is
+  // exactly that — days outside it are disabled, never shown as empty
+  // schedule we do not actually know.
   Widget _weekTabs(
     BuildContext context,
     ScheduleCubit cubit,
@@ -688,81 +693,87 @@ class _ScheduleBodyState extends State<ScheduleBody>
   ) {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
-    final days = [for (var i = 0; i < 7; i++) today.add(Duration(days: i))];
-    return SizedBox(
-      height: 46,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        itemCount: days.length,
-        itemBuilder: (context, i) {
-          final d = days[i];
-          final on = d == selected;
-          final n = counts[d]?.count ?? 0;
-          final label = d == today
-              ? l10n.todayWithDate(DateFormat('MMM d', locale).format(d))
-              : DateFormat('EEE, MMM d', locale).format(d);
-          return GestureDetector(
-            onTap: () => cubit.selectDay(d),
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Day label + a FIXED-width underline centered under it, so
-                  // every day's bar is the same size regardless of how long the
-                  // day name is (Today vs Wed vs Thu) — consistent, not ragged.
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        label,
-                        style: AppText.headline.copyWith(
-                          fontSize: 14,
-                          fontWeight: on ? FontWeight.w800 : FontWeight.w600,
-                          color: on
-                              ? AppColors.textPrimary
-                              : AppColors.textTertiary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      AnimatedOpacity(
-                        duration: const Duration(milliseconds: 200),
-                        opacity: on ? 1 : 0,
-                        child: Container(
-                          height: 3,
-                          width: 28,
-                          decoration: BoxDecoration(
-                            color: AppColors.accent,
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  // Count stays visible, to the right, not underlined.
-                  if (n > 0) ...[
-                    const SizedBox(width: 5),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        '($n)',
-                        style: AppText.caption.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: on ? AppColors.accent : AppColors.textTertiary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+    // A selection left over from before midnight can sit outside the
+    // loaded week; clamp the calendar's focus/selection into range.
+    final lastDay = today.add(const Duration(days: 6));
+    final effectiveSelected = selected.isBefore(today)
+        ? today
+        : selected.isAfter(lastDay)
+        ? lastDay
+        : selected;
+    final selectedCount = counts[effectiveSelected]?.count ?? 0;
+    return Semantics(
+      label:
+          '${l10n.schedule}: '
+          '${_selectedHeader(l10n, locale, effectiveSelected, today)}, '
+          '$selectedCount',
+      child: TableCalendar<int>(
+        key: const ValueKey('schedule-week-calendar'),
+        locale: locale,
+        firstDay: today,
+        lastDay: lastDay,
+        focusedDay: effectiveSelected,
+        currentDay: today,
+        calendarFormat: CalendarFormat.week,
+        availableCalendarFormats: const {CalendarFormat.week: ''},
+        headerVisible: false,
+        daysOfWeekHeight: 18,
+        rowHeight: 44,
+        selectedDayPredicate: (day) => isSameDay(day, effectiveSelected),
+        onDaySelected: (day, _) => cubit.selectDay(day),
+        eventLoader: (day) =>
+            List<int>.filled(counts[_dayOf(day)]?.count ?? 0, 1),
+        calendarBuilders: CalendarBuilders<int>(
+          markerBuilder: (context, day, events) {
+            if (events.isEmpty) return null;
+            final followed = counts[_dayOf(day)]?.followed ?? false;
+            return Align(
+              alignment: Alignment.bottomCenter,
+              child: Text(
+                '(${events.length})',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: followed ? _live : AppColors.accent,
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
+        calendarStyle: CalendarStyle(
+          outsideDaysVisible: false,
+          defaultTextStyle: TextStyle(color: AppColors.textPrimary),
+          weekendTextStyle: TextStyle(color: AppColors.textPrimary),
+          disabledTextStyle: TextStyle(color: AppColors.textTertiary),
+          todayTextStyle: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+          todayDecoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.accent, width: 2),
+          ),
+          selectedTextStyle: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+          ),
+          selectedDecoration: BoxDecoration(
+            color: AppColors.accent,
+            shape: BoxShape.circle,
+          ),
+        ),
+        daysOfWeekStyle: DaysOfWeekStyle(
+          weekdayStyle: TextStyle(
+            color: AppColors.textTertiary,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+          weekendStyle: TextStyle(
+            color: AppColors.textTertiary,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }

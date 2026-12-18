@@ -13,6 +13,7 @@ import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/features/schedule/schedule_cubit.dart';
 import 'package:hutatsu/features/schedule/schedule_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
+import 'package:table_calendar/table_calendar.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 // A cubit we can seed with a fixed state, so no services/sl needed.
@@ -97,6 +98,16 @@ void main() {
             format: 'TV',
           ),
         ],
+        today.add(const Duration(days: 1)): [
+          AiringEntry(
+            malId: MalId(3),
+            title: 'Tomorrow Anime',
+            coverUrl: null,
+            episode: 1,
+            airsAtLocal: today.add(const Duration(days: 1, hours: 20)),
+            format: 'TV',
+          ),
+        ],
       },
       soonByDay: {
         today: [
@@ -147,6 +158,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('My Anime'), findsOneWidget);
     expect(find.text('Other Anime'), findsOneWidget);
+    // table_calendar week strip: real per-day counts as markers, and
+    // tapping tomorrow selects that day through the cubit.
+    expect(find.byType(TableCalendar<int>), findsOneWidget);
+    expect(find.text('(2)'), findsOneWidget);
+    expect(find.text('(1)'), findsOneWidget);
+    final tomorrow = today.add(const Duration(days: 1));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TableCalendar<int>),
+        matching: find.text('${tomorrow.day}'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(cubit.state.selectedDay, tomorrow);
+    expect(find.text('Tomorrow Anime'), findsOneWidget);
+    expect(find.text('My Anime'), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TableCalendar<int>),
+        matching: find.text('${today.day}'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('My Anime'), findsOneWidget);
     expect(find.textContaining('Episode 7'), findsOneWidget);
     expect(aniList.fetchCount, 0);
     expect(
