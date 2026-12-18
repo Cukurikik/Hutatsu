@@ -7305,7 +7305,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get smartGenreAnyNote => '如果标题具有所选类型中的任意一种，则匹配。';
 
   @override
-  String get smartYearUnknownNote => '保存的标题在此设备上没有发行年份，因此年份规则尚无法判断它们。';
+  String get smartYearUnknownNote =>
+      '已知发行年份的已保存标题可以被判断；没有年份的旧标题在你再次打开其详情之前计为未知。';
 
   @override
   String get smartPreviewTitle => '预览';
@@ -13671,7 +13672,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get smartGenreAnyNote => '如果標題具有所選類型中的任意一種，則符合。';
 
   @override
-  String get smartYearUnknownNote => '儲存的標題在此裝置上沒有發行年份，因此年份規則尚無法判斷它們。';
+  String get smartYearUnknownNote =>
+      '已知發行年份的已儲存標題可以被判斷；沒有年份的舊標題在你再次開啟其詳情之前計為未知。';
 
   @override
   String get smartPreviewTitle => '預覽';

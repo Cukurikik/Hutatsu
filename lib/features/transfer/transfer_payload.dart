@@ -208,6 +208,8 @@ class _Spec {
     this.max,
     this.maxLength = 2048,
     this.dropBelowMin = false,
+    this.dropAboveMax = false,
+    this.wholeOnly = false,
     this.httpsOnly = false,
   });
   final _FieldKind kind;
@@ -224,6 +226,14 @@ class _Spec {
   /// Tracker ids below 1 are not ids at all and drop; ordinary
   /// numeric settings/rows clamp up to their minimum instead.
   final bool dropBelowMin;
+
+  /// A release year above the believable range is not a year at all:
+  /// drop it rather than clamping to a fabricated one.
+  final bool dropAboveMax;
+
+  /// A fractional value is not a year: drop `2020.5` instead of
+  /// truncating it to a year nobody proved.
+  final bool wholeOnly;
 }
 
 const _idStr = _Spec(_FieldKind.string, maxLength: 1024);
@@ -241,6 +251,17 @@ const _trackerId = _Spec(
   dropBelowMin: true,
 );
 const _stamp = _Spec(_FieldKind.timestamp);
+
+/// Release year, same believable range the model stores
+/// (kMinReleaseYear..kMaxReleaseYear); out-of-range drops whole.
+const _releaseYear = _Spec(
+  _FieldKind.integer,
+  min: 1900,
+  max: 2100,
+  dropBelowMin: true,
+  dropAboveMax: true,
+  wholeOnly: true,
+);
 
 /// Row fields that may move, per collection — an allowlist, never a
 /// denylist. Anything else a sender's store contains (tracker tokens,
@@ -280,6 +301,7 @@ const Map<String, Map<String, _Spec>> _rowSpecs = {
     'imdbId': _shortStr,
     'savedFrom': _shortStr,
     'savedAtMs': _stamp,
+    'releaseYear': _releaseYear,
     'genres': _Spec(_FieldKind.stringList, maxLength: 64),
     'status': _shortStr,
     'score': _Spec(_FieldKind.integer, min: 0, max: 100),
@@ -633,12 +655,16 @@ Object? _cleanValue(_Spec spec, Object? value, int nowMs) {
       return value is bool ? value : null;
     case _FieldKind.integer:
       if (value is! num || !value.isFinite) return null;
+      if (spec.wholeOnly && value != value.roundToDouble()) return null;
       var v = value.toInt();
       if (spec.min != null && v < spec.min!) {
         if (spec.dropBelowMin) return null;
         v = spec.min!.toInt();
       }
-      if (spec.max != null && v > spec.max!) v = spec.max!.toInt();
+      if (spec.max != null && v > spec.max!) {
+        if (spec.dropAboveMax) return null;
+        v = spec.max!.toInt();
+      }
       return v;
     case _FieldKind.number:
       if (value is! num || !value.isFinite) return null;
@@ -659,6 +685,27 @@ Object? _cleanValue(_Spec spec, Object? value, int nowMs) {
       if (nowMs > 0 && v > nowMs) v = nowMs;
       return v;
   }
+}
+
+/// The existing my-list row plus the sender's proven release year,
+/// or null when no fill applies: sender year absent/invalid (already
+/// cleaned), existing year already valid (never replaced), or the
+/// merged row would not itself pass transfer row cleaning.
+Map<String, dynamic>? _yearFillRow(
+  Map<String, dynamic> incoming,
+  Map<String, dynamic> current,
+  int nowMs,
+) {
+  final year = incoming['releaseYear'];
+  if (year is! int) return null;
+  final existing = current['releaseYear'];
+  if (existing is int && existing >= 1900 && existing <= 2100) {
+    return null;
+  }
+  final merged = {...current, 'releaseYear': year};
+  final cleaned = _cleanRow('myList', merged, nowMs: nowMs);
+  if (cleaned == null || !_deepEquals(cleaned, merged)) return null;
+  return merged;
 }
 
 /// True when a keyed-row legacy key carries more `::` segments
@@ -2530,6 +2577,18 @@ TransferMergePlan computeTransferPlan({
         ).single;
         updatedRows++;
         writes.add(TransferWrite(box, scopedKey, valueOf(winner)));
+      } else if (collection == 'myList' &&
+          _yearFillRow(row, currentRow, planNowMs) != null) {
+        // Existing wins whole — except a release year it never
+        // recorded and the sender proves. The write is the existing
+        // row plus that one key, and only when the result is itself
+        // a valid transfer row (an existing row carrying e.g.
+        // coverHeaders stays untouched rather than failing commit
+        // validation or losing fields).
+        updatedRows++;
+        writes.add(
+          TransferWrite(box, scopedKey, _yearFillRow(row, currentRow, planNowMs)),
+        );
       } else {
         existingRows++;
         if (!_deepEquals(valueOf(row), valueOf(currentRow))) conflicts++;

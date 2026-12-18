@@ -99,6 +99,7 @@ void main() {
         'imdbId': 'tt0903747',
         'savedFrom': null,
         'savedAtMs': null,
+        'releaseYear': null,
         'genres': <String>[],
         'status': null,
         'score': null,

@@ -676,7 +676,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     try {
       await showListStatusSheet(
         context,
-        item: widget.item,
+        item: itemWithDetailYear(widget.item, detail),
         malId: detail.malId ?? widget.item.malId,
         tmdbId: detail.tmdbId ?? widget.item.tmdbId,
         tmdbIsTv: detail.tmdbIsTv,
@@ -718,6 +718,17 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
   void _maybeFetchTrackerProgress(MediaDetail detail) {
     if (_trackerFetchStarted) return;
     _trackerFetchStarted = true;
+    // Detail refresh backfill (mirrors phone): fill-if-unknown only.
+    unawaited(() async {
+      try {
+        await _myList.fillReleaseYearIfUnknown(
+          widget.item,
+          detailReleaseYearFor(widget.item, detail),
+        );
+      } catch (_) {
+        // Best-effort backfill; the page never pays for it.
+      }
+    }());
     final hub = sl<TrackerHub>();
     if (!hub.anyConnected) return;
     final isAnime = detail.type == ProviderType.anime;

@@ -103,7 +103,7 @@ class DetailTitleActions {
     try {
       await showListStatusSheet(
         contextOf(),
-        item: itemOf(),
+        item: itemWithDetailYear(itemOf(), detail),
         malId: detail.malId ?? itemOf().malId,
         tmdbId: detail.tmdbId ?? itemOf().tmdbId,
         tmdbIsTv: detail.tmdbIsTv,
@@ -133,6 +133,19 @@ class DetailTitleActions {
   void maybeFetchTrackerProgress(MediaDetail detail) {
     if (trackerFetchStarted()) return;
     setTrackerFetchStarted(true);
+    // Detail refresh backfill: an entry saved before years were
+    // recorded learns its year here, fill-if-unknown only. Runs
+    // regardless of tracker connection; no-op when not saved.
+    unawaited(() async {
+      try {
+        await myList.fillReleaseYearIfUnknown(
+          itemOf(),
+          detailReleaseYearFor(itemOf(), detail),
+        );
+      } catch (_) {
+        // Best-effort backfill; the page never pays for it.
+      }
+    }());
     final hub = sl<TrackerHub>();
     if (!hub.anyConnected) return;
     final isAnime = detail.type == ProviderType.anime;

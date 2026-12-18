@@ -509,6 +509,9 @@ class MalCatalogue implements AnimeCatalogue {
               if (g is Map && g['name'] is String) g['name'] as String,
           ],
           score: _score(m['mean']),
+          releaseYear:
+              parseReleaseYear((m['start_season'] as Map?)?['year']) ??
+              parseReleaseYear(m['start_date']),
         ),
       );
     }

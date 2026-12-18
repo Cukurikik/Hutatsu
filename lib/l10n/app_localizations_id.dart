@@ -7534,7 +7534,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Judul tersimpan tidak membawa tahun rilis di perangkat ini, jadi aturan tahun belum bisa menilainya.';
+      'Judul tersimpan yang tahun rilisnya diketahui bisa dinilai; judul lama tanpa tahun dihitung tidak diketahui sampai detailnya dibuka lagi.';
 
   @override
   String get smartPreviewTitle => 'Pratinjau';

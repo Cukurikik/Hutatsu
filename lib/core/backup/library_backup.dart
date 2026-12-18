@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/collections/smart_collection_store.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
+import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -114,6 +115,8 @@ class LibraryBackup {
         final key = hiveKey('${m['sourceId']}::${m['id']}');
         if (!box.containsKey(key)) {
           await box.put(key, m); // union, never overwrite
+        } else {
+          await _fillReleaseYear(box, key, m);
         }
       }
     }
@@ -204,13 +207,38 @@ class LibraryBackup {
       final row = Map<String, dynamic>.from(value);
       final current = box.get(key);
       if (current != null) {
-        if (!keepNewer) continue;
+        if (!keepNewer) {
+          // My List rows: existing wins whole, except a release year
+          // the existing row lacks and the backup proves.
+          if (boxName == _myListBox) await _fillReleaseYear(box, key, row);
+          continue;
+        }
         final currentMs = (current['updatedAt'] as num? ?? -1).toInt();
         final incomingMs = (row['updatedAt'] as num? ?? 0).toInt();
         if (incomingMs <= currentMs) continue;
       }
       await box.put(key, row);
     }
+  }
+
+  /// Fill-if-unknown release year on restore: the existing row wins
+  /// whole (union merge), but a year it never recorded and the
+  /// backup carries is patched in — only that key, so corrupt or
+  /// future fields on the existing row survive, and an invalid
+  /// backup year fills nothing. A stored valid year is never
+  /// replaced, matching every other year path.
+  Future<void> _fillReleaseYear(
+    Box<Map> box,
+    String key,
+    Map<String, dynamic> incoming,
+  ) async {
+    final year = parseReleaseYear(incoming['releaseYear']);
+    if (year == null) return;
+    final current = box.get(key);
+    if (current == null) return;
+    if (parseReleaseYear(current['releaseYear']) != null) return;
+    await box.put(key, Map<dynamic, dynamic>.from(current)
+      ..['releaseYear'] = year);
   }
 
   /// Union-merges a `{hiveKey: value}` map (as dumped by [_dumpKeyed]) into

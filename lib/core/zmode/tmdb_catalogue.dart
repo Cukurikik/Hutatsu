@@ -628,6 +628,8 @@ class TmdbCatalogue implements VideoCatalogue {
             isTv: isTv,
           ),
           score: _score(m['vote_average']),
+          releaseYear:
+              parseReleaseYear(m['first_air_date'] ?? m['release_date']),
           isAdult: m['adult'] == true,
         ),
       );

@@ -303,7 +303,9 @@ void main() {
       // context: 'sync', collection + error code only), so 52.
       expect(info, 52, reason: 'info sites');
       expect(warning, 8, reason: 'warning sites');
-      expect(error, 14, reason: 'error sites');
+      // Release-year backfill: +1 error site (cloud year-fill push
+      // failure line, no title/user data), so 15.
+      expect(error, 15, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
       expect(logError, 29, reason: 'log-only error sites (F2: +1 CrashReports enable failure, separated so it cannot revoke the Analytics gate; F5: +1 App Check monitor failure helper, fail-open; F6: +1 Performance monitor failure helper, fail-closed)');
       expect(reportError, 3, reason: 'zone-handler pairs');

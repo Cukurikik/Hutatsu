@@ -17,8 +17,10 @@ import 'cubit/my_list_cubit.dart';
 ///
 /// The tracker entry's updatedAt is deliberately not read here:
 /// "unwatched" and "stale" are about watching/reading, and that
-/// timestamp moves for other reasons. Year stays null — saved
-/// items carry no year and one is never invented.
+/// timestamp moves for other reasons. Year is the saved item's
+/// recorded release year — null (unknown) for entries saved before
+/// years were recorded or from listings that never carried one,
+/// until a detail refresh fills it; one is never invented.
 class SmartFactsBuilder {
   SmartFactsBuilder({
     required this.adultAllowed,
@@ -88,8 +90,7 @@ class SmartFactsBuilder {
       publicationStatus: item.status,
       catalogueScore: item.score,
       userScore: entry.score,
-      // No year on a saved item: unknown, never invented.
-      year: null,
+      year: item.releaseYear,
       sourceId: item.sourceId,
       savedFrom: item.savedFrom,
       type: item.type,

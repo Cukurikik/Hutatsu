@@ -17,6 +17,41 @@ AnilistId? _anilistIdFromJson(num? value) =>
 TmdbId? _tmdbIdFromJson(num? value) =>
     value == null ? null : TmdbId(value.toInt());
 
+/// Bounds of a believable release year. Kept in step with
+/// `SmartCollectionCaps.minYear`/`maxYear`: a year outside the range a
+/// smart-collection rule may even ask about is not stored as fact.
+const int kMinReleaseYear = 1900;
+const int kMaxReleaseYear = 2100;
+
+/// Reads a release year from whatever shape a catalogue, a stored row
+/// or a sync payload spelled it in: an int, a whole double (`2020.0`
+/// from a JS peer), a digit string, or an ISO date (`2020-04-01`).
+/// Anything else — absent, wrong type, fractional, absurd — is null:
+/// unknown, honestly, never a clamped or invented year and never a
+/// throw, because one corrupt row must not take the library down.
+int? parseReleaseYear(Object? value) {
+  final int? year = switch (value) {
+    int v => v,
+    double v when v.isFinite && v == v.roundToDouble() => v.toInt(),
+    String v => _yearFromString(v),
+    _ => null,
+  };
+  if (year == null || year < kMinReleaseYear || year > kMaxReleaseYear) {
+    return null;
+  }
+  return year;
+}
+
+int? _yearFromString(String raw) {
+  final v = raw.trim();
+  // `2020` or an ISO date `2020-04-01`; nothing looser, so a title or
+  // a timestamp string can never be misread as a year.
+  final m = RegExp(r'^(\d{4})(?:-\d{2}-\d{2})?$').firstMatch(v);
+  return m == null ? null : int.parse(m.group(1)!);
+}
+
+int? _releaseYearFromJson(Object? value) => parseReleaseYear(value);
+
 /// One row in a search / browse listing. The video-native analogue of
 /// Sozo Read's `BookItem`.
 @JsonSerializable()
@@ -106,6 +141,16 @@ final class MediaItem extends Equatable {
   /// after everything that does have a date.
   final int? savedAtMs;
 
+  /// Release year, when a catalogue listing or the detail page actually
+  /// reported one at save/refresh time. Null means unknown — entries
+  /// saved before this existed, and source titles whose listing never
+  /// carried a year, stay honestly unknown until a detail refresh
+  /// fills it (fill-if-unknown only; a known year is never replaced
+  /// by an unknown or a conflicting partial update). Drives the
+  /// smart-collection year rule.
+  @JsonKey(fromJson: _releaseYearFromJson)
+  final int? releaseYear;
+
   /// Genres, when the source provides them on the search/browse item itself
   /// (Mihon/Aniyomi carry these; most sources don't and this stays empty).
   /// Drives the search screen's genre filter — see [MediaDetail.genres] for
@@ -156,6 +201,7 @@ final class MediaItem extends Equatable {
     this.dubCount,
     this.savedFrom,
     this.savedAtMs,
+    this.releaseYear,
     this.malId,
     this.anilistId,
     this.tmdbId,
@@ -170,7 +216,12 @@ final class MediaItem extends Equatable {
         assert(subCount == null || subCount >= 0, 'subCount is a count'),
         assert(dubCount == null || dubCount >= 0, 'dubCount is a count'),
         assert(savedAtMs == null || savedAtMs >= 0,
-            'savedAtMs is ms since epoch');
+            'savedAtMs is ms since epoch'),
+        assert(
+            releaseYear == null ||
+                (releaseYear >= kMinReleaseYear &&
+                    releaseYear <= kMaxReleaseYear),
+            'releaseYear is a believable calendar year');
 
   factory MediaItem.fromJson(Map<String, dynamic> json) =>
       _$MediaItemFromJson(json);
@@ -190,6 +241,7 @@ final class MediaItem extends Equatable {
     ImdbId? imdbId,
     String? savedFrom,
     int? savedAtMs,
+    int? releaseYear,
   }) => MediaItem(
     id: id,
     title: title ?? this.title,
@@ -214,6 +266,7 @@ final class MediaItem extends Equatable {
     imdbId: imdbId ?? this.imdbId,
     savedFrom: savedFrom ?? this.savedFrom,
     savedAtMs: savedAtMs ?? this.savedAtMs,
+    releaseYear: releaseYear ?? this.releaseYear,
     // Carried, not re-derived. These three were being dropped: copyWith lists
     // fields by hand, so anything added to the constructor and forgotten here
     // is silently lost by every caller — and copyWith is how a row gets
@@ -319,6 +372,7 @@ final class MediaItem extends Equatable {
     status,
     score,
     isAdult,
+    releaseYear,
   ];
 }
 

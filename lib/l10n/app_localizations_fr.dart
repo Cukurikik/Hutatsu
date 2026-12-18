@@ -7560,7 +7560,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Les titres enregistrés ne portent pas d\'année de sortie sur cet appareil, une règle d\'année ne peut donc pas encore les juger.';
+      'Les titres enregistrés avec une année de sortie connue peuvent être jugés ; les anciens sans année comptent comme inconnus jusqu\'à la réouverture de leurs détails.';
 
   @override
   String get smartPreviewTitle => 'Aperçu';

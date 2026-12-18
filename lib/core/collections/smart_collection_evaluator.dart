@@ -61,9 +61,9 @@ final class SmartFacts {
   /// number, different rule; null on the own list.
   final double? userScore;
 
-  /// Release year when actually known. Saved items carry no year, so
-  /// this is null in production today and year rules honestly report
-  /// unknown — a year is never invented.
+  /// Release year when actually known: the saved item's recorded
+  /// year, or null for entries that never carried one. Year rules
+  /// honestly report unknown for those — a year is never invented.
   final int? year;
   final String sourceId;
   final String? savedFrom;

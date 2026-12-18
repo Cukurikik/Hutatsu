@@ -176,4 +176,13 @@ void main() {
     expect(adult.isAdult, isTrue);
     expect(adult.adultFlagReported, isTrue);
   });
+
+  test('list items carry the release year from their date', () async {
+    final cat = TmdbCatalogue((p, q) async => {'results': [_movie(), _tv()]});
+    final rows = await cat.home();
+    final trending = rows.firstWhere((r) => r.title == 'Trending').items;
+    expect(trending[0].releaseYear, 2021);
+    expect(trending[1].releaseYear, 2011);
+  });
+
 }

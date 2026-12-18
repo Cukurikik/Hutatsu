@@ -3911,7 +3911,7 @@
 	"smartStaleSummary": "Untouched for at least {days} days",
 	"@smartStaleSummary": {"placeholders": {"days": {"type": "int"}}},
 	"smartGenreAnyNote": "A title matches if it has any of the picked genres.",
-	"smartYearUnknownNote": "Saved titles do not carry a release year on this device, so a year rule cannot judge them yet.",
+	"smartYearUnknownNote": "Titles saved with a known release year can be judged; older saved titles without one count as unknown until you open their details again.",
 	"smartPreviewTitle": "Preview",
 	"smartPreviewMatched": "{count} titles match",
 	"@smartPreviewMatched": {"placeholders": {"count": {"type": "int"}}},

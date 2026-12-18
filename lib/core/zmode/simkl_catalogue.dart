@@ -394,6 +394,7 @@ class SimklCatalogue implements VideoCatalogue {
           tmdbId: TmdbId(tmdbId),
           tmdbIsTv: isTv,
           score: _score(row['ratings']),
+          releaseYear: parseReleaseYear(row['year']),
         ),
       );
     }

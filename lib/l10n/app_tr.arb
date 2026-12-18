@@ -3392,7 +3392,7 @@
 	"smartRuleStaleDays": "Günlerdir dokunulmadı",
 	"smartStaleSummary": "En az {days} gündür dokunulmadı",
 	"smartGenreAnyNote": "Bir başlık, seçilen türlerden herhangi birine sahipse eşleşir.",
-	"smartYearUnknownNote": "Kaydedilen başlıklar bu cihazda çıkış yılı taşımaz, bu yüzden yıl kuralı onları henüz değerlendiremez.",
+	"smartYearUnknownNote": "Çıkış yılı bilinen kaydedilmiş başlıklar değerlendirilebilir; yılı olmayan eski başlıklar, ayrıntılarını yeniden açana kadar bilinmiyor sayılır.",
 	"smartPreviewTitle": "Önizleme",
 	"smartPreviewMatched": "{count} başlık eşleşiyor",
 	"smartPreviewUnknown": "{count} başlık değerlendirilemedi (eksik veri)",

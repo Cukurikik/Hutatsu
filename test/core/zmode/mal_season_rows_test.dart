@@ -101,6 +101,15 @@ void main() {
     await catalogue().home(ZKind.anime);
     expect(paths.where((p) => p.contains('/season/')).length, 1);
   });
+
+  test('list items carry the release year from start_date', () async {
+    final rows = await catalogue().home(ZKind.anime);
+    final all = [for (final r in rows) ...r.items];
+    final onePiece = all.firstWhere((i) => i.title == 'One Piece');
+    expect(onePiece.releaseYear, 1999);
+    final undated = all.where((i) => i.title == 'Undated');
+    if (undated.isNotEmpty) expect(undated.single.releaseYear, isNull);
+  });
 }
 
 class _Adapter implements HttpClientAdapter {

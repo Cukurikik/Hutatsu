@@ -216,6 +216,7 @@ class MyListCubit extends Cubit<List<MyListEntry>> {
       }
       if (x.item.url != y.item.url ||
           x.item.savedAtMs != y.item.savedAtMs ||
+          x.item.releaseYear != y.item.releaseYear ||
           x.status != y.status) {
         return false;
       }

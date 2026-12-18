@@ -7562,7 +7562,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Gespeicherte Titel tragen auf diesem Gerät kein Erscheinungsjahr, eine Jahresregel kann sie noch nicht beurteilen.';
+      'Gespeicherte Titel mit bekanntem Erscheinungsjahr können beurteilt werden; ältere ohne Jahr zählen als unbekannt, bis du ihre Details erneut öffnest.';
 
   @override
   String get smartPreviewTitle => 'Vorschau';

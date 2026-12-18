@@ -3241,7 +3241,7 @@
 	"smartRuleStaleDays": "多日未触碰",
 	"smartStaleSummary": "至少 {days} 天未触碰",
 	"smartGenreAnyNote": "如果标题具有所选类型中的任意一种，则匹配。",
-	"smartYearUnknownNote": "保存的标题在此设备上没有发行年份，因此年份规则尚无法判断它们。",
+	"smartYearUnknownNote": "已知发行年份的已保存标题可以被判断；没有年份的旧标题在你再次打开其详情之前计为未知。",
 	"smartPreviewTitle": "预览",
 	"smartPreviewMatched": "{count} 个标题匹配",
 	"smartPreviewUnknown": "{count} 个标题无法判断（缺少数据）",

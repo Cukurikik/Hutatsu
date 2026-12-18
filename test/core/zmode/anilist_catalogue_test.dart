@@ -236,4 +236,28 @@ void main() {
     expect(adult.isAdult, isTrue);
     expect(adult.adultFlagReported, isTrue);
   });
+
+  test('list items carry the release year; manga falls back to startDate',
+      () async {
+    String? query;
+    final cat = AniListCatalogue((q, v) async {
+      query = q;
+      return {
+        'Page': {
+          'media': [
+            _media(),
+            {..._media(id: EntityNumericId(2)), 'seasonYear': null,
+             'startDate': {'year': 1998}},
+            {..._media(id: EntityNumericId(3)), 'seasonYear': null},
+          ],
+        },
+      };
+    });
+    final items = await cat.search('x', ZKind.anime);
+    expect(query, contains('seasonYear'));
+    expect(items[0].releaseYear, 2009);
+    expect(items[1].releaseYear, 1998);
+    expect(items[2].releaseYear, isNull);
+  });
+
 }

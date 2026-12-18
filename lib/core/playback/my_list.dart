@@ -10,6 +10,7 @@ import '../di/injector.dart';
 import '../tracker/tracker_item_url.dart';
 import '../zmode/metadata_repository.dart';
 import '../zmode/zmode_ids.dart';
+import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../supabase/supabase_service.dart';
 import '../sync/sync_engine.dart';
@@ -18,6 +19,28 @@ import '../sync/sync_types.dart';
 import '../profiles/profile_scope.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+/// The release year a loaded detail proves for [item], or null when
+/// it proves none. Identity guard: the detail must be the item's own
+/// source detail, or a metadata detail for a catalogue (`zm`) item —
+/// a matched-source detail for a catalogue title still describes the
+/// same work, but a detail from some other source than the saved
+/// row's own must never stamp its year onto that row.
+int? detailReleaseYearFor(MediaItem item, MediaDetail detail) {
+  if (detail.sourceId != item.sourceId &&
+      item.sourceId != ZmodeIds.sourceId) {
+    return null;
+  }
+  return parseReleaseYear(detail.year) ??
+      parseReleaseYear(detail.startDate?.year);
+}
+
+/// [item] carrying its own year, or the detail's proven year when the
+/// item has none — what a save from the detail page should store.
+MediaItem itemWithDetailYear(MediaItem item, MediaDetail detail) =>
+    item.releaseYear != null
+    ? item
+    : item.copyWith(releaseYear: detailReleaseYearFor(item, detail));
 
 /// Transport seam over the `mylist` sync collection (Cloudflare
 /// C5): rows are sync items keyed by profile/source/item, pushed
@@ -375,8 +398,53 @@ class MyListStore {
   /// signed-in account; signed-in offline writes still stay local and retry.
   Future<void> add(MediaItem m) async {
     if (_currentUserId() == null) return;
-    if (_box.containsKey(_key(m))) return;
+    if (_box.containsKey(_key(m))) {
+      // Already saved: a re-add carrying a year the stored row lacks
+      // (saved before years were recorded) fills it in — and only
+      // that. Membership, status and every other field stay put.
+      await fillReleaseYearIfUnknown(m, m.releaseYear);
+      return;
+    }
     await toggle(m);
+  }
+
+  /// Backfills the release year of an already-saved title from a
+  /// detail refresh, fill-if-unknown only: a stored valid year is
+  /// never replaced (not by an unknown, not by a conflicting partial
+  /// update — the first proven year wins deterministically on every
+  /// device), an absent row is never created, and the patch rewrites
+  /// only the year key of the stored map so fields this build does
+  /// not understand survive untouched. Profile-scoped by the same key
+  /// as every other write, so one profile's refresh cannot touch
+  /// another's row. Returns whether a year was filled.
+  Future<bool> fillReleaseYearIfUnknown(MediaItem m, int? year) async {
+    final valid = parseReleaseYear(year);
+    if (valid == null) return false;
+    final profileId = _profileId;
+    final k = _key(m, profileId);
+    final stored = _box.get(k);
+    if (stored == null) return false;
+    if (parseReleaseYear(stored['releaseYear']) != null) return false;
+    final patched = Map<dynamic, dynamic>.from(stored)
+      ..['releaseYear'] = valid;
+    await _box.put(k, patched);
+    revision.value++;
+    final uid = _currentUserId();
+    if (uid == null) return true;
+    // Push the filled year so other devices converge on it. The row
+    // is rebuilt from the stored record when it parses; a record this
+    // build cannot parse keeps its local fill and is left for a build
+    // that understands it, exactly like _itemFromHive's contract.
+    final item = _itemFromHive(patched);
+    if (item == null) return true;
+    try {
+      await _remote.upsert(_cloudRow(uid, item, profileId));
+      _clearPending(k, profileId);
+    } catch (e) {
+      ErrorReporting.error('mylist cloud release-year fill failed: $e');
+      _markPending(k, profileId);
+    }
+    return true;
   }
 
   /// Records which catalogue a metadata title came from, once, on the way in.
@@ -465,6 +533,13 @@ class MyListStore {
     // reinstalls + syncs across devices. Null when the item has no status. Every
     // upsert carries the CURRENT local status so a re-sync never wipes it.
     'status': _statusOf?.call(m),
+    // Release year rides the generic sync payload; older clients
+    // ignore the extra key. Read the stored row as fallback so a
+    // status push from a year-less in-memory item can never downgrade
+    // a year another path already proved.
+    'release_year':
+        m.releaseYear ??
+        parseReleaseYear(_box.get(_key(m, profileId))?['releaseYear']),
     'added_at':
         (_box.get(_key(m, profileId))?['savedAtMs'] as num?)?.toInt() ??
         m.savedAtMs ??
@@ -771,6 +846,17 @@ class MyListStore {
             _keyFromIds(row['source_id'], row['item_id'], profileId),
           )?['savedAtMs'] ??
           ((row['added_at'] as num?)?.toInt() == 0 ? null : row['added_at']),
+      // A locally proven year wins over the cloud row (fill-if-
+      // unknown, same rule as every other path); the cloud year only
+      // fills a local unknown, and an invalid cloud value is unknown,
+      // never a fabricated year.
+      'releaseYear':
+          parseReleaseYear(
+            _box.get(
+              _keyFromIds(row['source_id'], row['item_id'], profileId),
+            )?['releaseYear'],
+          ) ??
+          parseReleaseYear(row['release_year']),
     };
     MediaItem item;
     try {

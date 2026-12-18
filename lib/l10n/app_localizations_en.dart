@@ -7502,7 +7502,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartYearUnknownNote =>
-      'Saved titles do not carry a release year on this device, so a year rule cannot judge them yet.';
+      'Titles saved with a known release year can be judged; older saved titles without one count as unknown until you open their details again.';
 
   @override
   String get smartPreviewTitle => 'Preview';
