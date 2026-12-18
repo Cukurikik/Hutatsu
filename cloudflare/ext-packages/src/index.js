@@ -1,4 +1,4 @@
-// Hutatsu Ekstensi Terkelola R2.1 — Worker API index + paket R2.
+// Hutatsu Ekstensi Terkelola R2.1+R2.2 — Worker API index + paket R2.
 // Read-only publik: hanya GET/HEAD, tanpa listing, tanpa tulis.
 // Bucket R2 privat (binding internal), KV hanya cache index.
 // API key/account ID Cloudflare tidak pernah ada di sini/aplikasi.
@@ -48,6 +48,24 @@ export function parseRoute(pathname) {
   return null;
 }
 
+
+// R2.2: hanya envelope index bertanda tangan yang disajikan.
+// Verifikasi Ed25519 penuh di aplikasi (pin kunci publik); Worker
+// menolak bentuk tak bertanda tangan agar KV/R2 beracun tidak
+// menyajikan index lama/asing.
+export function signedIndexShapeOk(body, channel) {
+  let o; try { o = JSON.parse(body); } catch { return false; }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+  if (o.schemaVersion !== 2 || o.channel !== channel) return false;
+  if (typeof o.generatedAt !== "string" || !Array.isArray(o.entries)) return false;
+  const sig = o.signature;
+  if (!sig || sig.alg !== "Ed25519" || typeof sig.keyId !== "string" ||
+      typeof sig.value !== "string" || typeof sig.publicKey !== "string") return false;
+  try {
+    return atob(sig.value).length === 64 && atob(sig.publicKey).length === 32;
+  } catch { return false; }
+}
+
 function etagMatches(req, etag) {
   const inm = req.headers.get("if-none-match");
   return Boolean(inm && etag && inm.split(",").map((s) => s.trim()).includes(etag));
@@ -59,10 +77,9 @@ async function serveIndex(req, env, route) {
   if (cached) {
     let parsed = null;
     try { parsed = JSON.parse(cached); } catch { parsed = null; }
-    let bodyOk=false;
-    if (parsed && typeof parsed.body === "string" && parsed.body.length <= INDEX_MAX_BYTES) {
-      try { bodyOk = typeof JSON.parse(parsed.body) === "object"; } catch { bodyOk=false; }
-    }
+    const bodyOk = Boolean(parsed && typeof parsed.body === "string" &&
+      parsed.body.length <= INDEX_MAX_BYTES &&
+      signedIndexShapeOk(parsed.body, route.channel));
     if (parsed && bodyOk && typeof parsed.etag === "string") {
       const h = baseHeaders("application/json", `public, max-age=${ttl(env)}, must-revalidate`);
       h.etag = parsed.etag; h["x-index-cache"] = "hit";
@@ -74,6 +91,9 @@ async function serveIndex(req, env, route) {
   if (!obj) return notFound();
   if (obj.size > INDEX_MAX_BYTES) return new Response("index too large", { status: 502, headers: baseHeaders("text/plain", "no-store") });
   const body = await obj.text();
+  if (!signedIndexShapeOk(body, route.channel)) {
+    return new Response("index unsigned", { status: 502, headers: baseHeaders("text/plain", "no-store") });
+  }
   const etag = obj.httpEtag || `"${obj.etag}"`;
   if (req.method === "GET") {
     await env.EXT_INDEX_KV.put(cacheKey, JSON.stringify({ body, etag }),
@@ -123,7 +143,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/health" && (req.method === "GET" || req.method === "HEAD")) {
       if (!configured(env)) return unavailable();
-      return Response.json({ configured: true, build: "r2-1" },
+      return Response.json({ configured: true, build: "r2-2" },
         { headers: { "cache-control": "no-store" } });
     }
     if (req.method !== "GET" && req.method !== "HEAD") {

@@ -1,4 +1,4 @@
-# Ekstensi Terkelola R2.1 — pipeline paket R2
+# Ekstensi Terkelola R2.1+R2.2 — pipeline paket + publish bertanda tangan
 
 Worker read-only di atas bucket R2 privat `hutatsu-ext-packages` +
 KV cache index. Resmi per-situs target kita terkelola otomatis;
@@ -18,6 +18,30 @@ Runbook deploy (server/CI saja; API key/account ID tidak masuk aplikasi):
    (alert bukan hard cap; R2 menagih lewat free tier, egress gratis).
 4. `wrangler deploy`, cek `/health` configured:true, unggah index uji,
    verifikasi 200/304/404 traversal.
-5. Publish paket/index bertanda tangan adalah ronde R2.2; loader DEX R2.3.
+5. Loader DEX adalah ronde R2.3.
 
-Test: `node --test src/index.test.mjs`
+Publish bertanda tangan (R2.2, server/CI saja):
+- `publish.mjs` default dry-run mencetak rencana unggah; `--execute`
+  wajib `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` di env CI
+  dan kunci privat Ed25519 di `EXT_INDEX_SIGNING_KEY_FILE`.
+  Tanpa itu pipeline menolak deploy, tidak ada jalan pintas.
+- Manifest: `{entries:[{channel,siteId,version,fileName,sha256,
+  size,nsfw}], localFiles:{"site@version":"path.apk"}}`. APK resmi
+  diunggah apa adanya, hash/size diverifikasi ulang sebelum unggah,
+  paket dulu baru index terakhir.
+- Index envelope schema v2 ditandatangani Ed25519 atas JSON
+  kanonik; aplikasi mem-pin kunci publik + keyId dan menolak
+  envelope lain, index basi >30 hari, dan entri komunitas yang
+  mengaku verified. Worker menolak menyajikan index tak
+  bertanda tangan (502).
+- Komunitas: paket ke prefix `ext-quarantine/` yang tidak
+  disajikan Worker, `verified:false`, karantina 7 hari; promosi
+  sesudah cek tanda tangan/hash/pindai adalah langkah manual
+  terpisah. User tetap memilih sendiri unduh/pasang dari aplikasi.
+- Republish terjadwal mingguan:
+  `.github/workflows/ext-index-republish.yml` (ter-guard secret +
+  manifest; belum live sampai secret server + manifest resmi ada).
+- Kunci publik hasil publish wajib di-pin di aplikasi saat deploy
+  pertama (hardcode public key + keyId saja, bukan kunci privat).
+
+Test: `node --test src/index.test.mjs publish.test.mjs`

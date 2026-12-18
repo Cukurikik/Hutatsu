@@ -1,10 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { parseRoute } from "./index.js";
+import worker, { parseRoute, signedIndexShapeOk } from "./index.js";
 
+const SIGNED_INDEX = JSON.stringify({ schemaVersion: 2, channel: "official",
+  generatedAt: "2026-12-19T00:00:00.000Z", entries: [],
+  signature: { alg: "Ed25519", keyId: "hutatsu-ext-test",
+    value: Buffer.alloc(64, 1).toString("base64"),
+    publicKey: Buffer.alloc(32, 2).toString("base64") } });
 function mockEnv() {
   const store = new Map([
-    ["ext-index/official/index.json", { body: '{"v":1}', size: 7, etag: "idx1", httpEtag: '"idx1"' }],
+    ["ext-index/official/index.json", { body: SIGNED_INDEX, size: SIGNED_INDEX.length, etag: "idx1", httpEtag: '"idx1"' }],
     ["ext-packages/official/animeku/1.2.3/animeku-1.2.3.apk", { body: "APKDATA123", size: 10, etag: "apk1", httpEtag: '"apk1"' }],
   ]);
   const kv = new Map();
@@ -44,7 +49,7 @@ test("index miss lalu KV hit + 304", async () => {
   const env = mockEnv();
   let r = await worker.fetch(req("/ext-index/official/index.json"), env);
   assert.equal(r.status, 200); assert.equal(r.headers.get("x-index-cache"), "miss");
-  assert.equal(await r.text(), '{"v":1}');
+  assert.equal(await r.text(), SIGNED_INDEX);
   r = await worker.fetch(req("/ext-index/official/index.json"), env);
   assert.equal(r.headers.get("x-index-cache"), "hit");
   r = await worker.fetch(req("/ext-index/official/index.json",
@@ -81,5 +86,16 @@ test("KV beracun tidak disajikan, jatuh ke R2", async () => {
   const r = await worker.fetch(req("/ext-index/official/index.json"), env);
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("x-index-cache"), "miss");
-  assert.equal(await r.text(), '{"v":1}');
+  assert.equal(await r.text(), SIGNED_INDEX);
+});
+
+test("index tak bertanda tangan tidak disajikan", async () => {
+  assert.equal(signedIndexShapeOk(SIGNED_INDEX, "official"), true);
+  assert.equal(signedIndexShapeOk('{"v":1}', "official"), false);
+  assert.equal(signedIndexShapeOk(SIGNED_INDEX, "community"), false);
+  const env = mockEnv();
+  env.EXT_PACKAGES.get = async () => ({ body: '{"v":1}', size: 7,
+    etag: "x", httpEtag: '"x"', text: async () => '{"v":1}' });
+  const r = await worker.fetch(req("/ext-index/official/index.json"), env);
+  assert.equal(r.status, 502);
 });
