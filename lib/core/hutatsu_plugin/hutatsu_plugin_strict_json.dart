@@ -368,6 +368,58 @@ bool hutatsuPluginIsCredentialName(String name) {
   return _credentialNeedles.any(normalized.contains);
 }
 
+/// Nama kontrol host: parameter/provides/query fetch
+/// tidak boleh membelokkan target/metode/header/redirect
+/// rencana host atau menyelundupkan kode/jalur file.
+/// Dibandingkan per token (pemisah, camelCase, batas
+/// digit), sehingga bentuk senyawa `fetchUrl`,
+/// `redirectUri`, `callback_url`, dan `catalogUrl2`
+/// tertangkap, sedangkan kata menyatu yang hanya
+/// mengandung unsur mirip (`prefetch`, `targeting`
+/// sebagai satu token utuh tanpa token kontrol) tidak
+/// otomatis tertangkap.
+const Set<String> _hostControlNames = {
+  'url',
+  'uri',
+  'host',
+  'hostname',
+  'header',
+  'headers',
+  'method',
+  'script',
+  'code',
+  'eval',
+  'command',
+  'path',
+  'file',
+  'filepath',
+  'runtime',
+  'entry',
+  'artifact',
+  'redirect',
+  'proxy',
+  'endpoint',
+  'callback',
+  'webhook',
+  'target',
+  'destination',
+  'fetch',
+  'download',
+  'upload',
+  'body',
+  'referer',
+  'referrer',
+  'origin',
+  'port',
+  'scheme',
+  'href',
+  'src',
+  'action',
+};
+
+bool hutatsuPluginIsHostControlName(String name) =>
+    _credentialTokens(name).any(_hostControlNames.contains);
+
 /// True bila struktur JSON terdekode memuat kunci
 /// kredensial di kedalaman mana pun (objek/list bersarang).
 bool hutatsuPluginHasCredentialField(Object? value) {
