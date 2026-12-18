@@ -2499,4 +2499,181 @@ void main() {
       });
     });
   });
+
+  group('re-review8 fix9 — middle dot, cross-separator echo, nested', () {
+    List<String> codes(String? lang, {String? label, String? provider}) =>
+        normaliseDetailSubtitleLanguages(
+          lang,
+          label: label,
+          providerName: provider,
+        ).map((l) => l.code).toList();
+
+    // Every case carries the provider context the echo needs,
+    // in both the lang and the label spelling.
+    void table(Map<String, List<String>> cases) {
+      for (final entry in cases.entries) {
+        expect(
+          codes(entry.key, provider: 'IndoServer'),
+          entry.value,
+          reason: 'lang ${entry.key}',
+        );
+        expect(
+          codes('', label: entry.key, provider: 'IndoServer'),
+          entry.value,
+          reason: 'label ${entry.key}',
+        );
+      }
+    }
+
+    test('HIGH middle dot is a strong separator in lang and label', () {
+      // `·` was missing from the strong separators, so the
+      // companion won or the region leaked: `ca-ES · IndoServer
+      // Japanese` claimed es, `ca-ES · English` only en. It now
+      // splits like `/`/`|` everywhere, label included.
+      table({
+        'ca-ES · IndoServer Japanese': ['ca', 'ja'],
+        'ca-ES · IndoServer English': ['ca', 'en'],
+        'ms-ID · IndoServer English': ['ms', 'en'],
+        'ca-ES · English': ['ca', 'en'],
+        'English · Japanese': ['en', 'ja'],
+        'English · IndoServer': ['en'],
+        'ca-ES · Indo-Server English': ['ca', 'en'],
+      });
+      // No provider context needed for the plain multi, and
+      // the display label form stays English either way.
+      expect(codes('ca-ES · English'), ['ca', 'en']);
+      expect(codes('English · Japanese'), ['en', 'ja']);
+      expect(codes('', label: 'English · IndoServer'), ['en']);
+      expect(
+        codes('', label: 'English · IndoServer', provider: 'IndoServer'),
+        ['en'],
+      );
+      expect(codes('English · IndoServer'), ['en']);
+      // Without provider context the echo is not stripped:
+      // the unit claims only its base.
+      expect(codes('ca-ES · IndoServer English'), ['ca']);
+    });
+
+    test('MEDIUM echo across a separator plus companion is multi', () {
+      // The provider spelling split by a separator used to
+      // veto on `server` however vouched the companion sharing
+      // its segment was. Every separator spelling, companion
+      // before or after the echo, claims base + companion.
+      table({
+        'ca-ES - Indo-Server English': ['ca', 'en'],
+        'ca-ES - Indo/Server English': ['ca', 'en'],
+        'ca-ES - Indo|Server English': ['ca', 'en'],
+        'ca-ES - Indo;Server English': ['ca', 'en'],
+        'ca-ES - Indo,Server English': ['ca', 'en'],
+        'ca-ES - Indo+Server English': ['ca', 'en'],
+        'ca-ES - Indo&Server English': ['ca', 'en'],
+        'ca-ES - Indo—Server English': ['ca', 'en'],
+        'ca-ES - Indo–Server English': ['ca', 'en'],
+        'ca-ES - Indo - Server English': ['ca', 'en'],
+        'ca-ES - Indo·Server English': ['ca', 'en'],
+        // Companion before the echo, and echo-first.
+        'ca-ES - English Indo-Server': ['ca', 'en'],
+        'Indo-Server English - ca-ES': ['en', 'ca'],
+        'English Indo-Server - ca-ES': ['en', 'ca'],
+        'ca-ES English - Indo-Server Japanese': ['ca', 'en', 'ja'],
+        'ca-ES - Indo-Server Japanese': ['ca', 'ja'],
+        'ms-ID - Indo-Server English': ['ms', 'en'],
+        // Companion vouches as multi, unit and native name.
+        'ca-ES - Indo-Server English Japanese': ['ca', 'en', 'ja'],
+        'ca-ES - Indo-Server ms-ID': ['ca', 'ms'],
+        'ca-ES - Indo-Server 简体中文': ['ca', 'zh'],
+        'sr-Latn-DE - Indo-Server English': ['sr', 'en'],
+        'prs-AF - Indo-Server English': ['prs', 'en'],
+      });
+      // Without provider context nothing is stripped and the
+      // host word vetoes, exactly like the one-segment echo.
+      expect(codes('ca-ES - Indo-Server English'), ['unknown']);
+    });
+
+    test('LOW decoration and nested-bracket companions vouch', () {
+      table({
+        'ca-ES - [HD] IndoServer [English]': ['ca', 'en'],
+        'ca-ES - IndoServer (English (US))': ['ca', 'en'],
+        'ca-ES - IndoServer [[English]]': ['ca', 'en'],
+        'ca-ES - IndoServer [(English)]': ['ca', 'en'],
+        'ca-ES - IndoServer (ms (MY))': ['ca', 'ms'],
+        'ca-ES [[English]]': ['ca', 'en'],
+        'ca-ES (English (US))': ['ca', 'en'],
+      });
+    });
+
+    test('guard echo companion plural/hub/zh laundering intact', () {
+      table({
+        // Unvouched companions are never laundered by
+        // stripping a cross-separator or nested echo.
+        'ca-ES - Indo-Server English Hub': ['unknown'],
+        'ca-ES - Indo-Server Servers': ['unknown'],
+        'ca-ES - Indo-Server English Servers': ['unknown'],
+        'ca-ES - English Hub Indo-Server': ['unknown'],
+        'ca-ES - IndoServer (English Hub)': ['unknown'],
+        'ca-ES - IndoServer [[Servers]]': ['unknown'],
+        'ca-ES - [HD] IndoServer [English Hub]': ['unknown'],
+        // Glued zh inventions stay unknown; the vouched
+        // native name above is the only zh claim.
+        'ca-ES - Indo-Server 中文服务器': ['unknown'],
+        'ca-ES - Indo-Server 简体中文服务器': ['unknown'],
+        'ca-ES - 中文服务器 Indo-Server': ['unknown'],
+        // No claim segment outside the echo span: the
+        // separator inside the provider spelling does not
+        // delimit a space-glued companion.
+        'Indo-Server English': ['unknown'],
+        'English Indo-Server': ['unknown'],
+        'IndoServer ca-ES English': ['unknown'],
+        // Middle dot does not launder host vocabulary.
+        'ca-ES · English Hub': ['unknown'],
+        'ca-ES · Servers': ['unknown'],
+        'English · Server': ['unknown'],
+        // Guards from earlier rounds, untouched.
+        'ca-ES - IndoServer English': ['ca', 'en'],
+        'English Servers': ['unknown'],
+        'English Hub': ['unknown'],
+        '简体中文': ['zh'],
+        'en-ID': ['en'],
+      });
+    });
+
+    test('matrix favourite: middle-dot base passes, region does not', () {
+      final known = {
+        'e1': const [
+          DetailSubtitleTrackRef(
+            lang: 'ca-ES · IndoServer Japanese',
+            providerName: 'IndoServer',
+          ),
+        ],
+        'e2': const [
+          DetailSubtitleTrackRef(
+            lang: '',
+            label: 'ms-ID - Indo-Server English',
+            providerName: 'IndoServer',
+          ),
+        ],
+        'e3': const [
+          DetailSubtitleTrackRef(
+            lang: 'ca-ES - [HD] IndoServer [English]',
+            providerName: 'IndoServer',
+          ),
+        ],
+      };
+      final caFav = _matrix(favourite: 'ca', known: known);
+      expect(caFav.rowFor('e1')!.hasLanguage('ja'), isTrue);
+      expect(caFav.favouriteCount, 2);
+      // The region ES is never a language: no Spanish track.
+      final esFav = _matrix(favourite: 'es', known: known);
+      expect(esFav.rowFor('e1')!.hasLanguage('es'), isFalse);
+      expect(esFav.favouriteCount, 0);
+      final enFav = _matrix(favourite: 'en', known: known);
+      expect(enFav.favouriteCount, 2);
+      final msFav = _matrix(favourite: 'ms', known: known);
+      expect(msFav.favouriteCount, 1);
+      final idFav = _matrix(favourite: 'id', known: known);
+      expect(idFav.rowFor('e2')!.hasLanguage('id'), isFalse);
+      expect(idFav.favouriteCount, 0);
+    });
+  });
+
 }

@@ -874,6 +874,26 @@ bool _isRegionParenContent(String rawContent) {
   ).hasMatch(content);
 }
 
+/// Whether [value] is one bracket pair wrapping the whole
+/// value, nested pairs included: `[[English]]` and
+/// `(English (US))` are, `(ca-ES) (English)` and `[English]`
+/// beside a companion are not.
+bool _isBracketWrapped(String value) {
+  final trimmed = value.trim();
+  if (trimmed.length < 2) return false;
+  final stack = <String>[];
+  for (var i = 0; i < trimmed.length; i++) {
+    final ch = trimmed[i];
+    if (ch == '(' || ch == '[' || ch == '{') {
+      stack.add(ch == '(' ? ')' : (ch == '[' ? ']' : '}'));
+    } else if (ch == ')' || ch == ']' || ch == '}') {
+      if (stack.isEmpty || stack.removeLast() != ch) return false;
+      if (stack.isEmpty && i != trimmed.length - 1) return false;
+    }
+  }
+  return stack.isEmpty;
+}
+
 /// The language of one locale/base unit, resolved from its BASE
 /// before any token matching can read the region as a language:
 /// `ca-ES` is Catalan, never Spanish; `ms-ID` Malay, never
@@ -902,7 +922,17 @@ DetailSubtitleLanguage? _localeUnitLanguage(String raw) {
           (stripped.startsWith('[') && stripped.endsWith(']')) ||
           (stripped.startsWith('{') && stripped.endsWith('}')))) {
     final inner = stripped.substring(1, stripped.length - 1).trim();
-    if (inner.contains(RegExp(r'[\(\)\[\]\{\}]'))) break;
+    if (inner.contains(RegExp(r'[\(\)\[\]\{\}]'))) {
+      // Nested brackets around a unit claim the unit inside:
+      // `(English (US))`, `(ms (MY))`, `[[ca-ES]]` — never the
+      // region token the canonical table would read (`es` in
+      // `[[ca-ES]]`). Two bracket groups side by side
+      // (`(ca-ES) (English)`) are not one wrapped unit: the
+      // outer pair must close at the very end.
+      return _isBracketWrapped(stripped)
+          ? _localeUnitLanguage(inner)
+          : null;
+    }
     stripped = inner;
   }
   final lower = stripped.toLowerCase();
@@ -1145,6 +1175,36 @@ bool _isVouchedEchoCompanion(String companion, String? providerName) {
   return _echoEdgeCompanion(trimmed, providerName) != null;
 }
 
+/// [value] with empty bracket pairs and edge separator
+/// punctuation removed: `[ ] English` -> `English`. A bracketed
+/// companion (`[English]`, `[[English]]`) is not an empty pair
+/// and survives untouched.
+String _cleanEchoRemainder(String value) {
+  var out = value;
+  while (true) {
+    final next = out.replaceAll(RegExp(r'[\(\[\{]\s*[\)\]\}]'), ' ');
+    if (next == out) break;
+    out = next;
+  }
+  out = out.trim();
+  while (out.isNotEmpty && '])}:;,_-–—·|/&+'.contains(out[0])) {
+    out = out.substring(1).trim();
+  }
+  while (out.isNotEmpty &&
+      '([{ :;,_-–—·|/&+'.contains(out[out.length - 1])) {
+    out = out.substring(0, out.length - 1).trim();
+  }
+  return out;
+}
+
+/// Whether [value] carries word text beyond decoration, in any
+/// script: `[HD]` and `(SDH)` do not, `English` and a native
+/// zh name do.
+bool _hasWordText(String value) => RegExp(
+  r'[\p{L}\p{N}]',
+  unicode: true,
+).hasMatch(_stripDecorationTokens(value));
+
 /// [segment] with a provider echo at its very start or end
 /// removed, leaving the vouched companion it shared the segment
 /// with: `IndoServer English` -> `English`, `English IndoServer`
@@ -1162,34 +1222,6 @@ String? _echoEdgeCompanion(String segment, String? providerName) {
   final trimmed = segment.trim();
   final tokens = RegExp(r'[A-Za-z0-9]+').allMatches(trimmed).toList();
   if (tokens.isEmpty) return null;
-
-  String cleanRemainder(String value) {
-    var out = value;
-    // Empty bracket pairs left where a bracketed echo stood:
-    // `[IndoServer] English` -> `[ ] English` -> `English`. A
-    // bracketed companion (`[English]`) is not an empty pair
-    // and survives untouched.
-    while (true) {
-      final next = out.replaceAll(RegExp(r'[\(\[\{]\s*[\)\]\}]'), ' ');
-      if (next == out) break;
-      out = next;
-    }
-    out = out.trim();
-    while (out.isNotEmpty &&
-        '])}:;,_-\u2013\u2014\u00b7|/&+'.contains(out[0])) {
-      out = out.substring(1).trim();
-    }
-    while (out.isNotEmpty &&
-        '([{ :;,_-\u2013\u2014\u00b7|/&+'.contains(out[out.length - 1])) {
-      out = out.substring(0, out.length - 1).trim();
-    }
-    return out;
-  }
-
-  bool hasWordText(String value) => RegExp(
-    r'[\p{L}\p{N}]',
-    unicode: true,
-  ).hasMatch(_stripDecorationTokens(value));
 
   for (final leading in const [true, false]) {
     final edge = leading ? 0 : tokens.length - 1;
@@ -1235,7 +1267,7 @@ String? _echoEdgeCompanion(String segment, String? providerName) {
       final beyond = leading
           ? trimmed.substring(0, echoStart)
           : trimmed.substring(echoEnd);
-      if (hasWordText(beyond)) continue;
+      if (_hasWordText(beyond)) continue;
       // No letter/digit glued to either side of the echo token:
       // `IndoServer(English)` and `(English)IndoServer` are
       // token-bounded, a glued CJK neighbour is not.
@@ -1254,7 +1286,7 @@ String? _echoEdgeCompanion(String segment, String? providerName) {
         }
       }
       if (interiorWord) continue;
-      final remainder = cleanRemainder(
+      final remainder = _cleanEchoRemainder(
         '${trimmed.substring(0, echoStart)} '
         '${trimmed.substring(echoEnd)}',
       );
@@ -1290,8 +1322,10 @@ String? _withoutProviderEchoSegments(String raw, String? providerName) {
 /// IndoServer are the track's own claim plus its provider,
 /// like the `English · IndoServer` label form — the provider
 /// segment is identified exactly, decoration aside, across
-/// separators: `Indo - Server`), or an echo token stripped
-/// from the start/end of a segment it shares with a vouched
+/// separators: `Indo - Server`), an echo split across a
+/// separator sharing a segment with a vouched companion
+/// (`ca-ES - Indo-Server English` -> `ca-ES - English`), or an
+/// echo token stripped from the start/end of a segment it shares with a vouched
 /// companion (`ca-ES - IndoServer English` -> `ca-ES -
 /// English`, `ca-ES-IndoServer English` -> `ca-ES-English`,
 /// `ca-ES English - IndoServer Japanese` -> `ca-ES English -
@@ -1413,6 +1447,19 @@ String? _withoutOneProviderEchoSegment(String raw, String? providerName) {
       return buffer.toString();
     }
   }
+  // Echo split ACROSS a separator, sharing its first/last
+  // segment with a vouched companion (`ca-ES - Indo-Server
+  // English`, `ca-ES - English Indo-Server`, `Indo-Server
+  // English - ca-ES`): the separator inside the provider
+  // spelling does not turn `server` into a host veto on the
+  // track's own claim. See [_withoutCrossSeparatorEcho].
+  final cross = _withoutCrossSeparatorEcho(
+    keptSegments,
+    keptSeparators,
+    providerName,
+    provider,
+  );
+  if (cross != null) return cross;
   // Echo + vouched companion in ONE segment: strip only the
   // echo token and keep the companion in its segment, rejoined
   // with the original separators (`ca-ES-IndoServer English`
@@ -1427,6 +1474,183 @@ String? _withoutOneProviderEchoSegment(String raw, String? providerName) {
       buffer.write(j == k ? companion : keptSegments[j]);
     }
     return buffer.toString();
+  }
+  return null;
+}
+
+/// One removal pass for a provider echo split across a
+/// separator (`Indo-Server`, `Indo/Server`, `Indo|Server`,
+/// `Indo;Server`, `Indo,Server`, `Indo+Server`, `Indo&Server`,
+/// `Indo—Server`, `Indo–Server`, `Indo - Server` from provider
+/// IndoServer) where the echo's first or last piece shares its
+/// segment with a vouched companion: `ca-ES - Indo-Server
+/// English` -> `ca-ES - English`, `ca-ES - English Indo-Server`
+/// -> `ca-ES - English`, `Indo-Server English - ca-ES` ->
+/// `English - ca-ES`, `ca-ES - Indo-Server Japanese` ->
+/// `ca-ES - Japanese`. The echo pieces are whole tokens whose
+/// concatenation is exactly the provider, never a substring of
+/// a glued word, and only decoration/punctuation may sit
+/// between an echo piece and its segment edge beyond the
+/// companion — a word there (`Indo 中文-Server English`) means
+/// the companion is in the middle and nothing is stripped.
+/// The companion must vouch on its own, exactly like the
+/// one-segment echo: `ca-ES - Indo-Server English Hub`,
+/// `... English Servers` and a glued zh invention stay vetoed,
+/// while a vouched native zh companion strips cleanly. At
+/// least one segment must remain outside the echo span: an
+/// echo+companion with no other claim segment (`Indo-Server
+/// English`, `English Indo-Server`) is the space-glued echo
+/// with a separator inside the provider spelling, and stays
+/// vetoed like `IndoServer English`. Null when no
+/// cross-separator echo+companion is present.
+String? _withoutCrossSeparatorEcho(
+  List<String> keptSegments,
+  List<String> keptSeparators,
+  String? providerName,
+  String provider,
+) {
+  // Every ASCII token of every segment, in order.
+  final tokens = <({int segment, int start, int end, String lower})>[];
+  for (var k = 0; k < keptSegments.length; k++) {
+    for (final match in RegExp(
+      r'[A-Za-z0-9]+',
+    ).allMatches(keptSegments[k])) {
+      tokens.add((
+        segment: k,
+        start: match.start,
+        end: match.end,
+        lower: match.group(0)!.toLowerCase(),
+      ));
+    }
+  }
+  if (tokens.isEmpty) return null;
+
+  // A companion remainder: '' when it is decoration/punctuation
+  // only, the cleaned companion when it vouches, null when it
+  // carries word text that vouches nothing (never laundered).
+  String? companionOf(String remainder) {
+    final cleaned = _cleanEchoRemainder(remainder);
+    if (!_hasWordText(cleaned)) return '';
+    return _isVouchedEchoCompanion(cleaned, providerName) ? cleaned : null;
+  }
+
+  for (var spanStart = 0; spanStart < keptSegments.length - 1; spanStart++) {
+    for (
+      var spanEnd = spanStart + 1;
+      spanEnd < keptSegments.length;
+      spanEnd++
+    ) {
+      // A claim segment must remain outside the echo span.
+      if (spanStart == 0 && spanEnd == keptSegments.length - 1) continue;
+      for (var a = 0; a < tokens.length; a++) {
+        if (tokens[a].segment != spanStart) continue;
+        var joined = '';
+        for (var b = a; b < tokens.length; b++) {
+          if (tokens[b].segment > spanEnd) break;
+          joined += tokens[b].lower;
+          if (!provider.startsWith(joined)) break;
+          if (joined != provider) continue;
+          // The echo must end in the span's last segment: a
+          // segment after the echo inside the span would be a
+          // separate claim the strip must not swallow.
+          if (tokens[b].segment != spanEnd) continue;
+          // No letter/digit glued to either side of the echo:
+          // a glued CJK neighbour is not token-bounded.
+          bool gluedAt(String segment, int index) =>
+              index >= 0 &&
+              index < segment.length &&
+              _isWordChar(segment[index].toLowerCase());
+          if (gluedAt(keptSegments[spanStart], tokens[a].start - 1) ||
+              gluedAt(keptSegments[spanEnd], tokens[b].end)) {
+            continue;
+          }
+          // Between echo pieces, and between an echo piece and
+          // its segment edge beyond the companion, only
+          // decoration/punctuation may sit.
+          var middleWord = false;
+          for (var t = a; t < b; t++) {
+            if (tokens[t].segment != tokens[t + 1].segment) continue;
+            final gap = keptSegments[tokens[t].segment].substring(
+              tokens[t].end,
+              tokens[t + 1].start,
+            );
+            if (_hasWordText(gap)) middleWord = true;
+          }
+          if (middleWord) continue;
+          for (var k = spanStart; k <= spanEnd; k++) {
+            final inSegment = [
+              for (var t = a; t <= b; t++)
+                if (tokens[t].segment == k) t,
+            ];
+            final segment = keptSegments[k];
+            if (inSegment.isEmpty) {
+              // An interior segment with no echo piece must be
+              // decoration only (`Indo-[HD]-Server English`).
+              if (_hasWordText(segment)) middleWord = true;
+              continue;
+            }
+            if (k > spanStart &&
+                _hasWordText(
+                  segment.substring(0, tokens[inSegment.first].start),
+                )) {
+              middleWord = true;
+            }
+            if (k < spanEnd &&
+                _hasWordText(
+                  segment.substring(tokens[inSegment.last].end),
+                )) {
+              middleWord = true;
+            }
+          }
+          if (middleWord) continue;
+          final prefix = companionOf(
+            keptSegments[spanStart].substring(0, tokens[a].start),
+          );
+          if (prefix == null) continue;
+          final suffix = companionOf(
+            keptSegments[spanEnd].substring(tokens[b].end),
+          );
+          if (suffix == null) continue;
+          // A companion must ride along; a bare echo across
+          // whole segments is the slice removal above.
+          if (prefix.isEmpty && suffix.isEmpty) continue;
+          final segments = <String>[];
+          final separators = <String>[];
+          for (var k = 0; k < spanStart; k++) {
+            segments.add(keptSegments[k]);
+            separators.add(keptSeparators[k]);
+          }
+          if (prefix.isNotEmpty) {
+            segments.add(prefix);
+            separators.add(keptSeparators[spanStart]);
+          }
+          if (suffix.isNotEmpty) {
+            segments.add(suffix);
+            // Between two companions the echo's own last
+            // separator joins them (`English Indo-Server
+            // Japanese` -> `English-Server Japanese` shape);
+            // a lone suffix takes the separator that delimited
+            // the echo span from the claim before it.
+            separators.add(
+              prefix.isNotEmpty
+                  ? keptSeparators[spanEnd]
+                  : keptSeparators[spanStart],
+            );
+          }
+          for (var k = spanEnd + 1; k < keptSegments.length; k++) {
+            segments.add(keptSegments[k]);
+            separators.add(keptSeparators[k]);
+          }
+          if (segments.isEmpty) continue;
+          final buffer = StringBuffer(segments.first);
+          for (var k = 1; k < segments.length; k++) {
+            buffer.write(separators[k]);
+            buffer.write(segments[k]);
+          }
+          return buffer.toString();
+        }
+      }
+    }
   }
   return null;
 }
@@ -1882,26 +2106,43 @@ DetailSubtitleLanguage? _normaliseOne(String? raw, {String? providerName}) {
 /// not vouch for a second language on its own. [part] arrives in
 /// its raw case; judging lowercases a copy.
 bool _isKnownLanguagePart(String part) {
+  final trimmedPart = part.trim();
+  // Decoration beside a bracketed claim vouches as the claim:
+  // `[HD] [English]`, `HD [English]`, `(SDH) (Japanese)`. The
+  // decoration-stripped form is strictly shorter, so the
+  // recursion terminates, and a host companion inside the
+  // brackets (`[HD] [English Hub]`) still vouches nothing.
+  final decorationStripped = _stripDecorationTokens(trimmedPart);
+  if (decorationStripped.isNotEmpty &&
+      decorationStripped.length < trimmedPart.length &&
+      _isKnownLanguagePart(decorationStripped)) {
+    return true;
+  }
   // A bracket-wrapped claim vouches as the claim inside it:
   // `[English]`, `(Japanese)`, `[ca-ES]` beside a companion.
-  final trimmedPart = part.trim();
   if (trimmedPart.length >= 2 &&
       ((trimmedPart.startsWith('(') && trimmedPart.endsWith(')')) ||
           (trimmedPart.startsWith('[') && trimmedPart.endsWith(']')) ||
           (trimmedPart.startsWith('{') && trimmedPart.endsWith('}')))) {
     final inner = trimmedPart.substring(1, trimmedPart.length - 1).trim();
-    if (!inner.contains(RegExp(r'[\(\)\[\]\{\}]'))) {
-      // Only a name or a unit inside brackets vouches: a bare
-      // code in brackets is a region claim (`ms (MY)`,
-      // `ca (ES)`), and so is a spelled-out country
-      // (`Malay (Indonesia)`, `Japanese (Japan)`) — neither is
-      // a second language. A language name in brackets beside
-      // a unit is (`ca-ES (English)`).
-      return _localeUnitLanguage(inner) != null ||
-          (inner.length >= 4 &&
-              _isKnownNameClaim(inner) &&
-              !_regionCountryNames.contains(inner.toLowerCase()));
+    if (inner.contains(RegExp(r'[\(\)\[\]\{\}]'))) {
+      // Nested brackets vouch as the claim inside them:
+      // `[[English]]`, `(English (US))`, `[(Japanese)]`. The
+      // inner claim still faces every check below, so
+      // `(English Hub)` and `[[Servers]]` vouch nothing, and a
+      // bare region in brackets (`(MY)`) is not a claim.
+      return _isKnownLanguagePart(inner);
     }
+    // Only a name or a unit inside brackets vouches: a bare
+    // code in brackets is a region claim (`ms (MY)`,
+    // `ca (ES)`), and so is a spelled-out country
+    // (`Malay (Indonesia)`, `Japanese (Japan)`) — neither is
+    // a second language. A language name in brackets beside
+    // a unit is (`ca-ES (English)`).
+    return _localeUnitLanguage(inner) != null ||
+        (inner.length >= 4 &&
+            _isKnownNameClaim(inner) &&
+            !_regionCountryNames.contains(inner.toLowerCase()));
   }
   // A locale/base unit vouches as its base: `ca-ES`, `ms_ID`,
   // `English (US)`, `Japanese (Japan)`, `en (Canada)`,
@@ -1937,7 +2178,10 @@ bool _isKnownLanguagePart(String part) {
 /// Atoms of a space/bracket companion spelling: bare runs and
 /// bracket groups, each with whether a space preceded it, so a
 /// part can be rejoined exactly (`English (US)`, `ca-ES
-/// [English]`, `[ca-ES] English`, `ca-ES[English]`). Null when
+/// [English]`, `[ca-ES] English`, `ca-ES[English]`, and the
+/// nested `ca-ES [[English]]` / `ca-ES (English (US))`, whose
+/// bracket group nests instead of ending at the first close).
+/// Null when
 /// the value carries a strong separator or an unmatched
 /// bracket — those shapes belong to the other split rules.
 List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
@@ -1953,9 +2197,22 @@ List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
     }
     if ('/+,;|&·–—'.contains(ch)) return null;
     if (ch == '(' || ch == '[' || ch == '{') {
-      final close = ch == '(' ? ')' : (ch == '[' ? ']' : '}');
-      final end = raw.indexOf(close, i + 1);
-      if (end < 0) return null;
+      // The group ends at its matching close, nested pairs
+      // included: `[[English]]` and `(English (US))` are one
+      // atom, a mismatched close is no atom at all.
+      final stack = <String>[];
+      var end = i;
+      while (end < raw.length) {
+        final inner = raw[end];
+        if (inner == '(' || inner == '[' || inner == '{') {
+          stack.add(inner == '(' ? ')' : (inner == '[' ? ']' : '}'));
+        } else if (inner == ')' || inner == ']' || inner == '}') {
+          if (stack.isEmpty || stack.removeLast() != inner) return null;
+          if (stack.isEmpty) break;
+        }
+        end++;
+      }
+      if (stack.isNotEmpty || end >= raw.length) return null;
       atoms.add((text: raw.substring(i, end + 1), spaceBefore: spaceBefore));
       i = end + 1;
     } else if (ch == ')' || ch == ']' || ch == '}') {
@@ -1985,8 +2242,8 @@ List<({String text, bool spaceBefore})>? _spaceBracketAtoms(String raw) {
 /// whichever the canonical table happens to list first. The
 /// separators are read strictly:
 ///
-/// * `/`, `+`, `,`, `;`, `|`, `&` and the en/em dashes are never
-///   locale separators, so those lists split at any case
+/// * `/`, `+`, `,`, `;`, `|`, `&`, `·` and the en/em dashes
+///   are never locale separators, so those lists split at any case
 ///   (`EN/ID`, `English + Indonesian`, `en;id`, `English &
 ///   Indonesian`, `English—Indonesian`) — but the split runs on
 ///   the RAW value, case intact, so a locale tag on either side
@@ -2082,7 +2339,7 @@ List<DetailSubtitleLanguage> _normaliseMany(
   // Strong separators split the RAW value, case intact: lowering
   // first would turn the locale tag in `en-CA+Japanese` into the
   // dual-looking `en-ca` and leak Catalan as a second language.
-  final strongSeparator = RegExp(r'[/+,;|&–—]');
+  final strongSeparator = RegExp(r'[/+,;|&·–—]');
   if (rawTrim.contains(strongSeparator)) {
     final parts = rawTrim
         .split(strongSeparator)
@@ -2359,11 +2616,14 @@ List<DetailSubtitleLanguage> normaliseDetailSubtitleLanguages(
   if (fromLang.isNotEmpty) return fromLang;
   final cleanLabel = label?.trim() ?? '';
   if (cleanLabel.isNotEmpty) {
-    // A display label may carry "English · Provider"; only the track's
-    // own part before the separator may name a language, and that
-    // part still faces the host/provider vetoes in _normaliseMany.
-    final ownPart = cleanLabel.split('·').first;
-    final fromLabel = _normaliseMany(ownPart, providerName: providerName);
+    // A label faces exactly the lang reading, `·` included as a
+    // strong separator: `ca-ES · IndoServer Japanese` from
+    // IndoServer claims ca+ja in a label just as in lang, and
+    // the display form `English · IndoServer` still claims
+    // only English — with provider context the echo segment is
+    // removed, without it the unknown companion earns nothing
+    // beside the full name claim.
+    final fromLabel = _normaliseMany(cleanLabel, providerName: providerName);
     if (fromLabel.isNotEmpty) return fromLabel;
   }
   return const [_unknownLanguage];
