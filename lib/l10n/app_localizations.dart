@@ -11110,6 +11110,126 @@ abstract class AppLocalizations {
   /// **'Availability unknown'**
   String get suggestedRepoAvailabilityUnknown;
 
+  /// No description provided for @communityExtensionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Community extensions'**
+  String get communityExtensionsTitle;
+
+  /// No description provided for @communityExtensionsUnverifiedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified: community extensions are not checked by Hutatsu and never install automatically. Download and install only the ones you choose, one by one.'**
+  String get communityExtensionsUnverifiedNotice;
+
+  /// No description provided for @communityExtensionUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get communityExtensionUnverified;
+
+  /// No description provided for @communityExtensionDownloadInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Download & install'**
+  String get communityExtensionDownloadInstall;
+
+  /// No description provided for @communityExtensionConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install {name}?'**
+  String communityExtensionConfirmTitle(String name);
+
+  /// No description provided for @communityExtensionConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This community extension is unverified. Hutatsu has only checked its package hash, signing consistency, and a basic scan. Continue only if you trust its source repository.'**
+  String get communityExtensionConfirmBody;
+
+  /// No description provided for @communityCatalogFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the community catalogue.'**
+  String get communityCatalogFailed;
+
+  /// No description provided for @communityCatalogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No community extensions to show.'**
+  String get communityCatalogEmpty;
+
+  /// No description provided for @communityCatalogHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Community extensions are unavailable for this profile.'**
+  String get communityCatalogHidden;
+
+  /// No description provided for @communityQuarantinedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} quarantined after basic scan'**
+  String communityQuarantinedCount(int count);
+
+  /// No description provided for @communityHiddenNsfwCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hidden by the 18+ filter'**
+  String communityHiddenNsfwCount(int count);
+
+  /// No description provided for @communityBlockScanPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for basic scan'**
+  String get communityBlockScanPending;
+
+  /// No description provided for @communityBlockSignerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing key changed — install blocked'**
+  String get communityBlockSignerChanged;
+
+  /// No description provided for @communityBlockSignerUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing consistency not checked yet'**
+  String get communityBlockSignerUnchecked;
+
+  /// No description provided for @communityBlockHashMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Package hash missing — install blocked'**
+  String get communityBlockHashMissing;
+
+  /// No description provided for @communityBlockInstallerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Installer not available yet'**
+  String get communityBlockInstallerUnavailable;
+
+  /// No description provided for @communityBlockNsfw.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden by the 18+ filter'**
+  String get communityBlockNsfw;
+
+  /// No description provided for @communityScanPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic scan passed'**
+  String get communityScanPassed;
+
+  /// No description provided for @communityHashPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Hash listed'**
+  String get communityHashPresent;
+
+  /// No description provided for @communitySignerConsistent.
+  ///
+  /// In en, this message translates to:
+  /// **'Signer consistent'**
+  String get communitySignerConsistent;
+
   /// No description provided for @nuvioPlugins.
   ///
   /// In en, this message translates to:

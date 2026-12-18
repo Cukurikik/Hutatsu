@@ -6396,6 +6396,79 @@ class AppLocalizationsId extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => 'Ketersediaan tidak diketahui';
 
   @override
+  String get communityExtensionsTitle => 'Ekstensi komunitas';
+
+  @override
+  String get communityExtensionsUnverifiedNotice =>
+      'Belum terverifikasi: ekstensi komunitas tidak diperiksa Hutatsu dan tidak pernah terpasang otomatis. Unduh dan pasang hanya yang kamu pilih, satu per satu.';
+
+  @override
+  String get communityExtensionUnverified => 'Belum terverifikasi';
+
+  @override
+  String get communityExtensionDownloadInstall => 'Unduh & pasang';
+
+  @override
+  String communityExtensionConfirmTitle(String name) {
+    return 'Pasang $name?';
+  }
+
+  @override
+  String get communityExtensionConfirmBody =>
+      'Ekstensi komunitas ini belum terverifikasi. Hutatsu hanya memeriksa hash paket, konsistensi tanda tangan, dan pindai dasarnya. Lanjutkan hanya bila kamu percaya repositori asalnya.';
+
+  @override
+  String get communityCatalogFailed => 'Katalog komunitas gagal dimuat.';
+
+  @override
+  String get communityCatalogEmpty =>
+      'Tidak ada ekstensi komunitas untuk ditampilkan.';
+
+  @override
+  String get communityCatalogHidden =>
+      'Ekstensi komunitas tidak tersedia untuk profil ini.';
+
+  @override
+  String communityQuarantinedCount(int count) {
+    return '$count dikarantina sesudah pindai dasar';
+  }
+
+  @override
+  String communityHiddenNsfwCount(int count) {
+    return '$count disembunyikan filter 18+';
+  }
+
+  @override
+  String get communityBlockScanPending => 'Menunggu pindai dasar';
+
+  @override
+  String get communityBlockSignerChanged =>
+      'Kunci penandatangan berubah — pemasangan diblokir';
+
+  @override
+  String get communityBlockSignerUnchecked =>
+      'Konsistensi tanda tangan belum dicek';
+
+  @override
+  String get communityBlockHashMissing =>
+      'Hash paket tidak ada — pemasangan diblokir';
+
+  @override
+  String get communityBlockInstallerUnavailable => 'Pemasang belum tersedia';
+
+  @override
+  String get communityBlockNsfw => 'Disembunyikan filter 18+';
+
+  @override
+  String get communityScanPassed => 'Pindai dasar lolos';
+
+  @override
+  String get communityHashPresent => 'Hash tercantum';
+
+  @override
+  String get communitySignerConsistent => 'Penandatangan konsisten';
+
+  @override
   String get nuvioPlugins => 'Plugin Nuvio';
 
   @override
