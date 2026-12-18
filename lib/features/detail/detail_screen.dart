@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cue/cue.dart';
-import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/foundation.dart'
     show ValueListenable, defaultTargetPlatform, TargetPlatform, listEquals;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -15,18 +14,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:video_player/video_player.dart' as preview;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/async/latest_only.dart';
 import 'package:hutatsu/core/collections/dedupe.dart';
 import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/async/serial_queue.dart';
-import '../../core/zmode/season_chain.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
 import '../../core/ui/adaptive_layout.dart';
-import '../../core/ui/poster_card.dart';
-import '../../core/metadata/title_badges.dart';
 import 'letterbox_detector.dart';
 import '../../core/ui/backdrop_focus.dart';
 import '../../core/ui/image_fade.dart';
@@ -36,92 +29,62 @@ import '../../core/ui/mobile_hero_art.dart';
 import '../../core/ui/tmdb_hero_banner.dart';
 import '../../core/metadata/synopsis.dart';
 import '../../core/models/film.dart';
-import '../../core/mode/content_mode_cubit.dart';
 import '../../core/zmode/metadata_filters.dart';
-import '../../core/zmode/zmode_module.dart';
-import '../../core/zmode/zmode_prefs.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/app_toast.dart';
-import '../../core/download/download_size_estimate.dart';
-import '../../core/download/download_prefs.dart';
-import '../../core/storage/storage_info.dart';
 import 'open_related.dart';
 import '../../core/ui/episode_unavailable_dialog.dart';
-import '../../core/zmode/playback_resolver.dart';
-import 'episode_sources_sheet.dart';
 import '../downloads/downloads_screen.dart';
-import '../downloads/episode_download_icon.dart';
 import '../downloads/episode_download_source_sheet.dart';
-import '../auth/auth_cubit.dart';
 import 'epub_export_sheet.dart';
 import 'chapter_download_range_sheet.dart';
 import 'stremio_episode_links_sheet.dart';
 import 'chapter_download_selection.dart';
-import '../../core/ui/jump_prompt.dart';
 import '../../core/app_mode.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
 import '../../core/discord/discord_rpc.dart';
-import '../../core/mihon/mihon_extension_service.dart';
-import '../../core/mangayomi/mangayomi_cloudflare.dart';
-import '../../core/metadata/episode_metadata_service.dart';
-import '../../core/metadata/metadata_enrichment.dart';
 import '../../core/metadata/title_logo_service.dart';
-import '../../core/notify/cs_notify.dart';
-import '../../core/notify/notification_service.dart';
 import '../../core/notify/subscription_store.dart';
-import '../../core/share/share_link.dart';
 import '../../core/download/chapter_download.dart';
 import '../../core/download/chapter_download_store.dart';
 import '../../core/download/chapter_downloader.dart';
 import '../../core/download/download_manager.dart';
-import '../../core/mode/content_mode.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/episode_title.dart';
 import '../../core/models/media_detail.dart';
-import 'chapter_meta.dart';
 import 'episode_filter.dart';
 import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/media_extras.dart';
 import '../../core/models/person.dart';
-import '../home/search_screen.dart';
 import 'title_search_popup.dart';
-import 'package:hutatsu/core/collections/stable_sort.dart';
 import '../../core/models/video_source.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/models/watch_status.dart';
 import '../../core/playback/filler_service.dart';
 import '../../core/playback/list_status_store.dart';
-import '../../core/privacy/incognito_mode.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/ui/episode_player_sheet.dart';
 import '../../core/ui/list_status_sheet.dart';
-import '../../core/ui/tracker_list_sheet.dart';
 import '../../core/ui/tracker_sync_sheet.dart';
 import '../../core/tracker/airing_countdown.dart';
-import '../../core/tracker/tracker.dart';
 import '../../core/tracker/tracker_binding_store.dart';
 import '../../core/tracker/tracker_hub.dart';
 import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
-import '../../core/stremio/stremio_stream_mapping.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../player/mpv_player_pool.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/watch_history.dart';
-import '../../core/provider/cf_solve_needed.dart';
-import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/provider_manager.dart';
-import '../../core/provider/provider_registry.dart';
 import '../../core/reading/chapter_nav.dart';
 import '../../core/reading/read_history.dart';
 import '../../core/reading/read_store.dart';
 import '../../core/repository/catalogue_repository.dart';
-import '../../core/repository/source_actions.dart' as source_actions;
 import '../../core/repository/source_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -130,23 +93,15 @@ import '../../core/tv/tv_art.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_keys.dart';
 import '../../core/tv/tv_smooth_scroll.dart';
-import '../../core/tv/tv_list_focusable.dart';
-import '../../core/zmode/metadata_repository.dart';
-import '../../core/zmode/source_matcher.dart';
-import '../../core/ui/source_switcher.dart';
 import '../../core/zmode/match_store.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/aniyomi/aniyomi_image_provider.dart';
 import '../../core/kotatsu/kotatsu_image_provider.dart';
 import '../../core/mihon/mihon_image_provider.dart';
-import '../../core/ui/badge.dart';
 import '../../core/ui/route_observer.dart';
 import '../../core/ui/states.dart';
-import '../player/player_screen.dart';
 import '../companion/remote_session.dart';
 import '../player/tv_playback_launch.dart';
-import '../reader/manga_reader_screen.dart';
-import '../reader/novel_reader_screen.dart';
 import 'cubit/detail_cubit.dart';
 import 'wrong_title_sheet.dart';
 import '../../l10n/l10n.dart';
@@ -155,257 +110,30 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'detail_episode_rows.dart';
+import 'detail_episodes_header.dart';
+import 'detail_source_label.dart';
+import 'detail_status_views.dart';
+import 'detail_thumbnail_progress.dart';
+
+import 'detail_sheets.dart';
+import 'detail_download_actions.dart';
+import 'detail_playback_actions.dart';
+import 'detail_player_picker.dart';
+import 'detail_title_actions.dart';
+import 'detail_details_tab.dart';
+import 'detail_overview_tab.dart';
+import 'detail_relations_tab.dart';
+import 'detail_tab_widgets.dart';
+export 'detail_status_views.dart' show detailTitleSearchScreen;
 part 'detail_hero.dart';
 part 'detail_native_trailer.dart';
 part 'detail_info.dart';
 part 'detail_episodes.dart';
-part 'detail_sheets.dart';
-part 'detail_tabs.dart';
 part 'detail_skeleton.dart';
 
 part 'detail_screen_tv.dart';
 part 'detail_screen_tv_layout.dart';
-
-Future<void> _changeEpisodeVersion(
-  BuildContext context,
-  String category,
-) async {
-  final switched = await context.read<DetailCubit>().setCategory(category);
-  if (!switched && context.mounted) {
-    showAppToast(context, context.l10n.somethingWentWrong);
-  }
-}
-
-/// Last-resort friendly name for a [sourceId] that's neither a loaded JS nor CS
-/// provider (e.g. its source was uninstalled): drop the `cs:` prefix and the
-/// `@version@tag` file-id suffix so the detail screen never shows "cs:X@31".
-String _friendlySourceId(SourceId sourceId) {
-  var s = sourceId.startsWith('cs:')
-      ? sourceId.substring(3)
-      : sourceId.startsWith('ani:')
-      ? sourceId.substring(4)
-      : sourceId;
-  final at = s.indexOf('@');
-  if (at > 0) s = s.substring(0, at);
-  return s;
-}
-
-/// "Source · Repo" label for the detail screen, so the user can see which repo
-/// a source came from. Falls back to just the name when no repo is resolvable.
-/// The catalogue behind a recorded origin name, or null when it names a source
-/// (or a provider this build does not know).
-PreferredProvider? _preferFromName(String? name) => switch (name) {
-  'AniList' => PreferredProvider.anilist,
-  'MyAnimeList' => PreferredProvider.mal,
-  'TMDB' => PreferredProvider.tmdb,
-  'Simkl' => PreferredProvider.simkl,
-  _ => null,
-};
-
-String _sourceLabel(
-  SourceId sourceId, {
-  WebUrl? url,
-  PreferredProvider? prefer,
-  String? savedFrom,
-}) {
-  // Z Mode's pseudo source: the provider that answers for THIS title,
-  // not the raw "zm" id — and keyed on the title's own kind, since the mode
-  // you happen to be browsing in may be a different one entirely.
-  if (sourceId == ZmodeIds.sourceId) {
-    // A title opened from a tracker is READ from that tracker's catalogue, so
-    // the name has to follow the same rule — otherwise the page says
-    // MyAnimeList over data that came from AniList.
-    switch (prefer) {
-      case PreferredProvider.anilist:
-        return 'AniList';
-      case PreferredProvider.mal:
-        return 'MyAnimeList';
-      case PreferredProvider.tmdb:
-        return 'TMDB';
-      case PreferredProvider.simkl:
-        return 'Simkl';
-      case null:
-        break;
-    }
-    // What it was saved from beats the current setting: your list should not
-    // relabel itself because you changed provider afterwards.
-    if (savedFrom != null && savedFrom.isNotEmpty) return savedFrom;
-    final repo = sl<MetadataRepository>();
-    final c = url == null ? null : ZmodeIds.parseShow(url);
-    return c == null ? repo.displayName(sourceId) : repo.nameForKind(c.kind);
-  }
-  // Aniyomi sources (ani:<id>) resolve to their extension's display name;
-  // otherwise the detail screen would show the raw "ani:4383278740…" id.
-  if (sourceId.startsWith('ani:')) {
-    final name = sl<SourceRepository>().displayName(sourceId);
-    return name == sourceId ? _friendlySourceId(sourceId) : name;
-  }
-  final js = sl<ProviderRegistry>().entryFor(sourceId);
-  if (js != null) {
-    final name = js.displayName.isNotEmpty ? js.displayName : js.name;
-    final repo = _repoLabelFromUrl(js.originRepoUrl);
-    return repo != null ? '$name · $repo' : name;
-  }
-  final cs = sl<CloudStreamManager>().get(sourceId);
-  if (cs is CloudStreamProvider) {
-    // A disambiguated source's displayName already carries its repo tag, so
-    // don't append the repo twice.
-    final repo = cs.disambiguate
-        ? null
-        : sl<CloudStreamManager>().repoNameForSourceId(sourceId);
-    return repo != null ? '${cs.displayName} · $repo' : cs.displayName;
-  }
-  return cs?.displayName ?? _friendlySourceId(sourceId);
-}
-
-/// Short repo label from a manifest URL (GitHub repo name, else owner, else
-/// host). Null for bundled/blank URLs. Mirrors the source switcher's logic.
-String? _repoLabelFromUrl(RepoUrl? repoUrl) {
-  if (repoUrl == null || repoUrl.isEmpty || repoUrl.startsWith('bundled://')) {
-    return null;
-  }
-  try {
-    final u = Uri.parse(repoUrl);
-    final segs = u.pathSegments.where((s) => s.isNotEmpty).toList();
-    if (u.host.contains('github')) {
-      if (segs.length >= 2) return segs[1];
-      if (segs.isNotEmpty) return segs.first;
-    }
-    return u.host.isEmpty ? null : u.host;
-  } catch (_) {
-    return null;
-  }
-}
-
-/// Shown instead of the detail body when the title's source needs a
-/// Cloudflare challenge solved — the Detail-path counterpart of Home's
-/// Cloudflare-blocked state (`_SourceUnavailable` in home_screen.dart), so a
-/// title opened from AniList/TMDB (Z Mode) offers the same solve instead of
-/// failing silently. Uses the SAME solver Home does and reloads on success.
-class _DetailCloudflareBlocked extends StatefulWidget {
-  const _DetailCloudflareBlocked({required this.url, this.isMangayomi = false});
-
-  final WebUrl url;
-  final bool isMangayomi;
-
-  @override
-  State<_DetailCloudflareBlocked> createState() =>
-      _DetailCloudflareBlockedState();
-}
-
-class _DetailCloudflareBlockedState extends State<_DetailCloudflareBlocked> {
-  static const Color _cloudflareOrange = Color(0xFFF48120);
-
-  bool _solving = false;
-
-  Future<void> _solve() async {
-    setState(() => _solving = true);
-    // A Z Mode candidate flagged by CfSolveNeeded is a JS provider: that
-    // runs on Dio, not the Mihon/Aniyomi native bridges, so it needs the
-    // matching solve (the cookie has to land in THIS host's own cache, not
-    // just the system-wide one MihonExtensionService's solve populates).
-    final host = Uri.tryParse(widget.url)?.host ?? '';
-    if (widget.isMangayomi) {
-      await MangayomiCloudflare.solve(widget.url);
-    } else if (CfSolveNeeded.hostFlagged(HostName(host))) {
-      await sl<ProviderManager>().solveCloudflareForHost(HostName(host), widget.url);
-    } else {
-      await MihonExtensionService.solveCloudflare(widget.url);
-    }
-    if (!mounted) return;
-    setState(() => _solving = false);
-    context.read<DetailCubit>().load();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(36, 40, 36, 56),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                color: _cloudflareOrange.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.shield_rounded,
-                size: 40,
-                color: _cloudflareOrange,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'This source is protected by Cloudflare',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Complete the Cloudflare check once and this title will load '
-              'normally from then on.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: _solving ? null : _solve,
-              icon: _solving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.shield_rounded, size: 20),
-              label: Text(context.l10n.solveCloudflare),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _cloudflareOrange,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 30,
-                  vertical: 13,
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-SearchScreen detailTitleSearchScreen({
-  required String title,
-  required SourceId sourceId,
-  required TitleSearchChoice choice,
-}) => SearchScreen(
-  initialQuery: title,
-  forceSources: choice == TitleSearchChoice.searchAll,
-  fixedSourceId:
-      choice == TitleSearchChoice.search && sourceId == stremioSourceId
-      ? stremioSourceId
-      : null,
-);
 
 class DetailScreen extends StatelessWidget {
   const DetailScreen({
@@ -447,7 +175,7 @@ class DetailScreen extends StatelessWidget {
         // An explicit preference (opened from a tracker) wins; otherwise a
         // saved title is READ from wherever it was saved, so the page and its
         // label agree instead of one naming AniList over MAL's data.
-        prefer: prefer ?? _preferFromName(item.savedFrom),
+        prefer: prefer ?? detailPreferFromName(item.savedFrom),
       )..load(),
       child: _DetailView(item: item, prefer: prefer, initialTab: initialTab),
     );
@@ -955,28 +683,6 @@ class _DetailViewState extends State<_DetailView>
     }
   }
 
-  // ── The 5-icon action row wiring ──────────────────────────────────────────
-
-  /// Open the "Add to List" status sheet (Plan / Watching / Completed / Paused
-  /// / Dropped / Remove). Works locally for any title; for anime with a MAL id
-  /// and AniList connected, the choice is also pushed to AniList.
-  Future<void> _openListSheet(MediaDetail detail) async {
-    await showListStatusSheet(
-      context,
-      item: widget.item,
-      malId: detail.malId ?? widget.item.malId,
-      tmdbId: detail.tmdbId ?? widget.item.tmdbId,
-      tmdbIsTv: detail.tmdbIsTv,
-      imdbId: detail.imdbId ?? widget.item.imdbId,
-      onChanged: () {
-        if (!mounted) return;
-        setState(() {
-          _status = _listStatus.statusOf(widget.item);
-          _inMyList = _status != null || _myList.contains(widget.item);
-        });
-      },
-    );
-  }
 
   // Tracker-driven episode grey-out: the connected tracker's watched-episode
   // count, fetched once after the detail loads (null until then / no match).
@@ -993,260 +699,8 @@ class _DetailViewState extends State<_DetailView>
   int? _nextAiringEpisode;
   DateTime? _nextAiringAt;
   bool _trackerFetchStarted = false;
-
-  /// Fetch the connected tracker's episode progress once, so episodes already
-  /// watched on AniList/MAL/Simkl grey out even if never played in-app.
-  /// Best-effort and additive — a null result changes nothing on screen.
-  void _maybeFetchTrackerProgress(MediaDetail detail) {
-    if (_trackerFetchStarted) return;
-    _trackerFetchStarted = true;
-    final hub = sl<TrackerHub>();
-    if (!hub.anyConnected) return;
-    final isAnime = detail.type == ProviderType.anime;
-    final reading =
-        detail.type == ProviderType.manga || detail.type == ProviderType.novel;
-    final pins = sl<TrackerBindingStore>().get(
-      TrackerBindingStore.keyOf(widget.item.sourceId, ShowUrl(widget.item.url)),
-    );
-    hub
-        .fetchEntry(
-          malId: detail.malId ?? widget.item.malId,
-          title: (isAnime || reading) ? detail.title : null,
-          tmdbId: detail.tmdbId ?? widget.item.tmdbId,
-          tmdbIsTv: detail.tmdbIsTv,
-          imdbId: detail.imdbId ?? widget.item.imdbId,
-          pinnedIds: pins.isEmpty
-              ? null
-              : pins.map((k, v) => MapEntry(k, EntityId(v))),
-          kind: reading ? MediaKind.manga : MediaKind.anime,
-          novel: detail.type == ProviderType.novel,
-        )
-        .then((e) {
-          if (!mounted) return;
-          // Same response the progress comes from — the airing fields were already
-          // being fetched and thrown away, so showing them costs no extra request.
-          // Both null for a finished show, a movie, or a title we couldn't match.
-          final ep = e?.nextAiringEpisode;
-          final at = e?.nextAiringAt;
-          final p = e?.progress;
-          final onList = e?.onList ?? false;
-          if (p == null || p <= 0) {
-            setState(() {
-              _tracked = onList;
-              if (ep != null && at != null) {
-                _nextAiringEpisode = ep;
-                _nextAiringAt = at;
-              }
-            });
-            return;
-          }
-          setState(() {
-            _tracked = onList;
-            _trackerProgress = p;
-            _nextAiringEpisode = ep;
-            _nextAiringAt = at;
-          });
-        });
-  }
-
-  /// Whether the Tracking button should show for [detail]. Only when a tracker
-  /// is connected AND it can actually track this title: anime/manga/novel →
-  /// always (AniList/MAL resolve by malId or title regardless); movies &
-  /// live-action TV → only Simkl, and only with a tmdb/imdb id to key on.
-  /// Keeps the button out of the way for everyone else.
-  bool _trackingAvailable(MediaDetail detail) {
-    final hub = sl<TrackerHub>();
-    if (!hub.anyConnected) return false;
-    if (detail.type == ProviderType.anime ||
-        detail.type == ProviderType.manga ||
-        detail.type == ProviderType.novel) {
-      return true;
-    }
-    final simklOn = hub.connected.any((t) => t.displayName == 'Simkl');
-    final hasId =
-        (detail.tmdbId ?? widget.item.tmdbId) != null ||
-        ((detail.imdbId ?? widget.item.imdbId)?.isNotEmpty ?? false);
-    return simklOn && hasId;
-  }
-
-  /// Open the tracker list — one row per connected tracker, showing what each
-  /// one matched, with "Sync all at once" for the original write-to-everything
-  /// editor. Anime resolves by MAL id or title; movies/TV via Simkl's
-  /// tmdb/imdb id; manga/novel by malId or title (AniList/MAL manga lists).
-  /// Returns the applied progress so grey-out can update immediately.
-  Future<void> _openTrackingSheet(MediaDetail detail) async {
-    final reading =
-        detail.type == ProviderType.manga || detail.type == ProviderType.novel;
-    final applied = await showTrackerListSheet(
-      context,
-      title: detail.title,
-      isAnime: detail.type == ProviderType.anime,
-      reading: reading,
-      malId: detail.malId ?? widget.item.malId,
-      tmdbId: detail.tmdbId ?? widget.item.tmdbId,
-      tmdbIsTv: detail.tmdbIsTv,
-      imdbId: detail.imdbId ?? widget.item.imdbId,
-      bindingKey: TrackerBindingStore.keyOf(
-        widget.item.sourceId,
-        ShowUrl(widget.item.url),
-      ),
-    );
-    if (applied != null && mounted && applied > (_trackerProgress ?? 0)) {
-      setState(() => _trackerProgress = applied);
-    }
-    // The sheet can add tracking or remove it, so the icon has to be re-read
-    // rather than inferred from [applied] (a removal applies nothing).
-    if (!mounted) return;
-    _trackerFetchStarted = false;
-    _maybeFetchTrackerProgress(detail);
-  }
-
-  /// Open a related title.
-  ///
-  /// Used to search the CURRENT source for it, always. That works for a
-  /// sequel, and never for a manga's anime adaptation: the manga source it
-  /// asked has no anime in it, so the tap answered "not on this source" for
-  /// exactly the links people most want to follow. [openRelatedTitle] picks
-  /// the source or the metadata page by what the relation actually is.
-  Future<void> _openRelation(MediaRelation r) => openRelatedTitle(
-    context,
-    title: r.title,
-    romaji: r.romaji,
-    cover: r.cover,
-    isReading: r.isReading,
-    malId: r.malId,
-    anilistId: r.anilistId,
-    tmdbId: r.tmdbId,
-    tmdbIsTv: r.tmdbIsTv,
-    sourceId: widget.item.sourceId,
-    fromReadingPage:
-        widget.item.type == ProviderType.manga ||
-        widget.item.type == ProviderType.novel,
-  );
-
-  void _share(MediaDetail detail, String sourceName) {
-    // Native OS share sheet with a Zangetsu deep link: on tap it opens the app
-    // straight to this title (on its source) if installed, else the Zangetsu
-    // site to download. The link carries the item, so sourceName is unused now.
-    SharePlus.instance.share(
-      ShareParams(text: ShareLink.shareText(widget.item)),
-    );
-  }
-
-  /// Globe — open the source's web page in the system browser. Falls back to
-  /// a snackbar when no usable URL can be derived.
-  Future<void> _openSourceSite() async {
-    final url = _sourceWebUrl();
-    if (url == null) {
-      _snack(context.l10n.noWebPageForThisSource);
-      return;
-    }
-    final ok = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!ok && mounted) _snack(context.l10n.couldNotOpenSourceSite);
-  }
-
-  /// Best-effort web URL for the title. Absolute item URLs (CloudStream/JS)
-  /// pass through; Aniyomi items store a relative path, so join it onto the
-  /// source's base site (mirroring the native `baseUrl + anime.url`).
-  SourceWebUrl? _sourceWebUrl() {
-    final u = widget.item.url.trim();
-    if (u.isEmpty) return null;
-    if (u.startsWith('http://') || u.startsWith('https://')) return SourceWebUrl(u);
-    // Z Mode: the item is a metadata title (`zm://anime/mal:123`) and its
-    // sourceId is the pseudo id `zm`, so the join below found no base URL and
-    // the globe only ever said "no web page for this source". The title does
-    // live on a real source — the one Auto Resolve matched — so open that.
-    final c = ZmodeIds.parseShow(WebUrl(u));
-    if (c != null) return _matchedSourceWebUrl(c);
-    final base = sl<SourceRepository>().baseUrlFor(widget.item.sourceId).trim();
-    if (base.isEmpty) return null;
-    if (base.endsWith('/') && u.startsWith('/')) return SourceWebUrl(base + u.substring(1));
-    return SourceWebUrl(base + u);
-  }
-
-  /// The matched source's own page for a Z Mode title, or null when nothing
-  /// has matched it yet — in which case the existing snackbar is the honest
-  /// answer, because there genuinely is no page to open.
-  ///
-  /// The join is [source_actions.joinChapterUrl] rather than a second copy of
-  /// the one above: it is already tested, and it refuses a `showUrl` carrying
-  /// javascript:/file:/intent:, which matters because that value comes from a
-  /// third-party extension.
-  SourceWebUrl? _matchedSourceWebUrl(ZCanonical c) {
-    if (!sl.isRegistered<MatchStore>()) return null;
-    final m = sl<MatchStore>().bestFor(c);
-    if (m == null) return null;
-    return SourceWebUrl.fromNullable(source_actions.joinChapterUrl(
-      sl<SourceRepository>().baseUrlFor(m.sourceId),
-      ChapterUrl(m.showUrl),
-    ));
-  }
-
   bool get _subscribed =>
       sl<SubscriptionStore>().contains(widget.item.sourceId, widget.item.url);
-
-  /// Toggle new-episode (or new-chapter) alerts for this show. On subscribe we
-  /// seed the baseline to the current count so only FUTURE ones alert.
-  /// The source's real name, or null when all we have is its id.
-  String? _knownSourceName(SourceId sourceId) {
-    final name = sl<CatalogueRepository>().displayName(sourceId);
-    return name.isEmpty || name == sourceId ? null : name;
-  }
-
-  Future<void> _toggleSubscribe(MediaDetail detail) async {
-    final store = sl<SubscriptionStore>();
-    final item = widget.item;
-    final reading =
-        detail.type == ProviderType.manga || detail.type == ProviderType.novel;
-    // Read before the first await: nothing below needs a fresh BuildContext,
-    // and grabbing it up front avoids holding context across the async gaps.
-    // Re-read after awaits below: the locale may have changed meanwhile.
-    var l10n = context.l10n;
-    if (_subscribed) {
-      await store.remove(item.sourceId, item.url);
-      // Re-read after the await: the locale may have changed meanwhile.
-      if (mounted) {
-        l10n = context.l10n;
-      }
-      _snack(l10n.notificationsOffFor(item.title));
-    } else {
-      await store.add(
-        Subscription(
-          sourceId: item.sourceId,
-          url: item.url,
-          title: item.title.isNotEmpty ? item.title : detail.title,
-          cover: item.cover,
-          coverHeaders: item.coverHeaders,
-          lastCount: detail.episodes.length,
-          // Kept so a restored show can name the source it needs.
-          sourceName: _knownSourceName(item.sourceId),
-          mode: detail.type == ProviderType.novel
-              ? ContentMode.novel
-              : detail.type == ProviderType.manga
-              ? ContentMode.manga
-              : ContentMode.anime,
-        ),
-      );
-      await NotificationService.instance.init(); // ask for permission now
-      // Re-read after the await: the locale may have changed meanwhile.
-      if (mounted) {
-        l10n = context.l10n;
-      }
-      _snack(
-        await NotificationService.instance.canShowAlerts
-            ? reading
-                  ? l10n.youllBeNotifiedOfNewChaptersFor(item.title)
-                  : l10n.youllBeNotifiedOfNewEpisodesFor(item.title)
-            : l10n.allowNotificationsForAlerts,
-      );
-    }
-    // Mirror CS subs to native so the background worker picks up the change.
-    await CsNotify.sync(store.all());
-    if (mounted) setState(() {});
-  }
 
   /// Every transient message on this screen. A toast rather than a SnackBar:
   /// the bar docks to the bottom edge under the floating dock, pushes the
@@ -1256,821 +710,180 @@ class _DetailViewState extends State<_DetailView>
     showAppToast(context, msg);
   }
 
-  // ── Cross-source player launch — PRESERVED EXACTLY ────────────────────────
+  // ── Extracted action groups (god-file split round 2) ─────────────────────
+  // The title/player-picker/playback/download methods live in their own
+  // libraries as action classes; these factories hand them the live state
+  // (getters/setters/callbacks) and the thin wrappers below keep every
+  // existing call site — and tear-off — exactly as it was.
 
-  /// Feeds late mirrors into an open Play-mirror sheet. CloudStream keeps
-  /// resolving after the first link; everything else reports done at once, so
-  /// this ends on the first poll for them. Capped so it can never spin.
-  Future<void> _pollMoreMirrors(
-    Episode ep,
-    ValueNotifier<List<VideoSource>> live,
-    ValueNotifier<bool> loadingMore,
-    bool Function() closed,
-  ) async {
-    final repo = sl<CatalogueRepository>();
-    final deadline = DateTime.now().add(const Duration(seconds: 25));
-    try {
-      while (!closed() && DateTime.now().isBefore(deadline)) {
-        final r = await repo.polledSources(
-          EpisodeUrl(ep.url),
-          sourceId: widget.item.sourceId,
-        );
-        if (closed()) return;
-        final seen = {for (final s in live.value) s.url};
-        final fresh = r.sources.where((s) => !seen.contains(s.url)).toList();
-        if (fresh.isNotEmpty) live.value = [...live.value, ...fresh];
-        if (r.done) return;
-        await Future<void>.delayed(const Duration(milliseconds: 900));
-      }
-    } finally {
-      if (!closed()) loadingMore.value = false;
-    }
-  }
+  DetailTitleActions _titleActions() => DetailTitleActions(
+    contextOf: () => context,
+    mountedOf: () => mounted,
+    setState: setState,
+    itemOf: () => widget.item,
+    myList: _myList,
+    listStatus: _listStatus,
+    status: () => _status,
+    setStatus: (v) => _status = v,
+    setInMyList: (v) => _inMyList = v,
+    trackerProgress: () => _trackerProgress,
+    setTrackerProgress: (v) => _trackerProgress = v,
+    setTracked: (v) => _tracked = v,
+    setNextAiringEpisode: (v) => _nextAiringEpisode = v,
+    setNextAiringAt: (v) => _nextAiringAt = v,
+    trackerFetchStarted: () => _trackerFetchStarted,
+    setTrackerFetchStarted: (v) => _trackerFetchStarted = v,
+    subscribed: () => _subscribed,
+    snack: _snack,
+  );
 
-  /// Push a manual watched mark out to whichever trackers are connected.
-  ///
-  /// Only whole episode numbers: tracker progress is an integer, so a "12.5"
-  /// recap or special would either round into a real episode or be rejected.
-  /// Same fan-out the player uses when you finish an episode normally.
-  Future<void> _scrobbleUpTo(Episode ep, MediaDetail detail) async {
-    final n = ep.number;
-    if (n == null || n <= 0 || n != n.truncateToDouble()) return;
-    // Same kind mapping as the entry fetch above: a manga/novel mark must go
-    // out as manga (plus the novel flag), with the title attached. Omitting
-    // either made manual manga marks resolve as anime with no title fallback,
-    // so AniList missed and MangaBaka refused while Simkl logged a false ok.
-    final reading =
-        detail.type == ProviderType.manga || detail.type == ProviderType.novel;
-    await sl<TrackerHub>().scrobble(
-      malId: detail.malId ?? widget.item.malId,
-      title: detail.title,
-      tmdbId: widget.item.tmdbId,
-      tmdbIsTv: widget.item.tmdbIsTv,
-      imdbId: widget.item.imdbId,
-      episode: n.toInt(),
-      season: ep.season,
-      seasonEpisode: seasonEpisodeOf(detail.episodes, ep),
-      kind: reading ? MediaKind.manga : MediaKind.anime,
-      novel: detail.type == ProviderType.novel,
-      // Asked for by hand, so it goes out even with auto-tracking off.
-      auto: false,
-    );
-  }
+  DetailPlayerPickerActions _pickerActions() => DetailPlayerPickerActions(
+    contextOf: () => context,
+    mountedOf: () => mounted,
+    setState: setState,
+    itemOf: () => widget.item,
+    snack: _snack,
+    stremioSheetOpen: () => _stremioSheetOpen,
+    setStremioSheetOpen: (v) => _stremioSheetOpen = v,
+    openPlayer: _openPlayer,
+    sweepForEpisode: (ep) => _playbackActions().sweepForEpisode(ep),
+  );
 
-  /// Open the source picker for this title from the empty episode list.
-  ///
-  /// A source that has gone quiet leaves a catalogue title with no episodes
-  /// and a dimmed Play, and the only way out was knowing that the source name
-  /// above is tappable. Same picker, same effect — [SourceMatcher.chooseSource]
-  /// is what the source row itself calls.
-  Future<void> _switchSource() async {
-    final c = ZmodeIds.parseShow(widget.item.url);
-    if (c == null || !sl.isRegistered<SourceMatcher>()) return;
-    final matcher = sl<SourceMatcher>();
-    final cubit = context.read<DetailCubit>();
-    SourceSwitcher(
-      currentId: EntityId(matcher.sourceForTitle(c) ?? ''),
-      onChanged: (_) {},
-      onInstallSources: () => Navigator.of(context).pushHutatsuSources<void>(HutatsuSourcesRouteArgs(openToRepos: true)),
-    ).showPicker(
-      context,
-      onPick: (id) async {
-        await matcher.chooseSource(c, SourceId(id));
-        // dropCache: false — the source just switched TO was never in it.
-        cubit.refresh(dropCache: false);
-      },
-    );
-  }
+  DetailPlaybackActions _playbackActions() => DetailPlaybackActions(
+    contextOf: () => context,
+    mountedOf: () => mounted,
+    setState: setState,
+    itemOf: () => widget.item,
+    myList: _myList,
+    listStatus: _listStatus,
+    logoUrl: () => _logoUrl,
+    pickStremioSource: (eps, i, detail) =>
+        _pickerActions().pickStremioSource(eps, i, detail),
+    pickMirror: (ep, label) => _pickerActions().pickMirror(ep, label),
+    rememberPick: (picked) => _pickerActions().rememberPick(picked),
+    sendsToTv: ({playerOverride, initialSource}) => _pickerActions()
+        .sendsToTv(
+          playerOverride: playerOverride,
+          initialSource: initialSource,
+        ),
+    readingSourceIdOf: _readingSourceId,
+    readResumeIndex: _readResumeIndex,
+    loadCloudReadHistory: _loadCloudReadHistory,
+    resumeIndex: _resumeIndex,
+    hasVideoResume: (eps) => _downloadActions().hasVideoResume(eps),
+    refreshAfterReading: _refreshAfterReading,
+  );
 
-  /// Long-press an episode or chapter → the actions menu.
-  ///
-  /// Streaming gets the player rows too (choosing where it plays, this once —
-  /// Settings keeps owning the standing default, so trying VLC on one episode
-  /// doesn't quietly rewire every later tap). Reading gets only the marking
-  /// rows, because a chapter resolves to the reader.
-  ///
-  /// Dismissing does nothing — a long-press that started playback on its own
-  /// would be a trap.
+  DetailDownloadActions _downloadActions() => DetailDownloadActions(
+    contextOf: () => context,
+    mountedOf: () => mounted,
+    setState: setState,
+    itemOf: () => widget.item,
+    snack: _snack,
+    trackerProgress: () => _trackerProgress,
+    cloudReadHistoryLookups: _cloudReadHistoryLookups,
+    cloudReadHistoryChecked: _cloudReadHistoryChecked,
+  );
+
+  Future<void> _openListSheet(MediaDetail detail) =>
+      _titleActions().openListSheet(detail);
+
+  void _maybeFetchTrackerProgress(MediaDetail detail) =>
+      _titleActions().maybeFetchTrackerProgress(detail);
+
+  bool _trackingAvailable(MediaDetail detail) =>
+      _titleActions().trackingAvailable(detail);
+
+  Future<void> _openTrackingSheet(MediaDetail detail) =>
+      _titleActions().openTrackingSheet(detail);
+
+  Future<void> _openRelation(MediaRelation r) =>
+      _titleActions().openRelation(r);
+
+  void _share(MediaDetail detail, String sourceName) =>
+      _titleActions().share(detail, sourceName);
+
+  Future<void> _openSourceSite() => _titleActions().openSourceSite();
+
+  Future<void> _toggleSubscribe(MediaDetail detail) =>
+      _titleActions().toggleSubscribe(detail);
+
+  Future<void> _switchSource() => _pickerActions().switchSource();
+
   Future<void> _pickPlayerFor(
     List<Episode> episodes,
     int index,
     MediaDetail detail,
     String category,
-  ) async {
-    if (index < 0 || index >= episodes.length) return;
-    final ep = episodes[index];
-    final label = ep.title.trim().isNotEmpty
-        ? ep.title.trim()
-        : context.l10n.episodeLabel(ep.number?.toInt() ?? index + 1);
-    final prefs = sl<PlaybackPrefs>();
-
-    final resume = sl<ResumeStore>();
-    final hub = sl<TrackerHub>();
-    final isReading =
-        detail.type == ProviderType.novel || detail.type == ProviderType.manga;
-    final read = sl<ReadStore>();
-    // Chapters keep their read state in ReadStore, episodes in ResumeStore —
-    // and the two are keyed DIFFERENTLY. Reading keys by item.id (what the
-    // chapter list and the reader both use), video by item.url. Writing a
-    // chapter under the video key stored it somewhere nothing reads, so the
-    // row never dimmed.
-    final readShowId = widget.item.id;
-    // Same pairing as the chapter list: the real source, not `zm`.
-    final readSource = detail.sourceId.isNotEmpty
-        ? detail.sourceId
-        : widget.item.sourceId;
-    bool markedDone(Episode e) => isReading
-        ? read.finished(readSource, ShowId(readShowId), ChapterId(e.id))
-        : (resume.get(widget.item.sourceId, ShowId(widget.item.url), EpisodeId(e.id))?.finished ??
-              false);
-    final action = await showEpisodeActionSheet(
-      context,
-      reading: isReading,
-      canOpenInBrowser:
-          isReading &&
-          source_actions.canOpenInBrowser(widget.item.sourceId, ChapterUrl(ep.url)),
-      episodeLabel: label,
-      // Only meaningful for streaming, and the reading sheet has no row to
-      // put it on — so don't go asking which external player is configured
-      // for something that opens the reader.
-      currentPlayerLabel: isReading
-          ? ''
-          : (prefs.externalPlayerPackage.isEmpty
-                ? context.l10n.builtIn
-                : (prefs.externalPlayerLabel.isEmpty
-                      ? context.l10n.external
-                      : prefs.externalPlayerLabel)),
-      isWatched: markedDone(ep),
-      chapterBookmarked: detail.type == ProviderType.manga
-          ? read.isBookmarked(readSource, ShowId(readShowId), ChapterId(ep.id))
-          : null,
-      tracksToServices: hub.anyConnected,
-      // Metadata titles only, and only when there is something to survey: a
-      // source-backed title already IS one source, and a row that opens an
-      // empty dialog is worse than no row.
-      canSurveySources:
-          ZmodeIds.isZ(ep.url) &&
-          sl<PlaybackResolver>().candidatesForEpisode(EpisodeUrl(ep.url)).isNotEmpty,
-    );
-    if (action == null || !mounted) return;
-
-    switch (action) {
-      case EpisodeAction.toggleBookmark:
-        await read.setBookmarked(
-          readSource,
-          ShowId(readShowId),
-          ChapterId(ep.id),
-          bookmarked: !read.isBookmarked(readSource, ShowId(readShowId), ChapterId(ep.id)),
-        );
-        if (mounted) setState(() {});
-      case EpisodeAction.pickPlayer:
-        final choice = await showEpisodePlayerSheet(
-          context,
-          episodeLabel: label,
-          defaultPackage: prefs.externalPlayerPackage,
-        );
-        if (choice == null || !mounted) return;
-        await _openPlayer(
-          episodes,
-          index,
-          detail,
-          category,
-          playerOverride: choice,
-        );
-      case EpisodeAction.reloadLinks:
-        // Drop the prefetch too, or the next fast resolve consumes it before
-        // it ever looks at the resolved cache and hands back the same dead
-        // links — the reload would look like it did nothing.
-        sl<SourceRepository>().invalidateSources(
-          EpisodeUrl(ep.url),
-          sourceId: widget.item.sourceId,
-          includePrefetch: true,
-        );
-        // Deliberately no playback: you reload because the links died, and the
-        // next thing you usually want is a different mirror. Auto-playing
-        // takes that choice away and tends to fail again on the same source.
-        // Re-primes in the background so the play you do make is still quick.
-        // (SourceRepository.prefetch has no metadata-catalogue equivalent and
-        // throws for the zm pseudo source, so skip it there.)
-        if (widget.item.sourceId != ZmodeIds.sourceId) {
-          sl<SourceRepository>().prefetch(
-            EpisodeUrl(ep.url),
-            sourceId: widget.item.sourceId,
-          );
-        }
-        if (!mounted) return;
-        showAppToast(context, context.l10n.linksReloaded);
-
-      case EpisodeAction.playMirror:
-        if (usesStremioLinks(widget.item.sourceId)) {
-          // Always the sheet here, even when a link is remembered: this is
-          // how you choose again.
-          final stremioPick = await _pickStremioSource(episodes, index, detail);
-          if (!mounted || stremioPick == null) return;
-          await _openPlayer(
-            episodes,
-            index,
-            detail,
-            category,
-            initialSource: stremioPick,
-          );
-          return;
-        }
-        final picked = await _pickMirror(ep, label);
-        if (picked == null || !mounted) return;
-        _rememberPick(picked);
-        // The pick applies to this episode and nothing else — no label saved.
-        // Remembering it meant re-finding the mirror by label on the next
-        // open, and when that list came back without it the language fallback
-        // quietly started a different server: pick vidplay, get vidstream.
-        // Choosing again per episode is the honest trade.
-        await _openPlayer(
-          episodes,
-          index,
-          detail,
-          category,
-          initialSource: picked,
-        );
-
-      case EpisodeAction.whereToWatch:
-        // Same sheet the "not on <source>" row opens, reachable for ANY
-        // episode: knowing which of your sources carries an episode is useful
-        // long before one of them comes up short.
-        if (!await _sweepForEpisode(ep)) return;
-        if (!mounted) return;
-        await _openPlayer(episodes, index, detail, category);
-
-      case EpisodeAction.openInBrowser:
-        // Ask the source where this chapter lives; falls back to the plain
-        // join when it can't say (see resolveChapterWebUrl).
-        await source_actions.openUrlInSourceWebView(
-          WebUrl(await source_actions.resolveChapterWebUrl(
-                widget.item.sourceId,
-                ChapterUrl(ep.url),
-              ) ??
-              ''),
-          title: detail.title,
-        );
-
-      case EpisodeAction.toggleWatched:
-        final nowWatched = !markedDone(ep);
-        if (isReading) {
-          // readSource, not item.sourceId: for a metadata title item.sourceId
-          // is the `zm` pseudo-source while the chapter list and reader key by
-          // the real source — writing under `zm` stored the mark where nothing
-          // reads, so the row never dimmed until tracker progress arrived.
-          await read.setRead(readSource, ShowId(readShowId), ChapterId(ep.id), read: nowWatched);
-        } else {
-          await resume.setWatched(
-            widget.item.sourceId,
-            ShowId(widget.item.url),
-            EpisodeId(ep.id),
-            watched: nowWatched,
-          );
-        }
-        // Only forward when marking. Trackers store a high-water mark, not a
-        // set, so there's no "unwatch episode 12" to send — dropping progress
-        // back would be a guess at what the user wanted their list to say.
-        if (!mounted) return;
-        // Repaint FIRST from the already-saved mark. The tracker fan-out below
-        // can stall on retries/backoff, and awaiting it here is what left the
-        // row un-dimmed until the next rebuild.
-        setState(() {});
-        // Fire-and-forget: _scrobbleUpTo touches no context/setState, and
-        // TrackerHub._fan already swallows per-tracker errors.
-        if (nowWatched) unawaited(_scrobbleUpTo(ep, detail));
-        showAppToast(
-          context,
-          isReading
-              ? (nowWatched
-                    ? context.l10n.markedAsRead
-                    : context.l10n.markedUnread)
-              : (nowWatched
-                    ? context.l10n.markedAsWatched
-                    : context.l10n.markedUnwatched),
-        );
-
-      case EpisodeAction.markAboveWatched:
-        // Everything up to and including the one held: you came back
-        // mid-season and want the backlog cleared, and excluding the episode
-        // you pressed would mean marking it separately every time.
-        for (var i = 0; i <= index; i++) {
-          if (isReading) {
-            // Same key pairing as toggleWatched above: the real source.
-            await read.setRead(
-              readSource,
-              ShowId(readShowId),
-              ChapterId(episodes[i].id),
-              read: true,
-            );
-          } else {
-            await resume.setWatched(
-              widget.item.sourceId,
-              ShowId(widget.item.url),
-              EpisodeId(episodes[i].id),
-              watched: true,
-            );
-          }
-        }
-        // One tracker write for the highest episode, not one per episode —
-        // progress is a high-water mark, so the rest are implied and firing
-        // twelve updates would just rate-limit the account.
-        if (!mounted) return;
-        // Same repaint-first reasoning as toggleWatched above: the mark is
-        // saved, so paint it now and let the tracker write finish behind.
-        setState(() {});
-        unawaited(_scrobbleUpTo(ep, detail));
-        showAppToast(
-          context,
-          isReading
-              ? context.l10n.markedChaptersAsRead(index + 1)
-              : context.l10n.markedEpisodesAsWatched(index + 1),
-        );
-    }
-  }
-
-  /// Pick a link, then check that the episode and addon are still valid.
-  Future<VideoSource?> _pickStremioSource(
-    List<Episode> episodes,
-    int index,
-    MediaDetail detail,
-  ) async {
-    if (_stremioSheetOpen ||
-        index < 0 ||
-        index >= episodes.length ||
-        !StremioRef.isRef(episodes[index].url)) {
-      return null;
-    }
-    final ref = StremioRef.parse(episodes[index].url);
-    final manager = sl<StremioManager>();
-    final revision = manager.byId(EntityId(ref.installationId))?.revision;
-    if (!manager.canOpen(ref)) {
-      _snack('This addon is no longer installed');
-      return null;
-    }
-    _stremioSheetOpen = true;
-    try {
-      final title = episodes[index].title.isEmpty
-          ? detail.title
-          : '${detail.title} · ${episodes[index].title}';
-      final picked = await showStremioEpisodeLinksSheet(
-        context,
-        manager: manager,
-        ref: ref,
-        title: title,
-        bannerUrl: detail.banner ?? detail.cover,
-        bannerHeaders: detail.coverHeaders,
-      );
-      if (!mounted || picked == null) return null;
-      if (!manager.canOpen(ref, revision: revision)) {
-        _snack('Addon changed — pick the link again');
-        return null;
-      }
-      if (index >= episodes.length ||
-          StremioRef.parse(episodes[index].url) != ref) {
-        _snack('Episode changed — pick the link again');
-        return null;
-      }
-      return picked;
-    } catch (_) {
-      if (mounted) _snack('Could not open Stremio links');
-      return null;
-    } finally {
-      _stremioSheetOpen = false;
-    }
-  }
-
-  /// With "choose link before playing" on, a pick is also this title's
-  /// remembered server, so the next play (and auto-next) re-picks it without
-  /// asking. Same store the player's Sources sheet writes. Stremio does this
-  /// itself in the player.
-  void _rememberPick(VideoSource picked) {
-    final label = picked.label?.trim();
-    if (!sl<PlaybackPrefs>().chooseLinkFirst ||
-        label == null ||
-        label.isEmpty ||
-        IncognitoMode.on) {
-      return;
-    }
-    unawaited(
-      sl<TitlePrefsStore>()
-          .setSourceLabel(widget.item.sourceId, ShowUrl(widget.item.url), label)
-          .catchError((_) {}),
-    );
-  }
-
-  /// Resolves [ep]'s links and lets the viewer pick one. Null when there are
-  /// none, or the sheet was dismissed. Shared by Play mirror and the
-  /// "choose link before playing" setting.
-  Future<VideoSource?> _pickMirror(Episode ep, String label) async {
-    // The sheet opens at once and fills in: a fast resolve first (cached or
-    // prefetched links are instant), then the rest as they land (see
-    // _pollMoreMirrors). Retry restarts the same load without closing it.
-    final live = ValueNotifier<List<VideoSource>>(const []);
-    final loadingMore = ValueNotifier<bool>(true);
-    var closed = false;
-    var run = 0;
-    Future<void> load() async {
-      final mine = ++run;
-      bool stale() => closed || mine != run;
-      live.value = const [];
-      loadingMore.value = true;
-      try {
-        // Through the router, like every other playback path on this screen
-        // (a zm:// url only resolves there).
-        final first = await sl<CatalogueRepository>().sources(
-          EpisodeUrl(ep.url),
-          sourceId: widget.item.sourceId,
-          fast: true,
-        );
-        if (stale()) return;
-        live.value = first;
-      } catch (_) {
-        // A dead source just leaves the list empty; the sheet says so.
-      }
-      if (stale()) return;
-      await _pollMoreMirrors(ep, live, loadingMore, stale);
-    }
-
-    unawaited(load());
-    final picked = await showMirrorSheet(
-      context,
-      episodeLabel: label,
-      live: live,
-      loadingMore: loadingMore,
-      lastUsedLabel: sl<TitlePrefsStore>().sourceLabel(
-        widget.item.sourceId,
-        ShowUrl(widget.item.url),
-      ),
-      onRetry: () => unawaited(load()),
-    );
-    closed = true;
-    live.dispose();
-    loadingMore.dispose();
-    return mounted ? picked : null;
-  }
-
-  /// Whether this play will be sent to the connected TV by [PlayerScreen]'s
-  /// 'Play on TV' form, so the phone's link sheets (Stremio links, "choose
-  /// link before playing", the external player's pick) must not open: the TV
-  /// picks its own link. Evaluates [PlayerScreen.sendsToTv] with the same
-  /// inputs the pushed [PlayerScreen] gets, so the two always agree (no TV
-  /// connected, or a long-press player or mirror choice, keeps the phone);
-  /// downloads return earlier. Otherwise the sheets behave exactly as before.
-  bool _sendsToTv({PlayerChoice? playerOverride, VideoSource? initialSource}) =>
-      PlayerScreen.sendsToTv(
-        sourceId: widget.item.sourceId,
-        initialSource: initialSource,
-        playerOverride: playerOverride?.package,
-      );
+  ) => _pickerActions().pickPlayerFor(episodes, index, detail, category);
 
   Future<void> _openPlayer(
     List<Episode> episodes,
     int index,
     MediaDetail detail,
     String category, {
-
-    /// Set only by the long-press sheet: play this one episode in this player,
-    /// ignoring the Settings default. Null keeps the existing behaviour.
     PlayerChoice? playerOverride,
-
-    /// A mirror picked from the long-press menu, opened instead of the
-    /// adaptive default. One-shot — the cubit clears it after this episode.
     VideoSource? initialSource,
-  }) async {
-    // Live channels always use the Android player: it decrypts DRM channels and
-    // has live controls, mpv has neither. iOS has no other player, so it stays
-    // on mpv. An explicit long-press choice still wins.
-    if (detail.isLive &&
-        playerOverride == null &&
-        Platform.isAndroid &&
-        !sl<AppMode>().isTv) {
-      playerOverride = (package: PlaybackPrefs.androidPlayerId, label: '');
-    }
-    // A finished download of this exact episode plays from disk — no sweep,
-    // no links, no waiting. Exact keys first, then the source episode URL,
-    // then MAL id + number — so a file saved from a source page is still
-    // found from the metadata page and back.
-    if (initialSource == null && index >= 0 && index < episodes.length) {
-      final ep = episodes[index];
-      final dl = await sl<DownloadManager>().finishedForEpisode(
-        sourceId: widget.item.sourceId,
-        showId: ShowId(widget.item.id),
-        episodeId: EpisodeId(ep.id),
-        episodeUrl: EpisodeUrl(ep.url),
-        malId: detail.malId ?? widget.item.malId,
-        episodeNumber: ep.number,
-      );
-      if (dl != null) {
-        if (!mounted) return;
-        await launchDownloadedEpisode(
-          context,
-          dl,
-          episodes: episodes,
-          startIndex: index,
-          fallbackResolveSources: (url) => sl<CatalogueRepository>().sources(
-            url,
-            sourceId: widget.item.sourceId,
-            fast: true,
-          ),
-          pollSources: (url) => sl<CatalogueRepository>().polledSources(
-            url,
-            sourceId: widget.item.sourceId,
-          ),
-          playerOverride: playerOverride?.package,
-        );
-        return;
-      }
-    }
-    if (!mounted) return;
-    // Play on TV: the TV resolves and picks its own link, so skip the sheets.
-    final toTv = _sendsToTv(
-      playerOverride: playerOverride,
-      initialSource: initialSource,
-    );
-    // A Stremio link played before (this episode, or the show's release group)
-    // is re-picked by the player itself, so the sheet only opens when there's
-    // nothing remembered. Play mirror (long-press) is how you choose again.
-    final stremioRemembered =
-        index >= 0 &&
-        index < episodes.length &&
-        sl<TitlePrefsStore>().hasStremioPreference(
-          EpisodeUrl(episodes[index].url),
-          ShowUrl(widget.item.url),
-        );
-    if (!toTv &&
-        !stremioRemembered &&
-        usesStremioLinks(widget.item.sourceId, initialSource: initialSource)) {
-      final picked = await _pickStremioSource(episodes, index, detail);
-      if (!mounted || picked == null) return;
-      await _openPlayer(
-        episodes,
-        index,
-        detail,
-        category,
-        playerOverride: playerOverride,
-        initialSource: picked,
-      );
-      return;
-    }
-    // Only another app needs a link choice before launch; both in-app players
-    // keep their automatic launch.
-    final playerPackage =
-        playerOverride?.package ?? sl<PlaybackPrefs>().externalPlayerPackage;
-    // "Choose link before playing": same sheet, for the built-in players too.
-    // Live channels have no mirrors to choose between.
-    // Once a server is remembered for this title the sheet steps aside and the
-    // player re-picks it; Play mirror (long-press) is how you choose again.
-    // Chapters open in the reader: there are no links to choose between.
-    final reads =
-        detail.type == ProviderType.novel || detail.type == ProviderType.manga;
-    final askFirst =
-        sl<PlaybackPrefs>().chooseLinkFirst &&
-        !detail.isLive &&
-        !reads &&
-        sl<TitlePrefsStore>().sourceLabel(
-              widget.item.sourceId,
-              ShowUrl(widget.item.url),
-            ) ==
-            null;
-    // Stremio has its own links sheet (above); a remembered Stremio link falls
-    // through here, and must go straight to the player, not this sheet.
-    if (!toTv &&
-        !reads &&
-        widget.item.sourceId != stremioSourceId &&
-        initialSource == null &&
-        index >= 0 &&
-        index < episodes.length &&
-        (askFirst ||
-            (playerPackage.isNotEmpty &&
-                playerPackage != PlaybackPrefs.androidPlayerId))) {
-      final ep = episodes[index];
-      final picked = await _pickMirror(
-        ep,
-        ep.title.isEmpty ? detail.title : '${detail.title} · ${ep.title}',
-      );
-      if (picked == null || !mounted) return;
-      _rememberPick(picked);
-      await _openPlayer(
-        episodes,
-        index,
-        detail,
-        category,
-        playerOverride: playerOverride,
-        initialSource: picked,
-      );
-      return;
-    }
-    // The catalogue lists this episode but the one source we checked stops
-    // short of it (see [Episode.unavailable]). Say which source, and let the
-    // viewer decide whether to spend the sweep — asking every installed
-    // source in turn is what measured 23 seconds of frozen UI, so it is
-    // offered rather than imposed. Falling through means they asked for it.
-    //
-    // Every play path funnels through this method, so this one check covers
-    // the row tap, the grid tile, the Play button and resume.
-    if (index >= 0 && index < episodes.length && !episodes[index].available) {
-      final sweep = await showEpisodeUnavailable(
-        context,
-        episodes[index],
-        reading:
-            detail.type == ProviderType.novel ||
-            detail.type == ProviderType.manga,
-      );
-      if (!sweep || !mounted) return;
-      // They asked for it, so do it HERE rather than by dropping them into
-      // the player and letting it find out. Falling through only happens once
-      // something playable is known to exist — and the resolver caches that
-      // winner, so the player then opens straight onto it.
-      if (!await _sweepForEpisode(episodes[index])) return;
-      if (!mounted) return;
-    }
+  }) => _playbackActions().openPlayer(
+    episodes,
+    index,
+    detail,
+    category,
+    playerOverride: playerOverride,
+    initialSource: initialSource,
+  );
 
-    // Opening something other than where they left off? Offer to look at it
-    // without moving their place. Asked here, before the reading/video split,
-    // so all three kinds behave the same. Dismissing means "never mind" —
-    // neither answer is assumed, and nothing opens.
-    final reading =
-        detail.type == ProviderType.novel ||
-        detail.type == ProviderType.manga ||
-        widget.item.type == ProviderType.novel ||
-        widget.item.type == ProviderType.manga;
-    final readingSourceId = _readingSourceId(detail);
-    if (reading) {
-      await _loadCloudReadHistory(SourceId(readingSourceId));
-      if (!mounted) return;
-    }
-    final resume = reading
-        ? _readResumeIndex(episodes, sourceId: SourceId(readingSourceId))
-        : (index: _resumeIndex(episodes), hasResume: _hasVideoResume(episodes));
-    var peek = false;
-    if (shouldAskBeforeJump(
-      resumeIndex: resume.index,
-      targetIndex: index,
-      hasResume: resume.hasResume,
-      askEnabled: jumpPromptEnabled,
-    )) {
-      final choice = await showJumpPrompt(context, reading: reading);
-      if (choice == null || !mounted) return; // dismissed — open nothing
-      peek = choice == JumpChoice.peek;
-    }
+  void _openTrailer(VideoId videoId) =>
+      _playbackActions().openTrailer(videoId);
 
-    // Reading types never touch the player — route to the reader instead.
-    // Both tap paths (Play button + episode-row onTap) call this same
-    // function, so gating it here covers both in one place. Safety-critical:
-    // a manga/novel title must never try to resolve video sources. Checks
-    // BOTH the loaded detail's type and the search-result item's type —
-    // provider JSON isn't normalized, so a source that disagrees between the
-    // two still can't reach the player.
-    final t = detail.type;
-    final it = widget.item.type;
-    if (t == ProviderType.novel ||
-        t == ProviderType.manga ||
-        it == ProviderType.novel ||
-        it == ProviderType.manga) {
-      // Same auto-add as the video path below — reading titles route out
-      // through this early return, so without this they never got it.
-      if (sl<AuthCubit>().state.isLoggedIn &&
-          sl<PlaybackPrefs>().autoAddToMyList &&
-          !IncognitoMode.on &&
-          !_myList.contains(widget.item)) {
-        _myList.add(widget.item);
-        _listStatus.setStatus(widget.item, WatchStatus.watching);
-      }
-      _openReader(episodes, index, detail, peek: peek);
-      return;
-    }
+  String _downloadLabel(
+    AppLocalizations l10n,
+    List<Episode> seasonEps,
+    bool hasMultipleSeasons,
+    int currentSeason,
+  ) => _downloadActions()
+      .downloadLabel(l10n, seasonEps, hasMultipleSeasons, currentSeason);
 
-    // Auto-add this title to My List (as Watching) on play, if the user opted
-    // in — mirrors the tracker auto-scrobble. Skipped in incognito and when it's
-    // already listed; fire-and-forget so it never delays playback.
-    if (sl<AuthCubit>().state.isLoggedIn &&
-        sl<PlaybackPrefs>().autoAddToMyList &&
-        !IncognitoMode.on &&
-        !_myList.contains(widget.item)) {
-      _myList.add(widget.item);
-      _listStatus.setStatus(widget.item, WatchStatus.watching);
-    }
+  String? _filmMeta(MediaDetail detail) =>
+      _downloadActions().filmMeta(detail);
 
-    // The player uses these counts to offer its own version switch.
-    final available = <String>[
-      if ((detail.subCount ?? 0) > 0) 'sub',
-      if ((detail.dubCount ?? 0) > 0) 'dub',
-    ];
-    final availableCategories = available.isEmpty ? [category] : available;
+  int _resumeIndex(List<Episode> eps) => _downloadActions().resumeIndex(eps);
 
-    // Titles with a picker launch the version shown in the episode list.
-    final preferred =
-        sl<TitlePrefsStore>().category(widget.item.sourceId, ShowUrl(widget.item.url)) ??
-        sl<PlaybackPrefs>().defaultCategory;
-    final launchCategory =
-        !showSubDubFor(detail) && availableCategories.contains(preferred)
-        ? preferred
-        : category;
+  SourceId _readingSourceId(MediaDetail detail) =>
+      _downloadActions().readingSourceId(detail);
 
-    // Scrobble ids. A movie-typed title from a movie source (e.g. MovieBox) may
-    // actually be anime — resolve its MAL id here so AniList/MAL scrobble. We
-    // await the detail's in-flight promotion (started on load); if Play beat it,
-    // resolve inline. Best-effort — a miss just leaves it a movie.
-    var malId = detail.malId ?? widget.item.malId;
-    var scrobbleTitle = detail.type == ProviderType.anime ? detail.title : null;
-    if (malId == null && detail.type == ProviderType.movie) {
-      try {
-        final promoted =
-            await (context.read<DetailCubit>().animePromotion ??
-                sl<MetadataEnrichment>().promoteMovieToAnimeMalId(detail));
-        if (promoted != null) {
-          malId = MalId(promoted);
-          scrobbleTitle = detail.title;
-        }
-      } catch (_) {
-        /* leave as a movie */
-      }
-    }
-    if (!mounted) return;
+  ({int index, bool hasResume}) _readResumeIndex(
+    List<Episode> chapters, {
+    required SourceId sourceId,
+  }) => _downloadActions().readResumeIndex(chapters, sourceId: sourceId);
 
-    Navigator.of(context)
-        .pushPlayer<void>(PlayerRouteArgs(builder: (_) => PlayerScreen(
-              playerOverride: playerOverride?.package,
-              initialSource: initialSource,
-              sourceId: widget.item.sourceId,
-              episodes: episodes,
-              startIndex: index,
-              resume: sl<ResumeStore>(),
-              resolveSources: (u) => sl<CatalogueRepository>().sources(
-                u,
-                sourceId: widget.item.sourceId,
-                fast: true,
-              ),
-              // The resolve above returns on the first usable link so playback
-              // starts fast; the remaining mirrors keep resolving natively. This
-              // lets the Sources sheet pick them up once they land.
-              pollSources: (u) => sl<CatalogueRepository>().polledSources(
-                u,
-                sourceId: widget.item.sourceId,
-              ),
-              history: sl<WatchHistory>(),
-              showTitle: detail.title,
-              showGenres: detail.genres.isNotEmpty
-                  ? detail.genres
-                  : widget.item.genres,
-              showIsAdult: detail.isAdult || widget.item.isAdult,
-              showDescription: detail.description,
-              cover: detail.cover ?? widget.item.cover,
-              loadingLogo: _logoUrl ?? widget.item.titleLogo,
-              loadingBackdrop: detail.banner ?? widget.item.banner,
-              coverHeaders: detail.coverHeaders ?? widget.item.coverHeaders,
-              showUrl: ShowUrl(widget.item.url),
-              downloadShowId: ShowId(widget.item.id),
-              category: launchCategory,
-              malId: malId,
-              scrobbleTitle: scrobbleTitle,
-              tmdbId: detail.tmdbId ?? widget.item.tmdbId,
-              tmdbIsTv: detail.tmdbIsTv,
-              imdbId: detail.imdbId ?? widget.item.imdbId,
-              availableCategories: availableCategories,
-              peek: peek,
-              isMovie: detail.isFilm,
-            ), nativeHandoff: Platform.isAndroid &&
-                stremioPlayerPackage(
-                      widget.item.sourceId,
-                      initialSource,
-                      playerOverride?.package ??
-                          sl<PlaybackPrefs>().externalPlayerPackage,
-                    ) ==
-                    PlaybackPrefs.androidPlayerId))
-        // Same reason as the reader's [_refreshAfterReading]: ResumeStore has no
-        // change notification and this push was fire-and-forget, so a finished
-        // episode stayed un-greyed until something else rebuilt the screen.
-        //
-        // Unlike the reader there is no key mismatch here — the player writes
-        // under (item.sourceId, item.url) and the list reads the same pair — so
-        // this is the whole fix. The list is a SliverList.builder, so the
-        // rebuild touches the visible rows, not the full episode count.
-        .then(_refreshAfterReading);
-  }
+  Future<ReadEntry?> _loadCloudReadHistory(SourceId sourceId) =>
+      _downloadActions().loadCloudReadHistory(sourceId);
 
-  /// Asks every installed source for this episode and shows them answering.
-  /// True once the viewer has picked one that can play it.
-  ///
-  /// A sheet rather than a spinner: the sweep takes seconds on a real library,
-  /// and if someone is going to wait they should see who is being asked, which
-  /// sources have it, and get to take one — rather than watch a spinner and be
-  /// handed whichever source happened to answer first.
-  Future<bool> _sweepForEpisode(Episode ep) async {
-    final picked = await showEpisodeSourcesSheet(context, episode: ep);
-    if (picked == null || !mounted) return false;
-    // Hand the resolver the result the sheet already has, so opening the
-    // player doesn't repeat the work the viewer just watched happen.
-    await sl<PlaybackResolver>().useProbed(EpisodeUrl(ep.url), picked);
-    return mounted;
-  }
+  Future<void> _openDownloadSheet({
+    required MediaDetail detail,
+    required String category,
+    required Map<int, List<Episode>> episodesBySeason,
+    required int initialSeason,
+  }) => _downloadActions().openDownloadSheet(
+    detail: detail,
+    category: category,
+    episodesBySeason: episodesBySeason,
+    initialSeason: initialSeason,
+  );
 
-  /// Routes a reading-type title (manga/novel) to its reader instead of the
-  /// player. [chapters] mirrors [_openPlayer]'s `episodes` list; [index] is
-  /// the tapped/resume chapter. Prefers `detail.type`; falls back to
-  /// `widget.item.type` for the disagreeing-provider-JSON case the guard
-  /// above also covers, so a mismatch still lands on the right reader
+  Future<void> _downloadSingle(
+    Episode ep,
+    MediaDetail detail,
+    String category,
+  ) => _downloadActions().downloadSingle(ep, detail, category);
+
+  Future<void> _downloadChapter(Episode ep, MediaDetail detail) =>
+      _downloadActions().downloadChapter(ep, detail);
+
+  Future<void> _downloadChapters(List<Episode> eps, MediaDetail detail) =>
+      _downloadActions().downloadChapters(eps, detail);
+
   /// instead of silently doing nothing.
   /// Re-read the chapter list's state after the reader closes.
   ///
@@ -2088,447 +901,6 @@ class _DetailViewState extends State<_DetailView>
     if (mounted) setState(() {});
   }
 
-  void _openReader(
-    List<Episode> chapters,
-    int index,
-    MediaDetail detail, {
-    bool peek = false,
-  }) {
-    final readingType =
-        (detail.type == ProviderType.novel || detail.type == ProviderType.manga)
-        ? detail.type
-        : widget.item.type;
-    switch (readingType) {
-      case ProviderType.novel:
-        Navigator.of(context)
-            .pushReader<void>(PageBuilderRouteArgs(builder: (_) => NovelReaderScreen(
-                  sourceId: SourceId(_readingSourceId(detail)),
-                  // item.id, NOT detail.id: the chapter list and the action
-                  // sheet both read this title's marks under item.id, so writing
-                  // them under the source's own id put them where nothing looks.
-                  // In Z Mode the two differ (canonical `mal:…` vs the matched
-                  // source's show id), which is why a chapter dimmed on some
-                  // titles and never on others.
-                  showId: ShowId(widget.item.id),
-                  showUrl: ShowUrl(widget.item.url),
-                  showTitle: detail.title,
-                  cover: detail.cover ?? widget.item.cover,
-                  chapters: chapters,
-                  startIndex: index,
-                  malId: detail.malId ?? widget.item.malId,
-                  peek: peek,
-                )))
-            .then(_refreshAfterReading);
-        return;
-      case ProviderType.manga:
-        Navigator.of(context)
-            .pushReader<void>(PageBuilderRouteArgs(builder: (_) => MangaReaderScreen(
-                  sourceId: SourceId(_readingSourceId(detail)),
-                  // item.id, NOT detail.id: the chapter list and the action
-                  // sheet both read this title's marks under item.id, so writing
-                  // them under the source's own id put them where nothing looks.
-                  // In Z Mode the two differ (canonical `mal:…` vs the matched
-                  // source's show id), which is why a chapter dimmed on some
-                  // titles and never on others.
-                  showId: ShowId(widget.item.id),
-                  showUrl: ShowUrl(widget.item.url),
-                  showTitle: detail.title,
-                  cover: detail.cover ?? widget.item.cover,
-                  chapters: chapters,
-                  startIndex: index,
-                  malId: detail.malId ?? widget.item.malId,
-                  peek: peek,
-                )))
-            .then(_refreshAfterReading);
-        return;
-      case ProviderType.anime:
-      case ProviderType.movie:
-        return; // unreachable — _openPlayer only calls this for reading types
-    }
-  }
-
-  /// Push the in-app trailer player for a resolved YouTube id.
-  void _openTrailer(VideoId videoId) {
-    Navigator.of(
-      context,
-    ).pushTrailer<void>(TrailerRouteArgs(videoId: videoId));
-  }
-
-  /// Netflix-style download label for the FIRST episode of the current season,
-  /// e.g. "Download S1:E1". Falls back to a plain "Download" when there are no
-  /// episodes to reference. (No downloads yet — label only; the button snacks.)
-  String _downloadLabel(
-    AppLocalizations l10n,
-    List<Episode> seasonEps,
-    bool hasMultipleSeasons,
-    int currentSeason,
-  ) {
-    if (seasonEps.isEmpty) return l10n.download;
-    final first = seasonEps.first;
-    final epNum = first.number?.toInt() ?? 1;
-    if (hasMultipleSeasons) {
-      return l10n.downloadSeasonEpisode(currentSeason, epNum);
-    }
-    return l10n.downloadEpisodeLabel(epNum);
-  }
-
-  /// Whether video progress exists at all for this title — the jump prompt has
-  /// nothing to protect on a title that's never been opened, and
-  /// [_resumeIndex] alone can't say, since it returns 0 both for "start over"
-  /// and for "you stopped in episode 1".
-  bool _hasVideoResume(List<Episode> eps) {
-    final store = sl<ResumeStore>();
-    for (final e in eps) {
-      if (store.get(widget.item.sourceId, ShowId(widget.item.url), EpisodeId(e.id)) != null) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// A film shows "Movie · 1h 52m" where an episode list would be.
-  String? _filmMeta(MediaDetail detail) {
-    if (!detail.isFilm) return null;
-    final m = detail.durationMins;
-    if (m == null || m <= 0) return context.l10n.movie;
-    return m >= 60
-        ? '${context.l10n.movie} · ${m ~/ 60}h ${m % 60}m'
-        : '${context.l10n.movie} · $m min';
-  }
-
-  /// Walk episodes and return the best resume target index. PRESERVED.
-  int _resumeIndex(List<Episode> eps) {
-    final store = sl<ResumeStore>();
-    int? highestMarked;
-    for (int j = 0; j < eps.length; j++) {
-      final mark = store.get(widget.item.sourceId, ShowId(widget.item.url), EpisodeId(eps[j].id));
-      if (mark != null) {
-        highestMarked = j;
-      }
-    }
-    if (highestMarked == null) return 0;
-    final mark = store.get(
-      widget.item.sourceId,
-      ShowId(widget.item.url),
-      EpisodeId(eps[highestMarked].id),
-    )!;
-    if (!mark.finished) return highestMarked;
-    if (highestMarked + 1 < eps.length) return highestMarked + 1;
-    return highestMarked;
-  }
-
-  /// Which episode Play opens, and whether that reads as "Continue". Local
-  /// playback wins when present (unchanged behaviour); with NO local marks it
-  /// falls back to the connected tracker's watched count — resume the first
-  /// episode beyond it — so a title you've only progressed on AniList/MAL/Simkl
-  /// still says "Continue". Single-season only, same limit as the grey-out.
-  ({int index, bool hasResume}) _resumeTarget(List<Episode> eps) {
-    if (eps.isEmpty) return (index: 0, hasResume: false);
-    final store = sl<ResumeStore>();
-    final hasLocal = eps.any(
-      (e) => store.get(widget.item.sourceId, ShowId(widget.item.url), EpisodeId(e.id)) != null,
-    );
-    if (hasLocal) return (index: _resumeIndex(eps), hasResume: true);
-    final p = _trackerProgress;
-    if (p != null && p > 0 && seasonsOf(eps).length <= 1) {
-      for (var j = 0; j < eps.length; j++) {
-        final n = eps[j].number?.toInt();
-        if (n != null && n > p) return (index: j, hasResume: true);
-      }
-    }
-    return (index: 0, hasResume: false);
-  }
-
-  /// Reading counterpart of [_resumeTarget]: walks the chapters for the
-  /// highest one carrying a saved reading position (per-chapter, from
-  /// [ReadStore] — the reader's own scroll/page progress), advancing past it
-  /// once it's finished — same rule [_resumeIndex] applies to video resume
-  /// marks. Keyed the same way [NovelReaderScreen] saves them: showId is
-  /// [MediaItem.id], not the show url (see `_openReader`).
-  ///
-  /// With NO local mark (e.g. this device never opened a chapter, or the
-  /// reader's per-chapter position was never saved) it falls back to
-  /// [ReadHistory] — the cloud-synced last-read chapter — the same way
-  /// [_resumeTarget] falls back to the tracker's watched count for video.
-  /// Only when both come up empty does this say "start over" (chapter 0).
-  SourceId _readingSourceId(MediaDetail detail) =>
-      detail.sourceId.isNotEmpty ? detail.sourceId : widget.item.sourceId;
-
-  ({int index, bool hasResume}) _readResumeIndex(
-    List<Episode> chapters, {
-    required SourceId sourceId,
-  }) {
-    if (chapters.isEmpty) return (index: 0, hasResume: false);
-    final store = sl<ReadStore>();
-    int? highestMarked;
-    for (var j = 0; j < chapters.length; j++) {
-      if (store.get(sourceId, ShowId(widget.item.id), ChapterId(chapters[j].id)) != null) {
-        highestMarked = j;
-      }
-    }
-    if (highestMarked != null) {
-      if (!store.finished(
-        sourceId,
-        ShowId(widget.item.id),
-        ChapterId(chapters[highestMarked].id),
-      )) {
-        return (index: highestMarked, hasResume: true);
-      }
-      // Not highestMarked + 1: a multi-group source lists every group's
-      // release in one list, so the next ROW is the same chapter again from
-      // another group. Stay with the group that was read.
-      final next =
-          adjacentChapterIndex(chapters, highestMarked, step: 1) ??
-          highestMarked;
-      return (index: next, hasResume: true);
-    }
-    final entry = sl<ReadHistory>().get(sourceId, ShowId(widget.item.id));
-    if (entry != null) {
-      var idx = chapters.indexWhere((c) => c.id == EntityId(entry.chapterId));
-      if (idx < 0) idx = chapters.indexWhere((c) => c.url == WebUrl(entry.chapterUrl));
-      if (idx >= 0) {
-        if (entry.finished) {
-          idx = adjacentChapterIndex(chapters, idx, step: 1) ?? idx;
-        }
-        return (index: idx, hasResume: true);
-      }
-    }
-    return (index: 0, hasResume: false);
-  }
-
-  Future<ReadEntry?> _loadCloudReadHistory(SourceId sourceId) {
-    final history = sl<ReadHistory>();
-    final showId = widget.item.id;
-    final key = (sourceId, showId);
-    final pending = _cloudReadHistoryLookups[key];
-    if (pending != null) return pending;
-    if (!_cloudReadHistoryChecked.add(key)) {
-      return Future.value(history.get(sourceId, ShowId(showId)));
-    }
-
-    final future = () async {
-      try {
-        final entry = await history.refreshFromCloud(sourceId, ShowId(showId));
-        if (entry != null && mounted) setState(() {});
-        return entry;
-      } catch (_) {
-        return null;
-      } finally {
-        _cloudReadHistoryLookups.remove(key);
-      }
-    }();
-    _cloudReadHistoryLookups[key] = future;
-    return future;
-  }
-
-  // ── Downloads ─────────────────────────────────────────────────────────────
-
-  /// The main Download button. A single movie/episode goes straight to the
-  /// server picker; a multi-episode title opens the batch sheet (season chips +
-  /// tappable episode selection + quality).
-  Future<void> _openDownloadSheet({
-    required MediaDetail detail,
-    required String category,
-    required Map<int, List<Episode>> episodesBySeason,
-    required int initialSeason,
-  }) async {
-    final total = episodesBySeason.values.fold<int>(0, (a, b) => a + b.length);
-    if (total == 0) {
-      _snack(context.l10n.noEpisodesToDownload);
-      return;
-    }
-    if (total == 1) {
-      await _pickSourceAndDownload(
-        episodesBySeason.values.first.first,
-        detail,
-        category,
-      );
-      return;
-    }
-    // Sub/Dub the title actually offers; the sheet only shows the toggle when
-    // there's more than one. Defaults to the page's current category (seeded
-    // from the per-title remembered choice).
-    final availableCategories = <String>[
-      if ((detail.subCount ?? 0) > 0) 'sub',
-      if ((detail.dubCount ?? 0) > 0) 'dub',
-    ];
-    final res =
-        await showModalBottomSheet<
-          ({String quality, String category, List<Episode> episodes})
-        >(
-          context: context,
-          backgroundColor: AppColors.surface,
-          isScrollControlled: true,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          builder: (_) => _DownloadSheet(
-            // Phone-only Minimal wheel (Settings → Interface). TV stays on the
-            // well-tested Classic grid regardless of the pref.
-            minimal:
-                !sl<AppMode>().isTv &&
-                sl<PlaybackPrefs>().batchDownloadStyle == 'minimal',
-            title: detail.title,
-            episodesBySeason: episodesBySeason,
-            initialSeason: initialSeason,
-            initialCategory: category,
-            availableCategories: availableCategories,
-            coverUrl: ImageUrl(detail.cover ?? widget.item.cover ?? ''),
-            coverHeaders: detail.coverHeaders ?? widget.item.coverHeaders,
-            resolve: (ep) => sl<CatalogueRepository>().sources(
-              EpisodeUrl(ep.url),
-              sourceId: widget.item.sourceId,
-            ),
-            resolveEpisodes: _episodesByCategory,
-          ),
-        );
-    if (res == null || !mounted) return;
-    _startDownload(detail, res.category, res.quality, res.episodes);
-  }
-
-  /// Re-resolve a title's episodes for a given sub/dub [category] (without
-  /// touching the detail page's own toggle), grouped by season.
-  Future<Map<int, List<Episode>>> _episodesByCategory(String category) async {
-    final d = await sl<CatalogueRepository>().detail(
-      widget.item.url,
-      category: category,
-      sourceId: widget.item.sourceId,
-    );
-    // Best-effort per-episode descriptions on a category switch. Prefer the
-    // cubit's resolved detail (promoted malId for movie-source anime).
-    var eps = d.episodes;
-    if (mounted) {
-      final cd = context.read<DetailCubit>().state.detail ?? d;
-      eps = await sl<EpisodeMetadataService>().enrich(
-        episodes: eps,
-        type: cd.type,
-        malId: cd.malId,
-        tmdbId: cd.tmdbId,
-        tmdbIsTv: cd.tmdbIsTv,
-      );
-    }
-    final byS = <int, List<Episode>>{};
-    for (final e in eps) {
-      (byS[seasonOf(e) ?? 1] ??= <Episode>[]).add(e);
-    }
-    if (byS.isEmpty) byS[1] = eps;
-    return byS;
-  }
-
-  /// Per-episode / movie download → resolve sources, let the user pick a
-  /// server/mirror, then download that exact url + headers.
-  Future<void> _downloadSingle(
-    Episode ep,
-    MediaDetail detail,
-    String category,
-  ) => _pickSourceAndDownload(ep, detail, category);
-
-  /// Manga/novel chapter → straight to the chapter downloader. No source
-  /// picker here: a chapter has one url, not a list of mirrors to choose from.
-  Future<void> _downloadChapter(Episode ep, MediaDetail detail) =>
-      _downloadChapters([ep], detail);
-
-  /// Same thing for a batch — one queue write for the lot rather than one per
-  /// chapter, which is what a "download all" on a long series needs.
-  Future<void> _downloadChapters(List<Episode> eps, MediaDetail detail) {
-    final item = widget.item;
-    // The SOURCE that owns these chapters, not the item's id. A metadata
-    // title's item is the `zm` pseudo-source, and the queue later asks
-    // `pages(chapterUrl, sourceId:)` — with `zm` that reaches the source
-    // registry, which has no such source, so every manga download failed.
-    // The reader already opens with `detail.sourceId` for the same reason.
-    final sourceId = detail.sourceId.isNotEmpty
-        ? detail.sourceId
-        : item.sourceId;
-    return sl<ChapterDownloader>().enqueueMany(
-      chapters: eps,
-      sourceId: sourceId,
-      showId: ShowId(item.id),
-      showTitle: detail.title,
-      cover: detail.cover ?? item.cover,
-      mode: detail.type == ProviderType.novel
-          ? ContentMode.novel
-          : ContentMode.manga,
-    );
-  }
-
-  Future<void> _pickSourceAndDownload(
-    Episode ep,
-    MediaDetail detail,
-    String category,
-  ) async {
-    final item = widget.item;
-    final res = await showModalBottomSheet<_SingleDownloadChoice>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _SourcePickerSheet(
-        title: ep.title.trim().isNotEmpty ? ep.title : detail.title,
-        category: category,
-        episode: ep,
-        availableCategories: [
-          if ((detail.subCount ?? 0) > 0) 'sub',
-          if ((detail.dubCount ?? 0) > 0) 'dub',
-        ],
-        resolveEpisodes: _episodesByCategory,
-        resolve: (episode) => sl<CatalogueRepository>().sources(
-          EpisodeUrl(episode.url),
-          sourceId: item.sourceId,
-        ),
-      ),
-    );
-    if (res == null || !mounted) return;
-    unawaited(
-      sl<DownloadManager>().enqueueSource(
-        sourceId: item.sourceId,
-        showId: ShowId(item.id),
-        showTitle: detail.title,
-        cover: detail.cover ?? item.cover,
-        coverHeaders: detail.coverHeaders ?? item.coverHeaders,
-        showUrl: ShowUrl(item.url),
-        category: res.category,
-        episode: res.episode,
-        source: res.chosen,
-        qualityLabel: res.chosen.quality ?? 'auto',
-        fallbacks: res.all,
-        nowMs: DateTime.now().millisecondsSinceEpoch,
-        malId: detail.malId ?? item.malId,
-      ),
-    );
-    _snack(context.l10n.addedToDownloads);
-  }
-
-  void _startDownload(
-    MediaDetail detail,
-    String category,
-    String quality,
-    List<Episode> episodes,
-  ) {
-    final item = widget.item;
-    unawaited(
-      sl<DownloadManager>().enqueueEpisodes(
-        sourceId: item.sourceId,
-        showId: ShowId(item.id),
-        showTitle: detail.title,
-        cover: detail.cover ?? item.cover,
-        coverHeaders: detail.coverHeaders ?? item.coverHeaders,
-        showUrl: ShowUrl(item.url),
-        category: category,
-        quality: quality,
-        episodes: episodes,
-        nowMs: DateTime.now().millisecondsSinceEpoch,
-        malId: detail.malId ?? item.malId,
-      ),
-    );
-    _snack(
-      episodes.length == 1
-          ? context.l10n.addedToDownloads
-          : context.l10n.downloadingNEpisodes(episodes.length),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -2543,7 +915,7 @@ class _DetailViewState extends State<_DetailView>
     _heroHeight = _heroFor(context);
     if (!_hasEntered) {
       if (context.read<DetailCubit>().state.status == DetailStatus.loading) {
-        return const _DetailLoading();
+        return const DetailLoading();
       }
       return _DetailOpeningPreview(item: widget.item, heroHeight: _heroHeight);
     }
@@ -2572,10 +944,10 @@ class _DetailViewState extends State<_DetailView>
                   if (state.status == DetailStatus.loading) {
                     // Nothing is shown until there is something real to show:
                     // the whole screen is the page colour and one centred loader.
-                    return const _DetailLoading();
+                    return const DetailLoading();
                   }
                   if (state.cloudflareUrl != null) {
-                    return _DetailCloudflareBlocked(
+                    return DetailCloudflareBlocked(
                       url: WebUrl(state.cloudflareUrl!),
                       isMangayomi:
                           widget.item.sourceId.startsWith('mg:') ||
@@ -2602,8 +974,8 @@ class _DetailViewState extends State<_DetailView>
                             left: 0,
                             right: 0,
                             bottom: 0,
-                            child: _LoadFailureBanner(
-                              service: _sourceLabel(
+                            child: LoadFailureBanner(
+                              service: detailSourceLabel(
                                 widget.item.sourceId,
                                 url: widget.item.url,
                                 savedFrom: widget.item.savedFrom,
@@ -2713,7 +1085,7 @@ class _DetailViewState extends State<_DetailView>
     // Reading titles use their OWN progress store instead — _resumeTarget's
     // ResumeStore never carries a mark for a chapter, so it would always
     // (harmlessly but wrongly) say "start over".
-    final resume = _resumeTarget(eps);
+    final resume = _downloadActions().resumeTarget(eps);
     final readingSourceId = _readingSourceId(detail);
     if (isReading) unawaited(_loadCloudReadHistory(SourceId(readingSourceId)));
     final readResume = isReading
@@ -2824,10 +1196,10 @@ class _DetailViewState extends State<_DetailView>
     // a source came from. JS providers live in the registry; CloudStream sources
     // live in the CS manager — without the CS lookup this fell back to the raw
     // sourceId ("cs:Provider@31@tag"), leaking the file-id suffix.
-    final sourceName = _sourceLabel(
+    final sourceName = detailSourceLabel(
       item.sourceId,
       url: item.url,
-      prefer: widget.prefer ?? _preferFromName(item.savedFrom),
+      prefer: widget.prefer ?? detailPreferFromName(item.savedFrom),
       savedFrom: item.savedFrom,
     );
 
@@ -2901,10 +1273,10 @@ class _DetailViewState extends State<_DetailView>
               mainAxisSize: MainAxisSize.min,
               children: [
                 if ((item.quality ?? '').trim().isNotEmpty)
-                  _MetaBadge(item.quality!.trim().toUpperCase()),
+                  MetaBadge(item.quality!.trim().toUpperCase()),
                 if ((item.quality ?? '').trim().isNotEmpty && detail.isAdult)
                   const SizedBox(width: 8),
-                if (detail.isAdult) const _MetaBadge('18+'),
+                if (detail.isAdult) const MetaBadge('18+'),
               ],
             ),
           ),
@@ -2916,7 +1288,7 @@ class _DetailViewState extends State<_DetailView>
       controller: _tabController,
       children: [
         // ── Overview: cast, seasons/relations and details as rows ───────────
-        _OverviewTab(
+        OverviewTab(
           // Cast and relations arrive on their own request, after the page is
           // already up — and before the source resolve has even started.
           loading: state.extrasLoading || state.episodesLoading,
@@ -2938,10 +1310,10 @@ class _DetailViewState extends State<_DetailView>
           score: detail.score,
           // Tappable only on a metadata title, same rule the old Details tab used.
           onGenre: detail.sourceId == ZmodeIds.sourceId
-              ? (g) => _browseBy(context, MetaFilters(genres: [g]))
+              ? (g) => detailBrowseBy(context, MetaFilters(genres: [g]))
               : null,
           castLabel: isReading ? context.l10n.characters : context.l10n.cast,
-          details: _DetailsTab(
+          details: DetailsTab(
             sourceName: sourceName,
             statusStr: statusStr,
             reading: isReading,
@@ -2980,7 +1352,7 @@ class _DetailViewState extends State<_DetailView>
                   ],
                   selected: {category},
                   onSelectionChanged: (selection) =>
-                      _changeEpisodeVersion(context, selection.single),
+                      changeDetailEpisodeVersion(context, selection.single),
                 )
               : null,
           eps: eps,
@@ -3029,7 +1401,7 @@ class _DetailViewState extends State<_DetailView>
           hasScheduledVideos: detail.hasScheduledVideos,
         ),
         // ── Comments: not built yet ─────────────────────────────────────────
-        _emptyTab(Icons.forum_outlined, context.l10n.watchComingSoon),
+        detailEmptyTab(Icons.forum_outlined, context.l10n.watchComingSoon),
       ],
     );
 
@@ -3373,189 +1745,6 @@ class _DetailViewState extends State<_DetailView>
               ),
             ]),
             body: _tabletBody(context, detailPages),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// What a detail page shows until it has loaded: the page colour and one
-/// circular loader in the middle of the whole screen.
-class _DetailLoading extends StatelessWidget {
-  const _DetailLoading();
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.bg,
-    child: const Center(child: _AppSpinner()),
-  );
-}
-
-/// The bar shown when a detail page only half-loaded.
-///
-/// Named after the service that actually failed, not the app: "couldn't load"
-/// on its own reads as Hutatsu being broken, when the usual causes are
-/// AniList rate-limiting or a source being down. It sits over the page rather
-/// than replacing it — the row you tapped already had a cover and a title, and
-/// throwing those away to show an error helps nobody.
-///
-/// It tells you and gets out of the way. No retry button: the page has two
-/// recoveries already — switching source re-runs the fetch, and reopening it
-/// starts clean — and a button that mostly cannot help (a rate limit rejects
-/// it before it leaves the device) is worse than no button.
-class _LoadFailureBanner extends StatefulWidget {
-  const _LoadFailureBanner({
-    required this.service,
-    required this.isMetadataProvider,
-    required this.error,
-  });
-
-  /// What failed, in the user's terms — "AniList", "Simkl", "AniKoto".
-  final String service;
-
-  /// A metadata catalogue rather than an installed source.
-  final bool isMetadataProvider;
-
-  final String? error;
-
-  @override
-  State<_LoadFailureBanner> createState() => _LoadFailureBannerState();
-}
-
-class _LoadFailureBannerState extends State<_LoadFailureBanner> {
-  /// It sits over the scroll view, so it hides the last of the page while it
-  /// is up. Long enough to read, short enough not to be in the way.
-  static const Duration _visibleFor = Duration(seconds: 4);
-
-  bool _dismissed = false;
-  Timer? _hide;
-
-  @override
-  void initState() {
-    super.initState();
-    _armAutoHide();
-  }
-
-  @override
-  void didUpdateWidget(_LoadFailureBanner old) {
-    super.didUpdateWidget(old);
-    if (old.error != widget.error) _armAutoHide(); // a new failure, shown again
-  }
-
-  @override
-  void dispose() {
-    _hide?.cancel();
-    super.dispose();
-  }
-
-  void _armAutoHide() {
-    _hide?.cancel();
-    _dismissed = false;
-    _hide = Timer(_visibleFor, () {
-      if (mounted) setState(() => _dismissed = true);
-    });
-  }
-
-  int? get _limitSeconds {
-    final e = widget.error;
-    return e != null && e.startsWith('rate_limited:')
-        ? int.tryParse(e.substring('rate_limited:'.length))
-        : null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final secs = _limitSeconds;
-    final offline = widget.error == 'offline';
-    // Same words Home uses for the same failure — one voice, so the app does
-    // not describe an AniList outage two different ways depending on where you
-    // happen to be standing.
-    final (icon, title, body) = offline
-        ? (Icons.wifi_off_rounded, l10n.offlineTitle, l10n.offlineBody)
-        : secs != null
-        ? (
-            Icons.hourglass_bottom_rounded,
-            l10n.providerNeedsBreather(widget.service),
-            l10n.providerNeedsBreatherBody(secs),
-          )
-        : (
-            Icons.cloud_off_rounded,
-            widget.isMetadataProvider
-                ? l10n.providerHavingAMoment(widget.service)
-                : l10n.sourceNotAnswering(widget.service),
-            l10n.showingWhatWeHave,
-          );
-    return IgnorePointer(
-      ignoring: _dismissed,
-      child: AnimatedOpacity(
-        opacity: _dismissed ? 0 : 1,
-        duration: const Duration(milliseconds: 220),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.settingsCard,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.hairline),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x66000000),
-                    blurRadius: 16,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-                child: Row(
-                  // Centred against the whole text block. Top-aligned, the
-                  // icon sat level with the title and looked adrift once the
-                  // body wrapped to a second line.
-                  children: [
-                    Icon(icon, size: 20, color: AppColors.accent),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.body.copyWith(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(body, style: AppText.caption),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.dismiss,
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 32,
-                        height: 32,
-                      ),
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      color: AppColors.textTertiary,
-                      onPressed: () {
-                        _hide?.cancel();
-                        setState(() => _dismissed = true);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
         ),
       ),

@@ -488,6 +488,23 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.analyticsTitle,
+    keywords: 'analytics firebase google usage tracking opt out privacy',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
+    (l) => l.appCheckTitle,
+    keywords:
+        'app check firebase integrity play integrity app attest monitor privacy',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
+    (l) => l.performanceTitle,
+    keywords:
+        'performance firebase monitoring traces startup screen render speed opt out privacy',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.liveActivityShowTitles,
     keywords: 'live activity dynamic island lock screen title ios',
     iosOnly: true,

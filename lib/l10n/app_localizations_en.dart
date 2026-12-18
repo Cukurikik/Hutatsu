@@ -6894,7 +6894,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Echo extensions are third-party Android code with full app access. Only music extensions are supported; lyrics, tracker, downloader and non-music entries are filtered out. An extension is downloaded only when you switch it on, after the trust confirmation, and sees the tracks you search and play. No login is performed and no credentials are given to extensions, so extensions that need an account may not play. 18+ content is not always marked. Only enable extensions you trust.';
+      'Echo extensions are third-party Android code with full app access. Only music and lyrics extensions are supported; tracker, downloader and non-music entries are filtered out. Tapping Lyrics sends the playing track to a lyrics extension you enabled. An extension is downloaded only when you switch it on, after the trust confirmation, and sees the tracks you search and play. No login is performed and no credentials are given to extensions, so extensions that need an account may not play. 18+ content is not always marked. Only enable extensions you trust.';
 
   @override
   String get echoExtensionsEnabled => 'Enable Echo extensions';
@@ -6921,7 +6921,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count not supported (lyrics/tracker/misc/non-music)';
+    return '$count not supported (tracker/misc/non-music)';
   }
 
   @override
@@ -6935,6 +6935,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get echoSearchTracks => 'Search tracks';
+
+  @override
+  String get echoLyrics => 'Lyrics';
+
+  @override
+  String get echoLyricsLoading => 'Loading lyrics…';
+
+  @override
+  String get echoLyricsNone => 'No lyrics found for this track.';
 
   @override
   String get echoSearchHint => 'Song or artist';
@@ -7708,4 +7717,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'under a minute left';
+
+  @override
+  String get analyticsTitle => 'Usage analytics';
+
+  @override
+  String get analyticsBody =>
+      'Screen names plus Firebase app/device/session data; device-wide, off for guests, Kids, and incognito';
+
+  @override
+  String get analyticsDisclosure =>
+      'When this is on and you are signed in with a non-Kids profile, Hutatsu sends Google Firebase the names of app screens (for example /settings) plus Firebase\'s automatic app, device, and session data. Titles, searches, account names or IDs, and profile IDs are not sent. Guests, Kids profiles, and incognito always stay off. Turning this off stops further collection and clears queued Analytics data on this device; data already sent to Google cannot be recalled from the app. This switch controls Analytics and Performance Monitoring, not crash reports or notifications.';
+
+  @override
+  String get appCheckTitle => 'App integrity check (monitor mode)';
+
+  @override
+  String get appCheckBody =>
+      'Firebase App Check verifies this is a genuine Hutatsu app; monitor only, never blocks features';
+
+  @override
+  String get appCheckDisclosure =>
+      'When you are signed in with a non-Kids profile and incognito is off, Hutatsu asks Google Firebase App Check to verify that requests come from a genuine, untampered copy of the app (Play Integrity on Android, App Attest/DeviceCheck on iOS). This is monitor mode only: nothing is blocked, and if verification fails the app keeps working as usual. No titles, searches, account or profile IDs are sent. Guests, Kids profiles, and incognito never start it; if you switch to one of those after it has started, Hutatsu stops requesting new tokens until you switch back or restart the app. On Apple TV it is unavailable and stays off.';
+
+  @override
+  String get performanceTitle => 'Performance monitoring';
+
+  @override
+  String get performanceBody =>
+      'Static startup and screen-render timing traces; same switch as Analytics, off for guests, Kids, and incognito';
+
+  @override
+  String get performanceDisclosure =>
+      'When you are signed in with a non-Kids profile, incognito is off, and the Analytics switch above is on, Hutatsu sends Google Firebase Performance Monitoring timing traces with static names only (app startup and screen rendering) plus Firebase\'s automatic app and device performance data. Automatic network-request monitoring is disabled, and titles, searches, URLs, account or profile IDs, and custom attributes are not sent. Guests, Kids profiles, incognito, and turning the Analytics switch off always keep it off; switching to one of those stops collection and discards any trace in progress, but data already sent to Google cannot be recalled from the app. On Apple TV it is unavailable and stays off.';
 }

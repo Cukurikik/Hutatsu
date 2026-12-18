@@ -6787,7 +6787,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Echo 拡張機能は、アプリへの完全なアクセスを持つサードパーティ製 Android コードです。対応するのは音楽拡張機能のみで、歌詞・トラッカー・ダウンローダー・音楽以外の項目は除外されます。拡張機能は信頼確認の後にオンにしたときだけダウンロードされ、検索・再生する曲を見ます。ログインは行われず、認証情報も渡されないため、アカウントが必要な拡張機能は再生できない場合があります。18+ コンテンツは常には表示されません。信頼できる拡張機能だけを有効にしてください。';
+      'Echo 拡張機能は、アプリへの完全なアクセスを持つサードパーティ製 Android コードです。対応するのは音楽拡張機能のみで、歌詞・トラッカー・ダウンローダー・音楽以外の項目は除外されます。拡張機能は信頼確認の後にオンにしたときだけダウンロードされ、検索・再生する曲を見ます。ログインは行われず、認証情報も渡されないため、アカウントが必要な拡張機能は再生できない場合があります。18+ コンテンツは常には表示されません。信頼できる拡張機能だけを有効にしてください。 歌詞拡張機能も対応しています。「歌詞」をタップすると、再生中の曲が有効化した歌詞拡張機能に送信されます。';
 
   @override
   String get echoExtensionsEnabled => 'Echo 拡張機能を有効化';
@@ -6814,7 +6814,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count 件は未対応（歌詞/トラッカー/その他/音楽以外）';
+    return '$count 件は未対応（トラッカー/その他/音楽以外）';
   }
 
   @override
@@ -6828,6 +6828,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get echoSearchTracks => '曲を検索';
+
+  @override
+  String get echoLyrics => '歌詞';
+
+  @override
+  String get echoLyricsLoading => '歌詞を読み込み中…';
+
+  @override
+  String get echoLyricsNone => 'この曲の歌詞が見つかりません。';
 
   @override
   String get echoSearchHint => '曲名またはアーティスト';
@@ -7578,4 +7587,37 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => '残り1分未満';
+
+  @override
+  String get analyticsTitle => '利用状況アナリティクス';
+
+  @override
+  String get analyticsBody =>
+      '画面名と Firebase のアプリ/端末/セッションデータ。端末全体に適用され、ゲスト、Kids、シークレットではオフ';
+
+  @override
+  String get analyticsDisclosure =>
+      'オンで、Kids ではないプロフィールでログインしている場合、Hutatsu は Google Firebase にアプリ画面名（例: /settings）と Firebase の自動的なアプリ、端末、セッションデータを送信します。タイトル、検索、アカウント名や ID、プロフィール ID は送信されません。ゲスト、Kids プロフィール、シークレットは常にオフです。オフにすると今後の収集が止まり、この端末で待機中の Analytics データが消去されます。すでに Google に送信されたデータはアプリから取り戻せません。このスイッチは Analytics とパフォーマンス監視を制御し、クラッシュレポートや通知は対象外です。';
+
+  @override
+  String get appCheckTitle => 'アプリ整合性チェック（監視モード）';
+
+  @override
+  String get appCheckBody =>
+      'Firebase App Check が本物の Hutatsu アプリか確認します。監視のみで、機能をブロックすることはありません';
+
+  @override
+  String get appCheckDisclosure =>
+      'Kids ではないプロフィールでサインインし、シークレットモードがオフのとき、Hutatsu は Google Firebase App Check に、リクエストが改変されていない本物のアプリから来ているかの確認を依頼します（Android では Play Integrity、iOS では App Attest/DeviceCheck）。これは監視モードのみです。何もブロックされず、確認に失敗してもアプリは通常どおり動作します。タイトル、検索、アカウントやプロフィールの ID は送信されません。ゲスト、Kids プロフィール、シークレットモードでは決して開始されません。開始後にそれらへ切り替えた場合、戻るかアプリを再起動するまで新しいトークンを要求しません。Apple TV では利用できず、オフのままです。';
+
+  @override
+  String get performanceTitle => 'パフォーマンス監視';
+
+  @override
+  String get performanceBody =>
+      '起動と画面描画の静的なタイミングトレース。Analytics と同じスイッチで、ゲスト、Kids、シークレットではオフ';
+
+  @override
+  String get performanceDisclosure =>
+      'Kids ではないプロフィールでログインし、シークレットがオフで、上記の Analytics スイッチがオンのとき、Hutatsu は Google Firebase Performance Monitoring に静的な名前のみのタイミングトレース（アプリ起動と画面描画）と、Firebase の自動的なアプリおよび端末のパフォーマンスデータを送信します。ネットワークリクエストの自動監視は無効で、タイトル、検索、URL、アカウントやプロフィールの ID、カスタム属性は送信されません。ゲスト、Kids プロフィール、シークレット、Analytics スイッチのオフでは常にオフのままです。これらに切り替えると収集が止まり、進行中のトレースは破棄されますが、すでに Google に送信されたデータはアプリから取り戻せません。Apple TV では利用できず、オフのままです。';
 }

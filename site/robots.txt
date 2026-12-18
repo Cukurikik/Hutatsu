@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# Halaman auth (/reset-password/, /confirm-email/) sengaja boleh di-crawl
+# agar meta noindex di halamannya terbaca mesin pencari. Disallow di sini
+# justru mencegah noindex itu terlihat, jadi jangan ditambahkan.
+
+Sitemap: https://hutatsu.vercel.app/sitemap.xml

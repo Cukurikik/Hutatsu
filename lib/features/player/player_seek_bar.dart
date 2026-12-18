@@ -1,5 +1,17 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../core/di/injector.dart';
+import '../../core/playback/playback_prefs.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/app_mode.dart';
+import 'player_controller.dart';
+import 'seek_preview.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+
 // Scrubber row, its buffered-range track and the thumbnail preview bubble.
-part of 'player_screen.dart';
 
 class PlayerSeekBar extends StatefulWidget {
   const PlayerSeekBar({
@@ -20,20 +32,20 @@ class PlayerSeekBar extends StatefulWidget {
   final Widget? trailing;
 
   @override
-  State<PlayerSeekBar> createState() => _SeekRowState();
+  State<PlayerSeekBar> createState() => SeekRowState();
 }
 
-class _SeekRowState extends State<PlayerSeekBar> {
+class SeekRowState extends State<PlayerSeekBar> {
   // While the user is dragging the thumb, hold the value locally so the live
   // position stream doesn't yank it back (which made it feel un-draggable).
-  double? _dragMs;
+  double? dragMs;
 
   // The live thumb only creeps forward, but the raw position stream fires ~once
   // per decoded frame — so the whole Slider (with its custom buffered track)
   // rebuilt every frame while the controls were up, dragging the panel down to
   // a GPU-bound ~20fps. Sample to ~4Hz: invisible for a slowly-advancing thumb,
-  // and scrubbing stays perfectly smooth because it runs off _dragMs, not this.
-  late final Stream<Duration> _livePosition = widget
+  // and scrubbing stays perfectly smooth because it runs off dragMs, not this.
+  late final Stream<Duration> livePosition = widget
       .controller
       .player
       .stream
@@ -43,77 +55,77 @@ class _SeekRowState extends State<PlayerSeekBar> {
 
   // Tap the right-hand time to flip between total duration and remaining time
   // (a negative countdown, e.g. "−1:00"), CloudStream-style.
-  bool _showRemaining = false;
+  bool showRemaining = false;
 
-  SeekPreview? _preview;
-  ResourceUri? _prewarmedUri;
+  SeekPreview? psPreview;
+  ResourceUri? prewarmedUri;
 
-  bool get _supportsOnlinePreview {
+  bool get supportsOnlinePreview {
     if (!Platform.isAndroid || sl<AppMode>().isTv) return false;
     final scheme = Uri.tryParse(widget.controller.previewUri ?? '')?.scheme;
     return scheme == 'https' || scheme == 'http';
   }
 
-  void _maybePrewarm() {
-    if (widget.duration <= Duration.zero || _dragMs != null) return;
+  void maybePrewarm() {
+    if (widget.duration <= Duration.zero || dragMs != null) return;
     final c = widget.controller;
     final uri = c.previewUri;
-    if (uri == null || uri == _prewarmedUri || c.isLocalMedia) return;
-    if (!_supportsOnlinePreview) return;
-    _prewarmedUri = uri;
+    if (uri == null || uri == prewarmedUri || c.isLocalMedia) return;
+    if (!supportsOnlinePreview) return;
+    prewarmedUri = uri;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (_dragMs == null) {
-        _ensurePreview();
-        _warmPreview(c.player.state.position);
+      if (dragMs == null) {
+        ensurePreview();
+        warmPreview(c.player.state.position);
       }
     });
   }
 
-  void _warmPreview(Duration position) {
-    _preview?.warm(
+  void warmPreview(Duration position) {
+    psPreview?.warm(
       position,
       duration: widget.duration,
       isBuffering: () => widget.controller.player.state.buffering,
     );
   }
 
-  bool get _previewEnabled {
+  bool get previewEnabled {
     final c = widget.controller;
     if (c.previewUri == null) return false;
-    return c.isLocalMedia || _supportsOnlinePreview;
+    return c.isLocalMedia || supportsOnlinePreview;
   }
 
-  void _ensurePreview() {
+  void ensurePreview() {
     final c = widget.controller;
-    if (!_previewEnabled) {
-      _preview?.dispose();
-      _preview = null;
+    if (!previewEnabled) {
+      psPreview?.dispose();
+      psPreview = null;
       return;
     }
     // Recreate if the active source changed (quality/source switch) so we don't
     // preview a stale URL.
-    if (_preview != null && _preview!.uri != c.previewUri) {
-      _preview!.dispose();
-      _preview = null;
+    if (psPreview != null && psPreview!.uri != c.previewUri) {
+      psPreview!.dispose();
+      psPreview = null;
     }
-    _preview ??= SeekPreview(
+    psPreview ??= SeekPreview(
       uri: c.previewUri!,
       headers: c.previewHeaders,
       local: c.isLocalMedia,
     );
   }
 
-  void _requestPreview(double ms) =>
-      _preview?.request(Duration(milliseconds: ms.round()));
+  void requestPreview(double ms) =>
+      psPreview?.request(Duration(milliseconds: ms.round()));
 
   @override
   void dispose() {
-    _preview?.dispose();
+    psPreview?.dispose();
     super.dispose();
   }
 
-  String _fmt(Duration d) {
+  String fmt(Duration d) {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     final h = d.inHours;
@@ -122,21 +134,21 @@ class _SeekRowState extends State<PlayerSeekBar> {
 
   @override
   Widget build(BuildContext context) {
-    _maybePrewarm();
+    maybePrewarm();
     final totalMs = widget.duration.inMilliseconds;
     final max = totalMs > 0 ? totalMs.toDouble() : 1.0;
     // Playback time runs left to right even when the app language is RTL.
     return Directionality(
       textDirection: TextDirection.ltr,
       child: StreamBuilder<Duration>(
-        stream: _livePosition,
+        stream: livePosition,
         initialData: widget.controller.player.state.position,
         builder: (context, snap) {
           final streamMs = (snap.data ?? Duration.zero).inMilliseconds
               .clamp(0, max.toInt())
               .toDouble();
           // Use the drag value while scrubbing, else the live position.
-          final value = (_dragMs ?? streamMs).clamp(0.0, max);
+          final value = (dragMs ?? streamMs).clamp(0.0, max);
           final shownPos = Duration(milliseconds: value.round());
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -151,7 +163,7 @@ class _SeekRowState extends State<PlayerSeekBar> {
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      setState(() => _showRemaining = !_showRemaining);
+                      setState(() => showRemaining = !showRemaining);
                       widget.onInteract();
                     },
                     child: Padding(
@@ -169,7 +181,7 @@ class _SeekRowState extends State<PlayerSeekBar> {
                             vertical: 3,
                           ),
                           child: Text(
-                            '${_fmt(shownPos)} / ${_showRemaining ? '-${_fmt(widget.duration - shownPos)}' : _fmt(widget.duration)}',
+                            '${fmt(shownPos)} / ${showRemaining ? '-${fmt(widget.duration - shownPos)}' : fmt(widget.duration)}',
                             style: AppText.caption.copyWith(
                               color: AppColors.textPrimary,
                               fontSize: 12.5,
@@ -225,7 +237,7 @@ class _SeekRowState extends State<PlayerSeekBar> {
                                 data: SliderTheme.of(context).copyWith(
                                   activeTrackColor: AppColors.accent,
                                   inactiveTrackColor: AppColors.textPrimary.withValues(alpha: 0.24),
-                                  trackShape: _BufferedSliderTrackShape(
+                                  trackShape: BufferedSliderTrackShape(
                                     buffered: bufferedFrac,
                                     bufferedColor: AppColors.textPrimary.withValues(
                                       alpha: 0.55,
@@ -249,7 +261,7 @@ class _SeekRowState extends State<PlayerSeekBar> {
                                   trackHeight: 6,
                                   // Thumb grows while scrubbing (YouTube-style).
                                   thumbShape: RoundSliderThumbShape(
-                                    enabledThumbRadius: _dragMs != null
+                                    enabledThumbRadius: dragMs != null
                                         ? 11
                                         : 7,
                                   ),
@@ -275,16 +287,16 @@ class _SeekRowState extends State<PlayerSeekBar> {
                                   onChangeStart: totalMs <= 0
                                       ? null
                                       : (v) {
-                                          _ensurePreview();
-                                          setState(() => _dragMs = v);
-                                          _requestPreview(v);
+                                          ensurePreview();
+                                          setState(() => dragMs = v);
+                                          requestPreview(v);
                                           widget.onInteract();
                                         },
                                   onChanged: totalMs <= 0
                                       ? null
                                       : (v) {
-                                          setState(() => _dragMs = v);
-                                          _requestPreview(v);
+                                          setState(() => dragMs = v);
+                                          requestPreview(v);
                                           widget.onInteract();
                                         },
                                   onChangeEnd: totalMs <= 0
@@ -294,8 +306,8 @@ class _SeekRowState extends State<PlayerSeekBar> {
                                             milliseconds: v.round(),
                                           );
                                           widget.controller.seekTo(position);
-                                          setState(() => _dragMs = null);
-                                          _warmPreview(position);
+                                          setState(() => dragMs = null);
+                                          warmPreview(position);
                                           widget.onInteract();
                                         },
                                 ),
@@ -303,14 +315,14 @@ class _SeekRowState extends State<PlayerSeekBar> {
                             },
                           ),
                         ),
-                        if (_dragMs != null)
+                        if (dragMs != null)
                           Positioned(
                             left: left,
                             bottom: 26,
                             width: bubbleW,
-                            child: _PreviewBubble(
-                              preview: _preview,
-                              time: _fmt(shownPos),
+                            child: PreviewBubble(
+                              preview: psPreview,
+                              time: fmt(shownPos),
                             ),
                           ),
                       ],
@@ -329,9 +341,9 @@ class _SeekRowState extends State<PlayerSeekBar> {
 /// Seek-bar track that draws three layers like YouTube/Netflix: faint
 /// background (unbuffered), a lighter "buffered" layer up to [buffered]
 /// (fetched-ahead), and the accent played layer up to the thumb.
-class _BufferedSliderTrackShape extends SliderTrackShape
+class BufferedSliderTrackShape extends SliderTrackShape
     with BaseSliderTrackShape {
-  _BufferedSliderTrackShape({
+  BufferedSliderTrackShape({
     required this.buffered,
     required this.bufferedColor,
     this.marks = const [],
@@ -426,8 +438,8 @@ class _BufferedSliderTrackShape extends SliderTrackShape
 /// previewed at all — or that fail to answer for a few seconds — it falls
 /// back to a plain time bubble (no box, no spinner) instead of spinning
 /// forever.
-class _PreviewBubble extends StatelessWidget {
-  const _PreviewBubble({required this.preview, required this.time});
+class PreviewBubble extends StatelessWidget {
+  const PreviewBubble({super.key, required this.preview, required this.time});
 
   final SeekPreview? preview;
   final String time;

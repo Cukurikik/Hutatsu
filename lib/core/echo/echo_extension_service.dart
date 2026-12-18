@@ -12,6 +12,7 @@ import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import 'echo_catalog.dart';
 import 'echo_index.dart';
+import 'echo_lyrics.dart';
 import 'echo_repo_url.dart';
 import 'echo_track.dart';
 
@@ -298,6 +299,7 @@ class EchoExtensionService {
             'artifactKey': artifactKey,
             'path': apkPath,
             'expectedId': extension.id,
+            'expectedType': extension.type,
           }).timeout(callTimeout);
           if (raw is! Map) {
             throw const EchoFormatException(
@@ -318,12 +320,17 @@ class EchoExtensionService {
             'hasAlbum': raw['hasAlbum'] == true,
             'hasArtist': raw['hasArtist'] == true,
             'hasPlaylist': raw['hasPlaylist'] == true,
+            'hasLyrics': raw['hasLyrics'] == true,
             'needsLogin': raw['needsLogin'] == true,
           };
-          if (record['hasSearch'] != true || record['hasTrack'] != true) {
+          final capable = extension.isLyrics
+              ? record['hasLyrics'] == true
+              : record['hasSearch'] == true &&
+                    record['hasTrack'] == true;
+          if (!capable) {
             throw const EchoFormatException(
-              'This extension does not support search and '
-              'playback, so Hutatsu cannot use it.',
+              'This extension does not support the surface '
+              'Hutatsu needs, so it cannot be used.',
             );
           }
         } catch (e) {
@@ -340,6 +347,7 @@ class EchoExtensionService {
                 'artifactKey': artifactKey,
                 'path': apkPath,
                 'expectedId': extension.id,
+            'expectedType': extension.type,
               }).timeout(callTimeout);
             } catch (_) {}
           }
@@ -419,8 +427,9 @@ class EchoExtensionService {
   Future<Map<String, dynamic>?> loadInstalled(
     String artifactKey,
     String path,
-    String id,
-  ) {
+    String id, {
+    String type = 'music',
+  }) {
     // Serialised with install/accept/uninstall for the same
     // artifact (R59 review MEDIUM-3): a load must not race a
     // pin swap or an uninstall of the file it is loading.
@@ -430,6 +439,7 @@ class EchoExtensionService {
           'artifactKey': artifactKey,
           'path': path,
           'expectedId': id,
+          'expectedType': type,
         }).timeout(callTimeout);
         return raw is Map
             ? {
@@ -464,6 +474,7 @@ class EchoExtensionService {
     DexQuarantineEntry entry, {
     required String artifactKey,
     required String expectedId,
+    String expectedType = 'music',
   }) {
     // Same per-artifact lock as install (R59 review
     // MEDIUM-3): accept vs install/uninstall must not race
@@ -473,6 +484,7 @@ class EchoExtensionService {
         entry,
         artifactKey: artifactKey,
         expectedId: expectedId,
+        expectedType: expectedType,
       );
     });
   }
@@ -481,6 +493,7 @@ class EchoExtensionService {
     DexQuarantineEntry entry, {
     required String artifactKey,
     required String expectedId,
+    String expectedType = 'music',
   }) async {
     if (entry.ecosystem != DexEcosystem.echo ||
         entry.reason == DexTrustReason.unreadable ||
@@ -510,13 +523,17 @@ class EchoExtensionService {
         'artifactKey': artifactKey,
         'path': entry.filePath,
         'expectedId': expectedId,
+        'expectedType': expectedType,
       }).timeout(callTimeout);
-      if (raw is! Map ||
-          raw['hasSearch'] != true ||
-          raw['hasTrack'] != true) {
+      final capable = expectedType == 'lyrics'
+          ? raw is Map && raw['hasLyrics'] == true
+          : raw is Map &&
+                raw['hasSearch'] == true &&
+                raw['hasTrack'] == true;
+      if (!capable) {
         throw const EchoFormatException(
-          'This extension does not support search and '
-          'playback, so Hutatsu cannot use it.',
+          'This extension does not support the surface '
+          'Hutatsu needs, so it cannot be used.',
         );
       }
       DexQuarantine.remove(entry.identity);
@@ -527,13 +544,14 @@ class EchoExtensionService {
         'className': '${raw['className'] ?? ''}',
         'name': '${raw['name'] ?? expectedId}',
         'author': '${raw['author'] ?? ''}',
-        'hasSearch': true,
-        'hasTrack': true,
+        'hasSearch': raw['hasSearch'] == true,
+        'hasTrack': raw['hasTrack'] == true,
         'hasHomeFeed': raw['hasHomeFeed'] == true,
         'hasRadio': raw['hasRadio'] == true,
         'hasAlbum': raw['hasAlbum'] == true,
         'hasArtist': raw['hasArtist'] == true,
         'hasPlaylist': raw['hasPlaylist'] == true,
+        'hasLyrics': raw['hasLyrics'] == true,
         'needsLogin': raw['needsLogin'] == true,
       };
     } catch (e) {
@@ -679,5 +697,25 @@ class EchoExtensionService {
     }
     if (raw is Map && raw['supported'] == false) return null;
     return raw;
+  }
+
+  /// Fetches synchronised lyrics for [track] from one loaded
+  /// lyrics extension (ronde 77). The track payload crosses
+  /// to a second extension only here, on explicit user tap
+  /// in the UI; no credentials exist to hand over.
+  Future<EchoLyrics?> lyrics(String artifactKey, EchoTrack track) async {
+    final Object? raw;
+    try {
+      raw = await _invoke('lyrics', {
+        'artifactKey': artifactKey,
+        'clientId': track.extensionKey.split('@').last,
+        'track': track.trackJson,
+      }).timeout(callTimeout);
+    } on TimeoutException {
+      throw const EchoFormatException('The extension timed out.');
+    } catch (_) {
+      throw const EchoFormatException('The lyrics request failed.');
+    }
+    return mapEchoLyrics(raw);
   }
 }

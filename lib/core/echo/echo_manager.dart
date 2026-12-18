@@ -17,6 +17,7 @@ import '../profiles/profile_sources.dart';
 import 'echo_catalog.dart';
 import 'echo_extension_service.dart';
 import 'echo_index.dart';
+import 'echo_lyrics.dart';
 import 'echo_repo_url.dart';
 import 'echo_track.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
@@ -41,7 +42,7 @@ class EchoRepo {
   final String url;
   final String name;
 
-  /// Music extensions only. Filtered types (lyrics, tracker,
+  /// Music + lyrics extensions. Filtered types (tracker,
   /// misc, non-music) never appear here.
   final List<EchoExtensionInfo> extensions;
 
@@ -214,6 +215,7 @@ class EchoManager extends ChangeNotifier {
     bool Function()? isGuest,
     bool Function()? incognito,
     String Function()? viewerIdentity,
+    bool Function()? lyricsBlocked,
     IndexCache? indexCache,
     IndexFetcher? indexFetcher,
     EchoExtensionService? service,
@@ -228,6 +230,7 @@ class EchoManager extends ChangeNotifier {
        _isGuest = isGuest,
        _incognito = incognito,
        _viewerIdentity = viewerIdentity,
+       _lyricsBlocked = lyricsBlocked,
        _service = service ?? EchoExtensionService(dio: dio),
        androidSupported = androidSupported ?? Platform.isAndroid;
 
@@ -253,6 +256,7 @@ class EchoManager extends ChangeNotifier {
   /// (tests, no profile store) the snapshot falls back to
   /// the effective bucket, the pre-alias behaviour.
   final String Function()? _viewerIdentity;
+  final bool Function()? _lyricsBlocked;
   final EchoExtensionService _service;
 
   /// Echo extensions are Android DEX; other platforms get an
@@ -440,6 +444,9 @@ class EchoManager extends ChangeNotifier {
   /// clear their state; playback stop is handled by
   /// [handleNsfwGateClosed] / profile context separately.
   void handleGateContextChanged() => _changed();
+
+  /// Kids/incognito: lyrics never leave the device (R77 fix).
+  bool get lyricsBlocked => _lyricsBlocked?.call() ?? false;
 
   bool get masterEnabled => _masterEnabledFor(_profileId);
 
@@ -772,8 +779,8 @@ class EchoManager extends ChangeNotifier {
           throw EchoInstallException(
             'That index lists no supported extensions '
             '(${parsed.filteredCounts.values.fold(0, (a, b) => a + b)} '
-            'filtered out: only music extensions are supported; '
-            'lyrics, tracker and misc are not).',
+            'filtered out: only music and lyrics extensions '
+            'are supported; tracker and misc are not).',
           );
         }
         return true;
@@ -845,6 +852,7 @@ class EchoManager extends ChangeNotifier {
         // under a label the gate now refuses.
         return fresh == null ||
             fresh.updateUrl != old.updateUrl ||
+            fresh.type != old.type ||
             (fresh.isNsfw && !nsfwAllowed);
       }
 
@@ -862,7 +870,15 @@ class EchoManager extends ChangeNotifier {
             for (final e in fresh.enabledByProfile.entries)
               e.key: {
                 for (final ext in parsed.extensions)
-                  if (e.value.containsKey(ext.id)) ext.id: e.value[ext.id]!,
+                  if (e.value.containsKey(ext.id))
+                    ext.id:
+                        (repo.extensions
+                                .where((o) => o.id == ext.id)
+                                .firstOrNull
+                                ?.type !=
+                            ext.type)
+                        ? false
+                        : e.value[ext.id]!,
               },
           },
           extensions: parsed.extensions,
@@ -875,6 +891,7 @@ class EchoManager extends ChangeNotifier {
         for (final old in repo.extensions) {
           if (!repo.isUserEnabled(old)) continue;
           if (mustStop(old)) {
+            _loadedArtifacts.remove(repo.artifactKey(old));
             _notifyExtensionStopped(repo.artifactKey(old));
           }
         }
@@ -1414,6 +1431,7 @@ class EchoManager extends ChangeNotifier {
         entry,
         artifactKey: artifactKey,
         expectedId: freshExt.id,
+        expectedType: freshExt.type,
       );
       final stillLoadable = _loadableForCaptured(
         freshExt,
@@ -1447,12 +1465,22 @@ class EchoManager extends ChangeNotifier {
   /// visible, user switched on, installed, 18+ gate
   /// satisfied, and DEX exists on this platform.
   List<({EchoRepo repo, EchoExtensionInfo extension})>
-  get activeExtensions {
+  get activeExtensions => _activeOfType('music');
+
+  /// Lyrics extensions that may run right now (ronde 77),
+  /// same gates as music.
+  List<({EchoRepo repo, EchoExtensionInfo extension})>
+  get activeLyricsExtensions => _activeOfType('lyrics');
+
+  List<({EchoRepo repo, EchoExtensionInfo extension})> _activeOfType(
+    String type,
+  ) {
     if (!masterEnabled || !androidSupported) return const [];
     return [
       for (final repo in repos)
         for (final ext in repo.extensions)
-          if (repo.isUserEnabled(ext) &&
+          if (ext.type == type &&
+              repo.isUserEnabled(ext) &&
               repo.isInstalled(ext) &&
               (!ext.isNsfw || nsfwAllowed))
             (repo: repo, extension: ext),
@@ -1461,14 +1489,16 @@ class EchoManager extends ChangeNotifier {
 
   ({EchoRepo repo, EchoExtensionInfo extension})? _currentlyActive(
     String artifactKey,
-    String profileId,
-  ) {
+    String profileId, {
+    String? type,
+  }) {
     if (!androidSupported) return null;
     if (!_masterEnabledFor(profileId)) return null;
     for (final repo in _storedRepos()) {
       if (!_ownsFor(repo.key, profileId)) continue;
       for (final ext in repo.extensions) {
-        if (repo.artifactKey(ext) == artifactKey &&
+        if ((type == null || ext.type == type) &&
+            repo.artifactKey(ext) == artifactKey &&
             repo.enabledByProfile[profileId]?[ext.id] == true &&
             repo.isInstalled(ext) &&
             (!ext.isNsfw || nsfwAllowed)) {
@@ -1502,6 +1532,7 @@ class EchoManager extends ChangeNotifier {
       artifactKey,
       path,
       ext.id,
+      type: ext.type,
     );
     if (capabilities == null) {
       throw const EchoInstallException(
@@ -1543,6 +1574,7 @@ class EchoManager extends ChangeNotifier {
         'hasAlbum',
         'hasArtist',
         'hasPlaylist',
+        'hasLyrics',
       ]) {
         if (capabilities[key] is bool &&
             updated[key] != capabilities[key]) {
@@ -1572,6 +1604,7 @@ class EchoManager extends ChangeNotifier {
         'hasAlbum',
         'hasArtist',
         'hasPlaylist',
+        'hasLyrics',
       ]) {
         if (capabilities[key] is bool) merged[key] = capabilities[key];
       }
@@ -1600,13 +1633,13 @@ class EchoManager extends ChangeNotifier {
       // A context switch mid-search must not load the next
       // extension's code under the new context.
       if (!stillCurrent()) return const [];
-      if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
+      if (_currentlyActive(artifactKey, captured.sourceProfileId, type: 'music') == null) {
         continue;
       }
       try {
         await _ensureLoaded(active.repo, active.extension);
         if (!stillCurrent()) return const [];
-        if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
+        if (_currentlyActive(artifactKey, captured.sourceProfileId, type: 'music') == null) {
           continue;
         }
         final found = await _service.search(artifactKey, query);
@@ -1615,7 +1648,7 @@ class EchoManager extends ChangeNotifier {
         // extension that is no longer active, are dropped
         // instead of surfacing under the new context.
         if (!stillCurrent()) return const [];
-        if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
+        if (_currentlyActive(artifactKey, captured.sourceProfileId, type: 'music') == null) {
           continue;
         }
         // Explicit / adult-signalled tracks are adult-gated
@@ -1882,6 +1915,37 @@ class EchoManager extends ChangeNotifier {
       throw const EchoInstallException('Radio could not be started.');
     }
     return detail;
+  }
+
+  /// Synchronised lyrics for [track] from the first active
+  /// lyrics extension that answers (ronde 77). Explicit
+  /// tracks are refused while the 18+ toggle is off — Kids
+  /// and incognito profiles therefore never send a track to
+  /// a lyrics extension — and a profile switch mid-fetch
+  /// discards the result. Called only on explicit user tap.
+  Future<EchoLyrics?> lyricsFor(EchoTrack track) async {
+    final profileId = _profileId;
+    if (lyricsBlocked) return null;
+    if (track.isExplicit && !nsfwAllowed) return null;
+    for (final active in activeLyricsExtensions) {
+      if (profileId != _profileId) return null;
+      final artifactKey = active.repo.artifactKey(active.extension);
+      if (_currentlyActive(artifactKey, profileId, type: 'lyrics') == null) continue;
+      try {
+        await _ensureLoaded(active.repo, active.extension);
+        if (profileId != _profileId || lyricsBlocked) return null;
+        if (_currentlyActive(artifactKey, profileId, type: 'lyrics') == null) return null;
+        if (track.isExplicit && !nsfwAllowed) return null;
+        final lyrics = await _service.lyrics(artifactKey, track);
+        if (profileId != _profileId || lyricsBlocked) return null;
+        if (track.isExplicit && !nsfwAllowed) return null;
+        if (_currentlyActive(artifactKey, profileId, type: 'lyrics') == null) return null;
+        if (lyrics != null && !lyrics.isEmpty) return lyrics;
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
   }
 
   // ---- bounded fetch (index) ----

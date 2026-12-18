@@ -13,6 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import 'package:hutatsu/core/analytics/analytics.dart';
+import 'package:hutatsu/core/app_check/app_check_monitor.dart';
+import 'package:hutatsu/core/performance/performance_monitor.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
 import 'package:hutatsu/core/boot/boot_progress.dart';
 import 'package:hutatsu/core/boot/boot_gate.dart';
@@ -52,17 +54,65 @@ int _imageCacheBudgetMb() {
 /// analytics just stays off. Returns false when init failed, so the boot
 /// splash can offer a retry instead of silently proceeding.
 Future<bool> _initFirebase() async {
+  final init = Firebase.initializeApp();
   try {
-    await Firebase.initializeApp().timeout(const Duration(seconds: 8));
-    Analytics.enabled = true;
-    // After initializeApp, and only if it worked — a build with no
-    // google-services.json has no Firebase to report to.
-    await CrashReports.enable();
-    return true;
+    await init.timeout(const Duration(seconds: 8));
   } catch (e, st) {
+    // A timeout does not cancel native initialization. If it lands
+    // late, the gate must still be applied (reset first) instead of
+    // leaving an orphan SDK collecting under persisted state.
+    unawaited(
+      init.then(
+        (_) async {
+          await Analytics.markFirebaseReady();
+          await AppCheckMonitor.markFirebaseReady();
+          await PerformanceMonitor.markFirebaseReady();
+        },
+        onError: (Object _) async {
+          await Analytics.markFirebaseUnavailable();
+          await AppCheckMonitor.markFirebaseUnavailable();
+          await PerformanceMonitor.markFirebaseUnavailable();
+        },
+      ),
+    );
+    await Analytics.markFirebaseUnavailable()
+        .timeout(const Duration(seconds: 3), onTimeout: () {});
+    await AppCheckMonitor.markFirebaseUnavailable()
+        .timeout(const Duration(seconds: 3), onTimeout: () {});
+    await PerformanceMonitor.markFirebaseUnavailable()
+        .timeout(const Duration(seconds: 3), onTimeout: () {});
     ErrorReporting.logError(e, st);
     return false;
   }
+  // F2: Firebase being ready does NOT open Analytics. Native config
+  // starts collection disabled; this re-applies the current gate
+  // (closed until identity/Kids/incognito/opt-out are known) and
+  // clears any queue left by a pre-F2 build before collection can
+  // ever open. Bounded so a hung platform channel cannot hang boot;
+  // the queued gate operation still completes in order.
+  await Analytics.markFirebaseReady()
+      .timeout(const Duration(seconds: 3), onTimeout: () {});
+  // F5: App Check monitor re-applies its gate with Firebase ready;
+  // activation still waits for a loaded signed-in non-Kids profile
+  // with incognito off (injector sync), and never gates boot.
+  await AppCheckMonitor.markFirebaseReady()
+      .timeout(const Duration(seconds: 3), onTimeout: () {});
+  // F6: Performance re-applies its gate with Firebase ready; a closed
+  // gate issues the one protective disable (persisted collection
+  // from a force-stopped session), an open gate still waits for a
+  // loaded signed-in non-Kids profile with incognito off and no
+  // opt-out (injector sync). Never gates boot.
+  await PerformanceMonitor.markFirebaseReady()
+      .timeout(const Duration(seconds: 3), onTimeout: () {});
+  try {
+    // After initializeApp, and only if it worked — a build with no
+    // google-services.json has no Firebase to report to. A
+    // Crashlytics failure must not revoke Analytics gate state.
+    await CrashReports.enable();
+  } catch (e, st) {
+    ErrorReporting.logError(e, st);
+  }
+  return true;
 }
 
 /// media_kit (libmpv) has no tvOS libs — Apple TV plays via AVPlayer instead.
@@ -149,6 +199,8 @@ void bootHutatsu() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      // F6: startup-trace clock only; no SDK is touched here.
+      PerformanceMonitor.noteProcessStart();
       // Ronde 24: the one bloc observer (type names only, no contents).
       Bloc.observer = AppBlocObserver();
       final bootStart = DateTime.now();

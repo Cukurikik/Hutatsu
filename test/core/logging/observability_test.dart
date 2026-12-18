@@ -418,7 +418,15 @@ void main() {
       // Ronde 60: +2 migrated (PushService no-Firebase warning and
       // start-failure logError, both context: 'push'); the [tag]
       // queue is unchanged.
-      expect(migrated, 207);
+      // Firebase F2: +1 migrated (Analytics gate sync failure,
+      // context: 'analytics'); the [tag] queue is unchanged.
+      // Firebase F5: +2 migrated (the App Check monitor's single
+      // info/logError helper sites, context: 'app-check'); the
+      // [tag] queue is unchanged.
+      // Firebase F6: +2 migrated (the Performance monitor's single
+      // info/logError helper sites, context: 'performance'); the
+      // [tag] queue is unchanged.
+      expect(migrated, 212);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

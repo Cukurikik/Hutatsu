@@ -11,6 +11,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_config.dart';
+import '../../core/app_check/app_check_monitor.dart';
+import '../../core/performance/performance_monitor.dart';
 import '../../core/app_mode.dart';
 import '../../core/metadata/streaming_providers.dart';
 import '../../core/tracker/tracker_hub.dart';
@@ -28,7 +30,6 @@ import '../../core/di/injector.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/playback/external_player.dart';
 import '../../core/playback/playback_prefs.dart';
-import '../home/home_catalogue_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/app_intents/spotlight_index.dart';
 import '../../core/platform/platform_info.dart';
@@ -43,30 +44,15 @@ import '../../core/profiles/viewer_profile_avatar.dart';
 import '../../core/playback/search_prefs.dart';
 import '../../core/playback/subtitle_language.dart';
 import '../../core/aniyomi/aniyomi_provider.dart';
-import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/cs_dns.dart';
 import '../../core/provider/provider_manager.dart';
-import '../companion/companion_settings_screen.dart';
-import '../transfer/transfer_screen.dart';
-import '../downloads/downloads_screen.dart';
-import '../history/history_screen.dart';
-import '../statistics/statistics_screen.dart';
-import 'app_face_screen.dart';
 import 'appearance_screen.dart';
-import 'poster_card_settings_screen.dart';
-import 'home_rows_screen.dart';
-import 'nav_tabs_screen.dart';
 import 'reader_settings_screen.dart';
-import 'torrent_settings_screen.dart';
 import '../../core/provider/provider_downloader.dart';
 import '../../core/provider/provider_registry.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/locale/app_language_picker.dart';
 import '../../l10n/l10n.dart';
-import '../../core/mode/content_mode.dart';
-import '../../core/mode/content_mode_cubit.dart';
-import '../home/metadata_switch_sheet.dart';
 import '../home/cubit/home_cubit.dart';
 import '../../l10n/ui_strings.dart';
 import '../../core/ui/subtitle_language_picker.dart';
@@ -84,14 +70,8 @@ import '../../core/ui/team_section.dart';
 import '../auth/account_screen.dart';
 import 'contributors_screen.dart';
 import '../auth/auth_cubit.dart';
-import '../watch_together/ui/watch_party_lobby_screen.dart';
-import '../watch_together/watch_together_controller.dart';
 import '../profiles/viewer_profiles_screen.dart';
 import '../onboarding/how_it_works.dart';
-import '../notify/subscriptions_screen.dart';
-import '../sources/source_health_screen.dart';
-import '../sources/sources_screen.dart';
-import 'source_priority_screen.dart';
 import 'player_controls_screen.dart';
 import 'connected_services_screen.dart';
 import 'settings_route.dart';
@@ -100,6 +80,7 @@ import 'cubit/settings_cubit.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'settings_entries.dart';
 
 part 'settings_playback.dart';
 part 'settings_storage.dart';
@@ -287,7 +268,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _tvSectionPage(BuildContext context, String section) {
     final enabledCount = _registry.getAll().where((e) => e.enabled).length;
     final connectedCount = ConnectedServicesScreen.connectedTrackerCount;
-    final items = _buildSettingsEntries(
+    final items = _entriesBuilder(context.l10n).build(
+      context: this.context,
       l10n: context.l10n,
       enabledCount: enabledCount,
       connectedCount: connectedCount,
@@ -769,7 +751,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// Viewer, account, and external services each have their own destination.
-  Widget _accountCard(BuildContext context, List<_SettingsEntry> entries) {
+  Widget _accountCard(BuildContext context, List<SettingsEntry> entries) {
     final services = entries
         .where((entry) => entry.section == SettingsSection.account)
         .toList();
@@ -854,23 +836,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ),
   );
 
-  /// A plain grey value shown at the row's trailing edge (before the chevron).
-  /// Used for e.g. "Rows", "Off", "2 linked".
-  Widget _value(String text) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(
-        text,
-        style: AppText.caption.copyWith(color: AppColors.textSecondary),
-      ),
-      const SizedBox(width: 6),
-      const Icon(
-        Icons.chevron_right_rounded,
-        color: AppColors.textTertiary,
-        size: 20,
-      ),
-    ],
-  );
 
   /// Live "Search settings" field — filters every setting as you type
   /// (title, description and keyword synonyms), Samsung-style. A clear (×)
@@ -932,537 +897,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Shared entry list for phone and TV. Visibility gates use [_isTv],
   /// [Platform.isAndroid], and [isAppleTv] so one catalog drives both hubs.
-  List<_SettingsEntry> _buildSettingsEntries({
-    required AppLocalizations l10n,
-    required int enabledCount,
-    required int connectedCount,
-  }) => [
-    // Phone remote pairing: on TVs it lets a phone control this TV, on
-    // phones it connects to a TV. Only Android and iOS have the native side.
-    if (SettingsScreen.debugShowTvRemoteEntry ??
-        (Platform.isAndroid || Platform.isIOS))
-      _SettingsEntry(
-        section: SettingsSection.account,
-        icon: Icons.connected_tv_rounded,
-        title: 'TV remote',
-        subtitle: _isTv
-            ? 'Control this TV with your phone'
-            : 'Connect to your TV',
-        keywords: 'remote companion pairing bluetooth wifi tv',
-        onTapContext: (rowContext) => _push(
-          const CompanionSettingsScreen(),
-          originRect: _originFor(rowContext),
-        ),
-      ),
-    _SettingsEntry(
-      section: SettingsSection.account,
-      icon: Icons.swap_horiz_rounded,
-      title: l10n.transferTitle,
-      subtitle: l10n.transferSubtitle,
-      keywords: 'transfer move device phone tv lan qr library history profile',
-      onTapContext: (rowContext) => _push(
-        const TransferScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-    _SettingsEntry(
-      section: SettingsSection.account,
-      icon: Icons.link_rounded,
-      title: settingsSectionTitle(l10n, SettingsSection.account),
-      subtitle: connectedCount == 0
-          ? 'Link a service'
-          : connectedCount == 1
-          ? '1 tracker connected'
-          : '$connectedCount trackers connected',
-      keywords:
-          'anilist myanimelist mal simkl mangabaka discord tracker rich presence',
-      onTapContext: (rowContext) async {
-        await _push(
-          ConnectedServicesScreen(isTv: _isTv),
-          originRect: _originFor(rowContext),
-        );
-        if (mounted) setState(() {});
-      },
-    ),
-    if (WatchTogetherController.isEnabled)
-      _SettingsEntry(
-        section: SettingsSection.watchParty,
-        icon: Icons.groups_2_outlined,
-        title: l10n.watchParty,
-        subtitle: l10n.watchPartySubtitle,
-        keywords: 'watch party together',
-        onTapContext: (rowContext) {
-          if (sl<AuthCubit>().state.user == null) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(l10n.signInToWatchTogether)));
-            return;
-          }
-          _push(
-            const WatchPartyLobbyScreen(),
-            originRect: _originFor(rowContext),
-          );
-        },
-      ),
-    // Sources
-    _SettingsEntry(
-      section: SettingsSection.sources,
-      icon: Icons.dns_rounded,
-      title: l10n.providers,
-      subtitle: l10n.providersEnabledCount(enabledCount),
-      keywords:
-          'providers sources extensions plugins cloudstream aniyomi repository',
-      onTapContext: (rowContext) async {
-        await _push(const SourcesScreen(), originRect: _originFor(rowContext));
-        if (mounted) setState(() {});
-      },
-    ),
-    _SettingsEntry(
-      section: SettingsSection.sources,
-      icon: Icons.low_priority_rounded,
-      title: 'Source Priority',
-      subtitle: 'Order Auto Resolve tries sources in',
-      keywords: 'source priority order auto resolve sweep anime movies tv',
-      onTapContext: (rowContext) => _push(
-        const SourcePriorityScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-    _SettingsEntry(
-      section: SettingsSection.sources,
-      icon: Icons.public_rounded,
-      title: l10n.streamingRegion,
-      subtitle: '${l10n.streamingRegionSubtitle} · ${StreamingPrefs.region}',
-      keywords: 'streaming region country provider watch service catalogue',
-      onTap: _pickStreamingRegion,
-    ),
-    _SettingsEntry(
-      section: SettingsSection.sources,
-      icon: Icons.health_and_safety_outlined,
-      title: l10n.sourceHealth,
-      subtitle: l10n.sourceHealthSubtitle,
-      keywords: 'source health test working dead status check',
-      onTapContext: (rowContext) => _push(
-        const SourceHealthScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-    if (Platform.isAndroid) ...[
-      _SettingsEntry(
-        section: SettingsSection.sources,
-        icon: Icons.update_rounded,
-        title: l10n.sourceUpdates,
-        subtitle: l10n.sourceUpdatesSubtitle,
-        keywords: 'source updates notify extensions upgrade',
-        trailing: Switch.adaptive(
-          value: sl<CloudStreamManager>().notifyUpdates,
-          activeTrackColor: AppColors.accent,
-          activeThumbColor: AppColors.textPrimary,
-          inactiveTrackColor: AppColors.surface2,
-          inactiveThumbColor: AppColors.textSecondary,
-          onChanged: (v) async {
-            await sl<CloudStreamManager>().setNotifyUpdates(v);
-            if (mounted) setState(() {});
-          },
-        ),
-      ),
-      _SettingsEntry(
-        section: SettingsSection.sources,
-        icon: Icons.autorenew_rounded,
-        title: l10n.autoUpdateExtensions,
-        subtitle: l10n.autoUpdateExtensionsSubtitle,
-        keywords:
-            'auto update extensions sources plugins automatic upgrade cloudstream aniyomi',
-        trailing: Switch.adaptive(
-          value: sl<PlaybackPrefs>().autoUpdateExtensions,
-          activeTrackColor: AppColors.accent,
-          activeThumbColor: AppColors.textPrimary,
-          inactiveTrackColor: AppColors.surface2,
-          inactiveThumbColor: AppColors.textSecondary,
-          onChanged: (v) async {
-            await sl<PlaybackPrefs>().setAutoUpdateExtensions(v);
-            if (mounted) setState(() {});
-          },
-        ),
-      ),
-    ],
-    // Playback & downloads
-    _SettingsEntry(
-      section: SettingsSection.playback,
-      id: EntityId(LeafParent.playback),
-      icon: Icons.play_circle_outline,
-      title: l10n.playback,
-      subtitle: l10n.playbackSubtitle,
-      keywords:
-          'playback quality autoplay speed player decoder audio subtitle resume gesture',
-      onTapContext: (rowContext) => _push(
-        const PlaybackSettingsScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-    // Manga/novel reader — phone only. TV has no reading surface.
-    if (!_isTv)
-      _SettingsEntry(
-        section: SettingsSection.reading,
-        id: EntityId(LeafParent.reader),
-        icon: Icons.menu_book_outlined,
-        title: l10n.reader,
-        subtitle: l10n.readerSubtitle,
-        keywords:
-            'reader manga novel reading defaults fit direction fontsize theme orientation preload',
-        onTapContext: (rowContext) => _push(
-          const ReaderSettingsScreen(),
-          originRect: _originFor(rowContext),
-        ),
-      ),
-    _SettingsEntry(
-      section: SettingsSection.history,
-      icon: Icons.history_rounded,
-      title: l10n.history,
-      subtitle: l10n.historySubtitle,
-      keywords: 'history watch watched continue recent resume',
-      onTapContext: (rowContext) async {
-        await _push(const HistoryScreen(), originRect: _originFor(rowContext));
-        if (mounted) setState(() {});
-      },
-    ),
-    _SettingsEntry(
-      section: SettingsSection.history,
-      icon: Icons.bar_chart_rounded,
-      title: l10n.statistics,
-      subtitle: l10n.statisticsSubtitle,
-      keywords: 'statistics stats wrapped streak genre activity',
-      onTapContext: (rowContext) async {
-        await _push(
-          const StatisticsScreen(),
-          originRect: _originFor(rowContext),
-        );
-        if (mounted) setState(() {});
-      },
-    ),
-    _SettingsEntry(
-      section: SettingsSection.downloads,
-      id: EntityId(LeafParent.downloads),
-      icon: Icons.download_outlined,
-      title: l10n.downloads,
-      subtitle: _isTv ? l10n.downloadsSubtitleTv : l10n.downloadsSubtitle,
-      keywords: 'downloads offline episodes save manage',
-      onTapContext: (rowContext) => _push(
-        const DownloadsScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-    _SettingsEntry(
-      section: SettingsSection.downloads,
-      id: EntityId(LeafParent.storage),
-      icon: Icons.sd_storage_outlined,
-      title: l10n.storage,
-      subtitle: l10n.storageSubtitle,
-      keywords: 'storage space cache clear disk usage',
-      onTapContext: (rowContext) => _push(
-        const StorageSettingsScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-    _SettingsEntry(
-      section: SettingsSection.downloads,
-      icon: Icons.downloading_outlined,
-      title: l10n.torrents,
-      subtitle: l10n.torrentsSubtitle,
-      keywords: 'torrent magnet streaming seed data wifi',
-      onTapContext: (rowContext) => _push(
-        const TorrentSettingsScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-    // Interface & notifications
-    _SettingsEntry(
-      section: SettingsSection.interface,
-      id: EntityId(LeafParent.appearance),
-      group: 'Look',
-      icon: Icons.palette_outlined,
-      title: 'Theme & colour',
-      subtitle: 'Accent colour, dark mode and font',
-      keywords:
-          'appearance accent colour color theme highlight personalise '
-          'dark amoled black font type animation motion',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _value(themeAccentLabel(l10n)),
-          const SizedBox(width: 10),
-          Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              color: AppColors.accent,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.hairline),
-            ),
-          ),
-        ],
-      ),
-      onTapContext: (rowContext) => _push(
-        const AppearanceScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-    if (!_isTv)
-      _SettingsEntry(
-        section: SettingsSection.interface,
-        group: 'Look',
-        icon: Icons.auto_awesome_outlined,
-        title: 'Icon, splash & banner',
-        subtitle: 'How the app looks before you open it',
-        keywords:
-            'app icon launcher splash startup animation hutatsu wordmark '
-            'home banner card panels face',
-        onTapContext: (rowContext) => _push(
-          const AppFaceScreen(),
-          originRect: _originFor(rowContext),
-        ),
-      ),
-    _SettingsEntry(
-      section: SettingsSection.interface,
-      group: 'Look',
-      icon: Icons.view_carousel_outlined,
-      title: 'Poster cards',
-      subtitle: 'Shape and labels for title cards',
-      keywords:
-          'poster landscape portrait wide badges quality sub dub '
-          'score genre age 18 progress customize cards',
-      onTapContext: (rowContext) => _push(
-        const PosterCardSettingsScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-    if (!_isTv)
-      _SettingsEntry(
-        section: SettingsSection.interface,
-        group: 'Layout',
-        icon: Icons.view_agenda_outlined,
-        title: l10n.homeRows,
-        subtitle: 'Which rows show on Home, and their order',
-        keywords: 'home rows order hide show continue watching trending',
-        onTapContext: (rowContext) => _push(
-          const HomeRowsScreen(),
-          originRect: _originFor(rowContext),
-        ),
-      ),
-    if (!_isTv)
-      _SettingsEntry(
-        section: SettingsSection.interface,
-        group: 'Layout',
-        icon: Icons.dashboard_customize_outlined,
-        title: l10n.navigationBar,
-        subtitle: l10n.navigationBarSubtitle,
-        keywords:
-            'navigation bar tabs dock bottom reorder hide downloads '
-            'history customise customize interface',
-        onTapContext: (rowContext) => _push(
-          const NavTabsScreen(),
-          originRect: _originFor(rowContext),
-        ),
-      ),
-    if (_isTv)
-      _SettingsEntry(
-        section: SettingsSection.interface,
-        group: 'Layout',
-        icon: Icons.keyboard_alt_outlined,
-        title: 'Search style',
-        subtitle: 'Choose Classic or New for search',
-        keywords: 'tv search style keyboard classic new alphabet letters input',
-        trailing: _value(
-          sl<SearchPrefs>().tvSearchStyle == 'new' ? 'New' : 'Classic',
-        ),
-        onTap: _pickTvSearchStyle,
-      ),
-    _SettingsEntry(
-      section: SettingsSection.interface,
-      group: 'Layout',
-      icon: Icons.grid_view_rounded,
-      title: l10n.searchLayout,
-      subtitle: 'How results from different sources line up',
-      keywords: 'search layout grid list results view interface',
-      trailing: _value(sl<SearchPrefs>().layout.localizedLabel(context)),
-      onTap: _pickSearchLayout,
-    ),
-    _SettingsEntry(
-      section: SettingsSection.interface,
-      group: 'Layout',
-      icon: Icons.download_rounded,
-      title: l10n.batchDownloadStyle,
-      subtitle: 'How the sheet looks when you grab a batch of episodes',
-      keywords:
-          'batch download style sheet minimal classic wheel episodes multi',
-      trailing: _value(
-        sl<PlaybackPrefs>().batchDownloadStyle == 'minimal'
-            ? l10n.batchDownloadMinimal
-            : l10n.batchDownloadClassic,
-      ),
-      onTap: _pickBatchDownloadStyle,
-    ),
-    _SettingsEntry(
-      section: SettingsSection.interface,
-      group: 'Language',
-      icon: Icons.translate_rounded,
-      title: l10n.titleLanguage,
-      subtitle: l10n.titleLanguageSubtitle,
-      keywords: 'title language romaji english native japanese anilist name',
-      trailing: _value(_titleLanguageLabel(l10n)),
-      onTap: () async {
-        await _pickTitleLanguage();
-        if (mounted) setState(() {});
-      },
-    ),
-    // One row, both settings. Two rows opening the same sheet would lie about
-    // what each opens, and the sheet is the Home wordmark's too — sharing it
-    // is what keeps the two entry points from drifting apart.
-    _SettingsEntry(
-      section: SettingsSection.interface,
-      group: 'Language',
-      icon: Icons.hub_outlined,
-      title: l10n.metadata,
-      subtitle: _malNeedsLogin ? l10n.malLoginForLists : l10n.metadataSubtitle,
-      // Every keyword both rows carried, so searching any one provider still
-      // finds this.
-      keywords:
-          'anime manga novel metadata provider anilist mal myanimelist '
-          'movie tv series tmdb simkl fallback catalogue',
-      trailing: _value(
-        HomeCataloguePrefs.stremioSelected
-            ? 'Stremio'
-            : HomeCataloguePrefs.sourceSelected
-            ? 'Source Catalogue'
-            : '${_animeProviderLabel()} · ${_videoProviderLabel()}',
-      ),
-      onTap: () async {
-        final selection = await showMetadataSwitchSheet(
-          context,
-          sourceCatalogueSelected: HomeCataloguePrefs.sourceSelected,
-          stremioCatalogueSelected: HomeCataloguePrefs.stremioSelected,
-        );
-        if (!mounted || selection == null) return;
-        final kind = switch (selection) {
-          HomeCatalogueSelection.metadata => HomeCatalogueKind.metadata,
-          HomeCatalogueSelection.source => HomeCatalogueKind.source,
-          HomeCatalogueSelection.stremio => HomeCatalogueKind.stremio,
-        };
-        await HomeCataloguePrefs.setCatalogue(
-          sl<ContentModeCubit>().state,
-          kind,
-        );
-        if (mounted) setState(() {});
-      },
-    ),
-    _SettingsEntry(
-      section: SettingsSection.interface,
-      group: 'Language',
-      icon: Icons.language_rounded,
-      title: l10n.appLanguage,
-      subtitle: l10n.appLanguageSubtitle,
-      keywords: l10n.appLanguageKeywords,
-      trailing: _value(appLanguageValueLabel(context)),
-      onTap: () async {
-        if (_isTv) {
-          await pickAppLanguageTv(context);
-        } else {
-          await pickAppLanguagePhone(context);
-        }
-        if (mounted) setState(() {});
-      },
-    ),
-    if (Platform.isAndroid)
-      _SettingsEntry(
-        section: SettingsSection.notifications,
-        icon: Icons.notifications_none_rounded,
-        title: l10n.notifications,
-        subtitle: l10n.notificationsSubtitle,
-        keywords: 'notifications alerts new episode subscribe airing',
-        onTapContext: (rowContext) => _push(
-          const SubscriptionsScreen(),
-          originRect: _originFor(rowContext),
-        ),
-      ),
-    // Advanced
-    if (Platform.isAndroid)
-      _SettingsEntry(
-        section: SettingsSection.advanced,
-        icon: Icons.vpn_lock_outlined,
-        title: l10n.dns,
-        subtitle: _isTv
-            ? (_dnsChoice == CsDns.off
-                  ? l10n.dnsOffTvSubtitle
-                  : CsDns.labelFor(_dnsChoice))
-            : l10n.dnsSubtitle,
-        keywords:
-            'dns cloudflare google adguard quad9 isp block bypass private',
-        trailing: _value(
-          _dnsChoice == CsDns.off ? l10n.off : CsDns.labelFor(_dnsChoice),
-        ),
-        onTap: _pickDns,
-      ),
-    // Links are for playing video; manga and novels open in the reader.
-    if (sl<ContentModeCubit>().state == ContentMode.anime)
-    _SettingsEntry(
-      section: SettingsSection.advanced,
-      icon: Icons.list_alt_rounded,
-      title: l10n.chooseLinkFirst,
-      subtitle: l10n.chooseLinkFirstSubtitle,
-      keywords: 'link mirror server choose pick sheet before play source list',
-      trailing: Switch.adaptive(
-        value: sl<PlaybackPrefs>().chooseLinkFirst,
-        activeTrackColor: AppColors.accent,
-        activeThumbColor: AppColors.textPrimary,
-        inactiveTrackColor: AppColors.surface2,
-        inactiveThumbColor: AppColors.textSecondary,
-        onChanged: (v) async {
-          await sl<PlaybackPrefs>().setChooseLinkFirst(v);
+  /// Wires the extracted [SettingsEntriesBuilder] to this state's fields
+  /// and callbacks (god-file split round 1).
+  SettingsEntriesBuilder _entriesBuilder(AppLocalizations l10n) =>
+      SettingsEntriesBuilder(
+        isTv: _isTv,
+        dnsChoice: _dnsChoice,
+        showTvRemoteEntry: SettingsScreen.debugShowTvRemoteEntry,
+        animeProviderLabel: _animeProviderLabel(),
+        videoProviderLabel: _videoProviderLabel(),
+        titleLanguageLabel: _titleLanguageLabel(l10n),
+        malNeedsLogin: _malNeedsLogin,
+        push: _push,
+        originFor: _originFor,
+        pickTitleLanguage: _pickTitleLanguage,
+        pickDns: _pickDns,
+        pickTvSearchStyle: _pickTvSearchStyle,
+        pickSearchLayout: _pickSearchLayout,
+        pickBatchDownloadStyle: _pickBatchDownloadStyle,
+        pickStreamingRegion: _pickStreamingRegion,
+        sendLogReport: _sendLogReport,
+        onRefresh: () {
           if (mounted) setState(() {});
         },
-      ),
-    ),
-    _SettingsEntry(
-      section: SettingsSection.advanced,
-      id: EntityId(LeafParent.privacy),
-      icon: Icons.shield_outlined,
-      title: l10n.privacy,
-      subtitle: l10n.privacySubtitle,
-      keywords: 'privacy nsfw adult content hide 18',
-      onTapContext: (rowContext) async {
-        await _push(
-          const PrivacySettingsScreen(),
-          originRect: _originFor(rowContext),
-        );
-        if (mounted) setState(() {});
-      },
-    ),
-    _SettingsEntry(
-      section: SettingsSection.advanced,
-      icon: Icons.bug_report_outlined,
-      title: l10n.shareLogs,
-      subtitle: l10n.shareLogsSubtitle,
-      keywords: 'logs share diagnostic debug bug report crash',
-      onTap: _sendLogReport,
-    ),
-    // About — a single destination holding the app info, contributors,
-    // social links, updates, beta toggle and support (so the section opens
-    // straight to it — no nested "About" sub-page).
-    _SettingsEntry(
-      section: SettingsSection.about,
-      icon: Icons.info_outline_rounded,
-      title: l10n.about,
-      subtitle: 'v$kAppVersion',
-      keywords:
-          'about version app info license developers credits team '
-          'contributors social website github how it works guide '
-          'check updates upgrade latest beta prerelease',
-      onTapContext: (rowContext) => _push(
-        const AboutSettingsScreen(),
-        originRect: _originFor(rowContext),
-      ),
-    ),
-  ];
+        isMounted: () => mounted,
+        playbackScreen: const PlaybackSettingsScreen(),
+        storageScreen: const StorageSettingsScreen(),
+        aboutScreen: const AboutSettingsScreen(),
+        privacyScreen: const PrivacySettingsScreen(),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1471,7 +934,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final connectedCount = ConnectedServicesScreen.connectedTrackerCount;
 
     // Single source of truth for both the grouped list and the search filter.
-    final entries = _buildSettingsEntries(
+    final entries = _entriesBuilder(l10n).build(
+      context: this.context,
       l10n: l10n,
       enabledCount: enabledCount,
       connectedCount: connectedCount,
@@ -1537,7 +1001,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildHub(List<_SettingsEntry> entries) {
+  Widget _buildHub(List<SettingsEntry> entries) {
     return BlocConsumer<SettingsCubit, SettingsState>(
       bloc: _settingsCubit,
       // Hide the shell's floating dock while a section sub-page is open, so
@@ -1683,7 +1147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Renders [entries] grouped by section. When there's a query, only matching
   /// entries survive; sections that end up empty are dropped, and an empty
   /// result shows a "no matches" line.
-  List<Widget> _buildSettingsList(List<_SettingsEntry> entries, String query) {
+  List<Widget> _buildSettingsList(List<SettingsEntry> entries, String query) {
     final q = query.toLowerCase();
     final out = <Widget>[];
     var first = true;
@@ -1771,7 +1235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _leafTile(
     SettingsLeaf leaf,
-    _SettingsEntry parent,
+    SettingsEntry parent,
     AppLocalizations l10n,
   ) => Builder(
     builder: (rowContext) => SettingsTile(
@@ -1784,7 +1248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _openLeaf(
     SettingsLeaf leaf,
-    _SettingsEntry parent,
+    SettingsEntry parent,
     AppLocalizations l10n, {
     required BuildContext rowContext,
   }) async {
@@ -1818,7 +1282,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// One tappable row per section (browse view). Each drills into the section's
   /// sub-page. Built from the same [entries], so counts/conditionals stay in
   /// sync — an empty section (e.g. all-Android entries on iOS) is skipped.
-  List<Widget> _categoryRows(List<_SettingsEntry> entries) {
+  List<Widget> _categoryRows(List<SettingsEntry> entries) {
     final tiles = <Widget>[];
     for (final section in _sectionOrder) {
       if (section == SettingsSection.account) continue;
@@ -1829,7 +1293,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return [SettingsCard(radius: 26, children: tiles)];
   }
 
-  Widget _categoryTile(String section, List<_SettingsEntry> items) {
+  Widget _categoryTile(String section, List<SettingsEntry> items) {
     final l10n = context.l10n;
     final summary = settingsSectionSummary(l10n, section);
     return Builder(
@@ -1863,10 +1327,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// A section's rows, split into cards under their [_SettingsEntry.group]
+  /// A section's rows, split into cards under their [SettingsEntry.group]
   /// headings. A section whose rows carry no group renders as one card, which
   /// is what every section did before groups existed.
-  List<Widget> _groupedRows(List<_SettingsEntry> items) {
+  List<Widget> _groupedRows(List<SettingsEntry> items) {
     if (items.every((e) => e.group == null)) {
       return [
         SettingsCard(
@@ -1879,7 +1343,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     final out = <Widget>[];
     String? current;
-    var block = <_SettingsEntry>[];
+    var block = <SettingsEntry>[];
     var first = true;
 
     void flush() {
@@ -1902,7 +1366,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
       first = false;
-      block = <_SettingsEntry>[];
+      block = <SettingsEntry>[];
     }
 
     for (final e in items) {
@@ -2026,69 +1490,3 @@ class _TvSettingsLeaf {
   final Rect? originRect;
 }
 
-/// One searchable settings row — the single source of truth for both the
-/// grouped list and the "Search settings" filter.
-class _SettingsEntry {
-  const _SettingsEntry({
-    required this.section,
-    required this.icon,
-    required this.title,
-    this.id,
-    this.subtitle,
-    this.keywords = '',
-    this.trailing,
-    this.onTap,
-    this.onTapContext,
-    this.group,
-  });
-
-  final String section;
-
-  /// Optional heading this row sits under inside its section's page. Purely
-  /// presentational: rows with no group render exactly as they always have,
-  /// in one card, and nothing about what a row DOES depends on this.
-  final String? group;
-
-  /// Stable [LeafParent] id, set only on rows whose sub-page holds settings
-  /// listed in [settingsLeaves]. Titles are translated, so search results can't
-  /// find their category row by name.
-  final EntityId? id;
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-
-  /// Extra search terms (synonyms) that never render but widen matches.
-  final String keywords;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-  final void Function(BuildContext rowContext)? onTapContext;
-
-  /// [q] is already lower-cased by the caller.
-  bool matches(String q) =>
-      '$title ${subtitle ?? ''} $keywords $section'.toLowerCase().contains(q);
-
-  Widget toTile({bool iconAccent = false, bool autofocus = false}) {
-    if (onTapContext == null) {
-      return SettingsTile(
-        icon: icon,
-        title: title,
-        subtitle: subtitle,
-        trailing: trailing,
-        onTap: onTap,
-        iconAccent: iconAccent,
-        autofocus: autofocus,
-      );
-    }
-    return Builder(
-      builder: (rowContext) => SettingsTile(
-        icon: icon,
-        title: title,
-        subtitle: subtitle,
-        trailing: trailing,
-        onTap: () => onTapContext!(rowContext),
-        iconAccent: iconAccent,
-        autofocus: autofocus,
-      ),
-    );
-  }
-}

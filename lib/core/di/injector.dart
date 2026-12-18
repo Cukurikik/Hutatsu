@@ -21,6 +21,9 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
+import '../analytics/analytics.dart';
+import '../app_check/app_check_monitor.dart';
+import '../performance/performance_monitor.dart';
 import '../announce/announcement.dart';
 import '../backup/backup_cloud.dart';
 import '../logging/log_report_service.dart';
@@ -1805,6 +1808,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     viewerIdentity: () => sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>().torrentIdentity
         : 'unloaded',
+    lyricsBlocked: () =>
+        IncognitoMode.on ||
+        sl<ViewerProfileStore>().activeProfile.isKids,
   );
   await echoManager.init();
   sl.registerSingleton<EchoManager>(echoManager);
@@ -2511,4 +2517,100 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       ErrorReporting.debug('deferred load failed (non-fatal): $e\n$st', context: 'cloudstream');
     }
   });
+
+  // Firebase F2 Analytics gate. One snapshot function, re-evaluated on
+  // every input that can close it: auth, profile context/identity,
+  // incognito, and the device-wide opt-out. Guests/unknown identity,
+  // Kids, incognito, and opt-out all fail closed; only a loaded
+  // signed-in non-Kids profile may open collection. The identity key
+  // stays in memory and is never sent to Firebase — it only forces a
+  // reset when queued data belongs to a previous identity.
+  void syncAnalyticsGate() {
+    final auth = sl<AuthCubit>().state;
+    final profiles = sl<ViewerProfileStore>();
+    unawaited(
+      Analytics.sync(
+        AnalyticsGate(
+          firebaseReady: Analytics.firebaseReady,
+          identityLoaded:
+              auth.status != AuthStatus.unknown &&
+              profiles.isLoadedForCurrentUser,
+          signedIn: auth.isLoggedIn && !auth.needsReconnect,
+          isKids: profiles.activeProfile.isKids,
+          incognito: IncognitoMode.on,
+          optedOut: sl<PlaybackPrefs>().analyticsOptOut,
+          identityKey: auth.isLoggedIn
+              ? '${auth.user?.id}:${profiles.activeId}'
+              : null,
+        ),
+      ),
+    );
+  }
+
+  // Firebase F5 App Check monitor gate. Same privacy inputs as the
+  // Analytics gate minus the Analytics opt-out (that switch controls
+  // Analytics only): attestation starts only for a loaded signed-in
+  // non-Kids profile with incognito off, sends no profile/account
+  // data, and gates nothing — monitor mode, fail-open. Closing the
+  // gate after activation stops token requests/auto-refresh.
+  void syncAppCheckGate() {
+    final auth = sl<AuthCubit>().state;
+    final profiles = sl<ViewerProfileStore>();
+    unawaited(
+      AppCheckMonitor.sync(
+        AppCheckGate(
+          firebaseReady: Analytics.firebaseReady,
+          identityLoaded:
+              auth.status != AuthStatus.unknown &&
+              profiles.isLoadedForCurrentUser,
+          signedIn: auth.isLoggedIn && !auth.needsReconnect,
+          isKids: profiles.activeProfile.isKids,
+          incognito: IncognitoMode.on,
+        ),
+      ),
+    );
+  }
+
+  // Firebase F6 Performance gate. Exactly the F2 Analytics inputs,
+  // including the same device-wide opt-out switch: collection opens
+  // only for a loaded signed-in non-Kids profile with incognito off
+  // and no opt-out. Custom traces carry static names only (see
+  // performance_monitor.dart); the identity key stays in memory and
+  // only discards traces spanning an identity change.
+  void syncPerformanceGate() {
+    final auth = sl<AuthCubit>().state;
+    final profiles = sl<ViewerProfileStore>();
+    unawaited(
+      PerformanceMonitor.sync(
+        PerformanceGate(
+          firebaseReady: Analytics.firebaseReady,
+          identityLoaded:
+              auth.status != AuthStatus.unknown &&
+              profiles.isLoadedForCurrentUser,
+          signedIn: auth.isLoggedIn && !auth.needsReconnect,
+          isKids: profiles.activeProfile.isKids,
+          incognito: IncognitoMode.on,
+          optedOut: sl<PlaybackPrefs>().analyticsOptOut,
+          identityKey: auth.isLoggedIn
+              ? '${auth.user?.id}:${profiles.activeId}'
+              : null,
+        ),
+      ),
+    );
+  }
+
+  void syncFirebaseGates() {
+    syncAnalyticsGate();
+    syncAppCheckGate();
+    syncPerformanceGate();
+  }
+
+  sl<AuthCubit>().stream.listen((_) => syncFirebaseGates());
+  sl<ViewerProfileStore>().contextRevision.addListener(syncFirebaseGates);
+  sl<ViewerProfileStore>().identityRevision.addListener(syncFirebaseGates);
+  IncognitoMode.notifier.addListener(syncFirebaseGates);
+  // The opt-out switch controls Analytics and Performance (F6).
+  PlaybackPrefs.analyticsOptOutChanges.addListener(syncFirebaseGates);
+  Analytics.onResumeSync = syncFirebaseGates;
+  syncFirebaseGates();
 }

@@ -134,5 +134,27 @@
 		<string>com.hutatsu.app.refresh</string>
 		<string>com.hutatsu.app.processing</string>
 	</array>
+	<!-- Firebase F2 Analytics: collection starts OFF; Dart opens it
+	     only for a loaded signed-in non-Kids profile with incognito
+	     off and no opt-out. Automatic screen reporting and IDFV/ad
+	     network registration stay off permanently. -->
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
+	<!-- Firebase F6 Performance: collection starts OFF (Dart opens it
+	     only behind the F2 gate + same opt-out as Analytics) and
+	     automatic instrumentation stays OFF permanently, so no
+	     automatic network/screen traces with URLs are collected. -->
+	<key>firebase_performance_collection_enabled</key>
+	<false/>
+	<key>firebase_performance_instrumentation_enabled</key>
+	<false/>
+	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_REGISTRATION_WITH_AD_NETWORK_ENABLED</key>
+	<false/>
 </dict>
 </plist>

@@ -6942,7 +6942,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get echoPrivacyNote =>
-      'Las extensiones de Echo son código Android de terceros con acceso total a la app. Solo se admiten extensiones de música; letras, rastreadores, descargadores y entradas no musicales se filtran. Una extensión se descarga solo al activarla, tras la confirmación de confianza, y ve las pistas que buscas y reproduces. No se inicia sesión ni se dan credenciales a las extensiones, así que las que necesitan cuenta pueden no reproducir. El contenido 18+ no siempre está marcado. Activa solo extensiones de confianza.';
+      'Las extensiones de Echo son código Android de terceros con acceso total a la app. Solo se admiten extensiones de música; letras, rastreadores, descargadores y entradas no musicales se filtran. Una extensión se descarga solo al activarla, tras la confirmación de confianza, y ve las pistas que buscas y reproduces. No se inicia sesión ni se dan credenciales a las extensiones, así que las que necesitan cuenta pueden no reproducir. El contenido 18+ no siempre está marcado. Activa solo extensiones de confianza. También se admiten extensiones de letras; tocar Letras envía la pista en reproducción a una extensión de letras que hayas activado.';
 
   @override
   String get echoExtensionsEnabled => 'Activar extensiones de Echo';
@@ -6970,7 +6970,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String echoFilteredCount(int count) {
-    return '$count no compatibles (letras/rastreador/otros/no música)';
+    return '$count no compatibles (rastreador/otros/no música)';
   }
 
   @override
@@ -6984,6 +6984,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get echoSearchTracks => 'Buscar pistas';
+
+  @override
+  String get echoLyrics => 'Letra';
+
+  @override
+  String get echoLyricsLoading => 'Cargando letra…';
+
+  @override
+  String get echoLyricsNone => 'No se encontró letra para esta canción.';
 
   @override
   String get echoSearchHint => 'Canción o artista';
@@ -7762,4 +7771,38 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get widgetUnderMinuteLeft => 'Queda menos de un minuto';
+
+  @override
+  String get analyticsTitle => 'Analítica de uso';
+
+  @override
+  String get analyticsBody =>
+      'Nombres de pantalla más datos de app/dispositivo/sesión de Firebase; para todo el dispositivo, desactivada para invitados, Kids e incógnito';
+
+  @override
+  String get analyticsDisclosure =>
+      'Cuando está activada y has iniciado sesión con un perfil que no es Kids, Hutatsu envía a Google Firebase los nombres de las pantallas de la app (por ejemplo, /settings) más los datos automáticos de app, dispositivo y sesión de Firebase. No se envían títulos, búsquedas, nombres o ID de cuenta ni ID de perfil. Invitados, perfiles Kids e incógnito siempre permanecen desactivados. Desactivarla detiene la recopilación posterior y borra los datos de Analytics en cola en este dispositivo; los datos ya enviados a Google no se pueden retirar desde la app. Este interruptor controla Analytics y la supervisión del rendimiento, no informes de fallos ni notificaciones.';
+
+  @override
+  String get appCheckTitle =>
+      'Comprobación de integridad de la app (modo de supervisión)';
+
+  @override
+  String get appCheckBody =>
+      'Firebase App Check verifica que esta es una app Hutatsu genuina; solo supervisa, nunca bloquea funciones';
+
+  @override
+  String get appCheckDisclosure =>
+      'Cuando has iniciado sesión con un perfil que no es Kids y el modo incógnito está desactivado, Hutatsu pide a Google Firebase App Check que verifique que las solicitudes provienen de una copia genuina y sin modificar de la app (Play Integrity en Android, App Attest/DeviceCheck en iOS). Es solo un modo de supervisión: nada se bloquea y, si la verificación falla, la app sigue funcionando como siempre. No se envían títulos, búsquedas ni ID de cuenta o perfil. Los invitados, los perfiles Kids y el modo incógnito nunca lo inician; si cambias a uno de ellos después de que haya empezado, Hutatsu deja de solicitar tokens nuevos hasta que vuelvas o reinicies la app. En Apple TV no está disponible y permanece desactivado.';
+
+  @override
+  String get performanceTitle => 'Supervisión del rendimiento';
+
+  @override
+  String get performanceBody =>
+      'Trazas de tiempo estáticas de inicio y renderizado de pantalla; mismo interruptor que Analytics, desactivado para invitados, Kids e incógnito';
+
+  @override
+  String get performanceDisclosure =>
+      'Cuando inicias sesión con un perfil que no es Kids, el modo incógnito está desactivado y el interruptor de Analytics de arriba está activado, Hutatsu envía a Google Firebase Performance Monitoring trazas de tiempo solo con nombres estáticos (inicio de la app y renderizado de pantalla) más los datos automáticos de rendimiento de la app y el dispositivo de Firebase. La supervisión automática de solicitudes de red está desactivada, y no se envían títulos, búsquedas, URL, ID de cuenta o perfil ni atributos personalizados. Los invitados, los perfiles Kids, el modo incógnito y desactivar el interruptor de Analytics lo mantienen siempre desactivado; cambiar a uno de ellos detiene la recopilación y descarta cualquier traza en curso, pero los datos ya enviados a Google no se pueden retirar desde la app. En Apple TV no está disponible y permanece desactivado.';
 }

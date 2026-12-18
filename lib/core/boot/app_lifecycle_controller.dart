@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:hutatsu/core/analytics/analytics.dart';
+import 'package:hutatsu/core/performance/performance_monitor.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/discord/discord_rpc.dart';
 import 'package:hutatsu/core/download/smart_download_service.dart';
@@ -40,6 +42,12 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final discord = sl.isRegistered<DiscordRpc>() ? sl<DiscordRpc>() : null;
     if (state == AppLifecycleState.resumed) {
+      // F2: re-evaluate the Analytics gate on every resume; profile,
+      // incognito, or opt-out may have changed while backgrounded.
+      // F6: Performance resume first, then the Analytics resume sync
+      // re-evaluates every Firebase gate with fresh inputs.
+      unawaited(PerformanceMonitor.resumeFromLifecycle());
+      unawaited(Analytics.resumeFromLifecycle());
       discord?.onForeground();
       // A blink of no network makes the startup session check fail, which
       // raises the "Reconnect to sync" banner — and nothing re-tested it,
@@ -87,11 +95,20 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
       // The wallpaper may have changed while we were away. No-op unless
       // Material You is on, and only rebuilds if the colours actually moved.
       ThemeController.refresh();
-    } else if (state == AppLifecycleState.paused) {
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      // F2: collection-enabled persists in the Firebase SDK across
+      // sessions. Close it before backgrounding so the next launch
+      // cannot collect before Dart re-checks Kids/incognito/opt-out.
+      unawaited(Analytics.suspendForLifecycle());
+      // F6: Performance collection-enabled persists the same way.
+      unawaited(PerformanceMonitor.suspendForLifecycle());
       // Opening the in-app player (native surface / immersive) fires paused
       // even though the user is still watching. Do not drop Rich Presence.
       discord?.onPaused();
     } else if (state == AppLifecycleState.detached) {
+      unawaited(Analytics.suspendForLifecycle());
+      unawaited(PerformanceMonitor.suspendForLifecycle());
       discord?.onDetached();
     }
   }

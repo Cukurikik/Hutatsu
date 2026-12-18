@@ -13,7 +13,12 @@ import '../../l10n/l10n.dart';
 /// by the singleton [EchoPlayer]. Live radio shows a LIVE
 /// chip instead of a seek slider — seek is inert for live.
 class EchoMiniBar extends StatefulWidget {
-  const EchoMiniBar({super.key});
+  const EchoMiniBar({super.key, this.onLyrics});
+
+  /// Lyrics toggle (ronde 77), wired only by the Echo
+  /// sources screen that owns the lyrics panel; catalog
+  /// surfaces show no lyrics button.
+  final VoidCallback? onLyrics;
 
   @override
   State<EchoMiniBar> createState() => _EchoMiniBarState();
@@ -133,6 +138,13 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                     Icons.skip_next_rounded,
                     () => player.next(),
                   ),
+                  if (widget.onLyrics != null)
+                    _control(
+                      context,
+                      Icons.lyrics_rounded,
+                      widget.onLyrics!,
+                      tooltip: context.l10n.echoLyrics,
+                    ),
                   _control(context, Icons.stop_rounded, () => player.stop()),
                 ],
               ),
@@ -210,9 +222,14 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
     );
   }
 
-  Widget _control(BuildContext context, IconData icon, VoidCallback onTap) {
+  Widget _control(
+    BuildContext context,
+    IconData icon,
+    VoidCallback onTap, {
+    String? tooltip,
+  }) {
     if (_isTv) {
-      return TvFocusable(
+      final control = TvFocusable(
         onTap: onTap,
         borderRadius: 24,
         child: Padding(
@@ -220,7 +237,14 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
           child: Icon(icon, color: AppColors.textPrimary),
         ),
       );
+      return tooltip == null
+          ? control
+          : Tooltip(message: tooltip, child: control);
     }
-    return IconButton(icon: Icon(icon), onPressed: onTap);
+    return IconButton(
+      icon: Icon(icon),
+      tooltip: tooltip,
+      onPressed: onTap,
+    );
   }
 }

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -22,12 +21,13 @@ import '../../core/ui/image_fade.dart';
 import '../../core/ui/native_cover_provider.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/tv/tv_alert_dialog.dart';
-import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../l10n/l10n.dart';
 import '../home/cubit/home_cubit.dart';
 import 'viewer_profile_editor_screen.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'profile_avatar_widgets.dart';
+import 'profile_tv_picker.dart';
 
 const Object kViewerProfileHeroTag = 'viewer-profile-selector';
 
@@ -439,7 +439,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
         child: Material(
           key: ValueKey('profile-avatar-fill-${profile.id}'),
           color: viewerProfileAvatarColor(profile.avatar),
-          shape: _profileAvatarOutline,
+          shape: profileAvatarOutline,
           clipBehavior: Clip.antiAlias,
           child: Center(
             child: ProfileAvatarFace(
@@ -466,7 +466,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
               return CustomPaint(
                 key: const ValueKey('profile-katana-slash'),
                 painter: elapsed > 0
-                    ? _AvatarKatanaSlash(
+                    ? AvatarKatanaSlash(
                         elapsedMs: elapsed,
                         color: AppColors.accent,
                         avatarRadius: radius,
@@ -1025,10 +1025,16 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
         )
         .toInt();
     if (isTv && screenSize.width > screenSize.height) {
-      return _buildTvProfilePicker(
+      return TvProfilePicker(
         backdropProvider: backdropProvider,
         backdropUrl: ImageUrl.fromNullable(backdropUrl),
         backdropWidth: backdropWidth,
+        profileStore: _profiles,
+        accountPhoto: _accountPhoto(),
+        onSwitchTo: _switchTo,
+        onEdit: _edit,
+        onOpenProfileManager: _openProfileManager,
+        withLockBadge: _withLockBadge,
       );
     }
     return Scaffold(
@@ -1213,7 +1219,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                           final manage = FadeTransition(
                             key: const ValueKey('profile-picker-footer-fade'),
                             opacity: _footerOpacity,
-                            child: _manageProfilesButton(isTv),
+                            child: ManageProfilesButton(isTv: isTv, onOpenProfileManager: _openProfileManager),
                           );
                           if (isTv) {
                             return Column(
@@ -1248,358 +1254,6 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildTvProfilePicker({
-    required ImageProvider<Object>? backdropProvider,
-    required ImageUrl? backdropUrl,
-    required int backdropWidth,
-  }) => Scaffold(
-    backgroundColor: AppColors.bg,
-    body: Stack(
-      fit: StackFit.expand,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(-0.7, -0.8),
-              radius: 1.4,
-              colors: [AppColors.surface2, AppColors.bg],
-            ),
-          ),
-        ),
-        Positioned.fill(
-          key: const ValueKey('tv-profile-picker-art-panel'),
-          child: backdropProvider == null
-              ? const SizedBox.shrink()
-              : ExcludeSemantics(
-                  child: IgnorePointer(
-                    child: AnimatedSwitcher(
-                      key: const ValueKey('profile-picker-backdrop-switcher'),
-                      duration: const Duration(milliseconds: 900),
-                      reverseDuration: const Duration(milliseconds: 700),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: CurvedAnimation(
-                          parent: animation,
-                          curve: Curves.easeOutCubic,
-                          reverseCurve: Curves.easeInCubic,
-                        ),
-                        child: child,
-                      ),
-                      child: SizedBox.expand(
-                        key: ValueKey(backdropUrl),
-                        child: Image(
-                          key: const ValueKey('profile-picker-backdrop-image'),
-                          image: ResizeImage(
-                            backdropProvider,
-                            width: backdropWidth,
-                          ),
-                          fit: BoxFit.cover,
-                          alignment: Alignment.centerRight,
-                          frameBuilder: imageFadeIn,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  stops: const [0, 0.3, 0.52, 0.76, 1],
-                  colors: [
-                    AppColors.bg.withValues(alpha: 0.98),
-                    AppColors.bg.withValues(alpha: 0.92),
-                    AppColors.bg.withValues(alpha: 0.62),
-                    AppColors.bg.withValues(alpha: 0.16),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0, 0.24, 0.72, 1],
-                  colors: [
-                    AppColors.bg.withValues(alpha: 0.12),
-                    Colors.transparent,
-                    Colors.transparent,
-                    AppColors.bg.withValues(alpha: 0.2),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(44, 28, 28, 28),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 4,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: _profiles.revision,
-                        builder: (context, _, _) {
-                          final lastName = _profiles.active.value?.name;
-                          final profiles = _profiles.profiles;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Who's watching?",
-                                style: AppText.title.copyWith(
-                                  fontSize: 34,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                lastName == null
-                                    ? 'Pick up where you left off.'
-                                    : 'Ready for the next watch, $lastName?',
-                                style: AppText.body.copyWith(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 17,
-                                ),
-                              ),
-                              const SizedBox(height: 22),
-                              Expanded(
-                                child: SingleChildScrollView(
-                                  child: Column(
-                                    children: [
-                                      for (var i = 0; i < profiles.length; i++)
-                                        _tvProfileChoice(
-                                          profiles[i],
-                                          autofocus: i == 0,
-                                        ),
-                                      if (profiles.length <
-                                          ViewerProfileStore.maxProfiles)
-                                        _tvAddProfileChoice(),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: _manageProfilesButton(true),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-                const Expanded(flex: 6, child: SizedBox.expand()),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _tvProfileChoice(ViewerProfile profile, {required bool autofocus}) {
-    final selected = _profiles.activeId == profile.id;
-    final photo = profilePhotoForFace(
-      profile: profile,
-      accountPhotoUrl: ImageUrl.fromNullable(_accountPhoto()),
-    );
-    final avatarKey = GlobalKey<_ProfileAvatarTapTargetState>();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: TvListFocusable(
-        autofocus: autofocus,
-        semanticLabel: 'Select profile ${profile.name}',
-        variant: TvFocusVariant.none,
-        onTap: () {
-          final avatar = avatarKey.currentState;
-          if (avatar == null) {
-            _switchTo(profile);
-          } else {
-            avatar.runSelection();
-          }
-        },
-        builder: (focused) => Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: AnimatedContainer(
-            key: ValueKey('tv-profile-choice-${profile.id}'),
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOutCubic,
-            width: 360,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: focused
-                  ? Colors.white
-                  : selected
-                  ? AppColors.surface.withValues(alpha: 0.82)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(36),
-            ),
-            child: Row(
-              children: [
-                _withLockBadge(
-                  profile,
-                  _ProfileAvatarTapTarget(
-                    key: avatarKey,
-                    profileId: ProfileId(profile.id),
-                    diameter: 64,
-                    fill: viewerProfileAvatarColor(profile.avatar),
-                    shape: _profileAvatarOutline,
-                    onTap: () => _switchTo(profile),
-                    child: ProfileAvatarFace(
-                      profile: profile,
-                      photoUrl: ImageUrl.fromNullable(photo),
-                      iconSize: 28,
-                      photoDiameter: 64,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        profile.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.headline.copyWith(
-                          color: focused
-                              ? AppColors.bg
-                              : selected
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
-                          fontSize: 19,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                        ),
-                      ),
-                      if (profile.isKids)
-                        Text(
-                          'KIDS',
-                          style: AppText.overline.copyWith(
-                            color: focused ? AppColors.bg : AppColors.accent,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (selected)
-                  Icon(
-                    Icons.check_circle_rounded,
-                    color: AppColors.accent,
-                    size: 22,
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tvAddProfileChoice() => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: TvListFocusable(
-      semanticLabel: 'Add profile',
-      variant: TvFocusVariant.none,
-      onTap: () =>
-          _edit(null, defaultAvatarForNewProfile(_profiles.profiles.length)),
-      builder: (focused) => Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: AnimatedContainer(
-          key: const ValueKey('tv-profile-choice-add'),
-          duration: const Duration(milliseconds: 150),
-          width: 360,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: focused ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(36),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 64,
-                height: 64,
-                child: Icon(
-                  Icons.add_rounded,
-                  size: 38,
-                  color: focused ? AppColors.bg : AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Add profile',
-                style: AppText.headline.copyWith(
-                  color: focused ? AppColors.bg : AppColors.textSecondary,
-                  fontSize: 19,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _manageProfilesButton(bool isTv) {
-    if (isTv) {
-      return TvListFocusable(
-        waitForKeyUp: true,
-        semanticLabel: 'Manage profiles',
-        onTap: _openProfileManager,
-        builder: (focused) => AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: focused
-                ? Colors.white
-                : Colors.white.withValues(alpha: 0.12),
-          ),
-          child: Icon(
-            Icons.manage_accounts_rounded,
-            size: 24,
-            color: focused ? AppColors.bg : AppColors.textPrimary,
-          ),
-        ),
-      );
-    }
-
-    return TextButton.icon(
-      onPressed: _openProfileManager,
-      icon: const Icon(Icons.edit_rounded, size: 18),
-      label: const Text('Manage profiles'),
-      style: TextButton.styleFrom(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: AppColors.hairline),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       ),
     );
   }
@@ -1666,7 +1320,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
   }) {
     final selected = _profiles.activeId == profile.id;
     final fill = viewerProfileAvatarColor(profile.avatar);
-    final avatarKey = GlobalKey<_ProfileAvatarTapTargetState>();
+    final avatarKey = GlobalKey<ProfileAvatarTapTargetState>();
     final photo = profilePhotoForFace(
       profile: profile,
       accountPhotoUrl: ImageUrl.fromNullable(_accountPhoto()),
@@ -1681,17 +1335,17 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
             opacity: _flyingAvatar?.profile.id == profile.id ? 0 : 1,
             child: _withLockBadge(
               profile,
-              _ProfileAvatarTapTarget(
+              ProfileAvatarTapTarget(
                 key: avatarKey,
                 profileId: ProfileId(profile.id),
                 diameter: diameter,
                 fill: fill,
-                shape: _profileAvatarOutline,
+                shape: profileAvatarOutline,
                 onTap: () => _switchTo(
                   profile,
                   avatarContext: isTv
                       ? null
-                      : avatarKey.currentState?._faceKey.currentContext,
+                      : avatarKey.currentState?.faceKey.currentContext,
                 ),
                 child: ProfileAvatarFace(
                   profile: profile,
@@ -1708,7 +1362,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
               profile,
               avatarContext: isTv
                   ? null
-                  : avatarKey.currentState?._faceKey.currentContext,
+                  : avatarKey.currentState?.faceKey.currentContext,
             ),
             child: Column(
               children: [
@@ -1888,272 +1542,3 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
   }
 }
 
-/// Katana slash behind the chosen avatar. Blade-shaped cuts sweep through, a
-/// flash lands where they cross, and a ring spreads out. A fresh slash (mirrored
-/// every other time, slightly different angle) repeats every [cycleMs] for as
-/// long as the profile takes to load. Drawn in code, so it is sharp on any
-/// screen and needs no download.
-class _AvatarKatanaSlash extends CustomPainter {
-  const _AvatarKatanaSlash({
-    required this.elapsedMs,
-    required this.color,
-    required this.avatarRadius,
-  });
-
-  final double elapsedMs;
-  final Color color;
-  final double avatarRadius;
-
-  static const cycleMs = 760.0;
-
-  // (angle, length, width, delay, sideways offset) in 360pt design units.
-  static const _cuts = <(double, double, double, double, double)>[
-    (-0.62, 440, 9, 0.00, 0),
-    (math.pi - 0.12, 440, 9, 0.10, 0),
-    (0.06, 400, 6, 0.20, 0),
-    (-0.95, 300, 3.2, 0.05, 34),
-    (-0.30, 320, 3.2, 0.15, -40),
-    (math.pi - 0.80, 300, 3, 0.22, 30),
-    (0.35, 260, 2.4, 0.28, -26),
-  ];
-
-  static double _ease(double x) => 1 - math.pow(1 - x, 3).toDouble();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final q = elapsedMs / cycleMs;
-    final cycle = q.floor();
-    final t = q - cycle;
-    final u = size.shortestSide / 360;
-    final center = size.center(Offset.zero);
-    final random = math.Random(cycle * 13 + 1);
-    final flip = cycle.isOdd;
-    final jitter = (random.nextDouble() - 0.5) * 0.35;
-    final fadeAll = 1 - ((t - 0.62) / 0.38).clamp(0.0, 1.0);
-
-    for (final c in _cuts) {
-      final angle = (flip ? math.pi - c.$1 : c.$1) + jitter;
-      final head = _ease(((t - c.$4) / 0.26).clamp(0.0, 1.0));
-      final tail = _ease(((t - c.$4 - 0.10) / 0.5).clamp(0.0, 1.0));
-      if (head <= 0) continue;
-      final length = c.$2 * u;
-      final width = c.$3 * u;
-      final dir = Offset(math.cos(angle), math.sin(angle));
-      final side = Offset(-dir.dy, dir.dx);
-      final origin = center + side * (c.$5 * u);
-      final from = -length / 2 + tail * length * 0.85;
-      final to = -length / 2 + head * length;
-      if (to <= from) continue;
-
-      // Thin at both ends, full in the middle, a little fatter at the head.
-      const steps = 28;
-      final top = <Offset>[];
-      final bottom = <Offset>[];
-      for (var i = 0; i <= steps; i++) {
-        final k = i / steps;
-        final p = origin + dir * (from + (to - from) * k);
-        final half =
-            width /
-            2 *
-            math.pow(math.sin(math.pi * k), 0.7) *
-            (0.55 + 0.45 * k);
-        top.add(p + side * half);
-        bottom.add(p - side * half);
-      }
-      final path = Path()..moveTo(top.first.dx, top.first.dy);
-      for (final p in top) {
-        path.lineTo(p.dx, p.dy);
-      }
-      for (final p in bottom.reversed) {
-        path.lineTo(p.dx, p.dy);
-      }
-      path.close();
-      // Soft glow underneath, bright white blade on top.
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = color.withValues(alpha: 0.9 * fadeAll)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * u),
-      );
-      canvas.drawPath(
-        path,
-        Paint()..color = Colors.white.withValues(alpha: fadeAll),
-      );
-    }
-
-    // Flash where the cuts cross.
-    final flash = (1 - (t - 0.18).abs() / 0.16).clamp(0.0, 1.0);
-    if (flash > 0) {
-      final radius = 170 * u;
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..shader = ui.Gradient.radial(
-            center,
-            radius,
-            [
-              Colors.white.withValues(alpha: 0.85 * flash),
-              color.withValues(alpha: 0.35 * flash),
-              color.withValues(alpha: 0),
-            ],
-            [0, 0.35, 1],
-          ),
-      );
-    }
-
-    // Shockwave ring.
-    final ringT = ((t - 0.12) / 0.6).clamp(0.0, 1.0);
-    if (ringT > 0) {
-      canvas.drawCircle(
-        center,
-        avatarRadius + 6 + _ease(ringT) * 170 * u,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = (1 - ringT) * 3.5 + 0.5
-          ..color = color.withValues(alpha: 0.8 * (1 - ringT)),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_AvatarKatanaSlash oldDelegate) =>
-      elapsedMs != oldDelegate.elapsedMs || color != oldDelegate.color;
-}
-
-const _profileAvatarOutline = CircleBorder(
-  side: BorderSide(color: Color(0xFF2B3137), width: 2.8),
-);
-
-class _ProfileAvatarTapTarget extends StatefulWidget {
-  const _ProfileAvatarTapTarget({
-    super.key,
-    required this.profileId,
-    required this.diameter,
-    required this.fill,
-    required this.shape,
-    required this.onTap,
-    required this.child,
-  });
-
-  final ProfileId profileId;
-  final double diameter;
-  final Color fill;
-  final ShapeBorder shape;
-  final Future<void> Function() onTap;
-  final Widget child;
-
-  @override
-  State<_ProfileAvatarTapTarget> createState() =>
-      _ProfileAvatarTapTargetState();
-}
-
-class _ProfileAvatarTapTargetState extends State<_ProfileAvatarTapTarget>
-    with SingleTickerProviderStateMixin {
-  final _faceKey = GlobalKey();
-  late final AnimationController _controller;
-  late final Animation<double> _scale;
-  TickerFuture? _releaseAnimation;
-  bool _activating = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 160),
-    );
-    _scale = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.94), weight: 25),
-      TweenSequenceItem(
-        tween: Tween(
-          begin: 0.94,
-          end: 1.0,
-        ).chain(CurveTween(curve: Curves.easeOutCubic)),
-        weight: 75,
-      ),
-    ]).animate(_controller);
-  }
-
-  Future<void> runSelection() async {
-    if (_activating) return;
-    _activating = true;
-    _releaseAnimation ??= _controller.forward();
-    try {
-      await widget.onTap();
-    } finally {
-      _releaseAnimation = null;
-      _activating = false;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: widget.diameter,
-    child: Listener(
-      onPointerDown: (_) {
-        if (!_activating) {
-          _releaseAnimation = null;
-          _controller.animateTo(
-            0.25,
-            duration: const Duration(milliseconds: 65),
-            curve: Curves.easeOutCubic,
-          );
-        }
-      },
-      onPointerUp: (_) {
-        if (!_activating) _releaseAnimation ??= _controller.forward();
-      },
-      onPointerCancel: (_) {
-        _releaseAnimation = null;
-        if (!_activating) {
-          _controller.animateBack(
-            0,
-            duration: const Duration(milliseconds: 100),
-            curve: Curves.easeOutCubic,
-          );
-        }
-      },
-      child: ScaleTransition(
-        key: ValueKey('profile-avatar-${widget.profileId}'),
-        scale: _scale,
-        child: Hero(
-          key: _faceKey,
-          tag: viewerProfileHeroTag(widget.profileId),
-          curve: Curves.linear,
-          flightShuttleBuilder: (_, _, _, fromHeroContext, _) => FittedBox(
-            key: const ValueKey('profile-flight-avatar'),
-            fit: BoxFit.contain,
-            child: (fromHeroContext.widget as Hero).child,
-          ),
-          child: Material(
-            key: ValueKey('profile-avatar-fill-${widget.profileId}'),
-            color: widget.fill,
-            shape: widget.shape,
-            clipBehavior: Clip.antiAlias,
-            child: InkResponse(
-              key: ValueKey('profile-avatar-ink-${widget.profileId}'),
-              containedInkWell: true,
-              highlightShape: BoxShape.circle,
-              customBorder: widget.shape,
-              radius: widget.diameter / 2,
-              splashColor: AppColors.textPrimary.withValues(alpha: 0.28),
-              highlightColor: AppColors.textPrimary.withValues(alpha: 0.10),
-              onTap: runSelection,
-              child: SizedBox.square(
-                dimension: widget.diameter,
-                child: Center(child: widget.child),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}

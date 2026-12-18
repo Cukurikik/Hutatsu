@@ -24,6 +24,17 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool get _bgWifiOnly => sl<DownloadPrefs>().bgWifiOnly;
   bool get _widgetTitles => sl<PlaybackPrefs>().widgetShowTitles;
   bool get _shareExt => sl<PlaybackPrefs>().shareExtensionEnabled;
+  bool get _analyticsOn => !sl<PlaybackPrefs>().analyticsOptOut;
+
+  /// Turning Analytics back ON is an adult-account decision: the
+  /// opt-out is device-wide, so a Kids/guest session must not be
+  /// able to re-enable collection for the adult who turned it off.
+  /// Turning it off is always allowed.
+  bool get _canEnableAnalytics =>
+      sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+      !sl<ViewerProfileStore>().activeProfile.isKids &&
+      sl<AuthCubit>().state.isLoggedIn &&
+      !sl<AuthCubit>().state.needsReconnect;
 
   /// Continue widget exists on Android + iPhone (ronde 75).
   bool get _widgetTileVisible =>
@@ -100,6 +111,21 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       if (value) {
         unawaited(sl<OpenLinkService>().pickupShareInbox());
       }
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onAnalyticsChanged(bool value) async {
+    // Device-wide opt-out (F2). The prefs notifier makes the
+    // injector close/reset the Analytics gate immediately when
+    // this turns off. Turning it on requires a loaded signed-in
+    // non-Kids profile, so Kids/guest cannot undo an adult opt-out.
+    if (value && !_canEnableAnalytics) return;
+    try {
+      await sl<PlaybackPrefs>().setAnalyticsOptOut(!value);
+    } catch (_) {
+      // The in-memory override already applied for this session;
+      // a failed persist must not crash Settings.
     }
     if (mounted) setState(() {});
   }
@@ -232,6 +258,131 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Text(
               context.l10n.incognitoModeBlurb,
+              style: AppText.caption,
+            ),
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.analytics_outlined,
+                title: context.l10n.analyticsTitle,
+                subtitle: context.l10n.analyticsBody,
+                onTap: () => _onAnalyticsChanged(!_analyticsOn),
+                trailing: Switch.adaptive(
+                  value: _analyticsOn,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
+                  onChanged: (_analyticsOn || _canEnableAnalytics)
+                      ? _onAnalyticsChanged
+                      : null,
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.analyticsDisclosure,
+              style: AppText.caption,
+            ),
+          ),
+          // Firebase F5: App Check monitor mode. Read-only on
+          // purpose — there is no enforcement to toggle and the SDK
+          // cannot be deactivated mid-process; the trailing icon is
+          // the honest live status, the disclosure below the terms.
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.verified_user_outlined,
+                title: context.l10n.appCheckTitle,
+                subtitle: context.l10n.appCheckBody,
+                trailing: ValueListenableBuilder<AppCheckStatus>(
+                  valueListenable: AppCheckMonitor.statusNotifier,
+                  builder: (_, status, _) {
+                    final (icon, color) = switch (status) {
+                      AppCheckStatus.active => (
+                        Icons.check_circle_outline,
+                        AppColors.success,
+                      ),
+                      AppCheckStatus.activeNoToken ||
+                      AppCheckStatus.failed ||
+                      AppCheckStatus.suspendFailed => (
+                        Icons.warning_amber_rounded,
+                        AppColors.warning,
+                      ),
+                      AppCheckStatus.unsupported => (
+                        Icons.block_outlined,
+                        AppColors.textTertiary,
+                      ),
+                      AppCheckStatus.activating => (
+                        Icons.hourglass_empty,
+                        AppColors.textSecondary,
+                      ),
+                      AppCheckStatus.idle ||
+                      AppCheckStatus.gateClosed ||
+                      AppCheckStatus.suspended => (
+                        Icons.pause_circle_outline,
+                        AppColors.textSecondary,
+                      ),
+                    };
+                    return Icon(icon, color: color, size: 22);
+                  },
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.appCheckDisclosure,
+              style: AppText.caption,
+            ),
+          ),
+          // Firebase F6: Performance Monitoring. Read-only status;
+          // the Analytics switch above is its opt-out too, so there
+          // is deliberately no second toggle to drift out of sync.
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.speed_outlined,
+                title: context.l10n.performanceTitle,
+                subtitle: context.l10n.performanceBody,
+                trailing: ValueListenableBuilder<PerformanceStatus>(
+                  valueListenable: PerformanceMonitor.statusNotifier,
+                  builder: (_, status, _) {
+                    final (icon, color) = switch (status) {
+                      PerformanceStatus.active => (
+                        Icons.check_circle_outline,
+                        AppColors.success,
+                      ),
+                      PerformanceStatus.failed ||
+                      PerformanceStatus.closeFailed => (
+                        Icons.warning_amber_rounded,
+                        AppColors.warning,
+                      ),
+                      PerformanceStatus.unsupported => (
+                        Icons.block_outlined,
+                        AppColors.textTertiary,
+                      ),
+                      PerformanceStatus.idle ||
+                      PerformanceStatus.gateClosed ||
+                      PerformanceStatus.suspended => (
+                        Icons.pause_circle_outline,
+                        AppColors.textSecondary,
+                      ),
+                    };
+                    return Icon(icon, color: color, size: 22);
+                  },
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.performanceDisclosure,
               style: AppText.caption,
             ),
           ),

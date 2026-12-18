@@ -162,8 +162,8 @@ class _DetailOpeningPreview extends StatelessWidget {
                           spacing: 8,
                           children: [
                             if (item.quality?.trim().isNotEmpty ?? false)
-                              _MetaBadge(item.quality!.trim().toUpperCase()),
-                            if (item.isAdult) const _MetaBadge('18+'),
+                              MetaBadge(item.quality!.trim().toUpperCase()),
+                            if (item.isAdult) const MetaBadge('18+'),
                           ],
                         ),
                       ],

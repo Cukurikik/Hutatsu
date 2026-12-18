@@ -688,7 +688,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
-          builder: (_) => _DownloadSheet(
+          builder: (_) => DownloadSheet(
             title: detail.title,
             episodesBySeason: episodesBySeason,
             initialSeason: initialSeason,
@@ -727,14 +727,14 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     String category,
   ) async {
     final item = widget.item;
-    final res = await showModalBottomSheet<_SingleDownloadChoice>(
+    final res = await showModalBottomSheet<SingleEpisodeDownloadChoice>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => _SourcePickerSheet(
+      builder: (_) => EpisodeDownloadSourceSheet(
         title: ep.title.trim().isNotEmpty ? ep.title : detail.title,
         category: category,
         episode: ep,
@@ -954,7 +954,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       episodesBySeason[1] = eps;
     }
 
-    final sourceName = _sourceLabel(item.sourceId);
+    final sourceName = detailSourceLabel(item.sourceId);
     final statusStr = statusLabel(detail.status);
 
     // Genres · year · length, then the score.
@@ -977,16 +977,16 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     final cast = state.cast.isNotEmpty
         ? state.cast
         : [for (final n in detail.cast) CastMember(name: n)];
-    final relations = _RelationsTab(
+    final relations = RelationsTab(
       relations: state.relations,
       seasons: state.seasons,
       onOpen: _openRelation,
     );
     final related = [
-      for (final s in state.seasons) _RelationsTab._asRelation(context, s),
+      for (final s in state.seasons) RelationsTab.asRelation(context, s),
       // The TV has no reader, so a show's source manga or light novel is
       // left out; only watchable titles are listed.
-      for (final r in relations._rest)
+      for (final r in relations.restRelations)
         if (!r.isReading) r,
     ];
 
@@ -1200,7 +1200,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
             focusKey: ValueKey('tv-version-$i'),
             label: label,
             selected: category == version,
-            onTap: () => _changeEpisodeVersion(context, version),
+            onTap: () => changeDetailEpisodeVersion(context, version),
           ),
     ];
 
@@ -1288,7 +1288,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
                       !state.episodesLoading &&
                       cast.isEmpty &&
                       related.isEmpty)
-                    _RetryOnce(
+                    RetryOnce(
                       onRetry: context.read<DetailCubit>().retryExtras,
                     ),
                   FocusScope(

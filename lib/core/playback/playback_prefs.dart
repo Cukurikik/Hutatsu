@@ -1169,6 +1169,30 @@ class PlaybackPrefs {
   Future<void> setShareExtensionEnabled(bool value) =>
       _box.put('shareExtensionEnabled', value);
 
+  /// Device-wide Firebase Analytics opt-out (F2). Global on purpose:
+  /// collection is device-wide in the SDK, so switching profiles must
+  /// never bypass an opt-out. Default false (opt-out model), but the
+  /// Analytics gate still stays closed for guests, Kids, incognito,
+  /// and unknown identity. The notifier lets the injector close the
+  /// gate immediately when Settings flips it.
+  static final analyticsOptOutChanges = ValueNotifier<int>(0);
+  bool? _analyticsOptOutOverride;
+  bool get analyticsOptOut {
+    if (_analyticsOptOutOverride != null) return _analyticsOptOutOverride!;
+    final stored = _box.get('analyticsOptOut', defaultValue: false);
+    // Corrupt/migrated value fails closed (opted out), never open.
+    return stored is bool ? stored : true;
+  }
+
+  Future<void> setAnalyticsOptOut(bool value) async {
+    // Close/open the gate synchronously from the in-memory override;
+    // waiting for Hive would leave collection open after the user
+    // already flipped the switch off.
+    _analyticsOptOutOverride = value;
+    analyticsOptOutChanges.value++;
+    await _box.put('analyticsOptOut', value);
+  }
+
   // ── Subtitle styling (applied via mpv) ─────────────────────────────────────
   /// Render subtitles with mpv/libass — real .ass styling (fonts, positions,
   /// karaoke, signs) — instead of media_kit's flat Flutter text overlay.

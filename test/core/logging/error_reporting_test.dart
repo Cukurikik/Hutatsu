@@ -288,12 +288,18 @@ void main() {
       // Ronde 74 fix2: +1 warning site (HLS journal marker
       // unprovable, restore held fail-closed; no profile id or
       // path in the line), so warning 7 -> 8.
-      expect(debug, 391, reason: 'debugPrint sites migrated');
-      expect(info, 47, reason: 'info sites');
+      // Firebase F2: +1 genuine new site (Analytics gate sync
+      // failure line, context: 'analytics', no user data), so 392.
+      expect(debug, 392, reason: 'debugPrint sites migrated');
+      // Firebase F5: +1 info site (App Check monitor status line,
+      // context: 'app-check', no token or user data), so 48.
+      // Firebase F6: +1 info site (Performance monitor status line,
+      // context: 'performance', no title/URL/user data), so 49.
+      expect(info, 49, reason: 'info sites');
       expect(warning, 8, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
-      expect(logError, 26, reason: 'log-only error sites');
+      expect(logError, 29, reason: 'log-only error sites (F2: +1 CrashReports enable failure, separated so it cannot revoke the Analytics gate; F5: +1 App Check monitor failure helper, fail-open; F6: +1 Performance monitor failure helper, fail-closed)');
       expect(reportError, 3, reason: 'zone-handler pairs');
       expect(showError, 17, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast)');
     });

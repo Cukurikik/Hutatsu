@@ -12,6 +12,7 @@ import dev.brahmkshatriya.echo.common.clients.ExtensionClient
 import dev.brahmkshatriya.echo.common.clients.HomeFeedClient
 import dev.brahmkshatriya.echo.common.clients.RadioClient
 import dev.brahmkshatriya.echo.common.clients.LoginClient
+import dev.brahmkshatriya.echo.common.clients.LyricsClient
 import dev.brahmkshatriya.echo.common.clients.PlaylistClient
 import dev.brahmkshatriya.echo.common.clients.SearchFeedClient
 import dev.brahmkshatriya.echo.common.clients.TrackClient
@@ -23,6 +24,7 @@ import dev.brahmkshatriya.echo.common.models.EchoMediaItem
 import dev.brahmkshatriya.echo.common.models.ExtensionType
 import dev.brahmkshatriya.echo.common.models.Feed
 import dev.brahmkshatriya.echo.common.models.ImageHolder
+import dev.brahmkshatriya.echo.common.models.Lyrics
 import dev.brahmkshatriya.echo.common.models.ImportType
 import dev.brahmkshatriya.echo.common.models.Message
 import dev.brahmkshatriya.echo.common.models.Metadata
@@ -98,6 +100,8 @@ class EchoBridge(
                     val artifactKey = call.argument<String>("artifactKey")
                     val path = call.argument<String>("path")
                     val expectedId = call.argument<String>("expectedId")
+                    val expectedType =
+                        call.argument<String>("expectedType") ?: "music"
                     if (artifactKey == null || path == null ||
                         expectedId == null
                     ) {
@@ -106,7 +110,7 @@ class EchoBridge(
                     }
                     scope.launch(Dispatchers.IO) {
                         val outcome = runCatching {
-                            load(artifactKey, File(path), expectedId)
+                            load(artifactKey, File(path), expectedId, expectedType)
                         }
                         withContext(Dispatchers.Main) {
                             outcome.fold(
@@ -256,6 +260,33 @@ class EchoBridge(
                         }
                     }
                 }
+                "lyrics" -> {
+                    val artifactKey = call.argument<String>("artifactKey")
+                    val clientId = call.argument<String>("clientId") ?: ""
+                    @Suppress("UNCHECKED_CAST")
+                    val track = call.argument<Map<String, Any?>>("track")
+                    if (artifactKey == null || track == null) {
+                        result.error("BAD_ARGS", "args required", null)
+                        return@setMethodCallHandler
+                    }
+                    scope.launch(Dispatchers.IO) {
+                        val outcome = runCatching {
+                            withTimeout(30_000) {
+                                lyrics(artifactKey, clientId, track)
+                            }
+                        }
+                        withContext(Dispatchers.Main) {
+                            outcome.fold(
+                                onSuccess = { result.success(it) },
+                                onFailure = {
+                                    result.error(
+                                        "LYRICS", "lyrics failed", null
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -287,14 +318,19 @@ class EchoBridge(
     private suspend fun load(
         artifactKey: String,
         file: File,
-        expectedId: String
+        expectedId: String,
+        expectedType: String
     ): Map<String, Any?> {
         require(DexTrustMirror.verify(context, identityOf(artifactKey), file)) {
             "Extension blocked by the trust gate"
         }
         val metadata = parseManifest(file)
-        require(metadata.type == ExtensionType.MUSIC) {
-            "Only music extensions are supported"
+        require(
+            metadata.type == ExtensionType.MUSIC ||
+                metadata.type == ExtensionType.LYRICS
+        ) { "Only music and lyrics extensions are supported" }
+        require(metadata.type.feature == expectedType) {
+            "Extension type does not match the index"
         }
         require(metadata.id == expectedId) {
             "Extension id does not match the index"
@@ -329,6 +365,7 @@ class EchoBridge(
             "hasAlbum" to (client is AlbumClient),
             "hasArtist" to (client is ArtistClient),
             "hasPlaylist" to (client is PlaylistClient),
+            "hasLyrics" to (client is LyricsClient),
             "needsLogin" to (client is LoginClient)
         )
     }
@@ -1030,5 +1067,71 @@ class EchoBridge(
             ),
             "shelves" to emptyList<Map<String, Any?>>()
         )
+    }
+
+    // ---- lyrics (ronde 77) ----
+    private suspend fun lyrics(
+        artifactKey: String,
+        clientId: String,
+        trackMap: Map<String, Any?>
+    ): Map<String, Any?>? {
+        val client = clientFor(artifactKey) as? LyricsClient
+            ?: error("Extension does not support lyrics")
+        val track = json.decodeFromJsonElement(
+            Track.serializer(),
+            channelToJson(trackMap)
+        )
+        val feed = client.searchTrackLyrics(clientId, track)
+        val data = feed.getPagedData(feed.notSortTabs.firstOrNull())
+        val page = data.pagedData.loadPage(null)
+        for (candidate in page.data.take(5)) {
+            val loaded = runCatching {
+                client.loadLyrics(candidate)
+            }.getOrNull() ?: continue
+            val mapped = lyricsMap(loaded)
+            if (mapped != null) return mapped
+        }
+        return null
+    }
+
+    private fun lyricsMap(lyrics: Lyrics): Map<String, Any?>? {
+        fun itemMap(item: Lyrics.Item): Map<String, Any?> = mapOf(
+            "text" to item.text.take(500),
+            "startMs" to item.startTime,
+            "endMs" to item.endTime
+        )
+        val base = mapOf<String, Any?>(
+            "id" to lyrics.id.take(200),
+            "title" to lyrics.title.take(500),
+            "subtitle" to lyrics.subtitle?.take(500)
+        )
+        return when (val lyric = lyrics.lyrics) {
+            is Lyrics.Simple -> if (lyric.text.isBlank()) null
+                else base + mapOf(
+                    "kind" to "Simple",
+                    "text" to lyric.text.take(100_000)
+                )
+            is Lyrics.Timed -> if (lyric.list.isEmpty()) null
+                else base + mapOf(
+                    "kind" to "Timed",
+                    "lines" to lyric.list.take(2000).map { itemMap(it) }
+                )
+            is Lyrics.WordByWord -> if (lyric.list.isEmpty()) null
+                else base + mapOf(
+                    "kind" to "WordByWord",
+                    "lines" to lyric.list.take(2000).map { line ->
+                        val words = line.take(64).map { itemMap(it) }
+                        mapOf(
+                            "text" to line.take(64)
+                                .joinToString(" ") { it.text.take(500) }
+                                .take(500),
+                            "startMs" to (line.firstOrNull()?.startTime ?: 0L),
+                            "endMs" to (line.lastOrNull()?.endTime ?: 0L),
+                            "words" to words
+                        )
+                    }
+                )
+            null -> null
+        }
     }
 }

@@ -1,0 +1,616 @@
+// God-file ronde 4: bagian dari PlayerScreenState yang diekstrak jadi library
+// terpisah (extension), tanpa perubahan perilaku.
+import 'dart:async';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import '../../core/di/injector.dart';
+import '../../core/repository/catalogue_repository.dart';
+import 'phone_playback_launch.dart';
+import '../../core/download/download_manager.dart';
+import '../../core/download/download_record.dart';
+import '../downloads/episode_download_icon.dart';
+import '../downloads/episode_download_source_sheet.dart';
+import '../../core/playback/playback_prefs.dart';
+import '../../core/models/episode.dart';
+import '../../core/models/episode_title.dart';
+import '../../core/models/video_source.dart';
+import '../../core/playback/tv_track_helpers.dart' show tvEpisodeUrl;
+import '../../core/ui/episode_player_sheet.dart' show showMirrorSheet;
+import '../../core/stremio/stremio_manager.dart';
+import '../../core/stremio/stremio_ref.dart';
+import '../detail/stremio_episode_links_sheet.dart';
+import '../../core/ui/app_toast.dart';
+import '../../core/playback/subtitle_language.dart';
+import '../../core/theme/app_colors.dart';
+import '../detail/cubit/detail_cubit.dart' show seasonOf, seasonsOf;
+import '../../core/app_mode.dart';
+import 'player_controller.dart';
+import 'player_watch_page.dart';
+import 'watch_page_motion.dart';
+import 'watch_page_info.dart';
+import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+import 'player_screen.dart';
+import 'player_sheets_audio.dart';
+import 'player_sheets_color.dart';
+
+extension PlayerScreenStateSheets on PlayerScreenState {
+  Future<void> setWatchEpisodeWatched(int index, bool watched) async {
+    if (index < 0 || index >= psC.episodes.length) return;
+    final ep = psC.episodes[index];
+    try {
+      await widget.resume.setWatched(
+        widget.sourceId,
+        ShowId(widget.showUrl ?? widget.sourceId),
+        EpisodeId(ep.id),
+        watched: watched,
+      );
+      if (!mounted) return;
+      setState(() {});
+      showAppToast(
+        context,
+        watched ? context.l10n.markedAsWatched : context.l10n.markedUnwatched,
+      );
+      if (watched) {
+        unawaited(
+          phoneScrobbleOnLaunch(
+            episode: ep,
+            episodes: psC.episodes,
+            malId: widget.malId,
+            scrobbleTitle: widget.scrobbleTitle ?? widget.showTitle,
+            tmdbId: widget.tmdbId,
+            tmdbIsTv: widget.tmdbIsTv,
+            imdbId: widget.imdbId,
+            auto: false,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) showAppToast(context, 'Could not update watched status');
+    }
+  }
+  Future<void> playWatchEpisodeMirror(int index) async {
+    if (index < 0 || index >= psC.episodes.length || psC.isClosed) return;
+    final ep = psC.episodes[index];
+    final playingIndex = psC.state.currentIndex;
+    // Stremio titles keep their own links sheet.
+    if (widget.sourceId == stremioSourceId &&
+        StremioRef.isRef(ep.url) &&
+        sl.isRegistered<StremioManager>()) {
+      final manager = sl<StremioManager>();
+      final ref = StremioRef.parse(ep.url);
+      if (!manager.canOpen(ref)) return;
+      final stremioPick = await showStremioEpisodeLinksSheet(
+        context,
+        manager: manager,
+        ref: ref,
+        title: ep.title.isEmpty ? (widget.showTitle ?? '') : ep.title,
+      );
+      if (stremioPick == null ||
+          !mounted ||
+          psC.isClosed ||
+          psC.state.currentIndex != playingIndex) {
+        return;
+      }
+      await applyMirrorPick(index, ep, stremioPick);
+      return;
+    }
+    final url = psC.categories.length > 1
+        ? tvEpisodeUrl(ep.url, psC.activeCategory)
+        : ep.url;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final loading = DialogRoute<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    var done = false;
+    var canceled = false;
+    unawaited(
+      navigator.push(loading).then((_) {
+        if (!done) canceled = true;
+      }),
+    );
+    List<VideoSource> sources;
+    try {
+      sources = sl.isRegistered<CatalogueRepository>()
+          ? await sl<CatalogueRepository>().sources(
+              EpisodeUrl(url),
+              sourceId: widget.sourceId,
+              fast: false,
+            )
+          : await widget.resolveSources(EpisodeUrl(url));
+    } catch (_) {
+      sources = const [];
+    } finally {
+      if (!loading.isActive) canceled = true;
+      done = true;
+      if (loading.isActive) navigator.removeRoute(loading);
+    }
+    if (!mounted ||
+        canceled ||
+        psC.isClosed ||
+        psC.state.currentIndex != playingIndex) {
+      return;
+    }
+    if (sources.isEmpty) {
+      showAppToast(context, context.l10n.noSourcesFoundForThisEpisode);
+      return;
+    }
+    final picked = await showMirrorSheet(
+      context,
+      episodeLabel: ep.title,
+      sources: sources,
+    );
+    if (picked == null ||
+        !mounted ||
+        psC.isClosed ||
+        psC.state.currentIndex != playingIndex) {
+      return;
+    }
+    await applyMirrorPick(index, ep, picked);
+  }
+  Future<void> applyMirrorPick(
+    int index,
+    Episode ep,
+    VideoSource picked,
+  ) async {
+    if (index == psC.state.currentIndex) {
+      await psC.switchSource(picked);
+    } else {
+      setState(() => watchSeason = seasonOf(ep));
+      await psC.openEpisode(index, sourceOverride: picked);
+    }
+  }
+  Future<void> downloadWatchEpisode(int index) async {
+    if (watchDownloadPending ||
+        index < 0 ||
+        index >= psC.episodes.length ||
+        widget.localOnly ||
+        (widget.showUrl?.isEmpty ?? true)) {
+      return;
+    }
+    watchDownloadPending = true;
+    try {
+      final manager = sl<DownloadManager>();
+      final episode = psC.episodes[index];
+      final category = psC.activeCategory;
+      final episodeId = episode.id;
+      final downloadShowId = await resolveEpisodeDownloadShowId(
+        sourceId: widget.sourceId,
+        showUrl: widget.showUrl!,
+        knownId: EntityId.fromNullable(widget.downloadShowId ?? resolvedWatchDownloadId),
+        downloads: manager.all,
+        loadShowId: () async => (await sl<CatalogueRepository>().detail(
+          WebUrl(widget.showUrl!),
+          sourceId: widget.sourceId,
+        )).id,
+      );
+      if (!mounted) return;
+      setState(() => resolvedWatchDownloadId = EntityId(downloadShowId));
+      final record = manager.recordFor(
+        widget.sourceId,
+        ShowId(downloadShowId),
+        EpisodeId(episodeId),
+      );
+      if (record != null &&
+          {
+            DownloadStatus.downloading,
+            DownloadStatus.paused,
+            DownloadStatus.queued,
+            DownloadStatus.resolving,
+          }.contains(record.status)) {
+        EpisodeDownloadIcon.showDownloadMenu(context, manager, record);
+        return;
+      }
+      final choice = await showModalBottomSheet<SingleEpisodeDownloadChoice>(
+        context: context,
+        backgroundColor: AppColors.surface,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (_) => EpisodeDownloadSourceSheet(
+          title: episode.title,
+          episode: episode,
+          category: category,
+          availableCategories: psC.categories,
+          resolveEpisodes: (cut) async {
+            final episodes = await sl<CatalogueRepository>().episodes(
+              WebUrl(widget.showUrl ?? widget.sourceId),
+              sourceId: widget.sourceId,
+              category: cut,
+            );
+            return {
+              for (final season
+                  in episodes.map((ep) => seasonOf(ep) ?? 1).toSet())
+                season: episodes
+                    .where((ep) => (seasonOf(ep) ?? 1) == season)
+                    .toList(),
+            };
+          },
+          resolve: (ep) => sl.isRegistered<CatalogueRepository>()
+              ? sl<CatalogueRepository>().sources(
+                  EpisodeUrl(ep.url),
+                  sourceId: widget.sourceId,
+                  fast: false,
+                )
+              : widget.resolveSources(EpisodeUrl(ep.url)),
+        ),
+      );
+      if (choice == null || !mounted) return;
+      await manager.enqueueSource(
+        sourceId: widget.sourceId,
+        showId: ShowId(downloadShowId),
+        showTitle: widget.showTitle ?? '',
+        cover: widget.cover,
+        coverHeaders: widget.coverHeaders,
+        showUrl: ShowUrl(widget.showUrl ?? widget.sourceId),
+        category: choice.category,
+        episode: choice.episode,
+        source: choice.chosen,
+        qualityLabel: choice.chosen.quality ?? 'auto',
+        fallbacks: choice.all,
+        nowMs: DateTime.now().millisecondsSinceEpoch,
+        malId: widget.malId,
+      );
+      if (mounted) showAppToast(context, context.l10n.addedToDownloads);
+    } catch (_) {
+      if (mounted) {
+        showAppToast(context, context.l10n.couldntLoadDownloadOptions);
+      }
+    } finally {
+      watchDownloadPending = false;
+    }
+  }
+  Widget buildWatchPage(PlayerState state) {
+    final prefs = sl<PlaybackPrefs>();
+    maybeEnrichDescription();
+    final header = resolveWatchPageHeader(
+      episode: psC.currentEpisode,
+      showTitle: widget.showTitle,
+      showDescription: widget.showDescription ?? enrichedDescription,
+      isMovie: widget.isMovie,
+    );
+    final seasonSet = seasonsOf(psC.episodes);
+    final seasons = seasonSet.length > 1 ? (seasonSet.toList()..sort()) : null;
+    final nextIdx = upNextIndex();
+    Episode? next;
+    if (nextIdx != null &&
+        nextIdx >= 0 &&
+        nextIdx < psC.episodes.length &&
+        nextIdx != state.currentIndex) {
+      next = psC.episodes[nextIdx];
+    }
+    final nextNum = next == null ? null : episodeNumberInt(next);
+    return PlayerWatchPage(
+      video: buildVideoSurface(),
+      skipOverlay: state.loadingSources || state.torrentPhase != null
+          ? null
+          : (controlsVisible) => StreamBuilder<Duration>(
+              stream: positionBySecond,
+              initialData: psC.player.state.position,
+              builder: (context, snap) =>
+                  skipButtonFor(
+                    snap.data ?? Duration.zero,
+                    controlsVisible: controlsVisible,
+                  ) ??
+                  const SizedBox.shrink(),
+            ),
+      nextUpOverlay: (_) => pillShown && !upNext && !locked
+          ? buildNextUpPill()
+          : const SizedBox.shrink(),
+      edgeToEdge: prefs.portraitVideoEdgeToEdge,
+      header: header,
+      isMovie: widget.isMovie,
+      coverHeaders: widget.coverHeaders,
+      coverUrl: ImageUrl.fromNullable((psC.currentEpisode.thumbnail?.trim().isNotEmpty ?? false)
+          ? psC.currentEpisode.thumbnail!.trim()
+          : widget.cover),
+      loading: state.loadingSources || state.torrentPhase != null,
+      loadingStatus: state.torrentPhase,
+      bufferingStream: psC.player.stream.buffering,
+      initialBuffering: psC.player.state.buffering,
+      firstFrameStream: psC.player.stream.width,
+      initialFirstFrame: psC.player.state.width ?? 0,
+      ambientFrameStream: ambientFrames.stream,
+      ambientEnabled: sl<PlaybackPrefs>().ambientPlayer,
+      positionStream: psC.player.stream.position,
+      loadingOverlay: loadingBackdropBody(
+        state.torrentPhase ??
+            (state.loadingSources ? 'Finding streams…' : 'Starting playback…'),
+        thumb: psC.currentEpisode.thumbnail,
+      ),
+      previewSource: () {
+        final uri = psC.previewUri;
+        if (uri == null) return null;
+        if (psC.isLocalMedia) {
+          return (uri: uri, headers: psC.previewHeaders, local: true);
+        }
+        final online =
+            Platform.isAndroid &&
+            !sl<AppMode>().isTv &&
+            (uri.startsWith('http'));
+        return online
+            ? (uri: uri, headers: psC.previewHeaders, local: false)
+            : null;
+      },
+      durationStream: psC.player.stream.duration,
+      playingStream: psC.player.stream.playing,
+      initialPlaying: psC.player.state.playing,
+      initialPosition: psC.player.state.position,
+      initialDuration: psC.player.state.duration,
+      hasPrevious: state.currentIndex > 0,
+      nextThumb: ImageUrl.fromNullable((next?.thumbnail?.trim().isNotEmpty ?? false)
+          ? next!.thumbnail!.trim()
+          : null),
+      nextLabel: next == null || nextNum == null
+          ? null
+          : (next.season != null ? 'S${next.season} E$nextNum' : 'E$nextNum'),
+      nextTitle: next == null
+          ? null
+          : (episodeDisplayTitle(next, number: nextNum) ??
+                (nextNum != null ? 'Episode $nextNum' : next.title)),
+      autoplay: prefs.autoplayNext,
+      episodes: watchPageEpisodes(
+        episodes: psC.episodes,
+        currentIndex: state.currentIndex,
+        isMovie: widget.isMovie,
+        showTitle: widget.showTitle,
+        coverFallback: widget.cover,
+        season: watchSeason ?? seasonOf(psC.currentEpisode),
+        isWatched: (ep) =>
+            widget.resume
+                .get(widget.sourceId, ShowId(widget.showUrl ?? widget.sourceId), EpisodeId(ep.id))
+                ?.finished ??
+            false,
+      ),
+      seasons: seasons,
+      selectedSeason:
+          watchSeason ?? seasonOf(psC.currentEpisode) ?? seasons?.first,
+      onSelectSeason: (s) => setState(() => watchSeason = s),
+      serverName: psC.state.active?.label,
+      onTogglePlay: psC.togglePlay,
+      onSeek: (d) => psC.player.seek(d),
+      onSeekBy: locked ? null : psC.seekBy,
+      doubleTapSeconds: seekSeconds,
+      onHoldSpeedChanged: !holdSpeedEnabled || locked
+          ? null
+          : (holding) {
+              if (psC.isClosed) return;
+              if (holding) {
+                rateBeforeHold = rateToRestoreAfterHold(psC.player.state.rate);
+                psC.setRate(2.0);
+              } else {
+                psC.setRate(rateBeforeHold);
+              }
+            },
+      onPrevious: () => psC.playPrevious(),
+      onNext: onNextTap,
+      onFullscreen: psEnterFullscreen,
+      onMinimize: minimizeAction == null
+          ? null
+          // With animations off nothing carried the card to the dock, so the
+          // mini player keeps its first-frame wait.
+          : () => psMinimize(morphed: !MediaQuery.disableAnimationsOf(context)),
+      startMinimized: restoredFromDock,
+      minimizeRequests: psMinimizeRequests,
+      onBack: minimizeAction ?? handleCloseRequest,
+      onServer: openSourceSheet,
+      onAudio: () => openAudioSubsSheet(focus: AudioSubsFocus.audio),
+      onSubtitles: () => openAudioSubsSheet(focus: AudioSubsFocus.subtitles),
+      onMore: openWatchMorePanel,
+      onSetWatched: setWatchEpisodeWatched,
+      onPlayMirror: widget.localOnly ? null : playWatchEpisodeMirror,
+      downloadButton:
+          widget.localOnly ||
+              (widget.showUrl?.isEmpty ?? true) ||
+              !sl.isRegistered<DownloadManager>()
+          ? null
+          : (ep) => EpisodeDownloadIcon(
+              sourceId: widget.sourceId,
+              showId:
+                  ShowId(widget.downloadShowId ??
+                  resolvedWatchDownloadId ??
+                  widget.showUrl ??
+                  widget.sourceId),
+              episodeId: EpisodeId(psC.episodes[ep.index].id),
+              onTap: () => downloadWatchEpisode(ep.index),
+            ),
+      isEpisodeWatched: watchEpisodeWatched,
+      onOpenEpisode: (i) {
+        setState(() => watchSeason = seasonOf(psC.episodes[i]));
+        psC.openEpisode(i);
+      },
+      onComments: openComingSoonSheet,
+      onAutoplayChanged: setAutoplayNext,
+    );
+  }
+  // ── Sheets ──────────────────────────────────────────────────────────────
+
+  Future<T?> sheet<T>(Widget child) {
+    final portraitMotion =
+        psPresentation == PlayerPresentation.watchPage &&
+        MediaQuery.orientationOf(context) == Orientation.portrait;
+    return showModalBottomSheet<T>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      sheetAnimationStyle:
+          portraitMotion && MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (_) {
+        final surface = SheetSurface(
+          child: SafeArea(top: false, child: child),
+        );
+        return portraitMotion ? WatchPageMenuEntrance(child: surface) : surface;
+      },
+    );
+  }
+  void openSpeedSheet() {
+    const rates = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0];
+    final current = psC.player.state.rate;
+    // Chips, not a list. Six rows at 52px each came to 388 — on a 393px-tall
+    // landscape phone that's the entire screen, so you were picking a speed
+    // with the video completely hidden behind the sheet. One wrapping row is
+    // about a fifth of that, and you can see what the speed is doing to the
+    // picture while you choose.
+    sheet<void>(
+      SheetChips(
+        header: context.l10n.playbackSpeed,
+        labels: [
+          for (final r in rates) r == 1.0 ? context.l10n.normalSpeed : '${r}x',
+        ],
+        selected: rates.indexWhere((r) => (current - r).abs() < 0.01),
+        onSelect: (i) {
+          Navigator.pop(context);
+          psC.setRateRemembered(rates[i]);
+          bumpControls();
+        },
+      ),
+    );
+  }
+  /// In-player decoder switch (top-right). Applies LIVE — mpv re-inits the
+  /// decoder in place, so a stuttering/green/black stream can be fixed without
+  /// leaving the video.
+  void openDecoderSheet() {
+    const modes = [
+      ('copy', 'Hardware+ (recommended)'),
+      ('direct', 'Hardware (faster)'),
+      ('sw', 'Software (most compatible)'),
+      ('auto', 'Auto'),
+    ];
+    final current = psC.decoderMode;
+    sheet<void>(
+      SheetColumn(
+        header: context.l10n.videoDecoder,
+        children: [
+          for (final (mode, label) in modes)
+            SheetRow(
+              label: label,
+              active: current == mode,
+              onTap: () {
+                Navigator.pop(context);
+                psC.setDecoder(mode);
+                bumpControls();
+                if (mounted) setState(() {});
+              },
+            ),
+        ],
+      ),
+    );
+  }
+  /// Netflix-style combined Audio | Subtitles panel (two columns, live
+  /// selection without closing). Portrait chips pass [focus] to open on one
+  /// column; fullscreen passes nothing and keeps the pair.
+  void openAudioSubsSheet({bool castMode = false, AudioSubsFocus? focus}) {
+    final portraitMotion =
+        psPresentation == PlayerPresentation.watchPage &&
+        MediaQuery.orientationOf(context) == Orientation.portrait;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      sheetAnimationStyle:
+          portraitMotion && MediaQuery.disableAnimationsOf(context)
+          ? AnimationStyle.noAnimation
+          : null,
+      builder: (_) {
+        final surface = SheetSurface(
+          blur: true,
+          opacity: 0.82,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          child: SafeArea(
+            top: false,
+            child: AudioSubsSheet(
+              controller: psC,
+              focus: focus,
+              onInteract: bumpControls,
+              castMode: castMode,
+              onSoftSubPicked: (s) => castSubtitle = s,
+              onSubtitlesOff: () => castSubtitle = null,
+              onAfterChange: () {
+                unawaited(maybeRecast());
+              },
+              onLoadFile: () {
+                Navigator.pop(context);
+                loadSubtitleFromFile();
+              },
+              onSearchOnline: () {
+                Navigator.pop(context);
+                openOnlineSubtitleSheet();
+              },
+              onTranslate: () {
+                Navigator.pop(context);
+                openTranslateSheet();
+              },
+            ),
+          ),
+        );
+        return portraitMotion ? WatchPageMenuEntrance(child: surface) : surface;
+      },
+    );
+  }
+  // ── Translate the active subtitle into a chosen language ──────────────────
+  void openTranslateSheet() {
+    final pref = sl<PlaybackPrefs>().translateSubtitleTo;
+    sheet<void>(
+      SheetColumn(
+        header: context.l10n.translateSubtitlesTo,
+        children: [
+          for (final lang in kSubtitleLanguages)
+            SheetRow(
+              label: lang.name,
+              active: lang.iso1 == pref,
+              onTap: () {
+                Navigator.pop(context);
+                sl<PlaybackPrefs>().setTranslateSubtitleTo(lang.iso1);
+                psC.translateCurrentSub(lang.iso1);
+                bumpControls();
+              },
+            ),
+        ],
+      ),
+    );
+  }
+  Future<void> loadSubtitleFromFile() async {
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['srt', 'vtt', 'ass', 'ssa', 'sub'],
+      );
+      final path = file?.path;
+      if (path != null) {
+        await psC.setSubtitleFromFile(path);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.couldNotLoadSubtitle(e.toString())),
+          ),
+        );
+      }
+    }
+    bumpControls();
+  }
+  /// Online subtitle search (OpenSubtitles). Prefills with the show title and,
+  /// on tap, downloads the chosen subtitle then applies it to the player.
+  void openOnlineSubtitleSheet() {
+    final initialQuery = (widget.showTitle?.trim().isNotEmpty ?? false)
+        ? widget.showTitle!.trim()
+        : (widget.scrobbleTitle?.trim() ?? '');
+    showOnlineSubtitleSheet(
+      context,
+      initialQuery: initialQuery,
+      imdbId: widget.imdbId,
+      tmdbId: widget.tmdbId,
+      onApply: (path) async {
+        await psC.setSubtitleFromFile(path);
+        bumpControls();
+      },
+    );
+  }
+}

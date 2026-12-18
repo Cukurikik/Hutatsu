@@ -8,6 +8,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:hutatsu/core/analytics/analytics.dart';
+import 'package:hutatsu/core/performance/performance_monitor.dart';
 import 'package:hutatsu/core/app_config.dart';
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/boot/app_lifecycle_controller.dart';
@@ -514,6 +515,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
           _themeRepaint,
           if (shellFeatures) ...[
             Analytics.observer,
+            PerformanceMonitor.observer,
             RouteBreadcrumbObserver(),
             appRouteObserver,
             TvRoutePopGuardObserver(),

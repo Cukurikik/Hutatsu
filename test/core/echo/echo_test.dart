@@ -16,6 +16,7 @@ import 'package:hutatsu/core/dexgate/dex_install.dart';
 import 'package:hutatsu/core/dexgate/dex_trust.dart';
 import 'package:hutatsu/core/echo/echo_extension_service.dart';
 import 'package:hutatsu/core/echo/echo_index.dart';
+import 'package:hutatsu/core/echo/echo_lyrics.dart';
 import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_repo_url.dart';
@@ -152,15 +153,20 @@ class _FakeBackend implements EchoAudioBackend {
 
 void main() {
   group('index parse + filtering', () {
-    test('only music registers; other types counted', () {
+    test('music and lyrics register; other types counted', () {
       final parsed = parseEchoIndex(_indexJson());
       expect(parsed.extensions.map((e) => e.id), [
         'alpha',
         'beta',
         'asmrone',
+        'lrclib',
         'slim',
       ]);
-      expect(parsed.filteredCounts['lyrics'], 1);
+      expect(
+        parsed.extensions.firstWhere((e) => e.id == 'lrclib').isLyrics,
+        isTrue,
+      );
+      expect(parsed.filteredCounts['lyrics'], isNull);
       expect(parsed.filteredCounts['tracker'], 1);
       expect(parsed.filteredCounts['misc'], 1);
       expect(parsed.filteredCounts['nonMusic'], 3);
@@ -365,6 +371,7 @@ void main() {
             'hasSearch': channelHasSearch,
             'hasTrack': channelHasTrack,
             'needsLogin': false,
+            'hasLyrics': true,
           };
         case 'search':
           final key = '${args['artifactKey']}';
@@ -388,6 +395,24 @@ void main() {
               'track': {'id': 't2'},
             },
           ];
+        case 'lyrics':
+          return {
+            'id': 'l1',
+            'title': 'Song One',
+            'kind': 'WordByWord',
+            'lines': [
+              {
+                'text': 'hello world',
+                'startMs': 0,
+                'endMs': 1000,
+                'words': [
+                  {'text': 'hello', 'startMs': 0, 'endMs': 500},
+                  {'text': 'world', 'startMs': 500, 'endMs': 1000},
+                ],
+              },
+              {'text': 'second line', 'startMs': 1000, 'endMs': 2000},
+            ],
+          };
         case 'resolve':
           if (resolveDelay > Duration.zero) {
             await Future<void>.delayed(resolveDelay);
@@ -512,7 +537,7 @@ void main() {
       final repo = await manager.addRepo(_indexUrl);
       expect(adapter.requests, hasLength(1));
       expect(repo.extensions.map((e) => e.id), contains('alpha'));
-      expect(repo.filteredCounts['lyrics'], 1);
+      expect(repo.filteredCounts['lyrics'], isNull);
       expect(manager.activeExtensions, isEmpty);
       expect(channelCalls, isEmpty);
     });
@@ -526,13 +551,12 @@ void main() {
       expect(adapter.requests, hasLength(1));
     });
 
-    test('lyrics-only index is rejected honestly', () async {
+    test('lyrics-only index registers lyrics extensions', () async {
       indexOverride = [_entry('lrclib', 'lyrics')];
-      await expectLater(
-        manager.addRepo(_indexUrl),
-        throwsA(isA<EchoInstallException>()),
-      );
-      expect(manager.repos, isEmpty);
+      final repo = await manager.addRepo(_indexUrl);
+      expect(repo.extensions.single.isLyrics, isTrue);
+      expect(manager.activeExtensions, isEmpty);
+      expect(manager.activeLyricsExtensions, isEmpty);
     });
 
     test('http add is rejected with zero requests', () async {
@@ -1608,6 +1632,32 @@ void main() {
       expect(backend.opened, ['https://cdn.example.test/t1-alt.mp3']);
     });
 
+
+    test('R77 lyrics: explicit gate + word-by-word fetch', () async {
+      await addAndEnable('alpha');
+      final repo = manager.repos.single;
+      await manager.setExtensionEnabled(
+        repo.key,
+        'lrclib',
+        true,
+        confirm: (challenge) async => true,
+      );
+      expect(manager.activeLyricsExtensions, hasLength(1));
+      expect(manager.activeExtensions, hasLength(1));
+      final tracks = await manager.search('song');
+      final lyrics = await manager.lyricsFor(tracks.first);
+      expect(lyrics!.kind, EchoLyricsKind.wordByWord);
+      expect(lyrics.activeWordIndex(0, 600), 1);
+      final explicit = EchoTrack(
+        extensionKey: tracks.first.extensionKey,
+        id: 'x',
+        title: 'X',
+        trackJson: const {'id': 'x'},
+        isExplicit: true,
+      );
+      expect(await manager.lyricsFor(explicit), isNull);
+    });
+
     test('LOW-4 download redirect to private host is refused per hop',
         () async {
       final requests = <Uri>[];
@@ -1633,6 +1683,45 @@ void main() {
         save,
       );
       expect(await File(save).readAsBytes(), [1, 2, 3]);
+    });
+  });
+
+  group('lyrics mapping + gate (ronde 77)', () {
+    test('timed lines sort, invalid drop, active index follows', () {
+      final lyrics = mapEchoLyrics({
+        'id': 'l',
+        'title': 'T',
+        'kind': 'Timed',
+        'lines': [
+          {'text': 'b', 'startMs': 1000, 'endMs': 2000},
+          {'text': 'bad', 'startMs': 500, 'endMs': 100},
+          {'text': 'a', 'startMs': 0, 'endMs': 1000},
+          {'text': '', 'startMs': 2000, 'endMs': 3000},
+        ],
+      })!;
+      expect(lyrics.lines.map((l) => l.text), ['a', 'b']);
+      expect(lyrics.activeLineIndex(0), 0);
+      expect(lyrics.activeLineIndex(1500), 1);
+      expect(mapEchoLyrics({'kind': 'Simple', 'text': '  '}), isNull);
+      expect(
+        mapEchoLyrics({'kind': 'Simple', 'text': 'plain'})!.text,
+        'plain',
+      );
+    });
+
+    test('Kids/incognito gate blocks lyrics entirely (fix M1)', () async {
+      final manager = EchoManager(
+        dio: Dio(),
+        lyricsBlocked: () => true,
+        androidSupported: true,
+      );
+      const track = EchoTrack(
+        extensionKey: 'repo@music',
+        id: 't1',
+        title: 'Song',
+        trackJson: {},
+      );
+      expect(await manager.lyricsFor(track), isNull);
     });
   });
 }
@@ -1670,4 +1759,5 @@ class _RedirectAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+
 }

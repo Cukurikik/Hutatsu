@@ -9,8 +9,9 @@ import '../network/public_https_url.dart';
 /// authoritative type is the `uses-feature` declaration inside
 /// the extension APK, verified again at install time. Hutatsu
 /// still uses the index `type` to decide what to *offer*:
-/// only `music` registers in v1. `lyrics`, `tracker` and
-/// `misc` (the downloader) are filtered out and counted, and
+/// only `music` and `lyrics` register (lyrics since ronde
+/// 77). `tracker` and `misc` (the downloader) are filtered
+/// out and counted, and
 /// known non-music music-typed entries (anime/IPTV/torrent/
 /// meta-combine) are filtered by id and counted too — stated
 /// in the UI, never silently dropped. An entry without a
@@ -30,6 +31,7 @@ class EchoExtensionInfo {
     this.subtitle = '',
     this.iconUrl,
     this.isNsfw = false,
+    this.type = 'music',
   });
 
   final String id;
@@ -47,6 +49,11 @@ class EchoExtensionInfo {
   /// NSFW marking at all.
   final bool isNsfw;
 
+  /// Declared index type: `music` or `lyrics`. The APK
+  /// manifest feature is verified against this at load.
+  final String type;
+  bool get isLyrics => type == 'lyrics';
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
@@ -54,6 +61,7 @@ class EchoExtensionInfo {
     'updateUrl': updateUrl,
     'iconUrl': iconUrl,
     'isNsfw': isNsfw,
+    'type': type,
   };
 
   factory EchoExtensionInfo.fromJson(Map<dynamic, dynamic> json) =>
@@ -64,6 +72,7 @@ class EchoExtensionInfo {
         updateUrl: '${json['updateUrl'] ?? ''}',
         iconUrl: json['iconUrl'] as String?,
         isNsfw: json['isNsfw'] == true,
+        type: json['type'] == 'lyrics' ? 'lyrics' : 'music',
       );
 }
 
@@ -162,7 +171,7 @@ parseEchoIndex(Object? decoded) {
       continue;
     }
     final type = _cap(entry['type'], 32).toLowerCase();
-    if (type.isNotEmpty && type != 'music') {
+    if (type.isNotEmpty && type != 'music' && type != 'lyrics') {
       count(type);
       continue;
     }
@@ -194,6 +203,7 @@ parseEchoIndex(Object? decoded) {
             ? iconRaw
             : null,
         isNsfw: _nsfwSignal('$id $name $subtitle'),
+        type: type == 'lyrics' ? 'lyrics' : 'music',
       ),
     );
   }

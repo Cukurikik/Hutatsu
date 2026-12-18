@@ -9,4 +9,24 @@
 <key>CFBundleShortVersionString</key><string>$(FLUTTER_BUILD_NAME)</string>
 <key>CFBundleVersion</key><string>$(FLUTTER_BUILD_NUMBER)</string>
 <key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>
-</dict></plist>
+	<!-- Firebase F2: extensions never collect Analytics. -->
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
+	<!-- Firebase F6 Performance: collection starts OFF (Dart opens it
+	     only behind the F2 gate + same opt-out as Analytics) and
+	     automatic instrumentation stays OFF permanently, so no
+	     automatic network/screen traces with URLs are collected. -->
+	<key>firebase_performance_collection_enabled</key>
+	<false/>
+	<key>firebase_performance_instrumentation_enabled</key>
+	<false/>
+	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_REGISTRATION_WITH_AD_NETWORK_ENABLED</key>
+	<false/>
+</dict>
+</plist>

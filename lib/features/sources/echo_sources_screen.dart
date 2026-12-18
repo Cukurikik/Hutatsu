@@ -4,6 +4,7 @@ import '../../core/app_mode.dart';
 import '../../core/dexgate/dex_trust.dart';
 import '../../core/di/injector.dart';
 import '../../core/echo/echo_index.dart';
+import '../../core/echo/echo_lyrics.dart';
 import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
@@ -49,6 +50,10 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   var _searching = false;
   var _searchGeneration = 0;
   List<EchoTrack> _tracks = const [];
+  EchoLyrics? _lyrics;
+  String? _lyricsTrackKey;
+  var _lyricsLoading = false;
+  var _lyricsShown = false;
   FocusNode? _tvUrlFocus;
 
   @override
@@ -233,6 +238,116 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     }
   }
 
+  String _trackKey(EchoTrack track) =>
+      '${track.extensionKey}@${track.id}';
+
+  Future<void> _toggleLyrics() async {
+    final track = _player.current;
+    if (track == null) return;
+    if (_lyricsShown && _lyricsTrackKey == _trackKey(track)) {
+      setState(() => _lyricsShown = false);
+      return;
+    }
+    setState(() {
+      _lyricsShown = true;
+      _lyricsLoading = true;
+      _lyrics = null;
+      _lyricsTrackKey = _trackKey(track);
+    });
+    final lyrics = await _manager.lyricsFor(track);
+    if (!mounted || _lyricsTrackKey != _trackKey(track)) return;
+    setState(() {
+      _lyrics = lyrics;
+      _lyricsLoading = false;
+    });
+  }
+
+  Widget _lyricsPanel(BuildContext context) {
+    final l10n = context.l10n;
+    final track = _player.current;
+    if (!_lyricsShown || track == null ||
+        _lyricsTrackKey != _trackKey(track)) {
+      return const SizedBox.shrink();
+    }
+    final lyrics = _lyrics;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: _panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.echoLyrics, style: AppText.headline),
+            const SizedBox(height: 8),
+            if (_lyricsLoading)
+              Text(l10n.echoLyricsLoading, style: AppText.caption)
+            else if (lyrics == null || lyrics.isEmpty)
+              Text(l10n.echoLyricsNone, style: AppText.caption)
+            else if (lyrics.kind == EchoLyricsKind.simple)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: SingleChildScrollView(
+                  child: Text(lyrics.text, style: AppText.body),
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: Builder(
+                  builder: (context) {
+                    final positionMs = _player.position.inMilliseconds;
+                    final active = lyrics.activeLineIndex(positionMs);
+                    final start = active < 0
+                        ? 0
+                        : (active - 4).clamp(0, lyrics.lines.length);
+                    final end = (start + 40).clamp(0, lyrics.lines.length);
+                    return ListView.builder(
+                      itemCount: end - start,
+                      itemBuilder: (context, j) {
+                        final i = start + j;
+                        final line = lyrics.lines[i];
+                    final isActive = i == active;
+                    if (line.words.isEmpty) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(
+                          line.text,
+                          style: isActive
+                              ? AppText.headline
+                              : AppText.caption,
+                        ),
+                      );
+                    }
+                    final activeWord =
+                        lyrics.activeWordIndex(i, positionMs);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: RichText(
+                        text: TextSpan(
+                          children: [
+                            for (var w = 0; w < line.words.length; w++)
+                              TextSpan(
+                                text: w == 0
+                                    ? line.words[w].text
+                                    : ' ${line.words[w].text}',
+                                style: isActive && w <= activeWord
+                                    ? AppText.headline
+                                    : AppText.caption,
+                              ),
+                          ],
+                        ),
+                      ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -243,7 +358,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         backgroundColor: AppColors.bg,
         title: Text(l10n.echoExtensions, style: AppText.barTitle),
       ),
-      bottomNavigationBar: const EchoMiniBar(),
+      bottomNavigationBar: EchoMiniBar(onLyrics: _toggleLyrics),
       body: ListenableBuilder(
         listenable: Listenable.merge([_manager, _player]),
         builder: (context, _) {
@@ -252,6 +367,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
             children: [
               const LockedSourcesBanner(),
+              _lyricsPanel(context),
               DexQuarantineSection(
                 ecosystem: DexEcosystem.echo,
                 onAccept: (entry) => _run(
@@ -556,6 +672,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                 Text(ext.name, style: AppText.body),
                 Text(
                   [
+                    if (ext.isLyrics) l10n.echoLyrics,
                     if (ext.subtitle.isNotEmpty) ext.subtitle,
                     if (ext.isNsfw) '18+',
                     if (repo.isInstalled(ext)) l10n.echoInstalled,
