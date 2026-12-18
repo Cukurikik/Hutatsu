@@ -1,0 +1,1011 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/hutatsu_ext_b/hutatsu_ext_b.dart';
+
+String b64(String value) => base64.encode(utf8.encode(value));
+
+const goodHash =
+    'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+final now = DateTime.utc(2026, 12, 18, 12);
+
+Map<String, dynamic> entryJson({
+  String id = 'drakorid',
+  Object? nsfw = false,
+  String artifactUrl = 'https://cdn.example.com/ext.zip',
+  String sha256 = goodHash,
+  String version = '1.0.0',
+  String? name,
+  String? lang,
+}) {
+  final site = hutatsuExtBById(id);
+  return {
+    'id': id,
+    'name': name ?? site?.name ?? 'Drakor.id',
+    'version': version,
+    'lang': lang ?? site?.languages.first ?? 'id',
+    'nsfw': nsfw,
+    'artifactUrl': artifactUrl,
+    'sha256': sha256,
+  };
+}
+
+String indexJson(
+  List<Map<String, dynamic>> entries, {
+  String generatedAt = '2026-12-18T00:00:00Z',
+}) {
+  return jsonEncode({
+    'schemaVersion': 1,
+    'generatedAt': generatedAt,
+    'entries': entries,
+  });
+}
+
+HutatsuExtBIndexEntry gateEntry({
+  String id = 'drakorid',
+  bool nsfw = false,
+  String artifactUrl = 'https://cdn.example.com/ext.zip',
+  String sha256 = goodHash,
+  String version = '1.0.0',
+  String? name,
+  String lang = 'id',
+}) {
+  return HutatsuExtBIndexEntry(
+    id: id,
+    name: name ?? hutatsuExtBById(id)?.name ?? 'Drakor.id',
+    version: version,
+    lang: lang,
+    nsfw: nsfw,
+    artifactUrl: artifactUrl,
+    sha256: sha256,
+  );
+}
+
+const adultCtx = HutatsuExtBGateContext(
+  identityLoaded: true,
+  isKids: false,
+  isIncognito: false,
+  adultToggle18: true,
+);
+
+void main() {
+  group('katalog klaster B', () {
+    test('8 entri persis inspeksi, integritas bersih', () {
+      expect(hutatsuExtBCatalog, hasLength(8));
+      expect(
+        hutatsuExtBCatalog.map((s) => s.id),
+        [
+          'lk21-layarkaca',
+          'klikxxi-app',
+          'klikxxi-cc',
+          'indoxxidlix',
+          'bioskopkeren',
+          'kitanonton',
+          'idlix',
+          'drakorid',
+        ],
+      );
+      expect(
+        hutatsuExtBCatalog.expand((s) => s.baseUrls).toList(),
+        [
+          'https://lk21layarkacafilm.net',
+          'https://klikxxi.app',
+          'https://klikxxi.cc',
+          'https://indoxxidlix.tech',
+          'https://bioskopkeren.top',
+          'https://kitanonton2.living',
+          'https://idlix.casa',
+          'https://drakorid.to',
+        ],
+      );
+      expect(hutatsuExtBValidateCatalog(hutatsuExtBCatalog), isEmpty);
+      expect(
+        hutatsuExtBCatalog.where(
+          (s) => s.category == HutatsuExtBCategory.drakor,
+        ),
+        hasLength(1),
+      );
+      expect(
+        hutatsuExtBCatalog.every((s) => s.languages.contains('id')),
+        isTrue,
+      );
+      expect(hutatsuExtBCatalog.every((s) => s.searchSupported), isTrue);
+    });
+
+    test('mirror/keluarga sesuai bukti inspeksi', () {
+      expect(
+        hutatsuExtBById('lk21-layarkaca')!.mirrorGroup,
+        hutatsuExtBById('indoxxidlix')!.mirrorGroup,
+      );
+      expect(
+        hutatsuExtBById('klikxxi-app')!.mirrorGroup,
+        hutatsuExtBById('klikxxi-cc')!.mirrorGroup,
+      );
+      // klikxxi .app/.cc katalog terpisah, bukan satu entri.
+      expect(hutatsuExtBById('klikxxi-app')!.baseUrls, hasLength(1));
+      expect(hutatsuExtBById('klikxxi-cc')!.baseUrls, hasLength(1));
+      expect(hutatsuExtBById('bioskopkeren')!.mirrorGroup, isNull);
+      expect(hutatsuExtBById('drakorid')!.mirrorGroup, isNull);
+    });
+
+    test('4 MuviPro-ajax ditahan; embed terbukti; drakor HLS', () {
+      final held = hutatsuExtBCatalog.where((s) => s.activationHeld);
+      expect(held.map((s) => s.id), [
+        'lk21-layarkaca',
+        'klikxxi-app',
+        'klikxxi-cc',
+        'indoxxidlix',
+      ]);
+      for (final site in held) {
+        expect(site.mechanisms, [HutatsuExtBMechanism.muviProAjax]);
+        expect(site.directStreamProven, isFalse);
+      }
+      for (final id in ['bioskopkeren', 'kitanonton', 'idlix']) {
+        expect(
+          hutatsuExtBById(id)!.validation,
+          HutatsuExtBValidation.embedProvenStreamUnproven,
+        );
+        expect(hutatsuExtBById(id)!.activationHeld, isFalse);
+        expect(hutatsuExtBById(id)!.directStreamProven, isFalse);
+      }
+      expect(hutatsuExtBById('drakorid')!.directStreamProven, isTrue);
+      expect(
+        hutatsuExtBById('drakorid')!.difficulty,
+        HutatsuExtBDifficulty.easy,
+      );
+      expect(
+        hutatsuExtBById('idlix')!.difficulty,
+        HutatsuExtBDifficulty.easyMedium,
+      );
+    });
+
+    test('subtitle + NSFW jujur belum terkonfirmasi/dinilai', () {
+      for (final site in hutatsuExtBCatalog) {
+        expect(site.subtitleConfirmed, isFalse, reason: site.id);
+        expect(site.nsfw, HutatsuExtBNsfw.unassessed, reason: site.id);
+      }
+      expect(
+        hutatsuExtBById('kitanonton')!.subtitleMode,
+        HutatsuExtBSubtitleMode.softsubUi,
+      );
+      expect(
+        hutatsuExtBById('drakorid')!.subtitleMode,
+        HutatsuExtBSubtitleMode.hardsub,
+      );
+      expect(
+        hutatsuExtBById('bioskopkeren')!.subtitleMode,
+        HutatsuExtBSubtitleMode.unknown,
+      );
+    });
+
+    test('blacklist di luar katalog, subdomain + varian tertangkap', () {
+      final hosts = hutatsuExtBCatalog
+          .expand((s) => s.baseUrls)
+          .map((u) => Uri.parse(u).host);
+      expect(hosts, isNot(contains('animeindo.cloud')));
+      expect(hosts, isNot(contains('myanimeku.com')));
+      expect(hutatsuExtBIsBlacklistedHost('animeindo.cloud'), isTrue);
+      expect(hutatsuExtBIsBlacklistedHost('x.animeindo.cloud'), isTrue);
+      expect(hutatsuExtBIsBlacklistedHost('ANIMEINDO。CLOUD.'), isTrue);
+      expect(hutatsuExtBIsBlacklistedHost('cdn.myanimeku.com'), isTrue);
+      expect(hutatsuExtBIsBlacklistedHost('drakorid.to'), isFalse);
+      // Host rusak bukan bersih.
+      expect(hutatsuExtBIsBlacklistedHost('127.0.0.1'), isTrue);
+      expect(hutatsuExtBIsBlacklistedHost('%61nimeindo.cloud'), isTrue);
+    });
+
+    test('validateCatalog menangkap entri rusak', () {
+      const bad = HutatsuExtBSite(
+        id: 'Bad Id',
+        name: ' Rusak ',
+        baseUrls: ['http://animeindo.cloud', 'https://drakorid.to'],
+        category: HutatsuExtBCategory.film,
+        languages: ['ID', 'ID'],
+        mechanisms: [],
+        subtitleMode: HutatsuExtBSubtitleMode.unknown,
+        validation: HutatsuExtBValidation.proven,
+        difficulty: HutatsuExtBDifficulty.easy,
+        nsfw: HutatsuExtBNsfw.unassessed,
+      );
+      final problems =
+          hutatsuExtBValidateCatalog([...hutatsuExtBCatalog, bad]);
+      expect(problems.length, greaterThanOrEqualTo(5));
+    });
+  });
+
+  group('url kanonik + host privat', () {
+    test('https bersih dikanonikkan', () {
+      expect(
+        hutatsuExtBCanonicalHttpsUrl('HTTPS://DrakorID.to:443/watch'),
+        'https://drakorid.to/watch',
+      );
+      expect(
+        hutatsuExtBCanonicalHttpsUrl('https://drakorid.to./watch'),
+        'https://drakorid.to/watch',
+      );
+      expect(hutatsuExtBIsCleanHttpsUrl('https://cdn.example.com/a.zip'),
+          isTrue);
+    });
+
+    test('skema/user-info/backslash/persen authority ditolak', () {
+      for (final raw in [
+        'http://drakorid.to/',
+        '//drakorid.to/',
+        '/watch',
+        'https://user:pass@drakorid.to/',
+        'https://drakorid.to\\@evil.example.com/',
+        'https://%64rakorid.to/',
+        'https://drakorid.to:0443/',
+        'https://drakorid.to:99999/',
+        'javascript:alert(1)',
+        '',
+      ]) {
+        expect(hutatsuExtBCanonicalHttpsUrl(raw), isNull, reason: raw);
+      }
+    });
+
+    test('host privat/IP alternatif/special-use ditolak', () {
+      for (final host in [
+        'localhost',
+        'x.localhost',
+        'server.local',
+        'host.internal',
+        'a.arpa',
+        'a.localdomain',
+        'a.alt',
+        '127.0.0.1',
+        '178.211.139.171',
+        '127.1',
+        '2130706433',
+        '0x7f000001',
+        '0177.0.0.1',
+        '[::1]',
+        'situs',
+        'xn--.com',
+        'under_score.example.com',
+      ]) {
+        expect(hutatsuExtBNormalizeHost(host), isNull, reason: host);
+        expect(hutatsuExtBIsPrivateOrInvalidHost(host), isTrue);
+      }
+      expect(hutatsuExtBNormalizeHost('Player.AbyssPlayer.com.'),
+          'player.abyssplayer.com');
+    });
+  });
+
+  group('index fail-closed', () {
+    test('index sah lolos, artefak dikanonikkan', () {
+      final result = hutatsuExtBParseIndex(
+        indexJson([entryJson(), entryJson(id: 'idlix')]),
+        now: now,
+      );
+      expect(result.isOk, isTrue);
+      expect(result.index!.entries, hasLength(2));
+      expect(result.index!.entries.first.artifactUrl,
+          'https://cdn.example.com/ext.zip');
+    });
+
+    test('duplicate key mentah + escape ditolak', () {
+      const dup = '{"schemaVersion":1,"schemaVersion":1,'
+          '"generatedAt":"2026-12-18T00:00:00Z","entries":[]}';
+      expect(hutatsuExtBParseIndex(dup, now: now).reject,
+          HutatsuExtBIndexReject.duplicateKey);
+      final entry = entryJson();
+      final rawEntry = jsonEncode(entry)
+          .replaceFirst('"id"', '"id":"jahat","\\u0069d"');
+      final raw = '{"schemaVersion":1,'
+          '"generatedAt":"2026-12-18T00:00:00Z",'
+          '"entries":[$rawEntry]}';
+      expect(hutatsuExtBParseIndex(raw, now: now).reject,
+          HutatsuExtBIndexReject.duplicateKey);
+    });
+
+    test('field asing/hilang, schema, entries kosong/banyak', () {
+      final unknown = jsonDecode(indexJson([entryJson()]))
+          as Map<String, dynamic>;
+      unknown['extra'] = 1;
+      expect(hutatsuExtBParseIndex(jsonEncode(unknown), now: now).reject,
+          HutatsuExtBIndexReject.unknownField);
+      final entryUnknown = entryJson()..['extra'] = 1;
+      expect(
+          hutatsuExtBParseIndex(indexJson([entryUnknown]), now: now).reject,
+          HutatsuExtBIndexReject.unknownField);
+      final missing = entryJson()..remove('nsfw');
+      expect(hutatsuExtBParseIndex(indexJson([missing]), now: now).reject,
+          HutatsuExtBIndexReject.missingField);
+      final schema = jsonDecode(indexJson([entryJson()]))
+          as Map<String, dynamic>;
+      schema['schemaVersion'] = 2;
+      expect(hutatsuExtBParseIndex(jsonEncode(schema), now: now).reject,
+          HutatsuExtBIndexReject.badSchemaVersion);
+      expect(hutatsuExtBParseIndex(indexJson([]), now: now).reject,
+          HutatsuExtBIndexReject.emptyEntries);
+      final many = List.generate(513, (_) => entryJson());
+      expect(hutatsuExtBParseIndex(indexJson(many), now: now).reject,
+          HutatsuExtBIndexReject.tooManyEntries);
+      expect(hutatsuExtBParseIndex('bukan json', now: now).reject,
+          HutatsuExtBIndexReject.notJsonObject);
+      expect(hutatsuExtBParseIndex('[1,2]', now: now).reject,
+          HutatsuExtBIndexReject.notJsonObject);
+    });
+
+    test('generatedAt zona wajib, tidak masa jauh/basi/mustahil', () {
+      for (final bad in [
+        '2026-12-18T00:00:00',
+        '2026-12-18 00:00:00Z',
+        '2026-02-30T00:00:00Z',
+        '2026-12-18T00:00:00+15:00',
+        'bukan-tanggal',
+      ]) {
+        expect(
+          hutatsuExtBParseIndex(
+            indexJson([entryJson()], generatedAt: bad),
+            now: now,
+          ).reject,
+          HutatsuExtBIndexReject.badGeneratedAt,
+          reason: bad,
+        );
+      }
+      expect(
+        hutatsuExtBParseIndex(
+          indexJson([entryJson()],
+              generatedAt: '2026-12-20T00:00:01Z'),
+          now: now,
+        ).reject,
+        HutatsuExtBIndexReject.generatedAtTooFarFuture,
+      );
+      expect(
+        hutatsuExtBParseIndex(
+          indexJson([entryJson()],
+              generatedAt: '2026-11-01T00:00:00Z'),
+          now: now,
+        ).reject,
+        HutatsuExtBIndexReject.generatedAtStale,
+      );
+      // Offset sah diterima.
+      expect(
+        hutatsuExtBParseIndex(
+          indexJson([entryJson()],
+              generatedAt: '2026-12-18T09:00:00+09:00'),
+          now: now,
+        ).isOk,
+        isTrue,
+      );
+    });
+
+    test('batas 1MiB', () {
+      final big = 'x' * (hutatsuExtBIndexMaxBytes + 1);
+      expect(hutatsuExtBParseIndex(big, now: now).reject,
+          HutatsuExtBIndexReject.tooLarge);
+    });
+
+    test('entry: duplikat/asing/nama/versi/bahasa/nsfw/hash', () {
+      expect(
+        hutatsuExtBParseIndex(
+          indexJson([entryJson(), entryJson()]),
+          now: now,
+        ).reject,
+        HutatsuExtBIndexReject.duplicateId,
+      );
+      expect(
+        hutatsuExtBParseIndex(
+          indexJson([entryJson(id: 'tidak-ada', name: 'X')]),
+          now: now,
+        ).reject,
+        HutatsuExtBIndexReject.unknownCatalogId,
+      );
+      expect(
+        hutatsuExtBParseIndex(
+          indexJson([entryJson(name: 'Drakor Palsu')]),
+          now: now,
+        ).reject,
+        HutatsuExtBIndexReject.nameMismatch,
+      );
+      for (final version in ['1.0', 'v1.0.0', '01.0.0', '1.0.0-']) {
+        expect(
+          hutatsuExtBParseIndex(
+            indexJson([entryJson(version: version)]),
+            now: now,
+          ).reject,
+          HutatsuExtBIndexReject.badVersion,
+          reason: version,
+        );
+      }
+      expect(
+        hutatsuExtBParseIndex(
+          indexJson([entryJson(lang: 'en')]),
+          now: now,
+        ).reject,
+        HutatsuExtBIndexReject.langMismatch,
+      );
+      expect(
+        hutatsuExtBParseIndex(
+          indexJson([entryJson(lang: 'id-ID-extra')]),
+          now: now,
+        ).reject,
+        HutatsuExtBIndexReject.badLang,
+      );
+      expect(
+        hutatsuExtBParseIndex(
+          indexJson([entryJson(nsfw: 'false')]),
+          now: now,
+        ).reject,
+        HutatsuExtBIndexReject.badNsfw,
+      );
+      for (final sha in ['ABC', 'A' * 64, 'g' * 64, '']) {
+        expect(
+          hutatsuExtBParseIndex(
+            indexJson([entryJson(sha256: sha)]),
+            now: now,
+          ).reject,
+          HutatsuExtBIndexReject.badSha256,
+          reason: sha,
+        );
+      }
+    });
+
+    test('artefak https tanpa user-info, blacklist/privat dibedakan', () {
+      final cases = <String, HutatsuExtBIndexReject>{
+        'http://cdn.example.com/ext.zip':
+            HutatsuExtBIndexReject.badArtifactUrl,
+        'https://user@cdn.example.com/ext.zip':
+            HutatsuExtBIndexReject.badArtifactUrl,
+        'https://cdn.example.com/ext.zip#frag':
+            HutatsuExtBIndexReject.badArtifactUrl,
+        'https://animeindo.cloud/ext.zip':
+            HutatsuExtBIndexReject.blacklistedHost,
+        'https://x.myanimeku.com./ext.zip':
+            HutatsuExtBIndexReject.blacklistedHost,
+        'https://127.0.0.1/ext.zip': HutatsuExtBIndexReject.privateHost,
+        'https://localhost/ext.zip': HutatsuExtBIndexReject.privateHost,
+      };
+      cases.forEach((url, reject) {
+        expect(
+          hutatsuExtBParseIndex(
+            indexJson([entryJson(artifactUrl: url)]),
+            now: now,
+          ).reject,
+          reject,
+          reason: url,
+        );
+      });
+    });
+  });
+
+  group('hash artefak', () {
+    test('match/mismatch/malformed/kosong', () {
+      final bytes = utf8.encode('artefak-contoh');
+      final hash = hutatsuExtBSha256Hex(bytes);
+      expect(hutatsuExtBIsSha256(hash), isTrue);
+      expect(
+        hutatsuExtBVerifyArtifact(bytes: bytes, expectedSha256: hash),
+        HutatsuExtBHashVerdict.match,
+      );
+      expect(
+        hutatsuExtBVerifyArtifact(
+          bytes: bytes,
+          expectedSha256: goodHash,
+        ),
+        HutatsuExtBHashVerdict.mismatch,
+      );
+      expect(
+        hutatsuExtBVerifyArtifact(bytes: bytes, expectedSha256: 'xyz'),
+        HutatsuExtBHashVerdict.malformedExpected,
+      );
+      expect(
+        hutatsuExtBVerifyArtifact(
+          bytes: const [],
+          expectedSha256: hutatsuExtBSha256Hex(const []),
+        ),
+        HutatsuExtBHashVerdict.emptyArtifact,
+      );
+    });
+  });
+
+  group('gate fail-closed terikat entry', () {
+    final bytes = utf8.encode('artefak-contoh');
+    final hash = hutatsuExtBSha256Hex(bytes);
+
+    HutatsuExtBGateDecision decide(
+      HutatsuExtBGateContext ctx,
+      HutatsuExtBIndexEntry entry, [
+      List<int>? artifact,
+    ]) {
+      return hutatsuExtBGate(
+        ctx,
+        HutatsuExtBGateRequest(
+          indexEntry: entry,
+          artifactBytes: artifact ?? bytes,
+        ),
+      );
+    }
+
+    test('drakorid + toggle 18+ + hash cocok = allowed', () {
+      expect(decide(adultCtx, gateEntry(sha256: hash)),
+          HutatsuExtBGateDecision.allowed);
+      // Embed terbukti (idlix) juga boleh, HLS belum terbukti
+      // dicatat di katalog, bukan ditahan gate.
+      expect(decide(adultCtx, gateEntry(id: 'idlix', sha256: hash)),
+          HutatsuExtBGateDecision.allowed);
+    });
+
+    test('identitas/Kids/incognito di depan', () {
+      const noIdentity = HutatsuExtBGateContext(
+        identityLoaded: false,
+        isKids: true,
+        isIncognito: true,
+        adultToggle18: true,
+      );
+      expect(decide(noIdentity, gateEntry(sha256: hash)),
+          HutatsuExtBGateDecision.identityNotLoaded);
+      const kids = HutatsuExtBGateContext(
+        identityLoaded: true,
+        isKids: true,
+        isIncognito: false,
+        adultToggle18: true,
+      );
+      expect(decide(kids, gateEntry(sha256: hash)),
+          HutatsuExtBGateDecision.kidsProfile);
+      const incognito = HutatsuExtBGateContext(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: true,
+        adultToggle18: true,
+      );
+      expect(decide(incognito, gateEntry(sha256: hash)),
+          HutatsuExtBGateDecision.incognito);
+    });
+
+    test('NSFW belum dinilai butuh toggle 18+', () {
+      const noToggle = HutatsuExtBGateContext(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: false,
+        adultToggle18: false,
+      );
+      // Index bilang nsfw false pun tetap ditahan: katalog
+      // belum dinilai, index tidak bisa membersihkannya.
+      expect(decide(noToggle, gateEntry(sha256: hash, nsfw: false)),
+          HutatsuExtBGateDecision.nsfwNeedsAdultToggle);
+      expect(decide(noToggle, gateEntry(sha256: hash, nsfw: true)),
+          HutatsuExtBGateDecision.nsfwNeedsAdultToggle);
+    });
+
+    test('4 MuviPro-ajax ditahan walau semua lain sah', () {
+      for (final id in [
+        'lk21-layarkaca',
+        'klikxxi-app',
+        'klikxxi-cc',
+        'indoxxidlix',
+      ]) {
+        expect(decide(adultCtx, gateEntry(id: id, sha256: hash)),
+            HutatsuExtBGateDecision.sourceUnprovenHeld,
+            reason: id);
+      }
+    });
+
+    test('entry manual tidak cocok katalog ditolak', () {
+      expect(decide(adultCtx, gateEntry(id: 'asing', sha256: hash)),
+          HutatsuExtBGateDecision.unknownEntry);
+      expect(
+        decide(adultCtx, gateEntry(sha256: hash, name: 'Palsu')),
+        HutatsuExtBGateDecision.indexEntryMismatch,
+      );
+      expect(
+        decide(adultCtx, gateEntry(sha256: hash, version: '1.0')),
+        HutatsuExtBGateDecision.indexEntryMismatch,
+      );
+      expect(
+        decide(adultCtx, gateEntry(sha256: hash, lang: 'id-')),
+        HutatsuExtBGateDecision.indexEntryMismatch,
+      );
+      expect(
+        decide(adultCtx, gateEntry(sha256: hash, lang: 'en')),
+        HutatsuExtBGateDecision.indexEntryMismatch,
+      );
+    });
+
+    test('artefak non-https/blacklist/privat + hash', () {
+      expect(
+        decide(
+          adultCtx,
+          gateEntry(
+            sha256: hash,
+            artifactUrl: 'http://cdn.example.com/ext.zip',
+          ),
+        ),
+        HutatsuExtBGateDecision.nonHttpsUrl,
+      );
+      expect(
+        decide(
+          adultCtx,
+          gateEntry(
+            sha256: hash,
+            artifactUrl: 'https://x.animeindo.cloud./ext.zip',
+          ),
+        ),
+        HutatsuExtBGateDecision.blacklistedHost,
+      );
+      expect(
+        decide(
+          adultCtx,
+          gateEntry(
+            sha256: hash,
+            artifactUrl: 'https://192.168.1.1/ext.zip',
+          ),
+        ),
+        HutatsuExtBGateDecision.privateHost,
+      );
+      expect(
+        hutatsuExtBGate(
+          adultCtx,
+          HutatsuExtBGateRequest(indexEntry: gateEntry(sha256: hash)),
+        ),
+        HutatsuExtBGateDecision.artifactMissing,
+      );
+      expect(decide(adultCtx, gateEntry(sha256: hash), const []),
+          HutatsuExtBGateDecision.artifactEmpty);
+      expect(decide(adultCtx, gateEntry(sha256: '')),
+          HutatsuExtBGateDecision.hashMissing);
+      expect(decide(adultCtx, gateEntry(sha256: 'xyz')),
+          HutatsuExtBGateDecision.hashMalformed);
+      expect(decide(adultCtx, gateEntry(sha256: goodHash)),
+          HutatsuExtBGateDecision.hashMismatch);
+      for (final decision in HutatsuExtBGateDecision.values) {
+        expect(hutatsuExtBGateMessage(decision), isNotEmpty);
+      }
+    });
+  });
+
+  group('parser listing/detail same-origin', () {
+    const base = 'https://film.example.com';
+
+    test('listing: detail same-origin, cover CDN, cross-host dibuang', () {
+      final items = hutatsuExtBParseListing(
+        '''
+        <a href="/film-contoh-2026/" title="Film Contoh 2026">
+          <img src="https://cdn.example.com/poster.jpg"></a>
+        <a href="https://jahat.example.com/film/">Jahat</a>
+        <a href="//jahat.example.com/film/">Protocol Jahat</a>
+        <a href="https://film.example.com:8443/film/">Port Lain</a>
+        <a href="/tv/serial-contoh/">Serial Contoh</a>
+        <a href="/film-contoh-2026/">Duplikat</a>
+        ''',
+        base,
+      );
+      expect(items.map((i) => i.url), [
+        'https://film.example.com/film-contoh-2026/',
+        'https://film.example.com/tv/serial-contoh/',
+      ]);
+      expect(items.first.coverUrl, 'https://cdn.example.com/poster.jpg');
+      expect(items.first.year, 2026);
+    });
+
+    test('detail MuviPro: episode /eps/, genre, durasi, tahun', () {
+      final detail = hutatsuExtBParseDetail(
+        '''
+        <h1>Serial Contoh 2026</h1>
+        <meta property="og:image" content="https://cdn.example.com/c.jpg">
+        <meta property="og:description" content="Sinopsis contoh.">
+        <a href="/category/drama/">Drama</a>
+        <a href="/genre/aksi/">Aksi</a>
+        <p>Durasi 70 min</p>
+        <a href="/eps/serial-contoh-season-1-episode-2/">Eps 2</a>
+        <a href="/eps/serial-contoh-season-1-episode-1/">Eps 1</a>
+        <a href="https://jahat.example.com/eps/x-episode-3/">Eps 3</a>
+        ''',
+        '$base/tv/serial-contoh-2026/',
+      );
+      expect(detail.title, 'Serial Contoh 2026');
+      expect(detail.year, 2026);
+      expect(detail.durationMinutes, 70);
+      expect(detail.genres, containsAll(['Drama', 'Aksi']));
+      expect(detail.episodes.map((e) => e.number), [1, 2]);
+      expect(detail.episodes.first.url,
+          'https://film.example.com/eps/serial-contoh-season-1-episode-1/');
+    });
+
+    test('detail drakor: data-episode + metode watch dibangun', () {
+      final detail = hutatsuExtBParseDetail(
+        '''
+        <h1>Drama Contoh 2026</h1>
+        <a href="/kategori/drama-korea/1">Drama Korea</a>
+        <button data-episode="1">1</button>
+        <button data-episode="2">2</button>
+        <button data-episode="999999999">rusak</button>
+        <script>pageNonton('lite'); pageNonton('max');
+        pageNonton('jahat');</script>
+        ''',
+        'https://drakor.example.com/nonton/drama-contoh-2026/',
+      );
+      expect(detail.serverMethods, ['lite', 'max']);
+      expect(detail.episodes.map((e) => e.number), [1, 2]);
+      expect(detail.episodes.first.url,
+          'https://drakor.example.com/watch-lite/drama-contoh-2026/1');
+    });
+
+    test('detail kitanonton: playUrl same-origin', () {
+      final detail = hutatsuExtBParseDetail(
+        '<h1>Film Contoh</h1><a href="/film-contoh-2026/play">Nonton</a>',
+        '$base/film-contoh-2026/',
+      );
+      expect(detail.playUrl, 'https://film.example.com/film-contoh-2026/play');
+    });
+
+    test('base rusak/blacklist/privat = kosong, bukan crash', () {
+      for (final badBase in [
+        'http://film.example.com',
+        'https://animeindo.cloud',
+        'https://127.0.0.1',
+        'bukan url',
+        '',
+      ]) {
+        expect(hutatsuExtBParseListing('<a href="/x/">X</a>', badBase),
+            isEmpty);
+        expect(hutatsuExtBParseDetail('<h1>X</h1>', badBase).title, '');
+        expect(
+          hutatsuExtBParseEpisode('<iframe src="https://e.example.com/x">',
+                  badBase)
+              .sources,
+          isEmpty,
+        );
+      }
+    });
+  });
+
+  group('parser MuviPro-ajax', () {
+    const base = 'https://film.example.com/film-contoh-2026/';
+    const html = '''
+      <div id="muvipro_player_content_id" data-id="123456">
+        <div id="p1" class="tab-content-ajax"></div>
+        <div id="p2" class="tab-content-ajax"></div>
+        <div id="p3" class="tab-content-ajax"></div>
+      </div>
+      <span>Server 1</span><span>Server 2</span><span>Server 3</span>
+    ''';
+
+    test('penanda + tab + ajaxBody persis pola tema', () {
+      final marker = hutatsuExtBParseMuviPro(html, base);
+      expect(marker, isNotNull);
+      expect(marker!.postId, '123456');
+      expect(marker.tabs, ['p1', 'p2', 'p3']);
+      expect(marker.ajaxUrl,
+          'https://film.example.com/wp-admin/admin-ajax.php');
+      expect(marker.requests.first.ajaxBody,
+          'action=muvipro_player_content&tab=p1&post_id=123456');
+      expect(marker.requests.last.ajaxBody,
+          'action=muvipro_player_content&tab=p3&post_id=123456');
+      final episode = hutatsuExtBParseEpisode(html, base);
+      expect(episode.sources, isEmpty);
+      expect(episode.muviPro?.postId, '123456');
+    });
+
+    test('tanpa tab terlihat = p1; post_id rusak = null', () {
+      final single = hutatsuExtBParseMuviPro(
+        '<div id="muvipro_player_content_id" data-id="42"></div>',
+        base,
+      );
+      expect(single!.tabs, ['p1']);
+      for (final bad in [
+        '<div id="muvipro_player_content_id" data-id="abc"></div>',
+        '<div id="muvipro_player_content_id" data-id=""></div>',
+        '<div id="muvipro_player_content_id"></div>',
+        '<div data-id="42"></div>',
+        '',
+      ]) {
+        expect(hutatsuExtBParseMuviPro(bad, base), isNull, reason: bad);
+      }
+    });
+
+    test('id pN di luar kontainer bukan tab server', () {
+      final marker = hutatsuExtBParseMuviPro(
+        '<div id="p9"></div>'
+        '<div id="muvipro_player_content_id" data-id="7">'
+        '<div id="p1" class="tab-content-ajax"></div></div>',
+        base,
+      );
+      expect(marker!.tabs, ['p1']);
+    });
+
+    test('tab banjir dibatasi 20', () {
+      final tabs = List.generate(
+        60,
+        (i) => '<div id="p${i + 1}"></div>',
+      ).join();
+      final marker = hutatsuExtBParseMuviPro(
+        '<div id="muvipro_player_content_id" data-id="7">$tabs</div>',
+        base,
+      );
+      expect(marker!.tabs, hasLength(hutatsuExtBMaxMuviProTabs));
+    });
+
+    test('respons ajax: iframe sumber; kosong = nol sumber', () {
+      final episode = hutatsuExtBParseMuviProResponse(
+        '<iframe src="https://embed.example.com/e/abc"></iframe>',
+        base,
+      );
+      expect(episode.sources.single.url, 'https://embed.example.com/e/abc');
+      expect(episode.sources.single.kind, HutatsuExtBSourceKind.embed);
+      expect(hutatsuExtBParseMuviProResponse('', base).sources, isEmpty);
+      expect(
+        hutatsuExtBParseMuviProResponse(
+          '<iframe src="http://embed.example.com/e/abc"></iframe>',
+          base,
+        ).sources,
+        isEmpty,
+      );
+    });
+  });
+
+  group('parser embed film', () {
+    test('idlix: iframe listeamed langsung + requiresReferer', () {
+      final episode = hutatsuExtBParseEpisode(
+        '<iframe src="https://listeamed.example.net/e/abc123"></iframe>',
+        'https://film.example.com/eps/contoh-episode-1/',
+        requiresReferer: true,
+      );
+      expect(episode.sources.single.host, 'listeamed.example.net');
+      expect(episode.sources.single.requiresReferer, isTrue);
+      expect(episode.muviPro, isNull);
+    });
+
+    test('bioskopkeren: data-embed putarin', () {
+      final episode = hutatsuExtBParseEpisode(
+        '<div data-embed="https://putarin.example.xyz/e/abc123"></div>'
+        '<img data-src="https://cdn.example.com/poster.jpg">',
+        'https://film.example.com/film-contoh/',
+      );
+      expect(episode.sources.single.url,
+          'https://putarin.example.xyz/e/abc123');
+      expect(episode.sources.single.kind, HutatsuExtBSourceKind.embed);
+    });
+
+    test('kitanonton: data-iframe base64 Abyss, IP mentah ditolak', () {
+      final abyss = b64('https://player.example.com/abc123');
+      final ip = b64('https://178.211.139.171/embed/abc123');
+      final episode = hutatsuExtBParseEpisode(
+        '<button data-iframe="$abyss">720P</button>'
+        '<button data-iframe="$ip">Server IP</button>'
+        '<div id="pilsub"></div>',
+        'https://film.example.com/film-contoh/play/',
+      );
+      expect(episode.sources, hasLength(1));
+      expect(episode.sources.single.url, 'https://player.example.com/abc123');
+      expect(episode.sources.single.label, '720P');
+      expect(episode.softsubUiDetected, isTrue);
+      // UI softsub tanpa file nyata bukan track.
+      expect(episode.subtitleTracks, isEmpty);
+    });
+
+    test('decode embed menolak skema/relatif/blacklist/rusak', () {
+      for (final raw in [
+        'javascript:alert(1)',
+        'data:text/html;base64,SGVsbG8=',
+        'http://embed.example.com/e/x',
+        '/embed/x',
+        '//embed.example.com/e/x',
+        '#',
+        'https://animeindo.cloud/e/x',
+        b64('http://embed.example.com/e/x'),
+        b64('bukan url sama sekali'),
+        '!!!bukan-base64!!!',
+        '',
+      ]) {
+        expect(hutatsuExtBDecodeEmbed(raw), isNull, reason: raw);
+      }
+      expect(
+        hutatsuExtBDecodeEmbed(
+          b64('<iframe src="https://embed.example.com/e/x"></iframe>'),
+        ),
+        'https://embed.example.com/e/x',
+      );
+    });
+  });
+
+  group('parser drakor HLS', () {
+    const base = 'https://drakor.example.com/watch-lite/drama-contoh/1';
+    final hls = 'https://hls.example.cc/drama/480p/contoh.mp4/mono.m3u8'
+        '?token=contoh123&expires=1899999999';
+
+    test('bunny.php v=base64 -> HLS bertoken utuh', () {
+      final src = 'player/bunny.php?c=${b64('poster')}&v=${b64(hls)}';
+      expect(hutatsuExtBDecodeDrakorHls(src, base), hls);
+      final episode = hutatsuExtBParseEpisode(
+        '<iframe src="$src"></iframe>',
+        base,
+      );
+      expect(episode.sources.single.kind, HutatsuExtBSourceKind.hls);
+      expect(episode.sources.single.url, hls);
+      expect(episode.subtitleTracks, isEmpty);
+    });
+
+    test('HLS rusak/http/IP/blacklist/bukan-m3u8 ditolak', () {
+      for (final bad in [
+        'http://hls.example.cc/x.m3u8?token=a',
+        'https://127.0.0.1/x.m3u8',
+        'https://animeindo.cloud/x.m3u8',
+        'https://hls.example.cc/x.mp4',
+        'bukan url',
+      ]) {
+        final src = 'player/bunny.php?v=${b64(bad)}';
+        expect(hutatsuExtBDecodeDrakorHls(src, base), isNull, reason: bad);
+      }
+      expect(
+        hutatsuExtBDecodeDrakorHls('player/bunny.php?v=!!!', base),
+        isNull,
+      );
+      expect(hutatsuExtBDecodeDrakorHls('player/bunny.php', base), isNull);
+      // Iframe bunny cross-host tidak dipercaya.
+      expect(
+        hutatsuExtBDecodeDrakorHls(
+          'https://jahat.example.com/player/bunny.php?v=${b64(hls)}',
+          base,
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('subtitle hanya nyata + batas anti-crash', () {
+    const base = 'https://film.example.com/film-contoh/';
+
+    test('track .vtt/.srt nyata saja, href kosong dibuang', () {
+      final episode = hutatsuExtBParseEpisode(
+        '''
+        <video src="https://cdn.example.com/film.mp4">
+          <track src="/subs/contoh-id.vtt" srclang="id" label="Indonesia">
+          <track src="" srclang="en" label="Kosong">
+          <track src="https://cdn.example.com/subs/en.txt" srclang="en">
+        </video>
+        <a href="https://cdn.example.com/subs/contoh.srt">Unduh SRT</a>
+        <a href="">SUB</a>
+        ''',
+        base,
+      );
+      expect(episode.subtitleTracks.map((t) => t.url), [
+        'https://film.example.com/subs/contoh-id.vtt',
+        'https://cdn.example.com/subs/contoh.srt',
+      ]);
+      expect(episode.sources.single.kind, HutatsuExtBSourceKind.directMp4);
+    });
+
+    test('HTML raksasa ditolak, item/sumber dibatasi', () {
+      final huge = 'x' * (hutatsuExtBMaxHtmlLength + 1);
+      expect(hutatsuExtBParseListing(huge, base), isEmpty);
+      expect(hutatsuExtBParseEpisode(huge, base).sources, isEmpty);
+      expect(hutatsuExtBParseMuviPro(huge, base), isNull);
+
+      final manyLinks = List.generate(
+        400,
+        (i) => '<a href="/film-$i/">Film $i</a>',
+      ).join();
+      expect(hutatsuExtBParseListing(manyLinks, base),
+          hasLength(hutatsuExtBMaxListingItems));
+
+      final manyEmbeds = List.generate(
+        200,
+        (i) => '<iframe src="https://embed.example.com/e/$i"></iframe>',
+      ).join();
+      expect(hutatsuExtBParseEpisode(manyEmbeds, base).sources,
+          hasLength(hutatsuExtBMaxSources));
+    });
+
+    test('HTML rusak/base64 raksasa tidak crash', () {
+      for (final junk in [
+        '<iframe src=',
+        '<<<>>>',
+        '<div data-iframe="${'A' * 50000}"></div>',
+        '<a href="https://film.example.com/%">persen</a>',
+        '\x00\x01\x02',
+      ]) {
+        expect(
+          () => hutatsuExtBParseEpisode(junk, base),
+          returnsNormally,
+        );
+        expect(
+          () => hutatsuExtBParseDetail(junk, base),
+          returnsNormally,
+        );
+      }
+    });
+  });
+}
