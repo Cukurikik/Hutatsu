@@ -883,6 +883,7 @@ class EchoPlayer extends ChangeNotifier {
       // restart seek — never by poking the outgoing backend.
       return;
     }
+    final identityChanged = identity != _rateIdentity;
     _rateIdentity = identity;
     if (store.incognitoOn) {
       // Not loaded: if the identity switched under
@@ -892,6 +893,26 @@ class EchoPlayer extends ChangeNotifier {
       // listener explicitly chooses under incognito marks
       // itself loaded in _captureRatePersist, so that
       // session choice survives leaving incognito.
+      if (identityChanged && _adoptPendingRate != null) {
+        // An adopt-pending rate belongs to the identity it
+        // was loaded for and was never confirmed or chosen
+        // as a session rate: it must not win over the
+        // switched-in identity, neither as the incognito
+        // session rate nor — through the adopt-pending
+        // early return above, once _rateIdentity has moved
+        // — after incognito ends. Discard it (and any
+        // unconfirmed override of it) back to the session
+        // default; leaving incognito then loads the new
+        // identity's rate. The same identity keeping its
+        // adopt-pending rate across incognito is untouched.
+        _adoptPendingRate = null;
+        _adoptAwaitingOpen = false;
+        _ratePersistIdentity = null;
+        _cycleTarget = null;
+        _rate = 1.0;
+        _pendingRateTarget = _rateInFlight == 0 ? null : 1.0;
+        notifyListeners();
+      }
       _rateLoaded = false;
       return;
     }
@@ -967,6 +988,12 @@ class EchoPlayer extends ChangeNotifier {
     final store = _rateStore;
     final identity = _ratePersistIdentity;
     if (store == null || identity == null) return;
+    // One confirmed choice, one write: clear the captured
+    // identity as the write is issued, so a later settle
+    // (re-assertion, fresh-open re-apply) does not persist
+    // the same choice again. The store still rechecks
+    // identity and incognito at write time.
+    _ratePersistIdentity = null;
     unawaited(store.write(rate, identity: identity));
   }
 
@@ -1021,6 +1048,10 @@ class EchoPlayer extends ChangeNotifier {
     if (_disposed || generation != _generation) return;
     final owner = _invalidateBackend();
     _needsResolve = true;
+    // The adopt now waits for the retry's fresh open: a
+    // stale rate landing in the meantime is held, never
+    // treated as confirmation on the stopped backend.
+    if (_adoptPendingRate != null) _adoptAwaitingOpen = true;
     _transportDesiredPlaying = false;
     _setState(EchoPlaybackState.paused);
     await _stopBackend(owner: owner);
@@ -1972,7 +2003,8 @@ class EchoPlayer extends ChangeNotifier {
     final desired = _pendingRateTarget ?? _rate;
     if (desired == target) {
       _rate = target;
-      if (_adoptPendingRate != null && _adoptAwaitingOpen) {
+      if (_adoptPendingRate != null &&
+          (_adoptAwaitingOpen || _needsResolve)) {
         // Landed on the stopped/outgoing backend before
         // the open: not confirmation for the fresh stream,
         // which may reset the rate. Keep the adopt pending
@@ -2001,7 +2033,8 @@ class EchoPlayer extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (_state == EchoPlaybackState.idle ||
+    if (_needsResolve ||
+        _state == EchoPlaybackState.idle ||
         _state == EchoPlaybackState.error) {
       // Nothing loaded: the next fresh open re-applies the
       // desired rate; poking a stopped backend is noise.
@@ -2013,8 +2046,53 @@ class EchoPlayer extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    _reassertRateIntent(desired);
+  }
+
+  /// Re-asserts the newest rate intent after a stale call
+  /// landed over it. A refused re-assertion settles through
+  /// [_rateBackendSettled], but a hung one only returns
+  /// false at the bound while the raw call stays tracked:
+  /// if an adopt-pending identity rate is still unconfirmed
+  /// and the track is sounding at the stale rate under its
+  /// label, that must not outlive the bound — pause
+  /// honestly with the position kept, exactly like the
+  /// settle-failure landing, and let the late landing
+  /// settle for the resume retry. Only the newest intent
+  /// on the same generation/entry may pause: a replacement
+  /// track, a newer rate intent, or a listener pause owns
+  /// the surface instead.
+  void _reassertRateIntent(double desired) {
     _pendingRateTarget = desired;
-    unawaited(_applyRate(desired, _rateIntent));
+    final intent = _rateIntent;
+    final generation = _generation;
+    final entryId = currentEntryId;
+    unawaited(
+      _applyRate(desired, intent).then((applied) {
+        if (applied || _disposed || intent != _rateIntent) return;
+        if (_adoptPendingRate == null ||
+            (_rateStore?.incognitoOn ?? false)) {
+          return;
+        }
+        if (_adoptConfirmInFlight > 0) return;
+        if (_state != EchoPlaybackState.playing ||
+            _transportDesiredPlaying != true ||
+            generation != _generation ||
+            entryId != currentEntryId) {
+          return;
+        }
+        _rate = _adoptPendingRate!;
+        _pendingRateTarget = _adoptPendingRate;
+        _rateLoaded = false;
+        _ratePersistIdentity = null;
+        notifyListeners();
+        if (entryId != null && _position > Duration.zero) {
+          _resumeEntryId = entryId;
+          _resumePosition = _position;
+        }
+        unawaited(_pauseForUnconfirmedAdopt(generation: generation));
+      }),
+    );
   }
 
   /// Sets the playback rate to one of [echoPlaybackRates].
@@ -2618,22 +2696,50 @@ class EchoPlayer extends ChangeNotifier {
     await _playCurrent();
   }
 
+  /// Previous-restart gate: confirm the adopt-pending
+  /// identity rate on the loaded backend before the
+  /// seek-to-zero; refused, pause honestly in place
+  /// without seeking at the old rate, and the retry
+  /// confirms first (R3). The confirm is awaited, so the
+  /// restart's identity is captured before it: a next /
+  /// jump / pause-resume / seek / profile switch /
+  /// stopForExtension landing during the confirm
+  /// supersedes this restart, and neither its seek nor
+  /// its honest pause may land on the replacement.
+  /// Returns true only when the seek may proceed.
+  Future<bool> _confirmRateForPreviousRestart() async {
+    _ensureRateForIdentity(applyToBackend: false);
+    if (_state != EchoPlaybackState.playing &&
+        _state != EchoPlaybackState.paused) {
+      // While resolving, the fresh open confirms the rate
+      // and the seek is already a no-op.
+      return true;
+    }
+    final generation = _generation;
+    final entryId = currentEntryId;
+    final transportIntent = _transportIntent;
+    final seekIntent = _seekIntent;
+    final confirmed = await _confirmAdoptedRate();
+    if (_disposed ||
+        generation != _generation ||
+        entryId != currentEntryId ||
+        transportIntent != _transportIntent ||
+        seekIntent != _seekIntent) {
+      return false;
+    }
+    if (!confirmed) {
+      await _pauseLoadedForUnconfirmedAdopt();
+      return false;
+    }
+    return true;
+  }
+
   Future<void> previous() async {
     if (_entries.isEmpty) return;
     if (_position > const Duration(seconds: 3) && !_needsResolve) {
-      // Restart is a sounding path too: confirm the
-      // adopt-pending identity rate on the loaded backend
-      // before the seek; refused, pause honestly in place
-      // without seeking at the old rate, and the retry
-      // confirms first (R3). While resolving, the fresh
-      // open confirms it and the seek is already a no-op.
-      _ensureRateForIdentity(applyToBackend: false);
-      if ((_state == EchoPlaybackState.playing ||
-              _state == EchoPlaybackState.paused) &&
-          !await _confirmAdoptedRate()) {
-        await _pauseLoadedForUnconfirmedAdopt();
-        return;
-      }
+      // Restart is a sounding path too (see
+      // _confirmRateForPreviousRestart).
+      if (!await _confirmRateForPreviousRestart()) return;
       await seek(Duration.zero);
       return;
     }
@@ -2646,14 +2752,9 @@ class EchoPlayer extends ChangeNotifier {
       } else {
         // Seek-to-zero at the queue head: same confirm
         // before the seek when a track is loaded.
-        if (!_needsResolve) {
-          _ensureRateForIdentity(applyToBackend: false);
-          if ((_state == EchoPlaybackState.playing ||
-                  _state == EchoPlaybackState.paused) &&
-              !await _confirmAdoptedRate()) {
-            await _pauseLoadedForUnconfirmedAdopt();
-            return;
-          }
+        if (!_needsResolve &&
+            !await _confirmRateForPreviousRestart()) {
+          return;
         }
         await seek(Duration.zero);
       }

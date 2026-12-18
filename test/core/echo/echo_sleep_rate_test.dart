@@ -160,10 +160,14 @@ void main() {
   late _FakeBackend backend;
   late EchoPlayer player;
 
-  EchoPlayer makePlayer({EchoRatePersistence? rateStore}) => EchoPlayer(
+  EchoPlayer makePlayer({
+    EchoRatePersistence? rateStore,
+    Duration playTimeout = const Duration(seconds: 15),
+  }) => EchoPlayer(
     manager: manager,
     backend: backend,
     rateStore: rateStore,
+    playTimeout: playTimeout,
   );
 
   Future<void> settle([int ms = 30]) =>
@@ -1106,6 +1110,332 @@ void main() {
       expect(backend.rates.last, 0.75);
       expect(backend.seeks, [Duration.zero]);
       expect(store.writes, isEmpty);
+    });
+  });
+
+
+  group('re-review 21:29 regressions', () {
+    // Adopt-pending 0.75x for ownerA:default (loaded at
+    // construction, never confirmed), incognito on, identity
+    // switched under incognito, queue restored paused there,
+    // incognito off. The old identity's unconfirmed rate must
+    // not win over the switched-in identity's stored rate.
+    Future<_FakeRateStore> adoptPendingSwitchedRestore({
+      required String switchedIdentity,
+      int index = 0,
+    }) async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 0.75
+        ..stored['ownerA:kids'] = 1.5
+        ..stored['ownerB:default'] = 2.0;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      expect(player.rate, 0.75);
+      store.incognito = true;
+      store.identityValue = switchedIdentity;
+      manager.handleProfileContextChanged();
+      await settle(0);
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('a'), _track('b'), _track('c')],
+          index: index,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.state, EchoPlaybackState.paused);
+      // The unconfirmed old-identity rate is not the session
+      // rate under incognito either.
+      expect(player.rate, 1.0);
+      store.incognito = false;
+      return store;
+    }
+
+    test('adopt-pending old identity does not win a profile '
+        'switch under incognito: resume plays kids 1.5x',
+        () async {
+      final store = await adoptPendingSwitchedRestore(
+        switchedIdentity: 'ownerA:kids',
+      );
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+      expect(store.writes, isEmpty);
+    });
+
+    test('adopt-pending old identity does not win an account '
+        'switch under incognito: next plays ownerB 2.0x',
+        () async {
+      final store = await adoptPendingSwitchedRestore(
+        switchedIdentity: 'ownerB:default',
+      );
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 2.0);
+      expect(backend.rates.last, 2.0);
+      expect(store.writes, isEmpty);
+    });
+
+    test('adopt-pending old identity does not win a profile '
+        'switch under incognito: next plays kids 1.5x',
+        () async {
+      await adoptPendingSwitchedRestore(
+        switchedIdentity: 'ownerA:kids',
+      );
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+    });
+
+    test('adopt-pending same identity survives incognito '
+        'on/off: resume still confirms 0.75x', () async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default')
+        ..stored['ownerA:default'] = 0.75;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      expect(player.rate, 0.75);
+      store.incognito = true;
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('a'), _track('b')],
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.rate, 0.75);
+      store.incognito = false;
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(store.writes, isEmpty);
+    });
+
+    // Previous-restart with the adopt confirm hanging on the
+    // loaded backend: whatever supersedes it during the
+    // confirm owns the surface, and the stale restart must
+    // neither seek nor pause the replacement.
+    Future<({Completer<void> gate, Future<void> previous})>
+    hangingPreviousRestart({int index = 1}) async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75
+        ..stored['ownerA:default'] = 1.5;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue(
+        [
+          _track('a'),
+          _track('b'),
+          _track('c', extensionKey: 'repo@beta'),
+        ],
+        index,
+      );
+      if (index > 0) {
+        await player.seek(const Duration(seconds: 42));
+        backend.seeks.clear();
+      }
+      store.identityValue = 'ownerA:kids';
+      final gate = Completer<void>();
+      backend.rateGates.add(gate);
+      final previous = player.previous();
+      await settle(0);
+      expect(backend.rateAttempts.last, 0.75);
+      return (gate: gate, previous: previous);
+    }
+
+    test('previous-restart confirm superseded by next does '
+        'not seek the replacement to zero', () async {
+      final h = await hangingPreviousRestart();
+      await player.next();
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      h.gate.complete();
+      await h.previous;
+      await settle(0);
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks, isEmpty);
+    });
+
+    test('previous-restart confirm superseded by '
+        'pause-resume does not restart afterwards', () async {
+      final h = await hangingPreviousRestart();
+      await player.pause();
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      h.gate.complete();
+      await h.previous;
+      await settle(0);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.position, const Duration(seconds: 42));
+      expect(backend.seeks, isEmpty);
+    });
+
+    test('previous-restart confirm superseded by a profile '
+        'switch does not seek the restored replacement',
+        () async {
+      final h = await hangingPreviousRestart();
+      manager.handleProfileContextChanged();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.idle);
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('x'), _track('y')],
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      await player.resume();
+      expect(player.current!.id, 'x');
+      expect(player.state, EchoPlaybackState.playing);
+      h.gate.complete();
+      await h.previous;
+      await settle(0);
+      expect(player.current!.id, 'x');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks, isEmpty);
+    });
+
+    test('previous-restart confirm superseded by '
+        'stopForExtension does not seek the survivor',
+        () async {
+      final h = await hangingPreviousRestart();
+      player.stopForExtension('repo@alpha');
+      await settle(0);
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.paused);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      h.gate.complete();
+      await h.previous;
+      await settle(0);
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks, isEmpty);
+    });
+
+    test('previous-restart confirm failing after next does '
+        'not pause the replacement', () async {
+      final h = await hangingPreviousRestart();
+      await player.next();
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      final pausesBefore = backend.pauses;
+      h.gate.completeError(StateError('rate refused late'));
+      await h.previous;
+      await settle(0);
+      expect(player.current!.id, 'c');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.pauses, pausesBefore);
+      expect(backend.seeks, isEmpty);
+    });
+
+    test('previous at queue head: confirm superseded by '
+        'next does not seek the replacement to zero',
+        () async {
+      final h = await hangingPreviousRestart(index: 0);
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      h.gate.complete();
+      await h.previous;
+      await settle(0);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      expect(backend.seeks, isEmpty);
+    });
+
+    // Stale 2.0x lands on the playing kids track; the 0.75x
+    // re-assertion hangs past the bound. Sounding at 2.0x
+    // under a 0.75x label must not outlive the bound.
+    Future<Completer<void>> hangingReassert() async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75;
+      player.dispose();
+      player = makePlayer(
+        rateStore: store,
+        playTimeout: const Duration(milliseconds: 60),
+      );
+      await player.playQueue([_track('a'), _track('b')], 0);
+      await player.pause();
+      final staleGate = Completer<void>();
+      backend.rateGates.add(staleGate);
+      final setting = player.setRate(2.0);
+      await settle(0);
+      store.identityValue = 'ownerA:kids';
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      await player.seek(const Duration(seconds: 42));
+      final reassertGate = Completer<void>();
+      backend.rateGates.add(reassertGate);
+      staleGate.complete();
+      await setting;
+      await settle(0);
+      // The stale 2.0x landed; its 0.75x re-assertion is
+      // now hanging on the gate.
+      expect(backend.rates.last, 2.0);
+      expect(backend.rateAttempts.last, 0.75);
+      expect(player.rate, 0.75);
+      return reassertGate;
+    }
+
+    test('re-assert timeout while adopt-pending playing '
+        'pauses honestly, position kept, late landing '
+        'settles for the resume', () async {
+      final gate = await hangingReassert();
+      await settle(160);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 0.75);
+      expect(player.position, const Duration(seconds: 42));
+      gate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.paused);
+      expect(player.needsResolve, isTrue);
+      expect(player.rate, 0.75);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+      expect(backend.rates.last, 0.75);
+      expect(backend.seeks.last, const Duration(seconds: 42));
+    });
+
+    test('re-assert timeout does not pause a replacement '
+        'track that superseded it', () async {
+      final gate = await hangingReassert();
+      await player.next();
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      await settle(160);
+      expect(player.current!.id, 'b');
+      expect(player.state, EchoPlaybackState.playing);
+      gate.complete();
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 0.75);
+    });
+
+    test('a confirmed user rate is persisted once, not on '
+        'every later settle', () async {
+      final store = _FakeRateStore(identityValue: 'ownerA:default');
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      expect(await player.setRate(1.5), isTrue);
+      await settle(0);
+      expect(store.writes, ['ownerA:default=1.5']);
+      await player.playQueue([_track('a')], 0);
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(store.writes, ['ownerA:default=1.5']);
     });
   });
 
