@@ -7279,6 +7279,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Einige Downloads haben unbekannte Größe; intelligente pausieren, bis Größen bekannt sind oder das Budget ausgeschaltet wird. Manuelle gehen weiter. Lösche den Download unbekannter Größe, um die Pause aufzuheben.';
 
   @override
+  String get smartCapCorrupt =>
+      'Das gespeicherte Speicherlimit für intelligente Downloads konnte nicht gelesen werden; sie pausieren. Mit den Tasten − / + ein neues Limit setzen oder ausschalten. Manuelle Downloads gehen weiter.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Das gespeicherte Download-Budget konnte nicht gelesen werden; intelligente Downloads pausieren. Mit den Tasten − / + ein neues Budget setzen oder ausschalten. Manuelle Downloads gehen weiter.';
+
+  @override
   String get smartLimitsNote =>
       'Läuft, solange die App offen ist. Kapitel laden einzeln im Vordergrund. Torrent- und DASH-Quellen folgen denselben Grenzen wie manuelle Downloads.';
 

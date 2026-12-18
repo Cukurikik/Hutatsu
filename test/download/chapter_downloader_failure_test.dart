@@ -100,6 +100,38 @@ class _ProgressThrowingStore extends ChapterDownloadStore {
   }
 }
 
+/// Page fetches block until [gate] completes, so a test can pause /
+/// cancel at an exact point in the unwind.
+class _GatedAdapter implements HttpClientAdapter {
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, _, _) async {
+    await gate.future;
+    return ResponseBody.fromBytes(Uint8List.fromList([1, 2, 3, 4]), 200);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// Fires [onGet] once on the next record read. The paused unwind
+/// reads the record right before measuring the .part folder, so
+/// arming this just before releasing the fetch lands a user cancel
+/// inside that async measurement deterministically.
+class _GetHookStore extends ChapterDownloadStore {
+  void Function()? onGet;
+
+  @override
+  ChapterDownload? get(EntityId id) {
+    final rec = super.get(id);
+    final hook = onGet;
+    onGet = null;
+    hook?.call();
+    return rec;
+  }
+}
+
 List<Episode> _chapters(int n) => [
   for (var i = 0; i < n; i++)
     Episode(
@@ -270,6 +302,103 @@ void main() {
       expect(failed, isTrue, reason: 'chapter never failed');
       final rec = store.get(EntityId(id))!;
       expect(rec.bytes, 4);
+    },
+  );
+
+  test(
+    'queued chapter paused for profile persists measured old .part bytes',
+    () async {
+      // Reviewer probe: chapter 1 is still queued behind a gated
+      // chapter 0, but an old .part from a previous attempt holds
+      // 7 bytes. pauseForProfile parks it as failed; the record
+      // must carry those 7 measured bytes, not the queued
+      // snapshot's 0 (0 reads as unknown-size to the budget gate).
+      final store = ChapterDownloadStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id0 =
+          ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c0'));
+      final id1 =
+          ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c1'));
+      await downloader.enqueueMany(
+        chapters: _chapters(2),
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
+        showTitle: 'Show',
+        mode: ContentMode.manga,
+      );
+      final rec1 = store.get(EntityId(id1))!;
+      final part1 = Directory(
+        '${(await store.dirFor(rec1)).path}'
+        '${ChapterDownloadStore.partSuffix}',
+      );
+      await part1.create(recursive: true);
+      await File('${part1.path}/001.jpg')
+          .writeAsBytes([1, 2, 3, 4, 5, 6, 7], flush: true);
+
+      await downloader.pauseForProfile(ProfileId('default'));
+
+      final parked = store.get(EntityId(id1))!;
+      expect(parked.status, ChapterDownloadStatus.failed);
+      expect(parked.error, isNull);
+      expect(parked.bytes, 7);
+      // Let the gated running chapter unwind as paused too.
+      adapter.gate.complete();
+      await waitUntil(() => !downloader.isBusy(EntityId(id0)));
+    },
+  );
+
+  test(
+    'cancel during paused .part measurement discards record and part',
+    () async {
+      // Reviewer probe: the running chapter is paused (BG window
+      // closed) and, while its .part folder is being measured in
+      // the unwind, the user cancels it. The cancel must win: no
+      // failed record is persisted for a later retry/resume, and
+      // the part folder is thrown away.
+      final store = _GetHookStore();
+      final adapter = _GatedAdapter();
+      downloader = await buildDownloader(store, adapterOverride: adapter);
+      final id =
+          ChapterDownload.idFor(SourceId('src'), ChapterUrl('https://x/c0'));
+      await downloader.enqueue(
+        chapter: _chapters(1).first,
+        sourceId: SourceId('src'),
+        showId: ShowId('show'),
+        showTitle: 'Show',
+        mode: ContentMode.manga,
+      );
+      await waitUntil(
+        () =>
+            downloader.progressOf(EntityId(id))?.status ==
+            ChapterDownloadStatus.downloading,
+      );
+      final rec = store.get(EntityId(id))!;
+      final part = Directory(
+        '${(await store.dirFor(rec)).path}'
+        '${ChapterDownloadStore.partSuffix}',
+      );
+      await downloader.pauseForProfile(ProfileId('default'));
+      // Arm the cancel to land inside the paused unwind's async
+      // .part measurement (the record read right before it).
+      store.onGet = () {
+        scheduleMicrotask(() => downloader.cancel(EntityId(id)));
+      };
+      adapter.gate.complete();
+      // Do NOT read the store yet: that read would fire the hook
+      // before the unwind reaches the paused branch, and the
+      // cancel would take the ordinary cancelled path instead of
+      // landing inside the measurement. Live-removal happens
+      // synchronously right before the hooked read in the unwind.
+      await waitUntil(() => !downloader.isBusy(EntityId(id)));
+      final gone = await waitUntil(
+        () => store.get(EntityId(id)) == null,
+        timeout: const Duration(seconds: 3),
+      );
+      expect(gone, isTrue,
+          reason: 'cancel during measurement was ignored and a '
+              'failed record was persisted');
+      expect(await part.exists(), isFalse);
     },
   );
 }

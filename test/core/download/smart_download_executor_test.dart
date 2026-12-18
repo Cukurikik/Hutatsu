@@ -698,6 +698,32 @@ void main() {
     expect(service.lastHold, SmartHoldReason.unknownSize);
   });
 
+  test('budget installed mid-dispatch: unknown reservation from a '
+      'no-budget show holds the rest', () async {
+    // Reviewer probe: three unknown-estimate shows, NO budget at
+    // plan/dispatch of show A. The user installs a budget while A
+    // dispatches. A's unknown reservation must survive into the
+    // next shows' revalidation: only A starts, B and C hold.
+    prefs = const SmartDownloadPrefs(enabled: true, count: 1);
+    host.showList = [
+      host.makeShow(showId: 'showA', anchorUpdatedAt: 3000),
+      host.makeShow(showId: 'showB', anchorUpdatedAt: 2000),
+      host.makeShow(showId: 'showC', anchorUpdatedAt: 1000),
+    ];
+    host.anchorsList = [
+      testAnchor(showId: 'showA', updatedAt: 3000),
+      testAnchor(showId: 'showB', updatedAt: 2000),
+      testAnchor(showId: 'showC', updatedAt: 1000),
+    ];
+    host.onEnqueue = () {
+      prefs = const SmartDownloadPrefs(
+          enabled: true, count: 1, budgetBytes: 100000);
+    };
+    await service.runOnce();
+    expect(host.enqueuedVideo, ['e6.0']); // show A only
+    expect(service.lastHold, SmartHoldReason.budgetUnknownSize);
+  });
+
   test('corrupt budget holds before fetch, never unlimited', () async {
     prefs = const SmartDownloadPrefs(
         enabled: true, count: 3, budgetCorrupt: true);

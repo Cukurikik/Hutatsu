@@ -3311,6 +3311,8 @@
 	"smartBudgetUnknown": "{count} tanesinin boyutu bilinmiyor",
 	"smartBudgetExceeded": "İndirme bütçesine ulaşıldı — akıllı indirmeler bekletiliyor. Kendin bir şey sil veya bütçeyi artır; hiçbir şey otomatik silinmez. Manuel indirmeler çalışır.",
 	"smartBudgetUnknownSize": "Bazı indirmelerin boyutu bilinmiyor; boyutlar bilinene veya bütçe kapatılana kadar akıllılar bekletilir. Manuel indirmeler çalışır. Bekletmeyi kaldırmak için boyutu bilinmeyen indirmeyi silin.",
+	"smartCapCorrupt": "Kaydedilen akıllı depolama sınırı okunamadı, bu yüzden akıllı indirmeler bekletiliyor. Yeni sınır ayarlamak veya kapatmak için − / + düğmelerini kullanın. Manuel indirmeler çalışır.",
+	"smartBudgetCorrupt": "Kaydedilen indirme bütçesi okunamadı, bu yüzden akıllı indirmeler bekletiliyor. Yeni bütçe ayarlamak veya kapatmak için − / + düğmelerini kullanın. Manuel indirmeler çalışır.",
 	"smartLimitsNote": "Uygulama açıkken çalışır. Kısımlar ön planda tek tek indirilir. Torrent ve DASH, manuel indirmelerle aynı sınırlara tabidir.",
 	"smartPin": "Sabitle (sakla)",
 	"smartUnpin": "Sabitlemeyi kaldır",

@@ -7253,6 +7253,14 @@ class AppLocalizationsId extends AppLocalizations {
       'Sebagian unduhan ukurannya belum diketahui, jadi unduhan pintar ditahan sampai ukurannya diketahui atau budget dimatikan. Unduhan manual tetap bisa. Hapus unduhan yang ukurannya belum diketahui untuk melepas tahanannya.';
 
   @override
+  String get smartCapCorrupt =>
+      'Batas penyimpanan pintar tersimpan tidak bisa dibaca, jadi unduhan pintar ditahan. Pakai tombol − / + untuk memasang batas baru atau mematikannya. Unduhan manual tetap bisa.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Budget unduhan tersimpan tidak bisa dibaca, jadi unduhan pintar ditahan. Pakai tombol − / + untuk memasang budget baru atau mematikannya. Unduhan manual tetap bisa.';
+
+  @override
   String get smartLimitsNote =>
       'Berjalan saat aplikasi terbuka. Chapter diunduh satu per satu di latar depan. Sumber torrent dan DASH mengikuti batas yang sama seperti unduhan manual.';
 

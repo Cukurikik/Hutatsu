@@ -3160,6 +3160,8 @@
 	"smartBudgetUnknown": "{count} 個大小未知",
 	"smartBudgetExceeded": "已達到下載預算——智慧下載已暫停。請自行刪除或提高預算；不會自動刪除任何檔案。手動下載仍可使用。",
 	"smartBudgetUnknownSize": "部分下載大小未知，在大小確定或關閉預算前智慧下載暫停。手動下載仍可使用。 刪除大小未知的下載即可解除暫停。",
+	"smartCapCorrupt": "無法讀取已儲存的智慧儲存上限，智慧下載因此暫停。使用 − / + 按鈕設定新上限或將其關閉。手動下載仍可使用。",
+	"smartBudgetCorrupt": "無法讀取已儲存的下載預算，智慧下載因此暫停。使用 − / + 按鈕設定新預算或將其關閉。手動下載仍可使用。",
 	"smartLimitsNote": "應用程式開啟時運行。章節在前景逐個下載。Torrent 和 DASH 與手動下載遵循相同限制。",
 	"smartPin": "釘選（保留）",
 	"smartUnpin": "取消釘選",

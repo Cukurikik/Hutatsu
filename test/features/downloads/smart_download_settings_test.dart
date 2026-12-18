@@ -418,20 +418,50 @@ void main() {
         builder: (context, setState) => harness(
           prefs: prefs,
           onChanged: (v) => setState(() => prefs = v),
+          hold: SmartHoldReason.budgetUnknownSize,
         ),
       ),
     );
     await tester.pumpAndSettle();
-    // Honest UI: unknown/held with the delete-record escape named,
-    // and only the cap row may say "No limit".
-    expect(find.textContaining('unknown size'), findsWidgets);
-    expect(find.textContaining('Delete the unknown-size'), findsWidgets);
+    // Honest UI: the corrupt budget is named as unreadable and the
+    // stepper is the escape — deleting a download cannot clear a
+    // corrupt limit, so that advice must not appear. Only the cap
+    // row may say "No limit".
+    expect(find.textContaining('could not be read'), findsWidgets);
+    expect(find.textContaining('− / +'), findsWidgets);
+    expect(find.textContaining('Delete the unknown-size'), findsNothing);
     expect(find.textContaining('No limit'), findsOneWidget);
     // Minus turns the corrupt budget off and clears the flag.
     await tester.tap(find.byKey(const ValueKey('smart-budget-minus')));
     await tester.pumpAndSettle();
     expect(prefs.budgetCorrupt, isFalse);
     expect(prefs.budgetBytes, 0);
+  });
+
+  testWidgets('corrupt cap shows stepper escape, not delete-record',
+      (tester) async {
+    var prefs = const SmartDownloadPrefs(
+      enabled: true,
+      capCorrupt: true,
+    );
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => harness(
+          prefs: prefs,
+          onChanged: (v) => setState(() => prefs = v),
+          hold: SmartHoldReason.unknownSize,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('could not be read'), findsWidgets);
+    expect(find.textContaining('− / +'), findsWidgets);
+    expect(find.textContaining('Delete the unknown-size'), findsNothing);
+    // Minus turns the corrupt cap off and clears the flag.
+    await tester.tap(find.byKey(const ValueKey('smart-cap-minus')));
+    await tester.pumpAndSettle();
+    expect(prefs.capCorrupt, isFalse);
+    expect(prefs.capBytes, 0);
   });
 
   test('cap step choices never include a literal 0 GB label path', () {

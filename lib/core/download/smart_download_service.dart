@@ -899,8 +899,12 @@ class SmartDownloadService extends ChangeNotifier {
           dispatchedBudgetReservedBytes,
           reservation.budgetBytes,
         );
-        if (reservation.slot ||
-            (reservation.unknown && dispatchBudget > 0)) {
+        // Record the unknown reservation even when THIS show
+        // dispatched with no budget set: a budget installed
+        // before the next show must still see it and hold the
+        // rest, or every unknown-estimate show starts under a
+        // budget that was meant to fail safe on unknown sizes.
+        if (reservation.slot || reservation.unknown) {
           dispatchedReservedUnknown = true;
         }
         if (reservation.slot) unknownRetrySlotUsed = true;

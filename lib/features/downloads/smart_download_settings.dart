@@ -122,7 +122,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     // never as "No limit": the steppers below rewrite it (minus
     // turns it off, plus sets 1 GB), clearing the corrupt flag.
     var budgetLabel = prefs.budgetCorrupt
-        ? l10n.smartBudgetUnknownSize
+        ? l10n.smartBudgetCorrupt
         : prefs.clampedBudgetBytes > 0
         ? l10n.smartBudgetUsage(
             formatApproxBytes(effectiveBudgetUsage),
@@ -138,7 +138,7 @@ class SmartDownloadSettingsSection extends StatelessWidget {
           '${l10n.smartBudgetUnknown(effectiveBudgetUnknown)}';
     }
     final poolLabel = prefs.capCorrupt
-        ? l10n.smartUnknownSize
+        ? l10n.smartCapCorrupt
         : prefs.clampedCapBytes > 0
         ? l10n.smartPoolUsage(
             formatApproxBytes(effectivePoolBytes),
@@ -148,23 +148,33 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     // No hold label while smart downloads are off: nothing is being
     // held, and a stale reason (or an unknown-size fallback) under a
     // disabled toggle only misleads.
+    // A corrupt limit is cleared by its stepper, never by
+    // deleting a download: when corruption is (part of) why
+    // smart is held, the hold label must say so instead of
+    // reusing the unknown-size delete-record advice.
+    final corruptHoldLabel = prefs.budgetCorrupt
+        ? l10n.smartBudgetCorrupt
+        : prefs.capCorrupt
+        ? l10n.smartCapCorrupt
+        : null;
     final holdLabel = !enabled
         ? null
         : switch (effectiveHold) {
             SmartHoldReason.waitingWifi => l10n.smartWaitingWifi,
             SmartHoldReason.storageFull => l10n.smartStorageFull,
-            SmartHoldReason.unknownSize => l10n.smartUnknownSize,
+            SmartHoldReason.unknownSize =>
+              corruptHoldLabel ?? l10n.smartUnknownSize,
             SmartHoldReason.budgetExceeded => l10n.smartBudgetExceeded,
-            SmartHoldReason.budgetUnknownSize => l10n.smartBudgetUnknownSize,
-            _ => prefs.budgetCorrupt ||
-                    (effectiveBudgetUnknown > 0 &&
-                        prefs.clampedBudgetBytes > 0)
-                ? l10n.smartBudgetUnknownSize
-                : prefs.capCorrupt ||
-                      (effectivePoolUnknown > 0 &&
-                          prefs.clampedCapBytes > 0)
-                ? l10n.smartUnknownSize
-                : null,
+            SmartHoldReason.budgetUnknownSize =>
+              corruptHoldLabel ?? l10n.smartBudgetUnknownSize,
+            _ => corruptHoldLabel ??
+                (effectiveBudgetUnknown > 0 &&
+                        prefs.clampedBudgetBytes > 0
+                    ? l10n.smartBudgetUnknownSize
+                    : effectivePoolUnknown > 0 &&
+                          prefs.clampedCapBytes > 0
+                    ? l10n.smartUnknownSize
+                    : null),
           };
 
     return Column(

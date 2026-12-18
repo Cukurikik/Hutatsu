@@ -3312,6 +3312,8 @@
 	"smartBudgetUnknown": "{count} de tamanho desconhecido",
 	"smartBudgetExceeded": "Orçamento atingido — downloads inteligentes pausados. Apague algo você mesmo ou aumente o orçamento; nada é apagado automaticamente. Manuais continuam funcionando.",
 	"smartBudgetUnknownSize": "Alguns downloads têm tamanho desconhecido; os inteligentes pausam até saber os tamanhos ou desativar o orçamento. Manuais continuam funcionando. Exclua o download de tamanho desconhecido para liberar.",
+	"smartCapCorrupt": "Não foi possível ler o limite de armazenamento inteligente salvo, então os downloads inteligentes estão pausados. Use os botões − / + para definir um novo limite ou desativá-lo. Manuais continuam funcionando.",
+	"smartBudgetCorrupt": "Não foi possível ler o orçamento de downloads salvo, então os inteligentes estão pausados. Use os botões − / + para definir um novo orçamento ou desativá-lo. Downloads manuais continuam funcionando.",
 	"smartLimitsNote": "Funciona com o app aberto. Capítulos baixam um de cada vez em primeiro plano. Torrent e DASH seguem os mesmos limites dos downloads manuais.",
 	"smartPin": "Fixar (manter)",
 	"smartUnpin": "Desafixar",

@@ -7283,6 +7283,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Alguns downloads têm tamanho desconhecido; os inteligentes pausam até saber os tamanhos ou desativar o orçamento. Manuais continuam funcionando. Exclua o download de tamanho desconhecido para liberar.';
 
   @override
+  String get smartCapCorrupt =>
+      'Não foi possível ler o limite de armazenamento inteligente salvo, então os downloads inteligentes estão pausados. Use os botões − / + para definir um novo limite ou desativá-lo. Manuais continuam funcionando.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Não foi possível ler o orçamento de downloads salvo, então os inteligentes estão pausados. Use os botões − / + para definir um novo orçamento ou desativá-lo. Downloads manuais continuam funcionando.';
+
+  @override
   String get smartLimitsNote =>
       'Funciona com o app aberto. Capítulos baixam um de cada vez em primeiro plano. Torrent e DASH seguem os mesmos limites dos downloads manuais.';
 

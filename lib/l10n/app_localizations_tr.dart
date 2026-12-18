@@ -7246,6 +7246,14 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bazı indirmelerin boyutu bilinmiyor; boyutlar bilinene veya bütçe kapatılana kadar akıllılar bekletilir. Manuel indirmeler çalışır. Bekletmeyi kaldırmak için boyutu bilinmeyen indirmeyi silin.';
 
   @override
+  String get smartCapCorrupt =>
+      'Kaydedilen akıllı depolama sınırı okunamadı, bu yüzden akıllı indirmeler bekletiliyor. Yeni sınır ayarlamak veya kapatmak için − / + düğmelerini kullanın. Manuel indirmeler çalışır.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Kaydedilen indirme bütçesi okunamadı, bu yüzden akıllı indirmeler bekletiliyor. Yeni bütçe ayarlamak veya kapatmak için − / + düğmelerini kullanın. Manuel indirmeler çalışır.';
+
+  @override
   String get smartLimitsNote =>
       'Uygulama açıkken çalışır. Kısımlar ön planda tek tek indirilir. Torrent ve DASH, manuel indirmelerle aynı sınırlara tabidir.';
 

@@ -3820,6 +3820,8 @@
 	"@smartBudgetUnknown": {"placeholders": {"count": {"type": "int"}}},
 	"smartBudgetExceeded": "Download budget reached — smart downloads are held. Delete something yourself or raise the budget; nothing is deleted automatically. Manual downloads still work.",
 	"smartBudgetUnknownSize": "Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work. Delete the unknown-size download to clear the hold.",
+	"smartCapCorrupt": "The saved smart storage limit could not be read, so smart downloads are held. Use the − / + buttons to set a new limit or turn it off. Manual downloads still work.",
+	"smartBudgetCorrupt": "The saved download budget could not be read, so smart downloads are held. Use the − / + buttons to set a new budget or turn it off. Manual downloads still work.",
 	"smartLimitsNote": "Runs while the app is open. Chapters download one at a time in the foreground. Torrent and DASH sources follow the same limits as manual downloads.",
 	"smartPin": "Pin (keep)",
 	"smartUnpin": "Unpin",

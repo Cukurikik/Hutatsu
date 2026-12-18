@@ -12508,6 +12508,18 @@ abstract class AppLocalizations {
   /// **'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work. Delete the unknown-size download to clear the hold.'**
   String get smartBudgetUnknownSize;
 
+  /// No description provided for @smartCapCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved smart storage limit could not be read, so smart downloads are held. Use the − / + buttons to set a new limit or turn it off. Manual downloads still work.'**
+  String get smartCapCorrupt;
+
+  /// No description provided for @smartBudgetCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved download budget could not be read, so smart downloads are held. Use the − / + buttons to set a new budget or turn it off. Manual downloads still work.'**
+  String get smartBudgetCorrupt;
+
   /// No description provided for @smartLimitsNote.
   ///
   /// In en, this message translates to:

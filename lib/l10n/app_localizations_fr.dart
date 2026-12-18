@@ -7279,6 +7279,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Certains téléchargements ont une taille inconnue ; les intelligents sont en pause jusqu\'à la connaître ou désactiver le budget. Les manuels fonctionnent toujours. Supprimez le téléchargement de taille inconnue pour lever la pause.';
 
   @override
+  String get smartCapCorrupt =>
+      'La limite de stockage intelligente enregistrée est illisible, les téléchargements intelligents sont donc en pause. Utilisez les boutons − / + pour définir une nouvelle limite ou la désactiver. Les téléchargements manuels fonctionnent toujours.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'Le budget de téléchargement enregistré est illisible, les téléchargements intelligents sont donc en pause. Utilisez les boutons − / + pour définir un nouveau budget ou le désactiver. Les téléchargements manuels fonctionnent toujours.';
+
+  @override
   String get smartLimitsNote =>
       'Fonctionne app ouverte. Les chapitres se téléchargent un par un au premier plan. Torrent et DASH suivent les mêmes limites que les téléchargements manuels.';
 

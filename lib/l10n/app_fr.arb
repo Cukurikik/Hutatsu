@@ -3160,6 +3160,8 @@
 	"smartBudgetUnknown": "{count} de taille inconnue",
 	"smartBudgetExceeded": "Budget atteint — téléchargements intelligents en pause. Supprimez vous-même ou augmentez le budget ; rien n'est supprimé automatiquement. Les manuels fonctionnent toujours.",
 	"smartBudgetUnknownSize": "Certains téléchargements ont une taille inconnue ; les intelligents sont en pause jusqu'à la connaître ou désactiver le budget. Les manuels fonctionnent toujours. Supprimez le téléchargement de taille inconnue pour lever la pause.",
+	"smartCapCorrupt": "La limite de stockage intelligente enregistrée est illisible, les téléchargements intelligents sont donc en pause. Utilisez les boutons − / + pour définir une nouvelle limite ou la désactiver. Les téléchargements manuels fonctionnent toujours.",
+	"smartBudgetCorrupt": "Le budget de téléchargement enregistré est illisible, les téléchargements intelligents sont donc en pause. Utilisez les boutons − / + pour définir un nouveau budget ou le désactiver. Les téléchargements manuels fonctionnent toujours.",
 	"smartLimitsNote": "Fonctionne app ouverte. Les chapitres se téléchargent un par un au premier plan. Torrent et DASH suivent les mêmes limites que les téléchargements manuels.",
 	"smartPin": "Épingler (garder)",
 	"smartUnpin": "Désépingler",

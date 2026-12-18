@@ -7221,6 +7221,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work. Delete the unknown-size download to clear the hold.';
 
   @override
+  String get smartCapCorrupt =>
+      'The saved smart storage limit could not be read, so smart downloads are held. Use the − / + buttons to set a new limit or turn it off. Manual downloads still work.';
+
+  @override
+  String get smartBudgetCorrupt =>
+      'The saved download budget could not be read, so smart downloads are held. Use the − / + buttons to set a new budget or turn it off. Manual downloads still work.';
+
+  @override
   String get smartLimitsNote =>
       'Runs while the app is open. Chapters download one at a time in the foreground. Torrent and DASH sources follow the same limits as manual downloads.';
 
