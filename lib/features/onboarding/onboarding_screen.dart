@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/ui/motion_transition.dart';
 import '../../core/ui/splash_style.dart';
 import 'hutatsu_splash.dart';
 import 'package:hive/hive.dart';
@@ -291,14 +292,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
           SafeArea(
-            child: AnimatedSwitcher(
+            // Intro -> account is a forward step: shared-axis horizontal.
+            // MotionSwitcher swaps instantly under reduced-motion or with
+            // in-app animations off.
+            child: MotionSwitcher(
               duration: const Duration(milliseconds: 450),
               // Fill the screen: the default layout sizes the stack to its
               // child, which pinned the intro to a narrow strip on the left.
-              layoutBuilder: (current, previous) => Stack(
-                fit: StackFit.expand,
-                children: [...previous, ?current],
-              ),
+              layoutBuilder: (entries) =>
+                  Stack(fit: StackFit.expand, children: entries),
               child: _introDone
                   ? OnbAccountPage(
                       key: const ValueKey('account'),

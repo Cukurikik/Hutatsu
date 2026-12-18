@@ -73,6 +73,7 @@ import '../share/saved_links_store.dart';
 import '../personal/personal_title_store.dart';
 import '../widget/continue_widget_service.dart';
 import '../widget/continue_widget_snapshot.dart';
+import '../background/background_refresh_gate.dart';
 import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
 import '../../features/companion/apple_companion.dart';
@@ -2790,6 +2791,69 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     // an incognito session.
     unawaited(sl<IosBackgroundTaskService>().syncSchedule());
   });
+
+  // Android background refresh gate (pub.dev background_fetch
+  // round; the package itself was rejected as a duplicate
+  // scheduler — see background_refresh_gate.dart). The native
+  // WorkManager CS worker mirror now decides through the same
+  // fail-closed shape as iOS: Kids / incognito / unloaded
+  // identity mirror nothing (empty list disarms the worker and
+  // clears its titles), NSFW-flagged CS sources mirror only
+  // behind the adult toggle, unknown sources never mirror.
+  CsNotify.gateProvider = () {
+    final nsfw = sl.isRegistered<CloudStreamManager>()
+        ? sl<CloudStreamManager>().nsfwSourceIds()
+        : const <SourceId>{};
+    return BackgroundRefreshGate(
+      identityLoaded: sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().isLoadedForCurrentUser,
+      isKids: !sl.isRegistered<ViewerProfileStore>() ||
+          sl<ViewerProfileStore>().activeProfile.isKids,
+      incognito: IncognitoMode.on,
+      adultSourcesEnabled: sl.isRegistered<PlaybackPrefs>() &&
+          sl<PlaybackPrefs>().nsfwSources,
+      knownSafeSourceIds: {
+        if (sl.isRegistered<CloudStreamManager>())
+          for (final provider in sl<CloudStreamManager>().all)
+            if (!nsfw.contains(provider.sourceId)) provider.sourceId,
+      },
+      nsfwSourceIds: nsfw,
+    );
+  };
+  Timer? csMirrorDebounce;
+  void resyncCsBackgroundMirror() {
+    if (!sl.isRegistered<SubscriptionStore>()) return;
+    // Coalesce bursts (CS provider loads notify repeatedly and
+    // the gate reads the manager's NSFW set, which rebuilds repo
+    // groups): one mirror decision per quiet window is enough,
+    // and a hold still lands within seconds, not at the next
+    // subscription edit.
+    csMirrorDebounce?.cancel();
+    csMirrorDebounce = Timer(const Duration(seconds: 2), () {
+      if (!sl.isRegistered<SubscriptionStore>()) return;
+      unawaited(CsNotify.sync(sl<SubscriptionStore>().all()));
+    });
+  }
+
+  // A hold must disarm the worker NOW, not at the next
+  // subscription edit: profile/account transitions, incognito
+  // flips, adult-toggle changes and CS provider loads (the
+  // allowlist grows as plugins register) all re-sync. CsNotify
+  // dedupes an unchanged mirror, so this stays cheap.
+  sl<ViewerProfileStore>().contextRevision.addListener(
+    resyncCsBackgroundMirror,
+  );
+  sl<ViewerProfileStore>().identityRevision.addListener(
+    resyncCsBackgroundMirror,
+  );
+  IncognitoMode.notifier.addListener(resyncCsBackgroundMirror);
+  PlaybackPrefs.nsfwSourcesChanges.addListener(resyncCsBackgroundMirror);
+  if (sl.isRegistered<CloudStreamManager>()) {
+    sl<CloudStreamManager>().addListener(resyncCsBackgroundMirror);
+  }
+  // Reconcile whatever a pre-gate sync (or a previous profile)
+  // left mirrored native-side.
+  resyncCsBackgroundMirror();
 
   // Chromecast session controller. Wraps the native zangetsu/cast channel.
   // init() is guarded: if the native side is absent (non-Android, test) the
