@@ -1460,6 +1460,111 @@ void main() {
     expect(healed.isAdult, isTrue);
   });
 
+
+  test('all() duplicate merge folds full raw smart evidence', () async {
+    final box = Hive.box<Map>(MyListStore.boxName);
+    final legacyRaw = _item(id: EntityId('dup'))
+        .copyWith(title: 'Old')
+        .toJson()
+      ..['releaseYear'] = '2020'
+      ..['isAdult'] = true
+      ..['imdbId'] = ' tt999 '
+      ..['genres'] = '["Drama", " Romance "]'
+      ..['score'] = 87.0
+      ..['savedFrom'] = ' AniList ';
+    final exactRaw = _item(id: EntityId('dup')).copyWith(title: 'New').toJson()
+      ..['imdbId'] = ' '
+      ..['genres'] = <String>[]
+      ..['savedFrom'] = '';
+    // Legacy first, then exact first: either order, the live
+    // exact row keeps its display fields and gains every smart
+    // field only the raw legacy duplicate states validly.
+    for (final entries in [
+      {'src::dup': legacyRaw, 'ml1:3:src:3:dup': exactRaw},
+      {'ml1:3:src:3:dup': exactRaw, 'src::dup': legacyRaw},
+    ]) {
+      await box.clear();
+      await box.putAll(entries);
+      final listed = store.all().single;
+      expect(listed.title, 'New');
+      expect(listed.releaseYear, 2020);
+      expect(listed.isAdult, isTrue);
+      expect(listed.imdbId, 'tt999');
+      expect(listed.genres, ['Drama', 'Romance']);
+      expect(listed.score, 87);
+      expect(listed.savedFrom, 'AniList');
+    }
+  });
+
+  test('cross-spelling exact(A)==legacy(B): pending and old-key delete',
+      () async {
+    // exact(A) and legacy(B) are the same string.
+    final a = forge('a:', 'b', 'A');
+    final b = forge('ml1:2:a', '1:b', 'B');
+    const shared = 'ml1:2:a::1:b';
+    final box = Hive.box<Map>(MyListStore.boxName);
+    final meta = Hive.box(MyListStore.syncMetaBox);
+
+    // A pending delete spelled exact(A) must not match or be
+    // cleared as legacy(B): B's cloud row still applies, and
+    // re-adding B leaves A's exact mark alone.
+    await meta.put('mylist_pending_delete', [shared]);
+    fake.rows.add({
+      'user_key': 'user1',
+      'source_id': 'ml1:2:a',
+      'item_id': '1:b',
+      'title': 'B',
+      'url': 'https://x/B',
+      'type': 'anime',
+      'status': 'watching',
+      'added_at': 999,
+    });
+    await store.pullFromCloud();
+    expect(store.contains(b), isTrue, reason: 'exact(A) delete is not B');
+    await store.remove(b);
+    await store.add(b);
+    expect(store.pendingDeleteKeys(), {shared});
+
+    // A pending add spelled exact(A) must not be cleared as
+    // legacy(B) when B heals/migrates off the shared key, and
+    // retry must not push B under A's exact pending key.
+    await box.clear();
+    fake.rows.clear();
+    await box.put(shared, b.toJson());
+    await meta.put('mylist_pending', [shared]);
+    await store.retryPending();
+    expect(fake.rows, isEmpty, reason: 'exact(A) pending is not B legacy');
+    expect(store.pendingKeys(), {shared});
+    await store.add(b.copyWith(releaseYear: 2020));
+    expect(store.pendingKeys(), {shared});
+    expect(box.containsKey('ml1:7:ml1:2:a:3:1:b'), isTrue);
+
+    // Same exact(A) pending key with a foreign row C under
+    // it: retry still must not push C or clear A's mark.
+    await box.clear();
+    fake.rows.clear();
+    await box.put(shared, forge('src', 'c', 'C').toJson());
+    await meta.put('mylist_pending', [shared]);
+    await store.retryPending();
+    expect(fake.rows, isEmpty);
+    expect(store.pendingKeys(), {shared});
+
+    // Heal swap: A occupies exact(B), B sits at legacy(B)==
+    // exact(A). Relocating A home then deleting B's old key
+    // must only delete it while it still rowMatches B — after
+    // the swap it holds A and survives.
+    await box.clear();
+    await meta.put('mylist_pending', <String>[]);
+    await box.putAll({
+      'ml1:7:ml1:2:a:3:1:b': a.toJson(),
+      shared: b.toJson(),
+    });
+    await store.add(b.copyWith(releaseYear: 2021));
+    expect(store.all().map((m) => m.title).toSet(), {'A', 'B'});
+    expect(box.get(shared)!['title'], 'A');
+    expect(box.get('ml1:7:ml1:2:a:3:1:b')!['title'], 'B');
+  });
+
   // A list written by a build with extra ProviderType values (the manga branch
   // adds `manga` and `novel`) must not take down the whole screen on a build
   // that only knows anime/movie. Records outlive the schema that wrote them.

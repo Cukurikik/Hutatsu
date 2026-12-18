@@ -227,6 +227,50 @@ void main() {
     expect(b.lastActivityMs, isNull);
   });
 
+
+  test('history malId <= 0 states no join identity', () {
+    HistoryEntry history(int mal) => HistoryEntry(
+          sourceId: SourceId('other'),
+          showId: ShowId('elsewhere'),
+          showTitle: 'Elsewhere',
+          showUrl: ShowUrl('https://x/elsewhere'),
+          category: 'anime',
+          episodeId: EpisodeId('e1'),
+          episodeNumber: 1,
+          episodeUrl: EpisodeUrl('https://x/elsewhere/1'),
+          position: Duration.zero,
+          duration: const Duration(minutes: 24),
+          updatedAt: 1000,
+          malId: MalId(mal),
+        );
+    MediaItem item(int mal) => MediaItem(
+          id: EntityId('mal:$mal'),
+          title: 'T',
+          url: WebUrl('zm://anime/mal:$mal'),
+          type: ProviderType.anime,
+          sourceId: SourceId('zm'),
+          malId: MalId(mal),
+        );
+    for (final mal in [0, -3]) {
+      final builder = SmartFactsBuilder(
+        adultAllowed: true,
+        watchHistory: [history(mal)],
+      );
+      final facts = builder.factsOf(MyListEntry(item(mal), null));
+      expect(facts.hasHistory, isFalse, reason: 'malId $mal');
+      expect(facts.lastActivityMs, isNull);
+    }
+    // Positive control: a real MAL id still joins.
+    final builder = SmartFactsBuilder(
+      adultAllowed: true,
+      watchHistory: [history(21)],
+    );
+    expect(
+      builder.factsOf(MyListEntry(item(21), null)).hasHistory,
+      isTrue,
+    );
+  });
+
   test('fromStores with a not-yet-loaded profile store fails closed', () async {
     final store = ViewerProfileStore(currentUserId: () => 'user-1');
     // Registered but never loaded for this user: the active

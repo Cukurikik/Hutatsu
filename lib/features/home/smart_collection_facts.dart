@@ -33,7 +33,9 @@ class SmartFactsBuilder {
       final key = _historyKey('${h.sourceId}', '${h.showId}');
       if (key != null) _watchByKey.putIfAbsent(key, () => h);
       final mal = h.malId;
-      if (mal != null) _watchByMal.putIfAbsent(mal, () => h);
+      // A non-positive MAL id states no identity; indexing it
+      // would join every corrupt malId<=0 title to this row.
+      if (mal != null && mal > 0) _watchByMal.putIfAbsent(mal, () => h);
     }
     for (final r in readHistory) {
       final key = _historyKey('${r.sourceId}', '${r.showId}');
@@ -123,7 +125,9 @@ class SmartFactsBuilder {
     final historyKey = _historyKey('${item.sourceId}', '${item.id}');
     final watch =
         (historyKey == null ? null : _watchByKey[historyKey]) ??
-        (ids.malId == null ? null : _watchByMal[ids.malId!]);
+        (ids.malId == null || ids.malId! <= 0
+            ? null
+            : _watchByMal[ids.malId!]);
     final read = historyKey == null ? null : _readByKey[historyKey];
     int? lastActivity;
     for (final t in [watch?.updatedAt, read?.updatedMs]) {
