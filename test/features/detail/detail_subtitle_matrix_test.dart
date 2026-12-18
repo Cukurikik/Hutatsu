@@ -2882,4 +2882,179 @@ void main() {
       expect(idFav.favouriteCount, 0);
     });
   });
+
+group('re-review10 fix11 — fullwidth, CJK brackets, rare bullets', () {
+List<String> codes(String? lang, {String? label, String? provider}) =>
+normaliseDetailSubtitleLanguages(
+lang,
+label: label,
+providerName: provider,
+).map((l) => l.code).toList();
+
+void table(Map<String, List<String>> cases) {
+for (final entry in cases.entries) {
+expect(
+codes(entry.key, provider: 'IndoServer'),
+entry.value,
+reason: 'lang+provider ${entry.key}',
+);
+expect(
+codes('', label: entry.key, provider: 'IndoServer'),
+entry.value,
+reason: 'label+provider ${entry.key}',
+);
+}
+}
+
+void tablePlain(Map<String, List<String>> cases) {
+for (final entry in cases.entries) {
+expect(codes(entry.key), entry.value, reason: 'lang ${entry.key}');
+expect(
+codes('', label: entry.key),
+entry.value,
+reason: 'label ${entry.key}',
+);
+}
+}
+
+test('MEDIUM fullwidth colon glued plain and echo multi', () {
+tablePlain({
+'ca-ES：English': ['ca', 'en'],
+'ca-ES：中文': ['ca', 'zh'],
+'中文：ca-ES': ['zh', 'ca'],
+'English：Japanese': ['en', 'ja'],
+'ca－ES': ['ca'],
+// A fullwidth colon never opens a host, URL or time.
+'https：／／example.com/en': ['unknown'],
+'ca-ES：https：／／example.com/en': ['unknown'],
+'example.com：8080/en': ['unknown'],
+'ca-ES：12：30': ['ca'],
+});
+table({
+'ca-ES：IndoServer Japanese': ['ca', 'ja'],
+'IndoServer：Japanese': ['ja'],
+'ca-ES：IndoServer': ['ca'],
+'English：IndoServer': ['en'],
+});
+});
+
+test('MEDIUM fullwidth and CJK separators glued like ASCII', () {
+// Every fullwidth/CJK separator folds before parsing, so
+// the plain multi, the echo segment, the echo-first form
+// and the cross-separator echo read exactly like `·`.
+for (final sep in ['；', '｜', '／', '－', '～', '＝', '＼', '、', '。']) {
+table({
+'ca-ES${sep}IndoServer Japanese': ['ca', 'ja'],
+'IndoServer${sep}Japanese': ['ja'],
+'ca-ES - Indo${sep}Server English': ['ca', 'en'],
+});
+tablePlain({
+'ca-ES${sep}English': ['ca', 'en'],
+'ca-ES$sep中文': ['ca', 'zh'],
+'English${sep}Japanese': ['en', 'ja'],
+});
+}
+});
+
+test('MEDIUM bracketed CJK companion and native qualifier unit', () {
+tablePlain({
+'ca-ES · [中文]': ['ca', 'zh'],
+'ca-ES · （中文）': ['ca', 'zh'],
+'ca-ES · 「中文」': ['ca', 'zh'],
+//, written with escapes so the brackets survive.
+'ca-ES · \u3010中文\u3011': ['ca', 'zh'],
+'ca-ES · ［中文］': ['ca', 'zh'],
+'ca-ES · ｛中文｝': ['ca', 'zh'],
+'ca-ES · （日本語）': ['ca', 'ja'],
+'ca-ES · \u3010한국어\u3011': ['ca', 'ko'],
+'[中文]': ['zh'],
+'（中文）': ['zh'],
+'「中文」': ['zh'],
+'\u3010中文\u3011': ['zh'],
+'ca-ES [中文]': ['ca', 'zh'],
+'ca-ES（中文）': ['ca', 'zh'],
+'ca-ES「中文」': ['ca', 'zh'],
+'ca-ES\u3010中文\u3011': ['ca', 'zh'],
+// A bracketed script/track qualifier rides on the
+// native base name, alone and beside a companion.
+'中文（简体）': ['zh'],
+'中文(简体)': ['zh'],
+'中文\u3010简体\u3011': ['zh'],
+'ca-ES · 中文（繁體）': ['ca', 'zh'],
+'ca-ES 中文（繁體）': ['ca', 'zh'],
+'ca-ES · 日本語（字幕）': ['ca', 'ja'],
+'日本語（字幕）': ['ja'],
+});
+table({
+'ca-ES · IndoServer [中文]': ['ca', 'zh'],
+'ca-ES · IndoServer \u3010中文\u3011': ['ca', 'zh'],
+});
+});
+
+test('LOW rare bullets glued like the middle dot', () {
+for (final sep in ['‣', '◦', '▪', '●', '¦', '∕']) {
+table({
+'ca-ES${sep}IndoServer Japanese': ['ca', 'ja'],
+'IndoServer${sep}Japanese': ['ja'],
+'ca-ES - Indo${sep}Server English': ['ca', 'en'],
+});
+tablePlain({
+'ca-ES${sep}English': ['ca', 'en'],
+'ca-ES$sep中文': ['ca', 'zh'],
+'English${sep}Japanese': ['en', 'ja'],
+});
+}
+});
+
+test('guard CJK server, hub, plural and favourite intact', () {
+// Folding never launders a veto: the unvouched CJK
+// companion, Hub and plural companions stay unknown in
+// every new separator/bracket spelling, region included.
+table({
+'ca-ES：中文服务器': ['unknown'],
+'ca-ES：English Hub': ['unknown'],
+'ca-ES：English Servers': ['unknown'],
+'ca-ES · [中文服务器]': ['unknown'],
+'ca-ES · \u3010中文服务器\u3011': ['unknown'],
+'中文（服务器）': ['unknown'],
+'ca-ES · 中文（服务器）': ['unknown'],
+'ca-ES · 简体': ['unknown'],
+'ca-ES‣中文服务器': ['unknown'],
+'ca-ES‣English Hub': ['unknown'],
+'ca-ES。English Servers': ['unknown'],
+'en-ID': ['en'],
+});
+final known = {
+'e1': const [
+DetailSubtitleTrackRef(
+lang: 'ca-ES：中文服务器',
+providerName: 'IndoServer',
+),
+],
+'e2': const [
+DetailSubtitleTrackRef(
+lang: 'ca-ES：IndoServer Japanese',
+providerName: 'IndoServer',
+),
+],
+'e3': const [
+DetailSubtitleTrackRef(
+lang: '',
+label: 'ca-ES · \u3010中文\u3011',
+providerName: 'IndoServer',
+),
+],
+};
+final caFav = _matrix(favourite: 'ca', known: known);
+expect(caFav.rowFor('e1')!.languages.map((l) => l.code), ['unknown']);
+expect(caFav.favouriteCount, 2);
+// The region ES is never a language: no Spanish track.
+final esFav = _matrix(favourite: 'es', known: known);
+expect(esFav.favouriteCount, 0);
+final jaFav = _matrix(favourite: 'ja', known: known);
+expect(jaFav.favouriteCount, 1);
+final zhFav = _matrix(favourite: 'zh', known: known);
+expect(zhFav.favouriteCount, 1);
+});
+});
 }
