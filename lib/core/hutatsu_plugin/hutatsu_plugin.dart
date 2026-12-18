@@ -10,6 +10,10 @@
 /// baca) dengan kontrak data minimal — hanya teks
 /// chapter/halaman yang disetujui eksplisit, tanpa
 /// riwayat/profil — dan gate pemanggilan fail-closed.
+/// Plugin sync (tracker/backup) dengan kontrak data
+/// minimal per item yang disetujui + blob backup
+/// terenkripsi saja, tanpa kredensial apa pun, dan
+/// gate pemanggilan fail-closed pola yang sama.
 library;
 
 export 'hutatsu_plugin_artifact.dart';
@@ -17,5 +21,6 @@ export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
 export 'hutatsu_plugin_manifest.dart';
 export 'hutatsu_plugin_reader.dart';
+export 'hutatsu_plugin_sync.dart';
 export 'hutatsu_plugin_strict_json.dart';
 export 'hutatsu_plugin_url.dart';

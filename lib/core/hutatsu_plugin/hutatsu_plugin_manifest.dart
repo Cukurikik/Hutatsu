@@ -35,6 +35,8 @@ enum HutatsuPluginCapability {
   metadataProvide,
   syncRead,
   syncWrite,
+  trackerSyncProvide,
+  backupProvide,
   networkFetch,
   ownStorage,
   downloadWrite,
@@ -55,6 +57,13 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         HutatsuPluginCapability.mediaResolve ||
         HutatsuPluginCapability.syncRead ||
         HutatsuPluginCapability.syncWrite ||
+        // Tracker/backup menerima status tontonan/baca
+        // per item yang disetujui dan blob backup
+        // terenkripsi: sensitif, wajib persetujuan
+        // eksplisit per kemampuan. Plugin sync tidak
+        // pernah menerima kredensial layanan eksternal.
+        HutatsuPluginCapability.trackerSyncProvide ||
+        HutatsuPluginCapability.backupProvide ||
         HutatsuPluginCapability.networkFetch ||
         HutatsuPluginCapability.downloadWrite ||
         HutatsuPluginCapability.notificationShow =>
@@ -83,7 +92,9 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         HutatsuPluginCapability.metadataProvide =>
           const {HutatsuPluginKind.metadata},
         HutatsuPluginCapability.syncRead ||
-        HutatsuPluginCapability.syncWrite =>
+        HutatsuPluginCapability.syncWrite ||
+        HutatsuPluginCapability.trackerSyncProvide ||
+        HutatsuPluginCapability.backupProvide =>
           const {HutatsuPluginKind.sync},
         HutatsuPluginCapability.downloadWrite => const {
             HutatsuPluginKind.extension,
@@ -119,6 +130,11 @@ extension HutatsuPluginCapabilityInfo on HutatsuPluginCapability {
         HutatsuPluginCapability.syncRead => 'Membaca data sinkronisasi',
         HutatsuPluginCapability.syncWrite =>
           'Menulis data sinkronisasi',
+        HutatsuPluginCapability.trackerSyncProvide =>
+          'Sinkronisasi status tontonan/baca ke tracker '
+          'yang disetujui',
+        HutatsuPluginCapability.backupProvide =>
+          'Ekspor/impor backup terenkripsi yang disetujui',
         HutatsuPluginCapability.networkFetch =>
           'Mengambil data dari jaringan',
         HutatsuPluginCapability.ownStorage =>
@@ -236,7 +252,7 @@ class HutatsuPluginManifestResult {
 
 const int hutatsuPluginManifestMaxBytes = 64 * 1024;
 const int hutatsuPluginManifestSchemaVersion = 1;
-const int hutatsuPluginMaxCapabilities = 17;
+const int hutatsuPluginMaxCapabilities = 19;
 const int hutatsuPluginMaxNameLength = 80;
 const int hutatsuPluginMaxAuthorLength = 80;
 const int hutatsuPluginMaxIdLength = 64;

@@ -198,8 +198,8 @@ void main() {
         expect(capability.allowedKinds, {HutatsuPluginKind.reader});
         expect(capability.labelId, isNotEmpty);
       }
-      expect(HutatsuPluginCapability.values, hasLength(17));
-      expect(hutatsuPluginMaxCapabilities, 17);
+      expect(HutatsuPluginCapability.values, hasLength(19));
+      expect(hutatsuPluginMaxCapabilities, 19);
       for (final operation in HutatsuPluginReaderOperation.values) {
         expect(
           hutatsuPluginReaderOperationFromWire(operation.wireName),
