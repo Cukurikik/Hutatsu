@@ -7842,4 +7842,172 @@ class AppLocalizationsEn extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'Episode $episode is out now';
   }
+
+  @override
+  String get profileEditProfile => 'Edit profile';
+
+  @override
+  String get profileKidsProfile => 'Kids profile';
+
+  @override
+  String get profileAddBio => 'Add a bio';
+
+  @override
+  String get profileInProgress => 'In progress';
+
+  @override
+  String get profileRemote => 'Remote';
+
+  @override
+  String get profileRemoteHint => 'Control your TV with this phone';
+
+  @override
+  String profileSwitchProfile(String name) {
+    return 'Switch profile: $name';
+  }
+
+  @override
+  String profileAvatarSemantics(String name) {
+    return '$name avatar';
+  }
+
+  @override
+  String get profileMyListHint => 'Open your saved list';
+
+  @override
+  String get profileHistoryHint => 'Open your watch and reading history';
+
+  @override
+  String get profileChooseAvatar => 'Choose avatar';
+
+  @override
+  String get profileChangeAvatar => 'Change avatar';
+
+  @override
+  String get profileRemoveAvatar => 'Remove avatar';
+
+  @override
+  String get profileAvatarLabel => 'Profile avatar';
+
+  @override
+  String get profilePhotoFromGallery => 'Photo from gallery';
+
+  @override
+  String get profilePhotoFromGallerySubtitle =>
+      'Choose an image on this device';
+
+  @override
+  String get profileAnimatedGifFile => 'Animated GIF file';
+
+  @override
+  String get profileAnimatedGifFileSubtitle => 'Choose a GIF on this device';
+
+  @override
+  String get profileSearchGifs => 'Search GIFs';
+
+  @override
+  String get profileSearchGifsSubtitle => 'Find an animated avatar online';
+
+  @override
+  String get profileAddProfile => 'Add profile';
+
+  @override
+  String get profileNewProfile => 'New profile';
+
+  @override
+  String get profileUploading => 'Uploading…';
+
+  @override
+  String get profileBio => 'Bio';
+
+  @override
+  String get profileBioHint => 'Add a short bio';
+
+  @override
+  String get profileBioTooLong => 'Bio is too long';
+
+  @override
+  String get profileCover => 'Profile cover';
+
+  @override
+  String get profileCoverSubtitle => 'Optional image for your profile';
+
+  @override
+  String get profileAddCover => 'Add cover';
+
+  @override
+  String get profileChangeCover => 'Change cover';
+
+  @override
+  String get profileRemoveCover => 'Remove cover';
+
+  @override
+  String get profileKidsSubtitle => 'Hide adult-rated catalogue titles';
+
+  @override
+  String get profileUsePrimarySources => 'Use primary sources';
+
+  @override
+  String get profileUsePrimarySourcesOnSubtitle =>
+      'Shares the main profile\'s sources. Only it can add or remove them.';
+
+  @override
+  String get profileUsePrimarySourcesOffSubtitle =>
+      'This profile keeps its own list of sources, starting empty.';
+
+  @override
+  String get profileKidsDisclaimer =>
+      'Kids profiles hide adult-rated catalogue titles only when ratings are available. This is not a parental lock.';
+
+  @override
+  String get profileDeleteProfile => 'Delete profile';
+
+  @override
+  String get profileLockRequiredSubtitle => 'PIN required to open this profile';
+
+  @override
+  String get profileCouldNotUpdateAccountName =>
+      'Could not update account name';
+
+  @override
+  String get profileCouldNotUpdateProfileName =>
+      'Could not update profile name';
+
+  @override
+  String get profileCouldNotRestoreAccountName =>
+      'Could not restore account name; check your connection';
+
+  @override
+  String get profileSavedOnDeviceSyncRetry =>
+      'Saved on this device; cloud sync will retry.';
+
+  @override
+  String get profileGifTooLarge =>
+      'This GIF is too large to optimize safely. Try a smaller file.';
+
+  @override
+  String get profileGifProcessFailed =>
+      'Couldn’t process or upload this GIF. Try a smaller file or check your connection.';
+
+  @override
+  String get profileGifReadFailed => 'Could not read that GIF file.';
+
+  @override
+  String get profilePhotoUploadFailed => 'Couldn\'t upload photo';
+
+  @override
+  String get profileCoverSignIn => 'Sign in to upload a cover';
+
+  @override
+  String get profileCoverUploadFailed =>
+      'Couldn\'t upload cover. Try another image.';
+
+  @override
+  String get profileActionChangeAvatar => 'change a profile avatar';
+
+  @override
+  String get profileActionUploadAvatar => 'upload a profile avatar';
+
+  @override
+  String get profileActionUploadCover => 'upload a profile cover';
 }

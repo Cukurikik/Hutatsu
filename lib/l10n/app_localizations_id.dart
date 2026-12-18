@@ -784,10 +784,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get profile => 'Profil';
 
   @override
-  String get profileLock => 'Profile lock';
+  String get profileLock => 'Kunci profil';
 
   @override
-  String get profileLockSubtitle => 'Ask for a PIN before opening this profile';
+  String get profileLockSubtitle => 'Minta PIN sebelum membuka profil ini';
 
   @override
   String get unlockProfile => 'Unlock profile';
@@ -7880,4 +7880,174 @@ class AppLocalizationsId extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'Episode $episode sudah rilis';
   }
+
+  @override
+  String get profileEditProfile => 'Edit profil';
+
+  @override
+  String get profileKidsProfile => 'Profil Anak';
+
+  @override
+  String get profileAddBio => 'Tambahkan bio';
+
+  @override
+  String get profileInProgress => 'Sedang berlangsung';
+
+  @override
+  String get profileRemote => 'Remote';
+
+  @override
+  String get profileRemoteHint => 'Kendalikan TV Anda dengan ponsel ini';
+
+  @override
+  String profileSwitchProfile(String name) {
+    return 'Ganti profil: $name';
+  }
+
+  @override
+  String profileAvatarSemantics(String name) {
+    return 'Avatar $name';
+  }
+
+  @override
+  String get profileMyListHint => 'Buka daftar tersimpan Anda';
+
+  @override
+  String get profileHistoryHint => 'Buka riwayat tontonan dan bacaan Anda';
+
+  @override
+  String get profileChooseAvatar => 'Pilih avatar';
+
+  @override
+  String get profileChangeAvatar => 'Ganti avatar';
+
+  @override
+  String get profileRemoveAvatar => 'Hapus avatar';
+
+  @override
+  String get profileAvatarLabel => 'Avatar profil';
+
+  @override
+  String get profilePhotoFromGallery => 'Foto dari galeri';
+
+  @override
+  String get profilePhotoFromGallerySubtitle => 'Pilih gambar di perangkat ini';
+
+  @override
+  String get profileAnimatedGifFile => 'File GIF animasi';
+
+  @override
+  String get profileAnimatedGifFileSubtitle => 'Pilih GIF di perangkat ini';
+
+  @override
+  String get profileSearchGifs => 'Cari GIF';
+
+  @override
+  String get profileSearchGifsSubtitle =>
+      'Temukan avatar animasi secara online';
+
+  @override
+  String get profileAddProfile => 'Tambah profil';
+
+  @override
+  String get profileNewProfile => 'Profil baru';
+
+  @override
+  String get profileUploading => 'Mengunggah…';
+
+  @override
+  String get profileBio => 'Bio';
+
+  @override
+  String get profileBioHint => 'Tambahkan bio singkat';
+
+  @override
+  String get profileBioTooLong => 'Bio terlalu panjang';
+
+  @override
+  String get profileCover => 'Sampul profil';
+
+  @override
+  String get profileCoverSubtitle => 'Gambar opsional untuk profil Anda';
+
+  @override
+  String get profileAddCover => 'Tambah sampul';
+
+  @override
+  String get profileChangeCover => 'Ganti sampul';
+
+  @override
+  String get profileRemoveCover => 'Hapus sampul';
+
+  @override
+  String get profileKidsSubtitle =>
+      'Sembunyikan judul katalog berperingkat dewasa';
+
+  @override
+  String get profileUsePrimarySources => 'Gunakan sumber utama';
+
+  @override
+  String get profileUsePrimarySourcesOnSubtitle =>
+      'Berbagi sumber profil utama. Hanya profil utama yang dapat menambah atau menghapusnya.';
+
+  @override
+  String get profileUsePrimarySourcesOffSubtitle =>
+      'Profil ini memiliki daftar sumbernya sendiri, dimulai dari kosong.';
+
+  @override
+  String get profileKidsDisclaimer =>
+      'Profil Anak menyembunyikan judul katalog berperingkat dewasa hanya bila peringkat tersedia. Ini bukan kunci orang tua.';
+
+  @override
+  String get profileDeleteProfile => 'Hapus profil';
+
+  @override
+  String get profileLockRequiredSubtitle =>
+      'PIN diperlukan untuk membuka profil ini';
+
+  @override
+  String get profileCouldNotUpdateAccountName =>
+      'Tidak dapat memperbarui nama akun';
+
+  @override
+  String get profileCouldNotUpdateProfileName =>
+      'Tidak dapat memperbarui nama profil';
+
+  @override
+  String get profileCouldNotRestoreAccountName =>
+      'Tidak dapat memulihkan nama akun; periksa koneksi Anda';
+
+  @override
+  String get profileSavedOnDeviceSyncRetry =>
+      'Tersimpan di perangkat ini; sinkronisasi cloud akan mencoba lagi.';
+
+  @override
+  String get profileGifTooLarge =>
+      'GIF ini terlalu besar untuk dioptimalkan dengan aman. Coba file yang lebih kecil.';
+
+  @override
+  String get profileGifProcessFailed =>
+      'Tidak dapat memproses atau mengunggah GIF ini. Coba file yang lebih kecil atau periksa koneksi Anda.';
+
+  @override
+  String get profileGifReadFailed => 'Tidak dapat membaca file GIF itu.';
+
+  @override
+  String get profilePhotoUploadFailed => 'Tidak dapat mengunggah foto';
+
+  @override
+  String get profileCoverSignIn => 'Masuk untuk mengunggah sampul';
+
+  @override
+  String get profileCoverUploadFailed =>
+      'Tidak dapat mengunggah sampul. Coba gambar lain.';
+
+  @override
+  String get profileActionChangeAvatar => 'mengubah avatar profil';
+
+  @override
+  String get profileActionUploadAvatar => 'mengunggah avatar profil';
+
+  @override
+  String get profileActionUploadCover => 'mengunggah sampul profil';
 }

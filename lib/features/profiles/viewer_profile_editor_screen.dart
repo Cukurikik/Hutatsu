@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/di/injector.dart';
+import '../../l10n/l10n.dart';
 import '../../core/profiles/profile_avatar_uploader.dart';
 import '../../core/profiles/profile_lock_store.dart';
 import '../../core/profiles/profile_sources.dart';
@@ -83,7 +84,7 @@ Future<void> openViewerProfileEditor(
     if (syncAccountName && !await auth.updateName(result.name)) {
       if (context.mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(content: Text('Could not update account name')),
+          SnackBar(content: Text(context.l10n.profileCouldNotUpdateAccountName)),
         );
       }
       return;
@@ -98,8 +99,8 @@ Future<void> openViewerProfileEditor(
           SnackBar(
             content: Text(
               accountRestored
-                  ? 'Could not update profile name'
-                  : 'Could not restore account name; check your connection',
+                  ? context.l10n.profileCouldNotUpdateProfileName
+                  : context.l10n.profileCouldNotRestoreAccountName,
             ),
           ),
         );
@@ -123,8 +124,8 @@ Future<void> openViewerProfileEditor(
     );
     if (!synced && context.mounted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(
-          content: Text('Saved on this device; cloud sync will retry.'),
+        SnackBar(
+          content: Text(context.l10n.profileSavedOnDeviceSyncRetry),
         ),
       );
     }
@@ -286,7 +287,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    if (!requireLogin(context, action: 'change a profile avatar')) return;
+    if (!requireLogin(context, action: context.l10n.profileActionChangeAvatar)) return;
     final source = await showModalBottomSheet<_PhotoSource>(
       context: context,
       isScrollControlled: true,
@@ -306,7 +307,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
-                child: Text('Choose avatar', style: AppText.title),
+                child: Text(sheetContext.l10n.profileChooseAvatar, style: AppText.title),
               ),
               ListTile(
                 tileColor: AppColors.surface2,
@@ -314,8 +315,8 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                   borderRadius: BorderRadius.circular(18),
                 ),
                 leading: Icon(Icons.photo_outlined, color: AppColors.accent),
-                title: const Text('Photo from gallery'),
-                subtitle: const Text('Choose an image on this device'),
+                title: Text(sheetContext.l10n.profilePhotoFromGallery),
+                subtitle: Text(sheetContext.l10n.profilePhotoFromGallerySubtitle),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(_PhotoSource.gallery),
               ),
@@ -329,8 +330,8 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                   Icons.movie_filter_outlined,
                   color: AppColors.accent,
                 ),
-                title: const Text('Animated GIF file'),
-                subtitle: const Text('Choose a GIF on this device'),
+                title: Text(sheetContext.l10n.profileAnimatedGifFile),
+                subtitle: Text(sheetContext.l10n.profileAnimatedGifFileSubtitle),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(_PhotoSource.fileGif),
               ),
@@ -341,8 +342,8 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                   borderRadius: BorderRadius.circular(18),
                 ),
                 leading: Icon(Icons.search_rounded, color: AppColors.accent),
-                title: const Text('Search GIFs'),
-                subtitle: const Text('Find an animated avatar online'),
+                title: Text(sheetContext.l10n.profileSearchGifs),
+                subtitle: Text(sheetContext.l10n.profileSearchGifsSubtitle),
                 onTap: () => Navigator.of(sheetContext).pop(_PhotoSource.klipy),
               ),
             ],
@@ -393,7 +394,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
       if (size > ProfileAvatarUploader.maxGifSourceBytes) {
         setState(
           () => _photoError =
-              'This GIF is too large to optimize safely. Try a smaller file.',
+              context.l10n.profileGifTooLarge,
         );
         return;
       }
@@ -402,23 +403,24 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
       await _uploadAvatarBytes(
         bytes,
         failureMessage:
-            'Couldn’t process or upload this GIF. Try a smaller file or check your connection.',
+            context.l10n.profileGifProcessFailed,
       );
     } catch (_) {
       if (mounted) {
-        setState(() => _photoError = 'Could not read that GIF file.');
+        setState(() => _photoError = context.l10n.profileGifReadFailed);
       }
     }
   }
 
   Future<void> _uploadAvatarBytes(
     Uint8List bytes, {
-    String failureMessage = "Couldn't upload photo",
+    String? failureMessage,
   }) async {
-    if (!requireLogin(context, action: 'upload a profile avatar')) return;
+    if (!requireLogin(context, action: context.l10n.profileActionUploadAvatar)) return;
+    final failure = failureMessage ?? context.l10n.profilePhotoUploadFailed;
     final token = sl<SupabaseService>().client.auth.currentSession?.accessToken;
     if (token == null) {
-      setState(() => _photoError = failureMessage);
+      setState(() => _photoError = failure);
       return;
     }
     setState(() {
@@ -448,13 +450,13 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
         _uploadedUrls.add(url);
         _photoUrl = ImageUrl(url);
       } else {
-        _photoError = failureMessage;
+        _photoError = failure;
       }
     });
   }
 
   Future<void> _pickCover() async {
-    if (!requireLogin(context, action: 'upload a profile cover')) return;
+    if (!requireLogin(context, action: context.l10n.profileActionUploadCover)) return;
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       maxWidth: 1600,
@@ -464,10 +466,10 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     if (picked == null || !mounted) return;
     final bytes = await picked.readAsBytes();
     if (!mounted) return;
-    if (!requireLogin(context, action: 'upload a profile cover')) return;
+    if (!requireLogin(context, action: context.l10n.profileActionUploadCover)) return;
     final token = sl<SupabaseService>().client.auth.currentSession?.accessToken;
     if (token == null) {
-      setState(() => _coverError = 'Sign in to upload a cover');
+      setState(() => _coverError = context.l10n.profileCoverSignIn);
       return;
     }
     setState(() {
@@ -492,7 +494,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
         _uploadedUrls.add(url);
         _coverUrl = ImageUrl(url);
       } else {
-        _coverError = "Couldn't upload cover. Try another image.";
+        _coverError = context.l10n.profileCoverUploadFailed;
       }
     });
   }
@@ -575,11 +577,11 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: settingsAppBar(
-        profile == null ? 'Add profile' : 'Edit profile',
+        profile == null ? context.l10n.profileAddProfile : context.l10n.profileEditProfile,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
@@ -589,7 +591,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                 minimumSize: const Size(64, 40),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
-              child: const Text('Save'),
+              child: Text(context.l10n.save),
             ),
           ),
         ],
@@ -631,7 +633,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Profile avatar',
+                                context.l10n.profileAvatarLabel,
                                 style: AppText.caption.copyWith(
                                   color: AppColors.textSecondary,
                                 ),
@@ -639,7 +641,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 _name.text.trim().isEmpty
-                                    ? 'New profile'
+                                    ? context.l10n.profileNewProfile
                                     : _name.text.trim(),
                                 key: const ValueKey(
                                   'profile-editor-preview-name',
@@ -668,15 +670,15 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                                           ),
                                     label: Text(
                                       _uploading
-                                          ? 'Uploading…'
+                                          ? context.l10n.profileUploading
                                           : _photoUrl == null
-                                          ? 'Choose avatar'
-                                          : 'Change avatar',
+                                          ? context.l10n.profileChooseAvatar
+                                          : context.l10n.profileChangeAvatar,
                                     ),
                                   ),
                                   if (_photoUrl != null)
                                     IconButton.filledTonal(
-                                      tooltip: 'Remove avatar',
+                                      tooltip: context.l10n.profileRemoveAvatar,
                                       onPressed: _uploading
                                           ? null
                                           : () => setState(
@@ -711,7 +713,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                       onChanged: (_) => setState(() {}),
-                      decoration: _fieldDecoration(label: 'Name'),
+                      decoration: _fieldDecoration(label: context.l10n.name),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -723,12 +725,12 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                       onChanged: (_) => setState(() {}),
                       textCapitalization: TextCapitalization.sentences,
                       decoration: _fieldDecoration(
-                        label: 'Bio',
-                        hint: 'Add a short bio',
+                        label: context.l10n.profileBio,
+                        hint: context.l10n.profileBioHint,
                         errorText:
                             _bio.text.trim().runes.length >
                                 ViewerProfileStore.maxBioLength
-                            ? 'Bio is too long'
+                            ? context.l10n.profileBioTooLong
                             : null,
                       ),
                     ),
@@ -747,10 +749,10 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Profile cover', style: AppText.headline),
+                              Text(context.l10n.profileCover, style: AppText.headline),
                               const SizedBox(height: 2),
                               Text(
-                                'Optional image for your profile',
+                                context.l10n.profileCoverSubtitle,
                                 style: AppText.caption.copyWith(
                                   color: AppColors.textSecondary,
                                 ),
@@ -791,7 +793,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                             size: 18,
                           ),
                           label: Text(
-                            _coverUrl == null ? 'Add cover' : 'Change cover',
+                            _coverUrl == null ? context.l10n.profileAddCover : context.l10n.profileChangeCover,
                           ),
                         ),
                         if (_coverUrl != null)
@@ -803,7 +805,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                               Icons.delete_outline_rounded,
                               size: 18,
                             ),
-                            label: const Text('Remove cover'),
+                            label: Text(context.l10n.profileRemoveCover),
                           ),
                       ],
                     ),
@@ -826,8 +828,8 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                 children: [
                   SettingsTile(
                     icon: Icons.child_care_rounded,
-                    title: 'Kids profile',
-                    subtitle: 'Hide adult-rated catalogue titles',
+                    title: context.l10n.profileKidsProfile,
+                    subtitle: context.l10n.profileKidsSubtitle,
                     trailing: Switch.adaptive(
                       value: _isKids,
                       onChanged: (value) => setState(() => _isKids = value),
@@ -845,10 +847,10 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                   children: [
                     SettingsTile(
                       icon: Icons.extension_rounded,
-                      title: 'Use primary sources',
+                      title: context.l10n.profileUsePrimarySources,
                       subtitle: _usesPrimary
-                          ? "Shares the main profile's sources. Only it can add or remove them."
-                          : 'This profile keeps its own list of sources, starting empty.',
+                          ? context.l10n.profileUsePrimarySourcesOnSubtitle
+                          : context.l10n.profileUsePrimarySourcesOffSubtitle,
                       trailing: Switch.adaptive(
                         value: _usesPrimary,
                         onChanged: (value) =>
@@ -865,10 +867,10 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                 children: [
                   SettingsTile(
                     icon: Icons.lock_rounded,
-                    title: 'Profile lock',
+                    title: context.l10n.profileLock,
                     subtitle: _locked
-                        ? 'PIN required to open this profile'
-                        : 'Ask for a PIN before opening this profile',
+                        ? context.l10n.profileLockRequiredSubtitle
+                        : context.l10n.profileLockSubtitle,
                     trailing: Icon(
                       _locked ? Icons.lock_rounded : Icons.lock_open_rounded,
                       color: _locked
@@ -883,7 +885,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  'Kids profiles hide adult-rated catalogue titles only when ratings are available. This is not a parental lock.',
+                  context.l10n.profileKidsDisclaimer,
                   style: AppText.caption.copyWith(
                     color: AppColors.textTertiary,
                   ),
@@ -898,7 +900,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                       foregroundColor: Theme.of(context).colorScheme.error,
                     ),
                     icon: const Icon(Icons.delete_outline_rounded),
-                    label: const Text('Delete profile'),
+                    label: Text(context.l10n.profileDeleteProfile),
                   ),
                 ),
             ],

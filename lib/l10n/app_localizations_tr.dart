@@ -786,10 +786,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get profile => 'Profil';
 
   @override
-  String get profileLock => 'Profile lock';
+  String get profileLock => 'Profil kilidi';
 
   @override
-  String get profileLockSubtitle => 'Ask for a PIN before opening this profile';
+  String get profileLockSubtitle => 'Bu profili açmadan önce PIN iste';
 
   @override
   String get unlockProfile => 'Unlock profile';
@@ -7866,4 +7866,171 @@ class AppLocalizationsTr extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'Bölüm $episode yayınlandı';
   }
+
+  @override
+  String get profileEditProfile => 'Profili düzenle';
+
+  @override
+  String get profileKidsProfile => 'Çocuk profili';
+
+  @override
+  String get profileAddBio => 'Biyografi ekle';
+
+  @override
+  String get profileInProgress => 'Devam ediyor';
+
+  @override
+  String get profileRemote => 'Kumanda';
+
+  @override
+  String get profileRemoteHint => 'TV\'nizi bu telefonla kontrol edin';
+
+  @override
+  String profileSwitchProfile(String name) {
+    return 'Profil değiştir: $name';
+  }
+
+  @override
+  String profileAvatarSemantics(String name) {
+    return '$name avatarı';
+  }
+
+  @override
+  String get profileMyListHint => 'Kaydedilen listenizi açın';
+
+  @override
+  String get profileHistoryHint => 'İzleme ve okuma geçmişinizi açın';
+
+  @override
+  String get profileChooseAvatar => 'Avatar seç';
+
+  @override
+  String get profileChangeAvatar => 'Avatarı değiştir';
+
+  @override
+  String get profileRemoveAvatar => 'Avatarı kaldır';
+
+  @override
+  String get profileAvatarLabel => 'Profil avatarı';
+
+  @override
+  String get profilePhotoFromGallery => 'Galeriden fotoğraf';
+
+  @override
+  String get profilePhotoFromGallerySubtitle => 'Bu cihazdaki bir resmi seçin';
+
+  @override
+  String get profileAnimatedGifFile => 'Animasyonlu GIF dosyası';
+
+  @override
+  String get profileAnimatedGifFileSubtitle => 'Bu cihazdaki bir GIF seçin';
+
+  @override
+  String get profileSearchGifs => 'GIF ara';
+
+  @override
+  String get profileSearchGifsSubtitle =>
+      'Çevrimiçi animasyonlu bir avatar bulun';
+
+  @override
+  String get profileAddProfile => 'Profil ekle';
+
+  @override
+  String get profileNewProfile => 'Yeni profil';
+
+  @override
+  String get profileUploading => 'Yükleniyor…';
+
+  @override
+  String get profileBio => 'Biyografi';
+
+  @override
+  String get profileBioHint => 'Kısa bir biyografi ekleyin';
+
+  @override
+  String get profileBioTooLong => 'Biyografi çok uzun';
+
+  @override
+  String get profileCover => 'Profil kapağı';
+
+  @override
+  String get profileCoverSubtitle => 'Profiliniz için isteğe bağlı resim';
+
+  @override
+  String get profileAddCover => 'Kapak ekle';
+
+  @override
+  String get profileChangeCover => 'Kapağı değiştir';
+
+  @override
+  String get profileRemoveCover => 'Kapağı kaldır';
+
+  @override
+  String get profileKidsSubtitle =>
+      'Yetişkin dereceli katalog başlıklarını gizle';
+
+  @override
+  String get profileUsePrimarySources => 'Birincil kaynakları kullan';
+
+  @override
+  String get profileUsePrimarySourcesOnSubtitle =>
+      'Ana profilin kaynaklarını paylaşır. Yalnızca ana profil bunları ekleyebilir veya kaldırabilir.';
+
+  @override
+  String get profileUsePrimarySourcesOffSubtitle =>
+      'Bu profil kendi kaynak listesini tutar; liste başlangıçta boştur.';
+
+  @override
+  String get profileKidsDisclaimer =>
+      'Çocuk profilleri, yetişkin dereceli katalog başlıklarını yalnızca derecelendirmeler mevcut olduğunda gizler. Bu bir ebeveyn kilidi değildir.';
+
+  @override
+  String get profileDeleteProfile => 'Profili sil';
+
+  @override
+  String get profileLockRequiredSubtitle => 'Bu profili açmak için PIN gerekli';
+
+  @override
+  String get profileCouldNotUpdateAccountName => 'Hesap adı güncellenemedi';
+
+  @override
+  String get profileCouldNotUpdateProfileName => 'Profil adı güncellenemedi';
+
+  @override
+  String get profileCouldNotRestoreAccountName =>
+      'Hesap adı geri yüklenemedi; bağlantınızı kontrol edin';
+
+  @override
+  String get profileSavedOnDeviceSyncRetry =>
+      'Bu cihaza kaydedildi; bulut eşitleme yeniden deneyecek.';
+
+  @override
+  String get profileGifTooLarge =>
+      'Bu GIF güvenli şekilde iyileştirilemeyecek kadar büyük. Daha küçük bir dosya deneyin.';
+
+  @override
+  String get profileGifProcessFailed =>
+      'Bu GIF işlenemedi veya yüklenemedi. Daha küçük bir dosya deneyin veya bağlantınızı kontrol edin.';
+
+  @override
+  String get profileGifReadFailed => 'Bu GIF dosyası okunamadı.';
+
+  @override
+  String get profilePhotoUploadFailed => 'Fotoğraf yüklenemedi';
+
+  @override
+  String get profileCoverSignIn => 'Kapak yüklemek için oturum açın';
+
+  @override
+  String get profileCoverUploadFailed =>
+      'Kapak yüklenemedi. Başka bir resim deneyin.';
+
+  @override
+  String get profileActionChangeAvatar => 'profil avatarını değiştirmek';
+
+  @override
+  String get profileActionUploadAvatar => 'profil avatarı yüklemek';
+
+  @override
+  String get profileActionUploadCover => 'profil kapağı yüklemek';
 }

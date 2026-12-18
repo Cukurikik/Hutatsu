@@ -781,10 +781,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get profile => 'Profil';
 
   @override
-  String get profileLock => 'Profile lock';
+  String get profileLock => 'Profilsperre';
 
   @override
-  String get profileLockSubtitle => 'Ask for a PIN before opening this profile';
+  String get profileLockSubtitle =>
+      'Vor dem Öffnen dieses Profils eine PIN abfragen';
 
   @override
   String get unlockProfile => 'Unlock profile';
@@ -7908,4 +7909,180 @@ class AppLocalizationsDe extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'Folge $episode ist jetzt da';
   }
+
+  @override
+  String get profileEditProfile => 'Profil bearbeiten';
+
+  @override
+  String get profileKidsProfile => 'Kinderprofil';
+
+  @override
+  String get profileAddBio => 'Bio hinzufügen';
+
+  @override
+  String get profileInProgress => 'In Bearbeitung';
+
+  @override
+  String get profileRemote => 'Fernbedienung';
+
+  @override
+  String get profileRemoteHint =>
+      'Steuern Sie Ihren Fernseher mit diesem Telefon';
+
+  @override
+  String profileSwitchProfile(String name) {
+    return 'Profil wechseln: $name';
+  }
+
+  @override
+  String profileAvatarSemantics(String name) {
+    return 'Avatar von $name';
+  }
+
+  @override
+  String get profileMyListHint => 'Öffnen Sie Ihre gespeicherte Liste';
+
+  @override
+  String get profileHistoryHint =>
+      'Öffnen Sie Ihren Wiedergabe- und Leseverlauf';
+
+  @override
+  String get profileChooseAvatar => 'Avatar auswählen';
+
+  @override
+  String get profileChangeAvatar => 'Avatar ändern';
+
+  @override
+  String get profileRemoveAvatar => 'Avatar entfernen';
+
+  @override
+  String get profileAvatarLabel => 'Profil-Avatar';
+
+  @override
+  String get profilePhotoFromGallery => 'Foto aus der Galerie';
+
+  @override
+  String get profilePhotoFromGallerySubtitle =>
+      'Wählen Sie ein Bild auf diesem Gerät';
+
+  @override
+  String get profileAnimatedGifFile => 'Animierte GIF-Datei';
+
+  @override
+  String get profileAnimatedGifFileSubtitle =>
+      'Wählen Sie ein GIF auf diesem Gerät';
+
+  @override
+  String get profileSearchGifs => 'GIFs suchen';
+
+  @override
+  String get profileSearchGifsSubtitle =>
+      'Finden Sie online einen animierten Avatar';
+
+  @override
+  String get profileAddProfile => 'Profil hinzufügen';
+
+  @override
+  String get profileNewProfile => 'Neues Profil';
+
+  @override
+  String get profileUploading => 'Wird hochgeladen…';
+
+  @override
+  String get profileBio => 'Bio';
+
+  @override
+  String get profileBioHint => 'Fügen Sie eine kurze Bio hinzu';
+
+  @override
+  String get profileBioTooLong => 'Bio ist zu lang';
+
+  @override
+  String get profileCover => 'Profil-Cover';
+
+  @override
+  String get profileCoverSubtitle => 'Optionales Bild für Ihr Profil';
+
+  @override
+  String get profileAddCover => 'Cover hinzufügen';
+
+  @override
+  String get profileChangeCover => 'Cover ändern';
+
+  @override
+  String get profileRemoveCover => 'Cover entfernen';
+
+  @override
+  String get profileKidsSubtitle =>
+      'Katalogtitel mit Altersfreigabe für Erwachsene ausblenden';
+
+  @override
+  String get profileUsePrimarySources => 'Primärquellen verwenden';
+
+  @override
+  String get profileUsePrimarySourcesOnSubtitle =>
+      'Teilt die Quellen des Hauptprofils. Nur dieses kann sie hinzufügen oder entfernen.';
+
+  @override
+  String get profileUsePrimarySourcesOffSubtitle =>
+      'Dieses Profil behält seine eigene Quellenliste, die leer beginnt.';
+
+  @override
+  String get profileKidsDisclaimer =>
+      'Kinderprofile blenden Katalogtitel mit Altersfreigabe für Erwachsene nur aus, wenn Bewertungen verfügbar sind. Dies ist keine Kindersicherung.';
+
+  @override
+  String get profileDeleteProfile => 'Profil löschen';
+
+  @override
+  String get profileLockRequiredSubtitle =>
+      'PIN zum Öffnen dieses Profils erforderlich';
+
+  @override
+  String get profileCouldNotUpdateAccountName =>
+      'Kontoname konnte nicht aktualisiert werden';
+
+  @override
+  String get profileCouldNotUpdateProfileName =>
+      'Profilname konnte nicht aktualisiert werden';
+
+  @override
+  String get profileCouldNotRestoreAccountName =>
+      'Kontoname konnte nicht wiederhergestellt werden; prüfen Sie Ihre Verbindung';
+
+  @override
+  String get profileSavedOnDeviceSyncRetry =>
+      'Auf diesem Gerät gespeichert; die Cloud-Synchronisierung wird es erneut versuchen.';
+
+  @override
+  String get profileGifTooLarge =>
+      'Dieses GIF ist zu groß, um es sicher zu optimieren. Versuchen Sie eine kleinere Datei.';
+
+  @override
+  String get profileGifProcessFailed =>
+      'Dieses GIF konnte nicht verarbeitet oder hochgeladen werden. Versuchen Sie eine kleinere Datei oder prüfen Sie Ihre Verbindung.';
+
+  @override
+  String get profileGifReadFailed =>
+      'Diese GIF-Datei konnte nicht gelesen werden.';
+
+  @override
+  String get profilePhotoUploadFailed => 'Foto konnte nicht hochgeladen werden';
+
+  @override
+  String get profileCoverSignIn =>
+      'Melden Sie sich an, um ein Cover hochzuladen';
+
+  @override
+  String get profileCoverUploadFailed =>
+      'Cover konnte nicht hochgeladen werden. Versuchen Sie ein anderes Bild.';
+
+  @override
+  String get profileActionChangeAvatar => 'einen Profil-Avatar ändern';
+
+  @override
+  String get profileActionUploadAvatar => 'einen Profil-Avatar hochladen';
+
+  @override
+  String get profileActionUploadCover => 'ein Profil-Cover hochladen';
 }

@@ -13533,6 +13533,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Episode {episode} is out now'**
   String releaseScheduleBody(int episode);
+
+  /// No description provided for @profileEditProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profileEditProfile;
+
+  /// No description provided for @profileKidsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids profile'**
+  String get profileKidsProfile;
+
+  /// No description provided for @profileAddBio.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a bio'**
+  String get profileAddBio;
+
+  /// No description provided for @profileInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get profileInProgress;
+
+  /// No description provided for @profileRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote'**
+  String get profileRemote;
+
+  /// No description provided for @profileRemoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Control your TV with this phone'**
+  String get profileRemoteHint;
+
+  /// No description provided for @profileSwitchProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch profile: {name}'**
+  String profileSwitchProfile(String name);
+
+  /// No description provided for @profileAvatarSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} avatar'**
+  String profileAvatarSemantics(String name);
+
+  /// No description provided for @profileMyListHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your saved list'**
+  String get profileMyListHint;
+
+  /// No description provided for @profileHistoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your watch and reading history'**
+  String get profileHistoryHint;
+
+  /// No description provided for @profileChooseAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose avatar'**
+  String get profileChooseAvatar;
+
+  /// No description provided for @profileChangeAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Change avatar'**
+  String get profileChangeAvatar;
+
+  /// No description provided for @profileRemoveAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove avatar'**
+  String get profileRemoveAvatar;
+
+  /// No description provided for @profileAvatarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile avatar'**
+  String get profileAvatarLabel;
+
+  /// No description provided for @profilePhotoFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo from gallery'**
+  String get profilePhotoFromGallery;
+
+  /// No description provided for @profilePhotoFromGallerySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image on this device'**
+  String get profilePhotoFromGallerySubtitle;
+
+  /// No description provided for @profileAnimatedGifFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Animated GIF file'**
+  String get profileAnimatedGifFile;
+
+  /// No description provided for @profileAnimatedGifFileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a GIF on this device'**
+  String get profileAnimatedGifFileSubtitle;
+
+  /// No description provided for @profileSearchGifs.
+  ///
+  /// In en, this message translates to:
+  /// **'Search GIFs'**
+  String get profileSearchGifs;
+
+  /// No description provided for @profileSearchGifsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find an animated avatar online'**
+  String get profileSearchGifsSubtitle;
+
+  /// No description provided for @profileAddProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add profile'**
+  String get profileAddProfile;
+
+  /// No description provided for @profileNewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'New profile'**
+  String get profileNewProfile;
+
+  /// No description provided for @profileUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get profileUploading;
+
+  /// No description provided for @profileBio.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio'**
+  String get profileBio;
+
+  /// No description provided for @profileBioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a short bio'**
+  String get profileBioHint;
+
+  /// No description provided for @profileBioTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio is too long'**
+  String get profileBioTooLong;
+
+  /// No description provided for @profileCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile cover'**
+  String get profileCover;
+
+  /// No description provided for @profileCoverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional image for your profile'**
+  String get profileCoverSubtitle;
+
+  /// No description provided for @profileAddCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cover'**
+  String get profileAddCover;
+
+  /// No description provided for @profileChangeCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Change cover'**
+  String get profileChangeCover;
+
+  /// No description provided for @profileRemoveCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove cover'**
+  String get profileRemoveCover;
+
+  /// No description provided for @profileKidsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide adult-rated catalogue titles'**
+  String get profileKidsSubtitle;
+
+  /// No description provided for @profileUsePrimarySources.
+  ///
+  /// In en, this message translates to:
+  /// **'Use primary sources'**
+  String get profileUsePrimarySources;
+
+  /// No description provided for @profileUsePrimarySourcesOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares the main profile\'s sources. Only it can add or remove them.'**
+  String get profileUsePrimarySourcesOnSubtitle;
+
+  /// No description provided for @profileUsePrimarySourcesOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile keeps its own list of sources, starting empty.'**
+  String get profileUsePrimarySourcesOffSubtitle;
+
+  /// No description provided for @profileKidsDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids profiles hide adult-rated catalogue titles only when ratings are available. This is not a parental lock.'**
+  String get profileKidsDisclaimer;
+
+  /// No description provided for @profileDeleteProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile'**
+  String get profileDeleteProfile;
+
+  /// No description provided for @profileLockRequiredSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN required to open this profile'**
+  String get profileLockRequiredSubtitle;
+
+  /// No description provided for @profileCouldNotUpdateAccountName.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update account name'**
+  String get profileCouldNotUpdateAccountName;
+
+  /// No description provided for @profileCouldNotUpdateProfileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update profile name'**
+  String get profileCouldNotUpdateProfileName;
+
+  /// No description provided for @profileCouldNotRestoreAccountName.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore account name; check your connection'**
+  String get profileCouldNotRestoreAccountName;
+
+  /// No description provided for @profileSavedOnDeviceSyncRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device; cloud sync will retry.'**
+  String get profileSavedOnDeviceSyncRetry;
+
+  /// No description provided for @profileGifTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This GIF is too large to optimize safely. Try a smaller file.'**
+  String get profileGifTooLarge;
+
+  /// No description provided for @profileGifProcessFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t process or upload this GIF. Try a smaller file or check your connection.'**
+  String get profileGifProcessFailed;
+
+  /// No description provided for @profileGifReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read that GIF file.'**
+  String get profileGifReadFailed;
+
+  /// No description provided for @profilePhotoUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t upload photo'**
+  String get profilePhotoUploadFailed;
+
+  /// No description provided for @profileCoverSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to upload a cover'**
+  String get profileCoverSignIn;
+
+  /// No description provided for @profileCoverUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t upload cover. Try another image.'**
+  String get profileCoverUploadFailed;
+
+  /// No description provided for @profileActionChangeAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'change a profile avatar'**
+  String get profileActionChangeAvatar;
+
+  /// No description provided for @profileActionUploadAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'upload a profile avatar'**
+  String get profileActionUploadAvatar;
+
+  /// No description provided for @profileActionUploadCover.
+  ///
+  /// In en, this message translates to:
+  /// **'upload a profile cover'**
+  String get profileActionUploadCover;
 }
 
 class _AppLocalizationsDelegate

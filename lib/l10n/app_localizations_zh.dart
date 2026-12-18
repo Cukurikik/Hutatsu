@@ -765,10 +765,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profile => '个人资料';
 
   @override
-  String get profileLock => 'Profile lock';
+  String get profileLock => '个人资料锁';
 
   @override
-  String get profileLockSubtitle => 'Ask for a PIN before opening this profile';
+  String get profileLockSubtitle => '打开此个人资料前要求输入 PIN';
 
   @override
   String get unlockProfile => 'Unlock profile';
@@ -7627,6 +7627,164 @@ class AppLocalizationsZh extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return '第$episode集已播出';
   }
+
+  @override
+  String get profileEditProfile => '编辑个人资料';
+
+  @override
+  String get profileKidsProfile => '儿童资料';
+
+  @override
+  String get profileAddBio => '添加简介';
+
+  @override
+  String get profileInProgress => '进行中';
+
+  @override
+  String get profileRemote => '遥控器';
+
+  @override
+  String get profileRemoteHint => '用这部手机控制您的电视';
+
+  @override
+  String profileSwitchProfile(String name) {
+    return '切换个人资料：$name';
+  }
+
+  @override
+  String profileAvatarSemantics(String name) {
+    return '$name的头像';
+  }
+
+  @override
+  String get profileMyListHint => '打开您保存的列表';
+
+  @override
+  String get profileHistoryHint => '打开您的观看和阅读历史';
+
+  @override
+  String get profileChooseAvatar => '选择头像';
+
+  @override
+  String get profileChangeAvatar => '更换头像';
+
+  @override
+  String get profileRemoveAvatar => '移除头像';
+
+  @override
+  String get profileAvatarLabel => '个人资料头像';
+
+  @override
+  String get profilePhotoFromGallery => '从相册选择照片';
+
+  @override
+  String get profilePhotoFromGallerySubtitle => '选择此设备上的图片';
+
+  @override
+  String get profileAnimatedGifFile => '动态 GIF 文件';
+
+  @override
+  String get profileAnimatedGifFileSubtitle => '选择此设备上的 GIF';
+
+  @override
+  String get profileSearchGifs => '搜索 GIF';
+
+  @override
+  String get profileSearchGifsSubtitle => '在线查找动态头像';
+
+  @override
+  String get profileAddProfile => '添加个人资料';
+
+  @override
+  String get profileNewProfile => '新个人资料';
+
+  @override
+  String get profileUploading => '上传中…';
+
+  @override
+  String get profileBio => '简介';
+
+  @override
+  String get profileBioHint => '添加简短简介';
+
+  @override
+  String get profileBioTooLong => '简介太长';
+
+  @override
+  String get profileCover => '个人资料封面';
+
+  @override
+  String get profileCoverSubtitle => '个人资料的可选图片';
+
+  @override
+  String get profileAddCover => '添加封面';
+
+  @override
+  String get profileChangeCover => '更换封面';
+
+  @override
+  String get profileRemoveCover => '移除封面';
+
+  @override
+  String get profileKidsSubtitle => '隐藏成人分级的目录标题';
+
+  @override
+  String get profileUsePrimarySources => '使用主要来源';
+
+  @override
+  String get profileUsePrimarySourcesOnSubtitle =>
+      '共享主个人资料的来源。只有主个人资料可以添加或移除它们。';
+
+  @override
+  String get profileUsePrimarySourcesOffSubtitle => '此个人资料保留自己的来源列表，初始为空。';
+
+  @override
+  String get profileKidsDisclaimer => '儿童资料仅在有分级信息时隐藏成人分级的目录标题。这不是家长锁。';
+
+  @override
+  String get profileDeleteProfile => '删除个人资料';
+
+  @override
+  String get profileLockRequiredSubtitle => '打开此个人资料需要 PIN';
+
+  @override
+  String get profileCouldNotUpdateAccountName => '无法更新帐户名称';
+
+  @override
+  String get profileCouldNotUpdateProfileName => '无法更新个人资料名称';
+
+  @override
+  String get profileCouldNotRestoreAccountName => '无法恢复帐户名称；请检查您的连接';
+
+  @override
+  String get profileSavedOnDeviceSyncRetry => '已保存在此设备上；云同步将重试。';
+
+  @override
+  String get profileGifTooLarge => '此 GIF 太大，无法安全优化。请尝试较小的文件。';
+
+  @override
+  String get profileGifProcessFailed => '无法处理或上传此 GIF。请尝试较小的文件或检查您的连接。';
+
+  @override
+  String get profileGifReadFailed => '无法读取该 GIF 文件。';
+
+  @override
+  String get profilePhotoUploadFailed => '无法上传照片';
+
+  @override
+  String get profileCoverSignIn => '登录以上传封面';
+
+  @override
+  String get profileCoverUploadFailed => '无法上传封面。请尝试其他图片。';
+
+  @override
+  String get profileActionChangeAvatar => '更改个人资料头像';
+
+  @override
+  String get profileActionUploadAvatar => '上传个人资料头像';
+
+  @override
+  String get profileActionUploadCover => '上传个人资料封面';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -8199,6 +8357,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get profile => '個人檔案';
+
+  @override
+  String get profileLock => '個人檔案鎖';
+
+  @override
+  String get profileLockSubtitle => '開啟此個人檔案前要求輸入 PIN';
 
   @override
   String get changeProfile => '切換個人檔案？';
@@ -13949,4 +14113,162 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String releaseScheduleBody(int episode) {
     return '第$episode集已播出';
   }
+
+  @override
+  String get profileEditProfile => '編輯個人檔案';
+
+  @override
+  String get profileKidsProfile => '兒童檔案';
+
+  @override
+  String get profileAddBio => '新增簡介';
+
+  @override
+  String get profileInProgress => '進行中';
+
+  @override
+  String get profileRemote => '遙控器';
+
+  @override
+  String get profileRemoteHint => '用這支手機控制您的電視';
+
+  @override
+  String profileSwitchProfile(String name) {
+    return '切換個人檔案：$name';
+  }
+
+  @override
+  String profileAvatarSemantics(String name) {
+    return '$name的大頭貼';
+  }
+
+  @override
+  String get profileMyListHint => '開啟您儲存的清單';
+
+  @override
+  String get profileHistoryHint => '開啟您的觀看與閱讀紀錄';
+
+  @override
+  String get profileChooseAvatar => '選擇大頭貼';
+
+  @override
+  String get profileChangeAvatar => '更換大頭貼';
+
+  @override
+  String get profileRemoveAvatar => '移除大頭貼';
+
+  @override
+  String get profileAvatarLabel => '個人檔案大頭貼';
+
+  @override
+  String get profilePhotoFromGallery => '從相簿選擇照片';
+
+  @override
+  String get profilePhotoFromGallerySubtitle => '選擇此裝置上的圖片';
+
+  @override
+  String get profileAnimatedGifFile => '動畫 GIF 檔案';
+
+  @override
+  String get profileAnimatedGifFileSubtitle => '選擇此裝置上的 GIF';
+
+  @override
+  String get profileSearchGifs => '搜尋 GIF';
+
+  @override
+  String get profileSearchGifsSubtitle => '線上尋找動畫大頭貼';
+
+  @override
+  String get profileAddProfile => '新增個人檔案';
+
+  @override
+  String get profileNewProfile => '新個人檔案';
+
+  @override
+  String get profileUploading => '上傳中…';
+
+  @override
+  String get profileBio => '簡介';
+
+  @override
+  String get profileBioHint => '新增簡短簡介';
+
+  @override
+  String get profileBioTooLong => '簡介太長';
+
+  @override
+  String get profileCover => '個人檔案封面';
+
+  @override
+  String get profileCoverSubtitle => '個人檔案的選用圖片';
+
+  @override
+  String get profileAddCover => '新增封面';
+
+  @override
+  String get profileChangeCover => '更換封面';
+
+  @override
+  String get profileRemoveCover => '移除封面';
+
+  @override
+  String get profileKidsSubtitle => '隱藏成人分級的目錄標題';
+
+  @override
+  String get profileUsePrimarySources => '使用主要來源';
+
+  @override
+  String get profileUsePrimarySourcesOnSubtitle =>
+      '共用主要個人檔案的來源。只有主要個人檔案可以新增或移除它們。';
+
+  @override
+  String get profileUsePrimarySourcesOffSubtitle => '此個人檔案保留自己的來源清單，初始為空。';
+
+  @override
+  String get profileKidsDisclaimer => '兒童檔案僅在有分級資訊時隱藏成人分級的目錄標題。這不是家長鎖。';
+
+  @override
+  String get profileDeleteProfile => '刪除個人檔案';
+
+  @override
+  String get profileLockRequiredSubtitle => '開啟此個人檔案需要 PIN';
+
+  @override
+  String get profileCouldNotUpdateAccountName => '無法更新帳戶名稱';
+
+  @override
+  String get profileCouldNotUpdateProfileName => '無法更新個人檔案名稱';
+
+  @override
+  String get profileCouldNotRestoreAccountName => '無法還原帳戶名稱；請檢查您的連線';
+
+  @override
+  String get profileSavedOnDeviceSyncRetry => '已儲存在此裝置上；雲端同步將重試。';
+
+  @override
+  String get profileGifTooLarge => '此 GIF 太大，無法安全最佳化。請嘗試較小的檔案。';
+
+  @override
+  String get profileGifProcessFailed => '無法處理或上傳此 GIF。請嘗試較小的檔案或檢查您的連線。';
+
+  @override
+  String get profileGifReadFailed => '無法讀取該 GIF 檔案。';
+
+  @override
+  String get profilePhotoUploadFailed => '無法上傳照片';
+
+  @override
+  String get profileCoverSignIn => '登入以上傳封面';
+
+  @override
+  String get profileCoverUploadFailed => '無法上傳封面。請嘗試其他圖片。';
+
+  @override
+  String get profileActionChangeAvatar => '變更個人檔案大頭貼';
+
+  @override
+  String get profileActionUploadAvatar => '上傳個人檔案大頭貼';
+
+  @override
+  String get profileActionUploadCover => '上傳個人檔案封面';
 }

@@ -779,10 +779,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profile => 'الملف الشخصي';
 
   @override
-  String get profileLock => 'Profile lock';
+  String get profileLock => 'قفل الملف الشخصي';
 
   @override
-  String get profileLockSubtitle => 'Ask for a PIN before opening this profile';
+  String get profileLockSubtitle => 'طلب رمز PIN قبل فتح هذا الملف الشخصي';
 
   @override
   String get unlockProfile => 'Unlock profile';
@@ -7912,4 +7912,170 @@ class AppLocalizationsAr extends AppLocalizations {
   String releaseScheduleBody(int episode) {
     return 'الحلقة $episode صدرت الآن';
   }
+
+  @override
+  String get profileEditProfile => 'تعديل الملف الشخصي';
+
+  @override
+  String get profileKidsProfile => 'ملف الأطفال';
+
+  @override
+  String get profileAddBio => 'أضف نبذة';
+
+  @override
+  String get profileInProgress => 'قيد التقدم';
+
+  @override
+  String get profileRemote => 'الريموت';
+
+  @override
+  String get profileRemoteHint => 'تحكّم في تلفازك بهذا الهاتف';
+
+  @override
+  String profileSwitchProfile(String name) {
+    return 'تبديل الملف الشخصي: $name';
+  }
+
+  @override
+  String profileAvatarSemantics(String name) {
+    return 'الصورة الرمزية لـ $name';
+  }
+
+  @override
+  String get profileMyListHint => 'افتح قائمتك المحفوظة';
+
+  @override
+  String get profileHistoryHint => 'افتح سجل المشاهدة والقراءة';
+
+  @override
+  String get profileChooseAvatar => 'اختر صورة رمزية';
+
+  @override
+  String get profileChangeAvatar => 'تغيير الصورة الرمزية';
+
+  @override
+  String get profileRemoveAvatar => 'إزالة الصورة الرمزية';
+
+  @override
+  String get profileAvatarLabel => 'الصورة الرمزية للملف الشخصي';
+
+  @override
+  String get profilePhotoFromGallery => 'صورة من المعرض';
+
+  @override
+  String get profilePhotoFromGallerySubtitle => 'اختر صورة على هذا الجهاز';
+
+  @override
+  String get profileAnimatedGifFile => 'ملف GIF متحرك';
+
+  @override
+  String get profileAnimatedGifFileSubtitle => 'اختر ملف GIF على هذا الجهاز';
+
+  @override
+  String get profileSearchGifs => 'البحث عن ملفات GIF';
+
+  @override
+  String get profileSearchGifsSubtitle =>
+      'ابحث عن صورة رمزية متحركة عبر الإنترنت';
+
+  @override
+  String get profileAddProfile => 'إضافة ملف شخصي';
+
+  @override
+  String get profileNewProfile => 'ملف شخصي جديد';
+
+  @override
+  String get profileUploading => 'جارٍ الرفع…';
+
+  @override
+  String get profileBio => 'النبذة';
+
+  @override
+  String get profileBioHint => 'أضف نبذة قصيرة';
+
+  @override
+  String get profileBioTooLong => 'النبذة طويلة جدًا';
+
+  @override
+  String get profileCover => 'غلاف الملف الشخصي';
+
+  @override
+  String get profileCoverSubtitle => 'صورة اختيارية لملفك الشخصي';
+
+  @override
+  String get profileAddCover => 'إضافة غلاف';
+
+  @override
+  String get profileChangeCover => 'تغيير الغلاف';
+
+  @override
+  String get profileRemoveCover => 'إزالة الغلاف';
+
+  @override
+  String get profileKidsSubtitle => 'إخفاء عناوين الكتالوج المصنفة للبالغين';
+
+  @override
+  String get profileUsePrimarySources => 'استخدام المصادر الرئيسية';
+
+  @override
+  String get profileUsePrimarySourcesOnSubtitle =>
+      'يشارك مصادر الملف الشخصي الرئيسي. وحده يمكنه إضافتها أو إزالتها.';
+
+  @override
+  String get profileUsePrimarySourcesOffSubtitle =>
+      'يحتفظ هذا الملف الشخصي بقائمة مصادره الخاصة، وتبدأ فارغة.';
+
+  @override
+  String get profileKidsDisclaimer =>
+      'تخفي ملفات الأطفال عناوين الكتالوج المصنفة للبالغين فقط عندما تتوفر التصنيفات. هذا ليس قفلًا أبويًا.';
+
+  @override
+  String get profileDeleteProfile => 'حذف الملف الشخصي';
+
+  @override
+  String get profileLockRequiredSubtitle =>
+      'يلزم رمز PIN لفتح هذا الملف الشخصي';
+
+  @override
+  String get profileCouldNotUpdateAccountName => 'تعذّر تحديث اسم الحساب';
+
+  @override
+  String get profileCouldNotUpdateProfileName => 'تعذّر تحديث اسم الملف الشخصي';
+
+  @override
+  String get profileCouldNotRestoreAccountName =>
+      'تعذّر استعادة اسم الحساب؛ تحقق من اتصالك';
+
+  @override
+  String get profileSavedOnDeviceSyncRetry =>
+      'تم الحفظ على هذا الجهاز؛ ستعيد المزامنة السحابية المحاولة.';
+
+  @override
+  String get profileGifTooLarge =>
+      'ملف GIF هذا كبير جدًا لتحسينه بأمان. جرّب ملفًا أصغر.';
+
+  @override
+  String get profileGifProcessFailed =>
+      'تعذّرت معالجة ملف GIF هذا أو رفعه. جرّب ملفًا أصغر أو تحقق من اتصالك.';
+
+  @override
+  String get profileGifReadFailed => 'تعذّرت قراءة ملف GIF ذلك.';
+
+  @override
+  String get profilePhotoUploadFailed => 'تعذّر رفع الصورة';
+
+  @override
+  String get profileCoverSignIn => 'سجّل الدخول لرفع غلاف';
+
+  @override
+  String get profileCoverUploadFailed => 'تعذّر رفع الغلاف. جرّب صورة أخرى.';
+
+  @override
+  String get profileActionChangeAvatar => 'تغيير الصورة الرمزية للملف الشخصي';
+
+  @override
+  String get profileActionUploadAvatar => 'رفع صورة رمزية للملف الشخصي';
+
+  @override
+  String get profileActionUploadCover => 'رفع غلاف ملف شخصي';
 }
