@@ -18,6 +18,7 @@ abstract interface class EchoAudioBackend {
   Future<void> pause();
   Future<void> stop();
   Future<void> seek(Duration position);
+  Future<void> setRate(double rate);
   Stream<bool> get completed;
   Stream<Duration> get position;
   Stream<Duration> get duration;
@@ -49,6 +50,9 @@ class MediaKitEchoBackend implements EchoAudioBackend {
   Future<void> seek(Duration position) => _player.seek(position);
 
   @override
+  Future<void> setRate(double rate) => _player.setRate(rate);
+
+  @override
   Stream<bool> get completed => _player.stream.completed;
 
   @override
@@ -62,6 +66,20 @@ class MediaKitEchoBackend implements EchoAudioBackend {
 }
 
 enum EchoPlaybackState { idle, resolving, playing, paused, error }
+
+/// Playback rates the full player offers (ronde 79). A closed
+/// set, so a hostile or buggy caller can never drive the
+/// backend to a rate mpv would reject or a listener cannot
+/// undo; [EchoPlayer.setRate] refuses anything outside it.
+const List<double> echoPlaybackRates = [
+  0.5,
+  0.75,
+  1.0,
+  1.25,
+  1.5,
+  1.75,
+  2.0,
+];
 
 /// One queue entry. The same track object may be queued more
 /// than once, so entries carry a unique id: removing, moving
@@ -126,7 +144,11 @@ class EchoPlayer extends ChangeNotifier {
     )?
     onQueueChanged,
     Random? random,
+    Duration openTimeout = const Duration(seconds: 30),
+    Duration playTimeout = const Duration(seconds: 15),
   }) : _manager = manager,
+       _openTimeout = openTimeout,
+       _playTimeout = playTimeout,
        _backend = backend ?? MediaKitEchoBackend(),
        _onBeforePlay = onBeforePlay,
        _onPublish = onPublish,
@@ -174,6 +196,14 @@ class EchoPlayer extends ChangeNotifier {
   _onQueueChanged;
   final Random _random;
 
+  /// A stream open or play press that never answers must not
+  /// pin the surface in resolving forever (ronde 79): each
+  /// backend call is bounded, a timed-out open falls through
+  /// to the next resolved stream, and a timed-out play lands
+  /// in the honest error state with the backend stopped.
+  final Duration _openTimeout;
+  final Duration _playTimeout;
+
   late final StreamSubscription<bool> _completedSub;
   late final StreamSubscription<Duration> _positionSub;
   late final StreamSubscription<Duration> _durationSub;
@@ -199,6 +229,12 @@ class EchoPlayer extends ChangeNotifier {
   bool _shuffle = false;
   EchoRepeatMode _repeat = EchoRepeatMode.off;
 
+  /// Session playback rate. Deliberately not persisted with
+  /// the queue: a restored queue starts at 1x, paused, exactly
+  /// as ronde 76 left it, and the rate is re-applied after
+  /// every fresh stream open (mpv may reset it on open).
+  double _rate = 1.0;
+
   /// True for a restored (or pause-cancelled) queue that has
   /// not resolved a stream yet: resume must resolve fresh
   /// instead of pressing play on an empty backend.
@@ -221,6 +257,7 @@ class EchoPlayer extends ChangeNotifier {
   bool get isPlaying => _state == EchoPlaybackState.playing;
   bool get shuffle => _shuffle;
   EchoRepeatMode get repeat => _repeat;
+  double get rate => _rate;
   bool get needsResolve => _needsResolve;
   int get hiddenCount => _hidden.length;
   bool get hasNext =>
@@ -984,12 +1021,21 @@ class EchoPlayer extends ChangeNotifier {
       var opened = false;
       for (final stream in streams) {
         try {
-          await _backend.open(stream);
+          await _backend.open(stream).timeout(_openTimeout);
           opened = true;
           break;
         } catch (e) {
           lastError = e;
           if (generation != _generation || _disposed) return;
+          if (e is TimeoutException) {
+            // The open may still land natively later; stop so
+            // a late success cannot start under the next
+            // stream (or under silence after an error).
+            try {
+              await _backend.stop();
+            } catch (_) {}
+            if (generation != _generation || _disposed) return;
+          }
         }
       }
       if (!opened) throw lastError ?? StateError('no stream opened');
@@ -997,7 +1043,20 @@ class EchoPlayer extends ChangeNotifier {
         await _backend.stop();
         return;
       }
-      await _backend.play();
+      if (_rate != 1.0) {
+        try {
+          await _backend.setRate(_rate).timeout(_playTimeout);
+        } catch (_) {
+          // Rate is a preference, never a reason to fail the
+          // track; the fresh open is at 1x, so say so.
+          _rate = 1.0;
+        }
+        if (generation != _generation || _disposed) {
+          await _backend.stop();
+          return;
+        }
+      }
+      await _backend.play().timeout(_playTimeout);
       if (generation != _generation || _disposed) {
         await _backend.stop();
         return;
@@ -1006,8 +1065,69 @@ class EchoPlayer extends ChangeNotifier {
       _onTrackStarted?.call(track, _profileId);
     } catch (_) {
       if (generation != _generation || _disposed) return;
+      // A timed-out or failed play may still start natively;
+      // error means silence, so stop before publishing it.
+      try {
+        await _backend.stop();
+      } catch (_) {}
+      if (generation != _generation || _disposed) return;
       _setState(EchoPlaybackState.error);
     }
+  }
+
+  /// Sets the playback rate to one of [echoPlaybackRates].
+  /// Anything else (including NaN/infinity) is refused and
+  /// the current rate kept. A backend failure likewise keeps
+  /// the previous rate instead of claiming a rate that is
+  /// not actually playing; the track itself never fails for
+  /// a rate change.
+  Future<bool> setRate(double rate) async {
+    if (!echoPlaybackRates.contains(rate)) return false;
+    if (rate == _rate) return true;
+    if (_state == EchoPlaybackState.playing ||
+        _state == EchoPlaybackState.paused) {
+      if (_needsResolve) {
+        // Nothing loaded yet; the rate applies on the fresh
+        // resolve, so recording it now is exact.
+        _rate = rate;
+        notifyListeners();
+        return true;
+      }
+      try {
+        await _backend.setRate(rate).timeout(_playTimeout);
+      } catch (_) {
+        return false;
+      }
+      if (_disposed) return false;
+    }
+    _rate = rate;
+    if (!_disposed) notifyListeners();
+    return true;
+  }
+
+  /// Cycles to the next offered rate, wrapping to the slowest.
+  Future<bool> cycleRate() {
+    final at = echoPlaybackRates.indexOf(_rate);
+    final next =
+        echoPlaybackRates[(at + 1) % echoPlaybackRates.length];
+    return setRate(next);
+  }
+
+  /// Re-resolves the current track after an error (ronde 79):
+  /// a fresh resolve through the extension with every gate
+  /// re-checked, never a replay of the dead stream. A track
+  /// that is no longer playable stops with the persisted
+  /// queue preserved, like a gate closing under it.
+  Future<void> retry() async {
+    if (_state != EchoPlaybackState.error) return;
+    final track = current;
+    if (track == null) return;
+    if (!_manager.isTrackPlayable(track, _profileId)) {
+      await stop(clearPersistedQueue: false);
+      return;
+    }
+    _needsResolve = false;
+    await _playCurrent();
   }
 
   Future<void> pause() async {
@@ -1073,7 +1193,13 @@ class EchoPlayer extends ChangeNotifier {
   Future<void> toggle() => isPlaying ||
           _state == EchoPlaybackState.resolving
       ? pause()
-      : (_state == EchoPlaybackState.paused ? resume() : Future.value());
+      : switch (_state) {
+          EchoPlaybackState.paused => resume(),
+          // The play button in the error state is a retry,
+          // not a dead press (ronde 79).
+          EchoPlaybackState.error => retry(),
+          _ => Future.value(),
+        };
 
   Future<void> seek(Duration position) async {
     if (_state != EchoPlaybackState.playing &&
@@ -1081,14 +1207,31 @@ class EchoPlayer extends ChangeNotifier {
       return;
     }
     if (_needsResolve) return;
+    // Clamp into the track: a slider drag or a seek-by past
+    // either end lands on the boundary, never negative and
+    // never past a known duration.
+    var target = position < Duration.zero ? Duration.zero : position;
+    if (_duration > Duration.zero && target > _duration) {
+      target = _duration;
+    }
     final generation = _generation;
-    await _backend.seek(position);
+    try {
+      await _backend.seek(target).timeout(_playTimeout);
+    } catch (_) {
+      // A failed seek keeps the honest position and the
+      // playing state; it never throws into the surface.
+      return;
+    }
     if (generation != _generation || _disposed) return;
-    _position = position;
+    _position = target;
     // Re-publish so the media session position follows a
     // seek while paused (R59 review LOW-3).
     _setState(_state);
   }
+
+  /// Relative seek for the full player's -10s/+10s controls;
+  /// clamping and failure isolation are [seek]'s.
+  Future<void> seekBy(Duration delta) => seek(_position + delta);
 
   Future<void> next() async {
     if (_entries.isEmpty) return;

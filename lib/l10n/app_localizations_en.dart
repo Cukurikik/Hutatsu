@@ -7038,6 +7038,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echoRemoveFromPlaylist => 'Remove from playlist';
 
   @override
+  String get echoNowPlaying => 'Now playing';
+
+  @override
+  String get echoOpenPlayer => 'Open player';
+
+  @override
+  String get echoResolving => 'Loading track…';
+
+  @override
+  String get echoPlaybackError => 'This track could not be played.';
+
+  @override
+  String get echoSeekBack => 'Back 10 seconds';
+
+  @override
+  String get echoSeekForward => 'Forward 10 seconds';
+
+  @override
+  String get echoUpNext => 'Up next';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get echoPrevious => 'Previous';
+
+  @override
+  String get echoStop => 'Stop';
+
+  @override
   String get statistics => 'Statistics';
 
   @override

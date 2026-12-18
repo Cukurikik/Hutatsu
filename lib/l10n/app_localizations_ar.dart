@@ -7120,6 +7120,38 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoRemoveFromPlaylist => 'إزالة من قائمة التشغيل';
 
   @override
+  String get echoNowPlaying => 'يُشغَّل الآن';
+
+  @override
+  String get echoOpenPlayer => 'فتح المشغّل';
+
+  @override
+  String get echoResolving => 'جارٍ تحميل المقطع…';
+
+  @override
+  String get echoPlaybackError => 'تعذّر تشغيل هذا المقطع.';
+
+  @override
+  String get echoSeekBack => 'رجوع 10 ثوانٍ';
+
+  @override
+  String get echoSeekForward => 'تقديم 10 ثوانٍ';
+
+  @override
+  String get echoUpNext => 'التالي في القائمة';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$current من $total';
+  }
+
+  @override
+  String get echoPrevious => 'السابق';
+
+  @override
+  String get echoStop => 'إيقاف';
+
+  @override
   String get statistics => 'الإحصائيات';
 
   @override

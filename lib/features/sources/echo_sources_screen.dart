@@ -17,6 +17,7 @@ import '../../core/tv/tv_text_field.dart';
 import '../../l10n/l10n.dart';
 import '../tts/system_tts.dart';
 import 'dex_trust_dialog.dart';
+import 'echo_player_screen.dart';
 import 'locked_sources_banner.dart';
 import 'suggested_repo_section.dart';
 import 'suggested_repos.dart';
@@ -80,6 +81,10 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   // frame before this post-frame purge cannot leak them.
   String? _searchProfile;
   bool? _searchExplicitAllowed;
+
+  // Mini-bar slider drag value (ronde 79): one seek on
+  // release, never a stream of backend seeks while dragging.
+  double? _miniDragValue;
 
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
   EchoManager get _manager => sl<EchoManager>();
@@ -540,6 +545,14 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     return screen;
   }
 
+  void _openPlayer(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const EchoPlayerScreen(),
+      ),
+    );
+  }
+
   Widget? _miniBar(BuildContext context) {
     final l10n = context.l10n;
     return ListenableBuilder(
@@ -558,23 +571,41 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          track.title,
-                          style: AppText.body,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: () => _openPlayer(context),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              track.title,
+                              style: AppText.body,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              _player.state ==
+                                      EchoPlaybackState.resolving
+                                  ? l10n.echoResolving
+                                  : _player.state ==
+                                          EchoPlaybackState.error
+                                      ? l10n.echoPlaybackError
+                                      : track.artistLine,
+                              style: AppText.caption,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
-                        Text(
-                          track.artistLine,
-                          style: AppText.caption,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                      ),
                     ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.echoOpenPlayer,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.open_in_full_rounded),
+                    onPressed: () => _openPlayer(context),
                   ),
                   IconButton(
                     tooltip: l10n.echoShuffle,
@@ -588,6 +619,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     onPressed: () => _player.setShuffle(!_player.shuffle),
                   ),
                   IconButton(
+                    tooltip: l10n.echoPrevious,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.skip_previous_rounded),
                     onPressed: () => _player.previous(),
@@ -630,6 +662,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                     onPressed: () => _showQueue(context),
                   ),
                   IconButton(
+                    tooltip: l10n.echoStop,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.stop_rounded),
                     onPressed: () => _player.stop(),
@@ -638,13 +671,24 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               ),
               if (duration > Duration.zero)
                 Slider(
-                  value: position.inMilliseconds
-                      .clamp(0, duration.inMilliseconds)
-                      .toDouble(),
+                  value: (_miniDragValue ??
+                          position.inMilliseconds
+                              .clamp(0, duration.inMilliseconds)
+                              .toDouble())
+                      .clamp(0.0, duration.inMilliseconds.toDouble()),
                   max: duration.inMilliseconds.toDouble(),
-                  onChanged: (value) => _player.seek(
-                    Duration(milliseconds: value.round()),
-                  ),
+                  onChanged: _player.needsResolve
+                      ? null
+                      : (value) =>
+                            setState(() => _miniDragValue = value),
+                  onChangeEnd: _player.needsResolve
+                      ? null
+                      : (value) {
+                          setState(() => _miniDragValue = null);
+                          _player.seek(
+                            Duration(milliseconds: value.round()),
+                          );
+                        },
                 ),
             ],
           ),

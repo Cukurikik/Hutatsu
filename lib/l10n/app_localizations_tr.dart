@@ -7064,6 +7064,38 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoRemoveFromPlaylist => 'Çalma listesinden kaldır';
 
   @override
+  String get echoNowPlaying => 'Şimdi çalıyor';
+
+  @override
+  String get echoOpenPlayer => 'Oynatıcıyı aç';
+
+  @override
+  String get echoResolving => 'Parça yükleniyor…';
+
+  @override
+  String get echoPlaybackError => 'Bu parça çalınamadı.';
+
+  @override
+  String get echoSeekBack => '10 saniye geri';
+
+  @override
+  String get echoSeekForward => '10 saniye ileri';
+
+  @override
+  String get echoUpNext => 'Sıradaki';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$total parçadan $current.';
+  }
+
+  @override
+  String get echoPrevious => 'Önceki';
+
+  @override
+  String get echoStop => 'Durdur';
+
+  @override
   String get statistics => 'İstatistikler';
 
   @override

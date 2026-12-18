@@ -70,6 +70,8 @@ class _FakeBackend implements EchoAudioBackend {
   @override
   Future<void> seek(Duration position) async {}
   @override
+  Future<void> setRate(double rate) async {}
+  @override
   Stream<bool> get completed => completedCtrl.stream;
   @override
   Stream<Duration> get position => positionCtrl.stream;

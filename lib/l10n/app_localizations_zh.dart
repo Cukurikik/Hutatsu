@@ -6875,6 +6875,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoRemoveFromPlaylist => '从播放列表移除';
 
   @override
+  String get echoNowPlaying => '正在播放';
+
+  @override
+  String get echoOpenPlayer => '打开播放器';
+
+  @override
+  String get echoResolving => '正在加载歌曲…';
+
+  @override
+  String get echoPlaybackError => '无法播放这首歌曲。';
+
+  @override
+  String get echoSeekBack => '后退10秒';
+
+  @override
+  String get echoSeekForward => '前进10秒';
+
+  @override
+  String get echoUpNext => '接下来播放';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '第$current首，共$total首';
+  }
+
+  @override
+  String get echoPrevious => '上一首';
+
+  @override
+  String get echoStop => '停止';
+
+  @override
   String get statistics => '统计';
 
   @override
@@ -13224,6 +13256,38 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoRemoveFromPlaylist => '從播放清單移除';
+
+  @override
+  String get echoNowPlaying => '正在播放';
+
+  @override
+  String get echoOpenPlayer => '開啟播放器';
+
+  @override
+  String get echoResolving => '正在載入歌曲…';
+
+  @override
+  String get echoPlaybackError => '無法播放這首歌曲。';
+
+  @override
+  String get echoSeekBack => '倒退10秒';
+
+  @override
+  String get echoSeekForward => '快進10秒';
+
+  @override
+  String get echoUpNext => '接下來播放';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '第$current首，共$total首';
+  }
+
+  @override
+  String get echoPrevious => '上一首';
+
+  @override
+  String get echoStop => '停止';
 
   @override
   String get statistics => '統計';

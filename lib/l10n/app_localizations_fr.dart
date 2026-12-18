@@ -7097,6 +7097,38 @@ class AppLocalizationsFr extends AppLocalizations {
   String get echoRemoveFromPlaylist => 'Retirer de la liste';
 
   @override
+  String get echoNowPlaying => 'Lecture en cours';
+
+  @override
+  String get echoOpenPlayer => 'Ouvrir le lecteur';
+
+  @override
+  String get echoResolving => 'Chargement du titre…';
+
+  @override
+  String get echoPlaybackError => 'Ce titre n\'a pas pu être lu.';
+
+  @override
+  String get echoSeekBack => 'Reculer de 10 secondes';
+
+  @override
+  String get echoSeekForward => 'Avancer de 10 secondes';
+
+  @override
+  String get echoUpNext => 'À suivre';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$current sur $total';
+  }
+
+  @override
+  String get echoPrevious => 'Précédent';
+
+  @override
+  String get echoStop => 'Arrêter';
+
+  @override
   String get statistics => 'Statistiques';
 
   @override

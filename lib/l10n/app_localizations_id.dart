@@ -7069,6 +7069,38 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoRemoveFromPlaylist => 'Hapus dari playlist';
 
   @override
+  String get echoNowPlaying => 'Sedang diputar';
+
+  @override
+  String get echoOpenPlayer => 'Buka pemutar';
+
+  @override
+  String get echoResolving => 'Memuat lagu…';
+
+  @override
+  String get echoPlaybackError => 'Lagu ini tidak dapat diputar.';
+
+  @override
+  String get echoSeekBack => 'Mundur 10 detik';
+
+  @override
+  String get echoSeekForward => 'Maju 10 detik';
+
+  @override
+  String get echoUpNext => 'Berikutnya dalam antrean';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$current dari $total';
+  }
+
+  @override
+  String get echoPrevious => 'Sebelumnya';
+
+  @override
+  String get echoStop => 'Berhenti';
+
+  @override
   String get statistics => 'Statistik';
 
   @override

@@ -12250,6 +12250,66 @@ abstract class AppLocalizations {
   /// **'Remove from playlist'**
   String get echoRemoveFromPlaylist;
 
+  /// No description provided for @echoNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing'**
+  String get echoNowPlaying;
+
+  /// No description provided for @echoOpenPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open player'**
+  String get echoOpenPlayer;
+
+  /// No description provided for @echoResolving.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading track…'**
+  String get echoResolving;
+
+  /// No description provided for @echoPlaybackError.
+  ///
+  /// In en, this message translates to:
+  /// **'This track could not be played.'**
+  String get echoPlaybackError;
+
+  /// No description provided for @echoSeekBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 10 seconds'**
+  String get echoSeekBack;
+
+  /// No description provided for @echoSeekForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 10 seconds'**
+  String get echoSeekForward;
+
+  /// No description provided for @echoUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get echoUpNext;
+
+  /// No description provided for @echoQueuePosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String echoQueuePosition(int current, int total);
+
+  /// No description provided for @echoPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get echoPrevious;
+
+  /// No description provided for @echoStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get echoStop;
+
   /// No description provided for @statistics.
   ///
   /// In en, this message translates to:

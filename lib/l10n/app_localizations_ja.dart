@@ -6930,6 +6930,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoRemoveFromPlaylist => 'プレイリストから削除';
 
   @override
+  String get echoNowPlaying => '再生中';
+
+  @override
+  String get echoOpenPlayer => 'プレーヤーを開く';
+
+  @override
+  String get echoResolving => 'トラックを読み込み中…';
+
+  @override
+  String get echoPlaybackError => 'このトラックを再生できませんでした。';
+
+  @override
+  String get echoSeekBack => '10秒戻る';
+
+  @override
+  String get echoSeekForward => '10秒進む';
+
+  @override
+  String get echoUpNext => '次の曲';
+
+  @override
+  String echoQueuePosition(int current, int total) {
+    return '$total曲中$current曲目';
+  }
+
+  @override
+  String get echoPrevious => '前へ';
+
+  @override
+  String get echoStop => '停止';
+
+  @override
   String get statistics => '統計';
 
   @override
