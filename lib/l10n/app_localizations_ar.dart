@@ -7826,4 +7826,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get crashReportsStatusUnsupported => 'غير متاح على هذا الجهاز';
+
+  @override
+  String get pushNotificationsTitle => 'الإشعارات الفورية';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'يمكن لـ Hutatsu تلقي إشعارات البث (الأخبار والتحديثات) عبر Firebase Cloud Messaging. يشترك هذا الجهاز في موضوع إعلانات عام؛ لا تُرسل أي بيانات حساب أو ملف شخصي أو عنوان أو بحث، ولا تُوجَّه الإشعارات إليك شخصيًا. يتلقى Firebase تثبيت التطبيق وتفاصيل الجهاز الأساسية اللازمة لتوصيل الإشعارات. لا يحدث الاشتراك إلا لملف شخصي بالغ مسجّل الدخول مع إيقاف وضع التخفي؛ فالضيف والأطفال ووضع التخفي لا يشتركون أبدًا، والتبديل إليهم يلغي اشتراك هذا الجهاز ويحذف رمز الإشعارات الخاص به. أوقف هذا لإيقاف إشعارات البث على هذا الجهاز. إعادة تشغيله تحتاج إلى ملف شخصي بالغ مسجّل الدخول. يتحكم هذا المفتاح في إشعارات البث فقط، لا تنبيهات الحلقات أو تقارير الأعطال أو Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive => 'نشط — مشترك لهذا الملف الشخصي';
+
+  @override
+  String get pushNotificationsStatusClosed => 'متوقف الآن — غير مشترك';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'محظور — إذن الإشعارات مرفوض في إعدادات النظام';
+
+  @override
+  String get pushNotificationsStatusFailed => 'تعذّر البدء — غير مشترك';
+
+  @override
+  String get pushNotificationsStatusUnsupported => 'غير متاح على هذا الجهاز';
 }

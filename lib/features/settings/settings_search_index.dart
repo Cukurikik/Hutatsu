@@ -498,6 +498,12 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.pushNotificationsTitle,
+    keywords:
+        'push notification notifications fcm firebase broadcast announcement opt out',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.liveActivityShowTitles,
     keywords: 'live activity dynamic island lock screen title ios',
     iosOnly: true,

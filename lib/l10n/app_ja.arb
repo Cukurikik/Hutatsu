@@ -3311,5 +3311,12 @@
 	"crashReportsStatusActive": "有効 — このプロフィールで送信中",
 	"crashReportsStatusClosed": "現在オフ — 何も送信されません",
 	"crashReportsStatusFailed": "開始できません — 何も送信されません",
-	"crashReportsStatusUnsupported": "このデバイスでは利用できません"
+	"crashReportsStatusUnsupported": "このデバイスでは利用できません",
+	"pushNotificationsTitle": "プッシュ通知",
+	"pushNotificationsDisclosure": "HutatsuはFirebase Cloud Messagingを通じてブロードキャスト通知（ニュースと更新）を受け取ることができます。このデバイスは一般的なお知らせトピックを購読します。アカウント、プロフィール、タイトル、検索のデータは送信されず、通知があなた個人に向けられることはありません。Firebaseは通知の配信に必要なアプリのインストール情報と基本的なデバイス情報を受け取ります。購読は、シークレットモードがオフでサインイン済みの成人プロフィールでのみ行われます。ゲスト、キッズ、シークレットモードでは決して購読せず、それらに切り替えるとこのデバイスの購読が解除され、通知トークンが削除されます。これをオフにすると、このデバイスでのブロードキャスト通知が停止します。再度オンにするにはサインイン済みの成人プロフィールが必要です。このスイッチはブロードキャスト通知のみを制御し、エピソードアラート、クラッシュレポート、Remote Configは制御しません。",
+	"pushNotificationsStatusActive": "有効 — このプロフィールで購読中",
+	"pushNotificationsStatusClosed": "現在オフ — 購読していません",
+	"pushNotificationsStatusPermissionDenied": "ブロック中 — システム設定で通知の許可が拒否されています",
+	"pushNotificationsStatusFailed": "開始できません — 購読していません",
+	"pushNotificationsStatusUnsupported": "このデバイスでは利用できません"
 }

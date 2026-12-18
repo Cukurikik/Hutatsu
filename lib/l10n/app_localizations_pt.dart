@@ -7821,4 +7821,31 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get crashReportsStatusUnsupported =>
       'Não disponível neste dispositivo';
+
+  @override
+  String get pushNotificationsTitle => 'Notificações push';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'O Hutatsu pode receber notificações de transmissão (notícias e atualizações) pelo Firebase Cloud Messaging. Este dispositivo assina um tópico geral de anúncios; nenhum dado de conta, perfil, título ou pesquisa é enviado, e as notificações não são direcionadas a você pessoalmente. O Firebase recebe a instalação do app e os detalhes básicos do dispositivo necessários para entregar as notificações. A assinatura só acontece para um perfil adulto conectado com o modo anônimo desligado; convidado, Crianças e anônimo nunca assinam, e mudar para eles cancela a assinatura deste dispositivo e exclui seu token de notificação. Desligue isto para parar as notificações de transmissão neste dispositivo. Ligar novamente precisa de um perfil adulto conectado. Este interruptor controla apenas as notificações de transmissão, não os alertas de episódios, os relatórios de falhas nem o Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive =>
+      'Ativo — assinado para este perfil';
+
+  @override
+  String get pushNotificationsStatusClosed =>
+      'Desligado agora — sem assinatura';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Bloqueado — a permissão de notificação está negada nas configurações do sistema';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Não foi possível iniciar — sem assinatura';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Não disponível neste dispositivo';
 }

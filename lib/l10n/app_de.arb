@@ -3311,5 +3311,12 @@
 	"crashReportsStatusActive": "Aktiv — berichtet für dieses Profil",
 	"crashReportsStatusClosed": "Derzeit aus — nichts wird berichtet",
 	"crashReportsStatusFailed": "Start fehlgeschlagen — nichts wird berichtet",
-	"crashReportsStatusUnsupported": "Auf diesem Gerät nicht verfügbar"
+	"crashReportsStatusUnsupported": "Auf diesem Gerät nicht verfügbar",
+	"pushNotificationsTitle": "Push-Benachrichtigungen",
+	"pushNotificationsDisclosure": "Hutatsu kann Broadcast-Benachrichtigungen (Neuigkeiten und Updates) über Firebase Cloud Messaging erhalten. Dieses Gerät abonniert ein allgemeines Ankündigungsthema; es werden keine Konto-, Profil-, Titel- oder Suchdaten gesendet, und Benachrichtigungen sind nicht persönlich an dich gerichtet. Firebase erhält die App-Installation und grundlegende Gerätedetails, die für die Zustellung nötig sind. Abonniert wird nur für ein angemeldetes Erwachsenenprofil mit ausgeschaltetem Inkognito-Modus; Gast, Kinder und Inkognito abonnieren nie, und ein Wechsel dorthin meldet dieses Gerät ab und löscht sein Benachrichtigungs-Token. Schalte dies aus, um Broadcast-Benachrichtigungen auf diesem Gerät zu stoppen. Zum Wiedereinschalten ist ein angemeldetes Erwachsenenprofil nötig. Dieser Schalter steuert nur Broadcast-Benachrichtigungen, nicht Episodenwarnungen, Absturzberichte oder Remote Config.",
+	"pushNotificationsStatusActive": "Aktiv — für dieses Profil abonniert",
+	"pushNotificationsStatusClosed": "Derzeit aus — nicht abonniert",
+	"pushNotificationsStatusPermissionDenied": "Blockiert — Benachrichtigungsberechtigung ist in den Systemeinstellungen verweigert",
+	"pushNotificationsStatusFailed": "Start fehlgeschlagen — nicht abonniert",
+	"pushNotificationsStatusUnsupported": "Auf diesem Gerät nicht verfügbar"
 }

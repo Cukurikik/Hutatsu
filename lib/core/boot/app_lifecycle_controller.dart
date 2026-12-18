@@ -10,6 +10,7 @@ import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/remote_config/remote_config_service.dart';
 import 'package:hutatsu/core/logging/crash_reports.dart';
+import 'package:hutatsu/core/notify/push_service.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/network/network_status.dart';
 import 'package:hutatsu/core/theme/theme_controller.dart';
@@ -47,6 +48,13 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
       // gate immediately, not after the settle delay.
       if (sl.isRegistered<CrashlyticsService>()) {
         unawaited(sl<CrashlyticsService>().resume());
+      }
+      // Push (F4): resume re-evaluates the whole gate
+      // immediately — a denied OS permission is re-checked
+      // (without prompting) in case it was granted in system
+      // settings, and a revoked one closes the subscription.
+      if (sl.isRegistered<PushService>()) {
+        unawaited(sl<PushService>().resume());
       }
       // A blink of no network makes the startup session check fail, which
       // raises the "Reconnect to sync" banner — and nothing re-tested it,

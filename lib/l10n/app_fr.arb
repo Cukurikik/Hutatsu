@@ -3311,5 +3311,12 @@
 	"crashReportsStatusActive": "Actif — envoie pour ce profil",
 	"crashReportsStatusClosed": "Désactivé pour le moment — rien n'est envoyé",
 	"crashReportsStatusFailed": "Démarrage impossible — rien n'est envoyé",
-	"crashReportsStatusUnsupported": "Non disponible sur cet appareil"
+	"crashReportsStatusUnsupported": "Non disponible sur cet appareil",
+	"pushNotificationsTitle": "Notifications push",
+	"pushNotificationsDisclosure": "Hutatsu peut recevoir des notifications diffusées (actualités et mises à jour) via Firebase Cloud Messaging. Cet appareil s'abonne à un sujet d'annonces général ; aucune donnée de compte, de profil, de titre ou de recherche n'est envoyée, et les notifications ne vous visent pas personnellement. Firebase reçoit l'installation de l'application et les informations de base sur l'appareil nécessaires à la livraison. L'abonnement n'a lieu que pour un profil adulte connecté avec le mode incognito désactivé ; invité, Enfants et incognito ne s'abonnent jamais, et basculer vers eux désabonne cet appareil et supprime son jeton de notification. Désactivez ceci pour arrêter les notifications diffusées sur cet appareil. La réactivation nécessite un profil adulte connecté. Cet interrupteur ne contrôle que les notifications diffusées, pas les alertes d'épisodes, les rapports de plantage ni Remote Config.",
+	"pushNotificationsStatusActive": "Actif — abonné pour ce profil",
+	"pushNotificationsStatusClosed": "Désactivé pour le moment — non abonné",
+	"pushNotificationsStatusPermissionDenied": "Bloqué — l'autorisation de notification est refusée dans les réglages du système",
+	"pushNotificationsStatusFailed": "Démarrage impossible — non abonné",
+	"pushNotificationsStatusUnsupported": "Non disponible sur cet appareil"
 }

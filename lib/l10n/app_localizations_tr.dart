@@ -7779,4 +7779,27 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get crashReportsStatusUnsupported => 'Bu cihazda kullanılamıyor';
+
+  @override
+  String get pushNotificationsTitle => 'Anlık bildirimler';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu, Firebase Cloud Messaging üzerinden yayın bildirimleri (haberler ve güncellemeler) alabilir. Bu cihaz genel bir duyuru konusuna abone olur; hesap, profil, başlık veya arama verisi gönderilmez ve bildirimler kişisel olarak size hedeflenmez. Firebase, bildirimleri iletmek için gereken uygulama kurulumunu ve temel cihaz ayrıntılarını alır. Abonelik yalnızca gizli mod kapalıyken oturum açmış bir yetişkin profili için gerçekleşir; misafir, Çocuklar ve gizli mod asla abone olmaz ve bunlara geçmek bu cihazın aboneliğini iptal edip bildirim belirtecini siler. Bu cihazdaki yayın bildirimlerini durdurmak için bunu kapatın. Yeniden açmak, oturum açmış bir yetişkin profili gerektirir. Bu anahtar yalnızca yayın bildirimlerini denetler; bölüm uyarılarını, kilitlenme raporlarını veya Remote Config\'i denetlemez.';
+
+  @override
+  String get pushNotificationsStatusActive => 'Etkin — bu profil için abone';
+
+  @override
+  String get pushNotificationsStatusClosed => 'Şu anda kapalı — abone değil';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Engellendi — bildirim izni sistem ayarlarında reddedilmiş';
+
+  @override
+  String get pushNotificationsStatusFailed => 'Başlatılamadı — abone değil';
+
+  @override
+  String get pushNotificationsStatusUnsupported => 'Bu cihazda kullanılamıyor';
 }

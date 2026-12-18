@@ -7,6 +7,13 @@
 	     non-incognito, non-opted-out profile. -->
 	<key>FirebaseCrashlyticsCollectionEnabled</key>
 	<false/>
+	<!-- Firebase Cloud Messaging (F4): auto-init defaults OFF,
+	     so no FCM token is created before Dart evaluates the
+	     privacy gate. Dart enables it only for a loaded,
+	     signed-in, non-Kids, non-incognito, non-opted-out
+	     profile. -->
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock a locked profile with Face ID or fingerprint.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

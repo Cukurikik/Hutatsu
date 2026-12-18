@@ -77,6 +77,42 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     if (mounted) setState(() {});
   }
 
+  bool get _pushNotificationsOn => !PushOptOut.optedOut;
+
+  /// Turning push notifications back on undoes a device-wide
+  /// opt-out, so it needs a loaded, signed-in, non-Kids
+  /// profile (the F2 rule): a Kids or guest session must not
+  /// re-enable notifications an adult turned off. Turning it
+  /// off is always allowed.
+  bool get _canUndoPushOptOut =>
+      sl.isRegistered<ViewerProfileStore>() &&
+      sl.isRegistered<AuthCubit>() &&
+      sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+      sl<AuthCubit>().state.isLoggedIn &&
+      !sl<AuthCubit>().state.needsReconnect &&
+      !sl<ViewerProfileStore>().activeProfile.isKids;
+
+  Future<void> _onPushNotificationsChanged(bool value) async {
+    if (value && !_canUndoPushOptOut) {
+      if (mounted) setState(() {});
+      return;
+    }
+    await PushOptOut.set(!value);
+    if (sl.isRegistered<PushService>()) {
+      unawaited(sl<PushService>().sync());
+    }
+    if (mounted) setState(() {});
+  }
+
+  String _pushNotificationsStatusText(PushStatus status) => switch (status) {
+    PushStatus.active => context.l10n.pushNotificationsStatusActive,
+    PushStatus.closed => context.l10n.pushNotificationsStatusClosed,
+    PushStatus.permissionDenied =>
+      context.l10n.pushNotificationsStatusPermissionDenied,
+    PushStatus.failed => context.l10n.pushNotificationsStatusFailed,
+    PushStatus.unsupported => context.l10n.pushNotificationsStatusUnsupported,
+  };
+
   String _crashReportsStatusText(CrashlyticsStatus status) => switch (status) {
     CrashlyticsStatus.active => context.l10n.crashReportsStatusActive,
     CrashlyticsStatus.closed => context.l10n.crashReportsStatusClosed,
@@ -394,6 +430,52 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Text(
               context.l10n.crashReportsDisclosure,
+              style: AppText.caption,
+            ),
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.notifications_outlined,
+                title: context.l10n.pushNotificationsTitle,
+                subtitle: sl.isRegistered<PushService>()
+                    ? null
+                    : context.l10n.pushNotificationsStatusUnsupported,
+                onTap: pushPlatformSupported
+                    ? () =>
+                          _onPushNotificationsChanged(!_pushNotificationsOn)
+                    : null,
+                trailing: ValueListenableBuilder<bool>(
+                  valueListenable: PushOptOut.notifier,
+                  builder: (_, optedOut, _) => Switch.adaptive(
+                    value: !optedOut,
+                    activeTrackColor: AppColors.accent,
+                    activeThumbColor: AppColors.textPrimary,
+                    inactiveTrackColor: AppColors.surface2,
+                    inactiveThumbColor: AppColors.textSecondary,
+                    onChanged: pushPlatformSupported
+                        ? _onPushNotificationsChanged
+                        : null,
+                  ),
+                ),
+              ),
+              if (sl.isRegistered<PushService>())
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: ValueListenableBuilder<PushStatus>(
+                    valueListenable: sl<PushService>().status,
+                    builder: (_, status, _) => Text(
+                      _pushNotificationsStatusText(status),
+                      style: AppText.caption,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.pushNotificationsDisclosure,
               style: AppText.caption,
             ),
           ),

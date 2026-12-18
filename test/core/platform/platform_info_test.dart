@@ -198,7 +198,21 @@ void main() {
         isFalse,
       );
 
-      await PushService.withPlatform(_other).init();
+      // Push (F4) is gate-owned: an unsupported platform syncs
+      // to unsupported and never touches the SDK.
+      final push = PushService(
+        gate: () => const PushGate(
+          supported: false,
+          firebaseReady: false,
+          identityLoaded: false,
+          signedInHealthy: false,
+          isKids: false,
+          incognito: false,
+          optedOut: false,
+        ),
+      );
+      await push.sync();
+      expect(push.status.value, PushStatus.unsupported);
 
       await sl.reset();
       addTearDown(() => sl.reset());

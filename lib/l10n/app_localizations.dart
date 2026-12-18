@@ -13389,6 +13389,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not available on this device'**
   String get crashReportsStatusUnsupported;
+
+  /// No description provided for @pushNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications'**
+  String get pushNotificationsTitle;
+
+  /// No description provided for @pushNotificationsDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu can receive broadcast notifications (news and updates) through Firebase Cloud Messaging. This device subscribes to a general announcements topic; no account, profile, title, or search data is sent, and notifications are not targeted at you personally. Firebase receives the app installation and basic device details needed to deliver notifications. Subscribing only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never subscribe, and switching to them unsubscribes this device and deletes its notification token. Turn this off to stop broadcast notifications on this device. Turning it back on needs a signed-in adult profile. This switch controls only broadcast notifications, not episode alerts, crash reports, or Remote Config.'**
+  String get pushNotificationsDisclosure;
+
+  /// No description provided for @pushNotificationsStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active — subscribed for this profile'**
+  String get pushNotificationsStatusActive;
+
+  /// No description provided for @pushNotificationsStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Off right now — not subscribed'**
+  String get pushNotificationsStatusClosed;
+
+  /// No description provided for @pushNotificationsStatusPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked — notification permission is denied in system settings'**
+  String get pushNotificationsStatusPermissionDenied;
+
+  /// No description provided for @pushNotificationsStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start — not subscribed'**
+  String get pushNotificationsStatusFailed;
+
+  /// No description provided for @pushNotificationsStatusUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this device'**
+  String get pushNotificationsStatusUnsupported;
 }
 
 class _AppLocalizationsDelegate

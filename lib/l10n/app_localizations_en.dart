@@ -7752,4 +7752,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get crashReportsStatusUnsupported => 'Not available on this device';
+
+  @override
+  String get pushNotificationsTitle => 'Push notifications';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu can receive broadcast notifications (news and updates) through Firebase Cloud Messaging. This device subscribes to a general announcements topic; no account, profile, title, or search data is sent, and notifications are not targeted at you personally. Firebase receives the app installation and basic device details needed to deliver notifications. Subscribing only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never subscribe, and switching to them unsubscribes this device and deletes its notification token. Turn this off to stop broadcast notifications on this device. Turning it back on needs a signed-in adult profile. This switch controls only broadcast notifications, not episode alerts, crash reports, or Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive =>
+      'Active — subscribed for this profile';
+
+  @override
+  String get pushNotificationsStatusClosed => 'Off right now — not subscribed';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Blocked — notification permission is denied in system settings';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Couldn\'t start — not subscribed';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Not available on this device';
 }

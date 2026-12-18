@@ -7815,4 +7815,30 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get crashReportsStatusUnsupported =>
       'Auf diesem Gerät nicht verfügbar';
+
+  @override
+  String get pushNotificationsTitle => 'Push-Benachrichtigungen';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu kann Broadcast-Benachrichtigungen (Neuigkeiten und Updates) über Firebase Cloud Messaging erhalten. Dieses Gerät abonniert ein allgemeines Ankündigungsthema; es werden keine Konto-, Profil-, Titel- oder Suchdaten gesendet, und Benachrichtigungen sind nicht persönlich an dich gerichtet. Firebase erhält die App-Installation und grundlegende Gerätedetails, die für die Zustellung nötig sind. Abonniert wird nur für ein angemeldetes Erwachsenenprofil mit ausgeschaltetem Inkognito-Modus; Gast, Kinder und Inkognito abonnieren nie, und ein Wechsel dorthin meldet dieses Gerät ab und löscht sein Benachrichtigungs-Token. Schalte dies aus, um Broadcast-Benachrichtigungen auf diesem Gerät zu stoppen. Zum Wiedereinschalten ist ein angemeldetes Erwachsenenprofil nötig. Dieser Schalter steuert nur Broadcast-Benachrichtigungen, nicht Episodenwarnungen, Absturzberichte oder Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive =>
+      'Aktiv — für dieses Profil abonniert';
+
+  @override
+  String get pushNotificationsStatusClosed => 'Derzeit aus — nicht abonniert';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Blockiert — Benachrichtigungsberechtigung ist in den Systemeinstellungen verweigert';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Start fehlgeschlagen — nicht abonniert';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Auf diesem Gerät nicht verfügbar';
 }

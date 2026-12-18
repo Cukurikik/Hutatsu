@@ -3311,5 +3311,12 @@
 	"crashReportsStatusActive": "Activo — informa para este perfil",
 	"crashReportsStatusClosed": "Desactivado ahora — no se informa nada",
 	"crashReportsStatusFailed": "No se pudo iniciar — no se informa nada",
-	"crashReportsStatusUnsupported": "No disponible en este dispositivo"
+	"crashReportsStatusUnsupported": "No disponible en este dispositivo",
+	"pushNotificationsTitle": "Notificaciones push",
+	"pushNotificationsDisclosure": "Hutatsu puede recibir notificaciones de difusión (noticias y novedades) mediante Firebase Cloud Messaging. Este dispositivo se suscribe a un tema general de anuncios; no se envían datos de cuenta, perfil, títulos ni búsquedas, y las notificaciones no están dirigidas a ti personalmente. Firebase recibe la instalación de la app y los datos básicos del dispositivo necesarios para entregar las notificaciones. La suscripción solo ocurre con un perfil adulto con sesión iniciada y el modo incógnito desactivado; invitado, Niños e incógnito nunca se suscriben, y cambiar a ellos cancela la suscripción de este dispositivo y elimina su token de notificaciones. Desactívalo para detener las notificaciones de difusión en este dispositivo. Volver a activarlo necesita un perfil adulto con sesión iniciada. Este interruptor controla solo las notificaciones de difusión, no las alertas de episodios, los informes de fallos ni Remote Config.",
+	"pushNotificationsStatusActive": "Activo — suscrito para este perfil",
+	"pushNotificationsStatusClosed": "Desactivado ahora — sin suscripción",
+	"pushNotificationsStatusPermissionDenied": "Bloqueado — el permiso de notificaciones está denegado en los ajustes del sistema",
+	"pushNotificationsStatusFailed": "No se pudo iniciar — sin suscripción",
+	"pushNotificationsStatusUnsupported": "No disponible en este dispositivo"
 }

@@ -26,6 +26,7 @@ import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/supabase/auth_route.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/logging/crash_reports.dart';
+import 'package:hutatsu/core/notify/push_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
@@ -64,10 +65,17 @@ Future<bool> _initFirebase() async {
     // loaded, signed-in, non-Kids, non-incognito, non-opted-out
     // profile. This flag only says the SDK may be touched.
     crashlyticsFirebaseReady.value = true;
+    // Push (F4) likewise is NOT started here: native auto-init
+    // defaults off and the gate service asks permission and
+    // subscribes only for a loaded, signed-in, non-Kids,
+    // non-incognito, non-opted-out profile. This flag only
+    // says the SDK may be touched.
+    pushFirebaseReady.value = true;
     return true;
   } catch (e, st) {
     remoteConfigFirebaseReady.value = false;
     crashlyticsFirebaseReady.value = false;
+    pushFirebaseReady.value = false;
     ErrorReporting.logError(e, st);
     return false;
   }

@@ -7788,4 +7788,31 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get crashReportsStatusUnsupported => 'Tidak tersedia di perangkat ini';
+
+  @override
+  String get pushNotificationsTitle => 'Notifikasi push';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu dapat menerima notifikasi siaran (berita dan pembaruan) melalui Firebase Cloud Messaging. Perangkat ini berlangganan topik pengumuman umum; tidak ada data akun, profil, judul, atau pencarian yang dikirim, dan notifikasi tidak ditargetkan ke kamu secara pribadi. Firebase menerima instalasi aplikasi dan detail perangkat dasar yang diperlukan untuk mengirim notifikasi. Berlangganan hanya terjadi untuk profil dewasa yang masuk dengan mode penyamaran mati; tamu, Anak, dan penyamaran tidak pernah berlangganan, dan beralih ke sana membatalkan langganan perangkat ini serta menghapus token notifikasinya. Matikan untuk menghentikan notifikasi siaran di perangkat ini. Menyalakannya kembali butuh profil dewasa yang masuk. Sakelar ini hanya mengontrol notifikasi siaran, bukan peringatan episode, laporan crash, atau Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive =>
+      'Aktif — berlangganan untuk profil ini';
+
+  @override
+  String get pushNotificationsStatusClosed =>
+      'Mati saat ini — tidak berlangganan';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Terblokir — izin notifikasi ditolak di pengaturan sistem';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Gagal mulai — tidak berlangganan';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Tidak tersedia di perangkat ini';
 }

@@ -73,6 +73,14 @@
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
+        <!-- Firebase Cloud Messaging (F4): auto-init defaults
+             OFF, so no FCM token is created before Dart
+             evaluates the privacy gate. Dart enables it only
+             for a loaded, signed-in, non-Kids, non-incognito,
+             non-opted-out profile. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
         <service
             android:name="com.ryanheise.audioservice.AudioService"
             android:exported="false"

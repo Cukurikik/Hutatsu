@@ -7814,4 +7814,30 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get crashReportsStatusUnsupported => 'Non disponible sur cet appareil';
+
+  @override
+  String get pushNotificationsTitle => 'Notifications push';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu peut recevoir des notifications diffusées (actualités et mises à jour) via Firebase Cloud Messaging. Cet appareil s\'abonne à un sujet d\'annonces général ; aucune donnée de compte, de profil, de titre ou de recherche n\'est envoyée, et les notifications ne vous visent pas personnellement. Firebase reçoit l\'installation de l\'application et les informations de base sur l\'appareil nécessaires à la livraison. L\'abonnement n\'a lieu que pour un profil adulte connecté avec le mode incognito désactivé ; invité, Enfants et incognito ne s\'abonnent jamais, et basculer vers eux désabonne cet appareil et supprime son jeton de notification. Désactivez ceci pour arrêter les notifications diffusées sur cet appareil. La réactivation nécessite un profil adulte connecté. Cet interrupteur ne contrôle que les notifications diffusées, pas les alertes d\'épisodes, les rapports de plantage ni Remote Config.';
+
+  @override
+  String get pushNotificationsStatusActive => 'Actif — abonné pour ce profil';
+
+  @override
+  String get pushNotificationsStatusClosed =>
+      'Désactivé pour le moment — non abonné';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'Bloqué — l\'autorisation de notification est refusée dans les réglages du système';
+
+  @override
+  String get pushNotificationsStatusFailed =>
+      'Démarrage impossible — non abonné';
+
+  @override
+  String get pushNotificationsStatusUnsupported =>
+      'Non disponible sur cet appareil';
 }

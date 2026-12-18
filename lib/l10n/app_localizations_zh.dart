@@ -7546,6 +7546,28 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get crashReportsStatusUnsupported => '此设备上不可用';
+
+  @override
+  String get pushNotificationsTitle => '推送通知';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu 可以通过 Firebase Cloud Messaging 接收广播通知（新闻和更新）。此设备订阅一个通用公告主题；不会发送帐户、资料、标题或搜索数据，通知也不会针对你个人。Firebase 会接收投递通知所需的应用安装信息和基本设备详情。只有在隐身模式关闭且已登录的成人资料下才会订阅；访客、儿童和隐身模式永远不会订阅，切换到它们会取消此设备的订阅并删除其通知令牌。关闭此项可停止此设备上的广播通知。重新打开需要已登录的成人资料。此开关仅控制广播通知，不控制剧集提醒、崩溃报告或 Remote Config。';
+
+  @override
+  String get pushNotificationsStatusActive => '已启用 — 正在为此资料订阅';
+
+  @override
+  String get pushNotificationsStatusClosed => '当前关闭 — 未订阅';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied => '已阻止 — 系统设置中已拒绝通知权限';
+
+  @override
+  String get pushNotificationsStatusFailed => '无法启动 — 未订阅';
+
+  @override
+  String get pushNotificationsStatusUnsupported => '此设备上不可用';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13787,4 +13809,26 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get crashReportsStatusUnsupported => '此裝置上不可用';
+
+  @override
+  String get pushNotificationsTitle => '推播通知';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'Hutatsu 可以透過 Firebase Cloud Messaging 接收廣播通知（新聞和更新）。此裝置訂閱一個通用公告主題；不會傳送帳戶、個人檔案、標題或搜尋資料，通知也不會針對你個人。Firebase 會接收傳遞通知所需的應用程式安裝資訊和基本裝置詳情。只有在無痕模式關閉且已登入的成人個人檔案下才會訂閱；訪客、兒童和無痕模式永遠不會訂閱，切換到它們會取消此裝置的訂閱並刪除其通知權杖。關閉此項可停止此裝置上的廣播通知。重新開啟需要已登入的成人個人檔案。此開關僅控制廣播通知，不控制集數提醒、當機報告或 Remote Config。';
+
+  @override
+  String get pushNotificationsStatusActive => '已啟用 — 正在為此個人檔案訂閱';
+
+  @override
+  String get pushNotificationsStatusClosed => '目前關閉 — 未訂閱';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied => '已封鎖 — 系統設定中已拒絕通知權限';
+
+  @override
+  String get pushNotificationsStatusFailed => '無法啟動 — 未訂閱';
+
+  @override
+  String get pushNotificationsStatusUnsupported => '此裝置上不可用';
 }

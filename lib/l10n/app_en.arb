@@ -3992,5 +3992,12 @@
 	"crashReportsStatusActive": "Active — reporting for this profile",
 	"crashReportsStatusClosed": "Off right now — nothing is reported",
 	"crashReportsStatusFailed": "Couldn't start — nothing is reported",
-	"crashReportsStatusUnsupported": "Not available on this device"
+	"crashReportsStatusUnsupported": "Not available on this device",
+	"pushNotificationsTitle": "Push notifications",
+	"pushNotificationsDisclosure": "Hutatsu can receive broadcast notifications (news and updates) through Firebase Cloud Messaging. This device subscribes to a general announcements topic; no account, profile, title, or search data is sent, and notifications are not targeted at you personally. Firebase receives the app installation and basic device details needed to deliver notifications. Subscribing only happens for a signed-in adult profile with incognito off; guest, Kids, and incognito never subscribe, and switching to them unsubscribes this device and deletes its notification token. Turn this off to stop broadcast notifications on this device. Turning it back on needs a signed-in adult profile. This switch controls only broadcast notifications, not episode alerts, crash reports, or Remote Config.",
+	"pushNotificationsStatusActive": "Active — subscribed for this profile",
+	"pushNotificationsStatusClosed": "Off right now — not subscribed",
+	"pushNotificationsStatusPermissionDenied": "Blocked — notification permission is denied in system settings",
+	"pushNotificationsStatusFailed": "Couldn't start — not subscribed",
+	"pushNotificationsStatusUnsupported": "Not available on this device"
 }

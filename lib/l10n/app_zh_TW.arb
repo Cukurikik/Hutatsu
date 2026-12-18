@@ -3311,5 +3311,12 @@
 	"crashReportsStatusActive": "已啟用 — 正在為此個人檔案報告",
 	"crashReportsStatusClosed": "目前關閉 — 不報告任何內容",
 	"crashReportsStatusFailed": "無法啟動 — 不報告任何內容",
-	"crashReportsStatusUnsupported": "此裝置上不可用"
+	"crashReportsStatusUnsupported": "此裝置上不可用",
+	"pushNotificationsTitle": "推播通知",
+	"pushNotificationsDisclosure": "Hutatsu 可以透過 Firebase Cloud Messaging 接收廣播通知（新聞和更新）。此裝置訂閱一個通用公告主題；不會傳送帳戶、個人檔案、標題或搜尋資料，通知也不會針對你個人。Firebase 會接收傳遞通知所需的應用程式安裝資訊和基本裝置詳情。只有在無痕模式關閉且已登入的成人個人檔案下才會訂閱；訪客、兒童和無痕模式永遠不會訂閱，切換到它們會取消此裝置的訂閱並刪除其通知權杖。關閉此項可停止此裝置上的廣播通知。重新開啟需要已登入的成人個人檔案。此開關僅控制廣播通知，不控制集數提醒、當機報告或 Remote Config。",
+	"pushNotificationsStatusActive": "已啟用 — 正在為此個人檔案訂閱",
+	"pushNotificationsStatusClosed": "目前關閉 — 未訂閱",
+	"pushNotificationsStatusPermissionDenied": "已封鎖 — 系統設定中已拒絕通知權限",
+	"pushNotificationsStatusFailed": "無法啟動 — 未訂閱",
+	"pushNotificationsStatusUnsupported": "此裝置上不可用"
 }

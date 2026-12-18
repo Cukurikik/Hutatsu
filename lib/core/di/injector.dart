@@ -52,6 +52,7 @@ import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
 import '../remote_config/remote_config_service.dart';
 import '../logging/crash_reports.dart';
+import '../notify/push_service.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../widget/continue_widget_service.dart';
@@ -776,6 +777,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // Crashlytics device-wide opt-out likewise, before its gate
   // service below can sync.
   await CrashlyticsOptOut.init();
+  // Push (FCM) device-wide opt-out likewise, before its gate
+  // service below can sync.
+  await PushOptOut.init();
   await PinnedSources.init(); // favourite sources pinned atop the source picker
   await SearchSourcePrefs.init();
   sl.registerSingleton<SearchSourcePrefs>(SearchSourcePrefs());
@@ -2237,6 +2241,42 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   crashlyticsFirebaseReady.addListener(syncCrashlytics);
   sl<AuthCubit>().stream.listen((_) => syncCrashlytics());
   syncCrashlytics();
+
+  // Firebase Cloud Messaging (F4): broadcast push behind the
+  // same fail-closed gate as Analytics (F2) / Remote Config
+  // (F3) / Crashlytics (F1) — loaded identity, signed in and
+  // healthy, non-Kids, incognito off, no device-wide opt-out.
+  // Native auto-init defaults off; the service asks permission
+  // and subscribes to the broadcast topic only gate-open, and
+  // a definitively closed state unsubscribes + deletes the
+  // token a previous session (or a pre-F4 build) left behind.
+  PushGate pushGate() => PushGate(
+    supported: pushPlatformSupported,
+    firebaseReady: pushFirebaseReady.value,
+    identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    signedInHealthy:
+        sl<AuthCubit>().state.isLoggedIn &&
+        !sl<AuthCubit>().state.needsReconnect,
+    isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+    optedOut: PushOptOut.optedOut,
+  );
+  final pushService = PushService(gate: pushGate);
+  sl.registerSingleton<PushService>(pushService);
+  void syncPush() => unawaited(pushService.sync());
+  // Every gate input re-evaluates it. A profile/account
+  // context change additionally closes the previous context's
+  // subscription definitively before re-evaluating.
+  sl<ViewerProfileStore>().contextRevision.addListener(
+    () => unawaited(pushService.identityContextChanged()),
+  );
+  sl<ViewerProfileStore>().identityRevision.addListener(syncPush);
+  sl<ViewerProfileStore>().active.addListener(syncPush);
+  IncognitoMode.notifier.addListener(syncPush);
+  PushOptOut.notifier.addListener(syncPush);
+  pushFirebaseReady.addListener(syncPush);
+  sl<AuthCubit>().stream.listen((_) => syncPush());
+  syncPush();
 
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     // Profile switch / logout / account transition: clear the

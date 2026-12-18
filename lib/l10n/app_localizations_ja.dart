@@ -7619,4 +7619,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get crashReportsStatusUnsupported => 'このデバイスでは利用できません';
+
+  @override
+  String get pushNotificationsTitle => 'プッシュ通知';
+
+  @override
+  String get pushNotificationsDisclosure =>
+      'HutatsuはFirebase Cloud Messagingを通じてブロードキャスト通知（ニュースと更新）を受け取ることができます。このデバイスは一般的なお知らせトピックを購読します。アカウント、プロフィール、タイトル、検索のデータは送信されず、通知があなた個人に向けられることはありません。Firebaseは通知の配信に必要なアプリのインストール情報と基本的なデバイス情報を受け取ります。購読は、シークレットモードがオフでサインイン済みの成人プロフィールでのみ行われます。ゲスト、キッズ、シークレットモードでは決して購読せず、それらに切り替えるとこのデバイスの購読が解除され、通知トークンが削除されます。これをオフにすると、このデバイスでのブロードキャスト通知が停止します。再度オンにするにはサインイン済みの成人プロフィールが必要です。このスイッチはブロードキャスト通知のみを制御し、エピソードアラート、クラッシュレポート、Remote Configは制御しません。';
+
+  @override
+  String get pushNotificationsStatusActive => '有効 — このプロフィールで購読中';
+
+  @override
+  String get pushNotificationsStatusClosed => '現在オフ — 購読していません';
+
+  @override
+  String get pushNotificationsStatusPermissionDenied =>
+      'ブロック中 — システム設定で通知の許可が拒否されています';
+
+  @override
+  String get pushNotificationsStatusFailed => '開始できません — 購読していません';
+
+  @override
+  String get pushNotificationsStatusUnsupported => 'このデバイスでは利用できません';
 }

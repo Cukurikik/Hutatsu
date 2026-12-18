@@ -3545,5 +3545,12 @@
 	"crashReportsStatusActive": "Aktif — melapor untuk profil ini",
 	"crashReportsStatusClosed": "Mati saat ini — tidak ada yang dilaporkan",
 	"crashReportsStatusFailed": "Gagal mulai — tidak ada yang dilaporkan",
-	"crashReportsStatusUnsupported": "Tidak tersedia di perangkat ini"
+	"crashReportsStatusUnsupported": "Tidak tersedia di perangkat ini",
+	"pushNotificationsTitle": "Notifikasi push",
+	"pushNotificationsDisclosure": "Hutatsu dapat menerima notifikasi siaran (berita dan pembaruan) melalui Firebase Cloud Messaging. Perangkat ini berlangganan topik pengumuman umum; tidak ada data akun, profil, judul, atau pencarian yang dikirim, dan notifikasi tidak ditargetkan ke kamu secara pribadi. Firebase menerima instalasi aplikasi dan detail perangkat dasar yang diperlukan untuk mengirim notifikasi. Berlangganan hanya terjadi untuk profil dewasa yang masuk dengan mode penyamaran mati; tamu, Anak, dan penyamaran tidak pernah berlangganan, dan beralih ke sana membatalkan langganan perangkat ini serta menghapus token notifikasinya. Matikan untuk menghentikan notifikasi siaran di perangkat ini. Menyalakannya kembali butuh profil dewasa yang masuk. Sakelar ini hanya mengontrol notifikasi siaran, bukan peringatan episode, laporan crash, atau Remote Config.",
+	"pushNotificationsStatusActive": "Aktif — berlangganan untuk profil ini",
+	"pushNotificationsStatusClosed": "Mati saat ini — tidak berlangganan",
+	"pushNotificationsStatusPermissionDenied": "Terblokir — izin notifikasi ditolak di pengaturan sistem",
+	"pushNotificationsStatusFailed": "Gagal mulai — tidak berlangganan",
+	"pushNotificationsStatusUnsupported": "Tidak tersedia di perangkat ini"
 }
