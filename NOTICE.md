@@ -195,3 +195,7 @@ Anime catalog metadata
   https://pub.dev/packages/kitsumon
   jikan_api 3.0.0 (Javier Rosales), MIT
   https://pub.dev/packages/jikan_api
+
+Home screen quick actions
+  quick_actions 1.1.1 (Flutter Authors), BSD-3-Clause
+  https://pub.dev/packages/quick_actions

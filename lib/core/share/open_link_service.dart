@@ -162,17 +162,23 @@ class OpenLinkService with WidgetsBindingObserver {
     // Ronde 73: Siri/Shortcuts intent links (allowlisted hosts).
     final intent = AppIntentLinks.parse(uri);
     if (intent != null) {
-      switch (intent) {
-        case ContinueIntentLink():
-          _openContinue();
-        case SearchIntentLink(:final query):
-          _openSearch(query);
-      }
+      handleIntentLink(intent);
       return;
     }
     final item = ShareLink.parse(uri);
     if (item == null) return; // not an open-link (or another handler's link)
     _open(item);
+  }
+
+  /// Opens an allowlisted intent (Siri/Shortcuts link or home-screen
+  /// quick action). Destination gates live in the handlers below.
+  void handleIntentLink(AppIntentLink intent) {
+    switch (intent) {
+      case ContinueIntentLink():
+        _openContinue();
+      case SearchIntentLink(:final query):
+        _openSearch(query);
+    }
   }
 
   /// Handles a `hutatsu-remote://remote…` pairing link (the TV's QR code):

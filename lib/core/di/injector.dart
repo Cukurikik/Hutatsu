@@ -53,6 +53,8 @@ import '../../features/player/mpv_player_pool.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
+import '../platform/platform_info.dart';
+import '../app_intents/quick_actions_service.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../widget/continue_widget_service.dart';
@@ -2132,6 +2134,33 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     // previous identity's index first, then rebuild under the new.
     unawaited(sl<SpotlightIndexService>().clearAndRefresh());
   });
+  // Home-screen quick actions (quick_actions): two generic
+  // shortcuts (Continue Watching / Search) behind the same
+  // fail-closed identity gate as Spotlight. Kids, incognito, or an
+  // unloaded identity clears them; taps re-gate live and dispatch
+  // through the allowlisted intent handlers.
+  sl.registerSingleton<QuickActionsService>(
+    QuickActionsService(
+      gate: () => QuickActionsGate(
+        supported: PlatformInfo.system().isMobile && !isAppleTv,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        incognito: IncognitoMode.on,
+      ),
+      labels: QuickActionsLabels.current,
+      onIntent: sl<OpenLinkService>().handleIntentLink,
+    ),
+  );
+  IncognitoMode.notifier.addListener(() {
+    unawaited(sl<QuickActionsService>().sync());
+  });
+  LocaleController.revision.addListener(() {
+    unawaited(sl<QuickActionsService>().sync());
+  });
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    unawaited(sl<QuickActionsService>().clearAndSync());
+  });
+  unawaited(sl<QuickActionsService>().sync());
   // Ronde 75: continue-watching widget (Android + iOS WidgetKit
   // in the RemoteActivity appex via the App Group). One shared
   // privacy gate: title/cover only on opt-in, never Kids, only
