@@ -21,6 +21,7 @@ import '../../core/zmode/zmode_ids.dart';
 import 'playback_failover.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'player_controller.dart';
+import 'player_ab_repeat.dart';
 
 extension PlayerCubitSubtitles on PlayerCubit {
   /// Whether styled (libass) subtitle rendering is on — read fresh from prefs
@@ -453,6 +454,9 @@ extension PlayerCubitSubtitles on PlayerCubit {
     pcSkips = const []; // clear previous episode's skip markers
     skipsForIndex = -1; // refetched when the new duration arrives
     autoSkipped.clear(); // new episode → its OP/ED may auto-skip again
+    if (index != state.currentIndex) {
+      abRepeat.value = AbRepeat.off; // A–B range dies with its episode
+    }
     prefetchedNextForIndex = -1; // re-arm next-episode prefetch for the new ep
     subApplied = false; // restore the remembered subtitle for the new episode
     manualSubtitleSelection = false;

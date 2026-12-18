@@ -276,6 +276,7 @@ extension PlayerCubitPersist on PlayerCubit {
     toast.dispose();
     subtitleStyleRev.dispose();
     fillerEpisodes.dispose();
+    abRepeat.dispose();
     // Stop first, wait for any in-flight open to settle, then dispose. The
     // route has already gone; this runs independently without allowing a late
     // open callback to recreate the old native video surface.

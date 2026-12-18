@@ -3346,5 +3346,22 @@
 	"detailHandoffOpen": "Ouvrir",
 	"detailHandoffConflict": "Les deux appareils ont enregistré un endroit différent. Lequel garder ?",
 	"detailHandoffKeepMine": "Garder cet appareil",
-	"detailHandoffKeepOther": "Utiliser l'autre appareil"
+	"detailHandoffKeepOther": "Utiliser l'autre appareil",
+	"fineSpeed": "Vitesse fine",
+	"audioEqualizer": "Égaliseur",
+	"eqPresetFlat": "Plat",
+	"eqPresetBass": "Basses",
+	"eqPresetVoice": "Voix",
+	"eqPresetTreble": "Aigus",
+	"eqPresetNight": "Nuit",
+	"eqPresetAnime": "Anime",
+	"eqPresetCustom": "Personnalisé",
+	"abRepeat": "Répétition A–B",
+	"abRepeatOff": "Répéter un passage choisi de cet épisode.",
+	"abRepeatStartSet": "Début défini",
+	"abRepeatSetStart": "Définir le début (A)",
+	"abRepeatSetEnd": "Définir la fin (B)",
+	"abRepeatClear": "Effacer la répétition",
+	"abRepeatLoops": "{count} répétitions",
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
 }

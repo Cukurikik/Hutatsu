@@ -3346,5 +3346,22 @@
 	"detailHandoffOpen": "Abrir",
 	"detailHandoffConflict": "Ambos dispositivos guardaron un punto distinto. ¿Cuál debe ganar?",
 	"detailHandoffKeepMine": "Usar este dispositivo",
-	"detailHandoffKeepOther": "Usar el otro dispositivo"
+	"detailHandoffKeepOther": "Usar el otro dispositivo",
+	"fineSpeed": "Velocidad fina",
+	"audioEqualizer": "Ecualizador",
+	"eqPresetFlat": "Plano",
+	"eqPresetBass": "Graves",
+	"eqPresetVoice": "Voz",
+	"eqPresetTreble": "Agudos",
+	"eqPresetNight": "Noche",
+	"eqPresetAnime": "Anime",
+	"eqPresetCustom": "Personalizado",
+	"abRepeat": "Repetición A–B",
+	"abRepeatOff": "Repite un tramo elegido de este episodio.",
+	"abRepeatStartSet": "Inicio fijado",
+	"abRepeatSetStart": "Fijar inicio (A)",
+	"abRepeatSetEnd": "Fijar fin (B)",
+	"abRepeatClear": "Borrar repetición",
+	"abRepeatLoops": "{count} repeticiones",
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
 }

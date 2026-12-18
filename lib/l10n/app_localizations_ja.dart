@@ -7746,4 +7746,54 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'もう一方のデバイスを使う';
+
+  @override
+  String get fineSpeed => '細かい速度';
+
+  @override
+  String get audioEqualizer => 'イコライザー';
+
+  @override
+  String get eqPresetFlat => 'フラット';
+
+  @override
+  String get eqPresetBass => '低音';
+
+  @override
+  String get eqPresetVoice => '声';
+
+  @override
+  String get eqPresetTreble => '高音';
+
+  @override
+  String get eqPresetNight => '夜間';
+
+  @override
+  String get eqPresetAnime => 'アニメ';
+
+  @override
+  String get eqPresetCustom => 'カスタム';
+
+  @override
+  String get abRepeat => 'A–Bリピート';
+
+  @override
+  String get abRepeatOff => 'このエピソードの選んだ部分を繰り返します。';
+
+  @override
+  String get abRepeatStartSet => '開始を設定しました';
+
+  @override
+  String get abRepeatSetStart => '開始を設定 (A)';
+
+  @override
+  String get abRepeatSetEnd => '終了を設定 (B)';
+
+  @override
+  String get abRepeatClear => 'リピートを解除';
+
+  @override
+  String abRepeatLoops(int count) {
+    return '$count 回';
+  }
 }

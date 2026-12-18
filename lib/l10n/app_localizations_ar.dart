@@ -7952,4 +7952,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'استخدم الجهاز الآخر';
+
+  @override
+  String get fineSpeed => 'سرعة دقيقة';
+
+  @override
+  String get audioEqualizer => 'المعادل';
+
+  @override
+  String get eqPresetFlat => 'مسطح';
+
+  @override
+  String get eqPresetBass => 'جهير';
+
+  @override
+  String get eqPresetVoice => 'صوت';
+
+  @override
+  String get eqPresetTreble => 'حاد';
+
+  @override
+  String get eqPresetNight => 'ليل';
+
+  @override
+  String get eqPresetAnime => 'أنمي';
+
+  @override
+  String get eqPresetCustom => 'مخصص';
+
+  @override
+  String get abRepeat => 'تكرار A–B';
+
+  @override
+  String get abRepeatOff => 'كرر جزءًا مختارًا من هذه الحلقة.';
+
+  @override
+  String get abRepeatStartSet => 'تم تعيين البداية';
+
+  @override
+  String get abRepeatSetStart => 'تعيين البداية (A)';
+
+  @override
+  String get abRepeatSetEnd => 'تعيين النهاية (B)';
+
+  @override
+  String get abRepeatClear => 'مسح التكرار';
+
+  @override
+  String abRepeatLoops(int count) {
+    return '$count تكرار';
+  }
 }

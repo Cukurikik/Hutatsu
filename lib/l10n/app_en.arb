@@ -4034,5 +4034,22 @@
 	"detailHandoffOpen": "Open",
 	"detailHandoffConflict": "Both devices saved a different place. Which one should win?",
 	"detailHandoffKeepMine": "Keep this device",
-	"detailHandoffKeepOther": "Use the other device"
+	"detailHandoffKeepOther": "Use the other device",
+	"fineSpeed": "Fine speed",
+	"audioEqualizer": "Equalizer",
+	"eqPresetFlat": "Flat",
+	"eqPresetBass": "Bass",
+	"eqPresetVoice": "Voice",
+	"eqPresetTreble": "Treble",
+	"eqPresetNight": "Night",
+	"eqPresetAnime": "Anime",
+	"eqPresetCustom": "Custom",
+	"abRepeat": "A–B repeat",
+	"abRepeatOff": "Loop a chosen stretch of this episode.",
+	"abRepeatStartSet": "Start set",
+	"abRepeatSetStart": "Set start (A)",
+	"abRepeatSetEnd": "Set end (B)",
+	"abRepeatClear": "Clear repeat",
+	"abRepeatLoops": "{count} loops",
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
 }

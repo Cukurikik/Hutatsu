@@ -3346,5 +3346,22 @@
 	"detailHandoffOpen": "開く",
 	"detailHandoffConflict": "両方のデバイスに異なる位置が保存されています。どちらを使いますか？",
 	"detailHandoffKeepMine": "このデバイスを使う",
-	"detailHandoffKeepOther": "もう一方のデバイスを使う"
+	"detailHandoffKeepOther": "もう一方のデバイスを使う",
+	"fineSpeed": "細かい速度",
+	"audioEqualizer": "イコライザー",
+	"eqPresetFlat": "フラット",
+	"eqPresetBass": "低音",
+	"eqPresetVoice": "声",
+	"eqPresetTreble": "高音",
+	"eqPresetNight": "夜間",
+	"eqPresetAnime": "アニメ",
+	"eqPresetCustom": "カスタム",
+	"abRepeat": "A–Bリピート",
+	"abRepeatOff": "このエピソードの選んだ部分を繰り返します。",
+	"abRepeatStartSet": "開始を設定しました",
+	"abRepeatSetStart": "開始を設定 (A)",
+	"abRepeatSetEnd": "終了を設定 (B)",
+	"abRepeatClear": "リピートを解除",
+	"abRepeatLoops": "{count} 回",
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
 }

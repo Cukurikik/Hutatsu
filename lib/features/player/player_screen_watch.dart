@@ -551,6 +551,10 @@ extension PlayerScreenStateWatch on PlayerScreenState {
       onSwitchPlayer: canSwitchToNative ? switchToNativePlayer : null,
       ambientActive: sl<PlaybackPrefs>().ambientPlayer,
       onAmbientToggle: toggleAmbientPlayer,
+      onEq: openEqSheet,
+      eqActive: psC.eqEnabled,
+      onAbRepeat: openAbRepeatSheet,
+      abRepeatActive: psC.abRepeat.value.isActive,
     );
   }
   /// Flips the "Ambient player screen" setting from the player's own More

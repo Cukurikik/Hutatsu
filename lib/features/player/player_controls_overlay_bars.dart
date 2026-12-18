@@ -36,6 +36,10 @@ extension ControlsOverlayBars on ControlsOverlay {
       onSwitchPlayer: onSwitchPlayer,
       ambientActive: ambientActive,
       onAmbientToggle: onAmbientToggle,
+      onEq: onEq,
+      eqActive: eqActive,
+      onAbRepeat: onAbRepeat,
+      abRepeatActive: abRepeatActive,
     );
   }
   /// Whether [id] sits on any bar. Used so a control that's already placed
@@ -158,6 +162,18 @@ extension ControlsOverlayBars on ControlsOverlay {
           Icons.picture_in_picture_alt_rounded,
           'Picture-in-picture',
           onPip!,
+        );
+      case 'eq':
+        return (
+          eqActive ? Icons.equalizer_rounded : Icons.equalizer_outlined,
+          'Equalizer',
+          onEq,
+        );
+      case 'abRepeat':
+        return (
+          abRepeatActive ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+          'A–B repeat',
+          onAbRepeat,
         );
     }
     return null; // unknown id — a layout from a newer build

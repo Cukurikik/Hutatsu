@@ -3498,5 +3498,22 @@
 	"detailHandoffOpen": "Abrir",
 	"detailHandoffConflict": "Os dois dispositivos salvaram pontos diferentes. Qual deve valer?",
 	"detailHandoffKeepMine": "Usar este dispositivo",
-	"detailHandoffKeepOther": "Usar o outro dispositivo"
+	"detailHandoffKeepOther": "Usar o outro dispositivo",
+	"fineSpeed": "Velocidade fina",
+	"audioEqualizer": "Equalizador",
+	"eqPresetFlat": "Plano",
+	"eqPresetBass": "Graves",
+	"eqPresetVoice": "Voz",
+	"eqPresetTreble": "Agudos",
+	"eqPresetNight": "Noite",
+	"eqPresetAnime": "Anime",
+	"eqPresetCustom": "Personalizado",
+	"abRepeat": "Repetição A–B",
+	"abRepeatOff": "Repete um trecho escolhido deste episódio.",
+	"abRepeatStartSet": "Início definido",
+	"abRepeatSetStart": "Definir início (A)",
+	"abRepeatSetEnd": "Definir fim (B)",
+	"abRepeatClear": "Limpar repetição",
+	"abRepeatLoops": "{count} repetições",
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
 }

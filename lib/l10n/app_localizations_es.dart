@@ -7933,4 +7933,54 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Usar el otro dispositivo';
+
+  @override
+  String get fineSpeed => 'Velocidad fina';
+
+  @override
+  String get audioEqualizer => 'Ecualizador';
+
+  @override
+  String get eqPresetFlat => 'Plano';
+
+  @override
+  String get eqPresetBass => 'Graves';
+
+  @override
+  String get eqPresetVoice => 'Voz';
+
+  @override
+  String get eqPresetTreble => 'Agudos';
+
+  @override
+  String get eqPresetNight => 'Noche';
+
+  @override
+  String get eqPresetAnime => 'Anime';
+
+  @override
+  String get eqPresetCustom => 'Personalizado';
+
+  @override
+  String get abRepeat => 'Repetición A–B';
+
+  @override
+  String get abRepeatOff => 'Repite un tramo elegido de este episodio.';
+
+  @override
+  String get abRepeatStartSet => 'Inicio fijado';
+
+  @override
+  String get abRepeatSetStart => 'Fijar inicio (A)';
+
+  @override
+  String get abRepeatSetEnd => 'Fijar fin (B)';
+
+  @override
+  String get abRepeatClear => 'Borrar repetición';
+
+  @override
+  String abRepeatLoops(int count) {
+    return '$count repeticiones';
+  }
 }

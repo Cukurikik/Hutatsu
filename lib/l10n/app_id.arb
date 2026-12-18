@@ -3580,5 +3580,22 @@
 	"detailHandoffOpen": "Buka",
 	"detailHandoffConflict": "Kedua perangkat menyimpan posisi berbeda. Mana yang dipakai?",
 	"detailHandoffKeepMine": "Pakai perangkat ini",
-	"detailHandoffKeepOther": "Pakai perangkat lain"
+	"detailHandoffKeepOther": "Pakai perangkat lain",
+	"fineSpeed": "Kecepatan halus",
+	"audioEqualizer": "Equalizer",
+	"eqPresetFlat": "Datar",
+	"eqPresetBass": "Bass",
+	"eqPresetVoice": "Suara",
+	"eqPresetTreble": "Treble",
+	"eqPresetNight": "Malam",
+	"eqPresetAnime": "Anime",
+	"eqPresetCustom": "Kustom",
+	"abRepeat": "Ulang A–B",
+	"abRepeatOff": "Ulangi bagian pilihan dari episode ini.",
+	"abRepeatStartSet": "Awal diatur",
+	"abRepeatSetStart": "Atur awal (A)",
+	"abRepeatSetEnd": "Atur akhir (B)",
+	"abRepeatClear": "Hapus ulangan",
+	"abRepeatLoops": "{count} ulangan",
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
 }

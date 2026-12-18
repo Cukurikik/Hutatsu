@@ -7912,4 +7912,54 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Pakai perangkat lain';
+
+  @override
+  String get fineSpeed => 'Kecepatan halus';
+
+  @override
+  String get audioEqualizer => 'Equalizer';
+
+  @override
+  String get eqPresetFlat => 'Datar';
+
+  @override
+  String get eqPresetBass => 'Bass';
+
+  @override
+  String get eqPresetVoice => 'Suara';
+
+  @override
+  String get eqPresetTreble => 'Treble';
+
+  @override
+  String get eqPresetNight => 'Malam';
+
+  @override
+  String get eqPresetAnime => 'Anime';
+
+  @override
+  String get eqPresetCustom => 'Kustom';
+
+  @override
+  String get abRepeat => 'Ulang A–B';
+
+  @override
+  String get abRepeatOff => 'Ulangi bagian pilihan dari episode ini.';
+
+  @override
+  String get abRepeatStartSet => 'Awal diatur';
+
+  @override
+  String get abRepeatSetStart => 'Atur awal (A)';
+
+  @override
+  String get abRepeatSetEnd => 'Atur akhir (B)';
+
+  @override
+  String get abRepeatClear => 'Hapus ulangan';
+
+  @override
+  String abRepeatLoops(int count) {
+    return '$count ulangan';
+  }
 }

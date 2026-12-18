@@ -588,6 +588,10 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
                           onColorProfile: openColorProfileSheet,
                           ambientActive: sl<PlaybackPrefs>().ambientPlayer,
                           onAmbientToggle: toggleAmbientPlayer,
+                          onEq: openEqSheet,
+                          eqActive: psC.eqEnabled,
+                          onAbRepeat: openAbRepeatSheet,
+                          abRepeatActive: psC.abRepeat.value.isActive,
                         ),
                       ),
                     )

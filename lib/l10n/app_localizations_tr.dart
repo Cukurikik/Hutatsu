@@ -7903,4 +7903,54 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get detailHandoffKeepOther => 'Diğer cihazı kullan';
+
+  @override
+  String get fineSpeed => 'İnce hız';
+
+  @override
+  String get audioEqualizer => 'Ekolayzer';
+
+  @override
+  String get eqPresetFlat => 'Düz';
+
+  @override
+  String get eqPresetBass => 'Bas';
+
+  @override
+  String get eqPresetVoice => 'Ses';
+
+  @override
+  String get eqPresetTreble => 'Tiz';
+
+  @override
+  String get eqPresetNight => 'Gece';
+
+  @override
+  String get eqPresetAnime => 'Anime';
+
+  @override
+  String get eqPresetCustom => 'Özel';
+
+  @override
+  String get abRepeat => 'A–B tekrarı';
+
+  @override
+  String get abRepeatOff => 'Bu bölümün seçilen bir kısmını tekrarla.';
+
+  @override
+  String get abRepeatStartSet => 'Başlangıç ayarlandı';
+
+  @override
+  String get abRepeatSetStart => 'Başlangıcı ayarla (A)';
+
+  @override
+  String get abRepeatSetEnd => 'Bitişi ayarla (B)';
+
+  @override
+  String get abRepeatClear => 'Tekrarı temizle';
+
+  @override
+  String abRepeatLoops(int count) {
+    return '$count tekrar';
+  }
 }

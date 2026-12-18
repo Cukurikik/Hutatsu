@@ -3346,5 +3346,22 @@
 	"detailHandoffOpen": "開啟",
 	"detailHandoffConflict": "兩台裝置保存了不同的位置。應該使用哪一個？",
 	"detailHandoffKeepMine": "使用這台裝置",
-	"detailHandoffKeepOther": "使用另一台裝置"
+	"detailHandoffKeepOther": "使用另一台裝置",
+	"fineSpeed": "精細速度",
+	"audioEqualizer": "等化器",
+	"eqPresetFlat": "平坦",
+	"eqPresetBass": "低音",
+	"eqPresetVoice": "人聲",
+	"eqPresetTreble": "高音",
+	"eqPresetNight": "夜間",
+	"eqPresetAnime": "動漫",
+	"eqPresetCustom": "自訂",
+	"abRepeat": "A–B 循環",
+	"abRepeatOff": "循環播放本集選定的一段。",
+	"abRepeatStartSet": "已設定起點",
+	"abRepeatSetStart": "設定起點 (A)",
+	"abRepeatSetEnd": "設定終點 (B)",
+	"abRepeatClear": "清除循環",
+	"abRepeatLoops": "已循環 {count} 次",
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
 }

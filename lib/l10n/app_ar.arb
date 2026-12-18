@@ -3498,5 +3498,22 @@
 	"detailHandoffOpen": "فتح",
 	"detailHandoffConflict": "حفظ الجهازان موضعين مختلفين. أيهما تريد؟",
 	"detailHandoffKeepMine": "استخدم هذا الجهاز",
-	"detailHandoffKeepOther": "استخدم الجهاز الآخر"
+	"detailHandoffKeepOther": "استخدم الجهاز الآخر",
+	"fineSpeed": "سرعة دقيقة",
+	"audioEqualizer": "المعادل",
+	"eqPresetFlat": "مسطح",
+	"eqPresetBass": "جهير",
+	"eqPresetVoice": "صوت",
+	"eqPresetTreble": "حاد",
+	"eqPresetNight": "ليل",
+	"eqPresetAnime": "أنمي",
+	"eqPresetCustom": "مخصص",
+	"abRepeat": "تكرار A–B",
+	"abRepeatOff": "كرر جزءًا مختارًا من هذه الحلقة.",
+	"abRepeatStartSet": "تم تعيين البداية",
+	"abRepeatSetStart": "تعيين البداية (A)",
+	"abRepeatSetEnd": "تعيين النهاية (B)",
+	"abRepeatClear": "مسح التكرار",
+	"abRepeatLoops": "{count} تكرار",
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
 }
