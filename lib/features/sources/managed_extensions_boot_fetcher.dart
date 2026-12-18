@@ -150,7 +150,7 @@ class ManagedExtensionsBootFetcher {
   final ManagedExtensionsFetchCatalogSource _source;
   final ManagedExtensionsTvGate Function() _gateReader;
   final DateTime Function() _now;
-  final ManagedExtensionsBootSchedule _schedule;
+  ManagedExtensionsBootSchedule _schedule;
   final Duration _initialDelay;
   final Duration _liveRecheck;
 
@@ -199,12 +199,18 @@ class ManagedExtensionsBootFetcher {
   /// menunggu fetch: hanya menjadwalkan percobaan
   /// pertama sesudah jeda awal. Idempoten selama
   /// berjalan; sesudah [stop], start memulai lagi
-  /// (boot ulang aplikasi).
-  void start() {
+  /// (boot ulang aplikasi). [schedule] pengganti
+  /// hanya diadopsi saat penjadwal idle/stopped —
+  /// mis. adapter menghidupkan lagi penjadwal yang
+  /// berhenti karena pembuat timer sebelumnya rusak
+  /// — dan tidak pernah mengganti timer yang sedang
+  /// berjalan.
+  void start({ManagedExtensionsBootSchedule? schedule}) {
     if (_state != ManagedExtensionsBootFetchState.idle &&
         _state != ManagedExtensionsBootFetchState.stopped) {
       return;
     }
+    if (schedule != null) _schedule = schedule;
     _generation++;
     _gateWait = gateCheckFloor;
     _retryBackoff = retryFloor;
@@ -266,13 +272,27 @@ class ManagedExtensionsBootFetcher {
     ManagedExtensionsBootFetchState waitingState,
   ) {
     _timer?.cancel();
+    _timer = null;
     final generation = _generation;
     _state = waitingState;
-    _nextAttemptAt = _now().add(delay);
-    _timer = _schedule(delay, () {
-      if (generation != _generation) return;
-      unawaited(_attempt(generation));
-    });
+    try {
+      _nextAttemptAt = _now().add(delay);
+      _timer = _schedule(delay, () {
+        if (generation != _generation) return;
+        unawaited(_attempt(generation));
+      });
+    } catch (_) {
+      // Pembuat timer/jam rusak tidak boleh mengunci
+      // penjadwal di keadaan menunggu tanpa timer
+      // (start berikutnya ditolak keadaan itu):
+      // berhenti jujur supaya start/adapter berikutnya
+      // bisa mencoba lagi, dan tidak melempar ke
+      // boot/UI/listener profil.
+      _timer = null;
+      _nextAttemptAt = null;
+      _state = ManagedExtensionsBootFetchState.stopped;
+      return;
+    }
   }
 
   Future<void> _attempt(int generation) async {
