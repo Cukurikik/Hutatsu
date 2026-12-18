@@ -189,3 +189,8 @@ Connected services logos
   MangaBaka site icon: https://mangabaka.org/images/maomao/96x96.png
   Discord symbol: https://discord.com/branding
   The marks belong to their respective owners and identify integrations.
+
+flutter_markdown_plus (Foresight Mobile and contributors)
+  https://pub.dev/packages/flutter_markdown_plus
+  License: BSD-3-Clause
+  Markdown rendering behind the sanitising gate in core/markdown.
