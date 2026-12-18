@@ -341,6 +341,19 @@ class EchoPlayer extends ChangeNotifier {
   /// so neither is ever written back.
   String? _ratePersistIdentity;
 
+  /// Rate intent of the listener's latest explicit choice
+  /// (setRate / cycleRate), and that same intent once the
+  /// choice has actually landed on the backend. An
+  /// adopt-pending rate can outlive a confirmed override
+  /// while an older adopt confirm is still in flight, so
+  /// the incognito-switch discard must tell the two apart:
+  /// an unconfirmed intent is superseded, a confirmed
+  /// listener choice is the session rate and is kept
+  /// (re-review-3 LOW). Zero = no such intent yet.
+  int _userRateIntent = 0;
+  int _confirmedUserRateIntent = 0;
+  double _confirmedUserRate = 1.0;
+
   /// Sleep timer: a one-shot deadline timer plus a 1-second
   /// ticker that only republishes the remaining time, or
   /// the end-of-track flag consumed by [_advance]. The
@@ -905,12 +918,31 @@ class EchoPlayer extends ChangeNotifier {
         // default; leaving incognito then loads the new
         // identity's rate. The same identity keeping its
         // adopt-pending rate across incognito is untouched.
+        // A listener override of this adopt that already
+        // landed (and persisted once, for the identity it
+        // was chosen under) is the session rate, not part
+        // of the unconfirmed adopt: keep it. Anything else
+        // still in flight is unconfirmed and is discarded
+        // back to the session default.
+        final confirmedChoice =
+            _confirmedUserRateIntent == _rateIntent;
         _adoptPendingRate = null;
         _adoptAwaitingOpen = false;
+        // Already persisted once at confirmation (or never
+        // captured): no write may follow the switch, least
+        // of all under incognito or for the new identity.
         _ratePersistIdentity = null;
         _cycleTarget = null;
-        _rate = 1.0;
-        _pendingRateTarget = _rateInFlight == 0 ? null : 1.0;
+        // Supersede every rate call still in flight — the
+        // hanging adopt confirm above all. Without this
+        // bump its late landing still reads as the newest
+        // intent and settles over the session rate on the
+        // sounding incognito track (re-review-3 MEDIUM);
+        // superseded, it re-asserts the session rate below
+        // instead of overwriting it.
+        _rateIntent++;
+        _rate = confirmedChoice ? _confirmedUserRate : 1.0;
+        _pendingRateTarget = _rateInFlight == 0 ? null : _rate;
         notifyListeners();
       }
       _rateLoaded = false;
@@ -1932,6 +1964,10 @@ class EchoPlayer extends ChangeNotifier {
     if (intent == _rateIntent) {
       if (success) {
         _rate = target;
+        if (intent == _userRateIntent) {
+          _confirmedUserRateIntent = intent;
+          _confirmedUserRate = target;
+        }
         if (_rateInFlight == 0) {
           _pendingRateTarget = null;
           // Confirmed with nothing stale still able to
@@ -1989,7 +2025,18 @@ class EchoPlayer extends ChangeNotifier {
     // the backend until it is the last thing applied.
     if (!success) {
       if (_rateInFlight == 0) {
-        if (_adoptPendingRate != null &&
+        if (_confirmedUserRateIntent == _rateIntent &&
+            _adoptPendingRate != null) {
+          // The refused stale call was the adopt confirm
+          // a confirmed listener choice already superseded:
+          // it changed nothing, and the adopt it belonged
+          // to must not be resurrected over that choice.
+          _adoptPendingRate = null;
+          _adoptAwaitingOpen = false;
+          _rate = _confirmedUserRate;
+          _pendingRateTarget = null;
+          notifyListeners();
+        } else if (_adoptPendingRate != null &&
             !(_rateStore?.incognitoOn ?? false)) {
           _rate = _adoptPendingRate!;
           _pendingRateTarget = _adoptPendingRate;
@@ -2112,6 +2159,7 @@ class EchoPlayer extends ChangeNotifier {
     // still waiting to apply.
     _cycleTarget = null;
     final intent = ++_rateIntent;
+    _userRateIntent = intent;
     _pendingRateTarget = rate;
     notifyListeners();
     final loaded =
@@ -2130,6 +2178,8 @@ class EchoPlayer extends ChangeNotifier {
       _adoptPendingRate = null;
       _adoptAwaitingOpen = false;
       if (_rateInFlight == 0) _pendingRateTarget = null;
+      _confirmedUserRateIntent = intent;
+      _confirmedUserRate = rate;
       _persistConfirmedRate(rate);
       notifyListeners();
       return true;
@@ -2138,6 +2188,8 @@ class EchoPlayer extends ChangeNotifier {
         _rateInFlight == 0 &&
         _adoptPendingRate == null) {
       _pendingRateTarget = null;
+      _confirmedUserRateIntent = intent;
+      _confirmedUserRate = rate;
       _persistConfirmedRate(rate);
       notifyListeners();
       return true;
@@ -2168,6 +2220,7 @@ class EchoPlayer extends ChangeNotifier {
       }
     }
     if (_cycleTarget == null) _cycleIntent = ++_rateIntent;
+    _userRateIntent = _cycleIntent;
     _cycleTarget = target;
     _pendingRateTarget = target;
     notifyListeners();
@@ -2186,6 +2239,8 @@ class EchoPlayer extends ChangeNotifier {
         _adoptPendingRate = null;
         _adoptAwaitingOpen = false;
         if (_rateInFlight == 0) _pendingRateTarget = null;
+        _confirmedUserRateIntent = _cycleIntent;
+        _confirmedUserRate = batch;
         _persistConfirmedRate(batch);
         notifyListeners();
         return true;
@@ -2194,6 +2249,8 @@ class EchoPlayer extends ChangeNotifier {
           _rateInFlight == 0 &&
           _adoptPendingRate == null) {
         _pendingRateTarget = null;
+        _confirmedUserRateIntent = _cycleIntent;
+        _confirmedUserRate = batch;
         _persistConfirmedRate(batch);
         notifyListeners();
         return true;

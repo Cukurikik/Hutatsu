@@ -1439,6 +1439,140 @@ void main() {
     });
   });
 
+  group('re-review-3 discard adopt-pending regressions', () {
+    // Kids adopt-pending 0.75x confirm hanging on a
+    // bare-play resume: the confirm call is still in
+    // flight on the loaded backend, nothing has sounded
+    // at the kids rate yet.
+    Future<
+      ({
+        _FakeRateStore store,
+        Completer<void> gate,
+        Future<void> resuming,
+      })
+    >
+    hangingKidsConfirm() async {
+      final store = _FakeRateStore()
+        ..stored['ownerA:kids'] = 0.75
+        ..stored['ownerB:default'] = 2.0;
+      player.dispose();
+      player = makePlayer(rateStore: store);
+      await player.playQueue(
+        [_track('a'), _track('b'), _track('c')],
+        0,
+      );
+      await player.pause();
+      store.identityValue = 'ownerA:kids';
+      final gate = Completer<void>();
+      backend.rateGates.add(gate);
+      final resuming = player.resume();
+      await settle(0);
+      expect(backend.rateAttempts.last, 0.75);
+      expect(player.rate, 0.75);
+      expect(player.state, EchoPlaybackState.paused);
+      return (store: store, gate: gate, resuming: resuming);
+    }
+
+    // Incognito on, account switched to ownerB under it
+    // (the adopt-pending discard runs here), queue
+    // restored paused under incognito.
+    Future<void> switchOwnerBIncognitoRestore(
+      _FakeRateStore store,
+    ) async {
+      store.incognito = true;
+      store.identityValue = 'ownerB:default';
+      manager.handleProfileContextChanged();
+      await settle(0);
+      player.restoreQueue(
+        EchoQueueSnapshot(
+          tracks: [_track('a'), _track('b'), _track('c')],
+          index: 0,
+          shuffle: false,
+          repeat: EchoRepeatMode.off,
+        ),
+      );
+      expect(player.state, EchoPlaybackState.paused);
+    }
+
+    test('P6 stale adopt confirm landing after an incognito '
+        'account switch does not overwrite the session 1.0x',
+        () async {
+      final h = await hangingKidsConfirm();
+      await switchOwnerBIncognitoRestore(h.store);
+      // Discard: the unconfirmed kids rate is not the
+      // incognito session rate.
+      expect(player.rate, 1.0);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      // The old confirm finally lands: it is stale, so it
+      // must re-assert the session rate instead of settling
+      // as the newest intent over the sounding track.
+      h.gate.complete();
+      await h.resuming;
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'a');
+      expect(player.rate, 1.0);
+      expect(backend.rates.last, 1.0);
+      expect(h.store.writes, isEmpty);
+      // The session rate survives the next track under
+      // incognito, and leaving incognito loads ownerB.
+      await player.next();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.0);
+      expect(backend.rates.last, 1.0);
+      h.store.incognito = false;
+      await player.next();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 2.0);
+      expect(backend.rates.last, 2.0);
+      expect(h.store.writes, isEmpty);
+    });
+
+    test('P21 confirmed listener override survives the '
+        'incognito account-switch discard, persisted once',
+        () async {
+      final h = await hangingKidsConfirm();
+      // The listener overrides the still-unconfirmed adopt;
+      // 1.5x lands and persists once for the kids identity
+      // while the stale adopt confirm is still in flight.
+      expect(await player.setRate(1.5), isTrue);
+      await settle(0);
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+      expect(h.store.writes, ['ownerA:kids=1.5']);
+      await switchOwnerBIncognitoRestore(h.store);
+      // A confirmed choice is the session rate: the discard
+      // must not throw it away with the adopt-pending rate
+      // it superseded.
+      expect(player.rate, 1.5);
+      await player.resume();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.5);
+      h.gate.complete();
+      await h.resuming;
+      await settle(0);
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.current!.id, 'a');
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+      // Persisted exactly once, for the origin identity;
+      // incognito wrote nothing new.
+      expect(h.store.writes, ['ownerA:kids=1.5']);
+      await player.next();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 1.5);
+      expect(backend.rates.last, 1.5);
+      h.store.incognito = false;
+      await player.next();
+      expect(player.state, EchoPlaybackState.playing);
+      expect(player.rate, 2.0);
+      expect(backend.rates.last, 2.0);
+      expect(h.store.writes, ['ownerA:kids=1.5']);
+    });
+  });
+
   group('EchoRateStore (Hive)', () {
     late Directory dir;
     String? identity;
