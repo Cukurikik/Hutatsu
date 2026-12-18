@@ -200,7 +200,7 @@ bool isSafeHandoffItemUrl(String url) {
   final uri = Uri.tryParse(url);
   if (uri == null) return false;
   if (uri.userInfo.isNotEmpty || uri.hasFragment) return false;
-  const schemes = {'http', 'https', 'mal', 'al', 'tmdb', 'simkl', 'wp'};
+  const schemes = {'http', 'https', 'zm', 'mal', 'al', 'tmdb', 'simkl', 'wp'};
   if (!schemes.contains(uri.scheme)) return false;
   if ((uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isEmpty) {
     return false;

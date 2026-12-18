@@ -32,7 +32,8 @@ class DetailHandoffBanner extends StatefulWidget {
   State<DetailHandoffBanner> createState() => _DetailHandoffBannerState();
 }
 
-class _DetailHandoffBannerState extends State<DetailHandoffBanner> {
+class _DetailHandoffBannerState extends State<DetailHandoffBanner>
+    with WidgetsBindingObserver {
   DetailHandoffOffer _offer = const DetailHandoffNone();
   int _fetchSeq = 0;
 
@@ -47,7 +48,14 @@ class _DetailHandoffBannerState extends State<DetailHandoffBanner> {
       sl<ViewerProfileStore>().contextRevision.addListener(_onGateChanged);
     }
     IncognitoMode.notifier.addListener(_onGateChanged);
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_fetch());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The other device may have published while this one slept.
+    if (state == AppLifecycleState.resumed) unawaited(_fetch());
   }
 
   @override
@@ -57,6 +65,7 @@ class _DetailHandoffBannerState extends State<DetailHandoffBanner> {
       sl<ViewerProfileStore>().contextRevision.removeListener(_onGateChanged);
     }
     IncognitoMode.notifier.removeListener(_onGateChanged);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 

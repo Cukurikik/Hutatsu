@@ -349,6 +349,11 @@ void main() {
     ]) {
       expect(DetailHandoff.fromPayload(bad), isNull, reason: '$bad');
     }
+    // Catalogue identity URLs (zm://) are the majority of titles.
+    expect(
+      DetailHandoff.fromPayload({...base, 'item_url': 'zm://anime/mal:123'}),
+      isNotNull,
+    );
     // Missing adult flag is treated as adult (fail-closed).
     final noFlag = {...base}..remove('is_adult');
     expect(DetailHandoff.fromPayload(noFlag)?.isAdult, isTrue);
