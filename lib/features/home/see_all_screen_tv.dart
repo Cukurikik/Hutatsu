@@ -7,6 +7,7 @@ import '../../core/models/media_item.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_back_button.dart';
+import '../../core/tv/tv_dpad_region.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_poster_tile.dart';
 import '../../core/ui/poster_card.dart';
@@ -227,68 +228,75 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
         automaticallyImplyLeading: false,
         toolbarHeight: 72,
         titleSpacing: 16,
-        title: Row(
-          children: [
-            const TvBackButton(),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _searching
-                  ? TextField(
-                      key: const ValueKey('tv-see-all-search-field'),
-                      controller: _queryController,
-                      autofocus: true,
-                      textInputAction: TextInputAction.search,
-                      style: AppText.headline.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: context.l10n.search2,
-                        hintStyle: AppText.headline.copyWith(
-                          color: AppColors.textTertiary,
+        // Header and grid are sibling D-pad regions: leaving the
+        // grid for back/search/filter and pressing back down
+        // restores the poster that was focused (TvDpadRegion),
+        // instead of landing on the geometrically nearest one.
+        title: TvDpadRegion(
+          memoryKey: 'see-all/header',
+          child: Row(
+            children: [
+              const TvBackButton(),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _searching
+                    ? TextField(
+                        key: const ValueKey('tv-see-all-search-field'),
+                        controller: _queryController,
+                        autofocus: true,
+                        textInputAction: TextInputAction.search,
+                        style: AppText.headline.copyWith(
+                          color: AppColors.textPrimary,
                         ),
-                        border: InputBorder.none,
-                        isDense: true,
+                        decoration: InputDecoration(
+                          hintText: context.l10n.search2,
+                          hintStyle: AppText.headline.copyWith(
+                            color: AppColors.textTertiary,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                        ),
+                        onSubmitted: _runQuery,
+                      )
+                    : Text(
+                        widget.title,
+                        style: AppText.headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      onSubmitted: _runQuery,
-                    )
-                  : Text(
-                      widget.title,
-                      style: AppText.headline,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              ),
+              if (widget.onSearch != null) ...[
+                TvFocusable(
+                  key: const ValueKey('tv-see-all-search'),
+                  variant: TvFocusVariant.float,
+                  semanticLabel: context.l10n.search2,
+                  onTap: _toggleSearch,
+                  builder: (focused) => Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Icon(
+                      _searching ? Icons.close_rounded : Icons.search_rounded,
+                      color: focused ? AppColors.accent : AppColors.textPrimary,
                     ),
-            ),
-            if (widget.onSearch != null) ...[
-              TvFocusable(
-                key: const ValueKey('tv-see-all-search'),
-                variant: TvFocusVariant.float,
-                semanticLabel: context.l10n.search2,
-                onTap: _toggleSearch,
-                builder: (focused) => Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Icon(
-                    _searching ? Icons.close_rounded : Icons.search_rounded,
-                    color: focused ? AppColors.accent : AppColors.textPrimary,
                   ),
                 ),
-              ),
-              TvFocusable(
-                key: const ValueKey('tv-see-all-filter'),
-                variant: TvFocusVariant.float,
-                semanticLabel: context.l10n.filters,
-                onTap: _openFilters,
-                builder: (focused) => Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Icon(
-                    Icons.filter_list_rounded,
-                    color: focused || _filters.isNotEmpty
-                        ? AppColors.accent
-                        : AppColors.textPrimary,
+                TvFocusable(
+                  key: const ValueKey('tv-see-all-filter'),
+                  variant: TvFocusVariant.float,
+                  semanticLabel: context.l10n.filters,
+                  onTap: _openFilters,
+                  builder: (focused) => Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Icon(
+                      Icons.filter_list_rounded,
+                      color: focused || _filters.isNotEmpty
+                          ? AppColors.accent
+                          : AppColors.textPrimary,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       body: Stack(
@@ -321,40 +329,43 @@ class _SeeAllScreenTvState extends State<SeeAllScreenTv> {
               ),
             ),
           if (_items.isNotEmpty)
-            GridView.builder(
-              scrollCacheExtent: ScrollCacheExtent.pixels(800), controller: paginating ? _controller : null,
-              padding: const EdgeInsets.fromLTRB(40, 8, 40, 40),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: tvPosterGridColumns(context),
-                // Match the grid geometry to the chosen title placement.
-                childAspectRatio: tvPosterGridAspect(context),
-                crossAxisSpacing: 18,
-                mainAxisSpacing: 22,
+            TvDpadRegion(
+              memoryKey: 'see-all/grid',
+              child: GridView.builder(
+                scrollCacheExtent: ScrollCacheExtent.pixels(800), controller: paginating ? _controller : null,
+                padding: const EdgeInsets.fromLTRB(40, 8, 40, 40),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: tvPosterGridColumns(context),
+                  // Match the grid geometry to the chosen title placement.
+                  childAspectRatio: tvPosterGridAspect(context),
+                  crossAxisSpacing: 18,
+                  mainAxisSpacing: 22,
+                ),
+                itemCount: _items.length,
+                itemBuilder: (context, i) {
+                  if (paginating) _maybeLoadFromIndex(i);
+                  final item = _items[i];
+                  return TvPosterTile(
+                    autofocus: i == 0,
+                    title: item.title,
+                    logoItem: item,
+                    surface: widget.surface,
+                    imageUrl: item.cover,
+                    wideImageUrl: item.banner,
+                    headers: item.coverHeaders,
+                    genres: item.genres,
+                    isAdult: item.isAdult,
+                    scoreBadge: item.score,
+                    qualityBadge: item.quality,
+                    dubBadge: item.dubBadge,
+                    tags: widget.tagsFor?.call(item) ?? const [],
+                    onTap: () => widget.onTap(item),
+                    onLongPress: widget.onLongPress == null
+                        ? null
+                        : () => widget.onLongPress!(item),
+                  );
+                },
               ),
-              itemCount: _items.length,
-              itemBuilder: (context, i) {
-                if (paginating) _maybeLoadFromIndex(i);
-                final item = _items[i];
-                return TvPosterTile(
-                  autofocus: i == 0,
-                  title: item.title,
-                  logoItem: item,
-                  surface: widget.surface,
-                  imageUrl: item.cover,
-                  wideImageUrl: item.banner,
-                  headers: item.coverHeaders,
-                  genres: item.genres,
-                  isAdult: item.isAdult,
-                  scoreBadge: item.score,
-                  qualityBadge: item.quality,
-                  dubBadge: item.dubBadge,
-                  tags: widget.tagsFor?.call(item) ?? const [],
-                  onTap: () => widget.onTap(item),
-                  onLongPress: widget.onLongPress == null
-                      ? null
-                      : () => widget.onLongPress!(item),
-                );
-              },
             ),
           // Bottom loading indicator while the next page is in flight (only in
           // the paginating configuration, so non-paginating callers are unchanged).

@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23741
+version: 2.3.7+23742
 
 environment:
   sdk: ^3.11.5
@@ -191,6 +191,13 @@ dependencies:
   local_auth: ^3.0.2
   http: ^1.6.0
   shared_preferences: ^2.5.5
+  # TV D-pad navigation regions with focus memory (MIT, pure Dart,
+  # only depends on meta). Adopted region-only via TvDpadRegion;
+  # the global Dpad.wrap root is deliberately not installed, so
+  # TvFocusable visuals/keys/semantics and rail/tab focus memory
+  # stay ours. Pinned exact; resolves on Flutter 3.44.7/Dart 3.12.2
+  # (package floor is Flutter >=3.19 / Dart >=3.3).
+  dpad: 3.3.0
 dev_dependencies:
   video_player_platform_interface: ^6.9.0
   # Test-only: gives the EPUB tests a REAL XML parse, which catches what a
