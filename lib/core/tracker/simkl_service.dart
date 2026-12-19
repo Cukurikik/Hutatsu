@@ -15,6 +15,7 @@ import '../models/watch_status.dart';
 import '../zmode/simkl_catalogue.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'tracker_login_bridge.dart';
 import 'simkl_playback_session.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -38,6 +39,11 @@ class SimklService extends ChangeNotifier implements Tracker {
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
   Completer<bool>? _pending;
+  Future<bool>? _connecting;
+  DateTime? _pendingSince;
+  int _loginGeneration = 0;
+  bool _exchanging = false;
+  final Set<String> _consumedCodes = <String>{};
 
   static const String boxName = 'simkl';
   static const String _api = 'https://api.simkl.com';
@@ -81,22 +87,60 @@ class SimklService extends ChangeNotifier implements Tracker {
   // ── OAuth (authorization code + secret) ─────────────────────────────────────
 
   @override
-  Future<bool> connect() async {
-    final url = Uri.parse(
-      'https://simkl.com/oauth/authorize?response_type=code'
-      '&client_id=${Environment.simklClientId}'
-      '&redirect_uri=${Uri.encodeComponent(Environment.simklRedirectUri)}',
-    );
-    _pending = Completer<bool>();
-    final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
-    if (!ok) {
-      _pending = null;
+  Future<bool> connect() {
+    // A second tap joins the login already in flight instead of
+    // orphaning the first caller.
+    final inFlight = _connecting;
+    if (inFlight != null) return inFlight;
+    final future = _connectOnce();
+    _connecting = future;
+    return future.whenComplete(() {
+      if (identical(_connecting, future)) _connecting = null;
+    });
+  }
+
+  Future<bool> _connectOnce() async {
+    final generation = ++_loginGeneration;
+    // No state parameter: Simkl's support for echoing one is unverified,
+    // and sending an unrecognised parameter risks breaking login. The
+    // bridge instead only honours a redirect that answers this pending
+    // login inside its window, exactly once (tracker_login_bridge.dart).
+    final url = trackerAuthorizeUri('https://simkl.com/oauth/authorize', {
+      'response_type': 'code',
+      'client_id': '${Environment.simklClientId}',
+      'redirect_uri': '${Environment.simklRedirectUri}',
+    });
+    // Pending BEFORE launching, so a redirect can never arrive at a
+    // bridge that does not yet know a login is expected.
+    // Persisted mark so a redirect that cold-starts the app can still
+    // complete this login inside its window; cleared on every outcome.
+    await _box.put('loginStartedAt', DateTime.now().millisecondsSinceEpoch);
+    if (generation != _loginGeneration) return false; // disconnected
+    final pending = Completer<bool>();
+    _pending = pending;
+    _pendingSince = DateTime.now();
+    bool launched;
+    try {
+      launched = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      launched = false; // no browser / platform refusal: fail, don't throw
+    }
+    if (!launched) {
+      await _box.delete('loginStartedAt');
+      _resolvePending(false);
       return false;
     }
     try {
-      return await _pending!.future.timeout(const Duration(minutes: 3));
+      return await pending.future.timeout(trackerLoginWindow);
     } catch (_) {
-      _pending = null;
+      // Timed out: a late redirect is ignored (no pending login), and an
+      // exchange still in flight is cancelled so the reported failure
+      // and the stored state cannot disagree.
+      if (generation == _loginGeneration) {
+        _loginGeneration++;
+        await _box.delete('loginStartedAt');
+      }
+      _resolvePending(false);
       return false;
     }
   }
@@ -110,11 +154,33 @@ class SimklService extends ChangeNotifier implements Tracker {
   }
 
   Future<void> _handleRedirect(Uri uri) async {
-    final code = uri.queryParameters['code'];
-    if (code == null || code.isEmpty) {
-      _resolvePending(false);
+    final decision = evaluateTrackerRedirect(
+      uri: uri,
+      expectedScheme: Environment.trackerRedirectScheme,
+      expectedHost: '${Environment.simklRedirectHost}',
+      hasPendingLogin: !_exchanging &&
+          (_pending != null || _box.get('loginStartedAt') != null),
+      pendingSince: _pendingSince ??
+          DateTime.fromMillisecondsSinceEpoch(
+            (_box.get('loginStartedAt') as int?) ?? 0,
+          ),
+      now: DateTime.now(),
+      requireState: false,
+      expectedState: null,
+      consumedCodes: _consumedCodes,
+    );
+    if (!decision.accepted) {
+      if (decision.failsPendingLogin) {
+        await _box.delete('loginStartedAt');
+        _resolvePending(false);
+      }
       return;
     }
+    final code = decision.code!;
+    final generation = _loginGeneration;
+    _rememberConsumed(code);
+    _exchanging = true;
+    await _box.delete('loginStartedAt'); // one-shot
     try {
       final res = await _dio.post<dynamic>(
         '$_api/oauth/token',
@@ -127,23 +193,43 @@ class SimklService extends ChangeNotifier implements Tracker {
         },
         options: Options(validateStatus: (s) => s != null && s < 500),
       );
+      // Disconnect (or a newer login) during the exchange wins: never
+      // store a token for a login that was cancelled underneath us.
+      if (generation != _loginGeneration) {
+        _resolvePending(false);
+        return;
+      }
       final token = (res.data is Map) ? res.data['access_token'] as String? : null;
       if (token == null || token.isEmpty) {
         _resolvePending(false);
         return;
       }
       await _box.put('accessToken', token);
+      // A new token must not inherit the previous account's identity if
+      // the viewer fetch fails.
+      await _box.delete('viewerName');
+      await _box.delete('viewerAvatar');
       await _fetchViewer();
       notifyListeners();
       _resolvePending(viewerName != null);
     } catch (_) {
       _resolvePending(false);
+    } finally {
+      _exchanging = false;
+    }
+  }
+
+  void _rememberConsumed(String code) {
+    _consumedCodes.add(code);
+    while (_consumedCodes.length > 4) {
+      _consumedCodes.remove(_consumedCodes.first);
     }
   }
 
   void _resolvePending(bool ok) {
     final p = _pending;
     _pending = null;
+    _pendingSince = null;
     if (p != null && !p.isCompleted) p.complete(ok);
   }
 
@@ -167,7 +253,16 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> disconnect() async {
-    for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
+    // Cancel any login in flight: its redirect/exchange must not
+    // resurrect a session after disconnect.
+    _loginGeneration++;
+    _resolvePending(false);
+    for (final k in const [
+      'accessToken',
+      'viewerName',
+      'viewerAvatar',
+      'loginStartedAt',
+    ]) {
       await _box.delete(k);
     }
     notifyListeners();
