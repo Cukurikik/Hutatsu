@@ -848,6 +848,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
           // fade instead of the old conditional if (_chromeVisible) build) so
           // the fade can actually animate — see the IgnorePointer below for
           // why that doesn't let a hidden bar eat page taps.
+          _chrome.buildTapZoneOverlay(),
           _chrome.buildTopBar(),
           _chrome.buildBottomBar(),
           // Mihon-style page pill ("08/26"): pops up on every page turn in

@@ -108,6 +108,11 @@ class _MangaScrollPagePillState extends State<MangaScrollPagePill> {
     _lastSeen = widget.pageIndex.value;
     widget.pageIndex.addListener(_onPage);
     widget.activity.addListener(_poke);
+    // UR6: show the indicator once when the chapter opens (then the
+    // usual 1.5s fade), so it is findable without a first page turn.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _poke();
+    });
   }
 
   @override
