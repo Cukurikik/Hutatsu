@@ -34,6 +34,7 @@ import '../app_check/app_check_monitor.dart';
 import '../performance/performance_monitor.dart';
 import '../announce/announcement.dart';
 import '../backup/backup_cloud.dart';
+import '../backup/backup_payload.dart';
 import '../logging/log_report_service.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../announce/announcement_service.dart';
@@ -63,6 +64,9 @@ import '../playback/source_transparency.dart';
 import '../../features/player/mpv_player_pool.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
+import '../account/account_data_service.dart';
+import '../account/supabase_account_remote.dart';
+import '../account/sync_account_sink.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_sync_lease_remote.dart';
 import '../sync/sync_engine.dart';
@@ -1392,6 +1396,66 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       stremio: () => sl<StremioBackup>(),
       authorize: () => (sl<ProfileLockStore>() as SyncedProfileLockStore)
           .requireBackupAccess(),
+    ),
+  );
+
+  // B16: account deletion + full data export + sync tombstones, on
+  // the existing Supabase auth, C5 sync engine and backup bundles.
+  // The gate reads the same sources as the sync engine gate above,
+  // fresh per call, fail-closed (Kids/incognito/guest/identity).
+  sl.registerSingleton<AccountDataService>(
+    AccountDataService(
+      gate: () {
+        final profileStore = sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null;
+        final token = cloudAccessToken();
+        return SyncGateState(
+          userId: currentUserId(),
+          hasAccessToken: token != null && token.trim().isNotEmpty,
+          identityLoaded:
+              profileStore?.isLoadedForCurrentUser ?? false,
+          isKids: profileStore?.activeProfile.isKids ?? true,
+          incognito: IncognitoMode.on,
+          isGuest:
+              profileStore == null ||
+              profileStore.dataProfileId == kGuestProfileId,
+        );
+      },
+      account: () {
+        if (!sl.isRegistered<AuthCubit>()) return null;
+        final user = sl<AuthCubit>().state.user;
+        if (user == null) return null;
+        return (
+          id: '${user.id}',
+          email: user.email,
+          name: user.name,
+          avatarPath: user.avatarPath,
+        );
+      },
+      profiles: () => !sl.isRegistered<ViewerProfileStore>()
+          ? const []
+          : [
+              for (final profile in sl<ViewerProfileStore>().profiles)
+                {
+                  'id': '${profile.id}',
+                  'name': profile.name,
+                  'bio': profile.bio,
+                  'avatar': profile.avatar,
+                  'isKids': profile.isKids,
+                  'photoUrl': profile.photoUrl?.toString(),
+                  'coverUrl': profile.coverUrl?.toString(),
+                  'accentColor': profile.accentColor,
+                },
+            ],
+      backupPayload: () async {
+        final backup = sl<BackupService>();
+        await backup.authorize();
+        return backup.buildProtected(BackupBundle.values.toSet());
+      },
+      remote: SupabaseAccountRemote(sl<SupabaseService>()),
+      sync: SyncAccountSink(sl<SyncEngine>()),
+      onDeletedLocal: () => sl<AuthCubit>().markAccountDeleted(),
     ),
   );
 

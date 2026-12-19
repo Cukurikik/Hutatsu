@@ -46,8 +46,12 @@ class BackupFile {
   Future<String?> export(
     Map<String, dynamic> payload, {
     bool keepLocalCopy = false,
+
+    /// Overrides the backup file name (account data export, B16);
+    /// the payload is still written as one JSON document.
+    String? fileName,
   }) async {
-    final name    = backupFileName(DateTime.now());
+    final name    = fileName ?? backupFileName(DateTime.now());
     final tmpDir  = await getTemporaryDirectory();
     final file    = File('${tmpDir.path}/$name');
     await file.writeAsString(jsonEncode(payload));

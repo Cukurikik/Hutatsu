@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/account/account_data_service.dart';
 import '../../core/app_mode.dart';
+import '../../core/backup/backup_file.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
 import '../../core/profiles/viewer_profile.dart';
@@ -82,6 +84,27 @@ class AccountScreen extends StatelessWidget {
               subtitle: 'Sign a TV into this account with a code',
               onTap: () => Navigator.of(context).pushPairTv<void>(),
             ),
+          if (signedIn && sl.isRegistered<AccountDataService>())
+            SettingsTile(
+              icon: Icons.download_outlined,
+              title: 'Export my data',
+              subtitle:
+                  'Account, profiles, library, settings and synced '
+                  'data as one JSON file',
+              subtitleMaxLines: 2,
+              onTap: () => _exportData(context),
+            ),
+          if (signedIn && sl.isRegistered<AccountDataService>())
+            SettingsTile(
+              icon: Icons.delete_forever_outlined,
+              title: 'Delete account',
+              subtitle:
+                  'Permanently deletes your account and synced data',
+              subtitleMaxLines: 2,
+              destructive: true,
+              trailing: const SizedBox.shrink(),
+              onTap: () => _deleteAccount(context),
+            ),
           if (signedIn)
             SettingsTile(
               icon: Icons.logout_rounded,
@@ -95,6 +118,150 @@ class AccountScreen extends StatelessWidget {
             ),
         ],
       );
+
+  Future<void> _exportData(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Export my data?'),
+        content: const Text(
+          'One JSON file with your account, profiles, library, '
+          'settings and synced data will be saved to '
+          'Downloads/Hutatsu. It contains personal data, so keep '
+          'it somewhere private. Passwords and tokens are never '
+          'included.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Export'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final export = await sl<AccountDataService>().exportAll();
+      final path = await BackupFile().export(
+        export.payload,
+        keepLocalCopy: _isTv,
+        fileName: export.fileName,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            path == null
+                ? 'Export created, but it could not be saved to '
+                      'Downloads.'
+                : 'Data exported to $path',
+          ),
+        ),
+      );
+    } on AccountDataException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Your data export could not be created.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final passwordController = TextEditingController();
+    var busy = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Delete account?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'This permanently deletes your Hutatsu account, '
+                'your profiles and all synced data on every '
+                'device. This cannot be undone. Export your data '
+                'first if you want to keep a copy.\n\n'
+                'Enter your password to confirm.',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                enabled: !busy,
+                autofillHints: const [AutofillHints.password],
+                decoration: const InputDecoration(
+                  labelText: 'Password',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialogState(() => busy = true);
+                      try {
+                        await sl<AccountDataService>().deleteAccount(
+                          password: passwordController.text,
+                        );
+                        if (dialogContext.mounted) {
+                          Navigator.of(dialogContext).pop(true);
+                        }
+                      } on AccountDataException catch (e) {
+                        setDialogState(() => busy = false);
+                        if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(dialogContext)
+                              .showSnackBar(
+                                SnackBar(content: Text(e.message)),
+                              );
+                        }
+                      } catch (_) {
+                        setDialogState(() => busy = false);
+                        if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(dialogContext)
+                              .showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Account deletion failed. '
+                                    'Try again.',
+                                  ),
+                                ),
+                              );
+                        }
+                      }
+                    },
+              child: Text(busy ? 'Deleting...' : 'Delete account'),
+            ),
+          ],
+        ),
+      ),
+    );
+    passwordController.clear();
+    passwordController.dispose();
+    if (confirmed == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your account was deleted.')),
+      );
+      Navigator.of(context).pop();
+    }
+  }
 }
 
 class _Header extends StatelessWidget {
