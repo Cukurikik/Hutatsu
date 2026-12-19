@@ -6,6 +6,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
+import '../hutatsu_plugin/install/hutatsu_plugin_installed_record_store.dart';
+import '../hutatsu_plugin/executor_host/hutatsu_plugin_declarative_record_loader.dart'
+    show HutatsuInstalledRecordsSource;
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/source_icon_store.dart';
 import 'package:hutatsu/core/lnreader/novel_cloudflare.dart';
@@ -521,6 +524,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<SmartCollectionStore>()) {
           await sl<SmartCollectionStore>().forgetProfile(id);
         }
+        // A deleted profile's managed-extension opt-in,
+        // explicit community selection, and consent must
+        // not resurrect if the profile id is reused.
+        if (sl.isRegistered<HutatsuInstalledRecordStore>()) {
+          await sl<HutatsuInstalledRecordStore>()
+              .forgetProfile('$owner:${id.value}');
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -529,6 +539,39 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         return ProfileAvatarUploader(sl<Dio>()).delete(url: url, token: token);
       },
     ),
+  );
+  // Managed Extensions installed-record provider: the
+  // device-local store the install manager/index writes
+  // and the production record loader reads through the
+  // hub wiring. Registered here (the only registration
+  // site) so the hub is no longer honestly empty once
+  // records are installed; with none installed it stays
+  // empty with its explanation. The profile key is read
+  // fresh per load and only once identity is loaded for
+  // the current account — otherwise opt-in, explicit
+  // community selection, and consent all resolve to
+  // none (fail-closed), and the loader/hub gates still
+  // run before any record is shown. The box is not in
+  // any backup/sync allowlist.
+  final managedExtensionRecords =
+      await HutatsuInstalledRecordStore.open(
+    profileKeyProvider: () {
+      final profileStore =
+          sl.isRegistered<ViewerProfileStore>()
+              ? sl<ViewerProfileStore>()
+              : null;
+      if (profileStore == null ||
+          !profileStore.isLoadedForCurrentUser) {
+        return null;
+      }
+      return profileStore.torrentIdentity;
+    },
+  );
+  sl.registerSingleton<HutatsuInstalledRecordStore>(
+    managedExtensionRecords,
+  );
+  sl.registerSingleton<HutatsuInstalledRecordsSource>(
+    managedExtensionRecords.source,
   );
   sl.registerSingleton<ProfileLockStore>(
     SyncedProfileLockStore(

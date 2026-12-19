@@ -82,6 +82,13 @@
 /// katalog lewat factory host produksi; gate
 /// diperiksa sebelum loader dan saat caller
 /// dibuat, komunitas tidak dipasang otomatis.
+/// Penyedia record terpasang: store device-local
+/// (di luar backup/sync) yang diisi install
+/// manager/index dan didaftarkan di DI sebagai
+/// sumber loader record produksi; opt-in,
+/// pilihan eksplisit komunitas, dan consent
+/// per kunci profil, entri rusak dilewati
+/// fail-closed, byte tidak ditafsirkan store.
 library;
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
@@ -92,6 +99,7 @@ export 'executor_host/hutatsu_plugin_production_interpreters.dart';
 export 'executor_host/hutatsu_plugin_declarative_ui_caller.dart';
 export 'executor_host/hutatsu_plugin_declarative_hub_route.dart';
 export 'executor_host/hutatsu_plugin_declarative_record_loader.dart';
+export 'install/hutatsu_plugin_installed_record_store.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
