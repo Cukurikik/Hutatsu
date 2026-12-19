@@ -1,13 +1,39 @@
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../privacy/incognito_mode.dart';
+import '../profiles/profile_scope.dart';
 
-/// Recent search terms, newest-first, stored locally. Lightweight and
-/// device-only (no cloud sync needed for search history).
+/// Recent search terms, newest-first, stored locally per profile (T9).
+/// Device-only: never synced, and typing suggestions are derived from
+/// this list alone — no query leaves the device until the user
+/// explicitly runs a search.
+///
+/// Privacy gates, all fail-closed:
+/// - Per profile: each profile reads/writes only its own bucket
+///   ([profileScopedKey]); the default profile keeps the legacy
+///   `queries` key, so existing history survives untouched.
+/// - Incognito is session-only for history: while it is on, nothing is
+///   recorded AND the stored list is not shown (idle chips, TV recent,
+///   type-ahead all read through [recent]/[suggestionsFor]).
+/// - Kids identity: when [kidsIdentity] reports true — a Kids profile,
+///   or identity not loaded yet (the injector defaults unknown to
+///   true) — nothing is recorded or shown. Explicit [remove]/[clear]
+///   still work while sealed: deleting your own history is always
+///   allowed.
 class SearchHistory {
+  SearchHistory({
+    ProfileId Function()? currentProfileId,
+    bool Function()? kidsIdentity,
+  }) : _currentProfileId = currentProfileId,
+       _kidsIdentity = kidsIdentity;
+
+  final ProfileId Function()? _currentProfileId;
+  final bool Function()? _kidsIdentity;
+
   static const String boxName = 'search_history';
-  static const String _key = 'queries';
+  static const String _legacyKey = 'queries';
   static const int _max = 12;
 
   static Future<void> init() async {
@@ -18,7 +44,15 @@ class SearchHistory {
 
   Box get _box => Hive.box(boxName);
 
-  List<String> recent() {
+  ProfileId get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+
+  String get _key => profileScopedKey(_profileId, _legacyKey);
+
+  /// Sealed = record nothing, show nothing (incognito or Kids/unknown
+  /// identity). Deletion stays available.
+  bool get _sealed => IncognitoMode.on || (_kidsIdentity?.call() ?? false);
+
+  List<String> _stored() {
     final raw = _box.get(_key);
     if (raw is List) {
       return raw.map((e) => '$e').where((e) => e.isNotEmpty).toList();
@@ -26,14 +60,35 @@ class SearchHistory {
     return const [];
   }
 
+  List<String> recent() => _sealed ? const [] : _stored();
+
+  /// Local type-ahead suggestions for [query]: this profile's past
+  /// searches only, prefix matches first then substring matches, each
+  /// newest-first, exact query excluded. Purely local — no server is
+  /// asked while typing (T9).
+  List<String> suggestionsFor(String query, {int limit = 8}) {
+    if (_sealed || limit <= 0) return const [];
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    final prefix = <String>[];
+    final contains = <String>[];
+    for (final entry in _stored()) {
+      final lower = entry.toLowerCase();
+      if (lower == q) continue;
+      if (lower.startsWith(q)) {
+        prefix.add(entry);
+      } else if (lower.contains(q)) {
+        contains.add(entry);
+      }
+    }
+    return [...prefix, ...contains].take(limit).toList();
+  }
+
   Future<void> add(String query) async {
-    if (IncognitoMode.on) return; // incognito: don't record searches
+    if (_sealed) return; // incognito / Kids identity: don't record
     final q = query.trim();
     if (q.isEmpty) return;
-    // recent() can return a `const []` (unmodifiable) when there's no history
-    // yet; .toList() guarantees a growable copy so the mutations below don't
-    // throw "Cannot remove from an unmodifiable list".
-    final list = recent().toList();
+    final list = _stored().toList();
     // De-dupe case-insensitively, move the new term to the front.
     list.removeWhere((e) => e.toLowerCase() == q.toLowerCase());
     list.insert(0, q);
@@ -42,10 +97,12 @@ class SearchHistory {
   }
 
   Future<void> remove(String query) async {
-    final list = recent()
+    final list = _stored().toList()
       ..removeWhere((e) => e.toLowerCase() == query.trim().toLowerCase());
     await _box.put(_key, list);
   }
 
+  /// Deletes this profile's history only; other profiles' buckets are
+  /// untouched.
   Future<void> clear() async => _box.delete(_key);
 }

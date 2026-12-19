@@ -790,7 +790,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     TorrentDownloadService(privacy: torrentPrivacy),
   );
   await SearchHistory.init();
-  sl.registerSingleton<SearchHistory>(SearchHistory());
+  sl.registerSingleton<SearchHistory>(
+    SearchHistory(
+      currentProfileId: currentProfileId,
+      // T9 fail-closed: a Kids profile — or identity not loaded yet —
+      // records and shows no search history.
+      kidsIdentity: () {
+        if (!sl.isRegistered<ViewerProfileStore>()) return true;
+        final store = sl<ViewerProfileStore>();
+        return store.active.value == null || store.activeProfile.isKids;
+      },
+    ),
+  );
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
