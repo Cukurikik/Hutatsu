@@ -407,13 +407,18 @@ String _foldDiacritics(String value) {
 ///   canonicalizes to the allowing before any judge, while
 ///   cannot-allow stays the ban, through the stacked slot
 ///   (`수조차는/수마저는/수까지는/수만은/수조차만`, `수 도저히/
-///   도대체`, `수조차 도저히`, zero-width alike), bracketed `수`
+///   도대체/아예/하나도`, `수조차 도저히`, punctuation between
+///   the particle and its `만` tail (`수 (조차)만/수조차 (만)/
+///   수조차,만/수 (마저)만은/수까지,만은`, label/nominal/`않을`/
+///   `아닐`/mirror slots alike), zero-width alike), bracketed `수`
 ///   with the particle outside (`허용할 (수)조차는/[수]마저는/
 ///   수 (조차는) 없습니다` the ban, `금지할 (수)조차는`
 ///   innocent) and bracketed `할` (`금지(할) 수 없습니다`
 ///   innocent alike); must-be-able flips both (`허용할 수
-///   없으면/없어서는/없어선/없이는/없인`, intensifier or
-///   punctuation before `안`, `안 됩니다` innocent, `금지/금`
+///   없으면/없어서는/없어선/없이는/없인`, intensifier
+///   (`반드시/꼭/무조건/기필코` among them, shared with the
+///   cannot guard) or punctuation before `안`, `안 됩니다`
+///   innocent, `금지/금`
 ///   mirror the ban). `…하지 않다고(는) 할 수
 ///   없습니다` affirms its predicate explicitly
 ///   (`가능하지 않다고는 …` innocent, `금지하지 않다고는 …`
@@ -443,23 +448,26 @@ String _koNormalizeNegation(String compact) {
       r'|만(?:은|는|도)?|으로서는|으로는|으로|로서는|로는|로'
       r'|이라고는|이라곤|라고는|라곤|이라도|라도|은|는|이|가|도';
   const intensifier =
-      r'(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀|단연코|도무지|추호도|조금도|정말로|진짜로|정말|진짜|명백히|도저히|도대체)';
+      r'(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀|단연코|도무지|추호도|조금도|정말로|진짜로|정말|진짜|명백히|도저히|도대체|아예|하나도|반드시|무조건|기필코|꼭)';
   // Shared slot after `리`/`수` in every cannot form below
   // (label, nominal, `않을`, `아닐`, mirror guard alike):
   // slot punctuation before the particle (the closing bracket
   // of `(수)조차는`/`[수]마저는`, the opening bracket of
   // `수 (조차는)`), an optional `조차`/`마저`/`까지`/`만`
-  // particle stacking an `은`/`는`/`도`/`만` tail
+  // particle stacking an `은`/`는`/`도`/`만` tail, slot
+  // punctuation hugging between particle and tail alike
   // (`수조차는/수마저는/수까지는/수만은/수조차도/수조차만/
-  // 수마저만/수까지만` alike), a bare `가`/`는`/`도`, slot
-  // punctuation and stacked intensifiers (`도저히`/`도대체`
-  // among them, shared with every intensifier slot) carry no
+  // 수마저만/수까지만`, `수 (조차)만/수조차 (만)/수조차,만/
+  // 수 (마저)만은/수까지,만은/수만,은` alike), a bare
+  // `가`/`는`/`도`, slot punctuation and stacked intensifiers
+  // (`도저히`/`도대체`/`아예`/`하나도` among them, shared with
+  // every intensifier slot) carry no
   // polarity (`일 리조차/수마저/리도 결코/수조차 도저히/리,
   // 없습니다` negate like `일 리 없습니다`). The noun itself
   // may be bracketed the same way (`관람가일 (리)조차는
   // 없습니다` the ban, `청불일 (리)조차는` innocent).
   const cannotSlot =
-      '$punct(?:(?:조차|마저|까지|만)(?:만(?:은|는|도)?|은|는|도)?'
+      '$punct(?:(?:조차|마저|까지|만)$punct(?:만(?:은|는|도)?|은|는|도)?'
       '|가|는|도)?$punct(?:$intensifier$punct)*';
   const cannotNoun = '$punct(?:리(?:수)?|수)';
   var out = compact;
@@ -508,7 +516,8 @@ String _koNormalizeNegation(String compact) {
   out = out.replaceAll('아니진', '아니지는');
   // Intensifier between `것은`/`건은`/`게` and `아닙니다`
   // (`결코`/`절대적으로`/`절대로`/`절대`/`물론`/`당연히`/`분명히`/
-  // `확실히`/`결단코`/`전혀`/`단연코`/`도무지`/`추호도`/`조금도`,
+  // `확실히`/`결단코`/`전혀`/`단연코`/`도무지`/`추호도`/`조금도`/
+  // `아예`/`하나도`,
   // stacked `결코 절대로` alike, the `역시`/`조차`/`마저`/`까지`
   // particles and slot punctuation alike) emphasizes the copula
   // negation without changing its polarity, in both
@@ -837,7 +846,8 @@ String _koNormalizeNegation(String compact) {
   // guard above keeps the same tails out of those folds):
   // `허용할 수 없으면/없어서는/없어선/없이는/없인`, with an
   // intensifier (`절대/결코/절대로/당연히/분명히/도저히/
-  // 도대체`) or punctuation (`,/—/;/:`) before `안`, `안
+  // 도대체/반드시/꼭/무조건/기필코`, shared with the cannot
+  // guard above) or punctuation (`,/—/;/:`) before `안`, `안
   // 됩니다` (must be able to allow) stands innocent, while
   // the `금지할/금할` mirror (must be able to prohibit) is
   // the ban, through the same slot and bracketed `수`/`할`
@@ -948,7 +958,8 @@ String _koNormalizeNegation(String compact) {
   // Direct labels: particle, `등급`, stacked intensifiers and
   // slot punctuation between the label and its `아니` tail carry
   // no polarity (`관람가는 결코 아닙니다`, `청불조차는 단연코
-  // 도무지 아닙니다`, `청불, 아닙니다`, `[청불] 아닙니다`,
+  // 도무지 아닙니다`, `관람가 아예 아닙니다`, `청불 하나도
+  // 아닙니다`, `청불, 아닙니다`, `[청불] 아닙니다`,
   // `청불만 아닙니다`, `청불 등급만 아닙니다`, `시청금지,
   // 아닙니다`). A negated allowing label rewrites to the ban
   // nominal judged with its minor subject; a negated ban label
