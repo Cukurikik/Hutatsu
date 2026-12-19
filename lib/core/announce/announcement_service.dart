@@ -32,7 +32,7 @@ class AnnouncementService {
           sendTimeout: const Duration(seconds: 12),
         ),
       );
-      final list = _extractList(res.data);
+      final list = _extractList(res.data).take(AnnouncementCaps.maxFeedItems);
       if (list.isEmpty) return const [];
 
       final current = _normalize((await PackageInfo.fromPlatform()).version);
@@ -40,7 +40,13 @@ class AnnouncementService {
       var stamp = DateTime.now().millisecondsSinceEpoch;
       for (final raw in list) {
         if (raw is! Map) continue;
-        final a = Announcement.fromJson(raw);
+        // One malformed entry never loses the rest of the feed.
+        final Announcement? a;
+        try {
+          a = Announcement.fromJson(raw);
+        } catch (_) {
+          continue;
+        }
         if (a == null) continue;
         if (_store.has(a.id)) continue; // already recorded on a prior run
         await _store.saveNew(a, stamp);
@@ -61,6 +67,9 @@ class AnnouncementService {
 
   List _extractList(String? body) {
     if (body == null || body.trim().isEmpty) return const [];
+    // Checked before decoding: an unbounded feed body is dropped whole,
+    // fail-closed, instead of being parsed on every launch.
+    if (body.length > AnnouncementCaps.maxFeedBytes) return const [];
     dynamic data;
     try {
       data = jsonDecode(body);
