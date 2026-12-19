@@ -3709,6 +3709,75 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review20: ko 않았던 것은 아닙니다, 수 없는 것은 아닙니다, separators',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // 하지 않았던 것은 아닙니다 affirms the ban verb, like
+      // 하지 않는 것은 아닙니다.
+      '미성년자 시청을 금지하지 않았던 것은 아닙니다',
+      '청소년 관람을 금지하지 않았던 건 아니에요',
+      '미성년자 시청을 금지하지 않았던 게 아닙니다',
+      '청불 등급으로 분류하지 않았던 것은 아닙니다',
+      // 독립된/개별된/독립한/개별한 separators: explicit 청불 in
+      // its own clause the lower floor cannot excuse.
+      '12세 미만 시청불가와 독립된 청불',
+      '15세 이하 시청불가와 개별된 청불',
+      '12세 미만 시청불가와 독립한 청불',
+      '15세 이하 시청불가와 개별한 청불',
+      '12세 미만 시청불가 독립된 청불',
+      '12세 미만 시청불가와 개별한 시청불가',
+      // A bare cannot stays a cannot.
+      '청소년은 시청할 수 없습니다',
+      '청불이 아니라고 할 수 없습니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // 수 없는 것은 아닙니다 negates the cannot: the can stands.
+      '청소년은 시청할 수 없는 것은 아닙니다',
+      '미성년자는 관람할 수 없는 건 아니에요',
+      '청소년은 시청할 수 없었던 것은 아닙니다',
+      // Can-say-not through a negated cannot is a single negation.
+      '청불이 아니라고 할 수 없는 것은 아닙니다',
+      // Affirming a lower floor / an allowing stays innocent, and
+      // a single past negated verb condemns nothing.
+      '12세 미만 시청을 금지하지 않았던 것은 아닙니다',
+      '미성년자 시청을 허용하지 않았던 것은 아닙니다',
+      '미성년자 시청을 금지하지 않았던 작품',
+      // Separator adnominals before the floor clause excuse
+      // nothing and condemn nothing; with no second label the
+      // floor clause stands.
+      '독립된 12세 미만 시청불가',
+      '개별한 12세 미만 시청불가',
+      '12세 미만은 독립된 시청불가',
+      '12세 미만은 개별한 시청불가',
+      '12세 미만 시청불가와 독립된 작품',
+      '12세 미만 시청불가와 개별된 작품',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review10: genre zh full-years and ko cannot-watch', () async {
     gate = _gate(kids: true);
     for (final genre in [

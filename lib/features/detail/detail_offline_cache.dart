@@ -291,12 +291,17 @@ String _foldDiacritics(String value) {
 ///   likewise — `청불이 아닌 것은 아닙니다`,
 ///   `청불이 아닐 수 없습니다`, and the negated-verb forms
 ///   `금지하지 않지 않습니다` and `금지하지 않는 것은 아닙니다`
-///   (also `않는 건/게`, past `않은 것은 …`), which affirm the verb
-///   itself, so an affirmed allowing (`허용하지 않는 것은 아닙니다`)
-///   stays allowing. Affirming a lower floor stays a lower
+///   (also `않는 건/게`, past `않은 것은 …` and `하지 않았던 것은
+///   아닙니다`), which affirm the verb itself, so an affirmed
+///   allowing (`허용하지 않는 것은 아닙니다`, `허용하지 않았던 것은
+///   아닙니다`) stays allowing. Affirming a lower floor stays a lower
 ///   floor (`12세 미만 시청불가가 아니지 않습니다` affirms only the
 ///   12 floor, which its own clause still excuses), and can-say-not
 ///   (`아니라고 주장할 수 있습니다`) is a single negation, untouched.
+///   Negating a cannot (`청소년은 시청할 수 없는 것은 아닙니다`,
+///   also `수 없었던 것은 …`) affirms the can instead, so it folds
+///   to `수있습니다` before the cannot-say form below can claim its
+///   `수없` — while `시청할 수 없습니다` itself stays a cannot.
 /// - A single negation keeps its stem whatever particle carries it:
 ///   `청불조차 아니에요`, `청불 등급으로는 아닙니다` (also
 ///   `으로서는`, `마저`/`까지`/`만은`, `이라고는`) normalize to the
@@ -307,14 +312,23 @@ String _foldDiacritics(String value) {
 String _koNormalizeNegation(String compact) {
   const ending = r'(?:습니다|아요|어요|으며|다고|지만|지요|네요|다|는|을|은|죠)?';
   var out = compact;
-  // `금지하지 않는 것은 아닙니다` affirms the negated verb: rewriting
-  // the `않는 것은 아니…` tail as `합니다` leaves the ban verb with
-  // no negation tail for any judge to excuse. Claimed first, so
-  // `…수 없는 것은 아닙니다` (can-say-not) folds before the
-  // cannot-say form below can claim its `수없`.
+  // `…수 없는 것은 아닙니다` negates a cannot, affirming the can:
+  // folding it to `수있습니다` first keeps the cannot-say form
+  // below from claiming its `수없` (`청불이 아니라고 할 수 없는
+  // 것은 아닙니다` is can-say-not, a single negation).
   out = out.replaceAll(
     RegExp(
-      '않(?:는|은|던)(?:것|건|게)(?:은|이|도|또한)?(?:아니|아닙|아님)$ending',
+      '수없(?:는|던|었던)(?:것|건|게)(?:은|이|도|또한)?(?:아니|아닙|아님)$ending',
+    ),
+    '수있습니다',
+  );
+  // `금지하지 않는 것은 아닙니다` affirms the negated verb: rewriting
+  // the `않는 것은 아니…` tail as `합니다` leaves the ban verb with
+  // no negation tail for any judge to excuse. The past adnominal
+  // `하지 않았던 것은 아닙니다` affirms it the same way.
+  out = out.replaceAll(
+    RegExp(
+      '않(?:는|은|던|았던)(?:것|건|게)(?:은|이|도|또한)?(?:아니|아닙|아님)$ending',
     ),
     '합니다',
   );
@@ -643,7 +657,8 @@ bool _isAdultGenre(String genre) {
   // lower-floor subject and `청불` (`12세 미만 시청불가, 별도로
   // 청불 등급`, `12세 미만 시청불가와 달리 청불`, and the regardless
   // adverbs `별개로`/`상관없이`/`관계없이`/`무관하게`/`무관한`/
-  // `독립적으로`/`개별적으로` (also `독립적인`/`개별적인`)/`따로` likewise)
+  // `독립적으로`/`개별적으로` (also `독립적인`/`개별적인` and the
+  // adnominal `독립된`/`개별된`/`독립한`/`개별한`)/`따로` likewise)
   // puts the explicit label in a separate clause the floor cannot
   // excuse, and a
   // standalone rating label (`청불 등급`) is adult on its own
@@ -693,18 +708,25 @@ bool _isAdultGenre(String genre) {
         between.contains('따로') ||
         between.contains('상관없') ||
         between.contains('관계없') ||
-        // `무관한`/`독립적`/`개별적` separate only as the floor
-        // clause's complement (`시청불가와 무관한 청불`,
-        // `…와 독립적으로 청불`) or directly on the label;
-        // a bare pre-ban adverb (`12세 미만은 독립적으로 시청불가`)
-        // still belongs to the floor clause itself.
-        RegExp(r'(?:와|과)(?:는|도)?(?:무관한|독립적|개별적)')
-            .hasMatch(between) ||
+        // `무관한`/`독립적`/`개별적`/`독립된`/`개별된`/`독립한`/
+        // `개별한` separate only as the floor clause's complement
+        // (`시청불가와 무관한 청불`, `…와 독립적으로 청불`,
+        // `…와 독립된 청불`) or directly on the label; a bare
+        // pre-ban adverb (`12세 미만은 독립적으로 시청불가`,
+        // `12세 미만은 독립된 시청불가`) still belongs to the
+        // floor clause itself.
+        RegExp(
+          r'(?:와|과)(?:는|도)?(?:무관한|독립적|개별적|독립된|개별된|독립한|개별한)',
+        ).hasMatch(between) ||
         between.endsWith('무관한') ||
         between.endsWith('독립적으로') ||
         between.endsWith('개별적으로') ||
         between.endsWith('독립적인') ||
         between.endsWith('개별적인') ||
+        between.endsWith('독립된') ||
+        between.endsWith('개별된') ||
+        between.endsWith('독립한') ||
+        between.endsWith('개별한') ||
         RegExp(r'무관(?:하|히|으로)').hasMatch(between) ||
         RegExp(r'달리(?![며는던])').hasMatch(between)) {
       return true;
