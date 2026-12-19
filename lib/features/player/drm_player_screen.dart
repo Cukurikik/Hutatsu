@@ -5,7 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../core/power/wakelock_coordinator.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/models/video_source.dart';
@@ -60,14 +60,17 @@ class _DrmPlayerScreenState extends State<DrmPlayerScreen> {
       PlaybackPrefs.orientationLockFor(sl<PlaybackPrefs>().playerOrientation),
     );
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    WakelockPlus.enable();
+    WakelockCoordinator.instance.setWanted(
+      this,
+      sl<PlaybackPrefs>().keepScreenOn,
+    );
   }
 
   @override
   void dispose() {
     _hideTimer?.cancel();
     _c?.dispose();
-    WakelockPlus.disable();
+    WakelockCoordinator.instance.release(this);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     super.dispose();

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:screen_brightness/screen_brightness.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../core/power/wakelock_coordinator.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/reading/reader_prefs.dart';
@@ -26,11 +26,9 @@ mixin ReaderComfortMixin<T extends StatefulWidget> on State<T> {
   void applyReaderComfort() {
     final prefs = sl<ReaderPrefs>();
 
-    if (prefs.keepScreenOn) {
-      WakelockPlus.enable().ignore();
-    } else {
-      WakelockPlus.disable().ignore();
-    }
+    // Refcount per pemilik: pref mati hanya melepas reader ini, tidak
+    // mematikan wakelock player yang mungkin memutar di bawahnya.
+    WakelockCoordinator.instance.setWanted(this, prefs.keepScreenOn);
 
     final brightness = prefs.brightness;
     if (brightness >= 0) {
@@ -56,7 +54,7 @@ mixin ReaderComfortMixin<T extends StatefulWidget> on State<T> {
   /// Undoes every side effect [applyReaderComfort] can set — call from
   /// `dispose`.
   void restoreReaderComfort() {
-    WakelockPlus.disable().ignore();
+    WakelockCoordinator.instance.release(this);
     ScreenBrightness.instance.resetApplicationScreenBrightness().catchError(
       (_) {},
     );

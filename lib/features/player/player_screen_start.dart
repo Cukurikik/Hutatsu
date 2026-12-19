@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../core/power/wakelock_coordinator.dart';
 import '../../core/di/injector.dart';
 import 'phone_playback_launch.dart';
 import 'in_app_mini_player.dart';
@@ -498,11 +498,7 @@ extension PlayerScreenStateStart on PlayerScreenState {
         (psC.player.state.playing || psC.player.state.buffering);
     if (want == wakelockOn) return;
     wakelockOn = want;
-    if (want) {
-      WakelockPlus.enable();
-    } else {
-      WakelockPlus.disable();
-    }
+    WakelockCoordinator.instance.setWanted(this, want);
   }
   // ── Chromecast handoff / disconnect-resume ────────────────────────────────
 
