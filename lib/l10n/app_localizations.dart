@@ -3201,6 +3201,24 @@ abstract class AppLocalizations {
   /// **'Animate lists'**
   String get animateLists;
 
+  /// No description provided for @spoilerShield.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiler shield'**
+  String get spoilerShield;
+
+  /// No description provided for @spoilerShieldSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur synopses and episode stills you have not watched yet; tap to reveal'**
+  String get spoilerShieldSubtitle;
+
+  /// No description provided for @spoilerHiddenTapToReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiler hidden — tap to reveal'**
+  String get spoilerHiddenTapToReveal;
+
   /// No description provided for @cardsFadeInAsYouScroll.
   ///
   /// In en, this message translates to:

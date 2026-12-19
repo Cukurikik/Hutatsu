@@ -1685,6 +1685,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get animateLists => 'Animasi daftar';
 
   @override
+  String get spoilerShield => 'Perisai spoiler';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Buramkan sinopsis dan gambar episode yang belum ditonton; ketuk untuk membuka';
+
+  @override
+  String get spoilerHiddenTapToReveal =>
+      'Spoiler tersembunyi — ketuk untuk membuka';
+
+  @override
   String get cardsFadeInAsYouScroll => 'Kartu memudar saat kamu menggulir';
 
   @override

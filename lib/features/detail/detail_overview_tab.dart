@@ -11,6 +11,7 @@ import '../../core/models/media_extras.dart';
 import '../../core/models/person.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/ui/spoiler_shield.dart';
 import '../../l10n/l10n.dart';
 
 import 'detail_status_views.dart';
@@ -37,6 +38,7 @@ class OverviewTab extends StatelessWidget {
     this.personalSection,
     this.releaseSchedule,
     required this.synopsis,
+    this.synopsisStarted = false,
     required this.genres,
     this.onGenre,
     this.year,
@@ -74,6 +76,10 @@ class OverviewTab extends StatelessWidget {
   final void Function(String)? onGenre;
 
   final String synopsis;
+
+  /// True once the viewer has any watch/read mark on this title; the
+  /// spoiler shield (UX10) only covers the synopsis before that.
+  final bool synopsisStarted;
   final List<CastMember> cast;
   final List<MediaRelation> relations;
   final List<SeasonEntry> seasons;
@@ -244,7 +250,11 @@ class OverviewTab extends StatelessWidget {
           if (synopsis.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: _OverviewSynopsis(text: synopsis),
+              child: SpoilerShield(
+                itemKey: synopsis,
+                started: synopsisStarted,
+                child: _OverviewSynopsis(text: synopsis),
+              ),
             ),
           if (genres.isNotEmpty)
             Padding(

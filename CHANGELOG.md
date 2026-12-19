@@ -21,6 +21,7 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Spoiler shield (Settings > Appearance > Display, off by default): synopses of titles not started yet and stills/descriptions of unwatched episodes are blurred until tapped open, one item at a time; watched or in-progress items are never covered.
 
 - Pratinjau fokus TV (UX23): membiarkan fokus D-pad beristirahat di
   kartu poster (Pencarian, Lihat Semua, Jelajahi Sumber, halaman

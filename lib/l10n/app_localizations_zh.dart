@@ -1631,6 +1631,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get animateLists => '列表动画';
 
   @override
+  String get spoilerShield => '剧透防护';
+
+  @override
+  String get spoilerShieldSubtitle => '模糊尚未观看的简介和剧集图片；点按显示';
+
+  @override
+  String get spoilerHiddenTapToReveal => '剧透已隐藏 — 点按显示';
+
+  @override
   String get cardsFadeInAsYouScroll => '滚动时卡片淡入';
 
   @override
@@ -10883,6 +10892,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get animateLists => '清單動畫';
+
+  @override
+  String get spoilerShield => '劇透防護';
+
+  @override
+  String get spoilerShieldSubtitle => '模糊尚未觀看的簡介和劇集圖片；點按顯示';
+
+  @override
+  String get spoilerHiddenTapToReveal => '劇透已隱藏 — 點按顯示';
 
   @override
   String get cardsFadeInAsYouScroll => '捲動時卡片淡入';

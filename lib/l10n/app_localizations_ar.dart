@@ -1689,6 +1689,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get animateLists => 'تحريك القوائم';
 
   @override
+  String get spoilerShield => 'درع الحرق';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'تمويه الملخصات وصور الحلقات التي لم تشاهدها بعد؛ اضغط للإظهار';
+
+  @override
+  String get spoilerHiddenTapToReveal => 'حرق مخفي — اضغط للإظهار';
+
+  @override
   String get cardsFadeInAsYouScroll => 'تتلاشى البطاقات للداخل أثناء التمرير';
 
   @override

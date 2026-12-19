@@ -1689,6 +1689,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get animateLists => 'Listeleri canlandır';
 
   @override
+  String get spoilerShield => 'Spoiler kalkanı';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Henüz izlemediğin özetleri ve bölüm görsellerini bulanıklaştır; göstermek için dokun';
+
+  @override
+  String get spoilerHiddenTapToReveal => 'Spoiler gizli — göstermek için dokun';
+
+  @override
   String get cardsFadeInAsYouScroll => 'Kaydırdıkça kartlar belirir';
 
   @override

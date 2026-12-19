@@ -1641,6 +1641,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get animateLists => 'リストをアニメーション';
 
   @override
+  String get spoilerShield => 'ネタバレ防止';
+
+  @override
+  String get spoilerShieldSubtitle => '未視聴のあらすじとエピソード画像をぼかします。タップで表示';
+
+  @override
+  String get spoilerHiddenTapToReveal => 'ネタバレを非表示中 — タップで表示';
+
+  @override
   String get cardsFadeInAsYouScroll => 'スクロールに合わせてカードがフェードイン';
 
   @override

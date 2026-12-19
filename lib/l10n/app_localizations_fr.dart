@@ -1688,6 +1688,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get animateLists => 'Animer les listes';
 
   @override
+  String get spoilerShield => 'Bouclier anti-spoiler';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Flouter les synopsis et images d\'épisodes pas encore vus ; toucher pour révéler';
+
+  @override
+  String get spoilerHiddenTapToReveal =>
+      'Spoiler masqué — toucher pour révéler';
+
+  @override
   String get cardsFadeInAsYouScroll => 'Les cartes apparaissent en scrollant';
 
   @override

@@ -95,6 +95,7 @@ import '../profiles/profile_avatar_uploader.dart';
 import '../search/title_suggestion_service.dart';
 import '../ui/animation_prefs.dart';
 import '../ui/detail_prefs.dart';
+import '../ui/spoiler_shield.dart';
 import '../playback/parental_guide_service.dart';
 import '../playback/skip_service.dart';
 import '../playback/resume_store.dart';
@@ -960,6 +961,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
+  await SpoilerShieldPrefs.init(); // UX10 blur unwatched synopsis/stills
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
   // Remote Config device-wide opt-out must be loaded before the
   // service below can sync, or a first sync could fetch for a

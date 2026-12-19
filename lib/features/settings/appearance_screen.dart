@@ -14,6 +14,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/animation_prefs.dart';
 import '../../core/ui/detail_prefs.dart';
+import '../../core/ui/spoiler_shield.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Theme and colour: accent as preview cards (+ a Custom colour picker), the
@@ -552,6 +553,14 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                   ),
                   onTap: _pickAnimStyle,
                 ),
+              _switchTile(
+                icon: Icons.visibility_off_rounded,
+                title: context.l10n.spoilerShield,
+                subtitle: context.l10n.spoilerShieldSubtitle,
+                value: SpoilerShieldPrefs.enabled,
+                onChanged: SpoilerShieldPrefs.setEnabled,
+                subtitleMaxLines: null,
+              ),
             ],
           ),
           // ── Behaviour ─────────────────────────────────────────────────────
