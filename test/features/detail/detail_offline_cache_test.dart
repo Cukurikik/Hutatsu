@@ -4961,6 +4961,102 @@ void main() {
   });
 
   test(
+      'fixer32: ko cannotSlot partikel bertumpuk+도저히/도대체, '
+      'kurung 수, must-be-able 없으면/없어서는 안 양방향',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // 1. Cannot-allow: 은/는 bertumpuk sesudah 조차/마저/까지/만
+      // dan intensifier 도저히/도대체 tetap adult.
+      '청소년 시청을 허용할 수조차는 없습니다',
+      '청소년 시청을 허용할 수마저는 없습니다',
+      '청소년 시청을 허용할 수까지는 없습니다',
+      '청소년 시청을 허용할 수만은 없습니다',
+      '청소년 시청을 허용할 수조차은 없습니다',
+      '청소년 시청을 허용할 수만도 없습니다',
+      '청소년 시청을 허용할 수 도저히 없습니다',
+      '청소년 시청을 허용할 수 도대체 없습니다',
+      '청소년 시청을 허용할 수조차 도저히 없습니다',
+      '청소년 시청을 허용할 수마저는 도대체 없습니다',
+      '청소년 시청을 허용할 수\u200B조차는 없습니다',
+      '청소년 시청을 허용할 수 도저\u200B히 없습니다',
+      // Intensifier bersama slot lain: label/nominal/리 adult.
+      '청소년 관람가는 도저히 아닙니다',
+      '청소년 시청이 허용된 것은 도대체 아닙니다',
+      '청소년 관람가일 리 도저히 없습니다',
+      // 2. Kurung 수 cannot-allow adult.
+      '청소년 시청을 허용할 (수) 없습니다',
+      '청소년 시청을 허용할 [수] 없습니다',
+      // 3. Must-be-able cermin: wajib bisa melarang = adult.
+      '청소년 시청을 금지할 수 없으면 안 됩니다',
+      '청소년 시청을 금지할 수 없어서는 안 됩니다',
+      '청소년 시청을 금지할 수 없어선 안 됩니다',
+      '청소년 시청을 금할 수 없으면 안 됩니다',
+      '청소년 시청을 금할 수 없어서는 안 됩니다',
+      '청소년 시청을 금할 수 없어선 안 돼요',
+      // Guard lama: negasi ganda cannot-prohibit tetap adult.
+      '청소년 시청을 금지할 수조차는 없는 작품이 아닙니다',
+      '청소년 시청을 금지할 수 없지 않습니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // 1. Cermin cannot-prohibit slot bertumpuk+intensifier
+      // innocent (금지할/금할).
+      '청소년 시청을 금지할 수조차는 없습니다',
+      '청소년 시청을 금지할 수마저는 없습니다',
+      '청소년 시청을 금지할 수까지는 없습니다',
+      '청소년 시청을 금지할 수만은 없습니다',
+      '청소년 시청을 금지할 수 도저히 없습니다',
+      '청소년 시청을 금지할 수 도대체 없습니다',
+      '청소년 시청을 금지할 수조차 도저히 없습니다',
+      '청소년 시청을 금할 수조차는 없습니다',
+      '청소년 시청을 금할 수만은 없습니다',
+      '청소년 시청을 금할 수 도대체 없습니다',
+      // Intensifier bersama slot lain innocent.
+      '청소년 청불은 도저히 아닙니다',
+      '청소년 시청이 금지된 것은 도대체 아닙니다',
+      '청소년 청불일 리 도대체 없습니다',
+      // 2. Kurung 수 cannot-prohibit innocent.
+      '청소년 시청을 금지할 (수) 없습니다',
+      '청소년 시청을 금지할 [수] 없습니다',
+      '청소년 시청을 금할 (수) 없습니다',
+      // 3. Must-be-able: wajib bisa mengizinkan = innocent.
+      '청소년 시청을 허용할 수 없으면 안 됩니다',
+      '청소년 시청을 허용할 수 없어서는 안 됩니다',
+      '청소년 시청을 허용할 수 없어선 안 됩니다',
+      '청소년 시청을 허용할 수 없으면 안 돼요',
+      // Guard lama: lantai bawah, negasi ganda cannot-allow,
+      // zero-width inti innocent.
+      '12세 미만 시청을 허용할 수조차는 없습니다',
+      '청소년 시청을 허용할 수조차는 없는 작품이 아닙니다',
+      '청소년 시청을 허용할 수 없지 않습니다',
+      '청소년 시청이 금지된 작품\u200B이 아닙니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
+  test(
       'fixer31: ko cannot-allow slot 수, ending cannot-prohibit, '
       '않다고 할 수 없는 nominal이 아닌 nominal 양방향',
       () async {
