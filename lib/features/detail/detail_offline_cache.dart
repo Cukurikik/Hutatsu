@@ -406,11 +406,14 @@ String _foldDiacritics(String value) {
 ///   (`금지할/금할 수 없습니다`, `금지할 수 없는 작품입니다`)
 ///   canonicalizes to the allowing before any judge, while
 ///   cannot-allow stays the ban, through the stacked slot
-///   (`수조차는/수마저는/수까지는/수만은`, `수 도저히/도대체`,
-///   `수조차 도저히`, zero-width alike) and bracketed `수`
-///   (`허용할 (수)/[수] 없습니다` the ban, `금지할 (수)`
-///   innocent); must-be-able flips both (`허용할 수
-///   없으면/없어서는/없어선 안 됩니다` innocent, `금지/금`
+///   (`수조차는/수마저는/수까지는/수만은/수조차만`, `수 도저히/
+///   도대체`, `수조차 도저히`, zero-width alike), bracketed `수`
+///   with the particle outside (`허용할 (수)조차는/[수]마저는/
+///   수 (조차는) 없습니다` the ban, `금지할 (수)조차는`
+///   innocent) and bracketed `할` (`금지(할) 수 없습니다`
+///   innocent alike); must-be-able flips both (`허용할 수
+///   없으면/없어서는/없어선/없이는/없인`, intensifier or
+///   punctuation before `안`, `안 됩니다` innocent, `금지/금`
 ///   mirror the ban). `…하지 않다고(는) 할 수
 ///   없습니다` affirms its predicate explicitly
 ///   (`가능하지 않다고는 …` innocent, `금지하지 않다고는 …`
@@ -442,18 +445,23 @@ String _koNormalizeNegation(String compact) {
   const intensifier =
       r'(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀|단연코|도무지|추호도|조금도|정말로|진짜로|정말|진짜|명백히|도저히|도대체)';
   // Shared slot after `리`/`수` in every cannot form below
-  // (label, nominal, `않을`, `아닐`, mirror guard alike): an
-  // optional `조차`/`마저`/`까지`/`만` particle stacking an
-  // `은`/`는`/`도` tail (`수조차는/수마저는/수까지는/수만은/
-  // 수조차도` alike), a bare `가`/`는`/`도`, slot punctuation
-  // and stacked intensifiers (`도저히`/`도대체` among them,
-  // shared with every intensifier slot) carry no polarity
-  // (`일 리조차/수마저/리도 결코/수조차 도저히/리, 없습니다`
-  // negate like `일 리 없습니다`).
+  // (label, nominal, `않을`, `아닐`, mirror guard alike):
+  // slot punctuation before the particle (the closing bracket
+  // of `(수)조차는`/`[수]마저는`, the opening bracket of
+  // `수 (조차는)`), an optional `조차`/`마저`/`까지`/`만`
+  // particle stacking an `은`/`는`/`도`/`만` tail
+  // (`수조차는/수마저는/수까지는/수만은/수조차도/수조차만/
+  // 수마저만/수까지만` alike), a bare `가`/`는`/`도`, slot
+  // punctuation and stacked intensifiers (`도저히`/`도대체`
+  // among them, shared with every intensifier slot) carry no
+  // polarity (`일 리조차/수마저/리도 결코/수조차 도저히/리,
+  // 없습니다` negate like `일 리 없습니다`). The noun itself
+  // may be bracketed the same way (`관람가일 (리)조차는
+  // 없습니다` the ban, `청불일 (리)조차는` innocent).
   const cannotSlot =
-      '(?:(?:조차|마저|까지|만)(?:은|는|도)?|가|는|도)?'
-      '$punct(?:$intensifier$punct)*';
-  const cannotNoun = r'(?:리(?:수)?|수)';
+      '$punct(?:(?:조차|마저|까지|만)(?:만(?:은|는|도)?|은|는|도)?'
+      '|가|는|도)?$punct(?:$intensifier$punct)*';
+  const cannotNoun = '$punct(?:리(?:수)?|수)';
   var out = compact;
   // Stem normalization before every fold below, symmetric for
   // allowing and ban stems: past adnominal `허용한/금지한/금한`
@@ -538,7 +546,7 @@ String _koNormalizeNegation(String compact) {
   out = out.replaceAllMapped(
     RegExp(
       '($nominal)$punct(?:(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
-      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?수$cannotSlot없'
+      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?$punct수$cannotSlot없'
       '|일$cannotNoun$cannotSlot없)$ending',
     ),
     (m) => '${m.group(1)}이아닙니다',
@@ -556,7 +564,7 @@ String _koNormalizeNegation(String compact) {
     RegExp(
       '(?<!불)(?:가능하지|허용하지)(?:는|도)?않다고(?:는)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
-      '수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
+      '$punct수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
       '(?:$particle)?$punct아닌$punct(?:$intensifier$punct)*$nominal'
       '(?!(?:$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)))',
@@ -567,7 +575,7 @@ String _koNormalizeNegation(String compact) {
     RegExp(
       '(?:불가능하지|금지하지|금하지|불가하지)(?:는|도)?않다고(?:는)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
-      '수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
+      '$punct수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
       '(?:$particle)?$punct아닌$punct(?:$intensifier$punct)*$nominal'
       '(?!(?:$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)))',
@@ -587,7 +595,7 @@ String _koNormalizeNegation(String compact) {
     RegExp(
       '(?<!불)(?:가능하지|허용하지)(?:는|도)?않다고(?:는)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
-      '수$cannotSlot없$ending'
+      '$punct수$cannotSlot없$ending'
       '(?!(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님))',
     ),
@@ -597,7 +605,7 @@ String _koNormalizeNegation(String compact) {
     RegExp(
       '(?:불가능하지|금지하지|금하지|불가하지)(?:는|도)?않다고(?:는)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
-      '수$cannotSlot없$ending'
+      '$punct수$cannotSlot없$ending'
       '(?!(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님))',
     ),
@@ -614,7 +622,7 @@ String _koNormalizeNegation(String compact) {
   out = out.replaceAll(
     RegExp(
       '(?:아니라고|아니라|않는다고)(?:는|만은|도)?'
-      '(?:[가-힣]{0,6}할|볼|여길|믿을)?수$cannotSlot없$ending'
+      '(?:[가-힣]{0,6}할|볼|여길|믿을)?$punct수$cannotSlot없$ending'
       '(?!(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님))',
     ),
@@ -780,7 +788,7 @@ String _koNormalizeNegation(String compact) {
       '(?!(?:$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)'
       '|$punct(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
-      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?수$cannotSlot없))';
+      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?$punct수$cannotSlot없))';
   out = out.replaceAll(RegExp('아닌$mirrorTail'), '입니다');
   out = out.replaceAll(
     RegExp(
@@ -819,40 +827,50 @@ String _koNormalizeNegation(String compact) {
   // prohibit) and `…수 없지 않습니다` never fold here.
   const cannotEnding = '(?:답니다|어요|어|었던|던)?$ending';
   const cannotGuard =
-      '(?!지(?:는|도)?않|(?:서는|선)안'
+      '(?!지(?:는|도)?않'
+      '|(?:으면|어서는|어선|이는|인|서는|선)'
+      '$punct(?:$intensifier$punct)*안'
       '|(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님|아닌))';
   // Must-be-able flips the cannot polarity, so it folds
-  // before the cannot folds below can claim its `수없`:
-  // `허용할 수 없으면/없어서는/없어선 안 됩니다` (must be
-  // able to allow) stands innocent, while the `금지할/금할`
-  // mirror (must be able to prohibit) is the ban, through
-  // the same slot and bracketed `수` as the cannot folds.
+  // before the cannot folds below can claim its `수없` (the
+  // guard above keeps the same tails out of those folds):
+  // `허용할 수 없으면/없어서는/없어선/없이는/없인`, with an
+  // intensifier (`절대/결코/절대로/당연히/분명히/도저히/
+  // 도대체`) or punctuation (`,/—/;/:`) before `안`, `안
+  // 됩니다` (must be able to allow) stands innocent, while
+  // the `금지할/금할` mirror (must be able to prohibit) is
+  // the ban, through the same slot and bracketed `수`/`할`
+  // as the cannot folds.
   out = out.replaceAll(
     RegExp(
-      '허용할$punct수$cannotSlot없(?:으면|어서는|어선)안'
-      '(?:됩니다|돼요|된다|됩니까)?',
+      '허용$punct할$punct수$cannotSlot없(?:으면|어서는|어선|이는|인)'
+      '$punct(?:$intensifier$punct)*안(?:됩니다|돼요|된다|됩니까)?',
     ),
     '허용됩니다',
   );
   out = out.replaceAll(
     RegExp(
-      '(?:금지할|금할)$punct수$cannotSlot없(?:으면|어서는|어선)안'
-      '(?:됩니다|돼요|된다|됩니까)?',
+      '(?:금지|금)$punct할$punct수$cannotSlot없'
+      '(?:으면|어서는|어선|이는|인)'
+      '$punct(?:$intensifier$punct)*안(?:됩니다|돼요|된다|됩니까)?',
     ),
     '금지된것은입니다',
   );
-  // Bracketed `수` (`허용할 (수)/[수] 없습니다` the ban,
-  // `금지할 (수) 없습니다` innocent) carries the same
-  // polarity: slot punctuation may hug `할`/`수` in both
-  // cannot folds symmetrically, the closing bracket riding
-  // the shared slot's punctuation before `없`.
+  // Bracketed `수`/`할` (`허용할 (수)조차는 없습니다` and
+  // `허용(할) 수 없습니다` the ban, `금지할 (수)조차는` and
+  // `금지(할) 수 없습니다` innocent) carry the same
+  // polarity: slot punctuation may hug the stem, `할` and
+  // `수` in both cannot folds symmetrically, the particle
+  // outside the bracket riding the shared slot before `없`.
   out = out.replaceAll(
-    RegExp('허용할$punct수$cannotSlot없$cannotEnding$cannotGuard'),
+    RegExp('허용$punct할$punct수$cannotSlot없$cannotEnding$cannotGuard'),
     '금지된것은입니다',
   );
   out = out.replaceAll(
-    RegExp('(?:금지할|금할)$punct수$cannotSlot없$cannotEnding$cannotGuard'),
+    RegExp(
+      '(?:금지|금)$punct할$punct수$cannotSlot없$cannotEnding$cannotGuard',
+    ),
     '허용됩니다',
   );
   // Double-negated cannot keeps its polarity the same way:
@@ -860,11 +878,11 @@ String _koNormalizeNegation(String compact) {
   // `허용할 수 없지 않습니다` can allow and stands innocent,
   // before the judges excuse either `수없` tail.
   out = out.replaceAll(
-    RegExp('(?:금지할|금할)$punct수$cannotSlot없지(?:는|도)?않$ending'),
+    RegExp('(?:금지|금)$punct할$punct수$cannotSlot없지(?:는|도)?않$ending'),
     '금지된것은입니다',
   );
   out = out.replaceAll(
-    RegExp('허용할$punct수$cannotSlot없지(?:는|도)?않$ending'),
+    RegExp('허용$punct할$punct수$cannotSlot없지(?:는|도)?않$ending'),
     '허용됩니다',
   );
   // `금지인 것은 결코 아닙니다` / `청불인 것은 아닙니다` negates
@@ -948,7 +966,7 @@ String _koNormalizeNegation(String compact) {
     RegExp(
       '(?<!불)(?:관람가|허용|가능)$punct'
       '(?:일$cannotNoun$cannotSlot없|(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
-      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?수$cannotSlot없)$ending',
+      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?$punct수$cannotSlot없)$ending',
     ),
     '금지된것은입니다',
   );
@@ -956,7 +974,7 @@ String _koNormalizeNegation(String compact) {
     RegExp(
       '(청불|금지|불가능|불가)$punct'
       '(?:일$cannotNoun$cannotSlot없|(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
-      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?수$cannotSlot없)$ending',
+      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?$punct수$cannotSlot없)$ending',
     ),
     (m) => '${m.group(1) == '불가능' ? '불가' : m.group(1)}아닙니다',
   );
