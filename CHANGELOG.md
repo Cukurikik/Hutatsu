@@ -21,6 +21,13 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Personal API token foundation (read-only): tokens for reading
+  your own library, history, favorites, collections and stats
+  can be issued, verified, revoked and purged with the secret
+  shown once and only its SHA-256 hash stored, a mandatory
+  expiry of at most one year, and no write scope in existence.
+  No server or screen uses them yet; that wiring waits for the
+  owner security decision.
 - Echo personal radio: one tap in the music library builds a
   local station from your favorites and listening history,
   widened with tracks already in your playlists. It is
