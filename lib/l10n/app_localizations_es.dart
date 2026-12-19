@@ -8358,4 +8358,29 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get modeOfflineActive => 'Sin conexión a internet';
+
+  @override
+  String get coachMarkGotIt => 'Entendido';
+
+  @override
+  String get coachMarksSetting => 'Consejos de funciones';
+
+  @override
+  String get coachMarksSettingSubtitle =>
+      'Mostrar consejos únicos cuando una función aparece por primera vez';
+
+  @override
+  String get coachMarkSettingsSearchTitle =>
+      'Encuentra cualquier ajuste rápido';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      'Escribe en el buscador de arriba para ir directo a un ajuste sin recorrer todas las secciones.';
+
+  @override
+  String get coachMarkDownloadsTitle => 'Tus descargas están aquí';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'Los episodios y capítulos que descargues aparecen aquí y se reproducen sin conexión. Abre un título para gestionar sus episodios.';
 }

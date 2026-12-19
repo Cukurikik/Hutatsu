@@ -8333,4 +8333,28 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get modeOfflineActive => 'Luring, tidak ada koneksi internet';
+
+  @override
+  String get coachMarkGotIt => 'Mengerti';
+
+  @override
+  String get coachMarksSetting => 'Petunjuk fitur';
+
+  @override
+  String get coachMarksSettingSubtitle =>
+      'Tampilkan petunjuk sekali muncul saat fitur pertama kali tampil';
+
+  @override
+  String get coachMarkSettingsSearchTitle => 'Temukan pengaturan dengan cepat';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      'Ketik di kotak pencarian di atas untuk langsung menuju pengaturan tanpa membuka semua bagian.';
+
+  @override
+  String get coachMarkDownloadsTitle => 'Unduhanmu ada di sini';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'Episode dan bab yang kamu unduh tampil di sini dan bisa diputar offline. Buka judul untuk mengelola episodenya.';
 }

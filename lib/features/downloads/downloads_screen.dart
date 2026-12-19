@@ -6,6 +6,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/app_toast.dart';
+import '../../core/ui/coach_mark_banner.dart';
+import '../../core/ui/coach_marks.dart';
 import '../../core/ui/settings_widgets.dart';
 
 import '../../core/app_mode.dart';
@@ -422,6 +424,11 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                 _header(),
                 _chapterLinks(store),
                 _locationHeader(),
+                CoachMarkBanner(
+                  def: CoachMarkRegistry.downloadsLibrary,
+                  title: context.l10n.coachMarkDownloadsTitle,
+                  body: context.l10n.coachMarkDownloadsBody,
+                ),
                 Expanded(
                   child: TabBarView(
                     controller: _tabs,

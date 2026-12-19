@@ -3457,5 +3457,12 @@
 	"modeKids": "Enfants",
 	"modeKidsActive": "Le mode enfants est activé",
 	"modeOffline": "Hors ligne",
-	"modeOfflineActive": "Hors ligne, aucune connexion Internet"
+	"modeOfflineActive": "Hors ligne, aucune connexion Internet",
+	"coachMarkGotIt": "Compris",
+	"coachMarksSetting": "Astuces de fonctions",
+	"coachMarksSettingSubtitle": "Afficher des astuces uniques quand une fonction apparaît pour la première fois",
+	"coachMarkSettingsSearchTitle": "Trouve un réglage rapidement",
+	"coachMarkSettingsSearchBody": "Tape dans la recherche ci-dessus pour aller directement à un réglage sans parcourir toutes les sections.",
+	"coachMarkDownloadsTitle": "Tes téléchargements sont ici",
+	"coachMarkDownloadsBody": "Les épisodes et chapitres téléchargés apparaissent ici et se lisent hors ligne. Ouvre un titre pour gérer ses épisodes."
 }

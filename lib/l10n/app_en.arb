@@ -4170,5 +4170,12 @@
 	"modeKids": "Kids",
 	"modeKidsActive": "Kids mode is on",
 	"modeOffline": "Offline",
-	"modeOfflineActive": "Offline, no internet connection"
+	"modeOfflineActive": "Offline, no internet connection",
+	"coachMarkGotIt": "Got it",
+	"coachMarksSetting": "Feature hints",
+	"coachMarksSettingSubtitle": "Show one-time hints when a feature first appears",
+	"coachMarkSettingsSearchTitle": "Find any setting fast",
+	"coachMarkSettingsSearchBody": "Type in the search box above to jump straight to a setting instead of browsing every section.",
+	"coachMarkDownloadsTitle": "Your downloads live here",
+	"coachMarkDownloadsBody": "Episodes and chapters you download appear here and play offline. Open a title to manage its episodes."
 }

@@ -3715,5 +3715,12 @@
 	"modeKids": "Anak",
 	"modeKidsActive": "Mode anak aktif",
 	"modeOffline": "Luring",
-	"modeOfflineActive": "Luring, tidak ada koneksi internet"
+	"modeOfflineActive": "Luring, tidak ada koneksi internet",
+	"coachMarkGotIt": "Mengerti",
+	"coachMarksSetting": "Petunjuk fitur",
+	"coachMarksSettingSubtitle": "Tampilkan petunjuk sekali muncul saat fitur pertama kali tampil",
+	"coachMarkSettingsSearchTitle": "Temukan pengaturan dengan cepat",
+	"coachMarkSettingsSearchBody": "Ketik di kotak pencarian di atas untuk langsung menuju pengaturan tanpa membuka semua bagian.",
+	"coachMarkDownloadsTitle": "Unduhanmu ada di sini",
+	"coachMarkDownloadsBody": "Episode dan bab yang kamu unduh tampil di sini dan bisa diputar offline. Buka judul untuk mengelola episodenya."
 }

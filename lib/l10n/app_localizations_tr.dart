@@ -8326,4 +8326,28 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modeOfflineActive => 'Çevrimdışı, internet bağlantısı yok';
+
+  @override
+  String get coachMarkGotIt => 'Anladım';
+
+  @override
+  String get coachMarksSetting => 'Özellik ipuçları';
+
+  @override
+  String get coachMarksSettingSubtitle =>
+      'Bir özellik ilk kez göründüğünde tek seferlik ipuçları göster';
+
+  @override
+  String get coachMarkSettingsSearchTitle => 'Her ayarı hızlıca bul';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      'Tüm bölümleri gezmek yerine yukarıdaki aramaya yazarak doğrudan bir ayara git.';
+
+  @override
+  String get coachMarkDownloadsTitle => 'İndirdiklerin burada';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'İndirdiğin bölümler ve kısımlar burada görünür ve çevrimdışı oynatılır. Bölümlerini yönetmek için bir başlık aç.';
 }

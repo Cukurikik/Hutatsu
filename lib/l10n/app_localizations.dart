@@ -14391,6 +14391,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline, no internet connection'**
   String get modeOfflineActive;
+
+  /// No description provided for @coachMarkGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get coachMarkGotIt;
+
+  /// No description provided for @coachMarksSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Feature hints'**
+  String get coachMarksSetting;
+
+  /// No description provided for @coachMarksSettingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show one-time hints when a feature first appears'**
+  String get coachMarksSettingSubtitle;
+
+  /// No description provided for @coachMarkSettingsSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find any setting fast'**
+  String get coachMarkSettingsSearchTitle;
+
+  /// No description provided for @coachMarkSettingsSearchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Type in the search box above to jump straight to a setting instead of browsing every section.'**
+  String get coachMarkSettingsSearchBody;
+
+  /// No description provided for @coachMarkDownloadsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your downloads live here'**
+  String get coachMarkDownloadsTitle;
+
+  /// No description provided for @coachMarkDownloadsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes and chapters you download appear here and play offline. Open a title to manage its episodes.'**
+  String get coachMarkDownloadsBody;
 }
 
 class _AppLocalizationsDelegate

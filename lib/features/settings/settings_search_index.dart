@@ -502,6 +502,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.appearance),
+    (l) => l.coachMarksSetting,
+    keywords: 'coach mark hint tip guide onboarding help',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.appearance),
     (l) => l.animateLists,
     keywords: 'fade scroll animation',
   ),

@@ -3457,5 +3457,12 @@
 	"modeKids": "儿童",
 	"modeKidsActive": "儿童模式已开启",
 	"modeOffline": "离线",
-	"modeOfflineActive": "离线，无网络连接"
+	"modeOfflineActive": "离线，无网络连接",
+	"coachMarkGotIt": "知道了",
+	"coachMarksSetting": "功能提示",
+	"coachMarksSettingSubtitle": "功能首次出现时显示一次性提示",
+	"coachMarkSettingsSearchTitle": "快速找到任何设置",
+	"coachMarkSettingsSearchBody": "在上方搜索框输入，即可直接跳到某个设置，无需浏览所有部分。",
+	"coachMarkDownloadsTitle": "你的下载在这里",
+	"coachMarkDownloadsBody": "下载的剧集和章节会显示在这里，可离线播放。打开标题可管理其剧集。"
 }

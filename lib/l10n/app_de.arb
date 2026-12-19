@@ -3457,5 +3457,12 @@
 	"modeKids": "Kinder",
 	"modeKidsActive": "Kindermodus ist aktiv",
 	"modeOffline": "Offline",
-	"modeOfflineActive": "Offline, keine Internetverbindung"
+	"modeOfflineActive": "Offline, keine Internetverbindung",
+	"coachMarkGotIt": "Verstanden",
+	"coachMarksSetting": "Funktionshinweise",
+	"coachMarksSettingSubtitle": "Einmalige Hinweise anzeigen, wenn eine Funktion zum ersten Mal erscheint",
+	"coachMarkSettingsSearchTitle": "Jede Einstellung schnell finden",
+	"coachMarkSettingsSearchBody": "Tippe oben in die Suche, um direkt zu einer Einstellung zu springen, statt alle Bereiche zu durchsuchen.",
+	"coachMarkDownloadsTitle": "Deine Downloads sind hier",
+	"coachMarkDownloadsBody": "Heruntergeladene Episoden und Kapitel erscheinen hier und spielen offline. Öffne einen Titel, um seine Episoden zu verwalten."
 }

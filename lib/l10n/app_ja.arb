@@ -3457,5 +3457,12 @@
 	"modeKids": "キッズ",
 	"modeKidsActive": "キッズモードがオンです",
 	"modeOffline": "オフライン",
-	"modeOfflineActive": "オフライン、インターネット接続がありません"
+	"modeOfflineActive": "オフライン、インターネット接続がありません",
+	"coachMarkGotIt": "了解",
+	"coachMarksSetting": "機能ヒント",
+	"coachMarksSettingSubtitle": "機能が初めて表示されたときに一度だけヒントを表示",
+	"coachMarkSettingsSearchTitle": "設定をすばやく見つける",
+	"coachMarkSettingsSearchBody": "上の検索ボックスに入力すると、すべてのセクションを開かずに設定へ直接移動できます。",
+	"coachMarkDownloadsTitle": "ダウンロードはここにあります",
+	"coachMarkDownloadsBody": "ダウンロードしたエピソードやチャプターがここに表示され、オフラインで再生できます。タイトルを開くとエピソードを管理できます。"
 }

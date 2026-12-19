@@ -3608,5 +3608,12 @@
 	"modeKids": "Çocuklar",
 	"modeKidsActive": "Çocuk modu açık",
 	"modeOffline": "Çevrimdışı",
-	"modeOfflineActive": "Çevrimdışı, internet bağlantısı yok"
+	"modeOfflineActive": "Çevrimdışı, internet bağlantısı yok",
+	"coachMarkGotIt": "Anladım",
+	"coachMarksSetting": "Özellik ipuçları",
+	"coachMarksSettingSubtitle": "Bir özellik ilk kez göründüğünde tek seferlik ipuçları göster",
+	"coachMarkSettingsSearchTitle": "Her ayarı hızlıca bul",
+	"coachMarkSettingsSearchBody": "Tüm bölümleri gezmek yerine yukarıdaki aramaya yazarak doğrudan bir ayara git.",
+	"coachMarkDownloadsTitle": "İndirdiklerin burada",
+	"coachMarkDownloadsBody": "İndirdiğin bölümler ve kısımlar burada görünür ve çevrimdışı oynatılır. Bölümlerini yönetmek için bir başlık aç."
 }

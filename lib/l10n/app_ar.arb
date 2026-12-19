@@ -3609,5 +3609,12 @@
 	"modeKids": "أطفال",
 	"modeKidsActive": "وضع الأطفال مفعّل",
 	"modeOffline": "دون اتصال",
-	"modeOfflineActive": "دون اتصال، لا يوجد اتصال بالإنترنت"
+	"modeOfflineActive": "دون اتصال، لا يوجد اتصال بالإنترنت",
+	"coachMarkGotIt": "فهمت",
+	"coachMarksSetting": "تلميحات الميزات",
+	"coachMarksSettingSubtitle": "إظهار تلميحات لمرة واحدة عند ظهور ميزة لأول مرة",
+	"coachMarkSettingsSearchTitle": "اعثر على أي إعداد بسرعة",
+	"coachMarkSettingsSearchBody": "اكتب في مربع البحث أعلاه للانتقال مباشرة إلى إعداد دون تصفح كل الأقسام.",
+	"coachMarkDownloadsTitle": "تنزيلاتك هنا",
+	"coachMarkDownloadsBody": "تظهر الحلقات والفصول التي تنزّلها هنا وتعمل دون اتصال. افتح عنوانًا لإدارة حلقاته."
 }

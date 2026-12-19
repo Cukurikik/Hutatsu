@@ -3457,5 +3457,12 @@
 	"modeKids": "Niños",
 	"modeKidsActive": "El modo niños está activado",
 	"modeOffline": "Sin conexión",
-	"modeOfflineActive": "Sin conexión a internet"
+	"modeOfflineActive": "Sin conexión a internet",
+	"coachMarkGotIt": "Entendido",
+	"coachMarksSetting": "Consejos de funciones",
+	"coachMarksSettingSubtitle": "Mostrar consejos únicos cuando una función aparece por primera vez",
+	"coachMarkSettingsSearchTitle": "Encuentra cualquier ajuste rápido",
+	"coachMarkSettingsSearchBody": "Escribe en el buscador de arriba para ir directo a un ajuste sin recorrer todas las secciones.",
+	"coachMarkDownloadsTitle": "Tus descargas están aquí",
+	"coachMarkDownloadsBody": "Los episodios y capítulos que descargues aparecen aquí y se reproducen sin conexión. Abre un título para gestionar sus episodios."
 }

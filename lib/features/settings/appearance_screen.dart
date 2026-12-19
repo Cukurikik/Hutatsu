@@ -14,6 +14,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/animation_prefs.dart';
 import '../../core/ui/haptics.dart';
+import '../../core/ui/coach_marks.dart';
 import '../../core/ui/detail_prefs.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -602,6 +603,17 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 value: HapticsPrefs.enabled,
                 onChanged: (v) async {
                   await HapticsPrefs.setEnabled(v);
+                  if (mounted) setState(() {});
+                },
+                subtitleMaxLines: null,
+              ),
+              _switchTile(
+                icon: Icons.lightbulb_outline_rounded,
+                title: context.l10n.coachMarksSetting,
+                subtitle: context.l10n.coachMarksSettingSubtitle,
+                value: CoachMarks.enabled,
+                onChanged: (v) async {
+                  await CoachMarks.setEnabled(v);
                   if (mounted) setState(() {});
                 },
                 subtitleMaxLines: null,

@@ -8156,4 +8156,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get modeOfflineActive => 'オフライン、インターネット接続がありません';
+
+  @override
+  String get coachMarkGotIt => '了解';
+
+  @override
+  String get coachMarksSetting => '機能ヒント';
+
+  @override
+  String get coachMarksSettingSubtitle => '機能が初めて表示されたときに一度だけヒントを表示';
+
+  @override
+  String get coachMarkSettingsSearchTitle => '設定をすばやく見つける';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      '上の検索ボックスに入力すると、すべてのセクションを開かずに設定へ直接移動できます。';
+
+  @override
+  String get coachMarkDownloadsTitle => 'ダウンロードはここにあります';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'ダウンロードしたエピソードやチャプターがここに表示され、オフラインで再生できます。タイトルを開くとエピソードを管理できます。';
 }

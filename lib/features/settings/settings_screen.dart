@@ -30,6 +30,8 @@ import '../../core/playback/external_player.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../home/home_catalogue_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
+import '../../core/ui/coach_mark_banner.dart';
+import '../../core/ui/coach_marks.dart';
 import '../../core/app_intents/spotlight_index.dart';
 import '../../core/platform/platform_info.dart';
 import '../../core/share/open_link_service.dart';
@@ -1573,6 +1575,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           }
           if (!_isTv) children.add(_searchField(query));
           if (query.isEmpty) {
+            children.add(
+              CoachMarkBanner(
+                def: CoachMarkRegistry.settingsSearch,
+                title: context.l10n.coachMarkSettingsSearchTitle,
+                body: context.l10n.coachMarkSettingsSearchBody,
+                padding: EdgeInsets.fromLTRB(
+                  _isTv ? 56 : 20,
+                  0,
+                  _isTv ? 48 : 20,
+                  12,
+                ),
+              ),
+            );
             // Browse view: identity rows followed by the settings categories.
             children
               ..add(_accountCard(context, entries))

@@ -8077,6 +8077,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modeOfflineActive => '离线，无网络连接';
+
+  @override
+  String get coachMarkGotIt => '知道了';
+
+  @override
+  String get coachMarksSetting => '功能提示';
+
+  @override
+  String get coachMarksSettingSubtitle => '功能首次出现时显示一次性提示';
+
+  @override
+  String get coachMarkSettingsSearchTitle => '快速找到任何设置';
+
+  @override
+  String get coachMarkSettingsSearchBody => '在上方搜索框输入，即可直接跳到某个设置，无需浏览所有部分。';
+
+  @override
+  String get coachMarkDownloadsTitle => '你的下载在这里';
+
+  @override
+  String get coachMarkDownloadsBody => '下载的剧集和章节会显示在这里，可离线播放。打开标题可管理其剧集。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14762,4 +14783,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get modeOfflineActive => '離線，無網路連線';
+
+  @override
+  String get coachMarkGotIt => '知道了';
+
+  @override
+  String get coachMarksSetting => '功能提示';
+
+  @override
+  String get coachMarksSettingSubtitle => '功能首次出現時顯示一次性提示';
+
+  @override
+  String get coachMarkSettingsSearchTitle => '快速找到任何設定';
+
+  @override
+  String get coachMarkSettingsSearchBody => '在上方搜尋框輸入，即可直接跳到某個設定，無需瀏覽所有部分。';
+
+  @override
+  String get coachMarkDownloadsTitle => '你的下載在這裡';
+
+  @override
+  String get coachMarkDownloadsBody => '下載的劇集和章節會顯示在這裡，可離線播放。開啟標題可管理其劇集。';
 }

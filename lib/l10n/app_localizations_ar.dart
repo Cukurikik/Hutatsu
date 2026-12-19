@@ -8371,4 +8371,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get modeOfflineActive => 'دون اتصال، لا يوجد اتصال بالإنترنت';
+
+  @override
+  String get coachMarkGotIt => 'فهمت';
+
+  @override
+  String get coachMarksSetting => 'تلميحات الميزات';
+
+  @override
+  String get coachMarksSettingSubtitle =>
+      'إظهار تلميحات لمرة واحدة عند ظهور ميزة لأول مرة';
+
+  @override
+  String get coachMarkSettingsSearchTitle => 'اعثر على أي إعداد بسرعة';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      'اكتب في مربع البحث أعلاه للانتقال مباشرة إلى إعداد دون تصفح كل الأقسام.';
+
+  @override
+  String get coachMarkDownloadsTitle => 'تنزيلاتك هنا';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'تظهر الحلقات والفصول التي تنزّلها هنا وتعمل دون اتصال. افتح عنوانًا لإدارة حلقاته.';
 }
