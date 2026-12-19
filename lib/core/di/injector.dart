@@ -66,6 +66,7 @@ import '../sync/sync_types.dart';
 import '../remote_config/remote_config_service.dart';
 import '../logging/crash_reports.dart';
 import '../notify/push_service.dart';
+import '../app_intents/handoff_activity.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../personal/personal_title_store.dart';
@@ -2399,6 +2400,41 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // previous account/profile left behind; the contextRevision
   // listener below rebuilds once the real identity loads.
   unawaited(sl<SpotlightIndexService>().clearAndRefresh());
+  // UX22: Apple Handoff of the Detail page on screen (iOS only).
+  // Same privacy gate as Spotlight, read live at publish time;
+  // the Detail wiring publishes, identity/incognito transitions
+  // clear so a previous title never stays current elsewhere.
+  sl.registerSingleton<HandoffActivityService>(
+    HandoffActivityService(
+      sender: (payload) => AppleCompanion.native.invokeMethod<void>(
+        payload == null ? 'handoffClear' : 'handoffPublish',
+        payload?.toMap(),
+      ),
+      gate: () => SpotlightGate(
+        supported: localLiveActivityPlatformSupported,
+        incognito: IncognitoMode.on,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        optedIn: sl<PlaybackPrefs>().spotlightIndexing,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        nsfwSourceIds: {
+          if (sl.isRegistered<ProviderRegistry>())
+            ...sl<ProviderRegistry>().nsfwSourceIds(),
+          if (sl.isRegistered<AniyomiManager>())
+            for (final provider in sl<AniyomiManager>().all)
+              if (provider is AniyomiProvider && provider.info.nsfw)
+                SourceId(provider.sourceId),
+        },
+      ),
+    ),
+  );
+  IncognitoMode.notifier.addListener(() {
+    if (IncognitoMode.on) {
+      unawaited(sl<HandoffActivityService>().clearNow());
+    }
+  });
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    unawaited(sl<HandoffActivityService>().clearNow());
+  });
 
   // Firebase Remote Config (F3): non-personal feature flags and
   // kill switches behind the same fail-closed gate as Analytics

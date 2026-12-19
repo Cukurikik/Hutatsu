@@ -152,8 +152,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 129, reason: '119 in initDependencies (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; ronde 76: EchoLibraryStore eager; Detail v2: PersonalTitleStore eager; Cloudflare C5: SyncEngine eager; Firebase F3: RemoteConfigService eager; Firebase F1: CrashlyticsService eager; Firebase F4: PushService eager; Detail release schedule: ReleaseSubscriptionStore eager; Echo lanjutan: EchoRateStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
-      expect(counts.eager, 122);
+      expect(counts.total, 130, reason: '120 in initDependencies (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; ronde 76: EchoLibraryStore eager; Detail v2: PersonalTitleStore eager; Cloudflare C5: SyncEngine eager; Firebase F3: RemoteConfigService eager; Firebase F1: CrashlyticsService eager; Firebase F4: PushService eager; Detail release schedule: ReleaseSubscriptionStore eager; Echo lanjutan: EchoRateStore eager; UX22: HandoffActivityService eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.eager, 123);
       expect(counts.lazy, 7);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

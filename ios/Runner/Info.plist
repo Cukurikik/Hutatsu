@@ -18,6 +18,10 @@
 	<string>Unlock a locked profile with Face ID or fingerprint.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.hutatsu.app.open-item</string>
+	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
