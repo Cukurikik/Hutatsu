@@ -21,6 +21,16 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Push funnel + background receipt markers: broadcast push
+  deliveries (foreground, tapped open, background/terminated)
+  are now counted as one closed-enum Analytics event behind
+  the same fail-closed gates as the Detail funnel — stage,
+  outcome, route/image presence and a bucketed background
+  count only, never title, body, message id or URLs. The
+  background handler still stores no payload; it leaves a
+  content-free receipt marker that the next gate-open sync
+  counts or a definitively closed gate discards silently.
+
 - One motion system (UR13): transition durations and curves now come
   from shared tokens, and one reduced-motion rule — platform reduced
   motion, the Appearance animation toggle, or TV — governs every
