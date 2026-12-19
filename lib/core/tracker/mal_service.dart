@@ -302,7 +302,7 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   void _onLink(Uri uri) {
-    if (uri.scheme != Environment.trackerRedirectScheme ||
+    if (uri.scheme != Environment.malRedirectScheme ||
         uri.host != Environment.malRedirectHost) {
       return;
     }

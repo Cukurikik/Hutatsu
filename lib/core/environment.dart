@@ -112,11 +112,14 @@ class Environment {
   static ResourceUri get anilistRedirectUri =>
       ResourceUri('$trackerRedirectScheme://$anilistRedirectHost');
 
-  // MyAnimeList — OAuth2 PKCE (plain), no client secret.
-  static const ClientId malClientId = ClientId('ac006943589381143c4c4e54eac93a89');
+  // MyAnimeList — OAuth2 PKCE (plain), no client secret. Owner-registered
+  // MAL app; redirect re-registered under the hutatsu scheme, so MAL no
+  // longer shares the legacy tracker scheme.
+  static const String malRedirectScheme = 'hutatsu';
+  static const ClientId malClientId = ClientId('9d4f4e3d4921d364a99b0bf8c284b906');
   static const HostName malRedirectHost = HostName('mal-auth');
   static ResourceUri get malRedirectUri =>
-      ResourceUri('$trackerRedirectScheme://$malRedirectHost');
+      ResourceUri('$malRedirectScheme://$malRedirectHost');
 
   // Simkl wants these on EVERY request (url params + a real User-Agent), or
   // the call is invisible in their debug log and they can't help when
