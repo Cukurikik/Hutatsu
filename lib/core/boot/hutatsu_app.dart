@@ -26,6 +26,7 @@ import 'package:hutatsu/core/notify/notification_service.dart';
 import 'package:hutatsu/core/notify/push_service.dart';
 import 'package:hutatsu/core/ui/route_observer.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/security/secure_screen.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
 import 'package:hutatsu/core/playback/history_merge.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
@@ -99,6 +100,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
   /// MaterialApp does not update that route on physical Apple TV.
   /// Rebuilds live routes when the theme's mutable colours change.
   final ThemeRepaintObserver _themeRepaint = ThemeRepaintObserver();
+  final SecureScreenObserver _secureScreen = SecureScreenObserver();
 
   final ValueNotifier<bool> _tvShellGate = ValueNotifier<bool>(false);
   bool _bootFailed = false;
@@ -513,6 +515,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
         navigatorKey: rootNavigatorKey,
         navigatorObservers: [
           _themeRepaint,
+          _secureScreen,
           if (shellFeatures) ...[
             Analytics.observer,
             PerformanceMonitor.observer,
