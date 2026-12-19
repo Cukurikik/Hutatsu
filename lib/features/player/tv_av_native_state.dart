@@ -9,6 +9,8 @@ import '../../core/playback/subtitle_search_service.dart';
 import '../../core/playback/tv_playback_tracker.dart';
 import '../../core/tv/tv_playback_failure.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../../core/profiles/viewer_profile.dart';
+import 'danmaku_avplayer_overlay.dart';
 
 const tvAvNativeCh = MethodChannel('zangetsu/tv_player');
 bool handlerBound = false;
@@ -33,3 +35,8 @@ ResumeStore? tvAvNativeResume;
 double subtitleSkewSeconds = 0;
 double subtitleSkewAfterSeconds = 0;
 const Duration metaWait = Duration(seconds: 2);
+List<String> tvAvNativeShowGenres = const [];
+bool tvAvNativeShowIsAdult = false;
+AvPlayerDanmakuSession? danmakuSession;
+ViewerProfileStore? danmakuStore;
+int danmakuIndex = -1;

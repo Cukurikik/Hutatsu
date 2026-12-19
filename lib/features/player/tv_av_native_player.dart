@@ -6,6 +6,7 @@ import '../../core/tv/tv_playback_failure.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'tv_av_native_state.dart';
 import 'tv_av_native_play.dart';
+export 'tv_av_native_play.dart' show appleTvDanmakuPayload;
 
 
 /// Launches the Apple TV native player over `zangetsu/tv_player`.
@@ -45,5 +46,9 @@ class TvAvNativePlayer {
     TmdbId? tmdbId,
     bool tmdbIsTv = false,
     ImdbId? imdbId,
-  }) => tvAvNativePlay(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: resolveSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, loadingArtwork: loadingArtwork, loadingLogo: loadingLogo, onOpeningPlayer: onOpeningPlayer, onLaunched: onLaunched, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId);
+    List<String> showGenres = const [],
+    bool showIsAdult = false,
+  }) => tvAvNativePlay(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: resolveSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, loadingArtwork: loadingArtwork, loadingLogo: loadingLogo, onOpeningPlayer: onOpeningPlayer, onLaunched: onLaunched, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId, showGenres: showGenres, showIsAdult: showIsAdult);
+  static Future<Map<String, bool>> handleDanmakuToggle() =>
+      tvAvNativeHandleDanmakuToggle();
 }

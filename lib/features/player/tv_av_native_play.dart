@@ -25,6 +25,16 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'tv_av_native_state.dart';
 import 'tv_av_native_probe.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/live_activity/local_live_activity.dart'
+    show provenSafeTitle;
+import 'danmaku_avplayer_overlay.dart';
+import 'danmaku_overlay.dart' show DanmakuGateContext;
+import 'danmaku_provider.dart'
+    show DanmakuProviderRegistry, DanmakuRequest;
+import 'danmaku_quick_button.dart'
+    show danmakuCanEnableNow, danmakuOptInOn, toggleDanmakuOptIn;
 
 void tvAvNativeRememberSkew(VideoSource src) {
   subtitleSkewSeconds = src.subtitleSkewSeconds ?? 0;
@@ -59,6 +69,8 @@ Future<bool> tvAvNativePlay({
   TmdbId? tmdbId,
   bool tmdbIsTv = false,
   ImdbId? imdbId,
+  List<String> showGenres = const [],
+  bool showIsAdult = false,
 }) async {
   if (!Platform.isIOS) return false;
   if (startIndex < 0 || startIndex >= episodes.length) return false;
@@ -84,6 +96,8 @@ Future<bool> tvAvNativePlay({
   skipTmdbId = tmdbId;
   skipIsTv = tmdbIsTv;
   tvAvNativeCategory = category;
+  tvAvNativeShowGenres = showGenres;
+  tvAvNativeShowIsAdult = showIsAdult;
   tvAvNativeResume = resume;
   tracker = TvPlaybackTracker(
     malId: malId,
@@ -168,6 +182,11 @@ Future<bool> tvAvNativePlay({
     loadingArtwork,
     cover,
   ].whereType<String>().where((url) => url.trim().isNotEmpty).firstOrNull;
+  // Danmaku overlay session for the native surface. Started just
+  // before launch so an unplayable source never triggers a provider
+  // load; the first push may land before the native player is
+  // presented, so Swift also pulls `danmakuOverlayItems` on load.
+  _startDanmakuSession(startIndex);
   Map<String, dynamic>? res;
   try {
     onOpeningPlayer?.call();
@@ -214,17 +233,21 @@ Future<bool> tvAvNativePlay({
       'autoSkipRecap': prefs.autoSkipRecap,
       'autoSkipFiller': prefs.autoSkipFiller,
       'fillerFlags': fillerFlags,
+      ..._danmakuState(),
     });
   } on PlatformException catch (e) {
     ErrorReporting.debug('[TvAvNativePlayer] launch failed: $e');
+    _stopDanmakuSession();
     tvAvNativeAnnounceBrowsing();
     return false;
   } on MissingPluginException {
     ErrorReporting.debug('[TvAvNativePlayer] native player plugin missing');
+    _stopDanmakuSession();
     tvAvNativeAnnounceBrowsing();
     return false;
   }
 
+  _stopDanmakuSession();
   final index = (res?['episodeIndex'] as num?)?.toInt() ?? startIndex;
   final posMs = (res?['positionMs'] as num?)?.toInt() ?? 0;
   final durMs = (res?['durationMs'] as num?)?.toInt() ?? 0;
@@ -252,6 +275,8 @@ Future<dynamic> tvAvNativeOnNativeCall(MethodCall call) async {
         return null;
       }
       tvAvNativeCategory = category;
+      danmakuIndex = epIndex;
+      _refreshDanmakuSession();
       final mark = tvAvNativeResume?.get(tvAvNativeSourceId, tvAvNativeShowId, EpisodeId(ep.id));
       tracker?.maybeMarkWatching();
       tvAvNativeAnnounceWatching(
@@ -263,6 +288,19 @@ Future<dynamic> tvAvNativeOnNativeCall(MethodCall call) async {
         ...tvAvNativeStreamPayload(src, mark?.position.inMilliseconds ?? 0),
         'episodeLabel': tvAvNativeTvAvNativeEpisodeLabel(ep),
       };
+    case 'toggleDanmaku':
+      return tvAvNativeHandleDanmakuToggle();
+    case 'danmakuOverlayItems':
+      _refreshDanmakuSession();
+      final session = danmakuSession;
+      if (session == null) {
+        return {
+          'displayAllowed': false,
+          'episodeIndex': danmakuIndex,
+          'items': const <Map<String, Object?>>[],
+        };
+      }
+      return session.currentPayload();
     case 'saveProgress':
       final args = (call.arguments as Map).cast<String, dynamic>();
       final index = (args['index'] as num?)?.toInt() ?? -1;
@@ -614,4 +652,132 @@ Future<int> tvAvNativeEnsureEpisodesForCategory(
   } catch (_) {
     return index;
   }
+}
+
+/// Danmaku state handed to the Apple TV native player (launch payload
+/// and the `toggleDanmaku` reply). Same fail-closed gate as every
+/// other surface: [canEnable] is the identity half (loaded identity,
+/// non-Kids, incognito off) that decides whether the transport-menu
+/// toggle may turn the opt-in ON; turning OFF is always allowed.
+/// [displayAllowed] additionally requires the opt-in and the content
+/// half (proven-safe title or the 18+ toggle), so the native AVPlayer
+/// overlay can never show danmaku the Flutter overlay would hide.
+/// The production provider registry is still empty, so even
+/// display-allowed means an honest empty overlay until a real
+/// source is chosen.
+Map<String, bool> appleTvDanmakuPayload({
+  required bool optIn,
+  required bool canEnable,
+  required bool provenSafe,
+  required bool adultToggle,
+}) => {
+  'danmakuEnabled': optIn,
+  'danmakuCanEnable': canEnable,
+  'danmakuDisplayAllowed':
+      optIn && canEnable && (provenSafe || adultToggle),
+};
+
+bool _adultToggleOn() {
+  try {
+    return sl.isRegistered<PlaybackPrefs>() &&
+        sl<PlaybackPrefs>().nsfwSources;
+  } on Object {
+    return false;
+  }
+}
+
+Map<String, bool> _danmakuState() => appleTvDanmakuPayload(
+  optIn: danmakuOptInOn(),
+  canEnable: danmakuCanEnableNow(),
+  provenSafe: provenSafeTitle(
+    genres: tvAvNativeShowGenres,
+    isAdult: tvAvNativeShowIsAdult,
+  ),
+  adultToggle: _adultToggleOn(),
+);
+
+DanmakuGateContext _danmakuGate() => DanmakuGateContext(
+  identityLoaded: danmakuStore?.isLoadedForCurrentUser ?? false,
+  isKidsProfile: danmakuStore?.activeProfile.isKids ?? true,
+  incognito: IncognitoMode.on,
+  provenSafeContent: provenSafeTitle(
+    genres: tvAvNativeShowGenres,
+    isAdult: tvAvNativeShowIsAdult,
+  ),
+  adultToggleOn: _adultToggleOn(),
+);
+
+void _bindDanmakuStore() {
+  final store = sl.isRegistered<ViewerProfileStore>()
+      ? sl<ViewerProfileStore>()
+      : null;
+  if (identical(store, danmakuStore)) return;
+  danmakuStore?.active.removeListener(_refreshDanmakuSession);
+  danmakuStore?.identityRevision.removeListener(_refreshDanmakuSession);
+  danmakuStore = store;
+  store?.active.addListener(_refreshDanmakuSession);
+  store?.identityRevision.addListener(_refreshDanmakuSession);
+}
+
+void _startDanmakuSession(int index) {
+  _stopDanmakuSession();
+  danmakuIndex = index;
+  final registry = sl.isRegistered<DanmakuProviderRegistry>()
+      ? sl<DanmakuProviderRegistry>()
+      : DanmakuProviderRegistry();
+  danmakuSession = AvPlayerDanmakuSession(
+    registry: registry,
+    send: (payload) =>
+        tvAvNativeCh.invokeMethod<void>('setDanmakuOverlay', payload),
+  );
+  IncognitoMode.notifier.addListener(_refreshDanmakuSession);
+  PlaybackPrefs.danmakuChanges.addListener(_refreshDanmakuSession);
+  PlaybackPrefs.nsfwSourcesChanges.addListener(_refreshDanmakuSession);
+  _bindDanmakuStore();
+  _refreshDanmakuSession();
+}
+
+void _stopDanmakuSession() {
+  IncognitoMode.notifier.removeListener(_refreshDanmakuSession);
+  PlaybackPrefs.danmakuChanges.removeListener(_refreshDanmakuSession);
+  PlaybackPrefs.nsfwSourcesChanges.removeListener(_refreshDanmakuSession);
+  danmakuStore?.active.removeListener(_refreshDanmakuSession);
+  danmakuStore?.identityRevision.removeListener(_refreshDanmakuSession);
+  danmakuStore = null;
+  danmakuSession?.dispose();
+  danmakuSession = null;
+  danmakuIndex = -1;
+}
+
+void _refreshDanmakuSession() {
+  final session = danmakuSession;
+  if (session == null) return;
+  _bindDanmakuStore();
+  if (danmakuIndex < 0 || danmakuIndex >= tvAvNativeEpisodes.length) return;
+  final ep = tvAvNativeEpisodes[danmakuIndex];
+  session.update(
+    request: DanmakuRequest(
+      sourceId: tvAvNativeSourceId,
+      episodeId: EpisodeId(ep.id),
+      episodeUrl: tvEpisodeUrl(ep.url, tvAvNativeCategory),
+      showUrl: tvAvNativeShowUrl,
+      showTitle: tvAvNativeShowTitle.isEmpty ? null : tvAvNativeShowTitle,
+      episodeNumber: ep.number,
+      season: ep.season,
+      category: tvAvNativeCategory,
+      malId: tvAvNativeMalId,
+      tmdbId: skipTmdbId,
+      tmdbIsTv: skipIsTv,
+      imdbId: skipImdbId,
+    ),
+    episodeIndex: danmakuIndex,
+    optIn: danmakuOptInOn(),
+    gate: _danmakuGate(),
+  );
+}
+
+Future<Map<String, bool>> tvAvNativeHandleDanmakuToggle() async {
+  await toggleDanmakuOptIn();
+  _refreshDanmakuSession();
+  return _danmakuState();
 }

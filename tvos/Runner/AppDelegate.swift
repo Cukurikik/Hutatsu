@@ -34,7 +34,8 @@ import Flutter
     }
 
     /// Bidirectional bridge for the native AVKit player.
-    /// Dart→native: `launch`, `setFillerInfo`. Native→Dart uses the same
+    /// Dart→native: `launch`, `setFillerInfo`, `setDanmakuOverlay`.
+    /// Native→Dart uses the same
     /// channel via `invokeMethod` (resolveEpisode / saveProgress / …).
     private func registerTvPlayerChannel(with messenger: FlutterBinaryMessenger) {
         let channel = FlutterMethodChannel(
@@ -62,6 +63,14 @@ import Flutter
                 )
                 player.modalPresentationStyle = .fullScreen
                 flutterVC.present(player, animated: true)
+            case "setDanmakuOverlay":
+                // Dart gate authority pushes overlay state/items; with
+                // no player presented this is a no-op and Swift pulls
+                // the current payload on load instead.
+                if let args = call.arguments as? [String: Any] {
+                    TvSystemPlayerViewController.active?.applyDanmakuOverlay(args)
+                }
+                result(nil)
             case "setFillerInfo":
                 let flags = (call.arguments as? [String: Any])?["fillerFlags"] as? [Bool]
                     ?? ((call.arguments as? [String: Any])?["fillerFlags"] as? [NSNumber])?.map(\.boolValue)
