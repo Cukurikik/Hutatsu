@@ -62,6 +62,11 @@ enum ManagedExtensionsFetchFailure {
   rateLimited,
   network,
   invalidIndex,
+
+  /// Envelope index ditolak verifier Ed25519/pin:
+  /// tak bertanda tangan, kunci tak dikenal, tanda
+  /// tangan salah, atau pin produksi belum diisi.
+  signatureRejected,
   rollbackRejected,
   staleOrInvalidCache,
   noSource,
@@ -412,7 +417,11 @@ class ManagedExtensionsFetchCatalogSource
       ManagedExtensionsFetchFailure.rateLimited ||
       ManagedExtensionsFetchFailure.network =>
         ManagedExtIndexFailure.network,
-      ManagedExtensionsFetchFailure.invalidIndex =>
+      // UI menyatakan index tidak sah; rincian
+      // penolakan tanda tangan tetap di seam/host,
+      // bukan pesan mentah ke layar.
+      ManagedExtensionsFetchFailure.invalidIndex ||
+      ManagedExtensionsFetchFailure.signatureRejected =>
         ManagedExtIndexFailure.invalidIndex,
       ManagedExtensionsFetchFailure.rollbackRejected =>
         ManagedExtIndexFailure.rollbackRejected,
