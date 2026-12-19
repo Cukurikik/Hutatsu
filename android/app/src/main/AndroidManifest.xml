@@ -229,6 +229,18 @@
                 android:resource="@xml/widget_continue_small_info" />
         </receiver>
 
+        <!-- Next-episode countdown widget (4x1). Dart pushes kind/episode/
+             instant (title only after opt-in); the platform refresh floor
+             of 30 minutes recomputes the countdown while the app is closed. -->
+        <receiver android:name=".NextEpisodeWidgetWide" android:exported="false"
+            android:label="Next episode countdown">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_episode_wide_info" />
+        </receiver>
+
         <!-- Home-screen icon choices. Each alias is the same MainActivity behind a
              different icon; exactly ONE is ever enabled, and AppIconService flips
              them via PackageManager.setComponentEnabledSetting.

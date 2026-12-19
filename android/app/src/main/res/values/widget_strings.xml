@@ -4,4 +4,8 @@
     <string name="widget_label">Continue watching</string>
     <string name="widget_empty_title">Nothing to continue</string>
     <string name="widget_empty_sub">Tap to open Hutatsu</string>
+    <string name="widget_next_desc">Countdown to the next episode of a show you follow</string>
+    <string name="widget_next_label">Next episode</string>
+    <string name="widget_next_empty_title">No upcoming episode</string>
+    <string name="widget_next_empty_sub">Nothing scheduled this week</string>
 </resources>

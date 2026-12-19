@@ -55,6 +55,7 @@ import 'package:hutatsu/features/companion/companion_catalogue.dart';
 import 'package:hutatsu/features/companion/remote_session.dart';
 import 'package:hutatsu/features/watch_together/watch_together_controller.dart';
 import 'package:hutatsu/core/widget/continue_widget_service.dart';
+import 'package:hutatsu/core/widget/next_episode_widget_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -354,6 +355,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
     // of onboarding + fire-and-forget so it never delays launch.
     unawaited(PushService.instance.init());
     unawaited(ContinueWidgetService.instance.init());
+    unawaited(NextEpisodeWidgetService.instance.init());
     final elapsed = DateTime.now().difference(start);
     // The intro animation is 1600ms, so anything past that is just dead
     // waiting. Give it a hair over (1700) so the logo lands, then go — used
