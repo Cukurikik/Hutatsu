@@ -64,6 +64,9 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
     MalId? malId,
     DownloadOrigin origin = DownloadOrigin.manual,
     ProfileId? profileId,
+    bool allowMeteredOverride = false,
+    bool isAdultContent = false,
+    int? estimatedBytesPerEpisode,
   }) async {}
 
   @override
@@ -81,6 +84,9 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
     required int nowMs,
     MalId? malId,
     List<VideoSource> fallbacks = const [],
+    bool allowMeteredOverride = false,
+    bool isAdultContent = false,
+    int? estimatedBytes,
   }) async {}
 
   @override

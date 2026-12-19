@@ -109,6 +109,7 @@ class DownloadRecord {
     this.smartAttempts = 0,
     this.nextRetryAtMs,
     this.finishedObservedAtMs,
+    this.deferredMetered = false,
   });
 
   final EntityId id;
@@ -170,6 +171,11 @@ class DownloadRecord {
   /// When the smart planner first observed this episode inferred-finished.
   final int? finishedObservedAtMs;
 
+  /// Ditunda kebijakan metered/Wi-Fi (B8): record antre, mesin belum
+  /// mulai, lanjut otomatis saat jaringan mengizinkan. Bukan pause
+  /// pengguna — pause tetap tidak pernah auto-resume.
+  final bool deferredMetered;
+
   bool get isActive =>
       status == DownloadStatus.queued ||
       status == DownloadStatus.resolving ||
@@ -192,6 +198,7 @@ class DownloadRecord {
     int? smartAttempts,
     int? Function()? nextRetryAtMs,
     int? Function()? finishedObservedAtMs,
+    bool? deferredMetered,
   }) => DownloadRecord(
     id: id,
     sourceId: sourceId,
@@ -230,6 +237,7 @@ class DownloadRecord {
     finishedObservedAtMs: finishedObservedAtMs != null
         ? finishedObservedAtMs()
         : this.finishedObservedAtMs,
+    deferredMetered: deferredMetered ?? this.deferredMetered,
   );
 
   Map<String, dynamic> toMap() => {
@@ -265,6 +273,7 @@ class DownloadRecord {
     'smartAttempts': smartAttempts,
     'nextRetryAtMs': nextRetryAtMs,
     'finishedObservedAtMs': finishedObservedAtMs,
+    'deferredMetered': deferredMetered,
   };
 
   factory DownloadRecord.fromMap(Map raw) {
@@ -308,6 +317,7 @@ class DownloadRecord {
       smartAttempts: (m['smartAttempts'] as num?)?.toInt() ?? 0,
       nextRetryAtMs: (m['nextRetryAtMs'] as num?)?.toInt(),
       finishedObservedAtMs: (m['finishedObservedAtMs'] as num?)?.toInt(),
+      deferredMetered: m['deferredMetered'] == true,
     );
   }
 }

@@ -13,6 +13,7 @@ import '../repository/source_repository.dart';
 import 'chapter_download.dart';
 import 'chapter_download_store.dart';
 import 'download_prefs.dart';
+import 'metered_download.dart';
 import 'smart_download.dart' show DownloadOrigin;
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -30,10 +31,21 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// in the staging folder, so it picks up where it stopped rather than starting
 /// over.
 class ChapterDownloader extends ChangeNotifier {
-  ChapterDownloader(this._repo, this._store, {Dio? dio})
-    : _dio =
-          dio ??
-          NetworkClientProfile.chapterDownload.create();
+  ChapterDownloader(
+    this._repo,
+    this._store, {
+    Dio? dio,
+    MeteredDownloadGuard? meteredGuard,
+  }) : _dio = dio ?? NetworkClientProfile.chapterDownload.create(),
+       _meteredGuard = meteredGuard {
+    _meteredGuard?.registerResumer(
+      DeferredDownloadKind.chapter,
+      resumeMeteredDeferred,
+    );
+  }
+
+  /// Penjaga kebijakan metered/Wi-Fi (B8), sama dengan video.
+  final MeteredDownloadGuard? _meteredGuard;
 
   final SourceRepository _repo;
   final ChapterDownloadStore _store;
@@ -108,6 +120,9 @@ class ChapterDownloader extends ChangeNotifier {
           rec.profileId != smartProfileId) {
         continue;
       }
+      // Tunda-metered (B8) bukan interupsi: hanya penjaga yang
+      // melanjutkannya saat jaringan mengizinkan.
+      if (rec.deferredMetered) continue;
       if (_live.containsKey(rec.id)) continue;
       _cancelled.remove(rec.id);
       _paused.remove(rec.id);
@@ -115,6 +130,9 @@ class ChapterDownloader extends ChangeNotifier {
       _queue.add(rec.id);
       if (rec.pagesDone > 0) pages++;
     }
+    // Antre tunda-metered dicek penjaga (identitas belum termuat =
+    // ditolak fail-closed, dicoba lagi pemicu berikutnya).
+    _meteredGuard?.checkNow().ignore();
     if (_queue.isEmpty) return;
     ErrorReporting.info(
       '[chapters] resuming ${_queue.length} interrupted '
@@ -133,6 +151,9 @@ class ChapterDownloader extends ChangeNotifier {
     required ContentMode mode,
     DownloadOrigin origin = DownloadOrigin.manual,
     ProfileId? profileId,
+    bool allowMeteredOverride = false,
+    bool isAdultContent = false,
+    int? estimatedBytesPerChapter,
   }) => enqueueMany(
     chapters: [chapter],
     sourceId: sourceId,
@@ -142,6 +163,9 @@ class ChapterDownloader extends ChangeNotifier {
     mode: mode,
     origin: origin,
     profileId: profileId,
+    allowMeteredOverride: allowMeteredOverride,
+    isAdultContent: isAdultContent,
+    estimatedBytesPerChapter: estimatedBytesPerChapter,
   );
 
   /// Queue a run of chapters as one unit.
@@ -158,7 +182,22 @@ class ChapterDownloader extends ChangeNotifier {
     required ContentMode mode,
     DownloadOrigin origin = DownloadOrigin.manual,
     ProfileId? profileId,
+    bool allowMeteredOverride = false,
+    bool isAdultContent = false,
+    int? estimatedBytesPerChapter,
   }) async {
+    MeteredDecision? meteredDecision;
+    if (origin == DownloadOrigin.manual && _meteredGuard != null) {
+      meteredDecision = await _meteredGuard.decide(
+        estimatedBytes: estimatedBytesPerChapter == null
+            ? null
+            : estimatedBytesPerChapter * chapters.length,
+        explicitOverride: allowMeteredOverride,
+        isAdultContent: isAdultContent,
+      );
+      if (meteredDecision.blocked) return;
+    }
+    final deferred = meteredDecision?.deferred ?? false;
     // Timestamps step by one so a batch keeps its list order. Stamping them
     // all `now` would leave the sort with nothing to separate them, and the
     // downloads screen reads this back as reading order.
@@ -209,22 +248,71 @@ class ChapterDownloader extends ChangeNotifier {
         nextRetryAtMs: carrySmart ? existing.nextRetryAtMs : null,
         finishedObservedAtMs:
             carrySmart ? existing.finishedObservedAtMs : null,
+        deferredMetered: deferred,
       );
-      _live[id] = rec;
-      _queue.add(id);
+      if (!deferred) {
+        _live[id] = rec;
+        _queue.add(id);
+      }
       fresh.add(rec);
     }
 
     if (fresh.isEmpty) return;
     await _store.putAll(fresh);
     notifyListeners();
+    if (deferred) {
+      for (final rec in fresh) {
+        await _meteredGuard!.defer(
+          recordId: rec.id,
+          kind: DeferredDownloadKind.chapter,
+          estimatedBytes: estimatedBytesPerChapter,
+        );
+      }
+      return;
+    }
     unawaited(_pump());
+  }
+
+  /// Callback resume penjaga metered untuk chapter tunda.
+  Future<Set<String>> resumeMeteredDeferred(
+    Set<String> recordHashes,
+  ) async {
+    final resumed = <String>{};
+    for (final rec in _store.all()) {
+      final hash = DeferredDownload.hashOf(rec.id);
+      if (!recordHashes.contains(hash)) continue;
+      if (!rec.deferredMetered || _live.containsKey(rec.id)) continue;
+      // Sesudah restart status terbaca failed-tanpa-error; di sesi
+      // yang sama queued. Keduanya bentuk antre yang sah di sini.
+      if (rec.status == ChapterDownloadStatus.done) continue;
+      if (rec.status == ChapterDownloadStatus.failed &&
+          rec.error != null) {
+        continue;
+      }
+      final fresh = rec.copyWith(
+        status: ChapterDownloadStatus.queued,
+        deferredMetered: false,
+        error: () => null,
+      );
+      _cancelled.remove(rec.id);
+      _paused.remove(rec.id);
+      _live[rec.id] = fresh;
+      _queue.add(rec.id);
+      await _store.put(fresh);
+      resumed.add(hash);
+    }
+    if (resumed.isNotEmpty) {
+      notifyListeners();
+      unawaited(_pump());
+    }
+    return resumed;
   }
 
   /// Stops a download and throws away whatever it had — both the record and
   /// the files. A running chapter notices between pages; the mop-up happens
   /// when its loop unwinds.
   Future<void> cancel(EntityId id) async {
+    await _meteredGuard?.forget(id, DeferredDownloadKind.chapter);
     _cancelled.add(id);
     _paused.remove(id);
     _queue.remove(id);
@@ -233,6 +321,12 @@ class ChapterDownloader extends ChangeNotifier {
     // A downloading chapter cleans up its own part folder on the way out —
     // doing it here would race the workers still writing into it.
     if (wasQueued) await _store.remove(id);
+    // Chapter tunda-metered tidak ada di _live: record antre-nya di
+    // store tetap harus hilang saat dibatalkan.
+    final stored = _store.get(id);
+    if (stored != null && stored.deferredMetered) {
+      await _store.remove(id);
+    }
   }
 
   /// Stop everything: the running chapter and the whole queue behind it.
@@ -253,6 +347,15 @@ class ChapterDownloader extends ChangeNotifier {
     // doing it here would race the workers still writing into it.
     for (final id in queued) {
       await _store.remove(id);
+    }
+    for (final rec in _store.all()) {
+      if (rec.deferredMetered) {
+        await _meteredGuard?.forget(
+          rec.id,
+          DeferredDownloadKind.chapter,
+        );
+        await _store.remove(rec.id);
+      }
     }
   }
 

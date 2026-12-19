@@ -163,6 +163,7 @@ import '../offline/hive_offline_kv_store.dart';
 import '../offline/offline_e2e.dart';
 import '../download/download_prefs.dart';
 import '../download/download_service.dart';
+import '../download/metered_download.dart';
 import '../download/smart_download_service.dart';
 import '../torrent/torrent_download_service.dart';
 import '../torrent/torrent_prefs.dart';
@@ -2009,11 +2010,32 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // singleton (ronde 58 review HIGH 1): constructing its own
   // service here once bypassed the per-profile consent gate on
   // every torrent download.
+  // B8: penjaga metered/Wi-Fi unduhan manual + antre tunda per
+  // scope (registry hash saja, tanpa URL/token) di store offline
+  // B17. Scope dibaca live: identitas belum termuat / Kids /
+  // incognito fail-closed di kebijakan.
+  final meteredGuard = MeteredDownloadGuard(
+    networkGate: PlatformNetworkGate(appleChannel: AppleCompanion.native),
+    scope: () {
+      final store = sl<ViewerProfileStore>();
+      return OfflineScope(
+        ownerKey: store.isLoadedForCurrentUser ? store.ownerKey : '',
+        profileId: store.dataProfileId,
+        isKids: store.activeProfile.isKids,
+        incognito: IncognitoMode.on,
+        identityKnown: store.isLoadedForCurrentUser,
+      );
+    },
+    prefs: () => sl<DownloadPrefs>().metered,
+    store: HiveOfflineKvStore(),
+  );
+  sl.registerSingleton<MeteredDownloadGuard>(meteredGuard);
   sl.registerSingleton<DownloadManager>(
     DownloadManager(
       sl<CatalogueRepository>(),
       downloadPrefs: sl<DownloadPrefs>(),
       torrentSvc: sl<TorrentDownloadService>(),
+      meteredGuard: meteredGuard,
     )..setup(),
   );
   // Offline ujung-ke-ujung (B17): cache katalog/Detail/cari per
@@ -2265,7 +2287,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await ChapterDownloadStore.init();
   sl.registerSingleton<ChapterDownloadStore>(ChapterDownloadStore());
   sl.registerSingleton<ChapterDownloader>(
-    ChapterDownloader(sl<SourceRepository>(), sl<ChapterDownloadStore>()),
+    ChapterDownloader(
+      sl<SourceRepository>(),
+      sl<ChapterDownloadStore>(),
+      meteredGuard: sl<MeteredDownloadGuard>(),
+    ),
   );
   // iOS: a BGTask cold launch must not resume manual chapters
   // before identity/gates exist (fix2 F2/F3). Foreground iOS

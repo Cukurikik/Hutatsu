@@ -4,6 +4,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../profiles/profile_scope.dart';
+import 'metered_download.dart';
 import 'smart_download.dart';
 
 /// Whether a stored download path is a SAF content:// URI (vs a plain file
@@ -158,6 +159,44 @@ class DownloadPrefs {
 
   Future<void> setBgWifiOnly(bool value) =>
       _box.put(_bgKey('wifiOnly'), value);
+
+  // ── Kebijakan metered/Wi-Fi unduhan manual (B8), per owner+profil ──
+  // Bawaan aman: Wi-Fi-only, cap metered 100 MiB, jaringan unknown
+  // tidak ditahan (platform tanpa sinyal). Kunci owner+profil seperti
+  // bg tasks: id profil bertabrakan antar akun, dan identitas belum
+  // termuat membaca bawaan aman, tidak mewarisi opt-in akun lain.
+  String _meteredKey(String name) {
+    final owner = _ownerId?.call() ?? '';
+    return hiveKey('metered:$owner:$_profileId:$name');
+  }
+
+  MeteredDownloadPrefs get metered {
+    if (!Hive.isBoxOpen(boxName) ||
+        !(_ownerId?.call().isNotEmpty ?? false)) {
+      return const MeteredDownloadPrefs();
+    }
+    return MeteredDownloadPrefs(
+      mode: MeteredDownloadMode.fromName(
+        _box.get(_meteredKey('mode')) as String?,
+      ),
+      meteredCapBytes:
+          (_box.get(_meteredKey('capBytes')) as int?) ??
+          MeteredDownloadPrefs.defaultMeteredCapBytes,
+      holdOnUnknown:
+          _box.get(_meteredKey('holdOnUnknown'), defaultValue: false)
+              as bool,
+    );
+  }
+
+  /// False bila identitas belum diketahui: kebijakan tidak ditulis
+  /// ke scope yang belum terbukti pemiliknya.
+  Future<bool> setMetered(MeteredDownloadPrefs value) async {
+    if (!(_ownerId?.call().isNotEmpty ?? false)) return false;
+    await _box.put(_meteredKey('mode'), value.mode.name);
+    await _box.put(_meteredKey('capBytes'), value.clampedCapBytes);
+    await _box.put(_meteredKey('holdOnUnknown'), value.holdOnUnknown);
+    return true;
+  }
 
   Future<void> setSmart(SmartDownloadPrefs value) async {
     await _box.put(_smartKey('enabled'), value.enabled);
