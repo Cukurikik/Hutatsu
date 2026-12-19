@@ -9953,11 +9953,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Nell\'app Hutatsu sul telefono, apri\\n\"Abbina una TV\" e inserisci questo codice — oppure scansiona il QR.';
+      'Nell’app Hutatsu sul telefono, apri\\n«Associa una TV» e inserisci questo codice — oppure scansiona il QR.';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Apri Hutatsu sulla tua TV e accedi con il telefono per vederlo.';
+      'Apri Hutatsu sulla TV e accedi con il telefono per vederlo.';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
@@ -9967,7 +9967,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get hutatsuProviders => 'Provider Hutatsu';
 
   @override
-  String get addHutatsuRepo => 'Aggiungi repository Hutatsu';
+  String get addHutatsuRepo => 'Aggiungi repo Hutatsu';
 
   @override
   String get savedToDownloadsHutatsu => 'Salvato in Download › Hutatsu';

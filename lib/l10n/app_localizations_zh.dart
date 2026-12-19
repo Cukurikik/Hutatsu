@@ -9549,29 +9549,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadsHutatsu => '下载 › Hutatsu';
 
   @override
-  String get openHutatsuOnYourNphoneAndScan => '在手机上打开 Hutatsu 并\\n扫描';
+  String get openHutatsuOnYourNphoneAndScan => '在手机上打开 Hutatsu\\n并扫描';
 
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      '在手机上的 Hutatsu 应用中，打开\\n\"配对电视\"并输入此代码 — 或扫描二维码。';
+      '在手机上的 Hutatsu 中打开「配对电视」，\\n输入此代码或扫描二维码。';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      '在电视上打开 Hutatsu 并用手机登录即可查看。';
+      '在电视上打开 Hutatsu，并用手机登录即可看到。';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
-      '重新打开 Hutatsu 以查看已恢复的资料库和来源。';
+      '重新打开 Hutatsu 即可看到还原的资料库和来源。';
 
   @override
-  String get hutatsuProviders => 'Hutatsu 提供商';
+  String get hutatsuProviders => 'Hutatsu 扩展';
 
   @override
   String get addHutatsuRepo => '添加 Hutatsu 仓库';
 
   @override
-  String get savedToDownloadsHutatsu => '已保存到下载 › Hutatsu';
+  String get savedToDownloadsHutatsu => '已保存至下载 › Hutatsu';
 
   @override
   String get hutatsu => 'Hutatsu';
@@ -18028,29 +18028,29 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get downloadsHutatsu => '下載 › Hutatsu';
 
   @override
-  String get openHutatsuOnYourNphoneAndScan => '在手機上開啟 Hutatsu 並\\n掃描';
+  String get openHutatsuOnYourNphoneAndScan => '在手機開啟 Hutatsu\\n並掃描';
 
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      '在手機上的 Hutatsu 應用程式中，開啟\\n\"配對電視\"並輸入此代碼 — 或掃描 QR 碼。';
+      '在手機上的 Hutatsu 開啟「配對電視」，\\n輸入此代碼或掃描 QR。';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      '在電視上開啟 Hutatsu 並用手機登入即可查看。';
+      '在電視開啟 Hutatsu，並用手機登入即可看到。';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
-      '重新開啟 Hutatsu 以查看已還原的資料庫和來源。';
+      '重新開啟 Hutatsu 即可看到還原的收藏庫與來源。';
 
   @override
-  String get hutatsuProviders => 'Hutatsu 提供者';
+  String get hutatsuProviders => 'Hutatsu 擴充套件';
 
   @override
-  String get addHutatsuRepo => '新增 Hutatsu 儲存庫';
+  String get addHutatsuRepo => '新增 Hutatsu 儲庫';
 
   @override
-  String get savedToDownloadsHutatsu => '已儲存到下載 › Hutatsu';
+  String get savedToDownloadsHutatsu => '已儲存至下載 › Hutatsu';
 
   @override
   String get hutatsu => 'Hutatsu';

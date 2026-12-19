@@ -9895,20 +9895,20 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get openHutatsuOnYourNphoneAndScan =>
-      'Telefonunuzda Hutatsu\'yu açın ve\\ntarayın';
+      'Telefonunda Hutatsu\'yu aç ve tara';
 
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Telefonunuzdaki Hutatsu uygulamasında\\n\"TV eşleştir\"i açın ve bu kodu girin — veya QR\'ı tarayın.';
+      'Telefonundaki Hutatsu uygulamasında \"TV\'yi eşle\" ekranını aç ve bu kodu gir — ya da QR kodunu tara.';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'TV\'nizde Hutatsu\'yu açın ve görmek için telefonunuzla giriş yapın.';
+      'TV\'nde Hutatsu\'yu aç ve görünmesi için telefonunla oturum aç.';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
-      'Geri yüklenen kitaplık ve kaynakları görmek için Hutatsu\'yu yeniden açın.';
+      'Geri yüklenen kitaplığı ve kaynakları görmek için Hutatsu\'yu yeniden aç.';
 
   @override
   String get hutatsuProviders => 'Hutatsu sağlayıcıları';
@@ -9917,8 +9917,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addHutatsuRepo => 'Hutatsu deposu ekle';
 
   @override
-  String get savedToDownloadsHutatsu =>
-      'İndirilenler › Hutatsu konumuna kaydedildi';
+  String get savedToDownloadsHutatsu => 'İndirilenler › Hutatsu\'ya kaydedildi';
 
   @override
   String get hutatsu => 'Hutatsu';

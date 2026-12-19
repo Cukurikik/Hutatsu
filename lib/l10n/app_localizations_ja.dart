@@ -9656,20 +9656,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloadsHutatsu => 'ダウンロード › Hutatsu';
 
   @override
-  String get openHutatsuOnYourNphoneAndScan => 'スマホで Hutatsu を開いて\\nスキャン';
+  String get openHutatsuOnYourNphoneAndScan => 'スマホで Hutatsu を開き、\\nスキャンしてください';
 
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'スマホの Hutatsu アプリで\\n「TVをペアリング」を開き、このコードを入力するかQRをスキャンしてください。';
+      'スマホの Hutatsu で「テレビをペアリング」を開き、\\nこのコードを入力するか、QR をスキャンしてください。';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'テレビで Hutatsu を開き、スマホでログインして表示してください。';
+      'テレビで Hutatsu を開き、スマホでサインインすると表示されます。';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
-      'Hutatsu を再度開いて復元されたライブラリとソースを表示してください。';
+      'Hutatsu を開き直すと、復元したライブラリとソースが表示されます。';
 
   @override
   String get hutatsuProviders => 'Hutatsu プロバイダー';
@@ -9678,7 +9678,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addHutatsuRepo => 'Hutatsu リポジトリを追加';
 
   @override
-  String get savedToDownloadsHutatsu => 'ダウンロード › Hutatsu に保存しました';
+  String get savedToDownloadsHutatsu => 'ダウンロードに保存済み › Hutatsu';
 
   @override
   String get hutatsu => 'Hutatsu';

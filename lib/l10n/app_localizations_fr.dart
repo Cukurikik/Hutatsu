@@ -9968,20 +9968,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get openHutatsuOnYourNphoneAndScan =>
-      'Ouvrez Hutatsu sur votre\\ntéléphone et scannez';
+      'Ouvre Hutatsu sur ton\\ntéléphone et scanne';
 
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Dans l\'application Hutatsu sur votre téléphone, ouvrez\\n\"Associer un téléviseur\" et saisissez ce code — ou scannez le QR.';
+      'Dans l’app Hutatsu sur ton téléphone, ouvre\\n« Associer une TV » et entre ce code — ou scanne le QR.';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Ouvrez Hutatsu sur votre téléviseur et connectez-vous avec votre téléphone pour le voir.';
+      'Ouvre Hutatsu sur ta TV et connecte-toi avec ton téléphone pour le voir.';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
-      'Rouvrez Hutatsu pour voir la bibliothèque et les sources restaurées.';
+      'Rouvre Hutatsu pour voir la bibliothèque et les sources restaurées.';
 
   @override
   String get hutatsuProviders => 'Fournisseurs Hutatsu';

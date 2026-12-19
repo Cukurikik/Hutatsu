@@ -9962,26 +9962,26 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get openHutatsuOnYourNphoneAndScan =>
-      'Abra o Hutatsu no seu\\ntelefone e escaneie';
+      'Abra o Hutatsu no seu\\ncelular e escaneie';
 
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'No app Hutatsu do seu telefone, abra\\n\"Parear uma TV\" e insira este código — ou escaneie o QR.';
+      'No app Hutatsu no seu celular, abra\\n\"Parear uma TV\" e digite este código — ou escaneie o QR.';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Abra o Hutatsu na sua TV e entre com seu telefone para ver.';
+      'Abra o Hutatsu na sua TV e entre com o celular para vê-lo.';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
-      'Reabra o Hutatsu para ver a biblioteca e fontes restauradas.';
+      'Abra o Hutatsu de novo para ver a biblioteca e as fontes restauradas.';
 
   @override
-  String get hutatsuProviders => 'Provedores Hutatsu';
+  String get hutatsuProviders => 'Provedores do Hutatsu';
 
   @override
-  String get addHutatsuRepo => 'Adicionar repositório Hutatsu';
+  String get addHutatsuRepo => 'Adicionar repo do Hutatsu';
 
   @override
   String get savedToDownloadsHutatsu => 'Salvo em Downloads › Hutatsu';

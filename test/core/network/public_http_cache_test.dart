@@ -405,7 +405,10 @@ void main() {
     });
 
     test('hard entry age ceiling defeats max-stale touch extension', () async {
-      var now = DateTime.utc(2026, 12, 19, 3);
+      // Relative to real now: the package stamps responseDate with
+      // the real clock, and a fixed past date ages out of the
+      // future-Date guard as wall time passes.
+      var now = DateTime.now().toUtc();
       final adapter = _FakeAdapter([
         _ok('{"v":1}', cacheControl: 'public, max-age=604800'),
         _ok('{"v":2}', cacheControl: 'public, max-age=604800'),
