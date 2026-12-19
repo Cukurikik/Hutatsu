@@ -103,13 +103,13 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
-	<!-- Custom-scheme hand-off from https://zangetsu.online/pair/ (and
+	<!-- Custom-scheme hand-off from the pair website (and
 	     share / tracker OAuth). Without this, Safari's hutatsu:// redirect
 	     after scanning the TV QR never reaches the app. Flutter's own
 	     deep-link handler is off so app_links receives the URI.
-	     Hutatsu rebrand: hutatsu:// is the new scheme; zangetsu:// stays
-	     listed as legacy (tracker OAuth + older links). The website URL
-	     above is still upstream's — backend decision pending. -->
+	     Hutatsu rebrand: hutatsu:// is the current scheme; the legacy scheme stays
+	     listed as legacy (tracker OAuth + older links). The pair website
+	     is still upstream's — backend decision pending. -->
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
 	<key>CFBundleURLTypes</key>

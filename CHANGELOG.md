@@ -21,6 +21,14 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Apple native surfaces (iOS/tvOS) shed their remaining internal
+  legacy naming: the tvOS asset-loader URL scheme prefix, the Up Next
+  placeholder URL, subtitle-timing log tag, manga-translation OCR
+  queue label and stale comments now say Hutatsu, and the companion
+  QR scanner also accepts the current `hutatsu-remote` scheme.
+  Channel, Bonjour and legacy deep-link names that Dart/Android
+  still speak are unchanged until their paired rename lands.
+
 - Push funnel + background receipt markers: broadcast push
   deliveries (foreground, tapped open, background/terminated)
   are now counted as one closed-enum Analytics event behind

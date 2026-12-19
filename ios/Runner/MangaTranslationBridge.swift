@@ -4,7 +4,7 @@ import Foundation
 import ImageIO
 import Vision
 
-/// iOS OCR implementation for `zangetsu/manga_translation`.
+/// iOS OCR implementation for the manga-translation channel.
 ///
 /// iOS keeps the app's iOS 15.0 deployment target and uses Vision for OCR.
 /// Online translation remains in Dart; native iOS never sends text or image
@@ -40,7 +40,7 @@ internal final class MangaTranslationBridge {
   ]
 
   private let workQueue = DispatchQueue(
-    label: "com.spyou.hutatsu.manga-translation.ocr",
+    label: "com.hutatsu.app.manga-translation.ocr",
     qos: .userInitiated
   )
 

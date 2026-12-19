@@ -16,14 +16,14 @@ import WidgetKit
 
 /// Shared by iOS and tvOS. Transport/authentication live in Dart; this bridge
 /// owns Keychain, Bonjour and (on iPhone/iPad) camera presentation.
-/// Dart talks to it over the `zangetsu/apple_companion` method channel; every
+/// Dart talks to it over the companion method channel; every
 /// call is handled on the main thread and answers exactly once.
 final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     /// Keeps the registered bridge alive; the channel handler alone does not own it.
     private static var retained: AppleCompanionServices?
     /// Active Bonjour browser while a phone-side `discover` call is running.
     private var browser: NetServiceBrowser?
-    /// The TV's advertised `_zangetsu-remote._tcp` service, if published.
+    /// The TV's advertised remote-companion Bonjour service, if published.
     private var published: NetService?
     /// Services found during discovery, retained until their addresses resolve.
     private var services: [NetService] = []
@@ -344,7 +344,7 @@ private final class CompanionQRScanner: UIViewController, AVCaptureMetadataOutpu
     /// Accepts only the companion remote QR scheme; unrelated codes leave scanning active.
     func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from connection: AVCaptureConnection) {
         guard let raw = (objects.first as? AVMetadataMachineReadableCodeObject)?.stringValue,
-              let url = URL(string: raw), url.scheme == "zangetsu-remote", url.host == "remote" else { return }
+              let url = URL(string: raw), (url.scheme == "hutatsu-remote" || url.scheme == "zangetsu-remote"), url.host == "remote" else { return }
         finish(raw)
     }
 }

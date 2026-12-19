@@ -9,7 +9,7 @@ final class TVAssetResourceLoader: NSObject, AVAssetResourceLoaderDelegate,
   URLSessionDataDelegate
 {
 
-  private static let schemePrefix = "zangetsu-"
+  private static let schemePrefix = "hutatsu-"
   private static let playlistType = "com.apple.mpegurl"
 
   private final class PendingRequest {

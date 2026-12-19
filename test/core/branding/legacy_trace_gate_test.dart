@@ -461,13 +461,11 @@ const _nonLibBaseline = <String, List<String>>{
     "* Tsundoku novel-DEX bridge (ronde 53), channel `zangetsu/tsundoku`.",
   ],
   "apple/AppleCompanionServices.swift": [
-    "/// Dart talks to it over the `zangetsu/apple_companion` method channel; every",
-    "/// The TV's advertised `_zangetsu-remote._tcp` service, if published.",
     "let channel = FlutterMethodChannel(name: \"zangetsu/apple_companion\", binaryMessenger: messenger)",
     "kSecAttrService as String: \"zangetsu.companion\", kSecAttrAccount as String: \"pairing\"]",
     "browser?.searchForServices(ofType: \"_zangetsu-remote._tcp.\", inDomain: \"local.\")",
     "let service = NetService(domain: \"local.\", type: \"_zangetsu-remote._tcp.\", name: \"Hutatsu Apple TV\", port: Int32(port))",
-    "let url = URL(string: raw), url.scheme == \"zangetsu-remote\", url.host == \"remote\" else { return }",
+    "let url = URL(string: raw), (url.scheme == \"hutatsu-remote\" || url.scheme == \"zangetsu-remote\"), url.host == \"remote\" else { return }",
   ],
   "assets/licenses/adaptive_palette.txt": [
     "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/",
@@ -505,15 +503,11 @@ const _nonLibBaseline = <String, List<String>>{
   ],
   "ios/Runner/Info.plist": [
     "<array><string>_zangetsu-remote._tcp</string></array>",
-    "<!-- Custom-scheme hand-off from https://zangetsu.online/pair/ (and",
-    "Hutatsu rebrand: hutatsu:// is the new scheme; zangetsu:// stays",
     "<string>zangetsu</string>",
     "<string>zangetsu-remote</string>",
   ],
   "ios/Runner/MangaTranslationBridge.swift": [
-    "/// iOS OCR implementation for `zangetsu/manga_translation`.",
     "private static let channelName = \"zangetsu/manga_translation\"",
-    "label: \"com.spyou.hutatsu.manga-translation.ocr\",",
   ],
   "ios/Runner/MpvPictureInPicture.swift": [
     "channel = FlutterMethodChannel(name: \"zangetsu/ios_pip\", binaryMessenger: messenger)",
@@ -723,15 +717,6 @@ const _nonLibBaseline = <String, List<String>>{
   ],
   "tvos/Runner/Info.plist": [
     "<array><string>_zangetsu-remote._tcp</string></array>",
-  ],
-  "tvos/Runner/TVAssetResourceLoader.swift": [
-    "private static let schemePrefix = \"zangetsu-\"",
-  ],
-  "tvos/Runner/TvSystemPlayerViewController.swift": [
-    "// Subtitle timing debug (`[zangetsu-sub-timing]` in Xcode console).",
-    "NSLog(\"[zangetsu-sub-timing] %@\", message)",
-    "// Also mirror to Flutter terminal (`flutter: [zangetsu-sub-timing] …`).",
-    "proposal.url = URL(string: \"zangetsu://next/\\(nextIdx)\")",
   ],
 };
 
@@ -2628,18 +2613,18 @@ void main() {
     // edit. A sweep that lowers a root must
     // lower its number in the same change. Known generated roots are
     // skipped (see _generatedRoots); this gate file is excluded.
-    test('legacy pattern lines per root do not move (ratchet 1035)', () {
+    test('legacy pattern lines per root do not move (ratchet 1024)', () {
       const expected = <String, int>{
         '(root)': 23,
         'lib': 480,
         'test': 267,
         'android/app/src/main': 96,
         'android (outside main)': 3,
-        'apple': 7,
+        'apple': 5,
         'server': 114,
         'cloudflare': 11,
-        'ios': 14,
-        'tvos': 9,
+        'ios': 10,
+        'tvos': 4,
         'supabase': 5,
         'assets': 1,
         'extractors': 0,
