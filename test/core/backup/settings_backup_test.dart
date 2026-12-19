@@ -226,6 +226,11 @@ void _driftGuard() {
       // Ronde 75: saved share links are device-local per profile;
       // restoring them would import another profile's URLs.
       'saved_links': 'device-local per-profile saved links, never restored',
+      // B3: personal rating/note/tags are account+profile-scoped
+      // and sync only under per-collection opt-in; restoring raw
+      // scoped keys could import another account/profile's notes.
+      'personal_annotation_sync_v1':
+          'account+profile-scoped personal annotations, opt-in sync only, never restored raw',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

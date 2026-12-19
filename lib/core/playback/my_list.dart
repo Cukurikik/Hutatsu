@@ -12,6 +12,7 @@ import '../zmode/metadata_repository.dart';
 import '../zmode/zmode_ids.dart';
 import '../models/media_item.dart';
 import '../supabase/supabase_service.dart';
+import '../sync/personal_annotation_sync.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_rows.dart';
 import '../sync/sync_types.dart';
@@ -25,20 +26,64 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// [SyncEngine]. The row interface is unchanged so [MyListStore]'s
 /// pending-queue/pull-merge logic stays unit-testable with a fake.
 class MyListRemote {
-  MyListRemote({SyncEngine? engine}) : _engine = engine;
+  MyListRemote({SyncEngine? engine, PersonalAnnotationStore? annotations})
+    : _engine = engine,
+      _annotations = annotations;
 
   final SyncEngine? _engine;
+  final PersonalAnnotationStore? _annotations;
   SyncEngine get _sync => requireSyncEngine(_engine);
+  PersonalAnnotationStore? get _personal =>
+      _annotations ?? PersonalAnnotationStore.shared;
 
   static String _itemId(String? profileId, Object? sourceId, Object? itemId) =>
       syncItemId([profileId ?? '', '$sourceId', '$itemId']);
 
+  /// Annotation-store key for one list item (B3). The store bucket
+  /// is already account+profile scoped; this key only has to name
+  /// the title inside it, and reusing the sync item id keeps the
+  /// two identities from ever drifting apart.
+  static String personalItemKey(
+    String? profileId,
+    Object? sourceId,
+    Object? itemId,
+  ) => _itemId(profileId, sourceId, itemId);
+
+  /// Merges any personal fields riding on a pulled row into the
+  /// annotation store (opt-in + gate enforced there) and returns
+  /// the row stripped of them, so notes/tags never land in the
+  /// my-list box, its backups, or the UI row shape.
+  Future<Map<String, dynamic>> _absorbPersonal(
+    Map<String, dynamic> row,
+    String? profileId,
+  ) async {
+    final annotation = personalAnnotationOf(row);
+    if (annotation != null) {
+      await _personal?.mergeRemote(
+        'mylist',
+        personalItemKey(profileId, row['source_id'], row['item_id']),
+        annotation,
+      );
+    }
+    return stripPersonalFields(row);
+  }
+
   Future<void> upsert(Map<String, dynamic> row) async {
     final profileId = row['profile_id'] as String?;
+    // B3: personal rating/note/tags ride along only when the
+    // mylist collection is opted in for this account+profile;
+    // exportWire re-checks opt-in + gate, and the engine strips
+    // again at enqueue/push as defence in depth.
+    final payload = stripPersonalFields(row);
+    final wire = await _personal?.exportWire(
+      'mylist',
+      personalItemKey(profileId, row['source_id'], row['item_id']),
+    );
+    if (wire != null) payload[kPersonalFieldsKey] = wire;
     await _sync.enqueueUpsert(
       collection: 'mylist',
       itemId: _itemId(profileId, row['source_id'], row['item_id']),
-      payload: row,
+      payload: payload,
     );
   }
 
@@ -60,13 +105,16 @@ class MyListRemote {
   }) async {
     final engine = _sync;
     await syncOrThrow(engine);
-    return [
-      for (final item in await engine.effectiveItems('mylist'))
-        if (!item.deleted &&
-            item.payload != null &&
-            syncRowInProfile(item.payload!, profileId))
-          syncRowOf(item),
-    ];
+    final rows = <Map<String, dynamic>>[];
+    for (final item in await engine.effectiveItems('mylist')) {
+      if (item.deleted ||
+          item.payload == null ||
+          !syncRowInProfile(item.payload!, profileId)) {
+        continue;
+      }
+      rows.add(await _absorbPersonal(syncRowOf(item), profileId));
+    }
+    return rows;
   }
 
   /// Highest applied `server_seq` in the mylist collection — the
@@ -123,7 +171,10 @@ class MyListRemote {
         changes.add({
           'sync_version': item.serverSeq,
           'deleted': false,
-          'row': {...item.payload!, 'sync_version': item.serverSeq},
+          'row': await _absorbPersonal(
+            {...item.payload!, 'sync_version': item.serverSeq},
+            profileId,
+          ),
         });
       }
     }

@@ -56,6 +56,7 @@ import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_sync_lease_remote.dart';
+import '../sync/personal_annotation_sync.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_lease.dart';
 import '../sync/sync_store.dart';
@@ -470,6 +471,35 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // signed-in with a live token, profile identity loaded for this
   // account, not Kids, not incognito, not guest.
   await HiveSyncStateStore.init();
+  SyncGateState syncGate() {
+    final profileStore = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    final token = cloudAccessToken();
+    return SyncGateState(
+      userId: currentUserId(),
+      hasAccessToken: token != null && token.trim().isNotEmpty,
+      identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
+      isKids: profileStore?.activeProfile.isKids ?? true,
+      incognito: IncognitoMode.on,
+      isGuest:
+          profileStore == null ||
+          profileStore.dataProfileId == kGuestProfileId,
+    );
+  }
+
+  // B3 personal rating/note/tags: opt-in per collection, default
+  // OFF everywhere (owner data-scope gate). The store and the
+  // engine share the exact same fail-closed gate.
+  await PersonalAnnotationStore.init();
+  final personalAnnotations = PersonalAnnotationStore(
+    gate: syncGate,
+    currentProfileId: () => sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>().dataProfileId.value
+        : kDefaultProfileId.value,
+  );
+  PersonalAnnotationStore.shared = personalAnnotations;
+  sl.registerSingleton<PersonalAnnotationStore>(personalAnnotations);
   final syncEngine = SyncEngine(
     transport: HttpSyncTransport(
       baseUrl: Uri.parse(Environment.syncWorkerUrl),
@@ -485,23 +515,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         cloudAccessToken,
       ),
     ),
-    gate: () {
-      final profileStore = sl.isRegistered<ViewerProfileStore>()
-          ? sl<ViewerProfileStore>()
-          : null;
-      final token = cloudAccessToken();
-      return SyncGateState(
-        userId: currentUserId(),
-        hasAccessToken: token != null && token.trim().isNotEmpty,
-        identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
-        isKids: profileStore?.activeProfile.isKids ?? true,
-        incognito: IncognitoMode.on,
-        isGuest:
-            profileStore == null ||
-            profileStore.dataProfileId == kGuestProfileId,
-      );
-    },
+    gate: syncGate,
+    personalSyncOptIn: personalAnnotations.isOptedIn,
   );
+  // Opt-out / identity change strips queued personal fields.
+  personalAnnotations.onIdentityChanged = (collection) =>
+      syncEngine.stripQueuedPersonalFields(collection: collection);
   SyncEngine.shared = syncEngine;
   sl.registerSingleton<SyncEngine>(syncEngine);
 
@@ -523,6 +542,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // a deleted profile's bucket must not resurrect (ronde 70).
         if (sl.isRegistered<SmartCollectionStore>()) {
           await sl<SmartCollectionStore>().forgetProfile(id);
+        }
+        // Personal rating/note/tags are per-profile private data;
+        // a deleted profile's bucket is purged, never inherited.
+        if (sl.isRegistered<PersonalAnnotationStore>()) {
+          await sl<PersonalAnnotationStore>().purgeProfile(owner, id.value);
         }
       },
       deleteAvatar: (url) async {
@@ -685,7 +709,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     MyListStore(
       sl<SupabaseService>(),
       currentUserId,
-      remote: MyListRemote(engine: syncEngine),
+      remote: MyListRemote(engine: syncEngine, annotations: personalAnnotations),
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
       statusOf: (m) => sl<ListStatusStore>().statusOf(m)?.name,
