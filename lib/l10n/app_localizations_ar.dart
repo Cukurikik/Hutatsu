@@ -8113,6 +8113,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get echoGapless => 'بدون فجوات';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'النوم بعد $time';
   }

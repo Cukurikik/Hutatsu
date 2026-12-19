@@ -3373,6 +3373,7 @@
 	"echoEqNight": "夜间",
 	"echoCrossfade": "交叉淡入淡出",
 	"echoCrossfadeSeconds": "{count} 秒",
+	"echoGapless": "无缝播放",
 	"echoSleepRemaining": "{time}后睡眠",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "卡拉OK",

@@ -8064,6 +8064,9 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get echoGapless => 'Kesintisiz';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time içinde uyku';
   }

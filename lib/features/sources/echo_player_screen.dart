@@ -492,6 +492,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         Center(child: _sleepTimerButton(context)),
         Center(child: _eqPresetButton(context)),
         Center(child: _crossfadeButton(context)),
+        Center(child: _gaplessButton(context)),
         Center(child: _visualizerButton(context)),
         Center(child: _smartQueueButton(context, upcoming.length)),
         if (incognito) ...[
@@ -1048,6 +1049,58 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
                     : null,
                 onTap: () {
                   _player.setCrossfadeSeconds(seconds);
+                  Navigator.of(context).pop();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Gapless control: opt-in preload of the next track so
+  /// the transition has no resolve/open gap. Mutually
+  /// exclusive with crossfade — arming one disarms the
+  /// other in the player, so both labels stay honest. Only
+  /// exists inside the visible-track body, so a closed
+  /// explicit gate renders no control at all.
+  Widget _gaplessButton(BuildContext context) {
+    final l10n = context.l10n;
+    final on = _player.gapless;
+    return TextButton.icon(
+      onPressed: () => _showGaplessDialog(context),
+      icon: Icon(
+        on ? Icons.link_rounded : Icons.link_off_rounded,
+        color: on ? AppColors.accent : AppColors.textSecondary,
+      ),
+      label: Text(
+        '${l10n.echoGapless} · ${on ? l10n.on : l10n.off}',
+      ),
+    );
+  }
+
+  Future<void> _showGaplessDialog(BuildContext context) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.echoGapless, style: AppText.headline),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final on in const [false, true])
+              ListTile(
+                autofocus: _isTv && on == _player.gapless,
+                title: Text(on ? l10n.on : l10n.off),
+                trailing: on == _player.gapless
+                    ? Icon(
+                        Icons.check_rounded,
+                        color: AppColors.accent,
+                      )
+                    : null,
+                onTap: () {
+                  _player.setGapless(on);
                   Navigator.of(context).pop();
                 },
               ),

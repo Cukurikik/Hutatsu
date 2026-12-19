@@ -8102,6 +8102,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get echoGapless => 'Lückenlos';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Schlaf in $time';
   }

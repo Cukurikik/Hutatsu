@@ -7831,6 +7831,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get echoGapless => '无缝播放';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time后睡眠';
   }
@@ -14271,6 +14274,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String echoCrossfadeSeconds(int count) {
     return '$count 秒';
   }
+
+  @override
+  String get echoGapless => '無縫播放';
 
   @override
   String echoSleepRemaining(String time) {

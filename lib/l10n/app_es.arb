@@ -3373,6 +3373,7 @@
 	"echoEqNight": "Noche",
 	"echoCrossfade": "Fundido cruzado",
 	"echoCrossfadeSeconds": "{count} s",
+	"echoGapless": "Sin pausa",
 	"echoSleepRemaining": "Dormir en {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "Karaoke",

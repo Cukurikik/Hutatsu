@@ -7905,6 +7905,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get echoGapless => 'ギャップレス';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time後にスリープ';
   }

@@ -8093,6 +8093,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get echoGapless => 'Sin pausa';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Dormir en $time';
   }

@@ -13906,6 +13906,12 @@ abstract class AppLocalizations {
   /// **'{count} sec'**
   String echoCrossfadeSeconds(int count);
 
+  /// No description provided for @echoGapless.
+  ///
+  /// In en, this message translates to:
+  /// **'Gapless'**
+  String get echoGapless;
+
   /// No description provided for @echoSleepRemaining.
   ///
   /// In en, this message translates to:
