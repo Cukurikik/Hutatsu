@@ -22,6 +22,16 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Fondasi kontrak channel Cast/PiP: metode dan kontrol tertutup
+  persis yang ada di tiga channel dua arah, handshake versi
+  protokol menolak peer lebih tua/lebih baru, argumen muat media
+  tervalidasi (URL tanpa kredensial tertanam, MIME dan format
+  segmen tertutup, header tanpa CR/LF, subtitle hanya VTT, posisi
+  dalam batas), judul/poster hanya menyeberang saat gate
+  presentasi terbuka, event dan kontrol balik tervalidasi
+  bentuknya, pesan error tanpa URL/nilai sensitif, dan gerbang
+  adopsi generator kontrak bertipe tertutup sampai pin exact tiga
+  sisi sama, resolve terbukti, dan hasil generate ditinjau.
 - Fondasi kontrak channel loader ekstensi: metode dan kode error
   tertutup persis yang ada, handshake versi protokol menolak peer
   lebih tua/lebih baru, argumen tervalidasi (identity, path di
