@@ -299,8 +299,13 @@ const List<DanmakuSourceSnapshot> auditedDanmakuCandidates =
   // Aggregator self-hosted yang mengambil danmaku dari platform
   // upstream: lisensi copyleft kuat + masalah ToS upstream.
   DanmakuSourceSnapshot(sourceId: 'danmu-api-aggregator'),
-  // Berkas danmaku milik user: haknya urusan user dan lokal saja,
-  // tetapi UI impor + pengakuan hak belum dibangun.
+  // Berkas danmaku milik user: parser lokal fail-closed + gate
+  // pengakuan hak per impor sudah dibangun (danmaku_local_import.dart,
+  // sesi saja, nol unggahan/jaringan, sanitasi+cap+filter kata).
+  // Tetap belum lolos sebagai provider terdaftar: seam opt-in/gate
+  // Anak-incognito/NSFW ada di stack overlay box1 yang belum ter-merge
+  // ke branch ini, pengakuan hak bersifat per impor (bukan fakta
+  // global), dan owner belum menyetujui pendaftaran sumber ini.
   DanmakuSourceSnapshot(
     sourceId: 'user-imported-file',
     kind: DanmakuSourceKind.userImportedFile,
@@ -308,7 +313,11 @@ const List<DanmakuSourceSnapshot> auditedDanmakuCandidates =
     httpsOnly: true,
     sendsUserIdentity: false,
     sendsWatchHistoryBeyondEpisode: false,
+    textSanitizedAndCapped: true,
+    keywordFilteringAvailable: true,
     attributionRequired: false,
+    noSyntheticFallback: true,
+    localOnlyNoUpload: true,
   ),
   // Komunitas Hutatsu sendiri: kita yang memegang ToS, tetapi
   // moderasi/abuse/keamanan Anak belum siap.
