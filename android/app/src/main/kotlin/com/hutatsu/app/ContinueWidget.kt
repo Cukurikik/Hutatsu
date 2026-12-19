@@ -28,7 +28,7 @@ object ContinueWidget {
     private const val PREFS = "continue_widget"
 
     fun register(context: Context, messenger: BinaryMessenger) {
-        MethodChannel(messenger, "zangetsu/widget").setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "hutatsu/widget").setMethodCallHandler { call, result ->
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             when (call.method) {
                 "update" -> {

@@ -28,7 +28,7 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 export 'ireader_source_info.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// Dart-side wrapper around the `zangetsu/ireader` [MethodChannel].
+/// Dart-side wrapper around the `hutatsu/ireader` [MethodChannel].
 ///
 /// Structural twin of `AniyomiExtensionService`
 /// (`lib/core/aniyomi/aniyomi_extension_service.dart`) — deliberately
@@ -68,7 +68,7 @@ class IReaderExtensionService {
   final DexTrustPinStore? _pinStoreOverride;
   final ApkTrustInfoFetcher? _trustInfoFetcherOverride;
 
-  static const MethodChannel _channel = MethodChannel('zangetsu/ireader');
+  static const MethodChannel _channel = MethodChannel('hutatsu/ireader');
 
   /// Hive box name used to persist installed pkg → apk-path entries so they
   /// can be reloaded on a cold start without re-downloading. Deliberately

@@ -301,7 +301,6 @@ const _rootAllowlist = <String, List<String>>{
 const _nonLibBaseline = <String, List<String>>{
   "android/app/build.gradle.kts": [
     "// the Dart package (watch_app -> hutatsu). Namespace and applicationId are",
-    "// etc. resolve to the Kotlin package. The old com.spyou.watch_app survives",
   ],
   "android/app/src/androidTest/kotlin/com/hutatsu/app/CompanionProtocolTest.kt": [
     "\"zangetsu-pair-v2|phone|pin|\$nonce|\$tvKey|\$phoneKey|\$clientId\",",
@@ -331,87 +330,33 @@ const _nonLibBaseline = <String, List<String>>{
     "proof(shared, \"zangetsu-token|\$nonce|\$clientId\")",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/ContinueWidget.kt": [
-    "MethodChannel(messenger, \"zangetsu/widget\").setMethodCallHandler { call, result ->",
     "val uri = Uri.Builder().scheme(\"zangetsu\").authority(\"resume\")",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/DiscordPresenceBridge.kt": [
-    "private val channel = MethodChannel(messenger, \"zangetsu/discord_presence\")",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/ExoPlayerView.kt": [
-    "* overlay). Controlled from Dart via `zangetsu/exoplayer_<id>` (setSource /",
-    "* `zangetsu/exoplayer_events_<id>`.",
-    "private val channel = MethodChannel(messenger, \"zangetsu/exoplayer_\$id\")",
-    "private val events = EventChannel(messenger, \"zangetsu/exoplayer_events_\$id\")",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/MainActivity.kt": [
-    "/// Hosts the \"zangetsu/seek_preview\" channel, which decodes a single video",
-    "private val channelName = \"zangetsu/seek_preview\"",
-    "/// Whether the legacy Zangetsu app (`com.spyou.watch_app`) is installed.",
-    "\"com.spyou.watch_app\",",
-    "packageManager.getPackageInfo(\"com.spyou.watch_app\", 0)",
-    "Intent(Intent.ACTION_DELETE, Uri.parse(\"package:com.spyou.watch_app\")).apply {",
-    "// \"zangetsu/companion\": Dart <-> native for the phone remote. On the TV,",
-    "CompanionReceiver.channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/companion\").also { channel ->",
-    "EventChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/player_orientation\")",
-    "\"zangetsu/exoplayer_view\",",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/keyframe_thumbs\")",
-    "\"zangetsu/manga_translation\",",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/external_player\")",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/storage\")",
-    "\"zangetsu/volume_keys\",",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/download\")",
-    "tvBridge = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/tv_player\")",
-    "\"zangetsu/notifications\",",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/app_icon\")",
-    "// Legacy Zangetsu app: detect + one-tap uninstall (see the helpers",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/pip\")",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/voice_search\")",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/ime\")",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/cloudstream\")",
     "\"zangetsu_cs\",",
-    "val aniyomiChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/aniyomi\")",
-    "val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/mihon\")",
-    "val tsundokuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/tsundoku\")",
-    "val ireaderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/ireader\")",
-    "val kotatsuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/kotatsu\")",
-    "val echoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/echo\")",
-    "val tileChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/tiles\")",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/novel_http\")",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"com.spyou.watch_app/device\")",
-    "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/cast\")",
-    "EventChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/cast/events\")",
     "val prefs = getSharedPreferences(\"zangetsu_cs\", android.content.Context.MODE_PRIVATE)",
     "wm.cancelUniqueWork(\"zangetsu_sub_check\")",
     "\"zangetsu_sub_check\",",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/MangaTranslationBridge.kt": [
-    "/** Android implementation of `zangetsu/manga_translation`. */",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/PhonePlayerBridge.kt": [
-    "* Owns the `zangetsu/phone_player` channel and starts [PhonePlayerActivity].",
-    "private const val CHANNEL = \"zangetsu/phone_player\"",
-    "\"zangetsu/phone_player_dock\",",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/PhoneVoiceSearchBridge.kt": [
-    "private val channel = MethodChannel(messenger, \"zangetsu/phone_voice_search\")",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/RemoteCompanionBridge.kt": [
     "val message = \"ZANGETSU_DISCOVER_V1\".toByteArray(Charsets.UTF_8)",
     "if (data.optString(\"service\") != \"zangetsu-remote\") continue",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/TorrentDownloadEngine.kt": [
-    "* Channel `com.spyou.watch_app/torrent_download`:",
-    "private val method = MethodChannel(messenger, \"com.spyou.watch_app/torrent_download\")",
-    "private val events = EventChannel(messenger, \"com.spyou.watch_app/torrent_download/events\")",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/TorrentEngine.kt": [
-    "* Channel protocol (com.spyou.watch_app/torrent):",
-    "* Events (com.spyou.watch_app/torrent/events):",
-    "private val method = MethodChannel(messenger, \"com.spyou.watch_app/torrent\")",
-    "private val events = EventChannel(messenger, \"com.spyou.watch_app/torrent/events\")",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/aniyomi/AniyomiBridge.kt": [
-    "* [MethodChannel] named \"zangetsu/aniyomi\".",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/aniyomi/AniyomiInjektModules.kt": [
     "*                              `\"zangetsu_aniyomi\"` so all Aniyomi state is in one",
@@ -421,8 +366,6 @@ const _nonLibBaseline = <String, List<String>>{
     "* (`\"zangetsu_aniyomi\"`); individual source keys are namespaced by source id in",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/cast/CastManager.kt": [
-    "* Wraps the Google Cast SDK for Flutter via the `zangetsu/cast` MethodChannel",
-    "* and a `zangetsu/cast/events` EventChannel.",
     "// CAF ints — Dart logs them on change so a shared zangetsu.log",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/cloudstream/CfClearance.kt": [
@@ -437,21 +380,15 @@ const _nonLibBaseline = <String, List<String>>{
     "const val CHANNEL = \"zangetsu_new_episodes\"",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/ireader/IReaderBridge.kt": [
-    "* IReader novel-DEX bridge (ronde 54), channel `zangetsu/ireader`.",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/mihon/MihonBridge.kt": [
-    "* [MethodChannel] named \"zangetsu/mihon\".",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/tiles/TileBridge.kt": [
-    "* \"zangetsu/tiles\", backed by [BitmapRegionDecoder] (API 10+) rather than the",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/tsundoku/TsundokuBridge.kt": [
-    "* Tsundoku novel-DEX bridge (ronde 53), channel `zangetsu/tsundoku`.",
   ],
   "apple/AppleCompanionServices.swift": [
-    "/// Dart talks to it over the `zangetsu/apple_companion` method channel; every",
     "/// The TV's advertised `_zangetsu-remote._tcp` service, if published.",
-    "let channel = FlutterMethodChannel(name: \"zangetsu/apple_companion\", binaryMessenger: messenger)",
     "kSecAttrService as String: \"zangetsu.companion\", kSecAttrAccount as String: \"pairing\"]",
     "browser?.searchForServices(ofType: \"_zangetsu-remote._tcp.\", inDomain: \"local.\")",
     "let service = NetService(domain: \"local.\", type: \"_zangetsu-remote._tcp.\", name: \"Hutatsu Apple TV\", port: Int32(port))",
@@ -484,12 +421,8 @@ const _nonLibBaseline = <String, List<String>>{
     "bucket_name = \"zangetsu-db-backups\"",
   ],
   "ios/Runner/AppDelegate.swift": [
-    "name: \"zangetsu/mihon\",",
-    "name: \"zangetsu/manga_translation\",",
-    "name: \"zangetsu/novel_http\",",
   ],
   "ios/Runner/DiscordPresenceBridge.mm": [
-    "_channel = [FlutterMethodChannel methodChannelWithName:@\"zangetsu/discord_presence\"",
   ],
   "ios/Runner/Info.plist": [
     "<array><string>_zangetsu-remote._tcp</string></array>",
@@ -499,15 +432,10 @@ const _nonLibBaseline = <String, List<String>>{
     "<string>zangetsu-remote</string>",
   ],
   "ios/Runner/MangaTranslationBridge.swift": [
-    "/// iOS OCR implementation for `zangetsu/manga_translation`.",
-    "private static let channelName = \"zangetsu/manga_translation\"",
-    "label: \"com.spyou.hutatsu.manga-translation.ocr\",",
   ],
   "ios/Runner/MpvPictureInPicture.swift": [
-    "channel = FlutterMethodChannel(name: \"zangetsu/ios_pip\", binaryMessenger: messenger)",
   ],
   "ios/Runner/PhoneVoiceSearchBridge.swift": [
-    "channel = FlutterMethodChannel(name: \"zangetsu/phone_voice_search\", binaryMessenger: messenger)",
   ],
   "js_harness/crypto.test.mjs": [
     "assert.equal(out, 'hello-watch_app-aes-ctr');",
@@ -705,9 +633,6 @@ const _nonLibBaseline = <String, List<String>>{
     "\"UPI · India\", \"Krishna Vishwakarma\", \"zangetsu.online\",",
   ],
   "tvos/Runner/AppDelegate.swift": [
-    "name: \"zangetsu/tv_player\",",
-    "name: \"com.spyou.watch_app/device\",",
-    "name: \"zangetsu/novel_http\",",
   ],
   "tvos/Runner/Info.plist": [
     "<array><string>_zangetsu-remote._tcp</string></array>",
@@ -751,26 +676,20 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/aniyomi/aniyomi_extension_service.dart": [
     [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/aniyomi');",
     ],
     [
-      "/// Dart-side wrapper around the `zangetsu/aniyomi` [MethodChannel].",
     ],
   ],
   "lib/core/aniyomi/aniyomi_image_provider.dart": [
     [
-      "const MethodChannel _kAniChannel = MethodChannel('zangetsu/aniyomi');",
     ],
     [
-      "// browsing/playback) via the `zangetsu/aniyomi` method channel's `getImage`",
     ],
   ],
   "lib/core/aniyomi/aniyomi_provider.dart": [
     [
-      "const MethodChannel _aniChannel = MethodChannel('zangetsu/aniyomi');",
     ],
     [
-      "/// All data methods forward to the `zangetsu/aniyomi` channel, which Task 7",
     ],
   ],
   "lib/core/app_config.dart": [
@@ -784,7 +703,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/app_icon/app_icon_service.dart": [
     [
-      "static const _ch = MethodChannel('zangetsu/app_icon');",
     ],
     [],
   ],
@@ -802,42 +720,32 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/cast/cast_controller.dart": [
     [
-      "static const _method = MethodChannel('zangetsu/cast');",
-      "static const _events = EventChannel('zangetsu/cast/events');",
     ],
     [
-      "/// Thin Flutter wrapper around the `zangetsu/cast` native MethodChannel.",
     ],
   ],
   "lib/core/dexgate/dex_trust.dart": [
     [
-      "const channel = MethodChannel('zangetsu/aniyomi');",
     ],
     [],
   ],
   "lib/core/di/injector.dart": [
     [
       "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
-      "const MethodChannel _novelHttp = MethodChannel('zangetsu/novel_http');",
-      "const _deviceChannel = MethodChannel('com.spyou.watch_app/device');",
       "forceTvPreview: const bool.fromEnvironment('ZANGETSU_TV_PREVIEW'),",
     ],
     [
       "// Share deep links (hutatsu://open?… — legacy zangetsu://open also",
-      "// Chromecast session controller. Wraps the native zangetsu/cast channel.",
     ],
   ],
   "lib/core/discord/discord_sdk_gateway.dart": [
     [
-      "static const _channel = MethodChannel('zangetsu/discord_presence');",
     ],
     [],
   ],
   "lib/core/download/download_manager.dart": [
     [
       "static const String _sharedDir = 'Zangetsu';",
-      "'zangetsu/download',",
-      "'com.spyou.watch_app/device',",
     ],
     [],
   ],
@@ -850,7 +758,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/echo/echo_extension_service.dart": [
     [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/echo');",
     ],
     [],
   ],
@@ -864,52 +771,34 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/ireader/ireader_extension_service.dart": [
     [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/ireader');",
     ],
     [
-      "/// Dart-side wrapper around the `zangetsu/ireader` [MethodChannel].",
     ],
   ],
   "lib/core/ireader/ireader_provider.dart": [
     [
-      "const MethodChannel _ireaderChannel = MethodChannel('zangetsu/ireader');",
     ],
     [
-      "/// All data methods forward to the `zangetsu/ireader` channel. The bridge's",
     ],
   ],
   "lib/core/kotatsu/kotatsu_extension_service.dart": [
     [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/kotatsu');",
     ],
     [
-      "/// Dart side of the `zangetsu/kotatsu` channel (ronde 57):",
     ],
   ],
   "lib/core/kotatsu/kotatsu_image_provider.dart": [
     [
-      "const MethodChannel _channel = MethodChannel('zangetsu/kotatsu');",
     ],
     [],
   ],
   "lib/core/kotatsu/kotatsu_provider.dart": [
     [
-      "const MethodChannel kotatsuChannel = MethodChannel('zangetsu/kotatsu');",
     ],
     [],
   ],
-  "lib/core/legacy_app/legacy_app_service.dart": [
-    [
-      "static const String legacyPackage = 'com.spyou.watch_app';",
-    ],
-    [
-      "/// Detects the legacy Zangetsu app (package `com.spyou.watch_app`) and",
-      "/// old Zangetsu install, so installing Hutatsu can never replace or remove",
-    ],
-  ],
   "lib/core/mangayomi/mangayomi_cloudflare.dart": [
     [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/mihon');",
     ],
     [],
   ],
@@ -922,7 +811,6 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/core/mangayomi/mangayomi_provider.dart": [
     [
       "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
-      "'zangetsu/mihon',",
     ],
     [],
   ],
@@ -934,26 +822,20 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/mihon/mihon_extension_service.dart": [
     [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/mihon');",
     ],
     [
-      "/// Dart-side wrapper around the `zangetsu/mihon` [MethodChannel].",
     ],
   ],
   "lib/core/mihon/mihon_image_provider.dart": [
     [
-      "const MethodChannel _kMihonChannel = MethodChannel('zangetsu/mihon');",
     ],
     [
-      "// cookie the browse path uses) via the `zangetsu/mihon` channel's `getImage`",
     ],
   ],
   "lib/core/mihon/mihon_provider.dart": [
     [
-      "const MethodChannel _mihonChannel = MethodChannel('zangetsu/mihon');",
     ],
     [
-      "/// All data methods forward to the `zangetsu/mihon` channel. The bridge's",
     ],
   ],
   "lib/core/mode/content_mode.dart": [
@@ -971,36 +853,29 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/notify/cs_notify.dart": [
     [
-      "static const MethodChannel _ch = MethodChannel('zangetsu/cloudstream');",
     ],
     [],
   ],
   "lib/core/notify/notification_service.dart": [
     [
-      "'zangetsu/notifications',",
     ],
     [
-      "///   • Native worker (CS): the zangetsu/notifications channel — openShow for",
     ],
   ],
   "lib/core/platform/android_mpv.dart": [
     [
-      "const device = MethodChannel('com.spyou.watch_app/device');",
     ],
     [],
   ],
   "lib/core/platform/apple_tv.dart": [
     [
-      "final v = await const MethodChannel('com.spyou.watch_app/device')",
     ],
     [],
   ],
   "lib/core/playback/external_player.dart": [
     [
-      "static const MethodChannel _ch = MethodChannel('zangetsu/external_player');",
     ],
     [
-      "/// Bridge to the native `zangetsu/external_player` channel: lists installed",
     ],
   ],
   "lib/core/playback/playback_prefs.dart": [
@@ -1009,7 +884,6 @@ const _libBaseline = <String, List<List<String>>>{
     ],
     [
       "/// Whether installed extensions (Zangetsu / CloudStream / Aniyomi) auto-update",
-      "/// `zangetsu/exoplayer_view` PlatformView's `creationParams` and for the",
     ],
   ],
   "lib/core/playback/subtitle_search_service.dart": [
@@ -1027,13 +901,11 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/provider/cloudstream_provider.dart": [
     [
-      "const MethodChannel _csChannel = MethodChannel('zangetsu/cloudstream');",
     ],
     [],
   ],
   "lib/core/provider/cs_dns.dart": [
     [
-      "static const MethodChannel _ch = MethodChannel('zangetsu/cloudstream');",
     ],
     [],
   ],
@@ -1045,7 +917,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/provider/provider_manager.dart": [
     [
-      "static const MethodChannel _cf = MethodChannel('zangetsu/cloudstream');",
     ],
     [
       "// OWNER-DISABLED 2026-10-03: Zangetsu-provider Cloudflare handling is",
@@ -1061,27 +932,22 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/reading/manga_translation/manga_translation_platform.dart": [
     [
-      "'zangetsu/manga_translation',",
     ],
     [],
   ],
   "lib/core/reading/page_file_cache.dart": [
     [
-      "final channel = mihonId != null ? 'zangetsu/mihon' : 'zangetsu/aniyomi';",
     ],
     [],
   ],
   "lib/core/reading/tiles/tile_decoder.dart": [
     [
-      "static const _channel = MethodChannel('zangetsu/tiles');",
     ],
     [
-      "/// Decodes tiles via the native `zangetsu/tiles` MethodChannel",
     ],
   ],
   "lib/core/reading/volume_keys.dart": [
     [
-      "static const MethodChannel _ch = MethodChannel('zangetsu/volume_keys');",
     ],
     [],
   ],
@@ -1121,7 +987,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/storage/storage_info.dart": [
     [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/storage');",
     ],
     [],
   ],
@@ -1163,43 +1028,33 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/torrent/torrent_download_service.dart": [
     [
-      "MethodChannel('com.spyou.watch_app/torrent_download');",
-      "EventChannel('com.spyou.watch_app/torrent_download/events');",
     ],
     [],
   ],
   "lib/core/torrent/torrent_service.dart": [
     [
-      "'com.spyou.watch_app/torrent',",
-      "'com.spyou.watch_app/torrent/events',",
     ],
     [],
   ],
   "lib/core/tsundoku/tsundoku_extension_service.dart": [
     [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/tsundoku');",
     ],
     [
-      "/// Dart-side wrapper around the `zangetsu/tsundoku` [MethodChannel].",
     ],
   ],
   "lib/core/tsundoku/tsundoku_provider.dart": [
     [
-      "const MethodChannel _tsundokuChannel = MethodChannel('zangetsu/tsundoku');",
     ],
     [
-      "/// All data methods forward to the `zangetsu/tsundoku` channel. The bridge's",
     ],
   ],
   "lib/core/tv/tv_keyboard_bridge.dart": [
     [
-      "static const _channel = MethodChannel('zangetsu/companion');",
     ],
     [],
   ],
   "lib/core/tv/tv_text_field.dart": [
     [
-      "static const _imeChannel = MethodChannel('zangetsu/ime');",
     ],
     [],
   ],
@@ -1219,7 +1074,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/widget/continue_widget_service.dart": [
     [
-      "static const _channel = MethodChannel('zangetsu/widget');",
     ],
     [],
   ],
@@ -1260,20 +1114,16 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/companion/apple_companion.dart": [
     [
-      "const CompanionChannel() : super('zangetsu/companion');",
-      "static const native = MethodChannel('zangetsu/apple_companion');",
       "static const _probe = 'ZANGETSU_DISCOVER_V1';",
       "if (data is! Map || data['service'] != 'zangetsu-remote') return;",
     ],
     [
-      "/// Creates the shared `zangetsu/companion` channel.",
       "/// Unicast ZANGETSU_DISCOVER_V1 to each local /24; broadcast would need",
     ],
   ],
   "lib/features/companion/companion_settings_screen.dart": [
     [
       "scheme: 'zangetsu-remote',",
-      "'zangetsu/voice_search',",
     ],
     [
       "/// (zangetsu-remote://remote?v=1&address=..&qr=..), PIN, address,",
@@ -1337,19 +1187,16 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/home/phone_voice_search_sheet.dart": [
     [
-      "static const _channel = MethodChannel('zangetsu/phone_voice_search');",
     ],
     [],
   ],
   "lib/features/home/search_screen.dart": [
     [
-      "static const _voiceChannel = MethodChannel('zangetsu/phone_voice_search');",
     ],
     [],
   ],
   "lib/features/home/search_screen_tv.dart": [
     [
-      "static const _voiceChannel = MethodChannel('zangetsu/voice_search');",
     ],
     [],
   ],
@@ -1367,33 +1214,27 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/player/drm_player_screen.dart": [
     [
-      "viewType: 'zangetsu/exoplayer_view',",
-      "viewType: 'zangetsu/exoplayer_view',",
     ],
     [],
   ],
   "lib/features/player/next_up_helpers.dart": [
     [],
     [
-      "/// The two texts the native card needs, handed over `zangetsu/phone_player`.",
     ],
   ],
   "lib/features/player/phone_native_call.dart": [
     [
-      "viewType: 'zangetsu/phone_player_dock',",
     ],
     [],
   ],
   "lib/features/player/phone_native_state.dart": [
     [
-      "const phoneNativeCh = MethodChannel('zangetsu/phone_player');",
     ],
     [],
   ],
   "lib/features/player/phone_playback_launch.dart": [
     [],
     [
-      "/// Drives [PhonePlayerActivity] over `zangetsu/phone_player`.",
     ],
   ],
   "lib/features/player/player_controller_persist.dart": [
@@ -1404,26 +1245,18 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/player/player_screen.dart": [
     [
-      "static const MethodChannel pipChannel = MethodChannel('zangetsu/pip');",
-      "static const iosPipChannel = MethodChannel('zangetsu/ios_pip');",
-      "'com.spyou.watch_app/device',",
     ],
     [],
   ],
   "lib/features/player/player_screen_start.dart": [
     [
-      "orientationTurns = const EventChannel('zangetsu/player_orientation')",
     ],
     [],
   ],
   "lib/features/player/seek_preview.dart": [
     [
-      "static const MethodChannel _localCh = MethodChannel('zangetsu/seek_preview');",
-      "'zangetsu/keyframe_thumbs',",
     ],
     [
-      "///   `zangetsu/seek_preview` channel. Instant, free, reliable for files.",
-      "///   keyframe needed) via the `zangetsu/keyframe_thumbs` channel. Replaces an",
     ],
   ],
   "lib/features/player/subtitle_font_service.dart": [
@@ -1435,53 +1268,40 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/features/player/tv_av_native_player.dart": [
     [],
     [
-      "/// Launches the Apple TV native player over `zangetsu/tv_player`.",
-      "/// Channel contract mirrors Android [TvNativePlayer] on `zangetsu/tv_player`:",
     ],
   ],
   "lib/features/player/tv_av_native_state.dart": [
     [
-      "const tvAvNativeCh = MethodChannel('zangetsu/tv_player');",
     ],
     [],
   ],
   "lib/features/player/tv_exo_build.dart": [
     [
-      "viewType: 'zangetsu/exoplayer_view',",
-      "viewType: 'zangetsu/exoplayer_view',",
     ],
     [],
   ],
   "lib/features/player/tv_exo_controller.dart": [
     [
-      ": _method = MethodChannel('zangetsu/exoplayer_\$viewId'),",
-      "_events = EventChannel('zangetsu/exoplayer_events_\$viewId') {",
     ],
     [],
   ],
   "lib/features/player/tv_exo_spike_screen.dart": [
     [
-      "_ch = MethodChannel('zangetsu/exoplayer_\$id');",
-      "viewType: 'zangetsu/exoplayer_view',",
-      "viewType: 'zangetsu/exoplayer_view',",
     ],
     [],
   ],
   "lib/features/player/tv_native_player.dart": [
     [],
     [
-      "/// The channel is bidirectional on `zangetsu/tv_player`:",
     ],
   ],
   "lib/features/player/tv_native_state.dart": [
     [
-      "const tvNativeCh = MethodChannel('zangetsu/tv_player');",
     ],
     [],
   ],
   "lib/features/settings/buffer_cache_screen.dart": [
     [
-      "static const _channel = MethodChannel('zangetsu/phone_player');",
     ],
     [],
   ],
@@ -1494,7 +1314,6 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/features/settings/settings_about.dart": [
     [],
     [
-      "/// One-tap removal of the legacy Zangetsu app (`com.spyou.watch_app`).",
     ],
   ],
   "lib/features/settings/settings_screen.dart": [
@@ -1555,7 +1374,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/tts/system_tts.dart": [
     [
-      "androidNotificationChannelId: 'com.spyou.watch_app.novel_tts',",
     ],
     [],
   ],
@@ -1601,9 +1419,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_en.arb": [
     [
-      "\"legacyAppDetectedTitle\": \"Old Zangetsu app detected\",",
-      "\"legacyAppDetectedBody\": \"Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.\",",
-      "\"legacyAppRemoveButton\": \"Remove Old Zangetsu\",",
       "\"downloadsZangetsu\": \"Downloads › Hutatsu\",",
       "\"openZangetsuOnYourNphoneAndScan\": \"Open Hutatsu on your\\\\nphone and scan\",",
       "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"On the Hutatsu app on your phone, open\\\\n\\\"Pair a TV\\\" and enter this code — or scan the QR.\",",
@@ -1646,9 +1461,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_id.arb": [
     [
-      "\"legacyAppDetectedTitle\": \"Aplikasi Zangetsu lama terdeteksi\",",
-      "\"legacyAppDetectedBody\": \"Hutatsu menggantikan aplikasi Zangetsu lama. Kamu bisa menghapus aplikasi lama — tidak ada yang berubah di Hutatsu.\",",
-      "\"legacyAppRemoveButton\": \"Hapus Zangetsu Lama\",",
       "\"downloadsZangetsu\": \"Unduhan › Hutatsu\",",
       "\"openZangetsuOnYourNphoneAndScan\": \"Buka Hutatsu di\\\\nponselmu dan pindai\",",
       "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"Di aplikasi Hutatsu di ponselmu, buka\\\\n\\\"Pasangkan TV\\\" lalu masukkan kode ini — atau pindai QR-nya.\",",
@@ -1702,9 +1514,6 @@ const _libBaseline = <String, List<List<String>>>{
       "String get zangetsu;",
     ],
     [
-      "/// **'Old Zangetsu app detected'**",
-      "/// **'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.'**",
-      "/// **'Remove Old Zangetsu'**",
       "/// No description provided for @downloadsZangetsu.",
       "/// No description provided for @openZangetsuOnYourNphoneAndScan.",
       "/// No description provided for @onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR.",
@@ -1718,9 +1527,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_ar.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => 'التنزيلات › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1735,9 +1541,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_de.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => 'Downloads › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1752,9 +1555,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_en.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => 'Downloads › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1769,9 +1569,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_es.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => 'Descargas › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1786,9 +1583,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_fr.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => 'Téléchargements › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1803,9 +1597,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_id.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Aplikasi Zangetsu lama terdeteksi';",
-      "'Hutatsu menggantikan aplikasi Zangetsu lama. Kamu bisa menghapus aplikasi lama — tidak ada yang berubah di Hutatsu.';",
-      "String get legacyAppRemoveButton => 'Hapus Zangetsu Lama';",
       "String get downloadsZangetsu => 'Unduhan › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1820,9 +1611,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_it.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => 'Download › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1837,9 +1625,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_ja.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => 'ダウンロード › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1854,9 +1639,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_pt.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => 'Downloads › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1871,9 +1653,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_tr.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => 'İndirilenler › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan =>",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -1888,9 +1667,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/l10n/app_localizations_zh.dart": [
     [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
       "String get downloadsZangetsu => '下载 › Hutatsu';",
       "String get openZangetsuOnYourNphoneAndScan => '在手机上打开 Hutatsu\\\\n并扫描';",
       "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
@@ -2505,7 +2281,7 @@ void main() {
       expect(arbFiles.length, 12);
     });
 
-    test('values clean except legacy-app keys; branding keys say Hutatsu', () {
+    test('values clean; branding keys say Hutatsu', () {
       const branding = [
         'downloadsZangetsu',
         'zangetsuProviders',
@@ -2523,10 +2299,8 @@ void main() {
         expect(map['zangetsu'], 'Hutatsu', reason: f.path);
         map.forEach((key, value) {
           if (key.startsWith('@') || value is! String) return;
-          if (_pattern.hasMatch(value)) {
-            expect(key.startsWith('legacyApp'), isTrue,
-                reason: '${f.path} $key = $value');
-          }
+          expect(_pattern.hasMatch(value), isFalse,
+              reason: '${f.path} $key = $value');
         });
       }
     });
@@ -2562,10 +2336,11 @@ void main() {
       expect(Environment.sitePairUrl, 'https://zangetsu.online/pair/');
     });
 
-    test('legacy uninstall target unchanged, Hutatsu never targeted', () {
-      final s = _read('lib/core/legacy_app/legacy_app_service.dart');
-      expect(s, contains("legacyPackage = 'com.spyou.watch_app'"));
-      expect(s, isNot(contains("legacyPackage = 'com.hutatsu")));
+    test('legacy package detection removed entirely', () {
+      expect(File('lib/core/legacy_app/legacy_app_service.dart').existsSync(),
+          isFalse);
+      expect(_read('lib/features/settings/settings_about.dart'),
+          isNot(contains('LegacyAppCard')));
     });
 
     test('source bridge dependency retained', () {
@@ -2624,18 +2399,18 @@ void main() {
     // edit. A sweep that lowers a root must
     // lower its number in the same change. Known generated roots are
     // skipped (see _generatedRoots); this gate file is excluded.
-    test('legacy pattern lines per root do not move (ratchet 1035)', () {
+    test('legacy pattern lines per root do not move (ratchet 750)', () {
       const expected = <String, int>{
         '(root)': 23,
-        'lib': 483,
-        'test': 267,
-        'android/app/src/main': 96,
-        'android (outside main)': 3,
-        'apple': 7,
+        'lib': 340,
+        'test': 200,
+        'android/app/src/main': 36,
+        'android (outside main)': 2,
+        'apple': 5,
         'server': 114,
         'cloudflare': 11,
-        'ios': 14,
-        'tvos': 9,
+        'ios': 5,
+        'tvos': 6,
         'supabase': 5,
         'assets': 1,
         'extractors': 0,

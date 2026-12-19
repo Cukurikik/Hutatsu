@@ -64,9 +64,8 @@ android {
     // (android/app/src/main/kotlin/com/hutatsu/app) was renamed together with
     // the Dart package (watch_app -> hutatsu). Namespace and applicationId are
     // independent in AGP, and both are com.hutatsu.app now, so ".MainActivity"
-    // etc. resolve to the Kotlin package. The old com.spyou.watch_app survives
-    // only where it names something else: the legacy app (MainActivity's
-    // one-tap removal), MethodChannel names, and the notification channel id.
+    // etc. resolve to the Kotlin package. Internal MethodChannel names and
+    // the notification channel id use com.hutatsu.app / hutatsu prefixes.
     // See Hutatsu-exploration/REBRAND.md and TUGAS5-RENAME.md.
     namespace = "com.hutatsu.app"
     compileSdk = flutter.compileSdkVersion

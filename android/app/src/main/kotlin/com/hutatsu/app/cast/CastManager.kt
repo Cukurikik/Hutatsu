@@ -22,8 +22,8 @@ import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import io.flutter.plugin.common.EventChannel
 
 /**
- * Wraps the Google Cast SDK for Flutter via the `zangetsu/cast` MethodChannel
- * and a `zangetsu/cast/events` EventChannel.
+ * Wraps the Google Cast SDK for Flutter via the `hutatsu/cast` MethodChannel
+ * and a `hutatsu/cast/events` EventChannel.
  *
  * All public methods are safe to call from the Flutter/UI thread.
  * CastContext init is guarded so a missing-Play-Services device never crashes.

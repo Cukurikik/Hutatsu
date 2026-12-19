@@ -84,7 +84,7 @@ abstract interface class TileSource {
   void release(String path);
 }
 
-/// Decodes tiles via the native `zangetsu/tiles` MethodChannel
+/// Decodes tiles via the native `hutatsu/tiles` MethodChannel
 /// (`BitmapRegionDecoder`, API 10+).
 ///
 /// A MethodChannel call is already asynchronous and the Kotlin side does the
@@ -98,7 +98,7 @@ class TileDecoder implements TileSource {
 
   final PlatformInfo _platform;
 
-  static const _channel = MethodChannel('zangetsu/tiles');
+  static const _channel = MethodChannel('hutatsu/tiles');
 
   /// The channel only exists on Android — iOS never registers it, so a call
   /// there would just throw [MissingPluginException]. Checked as a plain

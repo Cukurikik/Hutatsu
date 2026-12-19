@@ -55,7 +55,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
-/// Hosts the "zangetsu/seek_preview" channel, which decodes a single video
+/// Hosts the "hutatsu/seek_preview" channel, which decodes a single video
 /// frame at a given timestamp via [MediaMetadataRetriever] — the same technique
 /// native players (CloudStream etc.) use for seek-bar thumbnails. No second
 /// player, no video surface: just URL + time -> JPEG bytes.
@@ -83,7 +83,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     // problem. Hosting Flutter in a fragment gets us the same thing: one real,
     // long-lived AppCompatActivity that plugins can safely hold on to.
     private lateinit var flutterFragment: FlutterFragment
-    private val channelName = "zangetsu/seek_preview"
+    private val channelName = "hutatsu/seek_preview"
     private val executor = Executors.newSingleThreadExecutor()
 
     // CloudStream bridge. Mutating ops (install/load/delete repos) run on a
@@ -164,38 +164,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         }
     }
 
-
-    /// Whether the legacy Zangetsu app (`com.spyou.watch_app`) is installed.
-    /// Hutatsu ships under a different applicationId, so it can never
-    /// replace the old install — this is how Settings knows whether to offer
-    /// the one-tap removal.
-    private fun isLegacyAppInstalled(): Boolean {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(
-                    "com.spyou.watch_app",
-                    PackageManager.PackageInfoFlags.of(0),
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo("com.spyou.watch_app", 0)
-            }
-            true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
-        }
-    }
-
-    /// Opens the system uninstall dialog for the legacy app. There is no
-    /// silent path: ACTION_DELETE always asks the user to confirm, and no
-    /// permission is needed.
-    private fun uninstallLegacyApp() {
-        val intent =
-            Intent(Intent.ACTION_DELETE, Uri.parse("package:com.spyou.watch_app")).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        startActivity(intent)
-    }
 
     /// Collapses the home screen back to ONE icon after an update that adds an
     /// alias - and, on phones, removes MainActivity's own launcher entry, which
@@ -554,12 +522,12 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // does it too.
         if (configuredEngine === flutterEngine) return
         configuredEngine = flutterEngine
-        // "zangetsu/companion": Dart <-> native for the phone remote. On the TV,
+        // "hutatsu/companion": Dart <-> native for the phone remote. On the TV,
         // CompanionReceiver uses it to ask Dart for catalogue actions, and Dart
         // reports catalogue `playbackError`s here; every other call goes to the
         // phone-side RemoteCompanionBridge.
         CompanionReceiver.activity = this
-        CompanionReceiver.channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/companion").also { channel ->
+        CompanionReceiver.channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/companion").also { channel ->
             channel.setMethodCallHandler { call, result ->
                 if (call.method == "playbackError") {
                     CompanionReceiver.catalogueError = call.arguments as? String
@@ -567,7 +535,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                 } else companionRemote.handle(call, result)
             }
         }
-        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/player_orientation")
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/player_orientation")
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                     playerOrientationObserver?.disable()
@@ -606,7 +574,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
 
         // TV ExoPlayer spike (SP0) — register the SurfaceView PlatformView.
         flutterEngine.platformViewsController.registry.registerViewFactory(
-            "zangetsu/exoplayer_view",
+            "hutatsu/exoplayer_view",
             ExoPlayerViewFactory(flutterEngine.dartExecutor.binaryMessenger),
         )
 
@@ -641,7 +609,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // single-keyframe decode, no mpv involved). Same executor as the local
         // (MMR) "frame" channel above: the two never run for the same preview
         // session, so sharing the thread is free.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/keyframe_thumbs")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/keyframe_thumbs")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "frame" -> {
@@ -678,12 +646,12 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // the reader feature does not alter player or source bridge behavior.
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "zangetsu/manga_translation",
+            "hutatsu/manga_translation",
         ).setMethodCallHandler(MangaTranslationBridge(applicationContext))
 
         // External-player channel: list installed players + hand a stream off to
         // one via ACTION_VIEW (URL + headers + subtitles + title).
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/external_player")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/external_player")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getPlayers" -> result.success(installedPlayers())
@@ -709,7 +677,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
             }
 
         // Unknown document providers return null rather than measuring a different drive.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/storage")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/storage")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "freeBytes" -> {
@@ -749,7 +717,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // "volumeKey" back with the direction.
         volumeKeyChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "zangetsu/volume_keys",
+            "hutatsu/volume_keys",
         ).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -765,7 +733,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // Download channel: stream-copy remux of a concatenated-TS HLS download
         // into a real MP4 (MediaExtractor → MediaMuxer). Runs off the main thread;
         // returns false on any failure so Dart can fall back to a .ts file.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/download")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/download")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     // Smart downloads Wi-Fi gate (ronde 68): true = metered,
@@ -833,7 +801,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // Native TV-player channel (bidirectional). Dart→native: launch. The same
         // channel is stored in tvBridge so TvPlayerActivity can call native→Dart
         // (resolveEpisode / saveProgress).
-        tvBridge = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/tv_player")
+        tvBridge = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/tv_player")
             .also { ch ->
                 ch.setMethodCallHandler { call, result ->
                     when (call.method) {
@@ -859,7 +827,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // launch; onNewIntent (below) covers a tap while the app is running.
         notifChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "zangetsu/notifications",
+            "hutatsu/notifications",
         ).also { ch ->
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -876,7 +844,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // PiP channel: Dart arms/disarms auto-PiP while the player is on screen.
         // Home-screen icon picker. Each choice is an <activity-alias> in the
         // manifest; switching means enabling one and disabling the rest.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/app_icon")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/app_icon")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "current" -> result.success(currentIconAlias())
@@ -897,27 +865,8 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                 }
             }
 
-        // Legacy Zangetsu app: detect + one-tap uninstall (see the helpers
-        // above). The channel name is Hutatsu's own — the legacy package id
-        // only appears as the argument, never as an identifier of this app.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/legacy_app")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "isInstalled" -> result.success(isLegacyAppInstalled())
-                    "uninstall" -> {
-                        try {
-                            uninstallLegacyApp()
-                            result.success(true)
-                        } catch (e: Exception) {
-                            result.error("UNINSTALL", e.message, null)
-                        }
-                    }
-                    else -> result.notImplemented()
-                }
-            }
-
         val pipChannel =
-            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/pip")
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/pip")
         // Same channel both ways now: Dart arms auto-PiP and pushes playback
         // state down it, and a tapped window button comes back up it.
         pip.onControl = { control ->
@@ -959,7 +908,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // RECORD_AUDIO permission is needed — the recogniser records in its own
         // process. isAvailable gates the mic button so it never shows on a box
         // without a recogniser.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/voice_search")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/voice_search")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isAvailable" -> {
@@ -974,7 +923,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // Soft-IME force-show for TV text fields. Flutter's TextInput.show is
         // often cancelled on leanback (`PHASE_CLIENT_REPORT_REQUESTED_VISIBLE_TYPES`);
         // this retries via InputMethodManager + WindowInsetsController.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/ime")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/ime")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "show" -> {
@@ -997,7 +946,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // load / loadLinks. All handlers run on [csExecutor] (network + plugin
         // work is blocking) and post back via runOnUiThread; any failure is
         // surfaced to Dart as a "cs_error".
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/cloudstream")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/cloudstream")
             .also { csChannel = it }
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -1568,33 +1517,33 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // Aniyomi channel: load Aniyomi anime-extension APKs, register sources,
         // and expose them to the Flutter layer for browse/search/play. Mirrors the
         // CloudStream channel registration style above.
-        val aniyomiChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/aniyomi")
+        val aniyomiChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/aniyomi")
         AniyomiBridge(applicationContext, extensionScope("aniyomi")).attach(aniyomiChannel)
 
         // Mihon channel: same idea for manga — load Mihon manga-extension APKs,
         // register sources, and expose them for browse/search/read. Separate
         // bridge and separate source registry from Aniyomi's; nothing shared.
-        val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/mihon")
+        val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/mihon")
         MihonBridge(applicationContext, extensionScope("mihon")).attach(mihonChannel)
 
         // Tsundoku channel (ronde 53): novel DEX extensions, separate
         // bridge/registry/gate identity from Mihon.
-        val tsundokuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/tsundoku")
+        val tsundokuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/tsundoku")
         TsundokuBridge(applicationContext, extensionScope("tsundoku")).attach(tsundokuChannel)
 
         // IReader channel (ronde 54): novel DEX extensions, separate
         // bridge/registry/gate identity from Tsundoku and Mihon.
-        val ireaderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/ireader")
+        val ireaderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/ireader")
         IReaderBridge(applicationContext, extensionScope("ireader")).attach(ireaderChannel)
-        val kotatsuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/kotatsu")
+        val kotatsuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/kotatsu")
         KotatsuBridge(applicationContext, extensionScope("kotatsu")).attach(kotatsuChannel)
-        val echoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/echo")
+        val echoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/echo")
         EchoBridge(applicationContext, extensionScope("echo")).attach(echoChannel)
 
         // Tile channel: decodes just the visible region of a tall manga/manhwa
         // page (BitmapRegionDecoder) instead of the whole page, for the reader's
         // tiled-page path. Same registration shape as the two bridges above.
-        val tileChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/tiles")
+        val tileChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/tiles")
         TileBridge(extensionScope("tiles")).attach(tileChannel)
 
         // Novel-fetch channel: routes the LNReader plugin's HTTP requests
@@ -1609,7 +1558,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // here: reading it starts Chromium, which cost ~1.5 s of the main
         // thread at every app start.
         NovelHttp.appContext = applicationContext
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/novel_http")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/novel_http")
             .setMethodCallHandler { call, result ->
                 if (call.method != "request") {
                     result.notImplemented()
@@ -1647,7 +1596,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // Device-class detection: lets Dart know if the app is running on an
         // Android TV / Leanback device. Returns false on phones/tablets so every
         // TV layout branch is a no-op on the phone build.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.spyou.watch_app/device")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.hutatsu.app/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     // Use PackageManager's ABI-specific extraction directory,
@@ -1754,7 +1703,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // Cast channel: load media onto a Chromecast + transport controls.
         // CastContext init is guarded in CastManager — safe on devices without Play Services.
         val cm = CastManager(this).also { castManager = it }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/cast")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/cast")
             .setMethodCallHandler { call, result ->
                 try {
                     when (call.method) {
@@ -1782,7 +1731,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                     result.error("cast_error", e.message, null)
                 }
             }
-        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/cast/events")
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/cast/events")
             .setStreamHandler(cm)
     }
 

@@ -22,7 +22,7 @@ const _freshC = VideoSource(url: WebUrl('https://host/c'), label: 'C');
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('zangetsu/tv_player');
+  const channel = MethodChannel('hutatsu/tv_player');
   late Directory directory;
   late Completer<Map<String, dynamic>> closed;
 

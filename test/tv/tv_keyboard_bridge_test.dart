@@ -7,7 +7,7 @@ import 'package:hutatsu/core/tv/tv_keyboard_bridge.dart';
 import 'package:hutatsu/core/tv/tv_text_field.dart';
 import 'package:hutatsu/features/home/tv_search_input_screen.dart';
 
-const _companion = MethodChannel('zangetsu/companion');
+const _companion = MethodChannel('hutatsu/companion');
 
 TvKeyboardBridge get _bridge => TvKeyboardBridge.instance;
 

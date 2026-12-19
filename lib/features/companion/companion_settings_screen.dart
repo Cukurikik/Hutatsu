@@ -1100,7 +1100,7 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       final phrase = Platform.isIOS
           ? await showPhoneVoiceSearchSheet(context)
           : await const MethodChannel(
-              'zangetsu/voice_search',
+              'hutatsu/voice_search',
             ).invokeMethod<String>('listen', {
               'prompt': 'Say an anime, movie or show',
             });

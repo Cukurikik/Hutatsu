@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import '../cache/app_image_cache.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-const MethodChannel _channel = MethodChannel('zangetsu/kotatsu');
+const MethodChannel _channel = MethodChannel('hutatsu/kotatsu');
 
 /// Native-backed image provider for Kotatsu covers/pages: bytes
 /// come through the plugin host OkHttp client (shared WebView

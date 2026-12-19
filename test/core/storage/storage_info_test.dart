@@ -4,7 +4,7 @@ import 'package:hutatsu/core/storage/storage_info.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('zangetsu/storage');
+  const channel = MethodChannel('hutatsu/storage');
 
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

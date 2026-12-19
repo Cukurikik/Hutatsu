@@ -282,12 +282,12 @@ const Map<String, String> _lnreaderBrowserHeaders = {
 /// Android the LNReader fetch tries this channel (see NovelHttp.kt) before
 /// falling back to Dio. iOS/other platforms never touch this and keep using
 /// Dio as before.
-const MethodChannel _novelHttp = MethodChannel('zangetsu/novel_http');
+const MethodChannel _novelHttp = MethodChannel('hutatsu/novel_http');
 
 /// One-time app bootstrap: Hive boxes, Dio, the shared provider runtime,
 /// the provider registry (built-in providers seeded from assets + any
 /// repo-installed providers), and the bundled extractors.
-const _deviceChannel = MethodChannel('com.spyou.watch_app/device');
+const _deviceChannel = MethodChannel('com.hutatsu.app/device');
 
 /// Simkl requires these on every request — the API and the static data files
 /// alike. Without them our traffic doesn't appear in their debug log at all,
@@ -2687,7 +2687,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // left mirrored native-side.
   resyncCsBackgroundMirror();
 
-  // Chromecast session controller. Wraps the native zangetsu/cast channel.
+  // Chromecast session controller. Wraps the native hutatsu/cast channel.
   // init() is guarded: if the native side is absent (non-Android, test) the
   // controller stays in CastState.unavailable and never throws.
   sl.registerSingleton<CastController>(CastController());

@@ -13,8 +13,8 @@ import 'package:hutatsu/core/collections/stable_sort.dart';
 /// resolution / resume logic (that lives in TvExoPlayerScreen).
 class TvExoController {
   TvExoController(ViewId viewId)
-      : _method = MethodChannel('zangetsu/exoplayer_$viewId'),
-        _events = EventChannel('zangetsu/exoplayer_events_$viewId') {
+      : _method = MethodChannel('hutatsu/exoplayer_$viewId'),
+        _events = EventChannel('hutatsu/exoplayer_events_$viewId') {
     _sub = _events.receiveBroadcastStream().listen((e) {
       if (e is Map) applyEvent(Map<String, dynamic>.from(e));
     });

@@ -30,7 +30,7 @@ static std::optional<std::string> sdkText(id value) {
 - (instancetype)initWithMessenger:(NSObject<FlutterBinaryMessenger> *)messenger {
   self = [super init];
   if (self) {
-    _channel = [FlutterMethodChannel methodChannelWithName:@"zangetsu/discord_presence"
+    _channel = [FlutterMethodChannel methodChannelWithName:@"hutatsu/discord_presence"
                                          binaryMessenger:messenger];
     __weak DiscordPresenceBridge *weakSelf = self;
     [_channel setMethodCallHandler:^(FlutterMethodCall *call, FlutterResult result) {

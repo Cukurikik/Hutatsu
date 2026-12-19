@@ -8,7 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 
 /** Owns SDK callbacks on the main thread, including while native playback is active. */
 class DiscordPresenceBridge(private val activity: Activity, messenger: BinaryMessenger) {
-    private val channel = MethodChannel(messenger, "zangetsu/discord_presence")
+    private val channel = MethodChannel(messenger, "hutatsu/discord_presence")
     private val handler = Handler(Looper.getMainLooper())
     private var running = false
     private val pump = object : Runnable {

@@ -154,7 +154,7 @@ class _FakeAdapter implements HttpClientAdapter {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('zangetsu/kotatsu');
+  const channel = MethodChannel('hutatsu/kotatsu');
   late Directory tempDir;
   late List<MethodCall> log;
   Object? Function(MethodCall call)? channelHandler;

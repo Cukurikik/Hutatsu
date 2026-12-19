@@ -68,7 +68,7 @@ class TvKeyboardBridge {
   };
 
   /// Native channel; Android receives 'receiverKeyboard' snapshot JSON here.
-  static const _channel = MethodChannel('zangetsu/companion');
+  static const _channel = MethodChannel('hutatsu/companion');
 
   /// Hard cap on text sent either way, in characters (grapheme clusters).
   static const _maxText = 1000;

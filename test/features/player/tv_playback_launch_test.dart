@@ -23,7 +23,7 @@ void main() {
     Hive.init(directory.path);
     await PlaybackPrefs.init();
     sl.registerSingleton<PlaybackPrefs>(PlaybackPrefs());
-    const channel = MethodChannel('zangetsu/tv_player');
+    const channel = MethodChannel('hutatsu/tv_player');
     final messenger = binding.defaultBinaryMessenger;
     addTearDown(() async {
       messenger.setMockMethodCallHandler(channel, null);
@@ -54,7 +54,7 @@ void main() {
   group('native TV playback error recovery', () {
     late Directory directory;
     late _FakeResolver resolver;
-    const channel = MethodChannel('zangetsu/tv_player');
+    const channel = MethodChannel('hutatsu/tv_player');
     final episodes = [
       for (var i = 1; i <= 5; i++)
         Episode(id: EntityId('$i'), title: 'Episode $i', url: WebUrl('zm://anime/mal:1/ep/$i')),

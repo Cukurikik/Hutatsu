@@ -8,12 +8,12 @@ import 'tv_av_native_state.dart';
 import 'tv_av_native_play.dart';
 
 
-/// Launches the Apple TV native player over `zangetsu/tv_player`.
+/// Launches the Apple TV native player over `hutatsu/tv_player`.
 ///
 /// Uses AVKit [TvSystemPlayerViewController] (`playerMode: system`) with
 /// transport menus, Episodes tab, and Up Next.
 ///
-/// Channel contract mirrors Android [TvNativePlayer] on `zangetsu/tv_player`:
+/// Channel contract mirrors Android [TvNativePlayer] on `hutatsu/tv_player`:
 ///  - Dart → native `launch` / `setFillerInfo`
 ///  - native → Dart `resolveEpisode` / `saveProgress` / prefs / skips / subs
 ///

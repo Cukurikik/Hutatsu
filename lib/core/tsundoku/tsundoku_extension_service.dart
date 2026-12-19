@@ -27,7 +27,7 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 export 'tsundoku_source_info.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// Dart-side wrapper around the `zangetsu/tsundoku` [MethodChannel].
+/// Dart-side wrapper around the `hutatsu/tsundoku` [MethodChannel].
 ///
 /// Structural twin of `AniyomiExtensionService`
 /// (`lib/core/aniyomi/aniyomi_extension_service.dart`) — deliberately
@@ -45,7 +45,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// `AniyomiRepo`: Tsundoku repos publish `index.json` in a different shape (see
 /// `tsundoku_repo.dart`).
 class TsundokuExtensionService {
-  static const MethodChannel _channel = MethodChannel('zangetsu/tsundoku');
+  static const MethodChannel _channel = MethodChannel('hutatsu/tsundoku');
 
   /// Hive box name used to persist installed pkg → apk-path entries so they
   /// can be reloaded on a cold start without re-downloading. Deliberately

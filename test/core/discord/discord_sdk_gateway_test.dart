@@ -20,7 +20,7 @@ void main() {
   test(
     'SDK transport preserves activity fields and closes after clearing',
     () async {
-      const channel = MethodChannel('zangetsu/discord_presence');
+      const channel = MethodChannel('hutatsu/discord_presence');
       final calls = <MethodCall>[];
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -68,7 +68,7 @@ void main() {
     },
   );
   test('closing an old transport leaves its replacement running', () async {
-    const channel = MethodChannel('zangetsu/discord_presence');
+    const channel = MethodChannel('hutatsu/discord_presence');
     final calls = <MethodCall>[];
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

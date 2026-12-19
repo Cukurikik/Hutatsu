@@ -130,7 +130,7 @@ Future<dynamic> phoneNativeCallCases0(MethodCall call) async {
         entranceReady: frame.future,
         entranceAnimated: args?['morphed'] != true,
         video: AndroidView(
-          viewType: 'zangetsu/phone_player_dock',
+          viewType: 'hutatsu/phone_player_dock',
           creationParams: session,
           creationParamsCodec: const StandardMessageCodec(),
         ),

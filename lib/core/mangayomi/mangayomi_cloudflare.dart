@@ -7,7 +7,7 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class MangayomiCloudflare {
-  static const MethodChannel _channel = MethodChannel('zangetsu/mihon');
+  static const MethodChannel _channel = MethodChannel('hutatsu/mihon');
 
   static Future<void> solve(
     WebUrl url, {

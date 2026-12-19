@@ -1197,7 +1197,7 @@ class DownloadManager extends ChangeNotifier {
 
   /// Native TS→MP4 remux channel (Android only). See MainActivity + TsRemuxer.
   static const MethodChannel downloadChannel = MethodChannel(
-    'zangetsu/download',
+    'hutatsu/download',
   );
 
   /// Remux the concatenated-TS file at [input] into a real MP4 at [output] via
@@ -1994,7 +1994,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   static const MethodChannel _deviceChannel = MethodChannel(
-    'com.spyou.watch_app/device',
+    'com.hutatsu.app/device',
   );
 
   /// Does a SAF `content://` download still exist? Checked natively via

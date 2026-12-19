@@ -19,7 +19,7 @@ import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/state/active_source_cubit.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-const _channel = MethodChannel('zangetsu/cloudstream');
+const _channel = MethodChannel('hutatsu/cloudstream');
 
 /// Installs one CS source ("cs:Test") with [cachedMainUrl] as the value
 /// captured at listing time — the same shape `installedApis()` sends and

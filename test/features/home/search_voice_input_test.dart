@@ -26,7 +26,7 @@ import 'package:hutatsu/features/home/search_screen.dart';
 import '../../support/picker_deps.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-const _voiceChannel = MethodChannel('zangetsu/phone_voice_search');
+const _voiceChannel = MethodChannel('hutatsu/phone_voice_search');
 const _permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
 const _micKey = ValueKey('phone-search-voice');
 

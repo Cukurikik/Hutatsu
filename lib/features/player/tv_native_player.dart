@@ -15,7 +15,7 @@ import 'tv_native_sources.dart';
 /// real-window ExoPlayer/SurfaceView) instead of the Flutter platform-view
 /// player, for TVs that black-screen the embedded surface.
 ///
-/// The channel is bidirectional on `zangetsu/tv_player`:
+/// The channel is bidirectional on `hutatsu/tv_player`:
 ///  - Dart → native `launch`      : open the player with the first episode ready.
 ///  - native → Dart `resolveEpisode`: resolve a stream on demand (episode switch,
 ///                                     Next Episode) using the SAME resolver +
