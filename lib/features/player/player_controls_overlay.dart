@@ -9,6 +9,7 @@ class _ControlsOverlay extends StatelessWidget {
     required this.duration,
     required this.onDurationChanged,
     required this.onInteract,
+    this.onScrubbingChanged,
     required this.onBack,
     required this.onSpeed,
     required this.onAudioSubs,
@@ -53,6 +54,7 @@ class _ControlsOverlay extends StatelessWidget {
   final Duration duration;
   final ValueChanged<Duration> onDurationChanged;
   final VoidCallback onInteract;
+  final ValueChanged<bool>? onScrubbingChanged; // UR5 auto-hide hold
   final VoidCallback onBack;
   final VoidCallback onSpeed;
   final VoidCallback onAudioSubs;
@@ -861,6 +863,7 @@ class _ControlsOverlay extends StatelessWidget {
                           controller: c,
                           duration: d > Duration.zero ? d : duration,
                           onInteract: onInteract,
+                          onScrubbingChanged: onScrubbingChanged,
                           // MegaSkip — manual jump-forward, riding the timestamp's
                           // line rather than a row of its own above it.
                           trailing: megaSkipEnabled

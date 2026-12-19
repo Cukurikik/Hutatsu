@@ -7,12 +7,14 @@ class PlayerSeekBar extends StatefulWidget {
     required this.controller,
     required this.duration,
     required this.onInteract,
+    this.onScrubbingChanged,
     this.trailing,
   });
 
   final PlayerCubit controller;
   final Duration duration;
   final VoidCallback onInteract;
+  final ValueChanged<bool>? onScrubbingChanged; // UR5 auto-hide hold
 
   /// Sits at the far end of the timestamp's line (the MegaSkip pill). Riding
   /// the same row costs no extra height — it used to own a line to itself,
@@ -27,6 +29,7 @@ class _SeekRowState extends State<PlayerSeekBar> {
   // While the user is dragging the thumb, hold the value locally so the live
   // position stream doesn't yank it back (which made it feel un-draggable).
   double? _dragMs;
+  Duration? _dragFrom; // posisi awal drag, untuk label delta UR5
 
   // The live thumb only creeps forward, but the raw position stream fires ~once
   // per decoded frame — so the whole Slider (with its custom buffered track)
@@ -109,6 +112,7 @@ class _SeekRowState extends State<PlayerSeekBar> {
 
   @override
   void dispose() {
+    if (_dragMs != null) widget.onScrubbingChanged?.call(false);
     _preview?.dispose();
     super.dispose();
   }
@@ -203,10 +207,11 @@ class _SeekRowState extends State<PlayerSeekBar> {
                   builder: (context, cons) {
                     final w = cons.maxWidth;
                     final frac = max > 0 ? (value / max).clamp(0.0, 1.0) : 0.0;
-                    const bubbleW = 168.0;
-                    final left = (frac * w - bubbleW / 2).clamp(
-                      0.0,
-                      (w - bubbleW).clamp(0.0, double.infinity),
+                    final bubbleW = seekPreviewBubbleWidth(w);
+                    final left = seekPreviewBubbleLeft(
+                      fraction: frac,
+                      trackWidth: w,
+                      bubbleWidth: bubbleW,
                     );
                     return Stack(
                       clipBehavior: Clip.none,
@@ -276,6 +281,9 @@ class _SeekRowState extends State<PlayerSeekBar> {
                                       ? null
                                       : (v) {
                                           _ensurePreview();
+                                          _dragFrom =
+                                              widget.controller.player.state.position;
+                                          widget.onScrubbingChanged?.call(true);
                                           setState(() => _dragMs = v);
                                           _requestPreview(v);
                                           widget.onInteract();
@@ -294,7 +302,11 @@ class _SeekRowState extends State<PlayerSeekBar> {
                                             milliseconds: v.round(),
                                           );
                                           widget.controller.seekTo(position);
-                                          setState(() => _dragMs = null);
+                                          widget.onScrubbingChanged?.call(false);
+                                          setState(() {
+                                            _dragMs = null;
+                                            _dragFrom = null;
+                                          });
                                           _warmPreview(position);
                                           widget.onInteract();
                                         },
@@ -311,6 +323,10 @@ class _SeekRowState extends State<PlayerSeekBar> {
                             child: _PreviewBubble(
                               preview: _preview,
                               time: _fmt(shownPos),
+                              width: bubbleW,
+                              delta: _dragFrom == null
+                                  ? ''
+                                  : seekDeltaLabel(shownPos, _dragFrom!),
                             ),
                           ),
                       ],
@@ -427,10 +443,17 @@ class _BufferedSliderTrackShape extends SliderTrackShape
 /// back to a plain time bubble (no box, no spinner) instead of spinning
 /// forever.
 class _PreviewBubble extends StatelessWidget {
-  const _PreviewBubble({required this.preview, required this.time});
+  const _PreviewBubble({
+    required this.preview,
+    required this.time,
+    this.width = 168,
+    this.delta = '',
+  });
 
   final SeekPreview? preview;
   final String time;
+  final double width; // UR5: adaptif trek sempit
+  final String delta; // UR5: "+1:23" dari posisi awal drag
 
   @override
   Widget build(BuildContext context) {
@@ -451,8 +474,8 @@ class _PreviewBubble extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
-                        width: 168,
-                        height: 94,
+                        width: width,
+                        height: width * 9 / 16,
                         color: Colors.black,
                         child: bytes == null
                             ? const Center(
@@ -485,7 +508,7 @@ class _PreviewBubble extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             child: Text(
-              time,
+              delta.isEmpty ? time : '$time  $delta',
               style: AppText.caption.copyWith(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w600,

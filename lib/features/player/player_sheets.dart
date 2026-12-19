@@ -208,8 +208,16 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
                     icon: Icons.text_fields_rounded,
                     active: false,
                     onTap: () {
+                      // UR5: ganti sheet, jangan tumpuk di atas Audio|Subs
+                      // (pola sama seperti cari online/terjemah di bawah).
+                      final navigator = Navigator.of(context);
                       widget.onInteract();
-                      openSubtitleStyleSheet(context, c, widget.onInteract);
+                      navigator.pop();
+                      openSubtitleStyleSheet(
+                        navigator.context,
+                        c,
+                        widget.onInteract,
+                      ).whenComplete(widget.onInteract);
                     },
                   ),
                   _SheetRow(
@@ -323,10 +331,15 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
                 icon: Icons.language_rounded,
                 active: false,
                 onTap: () async {
+                  // UR5: ganti sheet, jangan tumpuk (lihat Gaya Subtitle).
+                  final navigator = Navigator.of(context);
+                  final current = sl<PlaybackPrefs>().subtitlePreference;
+                  navigator.pop();
                   final picked = await showSubtitleLanguagePicker(
-                    context,
-                    sl<PlaybackPrefs>().subtitlePreference,
+                    navigator.context,
+                    current,
                   );
+                  widget.onInteract();
                   if (picked == null) return;
                   await sl<PlaybackPrefs>().setSubtitlePreference(picked);
                   c.reapplyPreferredSubtitle();

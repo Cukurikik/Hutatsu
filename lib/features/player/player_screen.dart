@@ -85,6 +85,7 @@ import 'player_watch_page.dart';
 import 'watch_page_motion.dart';
 import 'watch_page_info.dart';
 import 'player_controls_config.dart';
+import 'player_controls_ur5.dart';
 import 'player_tv_controls.dart';
 import 'parental_guide_card.dart';
 import 'danmaku_player_overlay.dart';
@@ -571,6 +572,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// second silently threw away a speed the viewer had picked by hand.
   double _rateBeforeHold = 1.0;
   Timer? _hideTimer;
+  bool _scrubbing = false; // UR5: thumb ditahan -> auto-hide ditahan
+  int _sheetDepth = 0; // UR5: sheet terbuka -> tahan + anti tumpuk
 
   // Double-tap seek indicator (accumulates on rapid taps, shows a running total).
   Timer? _seekLabelTimer;
@@ -2406,12 +2409,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _scheduleHide() {
     _hideTimer?.cancel();
-    _hideTimer = Timer(const Duration(seconds: 4), () {
-      // Don't hide while paused (no auto-hide when not playing).
-      if (mounted && _c.player.state.playing) {
-        setState(() => _controlsVisible = false);
-      }
-    });
+    _hideTimer = Timer(kPlayerAutoHideDelay, _autoHideTick);
+  }
+
+  /// UR5: saat ditahan (scrub/sheet/jeda/buffering) timer tidak mati —
+  /// cek ulang tiap detik supaya resume/tutup sheet tetap berujung
+  /// auto-hide, dan kontrol tidak hilang di belakang sheet/mid-scrub.
+  void _autoHideTick() {
+    if (!mounted) return;
+    final held = playerControlsHeld(
+      scrubbing: _scrubbing,
+      sheetOpen: _sheetDepth > 0,
+      playing: _c.player.state.playing,
+      buffering: _c.player.state.buffering,
+    );
+    if (held) {
+      _hideTimer = Timer(kPlayerAutoHideRecheck, _autoHideTick);
+      return;
+    }
+    if (_controlsVisible) setState(() => _controlsVisible = false);
   }
 
   void _toggleControls() {
@@ -4071,6 +4087,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // ── Sheets ──────────────────────────────────────────────────────────────
 
   Future<T?> _sheet<T>(Widget child) {
+    // UR5: satu sheet pengaturan pada satu waktu — ketukan ganda tidak
+    // menumpuk sheet kedua di atas yang pertama.
+    if (_sheetDepth > 0) return Future<T?>.value(null);
+    _sheetDepth++;
     final portraitMotion =
         _presentation == PlayerPresentation.watchPage &&
         MediaQuery.orientationOf(context) == Orientation.portrait;
@@ -4088,7 +4108,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         );
         return portraitMotion ? WatchPageMenuEntrance(child: surface) : surface;
       },
-    );
+    ).whenComplete(() {
+      _sheetDepth--;
+      // Kembali dari sheet: kontrol tampil lagi + auto-hide mulai segar.
+      if (mounted) _bumpControls();
+    });
   }
 
   void _openSpeedSheet() {
@@ -4158,6 +4182,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// selection without closing). Portrait chips pass [focus] to open on one
   /// column; fullscreen passes nothing and keeps the pair.
   void _openAudioSubsSheet({bool castMode = false, AudioSubsFocus? focus}) {
+    if (_sheetDepth > 0) return; // UR5: anti tumpuk, lihat _sheet
+    _sheetDepth++;
     final portraitMotion =
         _presentation == PlayerPresentation.watchPage &&
         MediaQuery.orientationOf(context) == Orientation.portrait;
@@ -4196,14 +4222,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
               },
               onTranslate: () {
                 Navigator.pop(context);
-                _openTranslateSheet();
+                // UR5: _sheetDepth turun di microtask whenComplete;
+                // buka sheet pengganti sesudahnya agar guard anti-tumpuk
+                // tidak memblokir alur ganti-sheet yang sah ini.
+                scheduleMicrotask(() {
+                  if (mounted) _openTranslateSheet();
+                });
               },
             ),
           ),
         );
         return portraitMotion ? WatchPageMenuEntrance(child: surface) : surface;
       },
-    );
+    ).whenComplete(() {
+      _sheetDepth--;
+      if (mounted) _bumpControls();
+    });
   }
 
   // ── Translate the active subtitle into a chosen language ──────────────────
@@ -5196,6 +5230,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             }
                           },
                           onInteract: _bumpControls,
+                          onScrubbingChanged: (v) => _scrubbing = v,
                           onRotate: _toggleOrientation,
                           portraitMode: _portraitMode,
                           onBack: _handlePlayerBack,
