@@ -22,6 +22,14 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Picker impor danmaku lokal di sheet Audio/Subtitle: user memilih
+  berkas `.xml`/`.json` miliknya sendiri sesudah opt-in dan
+  pengakuan hak eksplisit; gate profil Anak/incognito/identitas/
+  toggle 18+ fail-closed dicek sebelum picker dibuka dan sesudah
+  picker kembali, berkas tetap di perangkat untuk sesi episode ini
+  saja (tidak diunggah, tidak disimpan), dan impor terikat identitas
+  pemilik sesi.
+
 - Changelog dan kebijakan privasi kini ada di repo:
   `CHANGELOG.md` mengikuti Keep a Changelog + Semantic
   Versioning dengan bagian Unreleased teratas dan riwayat

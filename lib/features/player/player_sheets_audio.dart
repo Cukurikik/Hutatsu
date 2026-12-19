@@ -51,6 +51,7 @@ class AudioSubsSheet extends StatefulWidget {
     required this.onLoadFile,
     required this.onSearchOnline,
     required this.onTranslate,
+    this.onImportDanmaku,
     this.castMode = false,
     this.focus,
     this.onAfterChange,
@@ -62,6 +63,9 @@ class AudioSubsSheet extends StatefulWidget {
   final VoidCallback onLoadFile;
   final VoidCallback onSearchOnline;
   final VoidCallback onTranslate;
+
+  /// UI picker impor danmaku lokal; null menyembunyikan barisnya.
+  final VoidCallback? onImportDanmaku;
 
   /// Chromecast can't switch muxed in-stream tracks or apply local files.
   final bool castMode;
@@ -419,6 +423,13 @@ class AudioSubsSheetState extends State<AudioSubsSheet> {
                   active: false,
                   onTap: widget.onLoadFile,
                 ),
+                if (widget.onImportDanmaku != null)
+                  SheetRow(
+                    label: 'Import danmaku file…',
+                    icon: Icons.forum_outlined,
+                    active: false,
+                    onTap: () => widget.onImportDanmaku?.call(),
+                  ),
                 if (c.softSubs.isNotEmpty || c.canTranslateSub)
                   SheetRow(
                     label: context.l10n.translateSubtitles,
