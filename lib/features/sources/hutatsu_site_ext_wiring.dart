@@ -1,4 +1,10 @@
+import 'package:flutter/widgets.dart';
+
+import '../auth/auth_cubit.dart';
 import '../../core/di/injector.dart';
+import '../../l10n/l10n.dart';
+import '../../core/ui/app_dialog.dart';
+import '../settings/settings_adult_gate.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_gate.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_manifest.dart';
 import '../../core/hutatsu_site_ext/hutatsu_site_ext.dart';
@@ -65,4 +71,45 @@ String? hutatsuPluginInstallRealProfileKey() {
   final profiles = _profiles();
   if (!(profiles?.isLoadedForCurrentUser ?? false)) return null;
   return profiles!.torrentIdentity;
+}
+
+/// Mengubah toggle 18+ sumber dari layar ekstensi per-situs,
+/// dengan gate + konfirmasi yang sama persis seperti tile
+/// Privacy (SettingsAdultGate): menyalakan wajib identitas
+/// termuat, sesi sehat, profil bukan Anak, incognito mati,
+/// lalu konfirmasi eksplisit; gate dicek ulang sesudah dialog.
+/// Mematikan selalu boleh. Tanpa prefs terdaftar: tidak
+/// mengubah apa pun (fail-closed).
+Future<void> hutatsuSiteExtSetAdultToggle(
+  BuildContext context,
+  bool value,
+) async {
+  if (!sl.isRegistered<PlaybackPrefs>()) return;
+  final prefs = sl<PlaybackPrefs>();
+  if (!value) {
+    await prefs.setNsfwSources(false);
+    return;
+  }
+  bool canEnable() => SettingsAdultGate(
+    identityLoaded:
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    signedInHealthy:
+        sl.isRegistered<AuthCubit>() &&
+        sl<AuthCubit>().state.isLoggedIn &&
+        !sl<AuthCubit>().state.needsReconnect,
+    isKids:
+        !sl.isRegistered<ViewerProfileStore>() ||
+        sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+  ).canEnable;
+  if (!canEnable()) return;
+  final ok = await AppDialog.confirm(
+    context,
+    title: context.l10n.enableNSFWSources,
+    message: context.l10n.enableNsfwSourcesBody,
+    confirmLabel: context.l10n.enable,
+  );
+  if (ok != true || !canEnable()) return;
+  await prefs.setNsfwSources(true);
 }

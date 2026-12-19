@@ -101,8 +101,19 @@ void main() {
       catalog.where((d) => d.cluster == HutatsuSiteExtCluster.filmDrakor),
       hasLength(8),
     );
-    // Klaster A belum dinilai NSFW: wajib toggle 18+.
+    // Klaster A belum dinilai NSFW: wajib toggle 18+, tetapi
+    // rating-nya unassessed, BUKAN assessedNsfw.
+    expect(samehadaku.rating, HutatsuSiteExtRating.unassessed);
     expect(samehadaku.needsAdultToggle, isTrue);
+    expect(
+      catalog.where((d) => d.rating == HutatsuSiteExtRating.unassessed),
+      hasLength(20),
+    );
+    expect(
+      catalog.where((d) => d.rating == HutatsuSiteExtRating.assessedNsfw),
+      isEmpty,
+    );
+    expect(drakorid.rating, HutatsuSiteExtRating.assessedClean);
     expect(animesub.held, isTrue);
     expect(drakorid.needsAdultToggle, isFalse);
     // Blacklist tidak masuk katalog.

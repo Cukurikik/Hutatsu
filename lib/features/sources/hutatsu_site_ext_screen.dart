@@ -16,7 +16,12 @@ import '../../core/theme/app_text.dart';
 /// jujur dari fetcher bawaan — layar ini tidak mengklaim ada
 /// ekstensi hidup atau konten yang bisa diputar dari sini.
 class HutatsuSiteExtScreen extends StatefulWidget {
-  const HutatsuSiteExtScreen({super.key, this.manager, this.contextProvider});
+  const HutatsuSiteExtScreen({
+    super.key,
+    this.manager,
+    this.contextProvider,
+    this.onAdultToggleChanged,
+  });
 
   /// Injeksi untuk test; bawaan memakai store Hive + fetcher
   /// jujur-belum-tersedia.
@@ -27,6 +32,14 @@ class HutatsuSiteExtScreen extends StatefulWidget {
   /// menarik graf injector. Tanpa provider, konteks
   /// fail-closed (identitas belum termuat).
   final HutatsuSiteExtContext Function()? contextProvider;
+
+  /// Mengubah toggle 18+ nyata (persetujuan + gate profil
+  /// dewasa) diserahkan pemanggil lewat wiring, sama seperti
+  /// [contextProvider], supaya layar ini tidak menarik graf
+  /// injector. Tanpa callback, sakelar tampil nonaktif jujur
+  /// (keadaan tetap dibaca dari konteks).
+  final Future<void> Function(BuildContext context, bool value)?
+  onAdultToggleChanged;
 
   @override
   State<HutatsuSiteExtScreen> createState() => _HutatsuSiteExtScreenState();
@@ -143,7 +156,11 @@ class _HutatsuSiteExtScreenState extends State<HutatsuSiteExtScreen> {
           if (descriptor.needsAdultToggle) ...[
             const SizedBox(height: 4),
             Text(
-              'Konten belum dinilai / 18+: butuh toggle 18+ profil dewasa.',
+              descriptor.rating == HutatsuSiteExtRating.unassessed
+                  ? 'Belum dinilai kontennya (bukan berarti 18+): '
+                        'butuh toggle 18+ profil dewasa di atas.'
+                  : 'Konten khusus dewasa (18+): butuh toggle 18+ '
+                        'profil dewasa di atas.',
               style: TextStyle(color: AppColors.warning, fontSize: 12),
             ),
           ],
@@ -221,6 +238,60 @@ class _HutatsuSiteExtScreenState extends State<HutatsuSiteExtScreen> {
     );
   }
 
+  /// Sakelar 18+ di layar ini sendiri: situs belum-dinilai/18+
+  /// tidak lagi terkunci tanpa jalan. Menyalakan tetap lewat
+  /// persetujuan + gate profil dewasa di wiring; Kids/
+  /// incognito/identitas belum termuat tidak bisa menyalakan,
+  /// mematikan selalu bisa.
+  Widget _adultToggleCard(HutatsuSiteExtContext extContext) {
+    final on = extContext.adultToggleEnabled;
+    final canEnable =
+        extContext.identityLoaded &&
+        !extContext.isKids &&
+        !extContext.incognito;
+    final callback = widget.onAdultToggleChanged;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Sumber 18+ / belum dinilai', style: AppText.body),
+                const SizedBox(height: 2),
+                Text(
+                  on
+                      ? 'Aktif untuk profil dewasa ini. Situs '
+                            'belum-dinilai dan 18+ bisa dipasang '
+                            'bila index resmi terbit.'
+                      : 'Mati. Situs yang belum dinilai kontennya '
+                            '(bukan berarti 18+) dan situs 18+ '
+                            'terkunci sampai sakelar ini dinyalakan '
+                            'profil dewasa.',
+                  style: AppText.caption,
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: on,
+            onChanged: callback == null || (!on && !canEnable)
+                ? null
+                : (value) async {
+                    await callback(context, value);
+                    _refresh();
+                  },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final extContext = _context();
@@ -237,7 +308,8 @@ class _HutatsuSiteExtScreenState extends State<HutatsuSiteExtScreen> {
     final banner = !extContext.identityLoaded
         ? 'Profil belum termuat — pemasangan dan aktivasi ditahan.'
         : extContext.isKids
-        ? 'Profil Anak: ekstensi per-situs tidak tersedia. '
+        ? 'Profil Anak: hanya situs yang sudah dinilai aman '
+              'yang tampil, dan pemasangan/aktivasi ditahan. '
               'Menonaktifkan/menghapus tetap bisa.'
         : extContext.incognito
         ? 'Mode samaran aktif: pemasangan dan aktivasi ditahan. '
@@ -260,6 +332,8 @@ class _HutatsuSiteExtScreenState extends State<HutatsuSiteExtScreen> {
                   'belum ada konten yang diputar dari layar ini.',
                   style: AppText.caption,
                 ),
+                const SizedBox(height: 12),
+                _adultToggleCard(extContext),
                 if (banner != null) ...[
                   const SizedBox(height: 12),
                   Container(
