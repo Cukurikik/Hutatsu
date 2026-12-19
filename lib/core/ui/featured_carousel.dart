@@ -11,6 +11,7 @@ import 'banner_image_preloader.dart';
 import '../theme/app_colors.dart';
 import 'route_observer.dart';
 import 'featured_hero.dart';
+import 'motion_tokens.dart';
 import 'mobile_hero_art.dart';
 import 'native_cover_provider.dart';
 import 'poster_palette.dart';
@@ -140,7 +141,13 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
   final Map<String, String> _tmdbBanners = {};
 
   int get _count => _pages.length;
-  bool get _shouldAutoAdvance => widget.isActive && _routeIsCurrent;
+
+  /// Reduced-motion gate for timed rotation, refreshed whenever
+  /// dependencies change (the timer itself has no context).
+  bool _autoAdvanceAllowed = true;
+
+  bool get _shouldAutoAdvance =>
+      widget.isActive && _routeIsCurrent && _autoAdvanceAllowed;
 
   /// Maps the virtual [_index] back to the real item slot.
   int get _realIndex => _count == 0 ? 0 : _index % _count;
@@ -181,8 +188,18 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final allowed = MotionPolicy.of(context).autoAdvanceAllowed;
     final route = ModalRoute.of(context);
-    if (route == _route) return;
+    if (route == _route) {
+      // Reduced-motion toggled without a route change: still sync the
+      // timer, or rotation would keep running under the new setting.
+      if (allowed != _autoAdvanceAllowed) {
+        _autoAdvanceAllowed = allowed;
+        _syncTimer();
+      }
+      return;
+    }
+    _autoAdvanceAllowed = allowed;
 
     if (_route != null) appRouteObserver.unsubscribe(this);
     if (route is PageRoute<dynamic>) {
@@ -227,7 +244,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
     _timer?.cancel();
     _timer = null;
     if (_shouldAutoAdvance && _count > 1) {
-      _timer = Timer.periodic(const Duration(seconds: 5), (_) => _advance());
+      _timer = Timer.periodic(MotionDurations.carouselPeriod, (_) => _advance());
     }
   }
 
@@ -240,7 +257,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
       _syncActiveTint();
     } else if (_pc.hasClients) {
       _pc.nextPage(
-        duration: const Duration(milliseconds: 750),
+        duration: MotionDurations.carouselSlide,
         curve: Curves.easeInOutCubic,
       );
     }
@@ -354,7 +371,9 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
           }
         },
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 650),
+          duration: MotionPolicy.of(context).duration(
+            MotionDurations.carouselFade,
+          ),
           switchInCurve: Curves.easeOut,
           switchOutCurve: Curves.easeIn,
           transitionBuilder: (child, anim) =>
@@ -380,10 +399,15 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
           if (_pc.hasClients && _pc.position.haveDimensions) {
             off = (_pc.page ?? _index.toDouble()) - i;
           }
-          final scale = (1 - off.abs() * 0.06).clamp(0.94, 1.0);
+          // Depth scale + parallax are decorative repaint per frame:
+          // off on weak TV and under reduced motion (MotionPolicy).
+          final policy = MotionPolicy.of(context);
           return Transform.scale(
-            scale: scale,
-            child: _hero(_pages[i % _count], parallax: off.clamp(-1.0, 1.0)),
+            scale: policy.carouselScale(off),
+            child: _hero(
+              _pages[i % _count],
+              parallax: policy.parallaxOffset(off),
+            ),
           );
         },
       ),
@@ -456,7 +480,9 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
                         return Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 3),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
+                            duration: MotionPolicy.of(context).duration(
+                              MotionDurations.standard,
+                            ),
                             curve: Curves.easeOutCubic,
                             width: isActive ? 20 : 6,
                             height: 6,

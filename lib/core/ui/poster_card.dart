@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../app_mode.dart';
 import '../cache/app_image_cache.dart';
 import '../di/injector.dart';
 import '../metadata/title_logo_service.dart';
@@ -13,6 +12,7 @@ import '../playback/playback_prefs.dart';
 
 import 'adaptive_layout.dart';
 import 'image_fade.dart';
+import 'motion_tokens.dart';
 import '../aniyomi/aniyomi_image_provider.dart';
 import '../kotatsu/kotatsu_image_provider.dart';
 import '../mihon/mihon_image_provider.dart';
@@ -426,6 +426,9 @@ class _PosterCardState extends State<PosterCard> {
     // parent TvFocusable's onTap could fire. Null handlers = no recognizer = the
     // parent gets the tap. (D-pad is unaffected; it never uses the arena.)
     final interactive = widget.onTap != null || widget.onLongPress != null;
+    // Captured once: image error callbacks re-enter networkArtwork with
+    // a context that may not sit under a MediaQuery.
+    final motion = MotionPolicy.of(context);
     final prefs = _posterPrefs;
     // Episode pill, bottom inside the art (reference: "EP. 12 • SUB").
     // Null unless the caller supplied real episode/new-release data —
@@ -491,11 +494,9 @@ class _PosterCardState extends State<PosterCard> {
         httpHeaders: url == WebUrl.fromNullable(widget.imageUrl) ? widget.headers : null,
         memCacheWidth: memW,
         fit: artFit,
-        fadeInDuration: sl.isRegistered<AppMode>() && sl<AppMode>().isTv
-            ? Duration.zero
-            // Match [imageFadeIn]'s 250ms so cached-network and native-image
-            // cards settle at the same speed while scrolling a row.
-            : const Duration(milliseconds: 250),
+        // Zero on TV / reduced motion; otherwise match [imageFadeIn]'s
+        // settle so cached-network and native-image cards agree.
+        fadeInDuration: motion.imageFade,
         fadeInCurve: Curves.easeOut,
         placeholder: (_, _) => ColoredBox(color: AppColors.surface2),
         errorWidget: (_, _, _) {
@@ -532,14 +533,16 @@ class _PosterCardState extends State<PosterCard> {
         onTapUp: interactive ? _handleTapUp : null,
         onTapCancel: interactive ? _handleTapCancel : null,
         child: AnimatedScale(
-          scale: _pressed ? 0.97 : 1.0,
-          duration: const Duration(milliseconds: 120),
+          scale: motion.pressScale(_pressed),
+          duration: motion.duration(MotionDurations.press),
           curve: Curves.easeOut,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: ClipRSuperellipse(
+                child: SharedPoster(
+                  tag: posterHeroTag(widget.logoItem),
+                  child: ClipRSuperellipse(
                   borderRadius: BorderRadius.circular(12),
                   child: Stack(
                     fit: StackFit.expand,
@@ -691,6 +694,7 @@ class _PosterCardState extends State<PosterCard> {
                           ),
                         ),
                     ],
+                  ),
                   ),
                 ),
               ),

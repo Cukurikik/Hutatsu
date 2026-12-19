@@ -1,7 +1,7 @@
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
-import 'animation_prefs.dart';
+import 'motion_tokens.dart';
 
 /// Which Material motion pattern a [MotionSwitcher] uses when its child
 /// changes. Mirrors the `animations` package patterns Hutatsu actually
@@ -25,7 +25,7 @@ enum MotionPattern {
 /// * `MediaQuery.disableAnimationsOf` (OS reduced-motion / animator
 ///   duration scale 0) → the new child renders immediately, no switcher,
 ///   no animation controller at all.
-/// * [AnimationPrefs.listAnimations] off (the in-app Appearance toggle)
+/// * the in-app Appearance toggle off (via [MotionPolicy])
 ///   → same instant swap.
 ///
 /// Children must carry distinct [Key]s (or distinct types) for a switch to
@@ -40,7 +40,7 @@ class MotionSwitcher extends StatelessWidget {
     required this.child,
     this.pattern = MotionPattern.sharedAxisHorizontal,
     this.reverse = false,
-    this.duration = const Duration(milliseconds: 300),
+    this.duration = MotionDurations.switcher,
     this.layoutBuilder,
   });
 
@@ -59,8 +59,7 @@ class MotionSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context) ||
-        !AnimationPrefs.listAnimations) {
+    if (!MotionPolicy.of(context).animate) {
       return child;
     }
     return PageTransitionSwitcher(

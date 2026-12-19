@@ -27,6 +27,7 @@ import '../../core/ui/image_fade.dart';
 import '../../core/ui/detail_prefs.dart';
 import '../../core/ui/poster_palette.dart';
 import '../../core/ui/mobile_hero_art.dart';
+import '../../core/ui/motion_tokens.dart';
 import '../../core/ui/image_gallery.dart';
 import '../../core/privacy/adult_genre.dart';
 import '../../core/privacy/incognito_mode.dart';
@@ -228,8 +229,8 @@ class _CueDetailRoute extends PageRouteBuilder<void>
     with CueModalRouteMixin<void> {
   _CueDetailRoute({required super.pageBuilder, super.settings})
     : super(
-        transitionDuration: const Duration(milliseconds: 350),
-        reverseTransitionDuration: const Duration(milliseconds: 220),
+        transitionDuration: MotionDurations.page,
+        reverseTransitionDuration: MotionDurations.pageReverse,
         // A fade, not a slide: the page eases in over 350ms on a long soft
         // curve and leaves in 220ms. The curve is applied by the motion below,
         // so the animation value is already shaped when it reaches here.
@@ -239,13 +240,13 @@ class _CueDetailRoute extends PageRouteBuilder<void>
 
   @override
   CueMotion get motion => const CueMotion.curved(
-    Duration(milliseconds: 350),
+    MotionDurations.page,
     curve: Cubic(0.5, 0, 0.14, 1),
   );
 
   @override
   CueMotion? get reverseMotion =>
-      const CueMotion.easeIn(Duration(milliseconds: 220));
+      const CueMotion.easeIn(MotionDurations.pageReverse);
 
   @override
   AnimationStatusListener? get onAnimationStatusChanged => null;
@@ -1670,9 +1671,14 @@ class _DetailViewState extends State<_DetailView>
                       clipBehavior: Clip.none,
                       children: [
                         FlexibleSpaceBar(
-                          collapseMode: CollapseMode.parallax,
+                          // Scroll parallax is decorative repaint: off on
+                          // weak TV / reduced motion (MotionPolicy).
+                          collapseMode: MotionPolicy.of(context).parallaxAllowed
+                              ? CollapseMode.parallax
+                              : CollapseMode.none,
                           background: RepaintBoundary(
                             child: _Hero(
+                              heroTag: posterHeroTag(item),
                               coverUrl: ImageUrl(coverUrl),
                               // A backdrop is wide and needs more pixels than a tall
                               // poster to fill the hero. Capped at 2000 so a poster

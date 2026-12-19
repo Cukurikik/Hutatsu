@@ -6,6 +6,7 @@ import 'package:visibility_detector/visibility_detector.dart';
 import '../app_mode.dart';
 import '../di/injector.dart';
 import 'animation_prefs.dart';
+import 'motion_tokens.dart';
 
 /// Entrance animation for a list/grid item: a fade with a slide-up and a small
 /// scale, fired the first time the card is actually ON SCREEN.
@@ -16,8 +17,9 @@ import 'animation_prefs.dart';
 /// practice. `visibility_detector` was already a dependency (main.dart even
 /// tunes its interval for "the list-reveal animations") but nothing used it.
 ///
-/// Self-gating: on TV, or with [AnimationPrefs.listAnimations] off, the child
-/// is returned untouched with no detector and no controller.
+/// Self-gating: on TV, with [AnimationPrefs.listAnimations] off, or under
+/// OS reduced motion ([MotionPolicy]), the child is returned untouched
+/// with no detector and no controller.
 class RevealItem extends StatefulWidget {
   const RevealItem({super.key, required this.index, required this.child});
 
@@ -58,10 +60,13 @@ class _RevealItemState extends State<RevealItem>
   @override
   void initState() {
     super.initState();
-    if (!AnimationPrefs.listAnimations || sl<AppMode>().isTv) return;
+    if (!AnimationPrefs.listAnimations ||
+        (sl.isRegistered<AppMode>() && sl<AppMode>().isTv)) {
+      return;
+    }
     _c = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 380),
+      duration: MotionDurations.reveal,
     );
   }
 
@@ -79,7 +84,7 @@ class _RevealItemState extends State<RevealItem>
     // every fourth card, so items 4, 8, 12… all started together and there was
     // no wave. Modulo 8 with a longer step reads as one continuous run, and
     // stays capped so a long list never accumulates a visible lag.
-    final delay = Duration(milliseconds: 45 * (widget.index % 8));
+    final delay = MotionDurations.revealStagger * (widget.index % 8);
     _starter = Timer(delay, () {
       if (mounted) _c?.forward();
     });
@@ -88,7 +93,11 @@ class _RevealItemState extends State<RevealItem>
   @override
   Widget build(BuildContext context) {
     final c = _c;
-    if (c == null) return widget.child;
+    // OS reduced motion can only be read with a context; the controller
+    // may exist but never mounts a detector or runs under it.
+    if (c == null || !MotionPolicy.of(context).animate) {
+      return widget.child;
+    }
     return VisibilityDetector(
       key: _visKey,
       onVisibilityChanged: _onVisible,
