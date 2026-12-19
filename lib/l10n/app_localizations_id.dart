@@ -8294,4 +8294,159 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get managedExtConfirmInstallTitle =>
       'Pasang ekstensi belum terverifikasi?';
+
+  @override
+  String get parentalControlsTitle => 'Kontrol orang tua';
+
+  @override
+  String get parentalControlsSubtitle =>
+      'Batas lokal per profil, mati sampai orang tua menyalakannya';
+
+  @override
+  String get parentalControlsBlurb =>
+      'Disimpan hanya di perangkat ini dan mati sampai orang tua menyalakannya untuk sebuah profil. Unduhan dan pemasangan ekstensi ditegakkan sekarang; penegakan waktu tonton di player dan reader belum terpasang.';
+
+  @override
+  String get parentalAdminBlocked =>
+      'Hanya profil dewasa yang sudah termuat yang bisa mengubah kontrol orang tua. Profil Kids, incognito, bucket tamu, dan profil yang belum termuat diblokir.';
+
+  @override
+  String get parentalKidsProfile => 'Profil Kids';
+
+  @override
+  String get parentalNoPinWarning =>
+      'PIN orang tua belum terpasang untuk profil ini. Siapa pun di profil dewasa bisa mengubah pengaturan ini.';
+
+  @override
+  String get parentalDailyLimit => 'Batas harian';
+
+  @override
+  String get parentalDailyLimitHint =>
+      'Menit per hari. Nol adalah batas nyata: tidak ada apa pun hari ini. Menghapus batas berarti tanpa batas.';
+
+  @override
+  String get parentalMinutesPerDay => 'menit per hari';
+
+  @override
+  String get parentalNoLimit => 'Tanpa batas';
+
+  @override
+  String get parentalRemoveLimit => 'Hapus batas';
+
+  @override
+  String get parentalWindow => 'Jam yang diizinkan';
+
+  @override
+  String get parentalWindowHint =>
+      'Mulai dan selesai sebagai HH:MM. Jendela boleh melewati tengah malam. Mulai dan selesai tidak boleh sama.';
+
+  @override
+  String get parentalWindowStart => 'Mulai';
+
+  @override
+  String get parentalWindowEnd => 'Selesai';
+
+  @override
+  String get parentalWindowAnyTime => 'Kapan saja';
+
+  @override
+  String get parentalRemoveWindow => 'Hapus jendela';
+
+  @override
+  String get parentalWhitelist => 'Hanya whitelist';
+
+  @override
+  String get parentalWhitelistSubtitle =>
+      'Hanya judul di whitelist yang boleh ditonton atau diunduh. Whitelist kosong memblokir semuanya.';
+
+  @override
+  String get parentalWhitelistTitles => 'Judul';
+
+  @override
+  String get parentalWhitelistSources => 'Sumber';
+
+  @override
+  String get parentalAgeGate => 'Batas umur';
+
+  @override
+  String get parentalNoAgeGate => 'Tanpa batas umur';
+
+  @override
+  String get parentalAgeAll => 'Hanya semua umur';
+
+  @override
+  String get parentalAgeUpTo => 'Sampai umur';
+
+  @override
+  String get parentalBlockDownloads => 'Blokir unduhan';
+
+  @override
+  String get parentalBlockExtensions => 'Blokir pemasangan ekstensi';
+
+  @override
+  String get parentalReport => 'Laporan aktivitas lokal';
+
+  @override
+  String get parentalReportSubtitle =>
+      'Hanya hitungan, disimpan di perangkat ini. Tanpa judul, tidak dikirim ke mana pun.';
+
+  @override
+  String get parentalReportEmpty => 'Belum ada hari laporan.';
+
+  @override
+  String get parentalReportSessions => 'sesi';
+
+  @override
+  String get parentalReportBlocked => 'terblokir';
+
+  @override
+  String get parentalPin => 'PIN orang tua';
+
+  @override
+  String get parentalPinSet => 'Pasang PIN orang tua';
+
+  @override
+  String get parentalPinChange => 'Ubah PIN orang tua';
+
+  @override
+  String get parentalPinEnter => 'Masukkan PIN orang tua';
+
+  @override
+  String get parentalPinUnlock => 'Buka kunci';
+
+  @override
+  String get parentalPinRequired =>
+      'PIN orang tua melindungi pengaturan profil ini. Masukkan untuk melihat atau mengubahnya.';
+
+  @override
+  String get parentalPinFormat => 'Pakai PIN 4 atau 6 digit.';
+
+  @override
+  String get parentalPinLocked =>
+      'PIN orang tua terkunci atau tidak terbaca. Pengaturan ini tetap terkunci.';
+
+  @override
+  String get parentalInvalidValue =>
+      'Nilai itu tidak valid. Tidak ada yang diubah.';
+
+  @override
+  String get parentalReasonIdentity => 'profil belum termuat';
+
+  @override
+  String get parentalReasonWindow => 'di luar jam yang diizinkan';
+
+  @override
+  String get parentalReasonDailyLimit => 'batas harian tercapai';
+
+  @override
+  String get parentalReasonAgeGate => 'batas umur';
+
+  @override
+  String get parentalReasonWhitelist => 'tidak di whitelist';
+
+  @override
+  String get parentalReasonDownloads => 'unduhan diblokir';
+
+  @override
+  String get parentalReasonExtensions => 'ekstensi diblokir';
 }

@@ -8320,4 +8320,159 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get managedExtConfirmInstallTitle =>
       '¿Instalar extensión no verificada?';
+
+  @override
+  String get parentalControlsTitle => 'Parental controls';
+
+  @override
+  String get parentalControlsSubtitle =>
+      'Local limits per profile, off until a parent turns them on';
+
+  @override
+  String get parentalControlsBlurb =>
+      'Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.';
+
+  @override
+  String get parentalAdminBlocked =>
+      'Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.';
+
+  @override
+  String get parentalKidsProfile => 'Kids profile';
+
+  @override
+  String get parentalNoPinWarning =>
+      'No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.';
+
+  @override
+  String get parentalDailyLimit => 'Daily limit';
+
+  @override
+  String get parentalDailyLimitHint =>
+      'Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.';
+
+  @override
+  String get parentalMinutesPerDay => 'minutes per day';
+
+  @override
+  String get parentalNoLimit => 'No limit';
+
+  @override
+  String get parentalRemoveLimit => 'Remove limit';
+
+  @override
+  String get parentalWindow => 'Allowed hours';
+
+  @override
+  String get parentalWindowHint =>
+      'Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.';
+
+  @override
+  String get parentalWindowStart => 'Start';
+
+  @override
+  String get parentalWindowEnd => 'End';
+
+  @override
+  String get parentalWindowAnyTime => 'Any time';
+
+  @override
+  String get parentalRemoveWindow => 'Remove window';
+
+  @override
+  String get parentalWhitelist => 'Whitelist only';
+
+  @override
+  String get parentalWhitelistSubtitle =>
+      'Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.';
+
+  @override
+  String get parentalWhitelistTitles => 'Titles';
+
+  @override
+  String get parentalWhitelistSources => 'Sources';
+
+  @override
+  String get parentalAgeGate => 'Age gate';
+
+  @override
+  String get parentalNoAgeGate => 'No age gate';
+
+  @override
+  String get parentalAgeAll => 'All ages only';
+
+  @override
+  String get parentalAgeUpTo => 'Up to age';
+
+  @override
+  String get parentalBlockDownloads => 'Block downloads';
+
+  @override
+  String get parentalBlockExtensions => 'Block extension installs';
+
+  @override
+  String get parentalReport => 'Local activity report';
+
+  @override
+  String get parentalReportSubtitle =>
+      'Counts only, stored on this device. No titles, nothing sent anywhere.';
+
+  @override
+  String get parentalReportEmpty => 'No report days yet.';
+
+  @override
+  String get parentalReportSessions => 'sessions';
+
+  @override
+  String get parentalReportBlocked => 'blocked';
+
+  @override
+  String get parentalPin => 'Parent PIN';
+
+  @override
+  String get parentalPinSet => 'Set parent PIN';
+
+  @override
+  String get parentalPinChange => 'Change parent PIN';
+
+  @override
+  String get parentalPinEnter => 'Enter parent PIN';
+
+  @override
+  String get parentalPinUnlock => 'Unlock';
+
+  @override
+  String get parentalPinRequired =>
+      'A parent PIN protects this profile\'s settings. Enter it to view or change them.';
+
+  @override
+  String get parentalPinFormat => 'Use a 4- or 6-digit PIN.';
+
+  @override
+  String get parentalPinLocked =>
+      'The parent PIN is locked or unreadable. These settings stay locked.';
+
+  @override
+  String get parentalInvalidValue =>
+      'That value is not valid. Nothing was changed.';
+
+  @override
+  String get parentalReasonIdentity => 'profile not loaded';
+
+  @override
+  String get parentalReasonWindow => 'outside allowed hours';
+
+  @override
+  String get parentalReasonDailyLimit => 'daily limit reached';
+
+  @override
+  String get parentalReasonAgeGate => 'age gate';
+
+  @override
+  String get parentalReasonWhitelist => 'not whitelisted';
+
+  @override
+  String get parentalReasonDownloads => 'downloads blocked';
+
+  @override
+  String get parentalReasonExtensions => 'extensions blocked';
 }

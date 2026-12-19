@@ -14276,6 +14276,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Install unverified extension?'**
   String get managedExtConfirmInstallTitle;
+
+  /// No description provided for @parentalControlsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental controls'**
+  String get parentalControlsTitle;
+
+  /// No description provided for @parentalControlsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local limits per profile, off until a parent turns them on'**
+  String get parentalControlsSubtitle;
+
+  /// No description provided for @parentalControlsBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.'**
+  String get parentalControlsBlurb;
+
+  /// No description provided for @parentalAdminBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.'**
+  String get parentalAdminBlocked;
+
+  /// No description provided for @parentalKidsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids profile'**
+  String get parentalKidsProfile;
+
+  /// No description provided for @parentalNoPinWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.'**
+  String get parentalNoPinWarning;
+
+  /// No description provided for @parentalDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily limit'**
+  String get parentalDailyLimit;
+
+  /// No description provided for @parentalDailyLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.'**
+  String get parentalDailyLimitHint;
+
+  /// No description provided for @parentalMinutesPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes per day'**
+  String get parentalMinutesPerDay;
+
+  /// No description provided for @parentalNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get parentalNoLimit;
+
+  /// No description provided for @parentalRemoveLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove limit'**
+  String get parentalRemoveLimit;
+
+  /// No description provided for @parentalWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed hours'**
+  String get parentalWindow;
+
+  /// No description provided for @parentalWindowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.'**
+  String get parentalWindowHint;
+
+  /// No description provided for @parentalWindowStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get parentalWindowStart;
+
+  /// No description provided for @parentalWindowEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get parentalWindowEnd;
+
+  /// No description provided for @parentalWindowAnyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get parentalWindowAnyTime;
+
+  /// No description provided for @parentalRemoveWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove window'**
+  String get parentalRemoveWindow;
+
+  /// No description provided for @parentalWhitelist.
+  ///
+  /// In en, this message translates to:
+  /// **'Whitelist only'**
+  String get parentalWhitelist;
+
+  /// No description provided for @parentalWhitelistSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.'**
+  String get parentalWhitelistSubtitle;
+
+  /// No description provided for @parentalWhitelistTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles'**
+  String get parentalWhitelistTitles;
+
+  /// No description provided for @parentalWhitelistSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get parentalWhitelistSources;
+
+  /// No description provided for @parentalAgeGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Age gate'**
+  String get parentalAgeGate;
+
+  /// No description provided for @parentalNoAgeGate.
+  ///
+  /// In en, this message translates to:
+  /// **'No age gate'**
+  String get parentalNoAgeGate;
+
+  /// No description provided for @parentalAgeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All ages only'**
+  String get parentalAgeAll;
+
+  /// No description provided for @parentalAgeUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to age'**
+  String get parentalAgeUpTo;
+
+  /// No description provided for @parentalBlockDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Block downloads'**
+  String get parentalBlockDownloads;
+
+  /// No description provided for @parentalBlockExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Block extension installs'**
+  String get parentalBlockExtensions;
+
+  /// No description provided for @parentalReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Local activity report'**
+  String get parentalReport;
+
+  /// No description provided for @parentalReportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts only, stored on this device. No titles, nothing sent anywhere.'**
+  String get parentalReportSubtitle;
+
+  /// No description provided for @parentalReportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No report days yet.'**
+  String get parentalReportEmpty;
+
+  /// No description provided for @parentalReportSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'sessions'**
+  String get parentalReportSessions;
+
+  /// No description provided for @parentalReportBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'blocked'**
+  String get parentalReportBlocked;
+
+  /// No description provided for @parentalPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent PIN'**
+  String get parentalPin;
+
+  /// No description provided for @parentalPinSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set parent PIN'**
+  String get parentalPinSet;
+
+  /// No description provided for @parentalPinChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change parent PIN'**
+  String get parentalPinChange;
+
+  /// No description provided for @parentalPinEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter parent PIN'**
+  String get parentalPinEnter;
+
+  /// No description provided for @parentalPinUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get parentalPinUnlock;
+
+  /// No description provided for @parentalPinRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A parent PIN protects this profile\'s settings. Enter it to view or change them.'**
+  String get parentalPinRequired;
+
+  /// No description provided for @parentalPinFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a 4- or 6-digit PIN.'**
+  String get parentalPinFormat;
+
+  /// No description provided for @parentalPinLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The parent PIN is locked or unreadable. These settings stay locked.'**
+  String get parentalPinLocked;
+
+  /// No description provided for @parentalInvalidValue.
+  ///
+  /// In en, this message translates to:
+  /// **'That value is not valid. Nothing was changed.'**
+  String get parentalInvalidValue;
+
+  /// No description provided for @parentalReasonIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'profile not loaded'**
+  String get parentalReasonIdentity;
+
+  /// No description provided for @parentalReasonWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'outside allowed hours'**
+  String get parentalReasonWindow;
+
+  /// No description provided for @parentalReasonDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'daily limit reached'**
+  String get parentalReasonDailyLimit;
+
+  /// No description provided for @parentalReasonAgeGate.
+  ///
+  /// In en, this message translates to:
+  /// **'age gate'**
+  String get parentalReasonAgeGate;
+
+  /// No description provided for @parentalReasonWhitelist.
+  ///
+  /// In en, this message translates to:
+  /// **'not whitelisted'**
+  String get parentalReasonWhitelist;
+
+  /// No description provided for @parentalReasonDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'downloads blocked'**
+  String get parentalReasonDownloads;
+
+  /// No description provided for @parentalReasonExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'extensions blocked'**
+  String get parentalReasonExtensions;
 }
 
 class _AppLocalizationsDelegate

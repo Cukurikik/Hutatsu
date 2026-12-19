@@ -155,6 +155,47 @@ class ParentalPolicy {
 
   static const ParentalPolicy disabled = ParentalPolicy();
 
+  /// Sentinel distinguishing "argument omitted" from explicit null
+  /// (clear the cap/window/age gate) in [copyWith].
+  static const Object _unset = Object();
+
+  /// Copy with edited fields; whitelist sets are carried over
+  /// untouched unless explicitly replaced, so a settings edit can
+  /// never silently drop the parent's whitelist.
+  ParentalPolicy copyWith({
+    bool? enabled,
+    Object? dailyLimitMinutes = _unset,
+    Object? windowStartMinute = _unset,
+    Object? windowEndMinute = _unset,
+    bool? whitelistEnabled,
+    Set<String>? whitelistTitleIds,
+    Set<String>? whitelistSourceIds,
+    bool? blockDownloads,
+    bool? blockExtensions,
+    Object? maxAgeRating = _unset,
+    bool? reportEnabled,
+  }) => ParentalPolicy(
+    enabled: enabled ?? this.enabled,
+    dailyLimitMinutes: identical(dailyLimitMinutes, _unset)
+        ? this.dailyLimitMinutes
+        : dailyLimitMinutes as int?,
+    windowStartMinute: identical(windowStartMinute, _unset)
+        ? this.windowStartMinute
+        : windowStartMinute as int?,
+    windowEndMinute: identical(windowEndMinute, _unset)
+        ? this.windowEndMinute
+        : windowEndMinute as int?,
+    whitelistEnabled: whitelistEnabled ?? this.whitelistEnabled,
+    whitelistTitleIds: whitelistTitleIds ?? this.whitelistTitleIds,
+    whitelistSourceIds: whitelistSourceIds ?? this.whitelistSourceIds,
+    blockDownloads: blockDownloads ?? this.blockDownloads,
+    blockExtensions: blockExtensions ?? this.blockExtensions,
+    maxAgeRating: identical(maxAgeRating, _unset)
+        ? this.maxAgeRating
+        : maxAgeRating as ParentalAgeRating?,
+    reportEnabled: reportEnabled ?? this.reportEnabled,
+  );
+
   Map<String, Object?> toJson() => {
     'v': 1,
     'enabled': enabled,

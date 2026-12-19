@@ -64,6 +64,7 @@ import '../../core/ui/app_dialog.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/settings_search_target.dart';
 import 'download_location_screen.dart';
+import 'parental_controls_screen.dart';
 import '../../core/tv/tv_list_focusable.dart';
 
 import '../../core/ui/dock_visibility.dart';

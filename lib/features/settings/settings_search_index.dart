@@ -498,6 +498,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.parentalControlsTitle,
+    keywords: 'parental kids children pin daily limit age gate whitelist',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.analyticsTitle,
     keywords: 'analytics firebase google usage tracking opt out privacy',
   ),
