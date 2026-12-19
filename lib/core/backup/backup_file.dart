@@ -49,9 +49,13 @@ class BackupFile {
   Future<String?> export(
     Map<String, dynamic> payload, {
     bool keepLocalCopy = false,
+
+    /// Overrides the backup file name (account data export, B16);
+    /// the payload is still written as one JSON document.
+    String? fileName,
   }) =>
       _saveBytes(
-        backupFileName(DateTime.now()),
+        fileName ?? backupFileName(DateTime.now()),
         utf8.encode(jsonEncode(payload)),
         keepLocalCopy: keepLocalCopy,
       );

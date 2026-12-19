@@ -10178,4 +10178,46 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'Log Hutatsu';
+
+  @override
+  String get meteredPolicyTitle => 'Unduhan berkuota';
+
+  @override
+  String get meteredPolicySubtitle =>
+      'Perilaku unduhan manual di data seluler. Roaming selalu bertanya dulu; unduhan otomatis tidak pernah memakai roaming.';
+
+  @override
+  String get meteredPolicyWarn => 'Tanya dulu';
+
+  @override
+  String get meteredPolicyWifiOnly => 'Wi-Fi saja';
+
+  @override
+  String get meteredPolicyAllow => 'Izinkan';
+
+  @override
+  String get meteredWarnTitle => 'Unduh di koneksi ini?';
+
+  @override
+  String get meteredWarnBody =>
+      'Koneksi ini berkuota atau tidak terbukti tanpa kuota, jadi unduhan dapat memakai jatah data Anda.';
+
+  @override
+  String get roamingWarnBody =>
+      'Anda tampaknya sedang roaming. Unduhan saat roaming bisa mahal.';
+
+  @override
+  String get offlineWarnBody =>
+      'Anda tampaknya offline. Unduhan akan menunggu di antrean sampai koneksi kembali.';
+
+  @override
+  String get meteredDownloadAnyway => 'Tetap unduh';
+
+  @override
+  String get meteredWaitWifi => 'Tunggu Wi-Fi';
+
+  @override
+  String offlineReadySummary(int ready, int attention) {
+    return '$ready siap offline · $attention perlu perhatian';
+  }
 }

@@ -199,6 +199,7 @@ jobs:
           set -e
           BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/36.0.0"
           "$BUILD_TOOLS/apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk
+          PATH="$BUILD_TOOLS:$PATH" python3 tool/verify_universal_apk.py --expect-release build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
           # The APK signer must be the OWNER key from the keystore, not the
           # shared Android debug key. Compare SHA-256 certificate
           # fingerprints (public values) apksigner vs keytool; a mismatch

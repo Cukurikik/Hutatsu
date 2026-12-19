@@ -13,6 +13,7 @@ import 'detail_media_gallery.dart';
 import '../../core/playback/my_list.dart';
 import 'open_related.dart';
 import '../downloads/episode_download_source_sheet.dart';
+import '../downloads/metered_download_gate.dart';
 import '../../core/di/injector.dart';
 import '../../core/download/download_manager.dart';
 import '../../core/models/episode.dart';
@@ -382,6 +383,10 @@ extension DetailScreenTvActions on DetailScreenTvState {
       attempt.settle(DetailFunnelOutcome.cancelled);
       return;
     }
+    if (!await confirmMeteredDownload(context) || !mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      return;
+    }
     try {
       attempt.track(
         sl<DownloadManager>().enqueueSource(
@@ -398,6 +403,7 @@ extension DetailScreenTvActions on DetailScreenTvState {
         fallbacks: res.all,
         nowMs: DateTime.now().millisecondsSinceEpoch,
         malId: detail.malId ?? item.malId,
+        allowMeteredOverride: true,
         ),
       );
     } catch (_) {
@@ -407,13 +413,13 @@ extension DetailScreenTvActions on DetailScreenTvState {
     snack(context.l10n.addedToDownloads);
   }
 
-  void startDownload(
+  Future<void> startDownload(
     MediaDetail detail,
     String category,
     String quality,
     List<Episode> episodes, {
     DetailFunnelAttempt? funnelAttempt,
-  }) {
+  }) async {
     final attempt =
         funnelAttempt ??
         this.funnelAttempt(
@@ -434,6 +440,10 @@ extension DetailScreenTvActions on DetailScreenTvState {
         return;
       }
     }
+    if (!await confirmMeteredDownload(context) || !mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      return;
+    }
     final item = widget.item;
     try {
       attempt.track(
@@ -449,6 +459,7 @@ extension DetailScreenTvActions on DetailScreenTvState {
         episodes: episodes,
         nowMs: DateTime.now().millisecondsSinceEpoch,
         malId: detail.malId ?? item.malId,
+        allowMeteredOverride: true,
         ),
       );
     } catch (_) {

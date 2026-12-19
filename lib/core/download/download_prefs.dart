@@ -5,6 +5,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../profiles/profile_scope.dart';
 import 'metered_download.dart';
+import 'metered_download_policy.dart';
 import 'smart_download.dart';
 
 /// Whether a stored download path is a SAF content:// URI (vs a plain file
@@ -228,8 +229,52 @@ class DownloadPrefs {
     await _box.put(_meteredKey('mode'), value.mode.name);
     await _box.put(_meteredKey('capBytes'), value.clampedCapBytes);
     await _box.put(_meteredKey('holdOnUnknown'), value.holdOnUnknown);
+    // B8 unify (wave10): dialog policy mirrors guard mode.
+    await _box.put(
+      _meteredPolicyKey(),
+      switch (value.mode) {
+        MeteredDownloadMode.wifiOnly => MeteredPolicy.wifiOnly,
+        MeteredDownloadMode.cappedMetered => MeteredPolicy.warn,
+        MeteredDownloadMode.allowMetered => MeteredPolicy.allow,
+      }.name,
+    );
     return true;
   }
+  // ── Metered policy (B8), per owner + profile ────────────────────────
+  // Governs manual starts/resume on metered/roaming/unknown networks.
+  // Owner+profile scoped like the bg opt-in: profile ids collide across
+  // accounts, and one account's "allow" must never spend another
+  // account's data. Identity not loaded reads [MeteredPolicy.warn]
+  // (fail-safe: ask, never silently allow).
+
+  String _meteredPolicyKey() {
+    final owner = _ownerId?.call() ?? '';
+    return hiveKey('metered:$owner:$_profileId:policy');
+  }
+
+  MeteredPolicy get meteredPolicy {
+    if (!Hive.isBoxOpen(boxName)) return MeteredPolicy.warn;
+    if (!(_ownerId?.call().isNotEmpty ?? false)) return MeteredPolicy.warn;
+    return MeteredPolicy.fromName(_box.get(_meteredPolicyKey()) as String?);
+  }
+
+  Future<void> setMeteredPolicy(MeteredPolicy value) async {
+    await _box.put(_meteredPolicyKey(), value.name);
+    // B8 unify (wave10): guard mode mirrors dialog policy, so a
+    // confirmed dialog is never silently deferred by the queue.
+    await _box.put(
+      _meteredKey('mode'),
+      switch (value) {
+        MeteredPolicy.wifiOnly => MeteredDownloadMode.wifiOnly,
+        MeteredPolicy.warn => MeteredDownloadMode.cappedMetered,
+        MeteredPolicy.allow => MeteredDownloadMode.allowMetered,
+      }.name,
+    );
+  }
+
+  /// Profile purge: drop this profile's stored policy so a re-created
+  /// profile with the same id starts from the safe default.
+  Future<void> clearMeteredPolicy() => _box.delete(_meteredPolicyKey());
 
   Future<void> setSmart(SmartDownloadPrefs value) async {
     await _box.put(_smartKey('enabled'), value.enabled);

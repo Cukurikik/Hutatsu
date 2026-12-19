@@ -4225,5 +4225,18 @@
 	"settingsBatchDownloadStyleSubtitle": "批量获取剧集时面板的外观",
 	"settingsHomeBanner": "主页横幅",
 	"settingsHomeBannerBlurb": "精选标题在主页的显示方式。",
-	"settingsHutatsuLogs": "Hutatsu 日志"
+	"settingsHutatsuLogs": "Hutatsu 日志",
+	"meteredPolicyTitle": "Metered downloads",
+	"meteredPolicySubtitle": "What manual downloads do on mobile data. Roaming always asks first; automatic downloads never use roaming.",
+	"meteredPolicyWarn": "Ask first",
+	"meteredPolicyWifiOnly": "Wi-Fi only",
+	"meteredPolicyAllow": "Allow",
+	"meteredWarnTitle": "Download on this connection?",
+	"meteredWarnBody": "This connection is metered or could not be proven unmetered, so the download may use your data allowance.",
+	"roamingWarnBody": "You appear to be roaming. Downloads while roaming can be expensive.",
+	"offlineWarnBody": "You appear to be offline. The download will wait in the queue until a connection returns.",
+	"meteredDownloadAnyway": "Download anyway",
+	"meteredWaitWifi": "Wait for Wi-Fi",
+	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
 }

@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/models/film.dart';
 import '../downloads/episode_download_source_sheet.dart';
+import '../downloads/metered_download_gate.dart';
 import '../../core/analytics/detail_funnel.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
@@ -573,6 +574,10 @@ class DetailDownloadActions {
       attempt.settle(DetailFunnelOutcome.cancelled);
       return;
     }
+    if (!await confirmMeteredDownload(contextOf()) || !mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      return;
+    }
     // Success only once the enqueue future completes; a throw
     // settles failure alone. Snack timing is unchanged.
     try {
@@ -591,6 +596,7 @@ class DetailDownloadActions {
         fallbacks: res.all,
         nowMs: DateTime.now().millisecondsSinceEpoch,
         malId: detail.malId ?? item.malId,
+        allowMeteredOverride: true,
         ),
       );
     } catch (_) {
@@ -600,14 +606,14 @@ class DetailDownloadActions {
     snack(contextOf().l10n.addedToDownloads);
   }
 
-  void startDownload(
+  Future<void> startDownload(
     MediaDetail detail,
     String category,
     String quality,
     List<Episode> episodes, {
     DetailFunnelOrigin origin = DetailFunnelOrigin.hero,
     DetailFunnelAttempt? funnelAttempt,
-  }) {
+  }) async {
     final attempt = funnelAttempt ?? _attempt(detail, origin);
     if (episodes.length > 1) {
       final gateBlock = batchGateForDetail(detail);
@@ -621,6 +627,10 @@ class DetailDownloadActions {
         attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }
+    }
+    if (!await confirmMeteredDownload(contextOf()) || !mounted) {
+      attempt.settle(DetailFunnelOutcome.cancelled);
+      return;
     }
     final item = itemOf();
     try {
@@ -637,6 +647,7 @@ class DetailDownloadActions {
         episodes: episodes,
         nowMs: DateTime.now().millisecondsSinceEpoch,
         malId: detail.malId ?? item.malId,
+        allowMeteredOverride: true,
         ),
       );
     } catch (_) {

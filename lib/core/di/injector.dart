@@ -39,6 +39,7 @@ import '../announce/announcement.dart';
 import '../backup/backup_cloud.dart';
 import '../logging/app_logger.dart';
 import '../logging/log_redaction.dart';
+import '../backup/backup_payload.dart';
 import '../logging/log_report_service.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../announce/announcement_service.dart';
@@ -57,7 +58,9 @@ import '../playback/my_list.dart';
 import '../playback/playback_prefs.dart';
 import '../poster_source/custom_poster_prefs.dart';
 import '../playback/pinned_sources.dart';
+import '../notify/alert_digest.dart';
 import '../playback/search_history.dart';
+import '../search/saved_search.dart';
 import '../playback/search_prefs.dart';
 import '../ui/home_rows_prefs.dart';
 import '../tracker/tracker_switch_prefs.dart';
@@ -70,8 +73,11 @@ import '../../features/player/mpv_player_pool.dart';
 import '../../features/player/danmaku_provider.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
-import '../privacy/account_data.dart';
+import '../privacy/account_data.dart' hide AccountDataService;
 import '../parental/parental_controls.dart';
+import '../account/account_data_service.dart';
+import '../account/supabase_account_remote.dart';
+import '../account/sync_account_sink.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_sync_lease_remote.dart';
 import '../sync/personal_annotation_sync.dart';
@@ -208,6 +214,7 @@ import '../offline/offline_e2e.dart';
 import '../download/download_prefs.dart';
 import '../download/download_service.dart';
 import '../download/metered_download.dart';
+import '../download/metered_download_policy.dart';
 import '../download/smart_download_service.dart';
 import '../torrent/torrent_download_service.dart';
 import '../torrent/torrent_prefs.dart';
@@ -1180,6 +1187,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       },
     ),
   );
+  // Audit B9: profile-scoped saved searches (typo-tolerant alerts).
+  await SavedSearchStore.init();
+  sl.registerSingleton<SavedSearchStore>(
+    SavedSearchStore(
+      currentProfileId: () =>
+          ProfileId(sl<ViewerProfileStore>().activeId),
+    ),
+  );
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
@@ -1645,6 +1660,66 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       stremio: () => sl<StremioBackup>(),
       authorize: () => (sl<ProfileLockStore>() as SyncedProfileLockStore)
           .requireBackupAccess(),
+    ),
+  );
+
+  // B16: account deletion + full data export + sync tombstones, on
+  // the existing Supabase auth, C5 sync engine and backup bundles.
+  // The gate reads the same sources as the sync engine gate above,
+  // fresh per call, fail-closed (Kids/incognito/guest/identity).
+  sl.registerSingleton<AccountDataService>(
+    AccountDataService(
+      gate: () {
+        final profileStore = sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null;
+        final token = cloudAccessToken();
+        return SyncGateState(
+          userId: currentUserId(),
+          hasAccessToken: token != null && token.trim().isNotEmpty,
+          identityLoaded:
+              profileStore?.isLoadedForCurrentUser ?? false,
+          isKids: profileStore?.activeProfile.isKids ?? true,
+          incognito: IncognitoMode.on,
+          isGuest:
+              profileStore == null ||
+              profileStore.dataProfileId == kGuestProfileId,
+        );
+      },
+      account: () {
+        if (!sl.isRegistered<AuthCubit>()) return null;
+        final user = sl<AuthCubit>().state.user;
+        if (user == null) return null;
+        return (
+          id: '${user.id}',
+          email: user.email,
+          name: user.name,
+          avatarPath: user.avatarPath,
+        );
+      },
+      profiles: () => !sl.isRegistered<ViewerProfileStore>()
+          ? const []
+          : [
+              for (final profile in sl<ViewerProfileStore>().profiles)
+                {
+                  'id': '${profile.id}',
+                  'name': profile.name,
+                  'bio': profile.bio,
+                  'avatar': profile.avatar,
+                  'isKids': profile.isKids,
+                  'photoUrl': profile.photoUrl?.toString(),
+                  'coverUrl': profile.coverUrl?.toString(),
+                  'accentColor': profile.accentColor,
+                },
+            ],
+      backupPayload: () async {
+        final backup = sl<BackupService>();
+        await backup.authorize();
+        return backup.buildProtected(BackupBundle.values.toSet());
+      },
+      remote: SupabaseAccountRemote(sl<SupabaseService>()),
+      sync: SyncAccountSink(sl<SyncEngine>()),
+      onDeletedLocal: () => sl<AuthCubit>().markAccountDeleted(),
     ),
   );
 
@@ -2567,6 +2642,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     ),
   );
 
+  // Audit B9: one digest notification per subscription sweep,
+  // planned under the live profile/Kids/incognito gate at emit.
+  sl<SubscriptionChecker>().digestPolicy = () {
+    final profiles = sl<ViewerProfileStore>();
+    return DigestPolicy(
+      activeProfileId: ProfileId(profiles.activeId),
+      adultAllowed: profiles.adultMetadataAllowed,
+      isKids: profiles.activeProfile.isKids,
+      incognito: IncognitoMode.on,
+    );
+  };
+
   // Developer announcements: read a public JSON feed on launch and surface new
   // messages as a bottom sheet + a Notifications-screen history entry.
   await AnnouncementStore.init();
@@ -3120,6 +3207,19 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       sl<ChapterDownloadStore>(),
       parentalDownloadBlocked: parentalDownloadsBlocked,
       meteredGuard: sl<MeteredDownloadGuard>(),
+      // B8: interrupted manual chapters auto-resume only when the
+      // profile metered policy allows automatic work on this network.
+      resumeGate: () async {
+        final network = await PlatformNetworkGate(
+          appleChannel: AppleCompanion.native,
+        ).detailed();
+        return decideDownloadStart(
+              policy: sl<DownloadPrefs>().meteredPolicy,
+              network: network,
+              automatic: true,
+            ) ==
+            DownloadStartVerdict.allow;
+      },
     ),
   );
   // iOS: a BGTask cold launch must not resume manual chapters

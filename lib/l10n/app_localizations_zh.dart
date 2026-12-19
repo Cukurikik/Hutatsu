@@ -9796,6 +9796,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'Hutatsu 日志';
+
+  @override
+  String get meteredPolicyTitle => 'Metered downloads';
+
+  @override
+  String get meteredPolicySubtitle =>
+      'What manual downloads do on mobile data. Roaming always asks first; automatic downloads never use roaming.';
+
+  @override
+  String get meteredPolicyWarn => 'Ask first';
+
+  @override
+  String get meteredPolicyWifiOnly => 'Wi-Fi only';
+
+  @override
+  String get meteredPolicyAllow => 'Allow';
+
+  @override
+  String get meteredWarnTitle => 'Download on this connection?';
+
+  @override
+  String get meteredWarnBody =>
+      'This connection is metered or could not be proven unmetered, so the download may use your data allowance.';
+
+  @override
+  String get roamingWarnBody =>
+      'You appear to be roaming. Downloads while roaming can be expensive.';
+
+  @override
+  String get offlineWarnBody =>
+      'You appear to be offline. The download will wait in the queue until a connection returns.';
+
+  @override
+  String get meteredDownloadAnyway => 'Download anyway';
+
+  @override
+  String get meteredWaitWifi => 'Wait for Wi-Fi';
+
+  @override
+  String offlineReadySummary(int ready, int attention) {
+    return '$ready ready offline · $attention need attention';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -18305,4 +18347,46 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsHutatsuLogs => 'Hutatsu 日誌';
+
+  @override
+  String get meteredPolicyTitle => 'Metered downloads';
+
+  @override
+  String get meteredPolicySubtitle =>
+      'What manual downloads do on mobile data. Roaming always asks first; automatic downloads never use roaming.';
+
+  @override
+  String get meteredPolicyWarn => 'Ask first';
+
+  @override
+  String get meteredPolicyWifiOnly => 'Wi-Fi only';
+
+  @override
+  String get meteredPolicyAllow => 'Allow';
+
+  @override
+  String get meteredWarnTitle => 'Download on this connection?';
+
+  @override
+  String get meteredWarnBody =>
+      'This connection is metered or could not be proven unmetered, so the download may use your data allowance.';
+
+  @override
+  String get roamingWarnBody =>
+      'You appear to be roaming. Downloads while roaming can be expensive.';
+
+  @override
+  String get offlineWarnBody =>
+      'You appear to be offline. The download will wait in the queue until a connection returns.';
+
+  @override
+  String get meteredDownloadAnyway => 'Download anyway';
+
+  @override
+  String get meteredWaitWifi => 'Wait for Wi-Fi';
+
+  @override
+  String offlineReadySummary(int ready, int attention) {
+    return '$ready ready offline · $attention need attention';
+  }
 }

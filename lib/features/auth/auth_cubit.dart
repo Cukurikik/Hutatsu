@@ -1368,6 +1368,23 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Local state after the account itself was deleted server-side
+  /// (B16): the session is dead, so sign-out is best-effort, the
+  /// cached user must go (a cached restore would resurrect a
+  /// deleted account in the UI), and identity listeners see the
+  /// unauthenticated transition exactly like a logout.
+  Future<void> markAccountDeleted() async {
+    try {
+      await _sb.client.auth.signOut();
+    } catch (_) {
+      /* session already gone with the account */
+    }
+    _clearCachedUser();
+    if (!isClosed) {
+      emit(const AuthState(status: AuthStatus.unauthenticated));
+    }
+  }
+
   Future<bool> updateName(String name) async {
     try {
       final uid = _sb.currentUserId();

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,8 @@ import '../../core/download/chapter_download_store.dart';
 import '../../core/download/download_manager.dart';
 import '../../core/download/download_prefs.dart';
 import '../../core/download/download_record.dart';
+import '../../core/download/metered_download_policy.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/download/smart_download.dart';
 import '../../core/download/smart_download_service.dart';
 import '../../core/mode/content_mode.dart';
@@ -34,6 +37,7 @@ import 'downloaded_episode_playback.dart';
 import 'chapter_downloads_screen.dart';
 import 'downloads_screen_tv.dart';
 import 'download_library_widgets.dart';
+import 'metered_download_gate.dart';
 import 'smart_download_settings.dart';
 import '../home/search_screen.dart';
 import '../sources/sources_ui.dart';
@@ -254,6 +258,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     int parallel = prefs.parallelDownloads;
     int connections = prefs.connectionsPerDownload;
     SmartDownloadPrefs smart = prefs.smart;
+    MeteredPolicy metered = prefs.meteredPolicy;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -357,6 +362,11 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                 const Divider(height: 24, color: AppColors.hairline),
                 SmartDownloadSettingsSection(
                   prefs: smart,
+                  meteredPolicy: metered,
+                  onMeteredPolicyChanged: (value) {
+                    setSheet(() => metered = value);
+                    unawaited(prefs.setMeteredPolicy(value));
+                  },
                   poolBytes: sl.isRegistered<SmartDownloadService>()
                       ? sl<SmartDownloadService>().poolSnapshot.poolBytes
                       : 0,
@@ -641,11 +651,100 @@ class _DownloadsScreenState extends State<DownloadsScreen>
 
   Widget _summaryStrip({required int count, required int bytes}) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-    child: Text(
-      context.l10n.downloadedSummary(count, fmtDownloadSize(bytes)),
-      style: AppText.caption.copyWith(fontSize: 11),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.l10n.downloadedSummary(count, fmtDownloadSize(bytes)),
+          style: AppText.caption.copyWith(fontSize: 11),
+        ),
+        _offlineReadyLine(),
+      ],
     ),
   );
+
+  /// B8 honest offline report: done records are probed on disk before
+  /// they count as ready; other profiles' smart items never count here.
+  Future<OfflineProfileReport>? _offlineProbe;
+  String? _offlineProbeKey;
+
+  Widget _offlineReadyLine() {
+    final manager = sl<DownloadManager>();
+    final chapters = sl.isRegistered<ChapterDownloadStore>()
+        ? sl<ChapterDownloadStore>().all()
+        : const [];
+    final profileStore = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    final gateBlocked =
+        profileStore == null ||
+        !profileStore.isLoadedForCurrentUser ||
+        profileStore.activeProfile.isKids;
+    Future<OfflineProfileReport> probe() async {
+      final reports = <OfflineItemReport>[];
+      for (final rec in manager.all) {
+        reports.add(
+          videoOfflineReport(
+            rec,
+            filePresent: rec.status == DownloadStatus.done
+                ? await manager.filePresent(rec)
+                : null,
+          ),
+        );
+      }
+      for (final rec in chapters) {
+        // Probe the payload file when it is a plain path; a content://
+        // payload cannot be stat'ed here and stays unverified, never
+        // silently ready or missing.
+        final payload =
+            rec.archivePath ??
+            rec.textPath ??
+            (rec.pagePaths.isEmpty ? null : rec.pagePaths.first);
+        bool? present;
+        if (payload != null && !payload.startsWith('content://')) {
+          try {
+            present = await File(payload).exists();
+          } catch (_) {
+            present = false;
+          }
+        }
+        reports.add(chapterOfflineReport(rec, filePresent: present));
+      }
+      return OfflineProfileReport.build(
+        reports: reports,
+        activeProfileId: profileStore?.activeId ?? '',
+        gateBlocked: gateBlocked,
+      );
+    }
+
+    // Probe once per library shape, not on every rebuild (the manager
+    // notifies on progress ticks while downloads run).
+    final probeKey =
+        '${manager.all.length}|${chapters.length}|'
+        '${manager.all.where((r) => r.status == DownloadStatus.done).length}|'
+        '${profileStore?.activeId}|$gateBlocked';
+    if (_offlineProbeKey != probeKey) {
+      _offlineProbeKey = probeKey;
+      _offlineProbe = probe();
+    }
+    return FutureBuilder<OfflineProfileReport>(
+      future: _offlineProbe,
+      builder: (context, snap) {
+        final report = snap.data;
+        if (report == null || report.blocked || report.items.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Text(
+          context.l10n.offlineReadySummary(
+            report.readyCount,
+            report.needsAttentionCount,
+          ),
+          key: const ValueKey('offline-ready-summary'),
+          style: AppText.caption.copyWith(fontSize: 11),
+        );
+      },
+    );
+  }
 }
 
 /// Lowercased text a download is matched against when searching.
@@ -1718,9 +1817,18 @@ class _TileMenu extends StatelessWidget {
           case 'pause':
             unawaited(manager.pause(r));
           case 'resume':
-            unawaited(manager.resume(r));
+            // B8: resume is a manual start — same metered policy.
+            unawaited(() async {
+              if (await confirmMeteredDownload(context)) {
+                await manager.resume(r);
+              }
+            }());
           case 'retry':
-            unawaited(manager.retry(r));
+            unawaited(() async {
+              if (await confirmMeteredDownload(context)) {
+                await manager.retry(r);
+              }
+            }());
           case 'pin':
             manager.setPinned(r, !r.pinned);
           // Cancel an in-flight download = stop it AND remove it from the list

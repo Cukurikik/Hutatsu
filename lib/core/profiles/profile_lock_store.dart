@@ -48,7 +48,9 @@ class ProfileLockStore {
         try {
           return (id, await isLocked(ProfileId(id)));
         } catch (_) {
-          return (id, false);
+          // Fail-closed: a corrupt or unreadable lock entry lists as
+          // locked, never as silently unlocked in the picker.
+          return (id, true);
         }
       }),
     );

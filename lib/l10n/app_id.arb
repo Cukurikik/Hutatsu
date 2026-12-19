@@ -4523,5 +4523,18 @@
 	"settingsBatchDownloadStyleSubtitle": "Tampilan lembar saat mengambil beberapa episode sekaligus",
 	"settingsHomeBanner": "Banner Beranda",
 	"settingsHomeBannerBlurb": "Cara judul unggulan tampil di Beranda.",
-	"settingsHutatsuLogs": "Log Hutatsu"
+	"settingsHutatsuLogs": "Log Hutatsu",
+	"meteredPolicyTitle": "Unduhan berkuota",
+	"meteredPolicySubtitle": "Perilaku unduhan manual di data seluler. Roaming selalu bertanya dulu; unduhan otomatis tidak pernah memakai roaming.",
+	"meteredPolicyWarn": "Tanya dulu",
+	"meteredPolicyWifiOnly": "Wi-Fi saja",
+	"meteredPolicyAllow": "Izinkan",
+	"meteredWarnTitle": "Unduh di koneksi ini?",
+	"meteredWarnBody": "Koneksi ini berkuota atau tidak terbukti tanpa kuota, jadi unduhan dapat memakai jatah data Anda.",
+	"roamingWarnBody": "Anda tampaknya sedang roaming. Unduhan saat roaming bisa mahal.",
+	"offlineWarnBody": "Anda tampaknya offline. Unduhan akan menunggu di antrean sampai koneksi kembali.",
+	"meteredDownloadAnyway": "Tetap unduh",
+	"meteredWaitWifi": "Tunggu Wi-Fi",
+	"offlineReadySummary": "{ready} siap offline · {attention} perlu perhatian",
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
 }

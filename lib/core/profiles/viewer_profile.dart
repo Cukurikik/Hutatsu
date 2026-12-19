@@ -961,6 +961,9 @@ class ViewerProfileStore {
       // layout arrangements in this box are unscoped and untouched
       // by the prefix sweep.
       'home_rows_prefs',
+      // Profile-scoped saved searches (audit B9): the queries are
+      // the profile's own words and die with it.
+      'saved_searches',
     ]) {
       if (!Hive.isBoxOpen(name)) continue;
       // Boxes open with different value types (watch/read history and the

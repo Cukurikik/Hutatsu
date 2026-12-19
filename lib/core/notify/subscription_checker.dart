@@ -1,5 +1,6 @@
 import '../models/episode.dart';
 import '../repository/catalogue_repository.dart';
+import 'alert_digest.dart';
 import 'episode_alert_log.dart';
 import 'notification_service.dart';
 import 'subscription_store.dart';
@@ -53,6 +54,17 @@ class SubscriptionChecker {
   /// so smart downloads for those titles only run while the app is open.
   void Function(Subscription sub, List<Episode> episodes)? onEpisodes;
 
+  /// Alert-digest policy provider (audit B9), set by the injector.
+  /// When non-null, a sweep collects its alerts and shows ONE
+  /// digest at the end instead of one tray notification per show;
+  /// the in-app alert log still records each alert. The policy is
+  /// read at collect time (profile stamp) and again at emit time
+  /// (gate), so a profile switch / Kids / incognito landing
+  /// mid-sweep suppresses the digest instead of leaking titles
+  /// under the new identity. Null (default) keeps the original
+  /// per-show notifications exactly.
+  DigestPolicy Function()? digestPolicy;
+
   bool _running = false;
 
   /// Per-subscription fetch cap for an unbounded (foreground)
@@ -82,6 +94,7 @@ class SubscriptionChecker {
     bool expired() =>
         (isCancelled?.call() ?? false) ||
         (deadline != null && !DateTime.now().isBefore(deadline));
+    final digestAlerts = <DigestAlert>[];
     try {
       for (final sub in _store.all()) {
         if (expired()) return;
@@ -123,15 +136,28 @@ class SubscriptionChecker {
             // (lastCount seeded to 0) — only announce a genuine increase.
             if (sub.lastCount > 0) {
               if (expired()) return;
-              await NotificationService.instance.showNewEpisode(
-                id: EntityNumericId(sub.key.hashCode & 0x7fffffff),
-                title: (redactTitles?.call(sub) ?? false)
-                    ? 'Hutatsu'
-                    : sub.title,
-                episode: count,
-                payload: '${sub.sourceId}|${sub.url}',
-                reading: sub.isReading,
-              );
+              if (digestPolicy != null) {
+                digestAlerts.add(
+                  DigestAlert(
+                    profileId: digestPolicy!().activeProfileId,
+                    title: sub.title,
+                    number: count,
+                    atMs: DateTime.now().millisecondsSinceEpoch,
+                    reading: sub.isReading,
+                    redactTitle: redactTitles?.call(sub) ?? false,
+                  ),
+                );
+              } else {
+                await NotificationService.instance.showNewEpisode(
+                  id: EntityNumericId(sub.key.hashCode & 0x7fffffff),
+                  title: (redactTitles?.call(sub) ?? false)
+                      ? 'Hutatsu'
+                      : sub.title,
+                  episode: count,
+                  payload: '${sub.sourceId}|${sub.url}',
+                  reading: sub.isReading,
+                );
+              }
               if (expired()) return;
               await _log?.record(
                 sourceId: sub.sourceId,
@@ -154,6 +180,13 @@ class SubscriptionChecker {
             'check failed · ${sub.sourceId} · ${sub.title} · $e', context: 'notify',
           );
         }
+      }
+      // One digest for the whole sweep, planned under the gate as
+      // it stands NOW (emit time), never the collect-time gate.
+      if (digestPolicy != null && digestAlerts.isNotEmpty && !expired()) {
+        await NotificationService.instance.showAlertDigest(
+          planAlertDigest(digestAlerts, digestPolicy!()),
+        );
       }
     } finally {
       _running = false;

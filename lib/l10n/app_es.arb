@@ -4225,5 +4225,18 @@
 	"settingsBatchDownloadStyleSubtitle": "Cómo se ve la hoja al tomar un lote de episodios",
 	"settingsHomeBanner": "Banner de Inicio",
 	"settingsHomeBannerBlurb": "Cómo se muestra el título destacado en Inicio.",
-	"settingsHutatsuLogs": "Registros de Hutatsu"
+	"settingsHutatsuLogs": "Registros de Hutatsu",
+	"meteredPolicyTitle": "Metered downloads",
+	"meteredPolicySubtitle": "What manual downloads do on mobile data. Roaming always asks first; automatic downloads never use roaming.",
+	"meteredPolicyWarn": "Ask first",
+	"meteredPolicyWifiOnly": "Wi-Fi only",
+	"meteredPolicyAllow": "Allow",
+	"meteredWarnTitle": "Download on this connection?",
+	"meteredWarnBody": "This connection is metered or could not be proven unmetered, so the download may use your data allowance.",
+	"roamingWarnBody": "You appear to be roaming. Downloads while roaming can be expensive.",
+	"offlineWarnBody": "You appear to be offline. The download will wait in the queue until a connection returns.",
+	"meteredDownloadAnyway": "Download anyway",
+	"meteredWaitWifi": "Wait for Wi-Fi",
+	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
 }

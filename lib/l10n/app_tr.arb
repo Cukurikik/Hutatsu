@@ -4444,5 +4444,18 @@
 	"settingsBatchDownloadStyleSubtitle": "Bir grup bölüm alırken sayfanın görünümü",
 	"settingsHomeBanner": "Ana sayfa afişi",
 	"settingsHomeBannerBlurb": "Öne çıkan başlığın Ana sayfada nasıl göründüğü.",
-	"settingsHutatsuLogs": "Hutatsu günlükleri"
+	"settingsHutatsuLogs": "Hutatsu günlükleri",
+	"meteredPolicyTitle": "Metered downloads",
+	"meteredPolicySubtitle": "What manual downloads do on mobile data. Roaming always asks first; automatic downloads never use roaming.",
+	"meteredPolicyWarn": "Ask first",
+	"meteredPolicyWifiOnly": "Wi-Fi only",
+	"meteredPolicyAllow": "Allow",
+	"meteredWarnTitle": "Download on this connection?",
+	"meteredWarnBody": "This connection is metered or could not be proven unmetered, so the download may use your data allowance.",
+	"roamingWarnBody": "You appear to be roaming. Downloads while roaming can be expensive.",
+	"offlineWarnBody": "You appear to be offline. The download will wait in the queue until a connection returns.",
+	"meteredDownloadAnyway": "Download anyway",
+	"meteredWaitWifi": "Wait for Wi-Fi",
+	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
 }

@@ -266,6 +266,10 @@ class AppCheckMonitor {
       ValueNotifier<AppCheckStatus>(AppCheckStatus.idle);
 
   static AppCheckStatus get status => _status;
+
+  /// Provider this platform/build attests with (C7 seam reads this;
+  /// informational only, never a verdict).
+  static AppCheckProviderKind get providerKind => _providerKind;
   static AppCheckGate get gate => _gate;
 
   /// True while monitor attestation is running for an open gate.

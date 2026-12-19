@@ -37,6 +37,7 @@ class ChapterDownloader extends ChangeNotifier {
     Dio? dio,
     bool Function()? parentalDownloadBlocked,
     MeteredDownloadGuard? meteredGuard,
+    this.resumeGate,
   }) : _dio = dio ?? NetworkClientProfile.chapterDownload.create(),
        _parentalDownloadBlocked = parentalDownloadBlocked,
        _meteredGuard = meteredGuard {
@@ -48,6 +49,13 @@ class ChapterDownloader extends ChangeNotifier {
 
   /// Penjaga kebijakan metered/Wi-Fi (B8), sama dengan video.
   final MeteredDownloadGuard? _meteredGuard;
+
+  /// B8: automatic resume gate. When set and it answers false (metered /
+  /// roaming / offline under the profile policy), interrupted MANUAL
+  /// chapters stay interrupted for the next launch instead of spending
+  /// data unasked. Smart chapters keep their own planner gate; the iOS
+  /// BG window path (smartProfileId set) already passed its gates.
+  final Future<bool> Function()? resumeGate;
 
   final SourceRepository _repo;
   final ChapterDownloadStore _store;
@@ -202,6 +210,10 @@ class ChapterDownloader extends ChangeNotifier {
   /// smart chapters to the planner.
   Future<void> resumeInterrupted({ProfileId? smartProfileId}) async {
     if (_parentalBlocksDownload) return;
+    if (smartProfileId == null && resumeGate != null) {
+      final allowed = await resumeGate!().catchError((_) => false);
+      if (!allowed) return;
+    }
     var pages = 0;
     for (final rec in _store.all()) {
       if (rec.status != ChapterDownloadStatus.failed) continue;

@@ -59,6 +59,25 @@ internal fun MainActivity.registerCoreChannels(flutterEngine: FlutterEngine) {
             }
         }
     }
+    // C7: FLAG_SECURE per sensitive route (login/pairing/backup/
+    // profile lock). Dart SecureScreenObserver decides by route
+    // name; this handler only flips the window flag.
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/secure_screen")
+        .setMethodCallHandler { call, result ->
+            if (call.method == "setSecure") {
+                val secure = call.argument<Boolean>("secure") ?: false
+                runOnUiThread {
+                    if (secure) {
+                        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                }
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
     discordPresence = DiscordPresenceBridge(this, flutterEngine.dartExecutor.binaryMessenger)
     ContinueWidget.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
     WatchNextChannel.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
