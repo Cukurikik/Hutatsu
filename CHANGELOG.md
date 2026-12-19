@@ -1124,6 +1124,13 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Removed
 
+- Jejak nama lama terakhir di wilayah Android dibersihkan: path
+  builder lama yang tertanam sebagai string debug di pustaka native
+  thumbnail seek (4 ABI) diganti nama builder Hutatsu dengan panjang
+  sama, sehingga tidak ada lagi nama lama di teks maupun binary
+  Android; label aplikasi, applicationId, skema tautan, dan nama
+  channel semuanya Hutatsu.
+
 - Tautan komunitas dan donasi lama yang tidak lagi berlaku.
 - API pencatatan analitik bebas (custom event) dihapus; hanya
   pencatatan nama layar statis yang tersisa.
