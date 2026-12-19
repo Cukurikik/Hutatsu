@@ -4103,6 +4103,9 @@
 	"echoLyricsNotFound": "No synced lyrics found for this track.",
 	"echoLyricsRateLimited": "Lyrics lookup is rate limited. Try again later.",
 	"echoLyricsUnavailable": "Lyrics are unavailable right now.",
+	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Visualizer",
+	"echoSmartQueue": "Smart queue",
 	"echoUpNext": "Up next",
 	"echoPreviouslyPlayed": "Played earlier",
 	"echoMoveUp": "Move up",
@@ -5189,6 +5192,13 @@
 	},
 	"statsIncognitoNote": "Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.",
 	"echoSleepEndOfTrack": "End of track",
+	"echoEq": "Equalizer",
+	"echoEqFlat": "Flat",
+	"echoEqBass": "Bass",
+	"echoEqVocal": "Vocal",
+	"echoEqBright": "Bright",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Night",
 	"echoSleepRemaining": "Sleep in {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {

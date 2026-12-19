@@ -3983,6 +3983,13 @@
 	"statsKidsExcluded": "Bu dönemde {count} yetişkin veya doğrulanmamış kayıt hariç tutuldu.",
 	"statsIncognitoNote": "Gizli mod açık: Bu sayılar gizli moddan öncesine ait, yeni bir şey kaydedilmiyor ve paylaşım kapalı.",
 	"echoSleepEndOfTrack": "Parçanın sonu",
+	"echoEq": "Ekolayzer",
+	"echoEqFlat": "Düz",
+	"echoEqBass": "Bas",
+	"echoEqVocal": "Vokal",
+	"echoEqBright": "Parlak",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Gece",
 	"echoSleepRemaining": "{time} içinde uyku",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4293,5 +4300,8 @@
 	"managedExtFailureStaleCache": "Kayıtlı katalog çok eski veya bozuktu.",
 	"managedExtFailureNoSource": "Kullanılabilir katalog kaynağı yok.",
 	"managedExtPhoneSearchHint": "Uzantı kaynaklarını ara",
-	"managedExtConfirmInstallTitle": "Doğrulanmamış uzantı kurulsun mu?"
+	"managedExtConfirmInstallTitle": "Doğrulanmamış uzantı kurulsun mu?",
+	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Görselleştirici",
+	"echoSmartQueue": "Akıllı kuyruk"
 }

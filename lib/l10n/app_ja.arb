@@ -3764,6 +3764,13 @@
 	"statsKidsExcluded": "この期間の成人向けまたは未確認の記録 {count} 件を除外しました。",
 	"statsIncognitoNote": "シークレットモードがオンです: これらの数値はシークレットモード前のもので、新しい記録は行われず、共有はオフです。",
 	"echoSleepEndOfTrack": "曲の終わり",
+	"echoEq": "イコライザー",
+	"echoEqFlat": "フラット",
+	"echoEqBass": "低音",
+	"echoEqVocal": "ボーカル",
+	"echoEqBright": "ブライト",
+	"echoEqPodcast": "ポッドキャスト",
+	"echoEqNight": "ナイト",
 	"echoSleepRemaining": "{time}後にスリープ",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4074,5 +4081,8 @@
 	"managedExtFailureStaleCache": "保存されたカタログが古すぎるか破損していました。",
 	"managedExtFailureNoSource": "利用できるカタログソースがありません。",
 	"managedExtPhoneSearchHint": "拡張機能ソースを検索",
-	"managedExtConfirmInstallTitle": "未検証の拡張機能をインストールしますか？"
+	"managedExtConfirmInstallTitle": "未検証の拡張機能をインストールしますか？",
+	"echoLyricsKaraoke": "カラオケ",
+	"echoVisualizer": "ビジュアライザー",
+	"echoSmartQueue": "スマートキュー"
 }

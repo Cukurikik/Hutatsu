@@ -3764,6 +3764,13 @@
 	"statsKidsExcluded": "{count} Erwachsenen- oder unbestätigte Einträge in diesem Zeitraum wurden ausgeschlossen.",
 	"statsIncognitoNote": "Inkognito ist aktiv: Diese Zahlen stammen aus der Zeit vor dem Inkognito-Modus, es wird nichts Neues aufgezeichnet und Teilen ist deaktiviert.",
 	"echoSleepEndOfTrack": "Ende des Titels",
+	"echoEq": "Equalizer",
+	"echoEqFlat": "Flach",
+	"echoEqBass": "Bass",
+	"echoEqVocal": "Gesang",
+	"echoEqBright": "Hell",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Nacht",
 	"echoSleepRemaining": "Schlaf in {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4074,5 +4081,8 @@
 	"managedExtFailureStaleCache": "Der gespeicherte Katalog war zu alt oder beschädigt.",
 	"managedExtFailureNoSource": "Keine Katalogquelle verfügbar.",
 	"managedExtPhoneSearchHint": "Erweiterungsquellen suchen",
-	"managedExtConfirmInstallTitle": "Nicht verifizierte Erweiterung installieren?"
+	"managedExtConfirmInstallTitle": "Nicht verifizierte Erweiterung installieren?",
+	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Visualisierung",
+	"echoSmartQueue": "Intelligente Warteschlange"
 }

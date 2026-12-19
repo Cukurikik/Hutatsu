@@ -187,6 +187,80 @@ void main() {
     });
   });
 
+  group('echoKaraokePreset', () {
+    test('enables a solid sweep with simulated line timing', () {
+      final preset = echoKaraokePreset(
+        highlightColor: const Color(0xFFFF2D55),
+      );
+      expect(preset.highlight.enabled, isTrue);
+      expect(preset.highlight.color, const Color(0xFFFF2D55));
+      expect(preset.highlight.gradient, isNull);
+      expect(preset.highlight.tailFadeWidth, greaterThan(0));
+      // Line-only data has no word segments to sweep; the
+      // simulated per-grapheme timing is what makes the
+      // line-proportional sweep render at all.
+      expect(preset.wordEffects.simulateTiming, isTrue);
+    });
+
+    test('preserves every other field of the base preset', () {
+      const base = LyricPreset(
+        textStyle: TextStyle(fontSize: 21),
+        activeTextStyle: TextStyle(fontSize: 27),
+        lineSpacing: 33,
+        interactive: false,
+        wordEffects: LyricWordEffects(
+          lift: 2.5,
+          floatAmplitude: 1.4,
+        ),
+      );
+      final preset = echoKaraokePreset(
+        highlightColor: const Color(0xFF00FF00),
+        base: base,
+        tailFadeWidth: 12,
+      );
+      expect(preset.textStyle.fontSize, 21);
+      expect(preset.activeTextStyle.fontSize, 27);
+      expect(preset.lineSpacing, 33);
+      expect(preset.interactive, isFalse);
+      expect(preset.wordEffects.lift, 2.5);
+      expect(preset.wordEffects.floatAmplitude, 1.4);
+      expect(preset.wordEffects.simulateTiming, isTrue);
+      expect(preset.highlight.tailFadeWidth, 12);
+      // The base itself is untouched (immutable preset).
+      expect(base.highlight.enabled, isFalse);
+      expect(base.wordEffects.simulateTiming, isFalse);
+    });
+
+    test('last line ends at a valid declared duration only', () {
+      EchoLyricsResolution withDeclared(int? declaredMs) =>
+          resolveEchoLyrics(
+            gate: _openGate,
+            trackExplicit: false,
+            pluginEntries: const [],
+            builtin: EchoLyricsCandidate.builtin(
+              lrc: _lrc,
+              declaredDurationMs: declaredMs,
+            ),
+          );
+      final declared = echoLyricDocumentFor(
+        gate: _openGate,
+        trackExplicit: false,
+        resolution: withDeclared(20000),
+      )!;
+      expect(declared.lines.last.end?.inMilliseconds, 20000);
+      // Declared at/before the last start is not a usable
+      // end: the line stays open-ended, nothing invented.
+      for (final bad in [12250, 10000, null]) {
+        final document = echoLyricDocumentFor(
+          gate: _openGate,
+          trackExplicit: false,
+          resolution: withDeclared(bad),
+        )!;
+        expect(document.lines.last.end, isNull, reason: '$bad');
+      }
+    });
+  });
+
   group('EchoSyncedLyricsView', () {
     testWidgets('mounts the lyric view when the gate is open',
         (tester) async {

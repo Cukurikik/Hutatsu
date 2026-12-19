@@ -7307,6 +7307,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get echoLyricsUnavailable => 'Lyrics are unavailable right now.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoke';
+
+  @override
+  String get echoVisualizer => 'Visualizzatore';
+
+  @override
+  String get echoSmartQueue => 'Coda intelligente';
+
+  @override
   String get echoUpNext => 'A seguire';
 
   @override
@@ -8983,6 +8992,27 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get echoSleepEndOfTrack => 'Fine del brano';
+
+  @override
+  String get echoEq => 'Equalizzatore';
+
+  @override
+  String get echoEqFlat => 'Piatto';
+
+  @override
+  String get echoEqBass => 'Bassi';
+
+  @override
+  String get echoEqVocal => 'Voce';
+
+  @override
+  String get echoEqBright => 'Brillante';
+
+  @override
+  String get echoEqPodcast => 'Podcast';
+
+  @override
+  String get echoEqNight => 'Notte';
 
   @override
   String echoSleepRemaining(String time) {

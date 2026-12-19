@@ -3573,6 +3573,9 @@
 	"echoLyricsNotFound": "Lirik sinkron tidak ditemukan untuk trek ini.",
 	"echoLyricsRateLimited": "Pencarian lirik dibatasi. Coba lagi nanti.",
 	"echoLyricsUnavailable": "Lirik tidak tersedia saat ini.",
+	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Visualizer",
+	"echoSmartQueue": "Antrean pintar",
 	"echoUpNext": "Berikutnya dalam antrean",
 	"echoPreviouslyPlayed": "Sudah diputar",
 	"echoMoveUp": "Pindah ke atas",
@@ -4091,6 +4094,13 @@
 	"statsKidsExcluded": "{count} catatan dewasa atau belum terverifikasi pada periode ini dikeluarkan.",
 	"statsIncognitoNote": "Incognito aktif: angka ini dari sebelum incognito, tidak ada pencatatan baru, dan berbagi dimatikan.",
 	"echoSleepEndOfTrack": "Akhir trek",
+	"echoEq": "Equalizer",
+	"echoEqFlat": "Datar",
+	"echoEqBass": "Bass",
+	"echoEqVocal": "Vokal",
+	"echoEqBright": "Cerah",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Malam",
 	"echoSleepRemaining": "Tidur dalam {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {

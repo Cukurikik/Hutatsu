@@ -12628,6 +12628,24 @@ abstract class AppLocalizations {
   /// **'Lyrics are unavailable right now.'**
   String get echoLyricsUnavailable;
 
+  /// No description provided for @echoLyricsKaraoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Karaoke'**
+  String get echoLyricsKaraoke;
+
+  /// No description provided for @echoVisualizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Visualizer'**
+  String get echoVisualizer;
+
+  /// No description provided for @echoSmartQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart queue'**
+  String get echoSmartQueue;
+
   /// No description provided for @echoUpNext.
   ///
   /// In en, this message translates to:
@@ -15386,6 +15404,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End of track'**
   String get echoSleepEndOfTrack;
+
+  /// No description provided for @echoEq.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get echoEq;
+
+  /// No description provided for @echoEqFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get echoEqFlat;
+
+  /// No description provided for @echoEqBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get echoEqBass;
+
+  /// No description provided for @echoEqVocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocal'**
+  String get echoEqVocal;
+
+  /// No description provided for @echoEqBright.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright'**
+  String get echoEqBright;
+
+  /// No description provided for @echoEqPodcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcast'**
+  String get echoEqPodcast;
+
+  /// No description provided for @echoEqNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get echoEqNight;
 
   /// No description provided for @echoSleepRemaining.
   ///

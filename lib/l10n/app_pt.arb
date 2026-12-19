@@ -3983,6 +3983,13 @@
 	"statsKidsExcluded": "{count} registros adultos ou não verificados deste período foram excluídos.",
 	"statsIncognitoNote": "O modo anônimo está ativado: estes números são de antes do modo anônimo, nada novo está sendo registrado e o compartilhamento está desativado.",
 	"echoSleepEndOfTrack": "Fim da faixa",
+	"echoEq": "Equalizador",
+	"echoEqFlat": "Plano",
+	"echoEqBass": "Graves",
+	"echoEqVocal": "Vocal",
+	"echoEqBright": "Brilhante",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Noite",
 	"echoSleepRemaining": "Dormir em {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4293,5 +4300,8 @@
 	"managedExtFailureStaleCache": "O catálogo guardado estava demasiado antigo ou danificado.",
 	"managedExtFailureNoSource": "Nenhuma fonte de catálogo disponível.",
 	"managedExtPhoneSearchHint": "Pesquisar fontes de extensões",
-	"managedExtConfirmInstallTitle": "Instalar extensão não verificada?"
+	"managedExtConfirmInstallTitle": "Instalar extensão não verificada?",
+	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Visualizador",
+	"echoSmartQueue": "Fila inteligente"
 }

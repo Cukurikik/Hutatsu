@@ -7091,6 +7091,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoLyricsUnavailable => 'Lyrics are unavailable right now.';
 
   @override
+  String get echoLyricsKaraoke => '卡拉OK';
+
+  @override
+  String get echoVisualizer => '可视化';
+
+  @override
+  String get echoSmartQueue => '智能队列';
+
+  @override
   String get echoUpNext => '接下来播放';
 
   @override
@@ -8668,6 +8677,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get echoSleepEndOfTrack => '曲目结束';
+
+  @override
+  String get echoEq => '均衡器';
+
+  @override
+  String get echoEqFlat => '平坦';
+
+  @override
+  String get echoEqBass => '低音';
+
+  @override
+  String get echoEqVocal => '人声';
+
+  @override
+  String get echoEqBright => '明亮';
+
+  @override
+  String get echoEqPodcast => '播客';
+
+  @override
+  String get echoEqNight => '夜间';
 
   @override
   String echoSleepRemaining(String time) {
@@ -15195,6 +15225,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get echoSeekForward => '快進10秒';
 
   @override
+  String get echoLyricsKaraoke => '卡拉OK';
+
+  @override
+  String get echoVisualizer => '視覺化';
+
+  @override
+  String get echoSmartQueue => '智慧佇列';
+
+  @override
   String get echoUpNext => '接下來播放';
 
   @override
@@ -16774,6 +16813,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoSleepEndOfTrack => '曲目結束';
+
+  @override
+  String get echoEq => '等化器';
+
+  @override
+  String get echoEqFlat => '平坦';
+
+  @override
+  String get echoEqBass => '低音';
+
+  @override
+  String get echoEqVocal => '人聲';
+
+  @override
+  String get echoEqBright => '明亮';
+
+  @override
+  String get echoEqPodcast => 'Podcast';
+
+  @override
+  String get echoEqNight => '夜間';
 
   @override
   String echoSleepRemaining(String time) {

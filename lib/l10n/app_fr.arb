@@ -3764,6 +3764,13 @@
 	"statsKidsExcluded": "{count} enregistrements adultes ou non vérifiés de cette période ont été exclus.",
 	"statsIncognitoNote": "Le mode incognito est activé : ces chiffres datent d'avant le mode incognito, rien de nouveau n'est enregistré et le partage est désactivé.",
 	"echoSleepEndOfTrack": "Fin du morceau",
+	"echoEq": "Égaliseur",
+	"echoEqFlat": "Plat",
+	"echoEqBass": "Basses",
+	"echoEqVocal": "Voix",
+	"echoEqBright": "Clair",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Nuit",
 	"echoSleepRemaining": "Sommeil dans {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4074,5 +4081,8 @@
 	"managedExtFailureStaleCache": "Le catalogue enregistré était trop ancien ou endommagé.",
 	"managedExtFailureNoSource": "Aucune source de catalogue disponible.",
 	"managedExtPhoneSearchHint": "Rechercher des sources d'extensions",
-	"managedExtConfirmInstallTitle": "Installer une extension non vérifiée ?"
+	"managedExtConfirmInstallTitle": "Installer une extension non vérifiée ?",
+	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Visualiseur",
+	"echoSmartQueue": "File intelligente"
 }

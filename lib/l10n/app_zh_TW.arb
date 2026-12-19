@@ -3764,6 +3764,13 @@
 	"statsKidsExcluded": "本週期已排除 {count} 條成人或未驗證記錄。",
 	"statsIncognitoNote": "無痕模式已開啟：這些數字來自無痕模式之前，不會記錄新內容，分享已關閉。",
 	"echoSleepEndOfTrack": "曲目結束",
+	"echoEq": "等化器",
+	"echoEqFlat": "平坦",
+	"echoEqBass": "低音",
+	"echoEqVocal": "人聲",
+	"echoEqBright": "明亮",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "夜間",
 	"echoSleepRemaining": "{time}後睡眠",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4074,5 +4081,8 @@
 	"managedExtFailureStaleCache": "保存的目錄太舊或已損壞，無法使用。",
 	"managedExtFailureNoSource": "沒有可用的目錄來源。",
 	"managedExtPhoneSearchHint": "搜尋擴充功能來源",
-	"managedExtConfirmInstallTitle": "安裝未驗證的擴充功能？"
+	"managedExtConfirmInstallTitle": "安裝未驗證的擴充功能？",
+	"echoLyricsKaraoke": "卡拉OK",
+	"echoVisualizer": "視覺化",
+	"echoSmartQueue": "智慧佇列"
 }

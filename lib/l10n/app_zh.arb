@@ -3764,6 +3764,13 @@
 	"statsKidsExcluded": "本周期已排除 {count} 条成人或未验证记录。",
 	"statsIncognitoNote": "无痕模式已开启：这些数字来自无痕模式之前，不会记录新内容，分享已关闭。",
 	"echoSleepEndOfTrack": "曲目结束",
+	"echoEq": "均衡器",
+	"echoEqFlat": "平坦",
+	"echoEqBass": "低音",
+	"echoEqVocal": "人声",
+	"echoEqBright": "明亮",
+	"echoEqPodcast": "播客",
+	"echoEqNight": "夜间",
 	"echoSleepRemaining": "{time}后睡眠",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4074,5 +4081,8 @@
 	"managedExtFailureStaleCache": "保存的目录太旧或已损坏，无法使用。",
 	"managedExtFailureNoSource": "没有可用的目录来源。",
 	"managedExtPhoneSearchHint": "搜索扩展来源",
-	"managedExtConfirmInstallTitle": "安装未经验证的扩展？"
+	"managedExtConfirmInstallTitle": "安装未经验证的扩展？",
+	"echoLyricsKaraoke": "卡拉OK",
+	"echoVisualizer": "可视化",
+	"echoSmartQueue": "智能队列"
 }
