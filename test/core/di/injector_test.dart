@@ -159,8 +159,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 127, reason: '117 in initDependencies (ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; pub.dev quick_actions: QuickActionsService eager; pub.dev flutter_displaymode: DisplayRefreshRateService eager; audit skills C3: LocalLibraryStore lazy; audit skills B17: OfflineCatalogCache + OfflineActionQueue lazy; audit skills B8: MeteredDownloadGuard eager; audit skills C8: WatchNextService eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
-      expect(counts.eager, 117);
+      expect(counts.total, 128, reason: '118 in initDependencies (ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; pub.dev quick_actions: QuickActionsService eager; pub.dev flutter_displaymode: DisplayRefreshRateService eager; audit skills C3: LocalLibraryStore lazy; audit skills B17: OfflineCatalogCache + OfflineActionQueue lazy; audit skills B8: MeteredDownloadGuard eager; audit skills C8: WatchNextService eager; BE8: AlgoliaCatalogSearch eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.eager, 118);
       expect(counts.lazy, 10);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

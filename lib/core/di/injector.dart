@@ -71,6 +71,7 @@ import '../profiles/profile_lock_store.dart';
 import '../profiles/profile_lock_remote.dart';
 import '../profiles/synced_profile_lock_store.dart';
 import '../profiles/profile_avatar_uploader.dart';
+import '../search/algolia_catalog_search.dart';
 import '../search/title_suggestion_service.dart';
 import '../ui/animation_prefs.dart';
 import '../ui/detail_prefs.dart';
@@ -886,6 +887,21 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // Lightweight title autocomplete for the search field (one fast AniList call
   // per debounced keystroke — NOT the heavy multi-source provider search).
   sl.registerSingleton<TitleSuggestionService>(TitleSuggestionService(dio));
+
+  // BE8 Algolia global-catalog search. Unconfigured (no network, honest
+  // status) until the owner provisions a search-only key at build time.
+  // The gate is read fresh per search: identity loaded, not a kids
+  // profile, incognito off -- otherwise the query never leaves.
+  sl.registerSingleton<AlgoliaCatalogSearch>(
+    AlgoliaCatalogSearch(
+      dio,
+      gate: () =>
+          !IncognitoMode.on &&
+          sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+          !sl<ViewerProfileStore>().activeProfile.isKids,
+    ),
+  );
 
   // Discord Rich Presence (opt-in; off until the user connects + enables it).
   await DiscordRpc.init();
