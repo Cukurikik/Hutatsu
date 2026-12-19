@@ -21,6 +21,14 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Next-episode countdown widget: a home-screen widget answers
+  "what airs next, and in how long" from the same gated
+  snapshot rules as Continue Watching (title only on opt-in
+  with a proven-safe source, never Kids, cleared on
+  incognito or identity change; release subscriptions stay
+  generic because they store no title). The countdown is
+  recomputed natively from the stored release instant, so it
+  stays honest while the app is closed.
 - Apple native surfaces (iOS/tvOS) shed their remaining internal
   legacy naming: the tvOS asset-loader URL scheme prefix, the Up Next
   placeholder URL, subtitle-timing log tag, manga-translation OCR

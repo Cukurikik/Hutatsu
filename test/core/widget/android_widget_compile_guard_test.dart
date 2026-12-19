@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/widget/home_widget_pin_service.dart';
 import 'package:hutatsu/core/widget/home_widget_transport.dart';
+import 'package:hutatsu/core/widget/next_episode_widget_transport.dart';
 
 /// Static compile-prep guard for the Android Continue widget.
 ///
@@ -175,6 +176,60 @@ void main() {
             .whereType<File>()
             .where((f) => f.path.contains('widget'))) {
       checkRefs(file.readAsStringSync(), file.path);
+    }
+  });
+
+  test('next-episode widget contract agrees across Dart/Kotlin/XML', () {
+    final nextKotlin = read(
+      'android/app/src/main/kotlin/com/hutatsu/app/NextEpisodeWidget.kt',
+    );
+    final receiver = RegExp(
+      '<receiver android:name="\\.NextEpisodeWidgetWide" '
+      'android:exported="false"[\\s\\S]*?</receiver>',
+    ).firstMatch(manifest);
+    expect(receiver, isNotNull, reason: 'receiver .NextEpisodeWidgetWide');
+    expect(
+      receiver!.group(0),
+      contains('android.appwidget.action.APPWIDGET_UPDATE'),
+    );
+    expect(
+      receiver.group(0),
+      contains('@xml/widget_next_episode_wide_info'),
+    );
+    expect(nextKotlin, contains('class NextEpisodeWidgetWide'));
+    expect(nextKotlin, contains('NextEpisodeWidgetWide::class.java'));
+    // Dart allowlists use the same fully qualified name.
+    expect(
+      NextEpisodeWidgetTransport.androidProviders,
+      contains('com.hutatsu.app.NextEpisodeWidgetWide'),
+    );
+    expect(
+      HomeWidgetPinTarget.values.map((t) => t.qualifiedAndroidName),
+      contains('com.hutatsu.app.NextEpisodeWidgetWide'),
+    );
+    // Storage contract: Dart prefix + plugin prefs file the
+    // Kotlin provider reads.
+    expect(NextEpisodeWidgetTransport.keyPrefix, 'hutatsu_next_');
+    expect(nextKotlin, contains('"HomeWidgetPreferences"'));
+    expect(nextKotlin, contains('"hutatsu_next_"'));
+    // Periodic update keeps the countdown honest app-closed;
+    // 30 min is the platform floor for updatePeriodMillis.
+    final info = read(
+      'android/app/src/main/res/xml/widget_next_episode_wide_info.xml',
+    );
+    expect(info, contains('android:updatePeriodMillis="1800000"'));
+    expect(info, contains('@layout/widget_next_episode_wide'));
+    final layout = read(
+      'android/app/src/main/res/layout/widget_next_episode_wide.xml',
+    );
+    for (final id in [
+      'widget_root',
+      'widget_title',
+      'widget_sub',
+      'widget_countdown',
+    ]) {
+      expect(layout, contains('@+id/$id'), reason: 'next layout $id');
+      expect(nextKotlin, contains('R.id.$id'), reason: 'kotlin $id');
     }
   });
 
