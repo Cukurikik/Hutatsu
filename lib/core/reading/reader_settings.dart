@@ -117,6 +117,22 @@ BlendMode readerCustomBlendMode(String key) => switch (key) {
 ///
 /// Pure so the pairing contract is unit-testable without pumping the reader,
 /// and so the widget can map page↔spread the same way in both directions.
+/// Indeks halaman yang sudah berupa spread lebar (scan dua halaman dalam
+/// satu gambar landscape), dari aspek terukur tinggi/lebar per halaman.
+/// Halaman manga biasa potret (h/w > 1, umumnya ~1,4); spread gabungan
+/// landscape (h/w < 1, umumnya ~0,7). Aspek belum terukur (null/tidak
+/// valid) BUKAN lebar — halaman itu tetap berpasangan seperti sebelumnya
+/// sampai terukur, lalu grouping berikutnya menempatkannya sendiri.
+/// Ambang 1,0 persis batas potret/landscape, bukan tebakan genre.
+Set<int> wideSpreadPages(List<double?> heightOverWidth) {
+  final wide = <int>{};
+  for (var i = 0; i < heightOverWidth.length; i++) {
+    final aspect = heightOverWidth[i];
+    if (aspect != null && aspect > 0 && aspect < 1.0) wide.add(i);
+  }
+  return wide;
+}
+
 List<List<int>> pairPages(
   int count, {
   required bool rtl,

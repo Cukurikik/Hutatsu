@@ -455,6 +455,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     preloadFn: (int index, List<PageImage> pages) => _loader.preload(index, pages),
     followChapterFn: (int stripIndex) => _loader.followChapter(stripIndex),
     visible: _visible,
+    aspect: _aspect,
     assignChapterAspect: (value) { _chapterAspect = value; },
     assignMeasuredFirstPage: (value) { _measuredFirstPage = value; },
     assignWarmedNext: (value) { _warmedNext = value; },

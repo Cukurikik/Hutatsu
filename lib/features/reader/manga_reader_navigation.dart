@@ -83,6 +83,7 @@ class MangaReaderNavigation {
     required this.preloadFn,
     required this.followChapterFn,
     required Map<int, double> visible,
+    required Map<String, double> aspect,
     required this.assignChapterAspect,
     required this.assignMeasuredFirstPage,
     required this.assignWarmedNext,
@@ -90,7 +91,7 @@ class MangaReaderNavigation {
     required this.anchorToPageFn,
     required this.setWebtoonTransformFn,
     required this.slotAtFn
-  }) : _zoomControllers = zoomControllers, _pagedPointerPositions = pagedPointerPositions, _scrobbled = scrobbled, _visible = visible, _loaded = loaded;
+  }) : _zoomControllers = zoomControllers, _pagedPointerPositions = pagedPointerPositions, _scrobbled = scrobbled, _visible = visible, _loaded = loaded, _aspect = aspect;
 
   final BuildContext Function() contextOf;
   final bool Function() mountedOf;
@@ -200,6 +201,7 @@ class MangaReaderNavigation {
   final void Function(int stripIndex) followChapterFn;
   void _followChapter(int stripIndex) => followChapterFn(stripIndex);
   final Map<int, double> _visible;
+  final Map<String, double> _aspect;
   final void Function(double?) assignChapterAspect;
   set _chapterAspect(double? value) => assignChapterAspect(value);
   final void Function(bool) assignMeasuredFirstPage;
@@ -229,7 +231,14 @@ class MangaReaderNavigation {
     final dir = effectiveDirection(prefs);
     if (dir == 'vertical') return null;
     if (MediaQuery.orientationOf(contextOf()) != Orientation.landscape) return null;
-    return pairPages(pages.length, rtl: dir == 'rtl', wide: const {});
+    // Halaman spread lebar yang sudah terukur berdiri sendiri selebar
+    // layar; sebelumnya wide selalu kosong sehingga scan landscape
+    // dipasangkan dan terjepit setengah lebar di samping halaman berikut.
+    return pairPages(
+      pages.length,
+      rtl: dir == 'rtl',
+      wide: wideSpreadPages([for (final p in pages) _aspect[p.url]]),
+    );
   }
 
   /// The index of the spread that contains real page [page]. Falls back to 0
