@@ -9959,16 +9959,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get danmakuShortLabel => 'دانماكو';
 
   @override
-  String get legacyAppDetectedTitle => 'تم اكتشاف تطبيق قديم';
-
-  @override
-  String get legacyAppDetectedBody =>
-      'يحل Hutatsu محل التطبيق القديم. يمكنك إزالة التطبيق القديم — لن يتأثر شيء في Hutatsu.';
-
-  @override
-  String get legacyAppRemoveButton => 'إزالة التطبيق القديم';
-
-  @override
   String get mfaTitle => 'المصادقة الثنائية';
 
   @override

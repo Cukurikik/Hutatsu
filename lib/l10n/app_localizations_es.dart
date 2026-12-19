@@ -9992,16 +9992,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get danmakuShortLabel => 'Danmaku';
 
   @override
-  String get legacyAppDetectedTitle => 'Aplicación antigua detectada';
-
-  @override
-  String get legacyAppDetectedBody =>
-      'Hutatsu reemplaza la aplicación antigua. Puedes eliminar la aplicación antigua; nada en Hutatsu se verá afectado.';
-
-  @override
-  String get legacyAppRemoveButton => 'Eliminar aplicación antigua';
-
-  @override
   String get mfaTitle => 'Autenticación de dos factores';
 
   @override

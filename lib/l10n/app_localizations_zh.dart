@@ -9580,16 +9580,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmakuShortLabel => '弹幕';
 
   @override
-  String get legacyAppDetectedTitle => '检测到旧应用';
-
-  @override
-  String get legacyAppDetectedBody =>
-      'Hutatsu 已取代旧应用。你可以删除旧应用，Hutatsu 不会受任何影响。';
-
-  @override
-  String get legacyAppRemoveButton => '删除旧应用';
-
-  @override
   String get mfaTitle => '双重身份验证';
 
   @override
@@ -18067,16 +18057,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get danmakuShortLabel => '彈幕';
-
-  @override
-  String get legacyAppDetectedTitle => '偵測到舊應用程式';
-
-  @override
-  String get legacyAppDetectedBody =>
-      'Hutatsu 已取代舊應用程式。你可以刪除舊應用程式，Hutatsu 不會受任何影響。';
-
-  @override
-  String get legacyAppRemoveButton => '刪除舊應用程式';
 
   @override
   String get mfaTitle => '雙重驗證';

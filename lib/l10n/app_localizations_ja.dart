@@ -9687,16 +9687,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get danmakuShortLabel => '弾幕';
 
   @override
-  String get legacyAppDetectedTitle => '古いアプリが見つかりました';
-
-  @override
-  String get legacyAppDetectedBody =>
-      'Hutatsu が古いアプリの後継です。古いアプリを削除しても Hutatsu には影響ありません。';
-
-  @override
-  String get legacyAppRemoveButton => '古いアプリを削除';
-
-  @override
   String get mfaTitle => '2要素認証';
 
   @override

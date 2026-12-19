@@ -17109,24 +17109,6 @@ abstract class AppLocalizations {
   /// **'Danmaku'**
   String get danmakuShortLabel;
 
-  /// No description provided for @legacyAppDetectedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Old Zangetsu app detected'**
-  String get legacyAppDetectedTitle;
-
-  /// No description provided for @legacyAppDetectedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.'**
-  String get legacyAppDetectedBody;
-
-  /// No description provided for @legacyAppRemoveButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove Old Zangetsu'**
-  String get legacyAppRemoveButton;
-
   /// No description provided for @mfaTitle.
   ///
   /// In en, this message translates to:

@@ -9944,16 +9944,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get danmakuShortLabel => 'Danmaku';
 
   @override
-  String get legacyAppDetectedTitle => 'Aplikasi Zangetsu lama terdeteksi';
-
-  @override
-  String get legacyAppDetectedBody =>
-      'Hutatsu menggantikan aplikasi Zangetsu lama. Kamu bisa menghapus aplikasi lama — tidak ada yang berubah di Hutatsu.';
-
-  @override
-  String get legacyAppRemoveButton => 'Hapus Zangetsu Lama';
-
-  @override
   String get mfaTitle => 'Autentikasi dua faktor';
 
   @override
