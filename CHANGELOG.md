@@ -22,6 +22,17 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Reader manga kini punya scrubber dengan pratinjau thumbnail
+  halaman saat digeser, penanda titik halaman yang ditandai di
+  jalur scrubber, serta bookmark dan catatan per halaman dari
+  bilah bawah (daftar tanda bisa diketuk untuk melompat, catatan
+  bisa diubah/dihapus). Bookmark dan catatan tersimpan per
+  profil; profil Anak dan identitas yang belum termuat tidak
+  bisa membaca atau menulis tanda (fail-closed), sedangkan mode
+  incognito dan buka intip (peek) hanya menyimpan tanda selama
+  sesi reader dan tidak pernah menulisnya ke disk. Catatan yang
+  tersimpan tidak membawa judul, sampul, atau URL halaman.
+
 - Pusat Unduhan di tab Unduhan: antrean tunggu tampil urut
   prioritas dan bisa diseret untuk mengatur urutan unduhan
   berikutnya (yang sedang berjalan tidak diinterupsi),

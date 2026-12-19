@@ -589,6 +589,8 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     mountedOf: () => mounted,
     setState: (fn) => setState(fn),
     widgetShowTitleOf: () => widget.showTitle,
+    widgetShowIdOf: () => widget.showId,
+    peekOf: () => widget.peek,
     widgetSourceIdOf: () => widget.sourceId,
     autoScrollOf: () => _autoScroll,
     menuButtonKey: _menuButtonKey,
