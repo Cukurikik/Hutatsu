@@ -160,6 +160,17 @@ List<WatchNextEntry> buildWatchNextEntries({
   required List<WatchNextCandidate> candidates,
 }) {
   if (!gate.allowed) return const [];
+  return buildSanitisedWatchEntries(candidates);
+}
+
+/// The shared-surface sanitiser behind [buildWatchNextEntries],
+/// also used by the launcher preview channel (A4), whose gate is
+/// separate but whose surface is just as shared. Callers MUST
+/// check their own gate first: this function sanitises entries,
+/// it does not decide whether publishing is allowed.
+List<WatchNextEntry> buildSanitisedWatchEntries(
+  List<WatchNextCandidate> candidates,
+) {
   final seen = <String>{};
   final out = <WatchNextEntry>[];
   for (final candidate in candidates) {

@@ -22,10 +22,16 @@
 ///   maps]} -> bool true only when the launcher row was actually
 ///   written. An empty entries list means "clear the row".
 /// - `clearWatchNext` -> bool, same honesty rule.
+/// - `publishLauncherChannel` {version: 1, plan: LauncherChannelPlan
+///   map} -> bool, same honesty rule. A plan whose action is
+///   `clear` removes every program from the channel. The
+///   `getCapabilities` map may also carry
+///   `launcherChannelSupported` (bool); absent means unreported.
 library;
 
 import 'package:flutter/services.dart';
 
+import 'launcher_channel_plan.dart';
 import 'tv_capabilities.dart';
 import 'watch_next_payload.dart';
 
@@ -76,6 +82,22 @@ class TvNativeClient {
   Future<bool> clearWatchNext() async {
     try {
       final raw = await _invoker('clearWatchNext', null);
+      return raw == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Publishes (or, for a clear plan, empties) the launcher
+  /// preview channel. Same honesty rule as Watch Next: only a
+  /// positive native acknowledgement counts, and a missing
+  /// handler is a plain false.
+  Future<bool> publishLauncherChannel(LauncherChannelPlan plan) async {
+    try {
+      final raw = await _invoker('publishLauncherChannel', {
+        'version': kTvContractVersion,
+        'plan': plan.toNativeMap(),
+      });
       return raw == true;
     } catch (_) {
       return false;

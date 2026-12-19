@@ -52,7 +52,10 @@ class TvAlertDialog extends StatefulWidget {
 }
 
 class _TvAlertDialogState extends State<TvAlertDialog> {
-  final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'tv-alert-scope');
+  final FocusScopeNode _scope = FocusScopeNode(
+    debugLabel: 'tv-alert-scope',
+    traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+  );
   late final List<FocusNode> _actionNodes;
 
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;

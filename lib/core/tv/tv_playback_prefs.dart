@@ -59,6 +59,7 @@ class TvPlaybackPrefs {
     preferHdr: _read('preferHdr'),
     audioPassthrough: _read('audioPassthrough'),
     watchNextOptIn: _read('watchNextOptIn'),
+    launcherChannelOptIn: _read('launcherChannelOptIn'),
   );
 
   Future<void> setMatchFrameRate(bool value) =>
@@ -68,6 +69,8 @@ class TvPlaybackPrefs {
       _write('audioPassthrough', value);
   Future<void> setWatchNextOptIn(bool value) =>
       _write('watchNextOptIn', value);
+  Future<void> setLauncherChannelOptIn(bool value) =>
+      _write('launcherChannelOptIn', value);
 
   /// Drops every choice for the current owner+profile (profile
   /// deletion / opt-out hygiene). No-op while identity is unloaded.
@@ -79,6 +82,7 @@ class TvPlaybackPrefs {
       'preferHdr',
       'audioPassthrough',
       'watchNextOptIn',
+      'launcherChannelOptIn',
     ]) {
       await _box.delete('$scope::$field');
     }

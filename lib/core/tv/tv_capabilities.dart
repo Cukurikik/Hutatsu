@@ -28,6 +28,7 @@ class TvCapabilities {
     this.hdrFormats = const {},
     this.passthroughCodecs = const {},
     this.watchNextSupported,
+    this.launcherChannelSupported,
   });
 
   /// The all-unknown value: what a missing/failed probe yields.
@@ -53,6 +54,11 @@ class TvCapabilities {
   /// True only when the launcher positively supports a Watch Next
   /// channel. Null = unreported, so nothing is published.
   final bool? watchNextSupported;
+
+  /// True only when the launcher positively supports an app
+  /// preview channel on the home screen. Null = unreported, so
+  /// no channel is published (Audit Skills A4).
+  final bool? launcherChannelSupported;
 
   bool get isKnownTv => isTv == true;
 
@@ -98,6 +104,7 @@ class TvCapabilities {
       hdrFormats: hdr,
       passthroughCodecs: codecs,
       watchNextSupported: asBool(raw['watchNextSupported']),
+      launcherChannelSupported: asBool(raw['launcherChannelSupported']),
     );
   }
 }
@@ -111,6 +118,7 @@ class TvPlaybackChoices {
     this.preferHdr = false,
     this.audioPassthrough = false,
     this.watchNextOptIn = false,
+    this.launcherChannelOptIn = false,
   });
 
   static const TvPlaybackChoices safeDefaults = TvPlaybackChoices();
@@ -130,6 +138,12 @@ class TvPlaybackChoices {
   /// Allow publishing continue-watching entries to the launcher's
   /// Watch Next row. Off by default: the home screen is shared.
   final bool watchNextOptIn;
+
+  /// Allow publishing the app's own preview channel on the
+  /// launcher home screen. Separate from [watchNextOptIn]:
+  /// agreeing to one shared surface is not agreeing to the
+  /// other. Off by default.
+  final bool launcherChannelOptIn;
 }
 
 enum TvHdrDecision {
