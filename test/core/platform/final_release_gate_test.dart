@@ -8,7 +8,7 @@ import 'package:hutatsu/core/platform/final_release_gate.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23776;
+const int vc = 23777;
 
 FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(
       plannedVersionCode: vc,
@@ -230,19 +230,31 @@ void main() {
       );
     });
 
-    test('changelog rilis belum di repo: pemblokir jujur tercatat', () {
-      final present = File('CHANGELOG.md').existsSync();
+    test('changelog di repo, seksi rilis bertanggal penuh belum: '
+        'pemblokir jujur tercatat', () {
+      // CHANGELOG.md + PRIVACY.md kini di repo (Unreleased teratas,
+      // riwayat utuh), tetapi itu bukan seksi rilis bertanggal penuh
+      // untuk SemVer rilis: pemblokir hanya gugur bila ada heading
+      // ## [x.y.z] - YYYY-MM-DD di bawah Unreleased.
+      final file = File('CHANGELOG.md');
+      expect(file.existsSync(), isTrue);
+      expect(File('PRIVACY.md').existsSync(), isTrue);
+      final text = file.readAsStringSync();
+      final dated = RegExp(
+        r'^## \[\d+\.\d+\.\d+\] - \d{4}-\d{2}-\d{2}',
+        multiLine: true,
+      ).hasMatch(text);
       final verdict = evaluateFinalRelease(
         FinalReleaseSnapshot(
-          changelogInRepoWithDatedRelease: present,
-          changelogHistoryIntact: present,
+          changelogInRepoWithDatedRelease: dated,
+          changelogHistoryIntact: text.contains('## [2.3.7]'),
         ),
       );
       expect(
         verdict.blockers.contains(
           FinalReleaseBlocker.changelogMissingOrUndated,
         ),
-        !present,
+        !dated,
       );
     });
 
