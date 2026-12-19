@@ -25,6 +25,7 @@ import 'subtitle_font_service.dart';
 import 'tv_progressive_sources.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'danmaku_native_payload.dart';
 import 'tv_native_state.dart';
 import 'tv_native_sources.dart';
 
@@ -147,6 +148,17 @@ Future<bool> tvNativePlay({
     loadingArtwork,
     cover,
   ].whereType<String>().where((url) => url.trim().isNotEmpty).firstOrNull;
+  // Danmaku impor lokal user ke payload channel native (fail-closed):
+  // gate segar dicek sesi payload; native menarik payload awal lewat
+  // danmakuOverlayItems dan menerima push setDanmakuOverlay saat gate
+  // flip/ganti episode. Tanpa impor/gate tertutup = clear jujur.
+  final danmakuSession = startDanmakuNativePayload(
+    channel: tvNativeCh,
+    sourceId: sourceId,
+    showUrl: showUrl,
+    episodeIndex: startIndex,
+    episodeId: ep.id,
+  );
   final launch = tvNativeCh.invokeMapMethod<String, dynamic>('launch', {
     'resolveOnOpen': true,
     'title': tvNativeShowTitle,
@@ -223,7 +235,10 @@ Future<bool> tvNativePlay({
     }
   });
 
-  if (!isCurrentSession) return true;
+  if (!isCurrentSession) {
+    await stopDanmakuNativePayload(danmakuSession);
+    return true;
+  }
   ErrorReporting.debug('[TvNativePlayer] launch returned: $res');
 
   // Player closed — stop any active torrent stream.
@@ -244,6 +259,7 @@ Future<bool> tvNativePlay({
   // Player closed → drop Watching, then restore browsing. The detail screen
   // stays mounted underneath and won't re-fire it.
   tvNativeAnnounceBrowsing();
+  await stopDanmakuNativePayload(danmakuSession);
   return res?['launched'] == true && res?['sourceLookupFailed'] != true;
 }
 /// Handles native→Dart calls while the player is on screen.
@@ -276,6 +292,12 @@ Future<dynamic> tvNativeOnNativeCall(MethodCall call) async {
       );
       if (tvNativeSession != session || playUrl == null) return null;
       tvNativeCategory = category;
+      // Ganti episode native: episode lain membuang impor danmaku
+      // user + clear ke renderer (fail-closed).
+      activeDanmakuNativeSession?.updateEpisode(
+        episodeIndex: epIndex,
+        episodeId: ep.id,
+      );
       tracker?.maybeMarkWatching();
       final mark = tvNativeResume?.get(tvNativeSourceId, tvNativeShowId, EpisodeId(ep.id));
       // Episode switch / Next Episode → advance the Discord "Watching" line.
@@ -291,6 +313,10 @@ Future<dynamic> tvNativeOnNativeCall(MethodCall call) async {
         // The provider that served this episode, for the native Info panel.
         'providerName': tvNativeProviderName(epIndex, category),
       };
+    case danmakuNativePullMethod:
+      // Native menarik payload danmaku impor awal; gate dicek ulang
+      // segar di Dart, tertutup = clear + impor dibuang.
+      return danmakuNativePullReply();
     case 'saveProgress':
       final args = (call.arguments as Map).cast<String, dynamic>();
       final index = (args['index'] as num?)?.toInt() ?? -1;

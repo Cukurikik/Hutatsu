@@ -22,6 +22,16 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Danmaku impor lokal kini tersambung ke payload channel player
+  native TV (AVPlayer/nativeExo): item dari berkas user yang sama
+  dikirim ke renderer native lewat channel perangkat yang sama,
+  dengan gate fail-closed utuh dicek segar di Dart (identitas
+  termuat, bukan profil Anak, incognito mati, opt-in + pengakuan
+  hak tercatat, toggle 18+). Gate tertutup, ganti episode, atau
+  ganti profil berarti nol komentar di native dan impor dibuang;
+  tidak ada jaringan, unggahan, atau log teks, dan registry
+  provider danmaku produksi tetap kosong.
+
 - Danmaku impor lokal kini mengikuti sesi Cast: saat cast aktif
   komentar melayang mengikuti posisi receiver TV (interpolasi
   antar-event, beku saat pause/buffering/connecting, anti-burst

@@ -23,6 +23,7 @@ import 'playback_loading_title.dart' show playbackArtworkHeaders;
 import 'subtitle_font_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'danmaku_native_payload.dart';
 import 'tv_av_native_state.dart';
 import 'tv_av_native_probe.dart';
 
@@ -167,6 +168,16 @@ Future<bool> tvAvNativePlay({
     loadingArtwork,
     cover,
   ].whereType<String>().where((url) => url.trim().isNotEmpty).firstOrNull;
+  // Danmaku impor lokal user ke payload channel native (fail-closed),
+  // dimulai sesudah sumber ter-resolve: sumber tak bisa diputar tidak
+  // memicu payload. Native menarik awal lewat danmakuOverlayItems.
+  final danmakuSession = startDanmakuNativePayload(
+    channel: tvAvNativeCh,
+    sourceId: sourceId,
+    showUrl: showUrl,
+    episodeIndex: startIndex,
+    episodeId: ep.id,
+  );
   Map<String, dynamic>? res;
   try {
     onOpeningPlayer?.call();
@@ -214,10 +225,12 @@ Future<bool> tvAvNativePlay({
   } on PlatformException catch (e) {
     ErrorReporting.debug('[TvAvNativePlayer] launch failed: $e');
     tvAvNativeAnnounceBrowsing();
+    await stopDanmakuNativePayload(danmakuSession);
     return false;
   } on MissingPluginException {
     ErrorReporting.debug('[TvAvNativePlayer] native player plugin missing');
     tvAvNativeAnnounceBrowsing();
+    await stopDanmakuNativePayload(danmakuSession);
     return false;
   }
 
@@ -227,6 +240,7 @@ Future<bool> tvAvNativePlay({
   tvAvNativeSaveProgress(index, posMs, durMs);
   tracker?.stopLive();
   tvAvNativeAnnounceBrowsing();
+  await stopDanmakuNativePayload(danmakuSession);
   return true;
 }
 Future<dynamic> tvAvNativeOnNativeCall(MethodCall call) async {
@@ -248,6 +262,12 @@ Future<dynamic> tvAvNativeOnNativeCall(MethodCall call) async {
         return null;
       }
       tvAvNativeCategory = category;
+      // Ganti episode native: episode lain membuang impor danmaku
+      // user + clear ke renderer (fail-closed).
+      activeDanmakuNativeSession?.updateEpisode(
+        episodeIndex: epIndex,
+        episodeId: ep.id,
+      );
       final mark = tvAvNativeResume?.get(tvAvNativeSourceId, tvAvNativeShowId, EpisodeId(ep.id));
       tracker?.maybeMarkWatching();
       tvAvNativeAnnounceWatching(
@@ -259,6 +279,10 @@ Future<dynamic> tvAvNativeOnNativeCall(MethodCall call) async {
         ...tvAvNativeStreamPayload(src, mark?.position.inMilliseconds ?? 0),
         'episodeLabel': tvAvNativeTvAvNativeEpisodeLabel(ep),
       };
+    case danmakuNativePullMethod:
+      // Native menarik payload danmaku impor awal; gate dicek ulang
+      // segar di Dart, tertutup = clear + impor dibuang.
+      return danmakuNativePullReply();
     case 'saveProgress':
       final args = (call.arguments as Map).cast<String, dynamic>();
       final index = (args['index'] as num?)?.toInt() ?? -1;
