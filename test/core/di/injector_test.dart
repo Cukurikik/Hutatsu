@@ -76,7 +76,7 @@ const _zmodeTypes = [
   'PlaybackResolver',
 ];
 
-/// The seven registrations that are lazy in production (everything else is an
+/// The eight registrations that are lazy in production (everything else is an
 /// eager singleton; there are no factories — see the inventory test).
 const _lazyTypes = {
   'TvPairingService',
@@ -88,6 +88,9 @@ const _lazyTypes = {
   // Ronde 59: Echo music player stays lazy so no media
   // engine starts until the music surface opens.
   'EchoPlayer',
+  // Audit skills C3: local library store stays lazy so no
+  // filesystem root resolves until the library surface opens.
+  'LocalLibraryStore',
 };
 
 ({int total, int eager, int lazy, int factory, Set<String> lazyTypes})
@@ -152,16 +155,16 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 122, reason: '113 in initDependencies (ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; pub.dev quick_actions: QuickActionsService eager; pub.dev flutter_displaymode: DisplayRefreshRateService eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.total, 123, reason: '114 in initDependencies (ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; pub.dev quick_actions: QuickActionsService eager; pub.dev flutter_displaymode: DisplayRefreshRateService eager; audit skills C3: LocalLibraryStore lazy) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
       expect(counts.eager, 115);
-      expect(counts.lazy, 7);
+      expect(counts.lazy, 8);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
       // expectation must be updated together with a lifetime test for it.
       expect(counts.factory, 0);
     });
 
-    test('lazy registrations are exactly the seven deferred services', () {
+    test('lazy registrations are exactly the eight deferred services', () {
       final counts = countRegistrations(readDiModule());
       expect(counts.lazyTypes, _lazyTypes);
     });

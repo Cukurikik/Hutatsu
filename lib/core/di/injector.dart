@@ -53,6 +53,7 @@ import '../../features/player/mpv_player_pool.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
+import '../local_library/local_library_store.dart';
 import '../platform/platform_info.dart';
 import '../platform/display_refresh_rate_service.dart';
 import '../app_intents/quick_actions_service.dart';
@@ -471,6 +472,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<SmartCollectionStore>()) {
           await sl<SmartCollectionStore>().forgetProfile(id);
         }
+        // Local library books are per-profile files; a deleted
+        // profile bucket must not resurrect (audit skills C3).
+        if (sl.isRegistered<LocalLibraryStore>()) {
+          await sl<LocalLibraryStore>().forgetProfile(owner, id.value);
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -479,6 +485,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         return ProfileAvatarUploader(sl<Dio>()).delete(url: url, token: token);
       },
     ),
+  );
+  sl.registerLazySingleton<LocalLibraryStore>(
+    LocalLibraryStore.production,
   );
   sl.registerSingleton<ProfileLockStore>(
     SyncedProfileLockStore(
