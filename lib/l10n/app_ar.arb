@@ -3294,6 +3294,8 @@
 	"statsSharePeriodAll": "الفترة: كل الوقت المسجل",
 	"statsCurrentStreakAllTime": "السلسلة الحالية، منذ البداية (أيام): {count}",
 	"statsLongestStreakAllTime": "أطول سلسلة، منذ البداية (أيام): {count}",
+	"statsShareBlocked": "المشاركة غير متاحة حاليًا لحماية خصوصية هذا الملف الشخصي.",
+	"statsActiveDays": "أيام النشاط: {count}",
 	"smartDownloads": "التنزيلات الذكية",
 	"smartDownloadsSubtitle": "جهّز تلقائيًا الحلقات أو الفصول التالية للعناوين التي تتابعها، لهذا الملف الشخصي فقط.",
 	"smartNextCount": "احتفظ بالتالية {count}",

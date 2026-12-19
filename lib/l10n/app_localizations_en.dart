@@ -7151,6 +7151,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get statsShareBlocked =>
+      'Sharing is unavailable right now to protect this profile\'s privacy.';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Active days: $count';
+  }
+
+  @override
   String get smartDownloads => 'Smart downloads';
 
   @override

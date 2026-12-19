@@ -7183,6 +7183,15 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get statsShareBlocked =>
+      'Berbagi tidak tersedia saat ini untuk melindungi privasi profil ini.';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Hari aktif: $count';
+  }
+
+  @override
   String get smartDownloads => 'Unduh pintar';
 
   @override

@@ -7039,6 +7039,14 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get statsShareBlocked => 'このプロフィールのプライバシーを守るため、現在共有できません。';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'アクティブな日数: $count';
+  }
+
+  @override
   String get smartDownloads => 'スマートダウンロード';
 
   @override

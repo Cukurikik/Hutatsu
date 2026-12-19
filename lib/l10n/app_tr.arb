@@ -3293,6 +3293,8 @@
 	"statsSharePeriodAll": "Dönem: kaydedilen tüm süre",
 	"statsCurrentStreakAllTime": "Güncel seri, tüm zamanlar (gün): {count}",
 	"statsLongestStreakAllTime": "En uzun seri, tüm zamanlar (gün): {count}",
+	"statsShareBlocked": "Bu profilin gizliliğini korumak için paylaşım şu anda kullanılamıyor.",
+	"statsActiveDays": "Aktif günler: {count}",
 	"smartDownloads": "Akıllı indirmeler",
 	"smartDownloadsSubtitle": "Takip ettiğiniz başlıkların sonraki bölüm veya kısımlarını yalnızca bu profil için otomatik hazır tutun.",
 	"smartNextCount": "Sonraki {count} taneyi tut",

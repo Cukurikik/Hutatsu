@@ -3142,6 +3142,8 @@
 	"statsSharePeriodAll": "Période : tout le temps enregistré",
 	"statsCurrentStreakAllTime": "Série actuelle, depuis le début (jours) : {count}",
 	"statsLongestStreakAllTime": "Plus longue série, depuis le début (jours) : {count}",
+	"statsShareBlocked": "Le partage est indisponible pour le moment afin de protéger la confidentialité de ce profil.",
+	"statsActiveDays": "Jours actifs : {count}",
 	"smartDownloads": "Téléchargements intelligents",
 	"smartDownloadsSubtitle": "Gardez automatiquement les prochains épisodes ou chapitres de vos titres, pour ce profil uniquement.",
 	"smartNextCount": "Garder les {count} suivants",

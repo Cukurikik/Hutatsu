@@ -7210,6 +7210,15 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get statsShareBlocked =>
+      'Le partage est indisponible pour le moment afin de protéger la confidentialité de ce profil.';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Jours actifs : $count';
+  }
+
+  @override
   String get smartDownloads => 'Téléchargements intelligents';
 
   @override

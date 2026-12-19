@@ -7175,6 +7175,15 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get statsShareBlocked =>
+      'Bu profilin gizliliğini korumak için paylaşım şu anda kullanılamıyor.';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'Aktif günler: $count';
+  }
+
+  @override
   String get smartDownloads => 'Akıllı indirmeler';
 
   @override

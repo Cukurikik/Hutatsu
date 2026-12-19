@@ -3142,6 +3142,8 @@
 	"statsSharePeriodAll": "Periodo: todo el tiempo registrado",
 	"statsCurrentStreakAllTime": "Racha actual, de todo el tiempo (días): {count}",
 	"statsLongestStreakAllTime": "Racha más larga, de todo el tiempo (días): {count}",
+	"statsShareBlocked": "Compartir no está disponible ahora para proteger la privacidad de este perfil.",
+	"statsActiveDays": "Días activos: {count}",
 	"smartDownloads": "Descargas inteligentes",
 	"smartDownloadsSubtitle": "Mantén automáticamente los siguientes episodios o capítulos de tus títulos, solo para este perfil.",
 	"smartNextCount": "Mantener los siguientes {count}",

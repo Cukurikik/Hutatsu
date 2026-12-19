@@ -3142,6 +3142,8 @@
 	"statsSharePeriodAll": "週期：全部記錄時間",
 	"statsCurrentStreakAllTime": "目前連續記錄，全時段（天）：{count}",
 	"statsLongestStreakAllTime": "最長連續記錄，全時段（天）：{count}",
+	"statsShareBlocked": "為保護此個人資料的隱私，目前無法分享。",
+	"statsActiveDays": "活躍天數：{count}",
 	"smartDownloads": "智慧下載",
 	"smartDownloadsSubtitle": "自動準備你追蹤作品的下一集或下一章，僅限此個人資料。",
 	"smartNextCount": "保留接下來 {count} 個",

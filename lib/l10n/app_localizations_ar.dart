@@ -7231,6 +7231,15 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get statsShareBlocked =>
+      'المشاركة غير متاحة حاليًا لحماية خصوصية هذا الملف الشخصي.';
+
+  @override
+  String statsActiveDays(int count) {
+    return 'أيام النشاط: $count';
+  }
+
+  @override
   String get smartDownloads => 'التنزيلات الذكية';
 
   @override

@@ -12406,6 +12406,18 @@ abstract class AppLocalizations {
   /// **'Longest streak, all time (days): {count}'**
   String statsLongestStreakAllTime(int count);
 
+  /// No description provided for @statsShareBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing is unavailable right now to protect this profile\'s privacy.'**
+  String get statsShareBlocked;
+
+  /// No description provided for @statsActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Active days: {count}'**
+  String statsActiveDays(int count);
+
   /// No description provided for @smartDownloads.
   ///
   /// In en, this message translates to:

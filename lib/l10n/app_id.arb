@@ -3377,6 +3377,8 @@
 	"statsSharePeriodAll": "Periode: seluruh waktu tercatat",
 	"statsCurrentStreakAllTime": "Runtutan saat ini, sepanjang waktu (hari): {count}",
 	"statsLongestStreakAllTime": "Runtutan terpanjang, sepanjang waktu (hari): {count}",
+	"statsShareBlocked": "Berbagi tidak tersedia saat ini untuk melindungi privasi profil ini.",
+	"statsActiveDays": "Hari aktif: {count}",
 	"smartDownloads": "Unduh pintar",
 	"smartDownloadsSubtitle": "Otomatis siapkan episode atau chapter berikutnya dari judul yang kamu ikuti, hanya untuk profil ini.",
 	"smartNextCount": "Siapkan {count} berikutnya",

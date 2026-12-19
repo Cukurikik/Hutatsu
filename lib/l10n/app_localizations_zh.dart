@@ -6982,6 +6982,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get statsShareBlocked => '为保护此个人资料的隐私，当前无法分享。';
+
+  @override
+  String statsActiveDays(int count) {
+    return '活跃天数：$count';
+  }
+
+  @override
   String get smartDownloads => '智能下载';
 
   @override
@@ -13625,6 +13633,14 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String statsLongestStreakAllTime(int count) {
     return '最長連續記錄，全時段（天）：$count';
+  }
+
+  @override
+  String get statsShareBlocked => '為保護此個人資料的隱私，目前無法分享。';
+
+  @override
+  String statsActiveDays(int count) {
+    return '活躍天數：$count';
   }
 
   @override

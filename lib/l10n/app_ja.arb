@@ -3142,6 +3142,8 @@
 	"statsSharePeriodAll": "期間: 記録された全期間",
 	"statsCurrentStreakAllTime": "現在の連続記録、全期間（日）: {count}",
 	"statsLongestStreakAllTime": "最長連続記録、全期間（日）: {count}",
+	"statsShareBlocked": "このプロフィールのプライバシーを守るため、現在共有できません。",
+	"statsActiveDays": "アクティブな日数: {count}",
 	"smartDownloads": "スマートダウンロード",
 	"smartDownloadsSubtitle": "フォロー中の作品の次のエピソードやチャプターを、このプロフィール専用に自動で用意します。",
 	"smartNextCount": "次の{count}件を用意",
