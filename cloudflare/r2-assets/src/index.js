@@ -42,9 +42,15 @@
  *   IMAGES                  Images binding (transforms; optional —
  *                           absent = originals with fallback header)
  *   BILLING_ALERT_CONFIRMED var — must be exactly "true" to serve
+ *   AXIOM_DATASET/AXIOM_EDGE/LOG_SUCCESS_SAMPLE vars + AXIOM_TOKEN/
+ *   LOG_IP_SALT secrets — optional observability (BE9, see
+ *   cloudflare/observability/README.md); unset = console-only logs,
+ *   serving unchanged. /health reports the mode, never a secret.
  */
 
-const BUILD = 'c6-2';
+import { logMode, observe } from '../../observability/log.mjs';
+
+const BUILD = 'c6-be9-1';
 
 /** The only key prefixes that may ever be served. No listing, no
  *  other prefixes — a stray private object in the bucket stays
@@ -217,6 +223,7 @@ function health(env) {
         env && env.IMAGES && typeof env.IMAGES.input === 'function'
           ? 'binding'
           : 'fallback-original',
+      logs: logMode(env),
     },
     ok ? 200 : 503,
   );
@@ -391,18 +398,37 @@ async function serveAsset(request, env, url) {
   return new Response(object.body ?? null, { status: 200, headers });
 }
 
+async function handle(request, env) {
+  const url = new URL(request.url);
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET, HEAD' });
+  }
+  if (url.pathname === '/health') return health(env);
+  if (!configured(env)) {
+    // Bucket unbound or billing alert unproven: say so honestly
+    // instead of serving from a billable bucket nobody watches.
+    return json({ error: 'not_configured', configured: false }, 503);
+  }
+  return serveAsset(request, env, url);
+}
+
+/**
+ * BE9 route classification for the abuse dashboard. The key is
+ * attached only when this door's own allowlist accepted the path;
+ * scan junk is counted as 'invalid' with no path recorded.
+ */
+export function classifyRoute(url) {
+  if (url.pathname === '/health') return { routeClass: 'health', key: null };
+  const parsed = validateKey(url.pathname);
+  if (!parsed) return { routeClass: 'invalid', key: null };
+  const routeClass = parsed.prefix === 'ext-index/'
+    ? 'index'
+    : parsed.prefix === 'release/'
+      ? 'release'
+      : 'asset';
+  return { routeClass, key: parsed.key };
+}
+
 export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET, HEAD' });
-    }
-    if (url.pathname === '/health') return health(env);
-    if (!configured(env)) {
-      // Bucket unbound or billing alert unproven: say so honestly
-      // instead of serving from a billable bucket nobody watches.
-      return json({ error: 'not_configured', configured: false }, 503);
-    }
-    return serveAsset(request, env, url);
-  },
+  fetch: observe('hutatsu-assets', BUILD, handle, classifyRoute),
 };

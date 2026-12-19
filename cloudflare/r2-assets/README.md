@@ -106,3 +106,15 @@ node --test cloudflare/r2-assets/assets.test.mjs
    builds asset + variant URLs and the original-URL fallback chain;
    its base URL defaults to the live Worker and can be overridden
    with `--dart-define=PUBLIC_ASSETS_BASE_URL=...`.
+
+## Observability (BE9)
+
+Every kept request emits one structured event (route class
+health/index/release/asset/invalid, status, transform, country/
+colo/ASN, optional salted `ipHash`; never raw IP, headers, query
+string, or unvalidated paths) to Workers Logs, and to Axiom when
+`AXIOM_DATASET` + the `AXIOM_TOKEN` secret are set. Unset =
+console-only, serving unchanged; `/health` reports
+`logs: "axiom" | "console-only"`. Schema, sampling, dashboard
+queries/monitors and the activation runbook:
+`cloudflare/observability/README.md`.
