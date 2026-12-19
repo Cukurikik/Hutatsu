@@ -43,7 +43,7 @@ part 'cloudstream_provider.g.dart';
 /// are async, Android-only, and return JSON-shaped collections. Every call is
 /// guarded by [PlatformInfo.isAndroid] at the call site; the channel itself never
 /// throws past the guards below (failures degrade to empty/safe values).
-const MethodChannel _csChannel = MethodChannel('zangetsu/cloudstream');
+const MethodChannel _csChannel = MethodChannel('hutatsu/cloudstream');
 
 /// Keeps the provider's category name and opaque data intact for pagination.
 CategoryId csMainPageCategoryId(String name, String data) =>

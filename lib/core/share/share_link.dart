@@ -7,7 +7,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// `hutatsu://open?…` deep link back into a [MediaItem].
 ///
 /// The shared link is an HTTPS URL to the site's `/open/` page:
-///   `https://…/Zangetsu-Site/open/?s=<source>&u=<url>&t=<title>&y=<a|m>&c=<cover>`
+///   `https://…/Hutatsu-Site/open/?s=<source>&u=<url>&t=<title>&y=<a|m>&c=<cover>`
 /// Only the fields needed to re-open the title are carried — the Detail
 /// re-fetches everything else — which keeps the link short. When installed, the
 /// app catches it via `hutatsu://open?…`; otherwise the page offers the app.
@@ -74,7 +74,7 @@ class ShareLink {
   /// Parse a `hutatsu://open?s=…&u=…` deep link into a [MediaItem], or null
   /// when [uri] is not an open-link or is missing the source/url.
   ///
-  /// The legacy `zangetsu://open` scheme is still accepted, the same way
+  /// The legacy `hutatsu://open` scheme is still accepted, the same way
   /// PairLink accepts both schemes: the manifest keeps it as the legacy
   /// fallback for links shared by older builds, and the open page used to
   /// redirect there, so refusing it drops shared titles the OS still

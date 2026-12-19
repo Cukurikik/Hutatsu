@@ -28,7 +28,7 @@ object ContinueWidget {
     private const val PREFS = "continue_widget"
 
     fun register(context: Context, messenger: BinaryMessenger) {
-        MethodChannel(messenger, "zangetsu/widget").setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "hutatsu/widget").setMethodCallHandler { call, result ->
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             when (call.method) {
                 "update" -> {
@@ -103,7 +103,7 @@ object ContinueWidget {
                 }
                 return views
             }
-            val uri = Uri.Builder().scheme("zangetsu").authority("resume")
+            val uri = Uri.Builder().scheme("hutatsu").authority("resume")
                 .appendQueryParameter("s", prefs.getString("source", ""))
                 .appendQueryParameter("id", prefs.getString("show", ""))
                 .build()

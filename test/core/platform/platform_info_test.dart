@@ -119,7 +119,7 @@ void main() {
         nsfw: false,
       );
       var calls = 0;
-      const channel = MethodChannel('zangetsu/aniyomi');
+      const channel = MethodChannel('hutatsu/aniyomi');
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls++;
         return null;
@@ -139,7 +139,7 @@ void main() {
 
     test('cloudstream provider + plugin helpers gate on the fake', () async {
       var calls = 0;
-      const channel = MethodChannel('zangetsu/cloudstream');
+      const channel = MethodChannel('hutatsu/cloudstream');
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls++;
         return switch (call.method) {
@@ -216,7 +216,7 @@ void main() {
 
     test('external player + volume keys gate on the fake', () async {
       var playerCalls = 0;
-      const playerChannel = MethodChannel('zangetsu/external_player');
+      const playerChannel = MethodChannel('hutatsu/external_player');
       messenger.setMockMethodCallHandler(playerChannel, (call) async {
         playerCalls++;
         return [
@@ -233,7 +233,7 @@ void main() {
       expect(playerCalls, 1);
 
       var keyCalls = 0;
-      const keyChannel = MethodChannel('zangetsu/volume_keys');
+      const keyChannel = MethodChannel('hutatsu/volume_keys');
       messenger.setMockMethodCallHandler(keyChannel, (call) async {
         keyCalls++;
         return null;

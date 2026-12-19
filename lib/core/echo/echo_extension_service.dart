@@ -47,7 +47,7 @@ class EchoExtensionService {
   final Future<Object?> Function(String method, Map<String, Object?> args)?
   _channelOverride;
 
-  static const MethodChannel _channel = MethodChannel('zangetsu/echo');
+  static const MethodChannel _channel = MethodChannel('hutatsu/echo');
   static const Duration callTimeout = Duration(seconds: 30);
   static const int maxReleaseBytes = 1024 * 1024;
 

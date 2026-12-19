@@ -7,7 +7,7 @@ import 'package:hutatsu/core/discord/discord_sdk_gateway.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('zangetsu/discord_presence');
+  const channel = MethodChannel('hutatsu/discord_presence');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final calls = <MethodCall>[];

@@ -183,7 +183,7 @@ extension PlayerCubitPersist on PlayerCubit {
         position: lastPos,
         duration: lastDur,
         playing: !discordPaused,
-        // Friend tapping "Open in Zangetsu" lands on this exact title (or the
+        // Friend tapping "Open in Hutatsu" lands on this exact title (or the
         // install page without the app). Same anime/movie call as episode
         // enrichment so the link's type hint matches.
         openUrl: WebUrl.fromNullable(ShareLink.watchUrl(

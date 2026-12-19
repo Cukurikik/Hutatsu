@@ -19,7 +19,7 @@ import 'kotatsu_source_info.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-const MethodChannel kotatsuChannel = MethodChannel('zangetsu/kotatsu');
+const MethodChannel kotatsuChannel = MethodChannel('hutatsu/kotatsu');
 
 /// One Kotatsu manga source (one parser inside a plugin JAR)
 /// wrapped as [BaseProvider] + [ReadingProvider] (ronde 57).

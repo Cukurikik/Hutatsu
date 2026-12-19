@@ -136,7 +136,7 @@ class ContinueWidgetService {
   final Duration _throttleDuration;
   final Duration _coverFailureCooldown;
 
-  static const _channel = MethodChannel('zangetsu/widget');
+  static const _channel = MethodChannel('hutatsu/widget');
 
   /// Default Android transport (the Kotlin widget channel).
   static Future<void> androidChannelSend(Map<String, Object?> payload) async {

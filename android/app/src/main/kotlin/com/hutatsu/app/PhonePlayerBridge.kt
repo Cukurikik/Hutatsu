@@ -26,7 +26,7 @@ import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
 
 /**
- * Owns the `zangetsu/phone_player` channel and starts [PhonePlayerActivity].
+ * Owns the `hutatsu/phone_player` channel and starts [PhonePlayerActivity].
  *
  * A separate object so MainActivity carries none of this: registering the
  * channel and releasing it are the only two lines it gains.
@@ -34,7 +34,7 @@ import io.flutter.plugin.platform.PlatformViewFactory
 @UnstableApi
 object PhonePlayerBridge {
     private const val TAG = "PhonePlayerBridge"
-    private const val CHANNEL = "zangetsu/phone_player"
+    private const val CHANNEL = "hutatsu/phone_player"
 
     /** The live channel, used by the Activity for native→Dart calls. */
     @JvmStatic
@@ -58,7 +58,7 @@ object PhonePlayerBridge {
     fun register(engine: FlutterEngine, activity: Activity) {
         flutterHost = activity to engine
         engine.platformViewsController.registry.registerViewFactory(
-            "zangetsu/phone_player_dock",
+            "hutatsu/phone_player_dock",
             object : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
                 override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
                     val session = (args as? Number)?.toLong()

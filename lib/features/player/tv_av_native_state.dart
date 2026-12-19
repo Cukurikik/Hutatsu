@@ -10,7 +10,7 @@ import '../../core/playback/tv_playback_tracker.dart';
 import '../../core/tv/tv_playback_failure.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-const tvAvNativeCh = MethodChannel('zangetsu/tv_player');
+const tvAvNativeCh = MethodChannel('hutatsu/tv_player');
 bool handlerBound = false;
 TvPlaybackLoadFailure? lastFailureState;
 Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)? resolve;

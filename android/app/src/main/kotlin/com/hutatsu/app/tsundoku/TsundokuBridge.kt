@@ -36,7 +36,7 @@ private val tsundokuChapterCache =
     java.util.concurrent.ConcurrentHashMap<String, TsundokuChapterEntry>()
 
 /**
- * Tsundoku novel-DEX bridge (ronde 53), channel `zangetsu/tsundoku`.
+ * Tsundoku novel-DEX bridge (ronde 53), channel `hutatsu/tsundoku`.
  * Twin of MihonBridge for catalogue/detail/chapter, with the leaf
  * swapped: `getText` runs getPageList (one Page) then
  * NovelSource.fetchPageText and returns chapter HTML. Loading goes

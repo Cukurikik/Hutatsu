@@ -74,7 +74,7 @@ void main() {
   late ZSourcePrefs prefs;
   late Directory dir;
   const fma = ZCanonical(ZKind.anime, EntityId('mal:5114'));
-  const aniChannel = MethodChannel('zangetsu/aniyomi');
+  const aniChannel = MethodChannel('hutatsu/aniyomi');
   final aniCalls = <MethodCall>[];
 
   Widget harness(Widget child) => MaterialApp(

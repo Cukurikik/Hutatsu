@@ -73,7 +73,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
   ) async {
     requests.add(options.uri);
     final body = jsonEncode({
-      'name': "Spyou's Sozo Providers",
+      'name': "Hutatsu Sozo Providers",
       'description': 'Default manga + novel sources for Sozo Read.',
       'sources': [
         {
@@ -176,13 +176,13 @@ void main() {
       expect(adapter.requests, hasLength(1));
       expect(
         adapter.requests.single.toString(),
-        'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json',
+        'https://hutatsu.invalid/providers/index.json',
       );
       final repos = GetIt.instance<ProviderReposRegistry>().getAll();
       expect(repos, hasLength(1));
       expect(
         repos.single.url,
-        'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json',
+        'https://hutatsu.invalid/providers/index.json',
       );
       // No extension was installed by adding the repo.
       expect(GetIt.instance<ProviderRegistry>().getAll(), isEmpty);

@@ -23,7 +23,7 @@ private val ireaderChapterCache =
     java.util.concurrent.ConcurrentHashMap<String, ChapterInfo>()
 
 /**
- * IReader novel-DEX bridge (ronde 54), channel `zangetsu/ireader`.
+ * IReader novel-DEX bridge (ronde 54), channel `hutatsu/ireader`.
  *
  * Catalogue/detail/chapter JSON reuses the Mihon wire shape so the
  * Dart mapping/filter code is shared; the leaf differs: `getText`

@@ -1446,19 +1446,19 @@ abstract class AppLocalizations {
   /// No description provided for @legacyAppDetectedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Old Zangetsu app detected'**
+  /// **'Old app app detected'**
   String get legacyAppDetectedTitle;
 
   /// No description provided for @legacyAppDetectedBody.
   ///
   /// In en, this message translates to:
-  /// **'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.'**
+  /// **'Hutatsu replaces the old app. You can remove the old app — nothing in Hutatsu is affected.'**
   String get legacyAppDetectedBody;
 
   /// No description provided for @legacyAppRemoveButton.
   ///
   /// In en, this message translates to:
-  /// **'Remove Old Zangetsu'**
+  /// **'Remove Old app'**
   String get legacyAppRemoveButton;
 
   /// No description provided for @versionLabel.
@@ -3195,11 +3195,11 @@ abstract class AppLocalizations {
   /// **'Turn off Material You to pick a colour yourself'**
   String get turnOffMaterialYouToPickAColourYourself;
 
-  /// No description provided for @downloadsZangetsu.
+  /// No description provided for @downloadsHutatsu.
   ///
   /// In en, this message translates to:
   /// **'Downloads › Hutatsu'**
-  String get downloadsZangetsu;
+  String get downloadsHutatsu;
 
   /// No description provided for @removableDrive.
   ///
@@ -4618,11 +4618,11 @@ abstract class AppLocalizations {
   /// **'Have the app?'**
   String get haveTheApp;
 
-  /// No description provided for @openZangetsuOnYourNphoneAndScan.
+  /// No description provided for @openHutatsuOnYourNphoneAndScan.
   ///
   /// In en, this message translates to:
   /// **'Open Hutatsu on your\\nphone and scan'**
-  String get openZangetsuOnYourNphoneAndScan;
+  String get openHutatsuOnYourNphoneAndScan;
 
   /// No description provided for @noApp.
   ///
@@ -4732,11 +4732,11 @@ abstract class AppLocalizations {
   /// **'Sign in with your phone'**
   String get signInWithYourPhone;
 
-  /// No description provided for @onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR.
+  /// No description provided for @onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR.
   ///
   /// In en, this message translates to:
   /// **'On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.'**
-  String get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR;
+  String get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR;
 
   /// No description provided for @signingIn.
   ///
@@ -4780,11 +4780,11 @@ abstract class AppLocalizations {
   /// **'Enter the code from your TV'**
   String get enterTheCodeFromYourTV;
 
-  /// No description provided for @openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt.
+  /// No description provided for @openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt.
   ///
   /// In en, this message translates to:
   /// **'Open Hutatsu on your TV and sign in with your phone to see it.'**
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt;
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt;
 
   /// No description provided for @abcd2345.
   ///
@@ -4858,11 +4858,11 @@ abstract class AppLocalizations {
   /// **'Restore complete'**
   String get restoreComplete;
 
-  /// No description provided for @reopenZangetsuToSeeRestoredLibrarySources.
+  /// No description provided for @reopenHutatsuToSeeRestoredLibrarySources.
   ///
   /// In en, this message translates to:
   /// **'Reopen Hutatsu to see restored library & sources.'**
-  String get reopenZangetsuToSeeRestoredLibrarySources;
+  String get reopenHutatsuToSeeRestoredLibrarySources;
 
   /// No description provided for @saveToAFile.
   ///
@@ -5278,11 +5278,11 @@ abstract class AppLocalizations {
   /// **'No sources in this repo.'**
   String get noSourcesInThisRepo;
 
-  /// No description provided for @zangetsuProviders.
+  /// No description provided for @hutatsuProviders.
   ///
   /// In en, this message translates to:
   /// **'Hutatsu providers'**
-  String get zangetsuProviders;
+  String get hutatsuProviders;
 
   /// No description provided for @addRepo.
   ///
@@ -5470,11 +5470,11 @@ abstract class AppLocalizations {
   /// **'Open this source\'s own settings (e.g. server, language)'**
   String get openThisSourceSOwnSettingsEGServerLanguage;
 
-  /// No description provided for @addZangetsuRepo.
+  /// No description provided for @addHutatsuRepo.
   ///
   /// In en, this message translates to:
   /// **'Add Hutatsu repo'**
-  String get addZangetsuRepo;
+  String get addHutatsuRepo;
 
   /// No description provided for @theProviderWillBeRemovedFromYourInstalledSources.
   ///
@@ -7642,11 +7642,11 @@ abstract class AppLocalizations {
   /// **'Cloud backup failed. Check you\'re online — if it keeps failing, the cloud backup store may not be set up yet.'**
   String get cloudBackupFailed;
 
-  /// No description provided for @savedToDownloadsZangetsu.
+  /// No description provided for @savedToDownloadsHutatsu.
   ///
   /// In en, this message translates to:
   /// **'Saved to Downloads › Hutatsu'**
-  String get savedToDownloadsZangetsu;
+  String get savedToDownloadsHutatsu;
 
   /// No description provided for @restoreFailed.
   ///
@@ -8044,11 +8044,11 @@ abstract class AppLocalizations {
   /// **'LNReader'**
   String get lnreader;
 
-  /// No description provided for @zangetsu.
+  /// No description provided for @hutatsu.
   ///
   /// In en, this message translates to:
   /// **'Hutatsu'**
-  String get zangetsu;
+  String get hutatsu;
 
   /// No description provided for @cloudStream.
   ///

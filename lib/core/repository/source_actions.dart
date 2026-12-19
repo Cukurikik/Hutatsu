@@ -79,7 +79,7 @@ Future<bool> hasSourceSettings(EntityId id) {
         .timeout(const Duration(seconds: 3))
         .catchError((_) => false);
   }
-  // Zangetsu (JS) sources: settings exist when the provider publishes a schema.
+  // Hutatsu (JS) sources: settings exist when the provider publishes a schema.
   final provider = sl<ProviderManager>().get(id);
   if (provider == null) return Future.value(false);
   return provider
@@ -180,7 +180,7 @@ Future<void> openSourceSettings(
     return;
   }
   if (id.startsWith('shos:')) return;
-  // Zangetsu (JS) source: the same screen the Sources page opens, keyed by the
+  // Hutatsu (JS) source: the same screen the Sources page opens, keyed by the
   // repo it was installed from.
   if (sl<ProviderManager>().get(id) != null && context.mounted) {
     await Navigator.of(context).pushSourceSettings<void>(SourceSettingsRouteArgs(sourceId: id, repoUrl: sl<ProviderRegistry>().entryFor(SourceId(id))?.originRepoUrl ?? '', displayName: name));

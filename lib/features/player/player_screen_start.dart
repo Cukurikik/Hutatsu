@@ -97,7 +97,7 @@ extension PlayerScreenStateStart on PlayerScreenState {
         !sl<AppMode>().isTv &&
         followSensor &&
         orientationTurns == null) {
-      orientationTurns = const EventChannel('zangetsu/player_orientation')
+      orientationTurns = const EventChannel('hutatsu/player_orientation')
           .receiveBroadcastStream()
           .listen(
             (turn) {

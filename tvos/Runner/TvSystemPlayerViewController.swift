@@ -83,7 +83,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
     private var captionFont: UIFont = .systemFont(ofSize: 36, weight: .semibold)
     private var captionFgColor: UIColor = .white
 
-    // Subtitle timing debug (`[zangetsu-sub-timing]` in Xcode console).
+    // Subtitle timing debug (`[hutatsu-sub-timing]` in Xcode console).
     private var lastActiveCueIndex: Int?
     private var lastPlaybackT: Double = -1
     private var lastSubTimingHeartbeatAt: TimeInterval = 0
@@ -1536,8 +1536,8 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
     // MARK: - Subtitle timing debug
 
     private func logSubtitleTiming(_ message: String) {
-        NSLog("[zangetsu-sub-timing] %@", message)
-        // Also mirror to Flutter terminal (`flutter: [zangetsu-sub-timing] …`).
+        NSLog("[hutatsu-sub-timing] %@", message)
+        // Also mirror to Flutter terminal (`flutter: [hutatsu-sub-timing] …`).
         DispatchQueue.main.async { [weak self] in
             self?.channel.invokeMethod(
                 "subtitleTimingLog",
@@ -2267,7 +2267,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
             previewImage: UIImage(systemName: "play.rectangle.fill")!
         )
         // URL filled after Dart resolve on accept — placeholder keeps proposal eligible.
-        proposal.url = URL(string: "zangetsu://next/\(nextIdx)")
+        proposal.url = URL(string: "hutatsu://next/\(nextIdx)")
         proposal.automaticAcceptanceInterval = 8
         item.nextContentProposal = proposal
     }

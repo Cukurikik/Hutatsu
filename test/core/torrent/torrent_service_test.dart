@@ -9,7 +9,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.spyou.watch_app/torrent');
+  const channel = MethodChannel('com.hutatsu.app/torrent');
   final calls = <MethodCall>[];
 
   // The consent gate is required construction now; this suite
@@ -139,7 +139,7 @@ void main() {
   test(
     'replacing an event listener cannot disconnect the new listener',
     () async {
-      const eventChannel = MethodChannel('com.spyou.watch_app/torrent/events');
+      const eventChannel = MethodChannel('com.hutatsu.app/torrent/events');
       final eventCalls = <String>[];
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

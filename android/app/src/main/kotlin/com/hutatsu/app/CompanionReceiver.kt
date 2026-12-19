@@ -38,7 +38,7 @@ object CompanionReceiver {
     val uuid: UUID = UUID.fromString("c6f0857a-50aa-4b65-9230-888184401761")
     // Discovery and persisted pairing identifiers are protocol compatibility keys.
     /** mDNS / DNS-SD service type advertised for LAN discovery. */
-    const val serviceType = "_zangetsu-remote._tcp."
+    const val serviceType = "_hutatsu-remote._tcp."
     private val main = Handler(Looper.getMainLooper())
     /** Background threads for accept loops and per-connection reads; commands hop to [main]. */
     private val workers = Executors.newCachedThreadPool()
@@ -47,7 +47,7 @@ object CompanionReceiver {
     private val random = SecureRandom()
     private var server: ServerSocket? = null
     private var discoverySocket: java.net.DatagramSocket? = null
-    /** UDP port that answers "ZANGETSU_DISCOVER_V1" probes when mDNS is blocked. */
+    /** UDP port that answers "HUTATSU_DISCOVER_V1" probes when mDNS is blocked. */
     const val discoveryPort = 41285
     private var bluetooth: BluetoothServerSocket? = null
     private var registration: NsdManager.RegistrationListener? = null
@@ -131,8 +131,8 @@ object CompanionReceiver {
                     try {
                         val packet = java.net.DatagramPacket(bytes, bytes.size)
                         udp.receive(packet)
-                        if (String(packet.data, 0, packet.length, Charsets.UTF_8) != "ZANGETSU_DISCOVER_V1") continue
-                        val reply = JSONObject().put("service", "zangetsu-remote")
+                        if (String(packet.data, 0, packet.length, Charsets.UTF_8) != "HUTATSU_DISCOVER_V1") continue
+                        val reply = JSONObject().put("service", "hutatsu-remote")
                             .put("name", android.os.Build.MODEL).put("deviceId", deviceId).put("port", port).toString().toByteArray(Charsets.UTF_8)
                         udp.send(java.net.DatagramPacket(reply, reply.size, packet.address, packet.port))
                     } catch (_: Exception) { break }
@@ -292,7 +292,7 @@ object CompanionReceiver {
      * "phone" for the phone's proof and "tv" for the TV's answer, so neither replays as the other.
      */
     fun pairingTranscript(label: String, mode: String, nonce: String, tvKey: String, clientKey: String, clientId: String): String =
-        "zangetsu-pair-v$pairingVersion|$label|$mode|$nonce|$tvKey|$clientKey|$clientId"
+        "hutatsu-pair-v$pairingVersion|$label|$mode|$nonce|$tvKey|$clientKey|$clientId"
 
     /** HMAC proof over [pairingTranscript] with the pairing secret (QR secret, PIN, or remembered token). */
     fun pairingProof(secret: String, label: String, mode: String, nonce: String, tvKey: String, clientKey: String, clientId: String): String =
@@ -343,7 +343,7 @@ object CompanionReceiver {
 
     /** Derives the remembered-client token from the ECDH secret; both sides compute it, so it is never sent. */
     fun pairingToken(shared: String, nonce: String, clientId: String): String =
-        proof(shared, "zangetsu-token|$nonce|$clientId")
+        proof(shared, "hutatsu-token|$nonce|$clientId")
 
     /** Largest reply the phone accepts from a paired TV: source lists with subtitles can pass 256 Ki. */
     const val replyLimit = 8 * 1024 * 1024

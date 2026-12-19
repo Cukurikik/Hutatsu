@@ -29,10 +29,10 @@ class ProfileSources {
 
   static const String boxName = 'profile_sources';
 
-  /// Zangetsu (JS) sources, by `providerKey(repoUrl, sourceId)`.
+  /// Hutatsu (JS) sources, by `providerKey(repoUrl, sourceId)`.
   static const String nsJs = 'js';
 
-  /// Zangetsu (JS) repos, by manifest url.
+  /// Hutatsu (JS) repos, by manifest url.
   static const String nsRepo = 'repo';
 
   /// Stremio addons, by installation id.

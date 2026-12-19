@@ -19,7 +19,7 @@ void main() {
   /// 'set' call would otherwise throw MissingPluginException.
   void installNativeStub() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('zangetsu/app_icon'), (
+        .setMockMethodCallHandler(const MethodChannel('hutatsu/app_icon'), (
           call,
         ) async {
           if (call.method != 'current') return null;
@@ -44,7 +44,7 @@ void main() {
     AppIconService.resetSupportedForTest();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-          const MethodChannel('zangetsu/app_icon'),
+          const MethodChannel('hutatsu/app_icon'),
           null,
         );
     await Hive.deleteFromDisk();

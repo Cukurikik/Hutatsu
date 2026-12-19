@@ -11,7 +11,7 @@ void main() {
   ) async {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    const channel = MethodChannel('zangetsu/keyframe_thumbs');
+    const channel = MethodChannel('hutatsu/keyframe_thumbs');
     final requests = <int>[];
     var releases = 0;
     messenger.setMockMethodCallHandler(channel, (call) async {

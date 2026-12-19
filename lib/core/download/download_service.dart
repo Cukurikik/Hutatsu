@@ -24,12 +24,12 @@ class DownloadService {
   static final FlutterBackgroundService _service = FlutterBackgroundService();
   static FlutterBackgroundService get instance => _service;
 
-  static const ChannelId channelId = ChannelId('zangetsu_downloads');
+  static const ChannelId channelId = ChannelId('hutatsu_downloads');
 
   /// App-private folder (results/journal) under application documents.
   /// Legacy name persisted across isolates/updates (class C); public
   /// Downloads writes use [kDownloadsFolder] instead.
-  static const String sharedDir = 'Zangetsu';
+  static const String sharedDir = 'Hutatsu';
   static const String resultsDirName = '.results';
 
   /// Configure the service once at app start (does not start it).

@@ -712,14 +712,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get about => 'Informazioni';
 
   @override
-  String get legacyAppDetectedTitle => 'Old Zangetsu app detected';
+  String get legacyAppDetectedTitle => 'Old app app detected';
 
   @override
   String get legacyAppDetectedBody =>
-      'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';
+      'Hutatsu replaces the old app. You can remove the old app — nothing in Hutatsu is affected.';
 
   @override
-  String get legacyAppRemoveButton => 'Remove Old Zangetsu';
+  String get legacyAppRemoveButton => 'Remove Old app';
 
   @override
   String versionLabel(String version) {
@@ -1679,7 +1679,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Disattiva Material You per scegliere un colore tu';
 
   @override
-  String get downloadsZangetsu => 'Download › Hutatsu';
+  String get downloadsHutatsu => 'Download › Hutatsu';
 
   @override
   String get removableDrive => 'Unità rimovibile';
@@ -2425,7 +2425,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get haveTheApp => 'Hai l’app?';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan =>
+  String get openHutatsuOnYourNphoneAndScan =>
       'Apri Hutatsu sul tuo\\ntelefono e scansiona';
 
   @override
@@ -2484,7 +2484,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
       'Nell’app Hutatsu sul telefono, apri\\n«Associa una TV» e inserisci questo codice — oppure scansiona il QR.';
 
   @override
@@ -2510,7 +2510,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get enterTheCodeFromYourTV => 'Inserisci il codice della TV';
 
   @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
       'Apri Hutatsu sulla TV e accedi con il telefono per vederlo.';
 
   @override
@@ -2555,7 +2555,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get restoreComplete => 'Ripristino completato';
 
   @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
       'Riapri Hutatsu per vedere libreria e sorgenti ripristinate.';
 
   @override
@@ -2778,7 +2778,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noSourcesInThisRepo => 'Nessuna sorgente in questo repo.';
 
   @override
-  String get zangetsuProviders => 'Provider Hutatsu';
+  String get hutatsuProviders => 'Provider Hutatsu';
 
   @override
   String get addRepo => 'Aggiungi repo';
@@ -2887,7 +2887,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Apri le impostazioni proprie di questa sorgente (es. server, lingua)';
 
   @override
-  String get addZangetsuRepo => 'Aggiungi repo Hutatsu';
+  String get addHutatsuRepo => 'Aggiungi repo Hutatsu';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4247,7 +4247,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il backup sul cloud non è riuscito. Verifica di essere online: se il problema persiste, l\'archivio di backup sul cloud potrebbe non essere ancora configurato.';
 
   @override
-  String get savedToDownloadsZangetsu => 'Salvato in Download › Hutatsu';
+  String get savedToDownloadsHutatsu => 'Salvato in Download › Hutatsu';
 
   @override
   String restoreFailed(String error) {
@@ -4501,7 +4501,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Hutatsu';
+  String get hutatsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'Flusso di nuvole';

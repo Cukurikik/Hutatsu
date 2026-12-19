@@ -106,7 +106,7 @@ class DownloadManager extends ChangeNotifier {
   /// App-private staging folder under application documents. The legacy
   /// name is persisted in download records/job journals (class C), so it
   /// stays; only PUBLIC Downloads writes use [kDownloadsFolder].
-  static const String _sharedDir = 'Zangetsu';
+  static const String _sharedDir = 'Hutatsu';
 
   /// When a source clearly supplies both cuts, keep only the selected one.
   /// Single-cut and unlabelled lists stay untouched; language tracks on a
@@ -1197,7 +1197,7 @@ class DownloadManager extends ChangeNotifier {
 
   /// Native TS→MP4 remux channel (Android only). See MainActivity + TsRemuxer.
   static const MethodChannel downloadChannel = MethodChannel(
-    'zangetsu/download',
+    'hutatsu/download',
   );
 
   /// Remux the concatenated-TS file at [input] into a real MP4 at [output] via
@@ -1994,7 +1994,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   static const MethodChannel _deviceChannel = MethodChannel(
-    'com.spyou.watch_app/device',
+    'com.hutatsu.app/device',
   );
 
   /// Does a SAF `content://` download still exist? Checked natively via

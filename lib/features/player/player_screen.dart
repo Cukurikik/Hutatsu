@@ -465,8 +465,8 @@ class PlayerScreenState extends State<PlayerScreen> {
   // done natively (MainActivity) because the plugin's OnLeavePiP only works on
   // Android 12+ and silently no-ops on older devices.
   final Floating floating = Floating();
-  static const MethodChannel pipChannel = MethodChannel('zangetsu/pip');
-  static const iosPipChannel = MethodChannel('zangetsu/ios_pip');
+  static const MethodChannel pipChannel = MethodChannel('hutatsu/pip');
+  static const iosPipChannel = MethodChannel('hutatsu/ios_pip');
   bool pipSupported = false;
  // device supports PiP + we're on Android
   bool psInPip = false;
@@ -557,7 +557,7 @@ class PlayerScreenState extends State<PlayerScreen> {
   StreamSubscription<dynamic>? orientationTurns;
   bool followSensor = sl<PlaybackPrefs>().playerOrientation == 'system';
   static const MethodChannel deviceChannel = MethodChannel(
-    'com.spyou.watch_app/device',
+    'com.hutatsu.app/device',
   );
   /// Prevents the initial orientation request from being applied twice.
   bool orientationApplied = false;

@@ -11,10 +11,10 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///
 /// Two engines, picked per source:
 /// * **Local files** (downloads) → native [MediaMetadataRetriever] via the
-///   `zangetsu/seek_preview` channel. Instant, free, reliable for files.
+///   `hutatsu/seek_preview` channel. Instant, free, reliable for files.
 /// * **Online streams** (HLS / redirect mirrors) → `keyframe_thumbs`, a
 ///   standalone native decoder (range-requests + FFmpeg, decodes only the one
-///   keyframe needed) via the `zangetsu/keyframe_thumbs` channel. Replaces an
+///   keyframe needed) via the `hutatsu/keyframe_thumbs` channel. Replaces an
 ///   earlier hidden-second-mpv-player approach that was flaky (screenshots
 ///   often came back empty) and re-downloaded the whole stream just to make
 ///   thumbnails.
@@ -29,9 +29,9 @@ class SeekPreview {
   /// keyframe_thumbs).
   final bool local;
 
-  static const MethodChannel _localCh = MethodChannel('zangetsu/seek_preview');
+  static const MethodChannel _localCh = MethodChannel('hutatsu/seek_preview');
   static const MethodChannel _nativeCh = MethodChannel(
-    'zangetsu/keyframe_thumbs',
+    'hutatsu/keyframe_thumbs',
   );
 
   /// The most recent decoded frame (JPEG bytes), or null until the first lands.

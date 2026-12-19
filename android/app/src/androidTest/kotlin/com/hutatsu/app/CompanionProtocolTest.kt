@@ -19,7 +19,7 @@ class CompanionProtocolTest {
     /** Pins the version-2 transcript and both proofs to the vector shared with Dart. */
     @Test fun pairingProofMatchesSharedVector() {
         assertEquals(
-            "zangetsu-pair-v2|phone|pin|$nonce|$tvKey|$phoneKey|$clientId",
+            "hutatsu-pair-v2|phone|pin|$nonce|$tvKey|$phoneKey|$clientId",
             CompanionReceiver.pairingTranscript("phone", "pin", nonce, tvKey, phoneKey, clientId),
         )
         assertEquals(

@@ -99,7 +99,7 @@ internal fun MainActivity.releaseRetriever() {
  *  PRESERVING the background worker's advanced episode counts (only brand-new
  *  subs take the incoming baseline), then (re)schedule the periodic worker. */
 internal fun MainActivity.mergeSubscriptions(incoming: List<Map<String, Any?>>) {
-    val prefs = getSharedPreferences("zangetsu_cs", android.content.Context.MODE_PRIVATE)
+    val prefs = getSharedPreferences("hutatsu_cs", android.content.Context.MODE_PRIVATE)
     val existing = runCatching {
         org.json.JSONArray(prefs.getString("subscriptions", "[]"))
     }.getOrDefault(org.json.JSONArray())
@@ -129,7 +129,7 @@ internal fun MainActivity.mergeSubscriptions(incoming: List<Map<String, Any?>>) 
 internal fun MainActivity.scheduleSubscriptionWorker(hasSubs: Boolean) {
     val wm = WorkManager.getInstance(applicationContext)
     if (!hasSubs) {
-        wm.cancelUniqueWork("zangetsu_sub_check")
+        wm.cancelUniqueWork("hutatsu_sub_check")
         return
     }
     val req = PeriodicWorkRequestBuilder<SubscriptionWorker>(6, TimeUnit.HOURS)
@@ -140,7 +140,7 @@ internal fun MainActivity.scheduleSubscriptionWorker(hasSubs: Boolean) {
         )
         .build()
     wm.enqueueUniquePeriodicWork(
-        "zangetsu_sub_check",
+        "hutatsu_sub_check",
         ExistingPeriodicWorkPolicy.KEEP,
         req,
     )

@@ -120,7 +120,7 @@ void main() {
           clientKey: phoneKey,
           clientId: ClientId(clientId),
         ),
-        'zangetsu-pair-v2|phone|pin|$nonce|$tvKey|$phoneKey|$clientId',
+        'hutatsu-pair-v2|phone|pin|$nonce|$tvKey|$phoneKey|$clientId',
       );
       expect(
         proof(),

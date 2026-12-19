@@ -2,8 +2,8 @@ import '../environment.dart';
 import '../supabase/auth_route.dart';
 
 /// Encodes TV pairing links and parses incoming pair URLs from either the
-/// website (`https://zangetsu.online/pair/…`) or the `hutatsu://pair` /
-/// `zangetsu://pair` deeplink.
+/// website (`https://hutatsu.vercel.app/pair/…`) or the `hutatsu://pair` /
+/// `hutatsu://pair` deeplink.
 class PairLink {
   const PairLink({
     this.code,
@@ -85,7 +85,7 @@ class PairLink {
       )
       .toString();
 
-  /// Accepts `hutatsu://pair?…`, `zangetsu://pair?…` and the configured [Environment.sitePairUrl].
+  /// Accepts `hutatsu://pair?…`, `hutatsu://pair?…` and the configured [Environment.sitePairUrl].
   static PairLink? parse(Uri uri) {
     if (!_isPairUri(uri)) return null;
     if ((uri.queryParametersAll['auth']?.length ?? 0) > 1) return null;
@@ -102,7 +102,7 @@ class PairLink {
 
   static bool _isPairUri(Uri uri) {
     // Hutatsu rebrand: pair links arrive on either scheme — the new
-    // `hutatsu` scheme (share/open links) or the legacy `zangetsu` scheme
+    // `hutatsu` scheme (share/open links) or the legacy `hutatsu` scheme
     // (tracker redirects / pair QRs generated with trackerRedirectScheme).
     if ((uri.scheme == Environment.trackerRedirectScheme ||
             uri.scheme == Environment.openLinkScheme) &&

@@ -7,7 +7,7 @@ class BackupFormatException implements Exception {
   String toString() => 'BackupFormatException: $message';
 }
 
-const _kApp = 'zangetsu';
+const _kApp = 'hutatsu';
 const _kVersion = 1;
 
 Map<String, dynamic> wrapPayload(

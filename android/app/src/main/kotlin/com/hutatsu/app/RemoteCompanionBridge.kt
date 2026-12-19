@@ -756,7 +756,7 @@ class RemoteCompanionBridge(activity: Activity) {
             runCatching {
                 java.net.DatagramSocket().use { udp ->
                     udp.broadcast = true; udp.soTimeout = 500
-                    val message = "ZANGETSU_DISCOVER_V1".toByteArray(Charsets.UTF_8)
+                    val message = "HUTATSU_DISCOVER_V1".toByteArray(Charsets.UTF_8)
                     val addresses = java.net.NetworkInterface.getNetworkInterfaces().toList()
                         .flatMap { it.interfaceAddresses }.mapNotNull { it.broadcast }.toMutableSet()
                     addresses.add(java.net.InetAddress.getByName("255.255.255.255"))
@@ -769,7 +769,7 @@ class RemoteCompanionBridge(activity: Activity) {
                             val packet = java.net.DatagramPacket(ByteArray(1024), 1024)
                             udp.receive(packet)
                             val data = JSONObject(String(packet.data, 0, packet.length, Charsets.UTF_8))
-                            if (data.optString("service") != "zangetsu-remote") continue
+                            if (data.optString("service") != "hutatsu-remote") continue
                             val port = data.optInt("port")
                             if (port !in 1..65535) continue
                             val host = "${packet.address.hostAddress}:$port"

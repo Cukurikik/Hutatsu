@@ -239,8 +239,8 @@ class DetailTitleActions {
   );
 
   void share(MediaDetail detail, String sourceName) {
-    // Native OS share sheet with a Zangetsu deep link: on tap it opens the app
-    // straight to this title (on its source) if installed, else the Zangetsu
+    // Native OS share sheet with a Hutatsu deep link: on tap it opens the app
+    // straight to this title (on its source) if installed, else the Hutatsu
     // site to download. The link carries the item, so sourceName is unused now.
     SharePlus.instance.share(
       ShareParams(text: ShareLink.shareText(itemOf())),

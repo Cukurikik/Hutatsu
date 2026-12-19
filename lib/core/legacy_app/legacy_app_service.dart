@@ -1,28 +1,23 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../platform/platform_info.dart';
 
-/// Detects the legacy Zangetsu app (package `com.spyou.watch_app`) and
-/// offers a one-tap uninstall through the Android system dialog.
-///
-/// Hutatsu ships as `com.hutatsu.app`, a different applicationId from the
-/// old Zangetsu install, so installing Hutatsu can never replace or remove
-/// the old app — the only path is `Intent.ACTION_DELETE`, which always shows
-/// the system confirmation. There is no silent uninstall and this never asks
-/// for `DELETE_PACKAGES`.
+/// Legacy-app detection, honestly DISABLED (owner order 2026-12-19):
+/// the old app identity is no longer referenced anywhere, so there is
+/// nothing to detect or uninstall from here. The service stays as a
+/// fail-closed stub so Settings simply never shows the removal card;
+/// removing the old app is a manual uninstall in Android settings.
 class LegacyAppService {
   static const _channel = MethodChannel('hutatsu/legacy_app');
 
-  /// The legacy package id. A plain constant on purpose: this is the *old*
-  /// app's identity, independent of what this app calls itself.
-  static const String legacyPackage = 'com.spyou.watch_app';
+  /// Empty on purpose: no legacy package identity is referenced.
+  static const String legacyPackage = ''; // disabled: no legacy identity referenced
 
   /// Uninstall only exists on Android. A function rather than a plain
   /// getter so tests can reach the logic behind it — mirrors
   /// `AppIconService.isSupported`.
   static bool Function() isSupported = _isSupported;
-  static bool _isSupported() => PlatformInfo.system().isAndroid;
+  static bool _isSupported() => false; // honestly disabled, see class doc
 
   @visibleForTesting
   static void resetSupportedForTest() => isSupported = _isSupported;

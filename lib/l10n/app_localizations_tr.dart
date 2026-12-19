@@ -713,14 +713,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get about => 'Hakkında';
 
   @override
-  String get legacyAppDetectedTitle => 'Old Zangetsu app detected';
+  String get legacyAppDetectedTitle => 'Old app app detected';
 
   @override
   String get legacyAppDetectedBody =>
-      'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';
+      'Hutatsu replaces the old app. You can remove the old app — nothing in Hutatsu is affected.';
 
   @override
-  String get legacyAppRemoveButton => 'Remove Old Zangetsu';
+  String get legacyAppRemoveButton => 'Remove Old app';
 
   @override
   String versionLabel(String version) {
@@ -1683,7 +1683,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Kendi rengini seçmek için Material You\'u kapat';
 
   @override
-  String get downloadsZangetsu => 'İndirilenler › Hutatsu';
+  String get downloadsHutatsu => 'İndirilenler › Hutatsu';
 
   @override
   String get removableDrive => 'Çıkarılabilir sürücü';
@@ -2422,7 +2422,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get haveTheApp => 'Uygulamayı indirdin mi?';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan =>
+  String get openHutatsuOnYourNphoneAndScan =>
       'Telefonunda Hutatsu\'yu aç ve tara';
 
   @override
@@ -2481,7 +2481,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
       'Telefonundaki Hutatsu uygulamasında \"TV\'yi eşle\" ekranını aç ve bu kodu gir — ya da QR kodunu tara.';
 
   @override
@@ -2507,7 +2507,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get enterTheCodeFromYourTV => 'TV\'ndeki kodu gir';
 
   @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
       'TV\'nde Hutatsu\'yu aç ve görünmesi için telefonunla oturum aç.';
 
   @override
@@ -2551,7 +2551,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get restoreComplete => 'Geri yükleme tamamlandı';
 
   @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
       'Geri yüklenen kitaplığı ve kaynakları görmek için Hutatsu\'yu yeniden aç.';
 
   @override
@@ -2774,7 +2774,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noSourcesInThisRepo => 'Bu depoda kaynak yok.';
 
   @override
-  String get zangetsuProviders => 'Hutatsu sağlayıcıları';
+  String get hutatsuProviders => 'Hutatsu sağlayıcıları';
 
   @override
   String get addRepo => 'Depo ekle';
@@ -2881,7 +2881,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu kaynağın kendi ayarlarını aç (örn. sunucu, dil)';
 
   @override
-  String get addZangetsuRepo => 'Hutatsu deposu ekle';
+  String get addHutatsuRepo => 'Hutatsu deposu ekle';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4233,8 +4233,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bulut yedeği başarısız. Çevrimiçi olduğunu denetle — hâlâ başarısızsa bulut yedeği deposu henüz kurulmamış olabilir.';
 
   @override
-  String get savedToDownloadsZangetsu =>
-      'İndirilenler › Hutatsu\'ya kaydedildi';
+  String get savedToDownloadsHutatsu => 'İndirilenler › Hutatsu\'ya kaydedildi';
 
   @override
   String restoreFailed(String error) {
@@ -4487,7 +4486,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Hutatsu';
+  String get hutatsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'CloudStream';

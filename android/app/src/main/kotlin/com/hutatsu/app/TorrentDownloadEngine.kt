@@ -41,7 +41,7 @@ import org.json.JSONObject
  *    trackers only, no direct peer addresses) and .torrent URLs
  *    go through the public-https redirect-validating fetch.
  *
- * Channel `com.spyou.watch_app/torrent_download`:
+ * Channel `com.hutatsu.app/torrent_download`:
  *   enqueue {id, uri, saveTreeUri, allowMobileData, profileId,
  *            fileIndex?, episode?} -> null
  *   pause/cancel {id} -> null
@@ -56,8 +56,8 @@ class TorrentDownloadEngine(
     private val context: Context,
     messenger: BinaryMessenger,
 ) {
-    private val method = MethodChannel(messenger, "com.spyou.watch_app/torrent_download")
-    private val events = EventChannel(messenger, "com.spyou.watch_app/torrent_download/events")
+    private val method = MethodChannel(messenger, "com.hutatsu.app/torrent_download")
+    private val events = EventChannel(messenger, "com.hutatsu.app/torrent_download/events")
     private val main = Handler(Looper.getMainLooper())
     private var eventSink: EventChannel.EventSink? = null
 

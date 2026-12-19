@@ -18,6 +18,6 @@ void main() {
       counterHex: 'aabbccddeeff00112233445566778899',
       data: Uint8List.fromList(data),
     );
-    expect(out, 'hello-watch_app-aes-ctr');
+    expect(out, 'hello-hutatsu-aes-ctr');
   });
 }

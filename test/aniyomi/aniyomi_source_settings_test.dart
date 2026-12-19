@@ -6,7 +6,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('zangetsu/aniyomi');
+  const channel = MethodChannel('hutatsu/aniyomi');
   final log = <MethodCall>[];
 
   // ---------------------------------------------------------------------------

@@ -630,7 +630,7 @@ class DexTrustPinStore {
   Future<void> _resolveMirror() async {
     if (_mirrorFile != null) return;
     try {
-      const channel = MethodChannel('zangetsu/aniyomi');
+      const channel = MethodChannel('hutatsu/aniyomi');
       final path = await channel.invokeMethod<String>('dexTrustMirrorPath');
       if (path != null && path.isNotEmpty) {
         _mirrorFile = File(path);

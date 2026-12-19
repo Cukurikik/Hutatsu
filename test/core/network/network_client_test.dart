@@ -28,7 +28,7 @@ const Map<NetworkClientProfile, _Expected> _expected = {
     receive: 8,
     send: null,
     responseType: ResponseType.json,
-    userAgent: 'Mozilla/5.0 (WATCH_APP) Chrome/120.0',
+    userAgent: 'Mozilla/5.0 (HUTATSU) Chrome/120.0',
   ),
   NetworkClientProfile.unbounded: (
     connect: null,
@@ -91,7 +91,7 @@ const Map<NetworkClientProfile, _Expected> _expected = {
     receive: 60,
     send: null,
     responseType: ResponseType.json,
-    userAgent: 'Mozilla/5.0 (Zangetsu) Chrome/120.0',
+    userAgent: 'Mozilla/5.0 (Hutatsu) Chrome/120.0',
   ),
   NetworkClientProfile.chapterDownload: (
     connect: 20,

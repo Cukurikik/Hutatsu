@@ -49,10 +49,10 @@ class TorrentService {
   final TorrentPrivacy _privacy;
 
   static const MethodChannel _method = MethodChannel(
-    'com.spyou.watch_app/torrent',
+    'com.hutatsu.app/torrent',
   );
   static const EventChannel _events = EventChannel(
-    'com.spyou.watch_app/torrent/events',
+    'com.hutatsu.app/torrent/events',
   );
 
   final _latestStream = LatestOnly();

@@ -18,7 +18,7 @@ internal fun MainActivity.registerCloudStreamChannel(flutterEngine: FlutterEngin
     // load / loadLinks. All handlers run on [csExecutor] (network + plugin
     // work is blocking) and post back via runOnUiThread; any failure is
     // surfaced to Dart as a "cs_error".
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/cloudstream")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/cloudstream")
         .also { csChannel = it }
         .setMethodCallHandler { call, result ->
             when (call.method) {
@@ -228,7 +228,7 @@ internal fun MainActivity.registerCloudStreamChannel(flutterEngine: FlutterEngin
                 // them into the Notifications list.
                 "takePendingEpisodeAlerts" -> {
                     val prefs = getSharedPreferences(
-                        "zangetsu_cs",
+                        "hutatsu_cs",
                         android.content.Context.MODE_PRIVATE,
                     )
                     val raw = prefs.getString("pending_alerts", null)

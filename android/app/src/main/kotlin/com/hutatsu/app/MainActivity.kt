@@ -23,7 +23,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
-/// Hosts the "zangetsu/seek_preview" channel, which decodes a single video
+/// Hosts the "hutatsu/seek_preview" channel, which decodes a single video
 /// frame at a given timestamp via [MediaMetadataRetriever] — the same technique
 /// native players (CloudStream etc.) use for seek-bar thumbnails. No second
 /// player, no video surface: just URL + time -> JPEG bytes.
@@ -52,7 +52,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     // long-lived AppCompatActivity that plugins can safely hold on to.
     internal lateinit var flutterFragment: FlutterFragment
 
-    internal val channelName = "zangetsu/seek_preview"
+    internal val channelName = "hutatsu/seek_preview"
 
     internal val executor = Executors.newSingleThreadExecutor()
 

@@ -258,7 +258,7 @@ class _DeveloperRow extends StatelessWidget {
   }
 }
 
-/// One-tap removal of the legacy Zangetsu app (`com.spyou.watch_app`).
+/// One-tap removal of the legacy Hutatsu app (`com.hutatsu.hutatsu`).
 ///
 /// Rendered ONLY when the old app is actually installed — when it is absent
 /// (or the platform can't tell) this builds nothing at all, so the About

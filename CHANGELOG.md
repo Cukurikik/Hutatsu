@@ -20,6 +20,17 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
+### Changed
+
+- Seluruh jejak nama proyek lama dihapus dari repo (kode, channel,
+  deep link tracker kini skema `hutatsu`, l10n, test, server):
+  unit systemd server kini `hutatsu-*` (skrip migrasi unit produksi
+  di `server/sync/migrate-service-names.sh`), dependensi bridge
+  sumber kini paket lokal `packages/hutatsu_source_bridge`, dan
+  host backend lama dimatikan jujur (`.invalid`) sampai host Hutatsu
+  diprovisikan — basis situs kini `hutatsu.vercel.app`. Deteksi
+  aplikasi lama dinonaktifkan. Atribusi GPL/Apache terpisah tetap.
+
 ### Added
 
 - Picker impor danmaku lokal di sheet Audio/Subtitle: user memilih

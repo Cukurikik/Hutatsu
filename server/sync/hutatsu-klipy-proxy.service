@@ -1,0 +1,26 @@
+[Unit]
+Description=Hutatsu KLIPY API proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hutatsu-klipy
+Group=hutatsu-klipy
+SupplementaryGroups=sync_authenticator
+WorkingDirectory=/opt/hutatsu-klipy
+Environment=SUPABASE_ISSUER=https://eogwzrlfoercfwcfwlmv.supabase.co/auth/v1
+Environment=VPS_AUTH_ISSUER=https://hutatsu-sb.invalid/auth/v1
+Environment=SUPABASE_JWKS_PATH=/etc/hutatsu-sync/jwks.json
+LoadCredential=klipy_api_key:/etc/hutatsu-klipy/api_key
+ExecStart=/opt/hutatsu-klipy/venv/bin/python /opt/hutatsu-klipy/klipy_proxy.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

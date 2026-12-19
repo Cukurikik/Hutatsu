@@ -384,7 +384,7 @@ class _SearchViewState extends State<_SearchView>
   late final TextEditingController _controller;
   final _focusNode = FocusNode();
 
-  static const _voiceChannel = MethodChannel('zangetsu/phone_voice_search');
+  static const _voiceChannel = MethodChannel('hutatsu/phone_voice_search');
   static final _voiceArtwork = VoiceSearchArtwork();
 
   /// Hidden until Android reports a recogniser, so non-Android and boxes

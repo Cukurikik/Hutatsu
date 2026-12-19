@@ -24,10 +24,10 @@ import java.io.RandomAccessFile
  * One active stream at a time (Phase 1). Everything is inert until Dart calls
  * `startStream`; the session is created lazily and torn down on `stopStream`.
  *
- * Channel protocol (com.spyou.watch_app/torrent):
+ * Channel protocol (com.hutatsu.app/torrent):
  *   startStream {uri}       -> {id, localUrl}   (returns once head-buffered)
  *   stopStream  {id}        -> null
- * Events (com.spyou.watch_app/torrent/events):
+ * Events (com.hutatsu.app/torrent/events):
  *   {id, state, bufferPct, peers, downSpeedBps, error?}
  *   state in finding|buffering|ready|error
  */
@@ -35,8 +35,8 @@ class TorrentEngine(
     private val context: Context,
     messenger: BinaryMessenger,
 ) {
-    private val method = MethodChannel(messenger, "com.spyou.watch_app/torrent")
-    private val events = EventChannel(messenger, "com.spyou.watch_app/torrent/events")
+    private val method = MethodChannel(messenger, "com.hutatsu.app/torrent")
+    private val events = EventChannel(messenger, "com.hutatsu.app/torrent/events")
     private val main = Handler(Looper.getMainLooper())
 
     private var eventSink: EventChannel.EventSink? = null

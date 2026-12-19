@@ -41,7 +41,7 @@ class _FakeRepo implements SourceRepository {
   String? languageFor(SourceId sourceId) => null;
 }
 
-/// [ProviderManager] with no Zangetsu (JS) providers loaded: the source
+/// [ProviderManager] with no Hutatsu (JS) providers loaded: the source
 /// settings check asks it about any id that is not an extension's.
 class _NoJsProviders implements ProviderManager {
   @override
@@ -52,8 +52,8 @@ class _NoJsProviders implements ProviderManager {
 }
 
 void main() {
-  const mihonChannel = MethodChannel('zangetsu/mihon');
-  const aniChannel = MethodChannel('zangetsu/aniyomi');
+  const mihonChannel = MethodChannel('hutatsu/mihon');
+  const aniChannel = MethodChannel('hutatsu/aniyomi');
 
   Widget harness(Widget child) => MaterialApp(home: child);
 

@@ -26,7 +26,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 export 'kotatsu_source_info.dart';
 
-/// Dart side of the `zangetsu/kotatsu` channel (ronde 57):
+/// Dart side of the `hutatsu/kotatsu` channel (ronde 57):
 /// classic plugin-JAR install behind the ronde-52 DEX gate,
 /// boot verification, source listing with the NSFW union, and
 /// per-source settings. One artifact = hundreds of sources;
@@ -45,7 +45,7 @@ class KotatsuExtensionService {
   final Directory? _jarDirectoryOverride;
   final DexTrustPinStore? _pinStoreOverride;
 
-  static const MethodChannel _channel = MethodChannel('zangetsu/kotatsu');
+  static const MethodChannel _channel = MethodChannel('hutatsu/kotatsu');
 
   /// artifactKey -> JSON record {path,pkg,repoTag,version,code,name}
   static const String installedBoxName = 'kotatsu_installed';

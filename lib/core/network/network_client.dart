@@ -21,7 +21,7 @@ enum NetworkClientProfile {
   sharedProvider(
     connectTimeout: Duration(seconds: 8),
     receiveTimeout: Duration(seconds: 8),
-    userAgent: 'Mozilla/5.0 (WATCH_APP) Chrome/120.0',
+    userAgent: 'Mozilla/5.0 (HUTATSU) Chrome/120.0',
   ),
 
   /// Bare `Dio()` defaults: no client-level timeout, header or interceptor.
@@ -79,7 +79,7 @@ enum NetworkClientProfile {
   episodeDownload(
     connectTimeout: Duration(seconds: 20),
     receiveTimeout: Duration(seconds: 60),
-    userAgent: 'Mozilla/5.0 (Zangetsu) Chrome/120.0',
+    userAgent: 'Mozilla/5.0 (Hutatsu) Chrome/120.0',
   ),
 
   /// Chapter page-image download.

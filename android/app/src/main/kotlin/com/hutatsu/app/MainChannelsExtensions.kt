@@ -26,27 +26,27 @@ internal fun MainActivity.registerExtensionChannels(flutterEngine: FlutterEngine
     // Aniyomi channel: load Aniyomi anime-extension APKs, register sources,
     // and expose them to the Flutter layer for browse/search/play. Mirrors the
     // CloudStream channel registration style above.
-    val aniyomiChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/aniyomi")
+    val aniyomiChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/aniyomi")
     AniyomiBridge(applicationContext, extensionScope("aniyomi")).attach(aniyomiChannel)
 
     // Mihon channel: same idea for manga — load Mihon manga-extension APKs,
     // register sources, and expose them for browse/search/read. Separate
     // bridge and separate source registry from Aniyomi's; nothing shared.
-    val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/mihon")
+    val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/mihon")
     MihonBridge(applicationContext, extensionScope("mihon")).attach(mihonChannel)
 
     // Tsundoku channel (ronde 53): novel DEX extensions, separate
     // bridge/registry/gate identity from Mihon.
-    val tsundokuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/tsundoku")
+    val tsundokuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/tsundoku")
     TsundokuBridge(applicationContext, extensionScope("tsundoku")).attach(tsundokuChannel)
 
     // IReader channel (ronde 54): novel DEX extensions, separate
     // bridge/registry/gate identity from Tsundoku and Mihon.
-    val ireaderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/ireader")
+    val ireaderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/ireader")
     IReaderBridge(applicationContext, extensionScope("ireader")).attach(ireaderChannel)
-    val kotatsuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/kotatsu")
+    val kotatsuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/kotatsu")
     KotatsuBridge(applicationContext, extensionScope("kotatsu")).attach(kotatsuChannel)
-    val echoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/echo")
+    val echoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/echo")
     EchoBridge(applicationContext, extensionScope("echo")).attach(echoChannel)
     // Ekstensi Terkelola R2.3: loader DEX in-process paket R2
     // (gerbang pin native sebelum classloader, rollback di Dart).
@@ -56,7 +56,7 @@ internal fun MainActivity.registerExtensionChannels(flutterEngine: FlutterEngine
     // Tile channel: decodes just the visible region of a tall manga/manhwa
     // page (BitmapRegionDecoder) instead of the whole page, for the reader's
     // tiled-page path. Same registration shape as the two bridges above.
-    val tileChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/tiles")
+    val tileChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/tiles")
     TileBridge(extensionScope("tiles")).attach(tileChannel)
 
     // Novel-fetch channel: routes the LNReader plugin's HTTP requests
@@ -71,7 +71,7 @@ internal fun MainActivity.registerExtensionChannels(flutterEngine: FlutterEngine
     // here: reading it starts Chromium, which cost ~1.5 s of the main
     // thread at every app start.
     NovelHttp.appContext = applicationContext
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/novel_http")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/novel_http")
         .setMethodCallHandler { call, result ->
             if (call.method != "request") {
                 result.notImplemented()
@@ -109,7 +109,7 @@ internal fun MainActivity.registerExtensionChannels(flutterEngine: FlutterEngine
     // Device-class detection: lets Dart know if the app is running on an
     // Android TV / Leanback device. Returns false on phones/tablets so every
     // TV layout branch is a no-op on the phone build.
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.spyou.watch_app/device")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.hutatsu.app/device")
         .setMethodCallHandler { call, result ->
             when (call.method) {
                 // Use PackageManager's ABI-specific extraction directory,
@@ -216,7 +216,7 @@ internal fun MainActivity.registerExtensionChannels(flutterEngine: FlutterEngine
     // Cast channel: load media onto a Chromecast + transport controls.
     // CastContext init is guarded in CastManager — safe on devices without Play Services.
     val cm = CastManager(this).also { castManager = it }
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/cast")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/cast")
         .setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
@@ -244,6 +244,6 @@ internal fun MainActivity.registerExtensionChannels(flutterEngine: FlutterEngine
                 result.error("cast_error", e.message, null)
             }
         }
-    EventChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/cast/events")
+    EventChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/cast/events")
         .setStreamHandler(cm)
 }

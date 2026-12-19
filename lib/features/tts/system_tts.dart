@@ -38,7 +38,7 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
     final handler = await AudioService.init(
       builder: () => SystemTts._(session),
       config: const AudioServiceConfig(
-        androidNotificationChannelId: 'com.spyou.watch_app.novel_tts',
+        androidNotificationChannelId: 'com.hutatsu.app.novel_tts',
         androidNotificationChannelName: 'Novel read-aloud',
         androidStopForegroundOnPause: false,
       ),

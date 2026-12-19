@@ -24,7 +24,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// Shared channel — matches the name registered in [TsundokuBridge.attach].
-const MethodChannel _tsundokuChannel = MethodChannel('zangetsu/tsundoku');
+const MethodChannel _tsundokuChannel = MethodChannel('hutatsu/tsundoku');
 
 /// Evicts the native OkHttp response cache that Tsundoku AND Aniyomi share, so a
 /// manual refresh re-hits the source instead of serving the 10-min-cached JSON.
@@ -47,7 +47,7 @@ Future<void> clearTsundokuHttpCache() async {
 /// JS providers without collisions — never `ani:`, which `sourceTypeOf`
 /// hardcodes to anime.
 ///
-/// All data methods forward to the `zangetsu/tsundoku` channel. The bridge's
+/// All data methods forward to the `hutatsu/tsundoku` channel. The bridge's
 /// method surface deliberately diverges from the anime twin in ONE place:
 /// chapter listing is `getChapters`, not `getEpisodes` (manga domain
 /// language — the payload carries `chapter_number`/`scanlator`). Every method

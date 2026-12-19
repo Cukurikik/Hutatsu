@@ -693,14 +693,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get about => '关于';
 
   @override
-  String get legacyAppDetectedTitle => 'Old Zangetsu app detected';
+  String get legacyAppDetectedTitle => 'Old app app detected';
 
   @override
   String get legacyAppDetectedBody =>
-      'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';
+      'Hutatsu replaces the old app. You can remove the old app — nothing in Hutatsu is affected.';
 
   @override
-  String get legacyAppRemoveButton => 'Remove Old Zangetsu';
+  String get legacyAppRemoveButton => 'Remove Old app';
 
   @override
   String versionLabel(String version) {
@@ -1625,7 +1625,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '关闭 Material You 后可自选颜色';
 
   @override
-  String get downloadsZangetsu => '下载 › Hutatsu';
+  String get downloadsHutatsu => '下载 › Hutatsu';
 
   @override
   String get removableDrive => '可移动存储';
@@ -2350,7 +2350,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get haveTheApp => '已有应用？';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan => '在手机上打开 Hutatsu\\n并扫描';
+  String get openHutatsuOnYourNphoneAndScan => '在手机上打开 Hutatsu\\n并扫描';
 
   @override
   String get noApp => '没有应用？';
@@ -2408,7 +2408,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
       '在手机上的 Hutatsu 中打开「配对电视」，\\n输入此代码或扫描二维码。';
 
   @override
@@ -2433,7 +2433,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enterTheCodeFromYourTV => '输入电视上的代码';
 
   @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
       '在电视上打开 Hutatsu，并用手机登录即可看到。';
 
   @override
@@ -2476,7 +2476,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreComplete => '还原完成';
 
   @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
       '重新打开 Hutatsu 即可看到还原的资料库和来源。';
 
   @override
@@ -2690,7 +2690,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noSourcesInThisRepo => '此仓库中没有来源。';
 
   @override
-  String get zangetsuProviders => 'Hutatsu 扩展';
+  String get hutatsuProviders => 'Hutatsu 扩展';
 
   @override
   String get addRepo => '添加仓库';
@@ -2789,7 +2789,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '打开此来源自己的设置（如服务器、语言）';
 
   @override
-  String get addZangetsuRepo => '添加 Hutatsu 仓库';
+  String get addHutatsuRepo => '添加 Hutatsu 仓库';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4113,7 +4113,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '云备份失败。请检查您的网络连接是否正常——如果备份持续失败，则可能是云备份存储尚未设置完成。';
 
   @override
-  String get savedToDownloadsZangetsu => '已保存至下载 › Hutatsu';
+  String get savedToDownloadsHutatsu => '已保存至下载 › Hutatsu';
 
   @override
   String restoreFailed(String error) {
@@ -4352,7 +4352,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Hutatsu';
+  String get hutatsu => 'Hutatsu';
 
   @override
   String get cloudStream => '云流';
@@ -8956,7 +8956,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '關閉 Material You 後可自選顏色';
 
   @override
-  String get downloadsZangetsu => '下載 › Hutatsu';
+  String get downloadsHutatsu => '下載 › Hutatsu';
 
   @override
   String get removableDrive => '可移除磁碟';
@@ -9590,7 +9590,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get haveTheApp => '已有 App？';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan => '在手機開啟 Hutatsu\\n並掃描';
+  String get openHutatsuOnYourNphoneAndScan => '在手機開啟 Hutatsu\\n並掃描';
 
   @override
   String get noApp => '沒有 App？';
@@ -9648,7 +9648,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
       '在手機上的 Hutatsu 開啟「配對電視」，\\n輸入此代碼或掃描 QR。';
 
   @override
@@ -9673,7 +9673,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get enterTheCodeFromYourTV => '輸入電視上的代碼';
 
   @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
       '在電視開啟 Hutatsu，並用手機登入即可看到。';
 
   @override
@@ -9716,7 +9716,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get restoreComplete => '還原完成';
 
   @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
       '重新開啟 Hutatsu 即可看到還原的收藏庫與來源。';
 
   @override
@@ -9930,7 +9930,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get noSourcesInThisRepo => '此儲庫中沒有來源。';
 
   @override
-  String get zangetsuProviders => 'Hutatsu 擴充套件';
+  String get hutatsuProviders => 'Hutatsu 擴充套件';
 
   @override
   String get addRepo => '新增儲庫';
@@ -10029,7 +10029,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '開啟此來源自己的設定（如伺服器、語言）';
 
   @override
-  String get addZangetsuRepo => '新增 Hutatsu 儲庫';
+  String get addHutatsuRepo => '新增 Hutatsu 儲庫';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -11177,7 +11177,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '雲端備份失敗。請檢查您的網路連線是否正常—如果備份持續失敗，則可能是雲端備份儲存尚未設定完成。';
 
   @override
-  String get savedToDownloadsZangetsu => '已儲存至下載 › Hutatsu';
+  String get savedToDownloadsHutatsu => '已儲存至下載 › Hutatsu';
 
   @override
   String restoreFailed(String error) {
@@ -11409,7 +11409,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get lnreader => 'LNReader';
 
   @override
-  String get zangetsu => 'Hutatsu';
+  String get hutatsu => 'Hutatsu';
 
   @override
   String get cloudStream => '雲端';

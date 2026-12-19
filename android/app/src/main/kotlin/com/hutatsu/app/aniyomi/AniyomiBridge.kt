@@ -39,7 +39,7 @@ import java.io.File
 
 /**
  * Exposes Aniyomi extension capabilities to the Flutter layer via a
- * [MethodChannel] named "zangetsu/aniyomi".
+ * [MethodChannel] named "hutatsu/aniyomi".
  *
  * The bridge is intentionally stateless — all mutable state lives in
  * [AniyomiSourceManager] and [AniyomiExtensionLoader]. Handlers that need

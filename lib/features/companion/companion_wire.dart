@@ -66,7 +66,7 @@ String companionTranscript({
   required String clientKey,
   required ClientId clientId,
 }) =>
-    'zangetsu-pair-v$companionPairingVersion|$label|$mode|$nonce|$tvKey|$clientKey|$clientId';
+    'hutatsu-pair-v$companionPairingVersion|$label|$mode|$nonce|$tvKey|$clientKey|$clientId';
 
 /// HMAC proof over the pairing transcript with the pairing secret (QR secret,
 /// PIN, or remembered token). Matches CompanionReceiver.pairingProof.
@@ -93,7 +93,7 @@ String companionPairingProof(
 /// Derives the remembered-client token from an ECDH secret. Both sides compute
 /// it, so it never crosses the wire. Matches CompanionReceiver.pairingToken.
 String companionPairingToken(String shared, String nonce, ClientId clientId) =>
-    companionProof(shared, 'zangetsu-token|$nonce|$clientId');
+    companionProof(shared, 'hutatsu-token|$nonce|$clientId');
 
 /// Largest reply the phone accepts from a paired TV, in bytes. Source lists
 /// with subtitles for Continue on phone can pass 256 KiB.
