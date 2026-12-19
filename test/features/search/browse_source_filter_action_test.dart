@@ -41,7 +41,7 @@ class _FakeRepo implements SourceRepository {
   String? languageFor(SourceId sourceId) => null;
 }
 
-/// [ProviderManager] with no Zangetsu (JS) providers loaded: the source
+/// [ProviderManager] with no Hutatsu (JS) providers loaded: the source
 /// settings check asks it about any id that is not an extension's.
 class _NoJsProviders implements ProviderManager {
   @override

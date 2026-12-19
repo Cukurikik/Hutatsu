@@ -7,17 +7,17 @@ void main() {
     expect(
       externalSubtitleDestination(
         videoPath:
-            'content://com.android.externalstorage.documents/tree/primary%3AZangetsu/document/primary%3AZangetsu%2FE1.mp4',
+            'content://com.android.externalstorage.documents/tree/primary%3AHutatsu/document/primary%3AHutatsu%2FE1.mp4',
         privateStorageRoot: '/data/user/0/app/files',
         locationUri:
-            ResourceUri('content://com.android.externalstorage.documents/tree/primary%3AZangetsu'),
+            ResourceUri('content://com.android.externalstorage.documents/tree/primary%3AHutatsu'),
       ),
       ExternalSubtitleDestination.safTree,
     );
     expect(
       externalSubtitleDestination(
         videoPath:
-            '/storage/ABCD-1234/Android/data/app/files/Downloads/Zangetsu/Show/E1.mp4',
+            '/storage/ABCD-1234/Android/data/app/files/Downloads/Hutatsu/Show/E1.mp4',
         privateStorageRoot: '/data/user/0/app/files',
         locationUri: ResourceUri('/storage/ABCD-1234/Android/data/app/files/Downloads'),
       ),
@@ -28,16 +28,16 @@ void main() {
   test('recovers the SAF tree from the saved video URI', () {
     expect(
       externalSubtitleTreeUri(
-        'content://com.android.externalstorage.documents/tree/primary%3AZangetsu/document/primary%3AZangetsu%2FE1.mp4',
+        'content://com.android.externalstorage.documents/tree/primary%3AHutatsu/document/primary%3AHutatsu%2FE1.mp4',
       ),
-      'content://com.android.externalstorage.documents/tree/primary%3AZangetsu',
+      'content://com.android.externalstorage.documents/tree/primary%3AHutatsu',
     );
   });
 
   test('keeps private sidecars private and default sidecars in Downloads', () {
     expect(
       externalSubtitleDestination(
-        videoPath: '/data/user/0/app/files/Zangetsu/Show/E1.mp4',
+        videoPath: '/data/user/0/app/files/Hutatsu/Show/E1.mp4',
         privateStorageRoot: '/data/user/0/app/files',
         locationUri: null,
       ),
@@ -45,7 +45,7 @@ void main() {
     );
     expect(
       externalSubtitleDestination(
-        videoPath: '/storage/emulated/0/Download/Zangetsu/Show/E1.mp4',
+        videoPath: '/storage/emulated/0/Download/Hutatsu/Show/E1.mp4',
         privateStorageRoot: '/data/user/0/app/files',
         locationUri: null,
       ),
@@ -56,14 +56,14 @@ void main() {
   test('videos inside app storage never export public subtitle sidecars', () {
     expect(
       shouldExportSubtitleSidecars(
-        videoPath: '/data/user/0/app/files/Zangetsu/Show/episode.mp4',
+        videoPath: '/data/user/0/app/files/Hutatsu/Show/episode.mp4',
         privateStorageRoot: '/data/user/0/app/files',
       ),
       isFalse,
     );
     expect(
       shouldExportSubtitleSidecars(
-        videoPath: '/storage/emulated/0/Download/Zangetsu/Show/episode.mp4',
+        videoPath: '/storage/emulated/0/Download/Hutatsu/Show/episode.mp4',
         privateStorageRoot: '/data/user/0/app/files',
       ),
       isTrue,
@@ -80,7 +80,7 @@ void main() {
   test('names the public sidecar after the video and its language', () {
     expect(
       externalSubtitleFileName(
-        videoPath: '/storage/Download/Zangetsu/Show/episode_1080p.mp4',
+        videoPath: '/storage/Download/Hutatsu/Show/episode_1080p.mp4',
         language: 'en',
         extension: '.srt',
       ),
@@ -91,7 +91,7 @@ void main() {
   test('sanitizes subtitle language labels for public filenames', () {
     expect(
       externalSubtitleFileName(
-        videoPath: '/storage/Download/Zangetsu/Show/episode.mp4',
+        videoPath: '/storage/Download/Hutatsu/Show/episode.mp4',
         language: 'pt-BR/commentary',
         extension: '.vtt',
       ),

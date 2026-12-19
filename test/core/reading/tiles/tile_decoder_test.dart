@@ -108,7 +108,7 @@ void main() {
 
     test('decode returns null rather than throwing when the channel is '
         'missing', () async {
-      // No mock handler installed for zangetsu/tiles: invoking it behaves
+      // No mock handler installed for the tiles channel: invoking it behaves
       // exactly as it would on a platform that never registered the
       // channel (iOS), which is the failure decode() has to swallow.
       final decoder = TileDecoder();

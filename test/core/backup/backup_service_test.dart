@@ -203,7 +203,7 @@ void main() {
 
   // 1. build with only settings bundle
   test(
-    'build(settings) returns zangetsu payload with only settings bundle',
+    'build(settings) returns Hutatsu payload with only settings bundle',
     () {
       final result = service.build({BackupBundle.settings});
 

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/platform/platform_info.dart';
 
-/// F3 contract: `com.spyou.watch_app/device` / `isTv` is the one channel
+/// F3 contract: the device channel / `isTv` is the one channel
 /// Android and iOS/tvOS both answer with a bool. Everything else — no
 /// handler, an error, null, a wrong-typed reply — is a fallback, never a
 /// crash and never a permanently cached false on a real Apple TV.

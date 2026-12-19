@@ -4,7 +4,7 @@ import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/features/sources/bloc/sources_state.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// Zangetsu's own sources showed the plain letter tile while Aniyomi, Mihon and
+/// Hutatsu's own sources showed the plain letter tile while Aniyomi, Mihon and
 /// CloudStream all showed logos. `RepoSource.logo` and [resolveLogoUrl] existed
 /// the whole time and simply had no caller — nothing carried the URL from the
 /// manifest to the picker. These cover that wiring.
