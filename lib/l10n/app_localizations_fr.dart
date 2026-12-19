@@ -8257,4 +8257,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'Journaux Hutatsu';
+
+  @override
+  String get echoLyrics => 'Paroles';
+
+  @override
+  String get echoLyricsEmpty =>
+      'Pas encore de paroles. Importez un fichier .lrc pour ce titre.';
+
+  @override
+  String get echoLyricsImport => 'Importer .lrc';
+
+  @override
+  String get echoLyricsInvalid =>
+      'Ce fichier n\'a pas pu être lu comme des paroles.';
+
+  @override
+  String get echoLyricsPlain => 'Paroles sans synchronisation';
+
+  @override
+  String get echoLyricsBlocked =>
+      'Les paroles ne sont pas disponibles pour ce titre.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'Non enregistré dans ce mode : les paroles importées restent en mémoire.';
 }

@@ -8250,4 +8250,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'سجلات Hutatsu';
+
+  @override
+  String get echoLyrics => 'كلمات الأغنية';
+
+  @override
+  String get echoLyricsEmpty =>
+      'لا توجد كلمات بعد. استورد ملف .lrc لهذا المسار.';
+
+  @override
+  String get echoLyricsImport => 'استيراد .lrc';
+
+  @override
+  String get echoLyricsInvalid => 'تعذّرت قراءة هذا الملف ككلمات.';
+
+  @override
+  String get echoLyricsPlain => 'كلمات بدون توقيت';
+
+  @override
+  String get echoLyricsBlocked => 'الكلمات غير متاحة لهذا المسار.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط.';
 }

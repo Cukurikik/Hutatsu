@@ -3594,5 +3594,12 @@
 	"settingsBatchDownloadStyleSubtitle": "مظهر الورقة عند أخذ مجموعة حلقات",
 	"settingsHomeBanner": "لافتة الرئيسية",
 	"settingsHomeBannerBlurb": "كيفية ظهور العنوان المميز في الرئيسية.",
-	"settingsHutatsuLogs": "سجلات Hutatsu"
+	"settingsHutatsuLogs": "سجلات Hutatsu",
+	"echoLyrics": "كلمات الأغنية",
+	"echoLyricsEmpty": "لا توجد كلمات بعد. استورد ملف .lrc لهذا المسار.",
+	"echoLyricsImport": "استيراد .lrc",
+	"echoLyricsInvalid": "تعذّرت قراءة هذا الملف ككلمات.",
+	"echoLyricsPlain": "كلمات بدون توقيت",
+	"echoLyricsBlocked": "الكلمات غير متاحة لهذا المسار.",
+	"echoLyricsNotSaved": "لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط."
 }

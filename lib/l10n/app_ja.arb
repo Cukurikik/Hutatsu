@@ -3442,5 +3442,12 @@
 	"settingsBatchDownloadStyleSubtitle": "複数エピソードをまとめて取得するときのシートの見た目",
 	"settingsHomeBanner": "ホームバナー",
 	"settingsHomeBannerBlurb": "ホームで注目のタイトルが表示される方法。",
-	"settingsHutatsuLogs": "Hutatsuログ"
+	"settingsHutatsuLogs": "Hutatsuログ",
+	"echoLyrics": "歌詞",
+	"echoLyricsEmpty": "歌詞はまだありません。この曲の .lrc ファイルを取り込んでください。",
+	"echoLyricsImport": ".lrc を取り込む",
+	"echoLyricsInvalid": "そのファイルを歌詞として読めませんでした。",
+	"echoLyricsPlain": "歌詞（タイミングなし）",
+	"echoLyricsBlocked": "この曲の歌詞は利用できません。",
+	"echoLyricsNotSaved": "このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。"
 }

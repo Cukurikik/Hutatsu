@@ -3442,5 +3442,12 @@
 	"settingsBatchDownloadStyleSubtitle": "批量取得劇集時面板的外觀",
 	"settingsHomeBanner": "首頁橫幅",
 	"settingsHomeBannerBlurb": "精選標題在首頁的顯示方式。",
-	"settingsHutatsuLogs": "Hutatsu 日誌"
+	"settingsHutatsuLogs": "Hutatsu 日誌",
+	"echoLyrics": "歌詞",
+	"echoLyricsEmpty": "尚無歌詞。為這首歌匯入 .lrc 檔案。",
+	"echoLyricsImport": "匯入 .lrc",
+	"echoLyricsInvalid": "無法將該檔案讀作歌詞。",
+	"echoLyricsPlain": "純歌詞（無時間軸）",
+	"echoLyricsBlocked": "這首歌的歌詞無法使用。",
+	"echoLyricsNotSaved": "此模式下不儲存：匯入的歌詞僅保留在記憶體中。"
 }

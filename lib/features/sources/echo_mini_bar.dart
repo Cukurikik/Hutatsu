@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
+import 'echo_lyrics_sheet.dart';
 
 /// Shared Echo mini-bar (pilihan 18): the same bar on the
 /// Echo screen, catalog, detail and radio surfaces, driven
@@ -116,6 +117,11 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                         visualDensity: VisualDensity.compact,
                       ),
                     ),
+                  _control(
+                    context,
+                    Icons.subtitles_rounded,
+                    () => showEchoLyricsSheet(context),
+                  ),
                   _control(
                     context,
                     Icons.skip_previous_rounded,

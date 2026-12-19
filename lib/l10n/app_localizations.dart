@@ -14133,6 +14133,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hutatsu logs'**
   String get settingsHutatsuLogs;
+
+  /// No description provided for @echoLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get echoLyrics;
+
+  /// No description provided for @echoLyricsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics yet. Import an .lrc file for this track.'**
+  String get echoLyricsEmpty;
+
+  /// No description provided for @echoLyricsImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import .lrc'**
+  String get echoLyricsImport;
+
+  /// No description provided for @echoLyricsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That file could not be read as lyrics.'**
+  String get echoLyricsInvalid;
+
+  /// No description provided for @echoLyricsPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain lyrics (no timing)'**
+  String get echoLyricsPlain;
+
+  /// No description provided for @echoLyricsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics are not available for this track.'**
+  String get echoLyricsBlocked;
+
+  /// No description provided for @echoLyricsNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved in this mode: imported lyrics stay in memory only.'**
+  String get echoLyricsNotSaved;
 }
 
 class _AppLocalizationsDelegate

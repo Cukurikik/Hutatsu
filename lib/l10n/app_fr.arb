@@ -3442,5 +3442,12 @@
 	"settingsBatchDownloadStyleSubtitle": "L'apparence de la feuille lors d'une prise d'épisodes en lot",
 	"settingsHomeBanner": "Bannière d'accueil",
 	"settingsHomeBannerBlurb": "Comment le titre mis en avant s'affiche sur l'Accueil.",
-	"settingsHutatsuLogs": "Journaux Hutatsu"
+	"settingsHutatsuLogs": "Journaux Hutatsu",
+	"echoLyrics": "Paroles",
+	"echoLyricsEmpty": "Pas encore de paroles. Importez un fichier .lrc pour ce titre.",
+	"echoLyricsImport": "Importer .lrc",
+	"echoLyricsInvalid": "Ce fichier n'a pas pu être lu comme des paroles.",
+	"echoLyricsPlain": "Paroles sans synchronisation",
+	"echoLyricsBlocked": "Les paroles ne sont pas disponibles pour ce titre.",
+	"echoLyricsNotSaved": "Non enregistré dans ce mode : les paroles importées restent en mémoire."
 }

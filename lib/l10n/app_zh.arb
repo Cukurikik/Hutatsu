@@ -3442,5 +3442,12 @@
 	"settingsBatchDownloadStyleSubtitle": "批量获取剧集时面板的外观",
 	"settingsHomeBanner": "主页横幅",
 	"settingsHomeBannerBlurb": "精选标题在主页的显示方式。",
-	"settingsHutatsuLogs": "Hutatsu 日志"
+	"settingsHutatsuLogs": "Hutatsu 日志",
+	"echoLyrics": "歌词",
+	"echoLyricsEmpty": "暂无歌词。为这首歌导入 .lrc 文件。",
+	"echoLyricsImport": "导入 .lrc",
+	"echoLyricsInvalid": "无法将该文件读作歌词。",
+	"echoLyricsPlain": "纯歌词（无时间轴）",
+	"echoLyricsBlocked": "这首歌的歌词不可用。",
+	"echoLyricsNotSaved": "此模式下不保存：导入的歌词仅保留在内存中。"
 }

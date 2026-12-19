@@ -8226,4 +8226,27 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'Log Hutatsu';
+
+  @override
+  String get echoLyrics => 'Lirik';
+
+  @override
+  String get echoLyricsEmpty =>
+      'Belum ada lirik. Impor file .lrc untuk lagu ini.';
+
+  @override
+  String get echoLyricsImport => 'Impor .lrc';
+
+  @override
+  String get echoLyricsInvalid => 'File itu tidak bisa dibaca sebagai lirik.';
+
+  @override
+  String get echoLyricsPlain => 'Lirik polos (tanpa waktu)';
+
+  @override
+  String get echoLyricsBlocked => 'Lirik tidak tersedia untuk lagu ini.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'Tidak disimpan dalam mode ini: lirik impor hanya di memori.';
 }

@@ -8025,4 +8025,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'Hutatsuログ';
+
+  @override
+  String get echoLyrics => '歌詞';
+
+  @override
+  String get echoLyricsEmpty => '歌詞はまだありません。この曲の .lrc ファイルを取り込んでください。';
+
+  @override
+  String get echoLyricsImport => '.lrc を取り込む';
+
+  @override
+  String get echoLyricsInvalid => 'そのファイルを歌詞として読めませんでした。';
+
+  @override
+  String get echoLyricsPlain => '歌詞（タイミングなし）';
+
+  @override
+  String get echoLyricsBlocked => 'この曲の歌詞は利用できません。';
+
+  @override
+  String get echoLyricsNotSaved => 'このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。';
 }

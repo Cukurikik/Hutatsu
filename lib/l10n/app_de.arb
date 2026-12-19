@@ -3442,5 +3442,12 @@
 	"settingsBatchDownloadStyleSubtitle": "Wie das Blatt aussieht, wenn du mehrere Folgen auf einmal nimmst",
 	"settingsHomeBanner": "Home-Banner",
 	"settingsHomeBannerBlurb": "Wie der hervorgehobene Titel auf Home erscheint.",
-	"settingsHutatsuLogs": "Hutatsu-Protokolle"
+	"settingsHutatsuLogs": "Hutatsu-Protokolle",
+	"echoLyrics": "Songtext",
+	"echoLyricsEmpty": "Noch kein Songtext. Importiere eine .lrc-Datei für diesen Titel.",
+	"echoLyricsImport": ".lrc importieren",
+	"echoLyricsInvalid": "Diese Datei konnte nicht als Songtext gelesen werden.",
+	"echoLyricsPlain": "Songtext ohne Timing",
+	"echoLyricsBlocked": "Für diesen Titel ist kein Songtext verfügbar.",
+	"echoLyricsNotSaved": "In diesem Modus nicht gespeichert: importierter Songtext bleibt nur im Speicher."
 }

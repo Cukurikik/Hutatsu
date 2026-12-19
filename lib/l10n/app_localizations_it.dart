@@ -8250,4 +8250,28 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'Log Hutatsu';
+
+  @override
+  String get echoLyrics => 'Testo';
+
+  @override
+  String get echoLyricsEmpty =>
+      'Nessun testo ancora. Importa un file .lrc per questo brano.';
+
+  @override
+  String get echoLyricsImport => 'Importa .lrc';
+
+  @override
+  String get echoLyricsInvalid => 'Impossibile leggere quel file come testo.';
+
+  @override
+  String get echoLyricsPlain => 'Testo senza sincronizzazione';
+
+  @override
+  String get echoLyricsBlocked =>
+      'Il testo non è disponibile per questo brano.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'Non salvato in questa modalità: il testo importato resta solo in memoria.';
 }

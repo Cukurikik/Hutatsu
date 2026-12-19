@@ -3593,5 +3593,12 @@
 	"settingsBatchDownloadStyleSubtitle": "Bir grup bölüm alırken sayfanın görünümü",
 	"settingsHomeBanner": "Ana sayfa afişi",
 	"settingsHomeBannerBlurb": "Öne çıkan başlığın Ana sayfada nasıl göründüğü.",
-	"settingsHutatsuLogs": "Hutatsu günlükleri"
+	"settingsHutatsuLogs": "Hutatsu günlükleri",
+	"echoLyrics": "Şarkı sözü",
+	"echoLyricsEmpty": "Henüz söz yok. Bu parça için bir .lrc dosyası içe aktar.",
+	"echoLyricsImport": ".lrc içe aktar",
+	"echoLyricsInvalid": "Bu dosya söz olarak okunamadı.",
+	"echoLyricsPlain": "Zamanlamasız sözler",
+	"echoLyricsBlocked": "Bu parça için sözler kullanılamıyor.",
+	"echoLyricsNotSaved": "Bu modda kaydedilmez: içe aktarılan sözler yalnızca bellekte kalır."
 }

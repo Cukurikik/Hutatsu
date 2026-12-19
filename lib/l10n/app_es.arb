@@ -3442,5 +3442,12 @@
 	"settingsBatchDownloadStyleSubtitle": "Cómo se ve la hoja al tomar un lote de episodios",
 	"settingsHomeBanner": "Banner de Inicio",
 	"settingsHomeBannerBlurb": "Cómo se muestra el título destacado en Inicio.",
-	"settingsHutatsuLogs": "Registros de Hutatsu"
+	"settingsHutatsuLogs": "Registros de Hutatsu",
+	"echoLyrics": "Letra",
+	"echoLyricsEmpty": "Aún no hay letra. Importa un archivo .lrc para esta pista.",
+	"echoLyricsImport": "Importar .lrc",
+	"echoLyricsInvalid": "Ese archivo no se pudo leer como letra.",
+	"echoLyricsPlain": "Letra sin sincronizar",
+	"echoLyricsBlocked": "La letra no está disponible para esta pista.",
+	"echoLyricsNotSaved": "No se guarda en este modo: la letra importada queda solo en memoria."
 }

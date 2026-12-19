@@ -8262,4 +8262,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'Hutatsu-Protokolle';
+
+  @override
+  String get echoLyrics => 'Songtext';
+
+  @override
+  String get echoLyricsEmpty =>
+      'Noch kein Songtext. Importiere eine .lrc-Datei für diesen Titel.';
+
+  @override
+  String get echoLyricsImport => '.lrc importieren';
+
+  @override
+  String get echoLyricsInvalid =>
+      'Diese Datei konnte nicht als Songtext gelesen werden.';
+
+  @override
+  String get echoLyricsPlain => 'Songtext ohne Timing';
+
+  @override
+  String get echoLyricsBlocked =>
+      'Für diesen Titel ist kein Songtext verfügbar.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'In diesem Modus nicht gespeichert: importierter Songtext bleibt nur im Speicher.';
 }

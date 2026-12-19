@@ -4125,5 +4125,12 @@
 	"settingsBatchDownloadStyleSubtitle": "How the sheet looks when you grab a batch of episodes",
 	"settingsHomeBanner": "Home banner",
 	"settingsHomeBannerBlurb": "How the featured title shows on Home.",
-	"settingsHutatsuLogs": "Hutatsu logs"
+	"settingsHutatsuLogs": "Hutatsu logs",
+	"echoLyrics": "Lyrics",
+	"echoLyricsEmpty": "No lyrics yet. Import an .lrc file for this track.",
+	"echoLyricsImport": "Import .lrc",
+	"echoLyricsInvalid": "That file could not be read as lyrics.",
+	"echoLyricsPlain": "Plain lyrics (no timing)",
+	"echoLyricsBlocked": "Lyrics are not available for this track.",
+	"echoLyricsNotSaved": "Not saved in this mode: imported lyrics stay in memory only."
 }

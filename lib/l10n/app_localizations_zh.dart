@@ -7944,6 +7944,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'Hutatsu 日志';
+
+  @override
+  String get echoLyrics => '歌词';
+
+  @override
+  String get echoLyricsEmpty => '暂无歌词。为这首歌导入 .lrc 文件。';
+
+  @override
+  String get echoLyricsImport => '导入 .lrc';
+
+  @override
+  String get echoLyricsInvalid => '无法将该文件读作歌词。';
+
+  @override
+  String get echoLyricsPlain => '纯歌词（无时间轴）';
+
+  @override
+  String get echoLyricsBlocked => '这首歌的歌词不可用。';
+
+  @override
+  String get echoLyricsNotSaved => '此模式下不保存：导入的歌词仅保留在内存中。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14599,4 +14620,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsHutatsuLogs => 'Hutatsu 日誌';
+
+  @override
+  String get echoLyrics => '歌詞';
+
+  @override
+  String get echoLyricsEmpty => '尚無歌詞。為這首歌匯入 .lrc 檔案。';
+
+  @override
+  String get echoLyricsImport => '匯入 .lrc';
+
+  @override
+  String get echoLyricsInvalid => '無法將該檔案讀作歌詞。';
+
+  @override
+  String get echoLyricsPlain => '純歌詞（無時間軸）';
+
+  @override
+  String get echoLyricsBlocked => '這首歌的歌詞無法使用。';
+
+  @override
+  String get echoLyricsNotSaved => '此模式下不儲存：匯入的歌詞僅保留在記憶體中。';
 }

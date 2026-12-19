@@ -3673,5 +3673,12 @@
 	"settingsBatchDownloadStyleSubtitle": "Tampilan lembar saat mengambil beberapa episode sekaligus",
 	"settingsHomeBanner": "Banner Beranda",
 	"settingsHomeBannerBlurb": "Cara judul unggulan tampil di Beranda.",
-	"settingsHutatsuLogs": "Log Hutatsu"
+	"settingsHutatsuLogs": "Log Hutatsu",
+	"echoLyrics": "Lirik",
+	"echoLyricsEmpty": "Belum ada lirik. Impor file .lrc untuk lagu ini.",
+	"echoLyricsImport": "Impor .lrc",
+	"echoLyricsInvalid": "File itu tidak bisa dibaca sebagai lirik.",
+	"echoLyricsPlain": "Lirik polos (tanpa waktu)",
+	"echoLyricsBlocked": "Lirik tidak tersedia untuk lagu ini.",
+	"echoLyricsNotSaved": "Tidak disimpan dalam mode ini: lirik impor hanya di memori."
 }

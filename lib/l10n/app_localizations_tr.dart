@@ -8208,4 +8208,27 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsHutatsuLogs => 'Hutatsu günlükleri';
+
+  @override
+  String get echoLyrics => 'Şarkı sözü';
+
+  @override
+  String get echoLyricsEmpty =>
+      'Henüz söz yok. Bu parça için bir .lrc dosyası içe aktar.';
+
+  @override
+  String get echoLyricsImport => '.lrc içe aktar';
+
+  @override
+  String get echoLyricsInvalid => 'Bu dosya söz olarak okunamadı.';
+
+  @override
+  String get echoLyricsPlain => 'Zamanlamasız sözler';
+
+  @override
+  String get echoLyricsBlocked => 'Bu parça için sözler kullanılamıyor.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'Bu modda kaydedilmez: içe aktarılan sözler yalnızca bellekte kalır.';
 }
