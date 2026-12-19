@@ -1020,6 +1020,15 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
 
+- Daftar episode Detail tidak lagi tersendat pada serial panjang
+  yang episodenya tanpa nomor: peta posisi episode semusim kini
+  dibangun sekali per tampilan, bukan sekali per baris yang
+  terlihat. Pada musim 1.100 episode, biaya resolusi nomor untuk
+  50 baris turun dari terukur 3,2 ms menjadi 0,07 ms per frame,
+  dan gerbang anggaran frame menjaga pola lama tidak kembali;
+  baris Home juga dijaga tetap dibangun malas sebatas jendela
+  layar ditambah cache gulir terbatas.
+
 - Sleep timer Echo kini menghitung sisa waktu dari jam monotonik,
   bukan jam dinding: perubahan jam perangkat (koreksi NTP, ganti
   jam manual, pindah zona waktu) tidak lagi memperpanjang atau
