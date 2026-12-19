@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/extension_adapter/mangayomi_lnreader_unified_catalog.dart';
+import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:hutatsu/core/mangayomi/mangayomi_provider.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/models/video_source.dart';
@@ -111,5 +113,14 @@ void main() {
     expect(seconds, expected);
     expect(milliseconds, expected);
     expect(readable, '2026-10-14');
+  });
+
+  test('adapter katalog gabungan memetakan sumber Mangayomi', () {
+    final entry = source.unifiedCatalogEntry;
+    expect(entry.ecosystem, UnifiedCatalogEcosystem.mangayomi);
+    expect(entry.kind, UnifiedCatalogKind.anime);
+    expect(entry.id, '1066185420');
+    expect(entry.nsfwDeclared, isTrue);
+    expect(entry.verified, isFalse);
   });
 }

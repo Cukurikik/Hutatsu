@@ -88,3 +88,8 @@ supabase/.temp/
 
 # Machine-local dependency overrides.
 /pubspec_overrides.yaml
+
+# Patrol E2E: generated test bundle + local dart-defines env
+# (often secrets) -- never commit.
+patrol_test/test_bundle.dart
+.patrol.env

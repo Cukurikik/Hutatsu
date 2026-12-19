@@ -142,6 +142,12 @@ PiperVoice? piperVoiceById(EntityId id) {
   if (platformVersion.contains('android_arm')) {
     return (package: 'sherpa_onnx_android_armeabi', abi: 'armeabi-v7a');
   }
+  // x86_64 is a runnable Flutter release ABI in the universal APK and
+  // sherpa ships an x86_64 engine package, so Piper works there too.
+  // 32-bit android_x86 has no Flutter release engine: stays null.
+  if (platformVersion.contains('android_x64')) {
+    return (package: 'sherpa_onnx_android_x86_64', abi: 'x86_64');
+  }
   return null;
 }
 
