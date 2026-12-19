@@ -16,9 +16,11 @@ import '../../core/backup/backup_service.dart';
 import '../../core/backup/foreign_backup_import.dart';
 import '../../core/backup/foreign_import_library_sink.dart';
 import '../../core/metadata/catalog_id_mapping.dart';
+import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/profiles/profile_lock_store.dart';
+import '../../core/profiles/profile_scope.dart';
 import '../../core/profiles/profile_lock_remote.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../profiles/profile_lock_gate.dart';
@@ -26,6 +28,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/app_dialog.dart';
+import '../../core/ui/route_observer.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart';
@@ -39,9 +42,59 @@ class BackupScreen extends StatefulWidget {
   State<BackupScreen> createState() => _BackupScreenState();
 }
 
-class _BackupScreenState extends State<BackupScreen> {
+class _BackupScreenState extends State<BackupScreen> with RouteAware {
   final Set<BackupBundle> _selected = {...BackupBundle.values};
   bool _busy = false;
+
+  /// Keadaan gate impor (toggle 18+/incognito/profil) bisa berubah
+  /// selagi layar ini hidup; subtitle tile impor harus jujur saat
+  /// itu juga, bukan hanya saat layar dibuka. Toggle katalog
+  /// dewasa tidak punya notifier, jadi nilainya dibaca segar pada
+  /// setiap build dan pada setiap panggilan gate.
+  void _onForeignGateChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PlaybackPrefs.nsfwSourcesChanges.addListener(_onForeignGateChanged);
+    IncognitoMode.notifier.addListener(_onForeignGateChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final store = sl<ViewerProfileStore>();
+      store.active.addListener(_onForeignGateChanged);
+      store.contextRevision.addListener(_onForeignGateChanged);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic>) {
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  /// Kembali dari layar di atasnya (mis. Privacy, tempat toggle
+  /// katalog dewasa diubah tanpa notifier): baca ulang gate agar
+  /// subtitle tile tidak basi. Keamanan tidak bergantung padanya —
+  /// pratinjau/terapkan selalu membaca gate segar.
+  @override
+  void didPopNext() => _onForeignGateChanged();
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    PlaybackPrefs.nsfwSourcesChanges.removeListener(_onForeignGateChanged);
+    IncognitoMode.notifier.removeListener(_onForeignGateChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final store = sl<ViewerProfileStore>();
+      store.active.removeListener(_onForeignGateChanged);
+      store.contextRevision.removeListener(_onForeignGateChanged);
+    }
+    super.dispose();
+  }
 
   BackupService get _service => sl<BackupService>();
   BackupCloud get _cloud => sl<BackupCloud>();
@@ -242,21 +295,76 @@ class _BackupScreenState extends State<BackupScreen> {
   }
 
 
+  /// Gate impor dibaca segar pada SETIAP panggilan — pratinjau dan
+  /// terapkan memanggilnya terpisah, jadi toggle 18+ yang
+  /// dimatikan (atau profil/incognito yang berubah) di antara
+  /// keduanya menolak entri dewasa/tidak diketahui saat terapkan.
+  /// Apa pun yang tidak terbaca (store/prefs belum terdaftar atau
+  /// box belum terbuka) jatuh tertutup, tidak pernah ditebak.
   CatalogGateContext _foreignGate() {
     final store = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
         : null;
+    var identityLoaded = false;
+    var isKids = true;
+    var isGuest = true;
+    try {
+      identityLoaded = store?.isLoadedForCurrentUser ?? false;
+      isKids = store?.activeProfile.isKids ?? true;
+      isGuest = store == null || store.dataProfileId == kGuestProfileId;
+    } catch (_) {
+      identityLoaded = false;
+      isKids = true;
+      isGuest = true;
+    }
+    var adultCatalogueToggle = false;
+    var nsfwSourcesToggle = false;
+    try {
+      if (sl.isRegistered<PlaybackPrefs>()) {
+        final prefs = sl<PlaybackPrefs>();
+        adultCatalogueToggle = prefs.adultMetadata;
+        nsfwSourcesToggle = prefs.nsfwSources;
+      }
+    } catch (_) {
+      adultCatalogueToggle = false;
+      nsfwSourcesToggle = false;
+    }
     return catalogGateForProfile(
-      identityLoaded: store?.active.value != null,
-      isKids: store?.activeProfile.isKids ?? true,
+      identityLoaded: identityLoaded,
+      isKids: isKids,
       isIncognito: IncognitoMode.on,
+      isGuest: isGuest,
+      adultCatalogueToggle: adultCatalogueToggle,
+      nsfwSourcesToggle: nsfwSourcesToggle,
     );
+  }
+
+  /// Subtitle tile impor yang jujur soal gate saat ini: entri
+  /// dewasa/tidak diketahui hanya bisa masuk untuk profil dewasa
+  /// termuat dengan salah satu toggle 18+ Privacy menyala.
+  String _foreignImportSubtitle(CatalogGateContext gate) {
+    if (!gate.identityLoaded) {
+      return 'Unavailable until a profile is loaded; '
+          'guest profiles cannot import';
+    }
+    if (gate.isIncognito) {
+      return 'Unavailable while incognito is on';
+    }
+    if (gate.isKids) {
+      return 'Preview first; adult or unrated entries stay '
+          'blocked on Kids profiles';
+    }
+    if (!gate.adultToggle18) {
+      return 'Preview first; adult or unrated entries stay '
+          'blocked until an 18+ toggle is on in Privacy';
+    }
+    return 'Preview first; adult entries can be added because '
+        'an 18+ toggle is on';
   }
 
   /// Impor backup aplikasi lain: pratinjau dulu (nol tulis), pengguna
   /// mengonfirmasi hitungan persis, baru terapkan dengan sidik jari
-  /// pratinjau + gate dibaca ulang. Entri dewasa/tidak diketahui
-  /// terblokir selama toggle 18+ belum tersambung ke layar ini.
+  /// pratinjau + gate dibaca ulang (toggle 18+ termasuk).
   Future<void> _importForeignBackup() async {
     if (!await _authorizeBackup()) return;
     final picked = await FilePicker.pickFile();
@@ -541,6 +649,9 @@ class _BackupScreenState extends State<BackupScreen> {
   @override
   Widget build(BuildContext context) {
     final uid = context.watch<AuthCubit>().state.user?.id;
+    final foreignGate = _foreignGate();
+    final foreignImportOpen =
+        foreignGate.identityLoaded && !foreignGate.isIncognito;
 
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -614,10 +725,11 @@ class _BackupScreenState extends State<BackupScreen> {
                   SettingsTile(
                     icon: Icons.move_to_inbox_outlined,
                     title: 'Import from another app',
-                    subtitle:
-                        'Preview a backup file first; nothing is added '
-                        'until you confirm',
-                    onTap: _busy ? null : _importForeignBackup,
+                    subtitle: _foreignImportSubtitle(foreignGate),
+                    subtitleMaxLines: 2,
+                    onTap: _busy || !foreignImportOpen
+                        ? null
+                        : _importForeignBackup,
                   ),
                   SettingsTile(
                     icon: Icons.cloud_download_outlined,

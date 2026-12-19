@@ -130,16 +130,33 @@ class ForeignImportLibrarySink implements ForeignImportSink {
 
 /// Bangun gate katalog dari keadaan profil saat ini. Semua nilai
 /// yang tidak diketahui jatuh ke tertutup: identitas belum termuat,
-/// Kids, incognito, dan toggle 18+ mati memblokir sesuai
-/// [CatalogGateContext].
+/// tamu, Kids, incognito, dan toggle 18+ mati memblokir sesuai
+/// [CatalogGateContext]. Tamu diperlakukan sebagai identitas yang
+/// belum termuat (tertutup total): sink memang menolak menulis ke
+/// bucket tamu, jadi pratinjau tidak boleh menjanjikan entri aman
+/// yang pasti gagal diterapkan.
+///
+/// Toggle 18+ adalah dua opt-in eksplisit yang sudah ada di
+/// Privacy, bukan pref baru: katalog dewasa
+/// (`PlaybackPrefs.adultMetadata`, judul 18+ dari katalog
+/// metadata) dan sumber NSFW (`PlaybackPrefs.nsfwSources`).
+/// Salah satu menyala dihitung opt-in dewasa, sama seperti gate
+/// judul dewasa di Detail (galeri/unduhan). Toggle khusus sumber
+/// Aniyomi tidak dihitung: itu soal daftar sumber satu ekosistem,
+/// bukan judul katalog. Keduanya bawaan mati; pemanggil membaca
+/// ulang nilainya segar saat pratinjau DAN saat terapkan, jadi
+/// toggle yang dimatikan di tengah menolak entri dewasa/tidak
+/// diketahui pada penerapan.
 CatalogGateContext catalogGateForProfile({
   required bool identityLoaded,
   required bool isKids,
   required bool isIncognito,
-  bool adultToggle18 = false,
+  bool isGuest = false,
+  bool adultCatalogueToggle = false,
+  bool nsfwSourcesToggle = false,
 }) => CatalogGateContext(
-  identityLoaded: identityLoaded,
+  identityLoaded: identityLoaded && !isGuest,
   isKids: isKids,
   isIncognito: isIncognito,
-  adultToggle18: adultToggle18,
+  adultToggle18: adultCatalogueToggle || nsfwSourcesToggle,
 );

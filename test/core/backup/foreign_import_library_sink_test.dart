@@ -97,7 +97,8 @@ void main() {
           identityLoaded: true,
           isKids: false,
           isIncognito: true,
-          adultToggle18: true,
+          adultCatalogueToggle: true,
+          nsfwSourcesToggle: true,
         ),
       ),
       isEmpty,
@@ -154,5 +155,142 @@ void main() {
     );
     expect(open.allows(CatalogAdultStatus.safe), isTrue);
     expect(open.allows(CatalogAdultStatus.unknown), isFalse);
+    expect(open.allows(CatalogAdultStatus.adult), isFalse);
+  });
+
+  test('either existing 18+ toggle opens adult/unknown for adults', () {
+    for (final gate in [
+      catalogGateForProfile(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: false,
+        adultCatalogueToggle: true,
+      ),
+      catalogGateForProfile(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: false,
+        nsfwSourcesToggle: true,
+      ),
+    ]) {
+      expect(gate.allows(CatalogAdultStatus.safe), isTrue);
+      expect(gate.allows(CatalogAdultStatus.unknown), isTrue);
+      expect(gate.allows(CatalogAdultStatus.adult), isTrue);
+    }
+  });
+
+  test('toggle on never overrides Kids, incognito, guest, unloaded', () {
+    final kids = catalogGateForProfile(
+      identityLoaded: true,
+      isKids: true,
+      isIncognito: false,
+      adultCatalogueToggle: true,
+      nsfwSourcesToggle: true,
+    );
+    expect(kids.allows(CatalogAdultStatus.safe), isTrue);
+    expect(kids.allows(CatalogAdultStatus.unknown), isFalse);
+    expect(kids.allows(CatalogAdultStatus.adult), isFalse);
+
+    for (final gate in [
+      catalogGateForProfile(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: true,
+        adultCatalogueToggle: true,
+        nsfwSourcesToggle: true,
+      ),
+      catalogGateForProfile(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: false,
+        isGuest: true,
+        adultCatalogueToggle: true,
+        nsfwSourcesToggle: true,
+      ),
+      catalogGateForProfile(
+        identityLoaded: false,
+        isKids: false,
+        isIncognito: false,
+        adultCatalogueToggle: true,
+        nsfwSourcesToggle: true,
+      ),
+    ]) {
+      expect(gate.allows(CatalogAdultStatus.safe), isFalse);
+      expect(gate.allows(CatalogAdultStatus.unknown), isFalse);
+      expect(gate.allows(CatalogAdultStatus.adult), isFalse);
+    }
+  });
+
+  test(
+    'preview honours toggle; turning it off before apply refuses '
+    'adult/unknown but keeps safe',
+    () async {
+      const importer = ForeignBackupImporter();
+      final file = [
+        {'title': 'Safe', 'tmdbId': 21, 'adult': false},
+        {'title': 'Spicy', 'tmdbId': 22, 'adult': true},
+        {'title': 'Mystery', 'tmdbId': 23},
+      ];
+      final toggleOn = catalogGateForProfile(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: false,
+        adultCatalogueToggle: true,
+      );
+      final preview = importer.preview(file, gate: toggleOn);
+      expect(preview.entries, hasLength(3));
+      expect(preview.blockedByGate, 0);
+
+      final toggleOff = catalogGateForProfile(
+        identityLoaded: true,
+        isKids: false,
+        isIncognito: false,
+      );
+      final offPreview = importer.preview(file, gate: toggleOff);
+      expect(offPreview.entries.map((e) => e.title), ['Safe']);
+      expect(offPreview.blockedByGate, 2);
+
+      // Toggle dimatikan di antara pratinjau dan terapkan: gate
+      // dibaca ulang saat apply, entri dewasa/tidak diketahui
+      // ditolak dan dihitung, yang aman tetap masuk.
+      final report = await importer.apply(
+        preview,
+        confirmedFingerprint: preview.fingerprint,
+        gate: toggleOff,
+        sink: sink,
+      );
+      expect(report.rejected, isFalse);
+      expect(report.added, 1);
+      expect(report.refusedByGate, 2);
+      final stored = await sink.listForActiveProfile(gate: adultGate);
+      expect(stored.map((e) => e['title']), ['Safe']);
+    },
+  );
+
+  test('guest gate rejects apply entirely, nothing written', () async {
+    const importer = ForeignBackupImporter();
+    final preview = importer.preview(
+      [
+        {'title': 'Safe', 'tmdbId': 31, 'adult': false},
+      ],
+      gate: adultGate,
+    );
+    final guestGate = catalogGateForProfile(
+      identityLoaded: true,
+      isKids: false,
+      isIncognito: false,
+      isGuest: true,
+      adultCatalogueToggle: true,
+      nsfwSourcesToggle: true,
+    );
+    final report = await importer.apply(
+      preview,
+      confirmedFingerprint: preview.fingerprint,
+      gate: guestGate,
+      sink: sink,
+    );
+    expect(report.rejected, isTrue);
+    expect(report.added, 0);
+    expect(await sink.listForActiveProfile(gate: adultGate), isEmpty);
   });
 }
