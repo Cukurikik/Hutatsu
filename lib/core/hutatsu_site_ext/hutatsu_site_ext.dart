@@ -25,6 +25,13 @@ import '../hutatsu_ext_a/hutatsu_ext_a.dart';
 
 enum HutatsuSiteExtCluster { animeDonghua, filmDrakor }
 
+/// Penilaian konten satu situs katalog. [unassessed] BUKAN 18+:
+/// situsnya belum dinilai, jadi gate fail-closed memperlakukannya
+/// sama seperti [assessedNsfw] sampai penilaian nyata ada —
+/// tetapi UI wajib membedakan keduanya, tidak melabeli situs
+/// belum-dinilai sebagai konten dewasa.
+enum HutatsuSiteExtRating { assessedClean, unassessed, assessedNsfw }
+
 /// Satu situs dari katalog resmi, dinormalisasi untuk UI.
 class HutatsuSiteExtDescriptor {
   const HutatsuSiteExtDescriptor({
@@ -34,7 +41,7 @@ class HutatsuSiteExtDescriptor {
     required this.categoryLabel,
     required this.baseHosts,
     required this.languages,
-    required this.needsAdultToggle,
+    required this.rating,
     required this.held,
     required this.validationLabel,
   });
@@ -50,9 +57,13 @@ class HutatsuSiteExtDescriptor {
   final List<String> baseHosts;
   final List<String> languages;
 
+  /// Penilaian konten eksplisit per situs (lihat
+  /// [HutatsuSiteExtRating]).
+  final HutatsuSiteExtRating rating;
+
   /// True bila NSFW atau belum dinilai (klaster A semuanya
   /// belum dinilai): install/enable wajib toggle 18+ eksplisit.
-  final bool needsAdultToggle;
+  bool get needsAdultToggle => rating != HutatsuSiteExtRating.assessedClean;
 
   /// True bila gate klaster asal menahan aktivasi (sumber belum
   /// terbukti, klaster A: animesub/animeplay).
@@ -77,7 +88,13 @@ List<HutatsuSiteExtDescriptor> hutatsuSiteExtCatalog() {
           for (final url in site.baseUrls) Uri.parse(url).host,
         ],
         languages: site.languages,
-        needsAdultToggle: site.nsfw != HutatsuExtANsfw.assessedClean,
+        rating: switch (site.nsfw) {
+          HutatsuExtANsfw.assessedClean =>
+            HutatsuSiteExtRating.assessedClean,
+          HutatsuExtANsfw.unassessed => HutatsuSiteExtRating.unassessed,
+          HutatsuExtANsfw.assessedNsfw =>
+            HutatsuSiteExtRating.assessedNsfw,
+        },
         held: site.activationHeld,
         validationLabel: site.activationHeld
             ? 'Sumber belum terbukti — aktivasi ditahan'
@@ -92,7 +109,9 @@ List<HutatsuSiteExtDescriptor> hutatsuSiteExtCatalog() {
             entry.category == HutatsuExtCategory.film ? 'Film' : 'Drakor',
         baseHosts: <String>[for (final url in entry.baseUrls) url.host],
         languages: <String>[entry.language],
-        needsAdultToggle: entry.nsfw,
+        rating: entry.nsfw
+            ? HutatsuSiteExtRating.assessedNsfw
+            : HutatsuSiteExtRating.assessedClean,
         held: false,
         validationLabel: switch (entry.validationStatus) {
           HutatsuExtValidationStatus.chainProvenSourceUnproven =>
@@ -451,8 +470,13 @@ class HutatsuSiteExtManager {
     }
     if ((descriptor.needsAdultToggle || recordNsfw) &&
         !context.adultToggleEnabled) {
-      return 'Konten belum dinilai atau khusus dewasa: aktifkan '
-          'toggle 18+ pada profil dewasa dulu.';
+      return descriptor.rating == HutatsuSiteExtRating.unassessed &&
+              !recordNsfw
+          ? 'Situs ini belum dinilai kontennya (bukan berarti '
+              '18+). Demi keamanan anak, aktifkan toggle 18+ di '
+              'layar ini pada profil dewasa dulu.'
+          : 'Konten khusus dewasa (18+): aktifkan toggle 18+ '
+              'di layar ini pada profil dewasa dulu.';
     }
     return null;
   }

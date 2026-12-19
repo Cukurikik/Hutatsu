@@ -354,8 +354,9 @@ class _HubPhoneView extends StatelessWidget {
             onTap: () => open(
               (nav) => nav.push<void>(
                 MaterialPageRoute(
-                  builder: (_) => const HutatsuSiteExtScreen(
+                  builder: (_) => HutatsuSiteExtScreen(
                     contextProvider: hutatsuSiteExtRealContext,
+                    onAdultToggleChanged: hutatsuSiteExtSetAdultToggle,
                   ),
                 ),
               ),
@@ -1105,8 +1106,10 @@ class _HubTvViewState extends State<_HubTvView> {
                       onTap: () => _openRoute(
                         (nav) => nav.push<void>(
                           MaterialPageRoute(
-                            builder: (_) => const HutatsuSiteExtScreen(
+                            builder: (_) => HutatsuSiteExtScreen(
                               contextProvider: hutatsuSiteExtRealContext,
+                              onAdultToggleChanged:
+                                  hutatsuSiteExtSetAdultToggle,
                             ),
                           ),
                         ),
