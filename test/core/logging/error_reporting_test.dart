@@ -294,7 +294,7 @@ void main() {
       // lines, no payload or token), so 394.
       // Detail funnel: +1 debug site (funnel log failure line,
       // context: 'analytics', no title/user data), so 397.
-      expect(debug, 397, reason: 'debugPrint sites migrated');
+      expect(debug, 398, reason: 'debugPrint sites migrated (wave9 A3 +1 [quality] inspector)');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
       // Firebase F6: +1 info site (Performance monitor status line,

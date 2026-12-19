@@ -448,7 +448,9 @@ void main() {
       // (it could carry the repo URL), so 247 remain.
       // Ronde 74 fix2: one new [download] line (journal marker
       // unprovable), so 248 remain.
-      expect(remainingSingleLine, 248);
+      // Wave9 A3: one new [quality] line (HLS inspector safe
+      // summary, no URL), so 249 remain.
+      expect(remainingSingleLine, 249);
     });
   });
 }
