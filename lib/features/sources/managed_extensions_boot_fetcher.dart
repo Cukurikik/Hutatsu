@@ -250,6 +250,28 @@ class ManagedExtensionsBootFetcher {
     );
   }
 
+  /// Transisi profil/purge: timer retry/backoff
+  /// profil lama dibatalkan, hasil fetch berjalan
+  /// tidak menjadwalkan apa pun (generasi), dan
+  /// penjadwal dihidupkan ulang di belakang
+  /// gerbang identitas baru (cek gerbang lokal
+  /// dulu, nol fetch selama purge/Kids/incognito).
+  /// Penjadwal idle/stopped tidak dihidupkan paksa.
+  void onProfilePurge() {
+    if (_state == ManagedExtensionsBootFetchState.idle ||
+        _state ==
+            ManagedExtensionsBootFetchState.stopped) {
+      return;
+    }
+    _generation++;
+    _gateWait = gateCheckFloor;
+    _retryBackoff = retryFloor;
+    _scheduleNext(
+      minInitialDelay,
+      ManagedExtensionsBootFetchState.waitingGate,
+    );
+  }
+
   /// Minta percobaan segera (mis. aplikasi kembali
   /// ke foreground). Tetap tunduk gerbang dan
   /// backoff seam: refresh seam sendiri menolak

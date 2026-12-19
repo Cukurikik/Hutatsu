@@ -106,6 +106,10 @@ String? managedExtensionsProductionProfileScope() {
 Future<void> managedExtensionsPurgeIndexCache() async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.remove(managedExtensionsIndexCacheKey);
+  if (prefs.getString(managedExtensionsIndexCacheKey) !=
+      null) {
+    throw StateError('cache index gagal dihapus');
+  }
 }
 
 const Set<String> _credentialQueryKeys = {
@@ -268,17 +272,29 @@ class ManagedExtensionsTransportCacheSeam {
   /// Kids/incognito — purge wajib jalan justru saat
   /// profil berganti. Scope kosong = hanya index.
   Future<void> purgeProfileScope(String scope) async {
+    Object? failure;
     if (scope.isNotEmpty) {
       final scopeHash = _hashName(scope);
       _scopeGenerations[scopeHash] =
           (_scopeGenerations[scopeHash] ?? 0) + 1;
-      final root = await _cacheRootProvider();
-      final dir = Directory('${root.path}/$scopeHash');
-      if (await dir.exists()) {
-        await dir.delete(recursive: true);
+      try {
+        final root = await _cacheRootProvider();
+        final dir = Directory('${root.path}/$scopeHash');
+        if (await dir.exists()) {
+          await dir.delete(recursive: true);
+        }
+      } catch (error) {
+        failure = error;
       }
     }
-    await _purgeIndexCacheBestEffort();
+    try {
+      await _purgeIndexCache();
+    } catch (error) {
+      failure ??= error;
+    }
+    // Gagal purge tidak pernah diklaim bersih:
+    // pemanggil wajib menahan baca fail-closed.
+    if (failure != null) throw failure;
   }
 
   /// Purge scope profil aktif saat ini (sebelum
@@ -287,7 +303,7 @@ class ManagedExtensionsTransportCacheSeam {
   Future<void> purgeCurrentProfile() async {
     final scope = _scope;
     if (scope == null) {
-      await _purgeIndexCacheBestEffort();
+      await _purgeIndexCache();
       return;
     }
     await purgeProfileScope(scope);
@@ -298,22 +314,52 @@ class ManagedExtensionsTransportCacheSeam {
   /// generasi global.
   Future<void> purgeAllProfiles() async {
     _globalGeneration++;
-    final root = await _cacheRootProvider();
-    if (await root.exists()) {
-      await root.delete(recursive: true);
+    Object? failure;
+    try {
+      final root = await _cacheRootProvider();
+      if (await root.exists()) {
+        await root.delete(recursive: true);
+      }
+    } catch (error) {
+      failure = error;
     }
-    await _purgeIndexCacheBestEffort();
-  }
-
-  Future<void> _purgeIndexCacheBestEffort() async {
     try {
       await _purgeIndexCache();
-    } catch (_) {
-      // Cache index dibaca ulang lewat verifier
-      // Ed25519 + gerbang; gagal hapus tidak membuka
-      // jalur apa pun, dan purge paket di atas sudah
-      // membatalkan generasi scope-nya.
+    } catch (error) {
+      failure ??= error;
     }
+    if (failure != null) throw failure;
+  }
+
+  /// Purge semua scope KECUALI [keepScope] (cold-
+  /// start dewasa: cache profil sesi sebelumnya
+  /// dibersihkan, cache profil aktif sendiri
+  /// tetap). Operasi berjalan semua scope
+  /// dibatalkan lewat generasi global; index
+  /// bersama tetap dibersihkan. Gagal = melempar.
+  Future<void> purgeAllExcept(String keepScope) async {
+    _globalGeneration++;
+    Object? failure;
+    try {
+      final root = await _cacheRootProvider();
+      if (await root.exists()) {
+        final keepHash = _hashName(keepScope);
+        await for (final entity in root.list()) {
+          if (entity is Directory &&
+              !entity.path.endsWith('/$keepHash')) {
+            await entity.delete(recursive: true);
+          }
+        }
+      }
+    } catch (error) {
+      failure = error;
+    }
+    try {
+      await _purgeIndexCache();
+    } catch (error) {
+      failure ??= error;
+    }
+    if (failure != null) throw failure;
   }
 
   void _validateUri(Uri uri) {
