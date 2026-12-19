@@ -3865,6 +3865,64 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review23: ko 아닌 것 또한/아님 fold, 된/한 것 또한 innocent',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // 아닌 것 double negation affirms through the 또한 particle,
+      // the bare 아님 tail, and stacked intensifiers alike.
+      '청불이 아닌 것은 절대로 결코 아님',
+      '청불이 아닌 것 또한 결코 아닙니다',
+      '청불이 아닌 것은 아님',
+      '청불이 아닌 것 또한 아님',
+      '청불이 아닌 건 또한 결코 아님',
+      '청불이 아닌 게 또한 아니에요',
+      '청불 등급이 아닌 것은 아님',
+      '미성년자 시청불가가 아닌 것은 아님',
+      '청소년 시청금지가 아닌 것 또한 결코 아님',
+      '미성년자 시청이 금지된 것이 아닌 것은 아님',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // 인 것 / 된/한 것 single negation stands innocent through
+      // the same 또한 particle, intensifier and 아님 tail.
+      '청불인 것 또한 결코 아닙니다',
+      '청불인 것은 아님',
+      '미성년자 시청이 금지된 것 또한 결코 아닙니다',
+      '청소년 관람이 불가한 것 또한 아닙니다',
+      '미성년자 시청이 금지된 것은 아님',
+      '청소년 관람이 불가한 게 또한 결코 아님',
+      // Affirming a lower floor only, and negating a cannot,
+      // stay innocent through the same forms.
+      '12세 미만 시청불가가 아닌 것은 아님',
+      '12세 미만 시청불가가 아닌 것 또한 결코 아닙니다',
+      '청소년은 시청할 수 없는 것 또한 결코 아닙니다',
+      '청불이 아닌 작품',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review21: ko intensifier 것은 아닙니다, adnominal separators',
       () async {
     gate = _gate(kids: true);

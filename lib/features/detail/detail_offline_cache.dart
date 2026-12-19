@@ -288,7 +288,10 @@ String _foldDiacritics(String value) {
 ///   and `수(는|도)없` is free but bounded (`주장할`/`보장할`/
 ///   `확신할`/`장담할`/`단언할`, any `…할` stem, also `볼`/`여길`/
 ///   `믿을`, `아니라고는 …`), and `금지하지 않는다고 할 수 없습니다`
-///   likewise — `청불이 아닌 것은 아닙니다`,
+///   likewise — `청불이 아닌 것은 아닙니다` (also the `또한`
+///   particle and the bare `아님` tail, intensifier stacked alike:
+///   `청불이 아닌 것 또한 결코 아닙니다`, `청불이 아닌 것은
+///   절대로 결코 아님`),
 ///   `청불이 아닐 수 없습니다`, and the negated-verb forms
 ///   `금지하지 않지 않습니다` and `금지하지 않는 것은 아닙니다`
 ///   (also `않는 건/게`, past `않은 것은 …` and `하지 않았던 것은
@@ -370,7 +373,7 @@ String _koNormalizeNegation(String compact) {
     '입니다',
   );
   out = out.replaceAll(
-    RegExp(r'아닌(?:것|게|건)(?:은|이|도)?(?:아니|아닙)' + ending),
+    RegExp(r'아닌(?:것|게|건)(?:은|이|도|또한)?(?:아니|아닙|아님)' + ending),
     '입니다',
   );
   out = out.replaceAll(RegExp(r'아닐(?:리(?:가)?)?수?없' + ending), '입니다');
@@ -390,6 +393,18 @@ String _koNormalizeNegation(String compact) {
   out = out.replaceAllMapped(
     RegExp(r'인(?:것|건|게)(?:은|이|도|또한)?(아니|아닙|아님)'),
     (m) => m.group(1)!,
+  );
+  // `금지된/불가한 것 또한 결코 아닙니다` (also `건`/`게`, bare
+  // `아님` tail) negates the ban the same way `금지된 것은
+  // 아닙니다` does: canonicalize to the `것은` form every judge
+  // already stands innocent, so the `또한` particle does not
+  // strand the ban tail. Scoped to the ban stems, so an affirmed
+  // allowing (`허용된 것은 아닙니다`) is untouched, and after the
+  // double negations above, so `금지된 것이 아닌 것은 아님`
+  // still affirms.
+  out = out.replaceAllMapped(
+    RegExp(r'(금지된|불가한)(?:것|건|게)(?:은|이|도|또한)?(아니|아닙|아님)'),
+    (m) => '${m.group(1)}것은${m.group(2)}',
   );
   out = out.replaceAll('아닌', '아니');
   out = out.replaceAllMapped(
