@@ -6,9 +6,9 @@ First off, thanks for considering contributing to Hutatsu! Whether it's a bug fi
 
 - Check [open issues](../../issues) to see if what you want to work on is already being tracked.
 - For anything bigger than a small fix (new features, big refactors, new providers), open an issue first to discuss the approach before writing code — saves everyone time.
-- By submitting a pull request, you agree to our [Contributor License Agreement](CLA.md). Please give it a quick read.
+- By submitting a pull request, you agree to our [Contributor License Agreement](docs/CLA.md). Please give it a quick read.
 - Hutatsu is licensed under **GPLv3 with additional terms** (see [`LICENSE`](LICENSE)) — your contributions will be distributed under those same terms.
-- Using AI tools to help write your Contribution? That's allowed — read [`AI_POLICY.md`](AI_POLICY.md) first for disclosure and quality expectations.
+- Using AI tools to help write your Contribution? That's allowed — read [`docs/AI_POLICY.md`](docs/AI_POLICY.md) first for disclosure and quality expectations.
 - Third-party code Hutatsu incorporates (and its licenses) is documented in [`NOTICE.md`](NOTICE.md) — worth a skim if you're touching provider/extractor code.
 
 ## Repo Structure
@@ -96,7 +96,7 @@ Open an issue with:
 ## Adding or Fixing a Provider/Extractor
 
 If you're contributing a provider or extractor:
-- Only submit sources you have the right to interact with — see Section 5 of the [CLA](CLA.md).
+- Only submit sources you have the right to interact with — see Section 5 of the [CLA](docs/CLA.md).
 - Keep provider logic isolated from core app logic where possible.
 - Test that search, browsing, and playback all work end-to-end before submitting.
 - Note any rate limits, region restrictions, or fragility (e.g. sources that change their site structure often) in your PR description.

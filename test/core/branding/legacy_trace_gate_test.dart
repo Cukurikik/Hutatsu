@@ -2450,7 +2450,7 @@ void main() {
     });
 
     test('CLA is the owner agreement, no India/@Spyou', () {
-      final s = _read('CLA.md');
+      final s = _read('docs/CLA.md');
       expect(s, contains('ANDIKA'));
       expect(s, contains('Hutatsu'));
       expect(s, isNot(contains('India')));
@@ -2458,7 +2458,7 @@ void main() {
     });
 
     test('AI_POLICY is Hutatsu', () {
-      expect(_read('AI_POLICY.md'), contains('# AI Usage Policy for Hutatsu'));
+      expect(_read('docs/AI_POLICY.md'), contains('# AI Usage Policy for Hutatsu'));
     });
 
     test('NOTICE: Hutatsu title + owner copyright + based-on attribution', () {
