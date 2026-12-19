@@ -3635,6 +3635,7 @@
 	"echoCrossfade": "Crossfade",
 	"echoCrossfadeSeconds": "{count} dtk",
 	"echoGapless": "Tanpa Jeda",
+	"echoReplayGain": "Normalisasi Volume",
 	"echoSleepRemaining": "Tidur dalam {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

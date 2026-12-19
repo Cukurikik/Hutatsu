@@ -3374,6 +3374,7 @@
 	"echoCrossfade": "Dissolvenza incrociata",
 	"echoCrossfadeSeconds": "{count} s",
 	"echoGapless": "Senza pausa",
+	"echoReplayGain": "Normalizzazione volume",
 	"echoSleepRemaining": "Sonno tra {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "Karaoke",

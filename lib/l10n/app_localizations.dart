@@ -13912,6 +13912,12 @@ abstract class AppLocalizations {
   /// **'Gapless'**
   String get echoGapless;
 
+  /// No description provided for @echoReplayGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay Gain'**
+  String get echoReplayGain;
+
   /// No description provided for @echoSleepRemaining.
   ///
   /// In en, this message translates to:

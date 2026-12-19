@@ -8116,6 +8116,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoGapless => 'بدون فجوات';
 
   @override
+  String get echoReplayGain => 'توازن مستوى الصوت';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'النوم بعد $time';
   }

@@ -4089,6 +4089,7 @@
 	"echoCrossfadeSeconds": "{count} sec",
 	"@echoCrossfadeSeconds": {"placeholders": {"count": {"type": "int"}}},
 	"echoGapless": "Gapless",
+	"echoReplayGain": "Replay Gain",
 	"echoSleepRemaining": "Sleep in {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

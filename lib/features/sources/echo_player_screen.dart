@@ -493,6 +493,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         Center(child: _eqPresetButton(context)),
         Center(child: _crossfadeButton(context)),
         Center(child: _gaplessButton(context)),
+        Center(child: _replayGainButton(context)),
         Center(child: _visualizerButton(context)),
         Center(child: _smartQueueButton(context, upcoming.length)),
         if (incognito) ...[
@@ -1101,6 +1102,56 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
                     : null,
                 onTap: () {
                   _player.setGapless(on);
+                  Navigator.of(context).pop();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Replay-gain control: opt-in loudness normalization
+  /// from extension gain metadata, downward only. Only
+  /// exists inside the visible-track body, so a closed
+  /// explicit gate renders no control at all.
+  Widget _replayGainButton(BuildContext context) {
+    final l10n = context.l10n;
+    final on = _player.replayGain;
+    return TextButton.icon(
+      onPressed: () => _showReplayGainDialog(context),
+      icon: Icon(
+        on ? Icons.volume_down_rounded : Icons.volume_up_outlined,
+        color: on ? AppColors.accent : AppColors.textSecondary,
+      ),
+      label: Text(
+        '${l10n.echoReplayGain} · ${on ? l10n.on : l10n.off}',
+      ),
+    );
+  }
+
+  Future<void> _showReplayGainDialog(BuildContext context) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.echoReplayGain, style: AppText.headline),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final on in const [false, true])
+              ListTile(
+                autofocus: _isTv && on == _player.replayGain,
+                title: Text(on ? l10n.on : l10n.off),
+                trailing: on == _player.replayGain
+                    ? Icon(
+                        Icons.check_rounded,
+                        color: AppColors.accent,
+                      )
+                    : null,
+                onTap: () {
+                  _player.setReplayGain(on);
                   Navigator.of(context).pop();
                 },
               ),

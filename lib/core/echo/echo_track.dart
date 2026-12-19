@@ -1,4 +1,5 @@
 import '../network/public_https_url.dart';
+import 'echo_replay_gain.dart';
 
 /// One playable track as mapped from an Echo extension's
 /// search feed (ronde 59). [trackJson] is the extension's own
@@ -17,6 +18,7 @@ class EchoTrack {
     this.durationMs,
     this.coverUrl,
     this.isExplicit = false,
+    this.replayGainDb,
   });
 
   /// `<repoTag>@<extensionId>` of the owning extension.
@@ -28,6 +30,14 @@ class EchoTrack {
   final int? durationMs;
   final String? coverUrl;
   final bool isExplicit;
+
+  /// Optional loudness gain in decibels supplied by the
+  /// extension (`replayGainDb`/`loudnessDb` on the entry),
+  /// sanitized at mapping time; null when the extension
+  /// supplied none or an invalid value. Only ever applied
+  /// while the opt-in replay-gain setting is on, and only
+  /// ever downward (see echo_replay_gain.dart).
+  final double? replayGainDb;
 
   /// Opaque extension track payload (JSON-shaped map).
   final Map<String, dynamic> trackJson;
@@ -108,6 +118,7 @@ List<EchoTrack> mapEchoTracks(Object? raw, {required String extensionKey}) {
             ? coverRaw
             : null,
         isExplicit: entry['isExplicit'] == true,
+        replayGainDb: echoReplayGainDbFromEntry(entry),
         trackJson: trackJson is Map
             ? {
                 for (final e in trackJson.entries)

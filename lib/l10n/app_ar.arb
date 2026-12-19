@@ -3526,6 +3526,7 @@
 	"echoCrossfade": "التلاشي المتقاطع",
 	"echoCrossfadeSeconds": "{count} ث",
 	"echoGapless": "بدون فجوات",
+	"echoReplayGain": "توازن مستوى الصوت",
 	"echoSleepRemaining": "النوم بعد {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "كاريوكي",

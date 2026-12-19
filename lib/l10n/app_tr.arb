@@ -3525,6 +3525,7 @@
 	"echoCrossfade": "Çapraz geçiş",
 	"echoCrossfadeSeconds": "{count} sn",
 	"echoGapless": "Kesintisiz",
+	"echoReplayGain": "Ses Dengeleme",
 	"echoSleepRemaining": "{time} içinde uyku",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "Karaoke",
