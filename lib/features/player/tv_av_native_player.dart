@@ -26,6 +26,8 @@ import '../../core/playback/title_prefs.dart';
 import '../../core/playback/tv_playback_tracker.dart';
 import '../../core/playback/tv_track_helpers.dart';
 import '../../core/playback/watch_history.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/tv/tv_playback_failure.dart';
@@ -33,6 +35,10 @@ import '../../core/zmode/playback_resolver.dart';
 import '../../core/zmode/source_matcher.dart';
 import '../../core/live_activity/local_live_activity.dart'
     show provenSafeTitle;
+import 'danmaku_avplayer_overlay.dart';
+import 'danmaku_overlay.dart' show DanmakuGateContext;
+import 'danmaku_provider.dart'
+    show DanmakuProviderRegistry, DanmakuRequest;
 import 'danmaku_quick_button.dart'
     show danmakuCanEnableNow, danmakuOptInOn, toggleDanmakuOptIn;
 import 'playback_loading_title.dart' show playbackArtworkHeaders;
@@ -57,7 +63,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// non-Kids, incognito off) that decides whether the transport-menu
 /// toggle may turn the opt-in ON; turning OFF is always allowed.
 /// [displayAllowed] additionally requires the opt-in and the content
-/// half (proven-safe title or the 18+ toggle), so a future native
+/// half (proven-safe title or the 18+ toggle), so the native AVPlayer
 /// overlay can never show danmaku the Flutter overlay would hide.
 /// The production provider registry is still empty, so even
 /// display-allowed means an honest empty overlay until a real
@@ -99,6 +105,9 @@ class TvAvNativePlayer {
   static List<String> _showGenres = const [];
   static bool _showIsAdult = false;
   static ResumeStore? _resume;
+  static AvPlayerDanmakuSession? _danmakuSession;
+  static ViewerProfileStore? _danmakuStore;
+  static int _danmakuIndex = -1;
   static double _subtitleSkewSeconds = 0;
   static double _subtitleSkewAfterSeconds = 0;
 
@@ -248,6 +257,11 @@ class TvAvNativePlayer {
       loadingArtwork,
       cover,
     ].whereType<String>().where((url) => url.trim().isNotEmpty).firstOrNull;
+    // Danmaku overlay session for the native surface. Started just
+    // before launch so an unplayable source never triggers a provider
+    // load; the first push may land before the native player is
+    // presented, so Swift also pulls `danmakuOverlayItems` on load.
+    _startDanmakuSession(startIndex);
     Map<String, dynamic>? res;
     try {
       onOpeningPlayer?.call();
@@ -295,13 +309,16 @@ class TvAvNativePlayer {
       });
     } on PlatformException catch (e) {
       ErrorReporting.debug('[TvAvNativePlayer] launch failed: $e');
+      _stopDanmakuSession();
       _announceBrowsing();
       return false;
     } on MissingPluginException {
       ErrorReporting.debug('[TvAvNativePlayer] native player plugin missing');
+      _stopDanmakuSession();
       _announceBrowsing();
       return false;
     }
+    _stopDanmakuSession();
 
     final index = (res?['episodeIndex'] as num?)?.toInt() ?? startIndex;
     final posMs = (res?['positionMs'] as num?)?.toInt() ?? 0;
@@ -312,26 +329,114 @@ class TvAvNativePlayer {
     return true;
   }
 
-  /// Live danmaku state for the native transport menu, recomputed
-  /// from prefs/profile at call time (never cached across a profile
-  /// or incognito flip). The 18+ toggle reads fail-closed.
-  static Map<String, bool> _danmakuState() {
-    bool adultToggle;
+  /// The stored 18+ toggle, read fail-closed: a wrong-typed stored
+  /// value hides danmaku, never crashes the player.
+  static bool _adultToggleOn() {
     try {
-      adultToggle =
-          sl.isRegistered<PlaybackPrefs>() &&
+      return sl.isRegistered<PlaybackPrefs>() &&
           sl<PlaybackPrefs>().nsfwSources;
     } on Object {
-      adultToggle = false;
+      return false;
     }
-    return appleTvDanmakuPayload(
-      optIn: danmakuOptInOn(),
-      canEnable: danmakuCanEnableNow(),
-      provenSafe: provenSafeTitle(
-        genres: _showGenres,
-        isAdult: _showIsAdult,
+  }
+
+  /// Live danmaku state for the native transport menu, recomputed
+  /// from prefs/profile at call time (never cached across a profile
+  /// or incognito flip).
+  static Map<String, bool> _danmakuState() => appleTvDanmakuPayload(
+    optIn: danmakuOptInOn(),
+    canEnable: danmakuCanEnableNow(),
+    provenSafe: provenSafeTitle(genres: _showGenres, isAdult: _showIsAdult),
+    adultToggle: _adultToggleOn(),
+  );
+
+  /// Full fail-closed gate for the overlay session, recomputed from
+  /// live profile/incognito/prefs state at call time. A profile store
+  /// that is not registered yet reads as unloaded identity + Kids.
+  static DanmakuGateContext _danmakuGate() => DanmakuGateContext(
+    identityLoaded: _danmakuStore?.isLoadedForCurrentUser ?? false,
+    isKidsProfile: _danmakuStore?.activeProfile.isKids ?? true,
+    incognito: IncognitoMode.on,
+    provenSafeContent: provenSafeTitle(
+      genres: _showGenres,
+      isAdult: _showIsAdult,
+    ),
+    adultToggleOn: _adultToggleOn(),
+  );
+
+  static void _bindDanmakuStore() {
+    final store = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    if (identical(store, _danmakuStore)) return;
+    _danmakuStore?.active.removeListener(_refreshDanmakuSession);
+    _danmakuStore?.identityRevision.removeListener(_refreshDanmakuSession);
+    _danmakuStore = store;
+    store?.active.addListener(_refreshDanmakuSession);
+    store?.identityRevision.addListener(_refreshDanmakuSession);
+  }
+
+  static void _startDanmakuSession(int index) {
+    _stopDanmakuSession();
+    _danmakuIndex = index;
+    // The registry is read, never written: production stays empty
+    // until a real source is chosen (honest empty overlay).
+    final registry = sl.isRegistered<DanmakuProviderRegistry>()
+        ? sl<DanmakuProviderRegistry>()
+        : DanmakuProviderRegistry();
+    _danmakuSession = AvPlayerDanmakuSession(
+      registry: registry,
+      send: (payload) =>
+          _ch.invokeMethod<void>('setDanmakuOverlay', payload),
+    );
+    IncognitoMode.notifier.addListener(_refreshDanmakuSession);
+    PlaybackPrefs.danmakuChanges.addListener(_refreshDanmakuSession);
+    PlaybackPrefs.nsfwSourcesChanges.addListener(_refreshDanmakuSession);
+    _bindDanmakuStore();
+    _refreshDanmakuSession();
+  }
+
+  static void _stopDanmakuSession() {
+    IncognitoMode.notifier.removeListener(_refreshDanmakuSession);
+    PlaybackPrefs.danmakuChanges.removeListener(_refreshDanmakuSession);
+    PlaybackPrefs.nsfwSourcesChanges.removeListener(_refreshDanmakuSession);
+    _danmakuStore?.active.removeListener(_refreshDanmakuSession);
+    _danmakuStore?.identityRevision.removeListener(_refreshDanmakuSession);
+    _danmakuStore = null;
+    _danmakuSession?.dispose();
+    _danmakuSession = null;
+    _danmakuIndex = -1;
+  }
+
+  /// Pushes fresh gate/opt-in/episode state into the overlay session.
+  /// Runs on profile, incognito, and toggle flips while the native
+  /// player is open, so a gate closing mid-playback clears the native
+  /// overlay immediately and never calls a provider.
+  static void _refreshDanmakuSession() {
+    final session = _danmakuSession;
+    if (session == null) return;
+    _bindDanmakuStore();
+    if (_danmakuIndex < 0 || _danmakuIndex >= _episodes.length) return;
+    final ep = _episodes[_danmakuIndex];
+    session.update(
+      request: DanmakuRequest(
+        sourceId: _sourceId,
+        episodeId: EpisodeId(ep.id),
+        // Same categorised episode URL the ExoPlayer TV surface uses.
+        episodeUrl: tvEpisodeUrl(ep.url, _category),
+        showUrl: _showUrl,
+        showTitle: _showTitle.isEmpty ? null : _showTitle,
+        episodeNumber: ep.number,
+        season: ep.season,
+        category: _category,
+        malId: _malId,
+        tmdbId: _skipTmdbId,
+        tmdbIsTv: _skipIsTv,
+        imdbId: _skipImdbId,
       ),
-      adultToggle: adultToggle,
+      episodeIndex: _danmakuIndex,
+      optIn: danmakuOptInOn(),
+      gate: _danmakuGate(),
     );
   }
 
@@ -341,6 +446,7 @@ class TvAvNativePlayer {
   /// state so the menu re-renders from truth, not from a guess.
   static Future<Map<String, bool>> handleDanmakuToggle() async {
     await toggleDanmakuOptIn();
+    _refreshDanmakuSession();
     return _danmakuState();
   }
 
@@ -363,6 +469,11 @@ class TvAvNativePlayer {
           return null;
         }
         _category = category;
+        // Episode/category actually playing changed: the overlay
+        // session clears the old feed and reloads only if the gate
+        // is still open.
+        _danmakuIndex = epIndex;
+        _refreshDanmakuSession();
         final mark = _resume?.get(_sourceId, _showId, EpisodeId(ep.id));
         _tracker?.maybeMarkWatching();
         _announceWatching(
@@ -415,6 +526,19 @@ class TvAvNativePlayer {
         return null;
       case 'toggleDanmaku':
         return handleDanmakuToggle();
+      case 'danmakuOverlayItems':
+        // Native pull on player load: re-check the gate fresh, then
+        // answer with the current overlay payload (clear when closed).
+        _refreshDanmakuSession();
+        final session = _danmakuSession;
+        if (session == null) {
+          return {
+            'displayAllowed': false,
+            'episodeIndex': _danmakuIndex,
+            'items': const <Map<String, Object?>>[],
+          };
+        }
+        return session.currentPayload();
       case 'setCategory':
         // Same as Android TvNativePlayer: persist the choice and re-fetch via
         // CatalogueRepository so Z Mode's remembered cut updates before the

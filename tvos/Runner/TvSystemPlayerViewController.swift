@@ -47,6 +47,27 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
     private var danmakuEnabled = false
     private var danmakuCanEnable = false
     private var danmakuDisplayAllowed = false
+    // Native danmaku overlay: Dart owns the gate and pushes/pulls the
+    // normalised items; this side only schedules them against the
+    // AVPlayer clock and draws them. Defaults closed/empty.
+    private struct DanmakuItem {
+        let offsetMs: Int64
+        let text: String
+        let type: String
+        let color: UInt32
+    }
+    private var danmakuItems: [DanmakuItem] = []
+    private var danmakuEpisodeIndex = -1
+    private var danmakuCursor = 0
+    private var danmakuLastTickMs: Int64 = -1
+    private var danmakuLane = 0
+    private let danmakuHost = UIView()
+    private var danmakuHostInstalled = false
+    private var danmakuPaused = false
+    /// Items payload that arrived before `loadStream` switched to its
+    /// episode (resolve reply vs push race); applied on load if it
+    /// matches, dropped otherwise. Never rendered for another episode.
+    private var pendingDanmakuArgs: [String: Any]?
     private var megaSkipSeconds = 85
     private var skipIntro = true
     private var autoSkipOp = false
@@ -144,6 +165,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
             )
             startSaveLoop()
             refreshSourcesCache()
+            pullDanmakuOverlay()
         }
     }
 
@@ -293,6 +315,8 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
     }
 
     private func tearDownCaptionWindow() {
+        danmakuHost.removeFromSuperview()
+        danmakuHostInstalled = false
         captionHost.removeFromSuperview()
         captionOverlayInstalled = false
         captionWindow?.isHidden = true
@@ -603,6 +627,18 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
         lastContextualKey = nil
         contextualActions = []
         captionCues = []
+        clearDanmakuLabels()
+        if danmakuEpisodeIndex != episodeIndex {
+            danmakuItems = []
+            danmakuCursor = 0
+        }
+        danmakuLastTickMs = -1
+        if let pending = pendingDanmakuArgs {
+            pendingDanmakuArgs = nil
+            if (pending["episodeIndex"] as? NSNumber)?.intValue == episodeIndex {
+                applyDanmakuOverlay(pending)
+            }
+        }
         if captionWindow != nil {
             setCaptionText(nil)
         } else {
@@ -857,6 +893,11 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
                 self.danmakuEnabled = state["danmakuEnabled"] as? Bool ?? self.danmakuEnabled
                 self.danmakuCanEnable = state["danmakuCanEnable"] as? Bool ?? self.danmakuCanEnable
                 self.danmakuDisplayAllowed = state["danmakuDisplayAllowed"] as? Bool ?? false
+                if self.danmakuDisplayAllowed {
+                    self.pullDanmakuOverlay()
+                } else {
+                    self.clearDanmakuOverlay()
+                }
                 self.rebuildTransportMenus()
             }
         }
@@ -2104,6 +2145,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
         updateContextualActions(posMs: pos)
         maybeAutoSkip(posMs: pos)
         updateCaptionLabel()
+        updateDanmaku(posMs: pos)
     }
 
     private func updateContextualActions(posMs: Int64) {
@@ -2194,6 +2236,271 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
                 }
             }
         }
+    }
+
+    // MARK: - Danmaku overlay
+
+    /// Applies a Dart overlay payload (`setDanmakuOverlay` push or the
+    /// `danmakuOverlayItems` pull reply). A clear payload always
+    /// applies (fail-closed direction); an items payload renders only
+    /// while the opt-in is on and only for the episode it names.
+    /// Item text is never logged.
+    func applyDanmakuOverlay(_ args: [String: Any]) {
+        let allowed = args["displayAllowed"] as? Bool ?? false
+        let index = (args["episodeIndex"] as? NSNumber)?.intValue ?? -1
+        guard allowed, danmakuEnabled else {
+            danmakuDisplayAllowed = false
+            pendingDanmakuArgs = nil
+            clearDanmakuOverlay()
+            return
+        }
+        guard index == episodeIndex else {
+            pendingDanmakuArgs = args
+            return
+        }
+        pendingDanmakuArgs = nil
+        danmakuDisplayAllowed = true
+        danmakuEpisodeIndex = index
+        let rows = args["items"] as? [[String: Any]] ?? []
+        danmakuItems = rows.prefix(5000).compactMap { row in
+            guard let offset = (row["offsetMs"] as? NSNumber)?.int64Value,
+                  offset >= 0,
+                  let raw = row["text"] as? String else { return nil }
+            let text = Self.sanitizedDanmakuText(raw)
+            guard !text.isEmpty else { return nil }
+            return DanmakuItem(
+                offsetMs: offset,
+                text: text,
+                type: row["type"] as? String ?? "scroll",
+                color: (row["color"] as? NSNumber)?.uint32Value ?? 0xFFFF_FFFF
+            )
+        }.sorted { $0.offsetMs < $1.offsetMs }
+        clearDanmakuLabels()
+        danmakuCursor = danmakuLowerBound(currentPositionMs())
+        danmakuLastTickMs = -1
+        installDanmakuHostIfNeeded()
+    }
+
+    /// Pulls the current payload from Dart (gate re-checked there).
+    /// Only asked while display is already allowed, so a closed gate
+    /// causes no provider work at all.
+    private func pullDanmakuOverlay() {
+        guard danmakuDisplayAllowed, danmakuEnabled else { return }
+        channel.invokeMethod("danmakuOverlayItems", arguments: nil) { [weak self] result in
+            guard let self, let args = result as? [String: Any] else { return }
+            self.applyDanmakuOverlay(args)
+        }
+    }
+
+    private func clearDanmakuOverlay() {
+        danmakuItems = []
+        danmakuCursor = 0
+        danmakuLastTickMs = -1
+        clearDanmakuLabels()
+        danmakuHost.isHidden = true
+    }
+
+    private func clearDanmakuLabels() {
+        danmakuHost.subviews.forEach { $0.removeFromSuperview() }
+        danmakuPaused = false
+    }
+
+    private func installDanmakuHostIfNeeded() {
+        guard danmakuDisplayAllowed, !danmakuItems.isEmpty else { return }
+        let parent = captionParentView()
+        if danmakuHost.superview !== parent {
+            danmakuHost.removeFromSuperview()
+            danmakuHostInstalled = false
+        }
+        if !danmakuHostInstalled {
+            danmakuHostInstalled = true
+            danmakuHost.isUserInteractionEnabled = false
+            danmakuHost.isAccessibilityElement = false
+            danmakuHost.backgroundColor = .clear
+            danmakuHost.translatesAutoresizingMaskIntoConstraints = false
+            parent.addSubview(danmakuHost)
+            NSLayoutConstraint.activate([
+                danmakuHost.topAnchor.constraint(equalTo: parent.topAnchor),
+                danmakuHost.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
+                danmakuHost.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
+                danmakuHost.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
+            ])
+        }
+        danmakuHost.isHidden = false
+        // Captions stay above danmaku; danmaku keeps to the top half.
+        if captionHost.superview === parent {
+            parent.bringSubviewToFront(captionHost)
+        }
+    }
+
+    private func currentPositionMs() -> Int64 {
+        let seconds = player?.currentTime().seconds ?? 0
+        return seconds.isFinite && seconds > 0 ? Int64(seconds * 1000) : 0
+    }
+
+    /// First item at or after `posMs` (seek landing exactly on an
+    /// item keeps it eligible, mirroring the Dart feed).
+    private func danmakuLowerBound(_ posMs: Int64) -> Int {
+        var lo = 0
+        var hi = danmakuItems.count
+        while lo < hi {
+            let mid = lo + ((hi - lo) >> 1)
+            if danmakuItems[mid].offsetMs < posMs {
+                lo = mid + 1
+            } else {
+                hi = mid
+            }
+        }
+        return lo
+    }
+
+    /// Schedules due items against the AVPlayer clock: nothing while
+    /// paused (animations freeze with the player), a seek repositions
+    /// the cursor without replaying the skipped span, and bursts are
+    /// capped per tick like the Dart feed.
+    private func updateDanmaku(posMs: Int64) {
+        guard danmakuDisplayAllowed, danmakuEnabled, !danmakuItems.isEmpty else {
+            return
+        }
+        let playing = (player?.rate ?? 0) > 0
+        if !playing {
+            setDanmakuAnimationsPaused(true)
+            if danmakuLastTickMs >= 0,
+               posMs < danmakuLastTickMs || posMs - danmakuLastTickMs > 5000 {
+                clearDanmakuLabels()
+                danmakuCursor = danmakuLowerBound(posMs)
+            }
+            danmakuLastTickMs = posMs
+            return
+        }
+        setDanmakuAnimationsPaused(false)
+        if danmakuLastTickMs < 0 {
+            danmakuCursor = danmakuLowerBound(posMs)
+            danmakuLastTickMs = posMs
+            return
+        }
+        if posMs < danmakuLastTickMs || posMs - danmakuLastTickMs > 5000 {
+            clearDanmakuLabels()
+            danmakuCursor = danmakuLowerBound(posMs)
+            danmakuLastTickMs = posMs
+            return
+        }
+        var emitted = 0
+        while danmakuCursor < danmakuItems.count,
+              danmakuItems[danmakuCursor].offsetMs <= posMs,
+              emitted < 24 {
+            let item = danmakuItems[danmakuCursor]
+            if item.offsetMs >= danmakuLastTickMs {
+                spawnDanmaku(item)
+                emitted += 1
+            }
+            danmakuCursor += 1
+        }
+        // Burst cap hit: skip the rest of this span rather than
+        // surfacing stale comments seconds late.
+        while danmakuCursor < danmakuItems.count,
+              danmakuItems[danmakuCursor].offsetMs <= posMs {
+            danmakuCursor += 1
+        }
+        danmakuLastTickMs = posMs
+    }
+
+    private func spawnDanmaku(_ item: DanmakuItem) {
+        installDanmakuHostIfNeeded()
+        // Host constraints may not have laid out yet on the first
+        // spawn; fall back to screen geometry (host fills the window).
+        let bounds = danmakuHost.bounds.width > 0
+            ? danmakuHost.bounds
+            : UIScreen.main.bounds
+        // Active-item cap, mirroring the Flutter overlay seam.
+        guard bounds.width > 0, bounds.height > 0,
+              danmakuHost.subviews.count < 60 else { return }
+        let label = UILabel()
+        label.text = item.text
+        label.font = .systemFont(ofSize: 34, weight: .semibold)
+        label.textColor = Self.danmakuColor(item.color)
+        label.isUserInteractionEnabled = false
+        label.isAccessibilityElement = false
+        label.layer.shadowColor = UIColor.black.cgColor
+        label.layer.shadowOpacity = 0.9
+        label.layer.shadowRadius = 2
+        label.layer.shadowOffset = CGSize(width: 1, height: 1)
+        label.sizeToFit()
+        let laneHeight: CGFloat = 44
+        let lanes = max(1, Int(bounds.height * 0.5 / laneHeight))
+        let lane = danmakuLane % lanes
+        danmakuLane += 1
+        danmakuHost.addSubview(label)
+        switch item.type {
+        case "top", "bottom":
+            let topY = 24 + CGFloat(lane) * laneHeight
+            let y = item.type == "top"
+                ? topY
+                : bounds.height * 0.5 - 24 - CGFloat(lane + 1) * laneHeight
+            label.frame.origin = CGPoint(
+                x: (bounds.width - label.bounds.width) / 2, y: max(0, y)
+            )
+            label.alpha = 0.9
+            UIView.animate(
+                withDuration: 0.3, delay: 3.7, options: [.curveLinear],
+                animations: { label.alpha = 0 }
+            ) { _ in label.removeFromSuperview() }
+        default: // scroll, right to left across the top half
+            label.frame.origin = CGPoint(
+                x: bounds.width, y: 24 + CGFloat(lane) * laneHeight
+            )
+            UIView.animate(
+                withDuration: 8, delay: 0, options: [.curveLinear],
+                animations: { label.frame.origin.x = -label.bounds.width }
+            ) { _ in label.removeFromSuperview() }
+        }
+    }
+
+    private func setDanmakuAnimationsPaused(_ paused: Bool) {
+        guard paused != danmakuPaused else { return }
+        danmakuPaused = paused
+        for label in danmakuHost.subviews {
+            if paused {
+                let pausedTime = label.layer.convertTime(CACurrentMediaTime(), from: nil)
+                label.layer.speed = 0
+                label.layer.timeOffset = pausedTime
+            } else {
+                let pausedTime = label.layer.timeOffset
+                label.layer.speed = 1
+                label.layer.timeOffset = 0
+                label.layer.beginTime = 0
+                let sincePause = label.layer.convertTime(CACurrentMediaTime(), from: nil) - pausedTime
+                label.layer.beginTime = sincePause
+            }
+        }
+    }
+
+    /// Defence in depth at the rendering boundary: Dart already
+    /// sanitises, but unmoderated text must not spoof its rendering
+    /// even if a future payload bypasses that seam.
+    private static func sanitizedDanmakuText(_ raw: String) -> String {
+        let stripped = raw.unicodeScalars.filter { scalar in
+            !(scalar.value < 0x20 || scalar.value == 0x7F
+                || (0x200B...0x200F).contains(scalar.value)
+                || (0x202A...0x202E).contains(scalar.value)
+                || (0x2066...0x2069).contains(scalar.value)
+                || scalar.value == 0xFEFF)
+        }
+        let collapsed = String(String.UnicodeScalarView(stripped))
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+        return String(collapsed.prefix(100))
+    }
+
+    private static func danmakuColor(_ argb: UInt32) -> UIColor {
+        UIColor(
+            red: CGFloat((argb >> 16) & 0xFF) / 255,
+            green: CGFloat((argb >> 8) & 0xFF) / 255,
+            blue: CGFloat(argb & 0xFF) / 255,
+            // Fixed overlay opacity like the Flutter seam (0.85);
+            // a provider alpha of 0 must not hide or ghost text.
+            alpha: 0.9
+        )
     }
 
     // MARK: - Episodes / next / resolve
@@ -2357,6 +2664,8 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
         tearDownObservers()
         saveTimer?.invalidate()
         saveTimer = nil
+        clearDanmakuOverlay()
+        pendingDanmakuArgs = nil
         tearDownCaptionWindow()
 
         let cur = player?.currentTime().seconds ?? 0
