@@ -1,7 +1,9 @@
 // Zero legacy-trace gate (owner order 2026-12-19): no legacy project
-// name anywhere in the repo, in content or file names. The only
-// exemption is the separate GPL/Apache attribution files listed in
-// _gplExempt. Banned literals are constructed, never written, so this
+// name anywhere in the repo, in content or file names. Exemptions:
+// the separate GPL/Apache attribution files listed in _gplExempt, and
+// the server tree (server/ + test/server/) which the owner decided
+// on 2026-12-19 keeps its old service names as-is. Banned literals
+// are constructed, never written, so this
 // file itself stays clean. Backend hosts of the old project are gone:
 // sync/avatar/auth defaults point at .invalid (honestly disabled until
 // Hutatsu hosts are provisioned) and the site base is the Hutatsu site.
@@ -24,14 +26,19 @@ const _gplExemptPrefixes = <String>[
   'packages/hutatsu_source_bridge/LICENSES/',
   'packages/hutatsu_source_bridge/NOTICE.md',
 ];
+const _serverExemptPrefixes = <String>[
+  'server/',
+  'test/server/',
+];
 const _skipDirs = <String>{'.git', 'build', '.dart_tool', 'Pods', '.gradle', 'node_modules'};
 
 bool _exempt(String path) =>
     _gplExempt.contains(path) ||
-    _gplExemptPrefixes.any(path.startsWith);
+    _gplExemptPrefixes.any(path.startsWith) ||
+    _serverExemptPrefixes.any(path.startsWith);
 
 void main() {
-  test('zero legacy trace outside separate GPL attribution', () {
+  test('zero legacy trace outside GPL attribution and server', () {
     final hits = <String>[];
     for (final entity in Directory('.').listSync(recursive: true)) {
       final path = entity.path.replaceFirst('./', '');

@@ -66,7 +66,7 @@ class KlipyProxy:
             issuer=os.environ["SUPABASE_ISSUER"],
             additional_issuer=os.environ.get("VPS_AUTH_ISSUER"),
             jwks_path=os.environ.get(
-                "SUPABASE_JWKS_PATH", "/etc/hutatsu-sync/jwks.json"
+                "SUPABASE_JWKS_PATH", "/etc/zangetsu-sync/jwks.json"
             ),
         )
 

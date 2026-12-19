@@ -1,11 +1,11 @@
 [Unit]
-Description=Refresh Supabase public signing keys for Hutatsu staging sync
+Description=Refresh Supabase public signing keys for Zangetsu staging sync
 
 [Timer]
 OnBootSec=2min
 OnUnitActiveSec=5min
 RandomizedDelaySec=1min
-Unit=hutatsu-jwks-refresh.service
+Unit=zangetsu-jwks-refresh.service
 
 [Install]
 WantedBy=timers.target

@@ -1,10 +1,10 @@
 [Unit]
-Description=Run Hutatsu VPS database backup daily
+Description=Run Zangetsu VPS database backup daily
 
 [Timer]
 OnCalendar=*-*-* 03:15:00 UTC
 Persistent=true
-Unit=hutatsu-db-backup.service
+Unit=zangetsu-db-backup.service
 
 [Install]
 WantedBy=timers.target

@@ -216,7 +216,7 @@ class KlipyProxyTest(unittest.TestCase):
             thread.join(timeout=2)
 
     def test_additional_authority_requires_its_own_bound_public_key(self):
-        vps = "https://hutatsu-sb.invalid/auth/v1"
+        vps = "https://sb.zangetsu.online/auth/v1"
         other = ec.generate_private_key(ec.SECP256R1())
         vps_jwk = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(other.public_key()))
         vps_jwk.update(kid="vps-key", alg="ES256", issuer=vps)
@@ -236,7 +236,7 @@ class KlipyProxyTest(unittest.TestCase):
         self.assertEqual(len(self.upstream_calls), 2)
 
     def test_additional_authority_is_not_implicitly_trusted(self):
-        vps = "https://hutatsu-sb.invalid/auth/v1"
+        vps = "https://sb.zangetsu.online/auth/v1"
         jwk = json.loads(self.jwks_path.read_text())["keys"][0]
         jwk["issuer"] = vps
         self.jwks_path.write_text(json.dumps({"keys": [jwk]}))

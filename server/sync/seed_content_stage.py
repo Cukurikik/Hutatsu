@@ -18,7 +18,7 @@ def seed(source, stage):
     with stage.cursor() as cursor:
         cursor.execute("select current_database()")
         if cursor.fetchone()[0] not in (
-            "hutatsu_sync_stage", "hutatsu_content_seed_vps_test",
+            "zangetsu_sync_stage", "zangetsu_content_seed_vps_test",
         ):
             raise ValueError("content seed is only allowed on the unpublished stage")
         for table in ORDER:
@@ -50,7 +50,7 @@ def seed(source, stage):
 
     with stage:
         with stage.cursor() as cursor:
-            cursor.execute("set local hutatsu.bridge_replay = 'on'")
+            cursor.execute("set local zangetsu.bridge_replay = 'on'")
             for table in ORDER:
                 columns = ", ".join(TABLE_FIELDS[table])
                 for start in range(0, len(snapshots[table]), 500):
