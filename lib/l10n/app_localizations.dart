@@ -12442,6 +12442,12 @@ abstract class AppLocalizations {
   /// **'Visualizer'**
   String get echoVisualizer;
 
+  /// No description provided for @echoSmartQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart queue'**
+  String get echoSmartQueue;
+
   /// No description provided for @echoUpNext.
   ///
   /// In en, this message translates to:

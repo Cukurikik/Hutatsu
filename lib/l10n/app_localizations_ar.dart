@@ -7231,6 +7231,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoVisualizer => 'المؤثرات البصرية';
 
   @override
+  String get echoSmartQueue => 'قائمة ذكية';
+
+  @override
   String get echoUpNext => 'التالي في القائمة';
 
   @override

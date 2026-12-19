@@ -442,6 +442,25 @@ void main() {
       expect(find.byType(EchoVisualizer), findsNothing);
     });
 
+    testWidgets('smart queue button raises the favorite upcoming',
+        (tester) async {
+      await tester.runAsync(() async {
+        await library.toggleFavorite(_track('c'));
+        await player.playQueue(
+          [_track('a'), _track('b'), _track('c'), _track('d')],
+          0,
+        );
+      });
+      await pumpFull(tester);
+      expect(find.text('Smart queue'), findsOneWidget);
+      await tester.ensureVisible(find.text('Smart queue'));
+      await tester.tap(find.text('Smart queue'));
+      await tester.pump();
+      expect(player.current?.id, 'a');
+      expect(player.queue[1].id, 'c');
+      expect(player.shuffle, isTrue);
+    });
+
     testWidgets('closed explicit gate leaves no visualizer either',
         (tester) async {
       nsfwAllowed = false;

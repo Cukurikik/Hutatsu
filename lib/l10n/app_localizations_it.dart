@@ -7199,6 +7199,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get echoVisualizer => 'Visualizzatore';
 
   @override
+  String get echoSmartQueue => 'Coda intelligente';
+
+  @override
   String get echoUpNext => 'A seguire';
 
   @override

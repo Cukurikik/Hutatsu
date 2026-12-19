@@ -3525,5 +3525,6 @@
 	"echoSleepRemaining": "{time} içinde uyku",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "Karaoke",
-	"echoVisualizer": "Görselleştirici"
+	"echoVisualizer": "Görselleştirici",
+	"echoSmartQueue": "Akıllı kuyruk"
 }

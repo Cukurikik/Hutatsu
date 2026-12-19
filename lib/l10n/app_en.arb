@@ -3791,6 +3791,7 @@
 	"echoLyricsUnavailable": "Lyrics are unavailable right now.",
 	"echoLyricsKaraoke": "Karaoke",
 	"echoVisualizer": "Visualizer",
+	"echoSmartQueue": "Smart queue",
 	"echoUpNext": "Up next",
 	"echoPreviouslyPlayed": "Played earlier",
 	"echoMoveUp": "Move up",

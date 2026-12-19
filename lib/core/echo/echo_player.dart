@@ -8,6 +8,7 @@ import 'echo_eq_preset.dart';
 import 'echo_library.dart';
 import 'echo_manager.dart';
 import 'echo_rate_store.dart';
+import 'echo_smart_queue.dart';
 import 'echo_track.dart';
 
 /// Audio backend seam so lifecycle tests run against a fake
@@ -1712,6 +1713,37 @@ class EchoPlayer extends ChangeNotifier {
     }
     _queueChanged();
     notifyListeners();
+  }
+
+  /// Smart queue: reorder only the upcoming entries with
+  /// the deterministic local ordering (favorites and
+  /// often-played rise, same-artist runs and duplicates of
+  /// the current track sink). Played history and the
+  /// current track never move, no track is added or
+  /// dropped, hidden gated entries keep their anchors, and
+  /// the source order is untouched so unshuffle restores
+  /// exactly what the listener queued. Returns false when
+  /// there is nothing upcoming to arrange.
+  bool smartShuffleUpcoming({
+    Set<String> favoriteIdentities = const {},
+    Map<String, int> playCounts = const {},
+  }) {
+    if (_index < 0 || _entries.length - _index < 3) return false;
+    final upcoming = _entries.sublist(_index + 1);
+    final order = echoSmartQueueOrder(
+      [for (final entry in upcoming) entry.track],
+      current: current,
+      favoriteIdentities: favoriteIdentities,
+      playCounts: playCounts,
+    );
+    _shuffle = true;
+    _entries = List.unmodifiable([
+      ..._entries.sublist(0, _index + 1),
+      for (final index in order) upcoming[index],
+    ]);
+    _queueChanged();
+    notifyListeners();
+    return true;
   }
 
   void setRepeat(EchoRepeatMode mode) {

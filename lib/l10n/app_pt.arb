@@ -3526,5 +3526,6 @@
 	"echoSleepRemaining": "Dormir em {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "Karaoke",
-	"echoVisualizer": "Visualizador"
+	"echoVisualizer": "Visualizador",
+	"echoSmartQueue": "Fila inteligente"
 }

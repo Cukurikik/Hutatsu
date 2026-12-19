@@ -7200,6 +7200,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get echoVisualizer => 'Visualizador';
 
   @override
+  String get echoSmartQueue => 'Cola inteligente';
+
+  @override
   String get echoUpNext => 'A continuación';
 
   @override

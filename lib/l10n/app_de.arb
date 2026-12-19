@@ -3374,5 +3374,6 @@
 	"echoSleepRemaining": "Schlaf in {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "Karaoke",
-	"echoVisualizer": "Visualisierung"
+	"echoVisualizer": "Visualisierung",
+	"echoSmartQueue": "Intelligente Warteschlange"
 }

@@ -7209,6 +7209,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get echoVisualizer => 'Visualisierung';
 
   @override
+  String get echoSmartQueue => 'Intelligente Warteschlange';
+
+  @override
   String get echoUpNext => 'Als Nächstes';
 
   @override

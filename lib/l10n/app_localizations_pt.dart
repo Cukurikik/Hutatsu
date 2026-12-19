@@ -7212,6 +7212,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get echoVisualizer => 'Visualizador';
 
   @override
+  String get echoSmartQueue => 'Fila inteligente';
+
+  @override
   String get echoUpNext => 'A seguir';
 
   @override

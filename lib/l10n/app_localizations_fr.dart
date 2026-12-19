@@ -7208,6 +7208,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get echoVisualizer => 'Visualiseur';
 
   @override
+  String get echoSmartQueue => 'File intelligente';
+
+  @override
   String get echoUpNext => 'À suivre';
 
   @override

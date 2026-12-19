@@ -491,6 +491,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         Center(child: _sleepTimerButton(context)),
         Center(child: _eqPresetButton(context)),
         Center(child: _visualizerButton(context)),
+        Center(child: _smartQueueButton(context, upcoming.length)),
         if (incognito) ...[
           const SizedBox(height: 8),
           Text(
@@ -1007,6 +1008,36 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             : AppColors.textSecondary,
       ),
       label: Text(l10n.echoVisualizer),
+    );
+  }
+
+  /// Smart queue: one tap reorders the upcoming entries
+  /// locally (favorites/often-played first, same-artist
+  /// runs spread out). Signals come from the gate-filtered
+  /// library getters; incognito passes none, so nothing
+  /// about the stored library shapes an incognito queue.
+  /// Disabled honestly when fewer than two tracks are
+  /// upcoming. Unshuffle restores the queued order.
+  Widget _smartQueueButton(BuildContext context, int upcomingCount) {
+    final l10n = context.l10n;
+    return TextButton.icon(
+      onPressed: upcomingCount < 2
+          ? null
+          : () {
+              final incognito = IncognitoMode.on;
+              _player.smartShuffleUpcoming(
+                favoriteIdentities:
+                    incognito ? const {} : _library.favoriteIdentities,
+                playCounts: incognito
+                    ? const {}
+                    : {
+                        for (final entry in _library.history)
+                          echoTrackIdentity(entry.track): entry.playCount,
+                      },
+              );
+            },
+      icon: const Icon(Icons.auto_awesome_rounded),
+      label: Text(l10n.echoSmartQueue),
     );
   }
 

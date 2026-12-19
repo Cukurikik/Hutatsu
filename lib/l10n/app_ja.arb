@@ -3374,5 +3374,6 @@
 	"echoSleepRemaining": "{time}後にスリープ",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "カラオケ",
-	"echoVisualizer": "ビジュアライザー"
+	"echoVisualizer": "ビジュアライザー",
+	"echoSmartQueue": "スマートキュー"
 }

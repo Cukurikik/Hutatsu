@@ -7041,6 +7041,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoVisualizer => 'ビジュアライザー';
 
   @override
+  String get echoSmartQueue => 'スマートキュー';
+
+  @override
   String get echoUpNext => '次の曲';
 
   @override

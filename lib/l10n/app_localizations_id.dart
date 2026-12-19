@@ -7180,6 +7180,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoVisualizer => 'Visualizer';
 
   @override
+  String get echoSmartQueue => 'Antrean pintar';
+
+  @override
   String get echoUpNext => 'Berikutnya dalam antrean';
 
   @override

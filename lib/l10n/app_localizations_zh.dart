@@ -6986,6 +6986,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoVisualizer => '可视化';
 
   @override
+  String get echoSmartQueue => '智能队列';
+
+  @override
   String get echoUpNext => '接下来播放';
 
   @override
@@ -13414,6 +13417,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoVisualizer => '視覺化';
+
+  @override
+  String get echoSmartQueue => '智慧佇列';
 
   @override
   String get echoUpNext => '接下來播放';

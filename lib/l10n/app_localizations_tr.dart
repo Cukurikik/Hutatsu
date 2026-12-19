@@ -7175,6 +7175,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoVisualizer => 'Görselleştirici';
 
   @override
+  String get echoSmartQueue => 'Akıllı kuyruk';
+
+  @override
   String get echoUpNext => 'Sıradaki';
 
   @override
