@@ -1,4 +1,6 @@
 import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_bytes_fetcher.dart';
+import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_hub_seam.dart';
+import '../../core/hutatsu_plugin/hutatsu_plugin_index_fetch.dart';
 import 'hutatsu_plugin_index_hub.dart';
 
 /// Registrasi fetcher byte komunitas produksi saat boot.
@@ -40,5 +42,36 @@ bool registerHutatsuPluginProductionFetcherAtBoot(
     );
   } catch (_) {
     return false;
+  }
+}
+
+/// Registrasi sumber katalog komunitas produksi saat
+/// boot: satu sumber per ekosistem (Aniyomi/Mihon,
+/// CloudStream, LNReader/Shosetsu, Hayase, Shiru, lain)
+/// ke hub bersama, pertama-menang per ekosistem.
+/// Sinkron, non-blocking, nol jaringan/disk: katalog
+/// hanya diambil saat layar hub memuatnya, di belakang
+/// gate fail-closed Kids/incognito/identitas belum
+/// termuat/purge; memuat tidak pernah memasang, entri
+/// selalu berlabel belum terverifikasi, pasang hanya
+/// ketukan eksplisit + dialog pengakuan. Ekosistem yang
+/// endpoint produksinya belum terkonfigurasi tidak
+/// didaftarkan (jujur belum terhubung). Tidak pernah
+/// melempar: gagal = daftar kosong dan katalog tetap
+/// jujur belum terhubung. [transport]/[endpoints]
+/// suntikan test; produksi origin publik aplikasi.
+List<HutatsuCommunityEcosystem>
+registerHutatsuPluginProductionCatalogAtBoot(
+  HutatsuPluginIndexHub hub, {
+  HutatsuPluginIndexTransport? transport,
+  Map<HutatsuCommunityEcosystem, Uri>? endpoints,
+}) {
+  try {
+    return hub.registerProductionCommunityCatalogSources(
+      transport: transport,
+      endpoints: endpoints,
+    );
+  } catch (_) {
+    return const [];
   }
 }

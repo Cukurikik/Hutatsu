@@ -334,6 +334,12 @@ class _HutatsuAppState extends State<HutatsuApp> {
       registerHutatsuPluginProductionFetcherAtBoot(
         hutatsuPluginIndexHub(),
       );
+      // Community catalog sources per ecosystem,
+      // first-wins; registration touches no network/disk
+      // and loading a catalog never installs anything.
+      registerHutatsuPluginProductionCatalogAtBoot(
+        hutatsuPluginIndexHub(),
+      );
     } catch (_) {
       // Registration failure leaves community install
       // honestly not connected; boot must never trap.

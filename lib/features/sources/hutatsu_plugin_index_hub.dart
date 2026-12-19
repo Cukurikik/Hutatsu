@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/cache/profile_cache_purge.dart';
 import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_bytes_fetcher.dart';
+import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_catalog_source.dart';
 import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_hub_seam.dart';
 import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_wiring.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_gate.dart';
@@ -213,6 +214,62 @@ class HutatsuPluginIndexHub {
   /// false dan fetcher lama tidak tertukar diam-diam.
   /// [transport] suntikan untuk test; produksi memakai
   /// klien HTTP umur aplikasi milik hub ini.
+  /// Daftarkan sumber katalog komunitas PRODUKSI semua
+  /// ekosistem ke wiring komunitas hub bersama; dipanggil
+  /// sekali saat boot. Registrasi sinkron nol
+  /// jaringan/disk: katalog hanya diambil saat layar hub
+  /// memuatnya, di belakang gate fail-closed
+  /// Kids/incognito/identitas belum termuat/purge yang
+  /// diperiksa sumber sebelum jaringan dan sesudah hasil
+  /// kembali. Endpoint produksi origin publik aplikasi
+  /// sendiri per ekosistem; ekosistem yang endpoint-nya
+  /// belum terkonfigurasi tidak didaftarkan (jujur belum
+  /// terhubung). Pertama menang per ekosistem: sumber
+  /// yang sudah terdaftar wilayah lain tidak tertukar.
+  /// Mengembalikan ekosistem yang baru terdaftar ronde
+  /// ini. Memuat katalog tidak pernah memasang; entri
+  /// selalu berlabel belum terverifikasi dan pasang hanya
+  /// ketukan eksplisit + dialog pengakuan.
+  List<HutatsuCommunityEcosystem>
+  registerProductionCommunityCatalogSources({
+    HutatsuPluginIndexTransport? transport,
+    Map<HutatsuCommunityEcosystem, Uri>? endpoints,
+    DateTime Function()? now,
+  }) {
+    final registered = <HutatsuCommunityEcosystem>[];
+    for (final ecosystem in HutatsuCommunityEcosystem.values) {
+      final endpoint =
+          endpoints?[ecosystem] ??
+          (endpoints == null
+              ? hutatsuCommunityCatalogProductionEndpoint(
+                  ecosystem,
+                )
+              : null);
+      if (endpoint == null) continue;
+      final source = transport == null
+          ? HutatsuCommunityCatalogSource.production(
+              ecosystem: ecosystem,
+              endpoint: endpoint,
+              contextProvider: _contextProvider,
+              purgeBlocked: () => _purgeGateBlocked,
+              client: _client,
+              now: now,
+            )
+          : HutatsuCommunityCatalogSource(
+              ecosystem: ecosystem,
+              endpoint: endpoint,
+              contextProvider: _contextProvider,
+              purgeBlocked: () => _purgeGateBlocked,
+              transport: transport,
+              now: now,
+            );
+      if (registerCommunitySource(ecosystem, source.loader)) {
+        registered.add(ecosystem);
+      }
+    }
+    return registered;
+  }
+
   bool registerProductionCommunityBytesFetcher({
     HutatsuCommunityBytesTransport? transport,
     DateTime Function()? now,
