@@ -22,6 +22,17 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Pratinjau fokus TV (UX23): membiarkan fokus D-pad beristirahat di
+  kartu poster (Pencarian, Lihat Semua, Jelajahi Sumber, halaman
+  orang, Daftar Saya) kini menampilkan pratinjau info senyap di atas
+  poster — judul, tahun, skor, kualitas, dub, progres, dan genre yang
+  sudah dibawa baris katalognya, tanpa suara, tanpa memuat trailer,
+  dan tanpa mengambil detail dari sumber. Menahan OK pada kartu yang
+  belum punya menu sendiri membuka menu konteks remote (Lihat Detail,
+  Info untuk mematok pratinjau seketika, Tutup); menu bawaan layar
+  seperti Daftar Saya tetap seperti sebelumnya, dan menutup menu
+  mengembalikan fokus ke kartu yang membukanya.
+
 - Ingatan fokus D-pad (UR15): menutup dialog dan lembar bawah inti
   (status daftar, info media, pelacak, kategori, bahasa, sumber,
   pemutar episode) serta kembali dari layar Detail kini mendarat
