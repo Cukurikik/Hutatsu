@@ -431,9 +431,10 @@ String _foldDiacritics(String value) {
 ///   among them, shared with the cannot guard, `도통` likewise
 ///   in the cannot/nominal/label slots) or punctuation before
 ///   `안`, `안 됩니다`/`안 돼요` innocent, `금지/금` mirror
-///   the ban). Verb `할`/`될 리` folds symmetrically through
+///   the ban). Verb `할`/`될 리`/`수` folds symmetrically through
 ///   the same slot (`가능할/허용할/허용될 리조차,만/아예/하나도
-///   없습니다` the ban with its minor subject, `불가능할/
+///   없습니다` and `허용될/가능할 수조차만,은/수 도통 없습니다`
+///   the ban with its minor subject, `불가능할/
 ///   금지할/금지될 리 없습니다` and `금지될/불가능할 수
 ///   없습니다` innocent), guarded so `…리/수 없는 작품이
 ///   아닙니다` and the mirror flip back in both directions
@@ -916,11 +917,13 @@ String _koNormalizeNegation(String compact) {
     RegExp('허용$punct할$punct수$cannotSlot없지(?:는|도)?않$ending'),
     '허용됩니다',
   );
-  // Verb `할`/`될 리` (no way it can be allowed / prohibited)
-  // folds symmetrically through the shared slot, the same
-  // ending and guard as the cannot folds: `가능할/허용할/허용될
-  // 리조차,만/아예/하나도 없습니다` is the ban judged with its
-  // minor subject (a lower floor's stands), while `불가능할/
+  // Verb `할`/`될 리`/`수` (no way it can be allowed /
+  // prohibited) folds symmetrically through the shared slot,
+  // the same ending and guard as the cannot folds:
+  // `가능할/허용할/허용될 리조차,만/아예/하나도 없습니다` and
+  // `허용될/가능할 수만/수도/수는/수조차/수 아예/하나도/도통/
+  // 수조차만,은 없습니다` are the ban judged with their minor
+  // subject (a lower floor's stands), while `불가능할/
   // 금지할/금지될 리 없습니다` and `금지될/불가능할 수
   // 없습니다` stand innocent. The guard keeps the flips out:
   // `…리/수 없는 작품이 아닙니다`, `…것이 아닌 작품` and
@@ -947,6 +950,13 @@ String _koNormalizeNegation(String compact) {
       '$cannotSlot없$cannotEnding$cannotGuard',
     ),
     '허용됩니다',
+  );
+  out = out.replaceAll(
+    RegExp(
+      '(?:(?<!불)가능$punct할|허용$punct될)$punct수'
+      '$cannotSlot없$cannotEnding$cannotGuard',
+    ),
+    '금지된것은입니다',
   );
   // `금지인 것은 결코 아닙니다` / `청불인 것은 아닙니다` negates
   // the noun itself: dropping `인 것은`/`인 건은`/`인 게` leaves
