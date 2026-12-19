@@ -8690,6 +8690,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoEqNight => '夜间';
 
   @override
+  String get echoCrossfade => '交叉淡入淡出';
+
+  @override
+  String echoCrossfadeSeconds(int count) {
+    return '$count 秒';
+  }
+
+  @override
+  String get echoGapless => '无缝播放';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time后睡眠';
   }
@@ -16866,6 +16877,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoEqNight => '夜間';
+
+  @override
+  String get echoCrossfade => '交叉淡入淡出';
+
+  @override
+  String echoCrossfadeSeconds(int count) {
+    return '$count 秒';
+  }
+
+  @override
+  String get echoGapless => '無縫播放';
 
   @override
   String echoSleepRemaining(String time) {

@@ -3990,6 +3990,9 @@
 	"echoEqBright": "Parlak",
 	"echoEqPodcast": "Podcast",
 	"echoEqNight": "Gece",
+	"echoCrossfade": "Çapraz geçiş",
+	"echoCrossfadeSeconds": "{count} sn",
+	"echoGapless": "Kesintisiz",
 	"echoSleepRemaining": "{time} içinde uyku",
 	"@echoSleepRemaining": {
 		"placeholders": {

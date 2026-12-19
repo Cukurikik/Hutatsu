@@ -9005,6 +9005,17 @@ class AppLocalizationsIt extends AppLocalizations {
   String get echoEqNight => 'Notte';
 
   @override
+  String get echoCrossfade => 'Dissolvenza incrociata';
+
+  @override
+  String echoCrossfadeSeconds(int count) {
+    return '$count s';
+  }
+
+  @override
+  String get echoGapless => 'Senza pausa';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Sonno tra $time';
   }

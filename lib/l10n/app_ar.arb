@@ -3990,6 +3990,9 @@
 	"echoEqBright": "مشرق",
 	"echoEqPodcast": "بودكاست",
 	"echoEqNight": "ليلي",
+	"echoCrossfade": "التلاشي المتقاطع",
+	"echoCrossfadeSeconds": "{count} ث",
+	"echoGapless": "بدون فجوات",
 	"echoSleepRemaining": "النوم بعد {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {

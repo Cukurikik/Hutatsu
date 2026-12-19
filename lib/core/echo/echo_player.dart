@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart';
 
 import '../privacy/incognito_mode.dart';
+import 'echo_crossfade.dart';
 import 'echo_eq_preset.dart';
+import 'echo_gapless.dart';
 import 'echo_library.dart';
 import 'echo_manager.dart';
 import 'echo_rate_store.dart';
@@ -34,6 +36,11 @@ abstract interface class EchoAudioBackend {
   /// ever called with a chain built from a closed preset;
   /// flat clears, so the default path adds no filter.
   Future<void> setEqChain(String chain);
+
+  /// Sets backend volume in `[0, 1]`. Only the opt-in
+  /// crossfade ever calls this; with crossfade off (the
+  /// default) volume is never touched.
+  Future<void> setVolume(double volume);
   Stream<bool> get completed;
   Stream<Duration> get position;
   Stream<Duration> get duration;
@@ -77,6 +84,14 @@ class MediaKitEchoBackend implements EchoAudioBackend {
     if (platform is NativePlayer) {
       await platform.setProperty('af', chain);
     }
+  }
+
+  @override
+  Future<void> setVolume(double volume) {
+    final clamped = volume.isFinite
+        ? volume.clamp(0.0, 1.0)
+        : (volume.isNaN || volume < 0 ? 0.0 : 1.0);
+    return _player.setVolume(clamped * 100);
   }
 
   @override
@@ -146,6 +161,61 @@ class _HiddenEntry {
   int? sourceAfterId;
 }
 
+/// One in-flight crossfade overlap. The primary backend
+/// keeps sounding while the next track resolves and opens
+/// paused on a lazily created second backend; the ramp then
+/// trades volume equal-power and the secondary becomes the
+/// primary. Every await re-checks that this session is
+/// still the live one — any abort (pause, stop, next,
+/// seek, gate close, profile switch, extension stop, sleep
+/// fire, setting change, dispose) clears it, stops the
+/// secondary and restores the primary volume, so a late
+/// landing can never sound over the surface that replaced
+/// it.
+class _CrossfadeSession {
+  _CrossfadeSession({
+    required this.primary,
+    required this.primaryEntryId,
+    required this.nextIndex,
+    required this.nextEntryId,
+    required this.fadeSeconds,
+    required this.generation,
+    this.gapless = false,
+  });
+
+  final EchoAudioBackend primary;
+  final int primaryEntryId;
+  final int nextIndex;
+  final int nextEntryId;
+  final int fadeSeconds;
+  final int generation;
+
+  /// Gapless preload instead of a crossfade overlap: the
+  /// secondary resolves and opens paused inside the preload
+  /// window and only presses play at the primary's
+  /// completion, so the transition has no resolve/open gap
+  /// and no overlap. Shares this session so every abort
+  /// path (pause, stop, next, seek, gate, profile, queue
+  /// mutation, rate/EQ change, sleep arm, dispose) covers
+  /// the preload fail-closed exactly like the overlap.
+  final bool gapless;
+
+  EchoAudioBackend? secondary;
+  Timer? rampTimer;
+  int rampStep = 0;
+  int rampSteps = 0;
+  bool ramping = false;
+  bool armed = false;
+  bool finishing = false;
+  bool volumeTouched = false;
+  bool primaryCompleted = false;
+  bool secondaryCompleted = false;
+  bool secondaryTornDown = false;
+  Duration secondaryPosition = Duration.zero;
+  Duration secondaryDuration = Duration.zero;
+  final List<StreamSubscription<dynamic>> secondarySubs = [];
+}
+
 /// Music playback surface (ronde 59, queue completed in
 /// ronde 76): shuffle/repeat/play-next/add-to-queue/reorder/
 /// remove, play/pause/next/previous/seek/stop, and
@@ -187,6 +257,9 @@ class EchoPlayer extends ChangeNotifier {
     Random? random,
     EchoRatePersistence? rateStore,
     EchoEqPersistence? eqStore,
+    EchoCrossfadePersistence? crossfadeStore,
+    EchoGaplessPersistence? gaplessStore,
+    EchoAudioBackend Function()? crossfadeBackendFactory,
     Duration Function()? monotonicElapsed,
     Duration openTimeout = const Duration(seconds: 30),
     Duration playTimeout = const Duration(seconds: 15),
@@ -202,30 +275,12 @@ class EchoPlayer extends ChangeNotifier {
        _onQueueChanged = onQueueChanged,
        _rateStore = rateStore,
        _eqStore = eqStore,
+       _crossfadeStore = crossfadeStore,
+       _gaplessStore = gaplessStore,
+       _crossfadeBackendFactory = crossfadeBackendFactory,
        _monotonicElapsedOverride = monotonicElapsed,
        _random = random ?? Random() {
-    _completedSub = _backend.completed.listen((done) {
-      if (done) unawaited(_advance());
-    });
-    _positionSub = _backend.position.listen((p) {
-      // Backend position is only meaningful for a loaded
-      // track. While resolving / needs-resolve / idle /
-      // error the stream reports the previous stream or
-      // the reset a backend stop emits (0), which must not
-      // overwrite the display — above all a sleep-kept
-      // resume position waiting for its seek-back.
-      final loaded =
-          !_needsResolve &&
-          (_state == EchoPlaybackState.playing ||
-              _state == EchoPlaybackState.paused);
-      if (!loaded) return;
-      _position = p;
-      notifyListeners();
-    });
-    _durationSub = _backend.duration.listen((d) {
-      _duration = d;
-      notifyListeners();
-    });
+    _bindBackend(_backend);
     // Registered in the manager's listener sets and removed
     // on dispose: a second player never unwires this one,
     // and this one's dispose never unwires the second.
@@ -239,12 +294,17 @@ class EchoPlayer extends ChangeNotifier {
     // first play/restore re-checks (see _ensureRateForIdentity).
     _ensureRateForIdentity();
     _ensureEqForIdentity();
+    _ensureCrossfadeForIdentity();
+    _ensureGaplessForIdentity();
     _manager.onAdultGateReopened = _handleAdultGateReopened;
     IncognitoMode.notifier.addListener(_onIncognitoChanged);
   }
 
   final EchoManager _manager;
-  final EchoAudioBackend _backend;
+  /// The sounding backend. Crossfade swaps in the second
+  /// backend at the end of the overlap and stops/disposes
+  /// the old primary; every other path keeps this instance.
+  EchoAudioBackend _backend;
   final Future<void> Function()? _onBeforePlay;
   final void Function(EchoTrack? track, EchoPlaybackState state)?
   _onPublish;
@@ -261,6 +321,14 @@ class EchoPlayer extends ChangeNotifier {
   final Random _random;
   final EchoRatePersistence? _rateStore;
   final EchoEqPersistence? _eqStore;
+  final EchoCrossfadePersistence? _crossfadeStore;
+  final EchoGaplessPersistence? _gaplessStore;
+
+  /// Creates the second backend for an overlap. Invoked
+  /// lazily, only when a crossfade actually triggers —
+  /// never at construction and never while crossfade is
+  /// off. Production default is a second media_kit player.
+  final EchoAudioBackend Function()? _crossfadeBackendFactory;
 
   /// Monotonic elapsed source for the sleep-timer countdown
   /// (tests inject a fake; production reads [_sleepStopwatch]).
@@ -288,9 +356,70 @@ class EchoPlayer extends ChangeNotifier {
   final Duration _playTimeout;
   final Duration _stopTimeout;
 
-  late final StreamSubscription<bool> _completedSub;
-  late final StreamSubscription<Duration> _positionSub;
-  late final StreamSubscription<Duration> _durationSub;
+  StreamSubscription<bool>? _completedSub;
+  StreamSubscription<Duration>? _positionSub;
+  StreamSubscription<Duration>? _durationSub;
+
+  /// Binds completed/position/duration to [backend], which
+  /// must already be [_backend]. Each closure captures its
+  /// backend and ignores events once a crossfade swap has
+  /// replaced it, so a late completed/position from the
+  /// stopped old primary can never advance or repaint the
+  /// track that replaced it.
+  void _bindBackend(EchoAudioBackend backend) {
+    unawaited(_completedSub?.cancel());
+    unawaited(_positionSub?.cancel());
+    unawaited(_durationSub?.cancel());
+    _completedSub = backend.completed.listen((done) {
+      if (!done || backend != _backend) return;
+      final session = _xf;
+      if (session != null && session.primary == backend) {
+        // The outgoing track ended inside the overlap:
+        // never advance twice. While ramping, the ramp
+        // owns the transition and finishes the swap;
+        // while still resolving the incoming track, the
+        // overlap is abandoned and the ordinary advance
+        // owns the transition instead. An armed gapless
+        // preload swaps in here with only a play press —
+        // that is the whole point — while a preload still
+        // resolving is abandoned the same way.
+        if (session.gapless && session.armed) {
+          session.primaryCompleted = true;
+          unawaited(_finishGapless(session));
+          return;
+        }
+        if (session.ramping) {
+          session.primaryCompleted = true;
+          return;
+        }
+        _abortCrossfade(suppressRetry: true);
+      }
+      unawaited(_advance());
+    });
+    _positionSub = backend.position.listen((p) {
+      if (backend != _backend) return;
+      // Backend position is only meaningful for a loaded
+      // track. While resolving / needs-resolve / idle /
+      // error the stream reports the previous stream or
+      // the reset a backend stop emits (0), which must not
+      // overwrite the display — above all a sleep-kept
+      // resume position waiting for its seek-back.
+      final loaded =
+          !_needsResolve &&
+          (_state == EchoPlaybackState.playing ||
+              _state == EchoPlaybackState.paused);
+      if (!loaded) return;
+      _position = p;
+      notifyListeners();
+      _maybeStartCrossfade();
+      _maybeStartGapless();
+    });
+    _durationSub = backend.duration.listen((d) {
+      if (backend != _backend) return;
+      _duration = d;
+      notifyListeners();
+    });
+  }
 
   List<_QueueEntry> _entries = const [];
 
@@ -450,6 +579,9 @@ class EchoPlayer extends ChangeNotifier {
   bool _isLive = false;
 
   void _onPlaybackMustStop() {
+    // A profile switch aborts any overlap first: the
+    // incoming track belongs to the old profile.
+    _abortCrossfade();
     // A sleep timer armed under the old profile/account
     // never survives into the new one — cancelled even
     // when nothing is loaded, so an idle-armed timer
@@ -466,6 +598,8 @@ class EchoPlayer extends ChangeNotifier {
       // rate and EQ preset still load now, not at the next play.
       _ensureRateForIdentity();
       _ensureEqForIdentity();
+      _ensureCrossfadeForIdentity();
+      _ensureGaplessForIdentity();
     }
   }
 
@@ -596,6 +730,12 @@ class EchoPlayer extends ChangeNotifier {
   /// preference across tracks, and a stale rate landing
   /// still re-asserts the newest rate.
   int _invalidateBackend() {
+    // Every invalidation — stop, next/previous/jump play,
+    // pause-cancel, sleep fire, gate/context stop, dispose
+    // — aborts an in-flight overlap fail-closed: secondary
+    // stopped, primary volume restored, late landings
+    // discarded by the session check.
+    _abortCrossfade();
     // The deferred-failure bound owns only the generation
     // it was armed on; a replacement surface (next, gate,
     // sleep expiry, stop) must never be paused by it.
@@ -706,6 +846,10 @@ class EchoPlayer extends ChangeNotifier {
   /// preference, not content), but only persists outside
   /// incognito under a loaded identity.
   Future<void> setEqPreset(EchoEqPreset preset) async {
+    // The incoming backend carries the old chain; an EQ
+    // change mid-overlap aborts fail-closed instead of
+    // swapping into a stale chain.
+    if (preset != _eqPreset) _abortCrossfade();
     _eqPreset = preset;
     _eqSessionDisabled = false;
     notifyListeners();
@@ -732,6 +876,829 @@ class EchoPlayer extends ChangeNotifier {
         await _backend.setEqChain('');
       } catch (_) {}
       if (!_disposed) notifyListeners();
+    }
+  }
+
+
+  /// Active crossfade choice in seconds (0 = off, the
+  /// default). Persisted per account+profile through
+  /// [EchoCrossfadePersistence] like the EQ preset;
+  /// incognito keeps the choice session-only.
+  int _crossfadeSeconds = 0;
+  String? _crossfadeIdentity;
+  bool _crossfadeLoaded = false;
+
+  /// The one in-flight overlap, or null. A second trigger
+  /// while one runs is ignored; the ramp owns the surface.
+  _CrossfadeSession? _xf;
+
+  /// Entry pair whose overlap already failed (resolve, open,
+  /// play or volume): position ticks must not retry it every
+  /// 100 ms and hammer the extension. Cleared implicitly
+  /// when the pair changes; a setting change also clears it.
+  int? _xfFailedPrimaryEntryId;
+  int? _xfFailedNextEntryId;
+
+  int get crossfadeSeconds => _crossfadeSeconds;
+
+  /// Whether an overlap is resolving or ramping right now.
+  bool get crossfadeActive => _xf != null && !_xf!.gapless;
+
+  /// Active gapless choice (off by default). Persisted per
+  /// account+profile through [EchoGaplessPersistence] like
+  /// crossfade; incognito keeps it session-only. Mutually
+  /// exclusive with crossfade: arming one disarms the other,
+  /// so the label never claims a transition the armed
+  /// crossfade would silently pre-empt.
+  bool _gapless = false;
+  String? _gaplessIdentity;
+  bool _gaplessLoaded = false;
+
+  bool get gapless => _gapless;
+
+  /// Whether a gapless preload is resolving or armed right
+  /// now (the next track already open paused).
+  bool get gaplessPreloading => _xf?.gapless ?? false;
+  bool get gaplessArmed => (_xf?.gapless ?? false) && _xf!.armed;
+
+  void _ensureGaplessForIdentity() {
+    final store = _gaplessStore;
+    if (store == null) return;
+    final identity = store.identity;
+    if (_gaplessLoaded && identity == _gaplessIdentity) {
+      return;
+    }
+    _gaplessIdentity = identity;
+    _gaplessLoaded = true;
+    _gapless = store.read();
+    if (_gapless && _crossfadeSeconds != 0) {
+      // A stored pair from before mutual exclusion (or a
+      // hand-edited box): crossfade was armed first in this
+      // session, so gapless yields honestly instead of
+      // claiming a preload that would never start.
+      _gapless = false;
+    }
+  }
+
+  /// Explicit listener choice. Applies live even under
+  /// Kids/incognito (an audio preference, not content), but
+  /// only persists outside incognito under a loaded
+  /// identity. Arming gapless disarms crossfade (persisted
+  /// too); disarming mid-preload aborts it fail-closed and
+  /// the ordinary completion advance owns the transition.
+  Future<void> setGapless(bool enabled) async {
+    if (enabled != _gapless) {
+      if (_xf?.gapless ?? false) _abortCrossfade();
+      _xfFailedPrimaryEntryId = null;
+      _xfFailedNextEntryId = null;
+    }
+    _gapless = enabled;
+    if (enabled && _crossfadeSeconds != 0) {
+      _abortCrossfade();
+      _crossfadeSeconds = 0;
+      final xfStore = _crossfadeStore;
+      final xfIdentity = xfStore?.identity;
+      if (xfStore != null && xfIdentity != null) {
+        _crossfadeIdentity = xfIdentity;
+        _crossfadeLoaded = true;
+        await xfStore.write(0, identity: xfIdentity);
+      }
+    }
+    notifyListeners();
+    final store = _gaplessStore;
+    final identity = store?.identity;
+    if (store != null && identity != null) {
+      _gaplessIdentity = identity;
+      _gaplessLoaded = true;
+      await store.write(enabled, identity: identity);
+    }
+  }
+
+  void _ensureCrossfadeForIdentity() {
+    final store = _crossfadeStore;
+    if (store == null) return;
+    final identity = store.identity;
+    if (_crossfadeLoaded && identity == _crossfadeIdentity) {
+      return;
+    }
+    _crossfadeIdentity = identity;
+    _crossfadeLoaded = true;
+    _crossfadeSeconds = store.read();
+  }
+
+  /// Explicit listener choice from the closed set; anything
+  /// outside it sanitizes to off, fail-closed. Applies live
+  /// even under Kids/incognito (an audio preference, not
+  /// content), but only persists outside incognito under a
+  /// loaded identity. Changing the setting mid-overlap —
+  /// to off or to another length — aborts the overlap
+  /// safely and restores the primary volume.
+  Future<void> setCrossfadeSeconds(int seconds) async {
+    final sanitized = echoSanitizeCrossfadeSeconds(seconds);
+    if (sanitized != _crossfadeSeconds) {
+      _abortCrossfade();
+      _xfFailedPrimaryEntryId = null;
+      _xfFailedNextEntryId = null;
+    }
+    _crossfadeSeconds = sanitized;
+    if (sanitized != 0 && _gapless) {
+      // Mutual exclusion: the overlap transition replaces
+      // the gapless one, persisted so the next session
+      // does not resurrect both.
+      _gapless = false;
+      final gaplessStore = _gaplessStore;
+      final gaplessIdentity = gaplessStore?.identity;
+      if (gaplessStore != null && gaplessIdentity != null) {
+        _gaplessIdentity = gaplessIdentity;
+        _gaplessLoaded = true;
+        await gaplessStore.write(
+          false,
+          identity: gaplessIdentity,
+        );
+      }
+    }
+    notifyListeners();
+    final store = _crossfadeStore;
+    final identity = store?.identity;
+    if (store != null && identity != null) {
+      _crossfadeIdentity = identity;
+      _crossfadeLoaded = true;
+      await store.write(sanitized, identity: identity);
+    }
+  }
+
+  /// Position-tick trigger. Pure eligibility lives in
+  /// [echoCrossfadePlan]; this adds the live-surface checks
+  /// the plan cannot see (transport intent, needs-resolve,
+  /// current track playable, failed-pair suppression).
+  void _maybeStartCrossfade() {
+    if (_disposed || _xf != null) return;
+    if (_crossfadeSeconds == 0) return;
+    if (_state != EchoPlaybackState.playing ||
+        _transportDesiredPlaying != true ||
+        _needsResolve) {
+      return;
+    }
+    final track = current;
+    if (track == null ||
+        !_manager.isTrackPlayable(track, _profileId)) {
+      return;
+    }
+    // The plan needs the next track's gate/playable state,
+    // which depends on which entry is next; resolve that
+    // index the same way the plan does, then let the plan
+    // re-derive and judge it.
+    final int? nextIndex;
+    if (_index + 1 < _entries.length) {
+      nextIndex = _index + 1;
+    } else if (_repeat == EchoRepeatMode.all &&
+        !_shuffle &&
+        _entries.length > 1) {
+      nextIndex = 0;
+    } else {
+      nextIndex = null;
+    }
+    if (nextIndex == null) return;
+    final nextTrack = _entries[nextIndex].track;
+    final plan = echoCrossfadePlan(
+      fadeSeconds: _crossfadeSeconds,
+      playing: true,
+      position: _position,
+      duration: _duration,
+      rate: rate,
+      sleepAtEndOfTrack: _sleepAtEndOfTrack,
+      repeat: _repeat,
+      shuffle: _shuffle,
+      index: _index,
+      queueLength: _entries.length,
+      nextGated: _gated(nextTrack),
+      nextPlayable: _manager.isTrackPlayable(
+        nextTrack,
+        _profileId,
+      ),
+    );
+    if (plan == null) return;
+    final primaryEntryId = _entries[_index].id;
+    final nextEntryId = _entries[plan.nextIndex].id;
+    if (_xfFailedPrimaryEntryId == primaryEntryId &&
+        _xfFailedNextEntryId == nextEntryId) {
+      return;
+    }
+    final session = _CrossfadeSession(
+      primary: _backend,
+      primaryEntryId: primaryEntryId,
+      nextIndex: plan.nextIndex,
+      nextEntryId: nextEntryId,
+      fadeSeconds: plan.fadeSeconds,
+      generation: _generation,
+    );
+    _xf = session;
+    unawaited(_runCrossfade(session));
+  }
+
+  /// Position-tick trigger for the gapless preload. Pure
+  /// eligibility lives in [echoGaplessPlan]; this adds the
+  /// live-surface checks the plan cannot see, mirroring
+  /// [_maybeStartCrossfade].
+  void _maybeStartGapless() {
+    if (_disposed || _xf != null) return;
+    if (!_gapless || _crossfadeSeconds != 0) return;
+    if (_state != EchoPlaybackState.playing ||
+        _transportDesiredPlaying != true ||
+        _needsResolve) {
+      return;
+    }
+    final track = current;
+    if (track == null ||
+        !_manager.isTrackPlayable(track, _profileId)) {
+      return;
+    }
+    final int? nextIndex;
+    if (_index + 1 < _entries.length) {
+      nextIndex = _index + 1;
+    } else if (_repeat == EchoRepeatMode.all &&
+        !_shuffle &&
+        _entries.length > 1) {
+      nextIndex = 0;
+    } else {
+      nextIndex = null;
+    }
+    if (nextIndex == null) return;
+    final nextTrack = _entries[nextIndex].track;
+    final plan = echoGaplessPlan(
+      enabled: _gapless,
+      crossfadeSeconds: _crossfadeSeconds,
+      playing: true,
+      position: _position,
+      duration: _duration,
+      rate: rate,
+      sleepAtEndOfTrack: _sleepAtEndOfTrack,
+      repeat: _repeat,
+      shuffle: _shuffle,
+      index: _index,
+      queueLength: _entries.length,
+      nextGated: _gated(nextTrack),
+      nextPlayable: _manager.isTrackPlayable(
+        nextTrack,
+        _profileId,
+      ),
+    );
+    if (plan == null) return;
+    final primaryEntryId = _entries[_index].id;
+    final nextEntryId = _entries[plan.nextIndex].id;
+    if (_xfFailedPrimaryEntryId == primaryEntryId &&
+        _xfFailedNextEntryId == nextEntryId) {
+      return;
+    }
+    final session = _CrossfadeSession(
+      primary: _backend,
+      primaryEntryId: primaryEntryId,
+      nextIndex: plan.nextIndex,
+      nextEntryId: nextEntryId,
+      fadeSeconds: 0,
+      generation: _generation,
+      gapless: true,
+    );
+    _xf = session;
+    unawaited(_runGapless(session));
+  }
+
+  /// Resolve and open the next track paused on the second
+  /// backend, armed for the completion swap. Volume is
+  /// never touched (the fresh backend starts at full, and
+  /// nothing sounds until the swap presses play). Any
+  /// failure aborts fail-closed with retry suppression:
+  /// secondary stopped, primary keeps playing, and the
+  /// ordinary completion advance owns the transition.
+  Future<void> _runGapless(_CrossfadeSession session) async {
+    final nextTrack = _entries[session.nextIndex].track;
+    try {
+      final streams = await _manager.resolveStreams(
+        nextTrack,
+        profileId: _profileId,
+      );
+      if (!_crossfadeStillValid(session)) {
+        _abortCrossfadeSession(session);
+        return;
+      }
+      final secondary =
+          _crossfadeBackendFactory?.call() ??
+          MediaKitEchoBackend();
+      session.secondary = secondary;
+      session.secondarySubs.add(
+        secondary.position.listen((p) {
+          session.secondaryPosition = p;
+        }),
+      );
+      session.secondarySubs.add(
+        secondary.duration.listen((d) {
+          session.secondaryDuration = d;
+        }),
+      );
+      session.secondarySubs.add(
+        secondary.completed.listen((done) {
+          if (!done) return;
+          // A paused preload completing on its own is a
+          // stream that ended before it sounded; the swap
+          // still happens at the primary's completion and
+          // then advances normally, never sounding twice.
+          session.secondaryCompleted = true;
+        }),
+      );
+      Object? lastError;
+      var opened = false;
+      for (final stream in streams) {
+        try {
+          await secondary.open(stream).timeout(_openTimeout);
+          opened = true;
+          break;
+        } catch (e) {
+          lastError = e;
+          if (_xf != session) {
+            unawaited(
+              secondary.stop().catchError((Object _) {}),
+            );
+            return;
+          }
+          if (e is TimeoutException) {
+            try {
+              await secondary.stop().timeout(_stopTimeout);
+            } catch (_) {}
+            if (!_crossfadeStillValid(session)) {
+              _abortCrossfadeSession(session);
+              return;
+            }
+          }
+        }
+      }
+      if (!opened) throw lastError ?? StateError('no stream');
+      if (!_crossfadeStillValid(session)) {
+        _abortCrossfadeSession(session);
+        return;
+      }
+      // Same EQ chain and rate as the primary before it can
+      // sound, exactly like the crossfade arm.
+      final chain = _eqSessionDisabled
+          ? ''
+          : echoEqAfChain(_eqPreset);
+      try {
+        await secondary.setEqChain(chain).timeout(_playTimeout);
+      } catch (_) {
+        if (chain.isEmpty) rethrow;
+        _eqSessionDisabled = true;
+        await secondary.setEqChain('').timeout(_playTimeout);
+        try {
+          await session.primary.setEqChain('');
+        } catch (_) {}
+        if (!_disposed) notifyListeners();
+      }
+      if (!_crossfadeStillValid(session)) {
+        _abortCrossfadeSession(session);
+        return;
+      }
+      await secondary.setRate(rate).timeout(_playTimeout);
+      if (!_crossfadeStillValid(session)) {
+        _abortCrossfadeSession(session);
+        return;
+      }
+      session.armed = true;
+    } catch (_) {
+      if (_xf == session) {
+        _abortCrossfadeSession(
+          session,
+          suppressRetry: true,
+        );
+      }
+    }
+  }
+
+  /// Primary completion with an armed preload: press play
+  /// on the already-open secondary and swap surfaces. The
+  /// only latency left is the play press itself — no
+  /// resolve, no open. A refused play falls back to the
+  /// ordinary advance (fresh resolve) while still playing;
+  /// an abort landing during the press (pause, gate,
+  /// profile) stops the secondary and never advances over
+  /// the surface that replaced it.
+  Future<void> _finishGapless(_CrossfadeSession session) async {
+    if (_xf != session || session.finishing) return;
+    session.finishing = true;
+    final secondary = session.secondary;
+    if (secondary == null || !_crossfadeStillValid(session)) {
+      _abortCrossfadeSession(session, suppressRetry: true);
+      unawaited(_advance());
+      return;
+    }
+    try {
+      await secondary.play().timeout(_playTimeout);
+    } catch (_) {
+      if (_xf == session) {
+        _abortCrossfadeSession(session, suppressRetry: true);
+        unawaited(_advance());
+      }
+      return;
+    }
+    if (_xf != session || !_crossfadeStillValid(session)) {
+      _abortCrossfadeSession(session, suppressRetry: true);
+      return;
+    }
+    final oldPrimary = session.primary;
+    _xf = null;
+    for (final sub in session.secondarySubs) {
+      unawaited(sub.cancel());
+    }
+    _backend = secondary;
+    _bindBackend(secondary);
+    _index = session.nextIndex;
+    _needsResolve = false;
+    _transportDesiredPlaying = true;
+    _position = session.secondaryPosition;
+    final trackDurationMs =
+        _entries[session.nextIndex].track.durationMs;
+    _duration = session.secondaryDuration > Duration.zero
+        ? session.secondaryDuration
+        : (trackDurationMs != null && trackDurationMs > 0
+              ? Duration(milliseconds: trackDurationMs)
+              : Duration.zero);
+    _backendRate = rate;
+    _backendSeekTarget = Duration.zero;
+    if (_resumeEntryId != currentEntryId) {
+      _resumeEntryId = null;
+      _resumePosition = Duration.zero;
+    }
+    _queueChanged();
+    _setState(EchoPlaybackState.playing);
+    _onTrackStarted?.call(
+      _entries[session.nextIndex].track,
+      _profileId,
+    );
+    unawaited(() async {
+      try {
+        await oldPrimary.stop().timeout(_stopTimeout);
+      } catch (_) {}
+      try {
+        await oldPrimary.dispose();
+      } catch (_) {}
+    }());
+    if (session.secondaryCompleted) {
+      unawaited(_advance());
+    }
+  }
+
+  bool _crossfadeStillValid(_CrossfadeSession session) {
+    if (_disposed || _xf != session) return false;
+    if (session.generation != _generation) return false;
+    if (_backend != session.primary) return false;
+    if (_state != EchoPlaybackState.playing ||
+        _transportDesiredPlaying != true ||
+        _needsResolve) {
+      return false;
+    }
+    if (session.gapless) {
+      if (!_gapless || _crossfadeSeconds != 0) return false;
+    } else if (_crossfadeSeconds != session.fadeSeconds) {
+      return false;
+    }
+    if (_sleepAtEndOfTrack || _repeat == EchoRepeatMode.one) {
+      return false;
+    }
+    if (currentEntryId != session.primaryEntryId) return false;
+    if (session.nextIndex < 0 ||
+        session.nextIndex >= _entries.length ||
+        _entries[session.nextIndex].id != session.nextEntryId) {
+      return false;
+    }
+    final nextTrack = _entries[session.nextIndex].track;
+    if (_gated(nextTrack) ||
+        !_manager.isTrackPlayable(nextTrack, _profileId)) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Resolve, open paused, arm and ramp the incoming track.
+  /// Any failure aborts fail-closed: secondary stopped,
+  /// primary volume restored, primary keeps playing and the
+  /// ordinary completion advance owns the transition.
+  Future<void> _runCrossfade(_CrossfadeSession session) async {
+    final nextTrack = _entries[session.nextIndex].track;
+    try {
+      final streams = await _manager.resolveStreams(
+        nextTrack,
+        profileId: _profileId,
+      );
+      if (!_crossfadeStillValid(session)) {
+        _abortCrossfadeSession(session);
+        return;
+      }
+      // The second backend is created only now: the overlap
+      // really triggered and the next stream resolved.
+      final secondary =
+          _crossfadeBackendFactory?.call() ??
+          MediaKitEchoBackend();
+      session.secondary = secondary;
+      session.secondarySubs.add(
+        secondary.position.listen((p) {
+          session.secondaryPosition = p;
+        }),
+      );
+      session.secondarySubs.add(
+        secondary.duration.listen((d) {
+          session.secondaryDuration = d;
+        }),
+      );
+      session.secondarySubs.add(
+        secondary.completed.listen((done) {
+          if (!done) return;
+          session.secondaryCompleted = true;
+          // A very short incoming track can end inside the
+          // ramp: finish the swap now instead of ramping
+          // into silence, then advance normally.
+          if (session.ramping && _xf == session) {
+            unawaited(_finishCrossfade(session));
+          }
+        }),
+      );
+      Object? lastError;
+      var opened = false;
+      for (final stream in streams) {
+        try {
+          await secondary.open(stream).timeout(_openTimeout);
+          opened = true;
+          break;
+        } catch (e) {
+          lastError = e;
+          if (_xf != session) {
+            // Aborted during the open: it loads paused, and
+            // this stop clears a late landing.
+            unawaited(
+              secondary.stop().catchError((Object _) {}),
+            );
+            return;
+          }
+          if (e is TimeoutException) {
+            try {
+              await secondary.stop().timeout(_stopTimeout);
+            } catch (_) {}
+            if (!_crossfadeStillValid(session)) {
+              _abortCrossfadeSession(session);
+              return;
+            }
+          }
+        }
+      }
+      if (!opened) throw lastError ?? StateError('no stream');
+      if (!_crossfadeStillValid(session)) {
+        _abortCrossfadeSession(session);
+        return;
+      }
+      // Same EQ chain and rate as the primary, volume zero,
+      // all before the play press so the incoming track can
+      // never burst in at full volume or the wrong rate.
+      final chain = _eqSessionDisabled
+          ? ''
+          : echoEqAfChain(_eqPreset);
+      try {
+        await secondary.setEqChain(chain).timeout(_playTimeout);
+      } catch (_) {
+        if (chain.isEmpty) rethrow;
+        // The Player v2 / Echo EQ fail-closed pattern: a
+        // refused chain disables EQ for the session and the
+        // plain chain is re-applied on both backends.
+        _eqSessionDisabled = true;
+        await secondary.setEqChain('').timeout(_playTimeout);
+        try {
+          await session.primary.setEqChain('');
+        } catch (_) {}
+        if (!_disposed) notifyListeners();
+      }
+      if (!_crossfadeStillValid(session)) {
+        _abortCrossfadeSession(session);
+        return;
+      }
+      await secondary.setRate(rate).timeout(_playTimeout);
+      await secondary.setVolume(0).timeout(_playTimeout);
+      // Rechecked immediately before the play press, like
+      // _playCurrent: gate close, profile switch, pause or
+      // a setting change during resolve/open must not start
+      // the incoming track sounding.
+      if (!_crossfadeStillValid(session)) {
+        _abortCrossfadeSession(session);
+        return;
+      }
+      await secondary.play().timeout(_playTimeout);
+      if (!_crossfadeStillValid(session)) {
+        _abortCrossfadeSession(session);
+        return;
+      }
+      // Ramp what is actually left: resolve/open latency ate
+      // into the fade window, so the wall-clock ramp is the
+      // smaller of the chosen fade and the primary's
+      // remaining wall-clock time. Too little left means
+      // the ordinary advance is more honest than a stub
+      // overlap.
+      final remainingWall =
+          (_duration - _position).inMicroseconds /
+          rate /
+          Duration.microsecondsPerSecond;
+      final rampSeconds = remainingWall < session.fadeSeconds
+          ? remainingWall
+          : session.fadeSeconds.toDouble();
+      if (rampSeconds < 0.5) {
+        _abortCrossfadeSession(
+          session,
+          suppressRetry: true,
+        );
+        return;
+      }
+      session.ramping = true;
+      session.volumeTouched = true;
+      session.rampSteps = (rampSeconds * 10).ceil();
+      session.rampTimer = Timer.periodic(
+        const Duration(milliseconds: 100),
+        (_) => _crossfadeTick(session),
+      );
+    } catch (_) {
+      if (_xf == session) {
+        _abortCrossfadeSession(
+          session,
+          suppressRetry: true,
+        );
+      }
+    }
+  }
+
+  void _crossfadeTick(_CrossfadeSession session) {
+    if (_xf != session || _disposed) return;
+    session.rampStep++;
+    if (session.rampStep >= session.rampSteps) {
+      unawaited(_finishCrossfade(session));
+      return;
+    }
+    final gains = echoCrossfadeGains(
+      session.rampStep / session.rampSteps,
+    );
+    final secondary = session.secondary;
+    if (secondary == null) return;
+    unawaited(
+      session.primary.setVolume(gains.out).catchError(
+        (Object _) {
+          if (_xf == session) {
+            _abortCrossfadeSession(
+          session,
+          suppressRetry: true,
+        );
+          }
+        },
+      ),
+    );
+    unawaited(
+      secondary.setVolume(gains.into).catchError((Object _) {
+        if (_xf == session) {
+          _abortCrossfadeSession(
+          session,
+          suppressRetry: true,
+        );
+        }
+      }),
+    );
+  }
+
+  /// End of the ramp: the secondary becomes the primary.
+  /// Index, queue snapshot, publish and history move
+  /// together; the old primary is stopped and disposed;
+  /// subscriptions rebind to the new backend (stale events
+  /// from the old one are ignored by identity in
+  /// [_bindBackend]).
+  Future<void> _finishCrossfade(_CrossfadeSession session) async {
+    if (_xf != session || session.finishing) return;
+    session.finishing = true;
+    session.rampTimer?.cancel();
+    session.rampTimer = null;
+    final secondary = session.secondary;
+    if (secondary == null || !_crossfadeStillValid(session)) {
+      _abortCrossfadeSession(
+          session,
+          suppressRetry: true,
+        );
+      return;
+    }
+    try {
+      await secondary.setVolume(1.0).timeout(_playTimeout);
+    } catch (_) {
+      // Already at ~full gain from the last ramp step; a
+      // refused final step must not strand the surface on
+      // the ended primary. The swap proceeds.
+    }
+    if (_xf != session || !_crossfadeStillValid(session)) {
+      _abortCrossfadeSession(
+          session,
+          suppressRetry: true,
+        );
+      return;
+    }
+    final oldPrimary = session.primary;
+    _xf = null;
+    for (final sub in session.secondarySubs) {
+      unawaited(sub.cancel());
+    }
+    _backend = secondary;
+    _bindBackend(secondary);
+    _index = session.nextIndex;
+    _needsResolve = false;
+    _transportDesiredPlaying = true;
+    final rampElapsed = Duration(
+      milliseconds: session.rampStep * 100,
+    );
+    final estimated = Duration(
+      microseconds: (rampElapsed.inMicroseconds * rate).round(),
+    );
+    _position = session.secondaryPosition > estimated
+        ? session.secondaryPosition
+        : estimated;
+    final trackDurationMs =
+        _entries[session.nextIndex].track.durationMs;
+    _duration = session.secondaryDuration > Duration.zero
+        ? session.secondaryDuration
+        : (trackDurationMs != null && trackDurationMs > 0
+              ? Duration(milliseconds: trackDurationMs)
+              : Duration.zero);
+    _backendRate = rate;
+    _backendSeekTarget = Duration.zero;
+    if (_resumeEntryId != currentEntryId) {
+      _resumeEntryId = null;
+      _resumePosition = Duration.zero;
+    }
+    _queueChanged();
+    _setState(EchoPlaybackState.playing);
+    _onTrackStarted?.call(
+      _entries[session.nextIndex].track,
+      _profileId,
+    );
+    unawaited(() async {
+      try {
+        await oldPrimary.stop().timeout(_stopTimeout);
+      } catch (_) {}
+      try {
+        await oldPrimary.dispose();
+      } catch (_) {}
+    }());
+    if (session.secondaryCompleted) {
+      unawaited(_advance());
+    }
+  }
+
+  /// Fail-closed abort: cancel the ramp, stop and dispose
+  /// the secondary, restore the primary volume to exactly
+  /// 1.0. No-op when no overlap is in flight, so every
+  /// transport/queue/gate path can call it unconditionally.
+  /// After a completed swap [_xf] is already null, so an
+  /// abort can never stop the track that just took over.
+  void _abortCrossfade({
+    bool suppressRetry = false,
+    bool restoreVolume = true,
+  }) {
+    final session = _xf;
+    if (session == null) return;
+    _abortCrossfadeSession(
+      session,
+      suppressRetry: suppressRetry,
+      restoreVolume: restoreVolume,
+    );
+  }
+
+  void _abortCrossfadeSession(
+    _CrossfadeSession session, {
+    bool suppressRetry = false,
+    bool restoreVolume = true,
+  }) {
+    if (_xf != session) return;
+    _xf = null;
+    session.rampTimer?.cancel();
+    session.rampTimer = null;
+    for (final sub in session.secondarySubs) {
+      unawaited(sub.cancel());
+    }
+    if (suppressRetry) {
+      _xfFailedPrimaryEntryId = session.primaryEntryId;
+      _xfFailedNextEntryId = session.nextEntryId;
+    }
+    final secondary = session.secondary;
+    if (secondary != null && !session.secondaryTornDown) {
+      session.secondaryTornDown = true;
+      unawaited(() async {
+        try {
+          await secondary.stop().timeout(_stopTimeout);
+        } catch (_) {}
+        try {
+          await secondary.dispose();
+        } catch (_) {}
+      }());
+    }
+    if (restoreVolume && session.volumeTouched && !_disposed) {
+      unawaited(
+        session.primary.setVolume(1.0).catchError((Object _) {}),
+      );
     }
   }
 
@@ -1026,6 +1993,10 @@ class EchoPlayer extends ChangeNotifier {
   /// a gate/context close or dispose disarms it.
   void setSleepAtEndOfTrack() {
     if (_disposed) return;
+    // Sleep wins over overlap: arming end-of-track during
+    // a ramp aborts it, so the timer applies to the track
+    // the listener armed it on, not the incoming one.
+    _abortCrossfade();
     _sleepIntent++;
     _sleepTimer?.cancel();
     _sleepTicker?.cancel();
@@ -1499,6 +2470,7 @@ class EchoPlayer extends ChangeNotifier {
       }
       return;
     }
+    _abortCrossfade();
     _ensureRateForIdentity();
     var tracks = queue;
     var chosen = startIndex;
@@ -1567,6 +2539,7 @@ class EchoPlayer extends ChangeNotifier {
   /// shuffled queue still unshuffles to the handed-over
   /// order (MEDIUM-3).
   void restoreQueue(EchoQueueSnapshot snapshot) {
+    _abortCrossfade();
     // Restore stays paused; only the rate preference loads.
     _ensureRateForIdentity();
     final hasContent =
@@ -1794,6 +2767,8 @@ class EchoPlayer extends ChangeNotifier {
 
   void setShuffle(bool enabled) {
     if (_shuffle == enabled) return;
+    // Upcoming order is about to change under the overlap.
+    _abortCrossfade();
     _shuffle = enabled;
     if (_entries.length > 1 && _index >= 0) {
       final played = _entries.sublist(0, _index + 1);
@@ -1832,6 +2807,7 @@ class EchoPlayer extends ChangeNotifier {
     Map<String, int> playCounts = const {},
   }) {
     if (_index < 0 || _entries.length - _index < 3) return false;
+    _abortCrossfade();
     final upcoming = _entries.sublist(_index + 1);
     final order = echoSmartQueueOrder(
       [for (final entry in upcoming) entry.track],
@@ -1851,6 +2827,7 @@ class EchoPlayer extends ChangeNotifier {
 
   void setRepeat(EchoRepeatMode mode) {
     if (_repeat == mode) return;
+    _abortCrossfade();
     _repeat = mode;
     _queueChanged();
     notifyListeners();
@@ -1869,6 +2846,8 @@ class EchoPlayer extends ChangeNotifier {
   /// the track. A gated explicit track is refused (MEDIUM-5).
   Future<void> playNext(EchoTrack track) async {
     if (_gated(track)) return;
+    // The inserted track becomes the next entry.
+    _abortCrossfade();
     if (_entries.isEmpty || _index < 0) {
       if (_hidden.isNotEmpty) {
         await _startPreservingHidden(track);
@@ -1898,6 +2877,7 @@ class EchoPlayer extends ChangeNotifier {
   /// refused (MEDIUM-5).
   Future<void> addToQueue(EchoTrack track) async {
     if (_gated(track)) return;
+    _abortCrossfade();
     if (_entries.isEmpty || _index < 0) {
       if (_hidden.isNotEmpty) {
         await _startPreservingHidden(track);
@@ -1920,6 +2900,8 @@ class EchoPlayer extends ChangeNotifier {
   /// it in search, unlike remove-current which lands paused
   /// because nobody chose the track it lands on.
   Future<void> jumpTo(int index) async {
+    // A manual jump is instant, never overlapped.
+    _abortCrossfade();
     if (index < 0 || index >= _entries.length || index == _index) return;
     if (_gated(_entries[index].track)) return;
     _index = index;
@@ -1936,6 +2918,7 @@ class EchoPlayer extends ChangeNotifier {
   /// next entry and never autoplays (MEDIUM-2).
   Future<void> removeFromQueue(int index) async {
     if (index < 0 || index >= _entries.length) return;
+    _abortCrossfade();
     final removed = _entries[index];
     final oldEntries = _entries;
     final oldSource = _sourceOrder;
@@ -2028,6 +3011,7 @@ class EchoPlayer extends ChangeNotifier {
   /// Hidden gated entries keep their anchors and merge at
   /// the same places.
   void moveInQueue(int from, int to) {
+    _abortCrossfade();
     if (from < 0 ||
         from >= _entries.length ||
         to < 0 ||
@@ -2056,6 +3040,7 @@ class EchoPlayer extends ChangeNotifier {
   /// cannot reappear on unshuffle.
   void clearUpcoming() {
     if (_index < 0) return;
+    _abortCrossfade();
     final hasHiddenUpcoming = _hidden.any((hidden) {
       if (hidden.playAfterId == null) return false;
       final anchorAt = _entries.indexWhere(
@@ -2097,6 +3082,8 @@ class EchoPlayer extends ChangeNotifier {
     // loaded after restore — never inherits the previous
     // identity's rate. Incognito still reads nothing.
     _ensureRateForIdentity(applyToBackend: false);
+    _ensureCrossfadeForIdentity();
+    _ensureGaplessForIdentity();
     final track = current;
     if (track == null) return;
     if (_gated(track)) {
@@ -2876,6 +3863,7 @@ class EchoPlayer extends ChangeNotifier {
   /// claims a rate the stream will not play at (LOW).
   Future<bool> setRate(double rate) async {
     if (!echoPlaybackRates.contains(rate)) return false;
+    _abortCrossfade();
     _ensureRateForIdentity();
     _captureRatePersist();
     // A direct set supersedes any coalesced cycle batch
@@ -2938,6 +3926,7 @@ class EchoPlayer extends ChangeNotifier {
   /// reading the same not-yet-updated rate and landing on
   /// the same next step (re-review MEDIUM-1).
   Future<bool> cycleRate() {
+    _abortCrossfade();
     _ensureRateForIdentity();
     _captureRatePersist();
     final base = _pendingRateTarget ?? _rate;
@@ -3180,6 +4169,9 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   Future<void> pause() async {
+    // Pause aborts the overlap first: secondary stopped,
+    // primary volume restored, then the primary pauses.
+    _abortCrossfade();
     if (_state == EchoPlaybackState.resolving) {
       // A pause tap while resolving cancels the resolve and
       // keeps the queue paused (LOW): the track must not
@@ -3446,6 +4438,9 @@ class EchoPlayer extends ChangeNotifier {
     // Live radio has no seekable position: inert, including
     // the media-session seek and previous-track rewind.
     if (_isLive) return;
+    _abortCrossfade();
+    _xfFailedPrimaryEntryId = null;
+    _xfFailedNextEntryId = null;
     if (_state != EchoPlaybackState.playing &&
         _state != EchoPlaybackState.paused) {
       return;
@@ -3482,6 +4477,9 @@ class EchoPlayer extends ChangeNotifier {
       seek((_pendingSeekTarget ?? _position) + delta);
 
   Future<void> next() async {
+    // Manual next is instant, never overlapped, and
+    // cancels a running overlap.
+    _abortCrossfade();
     if (_entries.isEmpty) return;
     if (_index + 1 >= _entries.length) {
       if (_repeat == EchoRepeatMode.all && _entries.length > 1) {
@@ -3543,6 +4541,7 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   Future<void> previous() async {
+    _abortCrossfade();
     if (_entries.isEmpty) return;
     if (_position > const Duration(seconds: 3) && !_needsResolve) {
       // Restart is a sounding path too (see
@@ -3665,6 +4664,8 @@ class EchoPlayer extends ChangeNotifier {
     // new profile's rate loads now (session-only under
     // incognito), never the old profile's.
     _ensureRateForIdentity();
+    _ensureCrossfadeForIdentity();
+    _ensureGaplessForIdentity();
     await _stopBackend(owner: owner);
   }
 
@@ -3685,6 +4686,9 @@ class EchoPlayer extends ChangeNotifier {
       (h) => h.entry.track.extensionKey == artifactKey,
     );
     if (!visibleHit && !hiddenHit) return;
+    // The incoming track may belong to the stopped
+    // extension; abort before entries move.
+    _abortCrossfade();
     final oldEntries = _entries;
     final oldSource = _sourceOrder;
     final currentEntry =
@@ -3772,6 +4776,9 @@ class EchoPlayer extends ChangeNotifier {
   /// non-explicit reason (adult-flagged extension, profile)
   /// still stops with the persisted queue preserved.
   void _handleAdultGateClosed({bool landOnVisible = true}) {
+    // Gate closing aborts any overlap: the incoming track
+    // may be the gated one even when the current is not.
+    _abortCrossfade();
     // Gate closing cancels the sleep timer with the
     // playback it was armed over.
     cancelSleepTimer();
@@ -3854,11 +4861,14 @@ class EchoPlayer extends ChangeNotifier {
       _manager.onSleepTimerMustCancel = null;
     }
     _disarmSleepTimer();
+    // Abort the overlap without a volume restore: the
+    // primary is disposed right below.
+    _abortCrossfade(restoreVolume: false);
     _disposed = true;
     _invalidateBackend();
-    unawaited(_completedSub.cancel());
-    unawaited(_positionSub.cancel());
-    unawaited(_durationSub.cancel());
+    unawaited(_completedSub?.cancel());
+    unawaited(_positionSub?.cancel());
+    unawaited(_durationSub?.cancel());
     unawaited(_backend.dispose());
     super.dispose();
   }

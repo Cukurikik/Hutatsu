@@ -114,6 +114,8 @@ class _FakeBackend implements EchoAudioBackend {
 
   @override
   Future<void> setEqChain(String chain) async => eqChains.add(chain);
+  @override
+  Future<void> setVolume(double volume) async {}
 
   @override
   Stream<bool> get completed => completedCtrl.stream;

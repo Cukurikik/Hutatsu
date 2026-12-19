@@ -3771,6 +3771,9 @@
 	"echoEqBright": "Clair",
 	"echoEqPodcast": "Podcast",
 	"echoEqNight": "Nuit",
+	"echoCrossfade": "Fondu enchaîné",
+	"echoCrossfadeSeconds": "{count} s",
+	"echoGapless": "Sans interruption",
 	"echoSleepRemaining": "Sommeil dans {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {

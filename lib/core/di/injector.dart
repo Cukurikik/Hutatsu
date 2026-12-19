@@ -130,6 +130,8 @@ import '../echo/echo_library.dart';
 import '../echo/echo_lrclib_source.dart';
 import '../echo/echo_manager.dart';
 import '../echo/echo_player.dart';
+import '../echo/echo_crossfade.dart';
+import '../echo/echo_gapless.dart';
 import '../echo/echo_eq_preset.dart';
 import '../echo/echo_rate_store.dart';
 import '../torrent/torrent_privacy.dart';
@@ -2228,6 +2230,30 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       manager: echoManager,
       rateStore: echoRateStore,
       eqStore: EchoEqStore(
+        currentIdentity: () {
+          final profiles = sl<ViewerProfileStore>();
+          return profiles.isLoadedForCurrentUser
+              ? profiles.torrentIdentity
+              : null;
+        },
+        incognito: () => IncognitoMode.on,
+      ),
+      // Crossfade choice, per account+profile like EQ:
+      // only the seconds number is stored, incognito is
+      // session-only, default off.
+      crossfadeStore: EchoCrossfadeStore(
+        currentIdentity: () {
+          final profiles = sl<ViewerProfileStore>();
+          return profiles.isLoadedForCurrentUser
+              ? profiles.torrentIdentity
+              : null;
+        },
+        incognito: () => IncognitoMode.on,
+      ),
+      // Gapless choice, per account+profile like crossfade:
+      // only the bool is stored, incognito is session-only,
+      // default off, mutually exclusive with crossfade.
+      gaplessStore: EchoGaplessStore(
         currentIdentity: () {
           final profiles = sl<ViewerProfileStore>();
           return profiles.isLoadedForCurrentUser

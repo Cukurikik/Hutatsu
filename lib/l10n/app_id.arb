@@ -4098,6 +4098,9 @@
 	"echoEqBright": "Cerah",
 	"echoEqPodcast": "Podcast",
 	"echoEqNight": "Malam",
+	"echoCrossfade": "Crossfade",
+	"echoCrossfadeSeconds": "{count} dtk",
+	"echoGapless": "Tanpa Jeda",
 	"echoSleepRemaining": "Tidur dalam {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {

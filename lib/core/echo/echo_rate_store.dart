@@ -124,5 +124,11 @@ class EchoRateStore implements EchoRatePersistence {
     // purge it with the rate so a reused id never
     // resurrects the deleted profile's preset either.
     await box.delete('__echo_eq__:$owner:$profileId');
+    // The crossfade choice shares the box and identity
+    // keying; purge it too.
+    await box.delete('__echo_crossfade__:$owner:$profileId');
+    // The gapless choice shares the box and identity
+    // keying; purge it too.
+    await box.delete('__echo_gapless__:$owner:$profileId');
   }
 }

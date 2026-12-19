@@ -3771,6 +3771,9 @@
 	"echoEqBright": "Hell",
 	"echoEqPodcast": "Podcast",
 	"echoEqNight": "Nacht",
+	"echoCrossfade": "Überblendung",
+	"echoCrossfadeSeconds": "{count} Sek.",
+	"echoGapless": "Lückenlos",
 	"echoSleepRemaining": "Schlaf in {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {
