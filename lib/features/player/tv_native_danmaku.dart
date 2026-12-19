@@ -14,6 +14,7 @@ import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'danmaku_avplayer_overlay.dart' show NativeDanmakuSession;
+import 'danmaku_native_payload.dart';
 import 'danmaku_overlay.dart' show DanmakuGateContext;
 import 'danmaku_provider.dart'
     show DanmakuProviderRegistry, DanmakuRequest;
@@ -119,8 +120,16 @@ NativeDanmakuSession tvNativeStartDanmakuSession(int index) {
       : DanmakuProviderRegistry();
   final session = NativeDanmakuSession(
     registry: registry,
-    send: (payload) =>
-        tvNativeCh.invokeMethod<void>('setDanmakuOverlay', payload),
+    send: (payload) {
+      final items = payload['items'];
+      danmakuNativeProviderHasItems = items is List && items.isNotEmpty;
+      // An empty provider payload must not wipe local-import items
+      // sharing the native overlay channel.
+      if (!danmakuNativeProviderHasItems && danmakuNativeImportHasItems) {
+        return Future<void>.value();
+      }
+      return tvNativeCh.invokeMethod<void>('setDanmakuOverlay', payload);
+    },
   );
   _danmakuSession = session;
   IncognitoMode.notifier.addListener(tvNativeRefreshDanmakuSession);

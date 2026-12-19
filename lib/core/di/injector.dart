@@ -80,6 +80,7 @@ import '../sync/sync_types.dart';
 import '../remote_config/remote_config_service.dart';
 import '../logging/crash_reports.dart';
 import '../notify/push_service.dart';
+import '../local_library/local_library_store.dart';
 import '../platform/platform_info.dart';
 import '../platform/display_refresh_rate_service.dart';
 import '../app_intents/quick_actions_service.dart';
@@ -716,6 +717,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           sl<HutatsuSensitiveConsentSessionStore>()
               .clearProfile('$owner:${id.value}');
         }
+        // Local library books are per-profile files; a deleted
+        // profile bucket must not resurrect (audit skills C3).
+        if (sl.isRegistered<LocalLibraryStore>()) {
+          await sl<LocalLibraryStore>().forgetProfile(owner, id.value);
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -808,6 +814,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       contextProvider: managedExtensionGateContext,
       profileKeyProvider: managedExtensionProfileKey,
     ),
+  );
+  sl.registerLazySingleton<LocalLibraryStore>(
+    LocalLibraryStore.production,
   );
   sl.registerSingleton<ProfileLockStore>(
     SyncedProfileLockStore(

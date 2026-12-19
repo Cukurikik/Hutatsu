@@ -76,7 +76,7 @@ const _zmodeTypes = [
   'PlaybackResolver',
 ];
 
-/// The twelve registrations that are lazy in production (everything else is an
+/// The thirteen registrations that are lazy in production (everything else is an
 /// eager singleton; there are no factories — see the inventory test).
 const _lazyTypes = {
   'TvPairingService',
@@ -100,6 +100,9 @@ const _lazyTypes = {
   // engine starts until the music surface opens.
   'EchoPlayer',
   'EchoLrclibLyricsSource',
+  // Audit skills C3: local library store stays lazy so no
+  // filesystem root resolves until the library surface opens.
+  'LocalLibraryStore',
 };
 
 ({int total, int eager, int lazy, int factory, Set<String> lazyTypes})
@@ -164,16 +167,16 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 145, reason: '144 gelombang9 plum/daytona2 + 1 Ekstensi Terkelola box6 HutatsuInstallManager eager (consent segar sebelum pasang/aktifkan)');
+      expect(counts.total, 146, reason: '145 gelombang9 box1 + 1 audit skills C3 LocalLibraryStore lazy (box3)');
       expect(counts.eager, 133);
-      expect(counts.lazy, 12);
+      expect(counts.lazy, 13);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
       // expectation must be updated together with a lifetime test for it.
       expect(counts.factory, 0);
     });
 
-    test('lazy registrations are exactly the eleven deferred services', () {
+    test('lazy registrations are exactly the thirteen deferred services', () {
       final counts = countRegistrations(readDiModule());
       expect(counts.lazyTypes, _lazyTypes);
     });

@@ -33,6 +33,7 @@ import 'danmaku_provider.dart'
     show DanmakuProviderRegistry, DanmakuRequest;
 import 'danmaku_quick_button.dart'
     show danmakuCanEnableNow, danmakuOptInOn, toggleDanmakuOptIn;
+import 'danmaku_native_payload.dart';
 import 'tv_av_native_state.dart';
 import 'tv_av_native_probe.dart';
 
@@ -187,6 +188,16 @@ Future<bool> tvAvNativePlay({
   // load; the first push may land before the native player is
   // presented, so Swift also pulls `danmakuOverlayItems` on load.
   tvAvNativeStartDanmakuSession(startIndex);
+  // Danmaku impor lokal user ke payload channel native (fail-closed),
+  // dimulai sesudah sumber ter-resolve: sumber tak bisa diputar tidak
+  // memicu payload. Native menarik awal lewat danmakuOverlayItems.
+  final danmakuPayloadSession = startDanmakuNativePayload(
+    channel: tvAvNativeCh,
+    sourceId: sourceId,
+    showUrl: showUrl,
+    episodeIndex: startIndex,
+    episodeId: ep.id,
+  );
   Map<String, dynamic>? res;
   try {
     onOpeningPlayer?.call();
@@ -239,11 +250,13 @@ Future<bool> tvAvNativePlay({
     ErrorReporting.debug('[TvAvNativePlayer] launch failed: $e');
     tvAvNativeStopDanmakuSession();
     tvAvNativeAnnounceBrowsing();
+    await stopDanmakuNativePayload(danmakuPayloadSession);
     return false;
   } on MissingPluginException {
     ErrorReporting.debug('[TvAvNativePlayer] native player plugin missing');
     tvAvNativeStopDanmakuSession();
     tvAvNativeAnnounceBrowsing();
+    await stopDanmakuNativePayload(danmakuPayloadSession);
     return false;
   }
   tvAvNativeStopDanmakuSession();
@@ -254,6 +267,7 @@ Future<bool> tvAvNativePlay({
   tvAvNativeSaveProgress(index, posMs, durMs);
   tracker?.stopLive();
   tvAvNativeAnnounceBrowsing();
+  await stopDanmakuNativePayload(danmakuPayloadSession);
   return true;
 }
 
@@ -344,8 +358,14 @@ void tvAvNativeStartDanmakuSession(int index) {
       : DanmakuProviderRegistry();
   tvAvNativeDanmakuSession = AvPlayerDanmakuSession(
     registry: registry,
-    send: (payload) =>
-        tvAvNativeCh.invokeMethod<void>('setDanmakuOverlay', payload),
+    send: (payload) {
+      final items = payload['items'];
+      danmakuNativeProviderHasItems = items is List && items.isNotEmpty;
+      if (!danmakuNativeProviderHasItems && danmakuNativeImportHasItems) {
+        return Future<void>.value();
+      }
+      return tvAvNativeCh.invokeMethod<void>('setDanmakuOverlay', payload);
+    },
   );
   IncognitoMode.notifier.addListener(tvAvNativeRefreshDanmakuSession);
   PlaybackPrefs.danmakuChanges.addListener(tvAvNativeRefreshDanmakuSession);
@@ -445,6 +465,12 @@ Future<dynamic> tvAvNativeOnNativeCall(MethodCall call) async {
       // is still open.
       tvAvNativeDanmakuIndex = epIndex;
       tvAvNativeRefreshDanmakuSession();
+      // Ganti episode native: episode lain membuang impor danmaku
+      // user + clear ke renderer (fail-closed).
+      activeDanmakuNativeSession?.updateEpisode(
+        episodeIndex: epIndex,
+        episodeId: ep.id,
+      );
       final mark = tvAvNativeResume?.get(tvAvNativeSourceId, tvAvNativeShowId, EpisodeId(ep.id));
       tracker?.maybeMarkWatching();
       tvAvNativeAnnounceWatching(
@@ -456,6 +482,22 @@ Future<dynamic> tvAvNativeOnNativeCall(MethodCall call) async {
         ...tvAvNativeStreamPayload(src, mark?.position.inMilliseconds ?? 0),
         'episodeLabel': tvAvNativeTvAvNativeEpisodeLabel(ep),
       };
+    case danmakuNativePullMethod:
+      // Native menarik payload awal: provider + impor lokal digabung
+      // satu keadaan overlay; kedua gate dicek ulang segar.
+      tvAvNativeRefreshDanmakuSession();
+      final providerSession = tvAvNativeDanmakuSession;
+      final providerPayload = providerSession == null
+          ? <String, Object?>{
+              'displayAllowed': false,
+              'episodeIndex': tvAvNativeDanmakuIndex,
+              'items': const <Map<String, Object?>>[],
+            }
+          : await providerSession.currentPayload();
+      return danmakuNativeCombinePayloads(
+        providerPayload,
+        danmakuNativePullReply(),
+      );
     case 'saveProgress':
       final args = (call.arguments as Map).cast<String, dynamic>();
       final index = (args['index'] as num?)?.toInt() ?? -1;
@@ -497,19 +539,6 @@ Future<dynamic> tvAvNativeOnNativeCall(MethodCall call) async {
       return null;
     case 'toggleDanmaku':
       return tvAvNativeHandleDanmakuToggle();
-    case 'danmakuOverlayItems':
-      // Native pull on player load: re-check the gate fresh, then
-      // answer with the current overlay payload (clear when closed).
-      tvAvNativeRefreshDanmakuSession();
-      final session = tvAvNativeDanmakuSession;
-      if (session == null) {
-        return {
-          'displayAllowed': false,
-          'episodeIndex': tvAvNativeDanmakuIndex,
-          'items': const <Map<String, Object?>>[],
-        };
-      }
-      return session.currentPayload();
     case 'setCategory':
       // Same as Android TvNativePlayer: persist the choice and re-fetch via
       // CatalogueRepository so Z Mode's remembered cut updates before the
