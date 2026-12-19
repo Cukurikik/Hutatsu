@@ -4303,5 +4303,14 @@
 	"managedExtConfirmInstallTitle": "تثبيت إضافة غير موثقة؟",
 	"echoLyricsKaraoke": "كاريوكي",
 	"echoVisualizer": "المؤثرات البصرية",
-	"echoSmartQueue": "قائمة ذكية"
+	"echoSmartQueue": "قائمة ذكية",
+	"humanErrorOffline": "لا يوجد اتصال. تحقق من الإنترنت ثم حاول مرة أخرى.",
+	"humanErrorTimeout": "استغرق ذلك وقتًا طويلاً. تحقق من اتصالك ثم حاول مرة أخرى.",
+	"humanErrorRateLimited": "طلبات كثيرة جدًا الآن. انتظر قليلاً ثم حاول مرة أخرى.",
+	"humanErrorBlocked": "هذا المصدر يحظر الطلب. افتحه في المتصفح أو جرّب مصدرًا آخر.",
+	"humanErrorNotFound": "غير موجود. تحقق من الرابط أو جرّب مصدرًا آخر.",
+	"humanErrorServer": "حدثت مشكلة في خادم المصدر. انتظر قليلاً ثم حاول مرة أخرى.",
+	"humanErrorInvalid": "تعذّرت قراءة تلك البيانات. تحقق من الرابط أو جرّب مصدرًا آخر.",
+	"humanErrorStorage": "تعذّر على Hutatsu الحفظ على هذا الجهاز. حرّر مساحة ثم حاول مرة أخرى.",
+	"humanErrorUnknown": "حدث خطأ ما. حاول مرة أخرى أو جرّب مصدرًا آخر."
 }

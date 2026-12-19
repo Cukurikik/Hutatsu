@@ -9531,6 +9531,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get managedExtConfirmInstallTitle => '安装未经验证的扩展？';
+
+  @override
+  String get humanErrorOffline => '没有连接。请检查网络后重试。';
+
+  @override
+  String get humanErrorTimeout => '耗时太长。请检查连接后重试。';
+
+  @override
+  String get humanErrorRateLimited => '当前请求过多。请稍等片刻后重试。';
+
+  @override
+  String get humanErrorBlocked => '此来源正在阻止请求。请在浏览器中打开，或尝试其他来源。';
+
+  @override
+  String get humanErrorNotFound => '未找到。请检查链接，或尝试其他来源。';
+
+  @override
+  String get humanErrorServer => '来源服务器出现问题。请稍等片刻后重试。';
+
+  @override
+  String get humanErrorInvalid => '无法读取该数据。请检查链接，或尝试其他来源。';
+
+  @override
+  String get humanErrorStorage => 'Hutatsu 无法保存到此设备。请释放空间后重试。';
+
+  @override
+  String get humanErrorUnknown => '出现问题。请重试，或尝试其他来源。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -17670,4 +17697,31 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get managedExtConfirmInstallTitle => '安裝未驗證的擴充功能？';
+
+  @override
+  String get humanErrorOffline => '沒有連線。請檢查網路後重試。';
+
+  @override
+  String get humanErrorTimeout => '耗時太長。請檢查連線後重試。';
+
+  @override
+  String get humanErrorRateLimited => '目前請求過多。請稍等片刻後重試。';
+
+  @override
+  String get humanErrorBlocked => '此來源正在阻擋請求。請在瀏覽器中開啟，或嘗試其他來源。';
+
+  @override
+  String get humanErrorNotFound => '未找到。請檢查連結，或嘗試其他來源。';
+
+  @override
+  String get humanErrorServer => '來源伺服器出現問題。請稍等片刻後重試。';
+
+  @override
+  String get humanErrorInvalid => '無法讀取該資料。請檢查連結，或嘗試其他來源。';
+
+  @override
+  String get humanErrorStorage => 'Hutatsu 無法儲存到此裝置。請釋放空間後重試。';
+
+  @override
+  String get humanErrorUnknown => '出現問題。請重試，或嘗試其他來源。';
 }

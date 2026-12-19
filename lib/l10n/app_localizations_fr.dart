@@ -9934,4 +9934,40 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get managedExtConfirmInstallTitle =>
       'Installer une extension non vérifiée ?';
+
+  @override
+  String get humanErrorOffline =>
+      'Pas de connexion. Vérifiez votre internet, puis réessayez.';
+
+  @override
+  String get humanErrorTimeout =>
+      'Cela a pris trop de temps. Vérifiez votre connexion, puis réessayez.';
+
+  @override
+  String get humanErrorRateLimited =>
+      'Trop de requêtes pour le moment. Attendez un instant, puis réessayez.';
+
+  @override
+  String get humanErrorBlocked =>
+      'Cette source bloque la requête. Ouvrez-la dans le navigateur ou essayez une autre source.';
+
+  @override
+  String get humanErrorNotFound =>
+      'Introuvable. Vérifiez le lien ou essayez une autre source.';
+
+  @override
+  String get humanErrorServer =>
+      'Le serveur de la source a eu un problème. Attendez un instant, puis réessayez.';
+
+  @override
+  String get humanErrorInvalid =>
+      'Ces données n\'ont pas pu être lues. Vérifiez le lien ou essayez une autre source.';
+
+  @override
+  String get humanErrorStorage =>
+      'Hutatsu n\'a pas pu enregistrer sur cet appareil. Libérez de l\'espace, puis réessayez.';
+
+  @override
+  String get humanErrorUnknown =>
+      'Quelque chose s\'est mal passé. Réessayez ou essayez une autre source.';
 }

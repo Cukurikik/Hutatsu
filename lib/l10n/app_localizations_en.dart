@@ -9840,4 +9840,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get managedExtConfirmInstallTitle => 'Install unverified extension?';
+
+  @override
+  String get humanErrorOffline =>
+      'No connection. Check your internet, then try again.';
+
+  @override
+  String get humanErrorTimeout =>
+      'That took too long. Check your connection, then try again.';
+
+  @override
+  String get humanErrorRateLimited =>
+      'Too many requests right now. Wait a moment, then try again.';
+
+  @override
+  String get humanErrorBlocked =>
+      'This source is blocking the request. Open it in the browser or try another source.';
+
+  @override
+  String get humanErrorNotFound =>
+      'That was not found. Check the link, or try another source.';
+
+  @override
+  String get humanErrorServer =>
+      'The source server had a problem. Wait a moment, then try again.';
+
+  @override
+  String get humanErrorInvalid =>
+      'That data could not be read. Check the link, or try another source.';
+
+  @override
+  String get humanErrorStorage =>
+      'Hutatsu could not save to this device. Free up space, then try again.';
+
+  @override
+  String get humanErrorUnknown =>
+      'Something went wrong. Try again, or try another source.';
 }

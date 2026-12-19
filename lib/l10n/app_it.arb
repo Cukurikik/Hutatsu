@@ -4084,5 +4084,14 @@
 	"managedExtConfirmInstallTitle": "Installare un'estensione non verificata?",
 	"echoLyricsKaraoke": "Karaoke",
 	"echoVisualizer": "Visualizzatore",
-	"echoSmartQueue": "Coda intelligente"
+	"echoSmartQueue": "Coda intelligente",
+	"humanErrorOffline": "Nessuna connessione. Controlla internet e riprova.",
+	"humanErrorTimeout": "Ci ha messo troppo tempo. Controlla la connessione e riprova.",
+	"humanErrorRateLimited": "Troppe richieste in questo momento. Aspetta un attimo e riprova.",
+	"humanErrorBlocked": "Questa fonte sta bloccando la richiesta. Aprila nel browser o prova un'altra fonte.",
+	"humanErrorNotFound": "Non trovato. Controlla il link o prova un'altra fonte.",
+	"humanErrorServer": "Il server della fonte ha avuto un problema. Aspetta un attimo e riprova.",
+	"humanErrorInvalid": "Quei dati non possono essere letti. Controlla il link o prova un'altra fonte.",
+	"humanErrorStorage": "Hutatsu non è riuscito a salvare su questo dispositivo. Libera spazio e riprova.",
+	"humanErrorUnknown": "Qualcosa è andato storto. Riprova o prova un'altra fonte."
 }

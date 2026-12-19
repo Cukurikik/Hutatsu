@@ -4084,5 +4084,14 @@
 	"managedExtConfirmInstallTitle": "Nicht verifizierte Erweiterung installieren?",
 	"echoLyricsKaraoke": "Karaoke",
 	"echoVisualizer": "Visualisierung",
-	"echoSmartQueue": "Intelligente Warteschlange"
+	"echoSmartQueue": "Intelligente Warteschlange",
+	"humanErrorOffline": "Keine Verbindung. Prüfe dein Internet und versuche es erneut.",
+	"humanErrorTimeout": "Das hat zu lange gedauert. Prüfe deine Verbindung und versuche es erneut.",
+	"humanErrorRateLimited": "Gerade zu viele Anfragen. Warte einen Moment und versuche es erneut.",
+	"humanErrorBlocked": "Diese Quelle blockiert die Anfrage. Öffne sie im Browser oder versuche eine andere Quelle.",
+	"humanErrorNotFound": "Nicht gefunden. Prüfe den Link oder versuche eine andere Quelle.",
+	"humanErrorServer": "Der Server der Quelle hatte ein Problem. Warte einen Moment und versuche es erneut.",
+	"humanErrorInvalid": "Diese Daten konnten nicht gelesen werden. Prüfe den Link oder versuche eine andere Quelle.",
+	"humanErrorStorage": "Hutatsu konnte nicht auf diesem Gerät speichern. Schaffe Platz und versuche es erneut.",
+	"humanErrorUnknown": "Etwas ist schiefgelaufen. Versuche es erneut oder eine andere Quelle."
 }

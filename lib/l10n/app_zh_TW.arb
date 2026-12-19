@@ -4084,5 +4084,14 @@
 	"managedExtConfirmInstallTitle": "安裝未驗證的擴充功能？",
 	"echoLyricsKaraoke": "卡拉OK",
 	"echoVisualizer": "視覺化",
-	"echoSmartQueue": "智慧佇列"
+	"echoSmartQueue": "智慧佇列",
+	"humanErrorOffline": "沒有連線。請檢查網路後重試。",
+	"humanErrorTimeout": "耗時太長。請檢查連線後重試。",
+	"humanErrorRateLimited": "目前請求過多。請稍等片刻後重試。",
+	"humanErrorBlocked": "此來源正在阻擋請求。請在瀏覽器中開啟，或嘗試其他來源。",
+	"humanErrorNotFound": "未找到。請檢查連結，或嘗試其他來源。",
+	"humanErrorServer": "來源伺服器出現問題。請稍等片刻後重試。",
+	"humanErrorInvalid": "無法讀取該資料。請檢查連結，或嘗試其他來源。",
+	"humanErrorStorage": "Hutatsu 無法儲存到此裝置。請釋放空間後重試。",
+	"humanErrorUnknown": "出現問題。請重試，或嘗試其他來源。"
 }

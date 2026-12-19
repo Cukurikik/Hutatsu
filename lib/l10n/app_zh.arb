@@ -4084,5 +4084,14 @@
 	"managedExtConfirmInstallTitle": "安装未经验证的扩展？",
 	"echoLyricsKaraoke": "卡拉OK",
 	"echoVisualizer": "可视化",
-	"echoSmartQueue": "智能队列"
+	"echoSmartQueue": "智能队列",
+	"humanErrorOffline": "没有连接。请检查网络后重试。",
+	"humanErrorTimeout": "耗时太长。请检查连接后重试。",
+	"humanErrorRateLimited": "当前请求过多。请稍等片刻后重试。",
+	"humanErrorBlocked": "此来源正在阻止请求。请在浏览器中打开，或尝试其他来源。",
+	"humanErrorNotFound": "未找到。请检查链接，或尝试其他来源。",
+	"humanErrorServer": "来源服务器出现问题。请稍等片刻后重试。",
+	"humanErrorInvalid": "无法读取该数据。请检查链接，或尝试其他来源。",
+	"humanErrorStorage": "Hutatsu 无法保存到此设备。请释放空间后重试。",
+	"humanErrorUnknown": "出现问题。请重试，或尝试其他来源。"
 }

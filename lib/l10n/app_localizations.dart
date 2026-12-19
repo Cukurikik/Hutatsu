@@ -17006,6 +17006,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Install unverified extension?'**
   String get managedExtConfirmInstallTitle;
+
+  /// No description provided for @humanErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet, then try again.'**
+  String get humanErrorOffline;
+
+  /// No description provided for @humanErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'That took too long. Check your connection, then try again.'**
+  String get humanErrorTimeout;
+
+  /// No description provided for @humanErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests right now. Wait a moment, then try again.'**
+  String get humanErrorRateLimited;
+
+  /// No description provided for @humanErrorBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This source is blocking the request. Open it in the browser or try another source.'**
+  String get humanErrorBlocked;
+
+  /// No description provided for @humanErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That was not found. Check the link, or try another source.'**
+  String get humanErrorNotFound;
+
+  /// No description provided for @humanErrorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The source server had a problem. Wait a moment, then try again.'**
+  String get humanErrorServer;
+
+  /// No description provided for @humanErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That data could not be read. Check the link, or try another source.'**
+  String get humanErrorInvalid;
+
+  /// No description provided for @humanErrorStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu could not save to this device. Free up space, then try again.'**
+  String get humanErrorStorage;
+
+  /// No description provided for @humanErrorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again, or try another source.'**
+  String get humanErrorUnknown;
 }
 
 class _AppLocalizationsDelegate

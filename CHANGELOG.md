@@ -22,6 +22,15 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Pesan kesalahan kini berbahasa manusia: permukaan sumber
+  CloudStream (telepon) tidak lagi menampilkan teks kesalahan mentah
+  dari sistem/jaringan kepada pengguna. Kesalahan dipetakan ke
+  kalimat terlokalisasi (12 bahasa) yang menyebut penyebab umum —
+  luring, waktu habis, terlalu banyak permintaan, diblokir, tidak
+  ditemukan, server bermasalah, data tak terbaca, penyimpanan, atau
+  umum — beserta tindakan pemulihannya; teks mentah (yang bisa
+  memuat URL/token) hanya tinggal di log.
+
 - Inventaris kualitas kini dijaga gerbang ratchet: tiga test yang
   di-skip permanen (semuanya beralasan penanganan Cloudflare yang
   dimatikan owner), direktif penekan peringatan analyzer di kode

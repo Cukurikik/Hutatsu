@@ -9865,4 +9865,40 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get managedExtConfirmInstallTitle =>
       'Doğrulanmamış uzantı kurulsun mu?';
+
+  @override
+  String get humanErrorOffline =>
+      'Bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.';
+
+  @override
+  String get humanErrorTimeout =>
+      'Çok uzun sürdü. Bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get humanErrorRateLimited =>
+      'Şu anda çok fazla istek var. Bir süre bekleyip tekrar deneyin.';
+
+  @override
+  String get humanErrorBlocked =>
+      'Bu kaynak isteği engelliyor. Tarayıcıda açın veya başka bir kaynak deneyin.';
+
+  @override
+  String get humanErrorNotFound =>
+      'Bulunamadı. Bağlantıyı kontrol edin veya başka bir kaynak deneyin.';
+
+  @override
+  String get humanErrorServer =>
+      'Kaynak sunucusunda bir sorun oluştu. Bir süre bekleyip tekrar deneyin.';
+
+  @override
+  String get humanErrorInvalid =>
+      'Bu veriler okunamadı. Bağlantıyı kontrol edin veya başka bir kaynak deneyin.';
+
+  @override
+  String get humanErrorStorage =>
+      'Hutatsu bu cihaza kaydedemedi. Alan açıp tekrar deneyin.';
+
+  @override
+  String get humanErrorUnknown =>
+      'Bir şeyler ters gitti. Tekrar deneyin veya başka bir kaynak deneyin.';
 }

@@ -4303,5 +4303,14 @@
 	"managedExtConfirmInstallTitle": "Doğrulanmamış uzantı kurulsun mu?",
 	"echoLyricsKaraoke": "Karaoke",
 	"echoVisualizer": "Görselleştirici",
-	"echoSmartQueue": "Akıllı kuyruk"
+	"echoSmartQueue": "Akıllı kuyruk",
+	"humanErrorOffline": "Bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.",
+	"humanErrorTimeout": "Çok uzun sürdü. Bağlantınızı kontrol edip tekrar deneyin.",
+	"humanErrorRateLimited": "Şu anda çok fazla istek var. Bir süre bekleyip tekrar deneyin.",
+	"humanErrorBlocked": "Bu kaynak isteği engelliyor. Tarayıcıda açın veya başka bir kaynak deneyin.",
+	"humanErrorNotFound": "Bulunamadı. Bağlantıyı kontrol edin veya başka bir kaynak deneyin.",
+	"humanErrorServer": "Kaynak sunucusunda bir sorun oluştu. Bir süre bekleyip tekrar deneyin.",
+	"humanErrorInvalid": "Bu veriler okunamadı. Bağlantıyı kontrol edin veya başka bir kaynak deneyin.",
+	"humanErrorStorage": "Hutatsu bu cihaza kaydedemedi. Alan açıp tekrar deneyin.",
+	"humanErrorUnknown": "Bir şeyler ters gitti. Tekrar deneyin veya başka bir kaynak deneyin."
 }

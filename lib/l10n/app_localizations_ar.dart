@@ -9897,4 +9897,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get managedExtConfirmInstallTitle => 'تثبيت إضافة غير موثقة؟';
+
+  @override
+  String get humanErrorOffline =>
+      'لا يوجد اتصال. تحقق من الإنترنت ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorTimeout =>
+      'استغرق ذلك وقتًا طويلاً. تحقق من اتصالك ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorRateLimited =>
+      'طلبات كثيرة جدًا الآن. انتظر قليلاً ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorBlocked =>
+      'هذا المصدر يحظر الطلب. افتحه في المتصفح أو جرّب مصدرًا آخر.';
+
+  @override
+  String get humanErrorNotFound =>
+      'غير موجود. تحقق من الرابط أو جرّب مصدرًا آخر.';
+
+  @override
+  String get humanErrorServer =>
+      'حدثت مشكلة في خادم المصدر. انتظر قليلاً ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorInvalid =>
+      'تعذّرت قراءة تلك البيانات. تحقق من الرابط أو جرّب مصدرًا آخر.';
+
+  @override
+  String get humanErrorStorage =>
+      'تعذّر على Hutatsu الحفظ على هذا الجهاز. حرّر مساحة ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorUnknown =>
+      'حدث خطأ ما. حاول مرة أخرى أو جرّب مصدرًا آخر.';
 }

@@ -9636,4 +9636,32 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get managedExtConfirmInstallTitle => '未検証の拡張機能をインストールしますか？';
+
+  @override
+  String get humanErrorOffline => '接続がありません。インターネットを確認して、もう一度お試しください。';
+
+  @override
+  String get humanErrorTimeout => '時間がかかりすぎました。接続を確認して、もう一度お試しください。';
+
+  @override
+  String get humanErrorRateLimited => '現在リクエストが多すぎます。少し待ってから、もう一度お試しください。';
+
+  @override
+  String get humanErrorBlocked =>
+      'このソースがリクエストをブロックしています。ブラウザで開くか、別のソースをお試しください。';
+
+  @override
+  String get humanErrorNotFound => '見つかりませんでした。リンクを確認するか、別のソースをお試しください。';
+
+  @override
+  String get humanErrorServer => 'ソースのサーバーで問題が発生しました。少し待ってから、もう一度お試しください。';
+
+  @override
+  String get humanErrorInvalid => 'そのデータを読み取れませんでした。リンクを確認するか、別のソースをお試しください。';
+
+  @override
+  String get humanErrorStorage => 'このデバイスに保存できませんでした。空き容量を確保して、もう一度お試しください。';
+
+  @override
+  String get humanErrorUnknown => '問題が発生しました。もう一度お試しいただくか、別のソースをお試しください。';
 }

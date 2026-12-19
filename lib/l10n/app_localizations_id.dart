@@ -9882,4 +9882,40 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get managedExtConfirmInstallTitle =>
       'Pasang ekstensi belum terverifikasi?';
+
+  @override
+  String get humanErrorOffline =>
+      'Tidak ada koneksi. Periksa internetmu, lalu coba lagi.';
+
+  @override
+  String get humanErrorTimeout =>
+      'Terlalu lama. Periksa koneksimu, lalu coba lagi.';
+
+  @override
+  String get humanErrorRateLimited =>
+      'Terlalu banyak permintaan saat ini. Tunggu sebentar, lalu coba lagi.';
+
+  @override
+  String get humanErrorBlocked =>
+      'Sumber ini memblokir permintaan. Buka di browser atau coba sumber lain.';
+
+  @override
+  String get humanErrorNotFound =>
+      'Tidak ditemukan. Periksa tautannya, atau coba sumber lain.';
+
+  @override
+  String get humanErrorServer =>
+      'Server sumber bermasalah. Tunggu sebentar, lalu coba lagi.';
+
+  @override
+  String get humanErrorInvalid =>
+      'Data itu tidak bisa dibaca. Periksa tautannya, atau coba sumber lain.';
+
+  @override
+  String get humanErrorStorage =>
+      'Hutatsu tidak bisa menyimpan ke perangkat ini. Bebaskan ruang, lalu coba lagi.';
+
+  @override
+  String get humanErrorUnknown =>
+      'Terjadi kesalahan. Coba lagi, atau coba sumber lain.';
 }

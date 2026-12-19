@@ -4411,5 +4411,14 @@
 	"managedExtFailureStaleCache": "Katalog tersimpan terlalu tua atau rusak untuk dipakai.",
 	"managedExtFailureNoSource": "Tidak ada sumber katalog yang tersedia.",
 	"managedExtPhoneSearchHint": "Cari sumber ekstensi",
-	"managedExtConfirmInstallTitle": "Pasang ekstensi belum terverifikasi?"
+	"managedExtConfirmInstallTitle": "Pasang ekstensi belum terverifikasi?",
+	"humanErrorOffline": "Tidak ada koneksi. Periksa internetmu, lalu coba lagi.",
+	"humanErrorTimeout": "Terlalu lama. Periksa koneksimu, lalu coba lagi.",
+	"humanErrorRateLimited": "Terlalu banyak permintaan saat ini. Tunggu sebentar, lalu coba lagi.",
+	"humanErrorBlocked": "Sumber ini memblokir permintaan. Buka di browser atau coba sumber lain.",
+	"humanErrorNotFound": "Tidak ditemukan. Periksa tautannya, atau coba sumber lain.",
+	"humanErrorServer": "Server sumber bermasalah. Tunggu sebentar, lalu coba lagi.",
+	"humanErrorInvalid": "Data itu tidak bisa dibaca. Periksa tautannya, atau coba sumber lain.",
+	"humanErrorStorage": "Hutatsu tidak bisa menyimpan ke perangkat ini. Bebaskan ruang, lalu coba lagi.",
+	"humanErrorUnknown": "Terjadi kesalahan. Coba lagi, atau coba sumber lain."
 }

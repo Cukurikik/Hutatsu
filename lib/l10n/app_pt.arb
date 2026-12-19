@@ -4303,5 +4303,14 @@
 	"managedExtConfirmInstallTitle": "Instalar extensão não verificada?",
 	"echoLyricsKaraoke": "Karaoke",
 	"echoVisualizer": "Visualizador",
-	"echoSmartQueue": "Fila inteligente"
+	"echoSmartQueue": "Fila inteligente",
+	"humanErrorOffline": "Sem conexão. Verifique sua internet e tente novamente.",
+	"humanErrorTimeout": "Demorou demais. Verifique sua conexão e tente novamente.",
+	"humanErrorRateLimited": "Muitas solicitações agora. Aguarde um momento e tente novamente.",
+	"humanErrorBlocked": "Esta fonte está bloqueando a solicitação. Abra no navegador ou tente outra fonte.",
+	"humanErrorNotFound": "Não encontrado. Verifique o link ou tente outra fonte.",
+	"humanErrorServer": "O servidor da fonte teve um problema. Aguarde um momento e tente novamente.",
+	"humanErrorInvalid": "Esses dados não puderam ser lidos. Verifique o link ou tente outra fonte.",
+	"humanErrorStorage": "O Hutatsu não conseguiu salvar neste dispositivo. Libere espaço e tente novamente.",
+	"humanErrorUnknown": "Algo deu errado. Tente novamente ou tente outra fonte."
 }
