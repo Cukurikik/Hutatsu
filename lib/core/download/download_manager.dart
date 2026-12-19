@@ -270,7 +270,21 @@ class DownloadManager extends ChangeNotifier {
     Set<String> recordHashes,
   ) async {
     final resumed = <String>{};
-    for (final rec in _records.values.toList()) {
+    // Lanjut tunda-metered mengikuti prioritas antrean pengguna
+    // (UX6): yang diseret ke depan mulai lebih dulu.
+    final ordered = _records.values.toList()
+      ..sort((a, b) {
+        final pa = a.queuePriority;
+        final pb = b.queuePriority;
+        if (pa != null && pb != null && pa != pb) {
+          return pa.compareTo(pb);
+        }
+        if (pa != null && pb == null) return -1;
+        if (pa == null && pb != null) return 1;
+        final created = a.createdAt.compareTo(b.createdAt);
+        return created != 0 ? created : a.id.compareTo(b.id);
+      });
+    for (final rec in ordered) {
       final hash = DeferredDownload.hashOf(rec.id);
       if (!recordHashes.contains(hash)) continue;
       if (!rec.deferredMetered ||
@@ -756,6 +770,54 @@ class DownloadManager extends ChangeNotifier {
   void setPinned(DownloadRecord rec, bool pinned) =>
       updateSmartMeta(rec.id, pinned: pinned);
 
+  /// Seret prioritas antrean tunggu (UX6): [orderedIds] adalah
+  /// urutan baru item berstatus queued. Hanya item yang masih
+  /// queued yang diubah; yang berjalan/pause/selesai tidak pernah
+  /// diinterupsi reorder. Prioritas dipersist per record, dan
+  /// task MP4 yang masih menunggu di antrean paralel dimasukkan
+  /// ulang mengikuti urutan baru (task yang sudah jalan tidak
+  /// disentuh removeTasksWithIds). Id tak dikenal/duplikat diabaikan.
+  void reorderQueue(List<EntityId> orderedIds) {
+    final seen = <String>{};
+    final waitingTasks = <DownloadTask>[];
+    var priority = 0;
+    var changed = false;
+    for (final id in orderedIds) {
+      if (!seen.add(id)) continue;
+      final rec = _records[id];
+      if (rec == null || rec.status != DownloadStatus.queued) continue;
+      if (rec.queuePriority != priority) {
+        _put(rec.copyWith(queuePriority: () => priority));
+        changed = true;
+      }
+      final task = _tasks[id];
+      // Hanya task yang benar-benar masih menunggu slot: record
+      // queued juga mencakup task enqueued yang sudah diserahkan
+      // ke FileDownloader, dan memasukkannya ulang akan menduplikat
+      // unduhan yang sama.
+      final stillWaiting = task != null &&
+          _mp4Queue.waiting.unorderedElements
+              .any((waiting) => waiting.taskId == id);
+      if (task != null && stillWaiting) {
+        // Prioritas task background_downloader 0..10 (0 tertinggi):
+        // sebelas terdepan terbedakan persis, sisanya berbagi 10.
+        final reprioritized = task.copyWith(
+          priority: priority.clamp(0, 10),
+        );
+        _tasks[id] = reprioritized;
+        waitingTasks.add(reprioritized);
+      }
+      priority++;
+    }
+    if (waitingTasks.isNotEmpty) {
+      _mp4Queue.removeTasksWithIds([
+        for (final task in waitingTasks) task.taskId,
+      ]);
+      _mp4Queue.addAll(waitingTasks);
+    }
+    if (changed) notifyListeners();
+  }
+
   /// Finished download for this episode, even when today's title page differs
   /// from the one it was saved from (source page then, metadata page now —
   /// the keys embed the opening page). Exact keys first; then the source
@@ -1225,6 +1287,7 @@ class DownloadManager extends ChangeNotifier {
             updates: Updates.statusAndProgress,
             retries: 5,
             allowPause: true,
+            priority: (rec.queuePriority ?? 5).clamp(0, 10),
             displayName: displayName,
           )
         : DownloadTask(
@@ -1237,6 +1300,7 @@ class DownloadManager extends ChangeNotifier {
             updates: Updates.statusAndProgress,
             retries: 5,
             allowPause: true,
+            priority: (rec.queuePriority ?? 5).clamp(0, 10),
             displayName: displayName,
           );
     _tasks[rec.id] = task;

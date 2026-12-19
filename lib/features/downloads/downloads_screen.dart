@@ -32,6 +32,7 @@ import '../player/tv_playback_launch.dart';
 import 'downloaded_episode_playback.dart';
 import 'chapter_downloads_screen.dart';
 import 'downloads_screen_tv.dart';
+import 'download_center_panel.dart';
 import 'download_library_widgets.dart';
 import 'smart_download_settings.dart';
 import '../home/search_screen.dart';
@@ -427,8 +428,12 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                     controller: _tabs,
                     children: [
                       DownloadEntrance(
-                        child: groups.isEmpty
-                            ? EmptyState(
+                        child: Column(
+                          children: [
+                            const DownloadCenterPanel(),
+                            Expanded(
+                              child: groups.isEmpty
+                                  ? EmptyState(
                                 icon: Icons.download_outlined,
                                 message:
                                     context.l10n.episodesYouDownloadAppearHere,
@@ -439,7 +444,10 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                                 onAction: _findEpisodes,
                                 outlined: true,
                               )
-                            : _list(groups, manager),
+                                  : _list(groups, manager),
+                            ),
+                          ],
+                        ),
                       ),
                       for (final mode in const [
                         ContentMode.manga,

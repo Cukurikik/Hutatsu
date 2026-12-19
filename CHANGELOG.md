@@ -22,6 +22,16 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Pusat Unduhan di tab Unduhan: antrean tunggu tampil urut
+  prioritas dan bisa diseret untuk mengatur urutan unduhan
+  berikutnya (yang sedang berjalan tidak diinterupsi),
+  perkiraan ruang yang masih dibutuhkan antrean dengan ukuran
+  tak diketahui dinyatakan terpisah, grup judul yang belum
+  selesai, serta alasan gagal dan tombol coba lagi per item
+  tanpa membuka detail judul. Panel ini fail-closed untuk
+  profil Anak, mode incognito, dan identitas belum termuat,
+  dan unduhan milik profil lain tidak ditampilkan.
+
 - Permukaan Plugins di Settings menyatukan 16 jenis plugin
   (player, reader, metadata, ekstensi, sync, tracker, lirik,
   rekomendasi, unduhan, cast, tema, aksesibilitas,
