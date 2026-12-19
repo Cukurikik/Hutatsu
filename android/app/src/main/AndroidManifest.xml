@@ -184,6 +184,12 @@
                 <data android:scheme="hutatsu" android:host="room"/>
                 <!-- TV pairing QR: hutatsu://pair?code=… (see OpenLinkService). -->
                 <data android:scheme="hutatsu" android:host="pair"/>
+                <!-- P8: intent/share hosts Dart already handles
+                     (continue/search/share) must be registered or
+                     the link never reaches the app on Android. -->
+                <data android:scheme="hutatsu" android:host="continue"/>
+                <data android:scheme="hutatsu" android:host="search"/>
+                <data android:scheme="hutatsu" android:host="share"/>
                 <data android:scheme="hutatsu-remote" android:host="remote"/>
                 <!-- Legacy zangetsu:// links (older builds / tracker QRs). -->
                 <data android:scheme="zangetsu" android:host="open"/>
