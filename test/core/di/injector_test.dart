@@ -164,8 +164,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 144, reason: '140 gelombang8 awal + 4 Ekstensi Terkelola box6 (HutatsuInstalledRecordStore + HutatsuInstalledRecordsSource + HutatsuInstallStoreWriter + HutatsuSensitiveConsentSessionStore eager)');
-      expect(counts.eager, 132);
+      expect(counts.total, 145, reason: '144 gelombang9 plum/daytona2 + 1 Ekstensi Terkelola box6 HutatsuInstallManager eager (consent segar sebelum pasang/aktifkan)');
+      expect(counts.eager, 133);
       expect(counts.lazy, 12);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

@@ -6447,78 +6447,79 @@ class AppLocalizationsIt extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => 'Disponibilità sconosciuta';
 
   @override
-  String get communityExtensionsTitle => 'Community extensions';
+  String get communityExtensionsTitle => 'Estensioni della community';
 
   @override
   String get communityExtensionsUnverifiedNotice =>
-      'Unverified: community extensions are not checked by Hutatsu and never install automatically. Download and install only the ones you choose, one by one.';
+      'Non verificate: le estensioni della community non sono controllate da Hutatsu e non si installano mai automaticamente. Scarica e installa solo quelle che scegli, una alla volta.';
 
   @override
-  String get communityExtensionUnverified => 'Unverified';
+  String get communityExtensionUnverified => 'Non verificata';
 
   @override
-  String get communityExtensionDownloadInstall => 'Download & install';
+  String get communityExtensionDownloadInstall => 'Scarica e installa';
 
   @override
   String communityExtensionConfirmTitle(String name) {
-    return 'Install $name?';
+    return 'Installare $name?';
   }
 
   @override
   String get communityExtensionConfirmBody =>
-      'This community extension is unverified. Hutatsu has only checked its package hash, signing consistency, and a basic scan. Continue only if you trust its source repository.';
+      'Questa estensione della community non è verificata. Hutatsu ha controllato solo l\'hash del pacchetto, la coerenza della firma e una scansione di base. Continua solo se ti fidi del suo repository di origine.';
 
   @override
   String get communityCatalogFailed =>
-      'Could not load the community catalogue.';
+      'Impossibile caricare il catalogo della community.';
 
   @override
-  String get communityCatalogEmpty => 'No community extensions to show.';
+  String get communityCatalogEmpty =>
+      'Nessuna estensione della community da mostrare.';
 
   @override
   String get communityCatalogHidden =>
-      'Community extensions are unavailable for this profile.';
+      'Le estensioni della community non sono disponibili per questo profilo.';
 
   @override
   String communityQuarantinedCount(int count) {
-    return '$count quarantined after basic scan';
+    return '$count in quarantena dopo la scansione di base';
   }
 
   @override
   String communityHiddenNsfwCount(int count) {
-    return '$count hidden by the 18+ filter';
+    return '$count nascoste dal filtro 18+';
   }
 
   @override
-  String get communityBlockScanPending => 'Waiting for basic scan';
+  String get communityBlockScanPending => 'In attesa della scansione di base';
 
   @override
   String get communityBlockSignerChanged =>
-      'Signing key changed — install blocked';
+      'Chiave di firma cambiata — installazione bloccata';
 
   @override
   String get communityBlockSignerUnchecked =>
-      'Signing consistency not checked yet';
+      'Coerenza della firma non ancora verificata';
 
   @override
   String get communityBlockHashMissing =>
-      'Package hash missing — install blocked';
+      'Hash del pacchetto mancante — installazione bloccata';
 
   @override
   String get communityBlockInstallerUnavailable =>
-      'Installer not available yet';
+      'Programma di installazione non ancora disponibile';
 
   @override
-  String get communityBlockNsfw => 'Hidden by the 18+ filter';
+  String get communityBlockNsfw => 'Nascosto dal filtro 18+';
 
   @override
-  String get communityScanPassed => 'Basic scan passed';
+  String get communityScanPassed => 'Scansione di base superata';
 
   @override
-  String get communityHashPresent => 'Hash listed';
+  String get communityHashPresent => 'Hash elencato';
 
   @override
-  String get communitySignerConsistent => 'Signer consistent';
+  String get communitySignerConsistent => 'Firma coerente';
 
   @override
   String get nuvioPlugins => 'Plugin Nuvio';
@@ -7255,14 +7256,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get echoSeekForward => 'Avanti di 10 secondi';
 
   @override
-  String get echoLyricsNotFound => 'No synced lyrics found for this track.';
+  String get echoLyricsNotFound =>
+      'Nessun testo sincronizzato trovato per questo brano.';
 
   @override
   String get echoLyricsRateLimited =>
-      'Lyrics lookup is rate limited. Try again later.';
+      'La ricerca dei testi è limitata. Riprova più tardi.';
 
   @override
-  String get echoLyricsUnavailable => 'Lyrics are unavailable right now.';
+  String get echoLyricsUnavailable =>
+      'I testi non sono disponibili al momento.';
 
   @override
   String get echoLyricsKaraoke => 'Karaoke';
@@ -9974,129 +9977,132 @@ class AppLocalizationsIt extends AppLocalizations {
   String get legacyAppRemoveButton => 'Rimuovi la vecchia app';
 
   @override
-  String get downloadsZangetsu => 'Downloads › Hutatsu';
+  String get downloadsZangetsu => 'Download › Hutatsu';
 
   @override
   String get openZangetsuOnYourNphoneAndScan =>
-      'Open Hutatsu on your\\nphone and scan';
+      'Apri Hutatsu sul tuo\\ntelefono e scansiona';
 
   @override
   String
   get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.';
+      'Nell\'app Hutatsu sul telefono, apri\\n\"Abbina una TV\" e inserisci questo codice — oppure scansiona il QR.';
 
   @override
   String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Open Hutatsu on your TV and sign in with your phone to see it.';
+      'Apri Hutatsu sulla tua TV e accedi con il telefono per vederlo.';
 
   @override
   String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Reopen Hutatsu to see restored library & sources.';
+      'Riapri Hutatsu per vedere libreria e sorgenti ripristinate.';
 
   @override
-  String get zangetsuProviders => 'Hutatsu providers';
+  String get zangetsuProviders => 'Provider Hutatsu';
 
   @override
-  String get addZangetsuRepo => 'Add Hutatsu repo';
+  String get addZangetsuRepo => 'Aggiungi repository Hutatsu';
 
   @override
-  String get savedToDownloadsZangetsu => 'Saved to Downloads › Hutatsu';
+  String get savedToDownloadsZangetsu => 'Salvato in Download › Hutatsu';
 
   @override
   String get zangetsu => 'Hutatsu';
 
   @override
-  String get mfaTitle => 'Two-factor authentication';
+  String get mfaTitle => 'Autenticazione a due fattori';
 
   @override
-  String get mfaSubtitle => 'Protect sign-in with an authenticator code';
+  String get mfaSubtitle =>
+      'Proteggi l\'accesso con un codice di autenticazione';
 
   @override
-  String get mfaStatusOn => 'On — a code is required at sign-in';
+  String get mfaStatusOn => 'Attivo — codice richiesto all\'accesso';
 
   @override
-  String get mfaStatusOff => 'Off';
+  String get mfaStatusOff => 'Disattivato';
 
   @override
-  String get mfaStatusUnknown => 'Status unavailable';
+  String get mfaStatusUnknown => 'Stato non disponibile';
 
   @override
-  String get mfaEnable => 'Turn on';
+  String get mfaEnable => 'Attiva';
 
   @override
-  String get mfaDisable => 'Turn off';
+  String get mfaDisable => 'Disattiva';
 
   @override
   String get mfaEnabledMessage =>
-      'Two-factor authentication is on. Other devices have been signed out.';
+      'L\'autenticazione a due fattori è attiva. Gli altri dispositivi sono stati disconnessi.';
 
   @override
-  String get mfaDisabledMessage => 'Two-factor authentication is off.';
+  String get mfaDisabledMessage =>
+      'L\'autenticazione a due fattori è disattivata.';
 
   @override
   String get mfaScanQr =>
-      'Scan this QR code with your authenticator app, then enter the 6-digit code it shows. The secret is shown only once.';
+      'Scansiona questo codice QR con la tua app di autenticazione, poi inserisci il codice a 6 cifre mostrato. Il segreto viene mostrato una sola volta.';
 
   @override
-  String get mfaManualSecret => 'Or enter this secret manually:';
+  String get mfaManualSecret => 'Oppure inserisci questo segreto manualmente:';
 
   @override
-  String get mfaCodeHint => '6-digit code';
+  String get mfaCodeHint => 'Codice a 6 cifre';
 
   @override
-  String get mfaVerify => 'Verify';
+  String get mfaVerify => 'Verifica';
 
   @override
-  String get mfaChallengeTitle => 'Enter your code';
+  String get mfaChallengeTitle => 'Inserisci il tuo codice';
 
   @override
   String get mfaChallengeBody =>
-      'Enter the 6-digit code from your authenticator app to finish signing in.';
+      'Inserisci il codice a 6 cifre della tua app di autenticazione per completare l\'accesso.';
 
   @override
   String get mfaChallengeUnsupported =>
-      'This account uses a sign-in verification method Hutatsu cannot complete here. Cancel to sign out on this device.';
+      'Questo account usa un metodo di verifica dell\'accesso che Hutatsu non può completare qui. Annulla per uscire su questo dispositivo.';
 
   @override
   String get mfaInvalidCode =>
-      'That code was not accepted. Check your authenticator app and try again.';
+      'Quel codice non è stato accettato. Controlla la tua app di autenticazione e riprova.';
 
   @override
-  String get mfaMalformedCode => 'Enter the 6-digit code.';
+  String get mfaMalformedCode => 'Inserisci il codice a 6 cifre.';
 
   @override
-  String get mfaCooldown => 'Too many code attempts. Please try again later.';
+  String get mfaCooldown => 'Troppi tentativi di codice. Riprova più tardi.';
 
   @override
   String get mfaNotEnabledOnServer =>
-      'Two-factor authentication is not enabled for Hutatsu yet. It must be turned on in the Supabase dashboard first.';
+      'L\'autenticazione a due fattori non è ancora abilitata per Hutatsu. Deve prima essere attivata nella dashboard Supabase.';
 
   @override
   String get mfaGateBlocked =>
-      'Two-factor settings are unavailable for this profile.';
+      'Le impostazioni a due fattori non sono disponibili per questo profilo.';
 
   @override
   String get mfaUnavailable =>
-      'Could not complete that. Check your connection and try again.';
+      'Impossibile completare. Controlla la connessione e riprova.';
 
   @override
-  String get mfaAlreadyEnabled => 'Two-factor authentication is already on.';
+  String get mfaAlreadyEnabled =>
+      'L\'autenticazione a due fattori è già attiva.';
 
   @override
   String get mfaNotEnabledOnAccount =>
-      'Two-factor authentication is not on for this account.';
+      'L\'autenticazione a due fattori non è attiva per questo account.';
 
   @override
   String get mfaDisableBody =>
-      'Enter your password and a current authenticator code. Accounts that only sign in with a provider have no password and cannot turn this off here.';
+      'Inserisci la password e un codice di autenticazione attuale. Gli account che accedono solo tramite un provider non hanno una password e non possono disattivarlo qui.';
 
   @override
-  String get mfaWrongPassword => 'That password was not accepted.';
+  String get mfaWrongPassword => 'Quella password non è stata accettata.';
 
   @override
   String get mfaEnableWarning =>
-      'After you verify, other devices are signed out and a code will be required at every sign-in.';
+      'Dopo la verifica, gli altri dispositivi vengono disconnessi e a ogni accesso sarà richiesto un codice.';
 
   @override
-  String get mfaCancelEnrollment => 'Cancel setup';
+  String get mfaCancelEnrollment => 'Annulla configurazione';
 }

@@ -2,17 +2,16 @@
 /// konteks profil nyata aplikasi + loader record
 /// produksi Ekstensi Terkelola.
 ///
-/// Konteks segar dibaca tiap panggilan: identitas
-/// termuat + Kids dari [ViewerProfileStore]
-/// (belum terdaftar/termut = fail-closed),
-/// incognito dari [IncognitoMode], toggle 18+ dari
-/// [PlaybackPrefs.nsfwSources] (bawaan mati), versi
-/// aplikasi [kAppVersion] (diperbarui PackageInfo
-/// saat boot; literal basi rendah = fail-closed
-/// minAppVersion). Persetujuan kemampuan sensitif
-/// tidak diberikan di sini; rute hub menyetujui
-/// `networkFetch` per entri hanya atas consent
-/// binding yang cocok.
+/// Konteks segar dibaca tiap panggilan dari fungsi
+/// DI bersama [managedExtensionGateContext] yang
+/// sama persis dengan penulis store + install
+/// manager + layar consent (identitas/Kids,
+/// incognito, toggle 18+ eksplisit, versi aplikasi;
+/// belum terdaftar/termut = fail-closed), supaya
+/// gate hub tidak pernah drift dari gate pasang.
+/// Persetujuan kemampuan sensitif tidak diberikan
+/// di sini; rute hub menyetujui `networkFetch` per
+/// entri hanya atas consent binding yang cocok.
 ///
 /// Record hub HANYA datang lewat loader record
 /// produksi ([HutatsuDeclarativeRecordLoader]):
@@ -37,7 +36,6 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../../core/app_config.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin.dart';
@@ -48,28 +46,8 @@ import 'declarative_extension_hub_screen.dart';
 
 /// Konteks gate segar dari keadaan aplikasi nyata.
 HutatsuPluginGateContext
-    declarativeHubGateContext() {
-  final profileStore =
-      sl.isRegistered<ViewerProfileStore>()
-          ? sl<ViewerProfileStore>()
-          : null;
-  var adultToggle = false;
-  try {
-    adultToggle = sl.isRegistered<PlaybackPrefs>() &&
-        sl<PlaybackPrefs>().nsfwSources;
-  } catch (_) {
-    // Prefs belum siap: toggle dianggap mati.
-    adultToggle = false;
-  }
-  return HutatsuPluginGateContext(
-    identityLoaded:
-        profileStore?.isLoadedForCurrentUser ?? false,
-    isKids: profileStore?.activeProfile.isKids ?? true,
-    isIncognito: IncognitoMode.on,
-    adultToggle18: adultToggle,
-    currentAppVersion: kAppVersion,
-  );
-}
+    declarativeHubGateContext() =>
+    managedExtensionGateContext();
 
 /// Sumber record terpasang install manager/index
 /// dari DI, diselesaikan segar tiap muatan supaya

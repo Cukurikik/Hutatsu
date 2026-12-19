@@ -11,6 +11,7 @@ import '../hutatsu_plugin/hutatsu_plugin_gate.dart'
     show HutatsuPluginGateContext;
 import '../hutatsu_plugin/consent/hutatsu_plugin_sensitive_consent.dart';
 import '../hutatsu_plugin/install/hutatsu_plugin_install_writer.dart';
+import '../hutatsu_plugin/install/hutatsu_plugin_install_manager.dart';
 import '../hutatsu_plugin/install/hutatsu_plugin_installed_record_store.dart';
 import '../hutatsu_plugin/executor_host/hutatsu_plugin_declarative_record_loader.dart'
     show HutatsuInstalledRecordsSource;
@@ -783,6 +784,30 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       .addListener(consentSessionStore.clearAll);
   IncognitoMode.notifier
       .addListener(consentSessionStore.clearAll);
+  // Install manager: the one install/activate path
+  // from a verified index/catalog candidate to the
+  // writer above. A sensitive manifest must pass a
+  // fresh per-permission consent first (the UI
+  // wiring binds the requester to the sensitive
+  // consent screen; reject/cancel/profile-Kids-
+  // toggle-quarantine flip installs and activates
+  // nothing, an incognito session grant is never
+  // persisted, a manifest without sensitive
+  // capabilities is not forced through consent,
+  // community stays explicit-selection + quarantine
+  // + labelled unverified, and official never skips
+  // sensitive consent). Same store, session store,
+  // gate context, and profile key as the writer, so
+  // consent scope can never drift from write scope.
+  sl.registerSingleton<HutatsuInstallManager>(
+    HutatsuInstallManager(
+      writer: sl<HutatsuInstallStoreWriter>(),
+      store: managedExtensionRecords,
+      sessionStore: consentSessionStore,
+      contextProvider: managedExtensionGateContext,
+      profileKeyProvider: managedExtensionProfileKey,
+    ),
+  );
   sl.registerSingleton<ProfileLockStore>(
     SyncedProfileLockStore(
       remote: PostgrestProfileLockRemote(vpsClient, cloudAccessToken),

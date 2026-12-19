@@ -6425,78 +6425,77 @@ class AppLocalizationsTr extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => 'Kullanılabilirlik bilinmiyor';
 
   @override
-  String get communityExtensionsTitle => 'Community extensions';
+  String get communityExtensionsTitle => 'Topluluk uzantıları';
 
   @override
   String get communityExtensionsUnverifiedNotice =>
-      'Unverified: community extensions are not checked by Hutatsu and never install automatically. Download and install only the ones you choose, one by one.';
+      'Doğrulanmamış: topluluk uzantıları Hutatsu tarafından denetlenmez ve asla otomatik kurulmaz. Yalnızca seçtiklerinizi tek tek indirip kurun.';
 
   @override
-  String get communityExtensionUnverified => 'Unverified';
+  String get communityExtensionUnverified => 'Doğrulanmamış';
 
   @override
-  String get communityExtensionDownloadInstall => 'Download & install';
+  String get communityExtensionDownloadInstall => 'İndir ve kur';
 
   @override
   String communityExtensionConfirmTitle(String name) {
-    return 'Install $name?';
+    return '$name kurulsun mu?';
   }
 
   @override
   String get communityExtensionConfirmBody =>
-      'This community extension is unverified. Hutatsu has only checked its package hash, signing consistency, and a basic scan. Continue only if you trust its source repository.';
+      'Bu topluluk uzantısı doğrulanmamış. Hutatsu yalnızca paket karmasını, imza tutarlılığını ve temel taramayı denetledi. Yalnızca kaynak deposuna güveniyorsanız devam edin.';
 
   @override
-  String get communityCatalogFailed =>
-      'Could not load the community catalogue.';
+  String get communityCatalogFailed => 'Topluluk kataloğu yüklenemedi.';
 
   @override
-  String get communityCatalogEmpty => 'No community extensions to show.';
+  String get communityCatalogEmpty => 'Gösterilecek topluluk uzantısı yok.';
 
   @override
   String get communityCatalogHidden =>
-      'Community extensions are unavailable for this profile.';
+      'Topluluk uzantıları bu profil için kullanılamıyor.';
 
   @override
   String communityQuarantinedCount(int count) {
-    return '$count quarantined after basic scan';
+    return '$count tanesi temel tarama sonrası karantinada';
   }
 
   @override
   String communityHiddenNsfwCount(int count) {
-    return '$count hidden by the 18+ filter';
+    return '$count tanesi 18+ filtresiyle gizlendi';
   }
 
   @override
-  String get communityBlockScanPending => 'Waiting for basic scan';
+  String get communityBlockScanPending => 'Temel tarama bekleniyor';
 
   @override
   String get communityBlockSignerChanged =>
-      'Signing key changed — install blocked';
+      'İmza anahtarı değişti — kurulum engellendi';
 
   @override
   String get communityBlockSignerUnchecked =>
-      'Signing consistency not checked yet';
+      'İmza tutarlılığı henüz denetlenmedi';
 
   @override
   String get communityBlockHashMissing =>
-      'Package hash missing — install blocked';
+      'Paket karması eksik — kurulum engellendi';
 
   @override
   String get communityBlockInstallerUnavailable =>
-      'Installer not available yet';
+      'Yükleyici henüz kullanılamıyor';
 
   @override
-  String get communityBlockNsfw => 'Hidden by the 18+ filter';
+  String get communityBlockNsfw => '18+ filtresiyle gizlendi';
 
   @override
-  String get communityScanPassed => 'Basic scan passed';
+  String get communityScanPassed => 'Temel tarama geçti';
 
   @override
-  String get communityHashPresent => 'Hash listed';
+  String get communityHashPresent => 'Karma listelenmiş';
 
   @override
-  String get communitySignerConsistent => 'Signer consistent';
+  String get communitySignerConsistent => 'İmza tutarlı';
 
   @override
   String get nuvioPlugins => 'Nuvio Eklentileri';
@@ -7228,14 +7227,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoSeekForward => '10 saniye ileri';
 
   @override
-  String get echoLyricsNotFound => 'No synced lyrics found for this track.';
+  String get echoLyricsNotFound =>
+      'Bu parça için senkronize şarkı sözü bulunamadı.';
 
   @override
   String get echoLyricsRateLimited =>
-      'Lyrics lookup is rate limited. Try again later.';
+      'Şarkı sözü araması hız sınırlı. Daha sonra tekrar deneyin.';
 
   @override
-  String get echoLyricsUnavailable => 'Lyrics are unavailable right now.';
+  String get echoLyricsUnavailable => 'Şarkı sözleri şu anda kullanılamıyor.';
 
   @override
   String get echoLyricsKaraoke => 'Karaoke';
@@ -9924,129 +9924,131 @@ class AppLocalizationsTr extends AppLocalizations {
   String get legacyAppRemoveButton => 'Eski uygulamayı kaldır';
 
   @override
-  String get downloadsZangetsu => 'Downloads › Hutatsu';
+  String get downloadsZangetsu => 'İndirilenler › Hutatsu';
 
   @override
   String get openZangetsuOnYourNphoneAndScan =>
-      'Open Hutatsu on your\\nphone and scan';
+      'Telefonunuzda Hutatsu\'yu açın ve\\ntarayın';
 
   @override
   String
   get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.';
+      'Telefonunuzdaki Hutatsu uygulamasında\\n\"TV eşleştir\"i açın ve bu kodu girin — veya QR\'ı tarayın.';
 
   @override
   String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Open Hutatsu on your TV and sign in with your phone to see it.';
+      'TV\'nizde Hutatsu\'yu açın ve görmek için telefonunuzla giriş yapın.';
 
   @override
   String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Reopen Hutatsu to see restored library & sources.';
+      'Geri yüklenen kitaplık ve kaynakları görmek için Hutatsu\'yu yeniden açın.';
 
   @override
-  String get zangetsuProviders => 'Hutatsu providers';
+  String get zangetsuProviders => 'Hutatsu sağlayıcıları';
 
   @override
-  String get addZangetsuRepo => 'Add Hutatsu repo';
+  String get addZangetsuRepo => 'Hutatsu deposu ekle';
 
   @override
-  String get savedToDownloadsZangetsu => 'Saved to Downloads › Hutatsu';
+  String get savedToDownloadsZangetsu =>
+      'İndirilenler › Hutatsu konumuna kaydedildi';
 
   @override
   String get zangetsu => 'Hutatsu';
 
   @override
-  String get mfaTitle => 'Two-factor authentication';
+  String get mfaTitle => 'İki faktörlü kimlik doğrulama';
 
   @override
-  String get mfaSubtitle => 'Protect sign-in with an authenticator code';
+  String get mfaSubtitle => 'Girişi kimlik doğrulama koduyla koruyun';
 
   @override
-  String get mfaStatusOn => 'On — a code is required at sign-in';
+  String get mfaStatusOn => 'Açık — girişte kod gerekli';
 
   @override
-  String get mfaStatusOff => 'Off';
+  String get mfaStatusOff => 'Kapalı';
 
   @override
-  String get mfaStatusUnknown => 'Status unavailable';
+  String get mfaStatusUnknown => 'Durum kullanılamıyor';
 
   @override
-  String get mfaEnable => 'Turn on';
+  String get mfaEnable => 'Aç';
 
   @override
-  String get mfaDisable => 'Turn off';
+  String get mfaDisable => 'Kapat';
 
   @override
   String get mfaEnabledMessage =>
-      'Two-factor authentication is on. Other devices have been signed out.';
+      'İki faktörlü kimlik doğrulama açık. Diğer cihazların oturumu kapatıldı.';
 
   @override
-  String get mfaDisabledMessage => 'Two-factor authentication is off.';
+  String get mfaDisabledMessage => 'İki faktörlü kimlik doğrulama kapalı.';
 
   @override
   String get mfaScanQr =>
-      'Scan this QR code with your authenticator app, then enter the 6-digit code it shows. The secret is shown only once.';
+      'Bu QR kodunu kimlik doğrulama uygulamanızla tarayın, ardından gösterilen 6 haneli kodu girin. Gizli anahtar yalnızca bir kez gösterilir.';
 
   @override
-  String get mfaManualSecret => 'Or enter this secret manually:';
+  String get mfaManualSecret => 'Veya bu gizli anahtarı elle girin:';
 
   @override
-  String get mfaCodeHint => '6-digit code';
+  String get mfaCodeHint => '6 haneli kod';
 
   @override
-  String get mfaVerify => 'Verify';
+  String get mfaVerify => 'Doğrula';
 
   @override
-  String get mfaChallengeTitle => 'Enter your code';
+  String get mfaChallengeTitle => 'Kodunuzu girin';
 
   @override
   String get mfaChallengeBody =>
-      'Enter the 6-digit code from your authenticator app to finish signing in.';
+      'Girişi tamamlamak için kimlik doğrulama uygulamanızdaki 6 haneli kodu girin.';
 
   @override
   String get mfaChallengeUnsupported =>
-      'This account uses a sign-in verification method Hutatsu cannot complete here. Cancel to sign out on this device.';
+      'Bu hesap, Hutatsu\'nun burada tamamlayamayacağı bir giriş doğrulama yöntemi kullanıyor. Bu cihazda çıkış yapmak için iptal edin.';
 
   @override
   String get mfaInvalidCode =>
-      'That code was not accepted. Check your authenticator app and try again.';
+      'Bu kod kabul edilmedi. Kimlik doğrulama uygulamanızı denetleyip tekrar deneyin.';
 
   @override
-  String get mfaMalformedCode => 'Enter the 6-digit code.';
+  String get mfaMalformedCode => '6 haneli kodu girin.';
 
   @override
-  String get mfaCooldown => 'Too many code attempts. Please try again later.';
+  String get mfaCooldown =>
+      'Çok fazla kod denemesi. Daha sonra tekrar deneyin.';
 
   @override
   String get mfaNotEnabledOnServer =>
-      'Two-factor authentication is not enabled for Hutatsu yet. It must be turned on in the Supabase dashboard first.';
+      'İki faktörlü kimlik doğrulama Hutatsu için henüz etkin değil. Önce Supabase panelinde açılmalıdır.';
 
   @override
   String get mfaGateBlocked =>
-      'Two-factor settings are unavailable for this profile.';
+      'İki faktör ayarları bu profil için kullanılamıyor.';
 
   @override
   String get mfaUnavailable =>
-      'Could not complete that. Check your connection and try again.';
+      'Bu tamamlanamadı. Bağlantınızı denetleyip tekrar deneyin.';
 
   @override
-  String get mfaAlreadyEnabled => 'Two-factor authentication is already on.';
+  String get mfaAlreadyEnabled => 'İki faktörlü kimlik doğrulama zaten açık.';
 
   @override
   String get mfaNotEnabledOnAccount =>
-      'Two-factor authentication is not on for this account.';
+      'İki faktörlü kimlik doğrulama bu hesap için açık değil.';
 
   @override
   String get mfaDisableBody =>
-      'Enter your password and a current authenticator code. Accounts that only sign in with a provider have no password and cannot turn this off here.';
+      'Parolanızı ve güncel bir kimlik doğrulama kodu girin. Yalnızca sağlayıcıyla giriş yapan hesapların parolası yoktur ve bunu burada kapatamaz.';
 
   @override
-  String get mfaWrongPassword => 'That password was not accepted.';
+  String get mfaWrongPassword => 'Bu parola kabul edilmedi.';
 
   @override
   String get mfaEnableWarning =>
-      'After you verify, other devices are signed out and a code will be required at every sign-in.';
+      'Doğrulamadan sonra diğer cihazların oturumu kapatılır ve her girişte kod istenir.';
 
   @override
-  String get mfaCancelEnrollment => 'Cancel setup';
+  String get mfaCancelEnrollment => 'Kurulumu iptal et';
 }

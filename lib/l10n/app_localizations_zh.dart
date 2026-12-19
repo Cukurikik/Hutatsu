@@ -6267,78 +6267,72 @@ class AppLocalizationsZh extends AppLocalizations {
   String get suggestedRepoAvailabilityUnknown => '可用性未知';
 
   @override
-  String get communityExtensionsTitle => 'Community extensions';
+  String get communityExtensionsTitle => '社区扩展';
 
   @override
   String get communityExtensionsUnverifiedNotice =>
-      'Unverified: community extensions are not checked by Hutatsu and never install automatically. Download and install only the ones you choose, one by one.';
+      '未验证：社区扩展未经 Hutatsu 检查，绝不会自动安装。仅下载并安装你选择的扩展，逐个进行。';
 
   @override
-  String get communityExtensionUnverified => 'Unverified';
+  String get communityExtensionUnverified => '未验证';
 
   @override
-  String get communityExtensionDownloadInstall => 'Download & install';
+  String get communityExtensionDownloadInstall => '下载并安装';
 
   @override
   String communityExtensionConfirmTitle(String name) {
-    return 'Install $name?';
+    return '安装 $name？';
   }
 
   @override
   String get communityExtensionConfirmBody =>
-      'This community extension is unverified. Hutatsu has only checked its package hash, signing consistency, and a basic scan. Continue only if you trust its source repository.';
+      '此社区扩展未经验证。Hutatsu 仅检查了其包哈希、签名一致性和基本扫描。仅当你信任其来源仓库时才继续。';
 
   @override
-  String get communityCatalogFailed =>
-      'Could not load the community catalogue.';
+  String get communityCatalogFailed => '无法加载社区目录。';
 
   @override
-  String get communityCatalogEmpty => 'No community extensions to show.';
+  String get communityCatalogEmpty => '没有可显示的社区扩展。';
 
   @override
-  String get communityCatalogHidden =>
-      'Community extensions are unavailable for this profile.';
+  String get communityCatalogHidden => '此个人资料无法使用社区扩展。';
 
   @override
   String communityQuarantinedCount(int count) {
-    return '$count quarantined after basic scan';
+    return '$count 个在基本扫描后被隔离';
   }
 
   @override
   String communityHiddenNsfwCount(int count) {
-    return '$count hidden by the 18+ filter';
+    return '$count 个被 18+ 过滤器隐藏';
   }
 
   @override
-  String get communityBlockScanPending => 'Waiting for basic scan';
+  String get communityBlockScanPending => '等待基本扫描';
 
   @override
-  String get communityBlockSignerChanged =>
-      'Signing key changed — install blocked';
+  String get communityBlockSignerChanged => '签名密钥已变更 — 已阻止安装';
 
   @override
-  String get communityBlockSignerUnchecked =>
-      'Signing consistency not checked yet';
+  String get communityBlockSignerUnchecked => '尚未检查签名一致性';
 
   @override
-  String get communityBlockHashMissing =>
-      'Package hash missing — install blocked';
+  String get communityBlockHashMissing => '缺少包哈希 — 已阻止安装';
 
   @override
-  String get communityBlockInstallerUnavailable =>
-      'Installer not available yet';
+  String get communityBlockInstallerUnavailable => '安装程序尚不可用';
 
   @override
-  String get communityBlockNsfw => 'Hidden by the 18+ filter';
+  String get communityBlockNsfw => '被 18+ 过滤器隐藏';
 
   @override
-  String get communityScanPassed => 'Basic scan passed';
+  String get communityScanPassed => '基本扫描通过';
 
   @override
-  String get communityHashPresent => 'Hash listed';
+  String get communityHashPresent => '已列出哈希';
 
   @override
-  String get communitySignerConsistent => 'Signer consistent';
+  String get communitySignerConsistent => '签名一致';
 
   @override
   String get nuvioPlugins => 'Nuvio 插件';
@@ -7038,14 +7032,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoSeekForward => '前进10秒';
 
   @override
-  String get echoLyricsNotFound => 'No synced lyrics found for this track.';
+  String get echoLyricsNotFound => '未找到此曲目的同步歌词。';
 
   @override
-  String get echoLyricsRateLimited =>
-      'Lyrics lookup is rate limited. Try again later.';
+  String get echoLyricsRateLimited => '歌词查找受到速率限制。请稍后再试。';
 
   @override
-  String get echoLyricsUnavailable => 'Lyrics are unavailable right now.';
+  String get echoLyricsUnavailable => '歌词暂时不可用。';
 
   @override
   String get echoLyricsKaraoke => '卡拉OK';
@@ -9585,131 +9578,121 @@ class AppLocalizationsZh extends AppLocalizations {
   String get legacyAppRemoveButton => '删除旧应用';
 
   @override
-  String get downloadsZangetsu => 'Downloads › Hutatsu';
+  String get downloadsZangetsu => '下载 › Hutatsu';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'Open Hutatsu on your\\nphone and scan';
+  String get openZangetsuOnYourNphoneAndScan => '在手机上打开 Hutatsu 并\\n扫描';
 
   @override
   String
   get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.';
+      '在手机上的 Hutatsu 应用中，打开\\n\"配对电视\"并输入此代码 — 或扫描二维码。';
 
   @override
   String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Open Hutatsu on your TV and sign in with your phone to see it.';
+      '在电视上打开 Hutatsu 并用手机登录即可查看。';
 
   @override
   String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Reopen Hutatsu to see restored library & sources.';
+      '重新打开 Hutatsu 以查看已恢复的资料库和来源。';
 
   @override
-  String get zangetsuProviders => 'Hutatsu providers';
+  String get zangetsuProviders => 'Hutatsu 提供商';
 
   @override
-  String get addZangetsuRepo => 'Add Hutatsu repo';
+  String get addZangetsuRepo => '添加 Hutatsu 仓库';
 
   @override
-  String get savedToDownloadsZangetsu => 'Saved to Downloads › Hutatsu';
+  String get savedToDownloadsZangetsu => '已保存到下载 › Hutatsu';
 
   @override
   String get zangetsu => 'Hutatsu';
 
   @override
-  String get mfaTitle => 'Two-factor authentication';
+  String get mfaTitle => '双重身份验证';
 
   @override
-  String get mfaSubtitle => 'Protect sign-in with an authenticator code';
+  String get mfaSubtitle => '用身份验证器代码保护登录';
 
   @override
-  String get mfaStatusOn => 'On — a code is required at sign-in';
+  String get mfaStatusOn => '已开启 — 登录时需要代码';
 
   @override
-  String get mfaStatusOff => 'Off';
+  String get mfaStatusOff => '关闭';
 
   @override
-  String get mfaStatusUnknown => 'Status unavailable';
+  String get mfaStatusUnknown => '状态不可用';
 
   @override
-  String get mfaEnable => 'Turn on';
+  String get mfaEnable => '开启';
 
   @override
-  String get mfaDisable => 'Turn off';
+  String get mfaDisable => '关闭';
 
   @override
-  String get mfaEnabledMessage =>
-      'Two-factor authentication is on. Other devices have been signed out.';
+  String get mfaEnabledMessage => '双重身份验证已开启。其他设备已退出登录。';
 
   @override
-  String get mfaDisabledMessage => 'Two-factor authentication is off.';
+  String get mfaDisabledMessage => '双重身份验证已关闭。';
 
   @override
-  String get mfaScanQr =>
-      'Scan this QR code with your authenticator app, then enter the 6-digit code it shows. The secret is shown only once.';
+  String get mfaScanQr => '用身份验证器应用扫描此二维码，然后输入显示的 6 位代码。密钥仅显示一次。';
 
   @override
-  String get mfaManualSecret => 'Or enter this secret manually:';
+  String get mfaManualSecret => '或手动输入此密钥：';
 
   @override
-  String get mfaCodeHint => '6-digit code';
+  String get mfaCodeHint => '6 位代码';
 
   @override
-  String get mfaVerify => 'Verify';
+  String get mfaVerify => '验证';
 
   @override
-  String get mfaChallengeTitle => 'Enter your code';
+  String get mfaChallengeTitle => '输入你的代码';
 
   @override
-  String get mfaChallengeBody =>
-      'Enter the 6-digit code from your authenticator app to finish signing in.';
+  String get mfaChallengeBody => '输入身份验证器应用中的 6 位代码以完成登录。';
 
   @override
   String get mfaChallengeUnsupported =>
-      'This account uses a sign-in verification method Hutatsu cannot complete here. Cancel to sign out on this device.';
+      '此帐户使用的登录验证方法 Hutatsu 无法在此完成。取消以在此设备上退出登录。';
 
   @override
-  String get mfaInvalidCode =>
-      'That code was not accepted. Check your authenticator app and try again.';
+  String get mfaInvalidCode => '该代码未被接受。请检查身份验证器应用并重试。';
 
   @override
-  String get mfaMalformedCode => 'Enter the 6-digit code.';
+  String get mfaMalformedCode => '输入 6 位代码。';
 
   @override
-  String get mfaCooldown => 'Too many code attempts. Please try again later.';
+  String get mfaCooldown => '代码尝试次数过多。请稍后再试。';
 
   @override
   String get mfaNotEnabledOnServer =>
-      'Two-factor authentication is not enabled for Hutatsu yet. It must be turned on in the Supabase dashboard first.';
+      '双重身份验证尚未为 Hutatsu 启用。必须先在 Supabase 控制台中开启。';
 
   @override
-  String get mfaGateBlocked =>
-      'Two-factor settings are unavailable for this profile.';
+  String get mfaGateBlocked => '此个人资料无法使用双重验证设置。';
 
   @override
-  String get mfaUnavailable =>
-      'Could not complete that. Check your connection and try again.';
+  String get mfaUnavailable => '无法完成。请检查连接并重试。';
 
   @override
-  String get mfaAlreadyEnabled => 'Two-factor authentication is already on.';
+  String get mfaAlreadyEnabled => '双重身份验证已开启。';
 
   @override
-  String get mfaNotEnabledOnAccount =>
-      'Two-factor authentication is not on for this account.';
+  String get mfaNotEnabledOnAccount => '此帐户未开启双重身份验证。';
 
   @override
-  String get mfaDisableBody =>
-      'Enter your password and a current authenticator code. Accounts that only sign in with a provider have no password and cannot turn this off here.';
+  String get mfaDisableBody => '输入你的密码和当前身份验证器代码。仅通过提供商登录的帐户没有密码，无法在此关闭此功能。';
 
   @override
-  String get mfaWrongPassword => 'That password was not accepted.';
+  String get mfaWrongPassword => '该密码未被接受。';
 
   @override
-  String get mfaEnableWarning =>
-      'After you verify, other devices are signed out and a code will be required at every sign-in.';
+  String get mfaEnableWarning => '验证后，其他设备将被退出登录，每次登录都需要代码。';
 
   @override
-  String get mfaCancelEnrollment => 'Cancel setup';
+  String get mfaCancelEnrollment => '取消设置';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14686,6 +14669,74 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get suggestedRepoAvailabilityUnknown => '可用性未知';
 
   @override
+  String get communityExtensionsTitle => '社群擴充功能';
+
+  @override
+  String get communityExtensionsUnverifiedNotice =>
+      '未驗證：社群擴充功能未經 Hutatsu 檢查，絕不會自動安裝。僅下載並安裝你選擇的擴充功能，逐個進行。';
+
+  @override
+  String get communityExtensionUnverified => '未驗證';
+
+  @override
+  String get communityExtensionDownloadInstall => '下載並安裝';
+
+  @override
+  String communityExtensionConfirmTitle(String name) {
+    return '安裝 $name？';
+  }
+
+  @override
+  String get communityExtensionConfirmBody =>
+      '此社群擴充功能未經驗證。Hutatsu 僅檢查了其套件雜湊、簽署一致性和基本掃描。僅當你信任其來源儲存庫時才繼續。';
+
+  @override
+  String get communityCatalogFailed => '無法載入社群目錄。';
+
+  @override
+  String get communityCatalogEmpty => '沒有可顯示的社群擴充功能。';
+
+  @override
+  String get communityCatalogHidden => '此個人檔案無法使用社群擴充功能。';
+
+  @override
+  String communityQuarantinedCount(int count) {
+    return '$count 個在基本掃描後被隔離';
+  }
+
+  @override
+  String communityHiddenNsfwCount(int count) {
+    return '$count 個被 18+ 篩選器隱藏';
+  }
+
+  @override
+  String get communityBlockScanPending => '等待基本掃描';
+
+  @override
+  String get communityBlockSignerChanged => '簽署金鑰已變更 — 已封鎖安裝';
+
+  @override
+  String get communityBlockSignerUnchecked => '尚未檢查簽署一致性';
+
+  @override
+  String get communityBlockHashMissing => '缺少套件雜湊 — 已封鎖安裝';
+
+  @override
+  String get communityBlockInstallerUnavailable => '安裝程式尚不可用';
+
+  @override
+  String get communityBlockNsfw => '被 18+ 篩選器隱藏';
+
+  @override
+  String get communityScanPassed => '基本掃描通過';
+
+  @override
+  String get communityHashPresent => '已列出雜湊';
+
+  @override
+  String get communitySignerConsistent => '簽署一致';
+
+  @override
   String get nuvioPlugins => 'Nuvio 外掛';
 
   @override
@@ -15382,6 +15433,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoSeekForward => '快進10秒';
+
+  @override
+  String get echoLyricsNotFound => '未找到此曲目的同步歌詞。';
+
+  @override
+  String get echoLyricsRateLimited => '歌詞查找受到速率限制。請稍後再試。';
+
+  @override
+  String get echoLyricsUnavailable => '歌詞暫時不可用。';
 
   @override
   String get echoLyricsKaraoke => '卡拉OK';
@@ -17922,4 +17982,121 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get legacyAppRemoveButton => '刪除舊應用程式';
+
+  @override
+  String get downloadsZangetsu => '下載 › Hutatsu';
+
+  @override
+  String get openZangetsuOnYourNphoneAndScan => '在手機上開啟 Hutatsu 並\\n掃描';
+
+  @override
+  String
+  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+      '在手機上的 Hutatsu 應用程式中，開啟\\n\"配對電視\"並輸入此代碼 — 或掃描 QR 碼。';
+
+  @override
+  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+      '在電視上開啟 Hutatsu 並用手機登入即可查看。';
+
+  @override
+  String get reopenZangetsuToSeeRestoredLibrarySources =>
+      '重新開啟 Hutatsu 以查看已還原的資料庫和來源。';
+
+  @override
+  String get zangetsuProviders => 'Hutatsu 提供者';
+
+  @override
+  String get addZangetsuRepo => '新增 Hutatsu 儲存庫';
+
+  @override
+  String get savedToDownloadsZangetsu => '已儲存到下載 › Hutatsu';
+
+  @override
+  String get zangetsu => 'Hutatsu';
+
+  @override
+  String get mfaTitle => '雙重驗證';
+
+  @override
+  String get mfaSubtitle => '用驗證器代碼保護登入';
+
+  @override
+  String get mfaStatusOn => '已開啟 — 登入時需要代碼';
+
+  @override
+  String get mfaStatusOff => '關閉';
+
+  @override
+  String get mfaStatusUnknown => '狀態不可用';
+
+  @override
+  String get mfaEnable => '開啟';
+
+  @override
+  String get mfaDisable => '關閉';
+
+  @override
+  String get mfaEnabledMessage => '雙重驗證已開啟。其他裝置已登出。';
+
+  @override
+  String get mfaDisabledMessage => '雙重驗證已關閉。';
+
+  @override
+  String get mfaScanQr => '用驗證器應用程式掃描此 QR 碼，然後輸入顯示的 6 位代碼。密鑰僅顯示一次。';
+
+  @override
+  String get mfaManualSecret => '或手動輸入此密鑰：';
+
+  @override
+  String get mfaCodeHint => '6 位代碼';
+
+  @override
+  String get mfaVerify => '驗證';
+
+  @override
+  String get mfaChallengeTitle => '輸入你的代碼';
+
+  @override
+  String get mfaChallengeBody => '輸入驗證器應用程式中的 6 位代碼以完成登入。';
+
+  @override
+  String get mfaChallengeUnsupported =>
+      '此帳戶使用的登入驗證方法 Hutatsu 無法在此完成。取消以在此裝置上登出。';
+
+  @override
+  String get mfaInvalidCode => '該代碼未被接受。請檢查驗證器應用程式並重試。';
+
+  @override
+  String get mfaMalformedCode => '輸入 6 位代碼。';
+
+  @override
+  String get mfaCooldown => '代碼嘗試次數過多。請稍後再試。';
+
+  @override
+  String get mfaNotEnabledOnServer =>
+      '雙重驗證尚未為 Hutatsu 啟用。必須先在 Supabase 主控台中開啟。';
+
+  @override
+  String get mfaGateBlocked => '此個人檔案無法使用雙重驗證設定。';
+
+  @override
+  String get mfaUnavailable => '無法完成。請檢查連線並重試。';
+
+  @override
+  String get mfaAlreadyEnabled => '雙重驗證已開啟。';
+
+  @override
+  String get mfaNotEnabledOnAccount => '此帳戶未開啟雙重驗證。';
+
+  @override
+  String get mfaDisableBody => '輸入你的密碼和目前驗證器代碼。僅透過提供者登入的帳戶沒有密碼，無法在此關閉此功能。';
+
+  @override
+  String get mfaWrongPassword => '該密碼未被接受。';
+
+  @override
+  String get mfaEnableWarning => '驗證後，其他裝置將被登出，每次登入都需要代碼。';
+
+  @override
+  String get mfaCancelEnrollment => '取消設定';
 }

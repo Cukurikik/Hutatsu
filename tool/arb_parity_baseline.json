@@ -1,0 +1,93 @@
+{
+  "ar": {
+    "missing": 273,
+    "extra": [],
+    "duplicates": [
+      "openInBrowser"
+    ]
+  },
+  "de": {
+    "missing": 387,
+    "extra": [
+      "monthView",
+      "weekView"
+    ],
+    "duplicates": []
+  },
+  "en": {
+    "missing": 0,
+    "extra": [],
+    "duplicates": [
+      "notificationsBundle",
+      "openInBrowser",
+      "subscribedShowsAndNotifications"
+    ]
+  },
+  "es": {
+    "missing": 387,
+    "extra": [
+      "monthView",
+      "weekView"
+    ],
+    "duplicates": []
+  },
+  "fr": {
+    "missing": 387,
+    "extra": [
+      "monthView",
+      "weekView"
+    ],
+    "duplicates": []
+  },
+  "id": {
+    "missing": 253,
+    "extra": [],
+    "duplicates": [
+      "openInBrowser"
+    ]
+  },
+  "it": {
+    "missing": 387,
+    "extra": [
+      "monthView",
+      "weekView"
+    ],
+    "duplicates": []
+  },
+  "ja": {
+    "missing": 387,
+    "extra": [
+      "monthView",
+      "weekView"
+    ],
+    "duplicates": []
+  },
+  "pt": {
+    "missing": 273,
+    "extra": [],
+    "duplicates": [
+      "openInBrowser"
+    ]
+  },
+  "tr": {
+    "missing": 273,
+    "extra": [],
+    "duplicates": []
+  },
+  "zh": {
+    "missing": 387,
+    "extra": [
+      "monthView",
+      "weekView"
+    ],
+    "duplicates": []
+  },
+  "zh_TW": {
+    "missing": 387,
+    "extra": [
+      "monthView",
+      "weekView"
+    ],
+    "duplicates": []
+  }
+}
