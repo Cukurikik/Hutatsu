@@ -61,6 +61,8 @@ import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../widget/continue_widget_service.dart';
 import '../widget/continue_widget_snapshot.dart';
+import '../tv/watch_next_channel.dart';
+import '../tv/watch_next_service.dart';
 import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
 import '../../features/companion/apple_companion.dart';
@@ -2268,6 +2270,60 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // gate clears any snapshot a previous account/profile left;
   // the contextRevision listener rebuilds once identity loads.
   unawaited(sl<ContinueWidgetService>().clearNow());
+
+  // Audit Skills C8: Android TV Watch Next + Leanback preview
+  // channel from Continue Watching. TV only; same fail-closed
+  // identity discipline as the widget — Kids/incognito/unloaded
+  // identity purges the launcher rows, adult-marked titles never
+  // publish, NSFW sources need the 18+ toggle and a clean title.
+  sl.registerSingleton<WatchNextService>(
+    WatchNextService(
+      gate: () => WatchNextGate(
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        incognito: IncognitoMode.on,
+        adultToggleEnabled: sl<PlaybackPrefs>().nsfwSources,
+        nsfwSourceIds: allEcosystemNsfwSourceIds(),
+      ),
+      entries: () => sl.isRegistered<WatchHistory>()
+          ? sl<WatchHistory>().recent(limit: 20)
+          : const [],
+      channelName: () => ContinueWidgetLabels.current().continueWatching,
+      episodeLabel: (number) => number == null
+          ? ContinueWidgetLabels.current().episode
+          : ContinueWidgetLabels.current().episodeNumber(
+              number == number.truncate()
+                  ? '${number.toInt()}'
+                  : '$number',
+            ),
+      sender: WatchNextService.channelSend,
+      isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
+    ),
+  );
+  PlaybackPrefs.nsfwSourcesChanges.addListener(
+    sl<WatchNextService>().refresh,
+  );
+  // History recorded/removed/finished: republish the row.
+  WatchHistory.revision.addListener(sl<WatchNextService>().refresh);
+  IncognitoMode.notifier.addListener(() {
+    if (IncognitoMode.on) {
+      unawaited(sl<WatchNextService>().purgeNow());
+    } else {
+      sl<WatchNextService>().refresh();
+    }
+  });
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    // Logout / profile switch / profile delete: purge the
+    // previous identity's launcher rows first, then rebuild
+    // under the new identity's gate.
+    unawaited(() async {
+      await sl<WatchNextService>().purgeNow();
+      sl<WatchNextService>().refresh();
+    }());
+  });
+  // Launch reconciliation: identity not loaded yet, so purge any
+  // rows a previous account/profile left on the launcher.
+  unawaited(sl<WatchNextService>().purgeNow());
 
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     unawaited(sl<TorrentService>().clearCache());

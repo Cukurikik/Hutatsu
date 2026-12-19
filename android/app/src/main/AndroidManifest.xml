@@ -241,6 +241,15 @@
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/widget_continue_wide_info" />
         </receiver>
+        <!-- Android TV Watch Next / Leanback preview channel: the system
+             asks the app to republish programs after provider data is
+             initialized. Republishes only the last Dart-approved set;
+             after a purge (logout/profile switch) it publishes nothing. -->
+        <receiver android:name=".WatchNextInitReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.tv.action.INITIALIZE_PROGRAMS" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".ContinueWidgetSmall" android:exported="false"
             android:label="Continue Watching">
             <intent-filter>
