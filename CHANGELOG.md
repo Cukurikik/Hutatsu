@@ -22,6 +22,15 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Fondasi antrean pekerjaan server (pgmq di Postgres/Supabase):
+  kontrak jenis pekerjaan tertutup, amplop berplafon ukuran dengan
+  kunci idempotensi berbentuk token buram (data pribadi tidak bisa
+  menjadi kunci antrean), percobaan ulang ber-backoff deterministik,
+  dead-letter sesudah anggaran percobaan habis, dan pernyataan SQL
+  berparameter yang tidak pernah menyisipkan payload ke teks SQL.
+  Belum ada migrasi atau pekerja produksi yang diaktifkan; itu
+  tetap menunggu gerbang penerapan migrasi dan perintah pemilik.
+
 - Sesi panjang (menonton/membaca/Echo berjam-jam) kini dipantau
   pertumbuhan memorinya secara lokal di perangkat: sampel berkala
   yang sangat terbatas ukurannya menilai apakah memori tumbuh
