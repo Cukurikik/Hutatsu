@@ -136,6 +136,7 @@ import '../theme/app_font_prefs.dart';
 import '../theme/theme_controller.dart';
 import '../metadata/episode_metadata_service.dart';
 import '../metadata/metadata_enrichment.dart';
+import '../metadata/jikan_kitsu_metadata.dart';
 import '../metadata/people_service.dart';
 import '../app_config.dart';
 import '../environment.dart';
@@ -922,7 +923,21 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // Pass the AniList token (lazily — AniListService is registered below) so the
   // enrichment's searches authenticate; AniList now 403s anonymous API calls.
   sl.registerSingleton<MetadataEnrichment>(
-    MetadataEnrichment(dio, () => sl<AniListService>().store.token),
+    MetadataEnrichment.withFallback(
+      dio,
+      anilistToken: () => sl<AniListService>().store.token,
+      // Key-less Jikan/Kitsu MAL-id fallback (audit skills B2): the
+      // gate is read live and fails closed — identity unloaded, Kids
+      // or incognito means no request leaves the device, and adult
+      // results are never allowed on this path.
+      jikanKitsu: JikanKitsuMetadataClient(
+        dio,
+        gate: () =>
+            sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+            !sl<ViewerProfileStore>().activeProfile.isKids &&
+            !IncognitoMode.on,
+      ),
+    ),
   );
 
   // Per-episode descriptions for the episode list (AniZip for anime, TMDB
