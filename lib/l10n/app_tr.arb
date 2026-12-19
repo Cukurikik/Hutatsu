@@ -6,6 +6,8 @@
 	"close": "Kapat",
 	"retry": "Yeniden dene",
 	"search": "Ara",
+	"globalCatalog": "Küresel katalog",
+	"globalCatalogUnavailable": "Küresel kataloğa ulaşılamadı.",
 	"off": "Kapalı",
 	"on": "Açık",
 	"done": "Bitti",

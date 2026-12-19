@@ -27,6 +27,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get search => '検索';
 
   @override
+  String get globalCatalog => 'グローバルカタログ';
+
+  @override
+  String get globalCatalogUnavailable => 'グローバルカタログに接続できませんでした。';
+
+  @override
   String get off => 'オフ';
 
   @override

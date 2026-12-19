@@ -896,16 +896,15 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
 
   // BE8 Algolia global-catalog search. Unconfigured (no network, honest
   // status) until the owner provisions a search-only key at build time.
-  // The gate is read fresh per search: identity loaded, not a kids
-  // profile, incognito off -- otherwise the query never leaves.
+  // The gate is read fresh per search: identity loaded and
+  // incognito off -- otherwise the query never leaves.
   sl.registerSingleton<AlgoliaCatalogSearch>(
     AlgoliaCatalogSearch(
       dio,
       gate: () =>
           !IncognitoMode.on &&
           sl.isRegistered<ViewerProfileStore>() &&
-          sl<ViewerProfileStore>().isLoadedForCurrentUser &&
-          !sl<ViewerProfileStore>().activeProfile.isKids,
+          sl<ViewerProfileStore>().isLoadedForCurrentUser,
     ),
   );
 

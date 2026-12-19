@@ -6,6 +6,8 @@
 	"close": "Cerrar",
 	"retry": "Reintentar",
 	"search": "Buscar",
+	"globalCatalog": "Catálogo global",
+	"globalCatalogUnavailable": "No se pudo acceder al catálogo global.",
 	"off": "Desactivado",
 	"on": "Activado",
 	"done": "Listo",

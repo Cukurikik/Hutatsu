@@ -27,6 +27,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get search => 'Cari';
 
   @override
+  String get globalCatalog => 'Katalog global';
+
+  @override
+  String get globalCatalogUnavailable =>
+      'Katalog global tidak dapat dijangkau.';
+
+  @override
   String get off => 'Tidak aktif';
 
   @override

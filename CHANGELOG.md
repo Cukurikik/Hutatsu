@@ -22,6 +22,22 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Pencarian semua sumber kini punya grup **Katalog global** di
+  atas hasil per sumber, untuk judul yang mungkin terlewat semua
+  sumber. Grup ini hanya tampil bila katalog global memang
+  terkonfigurasi pada build; tanpa konfigurasi itu tidak ada
+  grup, tidak ada panggilan jaringan, dan layar pencarian persis
+  seperti sebelumnya. Mode incognito dan identitas yang belum
+  termuat juga tidak pernah mengirim kueri ke katalog.
+  Tersedia dalam 12 bahasa.
+
+- Bila aplikasi mati di tengah menonton/membaca (mis. sistem
+  membunuh proses), peluncuran berikutnya menawarkan melanjutkan
+  sesi persis yang terputus: antrean episode/bab yang sama pada
+  posisi/halaman yang sama. Menolak tawaran atau keluar sendiri
+  dari pemutar/pembaca menghapus snapshot sesi; mode incognito
+  tidak pernah menulis atau membacanya.
+
 - Pengaturan Gaya Subtitle (Player > Subtitle > Gaya) kini
   pratinjaunya benar-benar langsung untuk semua kontrol: contoh
   teks bergerak mengikuti slider posisi (atas/tengah/bawah) dengan

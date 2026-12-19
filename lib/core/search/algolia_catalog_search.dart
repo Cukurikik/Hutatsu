@@ -20,9 +20,9 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// the two apart, so that rule is on whoever provisions the build.
 ///
 /// Privacy: the gate supplied by DI is read fresh before the request
-/// and again after the response. Kids profiles, incognito mode, and a
-/// not-yet-loaded identity all close it, so a query typed in those
-/// states never leaves the device. Adult records are excluded three
+/// and again after the response. Incognito mode and a not-yet-loaded
+/// identity close it, so a query typed in those states never leaves
+/// the device. Adult records are excluded three
 /// ways: the indexer refuses to build them, the query filters
 /// `adult:false`, and adult hits are dropped client-side anyway.
 class AlgoliaCatalogConfig {

@@ -6,6 +6,8 @@
 	"close": "閉じる",
 	"retry": "再試行",
 	"search": "検索",
+	"globalCatalog": "グローバルカタログ",
+	"globalCatalogUnavailable": "グローバルカタログに接続できませんでした。",
 	"off": "オフ",
 	"on": "オン",
 	"done": "完了",

@@ -27,6 +27,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get search => 'Search';
 
   @override
+  String get globalCatalog => 'Global catalog';
+
+  @override
+  String get globalCatalogUnavailable =>
+      'The global catalog could not be reached.';
+
+  @override
   String get off => 'Off';
 
   @override

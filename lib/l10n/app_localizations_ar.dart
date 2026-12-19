@@ -27,6 +27,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get search => 'بحث';
 
   @override
+  String get globalCatalog => 'الكتالوج العالمي';
+
+  @override
+  String get globalCatalogUnavailable => 'تعذّر الوصول إلى الكتالوج العالمي.';
+
+  @override
   String get off => 'معطّل';
 
   @override

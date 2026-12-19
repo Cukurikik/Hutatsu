@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/platform/platform_info.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
@@ -77,7 +77,7 @@ Future<void> maybeOfferSessionRestore(BuildContext context) async {
           scrobbleTitle: snapshot.malId != null ? snapshot.showTitle : null,
         ),
         nativeHandoff:
-            Platform.isAndroid &&
+            PlatformInfo.system().isAndroid &&
             sl<PlaybackPrefs>().externalPlayerPackage ==
                 PlaybackPrefs.androidPlayerId,
       ),

@@ -27,6 +27,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get search => 'Ara';
 
   @override
+  String get globalCatalog => 'Küresel katalog';
+
+  @override
+  String get globalCatalogUnavailable => 'Küresel kataloğa ulaşılamadı.';
+
+  @override
   String get off => 'Kapalı';
 
   @override

@@ -6,6 +6,8 @@
 	"close": "关闭",
 	"retry": "重试",
 	"search": "搜索",
+	"globalCatalog": "全球目录",
+	"globalCatalogUnavailable": "无法连接全球目录。",
 	"off": "关",
 	"on": "开",
 	"done": "完成",

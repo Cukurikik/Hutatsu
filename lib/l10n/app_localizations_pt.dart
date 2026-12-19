@@ -27,6 +27,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get search => 'Pesquisar';
 
   @override
+  String get globalCatalog => 'Catálogo global';
+
+  @override
+  String get globalCatalogUnavailable =>
+      'Não foi possível acessar o catálogo global.';
+
+  @override
   String get off => 'Desligado';
 
   @override

@@ -27,6 +27,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get search => '搜索';
 
   @override
+  String get globalCatalog => '全球目录';
+
+  @override
+  String get globalCatalogUnavailable => '无法连接全球目录。';
+
+  @override
   String get off => '关';
 
   @override
@@ -7746,6 +7752,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get search => '搜尋';
+
+  @override
+  String get globalCatalog => '全球目錄';
+
+  @override
+  String get globalCatalogUnavailable => '無法連線全球目錄。';
 
   @override
   String get off => '關';

@@ -6,6 +6,8 @@
 	"close": "إغلاق",
 	"retry": "إعادة المحاولة",
 	"search": "بحث",
+	"globalCatalog": "الكتالوج العالمي",
+	"globalCatalogUnavailable": "تعذّر الوصول إلى الكتالوج العالمي.",
 	"off": "معطّل",
 	"on": "مفعّل",
 	"done": "تم",

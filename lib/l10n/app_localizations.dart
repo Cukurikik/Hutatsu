@@ -153,6 +153,18 @@ abstract class AppLocalizations {
   /// **'Search'**
   String get search;
 
+  /// No description provided for @globalCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Global catalog'**
+  String get globalCatalog;
+
+  /// No description provided for @globalCatalogUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The global catalog could not be reached.'**
+  String get globalCatalogUnavailable;
+
   /// No description provided for @off.
   ///
   /// In en, this message translates to:

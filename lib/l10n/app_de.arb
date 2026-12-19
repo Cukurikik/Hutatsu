@@ -6,6 +6,8 @@
 	"close": "Schließen",
 	"retry": "Erneut versuchen",
 	"search": "Suchen",
+	"globalCatalog": "Globaler Katalog",
+	"globalCatalogUnavailable": "Der globale Katalog konnte nicht erreicht werden.",
 	"off": "Aus",
 	"on": "An",
 	"done": "Fertig",

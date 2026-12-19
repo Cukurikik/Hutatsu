@@ -6,6 +6,8 @@
 	"close": "Tutup",
 	"retry": "Coba lagi",
 	"search": "Cari",
+	"globalCatalog": "Katalog global",
+	"globalCatalogUnavailable": "Katalog global tidak dapat dijangkau.",
 	"off": "Tidak aktif",
 	"on": "Aktif",
 	"done": "Selesai",

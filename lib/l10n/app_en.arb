@@ -6,6 +6,8 @@
 	"close": "Close",
 	"retry": "Retry",
 	"search": "Search",
+	"globalCatalog": "Global catalog",
+	"globalCatalogUnavailable": "The global catalog could not be reached.",
 	"off": "Off",
 	"on": "On",
 	"done": "Done",

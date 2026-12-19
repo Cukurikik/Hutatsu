@@ -6,6 +6,8 @@
 	"close": "關閉",
 	"retry": "重試",
 	"search": "搜尋",
+	"globalCatalog": "全球目錄",
+	"globalCatalogUnavailable": "無法連線全球目錄。",
 	"off": "關",
 	"on": "開",
 	"done": "完成",
