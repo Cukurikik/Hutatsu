@@ -21,6 +21,12 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Internal quality gate for oversized source files: the 35
+  hand-written Dart files over 1,500 lines are now inventoried
+  with a ratchet test, so none of them can grow further and no
+  new oversized file can appear without an explicit decision.
+  Generated localization and code-generation output are excluded;
+  the already-queued splits of the largest files are unaffected.
 - Open-format export in Backup & Restore: your selected data as a
   plain JSON file plus one CSV table per collection (My List,
   history, reading progress, list status), saved to

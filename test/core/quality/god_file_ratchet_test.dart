@@ -1,0 +1,189 @@
+// Ratchet god file gelombang baru (P10, audit 20 Des 2026).
+//
+// Tujuan: file tulisan tangan yang sudah besar tidak boleh tumbuh
+// diam-diam, dan file besar baru tidak boleh lahir tanpa keputusan
+// eksplisit. Ambang 1.500 baris adalah konvensi ronde ini (skill
+// arsitektur tidak menetapkan angka baris file); yang dijaga adalah
+// arahnya: baseline hanya boleh menyusut. Menaikkan angka baseline
+// atau menambah entri butuh alasan eksplisit dalam commit yang sama;
+// menurunkan wajib begitu file menyusut sampai ambang atau di
+// bawahnya (entri basi gagal agar daftar tidak menggelembung).
+// Penyusutan yang masih
+// di atas ambang sebaiknya diikuti penurunan baseline pada commit
+// yang sama agar ruang tumbuh tidak kembali.
+//
+// Cakupan: lib/**/*.dart tulisan tangan. Dikecualikan: lib/l10n/
+// (hasil gen-l10n dari ARB), *.g.dart dan *.freezed.dart (hasil
+// generate). Pemecahan file yang sudah antre (echo_player,
+// injector, detail_subtitle_matrix, hutatsu_ext_b_html,
+// transfer_payload) tidak disentuh ronde ini; gate ini menjaga
+// sisanya agar gelombang berikutnya tidak bertambah.
+//
+// Basis terukur pada vc23801 sebelum ronde ini: 35 file di atas
+// ambang, total 77102 baris. Saat merge, baseline wajib
+// diukur ulang pada head merge karena branch lain mengubah file
+// yang sama; angka di sini adalah potret branch ini, bukan klaim
+// tentang main.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+const int _threshold = 1500;
+
+const Map<String, int> _baseline = <String, int>{
+  'lib/core/di/injector.dart': 3265,
+  'lib/core/download/download_manager.dart': 2564,
+  'lib/core/download/smart_download_service.dart': 1591,
+  'lib/core/echo/echo_library.dart': 3079,
+  'lib/core/echo/echo_manager.dart': 2237,
+  'lib/core/echo/echo_player.dart': 3865,
+  'lib/core/hutatsu_ext_b/hutatsu_ext_b_html.dart': 3330,
+  'lib/core/hutatsu_plugin/hutatsu_plugin_reader.dart': 2007,
+  'lib/core/hutatsu_plugin/hutatsu_plugin_sync.dart': 2280,
+  'lib/core/hutatsu_plugin/install/hutatsu_plugin_install.dart': 1728,
+  'lib/core/notify/push_service.dart': 1554,
+  'lib/core/playback/my_list.dart': 2008,
+  'lib/core/playback/playback_prefs.dart': 1519,
+  'lib/core/provider/cloudstream_provider.dart': 2648,
+  'lib/core/provider/provider_manager.dart': 1942,
+  'lib/core/repository/source_repository.dart': 2083,
+  'lib/core/seanime/seanime_manager.dart': 1980,
+  'lib/core/shosetsu/shosetsu_runtime.dart': 2760,
+  'lib/core/ui/source_switcher.dart': 1815,
+  'lib/core/zmode/playback_resolver.dart': 2769,
+  'lib/features/companion/remote_panel.dart': 1645,
+  'lib/features/detail/detail_screen.dart': 2552,
+  'lib/features/detail/detail_subtitle_matrix.dart': 3599,
+  'lib/features/downloads/downloads_screen.dart': 1765,
+  'lib/features/home/home_screen.dart': 1525,
+  'lib/features/home/my_list_screen.dart': 1932,
+  'lib/features/home/search_screen.dart': 2410,
+  'lib/features/home/search_screen_tv.dart': 1901,
+  'lib/features/home/tv_search_input_screen.dart': 1568,
+  'lib/features/profiles/viewer_profiles_screen.dart': 1544,
+  'lib/features/settings/settings_screen.dart': 1504,
+  'lib/features/shell/root_shell.dart': 1725,
+  'lib/features/sources/cloudstream_sources_screen_tv.dart': 1510,
+  'lib/features/sources/echo_sources_screen.dart': 1745,
+  'lib/features/transfer/transfer_payload.dart': 3153,
+};
+
+/// Pelanggaran ratchet untuk [counts] terhadap [baseline], terurut.
+/// Fungsi murni agar aturan bisa diuji sintetis tanpa menyentuh disk.
+List<String> _violations(
+  Map<String, int> counts,
+  Map<String, int> baseline,
+) {
+  final problems = <String>[];
+  counts.forEach((path, lines) {
+    if (lines <= _threshold) return;
+    final allowed = baseline[path];
+    if (allowed == null) {
+      problems.add('god file baru di atas ambang: $path ($lines baris)');
+    } else if (lines > allowed) {
+      problems.add('god file tumbuh: $path $allowed -> $lines baris');
+    }
+  });
+  baseline.forEach((path, allowed) {
+    if (allowed <= _threshold) {
+      problems.add('baseline tidak valid (<= ambang): $path ($allowed)');
+      return;
+    }
+    final lines = counts[path];
+    if (lines == null) {
+      problems.add('baseline basi, file hilang: $path');
+    } else if (lines <= _threshold) {
+      problems.add(
+        'baseline basi, sudah <= ambang, hapus entri: $path ($lines)',
+      );
+    }
+  });
+  problems.sort();
+  return problems;
+}
+
+Map<String, int> _scanLib() {
+  final counts = <String, int>{};
+  for (final entity in Directory('lib').listSync(recursive: true)) {
+    if (entity is! File || !entity.path.endsWith('.dart')) continue;
+    final path = entity.path.replaceAll('\\\\', '/');
+    if (path.startsWith('lib/l10n/')) continue;
+    if (path.endsWith('.g.dart') || path.endsWith('.freezed.dart')) {
+      continue;
+    }
+    counts[path] = entity.readAsLinesSync().length;
+  }
+  return counts;
+}
+
+void main() {
+  test('ratchet god file: tidak ada yang tumbuh atau lahir baru', () {
+    final problems = _violations(_scanLib(), _baseline);
+    expect(problems, isEmpty, reason: problems.join('\\n'));
+  });
+
+  test('baseline sehat: 35 entri, semua di atas ambang', () {
+    expect(_baseline.length, 35);
+    expect(
+      _baseline.values.every((lines) => lines > _threshold),
+      isTrue,
+    );
+    expect(
+      _baseline.values.fold<int>(0, (sum, lines) => sum + lines),
+      77102,
+    );
+  });
+
+  group('aturan ratchet (sintetis)', () {
+    test('file tepat di ambang bukan god file', () {
+      expect(
+        _violations(<String, int>{'lib/a.dart': _threshold},
+            const <String, int>{}),
+        isEmpty,
+      );
+    });
+
+    test('file baru satu baris di atas ambang gagal', () {
+      final problems = _violations(
+        <String, int>{'lib/a.dart': _threshold + 1},
+        const <String, int>{},
+      );
+      expect(problems, hasLength(1));
+      expect(problems.single, contains('god file baru'));
+    });
+
+    test('file baseline yang tumbuh gagal, menyusut lulus', () {
+      const baseline = <String, int>{'lib/a.dart': 2000};
+      expect(
+        _violations(<String, int>{'lib/a.dart': 2001}, baseline),
+        hasLength(1),
+      );
+      expect(
+        _violations(<String, int>{'lib/a.dart': 2000}, baseline),
+        isEmpty,
+      );
+      expect(
+        _violations(<String, int>{'lib/a.dart': 1600}, baseline),
+        isEmpty,
+      );
+    });
+
+    test('baseline basi gagal: hilang atau sudah di bawah ambang', () {
+      const baseline = <String, int>{'lib/a.dart': 2000};
+      expect(_violations(const <String, int>{}, baseline), hasLength(1));
+      expect(
+        _violations(<String, int>{'lib/a.dart': _threshold}, baseline),
+        hasLength(1),
+      );
+    });
+
+    test('baseline di bawah ambang tidak valid', () {
+      final problems = _violations(
+        <String, int>{'lib/a.dart': _threshold},
+        <String, int>{'lib/a.dart': _threshold},
+      );
+      expect(problems, hasLength(1));
+      expect(problems.single, contains('tidak valid'));
+    });
+  });
+}
