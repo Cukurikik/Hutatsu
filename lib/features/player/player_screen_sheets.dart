@@ -38,6 +38,9 @@ import '../../core/profiles/viewer_profile.dart';
 import 'danmaku_import_picker.dart';
 import 'danmaku_local_import.dart';
 import 'player_sheets_color.dart';
+import 'ass_live_apply.dart';
+import 'player_sheets_delay.dart' show trackLabel, titlesSaySomething;
+import 'tv_audio_track_menu.dart';
 
 extension PlayerScreenStateSheets on PlayerScreenState {
   Future<void> setWatchEpisodeWatched(int index, bool watched) async {
@@ -510,6 +513,15 @@ extension PlayerScreenStateSheets on PlayerScreenState {
   /// selection without closing). Portrait chips pass [focus] to open on one
   /// column; fullscreen passes nothing and keeps the pair.
   void openAudioSubsSheet({bool castMode = false, AudioSubsFocus? focus}) {
+    // TV: the phone touch sheet has no autofocus and two InkWell
+    // columns a remote cannot reliably drive, so audio tracks were
+    // effectively unreachable. Give TV the D-pad panel instead (the
+    // ExoPlayer TV path already has one). Cast keeps the sheet: its
+    // soft-sub picking is touch-oriented and TV cast is not a path.
+    if (sl<AppMode>().isTv && !castMode) {
+      openTvAudioSubsMenu();
+      return;
+    }
     final portraitMotion =
         psPresentation == PlayerPresentation.watchPage &&
         MediaQuery.orientationOf(context) == Orientation.portrait;
@@ -563,6 +575,111 @@ extension PlayerScreenStateSheets on PlayerScreenState {
       },
     );
   }
+  /// D-pad Audio/Subtitles panel for the media_kit TV player.
+  void openTvAudioSubsMenu() {
+    final c = psC;
+    final audioId = c.player.state.track.audio.id;
+    final subId = c.player.state.track.subtitle.id;
+    final tracks = c.mediaAudioTracks;
+    final embedded = c.mediaSubtitleTracks;
+    void close() {
+      if (mounted) Navigator.of(context).pop();
+      bumpControls();
+    }
+
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.transparent,
+      builder: (_) => TvAudioSubsMenu(
+        title: 'Audio & subs',
+        onClose: close,
+        onInteract: bumpControls,
+        sections: tvAudioSubsSections(
+          audioTitle: context.l10n.audio,
+          subtitlesTitle: context.l10n.subtitles,
+          defaultLabel: context.l10n.defaultLabel,
+          offLabel: context.l10n.off,
+          categories: [
+            if (c.categories.length > 1)
+              for (final cat in c.categories)
+                (
+                  label: cat.toUpperCase(),
+                  selected: c.activeCategory == cat,
+                  onSelect: () {
+                    close();
+                    unawaited(c.switchCategory(cat));
+                  },
+                ),
+          ],
+          audioTracks: [
+            for (final (i, t) in tracks.indexed)
+              TvTrackChoice(
+                label: trackLabel(
+                  t.title,
+                  t.language,
+                  '${context.l10n.audio} ${i + 1}',
+                  titleSaysSomething: titlesSaySomething(
+                    tracks.map((e) => e.title),
+                  ),
+                ),
+                detail: c.audioDetail(t),
+                selected: audioId == t.id,
+                onSelect: () {
+                  close();
+                  unawaited(c.setAudioTrack(t));
+                },
+              ),
+          ],
+          subtitleTracks: [
+            for (final t in embedded)
+              TvTrackChoice(
+                label: trackLabel(
+                  t.title,
+                  t.language,
+                  t.id,
+                  titleSaysSomething: titlesSaySomething(
+                    embedded.map((e) => e.title),
+                  ),
+                ),
+                selected: subId == t.id,
+                onSelect: () {
+                  close();
+                  unawaited(c.setSubtitle(t));
+                },
+              ),
+            for (final s in c.softSubs)
+              TvTrackChoice(
+                label: s.label ?? s.lang,
+                detail: s.providerName,
+                selected: c.isSoftSubtitleSelected(s, EntityId(subId)),
+                onSelect: () {
+                  close();
+                  unawaited(c.setSoftSub(s));
+                },
+              ),
+          ],
+          subtitlesOff: subId == 'no',
+          onSubtitlesOff: () {
+            close();
+            unawaited(c.subtitlesOff());
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Adopt an applied .ass/.ssa file's own style live (prefs + push to
+  /// mpv/overlay now, no reopen). Fail-closed gate inside; a non-ASS
+  /// path or closed gate is a silent no-op and the track still loads.
+  Future<void> applyAssLive(String path) async {
+    await applyAssStyleLive(
+      path: path,
+      prefs: sl<PlaybackPrefs>(),
+      writeAllowed: assStyleWriteAllowedNow,
+      onApplied: () => psC.applySubtitleStyle(),
+    );
+  }
+
   // ── Translate the active subtitle into a chosen language ──────────────────
   void openTranslateSheet() {
     final pref = sl<PlaybackPrefs>().translateSubtitleTo;
@@ -636,6 +753,7 @@ extension PlayerScreenStateSheets on PlayerScreenState {
       final path = file?.path;
       if (path != null) {
         await psC.setSubtitleFromFile(path);
+        await applyAssLive(path);
       }
     } catch (e) {
       if (mounted) {
@@ -661,6 +779,7 @@ extension PlayerScreenStateSheets on PlayerScreenState {
       tmdbId: widget.tmdbId,
       onApply: (path) async {
         await psC.setSubtitleFromFile(path);
+        await applyAssLive(path);
         bumpControls();
       },
     );

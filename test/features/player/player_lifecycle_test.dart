@@ -76,4 +76,48 @@ void main() {
       expect(events, ['prepare-start', 'stop', 'prepare-done', 'dispose']);
     },
   );
+
+  test('close times out on a stuck open instead of hanging forever',
+      () async {
+    final gate = PlayerLifecycleGate();
+    final never = Completer<void>();
+    final events = <String>[];
+    final token = gate.beginOpen();
+    unawaited(gate.trackOpen(token, () => never.future).then((_) {}, onError: (_) {}));
+    await gate
+        .close(
+          stop: () async => events.add('stop'),
+          dispose: () async => events.add('dispose'),
+          timeout: const Duration(milliseconds: 50),
+        )
+        .timeout(const Duration(seconds: 2));
+    // Budget spent waiting on the open: dispose is still started
+    // (unawaited) so the native player gets its teardown call.
+    await Future<void>.delayed(Duration.zero);
+    expect(events, ['stop', 'dispose']);
+  });
+
+  test('close times out on a wedged dispose and returns normally',
+      () async {
+    final gate = PlayerLifecycleGate();
+    final never = Completer<void>();
+    await gate
+        .close(
+          stop: () async {},
+          dispose: () => never.future,
+          timeout: const Duration(milliseconds: 50),
+        )
+        .timeout(const Duration(seconds: 2));
+  });
+
+  test('close within budget still waits for open then dispose', () async {
+    final gate = PlayerLifecycleGate();
+    final events = <String>[];
+    await gate.close(
+      stop: () async => events.add('stop'),
+      dispose: () async => events.add('dispose'),
+      timeout: const Duration(seconds: 2),
+    );
+    expect(events, ['stop', 'dispose']);
+  });
 }

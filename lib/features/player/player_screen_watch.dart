@@ -233,7 +233,12 @@ extension PlayerScreenStateWatch on PlayerScreenState {
                       subtitleViewConfiguration:
                           const SubtitleViewConfiguration(visible: false),
                     ),
-                    if (!psC.styledSubtitlesOn)
+                    // Overlay only when THIS player is not rendering
+                    // libass itself. Keying off the pref instead made a
+                    // mid-episode toggle double-render (libass player +
+                    // overlay) or vanish subtitles (plain player, pref
+                    // on) until reopen.
+                    if (!psC.libassRenderingLive)
                       StreamBuilder<List<String>>(
                         stream: psC.player.stream.subtitle,
                         initialData: psC.player.state.subtitle,
