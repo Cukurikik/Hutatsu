@@ -3368,5 +3368,28 @@
 	"localLibraryImported": "Libro importato",
 	"localLibraryAlreadyPresent": "Questo libro è già nella tua libreria locale.",
 	"localLibraryOpenFailed": "Impossibile aprire questo libro.",
-	"subtitleStyleLocked": "Lo stile dei sottotitoli è bloccato per i profili Bambini, in incognito o durante il caricamento del profilo."
+	"subtitleStyleLocked": "Lo stile dei sottotitoli è bloccato per i profili Bambini, in incognito o durante il caricamento del profilo.",
+	"supportSubtitle": "Segnala un problema e visualizza esattamente cosa viene inviato. Nulla lascia questo dispositivo senza il tuo consenso.",
+	"supportCategory": "Categoria",
+	"supportCategoryBug": "Bug",
+	"supportCategoryCrash": "Crash",
+	"supportCategoryPlayback": "Riproduzione",
+	"supportCategoryReader": "Lettore",
+	"supportCategoryOther": "Altro",
+	"supportNote": "Cosa è successo?",
+	"supportNoteHint": "Descrivi il problema e cosa ti aspettavi invece.",
+	"supportContextTitle": "Contesto che verrebbe inviato",
+	"supportIncludeLogs": "Includi log diagnostico",
+	"supportIncludeLogsBody": "Allega il log dell'app e il contesto sopra per riprodurre il problema. I segreti vengono oscurati prima dell'invio.",
+	"supportSend": "Invia segnalazione",
+	"supportShareText": "Condividi come testo",
+	"supportCooldown": "Attendi {seconds}s",
+	"@supportCooldown": {
+		"placeholders": {
+			"seconds": { "type": "int" }
+		}
+	},
+	"crashReportsTitle": "Segnalazioni crash",
+	"crashReportsBody": "Invia segnalazioni crash anonime",
+	"crashReportsDisclosure": "Le segnalazioni crash contengono l’errore e un messaggio oscurato, mai il tuo account, email o profilo. Disattivare interrompe subito la raccolta."
 }

@@ -8013,4 +8013,63 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'نمط الترجمة مقفل لملفات الأطفال أو التصفح الخفي أو أثناء تحميل ملفك الشخصي.';
+
+  @override
+  String get supportSubtitle =>
+      'أبلغ عن مشكلة وعاين بالضبط ما سيُرسل. لا شيء يغادر هذا الجهاز دون موافقتك.';
+
+  @override
+  String get supportCategory => 'الفئة';
+
+  @override
+  String get supportCategoryBug => 'خلل';
+
+  @override
+  String get supportCategoryCrash => 'تعطل';
+
+  @override
+  String get supportCategoryPlayback => 'التشغيل';
+
+  @override
+  String get supportCategoryReader => 'القارئ';
+
+  @override
+  String get supportCategoryOther => 'أخرى';
+
+  @override
+  String get supportNote => 'ماذا حدث؟';
+
+  @override
+  String get supportNoteHint => 'صف المشكلة وما كنت تتوقعه بدلاً من ذلك.';
+
+  @override
+  String get supportContextTitle => 'السياق الذي سيُرسل';
+
+  @override
+  String get supportIncludeLogs => 'تضمين سجل التشخيص';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'أرفق سجل التطبيق والسياق أعلاه حتى يمكن إعادة إنتاج المشكلة. تُحجب الأسرار قبل الإرسال.';
+
+  @override
+  String get supportSend => 'إرسال التقرير';
+
+  @override
+  String get supportShareText => 'مشاركة كنص';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'انتظر $seconds ث';
+  }
+
+  @override
+  String get crashReportsTitle => 'تقارير التعطل';
+
+  @override
+  String get crashReportsBody => 'إرسال تقارير تعطل مجهولة';
+
+  @override
+  String get crashReportsDisclosure =>
+      'تحتوي تقارير التعطل على الخطأ ورسالة محجوبة، ولا تحتوي أبدًا على حسابك أو بريدك أو ملفك. إيقاف هذا يوقف الجمع فورًا.';
 }

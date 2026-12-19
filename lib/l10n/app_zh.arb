@@ -3368,5 +3368,28 @@
 	"localLibraryImported": "书籍已导入",
 	"localLibraryAlreadyPresent": "这本书已在本地书库中。",
 	"localLibraryOpenFailed": "无法打开这本书。",
-	"subtitleStyleLocked": "儿童资料、无痕模式或资料加载期间，字幕样式已锁定。"
+	"subtitleStyleLocked": "儿童资料、无痕模式或资料加载期间，字幕样式已锁定。",
+	"supportSubtitle": "报告问题并准确预览将发送的内容。未经您的同意，任何内容都不会离开此设备。",
+	"supportCategory": "类别",
+	"supportCategoryBug": "缺陷",
+	"supportCategoryCrash": "崩溃",
+	"supportCategoryPlayback": "播放",
+	"supportCategoryReader": "阅读器",
+	"supportCategoryOther": "其他",
+	"supportNote": "发生了什么？",
+	"supportNoteHint": "描述问题，以及您原本期望的结果。",
+	"supportContextTitle": "将发送的上下文",
+	"supportIncludeLogs": "包含诊断日志",
+	"supportIncludeLogsBody": "附上应用内日志和上述上下文，以便重现问题。秘密信息会在发送前被隐藏。",
+	"supportSend": "发送报告",
+	"supportShareText": "以文本分享",
+	"supportCooldown": "等待 {seconds} 秒",
+	"@supportCooldown": {
+		"placeholders": {
+			"seconds": { "type": "int" }
+		}
+	},
+	"crashReportsTitle": "崩溃报告",
+	"crashReportsBody": "发送匿名崩溃报告",
+	"crashReportsDisclosure": "崩溃报告包含错误和已隐藏的消息，绝不包含您的账户、电子邮件或个人资料。关闭后会立即停止收集。"
 }

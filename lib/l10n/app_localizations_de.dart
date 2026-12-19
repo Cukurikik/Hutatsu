@@ -8006,4 +8006,64 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'Der Untertitelstil ist für Kinderprofile, Inkognito oder während des Ladens deines Profils gesperrt.';
+
+  @override
+  String get supportSubtitle =>
+      'Melde ein Problem und sieh dir genau an, was gesendet wird. Nichts verlässt dieses Gerät ohne deine Zustimmung.';
+
+  @override
+  String get supportCategory => 'Kategorie';
+
+  @override
+  String get supportCategoryBug => 'Fehler';
+
+  @override
+  String get supportCategoryCrash => 'Absturz';
+
+  @override
+  String get supportCategoryPlayback => 'Wiedergabe';
+
+  @override
+  String get supportCategoryReader => 'Reader';
+
+  @override
+  String get supportCategoryOther => 'Sonstiges';
+
+  @override
+  String get supportNote => 'Was ist passiert?';
+
+  @override
+  String get supportNoteHint =>
+      'Beschreibe das Problem und was du stattdessen erwartet hast.';
+
+  @override
+  String get supportContextTitle => 'Kontext, der gesendet würde';
+
+  @override
+  String get supportIncludeLogs => 'Diagnoseprotokoll einbeziehen';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Hänge das In-App-Protokoll und den obigen Kontext an, damit das Problem nachvollzogen werden kann. Geheimnisse werden vor dem Senden geschwärzt.';
+
+  @override
+  String get supportSend => 'Bericht senden';
+
+  @override
+  String get supportShareText => 'Als Text teilen';
+
+  @override
+  String supportCooldown(int seconds) {
+    return '${seconds}s warten';
+  }
+
+  @override
+  String get crashReportsTitle => 'Absturzberichte';
+
+  @override
+  String get crashReportsBody => 'Anonyme Absturzberichte senden';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Absturzberichte enthalten den Fehler und eine geschwärzte Nachricht, niemals dein Konto, deine E-Mail oder dein Profil. Ausschalten stoppt die Erfassung sofort.';
 }

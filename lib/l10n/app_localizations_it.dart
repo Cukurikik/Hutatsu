@@ -7997,4 +7997,64 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'Lo stile dei sottotitoli è bloccato per i profili Bambini, in incognito o durante il caricamento del profilo.';
+
+  @override
+  String get supportSubtitle =>
+      'Segnala un problema e visualizza esattamente cosa viene inviato. Nulla lascia questo dispositivo senza il tuo consenso.';
+
+  @override
+  String get supportCategory => 'Categoria';
+
+  @override
+  String get supportCategoryBug => 'Bug';
+
+  @override
+  String get supportCategoryCrash => 'Crash';
+
+  @override
+  String get supportCategoryPlayback => 'Riproduzione';
+
+  @override
+  String get supportCategoryReader => 'Lettore';
+
+  @override
+  String get supportCategoryOther => 'Altro';
+
+  @override
+  String get supportNote => 'Cosa è successo?';
+
+  @override
+  String get supportNoteHint =>
+      'Descrivi il problema e cosa ti aspettavi invece.';
+
+  @override
+  String get supportContextTitle => 'Contesto che verrebbe inviato';
+
+  @override
+  String get supportIncludeLogs => 'Includi log diagnostico';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Allega il log dell\'app e il contesto sopra per riprodurre il problema. I segreti vengono oscurati prima dell\'invio.';
+
+  @override
+  String get supportSend => 'Invia segnalazione';
+
+  @override
+  String get supportShareText => 'Condividi come testo';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'Attendi ${seconds}s';
+  }
+
+  @override
+  String get crashReportsTitle => 'Segnalazioni crash';
+
+  @override
+  String get crashReportsBody => 'Invia segnalazioni crash anonime';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Le segnalazioni crash contengono l’errore e un messaggio oscurato, mai il tuo account, email o profilo. Disattivare interrompe subito la raccolta.';
 }

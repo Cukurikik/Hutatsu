@@ -7941,4 +7941,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'Subtitle style is locked for Kids profiles, incognito, or while your profile is still loading.';
+
+  @override
+  String get supportSubtitle =>
+      'Report a problem and preview exactly what is sent. Nothing leaves this device without your consent.';
+
+  @override
+  String get supportCategory => 'Category';
+
+  @override
+  String get supportCategoryBug => 'Bug';
+
+  @override
+  String get supportCategoryCrash => 'Crash';
+
+  @override
+  String get supportCategoryPlayback => 'Playback';
+
+  @override
+  String get supportCategoryReader => 'Reader';
+
+  @override
+  String get supportCategoryOther => 'Other';
+
+  @override
+  String get supportNote => 'What happened?';
+
+  @override
+  String get supportNoteHint =>
+      'Describe the problem, and what you expected instead.';
+
+  @override
+  String get supportContextTitle => 'Context that would be sent';
+
+  @override
+  String get supportIncludeLogs => 'Include diagnostic log';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Attach the in-app log and the context above so the problem can be reproduced. Secrets are redacted before sending.';
+
+  @override
+  String get supportSend => 'Send report';
+
+  @override
+  String get supportShareText => 'Share as text';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'Wait ${seconds}s';
+  }
+
+  @override
+  String get crashReportsTitle => 'Crash reports';
+
+  @override
+  String get crashReportsBody => 'Send anonymous crash reports';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Crash reports contain the error and a redacted message, never your account, email, or profile. Turning this off stops collection immediately.';
 }

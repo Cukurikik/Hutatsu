@@ -3520,5 +3520,28 @@
 	"localLibraryImported": "Livro importado",
 	"localLibraryAlreadyPresent": "Esse livro já está na sua biblioteca local.",
 	"localLibraryOpenFailed": "Não foi possível abrir esse livro.",
-	"subtitleStyleLocked": "O estilo da legenda está bloqueado para perfis infantis, anônimo ou enquanto seu perfil carrega."
+	"subtitleStyleLocked": "O estilo da legenda está bloqueado para perfis infantis, anônimo ou enquanto seu perfil carrega.",
+	"supportSubtitle": "Relate um problema e visualize exatamente o que é enviado. Nada sai deste dispositivo sem o seu consentimento.",
+	"supportCategory": "Categoria",
+	"supportCategoryBug": "Bug",
+	"supportCategoryCrash": "Falha",
+	"supportCategoryPlayback": "Reprodução",
+	"supportCategoryReader": "Leitor",
+	"supportCategoryOther": "Outro",
+	"supportNote": "O que aconteceu?",
+	"supportNoteHint": "Descreva o problema e o que você esperava.",
+	"supportContextTitle": "Contexto que seria enviado",
+	"supportIncludeLogs": "Incluir log de diagnóstico",
+	"supportIncludeLogsBody": "Anexe o log do app e o contexto acima para reproduzir o problema. Segredos são ocultados antes do envio.",
+	"supportSend": "Enviar relatório",
+	"supportShareText": "Compartilhar como texto",
+	"supportCooldown": "Aguarde {seconds}s",
+	"@supportCooldown": {
+		"placeholders": {
+			"seconds": { "type": "int" }
+		}
+	},
+	"crashReportsTitle": "Relatórios de falha",
+	"crashReportsBody": "Enviar relatórios de falha anônimos",
+	"crashReportsDisclosure": "Relatórios de falha contêm o erro e uma mensagem ocultada, nunca sua conta, e-mail ou perfil. Desativar interrompe a coleta imediatamente."
 }

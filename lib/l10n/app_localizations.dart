@@ -13695,6 +13695,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Subtitle style is locked for Kids profiles, incognito, or while your profile is still loading.'**
   String get subtitleStyleLocked;
+
+  /// No description provided for @supportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem and preview exactly what is sent. Nothing leaves this device without your consent.'**
+  String get supportSubtitle;
+
+  /// No description provided for @supportCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get supportCategory;
+
+  /// No description provided for @supportCategoryBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug'**
+  String get supportCategoryBug;
+
+  /// No description provided for @supportCategoryCrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash'**
+  String get supportCategoryCrash;
+
+  /// No description provided for @supportCategoryPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get supportCategoryPlayback;
+
+  /// No description provided for @supportCategoryReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader'**
+  String get supportCategoryReader;
+
+  /// No description provided for @supportCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get supportCategoryOther;
+
+  /// No description provided for @supportNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get supportNote;
+
+  /// No description provided for @supportNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the problem, and what you expected instead.'**
+  String get supportNoteHint;
+
+  /// No description provided for @supportContextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Context that would be sent'**
+  String get supportContextTitle;
+
+  /// No description provided for @supportIncludeLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Include diagnostic log'**
+  String get supportIncludeLogs;
+
+  /// No description provided for @supportIncludeLogsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach the in-app log and the context above so the problem can be reproduced. Secrets are redacted before sending.'**
+  String get supportIncludeLogsBody;
+
+  /// No description provided for @supportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get supportSend;
+
+  /// No description provided for @supportShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as text'**
+  String get supportShareText;
+
+  /// No description provided for @supportCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait {seconds}s'**
+  String supportCooldown(int seconds);
+
+  /// No description provided for @crashReportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports'**
+  String get crashReportsTitle;
+
+  /// No description provided for @crashReportsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send anonymous crash reports'**
+  String get crashReportsBody;
+
+  /// No description provided for @crashReportsDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash reports contain the error and a redacted message, never your account, email, or profile. Turning this off stops collection immediately.'**
+  String get crashReportsDisclosure;
 }
 
 class _AppLocalizationsDelegate

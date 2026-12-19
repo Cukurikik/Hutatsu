@@ -3368,5 +3368,28 @@
 	"localLibraryImported": "書籍已匯入",
 	"localLibraryAlreadyPresent": "這本書已在本機書庫中。",
 	"localLibraryOpenFailed": "無法開啟這本書。",
-	"subtitleStyleLocked": "兒童設定檔、無痕模式或設定檔載入期間，字幕樣式已鎖定。"
+	"subtitleStyleLocked": "兒童設定檔、無痕模式或設定檔載入期間，字幕樣式已鎖定。",
+	"supportSubtitle": "回報問題並準確預覽將傳送的內容。未經您的同意，任何內容都不會離開此裝置。",
+	"supportCategory": "類別",
+	"supportCategoryBug": "錯誤",
+	"supportCategoryCrash": "當機",
+	"supportCategoryPlayback": "播放",
+	"supportCategoryReader": "閱讀器",
+	"supportCategoryOther": "其他",
+	"supportNote": "發生了什麼？",
+	"supportNoteHint": "描述問題，以及您原本期望的結果。",
+	"supportContextTitle": "將傳送的內容資訊",
+	"supportIncludeLogs": "包含診斷記錄",
+	"supportIncludeLogsBody": "附上應用程式內記錄和上述內容資訊，以便重現問題。秘密資訊會在傳送前被隱藏。",
+	"supportSend": "傳送回報",
+	"supportShareText": "以文字分享",
+	"supportCooldown": "等待 {seconds} 秒",
+	"@supportCooldown": {
+		"placeholders": {
+			"seconds": { "type": "int" }
+		}
+	},
+	"crashReportsTitle": "當機回報",
+	"crashReportsBody": "傳送匿名當機回報",
+	"crashReportsDisclosure": "當機回報包含錯誤和已隱藏的訊息，絕不包含您的帳戶、電子郵件或個人資料。關閉後會立即停止收集。"
 }

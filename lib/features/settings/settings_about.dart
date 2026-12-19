@@ -99,6 +99,16 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                       _push(const HowItWorksScreen(), rowContext: rowContext),
                 ),
               ),
+              Builder(
+                builder: (rowContext) => SettingsTile(
+                  icon: Icons.support_agent_rounded,
+                  title: context.l10n.supportTitle,
+                  subtitle: context.l10n.supportSubtitle,
+                  subtitleMaxLines: null,
+                  onTap: () =>
+                      _push(const SupportScreen(), rowContext: rowContext),
+                ),
+              ),
               SettingsTile(
                 icon: Icons.system_update_rounded,
                 title: context.l10n.checkForUpdates,

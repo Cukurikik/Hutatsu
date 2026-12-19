@@ -7729,6 +7729,63 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subtitleStyleLocked => '儿童资料、无痕模式或资料加载期间，字幕样式已锁定。';
+
+  @override
+  String get supportSubtitle => '报告问题并准确预览将发送的内容。未经您的同意，任何内容都不会离开此设备。';
+
+  @override
+  String get supportCategory => '类别';
+
+  @override
+  String get supportCategoryBug => '缺陷';
+
+  @override
+  String get supportCategoryCrash => '崩溃';
+
+  @override
+  String get supportCategoryPlayback => '播放';
+
+  @override
+  String get supportCategoryReader => '阅读器';
+
+  @override
+  String get supportCategoryOther => '其他';
+
+  @override
+  String get supportNote => '发生了什么？';
+
+  @override
+  String get supportNoteHint => '描述问题，以及您原本期望的结果。';
+
+  @override
+  String get supportContextTitle => '将发送的上下文';
+
+  @override
+  String get supportIncludeLogs => '包含诊断日志';
+
+  @override
+  String get supportIncludeLogsBody => '附上应用内日志和上述上下文，以便重现问题。秘密信息会在发送前被隐藏。';
+
+  @override
+  String get supportSend => '发送报告';
+
+  @override
+  String get supportShareText => '以文本分享';
+
+  @override
+  String supportCooldown(int seconds) {
+    return '等待 $seconds 秒';
+  }
+
+  @override
+  String get crashReportsTitle => '崩溃报告';
+
+  @override
+  String get crashReportsBody => '发送匿名崩溃报告';
+
+  @override
+  String get crashReportsDisclosure =>
+      '崩溃报告包含错误和已隐藏的消息，绝不包含您的账户、电子邮件或个人资料。关闭后会立即停止收集。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14154,4 +14211,61 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get subtitleStyleLocked => '兒童設定檔、無痕模式或設定檔載入期間，字幕樣式已鎖定。';
+
+  @override
+  String get supportSubtitle => '回報問題並準確預覽將傳送的內容。未經您的同意，任何內容都不會離開此裝置。';
+
+  @override
+  String get supportCategory => '類別';
+
+  @override
+  String get supportCategoryBug => '錯誤';
+
+  @override
+  String get supportCategoryCrash => '當機';
+
+  @override
+  String get supportCategoryPlayback => '播放';
+
+  @override
+  String get supportCategoryReader => '閱讀器';
+
+  @override
+  String get supportCategoryOther => '其他';
+
+  @override
+  String get supportNote => '發生了什麼？';
+
+  @override
+  String get supportNoteHint => '描述問題，以及您原本期望的結果。';
+
+  @override
+  String get supportContextTitle => '將傳送的內容資訊';
+
+  @override
+  String get supportIncludeLogs => '包含診斷記錄';
+
+  @override
+  String get supportIncludeLogsBody => '附上應用程式內記錄和上述內容資訊，以便重現問題。秘密資訊會在傳送前被隱藏。';
+
+  @override
+  String get supportSend => '傳送回報';
+
+  @override
+  String get supportShareText => '以文字分享';
+
+  @override
+  String supportCooldown(int seconds) {
+    return '等待 $seconds 秒';
+  }
+
+  @override
+  String get crashReportsTitle => '當機回報';
+
+  @override
+  String get crashReportsBody => '傳送匿名當機回報';
+
+  @override
+  String get crashReportsDisclosure =>
+      '當機回報包含錯誤和已隱藏的訊息，絕不包含您的帳戶、電子郵件或個人資料。關閉後會立即停止收集。';
 }

@@ -3519,5 +3519,28 @@
 	"localLibraryImported": "Kitap içe aktarıldı",
 	"localLibraryAlreadyPresent": "Bu kitap zaten yerel kitaplığınızda.",
 	"localLibraryOpenFailed": "Bu kitap açılamadı.",
-	"subtitleStyleLocked": "Altyazı stili; Çocuk profilleri, gizli mod veya profiliniz yüklenirken kilitlidir."
+	"subtitleStyleLocked": "Altyazı stili; Çocuk profilleri, gizli mod veya profiliniz yüklenirken kilitlidir.",
+	"supportSubtitle": "Bir sorun bildirin ve tam olarak neyin gönderileceğini önizleyin. Onayınız olmadan bu cihazdan hiçbir şey ayrılmaz.",
+	"supportCategory": "Kategori",
+	"supportCategoryBug": "Hata",
+	"supportCategoryCrash": "Çökme",
+	"supportCategoryPlayback": "Oynatma",
+	"supportCategoryReader": "Okuyucu",
+	"supportCategoryOther": "Diğer",
+	"supportNote": "Ne oldu?",
+	"supportNoteHint": "Sorunu ve bunun yerine ne beklediğinizi açıklayın.",
+	"supportContextTitle": "Gönderilecek bağlam",
+	"supportIncludeLogs": "Tanılama günlüğünü ekle",
+	"supportIncludeLogsBody": "Sorunun yeniden üretilebilmesi için uygulama günlüğünü ve yukarıdaki bağlamı ekleyin. Gizli bilgiler gönderilmeden önce gizlenir.",
+	"supportSend": "Raporu gönder",
+	"supportShareText": "Metin olarak paylaş",
+	"supportCooldown": "{seconds} sn bekleyin",
+	"@supportCooldown": {
+		"placeholders": {
+			"seconds": { "type": "int" }
+		}
+	},
+	"crashReportsTitle": "Çökme raporları",
+	"crashReportsBody": "Anonim çökme raporları gönder",
+	"crashReportsDisclosure": "Çökme raporları hatayı ve gizlenmiş bir mesajı içerir, asla hesabınızı, e-postanızı veya profilinizi içermez. Kapatmak toplamayı hemen durdurur."
 }

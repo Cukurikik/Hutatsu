@@ -180,7 +180,6 @@ class LogReportService {
   ///
   /// `Platform.operatingSystemVersion` alone said "android 15", which is no
   /// help at all when half the open bugs are specific to one TV.
-  @visibleForTesting
   static Future<String> deviceLabel({PlatformInfo? platform}) async {
     try {
       final info = DeviceInfoPlugin();

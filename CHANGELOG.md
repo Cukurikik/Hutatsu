@@ -22,6 +22,15 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Kanal dukungan dalam aplikasi (Pengaturan > Tentang > Dukungan):
+  pilih kategori, tulis catatan, pratinjau konteks versi/perangkat
+  yang akan dikirim, dan beri persetujuan eksplisit sebelum log
+  diagnostik meninggalkan perangkat; tanpa persetujuan laporan hanya
+  dibagikan sebagai teks oleh pengguna sendiri. Laporan crash kini
+  juga punya saklar persetujuan di Pengaturan > Privasi yang
+  menghentikan pengumpulan seketika dan dihormati saat boot.
+  Tersedia dalam 12 bahasa.
+
 - Pencarian semua sumber kini punya grup **Katalog global** di
   atas hasil per sumber, untuk judul yang mungkin terlewat semua
   sumber. Grup ini hanya tampil bila katalog global memang

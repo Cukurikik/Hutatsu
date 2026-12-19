@@ -4073,5 +4073,28 @@
 	"localLibraryImported": "Book imported",
 	"localLibraryAlreadyPresent": "That book is already in your local library.",
 	"localLibraryOpenFailed": "That book could not be opened.",
-	"subtitleStyleLocked": "Subtitle style is locked for Kids profiles, incognito, or while your profile is still loading."
+	"subtitleStyleLocked": "Subtitle style is locked for Kids profiles, incognito, or while your profile is still loading.",
+	"supportSubtitle": "Report a problem and preview exactly what is sent. Nothing leaves this device without your consent.",
+	"supportCategory": "Category",
+	"supportCategoryBug": "Bug",
+	"supportCategoryCrash": "Crash",
+	"supportCategoryPlayback": "Playback",
+	"supportCategoryReader": "Reader",
+	"supportCategoryOther": "Other",
+	"supportNote": "What happened?",
+	"supportNoteHint": "Describe the problem, and what you expected instead.",
+	"supportContextTitle": "Context that would be sent",
+	"supportIncludeLogs": "Include diagnostic log",
+	"supportIncludeLogsBody": "Attach the in-app log and the context above so the problem can be reproduced. Secrets are redacted before sending.",
+	"supportSend": "Send report",
+	"supportShareText": "Share as text",
+	"supportCooldown": "Wait {seconds}s",
+	"@supportCooldown": {
+		"placeholders": {
+			"seconds": { "type": "int" }
+		}
+	},
+	"crashReportsTitle": "Crash reports",
+	"crashReportsBody": "Send anonymous crash reports",
+	"crashReportsDisclosure": "Crash reports contain the error and a redacted message, never your account, email, or profile. Turning this off stops collection immediately."
 }

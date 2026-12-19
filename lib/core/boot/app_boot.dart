@@ -108,6 +108,7 @@ Future<bool> _initFirebase() async {
     // After initializeApp, and only if it worked — a build with no
     // google-services.json has no Firebase to report to. A
     // Crashlytics failure must not revoke Analytics gate state.
+    await CrashReports.loadConsent();
     await CrashReports.enable();
   } catch (e, st) {
     ErrorReporting.logError(e, st);

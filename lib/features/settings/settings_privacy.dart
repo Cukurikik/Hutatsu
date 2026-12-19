@@ -25,6 +25,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool get _widgetTitles => sl<PlaybackPrefs>().widgetShowTitles;
   bool get _shareExt => sl<PlaybackPrefs>().shareExtensionEnabled;
   bool get _analyticsOn => !sl<PlaybackPrefs>().analyticsOptOut;
+  bool get _crashOn => CrashReports.consent;
 
   /// Turning Analytics back ON is an adult-account decision: the
   /// opt-out is device-wide, so a Kids/guest session must not be
@@ -127,6 +128,13 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       // The in-memory override already applied for this session;
       // a failed persist must not crash Settings.
     }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onCrashChanged(bool value) async {
+    // Device-wide consent (D12): applies immediately and persists, so
+    // the next boot honours it before Crashlytics collection opens.
+    await CrashReports.setConsent(value);
     if (mounted) setState(() {});
   }
 
@@ -285,6 +293,32 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Text(
               context.l10n.analyticsDisclosure,
+              style: AppText.caption,
+            ),
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.bug_report_outlined,
+                title: context.l10n.crashReportsTitle,
+                subtitle: context.l10n.crashReportsBody,
+                subtitleMaxLines: null,
+                onTap: () => _onCrashChanged(!_crashOn),
+                trailing: Switch.adaptive(
+                  value: _crashOn,
+                  activeTrackColor: AppColors.accent,
+                  activeThumbColor: AppColors.textPrimary,
+                  inactiveTrackColor: AppColors.surface2,
+                  inactiveThumbColor: AppColors.textSecondary,
+                  onChanged: _onCrashChanged,
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Text(
+              context.l10n.crashReportsDisclosure,
               style: AppText.caption,
             ),
           ),

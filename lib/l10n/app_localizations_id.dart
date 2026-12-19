@@ -7976,4 +7976,64 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'Gaya subtitle terkunci untuk profil Anak, incognito, atau saat profil masih dimuat.';
+
+  @override
+  String get supportSubtitle =>
+      'Laporkan masalah dan pratinjau persis apa yang dikirim. Tidak ada yang meninggalkan perangkat ini tanpa persetujuanmu.';
+
+  @override
+  String get supportCategory => 'Kategori';
+
+  @override
+  String get supportCategoryBug => 'Bug';
+
+  @override
+  String get supportCategoryCrash => 'Crash';
+
+  @override
+  String get supportCategoryPlayback => 'Pemutaran';
+
+  @override
+  String get supportCategoryReader => 'Pembaca';
+
+  @override
+  String get supportCategoryOther => 'Lainnya';
+
+  @override
+  String get supportNote => 'Apa yang terjadi?';
+
+  @override
+  String get supportNoteHint =>
+      'Jelaskan masalahnya, dan apa yang kamu harapkan.';
+
+  @override
+  String get supportContextTitle => 'Konteks yang akan dikirim';
+
+  @override
+  String get supportIncludeLogs => 'Sertakan log diagnostik';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Lampirkan log dalam aplikasi dan konteks di atas agar masalah bisa direproduksi. Rahasia disamarkan sebelum dikirim.';
+
+  @override
+  String get supportSend => 'Kirim laporan';
+
+  @override
+  String get supportShareText => 'Bagikan sebagai teks';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'Tunggu $seconds dtk';
+  }
+
+  @override
+  String get crashReportsTitle => 'Laporan crash';
+
+  @override
+  String get crashReportsBody => 'Kirim laporan crash anonim';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Laporan crash berisi error dan pesan yang disamarkan, tidak pernah akun, email, atau profilmu. Mematikan ini menghentikan pengumpulan seketika.';
 }

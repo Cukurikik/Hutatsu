@@ -8004,4 +8004,64 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'Le style des sous-titres est verrouillé pour les profils Enfant, la navigation privée ou pendant le chargement de votre profil.';
+
+  @override
+  String get supportSubtitle =>
+      'Signalez un problème et prévisualisez exactement ce qui est envoyé. Rien ne quitte cet appareil sans votre consentement.';
+
+  @override
+  String get supportCategory => 'Catégorie';
+
+  @override
+  String get supportCategoryBug => 'Bug';
+
+  @override
+  String get supportCategoryCrash => 'Plantation';
+
+  @override
+  String get supportCategoryPlayback => 'Lecture';
+
+  @override
+  String get supportCategoryReader => 'Lecteur';
+
+  @override
+  String get supportCategoryOther => 'Autre';
+
+  @override
+  String get supportNote => 'Que s\'est-il passé ?';
+
+  @override
+  String get supportNoteHint =>
+      'Décrivez le problème et ce que vous attendiez à la place.';
+
+  @override
+  String get supportContextTitle => 'Contexte qui serait envoyé';
+
+  @override
+  String get supportIncludeLogs => 'Inclure le journal de diagnostic';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Joignez le journal de l\'application et le contexte ci-dessus pour reproduire le problème. Les secrets sont masqués avant l\'envoi.';
+
+  @override
+  String get supportSend => 'Envoyer le rapport';
+
+  @override
+  String get supportShareText => 'Partager en texte';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'Attendre ${seconds}s';
+  }
+
+  @override
+  String get crashReportsTitle => 'Rapports de plantage';
+
+  @override
+  String get crashReportsBody => 'Envoyer des rapports de plantage anonymes';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Les rapports de plantage contiennent l’erreur et un message masqué, jamais votre compte, e-mail ou profil. Désactiver arrête la collecte immédiatement.';
 }

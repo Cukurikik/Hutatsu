@@ -3520,5 +3520,28 @@
 	"localLibraryImported": "تم استيراد الكتاب",
 	"localLibraryAlreadyPresent": "هذا الكتاب موجود بالفعل في مكتبتك المحلية.",
 	"localLibraryOpenFailed": "تعذر فتح هذا الكتاب.",
-	"subtitleStyleLocked": "نمط الترجمة مقفل لملفات الأطفال أو التصفح الخفي أو أثناء تحميل ملفك الشخصي."
+	"subtitleStyleLocked": "نمط الترجمة مقفل لملفات الأطفال أو التصفح الخفي أو أثناء تحميل ملفك الشخصي.",
+	"supportSubtitle": "أبلغ عن مشكلة وعاين بالضبط ما سيُرسل. لا شيء يغادر هذا الجهاز دون موافقتك.",
+	"supportCategory": "الفئة",
+	"supportCategoryBug": "خلل",
+	"supportCategoryCrash": "تعطل",
+	"supportCategoryPlayback": "التشغيل",
+	"supportCategoryReader": "القارئ",
+	"supportCategoryOther": "أخرى",
+	"supportNote": "ماذا حدث؟",
+	"supportNoteHint": "صف المشكلة وما كنت تتوقعه بدلاً من ذلك.",
+	"supportContextTitle": "السياق الذي سيُرسل",
+	"supportIncludeLogs": "تضمين سجل التشخيص",
+	"supportIncludeLogsBody": "أرفق سجل التطبيق والسياق أعلاه حتى يمكن إعادة إنتاج المشكلة. تُحجب الأسرار قبل الإرسال.",
+	"supportSend": "إرسال التقرير",
+	"supportShareText": "مشاركة كنص",
+	"supportCooldown": "انتظر {seconds} ث",
+	"@supportCooldown": {
+		"placeholders": {
+			"seconds": { "type": "int" }
+		}
+	},
+	"crashReportsTitle": "تقارير التعطل",
+	"crashReportsBody": "إرسال تقارير تعطل مجهولة",
+	"crashReportsDisclosure": "تحتوي تقارير التعطل على الخطأ ورسالة محجوبة، ولا تحتوي أبدًا على حسابك أو بريدك أو ملفك. إيقاف هذا يوقف الجمع فورًا."
 }

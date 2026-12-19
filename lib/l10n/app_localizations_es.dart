@@ -7998,4 +7998,64 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'El estilo de subtítulos está bloqueado para perfiles infantiles, incógnito o mientras se carga tu perfil.';
+
+  @override
+  String get supportSubtitle =>
+      'Informa de un problema y previsualiza exactamente qué se envía. Nada sale de este dispositivo sin tu consentimiento.';
+
+  @override
+  String get supportCategory => 'Categoría';
+
+  @override
+  String get supportCategoryBug => 'Error';
+
+  @override
+  String get supportCategoryCrash => 'Cierre inesperado';
+
+  @override
+  String get supportCategoryPlayback => 'Reproducción';
+
+  @override
+  String get supportCategoryReader => 'Lector';
+
+  @override
+  String get supportCategoryOther => 'Otro';
+
+  @override
+  String get supportNote => '¿Qué pasó?';
+
+  @override
+  String get supportNoteHint =>
+      'Describe el problema y qué esperabas en su lugar.';
+
+  @override
+  String get supportContextTitle => 'Contexto que se enviaría';
+
+  @override
+  String get supportIncludeLogs => 'Incluir registro de diagnóstico';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Adjunta el registro de la app y el contexto anterior para poder reproducir el problema. Los secretos se ocultan antes de enviar.';
+
+  @override
+  String get supportSend => 'Enviar informe';
+
+  @override
+  String get supportShareText => 'Compartir como texto';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'Espera ${seconds}s';
+  }
+
+  @override
+  String get crashReportsTitle => 'Informes de fallos';
+
+  @override
+  String get crashReportsBody => 'Enviar informes de fallos anónimos';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Los informes de fallos contienen el error y un mensaje ocultado, nunca tu cuenta, correo o perfil. Desactivarlo detiene la recopilación de inmediato.';
 }

@@ -3368,5 +3368,28 @@
 	"localLibraryImported": "Libro importado",
 	"localLibraryAlreadyPresent": "Ese libro ya está en tu biblioteca local.",
 	"localLibraryOpenFailed": "No se pudo abrir ese libro.",
-	"subtitleStyleLocked": "El estilo de subtítulos está bloqueado para perfiles infantiles, incógnito o mientras se carga tu perfil."
+	"subtitleStyleLocked": "El estilo de subtítulos está bloqueado para perfiles infantiles, incógnito o mientras se carga tu perfil.",
+	"supportSubtitle": "Informa de un problema y previsualiza exactamente qué se envía. Nada sale de este dispositivo sin tu consentimiento.",
+	"supportCategory": "Categoría",
+	"supportCategoryBug": "Error",
+	"supportCategoryCrash": "Cierre inesperado",
+	"supportCategoryPlayback": "Reproducción",
+	"supportCategoryReader": "Lector",
+	"supportCategoryOther": "Otro",
+	"supportNote": "¿Qué pasó?",
+	"supportNoteHint": "Describe el problema y qué esperabas en su lugar.",
+	"supportContextTitle": "Contexto que se enviaría",
+	"supportIncludeLogs": "Incluir registro de diagnóstico",
+	"supportIncludeLogsBody": "Adjunta el registro de la app y el contexto anterior para poder reproducir el problema. Los secretos se ocultan antes de enviar.",
+	"supportSend": "Enviar informe",
+	"supportShareText": "Compartir como texto",
+	"supportCooldown": "Espera {seconds}s",
+	"@supportCooldown": {
+		"placeholders": {
+			"seconds": { "type": "int" }
+		}
+	},
+	"crashReportsTitle": "Informes de fallos",
+	"crashReportsBody": "Enviar informes de fallos anónimos",
+	"crashReportsDisclosure": "Los informes de fallos contienen el error y un mensaje ocultado, nunca tu cuenta, correo o perfil. Desactivarlo detiene la recopilación de inmediato."
 }

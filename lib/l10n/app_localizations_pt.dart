@@ -8012,4 +8012,63 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'O estilo da legenda está bloqueado para perfis infantis, anônimo ou enquanto seu perfil carrega.';
+
+  @override
+  String get supportSubtitle =>
+      'Relate um problema e visualize exatamente o que é enviado. Nada sai deste dispositivo sem o seu consentimento.';
+
+  @override
+  String get supportCategory => 'Categoria';
+
+  @override
+  String get supportCategoryBug => 'Bug';
+
+  @override
+  String get supportCategoryCrash => 'Falha';
+
+  @override
+  String get supportCategoryPlayback => 'Reprodução';
+
+  @override
+  String get supportCategoryReader => 'Leitor';
+
+  @override
+  String get supportCategoryOther => 'Outro';
+
+  @override
+  String get supportNote => 'O que aconteceu?';
+
+  @override
+  String get supportNoteHint => 'Descreva o problema e o que você esperava.';
+
+  @override
+  String get supportContextTitle => 'Contexto que seria enviado';
+
+  @override
+  String get supportIncludeLogs => 'Incluir log de diagnóstico';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Anexe o log do app e o contexto acima para reproduzir o problema. Segredos são ocultados antes do envio.';
+
+  @override
+  String get supportSend => 'Enviar relatório';
+
+  @override
+  String get supportShareText => 'Compartilhar como texto';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'Aguarde ${seconds}s';
+  }
+
+  @override
+  String get crashReportsTitle => 'Relatórios de falha';
+
+  @override
+  String get crashReportsBody => 'Enviar relatórios de falha anônimos';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Relatórios de falha contêm o erro e uma mensagem ocultada, nunca sua conta, e-mail ou perfil. Desativar interrompe a coleta imediatamente.';
 }

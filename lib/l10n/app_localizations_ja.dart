@@ -7804,4 +7804,63 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'キッズプロフィール、シークレットモード、またはプロフィール読み込み中は字幕スタイルを変更できません。';
+
+  @override
+  String get supportSubtitle =>
+      '問題を報告し、送信される内容を正確にプレビューできます。同意なしにこの端末から何も送信されません。';
+
+  @override
+  String get supportCategory => 'カテゴリ';
+
+  @override
+  String get supportCategoryBug => 'バグ';
+
+  @override
+  String get supportCategoryCrash => 'クラッシュ';
+
+  @override
+  String get supportCategoryPlayback => '再生';
+
+  @override
+  String get supportCategoryReader => 'リーダー';
+
+  @override
+  String get supportCategoryOther => 'その他';
+
+  @override
+  String get supportNote => '何が起きましたか？';
+
+  @override
+  String get supportNoteHint => '問題と、本来期待していた動作を説明してください。';
+
+  @override
+  String get supportContextTitle => '送信されるコンテキスト';
+
+  @override
+  String get supportIncludeLogs => '診断ログを含める';
+
+  @override
+  String get supportIncludeLogsBody =>
+      '問題を再現できるよう、アプリ内ログと上記のコンテキストを添付します。秘密情報は送信前にマスクされます。';
+
+  @override
+  String get supportSend => 'レポートを送信';
+
+  @override
+  String get supportShareText => 'テキストとして共有';
+
+  @override
+  String supportCooldown(int seconds) {
+    return '$seconds秒待つ';
+  }
+
+  @override
+  String get crashReportsTitle => 'クラッシュレポート';
+
+  @override
+  String get crashReportsBody => '匿名のクラッシュレポートを送信';
+
+  @override
+  String get crashReportsDisclosure =>
+      'クラッシュレポートにはエラーとマスクされたメッセージのみが含まれ、アカウント、メール、プロフィールは含まれません。オフにすると収集はすぐに停止します。';
 }

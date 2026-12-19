@@ -7967,4 +7967,64 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get subtitleStyleLocked =>
       'Altyazı stili; Çocuk profilleri, gizli mod veya profiliniz yüklenirken kilitlidir.';
+
+  @override
+  String get supportSubtitle =>
+      'Bir sorun bildirin ve tam olarak neyin gönderileceğini önizleyin. Onayınız olmadan bu cihazdan hiçbir şey ayrılmaz.';
+
+  @override
+  String get supportCategory => 'Kategori';
+
+  @override
+  String get supportCategoryBug => 'Hata';
+
+  @override
+  String get supportCategoryCrash => 'Çökme';
+
+  @override
+  String get supportCategoryPlayback => 'Oynatma';
+
+  @override
+  String get supportCategoryReader => 'Okuyucu';
+
+  @override
+  String get supportCategoryOther => 'Diğer';
+
+  @override
+  String get supportNote => 'Ne oldu?';
+
+  @override
+  String get supportNoteHint =>
+      'Sorunu ve bunun yerine ne beklediğinizi açıklayın.';
+
+  @override
+  String get supportContextTitle => 'Gönderilecek bağlam';
+
+  @override
+  String get supportIncludeLogs => 'Tanılama günlüğünü ekle';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Sorunun yeniden üretilebilmesi için uygulama günlüğünü ve yukarıdaki bağlamı ekleyin. Gizli bilgiler gönderilmeden önce gizlenir.';
+
+  @override
+  String get supportSend => 'Raporu gönder';
+
+  @override
+  String get supportShareText => 'Metin olarak paylaş';
+
+  @override
+  String supportCooldown(int seconds) {
+    return '$seconds sn bekleyin';
+  }
+
+  @override
+  String get crashReportsTitle => 'Çökme raporları';
+
+  @override
+  String get crashReportsBody => 'Anonim çökme raporları gönder';
+
+  @override
+  String get crashReportsDisclosure =>
+      'Çökme raporları hatayı ve gizlenmiş bir mesajı içerir, asla hesabınızı, e-postanızı veya profilinizi içermez. Kapatmak toplamayı hemen durdurur.';
 }

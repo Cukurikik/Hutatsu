@@ -1,5 +1,6 @@
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_logger.dart';
 
@@ -22,6 +23,48 @@ class CrashReports {
 
   static bool _on = false;
 
+  /// User consent (D12). On by default — the historical behaviour — but
+  /// the Privacy switch can turn collection off, and that choice is
+  /// persisted device-wide and honoured at boot before [enable].
+  static bool _consent = true;
+  static bool get consent => _consent;
+
+  static const String _optOutKey = 'crash_reports_opt_out';
+
+  /// Loads the persisted opt-out. Call before [enable] at boot; an
+  /// unreadable store keeps the default rather than blocking startup.
+  static Future<void> loadConsent() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _consent = !(prefs.getBool(_optOutKey) ?? false);
+    } catch (_) {
+      /* keep the default */
+    }
+  }
+
+  /// Applies a consent change immediately and persists it: opting out
+  /// stops collection now, opting back in re-enables it.
+  static Future<void> setConsent(bool value) async {
+    _consent = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_optOutKey, !value);
+    } catch (_) {
+      /* session consent above still applies */
+    }
+    if (value) {
+      await enable();
+    } else {
+      await disable();
+    }
+  }
+
+  @visibleForTesting
+  static void resetConsentForTest() {
+    _consent = true;
+    _on = false;
+  }
+
   /// True once reporting is live. Read by tests and by anything that wants to
   /// avoid building a report nobody will send.
   static bool get enabled => _on;
@@ -31,6 +74,12 @@ class CrashReports {
   /// Off in debug: a crash while developing is already on the console, and
   /// filling the dashboard with them buries the real ones from real users.
   static Future<void> enable() async {
+    if (!_consent) {
+      // Opted out: make sure a previous session's persisted collection
+      // flag is off too, not just this process.
+      await disable();
+      return;
+    }
     if (kDebugMode) return;
     try {
       await FirebaseCrashlytics.instance
@@ -41,7 +90,7 @@ class CrashReports {
     }
   }
 
-  /// Stops reporting — for an opt-out, should one ever be added.
+  /// Stops reporting — the D12 Privacy opt-out lands here.
   static Future<void> disable() async {
     _on = false;
     try {

@@ -3368,5 +3368,28 @@
 	"localLibraryImported": "Buch importiert",
 	"localLibraryAlreadyPresent": "Dieses Buch ist bereits in deiner lokalen Bibliothek.",
 	"localLibraryOpenFailed": "Dieses Buch konnte nicht geöffnet werden.",
-	"subtitleStyleLocked": "Der Untertitelstil ist für Kinderprofile, Inkognito oder während des Ladens deines Profils gesperrt."
+	"subtitleStyleLocked": "Der Untertitelstil ist für Kinderprofile, Inkognito oder während des Ladens deines Profils gesperrt.",
+	"supportSubtitle": "Melde ein Problem und sieh dir genau an, was gesendet wird. Nichts verlässt dieses Gerät ohne deine Zustimmung.",
+	"supportCategory": "Kategorie",
+	"supportCategoryBug": "Fehler",
+	"supportCategoryCrash": "Absturz",
+	"supportCategoryPlayback": "Wiedergabe",
+	"supportCategoryReader": "Reader",
+	"supportCategoryOther": "Sonstiges",
+	"supportNote": "Was ist passiert?",
+	"supportNoteHint": "Beschreibe das Problem und was du stattdessen erwartet hast.",
+	"supportContextTitle": "Kontext, der gesendet würde",
+	"supportIncludeLogs": "Diagnoseprotokoll einbeziehen",
+	"supportIncludeLogsBody": "Hänge das In-App-Protokoll und den obigen Kontext an, damit das Problem nachvollzogen werden kann. Geheimnisse werden vor dem Senden geschwärzt.",
+	"supportSend": "Bericht senden",
+	"supportShareText": "Als Text teilen",
+	"supportCooldown": "{seconds}s warten",
+	"@supportCooldown": {
+		"placeholders": {
+			"seconds": { "type": "int" }
+		}
+	},
+	"crashReportsTitle": "Absturzberichte",
+	"crashReportsBody": "Anonyme Absturzberichte senden",
+	"crashReportsDisclosure": "Absturzberichte enthalten den Fehler und eine geschwärzte Nachricht, niemals dein Konto, deine E-Mail oder dein Profil. Ausschalten stoppt die Erfassung sofort."
 }
