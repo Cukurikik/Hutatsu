@@ -187,11 +187,11 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
                     },
                   ),
                   _SheetRow(
-                    label: 'Audio EQ',
+                    label: context.l10n.audioEq,
                     subtitle:
                         AudioEqPreset.parse(
                           sl<PlaybackPrefs>().audioEqPreset,
-                        ).label,
+                        ).localizedLabel(context.l10n),
                     active:
                         AudioEqPreset.parse(
                               sl<PlaybackPrefs>().audioEqPreset,

@@ -7977,6 +7977,38 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get echoLyricsNotSaved => '此模式下不保存：导入的歌词仅保留在内存中。';
+
+  @override
+  String get audioEq => '音频均衡器';
+
+  @override
+  String get audioEqPresetFlat => '平坦';
+
+  @override
+  String get audioEqPresetDialog => '对话';
+
+  @override
+  String get audioEqPresetBass => '低音';
+
+  @override
+  String get audioEqPresetDetail => '细节';
+
+  @override
+  String get audioEqPresetNight => '夜间';
+
+  @override
+  String audioEqToast(String preset) {
+    return '音频均衡器：$preset';
+  }
+
+  @override
+  String get haptics => '触感反馈';
+
+  @override
+  String get hapticIntensityLight => '轻';
+
+  @override
+  String get hapticIntensityFull => '强';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14665,4 +14697,36 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoLyricsNotSaved => '此模式下不儲存：匯入的歌詞僅保留在記憶體中。';
+
+  @override
+  String get audioEq => '音訊等化器';
+
+  @override
+  String get audioEqPresetFlat => '平坦';
+
+  @override
+  String get audioEqPresetDialog => '對話';
+
+  @override
+  String get audioEqPresetBass => '低音';
+
+  @override
+  String get audioEqPresetDetail => '細節';
+
+  @override
+  String get audioEqPresetNight => '夜間';
+
+  @override
+  String audioEqToast(String preset) {
+    return '音訊等化器：$preset';
+  }
+
+  @override
+  String get haptics => '觸感回饋';
+
+  @override
+  String get hapticIntensityLight => '輕';
+
+  @override
+  String get hapticIntensityFull => '強';
 }

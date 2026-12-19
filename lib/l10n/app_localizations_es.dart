@@ -8291,4 +8291,36 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'No se guarda en este modo: la letra importada queda solo en memoria.';
+
+  @override
+  String get audioEq => 'Ecualizador de audio';
+
+  @override
+  String get audioEqPresetFlat => 'Plano';
+
+  @override
+  String get audioEqPresetDialog => 'Diálogo';
+
+  @override
+  String get audioEqPresetBass => 'Graves';
+
+  @override
+  String get audioEqPresetDetail => 'Detalle';
+
+  @override
+  String get audioEqPresetNight => 'Noche';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'Ecualizador de audio: $preset';
+  }
+
+  @override
+  String get haptics => 'Hápticos';
+
+  @override
+  String get hapticIntensityLight => 'Suave';
+
+  @override
+  String get hapticIntensityFull => 'Completo';
 }

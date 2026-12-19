@@ -8286,4 +8286,36 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط.';
+
+  @override
+  String get audioEq => 'معادل الصوت';
+
+  @override
+  String get audioEqPresetFlat => 'مسطح';
+
+  @override
+  String get audioEqPresetDialog => 'حوار';
+
+  @override
+  String get audioEqPresetBass => 'جهير';
+
+  @override
+  String get audioEqPresetDetail => 'تفاصيل';
+
+  @override
+  String get audioEqPresetNight => 'ليلي';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'معادل الصوت: $preset';
+  }
+
+  @override
+  String get haptics => 'الاهتزاز اللمسي';
+
+  @override
+  String get hapticIntensityLight => 'خفيف';
+
+  @override
+  String get hapticIntensityFull => 'كامل';
 }

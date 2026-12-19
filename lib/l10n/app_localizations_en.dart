@@ -8220,4 +8220,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'Not saved in this mode: imported lyrics stay in memory only.';
+
+  @override
+  String get audioEq => 'Audio EQ';
+
+  @override
+  String get audioEqPresetFlat => 'Flat';
+
+  @override
+  String get audioEqPresetDialog => 'Dialog';
+
+  @override
+  String get audioEqPresetBass => 'Bass';
+
+  @override
+  String get audioEqPresetDetail => 'Detail';
+
+  @override
+  String get audioEqPresetNight => 'Night';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'Audio EQ: $preset';
+  }
+
+  @override
+  String get haptics => 'Haptics';
+
+  @override
+  String get hapticIntensityLight => 'Light';
+
+  @override
+  String get hapticIntensityFull => 'Full';
 }

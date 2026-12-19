@@ -3453,5 +3453,15 @@
 	"echoLyricsInvalid": "Ce fichier n'a pas pu être lu comme des paroles.",
 	"echoLyricsPlain": "Paroles sans synchronisation",
 	"echoLyricsBlocked": "Les paroles ne sont pas disponibles pour ce titre.",
-	"echoLyricsNotSaved": "Non enregistré dans ce mode : les paroles importées restent en mémoire."
+	"echoLyricsNotSaved": "Non enregistré dans ce mode : les paroles importées restent en mémoire.",
+	"audioEq": "Égaliseur audio",
+	"audioEqPresetFlat": "Plat",
+	"audioEqPresetDialog": "Dialogue",
+	"audioEqPresetBass": "Basses",
+	"audioEqPresetDetail": "Détail",
+	"audioEqPresetNight": "Nuit",
+	"audioEqToast": "Égaliseur audio : {preset}",
+	"haptics": "Retours haptiques",
+	"hapticIntensityLight": "Léger",
+	"hapticIntensityFull": "Complet"
 }

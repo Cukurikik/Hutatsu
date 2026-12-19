@@ -8264,4 +8264,36 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'Tidak disimpan dalam mode ini: lirik impor hanya di memori.';
+
+  @override
+  String get audioEq => 'EQ Audio';
+
+  @override
+  String get audioEqPresetFlat => 'Datar';
+
+  @override
+  String get audioEqPresetDialog => 'Dialog';
+
+  @override
+  String get audioEqPresetBass => 'Bass';
+
+  @override
+  String get audioEqPresetDetail => 'Detail';
+
+  @override
+  String get audioEqPresetNight => 'Malam';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'EQ Audio: $preset';
+  }
+
+  @override
+  String get haptics => 'Getaran sentuh';
+
+  @override
+  String get hapticIntensityLight => 'Ringan';
+
+  @override
+  String get hapticIntensityFull => 'Penuh';
 }

@@ -8245,4 +8245,36 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'Bu modda kaydedilmez: içe aktarılan sözler yalnızca bellekte kalır.';
+
+  @override
+  String get audioEq => 'Ses EQ';
+
+  @override
+  String get audioEqPresetFlat => 'Düz';
+
+  @override
+  String get audioEqPresetDialog => 'Diyalog';
+
+  @override
+  String get audioEqPresetBass => 'Bas';
+
+  @override
+  String get audioEqPresetDetail => 'Detay';
+
+  @override
+  String get audioEqPresetNight => 'Gece';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'Ses EQ: $preset';
+  }
+
+  @override
+  String get haptics => 'Titreşim';
+
+  @override
+  String get hapticIntensityLight => 'Hafif';
+
+  @override
+  String get hapticIntensityFull => 'Tam';
 }

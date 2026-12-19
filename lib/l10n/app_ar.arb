@@ -3605,5 +3605,15 @@
 	"echoLyricsInvalid": "تعذّرت قراءة هذا الملف ككلمات.",
 	"echoLyricsPlain": "كلمات بدون توقيت",
 	"echoLyricsBlocked": "الكلمات غير متاحة لهذا المسار.",
-	"echoLyricsNotSaved": "لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط."
+	"echoLyricsNotSaved": "لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط.",
+	"audioEq": "معادل الصوت",
+	"audioEqPresetFlat": "مسطح",
+	"audioEqPresetDialog": "حوار",
+	"audioEqPresetBass": "جهير",
+	"audioEqPresetDetail": "تفاصيل",
+	"audioEqPresetNight": "ليلي",
+	"audioEqToast": "معادل الصوت: {preset}",
+	"haptics": "الاهتزاز اللمسي",
+	"hapticIntensityLight": "خفيف",
+	"hapticIntensityFull": "كامل"
 }

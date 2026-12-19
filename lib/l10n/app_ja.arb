@@ -3453,5 +3453,15 @@
 	"echoLyricsInvalid": "そのファイルを歌詞として読めませんでした。",
 	"echoLyricsPlain": "歌詞（タイミングなし）",
 	"echoLyricsBlocked": "この曲の歌詞は利用できません。",
-	"echoLyricsNotSaved": "このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。"
+	"echoLyricsNotSaved": "このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。",
+	"audioEq": "オーディオEQ",
+	"audioEqPresetFlat": "フラット",
+	"audioEqPresetDialog": "ダイアログ",
+	"audioEqPresetBass": "低音",
+	"audioEqPresetDetail": "ディテール",
+	"audioEqPresetNight": "ナイト",
+	"audioEqToast": "オーディオEQ: {preset}",
+	"haptics": "触覚フィードバック",
+	"hapticIntensityLight": "弱",
+	"hapticIntensityFull": "強"
 }

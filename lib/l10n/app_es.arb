@@ -3453,5 +3453,15 @@
 	"echoLyricsInvalid": "Ese archivo no se pudo leer como letra.",
 	"echoLyricsPlain": "Letra sin sincronizar",
 	"echoLyricsBlocked": "La letra no está disponible para esta pista.",
-	"echoLyricsNotSaved": "No se guarda en este modo: la letra importada queda solo en memoria."
+	"echoLyricsNotSaved": "No se guarda en este modo: la letra importada queda solo en memoria.",
+	"audioEq": "Ecualizador de audio",
+	"audioEqPresetFlat": "Plano",
+	"audioEqPresetDialog": "Diálogo",
+	"audioEqPresetBass": "Graves",
+	"audioEqPresetDetail": "Detalle",
+	"audioEqPresetNight": "Noche",
+	"audioEqToast": "Ecualizador de audio: {preset}",
+	"haptics": "Hápticos",
+	"hapticIntensityLight": "Suave",
+	"hapticIntensityFull": "Completo"
 }

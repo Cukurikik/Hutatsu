@@ -26,6 +26,7 @@ import '../../core/models/video_source.dart';
 import '../../core/playback/hls.dart';
 import '../../core/playback/link_warmup.dart';
 import '../../core/playback/audio_eq_preset.dart';
+import '../../l10n/eq_haptics_labels.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/source_health_store.dart';
 import '../../core/playback/filler_service.dart';
@@ -4188,7 +4189,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     final next = AudioEqPreset.parse(prefs.audioEqPreset).next;
     await prefs.setAudioEqPreset(next.id);
     await _applyAudioFilters();
-    _toast('Audio EQ: ${next.label}');
+    _toast(audioEqToastFor(next));
   }
 
   Future<void> _persist({bool flush = false}) async {

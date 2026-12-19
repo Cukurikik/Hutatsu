@@ -3453,5 +3453,15 @@
 	"echoLyricsInvalid": "Impossibile leggere quel file come testo.",
 	"echoLyricsPlain": "Testo senza sincronizzazione",
 	"echoLyricsBlocked": "Il testo non è disponibile per questo brano.",
-	"echoLyricsNotSaved": "Non salvato in questa modalità: il testo importato resta solo in memoria."
+	"echoLyricsNotSaved": "Non salvato in questa modalità: il testo importato resta solo in memoria.",
+	"audioEq": "EQ audio",
+	"audioEqPresetFlat": "Piatto",
+	"audioEqPresetDialog": "Dialogo",
+	"audioEqPresetBass": "Bassi",
+	"audioEqPresetDetail": "Dettaglio",
+	"audioEqPresetNight": "Notte",
+	"audioEqToast": "EQ audio: {preset}",
+	"haptics": "Feedback aptico",
+	"hapticIntensityLight": "Leggero",
+	"hapticIntensityFull": "Completo"
 }

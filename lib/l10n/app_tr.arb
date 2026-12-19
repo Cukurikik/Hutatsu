@@ -3604,5 +3604,15 @@
 	"echoLyricsInvalid": "Bu dosya söz olarak okunamadı.",
 	"echoLyricsPlain": "Zamanlamasız sözler",
 	"echoLyricsBlocked": "Bu parça için sözler kullanılamıyor.",
-	"echoLyricsNotSaved": "Bu modda kaydedilmez: içe aktarılan sözler yalnızca bellekte kalır."
+	"echoLyricsNotSaved": "Bu modda kaydedilmez: içe aktarılan sözler yalnızca bellekte kalır.",
+	"audioEq": "Ses EQ",
+	"audioEqPresetFlat": "Düz",
+	"audioEqPresetDialog": "Diyalog",
+	"audioEqPresetBass": "Bas",
+	"audioEqPresetDetail": "Detay",
+	"audioEqPresetNight": "Gece",
+	"audioEqToast": "Ses EQ: {preset}",
+	"haptics": "Titreşim",
+	"hapticIntensityLight": "Hafif",
+	"hapticIntensityFull": "Tam"
 }

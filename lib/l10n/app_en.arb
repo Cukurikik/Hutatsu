@@ -4136,5 +4136,16 @@
 	"echoLyricsInvalid": "That file could not be read as lyrics.",
 	"echoLyricsPlain": "Plain lyrics (no timing)",
 	"echoLyricsBlocked": "Lyrics are not available for this track.",
-	"echoLyricsNotSaved": "Not saved in this mode: imported lyrics stay in memory only."
+	"echoLyricsNotSaved": "Not saved in this mode: imported lyrics stay in memory only.",
+	"audioEq": "Audio EQ",
+	"audioEqPresetFlat": "Flat",
+	"audioEqPresetDialog": "Dialog",
+	"audioEqPresetBass": "Bass",
+	"audioEqPresetDetail": "Detail",
+	"audioEqPresetNight": "Night",
+	"audioEqToast": "Audio EQ: {preset}",
+	"@audioEqToast": {"description": "Toast after cycling the audio EQ preset in the player.", "placeholders": {"preset": {"type": "String", "example": "Night"}}},
+	"haptics": "Haptics",
+	"hapticIntensityLight": "Light",
+	"hapticIntensityFull": "Full"
 }

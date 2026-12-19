@@ -3453,5 +3453,15 @@
 	"echoLyricsInvalid": "Diese Datei konnte nicht als Songtext gelesen werden.",
 	"echoLyricsPlain": "Songtext ohne Timing",
 	"echoLyricsBlocked": "Für diesen Titel ist kein Songtext verfügbar.",
-	"echoLyricsNotSaved": "In diesem Modus nicht gespeichert: importierter Songtext bleibt nur im Speicher."
+	"echoLyricsNotSaved": "In diesem Modus nicht gespeichert: importierter Songtext bleibt nur im Speicher.",
+	"audioEq": "Audio-EQ",
+	"audioEqPresetFlat": "Flach",
+	"audioEqPresetDialog": "Dialog",
+	"audioEqPresetBass": "Bass",
+	"audioEqPresetDetail": "Detail",
+	"audioEqPresetNight": "Nacht",
+	"audioEqToast": "Audio-EQ: {preset}",
+	"haptics": "Haptik",
+	"hapticIntensityLight": "Leicht",
+	"hapticIntensityFull": "Voll"
 }

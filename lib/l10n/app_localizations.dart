@@ -14199,6 +14199,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not saved in this mode: imported lyrics stay in memory only.'**
   String get echoLyricsNotSaved;
+
+  /// No description provided for @audioEq.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio EQ'**
+  String get audioEq;
+
+  /// No description provided for @audioEqPresetFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get audioEqPresetFlat;
+
+  /// No description provided for @audioEqPresetDialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Dialog'**
+  String get audioEqPresetDialog;
+
+  /// No description provided for @audioEqPresetBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get audioEqPresetBass;
+
+  /// No description provided for @audioEqPresetDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail'**
+  String get audioEqPresetDetail;
+
+  /// No description provided for @audioEqPresetNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get audioEqPresetNight;
+
+  /// Toast after cycling the audio EQ preset in the player.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio EQ: {preset}'**
+  String audioEqToast(String preset);
+
+  /// No description provided for @haptics.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptics'**
+  String get haptics;
+
+  /// No description provided for @hapticIntensityLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get hapticIntensityLight;
+
+  /// No description provided for @hapticIntensityFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get hapticIntensityFull;
 }
 
 class _AppLocalizationsDelegate

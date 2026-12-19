@@ -19,12 +19,6 @@ enum HapticIntensity {
 
   String get id => name;
 
-  String get label => switch (this) {
-        HapticIntensity.off => 'Off',
-        HapticIntensity.light => 'Light',
-        HapticIntensity.full => 'Full',
-      };
-
   /// Fail-closed to the legacy behaviour: unknown/corrupt means [full],
   /// so a damaged pref never silently changes how the app feels.
   static HapticIntensity parse(Object? value) => values.firstWhere(

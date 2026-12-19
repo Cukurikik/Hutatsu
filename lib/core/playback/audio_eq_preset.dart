@@ -21,14 +21,6 @@ enum AudioEqPreset {
 
   String get id => name;
 
-  String get label => switch (this) {
-        AudioEqPreset.flat => 'Flat',
-        AudioEqPreset.dialog => 'Dialog',
-        AudioEqPreset.bass => 'Bass',
-        AudioEqPreset.detail => 'Detail',
-        AudioEqPreset.night => 'Night',
-      };
-
   /// Fail-closed parse: anything unknown/corrupt is [flat] (no filter).
   static AudioEqPreset parse(Object? value) => values.firstWhere(
         (p) => p.name == value,

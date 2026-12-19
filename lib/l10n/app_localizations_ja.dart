@@ -8059,4 +8059,36 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get echoLyricsNotSaved => 'このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。';
+
+  @override
+  String get audioEq => 'オーディオEQ';
+
+  @override
+  String get audioEqPresetFlat => 'フラット';
+
+  @override
+  String get audioEqPresetDialog => 'ダイアログ';
+
+  @override
+  String get audioEqPresetBass => '低音';
+
+  @override
+  String get audioEqPresetDetail => 'ディテール';
+
+  @override
+  String get audioEqPresetNight => 'ナイト';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'オーディオEQ: $preset';
+  }
+
+  @override
+  String get haptics => '触覚フィードバック';
+
+  @override
+  String get hapticIntensityLight => '弱';
+
+  @override
+  String get hapticIntensityFull => '強';
 }
