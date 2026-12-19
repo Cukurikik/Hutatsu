@@ -30,14 +30,33 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// in the staging folder, so it picks up where it stopped rather than starting
 /// over.
 class ChapterDownloader extends ChangeNotifier {
-  ChapterDownloader(this._repo, this._store, {Dio? dio})
-    : _dio =
-          dio ??
-          NetworkClientProfile.chapterDownload.create();
+  ChapterDownloader(
+    this._repo,
+    this._store, {
+    Dio? dio,
+    bool Function()? parentalDownloadBlocked,
+  }) : _dio =
+           dio ??
+           NetworkClientProfile.chapterDownload.create(),
+       _parentalDownloadBlocked = parentalDownloadBlocked;
 
   final SourceRepository _repo;
   final ChapterDownloadStore _store;
   final Dio _dio;
+
+  /// Local parental-controls gate (B18), same contract as the
+  /// video DownloadManager: a throwing gate fails closed.
+  final bool Function()? _parentalDownloadBlocked;
+
+  bool get _parentalBlocksDownload {
+    final gate = _parentalDownloadBlocked;
+    if (gate == null) return false;
+    try {
+      return gate();
+    } catch (_) {
+      return true;
+    }
+  }
 
   /// How many page images of ONE chapter are fetched at a time — the
   /// "Connections per download" setting, which is the same idea as the segment
@@ -96,6 +115,7 @@ class ChapterDownloader extends ChangeNotifier {
   /// the opt-in/Wi-Fi/battery gates. Every other caller leaves
   /// smart chapters to the planner.
   Future<void> resumeInterrupted({ProfileId? smartProfileId}) async {
+    if (_parentalBlocksDownload) return;
     var pages = 0;
     for (final rec in _store.all()) {
       if (rec.status != ChapterDownloadStatus.failed) continue;
@@ -159,6 +179,7 @@ class ChapterDownloader extends ChangeNotifier {
     DownloadOrigin origin = DownloadOrigin.manual,
     ProfileId? profileId,
   }) async {
+    if (_parentalBlocksDownload) return;
     // Timestamps step by one so a batch keeps its list order. Stamping them
     // all `now` would leave the sort with nothing to separate them, and the
     // downloads screen reads this back as reading order.

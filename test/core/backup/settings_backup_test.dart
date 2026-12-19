@@ -117,6 +117,9 @@ void _driftGuard() {
       'mangabaka': 'oauth token',
       'discord': 'rpc token',
       'auth_cache': 'session cache',
+      // Parent PIN verifier + child day reports: device-local
+      // only, never exported/restored via a settings backup (B18).
+      'parental_controls': 'parent PIN verifier and local child reports',
       'stremio_installations': 'requires device-local secure addon URLs',
       // Device-specific: holds a SAF content:// URI that is meaningless (and
       // unwritable) on another device.
