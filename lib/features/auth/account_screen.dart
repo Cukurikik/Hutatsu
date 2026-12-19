@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
+import 'account_data_actions.dart';
 import 'auth_cubit.dart';
 import 'mfa_screen.dart';
 import 'reconnect.dart';
@@ -84,6 +85,25 @@ class AccountScreen extends StatelessWidget {
               onTap: () => Navigator.of(context).pushPairTv<void>(),
             ),
           if (signedIn) const _MfaTile(),
+          if (signedIn && accountDataGateOpen)
+            SettingsTile(
+              icon: Icons.download_outlined,
+              title: 'Export my data',
+              subtitle: 'JSON copy of your account data, no secrets',
+              subtitleMaxLines: 2,
+              trailing: const SizedBox.shrink(),
+              onTap: () => runAccountExport(context),
+            ),
+          if (signedIn && accountDataGateOpen)
+            SettingsTile(
+              icon: Icons.delete_forever_outlined,
+              title: 'Delete account',
+              subtitle: 'Permanently delete account and cloud data',
+              subtitleMaxLines: 2,
+              destructive: true,
+              trailing: const SizedBox.shrink(),
+              onTap: () => runAccountDeletion(context),
+            ),
           if (signedIn)
             SettingsTile(
               icon: Icons.devices_other_rounded,

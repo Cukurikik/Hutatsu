@@ -54,6 +54,7 @@ import '../playback/source_health_store.dart';
 import '../../features/player/mpv_player_pool.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
+import '../privacy/account_data.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_sync_lease_remote.dart';
 import '../sync/personal_annotation_sync.dart';
@@ -822,6 +823,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
+  // Deleted-account tombstones live in their own box that no
+  // account wipe clears, so a deleted identity stays refused.
+  await AccountTombstoneStore.init();
+  sl.registerSingleton<AccountTombstoneStore>(AccountTombstoneStore());
   await PinnedSources.init(); // favourite sources pinned atop the source picker
   await SearchSourcePrefs.init();
   sl.registerSingleton<SearchSourcePrefs>(SearchSourcePrefs());
@@ -1030,6 +1035,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           incognito: IncognitoMode.on,
         );
       },
+      isAccountTombstoned: (accountId) =>
+          sl.isRegistered<AccountTombstoneStore>() &&
+          sl<AccountTombstoneStore>().isTombstoned(accountId),
     ),
   );
 

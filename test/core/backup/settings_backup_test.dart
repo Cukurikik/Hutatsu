@@ -117,6 +117,9 @@ void _driftGuard() {
       'mangabaka': 'oauth token',
       'discord': 'rpc token',
       'auth_cache': 'session cache',
+      // Device-local deleted-account tombstone: a backup must
+      // neither carry it to another device nor restore one.
+      'account_tombstones': 'deleted-account tombstone',
       'stremio_installations': 'requires device-local secure addon URLs',
       // Device-specific: holds a SAF content:// URI that is meaningless (and
       // unwritable) on another device.

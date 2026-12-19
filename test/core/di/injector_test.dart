@@ -163,8 +163,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 126, reason: '117 in initDependencies (wiring Plugin Cast: DartCastPluginPlanner lazy;  (pub.dev app_badge_plus: AppBadgeService lazy; pub.dev ronde 11: PublicHttpCache lazy; pub.dev Top10 #7: DartCastAdapter lazy; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Cloudflare C5: SyncEngine eager; B3: PersonalAnnotationStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
-      expect(counts.eager, 115);
+      expect(counts.total, 127, reason: '118 in initDependencies (wiring Plugin Cast: DartCastPluginPlanner lazy;  (pub.dev app_badge_plus: AppBadgeService lazy; pub.dev ronde 11: PublicHttpCache lazy; pub.dev Top10 #7: DartCastAdapter lazy; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Cloudflare C5: SyncEngine eager; B3: PersonalAnnotationStore eager; B16: AccountTombstoneStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.eager, 116);
       expect(counts.lazy, 11);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
