@@ -56,6 +56,8 @@ import 'package:hutatsu/features/profiles/profile_launch_gate.dart';
 import 'package:hutatsu/features/shell/root_shell.dart';
 import 'package:hutatsu/features/watch_together/ui/party_bar.dart';
 import 'package:hutatsu/features/companion/companion_catalogue.dart';
+import 'package:hutatsu/features/sources/hutatsu_plugin_boot_registration.dart';
+import 'package:hutatsu/features/sources/hutatsu_plugin_index_hub_wiring.dart';
 import 'package:hutatsu/features/companion/remote_session.dart';
 import 'package:hutatsu/features/transfer/transfer_store.dart';
 import 'package:hutatsu/features/watch_together/watch_together_controller.dart';
@@ -318,6 +320,24 @@ class _HutatsuAppState extends State<HutatsuApp> {
       displayName: sl<AuthCubit>().state.displayName,
       attemptRemote: false,
     );
+    // Managed-extension community byte fetcher: register the
+    // production fetcher into the shared hub synchronously.
+    // Registration touches no network or disk and never
+    // throws, so boot and the splash Retry/Continue choice
+    // are unchanged and no auto-Continue timeout is added;
+    // package bytes are fetched only after the user explicit
+    // install tap plus unverified-label confirmation, behind
+    // the fail-closed Kids/incognito/unloaded-identity gate,
+    // and community extensions are never installed
+    // automatically at boot.
+    try {
+      registerHutatsuPluginProductionFetcherAtBoot(
+        hutatsuPluginIndexHub(),
+      );
+    } catch (_) {
+      // Registration failure leaves community install
+      // honestly not connected; boot must never trap.
+    }
     // iOS foreground recovery (ronde 74 fix2 F3): HLS journal
     // + interrupted manual chapters resume only now that the
     // actual identity is loaded, restricted to this profile —
