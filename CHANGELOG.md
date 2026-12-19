@@ -21,6 +21,13 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Public-asset UI seam foundation: rules for a future wiring of
+  placeholder covers, extension icons, and OG/share images to the
+  public-assets Worker. Nothing is configured by default, so UI
+  surfaces keep using bundled assets unchanged; an open gate with
+  a bad origin (workers.dev only, no custom domain), a surface/key
+  mismatch, or a bad cache window is refused whole, incognito
+  never fetches remotely, and failure fallbacks are fixed.
 - Managed-extension index publish foundation: rules for a future
   R2/KV index publish. Nothing is configured by default, so no
   publish is attempted and the bundled catalogue is unchanged
