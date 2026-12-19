@@ -8,6 +8,7 @@ import '../../core/tracker/tracker_item_url.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/error/human_error.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/media_item.dart';
@@ -262,7 +263,9 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       _pendingCommits.remove(key);
       if (!mounted) return;
       safeRebuild(this);
-      ErrorReporting.showError(context.l10n.removeFailed(e.toString()));
+      ErrorReporting.showError(
+        context.l10n.removeFailed(humanErrorMessage(context.l10n, e)),
+      );
       return;
     }
     _pendingCommits.remove(key);

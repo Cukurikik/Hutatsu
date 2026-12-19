@@ -246,4 +246,32 @@ void main() {
       expect(src, contains('humanErrorMessageForKind'), reason: path);
     }
   });
+  test('P7 surface gate: sources/backup/my-list show no raw error', () {
+    const surfaces = [
+      'lib/features/sources/sources_screen.dart',
+      'lib/features/sources/sources_ui.dart',
+      'lib/features/backup/backup_screen.dart',
+      'lib/features/home/my_list_screen.dart',
+    ];
+    for (final path in surfaces) {
+      final src = File(path).readAsStringSync();
+      expect(src, contains('humanErrorMessage'), reason: path);
+      expect(src, isNot(contains(r"'$e'")), reason: path);
+      expect(src, isNot(contains(r"'$error'")), reason: path);
+      // Paren form: backup formats dates via minute.toString(),
+      // which contains the bare e.toString() substring.
+      expect(src, isNot(contains('(e.toString())')), reason: path);
+      expect(src, isNot(contains('(error.toString())')), reason: path);
+      expect(
+        src,
+        isNot(contains('restoreFailed(context.l10n.somethingWentWrong)')),
+        reason: path,
+      );
+    }
+    final ui = File(
+      'lib/features/sources/sources_ui.dart',
+    ).readAsStringSync();
+    expect(ui, contains('l10n.updatedName(name)'));
+    expect(ui, isNot(contains(r"'Updated $name'")));
+  });
 }

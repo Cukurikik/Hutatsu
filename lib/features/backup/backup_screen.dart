@@ -17,6 +17,7 @@ import '../../core/backup/backup_service.dart';
 import '../../core/backup/encrypted_backup.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/error/human_error.dart';
 import '../../core/profiles/profile_lock_store.dart';
 import '../../core/profiles/profile_lock_remote.dart';
 import '../../core/profiles/viewer_profile.dart';
@@ -70,7 +71,7 @@ class _BackupScreenState extends State<BackupScreen> {
             content: Text(
               error is ProfileLockException
                   ? error.message
-                  : context.l10n.somethingWentWrong,
+                  : humanErrorMessage(context.l10n, error),
             ),
           ),
         );
@@ -325,12 +326,14 @@ class _BackupScreenState extends State<BackupScreen> {
         return;
       }
       report = await _service.restore(p, _selected);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              context.l10n.restoreFailed(context.l10n.somethingWentWrong),
+              context.l10n.restoreFailed(
+                humanErrorMessage(context.l10n, e),
+              ),
             ),
           ),
         );
@@ -399,12 +402,12 @@ class _BackupScreenState extends State<BackupScreen> {
         );
       }
       return;
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(context.l10n.restoreFailed(
-              context.l10n.somethingWentWrong,
+              humanErrorMessage(context.l10n, e),
             )),
           ),
         );
@@ -454,7 +457,7 @@ class _BackupScreenState extends State<BackupScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.restoreFailed('$e'))),
+          SnackBar(content: Text(context.l10n.restoreFailed(humanErrorMessage(context.l10n, e)))),
         );
       }
     } finally {
@@ -515,7 +518,7 @@ class _BackupScreenState extends State<BackupScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.restoreFailed('$e'))),
+        SnackBar(content: Text(context.l10n.restoreFailed(humanErrorMessage(context.l10n, e)))),
       );
     } finally {
       password = null;

@@ -22,6 +22,15 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Pesan kesalahan berbahasa manusia kini juga menutupi layar
+  sumber (tab pembaruan), cadangan, dan daftar saya: kegagalan
+  memperbarui sumber, memulihkan cadangan (awan, terenkripsi,
+  dan berkas lama), otorisasi cadangan, dan menghapus dari
+  daftar tidak lagi menampilkan teks mentah sistem/jaringan,
+  melainkan kalimat terlokalisasi yang sama beserta tindakan
+  pemulihannya. Pesan khusus kunci profil dan penolakan
+  kepercayaan ekstensi tetap spesifik.
+
 - Pesan kesalahan berbahasa manusia kini juga menutupi tab
   repositori Aniyomi/iReader/Mihon/Tsundoku/Kotatsu, layar
   sumber LNReader, dan Mangayomi (telepon + TV): kegagalan
