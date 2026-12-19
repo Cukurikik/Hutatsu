@@ -12,6 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase
     show AuthState;
 
+import '../../core/security/logout_wipe.dart';
 import '../../core/supabase/auth_route.dart';
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
@@ -889,16 +890,29 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Result of the most recent [logout] session wipe (A2): a
+  /// failed server sign-out is named here instead of swallowed,
+  /// while local clearing still proceeds fail-closed.
+  LogoutWipeReport? lastLogoutReport;
+
   Future<void> logout() async {
-    try {
-      // Explicit local scope: a plain log out ends only this
-      // device's session. Ending other devices is the separate,
-      // confirmed revoke action below.
-      await _sb.client.auth.signOut(scope: SignOutScope.local);
-    } catch (_) {
-      /* ignore — clear locally regardless */
-    }
-    _clearCachedUser();
+    lastLogoutReport = await const LogoutWipeRunner().run([
+      WipeStep(
+        name: 'server_session',
+        category: WipeCategory.session,
+        run: () async {
+          // Explicit local scope: a plain log out ends only this
+          // device's session. Ending other devices is the separate,
+          // confirmed revoke action below.
+          await _sb.client.auth.signOut(scope: SignOutScope.local);
+        },
+      ),
+      WipeStep(
+        name: 'cached_identity',
+        category: WipeCategory.session,
+        run: () async => _clearCachedUser(),
+      ),
+    ]);
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }
 

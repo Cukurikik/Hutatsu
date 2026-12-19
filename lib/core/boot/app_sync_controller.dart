@@ -17,6 +17,7 @@ import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
+import 'package:hutatsu/core/security/logout_wipe.dart';
 import 'package:hutatsu/core/stremio/stremio_sync.dart';
 import 'package:hutatsu/core/sync/sync_engine.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
@@ -360,36 +361,71 @@ class HutatsuAppSyncController {
         await sync();
       }
     } else if (state.status == AuthStatus.unauthenticated) {
-      // Best-effort wipe: every step runs even if an earlier one failed, so
-      // no previous-account data survives a logout (ronde 12 audit).
-      await _wipeStep(() async {
-        if (sl.isRegistered<NotifySync>()) {
-          await sl<NotifySync>().forgetUser();
-        }
-      });
-      await _wipeStep(() => sl<ViewerProfileStore>().loadForUser());
-      await _wipeStep(() => sl<MyListStore>().clearLocal());
-      await _wipeStep(() => sl<WatchHistory>().clearLocal());
-      await _wipeStep(() => sl<ReadHistory>().clearLocal());
-      await _wipeStep(() => sl<CategoryStore>().clearLocal());
-      await _wipeStep(() => sl<SeriesGroupStore>().clearLocal());
-      // The sync queue/mirror/conflicts of the signed-out account
-      // go with its local cache; the server copy is untouched.
-      await _wipeStep(() async {
-        if (sl.isRegistered<SyncEngine>()) {
-          await sl<SyncEngine>().clearLoadedUser();
-        }
-      });
+      // Logout wipe (A2): every step runs even if an earlier one
+      // failed or hangs, and the report names failed steps instead
+      // of silently claiming the device is clean.
+      lastLogoutWipeReport = await const LogoutWipeRunner().run([
+        WipeStep(
+          name: 'notifications',
+          category: WipeCategory.notification,
+          run: () async {
+            if (sl.isRegistered<NotifySync>()) {
+              await sl<NotifySync>().forgetUser();
+            }
+          },
+        ),
+        WipeStep(
+          name: 'viewer_profiles',
+          category: WipeCategory.accountCache,
+          run: () => sl<ViewerProfileStore>().loadForUser(),
+        ),
+        WipeStep(
+          name: 'my_list',
+          category: WipeCategory.accountCache,
+          run: () => sl<MyListStore>().clearLocal(),
+        ),
+        WipeStep(
+          name: 'watch_history',
+          category: WipeCategory.accountCache,
+          run: () => sl<WatchHistory>().clearLocal(),
+        ),
+        WipeStep(
+          name: 'read_history',
+          category: WipeCategory.accountCache,
+          run: () => sl<ReadHistory>().clearLocal(),
+        ),
+        WipeStep(
+          name: 'categories',
+          category: WipeCategory.accountCache,
+          run: () => sl<CategoryStore>().clearLocal(),
+        ),
+        WipeStep(
+          name: 'series_groups',
+          category: WipeCategory.accountCache,
+          run: () => sl<SeriesGroupStore>().clearLocal(),
+        ),
+        // The sync queue/mirror/conflicts of the signed-out account
+        // go with its local cache; the server copy is untouched.
+        WipeStep(
+          name: 'sync_state',
+          category: WipeCategory.syncState,
+          run: () async {
+            if (sl.isRegistered<SyncEngine>()) {
+              await sl<SyncEngine>().clearLoadedUser();
+            }
+          },
+        ),
+      ]);
+      if (!lastLogoutWipeReport!.isClean) {
+        ErrorReporting.logError(
+          StateError(lastLogoutWipeReport!.summary),
+          StackTrace.current,
+        );
+      }
     }
   }
 
-  /// One logout-wipe step: a failing step is logged and the wipe continues
-  /// with the next store instead of leaving the rest behind.
-  Future<void> _wipeStep(Future<void> Function() work) async {
-    try {
-      await work();
-    } catch (error, stack) {
-      ErrorReporting.logError(error, stack);
-    }
-  }
+  /// Result of the most recent logout wipe; null before the first
+  /// unauthenticated transition. Partial failure is named here.
+  LogoutWipeReport? lastLogoutWipeReport;
 }
