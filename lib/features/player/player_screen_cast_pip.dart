@@ -16,6 +16,10 @@ import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
 import '../../core/cast/cast_controller.dart';
 import '../../core/cast/cast_proxy.dart';
+import '../../core/cast/presentation_session.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/platform/platform_info.dart';
 import '../../core/app_mode.dart';
 import 'player_controller.dart';
 import '../../l10n/l10n.dart';
@@ -29,7 +33,42 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
   /// can't send itself), then load it onto the receiver at the current
   /// position. Falls back to the direct URL when no LAN proxy is available —
   /// casting then works only for un-protected streams.
+  /// Snapshot gate segar untuk pemilik sesi presentasi. Store tidak
+  /// terdaftar = tertutup (fail-closed).
+  PresentationGate presentationGate() {
+    final profiles = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return PresentationGate(
+      identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
+      isKidsProfile: profiles?.activeProfile.isKids ?? true,
+      incognito: IncognitoMode.on,
+      adultToggleEnabled:
+          sl.isRegistered<PlaybackPrefs>() &&
+          sl<PlaybackPrefs>().adultMetadata,
+      mediaIsAdult: widget.showIsAdult,
+    );
+  }
+
+  /// Pasang/lepas auto-PiP native mengikuti pemilik sesi + pref.
+  /// Selama cast memiliki playback auto-PiP wajib lepas.
+  void syncAutoPipArm() {
+    if (!pipSupported || !PlatformInfo.system().isAndroid) return;
+    final arm =
+        !presentationOwner.castOwns && sl<PlaybackPrefs>().autoPip;
+    PlayerScreenState.pipChannel
+        .invokeMethod('setAutoPip', arm)
+        .catchError((_) => null);
+  }
+
   Future<void> castHandoff(VideoSource active) async {
+    final gate = presentationGate();
+    if (gate.castDeny != null) {
+      // Gate tertutup: judul/posisi tidak meninggalkan perangkat.
+      // Putus sesi receiver dan jangan mulai proxy.
+      await sl<CastController>().stop();
+      return;
+    }
     final castCtrl = sl<CastController>();
     final proxy = sl<CastProxyServer>();
     // Prefer the TV's clock once a session is live (source/caption recast).
@@ -73,8 +112,9 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
       container: active.container,
       mime: mime,
       // Headers are injected by the proxy now (the native side ignores them).
-      title: widget.showTitle,
-      poster: widget.cover,
+      // Judul/poster dewasa tidak pernah ke receiver.
+      title: gate.castMetadataAllowed ? widget.showTitle : null,
+      poster: gate.castMetadataAllowed ? widget.cover : null,
       subtitles: tracks,
       startAt: startAt,
       duration: duration,
@@ -135,6 +175,15 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
             'pos=${psC.player.state.position.inSeconds}s',
           );
           setState(() => psInPip = inPip);
+          presentationOwner.syncObservedSurface(
+            inPip
+                ? PresentationSurface.pip
+                : PresentationSurface.fullscreen,
+            position: psC.player.state.position,
+            duration: psC.player.state.duration,
+            playing: psC.player.state.playing,
+          );
+          syncAutoPipArm();
           if (!inPip && docked) {
             SystemChrome.setPreferredOrientations(const [
               DeviceOrientation.portraitUp,
@@ -151,22 +200,66 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
       // Arm auto-PiP-on-leave natively (works on Android 8.0+, unlike the
       // plugin's OnLeavePiP which needs 12+) — gated by the Playback setting.
       // The manual PiP button is unaffected by this toggle.
-      await PlayerScreenState.pipChannel.invokeMethod('setAutoPip', sl<PlaybackPrefs>().autoPip);
+      syncAutoPipArm();
 
       // The PiP window's own buttons come back up this channel. They call the
       // same controller methods the on-screen transport does — no separate
       // playback path, nothing here changes how the player itself behaves.
       PlayerScreenState.pipChannel.setMethodCallHandler((call) async {
         if (!mounted) return null;
+        // Transport ke pemilik sesi: saat cast terhubung tombol PiP
+        // mengendalikan receiver, bukan player lokal yang di-pause
+        // (dobel playback). Gate cast menutup = tidak ada transport.
+        final target = presentationOwner.transportTarget(
+          presentationGate(),
+        );
+        final castCtrl = sl<CastController>();
         switch (call.method) {
           case 'play_pause':
-            psC.togglePlay();
+            if (target == TransportTarget.cast) {
+              if (castCtrl.isPlaying) {
+                await castCtrl.pause();
+              } else {
+                await castCtrl.play();
+              }
+            } else if (target == TransportTarget.local) {
+              psC.togglePlay();
+            }
           case 'rewind':
-            psC.seekBy(const Duration(seconds: -10));
+            if (target == TransportTarget.cast) {
+              presentationOwner.recordPosition(
+                from: PresentationSurface.cast,
+                position: castCtrl.position,
+                duration: castCtrl.duration,
+              );
+              await castCtrl.seek(
+                presentationOwner.seekTarget(
+                  const Duration(seconds: -10),
+                ),
+              );
+            } else if (target == TransportTarget.local) {
+              psC.seekBy(const Duration(seconds: -10));
+            }
           case 'forward':
-            psC.seekBy(const Duration(seconds: 10));
+            if (target == TransportTarget.cast) {
+              presentationOwner.recordPosition(
+                from: PresentationSurface.cast,
+                position: castCtrl.position,
+                duration: castCtrl.duration,
+              );
+              await castCtrl.seek(
+                presentationOwner.seekTarget(const Duration(seconds: 10)),
+              );
+            } else if (target == TransportTarget.local) {
+              psC.seekBy(const Duration(seconds: 10));
+            }
           case 'dismissed':
-            if (ready) await psC.player.pause();
+            if (!ready) break;
+            if (target == TransportTarget.cast) {
+              await castCtrl.pause();
+            } else {
+              await psC.player.pause();
+            }
         }
         return null;
       });
@@ -201,6 +294,23 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
   /// Enter PiP immediately (the player's PiP button).
   Future<void> enterPip() async {
     if (!pipSupported) return;
+    // Retry sesudah PiP gagal masuk: permukaan sudah pip tetapi jendela
+    // belum ada (psInPip false) — jangan kunci tombolnya.
+    final decision = presentationOwner.surface == PresentationSurface.pip &&
+            !psInPip
+        ? null
+        : presentationOwner.requestTransition(
+      to: PresentationSurface.pip,
+      gate: presentationGate(),
+      position: psC.player.state.position,
+      duration: psC.player.state.duration,
+      playing: psC.player.state.playing,
+    );
+    if (decision != null && !decision.allowed) {
+      // Cast memiliki playback / gate tertutup: PiP tidak mengambil alih.
+      return;
+    }
+    syncAutoPipArm();
     if (Platform.isIOS) {
       if (!ready) return;
       final id = psC.videoController.id.value;
@@ -255,6 +365,7 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
   /// [morphed]: the watch page already carried the video to the dock's spot,
   /// so the mini player appears there as-is instead of fading in.
   void psMinimize({bool morphed = false}) {
+    if (presentationOwner.castOwns) return;
     final route = ModalRoute.of(context);
     if (route is! EpisodePlayerRoute ||
         !route.isCurrent ||

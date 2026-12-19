@@ -16,6 +16,7 @@ import '../../core/stremio/stremio_stream_mapping.dart';
 import '../../core/ui/episode_unavailable_dialog.dart';
 import '../../core/cast/cast_controller.dart';
 import '../../core/cast/cast_proxy.dart';
+import '../../core/cast/presentation_session.dart';
 import '../../core/app_mode.dart';
 import '../companion/remote_session.dart';
 import '../companion/tv_remote_settings.dart';
@@ -519,6 +520,19 @@ extension PlayerScreenStateStart on PlayerScreenState {
     if (newState == CastState.connected && prev != CastState.connected) {
       final active = psC.state.active;
       if (active == null) return;
+      final decision = presentationOwner.requestTransition(
+        to: PresentationSurface.cast,
+        gate: presentationGate(),
+        position: psC.currentPosition,
+        duration: psC.player.state.duration,
+        playing: psC.player.state.playing,
+      );
+      if (!decision.allowed) {
+        // Gate tertutup: putus receiver, lokal tetap jalan, nol handoff.
+        castCtrl.stop();
+        return;
+      }
+      syncAutoPipArm();
       if (psC.player.state.playing) psC.player.pause(); // pause local mpv first
       castHandoff(active); // async: start proxy → load onto the receiver
       if (mounted) setState(() {}); // show the "Casting to <TV>" panel
@@ -529,6 +543,12 @@ extension PlayerScreenStateStart on PlayerScreenState {
     if (prev == CastState.connected && newState != CastState.connected) {
       sl<CastProxyServer>().stop(); // tear down the LAN proxy
       final resumePos = castCtrl.position;
+      presentationOwner.syncObservedSurface(
+        PresentationSurface.fullscreen,
+        position: resumePos,
+        duration: castCtrl.duration,
+      );
+      syncAutoPipArm();
       if (resumePos > Duration.zero) psC.seekTo(resumePos);
       psC.player.play();
       if (mounted) setState(() {}); // restore the normal player UI
@@ -537,6 +557,12 @@ extension PlayerScreenStateStart on PlayerScreenState {
 
     // ProgressListener ticks ~1s while playing so resume keeps up.
     if (newState == CastState.connected) {
+      presentationOwner.recordPosition(
+        from: PresentationSurface.cast,
+        position: castCtrl.position,
+        duration: castCtrl.duration,
+        playing: castCtrl.isPlaying,
+      );
       psC.syncExternalProgress(castCtrl.position, castCtrl.duration);
     }
   }
