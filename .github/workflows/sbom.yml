@@ -1,0 +1,76 @@
+name: SBOM
+
+# D13 gerbang rilis: SBOM CycloneDX dari pubspec.lock harus segar,
+# lisensi dependensi rilis harus dikenal dan bukan copyleft kuat
+# tanpa allowlist, dan kerentanan OSV (ekosistem Pub) harus bersih
+# atau ter-allowlist beralasan + belum kedaluwarsa.
+# Workflow terpisah dari ci.yml supaya kegagalan jaringan OSV tidak
+# menyamar sebagai kegagalan build/test aplikasi.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - pubspec.yaml
+      - pubspec.lock
+      - tool/sbom/**
+      - tool/test_sbom.py
+      - tool/sbom/sbom.cdx.json
+      - .github/workflows/sbom.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - pubspec.yaml
+      - pubspec.lock
+      - tool/sbom/**
+      - tool/test_sbom.py
+      - tool/sbom/sbom.cdx.json
+      - .github/workflows/sbom.yml
+  workflow_dispatch:
+
+concurrency:
+  group: sbom-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies (LICENSE ke pub-cache)
+        run: flutter pub get
+
+      - name: Test tool SBOM
+        run: python3 -m unittest tool.test_sbom -v
+
+      - name: SBOM segar terhadap lockfile
+        run: |
+          python3 tool/sbom/sbom.py generate --out tool/sbom/sbom.cdx.json
+          git diff --exit-code -- tool/sbom/sbom.cdx.json
+
+      - name: Audit lisensi + kerentanan OSV
+        run: python3 tool/sbom/sbom.py audit --report sbom-audit.json
+
+      - name: Upload SBOM + laporan audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hutatsu-sbom
+          path: |
+            tool/sbom/sbom.cdx.json
+            sbom-audit.json
+          if-no-files-found: ignore
