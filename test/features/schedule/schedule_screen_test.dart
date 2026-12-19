@@ -108,6 +108,19 @@ void main() {
             format: 'TV',
           ),
         ],
+        // Last day of the loaded range: its marker/day must be on the
+        // strip on every weekday, not only when today is a Sunday.
+        today.add(const Duration(days: 6)): [
+          for (var i = 0; i < 3; i++)
+            AiringEntry(
+              malId: MalId(10 + i),
+              title: 'Last Day Anime $i',
+              coverUrl: null,
+              episode: 1,
+              airsAtLocal: today.add(Duration(days: 6, hours: 20 + i)),
+              format: 'TV',
+            ),
+        ],
       },
       soonByDay: {
         today: [
@@ -163,6 +176,26 @@ void main() {
     expect(find.byType(TableCalendar<int>), findsOneWidget);
     expect(find.text('(2)'), findsOneWidget);
     expect(find.text('(1)'), findsOneWidget);
+    expect(find.text('(3)'), findsOneWidget);
+    // The +6 day is tappable straight from the strip, then back.
+    final lastDay = today.add(const Duration(days: 6));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TableCalendar<int>),
+        matching: find.text('${lastDay.day}'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(cubit.state.selectedDay, lastDay);
+    expect(find.text('Last Day Anime 0'), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TableCalendar<int>),
+        matching: find.text('${today.day}'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(cubit.state.selectedDay, today);
     final tomorrow = today.add(const Duration(days: 1));
     await tester.tap(
       find.descendant(
@@ -239,5 +272,22 @@ void main() {
     await tester.tap(find.text('Movies & TV'));
     await tester.pumpAndSettle();
     expect(find.text('Big Movie'), findsOneWidget);
+  });
+  test('week strip starts on today weekday for all seven weekdays', () {
+    // 2026-12-14..20 is Monday..Sunday.
+    const expected = [
+      StartingDayOfWeek.monday,
+      StartingDayOfWeek.tuesday,
+      StartingDayOfWeek.wednesday,
+      StartingDayOfWeek.thursday,
+      StartingDayOfWeek.friday,
+      StartingDayOfWeek.saturday,
+      StartingDayOfWeek.sunday,
+    ];
+    for (var i = 0; i < 7; i++) {
+      final day = DateTime(2026, 12, 14 + i);
+      expect(day.weekday, i + 1);
+      expect(scheduleWeekStart(day), expected[i]);
+    }
   });
 }

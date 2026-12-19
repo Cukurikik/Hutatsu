@@ -1641,9 +1641,6 @@ class AppLocalizationsJa extends AppLocalizations {
       '自分で色を選ぶには Material You をオフ';
 
   @override
-  String get downloadsZangetsu => 'ダウンロード › Hutatsu';
-
-  @override
   String get removableDrive => 'リムーバブルドライブ';
 
   @override
@@ -2419,10 +2416,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get haveTheApp => 'アプリをお持ちですか？';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'スマホで Hutatsu を開き、\\nスキャンしてください';
-
-  @override
   String get noApp => 'アプリがありませんか？';
 
   @override
@@ -2477,11 +2470,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInWithYourPhone => 'スマホでサインイン';
 
   @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'スマホの Hutatsu で「テレビをペアリング」を開き、\\nこのコードを入力するか、QR をスキャンしてください。';
-
-  @override
   String get signingIn => 'サインイン中…';
 
   @override
@@ -2502,10 +2490,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get enterTheCodeFromYourTV => 'テレビに表示されたコードを入力';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'テレビで Hutatsu を開き、スマホでサインインすると表示されます。';
 
   @override
   String get abcd2345 => 'ABCD 2345';
@@ -2545,10 +2529,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get restoreComplete => '復元が完了しました';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Hutatsu を開き直すと、復元したライブラリとソースが表示されます。';
 
   @override
   String get saveToAFile => 'ファイルに保存';
@@ -2761,9 +2741,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noSourcesInThisRepo => 'このリポジトリにソースはありません。';
 
   @override
-  String get zangetsuProviders => 'Hutatsu プロバイダー';
-
-  @override
   String get addRepo => 'リポジトリを追加';
 
   @override
@@ -2862,9 +2839,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get openThisSourceSOwnSettingsEGServerLanguage =>
       'このソース独自の設定を開く（サーバー、言語など）';
-
-  @override
-  String get addZangetsuRepo => 'Hutatsu リポジトリを追加';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4199,9 +4173,6 @@ class AppLocalizationsJa extends AppLocalizations {
       'クラウドバックアップに失敗しました。インターネット接続を確認してください。繰り返し失敗する場合は、クラウドバックアップストアがまだ設定されていない可能性があります。';
 
   @override
-  String get savedToDownloadsZangetsu => 'ダウンロードに保存済み › Hutatsu';
-
-  @override
   String restoreFailed(String error) {
     return '復元に失敗しました: $error';
   }
@@ -4441,9 +4412,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get lnreader => 'LNリーダー';
-
-  @override
-  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'クラウドストリーム';
@@ -5949,15 +5917,15 @@ class AppLocalizationsJa extends AppLocalizations {
       'Tinted glow behind the portrait player, matched to the video';
 
   @override
-  String get danmakuComments => 'Danmaku comments';
+  String get danmakuComments => '弾幕コメント';
 
   @override
   String get danmakuCommentsSubtitle =>
-      'Scrolling comments over the video. Off by default; never shown for Kids profiles or in incognito.';
+      '動画の上を流れるコメント。デフォルトではオフ。キッズプロフィールやシークレットモードでは表示されません。';
 
   @override
   String get danmakuCommentsUnavailableSubtitle =>
-      'Unavailable for Kids profiles, in incognito, or before your profile loads.';
+      'キッズプロフィール、シークレットモード、またはプロフィールが読み込まれる前は利用できません。';
 
   @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
@@ -9678,4 +9646,38 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get sessionRevokeFailed =>
       '他のデバイスからサインアウトできませんでした。接続を確認してもう一度お試しください。';
+
+  @override
+  String get downloadsHutatsu => 'ダウンロード › Hutatsu';
+
+  @override
+  String get openHutatsuOnYourNphoneAndScan => 'スマホで Hutatsu を開き、\\nスキャンしてください';
+
+  @override
+  String
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+      'スマホの Hutatsu で「テレビをペアリング」を開き、\\nこのコードを入力するか、QR をスキャンしてください。';
+
+  @override
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+      'テレビで Hutatsu を開き、スマホでサインインすると表示されます。';
+
+  @override
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
+      'Hutatsu を開き直すと、復元したライブラリとソースが表示されます。';
+
+  @override
+  String get hutatsuProviders => 'Hutatsu プロバイダー';
+
+  @override
+  String get addHutatsuRepo => 'Hutatsu リポジトリを追加';
+
+  @override
+  String get savedToDownloadsHutatsu => 'ダウンロードに保存済み › Hutatsu';
+
+  @override
+  String get hutatsu => 'Hutatsu';
+
+  @override
+  String get danmakuShortLabel => '弾幕';
 }

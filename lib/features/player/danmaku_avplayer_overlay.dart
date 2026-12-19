@@ -3,16 +3,17 @@ import 'dart:async';
 import 'danmaku_overlay.dart';
 import 'danmaku_provider.dart';
 
-/// Danmaku overlay session for the AVPlayer (Apple TV / tvOS native)
-/// surface, where there is no Flutter layer above the video.
+/// Danmaku overlay session for native player surfaces with no Flutter
+/// layer above the video: AVPlayer (Apple TV / tvOS) and the Android
+/// TV native ExoPlayer activity (`nativeExo`).
 ///
 /// Dart stays the gate authority, exactly as on the phone and the
 /// ExoPlayer platform-view TV surfaces: a provider is queried only
 /// after an explicit opt-in AND the fail-closed [DanmakuGateContext]
 /// is open (loaded identity, non-Kids profile, incognito off, and a
 /// proven-safe title or the 18+ toggle). The loaded, normalised items
-/// are then handed to the native renderer in one payload; Swift only
-/// schedules them against the AVPlayer clock and draws them. Closing
+/// are then handed to the native renderer in one payload; the native
+/// side only schedules them against the player clock and draws them. Closing
 /// the gate (Kids switch, incognito on, opt-in off, 18+ toggle off)
 /// pushes a clear payload, invalidates any in-flight load, and drops
 /// the feed — reopening reloads instead of resurrecting comments
@@ -26,15 +27,18 @@ import 'danmaku_provider.dart';
 /// `displayAllowed` (bool), `episodeIndex` (int), and `items` (list of
 /// `offsetMs`/`text`/`type`/`color` maps). A clear payload has
 /// `displayAllowed: false` and no items.
-typedef AvPlayerDanmakuSend = Future<void> Function(
+typedef NativeDanmakuSend = Future<void> Function(
   Map<String, Object?> payload,
 );
 
+/// AVPlayer-era name for [NativeDanmakuSend], kept for the tvOS wiring.
+typedef AvPlayerDanmakuSend = NativeDanmakuSend;
+
 /// Encodes normalised timed items for the native renderer, applying
 /// the same caps/sanitisation as the Flutter overlay one more time at
-/// the trust boundary (the channel payload is what Swift draws, so it
+/// the trust boundary (the channel payload is what native draws, so it
 /// must be safe even if a future caller bypasses the registry).
-List<Map<String, Object?>> encodeAvPlayerDanmakuItems(
+List<Map<String, Object?>> encodeNativeDanmakuItems(
   Iterable<DanmakuTimedItem> raw,
 ) {
   final out = <Map<String, Object?>>[];
@@ -56,14 +60,19 @@ List<Map<String, Object?>> encodeAvPlayerDanmakuItems(
   return out;
 }
 
-/// One AVPlayer danmaku session: gate/opt-in/request state in, native
+/// AVPlayer-era name for [encodeNativeDanmakuItems].
+List<Map<String, Object?>> encodeAvPlayerDanmakuItems(
+  Iterable<DanmakuTimedItem> raw,
+) => encodeNativeDanmakuItems(raw);
+
+/// One native-surface danmaku session: gate/opt-in/request state in, native
 /// payloads out. The host calls [update] whenever the episode, opt-in,
 /// or gate changes, and [dispose] when the native player closes.
-class AvPlayerDanmakuSession {
-  AvPlayerDanmakuSession({required this.registry, required this.send});
+class NativeDanmakuSession {
+  NativeDanmakuSession({required this.registry, required this.send});
 
   final DanmakuProviderRegistry registry;
-  final AvPlayerDanmakuSend send;
+  final NativeDanmakuSend send;
 
   DanmakuRequest? _request;
   int _episodeIndex = -1;
@@ -155,7 +164,7 @@ class AvPlayerDanmakuSession {
     }
     _loadingKey = null;
     _loadedKey = request.key;
-    _items = encodeAvPlayerDanmakuItems(items);
+    _items = encodeNativeDanmakuItems(items);
     _push(allowed: true);
   }
 
@@ -187,3 +196,6 @@ class AvPlayerDanmakuSession {
     _enabled = false;
   }
 }
+
+/// AVPlayer-era name for [NativeDanmakuSession], kept for the tvOS wiring.
+typedef AvPlayerDanmakuSession = NativeDanmakuSession;

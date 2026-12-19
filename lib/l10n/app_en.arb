@@ -699,7 +699,6 @@
 	"cardsFadeInAsYouScroll": "Cards fade in as you scroll",
 	"animationStyle": "Animation style",
 	"turnOffMaterialYouToPickAColourYourself": "Turn off Material You to pick a colour yourself",
-	"downloadsZangetsu": "Downloads › Hutatsu",
 	"removableDrive": "Removable drive",
 	"chooseFolder": "Choose folder…",
 	"resetToDefault": "Reset to default",
@@ -968,7 +967,6 @@
 	"notSignedIn": "Not signed in",
 	"noAccountConnected": "No account connected",
 	"haveTheApp": "Have the app?",
-	"openZangetsuOnYourNphoneAndScan": "Open Hutatsu on your\\nphone and scan",
 	"noApp": "No app?",
 	"resetPassword": "Reset password",
 	"youExampleCom": "you@example.com",
@@ -987,7 +985,6 @@
 	"logOutAnyway": "Log out anyway",
 	"reconnect": "Reconnect",
 	"signInWithYourPhone": "Sign in with your phone",
-	"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR": "On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.",
 	"signingIn": "Signing in…",
 	"getANewCode": "Get a new code",
 	"sendTrackers": "Send trackers",
@@ -995,7 +992,6 @@
 	"sendToTV": "Send to TV",
 	"signInToYourAccountFirstNthenPairYourTV": "Sign in to your account first,\\nthen pair your TV.",
 	"enterTheCodeFromYourTV": "Enter the code from your TV",
-	"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt": "Open Hutatsu on your TV and sign in with your phone to see it.",
 	"abcd2345": "ABCD 2345",
 	"thisTVWillSignIntoYourAccountYouCanSignItOutLater": "This TV will sign into your account. You can sign it out later.",
 	"alsoSendYourTrackersAniListMyAnimeListSimkl": "Also send your trackers (AniList, MyAnimeList, Simkl)",
@@ -1008,7 +1004,6 @@
 	"pickABackup": "Pick a backup",
 	"couldnTReadThatBackupFile": "Couldn't read that backup file.",
 	"restoreComplete": "Restore complete",
-	"reopenZangetsuToSeeRestoredLibrarySources": "Reopen Hutatsu to see restored library & sources.",
 	"saveToAFile": "Save to a file",
 	"saveABackupFileToYourDownloadsFolder": "Save a backup file to your Downloads folder",
 	"backUpToCloud": "Back up to cloud",
@@ -1078,7 +1073,6 @@
 	"addNovelRepo": "Add novel repo",
 	"removeRepository": "Remove repository",
 	"noSourcesInThisRepo": "No sources in this repo.",
-	"zangetsuProviders": "Hutatsu providers",
 	"addRepo": "Add repo",
 	"noProvidersInstalled": "No providers installed.",
 	"noSourcesInThisRepoYet": "No sources in this repo yet.",
@@ -1117,7 +1111,6 @@
 	"resetToDefaults": "Reset to defaults",
 	"providerSettings": "Provider settings",
 	"openThisSourceSOwnSettingsEGServerLanguage": "Open this source's own settings (e.g. server, language)",
-	"addZangetsuRepo": "Add Hutatsu repo",
 	"theProviderWillBeRemovedFromYourInstalledSources": "The provider will be removed from your installed sources.",
 	"addMihonRepo": "Add Mihon repo",
 	"addTsundokuRepo": "Add Tsundoku repo",
@@ -2080,7 +2073,6 @@
 		}
 	},
 	"cloudBackupFailed": "Cloud backup failed. Check you're online — if it keeps failing, the cloud backup store may not be set up yet.",
-	"savedToDownloadsZangetsu": "Saved to Downloads › Hutatsu",
 	"restoreFailed": "Restore failed: {error}",
 	"@restoreFailed": {
 		"placeholders": {
@@ -2268,7 +2260,6 @@
 	"tsundoku": "Tsundoku",
 	"ireader": "IReader",
 	"lnreader": "LNReader",
-	"zangetsu": "Hutatsu",
 	"cloudStream": "CloudStream",
 	"installedCount": "{count} installed",
 	"@installedCount": {
@@ -5246,7 +5237,13 @@
 	"echoEqNight": "Night",
 	"echoCrossfade": "Crossfade",
 	"echoCrossfadeSeconds": "{count} sec",
-	"@echoCrossfadeSeconds": {"placeholders": {"count": {"type": "int"}}},
+	"@echoCrossfadeSeconds": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"echoGapless": "Gapless",
 	"echoSleepRemaining": "Sleep in {time}",
 	"@echoSleepRemaining": {
@@ -5644,5 +5641,15 @@
 	"signOutEverywhere": "Sign out everywhere",
 	"signOutEverywhereConfirm": "This signs your account out on every device, including this one. Other devices may keep access until their current session token expires.",
 	"otherDevicesSignedOut": "Other devices have been signed out",
-	"sessionRevokeFailed": "Could not sign out other devices. Check your connection and try again."
+	"sessionRevokeFailed": "Could not sign out other devices. Check your connection and try again.",
+	"downloadsHutatsu": "Downloads › Hutatsu",
+	"openHutatsuOnYourNphoneAndScan": "Open Hutatsu on your\\nphone and scan",
+	"onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR": "On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.",
+	"openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt": "Open Hutatsu on your TV and sign in with your phone to see it.",
+	"reopenHutatsuToSeeRestoredLibrarySources": "Reopen Hutatsu to see restored library & sources.",
+	"hutatsuProviders": "Hutatsu providers",
+	"addHutatsuRepo": "Add Hutatsu repo",
+	"savedToDownloadsHutatsu": "Saved to Downloads › Hutatsu",
+	"hutatsu": "Hutatsu",
+	"danmakuShortLabel": "Danmaku"
 }

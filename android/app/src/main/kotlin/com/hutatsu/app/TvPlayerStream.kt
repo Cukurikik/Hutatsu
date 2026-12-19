@@ -99,6 +99,7 @@ internal fun TvPlayerActivity.loadEpisode(index: Int, opening: Boolean = false) 
         )
     }
     p?.pause() // don't keep the old episode running under the spinner
+    danmakuOverlay?.clearForSwitch()
     switching = true
     if (opening) {
         startupArtwork.findViewById<TextView>(R.id.loading_status)
@@ -212,6 +213,8 @@ internal fun TvPlayerActivity.applyResolved(index: Int, m: Map<String, Any?>) {
     val mime = m["mimeType"] as? String
     val positionMs = (m["positionMs"] as? Number)?.toLong() ?: 0L
     currentIndex = index
+    danmakuOverlay?.setEpisode(index)
+    requestDanmakuItems()
     currentSourceInfo = m
     currentSourceUrl = url
     providerName = (m["providerName"] as? String).orEmpty()

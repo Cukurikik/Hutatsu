@@ -54,7 +54,7 @@ class _ZPhoneViewState extends State<_ZPhoneView> {
             title: Text(
               widget.scopeToReading
                   ? 'Manga & Novel providers'
-                  : context.l10n.zangetsuProviders,
+                  : context.l10n.hutatsuProviders,
               style: AppText.barTitle,
             ),
             bottom: sourcesTabBar([
@@ -65,7 +65,7 @@ class _ZPhoneViewState extends State<_ZPhoneView> {
           ),
           floatingActionButton: sourcesFab(
             onPressed: () => _showAddRepoDialog(context),
-            label: context.l10n.addZangetsuRepo,
+            label: context.l10n.addHutatsuRepo,
           ),
           body: Column(
             children: [

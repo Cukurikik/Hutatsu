@@ -25,6 +25,7 @@ import 'subtitle_font_service.dart';
 import 'tv_progressive_sources.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'tv_native_danmaku.dart';
 import 'tv_native_state.dart';
 import 'tv_native_sources.dart';
 
@@ -57,6 +58,8 @@ Future<bool> tvNativePlay({
   String? synopsis,
   String? year,
   List<String> cast = const [],
+  List<String> showGenres = const [],
+  bool showIsAdult = false,
   void Function()? onLaunched,
 }) async {
   if (startIndex < 0 || startIndex >= episodes.length) return false;
@@ -80,6 +83,8 @@ Future<bool> tvNativePlay({
   skipTmdbId = tmdbId;
   skipIsTv = tmdbIsTv;
   tvNativeCategory = category;
+  tvNativeShowGenres = showGenres;
+  tvNativeShowIsAdult = showIsAdult;
   tvNativeResume = resume;
   onLaunchedState = onLaunched;
   tracker = TvPlaybackTracker(
@@ -149,6 +154,10 @@ Future<bool> tvNativePlay({
     loadingArtwork,
     cover,
   ].whereType<String>().where((url) => url.trim().isNotEmpty).firstOrNull;
+  // Danmaku overlay session for the native surface. Started just
+  // before launch, armed only once an episode resolves, so an
+  // unplayable source never triggers a provider load.
+  final danmakuSession = tvNativeStartDanmakuSession(startIndex);
   final launch = tvNativeCh.invokeMapMethod<String, dynamic>('launch', {
     'resolveOnOpen': true,
     'title': tvNativeShowTitle,
@@ -200,6 +209,7 @@ Future<bool> tvNativePlay({
     'autoSkipRecap': prefs.autoSkipRecap,
     'autoSkipFiller': prefs.autoSkipFiller,
     'fillerFlags': fillerFlags,
+    ...tvNativeDanmakuState(),
   });
   // Enrichment can finish behind the player. Preserve the current cut if
   // an episode/category switch replaced the list while metadata was loading.
@@ -217,13 +227,19 @@ Future<bool> tvNativePlay({
     }),
   );
   var isCurrentSession = false;
-  final res = await launch.whenComplete(() {
-    isCurrentSession = tvNativeSession == session;
-    if (isCurrentSession) {
-      tvNativeSession++;
-      tvNativeStopProgressiveSources();
-    }
-  });
+  final Map<String, dynamic>? res;
+  try {
+    res = await launch.whenComplete(() {
+      isCurrentSession = tvNativeSession == session;
+      if (isCurrentSession) {
+        tvNativeSession++;
+        tvNativeStopProgressiveSources();
+      }
+    });
+  } finally {
+    // Player closed or launch failed: end only this play's session.
+    tvNativeStopDanmakuSession(danmakuSession);
+  }
 
   if (!isCurrentSession) return true;
   ErrorReporting.debug('[TvNativePlayer] launch returned: $res');
@@ -278,6 +294,7 @@ Future<dynamic> tvNativeOnNativeCall(MethodCall call) async {
       );
       if (tvNativeSession != session || playUrl == null) return null;
       tvNativeCategory = category;
+      tvNativeArmDanmakuSession(epIndex);
       if (args['opening'] == true) {
         // Source resolved and playable: the payload below is the
         // handoff to the native player. Fire launched now, not
@@ -355,6 +372,10 @@ Future<dynamic> tvNativeOnNativeCall(MethodCall call) async {
         completed: args['completed'] as bool? ?? false,
       );
       return null;
+    case 'toggleDanmaku':
+      return tvNativeHandleDanmakuToggle();
+    case 'danmakuOverlayItems':
+      return tvNativeDanmakuOverlayItems(call.arguments);
     case 'setCategory':
       // The native player switched sub/dub — remember it for this title so the
       // next launch opens in the same version (mirrors the ExoPlayer player).
@@ -378,6 +399,8 @@ Future<dynamic> tvNativeOnNativeCall(MethodCall call) async {
           } catch (_) {}
         }
       }
+      // Cut changed: the request key follows the new category.
+      tvNativeRefreshDanmakuSession();
       return null;
     case 'rememberSubtitle':
       // Native track pick — remember it for this show, same as the mpv

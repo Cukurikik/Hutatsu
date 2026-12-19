@@ -6,7 +6,10 @@ import '../../core/models/video_source.dart';
 import '../../core/playback/resume_store.dart';
 import '../../core/tv/tv_playback_failure.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'tv_native_danmaku.dart';
 import 'tv_native_state.dart';
+
+export 'tv_native_danmaku.dart' show nativeExoDanmakuPayload;
 import 'tv_native_play.dart';
 import 'tv_native_sources.dart';
 
@@ -64,8 +67,10 @@ class TvNativePlayer {
     String? synopsis,
     String? year,
     List<String> cast = const [],
+    List<String> showGenres = const [],
+    bool showIsAdult = false,
     void Function()? onLaunched,
-  }) => tvNativePlay(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: resolveSources, pollSources: pollSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, loadingArtwork: loadingArtwork, loadingLogo: loadingLogo, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId, synopsis: synopsis, year: year, cast: cast, onLaunched: onLaunched);
+  }) => tvNativePlay(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: resolveSources, pollSources: pollSources, showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, loadingArtwork: loadingArtwork, loadingLogo: loadingLogo, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId, synopsis: synopsis, year: year, cast: cast, showGenres: showGenres, showIsAdult: showIsAdult, onLaunched: onLaunched);
   /// Test hook for native→Dart calls (the channel handler is private).
   @visibleForTesting
   static Future<dynamic> debugHandleNativeCall(MethodCall call) => tvNativeDebugHandleNativeCall(call);
@@ -88,4 +93,6 @@ class TvNativePlayer {
   /// source says nothing about its audio.
   @visibleForTesting
   static String? audioTag(VideoSource src) => tvNativeAudioTag(src);
+  static Future<Map<String, bool>> handleDanmakuToggle() =>
+      tvNativeHandleDanmakuToggle();
 }

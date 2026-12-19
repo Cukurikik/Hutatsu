@@ -315,6 +315,20 @@ internal fun MainActivity.launchTvPlayer(call: MethodCall, result: MethodChannel
             )
         }
 
+        // Danmaku state, fail-closed: absent means off/unavailable.
+        intent.putExtra(
+            TvPlayerActivity.EXTRA_DANMAKU_ENABLED,
+            call.argument<Boolean>("danmakuEnabled") ?: false,
+        )
+        intent.putExtra(
+            TvPlayerActivity.EXTRA_DANMAKU_CAN_ENABLE,
+            call.argument<Boolean>("danmakuCanEnable") ?: false,
+        )
+        intent.putExtra(
+            TvPlayerActivity.EXTRA_DANMAKU_DISPLAY,
+            call.argument<Boolean>("danmakuDisplayAllowed") ?: false,
+        )
+
         // Seek Buttons
         intent.putExtra(TvPlayerActivity.ENABLE_SEEK_BUTTONS, call.argument<Boolean>(TvPlayerActivity.ENABLE_SEEK_BUTTONS) ?: true)
         intent.putExtra(TvPlayerActivity.SEEK_BUTTON_DURATION, (call.argument<Int>(TvPlayerActivity.SEEK_BUTTON_DURATION) ?: 10).toLong())

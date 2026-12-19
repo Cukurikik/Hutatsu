@@ -1672,9 +1672,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Turn off Material You to pick a colour yourself';
 
   @override
-  String get downloadsZangetsu => 'Downloads › Hutatsu';
-
-  @override
   String get removableDrive => 'Removable drive';
 
   @override
@@ -2466,10 +2463,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get haveTheApp => 'Have the app?';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'Open Hutatsu on your\\nphone and scan';
-
-  @override
   String get noApp => 'No app?';
 
   @override
@@ -2524,11 +2517,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInWithYourPhone => 'Sign in with your phone';
 
   @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.';
-
-  @override
   String get signingIn => 'Signing in…';
 
   @override
@@ -2549,10 +2537,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enterTheCodeFromYourTV => 'Enter the code from your TV';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Open Hutatsu on your TV and sign in with your phone to see it.';
 
   @override
   String get abcd2345 => 'ABCD 2345';
@@ -2593,10 +2577,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreComplete => 'Restore complete';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Reopen Hutatsu to see restored library & sources.';
 
   @override
   String get saveToAFile => 'Save to a file';
@@ -2817,9 +2797,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSourcesInThisRepo => 'No sources in this repo.';
 
   @override
-  String get zangetsuProviders => 'Hutatsu providers';
-
-  @override
   String get addRepo => 'Add repo';
 
   @override
@@ -2922,9 +2899,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get openThisSourceSOwnSettingsEGServerLanguage =>
       'Open this source\'s own settings (e.g. server, language)';
-
-  @override
-  String get addZangetsuRepo => 'Add Hutatsu repo';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4275,9 +4249,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cloud backup failed. Check you\'re online — if it keeps failing, the cloud backup store may not be set up yet.';
 
   @override
-  String get savedToDownloadsZangetsu => 'Saved to Downloads › Hutatsu';
-
-  @override
   String restoreFailed(String error) {
     return 'Restore failed: $error';
   }
@@ -4525,9 +4496,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lnreader => 'LNReader';
-
-  @override
-  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'CloudStream';
@@ -9885,4 +9853,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sessionRevokeFailed =>
       'Could not sign out other devices. Check your connection and try again.';
+
+  @override
+  String get downloadsHutatsu => 'Downloads › Hutatsu';
+
+  @override
+  String get openHutatsuOnYourNphoneAndScan =>
+      'Open Hutatsu on your\\nphone and scan';
+
+  @override
+  String
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+      'On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.';
+
+  @override
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+      'Open Hutatsu on your TV and sign in with your phone to see it.';
+
+  @override
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
+      'Reopen Hutatsu to see restored library & sources.';
+
+  @override
+  String get hutatsuProviders => 'Hutatsu providers';
+
+  @override
+  String get addHutatsuRepo => 'Add Hutatsu repo';
+
+  @override
+  String get savedToDownloadsHutatsu => 'Saved to Downloads › Hutatsu';
+
+  @override
+  String get hutatsu => 'Hutatsu';
+
+  @override
+  String get danmakuShortLabel => 'Danmaku';
 }

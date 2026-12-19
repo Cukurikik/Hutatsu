@@ -86,6 +86,18 @@ internal fun MainActivity.registerPlayerChannels(flutterEngine: FlutterEngine) {
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "launch" -> launchTvPlayer(call, result)
+                    "setDanmakuOverlay" -> {
+                        TvPlayerActivity.active?.applyDanmakuOverlay(
+                            call.arguments as? Map<*, *>,
+                        )
+                        result.success(null)
+                    }
+                    "setDanmakuState" -> {
+                        TvPlayerActivity.active?.applyDanmakuState(
+                            call.arguments as? Map<*, *>,
+                        )
+                        result.success(null)
+                    }
                     "setFillerInfo" -> {
                         val flags = call.argument<List<*>>("fillerFlags")
                             ?.map { it == true }?.toBooleanArray()

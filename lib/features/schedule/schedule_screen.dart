@@ -103,6 +103,17 @@ const Color _live = AppColors.success;
 
 DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
+/// First column of the phone week strip. The loaded schedule covers
+/// exactly today..today+6, so the strip must start on today's weekday:
+/// with table_calendar's Sunday default, the tail of that range falls
+/// on the next calendar page (on a Saturday even tomorrow does), where
+/// its count marker is not rendered and the day cannot be tapped.
+/// [DateTime.weekday] is Monday=1..Sunday=7 and [StartingDayOfWeek]
+/// is declared in that same order.
+@visibleForTesting
+StartingDayOfWeek scheduleWeekStart(DateTime today) =>
+    StartingDayOfWeek.values[today.weekday - 1];
+
 /// "6:30" + separate "PM" — split so the rail can stack them.
 ({String hm, String ap}) _timeParts(DateTime d, String locale) {
   final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
@@ -715,10 +726,12 @@ class _ScheduleBodyState extends State<ScheduleBody>
         focusedDay: effectiveSelected,
         currentDay: today,
         calendarFormat: CalendarFormat.week,
-        // Week strip starts today so the loaded today..today+6 range
-        // is fully visible on every weekday (Saturday hid Sunday).
-        startingDayOfWeek: StartingDayOfWeek.values[today.weekday - 1],
         availableCalendarFormats: const {CalendarFormat.week: ''},
+        // Strip page is exactly the loaded today..today+6 range (see
+        // scheduleWeekStart); swiping would only reach weeks that are
+        // entirely outside that range and disabled.
+        startingDayOfWeek: scheduleWeekStart(today),
+        availableGestures: AvailableGestures.none,
         headerVisible: false,
         daysOfWeekHeight: 18,
         rowHeight: 44,

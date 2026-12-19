@@ -274,7 +274,7 @@ class _SuggestedRepoTile extends StatelessWidget {
   String _subtitle(BuildContext context) {
     final l10n = context.l10n;
     final format = switch (repo.format) {
-      SuggestedRepoFormat.hutatsu => l10n.zangetsu,
+      SuggestedRepoFormat.hutatsu => l10n.hutatsu,
       SuggestedRepoFormat.mangayomi => 'Mangayomi',
       SuggestedRepoFormat.aniyomi => l10n.aniyomi,
       SuggestedRepoFormat.mihon => l10n.mihon,

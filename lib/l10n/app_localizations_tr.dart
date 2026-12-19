@@ -1689,9 +1689,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Kendi rengini seçmek için Material You\'u kapat';
 
   @override
-  String get downloadsZangetsu => 'İndirilenler › Hutatsu';
-
-  @override
   String get removableDrive => 'Çıkarılabilir sürücü';
 
   @override
@@ -2479,10 +2476,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get haveTheApp => 'Uygulamayı indirdin mi?';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'Telefonunda Hutatsu\'yu aç ve tara';
-
-  @override
   String get noApp => 'Uygulama yok mu?';
 
   @override
@@ -2537,11 +2530,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInWithYourPhone => 'Telefonunla oturum aç';
 
   @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Telefonundaki Hutatsu uygulamasında \"TV\'yi eşle\" ekranını aç ve bu kodu gir — ya da QR kodunu tara.';
-
-  @override
   String get signingIn => 'Oturum açılıyor…';
 
   @override
@@ -2562,10 +2550,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get enterTheCodeFromYourTV => 'TV\'ndeki kodu gir';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'TV\'nde Hutatsu\'yu aç ve görünmesi için telefonunla oturum aç.';
 
   @override
   String get abcd2345 => 'ABCD 2345';
@@ -2606,10 +2590,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get restoreComplete => 'Geri yükleme tamamlandı';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Geri yüklenen kitaplığı ve kaynakları görmek için Hutatsu\'yu yeniden aç.';
 
   @override
   String get saveToAFile => 'Bir dosyaya kaydet';
@@ -2831,9 +2811,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noSourcesInThisRepo => 'Bu depoda kaynak yok.';
 
   @override
-  String get zangetsuProviders => 'Hutatsu sağlayıcıları';
-
-  @override
   String get addRepo => 'Depo ekle';
 
   @override
@@ -2936,9 +2913,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get openThisSourceSOwnSettingsEGServerLanguage =>
       'Bu kaynağın kendi ayarlarını aç (örn. sunucu, dil)';
-
-  @override
-  String get addZangetsuRepo => 'Hutatsu deposu ekle';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4290,10 +4264,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bulut yedeği başarısız. Çevrimiçi olduğunu denetle — hâlâ başarısızsa bulut yedeği deposu henüz kurulmamış olabilir.';
 
   @override
-  String get savedToDownloadsZangetsu =>
-      'İndirilenler › Hutatsu\'ya kaydedildi';
-
-  @override
   String restoreFailed(String error) {
     return 'Geri yükleme başarısız: $error';
   }
@@ -4542,9 +4512,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get lnreader => 'LNReader';
-
-  @override
-  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'CloudStream';
@@ -6064,15 +6031,15 @@ class AppLocalizationsTr extends AppLocalizations {
       'Tinted glow behind the portrait player, matched to the video';
 
   @override
-  String get danmakuComments => 'Danmaku comments';
+  String get danmakuComments => 'Danmaku yorumları';
 
   @override
   String get danmakuCommentsSubtitle =>
-      'Scrolling comments over the video. Off by default; never shown for Kids profiles or in incognito.';
+      'Videonun üzerinde kayan yorumlar. Varsayılan olarak kapalı; Çocuk profillerinde veya gizli modda asla gösterilmez.';
 
   @override
   String get danmakuCommentsUnavailableSubtitle =>
-      'Unavailable for Kids profiles, in incognito, or before your profile loads.';
+      'Çocuk profillerinde, gizli modda veya profiliniz yüklenmeden önce kullanılamaz.';
 
   @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
@@ -9910,4 +9877,39 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get sessionRevokeFailed =>
       'Diğer cihazlardan çıkış yapılamadı. Bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get downloadsHutatsu => 'İndirilenler › Hutatsu';
+
+  @override
+  String get openHutatsuOnYourNphoneAndScan =>
+      'Telefonunda Hutatsu\'yu aç ve tara';
+
+  @override
+  String
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+      'Telefonundaki Hutatsu uygulamasında \"TV\'yi eşle\" ekranını aç ve bu kodu gir — ya da QR kodunu tara.';
+
+  @override
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+      'TV\'nde Hutatsu\'yu aç ve görünmesi için telefonunla oturum aç.';
+
+  @override
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
+      'Geri yüklenen kitaplığı ve kaynakları görmek için Hutatsu\'yu yeniden aç.';
+
+  @override
+  String get hutatsuProviders => 'Hutatsu sağlayıcıları';
+
+  @override
+  String get addHutatsuRepo => 'Hutatsu deposu ekle';
+
+  @override
+  String get savedToDownloadsHutatsu => 'İndirilenler › Hutatsu\'ya kaydedildi';
+
+  @override
+  String get hutatsu => 'Hutatsu';
+
+  @override
+  String get danmakuShortLabel => 'Danmaku';
 }

@@ -1686,9 +1686,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Desactiva Material You para elegir un color tú';
 
   @override
-  String get downloadsZangetsu => 'Descargas › Hutatsu';
-
-  @override
   String get removableDrive => 'Unidad extraíble';
 
   @override
@@ -2481,10 +2478,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get haveTheApp => '¿Tienes la app?';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'Abre Hutatsu en tu\\nteléfono y escanea';
-
-  @override
   String get noApp => '¿Sin app?';
 
   @override
@@ -2539,11 +2532,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signInWithYourPhone => 'Inicia sesión con tu teléfono';
 
   @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'En la app Hutatsu del teléfono, abre\\n«Emparejar una TV» e introduce este código — o escanea el QR.';
-
-  @override
   String get signingIn => 'Iniciando sesión…';
 
   @override
@@ -2564,10 +2552,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get enterTheCodeFromYourTV => 'Introduce el código de tu TV';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Abre Hutatsu en tu TV e inicia sesión con el teléfono para verlo.';
 
   @override
   String get abcd2345 => 'ABCD 2345';
@@ -2609,10 +2593,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get restoreComplete => 'Restauración lista';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Vuelve a abrir Hutatsu para ver la biblioteca y fuentes restauradas.';
 
   @override
   String get saveToAFile => 'Guardar en un archivo';
@@ -2834,9 +2814,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noSourcesInThisRepo => 'No hay fuentes en este repo.';
 
   @override
-  String get zangetsuProviders => 'Proveedores Hutatsu';
-
-  @override
   String get addRepo => 'Añadir repo';
 
   @override
@@ -2940,9 +2917,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get openThisSourceSOwnSettingsEGServerLanguage =>
       'Abre los ajustes propios de esta fuente (p. ej. servidor, idioma)';
-
-  @override
-  String get addZangetsuRepo => 'Añadir repo Hutatsu';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4305,9 +4279,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'La copia de seguridad en la nube falló. Comprueba que estás conectado a internet; si sigue fallando, es posible que el servicio de copia de seguridad en la nube aún no esté configurado.';
 
   @override
-  String get savedToDownloadsZangetsu => 'Guardado en Descargas › Hutatsu';
-
-  @override
   String restoreFailed(String error) {
     return 'Error al restaurar: $error';
   }
@@ -4557,9 +4528,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lnreader => 'Lector de LN';
-
-  @override
-  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => 'Flujo de nube';
@@ -6086,15 +6054,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tinted glow behind the portrait player, matched to the video';
 
   @override
-  String get danmakuComments => 'Danmaku comments';
+  String get danmakuComments => 'Comentarios danmaku';
 
   @override
   String get danmakuCommentsSubtitle =>
-      'Scrolling comments over the video. Off by default; never shown for Kids profiles or in incognito.';
+      'Comentarios que se desplazan sobre el video. Desactivado por defecto; nunca se muestra en perfiles infantiles ni en modo incógnito.';
 
   @override
   String get danmakuCommentsUnavailableSubtitle =>
-      'Unavailable for Kids profiles, in incognito, or before your profile loads.';
+      'No disponible en perfiles infantiles, en modo incógnito o antes de que se cargue tu perfil.';
 
   @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
@@ -9973,4 +9941,39 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get sessionRevokeFailed =>
       'No se pudo cerrar sesión en otros dispositivos. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get downloadsHutatsu => 'Descargas › Hutatsu';
+
+  @override
+  String get openHutatsuOnYourNphoneAndScan =>
+      'Abre Hutatsu en tu\\nteléfono y escanea';
+
+  @override
+  String
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+      'En la app Hutatsu del teléfono, abre\\n«Emparejar una TV» e introduce este código — o escanea el QR.';
+
+  @override
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+      'Abre Hutatsu en tu TV e inicia sesión con el teléfono para verlo.';
+
+  @override
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
+      'Vuelve a abrir Hutatsu para ver la biblioteca y fuentes restauradas.';
+
+  @override
+  String get hutatsuProviders => 'Proveedores Hutatsu';
+
+  @override
+  String get addHutatsuRepo => 'Añadir repo Hutatsu';
+
+  @override
+  String get savedToDownloadsHutatsu => 'Guardado en Descargas › Hutatsu';
+
+  @override
+  String get hutatsu => 'Hutatsu';
+
+  @override
+  String get danmakuShortLabel => 'Danmaku';
 }

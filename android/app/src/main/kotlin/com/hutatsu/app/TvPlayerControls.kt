@@ -19,6 +19,10 @@ import androidx.media3.common.util.UnstableApi
 internal fun TvPlayerActivity.tickerRun(runnable: Runnable) {
     updateProgress()
     updateSkip()
+    danmakuOverlay?.tick(
+        player?.currentPosition?.coerceAtLeast(0L) ?: -1L,
+        player?.isPlaying == true,
+    )
     // Slow heartbeat: keeps the live tracker's progress moving during
     // continuous playback (event reports alone only cover the start).
     val now = android.os.SystemClock.elapsedRealtime()
@@ -570,6 +574,14 @@ internal fun TvPlayerActivity.buildMoreMenu() {
             seekBy(megaSkipSecs * 1000L)
         }
     }
+    navRow(
+        getString(R.string.tv_danmaku),
+        when {
+            danmakuEnabled -> getString(R.string.tv_danmaku_on)
+            danmakuCanEnable -> getString(R.string.tv_danmaku_off)
+            else -> getString(R.string.tv_danmaku_unavailable)
+        },
+    ) { toggleDanmaku() }
     if (seekButtonsEnabled) {
         val secs = (seekButtonDurationMs / 1000L).coerceAtLeast(1L)
         navRow(getString(R.string.tv_back_secs, secs.toInt()), null) { closeMenu(); seekBy(-seekButtonDurationMs) }

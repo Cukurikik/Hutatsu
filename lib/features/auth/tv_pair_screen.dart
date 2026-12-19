@@ -203,7 +203,7 @@ class _TvPairScreenState extends State<TvPairScreen> {
           Text(
             context
                 .l10n
-                .onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR,
+                .onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR,
             style: AppText.body.copyWith(
               color: AppColors.textSecondary,
               height: 1.5,

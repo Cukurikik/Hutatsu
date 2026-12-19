@@ -49,6 +49,9 @@ internal fun TvPlayerActivity.onCreateBody(savedInstanceState: Bundle?) {
     autoSkipRecap = intent.getBooleanExtra(TvPlayerActivity.EXTRA_AUTO_SKIP_RECAP, false)
     autoSkipFiller = intent.getBooleanExtra(TvPlayerActivity.EXTRA_AUTO_SKIP_FILLER, false)
     fillerFlags = intent.getBooleanArrayExtra(TvPlayerActivity.EXTRA_FILLER_FLAGS) ?: BooleanArray(0)
+    danmakuEnabled = intent.getBooleanExtra(TvPlayerActivity.EXTRA_DANMAKU_ENABLED, false)
+    danmakuCanEnable = intent.getBooleanExtra(TvPlayerActivity.EXTRA_DANMAKU_CAN_ENABLE, false)
+    danmakuDisplayAllowed = intent.getBooleanExtra(TvPlayerActivity.EXTRA_DANMAKU_DISPLAY, false)
     seekButtonsEnabled = intent.getBooleanExtra(TvPlayerActivity.ENABLE_SEEK_BUTTONS, true)
     seekButtonDurationMs = intent.getLongExtra(TvPlayerActivity.SEEK_BUTTON_DURATION, 10L) * 1000L
         .coerceAtLeast(1_000L)
@@ -79,6 +82,7 @@ internal fun TvPlayerActivity.onCreateBody(savedInstanceState: Bundle?) {
 
     setContentView(R.layout.tv_player)
     bindViews()
+    installDanmakuOverlay()
     installStartupArtwork()
     styleControls()
     TvPlayerActivity.active = this
@@ -126,6 +130,8 @@ internal fun TvPlayerActivity.onCreateBody(savedInstanceState: Bundle?) {
             intent.getStringExtra(TvPlayerActivity.EXTRA_DRM_KEY),
         )
         fetchSources()
+        danmakuOverlay?.setEpisode(currentIndex)
+        requestDanmakuItems()
     }
 
     handler.post(ticker)

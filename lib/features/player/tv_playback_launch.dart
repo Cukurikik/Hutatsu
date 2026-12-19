@@ -334,6 +334,8 @@ Future<PlaybackLaunchOutcome> launchTvPlayback({
         synopsis: synopsis,
         year: year,
         cast: cast,
+        showGenres: listItem?.genres ?? const [],
+        showIsAdult: listItem?.isAdult ?? false,
         onLaunched: markLaunched,
       );
       if (!started && context.mounted) {

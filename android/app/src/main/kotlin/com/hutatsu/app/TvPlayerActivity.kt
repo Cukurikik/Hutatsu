@@ -93,6 +93,9 @@ class TvPlayerActivity : Activity() {
         const val EXTRA_AUTO_SKIP_RECAP = "autoSkipRecap"
         const val EXTRA_AUTO_SKIP_FILLER = "autoSkipFiller"
         const val EXTRA_FILLER_FLAGS = "fillerFlags"
+        const val EXTRA_DANMAKU_ENABLED = "danmakuEnabled"
+        const val EXTRA_DANMAKU_CAN_ENABLE = "danmakuCanEnable"
+        const val EXTRA_DANMAKU_DISPLAY = "danmakuDisplayAllowed"
         const val ENABLE_SEEK_BUTTONS = "enableSeekButtons"
         const val SEEK_BUTTON_DURATION = "seekButtonDuration"
         // Result extras read back in MainActivity.onActivityResult.
@@ -327,6 +330,13 @@ class TvPlayerActivity : Activity() {
 
     // Per-index filler flags from Jikan (via Dart). Empty until launch / update.
     internal var fillerFlags: BooleanArray = BooleanArray(0)
+    // Danmaku state from Dart (the gate authority). All default closed:
+    // an older Dart caller that sends nothing keeps danmaku off.
+    internal var danmakuEnabled = false
+    internal var danmakuCanEnable = false
+    internal var danmakuDisplayAllowed = false
+    internal var danmakuToggleInFlight = false
+    internal var danmakuOverlay: DanmakuOverlayView? = null
 
     // Interval starts already auto-skipped for the current episode, so seeking
     // back into an opening you meant to watch doesn't bounce you out again.
@@ -649,6 +659,8 @@ class TvPlayerActivity : Activity() {
         if (active === this) active = null
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
+        danmakuOverlay?.clearForSwitch()
+        danmakuOverlay = null
         seekPreview?.close()
         seekPreview = null
         try { loudness?.release() } catch (_: Exception) {}

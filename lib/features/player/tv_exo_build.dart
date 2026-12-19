@@ -651,7 +651,7 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
                               buttons.length,
                               buttons.length + 1,
                               on ? Icons.comment_rounded : Icons.comment_outlined,
-                              'Danmaku',
+                              l10n.danmakuShortLabel,
                               () {
                                 if (!enabled) return;
                                 bumpControls();

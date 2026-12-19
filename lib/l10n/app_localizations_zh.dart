@@ -1631,9 +1631,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '关闭 Material You 后可自选颜色';
 
   @override
-  String get downloadsZangetsu => '下载 › Hutatsu';
-
-  @override
   String get removableDrive => '可移动存储';
 
   @override
@@ -2407,9 +2404,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get haveTheApp => '已有应用？';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan => '在手机上打开 Hutatsu\\n并扫描';
-
-  @override
   String get noApp => '没有应用？';
 
   @override
@@ -2464,11 +2458,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInWithYourPhone => '用手机登录';
 
   @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      '在手机上的 Hutatsu 中打开「配对电视」，\\n输入此代码或扫描二维码。';
-
-  @override
   String get signingIn => '正在登录…';
 
   @override
@@ -2488,10 +2477,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get enterTheCodeFromYourTV => '输入电视上的代码';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      '在电视上打开 Hutatsu，并用手机登录即可看到。';
 
   @override
   String get abcd2345 => 'ABCD 2345';
@@ -2531,10 +2516,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get restoreComplete => '还原完成';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      '重新打开 Hutatsu 即可看到还原的资料库和来源。';
 
   @override
   String get saveToAFile => '保存到文件';
@@ -2747,9 +2728,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noSourcesInThisRepo => '此仓库中没有来源。';
 
   @override
-  String get zangetsuProviders => 'Hutatsu 扩展';
-
-  @override
   String get addRepo => '添加仓库';
 
   @override
@@ -2844,9 +2822,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get openThisSourceSOwnSettingsEGServerLanguage =>
       '打开此来源自己的设置（如服务器、语言）';
-
-  @override
-  String get addZangetsuRepo => '添加 Hutatsu 仓库';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -4170,9 +4145,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '云备份失败。请检查您的网络连接是否正常——如果备份持续失败，则可能是云备份存储尚未设置完成。';
 
   @override
-  String get savedToDownloadsZangetsu => '已保存至下载 › Hutatsu';
-
-  @override
   String restoreFailed(String error) {
     return '恢复失败： $error';
   }
@@ -4407,9 +4379,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lnreader => 'LNReader';
-
-  @override
-  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => '云流';
@@ -5907,15 +5876,13 @@ class AppLocalizationsZh extends AppLocalizations {
       'Tinted glow behind the portrait player, matched to the video';
 
   @override
-  String get danmakuComments => 'Danmaku comments';
+  String get danmakuComments => '弹幕评论';
 
   @override
-  String get danmakuCommentsSubtitle =>
-      'Scrolling comments over the video. Off by default; never shown for Kids profiles or in incognito.';
+  String get danmakuCommentsSubtitle => '在视频上滚动的评论。默认关闭；儿童资料或无痕模式下永不显示。';
 
   @override
-  String get danmakuCommentsUnavailableSubtitle =>
-      'Unavailable for Kids profiles, in incognito, or before your profile loads.';
+  String get danmakuCommentsUnavailableSubtitle => '儿童资料、无痕模式或您的资料加载之前不可用。';
 
   @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
@@ -9572,6 +9539,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionRevokeFailed => '无法退出其他设备。请检查连接后重试。';
+
+  @override
+  String get downloadsHutatsu => '下载 › Hutatsu';
+
+  @override
+  String get openHutatsuOnYourNphoneAndScan => '在手机上打开 Hutatsu\\n并扫描';
+
+  @override
+  String
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+      '在手机上的 Hutatsu 中打开「配对电视」，\\n输入此代码或扫描二维码。';
+
+  @override
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+      '在电视上打开 Hutatsu，并用手机登录即可看到。';
+
+  @override
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
+      '重新打开 Hutatsu 即可看到还原的资料库和来源。';
+
+  @override
+  String get hutatsuProviders => 'Hutatsu 扩展';
+
+  @override
+  String get addHutatsuRepo => '添加 Hutatsu 仓库';
+
+  @override
+  String get savedToDownloadsHutatsu => '已保存至下载 › Hutatsu';
+
+  @override
+  String get hutatsu => 'Hutatsu';
+
+  @override
+  String get danmakuShortLabel => '弹幕';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -10909,9 +10910,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '關閉 Material You 後可自選顏色';
 
   @override
-  String get downloadsZangetsu => '下載 › Hutatsu';
-
-  @override
   String get removableDrive => '可移除磁碟';
 
   @override
@@ -11594,9 +11592,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get haveTheApp => '已有 App？';
 
   @override
-  String get openZangetsuOnYourNphoneAndScan => '在手機開啟 Hutatsu\\n並掃描';
-
-  @override
   String get noApp => '沒有 App？';
 
   @override
@@ -11651,11 +11646,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get signInWithYourPhone => '用手機登入';
 
   @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      '在手機上的 Hutatsu 開啟「配對電視」，\\n輸入此代碼或掃描 QR。';
-
-  @override
   String get signingIn => '正在登入…';
 
   @override
@@ -11675,10 +11665,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get enterTheCodeFromYourTV => '輸入電視上的代碼';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      '在電視開啟 Hutatsu，並用手機登入即可看到。';
 
   @override
   String get abcd2345 => 'ABCD 2345';
@@ -11718,10 +11704,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get restoreComplete => '還原完成';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      '重新開啟 Hutatsu 即可看到還原的收藏庫與來源。';
 
   @override
   String get saveToAFile => '儲存成檔案';
@@ -11934,9 +11916,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get noSourcesInThisRepo => '此儲庫中沒有來源。';
 
   @override
-  String get zangetsuProviders => 'Hutatsu 擴充套件';
-
-  @override
   String get addRepo => '新增儲庫';
 
   @override
@@ -12031,9 +12010,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get openThisSourceSOwnSettingsEGServerLanguage =>
       '開啟此來源自己的設定（如伺服器、語言）';
-
-  @override
-  String get addZangetsuRepo => '新增 Hutatsu 儲庫';
 
   @override
   String get theProviderWillBeRemovedFromYourInstalledSources =>
@@ -13181,9 +13157,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '雲端備份失敗。請檢查您的網路連線是否正常—如果備份持續失敗，則可能是雲端備份儲存尚未設定完成。';
 
   @override
-  String get savedToDownloadsZangetsu => '已儲存至下載 › Hutatsu';
-
-  @override
   String restoreFailed(String error) {
     return '恢復失敗： $error';
   }
@@ -13411,9 +13384,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get lnreader => 'LNReader';
-
-  @override
-  String get zangetsu => 'Hutatsu';
 
   @override
   String get cloudStream => '雲端';
@@ -14424,6 +14394,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get closeConfirmExitImmediatelyLabel => '直接關閉－立即出口';
+
+  @override
+  String get danmakuComments => '彈幕評論';
+
+  @override
+  String get danmakuCommentsSubtitle => '在影片上捲動的評論。預設關閉；兒童資料或無痕模式下永不顯示。';
+
+  @override
+  String get danmakuCommentsUnavailableSubtitle => '兒童資料、無痕模式或您的資料載入之前無法使用。';
 
   @override
   String get bufferSectionPrefetch => '預讀取與預快取';
@@ -17762,4 +17741,38 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get sessionRevokeFailed => '無法登出其他裝置。請檢查連線後重試。';
+
+  @override
+  String get downloadsHutatsu => '下載 › Hutatsu';
+
+  @override
+  String get openHutatsuOnYourNphoneAndScan => '在手機開啟 Hutatsu\\n並掃描';
+
+  @override
+  String
+  get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+      '在手機上的 Hutatsu 開啟「配對電視」，\\n輸入此代碼或掃描 QR。';
+
+  @override
+  String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+      '在電視開啟 Hutatsu，並用手機登入即可看到。';
+
+  @override
+  String get reopenHutatsuToSeeRestoredLibrarySources =>
+      '重新開啟 Hutatsu 即可看到還原的收藏庫與來源。';
+
+  @override
+  String get hutatsuProviders => 'Hutatsu 擴充套件';
+
+  @override
+  String get addHutatsuRepo => '新增 Hutatsu 儲庫';
+
+  @override
+  String get savedToDownloadsHutatsu => '已儲存至下載 › Hutatsu';
+
+  @override
+  String get hutatsu => 'Hutatsu';
+
+  @override
+  String get danmakuShortLabel => '彈幕';
 }
