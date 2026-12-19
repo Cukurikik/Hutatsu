@@ -58,6 +58,7 @@ library;
 import '../executor_host/hutatsu_plugin_declarative_record_loader.dart';
 import '../hutatsu_plugin_artifact.dart';
 import '../hutatsu_plugin_gate.dart';
+import '../hutatsu_plugin_manifest.dart';
 import '../runtime_quota/hutatsu_plugin_runtime_quota.dart';
 import 'hutatsu_plugin_installed_record_store.dart';
 
@@ -118,8 +119,14 @@ class HutatsuInstallWriteRequest {
     this.consentBinding,
     this.communityExplicitlySelected = false,
     this.quarantineUntilWallClockMs,
+    Set<HutatsuPluginCapability>
+        approvedSensitiveCapabilities = const {},
   })  : manifestBytes = List.unmodifiable(manifestBytes),
-        entryBytes = List.unmodifiable(entryBytes);
+        entryBytes = List.unmodifiable(entryBytes),
+        approvedSensitiveCapabilities =
+            Set.unmodifiable(
+          approvedSensitiveCapabilities,
+        );
 
   final List<int> manifestBytes;
   final List<int> entryBytes;
@@ -138,6 +145,17 @@ class HutatsuInstallWriteRequest {
   /// Komunitas: akhir karantina wall-clock ms,
   /// wajib terisi untuk komunitas.
   final int? quarantineUntilWallClockMs;
+
+  /// Persetujuan eksplisit per izin sensitif dari
+  /// consent UI untuk manifest persis ini
+  /// (grant sesi incognito tidak pernah
+  /// diserahkan ke sini: gate incognito penulis
+  /// memblokir utuh). Hanya dihitung bila
+  /// [consentBinding] cocok manifest persis;
+  /// tanpa binding persetujuan ini tidak berarti
+  /// apa-apa.
+  final Set<HutatsuPluginCapability>
+      approvedSensitiveCapabilities;
 }
 
 class HutatsuInstallStoreWriter {
@@ -300,11 +318,16 @@ class HutatsuInstallStoreWriter {
     // (sudah dibuktikan loader bila ada) wajib
     // ADA + persetujuan per kemampuan eksplisit.
     final sensitive = manifest.sensitiveCapabilities;
+    final approved = {
+      ...context!.approvedCapabilities,
+      if (request.consentBinding != null &&
+          request.consentBinding!.matches(manifest))
+        ...request.approvedSensitiveCapabilities,
+    };
     if (sensitive.isNotEmpty &&
         (request.consentBinding == null ||
-            !sensitive.every(
-              context!.approvedCapabilities.contains,
-            ))) {
+            !request.consentBinding!.matches(manifest) ||
+            !sensitive.every(approved.contains))) {
       return decide(
         HutatsuInstallWriteDecision.rejectedManifest,
         pluginId: manifest.id,
@@ -478,6 +501,30 @@ class HutatsuInstallStoreWriter {
       return false;
     }
     return true;
+  }
+
+  /// Cabut consent sensitif profil aktif untuk
+  /// satu plugin: binding + opt-in profil itu
+  /// dihapus sehingga kemampuan terkait langsung
+  /// nonaktif untuk profil aktif; profil lain
+  /// utuh. Sengaja TIDAK mensyaratkan gate
+  /// terbuka (Kids/incognito pun harus bisa
+  /// mencabut), hanya kunci profil aktif yang
+  /// terbaca — kunci tidak terbaca = false,
+  /// tidak ada yang berubah.
+  Future<bool> revokeSensitiveConsent(
+    String pluginId,
+  ) async {
+    final profileKey = _profileKey();
+    if (profileKey == null) return false;
+    try {
+      return await _store.revokeProfileConsent(
+        pluginId,
+        profileKey,
+      );
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Ganti profil: persetujuan profil yang

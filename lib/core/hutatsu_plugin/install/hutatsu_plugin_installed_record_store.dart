@@ -472,6 +472,60 @@ class HutatsuInstalledRecordStore {
     });
   }
 
+  /// Cabut consent satu plugin untuk satu kunci
+  /// profil: consent binding + opt-in kunci itu
+  /// dihapus (kemampuan sensitif langsung
+  /// nonaktif untuk profil itu), pilihan
+  /// eksplisit komunitas dan persetujuan profil
+  /// lain utuh. Entri tidak ada/rusak atau tidak
+  /// ada yang berubah = false.
+  Future<bool> revokeProfileConsent(
+    String pluginId,
+    String profileKey,
+  ) {
+    if (!_pluginIdPattern.hasMatch(pluginId) ||
+        !_isValidProfileKey(profileKey)) {
+      return Future.value(false);
+    }
+    return _serial(() async {
+      final raw = _box.get(pluginId);
+      if (raw == null) return false;
+      final entry = _decodeEntry(pluginId, raw);
+      if (entry == null) return false;
+      final enabled = {...entry.enabledProfileKeys}
+        ..remove(profileKey);
+      final consent = {
+        ...entry.consentBindingsByProfile,
+      }..remove(profileKey);
+      if (enabled.length ==
+              entry.enabledProfileKeys.length &&
+          consent.length ==
+              entry.consentBindingsByProfile.length) {
+        return false;
+      }
+      await _box.put(
+        pluginId,
+        jsonEncode(
+          _encodeEntry(
+            HutatsuManagedInstalledEntry(
+              manifestBytes: entry.manifestBytes,
+              entryBytes: entry.entryBytes,
+              entrySha256Pin: entry.entrySha256Pin,
+              provenance: entry.provenance,
+              enabledProfileKeys: enabled,
+              communitySelectedProfileKeys:
+                  entry.communitySelectedProfileKeys,
+              consentBindingsByProfile: consent,
+              quarantineUntilWallClockMs:
+                  entry.quarantineUntilWallClockMs,
+            ),
+          ),
+        ),
+      );
+      return true;
+    });
+  }
+
   void _validateEntry(
     String pluginId,
     HutatsuManagedInstalledEntry entry,

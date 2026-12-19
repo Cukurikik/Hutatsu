@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
 import '../hutatsu_plugin/hutatsu_plugin_gate.dart'
     show HutatsuPluginGateContext;
+import '../hutatsu_plugin/consent/hutatsu_plugin_sensitive_consent.dart';
 import '../hutatsu_plugin/install/hutatsu_plugin_install_writer.dart';
 import '../hutatsu_plugin/install/hutatsu_plugin_installed_record_store.dart';
 import '../hutatsu_plugin/executor_host/hutatsu_plugin_declarative_record_loader.dart'
@@ -412,11 +413,13 @@ Future<void> registerHutatsuMode(GetIt sl) async {
 /// [kAppVersion]. Same sources the declarative hub
 /// wiring reads per load, so the install writer and
 /// the hub loader can never disagree about the gate.
-/// No sensitive capability is approved here: approval
-/// is per-capability UI consent, which has no state
-/// yet, so a manifest asking for a sensitive
-/// capability is rejected by the writer fail-closed
-/// until that consent seam supplies approvals.
+/// No sensitive capability is approved here:
+/// approval is per-capability UI consent, supplied
+/// per install request from the sensitive-consent
+/// screen's grant (bound to the exact manifest and
+/// active profile scope), so a manifest asking for
+/// a sensitive capability is still rejected by the
+/// writer fail-closed without that grant.
 HutatsuPluginGateContext managedExtensionGateContext() {
   final profileStore =
       sl.isRegistered<ViewerProfileStore>()
@@ -592,6 +595,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           await sl<HutatsuInstalledRecordStore>()
               .forgetProfile('$owner:${id.value}');
         }
+        if (sl.isRegistered<
+            HutatsuSensitiveConsentSessionStore>()) {
+          sl<HutatsuSensitiveConsentSessionStore>()
+              .clearProfile('$owner:${id.value}');
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -637,6 +645,30 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       profileKeyProvider: managedExtensionProfileKey,
     ),
   );
+  // Sensitive-consent grants live in memory only:
+  // an incognito grant is session-only and never
+  // persisted, a persistent grant only passes
+  // through here until the install manager hands
+  // it to the writer above. Revoke/profile-switch/
+  // logout clear it immediately.
+  final consentSessionStore =
+      HutatsuSensitiveConsentSessionStore();
+  sl.registerSingleton<
+      HutatsuSensitiveConsentSessionStore>(
+    consentSessionStore,
+  );
+  // Profile switch / Kids-incognito flip drops
+  // every in-memory grant immediately: a grant
+  // approved under one profile scope (or in
+  // incognito) must never be reusable under
+  // another. Persistent consent bindings in the
+  // record store are unaffected here; their purge
+  // stays with the writer APIs.
+  sl<ViewerProfileStore>()
+      .active
+      .addListener(consentSessionStore.clearAll);
+  IncognitoMode.notifier
+      .addListener(consentSessionStore.clearAll);
   sl.registerSingleton<ProfileLockStore>(
     SyncedProfileLockStore(
       remote: PostgrestProfileLockRemote(vpsClient, cloudAccessToken),

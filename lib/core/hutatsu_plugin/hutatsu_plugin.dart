@@ -89,6 +89,16 @@
 /// pilihan eksplisit komunitas, dan consent
 /// per kunci profil, entri rusak dilewati
 /// fail-closed, byte tidak ditafsirkan store.
+/// Consent UI sensitif: izin sensitif manifest
+/// ditampilkan jujur/spesifik dan disetujui
+/// eksplisit per izin (nol terima-semua, nol
+/// tercentang bawaan), terikat scope akun+profil
+/// aktif dan manifest persis; Kids/identitas
+/// belum termuat/NSFW tanpa toggle 18+ tidak
+/// melihat nama/izin, incognito sesi-saja tidak
+/// persist, komunitas berlabel belum
+/// terverifikasi + karantina, cabut consent
+/// langsung menonaktifkan profil aktif.
 /// Penulis store install produksi: satu-satunya
 /// jalan record masuk store sesudah pin sebelum
 /// parse, loader deklaratif tertutup, gate
@@ -109,6 +119,7 @@ export 'executor_host/hutatsu_plugin_declarative_hub_route.dart';
 export 'executor_host/hutatsu_plugin_declarative_record_loader.dart';
 export 'install/hutatsu_plugin_installed_record_store.dart';
 export 'install/hutatsu_plugin_install_writer.dart';
+export 'consent/hutatsu_plugin_sensitive_consent.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';
