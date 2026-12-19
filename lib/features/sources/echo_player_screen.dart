@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/echo/echo_declarative_lyrics.dart';
 import '../../core/echo/echo_library.dart';
+import '../../core/echo/echo_lrclib_source.dart';
+import '../../core/echo/echo_lyric_view.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
 import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
@@ -48,15 +52,43 @@ String echoFormatRate(double rate) {
 /// such entries, this is the second, fail-closed wall. A
 /// profile switch stops the player, so this screen falls to
 /// its empty state instead of showing the old profile's
-/// track. Lyrics and catalog/radio live on their own
-/// branches (R77/R78) and are not invented here.
+/// track. Synced lyrics render through the flutter_lyric
+/// seam: an injected validated resolution wins, otherwise
+/// the LRCLIB source is asked for the current track behind
+/// the same fail-closed gate, and its honest states
+/// (loading, not found, rate limited, unavailable) render
+/// as text — never invented lyrics, and nothing at all
+/// while the gate is closed.
 class EchoPlayerScreen extends StatefulWidget {
-  const EchoPlayerScreen({super.key, this.player, this.library});
+  const EchoPlayerScreen({
+    super.key,
+    this.player,
+    this.library,
+    this.lyricsResolution,
+    this.lyricsGate,
+    this.lyricsSource,
+  });
 
   /// Injectable for widget tests; production resolves the
   /// shared singletons.
   final EchoPlayer? player;
   final EchoLibraryStore? library;
+
+  /// Validated synced-lyrics resolution for the current
+  /// track, injected by tests. When null (production), the
+  /// LRCLIB source below is asked instead.
+  final EchoLyricsResolution? lyricsResolution;
+
+  /// Injectable LRCLIB source for widget tests; production
+  /// resolves the registered singleton. Unregistered (a
+  /// test harness without one) means no fetch at all, so a
+  /// widget test can never reach the real network.
+  final EchoLrclibLyricsSource? lyricsSource;
+
+  /// Gate snapshot override for tests; production derives
+  /// it from the loaded profile, incognito and the library
+  /// adult gate, fail-closed when identity is not loaded.
+  final EchoLyricsGateContext? lyricsGate;
 
   @override
   State<EchoPlayerScreen> createState() => _EchoPlayerScreenState();
@@ -88,6 +120,132 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
       widget.library ?? sl<EchoLibraryStore>();
   bool get _isTv =>
       sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+
+  EchoLrclibLyricsSource? get _lyricsSource =>
+      widget.lyricsSource ??
+      (sl.isRegistered<EchoLrclibLyricsSource>()
+          ? sl<EchoLrclibLyricsSource>()
+          : null);
+
+  // LRCLIB fetch state, bound to one exact key: profile
+  // scope + gate + track identity. A result whose key is no
+  // longer current is discarded, so lyrics fetched for a
+  // previous track (or a previous profile/gate) can never
+  // render on the track that replaced it.
+  String? _lyricsKey;
+  EchoLyricsResolution? _fetchedLyrics;
+  EchoLrclibStatus? _lyricsStatus;
+  bool _lyricsLoading = false;
+  bool _lyricsSyncScheduled = false;
+
+  String get _profileScope {
+    if (!sl.isRegistered<ViewerProfileStore>()) return 'unregistered';
+    final profiles = sl<ViewerProfileStore>();
+    return '${profiles.isLoadedForCurrentUser}|${profiles.activeId}';
+  }
+
+  String _lyricsKeyFor(EchoTrack track, EchoLyricsGateContext gate) => [
+    _profileScope,
+    gate.identityLoaded,
+    gate.isKids,
+    gate.incognito,
+    gate.adultContentEnabled,
+    track.extensionKey,
+    track.id,
+    track.title,
+    track.artists.isEmpty ? '' : track.artists.first,
+    track.album ?? '',
+    track.durationMs ?? '',
+    track.isExplicit,
+  ].join('|');
+
+  bool _lyricsBlocked(EchoTrack track, EchoLyricsGateContext gate) =>
+      !gate.identityLoaded ||
+      gate.isKids ||
+      gate.incognito ||
+      (track.isExplicit && !gate.adultContentEnabled);
+
+  /// Schedules the fetch sync after this frame when the
+  /// current key has not been fetched yet. Called from the
+  /// lyrics section during build; the sync itself re-reads
+  /// the player, so a track that changed again in between
+  /// is what gets fetched.
+  void _scheduleLyricsSync() {
+    if (_lyricsSyncScheduled) return;
+    _lyricsSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _lyricsSyncScheduled = false;
+      if (mounted) _syncLyrics();
+    });
+  }
+
+  void _syncLyrics() {
+    if (widget.lyricsResolution != null) return;
+    final source = _lyricsSource;
+    final track = _player.current;
+    if (source == null || track == null || !_library.isVisible(track)) {
+      return;
+    }
+    final gate = _lyricsGate;
+    final scope = _profileScope;
+    // Cached lyrics must not outlive the profile scope they
+    // were fetched under, nor survive incognito flipping.
+    // bindScope lives on the singleton source, so this also
+    // holds when this screen instance is new.
+    source.bindScope('$scope|incognito=${gate.incognito}');
+    final key = _lyricsKeyFor(track, gate);
+    if (key == _lyricsKey) return;
+    _lyricsKey = key;
+    _fetchedLyrics = null;
+    _lyricsStatus = null;
+    if (_lyricsBlocked(track, gate)) {
+      // Fail-closed: no fetch, no section, no status text.
+      _lyricsLoading = false;
+      _lyricsStatus = EchoLrclibStatus.blocked;
+      if (mounted) setState(() {});
+      return;
+    }
+    final artist = track.artists.isEmpty ? '' : track.artists.first;
+    if (artist.trim().isEmpty) {
+      _lyricsLoading = false;
+      _lyricsStatus = EchoLrclibStatus.notFound;
+      if (mounted) setState(() {});
+      return;
+    }
+    _lyricsLoading = true;
+    if (mounted) setState(() {});
+    source
+        .fetchResolution(
+          gate: gate,
+          request: EchoLrclibRequest(
+            title: track.title,
+            artist: artist,
+            album: track.album,
+            durationMs: track.durationMs,
+            trackExplicit: track.isExplicit,
+          ),
+        )
+        .then((outcome) {
+          if (!mounted || _lyricsKey != key) return;
+          final (result, resolution) = outcome;
+          setState(() {
+            _lyricsLoading = false;
+            _lyricsStatus = result.status;
+            _fetchedLyrics = resolution;
+          });
+        })
+        .catchError((Object _) {
+          // The source maps its own failures; this is only a
+          // last wall so a surprise throw reads as honest
+          // unavailability instead of a stuck spinner.
+          if (!mounted || _lyricsKey != key) return;
+          setState(() {
+            _lyricsLoading = false;
+            _lyricsStatus = EchoLrclibStatus.failed;
+            _fetchedLyrics = null;
+          });
+        });
+  }
 
   Future<void> _toggleFavorite(EchoTrack track) async {
     final result = await _library.toggleFavorite(track);
@@ -315,6 +473,10 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             textAlign: TextAlign.center,
           ),
         ],
+        if (_lyricsSection(track) case final lyrics?) ...[
+          const SizedBox(height: 24),
+          lyrics,
+        ],
         const SizedBox(height: 24),
         Row(
           children: [
@@ -370,6 +532,113 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             ),
           ),
       ],
+    );
+  }
+
+  EchoLyricsGateContext get _lyricsGate {
+    final override = widget.lyricsGate;
+    if (override != null) return override;
+    final profiles = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return EchoLyricsGateContext(
+      identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
+      isKids: profiles?.activeProfile.isKids ?? true,
+      incognito: IncognitoMode.on,
+      adultContentEnabled: _library.explicitAllowed,
+    );
+  }
+
+  /// Synced lyrics for the current track. An injected
+  /// resolution renders (or not) exactly as before; in
+  /// production the LRCLIB fetch for this exact track+gate
+  /// key drives the section: the validated document when
+  /// found, an honest status line while loading / not
+  /// found / rate limited / unavailable, and nothing at
+  /// all while the gate is closed — no empty section, no
+  /// lyric text, no semantics. Position rides the player's
+  /// own ticks (this screen rebuilds on them).
+  Widget? _lyricsSection(EchoTrack track) {
+    final gate = _lyricsGate;
+    final injected = widget.lyricsResolution;
+    if (injected == null) {
+      if (_lyricsSource == null) return null;
+      if (_lyricsBlocked(track, gate)) {
+        _scheduleLyricsSync();
+        return null;
+      }
+      if (_lyricsKeyFor(track, gate) != _lyricsKey) {
+        _scheduleLyricsSync();
+        return _lyricsStatusLine(loading: true);
+      }
+      if (_lyricsLoading) return _lyricsStatusLine(loading: true);
+      final fetched = _fetchedLyrics;
+      if (_lyricsStatus != EchoLrclibStatus.found || fetched == null) {
+        return _lyricsStatusLine(status: _lyricsStatus);
+      }
+      final document = echoLyricDocumentFor(
+        gate: gate,
+        trackExplicit: track.isExplicit,
+        resolution: fetched,
+      );
+      // Found upstream but refused by the resolver/gate:
+      // honest not-found, never the refused text.
+      if (document == null) {
+        return _lyricsStatusLine(status: EchoLrclibStatus.notFound);
+      }
+      return _lyricsView(track, gate, fetched);
+    }
+    final document = echoLyricDocumentFor(
+      gate: gate,
+      trackExplicit: track.isExplicit,
+      resolution: injected,
+    );
+    if (document == null) return null;
+    return _lyricsView(track, gate, injected);
+  }
+
+  Widget _lyricsStatusLine({bool loading = false, EchoLrclibStatus? status}) {
+    final l10n = context.l10n;
+    final text = loading
+        ? l10n.echoLyricsLoading
+        : switch (status) {
+            EchoLrclibStatus.rateLimited => l10n.echoLyricsRateLimited,
+            EchoLrclibStatus.failed => l10n.echoLyricsUnavailable,
+            _ => l10n.echoLyricsNotFound,
+          };
+    return Row(
+      children: [
+        if (loading) ...[
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 12),
+        ],
+        Expanded(child: Text(text, style: AppText.caption)),
+      ],
+    );
+  }
+
+  Widget _lyricsView(
+    EchoTrack track,
+    EchoLyricsGateContext gate,
+    EchoLyricsResolution resolution,
+  ) {
+    return Container(
+      height: _isTv ? 300 : 220,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: EchoSyncedLyricsView(
+        gate: gate,
+        trackExplicit: track.isExplicit,
+        resolution: resolution,
+        position: _player.position,
+      ),
     );
   }
 

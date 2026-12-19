@@ -4,6 +4,7 @@
 // a closed gate, shows the error retry, and opens from the
 // mini-bar. Fakes/local fixtures only.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -15,7 +16,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/echo/echo_declarative_lyrics.dart';
 import 'package:hutatsu/core/echo/echo_library.dart';
+import 'package:hutatsu/core/echo/echo_lrclib_source.dart';
+import 'package:hutatsu/core/echo/echo_lyric_view.dart';
 import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
@@ -137,12 +141,16 @@ void main() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
+  EchoLyricsResolution? lyricsResolution;
+  EchoLyricsGateContext? lyricsGate;
+  EchoLrclibLyricsSource? lyricsSource;
+
   Future<void> pumpFull(WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         locale: Locale('en'),
         localizationsDelegates: [
           AppLocalizations.delegate,
@@ -151,7 +159,11 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: EchoPlayerScreen(),
+        home: EchoPlayerScreen(
+          lyricsResolution: lyricsResolution,
+          lyricsGate: lyricsGate,
+          lyricsSource: lyricsSource,
+        ),
       ),
     );
     await tester.pump();
@@ -294,6 +306,223 @@ void main() {
     // nothing resolved or auto-played on open.
     expect(player.state, EchoPlaybackState.paused);
     expect(player.needsResolve, isTrue);
+  });
+
+  group('synced lyrics wiring', () {
+    const openGate = EchoLyricsGateContext(
+      identityLoaded: true,
+      isKids: false,
+      incognito: false,
+      adultContentEnabled: false,
+    );
+    EchoLyricsResolution resolution() => resolveEchoLyrics(
+      gate: openGate,
+      trackExplicit: false,
+      pluginEntries: const [],
+      builtin: EchoLyricsCandidate.builtin(
+        lrc: '[00:01.00]first line\n[00:05.00]second line',
+      ),
+    );
+
+    testWidgets('validated lyrics render in the full player', (
+      tester,
+    ) async {
+      lyricsResolution = resolution();
+      lyricsGate = openGate;
+      addTearDown(() {
+        lyricsResolution = null;
+        lyricsGate = null;
+      });
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      backend.positionCtrl.add(const Duration(seconds: 2));
+      await pumpFull(tester);
+      expect(find.byType(EchoSyncedLyricsView), findsOneWidget);
+      // The renderer paints lines and exposes the active one
+      // as a semantics label, not a Text widget.
+      expect(find.bySemanticsLabel(RegExp('first line')), findsWidgets);
+    });
+
+    testWidgets('kids gate leaves no lyrics section or text', (
+      tester,
+    ) async {
+      lyricsResolution = resolution();
+      lyricsGate = const EchoLyricsGateContext(
+        identityLoaded: true,
+        isKids: true,
+        incognito: false,
+        adultContentEnabled: false,
+      );
+      addTearDown(() {
+        lyricsResolution = null;
+        lyricsGate = null;
+      });
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('first line')), findsNothing);
+      expect(find.text('Up next'), findsOneWidget);
+    });
+
+    testWidgets('no resolution renders no lyrics section', (
+      tester,
+    ) async {
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+      expect(find.text('Up next'), findsOneWidget);
+    });
+
+    // LRCLIB wiring: production asks the source for the
+    // current track. Fixture transport only, never network.
+    EchoLrclibRawResponse jsonResponse(Object body, {int status = 200}) =>
+        EchoLrclibRawResponse(
+          statusCode: status,
+          headers: const {'content-type': 'application/json'},
+          bodyBytes: utf8.encode(jsonEncode(body)),
+        );
+
+    Map<String, dynamic> record(String title) => {
+      'id': 1,
+      'trackName': title,
+      'artistName': 'Fixture Artist',
+      'albumName': 'Fixture Album',
+      'duration': 180,
+      'instrumental': false,
+      'plainLyrics': 'first line\nsecond line',
+      'syncedLyrics': '[00:01.00] first line\n[00:05.50] second line\n',
+    };
+
+    void useSource(
+      Future<EchoLrclibRawResponse> Function(Uri uri) handler,
+      List<Uri> calls,
+    ) {
+      lyricsGate = openGate;
+      lyricsSource = EchoLrclibLyricsSource(
+        transport: (uri, token) {
+          calls.add(uri);
+          return handler(uri);
+        },
+      );
+      addTearDown(() {
+        lyricsGate = null;
+        lyricsSource = null;
+      });
+    }
+
+    testWidgets('lrclib lyrics fetch and render for current track', (
+      tester,
+    ) async {
+      final calls = <Uri>[];
+      useSource(
+        (uri) async => jsonResponse([record('Song a')]),
+        calls,
+      );
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      backend.positionCtrl.add(const Duration(seconds: 2));
+      await pumpFull(tester);
+      await tester.pump();
+      await tester.pump();
+      expect(calls, hasLength(1));
+      expect(calls.single.host, 'lrclib.net');
+      expect(find.byType(EchoSyncedLyricsView), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('first line')), findsWidgets);
+    });
+
+    testWidgets('lrclib not found renders honest status, no section', (
+      tester,
+    ) async {
+      final calls = <Uri>[];
+      useSource((uri) async => jsonResponse(const []), calls);
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.text('No synced lyrics found for this track.'),
+        findsOneWidget,
+      );
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+    });
+
+    testWidgets('lrclib rate limited renders honest status', (tester) async {
+      final calls = <Uri>[];
+      useSource(
+        (uri) async => EchoLrclibRawResponse(
+          statusCode: 429,
+          headers: const {'retry-after': '120'},
+          bodyBytes: const [],
+        ),
+        calls,
+      );
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.text('Lyrics lookup is rate limited. Try again later.'),
+        findsOneWidget,
+      );
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+    });
+
+    testWidgets('kids gate never fetches lrclib and shows no status', (
+      tester,
+    ) async {
+      final calls = <Uri>[];
+      useSource((uri) async => jsonResponse([record('Song a')]), calls);
+      lyricsGate = const EchoLyricsGateContext(
+        identityLoaded: true,
+        isKids: true,
+        incognito: false,
+        adultContentEnabled: false,
+      );
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      await tester.pump();
+      await tester.pump();
+      expect(calls, isEmpty);
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+      expect(find.text('Loading lyrics\u2026'), findsNothing);
+      expect(
+        find.text('No synced lyrics found for this track.'),
+        findsNothing,
+      );
+      expect(find.text('Up next'), findsOneWidget);
+    });
+
+    testWidgets('stale lrclib result for previous track is discarded', (
+      tester,
+    ) async {
+      final calls = <Uri>[];
+      final firstFetch = Completer<EchoLrclibRawResponse>();
+      useSource((uri) {
+        final title = uri.queryParameters['track_name'] ?? '';
+        if (title == 'Song a') return firstFetch.future;
+        return Future.value(jsonResponse(const []));
+      }, calls);
+      await tester.runAsync(
+        () => player.playQueue([_track('a'), _track('b')], 0),
+      );
+      await pumpFull(tester);
+      await tester.pump();
+      expect(calls, hasLength(1));
+      // Jump to track b while a's fetch is still pending.
+      await tester.tap(find.text('Song b'));
+      await tester.pump(const Duration(seconds: 16));
+      await tester.pump();
+      await tester.pump();
+      expect(player.current!.id, 'b');
+      // Now a's lyrics arrive late: they must not render on b.
+      firstFetch.complete(jsonResponse([record('Song a')]));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('first line')), findsNothing);
+      expect(
+        find.text('No synced lyrics found for this track.'),
+        findsOneWidget,
+      );
+    });
   });
 
   group('R79 review fixes', () {

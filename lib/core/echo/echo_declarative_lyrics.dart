@@ -133,6 +133,42 @@ class EchoLyricsCandidate {
       lines: lines,
     );
   }
+
+  /// Validates lyrics from a named external source (for
+  /// example LRCLIB) through the same parser as plugin and
+  /// built-in lyrics. The source id may not impersonate the
+  /// built-in candidate, and language may stay unknown (null)
+  /// when the source does not declare one. Returns null when
+  /// any field or the LRC text is invalid.
+  static EchoLyricsCandidate? externalSource({
+    required String pluginId,
+    required String lrc,
+    int priority = echoLyricsBuiltinPriority,
+    String? languageTag,
+    bool isExplicit = false,
+    int? declaredDurationMs,
+    int? trackDurationMs,
+  }) {
+    if (!_pluginIdPattern.hasMatch(pluginId) || pluginId == 'builtin') {
+      return null;
+    }
+    if (priority < -100 || priority > 100) return null;
+    if (languageTag != null && !_languagePattern.hasMatch(languageTag)) {
+      return null;
+    }
+    if (!_validDeclaredDuration(declaredDurationMs)) return null;
+    final lines = parseEchoSyncedLrc(lrc, trackDurationMs: trackDurationMs);
+    if (lines == null) return null;
+    return EchoLyricsCandidate._(
+      pluginId: pluginId,
+      priority: priority,
+      languageTag: languageTag,
+      isExplicit: isExplicit,
+      isBuiltin: false,
+      declaredDurationMs: declaredDurationMs,
+      lines: lines,
+    );
+  }
 }
 
 bool _validDeclaredDuration(int? value) =>
@@ -304,6 +340,88 @@ class EchoLyricsResolution {
 
 String _primarySubtag(String tag) => tag.split('-').first.toLowerCase();
 
+EchoLyricsBlockReason? _gateBlockReason(
+  EchoLyricsGateContext gate,
+  bool trackExplicit,
+) {
+  if (!gate.identityLoaded) {
+    return EchoLyricsBlockReason.identityNotLoaded;
+  }
+  if (gate.isKids) return EchoLyricsBlockReason.kidsProfile;
+  if (gate.incognito) return EchoLyricsBlockReason.incognito;
+  if (trackExplicit && !gate.adultContentEnabled) {
+    return EchoLyricsBlockReason.explicitTrack;
+  }
+  return null;
+}
+
+/// Collects candidates under the gate/language/duration rules
+/// shared by declarative entries and already-validated
+/// candidates from a lyrics source.
+class _CandidateCollector {
+  _CandidateCollector({
+    required this.gate,
+    required this.trackDurationMs,
+    required this.requestedLanguage,
+  });
+
+  final EchoLyricsGateContext gate;
+  final int? trackDurationMs;
+  final String? requestedLanguage;
+  final List<String> rejected = [];
+  final List<EchoLyricsCandidate> candidates = [];
+  final Set<String> _seenIds = {};
+
+  void consider(EchoLyricsCandidate? candidate, String fallbackId) {
+    if (candidate == null) {
+      rejected.add(fallbackId);
+      return;
+    }
+    if (!candidate.isBuiltin && !_seenIds.add(candidate.pluginId)) {
+      rejected.add(candidate.pluginId);
+      return;
+    }
+    if (candidate.isExplicit && !gate.adultContentEnabled) {
+      rejected.add(candidate.pluginId);
+      return;
+    }
+    if (requestedLanguage != null && candidate.languageTag != null) {
+      if (_primarySubtag(candidate.languageTag!) !=
+          _primarySubtag(requestedLanguage!)) {
+        rejected.add(candidate.pluginId);
+        return;
+      }
+    }
+    final declared = candidate.declaredDurationMs;
+    if (declared != null &&
+        trackDurationMs != null &&
+        (declared - trackDurationMs!).abs() >
+            echoLyricsDurationToleranceMs) {
+      rejected.add(candidate.pluginId);
+      return;
+    }
+    candidates.add(candidate);
+  }
+
+  EchoLyricsResolution finish() {
+    if (candidates.isEmpty) {
+      return EchoLyricsResolution(
+        rejectedPluginIds: List.unmodifiable(rejected),
+      );
+    }
+    candidates.sort((a, b) {
+      final byPriority = b.priority.compareTo(a.priority);
+      if (byPriority != 0) return byPriority;
+      if (a.isBuiltin != b.isBuiltin) return a.isBuiltin ? -1 : 1;
+      return a.pluginId.compareTo(b.pluginId);
+    });
+    return EchoLyricsResolution(
+      candidate: candidates.first,
+      rejectedPluginIds: List.unmodifiable(rejected),
+    );
+  }
+}
+
 /// Resolves plugin entries against built-in lyrics.
 ///
 /// The gate runs before any entry is parsed, so a Kids,
@@ -323,66 +441,18 @@ EchoLyricsResolution resolveEchoLyrics({
   int? trackDurationMs,
   String? requestedLanguage,
 }) {
-  if (!gate.identityLoaded) {
-    return const EchoLyricsResolution(
-      blockReason: EchoLyricsBlockReason.identityNotLoaded,
-    );
-  }
-  if (gate.isKids) {
-    return const EchoLyricsResolution(
-      blockReason: EchoLyricsBlockReason.kidsProfile,
-    );
-  }
-  if (gate.incognito) {
-    return const EchoLyricsResolution(
-      blockReason: EchoLyricsBlockReason.incognito,
-    );
-  }
-  if (trackExplicit && !gate.adultContentEnabled) {
-    return const EchoLyricsResolution(
-      blockReason: EchoLyricsBlockReason.explicitTrack,
-    );
-  }
+  final block = _gateBlockReason(gate, trackExplicit);
+  if (block != null) return EchoLyricsResolution(blockReason: block);
   if (requestedLanguage != null &&
       !_languagePattern.hasMatch(requestedLanguage)) {
     return const EchoLyricsResolution();
   }
 
-  final rejected = <String>[];
-  final candidates = <EchoLyricsCandidate>[];
-  final seenIds = <String>{};
-
-  void consider(EchoLyricsCandidate? candidate, String fallbackId) {
-    if (candidate == null) {
-      rejected.add(fallbackId);
-      return;
-    }
-    if (!candidate.isBuiltin && !seenIds.add(candidate.pluginId)) {
-      rejected.add(candidate.pluginId);
-      return;
-    }
-    if (candidate.isExplicit && !gate.adultContentEnabled) {
-      rejected.add(candidate.pluginId);
-      return;
-    }
-    if (requestedLanguage != null && candidate.languageTag != null) {
-      if (_primarySubtag(candidate.languageTag!) !=
-          _primarySubtag(requestedLanguage)) {
-        rejected.add(candidate.pluginId);
-        return;
-      }
-    }
-    final declared = candidate.declaredDurationMs;
-    if (declared != null &&
-        trackDurationMs != null &&
-        (declared - trackDurationMs).abs() >
-            echoLyricsDurationToleranceMs) {
-      rejected.add(candidate.pluginId);
-      return;
-    }
-    candidates.add(candidate);
-  }
-
+  final collector = _CandidateCollector(
+    gate: gate,
+    trackDurationMs: trackDurationMs,
+    requestedLanguage: requestedLanguage,
+  );
   final seenRawIds = <String>{};
   for (final entry in pluginEntries.take(echoLyricsMaxCandidates)) {
     final rawId = entry['pluginId'];
@@ -391,10 +461,10 @@ EchoLyricsResolution resolveEchoLyrics({
     if (rawId is String &&
         _pluginIdPattern.hasMatch(rawId) &&
         !seenRawIds.add(rawId)) {
-      rejected.add(rawId);
+      collector.rejected.add(rawId);
       continue;
     }
-    consider(
+    collector.consider(
       parseEchoDeclarativeLyricsEntry(
         entry,
         trackDurationMs: trackDurationMs,
@@ -404,23 +474,38 @@ EchoLyricsResolution resolveEchoLyrics({
           : '<invalid>',
     );
   }
-  if (builtin != null) consider(builtin, builtin.pluginId);
+  if (builtin != null) collector.consider(builtin, builtin.pluginId);
+  return collector.finish();
+}
 
-  if (candidates.isEmpty) {
-    return EchoLyricsResolution(
-      rejectedPluginIds: List.unmodifiable(rejected),
-    );
+/// Resolves already-validated candidates (for example from a
+/// lyrics source such as LRCLIB) under exactly the same gate,
+/// explicit, language, duration, duplicate, and ordering rules
+/// as declarative entries. The gate is re-checked here, so a
+/// candidate fetched while the gate was open cannot be shown
+/// after it closes.
+EchoLyricsResolution resolveEchoLyricsCandidates({
+  required EchoLyricsGateContext gate,
+  required bool trackExplicit,
+  required List<EchoLyricsCandidate> candidates,
+  int? trackDurationMs,
+  String? requestedLanguage,
+}) {
+  final block = _gateBlockReason(gate, trackExplicit);
+  if (block != null) return EchoLyricsResolution(blockReason: block);
+  if (requestedLanguage != null &&
+      !_languagePattern.hasMatch(requestedLanguage)) {
+    return const EchoLyricsResolution();
   }
-  candidates.sort((a, b) {
-    final byPriority = b.priority.compareTo(a.priority);
-    if (byPriority != 0) return byPriority;
-    if (a.isBuiltin != b.isBuiltin) return a.isBuiltin ? -1 : 1;
-    return a.pluginId.compareTo(b.pluginId);
-  });
-  return EchoLyricsResolution(
-    candidate: candidates.first,
-    rejectedPluginIds: List.unmodifiable(rejected),
+  final collector = _CandidateCollector(
+    gate: gate,
+    trackDurationMs: trackDurationMs,
+    requestedLanguage: requestedLanguage,
   );
+  for (final candidate in candidates.take(echoLyricsMaxCandidates)) {
+    collector.consider(candidate, candidate.pluginId);
+  }
+  return collector.finish();
 }
 
 /// Index of the line active at [positionMs], or -1 before the

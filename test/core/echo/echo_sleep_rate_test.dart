@@ -165,11 +165,13 @@ void main() {
   EchoPlayer makePlayer({
     EchoRatePersistence? rateStore,
     Duration playTimeout = const Duration(seconds: 15),
+    Duration Function()? monotonicElapsed,
   }) => EchoPlayer(
     manager: manager,
     backend: backend,
     rateStore: rateStore,
     playTimeout: playTimeout,
+    monotonicElapsed: monotonicElapsed,
   );
 
   Future<void> settle([int ms = 30]) =>
@@ -268,6 +270,88 @@ void main() {
       player.cancelSleepTimer();
       expect(player.sleepTimerActive, isFalse);
       expect(player.sleepTimerRemaining, isNull);
+    });
+
+    test('remaining reads monotonic elapsed, never wall clock: '
+        'exact countdown, clamped at both ends', () async {
+      var elapsed = const Duration(hours: 1);
+      final mono = makePlayer(monotonicElapsed: () => elapsed);
+      addTearDown(mono.dispose);
+      await mono.playQueue([_track('a')], 0);
+      expect(mono.setSleepTimer(const Duration(minutes: 15)), isTrue);
+      // Freshly armed reads the full total.
+      expect(mono.sleepTimerRemaining, const Duration(minutes: 15));
+      elapsed += const Duration(minutes: 5);
+      expect(mono.sleepTimerRemaining, const Duration(minutes: 10));
+      elapsed += const Duration(seconds: 61);
+      expect(
+        mono.sleepTimerRemaining,
+        const Duration(minutes: 8, seconds: 59),
+      );
+      // Past the total the countdown floors at zero, never
+      // negative, while the firing timer is still the one
+      // that acts.
+      elapsed += const Duration(hours: 2);
+      expect(mono.sleepTimerRemaining, Duration.zero);
+      expect(mono.sleepTimerActive, isTrue);
+      // A source reading before the arm instant (a wall
+      // clock jumping backwards, in the old design) can
+      // never stretch the countdown past the armed total.
+      elapsed = Duration.zero;
+      expect(mono.sleepTimerRemaining, const Duration(minutes: 15));
+      mono.cancelSleepTimer();
+      expect(mono.sleepTimerRemaining, isNull);
+    });
+
+    test('re-arm resets the monotonic baseline', () async {
+      var elapsed = Duration.zero;
+      final mono = makePlayer(monotonicElapsed: () => elapsed);
+      addTearDown(mono.dispose);
+      await mono.playQueue([_track('a')], 0);
+      mono.setSleepTimer(const Duration(minutes: 15));
+      elapsed += const Duration(minutes: 14);
+      expect(mono.sleepTimerRemaining, const Duration(minutes: 1));
+      mono.setSleepTimer(const Duration(minutes: 15));
+      expect(mono.sleepTimerRemaining, const Duration(minutes: 15));
+      elapsed += const Duration(minutes: 1);
+      expect(mono.sleepTimerRemaining, const Duration(minutes: 14));
+      // A refused re-arm keeps the running timer and its
+      // baseline untouched.
+      expect(mono.setSleepTimer(Duration.zero), isFalse);
+      expect(mono.sleepTimerRemaining, const Duration(minutes: 14));
+      // Switching to end-of-track drops the timed countdown.
+      mono.setSleepAtEndOfTrack();
+      expect(mono.sleepTimerRemaining, isNull);
+      expect(mono.sleepAtEndOfTrack, isTrue);
+    });
+
+    test('countdown keeps republishing while paused manually',
+        () async {
+      var elapsed = Duration.zero;
+      final mono = makePlayer(monotonicElapsed: () => elapsed);
+      addTearDown(mono.dispose);
+      await mono.playQueue([_track('a')], 0);
+      await mono.pause();
+      mono.setSleepTimer(const Duration(minutes: 15));
+      var notifications = 0;
+      mono.addListener(() => notifications++);
+      elapsed += const Duration(minutes: 3);
+      // The 1-second ticker fires even though a paused queue
+      // produces no position ticks, so the displayed
+      // countdown never freezes while the timer runs.
+      await settle(1400);
+      expect(notifications, greaterThan(0));
+      expect(mono.state, EchoPlaybackState.paused);
+      expect(mono.sleepTimerRemaining, const Duration(minutes: 12));
+      mono.cancelSleepTimer();
+    });
+
+    test('default monotonic source: fresh arm reads full total',
+        () async {
+      await player.playQueue([_track('a')], 0);
+      player.setSleepTimer(const Duration(minutes: 15));
+      expect(player.sleepTimerRemaining, const Duration(minutes: 15));
+      player.cancelSleepTimer();
     });
 
     test('manual stop disarms', () async {

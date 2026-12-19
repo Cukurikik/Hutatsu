@@ -120,6 +120,7 @@ import '../seanime/seanime_manager.dart';
 import '../shosetsu/shosetsu_manager.dart';
 import '../hayase/hayase_manager.dart';
 import '../echo/echo_library.dart';
+import '../echo/echo_lrclib_source.dart';
 import '../echo/echo_manager.dart';
 import '../echo/echo_player.dart';
 import '../echo/echo_rate_store.dart';
@@ -2058,6 +2059,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     incognito: () => IncognitoMode.on,
   );
   sl.registerSingleton<EchoLibraryStore>(echoLibrary);
+  // LRCLIB synced-lyrics source for the Echo full player:
+  // lazy, so nothing is fetched until the player asks for
+  // the current track behind its fail-closed gate. Cache is
+  // memory-only inside the source.
+  sl.registerLazySingleton<EchoLrclibLyricsSource>(
+    () => EchoLrclibLyricsSource(),
+  );
   // Persisted Echo playback rate, per account+profile: the
   // identity is owner-scoped (torrentIdentity) and null
   // while unloaded, so nothing reads or writes under an
