@@ -21,6 +21,17 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Managed-extension index publish foundation: rules for a future
+  R2/KV index publish. Nothing is configured by default, so no
+  publish is attempted and the bundled catalogue is unchanged
+  until the owner provisions the server secrets and signing key;
+  a half-finished activation is refused instead of publishing
+  partially, secrets are referenced by name only, the origin is
+  workers.dev only, an empty public-key pin registry refuses an
+  open gate, community packages stay quarantined and unverified,
+  publish is monotonic with rollback only to the exact previous
+  manifest, and republish falls due before the signed index
+  expires.
 - Turnstile activation foundation: rules for a future Cloudflare
   Turnstile challenge on sign-in, sign-up, password reset and
   email resend. Nothing is configured by default, so no challenge
