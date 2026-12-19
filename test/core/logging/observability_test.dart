@@ -429,7 +429,9 @@ void main() {
       // Cloudflare C5: +5 migrated (sync engine run/conflict lines,
       // context: 'sync'; category/group seed failures, contexts
       // 'categories'/'series_groups'); the [tag] queue is unchanged.
-      expect(migrated, 217);
+      // Q3: +31 migrated (player/detail empty catches now warning
+      // lines with context: 'player'/'detail'); [tag] queue unchanged.
+      expect(migrated, 248);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

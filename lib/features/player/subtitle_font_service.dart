@@ -12,6 +12,7 @@ import '../../core/playback/font_family_name.dart';
 import '../../core/playback/playback_prefs.dart'
     show PlaybackPrefs, kBundledSubtitleFonts;
 import '../../core/playback/tv_track_helpers.dart' show subtitleFontFileName;
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// Download-on-demand for subtitle fonts. Only Inter (UI font) and Noto Sans
 /// (the libass Android fallback) ship in the APK; the rest are fetched from the
@@ -131,7 +132,9 @@ class SubtitleFontService {
         ..addFont(Future.value(ByteData.sublistView(bytes)));
       await loader.load();
       _registered.add(family);
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('font register failed: $e', context: 'player');
+    }
   }
 
   /// Register every already-downloaded font with Flutter, so the overlay can
@@ -153,7 +156,9 @@ class SubtitleFontService {
         final f = File('${dir.path}/${e.value}');
         if (f.existsSync()) await _register(e.key, f);
       }
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('font scan failed: $e', context: 'player');
+    }
   }
 
   /// Copy a font the user picked into `sub_fonts/` and remember it.
@@ -226,6 +231,8 @@ class SubtitleFontService {
         final f = File('${dir.path}/$fname');
         if (f.existsSync()) await f.delete();
       }
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('font delete failed: $e', context: 'player');
+    }
   }
 }

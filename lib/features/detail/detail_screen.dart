@@ -756,7 +756,9 @@ class _DetailViewState extends State<_DetailView>
       if (_logoUrl != url && (url != null || failedUrl != null)) {
         setState(() => _logoUrl = ImageUrl.fromNullable(url));
       }
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('logo resolve failed: $e', context: 'detail');
+    }
   }
 
   /// Best-effort TMDB backdrop lookup for an AniList anime. No-op for every

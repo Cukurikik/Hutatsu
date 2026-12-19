@@ -349,7 +349,9 @@ extension PlayerCubitSources on PlayerCubit {
     if (p is NativePlayer) {
       try {
         await p.setProperty('hls-bitrate', target);
-      } catch (_) {}
+      } catch (e) {
+        ErrorReporting.warning('hls bitrate failed: $e', context: 'player');
+      }
     }
     await open(
       VideoSource(
@@ -468,6 +470,8 @@ extension PlayerCubitSources on PlayerCubit {
         stopping,
         if (subscription != null) subscription.cancel(),
       ]);
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('stop/cancel wait failed: $e', context: 'player');
+    }
   }
 }

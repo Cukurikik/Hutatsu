@@ -355,7 +355,9 @@ String tvNativeProviderName(int index, String category) {
       final name = sl<SourceRepository>().displayName(id);
       if (name.isNotEmpty) return name;
     }
-  } catch (_) {}
+  } catch (e) {
+    ErrorReporting.warning('source display name failed: $e', context: 'player');
+  }
   return id;
 }
 /// Top-left label under the show title, e.g. "Episode 3 · Real Name".

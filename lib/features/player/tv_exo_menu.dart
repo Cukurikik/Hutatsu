@@ -22,6 +22,7 @@ import 'tv_exo_controller.dart';
 import 'tv_track_menu.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'tv_exo_player_screen.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 extension TvExoPlayerScreenStateMenu on TvExoPlayerScreenState {
   /// Stages the chosen font once (shared with the native TV player) and
@@ -306,7 +307,9 @@ extension TvExoPlayerScreenStateMenu on TvExoPlayerScreenState {
         );
         if (winner != null && winner.isNotEmpty) id = SourceId(winner);
       }
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('source winner lookup failed: $e', context: 'player');
+    }
     return ProviderStringId(providerInfoLabel(
       EntityId(id),
       (sid) => sl.isRegistered<SourceRepository>()

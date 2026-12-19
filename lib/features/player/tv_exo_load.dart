@@ -29,6 +29,7 @@ import '../../core/zmode/source_matcher.dart';
 import 'tv_exo_controller.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'tv_exo_player_screen.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 extension TvExoPlayerScreenStateLoad on TvExoPlayerScreenState {
   void stampOverlayClose() =>
@@ -545,7 +546,9 @@ extension TvExoPlayerScreenStateLoad on TvExoPlayerScreenState {
           dio,
           sniff: !tagged && !byUrl,
         );
-      } catch (_) {}
+      } catch (e) {
+        ErrorReporting.warning('exo load step failed: $e', context: 'player');
+      }
     }
     if (!mounted) return;
     setState(() {

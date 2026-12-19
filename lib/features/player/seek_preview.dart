@@ -224,6 +224,8 @@ class SeekPreview {
     _onlineFrames.clear();
     try {
       await (local ? _localCh : _nativeCh).invokeMethod('release');
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('seek preview release failed: $e', context: 'player');
+    }
   }
 }

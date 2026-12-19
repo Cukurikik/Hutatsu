@@ -300,7 +300,9 @@ void main() {
       // Cloudflare C5: +3 info sites (sync run/conflict lines,
       // context: 'sync', collection + error code only), so 52.
       expect(info, 52, reason: 'info sites');
-      expect(warning, 8, reason: 'warning sites');
+      // Q3: +31 warning sites (formerly silent empty catches in
+      // player/detail now log redacted best-effort failures), so 39.
+      expect(warning, 39, reason: 'warning sites');
       expect(error, 14, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
       expect(logError, 29, reason: 'log-only error sites (F2: +1 CrashReports enable failure, separated so it cannot revoke the Analytics gate; F5: +1 App Check monitor failure helper, fail-open; F6: +1 Performance monitor failure helper, fail-closed)');

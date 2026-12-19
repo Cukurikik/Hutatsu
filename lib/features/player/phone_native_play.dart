@@ -498,7 +498,9 @@ Future<void> phoneNativeToastNative(SessionId sessionId, String text) async {
       'sessionId': sessionId,
       'text': text,
     });
-  } catch (_) {}
+  } catch (e) {
+    ErrorReporting.warning('native toast failed: $e', context: 'player');
+  }
 }
 /// Asks for a language over the native player, then translates [url] in the
 /// background and hands the result back as a new track.
