@@ -9,13 +9,25 @@ import '../../core/ui/global_messenger.dart';
 import 'model/room_state.dart';
 import 'sync_math.dart';
 import 'watch_room_service.dart';
+import 'watch_party_sync.dart';
+import 'watch_presence_gate.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class WatchTogetherController extends ChangeNotifier {
   static const bool isEnabled = false;
 
-  WatchTogetherController(this._svc);
+  WatchTogetherController(
+    this._svc, {
+    WatchPartyGateState Function()? gate,
+  }) : _gate = gate ?? (() => WatchPartyGateState.closed);
   final WatchRoomService _svc;
+
+  /// Live privacy gate (C2), re-read on every action. Defaults to
+  /// fully closed: unwired controllers can neither party nor
+  /// broadcast presence.
+  final WatchPartyGateState Function() _gate;
+  WatchPartyGateState get gateState => _gate();
+  WatchPartyBlock? get partyBlock => gateState.partyBlock;
 
   RoomState? room;
   RoomRole role = RoomRole.none;
@@ -45,6 +57,7 @@ class WatchTogetherController extends ChangeNotifier {
     Map<String, dynamic>? content,
   }) {
     if (!isEnabled) return;
+    if (!gateState.canParty) return;
     this.localPosition = localPosition;
     this.onApplyRemote = onApplyRemote;
     this.onEpisodeChange = onEpisodeChange;
@@ -63,6 +76,11 @@ class WatchTogetherController extends ChangeNotifier {
   StreamSubscription<void>? _partSub;
   StreamSubscription<RoomMessage>? _msgSub;
   Timer? _hostBeat;
+  Timer? _gateWatch;
+  int _syncSeq = 0;
+  bool _presenceTracked = false;
+  bool? _prevPlaying;
+  bool _hostSeenInRoster = false;
   EpisodeId? _lastEpisodeId;
   int? _joinedAt;
   bool _wantsControl = false;
@@ -80,6 +98,7 @@ class WatchTogetherController extends ChangeNotifier {
 
   Future<void> host(RoomState initial) async {
     if (!isEnabled) return;
+    if (!gateState.canParty) return; // Kids/incognito/guest/unloaded
     if (room != null) return;
     final created = await _svc.createRoom(initial.copyWith(
         hostId: HostId(_uid), hostName: _uname, updatedAt: _now, status: 'active'));
@@ -91,6 +110,7 @@ class WatchTogetherController extends ChangeNotifier {
 
   Future<bool> join(String code) async {
     if (!isEnabled) return false;
+    if (!gateState.canParty) return false;
     if (room != null) return false;
     final r = await _svc.getRoom(code);
     if (r == null || r.status == 'ended') return false;
@@ -112,11 +132,33 @@ class WatchTogetherController extends ChangeNotifier {
       final pos = localPosition?.call();
       if (r != null && code != null && r.playing && pos != null) {
         // Zero-write heartbeat: Broadcast only, never updateRoom.
-        _svc.broadcastHostState(code,
-            posMs: pos.inMilliseconds, rate: r.rate, playing: r.playing);
+        _svc.broadcastHostState(
+          code,
+          _nextEvent(
+            WatchSyncKind.heartbeat,
+            positionMs: pos.inMilliseconds,
+            rate: r.rate,
+            playing: r.playing,
+          ),
+        );
       }
     });
   }
+
+  WatchSyncEvent _nextEvent(
+    WatchSyncKind kind, {
+    required int positionMs,
+    required double rate,
+    required bool playing,
+  }) => WatchSyncEvent(
+    seq: ++_syncSeq,
+    hostId: _uid,
+    kind: kind,
+    positionMs: positionMs,
+    rate: rate,
+    playing: playing,
+    sentAtMs: _now,
+  );
 
   void _subscribeRoom(String code) {
     _roomSub?.cancel();
@@ -149,10 +191,27 @@ class WatchTogetherController extends ChangeNotifier {
     // maintains liveness automatically and drops us from the roster on
     // socket disconnect (crash/close), which _refreshParticipants below then
     // observes via watchParticipants ticks.
-    await _svc.upsertParticipant(code, RoomParticipant(
-        userId: UserId(_uid), name: _uname, avatar: ImageUrl(''), state: 'watching',
-        joinedAt: _joinedAt ?? _now, lastSeenAt: _now,
-        wantsControl: _wantsControl));
+    // Presence is opt-in (default off): without it we join silently
+    // and appear in nobody's roster.
+    if (gateState.canPresence) {
+      _presenceTracked = true;
+      await _svc.upsertParticipant(code, RoomParticipant(
+          userId: UserId(_uid), name: _uname, avatar: ImageUrl(''), state: 'watching',
+          joinedAt: _joinedAt ?? _now, lastSeenAt: _now,
+          wantsControl: _wantsControl));
+    }
+    _gateWatch ??= Timer.periodic(const Duration(seconds: 10), (_) {
+      // Gate closing mid-party (incognito on, profile switch to
+      // Kids, sign-out) ends participation; presence opt-out only
+      // untracks. Checked periodically because toggles live outside.
+      if (room == null) return;
+      if (!gateState.canParty) {
+        leave();
+      } else if (_presenceTracked && !gateState.canPresence) {
+        _presenceTracked = false;
+        _svc.removeParticipant(code, UserId(_uid));
+      }
+    });
     _subscribeRoom(code);
     _partSub = _svc.watchParticipants(code).listen((_) => _refreshParticipants(code));
     if (isHost) _startHostBeat();
@@ -177,6 +236,7 @@ class WatchTogetherController extends ChangeNotifier {
     // Host handoff: this client just became the named host.
     if (!wasHost && r.hostId == _uid) {
       role = RoomRole.host;
+      _syncSeq = 0; // new host tenure, new sequence window
       _startHostBeat();
     }
     // Demotion: this client lost a host-election race — stop acting as host.
@@ -200,13 +260,26 @@ class WatchTogetherController extends ChangeNotifier {
     final local = localPosition?.call();
     final expected = expectedPosition(r, _now);
     if (local != null) synced = !needsCorrection(local, expected);
-    onApplyRemote?.call(r.playing, expected, r.rate);
+    // Drift policy: explicit play/pause applies at once; heartbeat
+    // drift rate-nudges (no seek) until it is large enough to seek.
+    // applyRemote itself only seeks past 2.5s, so passing the nudged
+    // rate + expected position is the whole soft correction.
+    final playingChanged = _prevPlaying != null && _prevPlaying != r.playing;
+    _prevPlaying = r.playing;
+    final decision = decideWatchDrift(
+      kind: playingChanged
+          ? (r.playing ? WatchSyncKind.play : WatchSyncKind.pause)
+          : WatchSyncKind.heartbeat,
+      localMs: local?.inMilliseconds ?? expected.inMilliseconds,
+      expectedMs: expected.inMilliseconds,
+    );
+    onApplyRemote?.call(r.playing, expected, r.rate * decision.rateFactor);
   }
 
   // ---- host broadcast ----
-  void broadcastPlay(Duration p) { if (isHost) _writeHost(playing: true, positionMs: p.inMilliseconds); }
-  void broadcastPause(Duration p) { if (isHost) _writeHost(playing: false, positionMs: p.inMilliseconds); }
-  void broadcastSeek(Duration p) { if (isHost) _writeHost(positionMs: p.inMilliseconds); }
+  void broadcastPlay(Duration p) { if (isHost) _writeHost(playing: true, positionMs: p.inMilliseconds, kind: WatchSyncKind.play); }
+  void broadcastPause(Duration p) { if (isHost) _writeHost(playing: false, positionMs: p.inMilliseconds, kind: WatchSyncKind.pause); }
+  void broadcastSeek(Duration p) { if (isHost) _writeHost(positionMs: p.inMilliseconds, kind: WatchSyncKind.seek); }
   void broadcastEpisode({required EpisodeId episodeId, required double? number,
       required EpisodeUrl episodeUrl}) {
     if (!isHost) return;
@@ -223,7 +296,7 @@ class WatchTogetherController extends ChangeNotifier {
   /// merge [extra] onto the current state's map wholesale (same shape [extra]
   /// always had pre-migration) rather than threading every field through
   /// copyWith — JSONB has no server-side partial merge without an RPC.
-  void _writeHost({bool? playing, int? positionMs, Map<String, dynamic>? extra}) {
+  void _writeHost({bool? playing, int? positionMs, Map<String, dynamic>? extra, WatchSyncKind kind = WatchSyncKind.heartbeat}) {
     final r = room;
     final code = r?.code;
     if (r == null || code == null) return;
@@ -235,8 +308,15 @@ class WatchTogetherController extends ChangeNotifier {
     // Broadcast immediately for instant peer sync; the row write below is
     // the anchor for late joiners/reconnects (postgres_changes latency is
     // fine for that path — it's not what drives live playback sync).
-    _svc.broadcastHostState(code,
-        posMs: updated.positionMs, rate: updated.rate, playing: updated.playing);
+    _svc.broadcastHostState(
+      code,
+      _nextEvent(
+        kind,
+        positionMs: updated.positionMs,
+        rate: updated.rate,
+        playing: updated.playing,
+      ),
+    );
     _svc.updateRoom(code, {
       'content': map,
       'host_key': updated.hostId,
@@ -250,14 +330,22 @@ class WatchTogetherController extends ChangeNotifier {
   // ---- migration ----
   void _maybePromoteSelf() {
     final r = room; if (r == null || isHost) return;
-    // Presence (not a lastSeenAt beat) is now the liveness signal: a crashed
-    // or closed host is untracked by the Realtime socket and vanishes from
-    // the roster, so absence IS staleness — no periodic re-upsert needed.
-    final hostStale = !participants.any((p) => p.userId == UserId(r.hostId));
-    if (!hostStale) return;
+    // Presence is opt-in (default off), so an absent host usually
+    // means "host did not opt in", NOT "host crashed". Failover is
+    // only sound when the host WAS in the roster and then vanished.
+    // With presence off there is no failover — the room simply ends
+    // when the host leaves, which leave() already handles.
+    final hostPresent =
+        participants.any((p) => p.userId == UserId(r.hostId));
+    if (hostPresent) {
+      _hostSeenInRoster = true;
+      return;
+    }
+    if (!_hostSeenInRoster) return;
     final successor = electSuccessor(participants, leavingHostId: HostId(r.hostId), nowMs: _now);
     if (successor == _uid) {
       role = RoomRole.host;
+      _syncSeq = 0;
       _startHostBeat();
       _writeHost(extra: {'hostId': _uid, 'hostName': _uname});
       notifyListeners();
@@ -270,6 +358,8 @@ class WatchTogetherController extends ChangeNotifier {
     final code = room?.code; if (code == null) return;
     _wantsControl = true;
     notifyListeners();
+    if (!gateState.canPresence) return;
+    _presenceTracked = true;
     await _svc.upsertParticipant(code, RoomParticipant(
         userId: UserId(_uid), name: _uname, avatar: ImageUrl(''), state: 'watching',
         joinedAt: _joinedAt ?? _now, lastSeenAt: _now, wantsControl: true));
@@ -286,15 +376,11 @@ class WatchTogetherController extends ChangeNotifier {
   }
 
   Future<void> grantControl(String uid) async {
+    // Transfer only. The old code re-tracked OUR presence with the
+    // peer's payload to clear their wantsControl flag — Presence
+    // track() is self-only, so that spoofed our roster entry. The
+    // new host clears its own flag when it next tracks.
     await transferHost(uid);
-    final code = room?.code; if (code == null) return;
-    final existing = participants.firstWhere(
-        (p) => p.userId == uid,
-        orElse: () => const RoomParticipant(
-            userId: UserId(''), name: '', avatar: ImageUrl(''), state: 'watching', joinedAt: 0, lastSeenAt: 0));
-    if (existing.userId.isEmpty) return;
-    await _svc.upsertParticipant(code, existing.copyWith(
-        wantsControl: false, lastSeenAt: _now));
   }
 
   Future<void> sendChat(String text) async {
@@ -369,6 +455,7 @@ class WatchTogetherController extends ChangeNotifier {
     if (code != null) {
       await _svc.removeParticipant(code, UserId(_uid));
       _svc.closeChannel(code);
+      await _svc.leaveRoom(code);
     }
     if (_viewerPlayerUp) {
       rootNavigatorKey.currentState?.pop();
@@ -383,6 +470,12 @@ class WatchTogetherController extends ChangeNotifier {
     _roomSub = _partSub = _msgSub = null;
     _hostBeat?.cancel();
     _hostBeat = null;
+    _gateWatch?.cancel();
+    _gateWatch = null;
+    _syncSeq = 0;
+    _presenceTracked = false;
+    _prevPlaying = null;
+    _hostSeenInRoster = false;
     room = null; role = RoomRole.none; participants = const []; messages = const [];
     _joinedAt = null; _wantsControl = false;
     _viewerStageKey = null; _viewerPlayerUp = false;

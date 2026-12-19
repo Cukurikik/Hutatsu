@@ -7,7 +7,14 @@ const _alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 Duration expectedPosition(RoomState room, int localNowMs) {
   if (!room.playing) return Duration(milliseconds: room.positionMs);
-  final ms = room.positionMs + (localNowMs - room.updatedAt);
+  // Elapsed wall-clock advances playback at the host's rate, not 1x:
+  // at rate 2.0 a 3s-old anchor is 6s ahead. A future updatedAt
+  // (host clock ahead of ours) clamps to zero elapsed rather than
+  // rewinding the viewer.
+  final elapsed = localNowMs - room.updatedAt;
+  if (elapsed <= 0) return Duration(milliseconds: room.positionMs);
+  final rate = room.rate.isFinite && room.rate > 0 ? room.rate : 1.0;
+  final ms = room.positionMs + (elapsed * rate).round();
   return Duration(milliseconds: ms < 0 ? 0 : ms);
 }
 

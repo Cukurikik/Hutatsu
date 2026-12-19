@@ -31,6 +31,7 @@ import '../../core/platform/apple_tv.dart';
 import '../../core/playback/external_player.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
+import '../watch_together/watch_presence_prefs.dart';
 import '../../core/app_intents/spotlight_index.dart';
 import '../../core/platform/platform_info.dart';
 import '../../core/share/open_link_service.dart';

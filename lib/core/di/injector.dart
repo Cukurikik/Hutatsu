@@ -204,6 +204,8 @@ import '../../features/home/cubit/home_cache.dart';
 import '../../features/home/cubit/home_cubit.dart';
 import '../../features/watch_together/watch_room_service.dart';
 import '../../features/watch_together/watch_together_controller.dart';
+import '../../features/watch_together/watch_presence_gate.dart';
+import '../../features/watch_together/watch_presence_prefs.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_proxy.dart';
 import '../cast/dart_cast_adapter.dart';
@@ -661,7 +663,23 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     WatchRoomService(sl<SupabaseService>()),
   );
   sl.registerSingleton<WatchTogetherController>(
-    WatchTogetherController(sl<WatchRoomService>()),
+    WatchTogetherController(
+      sl<WatchRoomService>(),
+      // C2 privacy gate: same fail-closed inputs as sync, plus the
+      // explicit Presence opt-in (default off). Re-read live.
+      gate: () {
+        final g = syncGate();
+        return WatchPartyGateState(
+          userId: g.userId,
+          hasAccessToken: g.hasAccessToken,
+          identityLoaded: g.identityLoaded,
+          isKids: g.isKids,
+          incognito: g.incognito,
+          isGuest: g.isGuest,
+          presenceOptIn: WatchPresencePrefs.optedIn,
+        );
+      },
+    ),
   );
   // ListStatusStore is registered BEFORE MyListStore so the latter can wire the
   // status read/hydrate seams straight to it (keeps My List's cloud row + the
@@ -823,6 +841,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
+  await WatchPresencePrefs.init(); // watch-party presence opt-in, default off
   // Deleted-account tombstones live in their own box that no
   // account wipe clears, so a deleted identity stays refused.
   await AccountTombstoneStore.init();

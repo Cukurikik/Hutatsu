@@ -130,6 +130,14 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Turning Presence ON is an adult-account decision (same rule
+  /// as Analytics); turning it off is always allowed.
+  Future<void> _onWatchPresenceChanged(bool value) async {
+    if (value && !_canEnableAnalytics) return;
+    await WatchPresencePrefs.set(value);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _onBgTasksChanged(bool value) async {
     await sl<DownloadPrefs>().setBgTasksEnabled(value);
     if (sl.isRegistered<IosBackgroundTaskService>()) {
@@ -260,6 +268,34 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
               context.l10n.incognitoModeBlurb,
               style: AppText.caption,
             ),
+          ),
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.groups_2_outlined,
+                title: context.l10n.watchParty,
+                // Presence opt-in (default off): only the generic
+                // "watching" state is shared, never title/position.
+                subtitle:
+                    'Show me as watching in watch parties (off by default)',
+                onTap: () => _onWatchPresenceChanged(
+                  !WatchPresencePrefs.optedIn,
+                ),
+                trailing: ValueListenableBuilder<bool>(
+                  valueListenable: WatchPresencePrefs.notifier,
+                  builder: (_, on, _) => Switch.adaptive(
+                    value: on,
+                    activeTrackColor: AppColors.accent,
+                    activeThumbColor: AppColors.textPrimary,
+                    inactiveTrackColor: AppColors.surface2,
+                    inactiveThumbColor: AppColors.textSecondary,
+                    onChanged: (on || _canEnableAnalytics)
+                        ? _onWatchPresenceChanged
+                        : null,
+                  ),
+                ),
+              ),
+            ],
           ),
           SettingsCard(
             children: [
