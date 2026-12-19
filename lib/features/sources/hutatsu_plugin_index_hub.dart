@@ -1,6 +1,8 @@
 import 'package:http/http.dart' as http;
 
 import '../../core/cache/profile_cache_purge.dart';
+import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_bytes_fetcher.dart';
+import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_catalog_source.dart';
 import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_hub_seam.dart';
 import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_wiring.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_gate.dart';
@@ -35,13 +37,18 @@ import '../../core/hutatsu_plugin/hutatsu_plugin_index_retry.dart';
 /// terpasang otomatis: jalur komunitas (Aniyomi/Mihon,
 /// CloudStream, LNReader/Shosetsu, Hayase, Shiru, lain)
 /// di-wire lewat [HutatsuCommunityWiring] instance hub
-/// yang sama — sumber katalog per ekosistem + fetcher
-/// byte didaftarkan wilayah pemiliknya, label selalu
-/// belum terverifikasi, dan pasang hanya dari ketukan
+/// yang sama — sumber katalog per ekosistem didaftarkan
+/// wilayah pemilik loader record-nya, fetcher byte
+/// produksi didaftarkan saat boot lewat
+/// [registerProductionCommunityBytesFetcher] (registrasi
+/// nol jaringan; byte hanya diambil sesudah ketukan +
+/// pengakuan eksplisit), label selalu belum
+/// terverifikasi, dan pasang hanya dari ketukan
 /// eksplisit user sesudah dialog pengakuan. Selama belum
-/// ada sumber/fetcher terdaftar, [communityLoader]/
-/// [communityInstaller] null dan layar jujur menyatakan
-/// katalog/pemasangan komunitas belum terhubung.
+/// ada sumber terdaftar, [communityLoader] null dan
+/// layar jujur menyatakan katalog komunitas belum
+/// terhubung; selama fetcher belum terdaftar,
+/// [communityInstaller] null jujur belum terhubung.
 ///
 /// Retry terjadwal: hasil fetch yang membawa `retryAt`
 /// (429/`Retry-After` atau backoff kegagalan, cap di
@@ -81,6 +88,7 @@ class HutatsuPluginIndexHub {
     /// persis dengan rantai index resmi.
     HutatsuCommunityWiring? communityWiring,
   }) : _cache = cache ?? HutatsuPluginIndexDeviceCache.production(),
+       _client = client ?? (fetcher == null ? http.Client() : null),
        _contextProvider = contextProvider ?? _failClosedContext {
     _community =
         communityWiring ??
@@ -92,7 +100,7 @@ class HutatsuPluginIndexHub {
     _fetcher =
         fetcher ??
         hutatsuPluginIndexProductionFetcher(
-          client: client ?? http.Client(),
+          client: _client!,
           cache: _cache,
           bundledRead:
               bundledRead ?? hutatsuPluginIndexBundledRead(),
@@ -105,6 +113,12 @@ class HutatsuPluginIndexHub {
   }
 
   final HutatsuPluginIndexDeviceCache _cache;
+
+  /// Klien HTTP umur aplikasi milik hub, dipakai bersama
+  /// rantai index resmi dan fetcher byte komunitas
+  /// produksi; null hanya bila fetcher index disuntikkan
+  /// utuh untuk test tanpa klien. Tidak ditutup per layar.
+  final http.Client? _client;
   final HutatsuPluginGateContext Function() _contextProvider;
   late final HutatsuPluginIndexFetcher _fetcher;
   late final HutatsuPluginIndexRetryScheduler _retryScheduler;
@@ -181,6 +195,90 @@ class HutatsuPluginIndexHub {
     HutatsuPluginInstallBytesFetcher fetcher,
   ) {
     return _community.registerBytesFetcher(fetcher);
+  }
+
+  /// Daftarkan fetcher byte komunitas PRODUKSI ke wiring
+  /// komunitas hub bersama; dipanggil sekali saat boot
+  /// (lihat registrasi boot di hub wiring). Registrasi
+  /// sinkron dan nol jaringan/disk: byte hanya diambil
+  /// di dalam pemasangan sesudah ketukan eksplisit +
+  /// pengakuan label belum terverifikasi + rencana seam
+  /// siap, dengan gate profil segar fail-closed
+  /// (Kids/incognito/identitas belum termuat/purge =
+  /// nol fetch), cap byte selama membaca, redirect
+  /// divalidasi, 429 dihormati, pin entry + hash
+  /// artefak diverifikasi; kode yang diunduh tidak
+  /// pernah dijalankan di sini dan komunitas tidak
+  /// pernah terpasang otomatis. Pertama menang:
+  /// pendaftaran kedua (termasuk boot ulang) ditolak
+  /// false dan fetcher lama tidak tertukar diam-diam.
+  /// [transport] suntikan untuk test; produksi memakai
+  /// klien HTTP umur aplikasi milik hub ini.
+  /// Daftarkan sumber katalog komunitas PRODUKSI semua
+  /// ekosistem ke wiring komunitas hub bersama; dipanggil
+  /// sekali saat boot. Registrasi sinkron nol
+  /// jaringan/disk: katalog hanya diambil saat layar hub
+  /// memuatnya, di belakang gate fail-closed
+  /// Kids/incognito/identitas belum termuat/purge yang
+  /// diperiksa sumber sebelum jaringan dan sesudah hasil
+  /// kembali. Endpoint produksi origin publik aplikasi
+  /// sendiri per ekosistem; ekosistem yang endpoint-nya
+  /// belum terkonfigurasi tidak didaftarkan (jujur belum
+  /// terhubung). Pertama menang per ekosistem: sumber
+  /// yang sudah terdaftar wilayah lain tidak tertukar.
+  /// Mengembalikan ekosistem yang baru terdaftar ronde
+  /// ini. Memuat katalog tidak pernah memasang; entri
+  /// selalu berlabel belum terverifikasi dan pasang hanya
+  /// ketukan eksplisit + dialog pengakuan.
+  List<HutatsuCommunityEcosystem>
+  registerProductionCommunityCatalogSources({
+    HutatsuPluginIndexTransport? transport,
+    Map<HutatsuCommunityEcosystem, Uri>? endpoints,
+    DateTime Function()? now,
+  }) {
+    final registered = <HutatsuCommunityEcosystem>[];
+    for (final ecosystem in HutatsuCommunityEcosystem.values) {
+      final endpoint =
+          endpoints?[ecosystem] ??
+          (endpoints == null
+              ? hutatsuCommunityCatalogProductionEndpoint(
+                  ecosystem,
+                )
+              : null);
+      if (endpoint == null) continue;
+      final source = transport == null
+          ? HutatsuCommunityCatalogSource.production(
+              ecosystem: ecosystem,
+              endpoint: endpoint,
+              contextProvider: _contextProvider,
+              purgeBlocked: () => _purgeGateBlocked,
+              client: _client,
+              now: now,
+            )
+          : HutatsuCommunityCatalogSource(
+              ecosystem: ecosystem,
+              endpoint: endpoint,
+              contextProvider: _contextProvider,
+              purgeBlocked: () => _purgeGateBlocked,
+              transport: transport,
+              now: now,
+            );
+      if (registerCommunitySource(ecosystem, source.loader)) {
+        registered.add(ecosystem);
+      }
+    }
+    return registered;
+  }
+
+  bool registerProductionCommunityBytesFetcher({
+    HutatsuCommunityBytesTransport? transport,
+    DateTime Function()? now,
+  }) {
+    return _community.registerProductionBytesFetcher(
+      transport: transport,
+      client: _client,
+      now: now,
+    );
   }
 
   static bool _contextBlocked(

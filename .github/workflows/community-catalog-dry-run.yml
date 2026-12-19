@@ -1,0 +1,62 @@
+# Dry-run penerbit katalog komunitas Ekstensi Terkelola.
+#
+# Manual saja (workflow_dispatch), nol deploy, nol
+# unggah ke origin: menghasilkan keenam file endpoint
+# ext-index/community/<slug>.json kosong jujur +
+# manifest hash sebagai artefak workflow untuk
+# diperiksa, lalu verify hash-nya. generatedAt wajib
+# diisi eksplisit pemicu; workflow tidak mengambil jam
+# diam-diam untuk isi katalog. Terbit sungguhan ke
+# origin publik adalah langkah pipeline terpisah.
+name: Community Catalog Dry Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      generated_at:
+        description: "generatedAt katalog (ISO ketat berzona, mis. 2026-12-19T03:00:00Z)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: community-catalog-dry-run
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Generate empty-honest catalogs (dry-run)
+        env:
+          GENERATED_AT: ${{ inputs.generated_at }}
+        run: |
+          dart run tool/community_catalog_publish.dart \
+            --generated-at "$GENERATED_AT" \
+            --out build/community-catalog
+
+      - name: Verify catalog hashes and contract
+        run: |
+          dart run tool/community_catalog_publish.dart \
+            --verify build/community-catalog
+
+      - name: Upload catalogs as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-catalog
+          path: build/community-catalog/ext-index/community/
+          if-no-files-found: error

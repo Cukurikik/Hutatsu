@@ -50,9 +50,12 @@
 /// terverifikasi tidak pernah dicabut oleh wiring ini.
 library;
 
+import 'package:http/http.dart' as http;
+
 import '../hutatsu_plugin_gate.dart';
 import '../install/hutatsu_plugin_install_manager.dart';
 import '../install/hutatsu_plugin_install_wiring.dart';
+import 'hutatsu_plugin_community_bytes_fetcher.dart';
 import 'hutatsu_plugin_community_hub_seam.dart';
 
 /// Sumber katalog satu ekosistem komunitas. Implementasi
@@ -98,6 +101,15 @@ class HutatsuCommunityWiring {
   HutatsuPluginInstallBytesFetcher? _bytesFetcher;
   HutatsuPluginInstallWiring? _installWiring;
   int _generation = 0;
+  int _explicitInstallDepth = 0;
+
+  /// True hanya selama [install] menjalankan install
+  /// wiring sesudah rencana seam siap dari ketukan +
+  /// pengakuan eksplisit. Fetcher byte produksi memakai
+  /// ini sebagai gerbang ketukan: di luar jendela ini
+  /// (muat/refresh/retry/boot) byte tidak diambil.
+  bool get explicitInstallInProgress =>
+      _explicitInstallDepth > 0;
 
   /// True bila minimal satu sumber ekosistem terdaftar.
   bool get hasSource => _sources.isNotEmpty;
@@ -161,6 +173,49 @@ class HutatsuCommunityWiring {
     // buang supaya fetcher terdaftar yang dipakai.
     _installWiring = null;
     return true;
+  }
+
+  /// Daftarkan fetcher byte komunitas PRODUKSI
+  /// ([HutatsuCommunityBytesFetcher]): gate profil +
+  /// gerbang ketukan eksplisit wiring ini, cap byte
+  /// selama membaca, redirect divalidasi, 429
+  /// dihormati, pin entry + hash artefak diverifikasi
+  /// sebelum byte diserahkan ke install wiring.
+  /// Pertama menang seperti [registerBytesFetcher].
+  /// [transport] suntikan untuk test; produksi tanpa
+  /// transport memakai package:http dengan [client]
+  /// milik pemanggil (umur aplikasi, tidak ditutup
+  /// wiring) atau client baru umur wiring ini.
+  /// Registrasi sendiri nol jaringan: byte hanya
+  /// diambil di dalam [install] sesudah ketukan +
+  /// pengakuan + rencana seam siap.
+  bool registerProductionBytesFetcher({
+    HutatsuCommunityBytesTransport? transport,
+    http.Client? client,
+    DateTime Function()? now,
+  }) {
+    if (_bytesFetcher != null ||
+        _installWiringOverride != null) {
+      return false;
+    }
+    final fetcher = transport != null
+        ? HutatsuCommunityBytesFetcher(
+            contextProvider: _contextProvider,
+            explicitTapGate: () =>
+                explicitInstallInProgress,
+            transport: transport,
+            purgeBlocked: _purgeBlocked,
+            now: now ?? _now,
+          )
+        : HutatsuCommunityBytesFetcher.production(
+            contextProvider: _contextProvider,
+            explicitTapGate: () =>
+                explicitInstallInProgress,
+            purgeBlocked: _purgeBlocked,
+            client: client,
+            now: now ?? _now,
+          );
+    return registerBytesFetcher(fetcher.call);
   }
 
   /// Loader untuk layar hub; null selama belum ada
@@ -383,24 +438,29 @@ class HutatsuCommunityWiring {
               .republishRejected,
       });
     }
-    return _wiring.install(
+    _explicitInstallDepth++;
+    try {
+      return await _wiring.install(
       // Purge/cabut sumber di tengah fetch byte:
       // konteks fail-closed membuat rencana sesudah
       // fetch ditolak sebelum manager disentuh.
-      contextProvider: () =>
-          generation != _generation || _purgeBlocked()
-          ? HutatsuPluginGateContext(
-              identityLoaded: false,
-              isKids: true,
-              isIncognito: false,
-              adultToggle18: false,
-              currentAppVersion:
-                  _contextProvider().currentAppVersion,
-            )
-          : _contextProvider(),
-      candidate: resolved.candidate,
-      confirmation: plan.confirmation,
-    );
+        contextProvider: () =>
+            generation != _generation || _purgeBlocked()
+            ? HutatsuPluginGateContext(
+                identityLoaded: false,
+                isKids: true,
+                isIncognito: false,
+                adultToggle18: false,
+                currentAppVersion:
+                    _contextProvider().currentAppVersion,
+              )
+            : _contextProvider(),
+        candidate: resolved.candidate,
+        confirmation: plan.confirmation,
+      );
+    } finally {
+      _explicitInstallDepth--;
+    }
   }
 
   /// Purge transisi profil: muat/pasang yang sedang
