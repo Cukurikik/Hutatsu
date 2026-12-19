@@ -254,7 +254,9 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
                           // screen, so show/hide and double-tap seek still work
                           // right up to the edges.
                           Positioned(
-                            left: 0,
+                            // Left band is iOS swipe-back's (UR16); taps
+                            // below still cover the full width.
+                            left: swipeBackBand(context),
                             right: 0,
                             top: PlayerScreenState.kEdgeBand,
                             bottom: bottomBand(context),

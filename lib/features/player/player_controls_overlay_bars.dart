@@ -4,6 +4,7 @@ import '../../core/di/injector.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/badge.dart';
+import '../../core/ui/ios_edge_policy.dart';
 import '../../core/cast/cast_controller.dart';
 import 'player_controller.dart';
 import 'player_controls_config.dart';
@@ -284,7 +285,15 @@ extension ControlsOverlayBars on ControlsOverlay {
               // 40px button out to the 48px minimum touch target). 32 + 12 puts
               // the back arrow on 44 — the exact line the bottom capsules start
               // at. Writing 44 here would land it at 56 and overshoot inward.
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 4),
+              padding: EdgeInsets.symmetric(
+                horizontal: symmetricChromePadding(
+                  platform: Theme.of(context).platform,
+                  base: 32,
+                  paddingLeft: MediaQuery.paddingOf(context).left,
+                  paddingRight: MediaQuery.paddingOf(context).right,
+                ),
+                vertical: 4,
+              ),
               child: Row(
                 children: [
                   IconButton(
@@ -514,7 +523,22 @@ extension ControlsOverlayBars on ControlsOverlay {
                 // One margin for the whole block — timestamp, progress bar and
                 // both button groups share it, so every edge lines up. Kept wide
                 // so the controls sit clear of the screen edges.
-                padding: const EdgeInsets.fromLTRB(44, 0, 44, 14),
+                padding: EdgeInsets.fromLTRB(
+                  symmetricChromePadding(
+                    platform: Theme.of(context).platform,
+                    base: 44,
+                    paddingLeft: MediaQuery.paddingOf(context).left,
+                    paddingRight: MediaQuery.paddingOf(context).right,
+                  ),
+                  0,
+                  symmetricChromePadding(
+                    platform: Theme.of(context).platform,
+                    base: 44,
+                    paddingLeft: MediaQuery.paddingOf(context).left,
+                    paddingRight: MediaQuery.paddingOf(context).right,
+                  ),
+                  14,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

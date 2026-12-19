@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/ui/ios_edge_policy.dart';
 import '../../core/theme/app_text.dart';
 import 'reader_auto_scroll.dart';
 import 'reader_chrome.dart';
@@ -47,15 +48,23 @@ class _ReaderAutoScrollButtonState extends State<ReaderAutoScrollButton> {
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    // Kept in fractions but positioned in pixels, clamped so the button can
-    // never be dragged under the status bar or off an edge and stranded.
-    final maxLeft = (screen.width - _size).clamp(0.0, double.infinity);
-    final maxTop = (screen.height - _size).clamp(0.0, double.infinity);
-    final left = (_x * screen.width).clamp(0.0, maxLeft);
-    final top = (_y * screen.height).clamp(
-      MediaQuery.paddingOf(context).top + 8,
-      maxTop,
+    // Kept in fractions but positioned in pixels, clamped inside the safe
+    // area (UR16) so the button can never be dragged under the status
+    // bar, notch, or home indicator and stranded there.
+    final safe = MediaQuery.paddingOf(context);
+    final pos = clampFloatingPosition(
+      fractionX: _x,
+      fractionY: _y,
+      screenWidth: screen.width,
+      screenHeight: screen.height,
+      size: _size,
+      paddingLeft: safe.left,
+      paddingTop: safe.top,
+      paddingRight: safe.right,
+      paddingBottom: safe.bottom,
     );
+    final left = pos.left;
+    final top = pos.top;
 
     // Always Positioned, even when hidden. A Stack sizes to its largest
     // non-positioned child, and everything else here is positioned — a bare

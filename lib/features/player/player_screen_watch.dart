@@ -12,6 +12,7 @@ import '../../core/playback/playback_prefs.dart';
 import 'subtitle_style.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/ui/ios_edge_policy.dart';
 import 'player_controller.dart';
 import 'parental_guide_card.dart';
 import 'shader_presets.dart';
@@ -430,9 +431,10 @@ extension PlayerScreenStateWatch on PlayerScreenState {
         final show =
             dur > Duration.zero && remaining <= const Duration(seconds: 75);
         if (!show) return const SizedBox.shrink();
+        final safe = MediaQuery.paddingOf(context);
         return Positioned(
-          bottom: 16,
-          right: 16,
+          bottom: floatingEdgeOffset(base: 16, padding: safe.bottom),
+          right: floatingEdgeOffset(base: 16, padding: safe.right),
           child: GestureDetector(
             onTap: onNextTap,
             child: Container(
