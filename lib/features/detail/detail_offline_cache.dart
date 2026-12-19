@@ -470,35 +470,53 @@ String _koNormalizeNegation(String compact) {
   // (`것조차 결코 아닙니다`, `것마저도 아닙니다` alike), longest
   // spellings first so a stacked spelling is consumed whole:
   // `조차`/`마저`/`까지`/`또한`/`역시` stack with an
-  // `은`/`는`/`도`/`만` tail (`것조차는`, `것또한도`, `것역시는`
-  // alike) and `만` with `은`/`는`/`도` (`것만은`), beside the
+  // `은`/`는`/`도` tail or a `만` tail with its own
+  // `은`/`는`/`도` (`것조차는`, `것또한도`, `것역시는`,
+  // `것역시만은`, `것또한만은`, `것조차만은` alike), slot
+  // punctuation hugging inside the stack alike (`것역시,도`,
+  // `것(역시)도`, `것역시(도)`, `것또한,만은`, `것마저,만은`),
+  // and `만` with `은`/`는`/`도` (`것만은`), beside the
   // bare topic/subject/`도` and `으로(서는)`/`이라고는`/`이라도`
-  // carriers.
+  // carriers. This one spelling carries the label, mirror,
+  // nominal and direct-tail slots and every guard inheriting
+  // it, so a bare `관람가 역시만은 아닙니다` (the ban) and
+  // `청불 역시만은 아닙니다` (innocent) judge alike.
   const particle =
-      r'(?:조차도|마저도|까지도|조차|마저|까지|또한|역시)(?:은|는|도|만)?'
-      r'|만(?:은|는|도)?|으로서는|으로는|으로|로서는|로는|로'
-      r'|이라고는|이라곤|라고는|라곤|이라도|라도|은|는|이|가|도';
+      '(?:조차도|마저도|까지도|조차|마저|까지|또한|역시)$punct'
+      '(?:만$punct(?:은|는|도)?|은|는|도)?'
+      '|만$punct(?:은|는|도)?|으로서는|으로는|으로|로서는|로는|로'
+      '|이라고는|이라곤|라고는|라곤|이라도|라도|은|는|이|가|도';
   const intensifier =
       r'(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀|단연코|도무지|추호도|조금도|정말로|진짜로|정말|진짜|명백히|도저히|도대체|아예|하나도|반드시|무조건|기필코|꼭|도통|필히|기어코|기어이|마땅히|응당)';
   // Shared stack token: `또한`/`역시` carrying an
   // `은`/`는`/`도` tail or a `만` tail with its own
-  // `은`/`는`/`도` (`역시도`/`또한도`/`역시는`/`역시만은`,
-  // punctuation hugging the `만` tail alike), or a bare
-  // intensifier. Spelled once so every stack below — the
-  // mirror/label/nominal/direct intensifier slot, the
-  // `cannotSlot` tail, the double-negated-cannot slot, and
-  // the must fold plus its guard — consumes the same
-  // stacked spelling whole in both directions.
+  // `은`/`는`/`도` (`역시도`/`또한도`/`역시는`/`역시만은`),
+  // slot punctuation hugging inside the token alike
+  // (`역시,도`, `(역시)도`, `역시(도)`, `또한,만은`,
+  // `역시,만은`), or a bare intensifier. Spelled once so
+  // every stack below — the mirror/label/nominal/direct
+  // intensifier slot, the `cannotSlot` tail, the
+  // double-negated-cannot slot, and the must fold plus its
+  // guard — consumes the same stacked spelling whole in
+  // both directions (`관람가 결코 역시,도 아닙니다` the
+  // ban, `청불 결코 역시,도 아닙니다` innocent,
+  // `허용할 수 결코 또한,만은 없습니다` the cannot,
+  // `허용될 수 없으면 결코 역시,도 안 됩니다` the must).
   const stackToken =
-      '(?:(?:또한|역시)(?:만$punct(?:은|는|도)?|은|는|도)?|$intensifier)';
-  // Intensifier stack carrying a trailing `또한`/`역시` with
-  // its tail (`것 결코 역시도 아닌 작품`, `청불 결코 또한도
-  // 아닙니다`, `관람가 물론 역시는 아닙니다`), scoped to
-  // the mirror/label/nominal slots only, never the shared
-  // intensifier: the first word stays a pure intensifier,
-  // so a bare `것 또한 아니지 않습니다` still reaches the
-  // `아니지` fold below untouched.
-  const intensifierAlso = '$intensifier$punct(?:$stackToken$punct)*';
+      '(?:(?:또한|역시)$punct(?:만$punct(?:은|는|도)?|은|는|도)?'
+      '|$intensifier)';
+  // Intensifier stack in the mirror/label/nominal/direct
+  // slots: stacked intensifiers and `또한`/`역시` tokens in
+  // either order, and a bare stack token with no intensifier
+  // before it alike (`것 결코 역시도 아닌 작품`, `청불 결코
+  // 또한도 아닙니다`, `관람가 물론 역시는 아닙니다`, and
+  // bare `것이 아닌 역시도 작품`, `관람가 역시만은
+  // 아닙니다`, `허용된 작품 또한만은 아닙니다`). The strip
+  // below still leaves the `아니` of `아니지` in place, so a
+  // bare `것 또한 아니지 않습니다` reaches the `아니지`
+  // fold below whole and affirms its nominal in both
+  // directions, never stranded as a single negation.
+  const intensifierAlso = '(?:$stackToken$punct)*';
   // Shared slot after `리`/`수` in every cannot form below
   // (label, nominal, `않을`, `아닐`, mirror guard alike):
   // slot punctuation before the particle (the closing bracket
@@ -632,8 +650,9 @@ String _koNormalizeNegation(String compact) {
       '(?<!불)(?:가능하지|허용하지)(?:는|도)?않다고(?:는)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
       '$punct수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
-      '(?:$particle)?$punct아닌$punct(?:$intensifierAlso)?$nominal'
-      '(?!(?:$punct(?:$particle)?$punct'
+      '(?:$particle)?$punct(?:$intensifierAlso)?아닌$punct'
+      '(?:$intensifierAlso)?$nominal'
+      '(?!(?:$punct(?:$particle)?$punct(?:$intensifierAlso)?'
       '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)))',
     ),
     '금지된것은입니다',
@@ -643,8 +662,9 @@ String _koNormalizeNegation(String compact) {
       '(?:불가능하지|금지하지|금하지|불가하지)(?:는|도)?않다고(?:는)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
       '$punct수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
-      '(?:$particle)?$punct아닌$punct(?:$intensifierAlso)?$nominal'
-      '(?!(?:$punct(?:$particle)?$punct'
+      '(?:$particle)?$punct(?:$intensifierAlso)?아닌$punct'
+      '(?:$intensifierAlso)?$nominal'
+      '(?!(?:$punct(?:$particle)?$punct(?:$intensifierAlso)?'
       '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)))',
     ),
     '허용됩니다',
@@ -664,7 +684,7 @@ String _koNormalizeNegation(String compact) {
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
       '$punct수$cannotSlot없$ending'
       '(?!(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
-      '(?:아니|아닙|아님))',
+      '(?:$intensifierAlso)?(?:아니|아닙|아님))',
     ),
     '허용됩니다',
   );
@@ -674,7 +694,7 @@ String _koNormalizeNegation(String compact) {
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
       '$punct수$cannotSlot없$ending'
       '(?!(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
-      '(?:아니|아닙|아님))',
+      '(?:$intensifierAlso)?(?:아니|아닙|아님))',
     ),
     '금지된것은입니다',
   );
@@ -691,7 +711,7 @@ String _koNormalizeNegation(String compact) {
       '(?:아니라고|아니라|않는다고)(?:는|만은|도)?'
       '(?:[가-힣]{0,6}할|볼|여길|믿을)?$punct수$cannotSlot없$ending'
       '(?!(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
-      '(?:아니|아닙|아님))',
+      '(?:$intensifierAlso)?(?:아니|아닙|아님))',
     ),
     '입니다',
   );
@@ -744,8 +764,16 @@ String _koNormalizeNegation(String compact) {
     ),
     '합니다',
   );
+  // The second slot carries a bare stack token alike
+  // (`…것이 아닌 역시도 작품 역시만은 아닙니다` affirms the
+  // mirror whole, `…것이 아닌 역시도 작품일 수 없습니다`
+  // through the nominal fold above), so the mirror and
+  // can-say guards below never excuse a further negation.
   out = out.replaceAll(
-    RegExp('아닌$punct$nominal$punct(?:$particle)?$punct(?:아니|아닙|아님)$ending'),
+    RegExp(
+      '아닌$punct(?:$intensifierAlso)?$nominal$punct(?:$particle)?$punct'
+      '(?:$intensifierAlso)?(?:아니|아닙|아님)$ending',
+    ),
     '입니다',
   );
   out = out.replaceAll(
@@ -852,7 +880,7 @@ String _koNormalizeNegation(String compact) {
   const mirrorTail =
       '$punct$nominal$punct(?:$particle)?$punct(?:$intensifierAlso)?'
       '아닌$punct(?:$intensifierAlso)?$nominal'
-      '(?!(?:$punct(?:$particle)?$punct'
+      '(?!(?:$punct(?:$particle)?$punct(?:$intensifierAlso)?'
       '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)'
       '|$punct(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?$punct수$cannotSlot없))';
@@ -959,7 +987,7 @@ String _koNormalizeNegation(String compact) {
       '(?!지$dblnegSlot않'
       '|$mustGuardTail$punct(?:$stackToken$punct)*안'
       '|(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
-      '(?:아니|아닙|아님|아닌))';
+      '(?:$intensifierAlso)?(?:아니|아닙|아님|아닌))';
   // Must-be-able flips the cannot polarity, so it folds
   // before the cannot folds below can claim its `수없` (the
   // guard above keeps the same tails out of those folds):
@@ -1194,8 +1222,9 @@ String _koNormalizeNegation(String compact) {
   out = out.replaceAll('아닌', '아니');
   out = out.replaceAllMapped(
     RegExp(
-      r'(?:(?:조차도|마저도|까지도|조차|마저|까지|또한|역시)(?:은|는|도|만)?'
-      r'|만(?:은|는|도))(아니|아닙|아님)',
+      '(?:(?:조차도|마저도|까지도|조차|마저|까지|또한|역시)$punct'
+      '(?:만$punct(?:은|는|도)?|은|는|도)?'
+      '|만$punct(?:은|는|도))(아니|아닙|아님)',
     ),
     (m) => m.group(1)!,
   );
@@ -1593,10 +1622,12 @@ bool _isAdultGenre(String genre) {
     if (RegExp(
       r'^(?:가?하지(?:않|는|아니)'
       r'|(?:가(?:가|는)?|이|은|는|도'
-      r'|(?:조차도|마저도|까지도|조차|마저|까지|또한|역시)(?:은|는|도|만)?'
+      r'|(?:조차도|마저도|까지도|조차|마저|까지|또한|역시)'
+      r'(?:만(?:은|는|도)?|은|는|도)?'
       r'|만(?:은|는|도))?'
       r'(?:등급(?:이|은|는|도'
-      r'|(?:조차도|마저도|까지도|조차|마저|까지|또한|역시)(?:은|는|도|만)?'
+      r'|(?:조차도|마저도|까지도|조차|마저|까지|또한|역시)'
+      r'(?:만(?:은|는|도)?|은|는|도)?'
       r'|만(?:은|는|도)|으로는|으로서는|으로)?)?'
       r'(?:아니|아닙|아님))',
     ).hasMatch(tail)) {
