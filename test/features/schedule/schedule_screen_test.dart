@@ -7,6 +7,7 @@ import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/playback/my_list.dart';
 import 'package:hutatsu/core/schedule/airing_service.dart';
 import 'package:hutatsu/core/schedule/coming_soon_service.dart';
+import 'package:hutatsu/core/schedule/ics_export.dart';
 import 'package:hutatsu/core/schedule/schedule_models.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
@@ -205,4 +206,71 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Big Movie'), findsOneWidget);
   });
+  group('ICS calendar export', () {
+    ScheduleState seed() {
+      final n = DateTime.now();
+      final today = DateTime(n.year, n.month, n.day);
+      return ScheduleState(
+        selectedDay: today,
+        airingAll: [
+          AiringEntry(
+            malId: MalId(1),
+            title: 'Exportable Show',
+            coverUrl: null,
+            episode: 2,
+            airsAtLocal: n.add(const Duration(hours: 3)),
+            format: 'TV',
+          ),
+        ],
+        loadingAiring: false,
+        loadingSoon: false,
+      );
+    }
+
+    Future<void> pumpExport(
+      WidgetTester tester, {
+      required IcsGateInputs gate,
+      required void Function(String) onExport,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: BlocProvider<ScheduleCubit>(
+            create: (_) => _StubCubit(_FA(), _FS(), _FM(), seed()),
+            child: ScheduleBody(onExportIcs: onExport, icsGate: () => gate),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('open gate exports the loaded schedule', (tester) async {
+      String? exported;
+      await pumpExport(
+        tester,
+        gate: (identityLoaded: true, isKids: false, incognito: false),
+        onExport: (ics) => exported = ics,
+      );
+      await tester.tap(find.byKey(const ValueKey('schedule-export-ics')));
+      await tester.pumpAndSettle();
+      expect(exported, isNotNull);
+      expect(exported, contains('BEGIN:VCALENDAR'));
+      expect(exported, contains('Exportable Show'));
+    });
+
+    testWidgets('Kids gate exports nothing and says so', (tester) async {
+      String? exported;
+      await pumpExport(
+        tester,
+        gate: (identityLoaded: true, isKids: true, incognito: false),
+        onExport: (ics) => exported = ics,
+      );
+      await tester.tap(find.byKey(const ValueKey('schedule-export-ics')));
+      await tester.pumpAndSettle();
+      expect(exported, isNull);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+  });
+
 }

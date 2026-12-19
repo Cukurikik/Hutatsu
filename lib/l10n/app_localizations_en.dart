@@ -841,6 +841,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get schedule => 'Schedule';
 
   @override
+  String get scheduleExportIcs => 'Export calendar (.ics)';
+
+  @override
+  String get scheduleExportIcsBlocked =>
+      'Calendar export is unavailable for Kids profiles, in incognito mode, or before your profile has loaded.';
+
+  @override
+  String get scheduleExportIcsEmpty => 'Nothing upcoming to export yet.';
+
+  @override
+  String get scheduleExportIcsFailed => 'Calendar export failed.';
+
+  @override
   String get pressBackAgainToExit => 'Press BACK again to exit';
 
   @override

@@ -25,6 +25,22 @@ void main() {
     );
   });
 
+  test('parseTmdbResults drops adult-flagged rows', () {
+    final out = parseTmdbResults([
+      {'id': 1, 'title': 'Safe', 'release_date': '2026-08-01'},
+      {'id': 2, 'title': 'Adult', 'release_date': '2026-08-01', 'adult': true},
+    ], isTv: false);
+    expect(out.map((e) => e.tmdbId).toList(), [1]);
+  });
+
+  test('parseTmdbResults drops adult-flagged rows', () {
+    final out = parseTmdbResults([
+      {'id': 1, 'title': 'Safe', 'release_date': '2026-08-01'},
+      {'id': 2, 'title': 'Adult', 'release_date': '2026-08-01', 'adult': true},
+    ], isTv: false);
+    expect(out.map((e) => e.tmdbId).toList(), [1]);
+  });
+
   test('parseTmdbResults maps movie rows + drops invalid', () {
     final rows = [
       {'id': 1, 'title': 'Movie A', 'poster_path': '/a.jpg', 'release_date': '2026-08-01'},
