@@ -9335,6 +9335,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get managedExtTitle => 'Ekstensi Terkelola';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count sumber ekstensi';
+  }
+
+  @override
   String get managedExtBlocked => 'Ekstensi tidak tersedia untuk profil ini.';
 
   @override
@@ -9766,4 +9771,83 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Build ini tidak dapat memulihkan backup addon.';
+  String get managedExtIndexLive => 'Katalog mutakhir dari index utama.';
+
+  @override
+  String get managedExtIndexMirror =>
+      'Index utama tidak terjangkau — katalog dari cermin cadangan.';
+
+  @override
+  String get managedExtIndexCache =>
+      'Offline — katalog terakhir terverifikasi yang tersimpan di perangkat ini.';
+
+  @override
+  String get managedExtIndexBundled =>
+      'Offline — katalog bawaan aplikasi yang ditampilkan.';
+
+  @override
+  String get managedExtIndexAllFailed =>
+      'Katalog ekstensi tidak dapat dimuat dari sumber mana pun.';
+
+  @override
+  String get managedExtIndexLoading => 'Memuat katalog ekstensi…';
+
+  @override
+  String managedExtIndexAgeHours(int hours) {
+    return 'Data katalog berumur $hours jam.';
+  }
+
+  @override
+  String managedExtIndexAgeDays(int days) {
+    return 'Data katalog berumur $days hari.';
+  }
+
+  @override
+  String get managedExtIndexStale => 'Katalog ini mungkin sudah basi.';
+
+  @override
+  String get managedExtRetryIndex => 'Coba muat katalog lagi';
+
+  @override
+  String managedExtRetryInMinutes(int minutes) {
+    return 'Coba lagi berikutnya sekitar $minutes menit lagi.';
+  }
+
+  @override
+  String managedExtRetryInHours(int hours) {
+    return 'Coba lagi berikutnya sekitar $hours jam lagi.';
+  }
+
+  @override
+  String get managedExtRetryAutomatic => 'Hutatsu akan mencoba lagi otomatis.';
+
+  @override
+  String managedExtQuarantinedCount(int count) {
+    return '$count entri dikarantina dan disembunyikan sampai terverifikasi.';
+  }
+
+  @override
+  String get managedExtFailureNetwork => 'Index tidak dapat dijangkau.';
+
+  @override
+  String get managedExtFailureInvalid => 'Index gagal verifikasi dan ditolak.';
+
+  @override
+  String get managedExtFailureRollback =>
+      'Index yang lebih tua ditawarkan dan ditolak.';
+
+  @override
+  String get managedExtFailureStaleCache =>
+      'Katalog tersimpan terlalu tua atau rusak untuk dipakai.';
+
+  @override
+  String get managedExtFailureNoSource =>
+      'Tidak ada sumber katalog yang tersedia.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'Cari sumber ekstensi';
+
+  @override
+  String get managedExtConfirmInstallTitle =>
+      'Pasang ekstensi belum terverifikasi?';
 }

@@ -9317,6 +9317,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get managedExtTitle => 'Yönetilen uzantılar';
 
   @override
+  String managedExtHubCount(int count) {
+    return '$count uzantı kaynağı';
+  }
+
+  @override
   String get managedExtBlocked => 'Uzantılar bu profil için kullanılamıyor.';
 
   @override
@@ -9748,4 +9753,84 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Bu sürüm eklenti yedeğini geri yükleyemez.';
+  String get managedExtIndexLive => 'Katalog ana dizinden güncel.';
+
+  @override
+  String get managedExtIndexMirror =>
+      'Ana dizine ulaşılamıyor — katalog yedek aynadan gösteriliyor.';
+
+  @override
+  String get managedExtIndexCache =>
+      'Çevrimdışı — bu cihazda kayıtlı son doğrulanmış katalog gösteriliyor.';
+
+  @override
+  String get managedExtIndexBundled =>
+      'Çevrimdışı — uygulamayla gelen katalog gösteriliyor.';
+
+  @override
+  String get managedExtIndexAllFailed =>
+      'Uzantı kataloğu hiçbir kaynaktan yüklenemedi.';
+
+  @override
+  String get managedExtIndexLoading => 'Uzantı kataloğu yükleniyor…';
+
+  @override
+  String managedExtIndexAgeHours(int hours) {
+    return 'Katalog verisi $hours saatlik.';
+  }
+
+  @override
+  String managedExtIndexAgeDays(int days) {
+    return 'Katalog verisi $days günlük.';
+  }
+
+  @override
+  String get managedExtIndexStale => 'Bu katalog güncel olmayabilir.';
+
+  @override
+  String get managedExtRetryIndex => 'Kataloğu yüklemeyi yeniden dene';
+
+  @override
+  String managedExtRetryInMinutes(int minutes) {
+    return 'Sonraki deneme yaklaşık $minutes dakika içinde.';
+  }
+
+  @override
+  String managedExtRetryInHours(int hours) {
+    return 'Sonraki deneme yaklaşık $hours saat içinde.';
+  }
+
+  @override
+  String get managedExtRetryAutomatic =>
+      'Hutatsu otomatik olarak yeniden deneyecek.';
+
+  @override
+  String managedExtQuarantinedCount(int count) {
+    return '$count kayıt karantinada ve doğrulanana kadar gizli.';
+  }
+
+  @override
+  String get managedExtFailureNetwork => 'Dizine ulaşılamadı.';
+
+  @override
+  String get managedExtFailureInvalid =>
+      'Dizin doğrulamayı geçemedi ve reddedildi.';
+
+  @override
+  String get managedExtFailureRollback =>
+      'Daha eski bir dizin sunuldu ve reddedildi.';
+
+  @override
+  String get managedExtFailureStaleCache =>
+      'Kayıtlı katalog çok eski veya bozuktu.';
+
+  @override
+  String get managedExtFailureNoSource => 'Kullanılabilir katalog kaynağı yok.';
+
+  @override
+  String get managedExtPhoneSearchHint => 'Uzantı kaynaklarını ara';
+
+  @override
+  String get managedExtConfirmInstallTitle =>
+      'Doğrulanmamış uzantı kurulsun mu?';
 }
