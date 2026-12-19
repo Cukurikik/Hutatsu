@@ -350,8 +350,8 @@ String _foldDiacritics(String value) {
 ///   없습니다`, affirms the ban again).
 /// - Allowing in another tense (`허용할/허용했던/허용되었던/허용될/
 ///   가능했던 작품이 아닙니다`, mirror `…것이 아닌 작품` alike) and
-///   a non-allowing predicate (`가능하지/허용하지 않습니다`, also
-///   `않지 않습니다`) are the ban `허용되지` is, judged with their
+///   a non-allowing predicate (`가능하지/허용하지 않습니다`) is
+///   the ban `허용되지` is, judged with their
 ///   minor subject, while negating that predicate
 ///   (`가능하지 않은 작품이 아닙니다`) stands innocent; a direct
 ///   allowing label negated (`청소년 관람가 아닙니다`, `관람가는
@@ -377,15 +377,21 @@ String _foldDiacritics(String value) {
 ///   가능하였던/금지하였던/불가능하였던` to `…했던`, the copula
 ///   past without `이` (`관람가였던/허용였던/가능였던` allowing,
 ///   `청불였던/금지였던/관람불가였던/불가능였던` ban) to `…이었던`,
-///   and the contracted `가능하진/허용하진/불가능하진/금지하진/
-///   금하진/불가하진` to `…하지는` (the double negations
-///   `가능하진 않지 않습니다`, `불가능하진 않지 않습니다` and
+///   the contracted `가능하진/허용하진/불가능하진/금지하진/
+///   금하진/불가하진` to `…하지는`, the short ban stems
+///   `금하였던/금했던/금할` and `불가하였던/불가했던/불가할` to
+///   the full `금지했던/금지할` and `불가능했던/불가능할`, and
+///   the contracted `않진`/`아니진` to `않지는`/`아니지는` (the
+///   double negations `불가능하진 않지 않습니다` and
 ///   `금지하진 않은 작품이 아닙니다` still affirm their
-///   predicate). The direct `가능`
+///   predicate, while `가능하진 않지 않습니다` double-negates
+///   the non-allowing and stands innocent). The direct `가능`
 ///   label negates like `관람가`/`허용` (`가능이/가능은 결코/가능/
 ///   가능도/가능만/가능조차는 아닙니다` is the ban), guarded so
-///   `불가능 아닙니다` stands innocent, and `…일 리(가) 없습니다`
-///   / `…이라·라 할 수 없습니다` negate a label or nominal
+///   `불가능 아닙니다` stands innocent, and `…일 리(가|는|도)
+///   없습니다` / `…일 수(는|도) 없습니다` (likewise the
+///   `않을 리도/수도` and `아닐 리도` guards) and
+///   `…이라·라 할 수 없습니다` negate a label or nominal
 ///   exactly like `…일 수 없습니다` / `…이라고 할 수 없습니다`,
 ///   in both directions (`관람가일 리 없습니다` the ban,
 ///   `청불이라 할 수 없습니다` innocent).
@@ -441,6 +447,23 @@ String _koNormalizeNegation(String compact) {
     RegExp(r'(불가능|가능|허용|금지|불가|금)하진'),
     (m) => '${m.group(1)}하지는',
   );
+  // Short ban stems in another tense normalize to the full stem
+  // every fold and judge already knows, symmetrically with
+  // `금지`/`불가능`: `금하였던/금했던/금할` to `금지했던/금지할`
+  // and `불가하였던/불가했던/불가할` to `불가능했던/불가능할`,
+  // so the affirmed (`금했던 작품입니다` the ban), negated
+  // (`불가할 작품이 아닙니다` innocent) and mirror forms judge
+  // alike. The contracted `않진`/`아니진` expand to
+  // `않지는`/`아니지는` before every fold, so the double
+  // negations (`불가능하지 않진 않습니다`, `청불은 아니진
+  // 않습니다` adult; `가능하지 않진 않습니다`, `관람가는
+  // 아니진 않습니다` innocent) fold like the full spelling.
+  out = out.replaceAll(RegExp(r'(?<!상)금(?:하였던|했던)'), '금지했던');
+  out = out.replaceAll(RegExp(r'(?<!상)금할'), '금지할');
+  out = out.replaceAll(RegExp(r'불가(?:하였던|했던)'), '불가능했던');
+  out = out.replaceAll('불가할', '불가능할');
+  out = out.replaceAll('않진', '않지는');
+  out = out.replaceAll('아니진', '아니지는');
   // Intensifier between `것은`/`건은`/`게` and `아닙니다`
   // (`결코`/`절대적으로`/`절대로`/`절대`/`물론`/`당연히`/`분명히`/
   // `확실히`/`결단코`/`전혀`/`단연코`/`도무지`/`추호도`/`조금도`,
@@ -482,7 +505,7 @@ String _koNormalizeNegation(String compact) {
     RegExp(
       '($nominal)$punct(?:(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?수(?:는|도)?없'
-      '|일(?:수|리(?:가)?)없)$ending',
+      '|일(?:수|리)(?:가|는|도)?없)$ending',
     ),
     (m) => '${m.group(1)}이아닙니다',
   );
@@ -556,18 +579,21 @@ String _koNormalizeNegation(String compact) {
     RegExp('아닌$punct$nominal$punct(?:$particle)?$punct(?:아니|아닙|아님)$ending'),
     '입니다',
   );
-  out = out.replaceAll(RegExp(r'아닐(?:리(?:가)?)?수?없' + ending), '입니다');
+  out = out.replaceAll(RegExp(r'아닐(?:리(?:가|는|도)?(?:수(?:는|도)?)?|수(?:는|도)?)?없' + ending), '입니다');
   // Negated-verb double negation: `금지하지 않지 않습니다` affirms
   // the ban; dropping the inner `않지않` leaves the ban verb with no
   // negation tail for any judge to excuse.
-  // `가능하지/허용하지 않지 않습니다` affirms the non-allowing
-  // predicate itself: canonicalize to the ban before the generic
-  // `지않지않` fold below strands a bare allowing stem.
+  // `가능하지/허용하지 않지 않습니다` (contracted `않진`
+  // normalized above) double-negates the non-allowing predicate
+  // itself, affirming the allowing: canonicalize to the allowing
+  // before the generic `지않지않` fold below strands a bare
+  // allowing stem, and before the non-allowing fold below can
+  // claim its first `않`.
   out = out.replaceAll(
     RegExp(
       r'(?<!불)(?:가능하지|허용하지)(?:는|도)?않지(?:는|도)?않' + ending,
     ),
-    '금지된것은입니다',
+    '허용됩니다',
   );
   // `불가능하지는 않지 않습니다` (also contracted `불가능하진
   // 않지 않습니다`, normalized above) affirms the impossible
@@ -621,7 +647,7 @@ String _koNormalizeNegation(String compact) {
   // still affirms the banning.
   out = out.replaceAll(
     RegExp(
-      '(?:금지하는|금지되는|금지되었던|금지했던|금지하였던|금지할|금지될|금하는|불가능한|불가능했던|불가능할|불가능이었던|금지이었던|불가이었던|청불이었던)$punct$nominal$punct(?:$particle)?$punct(?:아니|아닙|아님|아닌)$ending',
+      '(?:금지하는|금지되는|금지되었던|금지했던|금지하였던|금지할|금지될|금하는|불가하는|불가능한|불가능했던|불가능할|불가능이었던|금지이었던|불가이었던|청불이었던)$punct$nominal$punct(?:$particle)?$punct(?:아니|아닙|아님|아닌)$ending',
     ),
     '금지아닙니다',
   );
@@ -655,7 +681,7 @@ String _koNormalizeNegation(String compact) {
       '$punct$nominal$punct(?:$particle)?$punct(?:$intensifier$punct)*'
       '아닌$punct(?:$intensifier$punct)*$nominal'
       '(?!(?:$punct(?:$particle)?$punct'
-      '(?:아니|아닙|아님|아닐|일(?:수|리(?:가)?)없)'
+      '(?:아니|아닙|아님|아닐|일(?:수|리)(?:가|는|도)?없)'
       '|$punct(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?수(?:는|도)?없))';
   out = out.replaceAll(RegExp('아닌$mirrorTail'), '입니다');
@@ -667,7 +693,7 @@ String _koNormalizeNegation(String compact) {
   );
   out = out.replaceAll(
     RegExp(
-      '(?:금지하지|금지되지|불가하지|불가능하지)(?:는|도)?않(?:는|은|던|았던)$mirrorTail',
+      '(?:금지하지|금지되지|금하지|불가하지|불가능하지)(?:는|도)?않(?:는|은|던|았던)$mirrorTail',
     ),
     '금지된것은입니다',
   );
@@ -717,12 +743,12 @@ String _koNormalizeNegation(String compact) {
   out = out.replaceAll(
     RegExp(
       '(?<!불)(?:가능하지|허용하지)(?:는|도)?않을'
-      '(?:(?:리(?:가)?)?수|리(?:가)?)없$ending',
+      '(?:리(?:가|는|도)?(?:수(?:는|도)?)?|수(?:는|도)?)없$ending',
     ),
     '허용됩니다',
   );
   out = out.replaceAll(
-    RegExp('불가능하지(?:는|도)?않(?!을수없|을리(?:가)?(?:수)?없)'),
+    RegExp('불가능하지(?:는|도)?않(?!을(?:리(?:가|는|도)?(?:수(?:는|도)?)?|수(?:는|도)?)없)'),
     '가능합니다',
   );
   // A non-allowing predicate (`청소년 시청이 가능하지 않습니다`,
@@ -736,7 +762,7 @@ String _koNormalizeNegation(String compact) {
   // 없습니다` innocent.
   out = out.replaceAll(
     RegExp(
-      '(?<!불)(?:가능하지|허용하지)(?:는|도)?않(?!을수없|을리(?:가)?(?:수)?없)',
+      '(?<!불)(?:가능하지|허용하지)(?:는|도)?않(?!을(?:리(?:가|는|도)?(?:수(?:는|도)?)?|수(?:는|도)?)없)',
     ),
     '금지된것은입니다',
   );
@@ -760,7 +786,7 @@ String _koNormalizeNegation(String compact) {
   out = out.replaceAll(
     RegExp(
       '(?<!불)(?:관람가|허용|가능)$punct'
-      '(?:일(?:수|리(?:가)?)없|(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
+      '(?:일(?:수|리)(?:가|는|도)?없|(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?수(?:는|도)?없)$ending',
     ),
     '금지된것은입니다',
@@ -768,7 +794,7 @@ String _koNormalizeNegation(String compact) {
   out = out.replaceAllMapped(
     RegExp(
       '(청불|금지|불가능|불가)$punct'
-      '(?:일(?:수|리(?:가)?)없|(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
+      '(?:일(?:수|리)(?:가|는|도)?없|(?:이)?(?:라고|라곤|라)(?:는|만은|도)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?수(?:는|도)?없)$ending',
     ),
     (m) => '${m.group(1) == '불가능' ? '불가' : m.group(1)}아닙니다',
