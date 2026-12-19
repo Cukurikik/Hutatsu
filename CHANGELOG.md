@@ -21,6 +21,13 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Guest mode foundation: a signed-out guest session is local-only
+  by construction (no sync, backup, social or account surfaces),
+  upgrading into a real account never overwrites account data
+  (colliding keys keep the account value and are reported), and
+  abandoned guest buckets get a conservative orphan-cleanup plan
+  that never deletes on doubt. No screen or sign-in flow uses it
+  yet; activation waits for the owner decision.
 - Personal API token foundation (read-only): tokens for reading
   your own library, history, favorites, collections and stats
   can be issued, verified, revoked and purged with the secret
