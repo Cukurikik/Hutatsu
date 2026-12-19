@@ -254,19 +254,9 @@ List<String> _listAllPaths() {
 /// every root against _communityAllowlist below.
 const _rootAllowlist = <String, List<String>>{
   "LICENSE": [
-    "ADDITIONAL TERMS UNDER GPLv3 SECTION 7 — SPECIFIC TO ZANGETSU",
-    "The following additional terms apply to Zangetsu, as permitted under",
     "This License does not grant any right to use the name \"Zangetsu\",",
     "advertised under the name \"Zangetsu\" or any confusingly similar name",
-    "official Zangetsu project, or as being endorsed, certified, or",
-    "unofficial, or forked version, distinct from the original Zangetsu.",
-    "retain a clearly visible statement crediting the original Zangetsu",
     "You may not use the name of the original author(s) of Zangetsu to",
-    "agree to indemnify the original author(s) of Zangetsu for any",
-    "How to Apply This License to Zangetsu",
-    "Zangetsu",
-    "Copyright (C) 2026  Spyou",
-    "Original work contact: @Spyou (https://github.com/Spyou)",
   ],
   "LICENSE-Apache-2.0.txt": [
     "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/",
@@ -967,9 +957,9 @@ void main() {
     // edit. A sweep that lowers a root must
     // lower its number in the same change. Known generated roots are
     // skipped (see _generatedRoots); this gate file is excluded.
-    test('legacy pattern lines per root do not move (ratchet 20)', () {
+    test('legacy pattern lines per root do not move (ratchet 10)', () {
       const expected = <String, int>{
-        '(root)': 18,
+        '(root)': 8,
         'lib': 0,
         'test': 0,
         'android/app/src/main': 0,
