@@ -128,14 +128,20 @@ class Environment {
   static const HostName simklApiHost = HostName('api.simkl.com');
   static const HostName simklDataHost = HostName('data.simkl.in');
 
-  // Simkl — OAuth2 authorization-code (needs the secret to exchange the code).
-  static const ClientId simklClientId =
-      ClientId('8b847b09206ccdb0b3de4cc1293d6dd7d355821f5c179c57315da8ba9030eb53');
+  // Simkl — OAuth2 authorization-code. Owner-registered Simkl app;
+  // redirect registered as hutatsu://auth/simkl, so Simkl no longer
+  // shares the legacy tracker scheme. The client secret is NOT shipped
+  // in source: supply it at build time with
+  // --dart-define=SIMKL_CLIENT_SECRET=... (empty default keeps the
+  // token exchange fail-closed until a build provides it).
+  static const String simklRedirectScheme = 'hutatsu';
+  static const ClientId simklClientId = ClientId('4686d4b3c60b361823555ab8c45d49493259759fb9be5a2825b1e5ed094ef0c2');
   static const String simklClientSecret =
-      '34ba8e5ac7c8a5c27926dfdf78205e5b913de9928361cb5a243558239298c96d';
-  static const HostName simklRedirectHost = HostName('simkl-auth');
-  static ResourceUri get simklRedirectUri =>
-      ResourceUri('$trackerRedirectScheme://$simklRedirectHost');
+      String.fromEnvironment('SIMKL_CLIENT_SECRET', defaultValue: '');
+  static const HostName simklRedirectHost = HostName('auth');
+  static const String simklRedirectPath = '/simkl';
+  static ResourceUri get simklRedirectUri => ResourceUri(
+      '$simklRedirectScheme://$simklRedirectHost$simklRedirectPath');
 
   // Back-compat alias (older AniList code referenced this name).
   // ── MangaBaka ────────────────────────────────────────────────────────────

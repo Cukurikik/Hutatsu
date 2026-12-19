@@ -27,21 +27,25 @@ void main() {
 
   group('never steals another handler link', () {
     test('tracker OAuth redirects', () {
-      for (final host in ['anilist-auth', 'mal-auth', 'simkl-auth']) {
+      for (final u in [
+        'hutatsu://anilist-auth?code=abc',
+        'hutatsu://mal-auth?code=abc',
+        'hutatsu://auth/simkl?code=abc',
+      ]) {
         expect(
-          LocalVideoLink.matches(Uri.parse('hutatsu://$host?code=abc')),
+          LocalVideoLink.matches(Uri.parse(u)),
           isFalse,
-          reason: '$host must still reach its tracker service',
+          reason: '$u must still reach its tracker service',
         );
       }
     });
 
     test('share and pairing deep links', () {
       for (final u in [
-        'hutatsu://open?d=x&t=y',
-        'hutatsu://pair?code=1234',
-        'hutatsu://room?code=1234',
-        'https://hutatsu.vercel.app/pair/?code=1234',
+        'zangetsu://open?d=x&t=y',
+        'zangetsu://pair?code=1234',
+        'zangetsu://room?code=1234',
+        'https://zangetsu.online/pair/?code=1234',
       ]) {
         expect(LocalVideoLink.matches(Uri.parse(u)), isFalse, reason: u);
       }
