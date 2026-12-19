@@ -447,19 +447,55 @@ class _PosterCardState extends State<PosterCard> {
         widget.dubBadge != null &&
         (prefs?.posterAudioBadge ?? true) &&
         episodePill == null;
+    // UR3 badge hierarchy: at most two badges are ever visible on a
+    // card, chosen by [visiblePosterBadges] priority. Every candidate
+    // below already honours its own setting toggle and hideLabels;
+    // the hierarchy only decides which two survive when more than
+    // two compete, so a card never turns into a wall of chips.
+    final visibleBadges = visiblePosterBadges(
+      adult:
+          !hideLabels && prefs?.posterAdultBadge == true && widget.isAdult,
+      sourceMark: !hideLabels && widget.topRightBadge != null,
+      behind:
+          !hideLabels &&
+          widget.topLeftBadge != null &&
+          (prefs?.posterBehindBadge ?? true),
+      progress:
+          !hideLabels &&
+          prefs?.posterProgressBadge == true &&
+          widget.progressBadge != null,
+      episode: episodePill != null,
+      quality:
+          !hideLabels &&
+          widget.qualityBadge != null &&
+          (prefs?.posterQualityBadge ?? true),
+      audio: !hideLabels && showDubBadge,
+      tagCount: hideLabels ? 0 : widget.tags.length,
+      score:
+          !hideLabels &&
+          widget.scoreBadge != null &&
+          widget.qualityBadge == null &&
+          (prefs?.posterScoreBadge ?? true),
+      genre:
+          !hideLabels &&
+          wide &&
+          prefs?.posterGenreBadge == true &&
+          widget.genres.isNotEmpty,
+    );
+    bool badgeVisible(PosterBadgeKind kind) =>
+        visibleBadges.kinds.contains(kind);
+    final showAdult = badgeVisible(PosterBadgeKind.adult);
+    final showGenre = badgeVisible(PosterBadgeKind.genre);
+    final showBehind = badgeVisible(PosterBadgeKind.behind);
+    final showAudio = badgeVisible(PosterBadgeKind.audio);
+    final showQuality = badgeVisible(PosterBadgeKind.quality);
+    final showScore = badgeVisible(PosterBadgeKind.score);
+    final showSourceMark = badgeVisible(PosterBadgeKind.sourceMark);
+    final showEpisodePill = badgeVisible(PosterBadgeKind.episode);
+    final showProgress = badgeVisible(PosterBadgeKind.progress);
+    final visibleTags = widget.tags.take(visibleBadges.tagSlots).toList();
     final hasBottomBadges =
-        !hideLabels &&
-        (episodePill != null ||
-            widget.tags.isNotEmpty ||
-            (prefs?.posterProgressBadge == true &&
-                widget.progressBadge != null));
-    final showGenre =
-        !hideLabels &&
-        wide &&
-        prefs?.posterGenreBadge == true &&
-        widget.genres.isNotEmpty;
-    final showAdult =
-        !hideLabels && prefs?.posterAdultBadge == true && widget.isAdult;
+        showEpisodePill || visibleTags.isNotEmpty || showProgress;
     final hasRightBadges = showGenre || showAdult;
     final bottomBadges = Wrap(
       spacing: 4,
@@ -467,11 +503,11 @@ class _PosterCardState extends State<PosterCard> {
       children: [
         // Episode pill first: it is the bottom-left anchor in the
         // reference; any caller tags follow and wrap below it.
-        if (episodePill != null)
-          _PosterTag(episodePill, maxWidth: widget.cellWidth - 12),
-        for (final tag in widget.tags)
+        if (showEpisodePill)
+          _PosterTag(episodePill!, maxWidth: widget.cellWidth - 12),
+        for (final tag in visibleTags)
           _PosterTag(tag, maxWidth: widget.cellWidth - 22),
-        if (prefs?.posterProgressBadge == true && widget.progressBadge != null)
+        if (showProgress)
           _PosterTag(widget.progressBadge!, maxWidth: widget.cellWidth - 22),
       ],
     );
@@ -579,27 +615,18 @@ class _PosterCardState extends State<PosterCard> {
                         const DecoratedBox(
                           decoration: BoxDecoration(gradient: _posterTextScrim),
                         ),
-                      if (!hideLabels &&
-                          (widget.topRightBadge != null ||
-                          (widget.qualityBadge != null &&
-                              (prefs?.posterQualityBadge ?? true)) ||
-                          (widget.scoreBadge != null &&
-                              widget.qualityBadge == null &&
-                              (prefs?.posterScoreBadge ?? true))))
+                      if (showQuality || showScore || showSourceMark)
                         Positioned(
                           top: 6,
                           right: 6,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (widget.qualityBadge != null &&
-                                  (prefs?.posterQualityBadge ?? true))
+                              if (showQuality)
                                 _PosterTag(widget.qualityBadge!)
-                              else if (widget.scoreBadge != null &&
-                                  widget.qualityBadge == null &&
-                                  (prefs?.posterScoreBadge ?? true))
+                              else if (showScore)
                                 _ScoreTag(widget.scoreBadge!),
-                              if (widget.topRightBadge != null)
+                              if (showSourceMark)
                                 Padding(
                                   padding: const EdgeInsets.only(left: 4),
                                   child: IgnorePointer(
@@ -609,27 +636,19 @@ class _PosterCardState extends State<PosterCard> {
                             ],
                           ),
                         ),
-                      if (!hideLabels &&
-                          ((widget.topLeftBadge != null &&
-                              (prefs?.posterBehindBadge ?? true)) ||
-                          showDubBadge))
+                      if (showBehind || showAudio)
                         Positioned(
                           top: 6,
                           left: 6,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (widget.topLeftBadge != null &&
-                                  (prefs?.posterBehindBadge ?? true))
+                              if (showBehind)
                                 _CountChip(widget.topLeftBadge!),
-                              if (showDubBadge)
+                              if (showAudio)
                                 Padding(
                                   padding: EdgeInsets.only(
-                                    left:
-                                        widget.topLeftBadge != null &&
-                                            (prefs?.posterBehindBadge ?? true)
-                                        ? 4
-                                        : 0,
+                                    left: showBehind ? 4 : 0,
                                   ),
                                   child: _PosterTag(widget.dubBadge!),
                                 ),
@@ -957,6 +976,71 @@ String? episodePillLabel({
   }
   if (isNewRelease) return 'NEW RELEASE';
   return null;
+}
+
+/// Every badge kind a [PosterCard] can draw, in UR3 priority order:
+/// the age rating and the source/privacy mark outrank personal state
+/// (behind count, progress), which outranks freshness (episode pill),
+/// which outranks catalogue facts (quality, audio, caller tags,
+/// score, genre). Declaration order IS the priority order.
+enum PosterBadgeKind {
+  adult,
+  sourceMark,
+  behind,
+  progress,
+  episode,
+  quality,
+  audio,
+  tag,
+  score,
+  genre,
+}
+
+/// UR3: at most two badges are visible on a card. Given which kinds
+/// are candidates (each already gated by its own setting), returns
+/// the surviving kinds plus how many caller tags may show — every
+/// tag spends one of the two slots, so three SUB/DUB/MOVIE tags
+/// alone still render as two. Pure, so the hierarchy is unit-tested
+/// without pumping a card.
+({Set<PosterBadgeKind> kinds, int tagSlots}) visiblePosterBadges({
+  bool adult = false,
+  bool sourceMark = false,
+  bool behind = false,
+  bool progress = false,
+  bool episode = false,
+  bool quality = false,
+  bool audio = false,
+  int tagCount = 0,
+  bool score = false,
+  bool genre = false,
+}) {
+  final candidates = <PosterBadgeKind, bool>{
+    PosterBadgeKind.adult: adult,
+    PosterBadgeKind.sourceMark: sourceMark,
+    PosterBadgeKind.behind: behind,
+    PosterBadgeKind.progress: progress,
+    PosterBadgeKind.episode: episode,
+    PosterBadgeKind.quality: quality,
+    PosterBadgeKind.audio: audio,
+    PosterBadgeKind.tag: tagCount > 0,
+    PosterBadgeKind.score: score,
+    PosterBadgeKind.genre: genre,
+  };
+  var slots = 2;
+  var tagSlots = 0;
+  final kinds = <PosterBadgeKind>{};
+  for (final kind in PosterBadgeKind.values) {
+    if (slots <= 0) break;
+    if (candidates[kind] != true) continue;
+    if (kind == PosterBadgeKind.tag) {
+      tagSlots = tagCount < slots ? tagCount : slots;
+      slots -= tagSlots;
+    } else {
+      slots -= 1;
+    }
+    kinds.add(kind);
+  }
+  return (kinds: kinds, tagSlots: tagSlots);
 }
 
 /// Small frosted badge drawn over poster art (e.g. "SUB", "DUB", "MOVIE").
