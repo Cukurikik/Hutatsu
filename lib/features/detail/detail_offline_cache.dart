@@ -426,15 +426,17 @@ String _foldDiacritics(String value) {
 ///   수 (조차는) 없습니다` the ban, `금지할 (수)조차는`
 ///   innocent) and bracketed `할` (`금지(할) 수 없습니다`
 ///   innocent alike); must-be-able flips both (`허용될/가능할/
-///   허용할 수 없으면/없어서는/없어선/없이는/없인`, intensifier
+///   허용할 수/리 없으면(은/는/도)/없어서는/없어선/없이는/없인`,
+///   intensifier
 ///   (`반드시/꼭/무조건/기필코/필히/기어코/기어이/마땅히/응당`
 ///   among them, shared with the cannot guard, `도통` likewise
 ///   in the cannot/nominal/label slots) or punctuation before
 ///   `안`, `안 됩니다`/`안 돼요`/`안 되는 작품입니다` innocent,
 ///   the `금지될/불가능할/금지할/금할/불가할` mirror the ban,
 ///   folded explicitly like the double-negated cannot
-///   (`허용될/가능할 수 없지도 않습니다` innocent, its ban
-///   mirror adult), never left to a judge coincidence). Verb
+///   (`허용될/가능할 수/리 없지(조차/마저/까지)(은/는/도)
+///   결코 않습니다` innocent, its ban mirror adult), never
+///   left to a judge coincidence). Verb
 ///   `할`/`될 리`/`수` folds symmetrically through
 ///   the same slot (`가능할/허용할/허용될 리조차,만/아예/하나도
 ///   없습니다` and `허용될/가능할 수조차만,은/수 도통 없습니다`
@@ -861,16 +863,18 @@ String _koNormalizeNegation(String compact) {
   // prohibit) and `…수 없지 않습니다` never fold here.
   const cannotEnding = '(?:답니다|어요|어|었던|던)?$ending';
   const cannotGuard =
-      '(?!지(?:는|도)?않'
-      '|(?:으면|어서는|어선|이는|인|서는|선)'
+      '(?!지(?:(?:조차|마저|까지)(?:은|는|도)?|는|도)?'
+      '$punct(?:$intensifier$punct)*않'
+      '|(?:으면(?:은|는|도)?|어서는|어선|이는|인|서는|선)'
       '$punct(?:$intensifier$punct)*안'
       '|(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님|아닌))';
   // Must-be-able flips the cannot polarity, so it folds
   // before the cannot folds below can claim its `수없` (the
   // guard above keeps the same tails out of those folds):
-  // `허용될/가능할/허용할 수 없으면/없어서는/없어선/없이는/
-  // 없인` (also `없서는/없선`, mirroring the guard), with an
+  // `허용될/가능할/허용할 수/리 없으면(은/는/도)/없어서는/
+  // 없어선/없이는/없인` (also `없서는/없선`, mirroring the
+  // guard), with an
   // intensifier (`절대/결코/절대로/당연히/분명히/도저히/
   // 도대체/반드시/꼭/무조건/기필코/필히/기어코/기어이/마땅히/
   // 응당`, shared with the cannot
@@ -884,14 +888,17 @@ String _koNormalizeNegation(String compact) {
   // cannot folds, never left to a judge coincidence.
   out = out.replaceAll(
     RegExp(
-      '(?:(?<!불)가능$punct할|허용$punct(?:할|될))$punct수$cannotSlot없(?:으면|어서는|어선|이는|인|서는|선)'
+      '(?:(?<!불)가능$punct할|허용$punct(?:할|될))$punct(?:수|리)$cannotSlot'
+      '없(?:으면(?:은|는|도)?|어서는|어선|이는|인|서는|선)'
       '$punct(?:$intensifier$punct)*안(?:됩니다|돼요|된다|됩니까)?',
     ),
     '허용됩니다',
   );
   out = out.replaceAll(
     RegExp(
-      '(?:불가능$punct할|금지$punct(?:할|될)|금$punct할|불가$punct할)$punct수$cannotSlot없(?:으면|어서는|어선|이는|인|서는|선)'
+      '(?:불가능$punct할|금지$punct(?:할|될)|금$punct할|불가$punct할)'
+      '$punct(?:수|리)$cannotSlot'
+      '없(?:으면(?:은|는|도)?|어서는|어선|이는|인|서는|선)'
       '$punct(?:$intensifier$punct)*안(?:됩니다|돼요|된다|됩니까)?',
     ),
     '금지된것은입니다',
@@ -914,17 +921,28 @@ String _koNormalizeNegation(String compact) {
   );
   // Double-negated cannot keeps its polarity the same way,
   // on the same symmetric stems as the must folds:
-  // `금지될/불가능할/금지할/금할/불가할 수 없지도 않습니다`
-  // can prohibit (the ban), while `허용될/가능할/허용할 수
-  // 없지도 않습니다` can allow and stands innocent, through
-  // the shared slot or none, before the judges excuse either
-  // `수없` tail.
+  // `금지될/불가능할/금지할/금할/불가할 수/리 없지(조차/마저/
+  // 까지)(은/는/도) 결코 않습니다` can prohibit (the ban),
+  // while `허용될/가능할/허용할 수/리 없지도 결코 않습니다`
+  // can allow and stands innocent, through the shared slot
+  // or none and stacked intensifiers before `않`, before the
+  // judges excuse either `수없` tail.
   out = out.replaceAll(
-    RegExp('(?:불가능$punct할|금지$punct(?:할|될)|금$punct할|불가$punct할)$punct수$cannotSlot없지(?:는|도)?않$ending'),
+    RegExp(
+      '(?:불가능$punct할|금지$punct(?:할|될)|금$punct할|불가$punct할)'
+      '$punct(?:수|리)$cannotSlot없지'
+      '(?:(?:조차|마저|까지)(?:은|는|도)?|는|도)?'
+      '$punct(?:$intensifier$punct)*않$ending',
+    ),
     '금지된것은입니다',
   );
   out = out.replaceAll(
-    RegExp('(?:(?<!불)가능$punct할|허용$punct(?:할|될))$punct수$cannotSlot없지(?:는|도)?않$ending'),
+    RegExp(
+      '(?:(?<!불)가능$punct할|허용$punct(?:할|될))'
+      '$punct(?:수|리)$cannotSlot없지'
+      '(?:(?:조차|마저|까지)(?:은|는|도)?|는|도)?'
+      '$punct(?:$intensifier$punct)*않$ending',
+    ),
     '허용됩니다',
   );
   // Verb `할`/`될 리`/`수` (no way it can be allowed /
