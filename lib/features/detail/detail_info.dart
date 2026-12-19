@@ -81,9 +81,11 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
   Widget _barFor(BuildContext context) {
     if (isWideTabletLayout(context)) {
       return Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: Padding(
-          padding: EdgeInsets.only(left: wideSideInset(context) - 16),
+          padding: EdgeInsetsDirectional.only(
+            start: wideSideInset(context) - 16,
+          ),
           child: tabBar,
         ),
       );

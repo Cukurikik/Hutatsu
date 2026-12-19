@@ -246,6 +246,7 @@ class NovelReaderChrome {
                   readerBarButton(
                     Icons.skip_previous_rounded,
                     () => _goToChapter(_prevIndex),
+                    label: contextOf().l10n.previousChapter,
                     enabled: hasPrev,
                   ),
                   Expanded(
@@ -293,6 +294,7 @@ class NovelReaderChrome {
                   readerBarButton(
                     Icons.skip_next_rounded,
                     () => _goToChapter(_nextIndex),
+                    label: contextOf().l10n.nextChapter,
                     enabled: hasNext,
                   ),
                 ],

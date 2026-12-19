@@ -324,11 +324,11 @@ class _DetailViewState extends State<_DetailView>
               (slivers[i] as SliverToBoxAdapter).child != null)
             SliverToBoxAdapter(
               child: Align(
-                alignment: Alignment.topLeft,
+                alignment: AlignmentDirectional.topStart,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 520 + inset),
                   child: Padding(
-                    padding: EdgeInsets.only(left: inset),
+                    padding: EdgeInsetsDirectional.only(start: inset),
                     child: (slivers[i] as SliverToBoxAdapter).child,
                   ),
                 ),
@@ -1339,7 +1339,9 @@ class _DetailViewState extends State<_DetailView>
           child: AnimatedSize(
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeOut,
-            alignment: wide ? Alignment.topLeft : Alignment.topCenter,
+            alignment: wide
+                ? AlignmentDirectional.topStart
+                : Alignment.topCenter,
             child: _logoUrl != null
                 // Compact natural-size box (never full-width), centred.
                 ? ConstrainedBox(
@@ -1350,7 +1352,13 @@ class _DetailViewState extends State<_DetailView>
                     child: CachedNetworkImage(
                       imageUrl: logoUrl!,
                       fit: BoxFit.contain,
-                      alignment: wide ? Alignment.centerLeft : Alignment.center,
+                      // CachedNetworkImage takes a physical Alignment:
+                      // resolve the start edge from Directionality.
+                      alignment: wide
+                          ? (Directionality.of(context) == TextDirection.rtl
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft)
+                          : Alignment.center,
                       fadeInDuration: const Duration(milliseconds: 250),
                       errorWidget: (_, _, _) => _headerTitleText(detail.title),
                       errorListener: widget.item.sourceId == stremioSourceId
@@ -1366,7 +1374,9 @@ class _DetailViewState extends State<_DetailView>
         AnimatedSize(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
-          alignment: wide ? Alignment.topLeft : Alignment.topCenter,
+          alignment: wide
+              ? AlignmentDirectional.topStart
+              : Alignment.topCenter,
           child: detail.genres.isEmpty
               ? const SizedBox.shrink()
               : Padding(
@@ -1376,7 +1386,7 @@ class _DetailViewState extends State<_DetailView>
                         .take(3)
                         .map((g) => g.toUpperCase())
                         .join(' \u2022 '),
-                    textAlign: wide ? TextAlign.left : TextAlign.center,
+                    textAlign: wide ? TextAlign.start : TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppText.heroMeta,
@@ -1656,7 +1666,7 @@ class _DetailViewState extends State<_DetailView>
                           child: Opacity(
                             opacity: ((open - 0.35) / 0.45).clamp(0.0, 1.0),
                             child: Padding(
-                              padding: EdgeInsets.fromLTRB(
+                              padding: EdgeInsetsDirectional.fromSTEB(
                                 wide ? wideSideInset(context) : 16,
                                 0,
                                 16,
@@ -1664,7 +1674,7 @@ class _DetailViewState extends State<_DetailView>
                               ),
                               child: OverflowBox(
                                 alignment: wide
-                                    ? Alignment.bottomLeft
+                                    ? AlignmentDirectional.bottomStart
                                     : Alignment.bottomCenter,
                                 minHeight: 0,
                                 maxHeight: 400,

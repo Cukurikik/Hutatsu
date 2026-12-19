@@ -112,12 +112,25 @@ class ReaderSlider extends StatelessWidget {
 Widget readerBarButton(
   IconData icon,
   VoidCallback onTap, {
+  required String label,
   bool enabled = true,
   Color color = AppColors.textPrimary,
 }) {
-  return IconButton(
-    icon: Icon(icon, color: enabled ? color : color.withValues(alpha: 0.3)),
-    onPressed: enabled ? onTap : null,
+  // Icon-only: [label] is the TalkBack name/tooltip, and the target
+  // never drops below the 48dp minimum even inside the floating pill.
+  return MergeSemantics(
+    child: Semantics(
+      label: label,
+      child: IconButton(
+        tooltip: label,
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        icon: Icon(
+          icon,
+          color: enabled ? color : color.withValues(alpha: 0.3),
+        ),
+        onPressed: enabled ? onTap : null,
+      ),
+    ),
   );
 }
 

@@ -17,6 +17,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/tv/tv_text_field.dart';
+import '../../core/ui/adaptive_layout.dart';
 import '../../l10n/l10n.dart';
 import '../tts/system_tts.dart';
 import 'dex_trust_dialog.dart';
@@ -363,9 +364,13 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         listenable: Listenable.merge([_manager, _player]),
         builder: (context, _) {
           final repos = _manager.repos;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-            children: [
+          // Foldable/tablet: search+lyrics in the primary pane,
+          // index/providers in the secondary. Phone and TV keep the
+          // exact single scrolling column (AdaptiveTwoPane stacks).
+          return AdaptiveTwoPane(
+            primary: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               const LockedSourcesBanner(),
               _lyricsPanel(context),
               DexQuarantineSection(
@@ -445,7 +450,11 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 22),
+              ],
+            ),
+            secondary: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               _sectionLabel(l10n.echoAddIndex),
               _panel(
                 child: Column(
@@ -550,7 +559,8 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               if (repos.isEmpty)
                 Text(l10n.echoNoRepositories, style: AppText.caption),
               for (final repo in repos) _repoCard(context, repo),
-            ],
+              ],
+            ),
           );
         },
       ),

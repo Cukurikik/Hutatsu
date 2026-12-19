@@ -344,16 +344,22 @@ class _DrmPlayerScreenState extends State<DrmPlayerScreen> {
                     child: Stack(
                       children: [
                         // Top: back + title.
-                        Positioned(
+                        PositionedDirectional(
                           top: 8,
-                          left: 4,
-                          right: 12,
+                          start: 4,
+                          end: 12,
                           child: Row(
                             children: [
-                              IconButton(
+                              MergeSemantics(
+                                child: Semantics(
+                                  label: context.l10n.back,
+                                  child: IconButton(
+                                tooltip: context.l10n.back,
                                 icon: const Icon(Icons.arrow_back_rounded,
                                     color: Colors.white),
                                 onPressed: () => Navigator.of(context).maybePop(),
+                                  ),
+                                ),
                               ),
                               Expanded(
                                 child: Column(
@@ -385,7 +391,15 @@ class _DrmPlayerScreenState extends State<DrmPlayerScreen> {
 
                         // Center play/pause.
                         Center(
-                          child: IconButton(
+                          child: MergeSemantics(
+                            child: Semantics(
+                              label: playing
+                                  ? context.l10n.pause
+                                  : context.l10n.play,
+                              child: IconButton(
+                            tooltip: playing
+                                ? context.l10n.pause
+                                : context.l10n.play,
                             iconSize: 64,
                             icon: Icon(
                               playing
@@ -394,13 +408,15 @@ class _DrmPlayerScreenState extends State<DrmPlayerScreen> {
                               color: Colors.white,
                             ),
                             onPressed: _togglePlay,
+                              ),
+                            ),
                           ),
                         ),
 
                         // Bottom: progress (or LIVE) + Sources.
-                        Positioned(
-                          left: 16,
-                          right: 16,
+                        PositionedDirectional(
+                          start: 16,
+                          end: 16,
                           bottom: 10,
                           child: Row(
                             children: [

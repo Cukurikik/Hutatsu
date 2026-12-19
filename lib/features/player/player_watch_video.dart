@@ -369,6 +369,9 @@ extension PlayerWatchPageStateVideo on PlayerWatchPageState {
                           ],
                         ),
                         SizedBox(
+                          // Visual row stays 32dp so the seek bar does
+                          // not move; the fullscreen button overflows
+                          // to a full 48dp touch target.
                           height: 32,
                           child: Row(
                             children: [
@@ -380,11 +383,20 @@ extension PlayerWatchPageStateVideo on PlayerWatchPageState {
                                 ),
                               ),
                               const Spacer(),
-                              IconButton(
+                              SizedBox(
+                                width: 48,
+                                height: 32,
+                                child: OverflowBox(
+                                maxHeight: 48,
+                                child: MergeSemantics(
+                                child: Semantics(
+                                  label: context.l10n.readerFullscreen,
+                                  child: IconButton(
+                                tooltip: context.l10n.readerFullscreen,
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints.tightFor(
-                                  width: 32,
-                                  height: 32,
+                                  width: 48,
+                                  height: 48,
                                 ),
                                 icon: const Icon(
                                   Icons.fullscreen_rounded,
@@ -395,6 +407,10 @@ extension PlayerWatchPageStateVideo on PlayerWatchPageState {
                                   flushVideoSeek();
                                   widget.onFullscreen();
                                 },
+                                  ),
+                                ),
+                                ),
+                                ),
                               ),
                             ],
                           ),
