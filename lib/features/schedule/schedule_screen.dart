@@ -18,6 +18,9 @@ import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/zmode_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'schedule_calendar.dart';
+import 'schedule_calendar_gate_live.dart';
+import 'schedule_calendar_view.dart';
 import 'schedule_cubit.dart';
 import 'schedule_screen_tv.dart';
 import '../../l10n/l10n.dart';
@@ -155,7 +158,10 @@ String _slotLabel(AppLocalizations l10n, int hour) {
 // ── screen body ──────────────────────────────────────────────────────────────
 
 class ScheduleBody extends StatefulWidget {
-  const ScheduleBody({super.key});
+  const ScheduleBody({super.key, this.calendarGateOverride});
+
+  /// Test seam for the UX12 calendar privacy gate; null reads it live.
+  final ScheduleCalendarGate? calendarGateOverride;
   @override
   State<ScheduleBody> createState() => _ScheduleBodyState();
 }
@@ -219,8 +225,37 @@ class _ScheduleBodyState extends State<ScheduleBody>
               children: [
                 _header(context, state, cubit),
                 _tabRow(context, state, cubit),
-                Expanded(
-                  child: TabBarView(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: ScheduleViewToggle(
+                    mode: state.viewMode,
+                    onChanged: cubit.setViewMode,
+                  ),
+                ),
+                if (state.viewMode == ScheduleViewMode.calendar)
+                  Expanded(
+                    child: ScheduleCalendarGateBuilder(
+                      gateOverride: widget.calendarGateOverride,
+                      builder: (context, gate) => ScheduleCalendarView(
+                        state: state,
+                        gate: gate,
+                        onShiftWeek: cubit.shiftCalendarWeek,
+                        onCurrentWeek: cubit.goToCurrentCalendarWeek,
+                        onEntryTap: (e) => openCanonical(
+                          context,
+                          kind: ZKind.anime,
+                          id: EntityId.fromNullable(
+                            e.malId == null ? null : 'mal:${e.malId}',
+                          ),
+                          title: e.title,
+                          coverUrl: e.coverUrl,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: TabBarView(
                     controller: _tabs,
                     children: [
                       _page(

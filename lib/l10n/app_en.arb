@@ -4038,5 +4038,13 @@
 	"detailHandoffKeepMine": "Keep this device",
 	"detailHandoffKeepOther": "Use the other device",
 	"pluginInstallBannerTitle": "Managed extensions",
-	"pluginInstallBannerBody": "Only hash-verified declarative entries are interpreted by Hutatsu. Third-party code is never run. Extensions stay off until enabled per profile, and install is closed for Kids and incognito profiles."
+	"pluginInstallBannerBody": "Only hash-verified declarative entries are interpreted by Hutatsu. Third-party code is never run. Extensions stay off until enabled per profile, and install is closed for Kids and incognito profiles.",
+	"scheduleViewList": "List",
+	"scheduleViewCalendar": "Calendar",
+	"scheduleWeekPrevious": "Previous week",
+	"scheduleWeekNext": "Next week",
+	"scheduleWeekCurrent": "This week",
+	"scheduleCalendarEmptyDay": "No followed episodes",
+	"scheduleCalendarEmptyWeek": "No followed episodes this week",
+	"scheduleCalendarHidden": "The weekly calendar is hidden for Kids and incognito profiles."
 }

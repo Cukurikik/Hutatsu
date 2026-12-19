@@ -11,6 +11,7 @@ import '../../core/schedule/coming_soon_service.dart';
 import '../../core/schedule/schedule_models.dart';
 import '../../core/tracker/tracker.dart';
 import '../../core/tracker/tracker_hub.dart';
+import 'schedule_calendar.dart';
 
 class ScheduleState extends Equatable {
   const ScheduleState({
@@ -32,6 +33,11 @@ class ScheduleState extends Equatable {
     this.trackerFilterName,
     this.trackerFollowedByName = const {},
     this.loadingTrackerName,
+    // ── UX12 weekly calendar ──
+    this.viewMode = ScheduleViewMode.list,
+    this.calendarWeekStart,
+    this.calendarByWeek = const {},
+    this.calendarLoading = false,
   });
 
   final List<AiringEntry> airingAll;
@@ -83,6 +89,20 @@ class ScheduleState extends Equatable {
   /// Name of the tracker whose list is currently being fetched, if any.
   final String? loadingTrackerName;
 
+  // ── UX12 weekly calendar ──
+  /// Daftar (day list) or Kalender (weekly calendar of followed episodes).
+  final ScheduleViewMode viewMode;
+
+  /// Monday of the calendar week on show. Null until first load.
+  final DateTime? calendarWeekStart;
+
+  /// Airing entries per calendar week, keyed by that week's Monday.
+  /// Session cache: revisiting a week never refetches it.
+  final Map<DateTime, List<AiringEntry>> calendarByWeek;
+
+  /// A calendar week fetch is in flight.
+  final bool calendarLoading;
+
   /// Active filter, or null when the schedule shows every airing.
   FollowedShows? get activeFollowed {
     if (myListOnly) return followed;
@@ -112,6 +132,10 @@ class ScheduleState extends Equatable {
     Map<String, FollowedShows>? trackerFollowedByName,
     String? loadingTrackerName,
     bool clearLoadingTrackerName = false,
+    ScheduleViewMode? viewMode,
+    DateTime? calendarWeekStart,
+    Map<DateTime, List<AiringEntry>>? calendarByWeek,
+    bool? calendarLoading,
   }) => ScheduleState(
     airingAll: airingAll ?? this.airingAll,
     airingByDay: airingByDay ?? this.airingByDay,
@@ -134,6 +158,10 @@ class ScheduleState extends Equatable {
     loadingTrackerName: clearLoadingTrackerName
         ? null
         : loadingTrackerName ?? this.loadingTrackerName,
+    viewMode: viewMode ?? this.viewMode,
+    calendarWeekStart: calendarWeekStart ?? this.calendarWeekStart,
+    calendarByWeek: calendarByWeek ?? this.calendarByWeek,
+    calendarLoading: calendarLoading ?? this.calendarLoading,
   );
 
   @override
@@ -155,6 +183,10 @@ class ScheduleState extends Equatable {
     trackerFilterName,
     trackerFollowedByName,
     loadingTrackerName,
+    viewMode,
+    calendarWeekStart,
+    calendarByWeek,
+    calendarLoading,
   ];
 }
 
@@ -212,7 +244,13 @@ class ScheduleCubit extends Cubit<ScheduleState> {
     // Seed today on the first load so the day strip has a selection.
     final now = DateTime.now();
     if (state.selectedDay == null) {
-      emit(state.copyWith(selectedDay: _dayOf(now)));
+      emit(
+        state.copyWith(
+          selectedDay: _dayOf(now),
+          calendarWeekStart:
+              state.calendarWeekStart ?? scheduleWeekStart(now),
+        ),
+      );
     }
     try {
       await Future.wait([_loadAiring(), _loadSoon()]);
@@ -222,6 +260,89 @@ class ScheduleCubit extends Cubit<ScheduleState> {
   }
 
   Future<void> refresh() => load();
+
+  // ── UX12 weekly calendar ──
+
+  /// Switches Daftar/Kalender. Entering the calendar loads its week if
+  /// that week is not cached yet; the day list never pays for it.
+  void setViewMode(ScheduleViewMode mode) {
+    if (mode == state.viewMode) return;
+    emit(state.copyWith(viewMode: mode));
+    if (mode == ScheduleViewMode.calendar) {
+      final week =
+          state.calendarWeekStart ?? scheduleWeekStart(DateTime.now());
+      if (state.calendarWeekStart == null) {
+        emit(state.copyWith(calendarWeekStart: week));
+      }
+      _ensureCalendarWeek(week);
+    }
+  }
+
+  /// Moves the calendar [weeks] whole weeks, clamped to the navigable
+  /// window around the current week.
+  void shiftCalendarWeek(int weeks) {
+    final today = DateTime.now();
+    final current =
+        state.calendarWeekStart ?? scheduleWeekStart(today);
+    final target = scheduleClampWeek(
+      scheduleShiftWeek(current, weeks),
+      today,
+    );
+    if (target == current && state.calendarByWeek.containsKey(target)) {
+      return;
+    }
+    emit(state.copyWith(calendarWeekStart: target));
+    _ensureCalendarWeek(target);
+  }
+
+  /// Jumps the calendar back to the current week.
+  void goToCurrentCalendarWeek() {
+    final target = scheduleWeekStart(DateTime.now());
+    if (target == state.calendarWeekStart &&
+        state.calendarByWeek.containsKey(target)) {
+      return;
+    }
+    emit(state.copyWith(calendarWeekStart: target));
+    _ensureCalendarWeek(target);
+  }
+
+  final Set<DateTime> _fetchingCalendarWeeks = {};
+
+  Future<void> _ensureCalendarWeek(DateTime weekStart) async {
+    if (state.calendarByWeek.containsKey(weekStart)) return;
+    if (_fetchingCalendarWeeks.contains(weekStart)) return;
+    _fetchingCalendarWeeks.add(weekStart);
+    emit(state.copyWith(calendarLoading: true));
+    var entries = const <AiringEntry>[];
+    var failed = false;
+    try {
+      entries = await _airing.airingForWeek(weekStart);
+      // An empty week is a failed fetch, not a quiet week (same rule as
+      // the day list): retry briefly before giving up.
+      for (var i = 0; entries.isEmpty && i < _retryDelays.length; i++) {
+        await Future<void>.delayed(_retryDelays[i]);
+        if (isClosed) return;
+        entries = await _airing.airingForWeek(weekStart);
+      }
+      failed = entries.isEmpty;
+    } catch (_) {
+      failed = true;
+    }
+    _fetchingCalendarWeeks.remove(weekStart);
+    if (isClosed) return;
+    // A failed week is NOT cached: navigating away and back retries it,
+    // and the view says "could not load" instead of "nothing airs".
+    final cache = failed
+        ? state.calendarByWeek
+        : {...state.calendarByWeek, weekStart: entries};
+    emit(
+      state.copyWith(
+        calendarByWeek: cache,
+        calendarLoading: _fetchingCalendarWeeks.isNotEmpty,
+        offline: failed && _airing.lastFailureOffline,
+      ),
+    );
+  }
 
   void selectDay(DateTime day) =>
       emit(state.copyWith(selectedDay: _dayOf(day)));

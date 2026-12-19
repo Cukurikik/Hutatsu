@@ -7916,4 +7916,29 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu yalnızca karma ile doğrulanmış bildirimsel girişleri yorumlar. Üçüncü taraf kodu asla çalıştırılmaz. Uzantılar profil başına etkinleştirilene kadar kapalı kalır ve kurulum Çocuk ve gizli profiller için kapalıdır.';
+
+  @override
+  String get scheduleViewList => 'Liste';
+
+  @override
+  String get scheduleViewCalendar => 'Takvim';
+
+  @override
+  String get scheduleWeekPrevious => 'Önceki hafta';
+
+  @override
+  String get scheduleWeekNext => 'Sonraki hafta';
+
+  @override
+  String get scheduleWeekCurrent => 'Bu hafta';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'Takip edilen bölüm yok';
+
+  @override
+  String get scheduleCalendarEmptyWeek => 'Bu hafta takip edilen bölüm yok';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'Haftalık takvim Çocuk ve gizli profillerde gizlidir.';
 }

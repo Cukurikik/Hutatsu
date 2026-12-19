@@ -3502,5 +3502,13 @@
 	"detailHandoffKeepMine": "استخدم هذا الجهاز",
 	"detailHandoffKeepOther": "استخدم الجهاز الآخر",
 	"pluginInstallBannerTitle": "الإضافات المُدارة",
-	"pluginInstallBannerBody": "يفسّر Hutatsu فقط الإدخالات التصريحية المتحقق من بصمتها. لا يتم تشغيل كود طرف ثالث أبدًا. تبقى الإضافات متوقفة حتى يتم تفعيلها لكل ملف شخصي، والتثبيت مغلق لملفات الأطفال والوضع الخفي."
+	"pluginInstallBannerBody": "يفسّر Hutatsu فقط الإدخالات التصريحية المتحقق من بصمتها. لا يتم تشغيل كود طرف ثالث أبدًا. تبقى الإضافات متوقفة حتى يتم تفعيلها لكل ملف شخصي، والتثبيت مغلق لملفات الأطفال والوضع الخفي.",
+	"scheduleViewList": "قائمة",
+	"scheduleViewCalendar": "التقويم",
+	"scheduleWeekPrevious": "الأسبوع السابق",
+	"scheduleWeekNext": "الأسبوع التالي",
+	"scheduleWeekCurrent": "هذا الأسبوع",
+	"scheduleCalendarEmptyDay": "لا حلقات متابَعة",
+	"scheduleCalendarEmptyWeek": "لا حلقات متابَعة هذا الأسبوع",
+	"scheduleCalendarHidden": "التقويم الأسبوعي مخفي لملفات الأطفال ووضع التصفح المتخفي."
 }

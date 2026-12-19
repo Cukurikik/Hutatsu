@@ -13616,6 +13616,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only hash-verified declarative entries are interpreted by Hutatsu. Third-party code is never run. Extensions stay off until enabled per profile, and install is closed for Kids and incognito profiles.'**
   String get pluginInstallBannerBody;
+
+  /// No description provided for @scheduleViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get scheduleViewList;
+
+  /// No description provided for @scheduleViewCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get scheduleViewCalendar;
+
+  /// No description provided for @scheduleWeekPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get scheduleWeekPrevious;
+
+  /// No description provided for @scheduleWeekNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get scheduleWeekNext;
+
+  /// No description provided for @scheduleWeekCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get scheduleWeekCurrent;
+
+  /// No description provided for @scheduleCalendarEmptyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No followed episodes'**
+  String get scheduleCalendarEmptyDay;
+
+  /// No description provided for @scheduleCalendarEmptyWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'No followed episodes this week'**
+  String get scheduleCalendarEmptyWeek;
+
+  /// No description provided for @scheduleCalendarHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The weekly calendar is hidden for Kids and incognito profiles.'**
+  String get scheduleCalendarHidden;
 }
 
 class _AppLocalizationsDelegate

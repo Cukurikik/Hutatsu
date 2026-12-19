@@ -7965,4 +7965,29 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'يفسّر Hutatsu فقط الإدخالات التصريحية المتحقق من بصمتها. لا يتم تشغيل كود طرف ثالث أبدًا. تبقى الإضافات متوقفة حتى يتم تفعيلها لكل ملف شخصي، والتثبيت مغلق لملفات الأطفال والوضع الخفي.';
+
+  @override
+  String get scheduleViewList => 'قائمة';
+
+  @override
+  String get scheduleViewCalendar => 'التقويم';
+
+  @override
+  String get scheduleWeekPrevious => 'الأسبوع السابق';
+
+  @override
+  String get scheduleWeekNext => 'الأسبوع التالي';
+
+  @override
+  String get scheduleWeekCurrent => 'هذا الأسبوع';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'لا حلقات متابَعة';
+
+  @override
+  String get scheduleCalendarEmptyWeek => 'لا حلقات متابَعة هذا الأسبوع';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'التقويم الأسبوعي مخفي لملفات الأطفال ووضع التصفح المتخفي.';
 }

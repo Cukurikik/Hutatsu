@@ -177,6 +177,21 @@ query ($start: Int, $end: Int, $page: Int) {
     return _fetchRange(win.startSec, win.endSec, maxPages: 10);
   }
 
+  /// Every SFW airing event in the local week starting at [weekStart]
+  /// (local midnight, Monday), for the UX12 weekly calendar's week
+  /// navigation. Same contract as [weekAiring]: `[]` on any error, with
+  /// [lastFailureOffline] saying whether the network was unreachable.
+  Future<List<AiringEntry>> airingForWeek(DateTime weekStart) {
+    lastFailureOffline = false;
+    final startLocal = DateTime(weekStart.year, weekStart.month, weekStart.day);
+    final endLocal = DateTime(startLocal.year, startLocal.month, startLocal.day + 7);
+    return _fetchRange(
+      startLocal.toUtc().millisecondsSinceEpoch ~/ 1000,
+      endLocal.toUtc().millisecondsSinceEpoch ~/ 1000,
+      maxPages: 10,
+    );
+  }
+
   /// Paginated AniList airingSchedules fetch for a UTC-epoch-seconds window.
   /// Fetches page 1 first (so an empty or single-page window bails cheaply),
   /// then the remaining pages in one parallel batch. AniList reports

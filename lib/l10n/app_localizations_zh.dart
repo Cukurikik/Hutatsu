@@ -7684,6 +7684,30 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu 仅解释经过哈希验证的声明式条目。从不运行第三方代码。扩展在按个人资料启用之前保持关闭，儿童和无痕个人资料无法安装。';
+
+  @override
+  String get scheduleViewList => '列表';
+
+  @override
+  String get scheduleViewCalendar => '日历';
+
+  @override
+  String get scheduleWeekPrevious => '上一周';
+
+  @override
+  String get scheduleWeekNext => '下一周';
+
+  @override
+  String get scheduleWeekCurrent => '本周';
+
+  @override
+  String get scheduleCalendarEmptyDay => '没有关注的剧集';
+
+  @override
+  String get scheduleCalendarEmptyWeek => '本周没有关注的剧集';
+
+  @override
+  String get scheduleCalendarHidden => '儿童和无痕模式下不显示周历。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14064,4 +14088,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu 僅解釋經過雜湊驗證的宣告式項目。從不執行第三方程式碼。擴充功能在依個人檔案啟用之前保持關閉，兒童和無痕個人檔案無法安裝。';
+
+  @override
+  String get scheduleViewList => '列表';
+
+  @override
+  String get scheduleViewCalendar => '行事曆';
+
+  @override
+  String get scheduleWeekPrevious => '上一週';
+
+  @override
+  String get scheduleWeekNext => '下一週';
+
+  @override
+  String get scheduleWeekCurrent => '本週';
+
+  @override
+  String get scheduleCalendarEmptyDay => '沒有追蹤的集數';
+
+  @override
+  String get scheduleCalendarEmptyWeek => '本週沒有追蹤的集數';
+
+  @override
+  String get scheduleCalendarHidden => '兒童與無痕模式下不顯示週曆。';
 }

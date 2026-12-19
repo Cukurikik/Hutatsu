@@ -7925,4 +7925,30 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hanya entry deklaratif terverifikasi hash yang ditafsirkan Hutatsu. Kode pihak ketiga tidak pernah dijalankan. Ekstensi tetap nonaktif sampai diaktifkan per profil, dan pemasangan tertutup untuk profil Anak dan mode samaran.';
+
+  @override
+  String get scheduleViewList => 'Daftar';
+
+  @override
+  String get scheduleViewCalendar => 'Kalender';
+
+  @override
+  String get scheduleWeekPrevious => 'Minggu sebelumnya';
+
+  @override
+  String get scheduleWeekNext => 'Minggu berikutnya';
+
+  @override
+  String get scheduleWeekCurrent => 'Minggu ini';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'Tidak ada episode yang diikuti';
+
+  @override
+  String get scheduleCalendarEmptyWeek =>
+      'Tidak ada episode yang diikuti minggu ini';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'Kalender mingguan disembunyikan untuk profil Anak dan mode samaran.';
 }

@@ -3501,5 +3501,13 @@
 	"detailHandoffKeepMine": "Bu cihazı kullan",
 	"detailHandoffKeepOther": "Diğer cihazı kullan",
 	"pluginInstallBannerTitle": "Yönetilen uzantılar",
-	"pluginInstallBannerBody": "Hutatsu yalnızca karma ile doğrulanmış bildirimsel girişleri yorumlar. Üçüncü taraf kodu asla çalıştırılmaz. Uzantılar profil başına etkinleştirilene kadar kapalı kalır ve kurulum Çocuk ve gizli profiller için kapalıdır."
+	"pluginInstallBannerBody": "Hutatsu yalnızca karma ile doğrulanmış bildirimsel girişleri yorumlar. Üçüncü taraf kodu asla çalıştırılmaz. Uzantılar profil başına etkinleştirilene kadar kapalı kalır ve kurulum Çocuk ve gizli profiller için kapalıdır.",
+	"scheduleViewList": "Liste",
+	"scheduleViewCalendar": "Takvim",
+	"scheduleWeekPrevious": "Önceki hafta",
+	"scheduleWeekNext": "Sonraki hafta",
+	"scheduleWeekCurrent": "Bu hafta",
+	"scheduleCalendarEmptyDay": "Takip edilen bölüm yok",
+	"scheduleCalendarEmptyWeek": "Bu hafta takip edilen bölüm yok",
+	"scheduleCalendarHidden": "Haftalık takvim Çocuk ve gizli profillerde gizlidir."
 }

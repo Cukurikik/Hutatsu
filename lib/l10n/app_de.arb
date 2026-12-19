@@ -3350,5 +3350,13 @@
 	"detailHandoffKeepMine": "Dieses Gerät behalten",
 	"detailHandoffKeepOther": "Das andere Gerät verwenden",
 	"pluginInstallBannerTitle": "Verwaltete Erweiterungen",
-	"pluginInstallBannerBody": "Hutatsu interpretiert nur hash-verifizierte deklarative Einträge. Code von Drittanbietern wird nie ausgeführt. Erweiterungen bleiben aus, bis sie pro Profil aktiviert werden, und die Installation ist für Kinder- und Inkognito-Profile geschlossen."
+	"pluginInstallBannerBody": "Hutatsu interpretiert nur hash-verifizierte deklarative Einträge. Code von Drittanbietern wird nie ausgeführt. Erweiterungen bleiben aus, bis sie pro Profil aktiviert werden, und die Installation ist für Kinder- und Inkognito-Profile geschlossen.",
+	"scheduleViewList": "Liste",
+	"scheduleViewCalendar": "Kalender",
+	"scheduleWeekPrevious": "Vorherige Woche",
+	"scheduleWeekNext": "Nächste Woche",
+	"scheduleWeekCurrent": "Diese Woche",
+	"scheduleCalendarEmptyDay": "Keine gefolgten Episoden",
+	"scheduleCalendarEmptyWeek": "Keine gefolgten Episoden diese Woche",
+	"scheduleCalendarHidden": "Der Wochenkalender ist für Kinder- und Inkognito-Profile ausgeblendet."
 }

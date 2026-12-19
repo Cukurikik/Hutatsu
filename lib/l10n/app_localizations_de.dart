@@ -7952,4 +7952,30 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get pluginInstallBannerBody =>
       'Hutatsu interpretiert nur hash-verifizierte deklarative Einträge. Code von Drittanbietern wird nie ausgeführt. Erweiterungen bleiben aus, bis sie pro Profil aktiviert werden, und die Installation ist für Kinder- und Inkognito-Profile geschlossen.';
+
+  @override
+  String get scheduleViewList => 'Liste';
+
+  @override
+  String get scheduleViewCalendar => 'Kalender';
+
+  @override
+  String get scheduleWeekPrevious => 'Vorherige Woche';
+
+  @override
+  String get scheduleWeekNext => 'Nächste Woche';
+
+  @override
+  String get scheduleWeekCurrent => 'Diese Woche';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'Keine gefolgten Episoden';
+
+  @override
+  String get scheduleCalendarEmptyWeek =>
+      'Keine gefolgten Episoden diese Woche';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'Der Wochenkalender ist für Kinder- und Inkognito-Profile ausgeblendet.';
 }

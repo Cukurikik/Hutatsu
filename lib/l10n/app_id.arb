@@ -3584,5 +3584,13 @@
 	"detailHandoffKeepMine": "Pakai perangkat ini",
 	"detailHandoffKeepOther": "Pakai perangkat lain",
 	"pluginInstallBannerTitle": "Ekstensi terkelola",
-	"pluginInstallBannerBody": "Hanya entry deklaratif terverifikasi hash yang ditafsirkan Hutatsu. Kode pihak ketiga tidak pernah dijalankan. Ekstensi tetap nonaktif sampai diaktifkan per profil, dan pemasangan tertutup untuk profil Anak dan mode samaran."
+	"pluginInstallBannerBody": "Hanya entry deklaratif terverifikasi hash yang ditafsirkan Hutatsu. Kode pihak ketiga tidak pernah dijalankan. Ekstensi tetap nonaktif sampai diaktifkan per profil, dan pemasangan tertutup untuk profil Anak dan mode samaran.",
+	"scheduleViewList": "Daftar",
+	"scheduleViewCalendar": "Kalender",
+	"scheduleWeekPrevious": "Minggu sebelumnya",
+	"scheduleWeekNext": "Minggu berikutnya",
+	"scheduleWeekCurrent": "Minggu ini",
+	"scheduleCalendarEmptyDay": "Tidak ada episode yang diikuti",
+	"scheduleCalendarEmptyWeek": "Tidak ada episode yang diikuti minggu ini",
+	"scheduleCalendarHidden": "Kalender mingguan disembunyikan untuk profil Anak dan mode samaran."
 }

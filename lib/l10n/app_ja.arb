@@ -3350,5 +3350,13 @@
 	"detailHandoffKeepMine": "このデバイスを使う",
 	"detailHandoffKeepOther": "もう一方のデバイスを使う",
 	"pluginInstallBannerTitle": "管理対象の拡張機能",
-	"pluginInstallBannerBody": "Hutatsu はハッシュ検証済みの宣言的エントリのみを解釈します。サードパーティのコードは決して実行されません。拡張機能はプロフィールごとに有効化するまでオフのままで、キッズとシークレットプロフィールではインストールできません。"
+	"pluginInstallBannerBody": "Hutatsu はハッシュ検証済みの宣言的エントリのみを解釈します。サードパーティのコードは決して実行されません。拡張機能はプロフィールごとに有効化するまでオフのままで、キッズとシークレットプロフィールではインストールできません。",
+	"scheduleViewList": "リスト",
+	"scheduleViewCalendar": "カレンダー",
+	"scheduleWeekPrevious": "前の週",
+	"scheduleWeekNext": "次の週",
+	"scheduleWeekCurrent": "今週",
+	"scheduleCalendarEmptyDay": "フォロー中のエピソードなし",
+	"scheduleCalendarEmptyWeek": "今週はフォロー中のエピソードなし",
+	"scheduleCalendarHidden": "週間カレンダーはキッズ・シークレットプロフィールでは非表示です。"
 }

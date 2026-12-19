@@ -3350,5 +3350,13 @@
 	"detailHandoffKeepMine": "使用这台设备",
 	"detailHandoffKeepOther": "使用另一台设备",
 	"pluginInstallBannerTitle": "受管理的扩展",
-	"pluginInstallBannerBody": "Hutatsu 仅解释经过哈希验证的声明式条目。从不运行第三方代码。扩展在按个人资料启用之前保持关闭，儿童和无痕个人资料无法安装。"
+	"pluginInstallBannerBody": "Hutatsu 仅解释经过哈希验证的声明式条目。从不运行第三方代码。扩展在按个人资料启用之前保持关闭，儿童和无痕个人资料无法安装。",
+	"scheduleViewList": "列表",
+	"scheduleViewCalendar": "日历",
+	"scheduleWeekPrevious": "上一周",
+	"scheduleWeekNext": "下一周",
+	"scheduleWeekCurrent": "本周",
+	"scheduleCalendarEmptyDay": "没有关注的剧集",
+	"scheduleCalendarEmptyWeek": "本周没有关注的剧集",
+	"scheduleCalendarHidden": "儿童和无痕模式下不显示周历。"
 }
