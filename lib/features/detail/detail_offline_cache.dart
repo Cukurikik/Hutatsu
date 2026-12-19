@@ -284,13 +284,19 @@ String _foldDiacritics(String value) {
 ///
 /// - A double negation affirms what precedes it and is rewritten as
 ///   the affirmative copula: `청불이 아니지 않습니다`,
-///   `청불이 아니라고 할 수 없습니다` (also `말할`/`볼`/`단정할`,
-///   `아니라고는 …`), `청불이 아닌 것은 아닙니다`,
-///   `청불이 아닐 수 없습니다`, and the negated-verb form
-///   `금지하지 않지 않습니다`. Affirming a lower floor stays a lower
+///   `청불이 아니라고 할 수 없습니다` — the verb between `아니라고`
+///   and `수(는|도)없` is free but bounded (`주장할`/`보장할`/
+///   `확신할`/`장담할`/`단언할`, any `…할` stem, also `볼`/`여길`/
+///   `믿을`, `아니라고는 …`), and `금지하지 않는다고 할 수 없습니다`
+///   likewise — `청불이 아닌 것은 아닙니다`,
+///   `청불이 아닐 수 없습니다`, and the negated-verb forms
+///   `금지하지 않지 않습니다` and `금지하지 않는 것은 아닙니다`
+///   (also `않는 건/게`, past `않은 것은 …`), which affirm the verb
+///   itself, so an affirmed allowing (`허용하지 않는 것은 아닙니다`)
+///   stays allowing. Affirming a lower floor stays a lower
 ///   floor (`12세 미만 시청불가가 아니지 않습니다` affirms only the
 ///   12 floor, which its own clause still excuses), and can-say-not
-///   (`아니라고 할 수 있습니다`) is a single negation, untouched.
+///   (`아니라고 주장할 수 있습니다`) is a single negation, untouched.
 /// - A single negation keeps its stem whatever particle carries it:
 ///   `청불조차 아니에요`, `청불 등급으로는 아닙니다` (also
 ///   `으로서는`, `마저`/`까지`/`만은`, `이라고는`) normalize to the
@@ -301,8 +307,22 @@ String _foldDiacritics(String value) {
 String _koNormalizeNegation(String compact) {
   const ending = r'(?:습니다|아요|어요|으며|다고|지만|지요|네요|다|는|을|은|죠)?';
   var out = compact;
+  // `금지하지 않는 것은 아닙니다` affirms the negated verb: rewriting
+  // the `않는 것은 아니…` tail as `합니다` leaves the ban verb with
+  // no negation tail for any judge to excuse. Claimed first, so
+  // `…수 없는 것은 아닙니다` (can-say-not) folds before the
+  // cannot-say form below can claim its `수없`.
   out = out.replaceAll(
-    RegExp(r'아니라고(?:는)?(?:말할|단정할|할|볼)?수없' + ending),
+    RegExp(
+      '않(?:는|은|던)(?:것|건|게)(?:은|이|도|또한)?(?:아니|아닙|아님)$ending',
+    ),
+    '합니다',
+  );
+  out = out.replaceAll(
+    RegExp(
+      '(?:아니라고|않는다고)(?:는|만은|도)?'
+      '(?:[가-힣]{0,6}할|볼|여길|믿을)?수(?:는|도)?없$ending',
+    ),
     '입니다',
   );
   out = out.replaceAll(
@@ -622,7 +642,8 @@ bool _isAdultGenre(String genre) {
   // guard excuses only its own clause: a separator between the
   // lower-floor subject and `청불` (`12세 미만 시청불가, 별도로
   // 청불 등급`, `12세 미만 시청불가와 달리 청불`, and the regardless
-  // adverbs `별개로`/`상관없이`/`관계없이`/`무관하게`/`따로` likewise)
+  // adverbs `별개로`/`상관없이`/`관계없이`/`무관하게`/`무관한`/
+  // `독립적으로`/`개별적으로` (also `독립적인`/`개별적인`)/`따로` likewise)
   // puts the explicit label in a separate clause the floor cannot
   // excuse, and a
   // standalone rating label (`청불 등급`) is adult on its own
@@ -672,6 +693,18 @@ bool _isAdultGenre(String genre) {
         between.contains('따로') ||
         between.contains('상관없') ||
         between.contains('관계없') ||
+        // `무관한`/`독립적`/`개별적` separate only as the floor
+        // clause's complement (`시청불가와 무관한 청불`,
+        // `…와 독립적으로 청불`) or directly on the label;
+        // a bare pre-ban adverb (`12세 미만은 독립적으로 시청불가`)
+        // still belongs to the floor clause itself.
+        RegExp(r'(?:와|과)(?:는|도)?(?:무관한|독립적|개별적)')
+            .hasMatch(between) ||
+        between.endsWith('무관한') ||
+        between.endsWith('독립적으로') ||
+        between.endsWith('개별적으로') ||
+        between.endsWith('독립적인') ||
+        between.endsWith('개별적인') ||
         RegExp(r'무관(?:하|히|으로)').hasMatch(between) ||
         RegExp(r'달리(?![며는던])').hasMatch(between)) {
       return true;
