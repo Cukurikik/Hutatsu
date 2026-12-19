@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23799
+version: 2.3.7+23800
 
 environment:
   sdk: ^3.11.5
@@ -300,6 +300,8 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.1
   # E2E UI tests on emulator/device (Apache-2.0, dev-only; never in
   # the app). Exact pin; patrol_cli 4.10.0 in the nightly workflow.
+  # E2E on device/emulator (patrol_test/): exact pin, dev-only, never
+  # shipped in the app. Native runner wiring is the patrol setup round.
   patrol: 4.11.0
 
 # Keep the player runtime and native libraries on the same fork revision.
@@ -474,6 +476,8 @@ flutter:
         - asset: assets/fonts/NotoSans-Regular.ttf
 
 # Patrol E2E identity (patrol_test/, nightly emulator workflow).
+# Patrol E2E identity: the real application id, so on-device tests
+# install beside (never over a differently-signed) production build.
 patrol:
   app_name: Hutatsu
   android:

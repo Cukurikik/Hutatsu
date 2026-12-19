@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import worker, {
   FALLBACK_CACHE_CONTROL,
+  RATE_LIMIT_DELTAS,
+  RATE_LIMIT_PERIOD_SECONDS,
   cacheControlFor,
   chooseOutputFormat,
   configured,
   isVersioned,
+  rateLimitDelta,
+  rateLimitKey,
   validateKey,
 } from './src/index.js';
 
@@ -41,8 +45,24 @@ const objects = {
   'placeholder/cover.svg': { size: 5, httpMetadata: { contentType: 'image/svg+xml' } },
   'og/mislabelled.png': { size: 5, httpMetadata: { contentType: 'text/html' } },
 };
+// Fake rate limiter: records every counted request, answers a
+// fixed verdict (or throws). Budget arithmetic itself is
+// Cloudflare's; what is tested here is that every request class
+// is counted, with the right key/weight, before any R2 work.
+function fakeLimiter({ success = true, fail = false } = {}) {
+  const calls = [];
+  return {
+    calls,
+    async limit(opts) {
+      calls.push(opts);
+      if (fail) throw new Error('limiter down');
+      return { success };
+    },
+  };
+}
 const env = {
   ASSETS: fakeBucket(objects),
+  RATE_LIMITER: fakeLimiter(),
   BILLING_ALERT_CONFIRMED: 'true',
 };
 // Fake Images binding: records the transform, returns fixed bytes.
@@ -87,6 +107,18 @@ test('unconfigured (no bucket or no billing alert) degrades honestly', async () 
   const body = await h.json();
   assert.equal(body.configured, true);
   assert.equal(body.images, 'fallback-original'); // no IMAGES binding in env
+  assert.equal(body.rateLimit, 'binding');
+});
+
+test('no rate limiter binding: fail-closed 503, health says why', async () => {
+  const e = { ASSETS: env.ASSETS, BILLING_ALERT_CONFIRMED: 'true' };
+  assert.equal(configured(e), false);
+  const res = await get('/ext-index/index-v7.json', e);
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).configured, false);
+  const h = await get('/health', e);
+  assert.equal(h.status, 503);
+  assert.equal((await h.json()).rateLimit, 'unbound');
 });
 
 test('only GET/HEAD', async () => {
@@ -378,4 +410,104 @@ test('storage failure is a 502, not a crash or a fake 404', async () => {
     },
   };
   assert.equal((await get('/og/landing-v2.png', broken)).status, 502);
+});
+
+test('over budget: 429 + Retry-After before any R2 work', async () => {
+  let r2Hits = 0;
+  const bucket = fakeBucket(objects);
+  const counting = {
+    async get(k) { r2Hits++; return bucket.get(k); },
+    async head(k) { r2Hits++; return bucket.head(k); },
+  };
+  const e = {
+    ASSETS: counting,
+    RATE_LIMITER: fakeLimiter({ success: false }),
+    BILLING_ALERT_CONFIRMED: 'true',
+  };
+  for (const path of ['/ext-index/index-v7.json', '/og/landing-v2.png',
+                      '/health', '/nope.txt']) {
+    const res = await get(path, e, {
+      headers: { 'CF-Connecting-IP': '203.0.113.7' },
+    });
+    assert.equal(res.status, 429, path);
+    assert.equal(
+      res.headers.get('Retry-After'),
+      String(RATE_LIMIT_PERIOD_SECONDS),
+    );
+    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+    assert.equal((await res.json()).error, 'rate_limited');
+  }
+  const post = await get('/og/landing-v2.png', e, { method: 'POST' });
+  assert.equal(post.status, 429); // wrong-method floods counted too
+  assert.equal(r2Hits, 0);
+});
+
+test('limiter failure is fail-closed 503, never a silent pass', async () => {
+  const e = { ...env, RATE_LIMITER: fakeLimiter({ fail: true }) };
+  const res = await get('/ext-index/index-v7.json', e);
+  assert.equal(res.status, 503);
+  assert.equal(
+    res.headers.get('Retry-After'),
+    String(RATE_LIMIT_PERIOD_SECONDS),
+  );
+  assert.equal((await res.json()).error, 'rate_limiter_unavailable');
+  const nonsense = {
+    ...env,
+    RATE_LIMITER: { async limit() { return {}; } },
+  };
+  assert.equal((await get('/og/landing-v2.png', nonsense)).status, 503);
+});
+
+test('cost classes: index/variant/health/invalid drain faster', () => {
+  const delta = (path, init = {}) => {
+    const req = new Request('https://assets.example' + path, init);
+    return rateLimitDelta(req, new URL(req.url));
+  };
+  assert.equal(delta('/icons/ext-foo.webp'), RATE_LIMIT_DELTAS.asset);
+  assert.equal(delta('/og/landing-v2.png?v=w320'), RATE_LIMIT_DELTAS.variant);
+  assert.equal(delta('/ext-index/index-v7.json'), RATE_LIMIT_DELTAS.index);
+  assert.equal(delta('/release/release.json'), RATE_LIMIT_DELTAS.index);
+  assert.equal(delta('/health'), RATE_LIMIT_DELTAS.health);
+  assert.equal(delta('/private/secret.json'), RATE_LIMIT_DELTAS.invalid);
+  assert.equal(delta('/private/x.png?v=w320'), RATE_LIMIT_DELTAS.invalid);
+  assert.equal(delta('/og/landing-v2.png', { method: 'DELETE' }),
+    RATE_LIMIT_DELTAS.invalid);
+  assert.ok(RATE_LIMIT_DELTAS.index > RATE_LIMIT_DELTAS.variant);
+  assert.ok(RATE_LIMIT_DELTAS.variant > RATE_LIMIT_DELTAS.asset);
+});
+
+test('budget key: CF-Connecting-IP only, forged headers share unknown', async () => {
+  const limiter = fakeLimiter();
+  const e = { ...env, RATE_LIMITER: limiter };
+  const ip = { 'CF-Connecting-IP': '203.0.113.7' };
+  await get('/og/landing-v2.png', e, { headers: ip });
+  await get('/og/landing-v2.png', e, {
+    headers: { ...ip, 'X-Forwarded-For': '198.51.100.1' },
+  });
+  await get('/og/landing-v2.png', e, {
+    headers: { 'X-Forwarded-For': '198.51.100.2' },
+  });
+  await get('/og/landing-v2.png', e, {
+    headers: { 'CF-Connecting-IP': 'not-an-ip!!' },
+  });
+  assert.deepEqual(limiter.calls.map((c) => c.key), [
+    '203.0.113.7', '203.0.113.7', 'unknown', 'unknown',
+  ]);
+  const v6 = new Request('https://assets.example/', {
+    headers: { 'CF-Connecting-IP': '2001:DB8::1' },
+  });
+  assert.equal(rateLimitKey(v6), '2001:db8::1');
+});
+
+test('GET/HEAD with a body is refused', async () => {
+  for (const headers of [{ 'Content-Length': '5' },
+                         { 'Transfer-Encoding': 'chunked' }]) {
+    const res = await get('/ext-index/index-v7.json', env, { headers });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, 'bad_body');
+  }
+  const ok = await get('/ext-index/index-v7.json', env, {
+    headers: { 'Content-Length': '0' },
+  });
+  assert.equal(ok.status, 200);
 });

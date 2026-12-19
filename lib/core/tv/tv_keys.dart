@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show TraversalDirection;
 
+import 'tv_remote_keys.dart';
+
 /// Keys that count as "OK"/confirm on a TV remote or D-pad.
 ///
 /// NOTE: this is `final`, not `const`, on purpose. `LogicalKeyboardKey`
@@ -54,6 +56,12 @@ extension TvKeyEvent on KeyEvent {
     }
     return null;
   }
+
+  /// Colour/media/channel action for this key, null for
+  /// anything else. Colour keys have no logical key and arrive
+  /// only via the Android keycode contract in tv_remote_keys.
+  TvRemoteAction? get remoteAction =>
+      TvRemoteAction.fromLogicalKey(logicalKey);
 
   bool get isDown => this is KeyDownEvent;
 

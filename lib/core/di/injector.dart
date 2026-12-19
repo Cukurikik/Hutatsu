@@ -257,6 +257,8 @@ import '../../features/watch_together/watch_together_controller.dart';
 import '../../features/watch_together/watch_presence_gate.dart';
 import '../../features/watch_together/watch_presence_prefs.dart';
 import '../cast/cast_controller.dart';
+import '../tv/tv_native_contract.dart';
+import '../tv/tv_playback_prefs.dart';
 import '../cast/cast_proxy.dart';
 import '../cast/dart_cast_adapter.dart';
 import '../cast/dart_cast_plugin_planner.dart';
@@ -1099,6 +1101,21 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // is chosen. The player only queries this registry after explicit
   // opt-in and the fail-closed danmaku gate pass.
   sl.registerSingleton<DanmakuProviderRegistry>(DanmakuProviderRegistry());
+  // TV Leanback seam (Audit Skills C8): per-profile choices are
+  // owner-scoped like the download opt-in (empty owner while
+  // identity is unloaded = safe defaults, writes dropped). The
+  // native client is contract-only until a Leanback handler and a
+  // physical TV prove it; its fallback reports unknown/failed.
+  await TvPlaybackPrefs.init();
+  sl.registerSingleton<TvPlaybackPrefs>(
+    TvPlaybackPrefs(
+      currentProfileId: currentProfileId,
+      ownerId: () => sl<ViewerProfileStore>().isLoadedForCurrentUser
+          ? sl<ViewerProfileStore>().ownerKey
+          : '',
+    ),
+  );
+  sl.registerSingleton<TvNativeClient>(TvNativeClient());
   sl.registerLazySingleton<MpvPlayerPool>(
     MpvPlayerPool.new,
     dispose: (pool) => pool.clear(),

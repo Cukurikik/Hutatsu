@@ -5,6 +5,8 @@ import '../di/injector.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'tv_focusable.dart';
+import 'tv_remote_keys.dart';
+import 'tv_remote_scope.dart';
 
 /// One action in a [TvAlertDialog].
 class TvAlertAction {
@@ -52,7 +54,10 @@ class TvAlertDialog extends StatefulWidget {
 }
 
 class _TvAlertDialogState extends State<TvAlertDialog> {
-  final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'tv-alert-scope');
+  final FocusScopeNode _scope = FocusScopeNode(
+    debugLabel: 'tv-alert-scope',
+    traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+  );
   late final List<FocusNode> _actionNodes;
 
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
@@ -112,7 +117,16 @@ class _TvAlertDialogState extends State<TvAlertDialog> {
       child: FocusScope(
         node: _scope,
         onFocusChange: _onScopeFocus,
-        child: ConstrainedBox(
+        // Remote keys over a dialog: non-transport actions (next
+        // episode, guide, colour slots) are swallowed here so they
+        // cannot reach the screen underneath; transport the dialog
+        // does not bind (pause) still falls through. The dialog
+        // binds no handlers and knows no profile, so the gate is
+        // honestly "unknown".
+        child: TvRemoteKeyScope(
+          gateOf: () => TvRemoteGate.unknown,
+          handlers: const {},
+          child: ConstrainedBox(
           constraints: BoxConstraints(
             minWidth: tv ? 560 : 0,
             maxWidth: tv ? 680 : 400,
@@ -164,6 +178,7 @@ class _TvAlertDialogState extends State<TvAlertDialog> {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),
