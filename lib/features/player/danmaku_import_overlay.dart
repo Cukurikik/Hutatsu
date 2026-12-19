@@ -21,6 +21,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'danmaku_cast_sync.dart';
 import 'danmaku_import_picker.dart';
 import 'danmaku_local_import.dart';
 
@@ -164,6 +165,8 @@ class DanmakuImportOverlay extends StatefulWidget {
     required this.initialPosition,
     this.session,
     this.gateListenable,
+    this.castSnapshotProvider,
+    this.castListenable,
   });
 
   final String Function() episodeKeyProvider;
@@ -174,6 +177,12 @@ class DanmakuImportOverlay extends StatefulWidget {
   final DanmakuImportSession? session;
   final Listenable? gateListenable;
 
+  /// Snapshot Cast segar (null = tidak ada Cast di permukaan ini).
+  /// Saat cast aktif, jam overlay mengikuti receiver lewat
+  /// [DanmakuCastClock], bukan posisi lokal yang di-pause.
+  final DanmakuCastSnapshot? Function()? castSnapshotProvider;
+  final Listenable? castListenable;
+
   @override
   State<DanmakuImportOverlay> createState() => _DanmakuImportOverlayState();
 }
@@ -182,11 +191,31 @@ class _DanmakuImportOverlayState extends State<DanmakuImportOverlay> {
   DanmakuImportSession get _session =>
       widget.session ?? DanmakuImportSession.shared;
 
+  /// Jam sinkron Cast + jam monotonik interpolasi antar-event.
+  final DanmakuCastClock _castClock = DanmakuCastClock();
+  final Stopwatch _monotonic = Stopwatch()..start();
+  Timer? _castTicker;
+
+  void _syncCastTicker() {
+    final want = _castClock.phase == DanmakuCastPhase.casting;
+    if (want && _castTicker == null) {
+      // Interpolasi halus di antara event Cast ~1 dtk; hanya hidup
+      // selama receiver benar-benar memutar.
+      _castTicker = Timer.periodic(const Duration(milliseconds: 100), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!want && _castTicker != null) {
+      _castTicker!.cancel();
+      _castTicker = null;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _session.addListener(_onChanged);
     widget.gateListenable?.addListener(_onChanged);
+    widget.castListenable?.addListener(_onChanged);
   }
 
   @override
@@ -201,6 +230,10 @@ class _DanmakuImportOverlayState extends State<DanmakuImportOverlay> {
       oldWidget.gateListenable?.removeListener(_onChanged);
       widget.gateListenable?.addListener(_onChanged);
     }
+    if (oldWidget.castListenable != widget.castListenable) {
+      oldWidget.castListenable?.removeListener(_onChanged);
+      widget.castListenable?.addListener(_onChanged);
+    }
   }
 
   @override
@@ -210,6 +243,9 @@ class _DanmakuImportOverlayState extends State<DanmakuImportOverlay> {
     // sesaat (PiP, loading, error) di permukaan yang sama.
     _session.removeListener(_onChanged);
     widget.gateListenable?.removeListener(_onChanged);
+    widget.castListenable?.removeListener(_onChanged);
+    _castTicker?.cancel();
+    _castClock.purge();
     super.dispose();
   }
 
@@ -226,7 +262,13 @@ class _DanmakuImportOverlayState extends State<DanmakuImportOverlay> {
       episodeKey: widget.episodeKeyProvider(),
       gate: widget.gateProvider(),
     );
-    if (items.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty) {
+      // Gate tertutup / episode / pemilik berganti: jam Cast ikut
+      // dibuang fail-closed, tidak menghidupkan posisi lama.
+      _castClock.purge();
+      _syncCastTicker();
+      return const SizedBox.shrink();
+    }
     final normalized = normalizeDanmakuOverlayItems(items);
     if (normalized.isEmpty) return const SizedBox.shrink();
     return IgnorePointer(
@@ -235,10 +277,30 @@ class _DanmakuImportOverlayState extends State<DanmakuImportOverlay> {
           stream: widget.positionStream,
           initialData: widget.initialPosition,
           builder: (context, snapshot) {
+            final localPosition =
+                snapshot.data ?? widget.initialPosition;
+            final castSnapshot = widget.castSnapshotProvider?.call();
+            if (castSnapshot != null) {
+              _castClock.ingest(
+                castSnapshot,
+                monotonicNow: _monotonic.elapsed,
+                localPosition: localPosition,
+              );
+            }
+            if (!_castClock.drivesOverlay) {
+              _castClock.noteLocalPosition(localPosition);
+            }
+            _syncCastTicker();
+            if (_castClock.blocked || _castClock.ended) {
+              return const SizedBox.shrink();
+            }
+            final position = _castClock.drivesOverlay
+                ? _castClock.positionAt(_monotonic.elapsed)
+                : localPosition;
             final placements = danmakuOverlayPlacements(
               normalized,
-              snapshot.data ?? widget.initialPosition,
-            );
+              position,
+            ).where((p) => _castClock.allowsOffset(p.item.offset)).toList();
             if (placements.isEmpty) return const SizedBox.shrink();
             return LayoutBuilder(
               builder: (context, constraints) {

@@ -20,18 +20,17 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
-### Changed
-
-- Seluruh jejak nama proyek lama dihapus dari repo (kode, channel,
-  deep link tracker kini skema `hutatsu`, l10n, test, server):
-  unit systemd server kini `hutatsu-*` (skrip migrasi unit produksi
-  di `server/sync/migrate-service-names.sh`), dependensi bridge
-  sumber kini paket lokal `packages/hutatsu_source_bridge`, dan
-  host backend lama dimatikan jujur (`.invalid`) sampai host Hutatsu
-  diprovisikan — basis situs kini `hutatsu.vercel.app`. Deteksi
-  aplikasi lama dinonaktifkan. Atribusi GPL/Apache terpisah tetap.
-
 ### Added
+
+- Danmaku impor lokal kini mengikuti sesi Cast: saat cast aktif
+  komentar melayang mengikuti posisi receiver TV (interpolasi
+  antar-event, beku saat pause/buffering/connecting, anti-burst
+  sesudah seek di TV dan disconnect), bukan posisi lokal yang
+  di-pause. Gate Anak/incognito/identitas/opt-in/pengakuan hak/
+  toggle 18+ tetap fail-closed, ganti episode/pemilik atau
+  receiver error membuang jam, dan tidak ada teks komentar yang
+  dikirim ke receiver. Registry provider danmaku produksi tetap
+  kosong; yang disinkronkan hanya berkas impor user sendiri.
 
 - Picker impor danmaku lokal di sheet Audio/Subtitle: user memilih
   berkas `.xml`/`.json` miliknya sendiri sesudah opt-in dan
@@ -971,6 +970,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   aplikasi yang memakainya; fondasinya siap disambungkan.
 
 ### Changed
+
+- Seluruh jejak nama proyek lama dihapus dari repo (kode, channel,
+  deep link tracker kini skema `hutatsu`, l10n, test, server):
+  unit systemd server kini `hutatsu-*` (skrip migrasi unit produksi
+  di `server/sync/migrate-service-names.sh`), dependensi bridge
+  sumber kini paket lokal `packages/hutatsu_source_bridge`, dan
+  host backend lama dimatikan jujur (`.invalid`) sampai host Hutatsu
+  diprovisikan — basis situs kini `hutatsu.vercel.app`. Deteksi
+  aplikasi lama dinonaktifkan. Atribusi GPL/Apache terpisah tetap.
 
 - Urutan daftar di seluruh aplikasi kini stabil dan deterministik:
   item yang seri tidak lagi bertukar posisi secara acak.

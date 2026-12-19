@@ -23,6 +23,8 @@ import 'player_episodes_panel.dart';
 import 'player_sheets_color.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
+import '../../core/cast/cast_controller.dart';
+import 'danmaku_cast_sync.dart';
 import 'danmaku_import_overlay.dart';
 import 'danmaku_import_picker.dart';
 import 'danmaku_local_import.dart';
@@ -322,32 +324,38 @@ extension PlayerScreenStateWatch on PlayerScreenState {
         sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
         : null;
+    String episodeKey() {
+      final index = psC.state.currentIndex;
+      final episodeId =
+          index >= 0 && index < psC.episodes.length
+          ? psC.episodes[index].id
+          : 'unknown';
+      return danmakuEpisodeKey(
+        sourceId: widget.sourceId,
+        showUrl: widget.showUrl,
+        episodeId: episodeId,
+      );
+    }
+
+    DanmakuImportGateContext gateContext() {
+      final store = profiles();
+      return DanmakuImportGateContext(
+        identityLoaded: store?.isLoadedForCurrentUser ?? false,
+        isKidsProfile: store?.activeProfile.isKids ?? true,
+        incognito: IncognitoMode.on,
+        contentProvenSafe: false,
+        adultToggleEnabled:
+            sl.isRegistered<PlaybackPrefs>() &&
+            sl<PlaybackPrefs>().nsfwSources,
+      );
+    }
+
+    CastController? cast() =>
+        sl.isRegistered<CastController>() ? sl<CastController>() : null;
     return DanmakuImportOverlay(
-      episodeKeyProvider: () {
-        final index = psC.state.currentIndex;
-        final episodeId =
-            index >= 0 && index < psC.episodes.length
-            ? psC.episodes[index].id
-            : 'unknown';
-        return danmakuEpisodeKey(
-          sourceId: widget.sourceId,
-          showUrl: widget.showUrl,
-          episodeId: episodeId,
-        );
-      },
+      episodeKeyProvider: episodeKey,
       ownerKeyProvider: () => profiles()?.torrentIdentity ?? '',
-      gateProvider: () {
-        final store = profiles();
-        return DanmakuImportGateContext(
-          identityLoaded: store?.isLoadedForCurrentUser ?? false,
-          isKidsProfile: store?.activeProfile.isKids ?? true,
-          incognito: IncognitoMode.on,
-          contentProvenSafe: false,
-          adultToggleEnabled:
-              sl.isRegistered<PlaybackPrefs>() &&
-              sl<PlaybackPrefs>().nsfwSources,
-        );
-      },
+      gateProvider: gateContext,
       gateListenable: Listenable.merge(<Listenable?>[
         IncognitoMode.notifier,
         PlaybackPrefs.nsfwSourcesChanges,
@@ -355,6 +363,37 @@ extension PlayerScreenStateWatch on PlayerScreenState {
       ]),
       positionStream: psC.player.stream.position,
       initialPosition: psC.player.state.position,
+      // Saat cast aktif player lokal di-pause: jam danmaku mengikuti
+      // receiver (interpolasi + anti-burst + fail-closed di
+      // DanmakuCastClock), bukan posisi lokal yang beku. Gate
+      // snapshot memakai sumber yang sama dengan gate overlay;
+      // opt-in + pengakuan hak tetap dari sesi impor tercatat.
+      castListenable: cast(),
+      castSnapshotProvider: () {
+        final ctrl = cast();
+        if (ctrl == null) return null;
+        final gate = gateContext();
+        final session = DanmakuImportSession.shared;
+        return DanmakuCastSnapshot(
+          episodeKey: episodeKey(),
+          ownerKey: profiles()?.torrentIdentity ?? '',
+          gateOpen:
+              gate.identityLoaded &&
+              !gate.isKidsProfile &&
+              !gate.incognito &&
+              session.optInEnabled &&
+              session.rightsAcknowledged &&
+              gate.adultToggleEnabled,
+          connected: ctrl.state == CastState.connected,
+          connecting: ctrl.state == CastState.connecting,
+          position: ctrl.position,
+          duration: ctrl.duration,
+          playing: ctrl.isPlaying,
+          playerState: ctrl.playerState,
+          idleReason: ctrl.idleReason,
+          loadError: ctrl.loadError,
+        );
+      },
     );
   }
   Widget buildUpNextCard() {
