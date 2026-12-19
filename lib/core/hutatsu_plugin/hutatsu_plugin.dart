@@ -37,6 +37,7 @@
 /// deklaratif (P10): plugin menyerahkan bobot/aturan
 /// genre saja, host memeringkat kandidat lokalnya;
 /// tidak ada data pengguna yang menyeberang ke plugin.
+
 library;
 
 export 'cast/hutatsu_plugin_cast.dart';
@@ -76,10 +77,33 @@ export 'cast/hutatsu_plugin_cast_session.dart';
 /// streaming, rate-limit per ekstensi, konkurensi,
 /// circuit breaker half-open; komunitas belum
 /// terverifikasi lebih ketat, ekstensi hanya bisa
-/// memperketat plafon host.
+/// memperketat plafon host. Registry interpreter:
+/// penafsir hook deklaratif hanya fungsi host
+/// terdaftar per hook enum tertutup, anti-overwrite,
+/// dibekukan executor host, deskriptornya hanya
+/// memperketat rencana (mode fetch/pendamping wajib/
+/// cap parameter/opt-in dewasa); kode pihak ketiga
+/// arbitrer tidak pernah didaftarkan/dijalankan.
+/// Interpreter produksi: penafsir host nyata per hook
+/// katalog deklaratif (catalog/search/metadata/
+/// chapter/page/subtitle) atas respons JSON ketat
+/// fetch ter-proxy, terdaftar di registry dengan
+/// deskriptor memperketat, plus factory host produksi
+/// (registry + transport Dio terisolasi); hook lain
+/// jujur unsupported, kode arbitrer tetap tidak jalan.
+/// Pemanggil UI deklaratif: layar menyerahkan record
+/// install terverifikasi + maksud katalog/pencarian,
+/// pemanggil membangun rencana immutable dari template
+/// endpoint entry terverifikasi ke host produksi dan
+/// mengekspos keadaan jujur tanpa query/URL; hasil
+/// basi tidak menimpa layar, label komunitas wajib.
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
 export 'runtime_quota/hutatsu_plugin_runtime_quota.dart';
+export 'executor_host/hutatsu_plugin_executor_host.dart';
+export 'executor_host/hutatsu_plugin_interpreter_registry.dart';
+export 'executor_host/hutatsu_plugin_production_interpreters.dart';
+export 'executor_host/hutatsu_plugin_declarative_ui_caller.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'install/hutatsu_plugin_install.dart';
 export 'hutatsu_plugin_entry.dart';
