@@ -1,5 +1,8 @@
+import 'dart:async' show unawaited;
+
 import 'package:http/http.dart' as http;
 
+import '../../core/background/index_retry_os_scheduler.dart';
 import '../../core/cache/profile_cache_purge.dart';
 import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_bytes_fetcher.dart';
 import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_catalog_source.dart';
@@ -11,6 +14,7 @@ import '../../core/hutatsu_plugin/hutatsu_plugin_index_bundled.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_cache.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_fetch.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_retry.dart';
+import '../../core/platform/platform_info.dart';
 
 /// Inti integrasi hub UI ↔ cache index Ekstensi Terkelola.
 ///
@@ -63,10 +67,15 @@ import '../../core/hutatsu_plugin/hutatsu_plugin_index_retry.dart';
 /// tanpa menyentuh jaringan — membuka ulang layar tidak
 /// menghantam origin yang baru menjawab 429, termasuk
 /// sesudah flip gate atau purge profil (index profil
-/// lama tetap tidak disajikan sesudah purge). Timer
-/// dalam proses saja; belum ada penjadwal OS, jadi
-/// aplikasi yang dibunuh mempersenjatai ulang dari
-/// fetch berikutnya saat dibuka lagi.
+/// lama tetap tidak disajikan sesudah purge). B4:
+/// attempt/cooldown persisten di cache perangkat dan
+/// kerja OS unik (WorkManager Android; BGTask iOS
+/// seam) dijadwalkan sebagai waktu paling awal, bukan
+/// janji tepat waktu — aplikasi dibunuh tidak lagi
+/// menghapus cooldown, dan restore saat hub dibuat
+/// mempersenjatai ulang timer + kerja OS. Worker OS
+/// hanya menstempel tanda due; fetch nyata selalu
+/// lewat gate segar di sini.
 class HutatsuPluginIndexHub {
   HutatsuPluginIndexHub({
     HutatsuPluginIndexFetcher? fetcher,
@@ -87,6 +96,13 @@ class HutatsuPluginIndexHub {
     /// dibuat hub dengan konteks + gate purge yang sama
     /// persis dengan rantai index resmi.
     HutatsuCommunityWiring? communityWiring,
+
+    /// Lapis persisten/OS retry (B4) suntikan test;
+    /// produksi bridge channel + store berkas cache +
+    /// kemampuan dari OS proses.
+    IndexRetryOsBridge? osBridge,
+    IndexRetryDurableStore? durableStore,
+    IndexRetryOsCapability? osCapability,
   }) : _cache = cache ?? HutatsuPluginIndexDeviceCache.production(),
        _client = client ?? (fetcher == null ? http.Client() : null),
        _contextProvider = contextProvider ?? _failClosedContext {
@@ -109,7 +125,26 @@ class HutatsuPluginIndexHub {
       retry: _retryFetch,
       now: now,
       timerFactory: retryTimerFactory,
+      osBridge: osBridge ?? MethodChannelIndexRetryOsBridge(),
+      durableStore:
+          durableStore ??
+          FileIndexRetryDurableStore.production(),
+      osCapability:
+          osCapability ??
+          indexRetryOsCapabilityFor(PlatformInfo.system()),
+      osGateProvider: () {
+        final context = _contextProvider();
+        return IndexRetryOsGate(
+          identityLoaded: context.identityLoaded,
+          isKids: context.isKids,
+          isIncognito: context.isIncognito,
+        );
+      },
     );
+    // Pulihkan cooldown/jadwal persisten sesudah
+    // aplikasi dibunuh; muat manual pertama yang
+    // sudah jalan menang atas record lama.
+    unawaited(_retryScheduler.restore());
   }
 
   final HutatsuPluginIndexDeviceCache _cache;
