@@ -270,7 +270,8 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ],
 
   "de": [
@@ -658,7 +659,8 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ],
 
   "es": [
@@ -1046,7 +1048,8 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ],
 
   "fr": [
@@ -1434,7 +1437,8 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ],
 
   "id": [
@@ -2076,7 +2080,8 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ],
 
   "ja": [
@@ -2464,7 +2469,8 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ],
 
   "pt": [
@@ -2738,7 +2744,8 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ],
 
   "tr": [
@@ -3012,7 +3019,8 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ],
 
   "zh": [
@@ -3400,7 +3408,8 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ],
 
   "zh_TW": [
@@ -3788,6 +3797,7 @@
     "cacheNextEpisodeEarlyDescription",
     "showNextEpisodePopupDescription",
     "watchNow",
-    "viewDetails"
+    "viewDetails",
+    "betaSeriesNotConfigured"
   ]
 }

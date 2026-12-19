@@ -6,6 +6,7 @@ import '../../core/discord/discord_rpc.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/tracker/betaseries_service.dart';
 import '../../core/tracker/mal_service.dart';
 import '../../core/tracker/mangabaka_service.dart';
 import '../../core/tracker/simkl_service.dart';
@@ -28,6 +29,8 @@ List<_TrackerRow> _trackerRows() => [
   (id: EntityId('simkl'), name: 'Simkl', tracker: sl<SimklService>()),
   if (sl.isRegistered<MangaBakaService>())
     (id: EntityId('mangabaka'), name: 'MangaBaka', tracker: sl<MangaBakaService>()),
+  if (sl.isRegistered<BetaSeriesService>())
+    (id: EntityId('betaseries'), name: 'BetaSeries', tracker: sl<BetaSeriesService>()),
 ];
 
 class ConnectedServicesScreen extends StatefulWidget {
@@ -74,6 +77,19 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
   }
 
   Widget _serviceLogo(EntityId id) {
+    if (id == 'betaseries') {
+      // No provider logo asset yet — an icon tile beats a missing-asset
+      // crash; swap in assets/icon/providers/betaseries.png when it exists.
+      return Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: AppColors.defaultSurface2,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: const Icon(Icons.live_tv_outlined, size: 20),
+      );
+    }
     final discord = id == 'discord';
     return Container(
       width: 34,
@@ -98,7 +114,11 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
     final l10n = context.l10n;
     final connected = row.tracker.isConnected;
     final name = connected ? row.tracker.viewerName : null;
-    final status = name != null && name.isNotEmpty
+    final betaSeriesUnconfigured = row.tracker is BetaSeriesService &&
+        !(row.tracker as BetaSeriesService).isConfigured;
+    final status = betaSeriesUnconfigured
+        ? l10n.betaSeriesNotConfigured
+        : name != null && name.isNotEmpty
         ? l10n.connectedAs(name)
         : connected
         ? l10n.connected

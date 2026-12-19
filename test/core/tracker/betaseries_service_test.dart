@@ -1,0 +1,345 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/environment.dart';
+import 'package:hutatsu/core/tracker/betaseries_service.dart';
+import 'package:hutatsu/core/tracker/tracker.dart';
+
+/// BetaSeries is the tracker whose OAuth secret must never reach the
+/// client: the code swap goes through the server Edge Function, the API
+/// key is a build input, and an unconfigured build fails closed. These
+/// tests pin the authorize/callback shape, the gate, per-profile token
+/// scoping, incognito session-only storage, and the API headers.
+
+class _RecordingAdapter implements HttpClientAdapter {
+  final List<RequestOptions> requests = [];
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final path = options.uri.path;
+    final Map<String, dynamic> body;
+    if (path.endsWith('/members/infos')) {
+      body = {
+        'member': {'id': 7, 'login': 'viewer7', 'avatar': 'https://x/a.png'},
+      };
+    } else if (path.endsWith('/shows/search')) {
+      body = {
+        'shows': [
+          {'id': 42, 'title': 'Some Show', 'images': {'poster': 'https://x/p.jpg'}},
+        ],
+      };
+    } else if (path.endsWith('/movies/search')) {
+      body = {
+        'movies': [
+          {'id': 99, 'title': 'Some Movie', 'images': {'poster': 'https://x/m.jpg'}},
+        ],
+      };
+    } else if (path.endsWith('/shows/episodes')) {
+      body = {
+        'episodes': [
+          {'id': 1234, 'season': 2, 'episode': 3},
+        ],
+      };
+    } else {
+      body = {'ok': true};
+    }
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory dir;
+  late _RecordingAdapter adapter;
+  late Dio dio;
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('betaseries_test');
+    Hive.init(dir.path);
+    await BetaSeriesService.init();
+    adapter = _RecordingAdapter();
+    dio = Dio()..httpClientAdapter = adapter;
+  });
+
+  tearDown(() async {
+    await Hive.close();
+    if (await dir.exists()) await dir.delete(recursive: true);
+  });
+
+  BetaSeriesService make({
+    String apiKey = 'test-key',
+    bool identityLoaded = true,
+    bool isKids = false,
+    bool incognito = false,
+    String scope = 'account-a|profile-1',
+    BetaSeriesCodeExchange? exchange,
+  }) {
+    return BetaSeriesService(
+      dio,
+      apiKey: apiKey,
+      identityLoaded: () => identityLoaded,
+      isKids: () => isKids,
+      incognito: () => incognito,
+      scopeKey: () => scope,
+      exchangeCode: exchange ?? ((code) async => 'token-for-$code'),
+      listenForLinks: false,
+    );
+  }
+
+  Future<void> seedConnected(BetaSeriesService svc) async {
+    await svc.importSession({
+      'accessToken': 'seed-token',
+      'viewerName': 'viewer7',
+      'viewerAvatar': null,
+    });
+  }
+
+  /// The scoped Hive prefix for [svc]'s scope, discovered from its keys.
+  Future<String> scopePrefixOf(BetaSeriesService svc) async {
+    await seedConnected(svc);
+    final box = Hive.box(BetaSeriesService.boxName);
+    final key = box.keys.firstWhere(
+      (k) => '$k'.endsWith(':accessToken'),
+    ) as String;
+    return key.substring(0, key.length - ':accessToken'.length);
+  }
+
+  group('authorize + callback shape', () {
+    test('authorize URL carries client_id and the exact redirect', () {
+      final url = BetaSeriesService.authorizeUrl('KEY123');
+      expect(url.scheme, 'https');
+      expect(url.host, 'www.betaseries.com');
+      expect(url.path, '/authorize');
+      expect(url.queryParameters['client_id'], 'KEY123');
+      expect(
+        url.queryParameters['redirect_uri'],
+        'hutatsu://auth/betaseries',
+      );
+      expect(Environment.betaSeriesRedirectUri, 'hutatsu://auth/betaseries');
+    });
+
+    test('callback parsing accepts only hutatsu://auth/betaseries?code=', () {
+      expect(
+        BetaSeriesService.callbackCode(
+          Uri.parse('hutatsu://auth/betaseries?code=abc'),
+        ),
+        'abc',
+      );
+      for (final bad in [
+        'hutatsu://auth/betaseries',
+        'hutatsu://auth/betaseries?code=',
+        'hutatsu://auth/other?code=abc',
+        'hutatsu://betaseries?code=abc',
+        'https://auth/betaseries?code=abc',
+      ]) {
+        expect(BetaSeriesService.callbackCode(Uri.parse(bad)), isNull,
+            reason: bad);
+      }
+    });
+
+    test('no build-time key means unconfigured and connect fails closed',
+        () async {
+      final svc = make(apiKey: '');
+      expect(svc.isConfigured, isFalse);
+      expect(await svc.connect(), isFalse);
+      expect(svc.isConnected, isFalse);
+      expect(adapter.requests, isEmpty);
+    });
+  });
+
+  group('connect exchange (mock server seam)', () {
+    test('callback exchanges the code once and stores the token', () async {
+      var exchanges = 0;
+      final svc = make(exchange: (code) async {
+        exchanges++;
+        expect(code, 'code-1');
+        return 'live-token';
+      });
+      // No started-connect marker yet: a stray callback is ignored.
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=code-1'),
+        ),
+        isFalse,
+      );
+      expect(exchanges, 0);
+
+      // Plant the marker the way connect() does, from a clean slate.
+      final prefix = await scopePrefixOf(svc);
+      await svc.disconnect();
+      final box = Hive.box(BetaSeriesService.boxName);
+      await box.put(
+        '$prefix:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch,
+      );
+
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=code-1'),
+        ),
+        isTrue,
+      );
+      expect(exchanges, 1);
+      expect(svc.isConnected, isTrue);
+      expect(svc.viewerName, 'viewer7');
+      // Replay of the same callback link is refused (marker consumed).
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=code-1'),
+        ),
+        isFalse,
+      );
+      expect(exchanges, 1);
+    });
+
+    test('failed exchange leaves the tracker disconnected', () async {
+      final svc = make(exchange: (code) async => null);
+      final prefix = await scopePrefixOf(svc);
+      await svc.disconnect();
+      final box = Hive.box(BetaSeriesService.boxName);
+      await box.put(
+        '$prefix:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=x'),
+        ),
+        isFalse,
+      );
+      expect(svc.isConnected, isFalse);
+    });
+  });
+
+  group('gate + scoping + purge', () {
+    test('Kids profile fails closed for connect and writes', () async {
+      final svc = make(isKids: true);
+      await seedConnected(svc); // import is gated too: nothing stored
+      expect(svc.isConnected, isFalse);
+      expect(await svc.connect(), isFalse);
+      await svc.scrobble(title: 'Some Show', episode: 1);
+      expect(adapter.requests, isEmpty);
+    });
+
+    test('unloaded identity fails closed', () async {
+      final svc = make(identityLoaded: false);
+      await seedConnected(svc);
+      expect(svc.isConnected, isFalse);
+      expect(await svc.connect(), isFalse);
+      expect(await svc.fetchList(), isEmpty);
+      expect(adapter.requests, isEmpty);
+    });
+
+    test('token is per account+profile; other scope sees disconnected',
+        () async {
+      final a = make(scope: 'account-a|profile-1');
+      await seedConnected(a);
+      expect(a.isConnected, isTrue);
+      final b = make(scope: 'account-a|profile-2');
+      expect(b.isConnected, isFalse);
+      final c = make(scope: 'account-b|profile-1');
+      expect(c.isConnected, isFalse);
+    });
+
+    test('disconnect purges only this scope', () async {
+      final a = make(scope: 'account-a|profile-1');
+      final b = make(scope: 'account-a|profile-2');
+      await seedConnected(a);
+      await seedConnected(b);
+      await a.disconnect();
+      expect(a.isConnected, isFalse);
+      expect(b.isConnected, isTrue);
+      final box = Hive.box(BetaSeriesService.boxName);
+      final tokenKeys =
+          box.keys.where((k) => '$k'.endsWith(':accessToken')).toList();
+      expect(tokenKeys, hasLength(1));
+    });
+
+    test('incognito token is session-only and never exported', () async {
+      final svc = make(incognito: true);
+      await seedConnected(svc);
+      expect(svc.isConnected, isTrue);
+      expect(svc.exportSession(), isNull);
+      final box = Hive.box(BetaSeriesService.boxName);
+      expect(
+        box.keys.where((k) => '$k'.endsWith(':accessToken')),
+        isEmpty,
+        reason: 'incognito must not persist the token',
+      );
+      await svc.disconnect();
+      expect(svc.isConnected, isFalse);
+    });
+  });
+
+  group('API operations + headers', () {
+    test('headers carry key, version and bearer token — never in URL',
+        () async {
+      final svc = make();
+      await seedConnected(svc);
+      await svc.searchEntries('Some', kind: MediaKind.tv);
+      final req = adapter.requests.single;
+      expect(req.headers['X-BetaSeries-Key'], 'test-key');
+      expect(req.headers['X-BetaSeries-Version'], '3.0');
+      expect(req.headers['Authorization'], 'Bearer seed-token');
+      expect(req.uri.toString(), isNot(contains('seed-token')));
+      expect(req.uri.path, '/shows/search');
+    });
+
+    test('mark episode watched resolves show then posts episode id',
+        () async {
+      final svc = make();
+      await seedConnected(svc);
+      final ok = await svc.markEpisodeWatched(
+        title: 'Some Show',
+        season: 2,
+        episode: 3,
+      );
+      expect(ok, isTrue);
+      final paths = adapter.requests.map((r) => r.uri.path).toList();
+      expect(paths, ['/shows/search', '/shows/episodes', '/episodes/watched']);
+      final post = adapter.requests.last;
+      expect(post.method, 'POST');
+      expect((post.data as Map)['id'], 1234);
+    });
+
+    test('mark movie watched posts state=1', () async {
+      final svc = make();
+      await seedConnected(svc);
+      final ok = await svc.markMovieWatched(title: 'Some Movie');
+      expect(ok, isTrue);
+      final post = adapter.requests.last;
+      expect(post.uri.path, '/movies/movie');
+      expect((post.data as Map)['id'], 99);
+      expect((post.data as Map)['state'], 1);
+    });
+
+    test('searchEntries maps shows and movies, manga is empty', () async {
+      final svc = make();
+      await seedConnected(svc);
+      final shows = await svc.searchEntries('Some', kind: MediaKind.tv);
+      expect(shows.single.title, 'Some Show');
+      expect(shows.single.id, '42');
+      final movies = await svc.searchEntries('Some', kind: MediaKind.movie);
+      expect(movies.single.title, 'Some Movie');
+      expect(await svc.searchEntries('Some', kind: MediaKind.manga), isEmpty);
+    });
+  });
+}

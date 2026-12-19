@@ -9985,4 +9985,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get echoLyricsNotSaved => 'このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。';
+
+  @override
+  String get betaSeriesNotConfigured =>
+      'BetaSeries is not configured in this build yet';
 }

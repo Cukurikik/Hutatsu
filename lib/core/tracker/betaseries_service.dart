@@ -1,0 +1,883 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:app_links/app_links.dart';
+import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../environment.dart';
+import '../hive/safe_box.dart';
+import '../models/media_item.dart';
+import '../models/provider_info.dart';
+import '../models/watch_status.dart';
+import '../platform/apple_tv.dart';
+import 'tracker.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+
+/// Exchanges an OAuth authorization [code] for a BetaSeries access token.
+///
+/// The exchange needs the app secret, which must never ship in the client,
+/// so production wiring routes this through the `betaseries-oauth` Supabase
+/// Edge Function (the secret lives only in that function's server env).
+/// Returns null on any failure. Implementations must never log the code or
+/// the returned token.
+typedef BetaSeriesCodeExchange = Future<String?> Function(String code);
+
+/// BetaSeries tracker (shows + movies).
+///
+/// OAuth is the authorization-code flow: the browser opens
+/// `https://www.betaseries.com/authorize` with the public API key as
+/// `client_id`, BetaSeries redirects back to `hutatsu://auth/betaseries`
+/// with a `code`, and the code is swapped for a token server-side (see
+/// [BetaSeriesCodeExchange]). The API key itself is a build input
+/// (`--dart-define=BETASERIES_API_KEY=...`); with no key injected the
+/// tracker is honestly unconfigured and every operation fails closed.
+///
+/// Tokens are stored per Hutatsu account + viewer profile (the [scopeKey]
+/// seam), so switching profile never leaks one profile's BetaSeries login
+/// into another. In incognito the token is session-only (memory, never
+/// persisted, never relayed). A Kids profile, or a profile identity that
+/// has not loaded yet, fails closed for connect and for every read/write.
+class BetaSeriesService extends ChangeNotifier implements Tracker {
+  BetaSeriesService(
+    this._dio, {
+    BetaSeriesCodeExchange? exchangeCode,
+    String? apiKey,
+    bool Function()? identityLoaded,
+    bool Function()? isKids,
+    bool Function()? incognito,
+    String Function()? scopeKey,
+    bool listenForLinks = true,
+  })  : _exchangeCode = exchangeCode,
+        _apiKey = apiKey ?? Environment.betaSeriesApiKey,
+        _identityLoaded = identityLoaded ?? (() => true),
+        _isKids = isKids ?? (() => false),
+        _incognito = incognito ?? (() => false),
+        _scopeKey = scopeKey ?? (() => 'default') {
+    // app_links has no tvOS impl; TV connects trackers via phone QR pairing.
+    if (!listenForLinks || isAppleTv) return;
+    _linkSub = _appLinks.uriLinkStream.listen(_onLink, onError: (_) {});
+    _appLinks
+        .getInitialLink()
+        .then((uri) {
+          if (uri != null) _onLink(uri);
+        })
+        .catchError((_) {});
+  }
+
+  final Dio _dio;
+  final BetaSeriesCodeExchange? _exchangeCode;
+  final String _apiKey;
+  final bool Function() _identityLoaded;
+  final bool Function() _isKids;
+  final bool Function() _incognito;
+  final String Function() _scopeKey;
+  final AppLinks _appLinks = AppLinks();
+  StreamSubscription<Uri>? _linkSub;
+  Completer<bool>? _pending;
+
+  static const String boxName = 'betaseries';
+  static const String _api = 'https://api.betaseries.com';
+  static const String redirectUri = Environment.betaSeriesRedirectUri;
+
+  /// How long a started connect stays valid for the browser round-trip.
+  /// Persisted (outside incognito) so a callback that cold-starts the app
+  /// still completes, while a stray/old callback link is ignored.
+  static const Duration _connectWindow = Duration(minutes: 10);
+
+  // Incognito session-only state. Never written to Hive, never exported.
+  String? _sessionToken;
+  String? _sessionViewerName;
+  String? _sessionViewerAvatar;
+  String? _sessionScope;
+  int? _sessionConnectStartedAt;
+
+  static Future<void> init() async {
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+  }
+
+  Box get _box => Hive.box(boxName);
+
+  /// True only when a build-time API key was injected. The settings UI
+  /// surfaces the unconfigured state instead of offering a dead connect.
+  bool get isConfigured => _apiKey.trim().isNotEmpty;
+
+  /// Identity gate: loaded identity and not a Kids profile. Fail-closed.
+  bool get _gateOpen => _identityLoaded() && !_isKids();
+
+  /// Opaque per account+profile storage prefix. The raw scope (account id +
+  /// profile id) is hashed so Hive keys stay short and carry no identity.
+  String get _scopePrefix {
+    final digest = sha256.convert(utf8.encode(_scopeKey())).toString();
+    return 's:${digest.substring(0, 32)}:';
+  }
+
+  String _key(String name) => '$_scopePrefix$name';
+
+  bool get _sessionActive =>
+      _incognito() &&
+      _sessionToken != null &&
+      _sessionScope == _scopePrefix;
+
+  String? get _token => _sessionActive
+      ? _sessionToken
+      : (_incognito() ? null : _box.get(_key('accessToken')) as String?);
+
+  @override
+  String get displayName => 'BetaSeries';
+
+  @override
+  bool get supportsReading => false; // shows + movies only, no manga list
+
+  @override
+  bool get isConnected =>
+      isConfigured && (_token?.isNotEmpty ?? false) && viewerName != null;
+
+  @override
+  String? get viewerName => _sessionActive
+      ? _sessionViewerName
+      : (_incognito() ? null : _box.get(_key('viewerName')) as String?);
+
+  @override
+  ImageUrl? get viewerAvatar => ImageUrl.fromNullable(_sessionActive
+      ? _sessionViewerAvatar
+      : (_incognito() ? null : _box.get(_key('viewerAvatar')) as String?));
+
+  @override
+  bool get autoSync => (_box.get(_key('autoSync')) as bool?) ?? true;
+
+  @override
+  set autoSync(bool value) {
+    _box.put(_key('autoSync'), value);
+    notifyListeners();
+  }
+
+  // ── OAuth ─────────────────────────────────────────────────────────────────
+
+  /// The authorize URL the browser opens. Pure + exposed for tests.
+  static Uri authorizeUrl(String apiKey) => Uri.https(
+        'www.betaseries.com',
+        '/authorize',
+        {'client_id': apiKey, 'redirect_uri': redirectUri},
+      );
+
+  /// The `code` from a `hutatsu://auth/betaseries?code=...` callback, or
+  /// null when [uri] is not that callback or carries no code. Pure.
+  static String? callbackCode(Uri uri) {
+    if (uri.scheme != 'hutatsu' ||
+        uri.host != 'auth' ||
+        uri.path != '/betaseries') {
+      return null;
+    }
+    final code = uri.queryParameters['code'];
+    return (code == null || code.isEmpty) ? null : code;
+  }
+
+  @override
+  Future<bool> connect() async {
+    if (!isConfigured || !_gateOpen || _exchangeCode == null) return false;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (_incognito()) {
+      _sessionConnectStartedAt = now;
+      _sessionScope = _scopePrefix;
+    } else {
+      await _box.put(_key('connectStartedAt'), now);
+    }
+    _pending = Completer<bool>();
+    final ok = await launchUrl(
+      authorizeUrl(_apiKey),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok) {
+      _pending = null;
+      return false;
+    }
+    try {
+      return await _pending!.future.timeout(const Duration(minutes: 3));
+    } catch (_) {
+      _pending = null;
+      return false;
+    }
+  }
+
+  void _onLink(Uri uri) {
+    if (callbackCode(uri) == null) return;
+    handleCallback(uri);
+  }
+
+  bool get _connectInFlight {
+    final started = _incognito()
+        ? _sessionConnectStartedAt
+        : _box.get(_key('connectStartedAt')) as int?;
+    if (started == null) return false;
+    final age = DateTime.now().millisecondsSinceEpoch - started;
+    return age >= 0 && age <= _connectWindow.inMilliseconds;
+  }
+
+  /// Complete a connect from the OAuth callback. Ignored (false) when no
+  /// connect was started inside the window, when the gate is closed, or
+  /// when the exchange fails. Never logs the code or the token.
+  Future<bool> handleCallback(Uri uri) async {
+    final code = callbackCode(uri);
+    if (code == null || !isConfigured || !_gateOpen) {
+      _resolvePending(false);
+      return false;
+    }
+    if (!_connectInFlight || _exchangeCode == null) {
+      _resolvePending(false);
+      return false;
+    }
+    // One shot: the started-connect marker is consumed either way, so the
+    // same callback link can never be replayed.
+    if (_incognito()) {
+      _sessionConnectStartedAt = null;
+    } else {
+      await _box.delete(_key('connectStartedAt'));
+    }
+    try {
+      final token = await _exchangeCode(code);
+      if (token == null || token.isEmpty) {
+        _resolvePending(false);
+        return false;
+      }
+      await _storeToken(token);
+      await _fetchViewer();
+      notifyListeners();
+      final ok = viewerName != null;
+      _resolvePending(ok);
+      return ok;
+    } catch (_) {
+      _resolvePending(false);
+      return false;
+    }
+  }
+
+  void _resolvePending(bool ok) {
+    final p = _pending;
+    _pending = null;
+    if (p != null && !p.isCompleted) p.complete(ok);
+  }
+
+  Future<void> _storeToken(String token) async {
+    if (_incognito()) {
+      _sessionToken = token;
+      _sessionScope = _scopePrefix;
+      return;
+    }
+    await _box.put(_key('accessToken'), token);
+  }
+
+  @override
+  Future<void> disconnect() async {
+    _sessionToken = null;
+    _sessionViewerName = null;
+    _sessionViewerAvatar = null;
+    _sessionScope = null;
+    _sessionConnectStartedAt = null;
+    // Purge this scope's persisted session (and its title-resolution
+    // cache) — other profiles' logins are untouched.
+    final prefix = _scopePrefix;
+    final keys = _box.keys
+        .whereType<String>()
+        .where((k) => k.startsWith(prefix))
+        .toList();
+    await _box.deleteAll(keys);
+    notifyListeners();
+  }
+
+  // ── API plumbing ──────────────────────────────────────────────────────────
+
+  /// Headers every BetaSeries request carries. Pure + exposed for tests.
+  /// The token rides in a header, never in the URL (URLs get logged).
+  static Map<String, String> apiHeaders(String apiKey, String? token) => {
+        'X-BetaSeries-Key': apiKey,
+        'X-BetaSeries-Version': '3.0',
+        'User-Agent': 'Hutatsu',
+        if (token != null && token.isNotEmpty)
+          'Authorization': 'Bearer $token',
+      };
+
+  bool get _canRead => isConfigured && _gateOpen && isConnected;
+  bool get _canWrite => _canRead;
+  bool get _canAutoWrite => _canWrite && autoSync;
+
+  Future<dynamic> _get(String path, [Map<String, dynamic>? query]) async {
+    final res = await _dio.get<dynamic>(
+      '$_api$path',
+      queryParameters: query,
+      options: Options(
+        headers: apiHeaders(_apiKey, _token),
+        validateStatus: (s) => s != null && s < 500,
+      ),
+    );
+    return res.data;
+  }
+
+  Future<bool> _post(String path, Map<String, dynamic> data) async {
+    try {
+      final res = await _dio.post<dynamic>(
+        '$_api$path',
+        data: data,
+        options: Options(
+          headers: apiHeaders(_apiKey, _token),
+          contentType: Headers.formUrlEncodedContentType,
+          validateStatus: (s) => s != null && s < 500,
+        ),
+      );
+      return res.statusCode != null &&
+          res.statusCode! >= 200 &&
+          res.statusCode! < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _delete(String path, Map<String, dynamic> data) async {
+    try {
+      final res = await _dio.delete<dynamic>(
+        '$_api$path',
+        data: data,
+        options: Options(
+          headers: apiHeaders(_apiKey, _token),
+          contentType: Headers.formUrlEncodedContentType,
+          validateStatus: (s) => s != null && s < 500,
+        ),
+      );
+      return res.statusCode != null &&
+          res.statusCode! >= 200 &&
+          res.statusCode! < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Member info for the connected account (`GET /members/infos`).
+  Future<void> _fetchViewer() async {
+    try {
+      final d = await _get('/members/infos');
+      final member = d is Map ? d['member'] : null;
+      if (member is! Map) return;
+      final name = member['login'] ?? member['name'] ?? member['username'];
+      if (name == null) return;
+      final avatar = member['avatar'];
+      final avatarUrl = avatar is String
+          ? avatar
+          : (avatar is Map ? avatar['url'] as String? : null);
+      if (_incognito()) {
+        _sessionViewerName = '$name';
+        _sessionViewerAvatar = avatarUrl;
+      } else {
+        await _box.put(_key('viewerName'), '$name');
+        if (avatarUrl != null) await _box.put(_key('viewerAvatar'), avatarUrl);
+      }
+    } catch (_) {}
+  }
+
+  // ── Resolution (title / imdb / tmdb → BetaSeries id) ─────────────────────
+
+  String _normTitle(String title) => title.trim().toLowerCase();
+
+  Future<int?> _resolveShowId({String? title, ImdbId? imdbId}) async {
+    if (imdbId != null && imdbId.value.isNotEmpty) {
+      try {
+        final d = await _get('/shows/display', {'imdb_id': imdbId.value});
+        final show = d is Map ? d['show'] : null;
+        final id = show is Map ? (show['id'] as num?)?.toInt() : null;
+        if (id != null) return id;
+      } catch (_) {}
+    }
+    if (title == null || title.trim().isEmpty) return null;
+    final cacheKey = _key('show:${_normTitle(title)}');
+    final cached = _box.get(cacheKey) as int?;
+    if (cached != null) return cached;
+    final results = await _searchShows(title);
+    if (results.isEmpty) return null;
+    final id = results.first.id;
+    if (!_incognito()) await _box.put(cacheKey, id);
+    return id;
+  }
+
+  Future<int?> _resolveMovieId({
+    String? title,
+    TmdbId? tmdbId,
+    ImdbId? imdbId,
+  }) async {
+    final query = <String, dynamic>{
+      if (tmdbId != null) 'tmdb_id': tmdbId.value,
+      if (tmdbId == null && imdbId != null && imdbId.value.isNotEmpty)
+        'imdb_id': imdbId.value,
+    };
+    if (query.isNotEmpty) {
+      try {
+        final d = await _get('/movies/movie', query);
+        final movie = d is Map ? d['movie'] : null;
+        final id = movie is Map ? (movie['id'] as num?)?.toInt() : null;
+        if (id != null) return id;
+      } catch (_) {}
+    }
+    if (title == null || title.trim().isEmpty) return null;
+    final cacheKey = _key('movie:${_normTitle(title)}');
+    final cached = _box.get(cacheKey) as int?;
+    if (cached != null) return cached;
+    final results = await _searchMovies(title);
+    if (results.isEmpty) return null;
+    final id = results.first.id;
+    if (!_incognito()) await _box.put(cacheKey, id);
+    return id;
+  }
+
+  Future<List<({int id, String title, String? cover})>> _searchShows(
+    String title,
+  ) async {
+    try {
+      final d = await _get('/shows/search', {
+        'title': title,
+        'summary': 'true',
+      });
+      return _parseSearch(d, 'shows');
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<({int id, String title, String? cover})>> _searchMovies(
+    String title,
+  ) async {
+    try {
+      final d = await _get('/movies/search', {'title': title});
+      return _parseSearch(d, 'movies');
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static List<({int id, String title, String? cover})> _parseSearch(
+    dynamic d,
+    String listKey,
+  ) {
+    if (d is! Map) return const [];
+    final list = d[listKey];
+    if (list is! List) return const [];
+    final out = <({int id, String title, String? cover})>[];
+    for (final e in list) {
+      if (e is! Map) continue;
+      final id = (e['id'] as num?)?.toInt();
+      if (id == null) continue;
+      final images = e['images'];
+      final cover = images is Map
+          ? (images['poster'] as String? ?? images['show'] as String?)
+          : null;
+      out.add((id: id, title: '${e['title'] ?? ''}', cover: cover));
+    }
+    return out;
+  }
+
+  // ── Tracker writes ────────────────────────────────────────────────────────
+
+  bool _isMovie(MediaKind kind) => kind == MediaKind.movie;
+
+  @override
+  Future<void> markWatching({
+    MalId? malId,
+    String? title,
+    TmdbId? tmdbId,
+    bool tmdbIsTv = false,
+    ImdbId? imdbId,
+    MediaKind kind = MediaKind.anime,
+  }) async {
+    if (!_canAutoWrite || kind == MediaKind.manga) return;
+    if (_isMovie(kind)) {
+      final id = await _resolveMovieId(
+        title: title,
+        tmdbId: tmdbId,
+        imdbId: imdbId,
+      );
+      if (id != null) await _post('/movies/movie', {'id': id, 'state': 0});
+      return;
+    }
+    final id = await _resolveShowId(title: title, imdbId: imdbId);
+    if (id != null) await _post('/shows/show', {'id': id});
+  }
+
+  @override
+  Future<void> scrobble({
+    MalId? malId,
+    String? title,
+    TmdbId? tmdbId,
+    bool tmdbIsTv = false,
+    ImdbId? imdbId,
+    required int episode,
+    int? season,
+    int? seasonEpisode,
+    MediaKind kind = MediaKind.anime,
+    bool novel = false,
+  }) async {
+    if (!_canAutoWrite || kind == MediaKind.manga) return;
+    if (_isMovie(kind)) {
+      await markMovieWatched(title: title, tmdbId: tmdbId, imdbId: imdbId);
+      return;
+    }
+    await markEpisodeWatched(
+      title: title,
+      imdbId: imdbId,
+      season: season ?? 1,
+      episode: seasonEpisode ?? episode,
+    );
+  }
+
+  /// Mark one episode watched: resolve the show, find the episode id for
+  /// ([season], [episode]) via `GET /shows/episodes`, then
+  /// `POST /episodes/watched` with that id (only that episode — no bulk).
+  Future<bool> markEpisodeWatched({
+    String? title,
+    ImdbId? imdbId,
+    int? showId,
+    required int season,
+    required int episode,
+  }) async {
+    if (!_canWrite) return false;
+    final sid = showId ?? await _resolveShowId(title: title, imdbId: imdbId);
+    if (sid == null) return false;
+    try {
+      final d = await _get('/shows/episodes', {
+        'id': sid,
+        'season': season,
+        'episode': episode,
+      });
+      final episodes = d is Map ? d['episodes'] : null;
+      if (episodes is! List || episodes.isEmpty) return false;
+      final first = episodes.first;
+      final episodeId =
+          first is Map ? (first['id'] as num?)?.toInt() : null;
+      if (episodeId == null) return false;
+      return _post('/episodes/watched', {'id': episodeId});
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Mark a movie watched: `POST /movies/movie` with `state: 1`
+  /// (0 = to watch, 1 = watched, 2 = do not want to watch).
+  Future<bool> markMovieWatched({
+    String? title,
+    TmdbId? tmdbId,
+    ImdbId? imdbId,
+    int? movieId,
+  }) async {
+    if (!_canWrite) return false;
+    final id = movieId ??
+        await _resolveMovieId(title: title, tmdbId: tmdbId, imdbId: imdbId);
+    if (id == null) return false;
+    return _post('/movies/movie', {'id': id, 'state': 1});
+  }
+
+  @override
+  Future<void> setStatus({
+    MalId? malId,
+    String? title,
+    TmdbId? tmdbId,
+    bool tmdbIsTv = false,
+    ImdbId? imdbId,
+    required WatchStatus status,
+    MediaKind kind = MediaKind.anime,
+  }) async {
+    if (!_canWrite || kind == MediaKind.manga) return;
+    if (_isMovie(kind)) {
+      final id = await _resolveMovieId(
+        title: title,
+        tmdbId: tmdbId,
+        imdbId: imdbId,
+      );
+      if (id == null) return;
+      final state = switch (status) {
+        WatchStatus.completed => 1,
+        WatchStatus.dropped => 2,
+        _ => 0,
+      };
+      await _post('/movies/movie', {'id': id, 'state': state});
+      return;
+    }
+    final id = await _resolveShowId(title: title, imdbId: imdbId);
+    if (id == null) return;
+    switch (status) {
+      case WatchStatus.planning:
+      case WatchStatus.watching:
+        await _post('/shows/show', {'id': id});
+      case WatchStatus.completed:
+        // Bulk-watch the whole show.
+        await _post('/shows/watch', {'id': id});
+      case WatchStatus.paused:
+      case WatchStatus.dropped:
+        await _post('/shows/archive', {'id': id});
+    }
+  }
+
+  @override
+  Future<void> removeFromList({
+    MalId? malId,
+    String? title,
+    TmdbId? tmdbId,
+    bool tmdbIsTv = false,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
+    MediaKind kind = MediaKind.anime,
+  }) async {
+    if (!_canWrite || kind == MediaKind.manga) return;
+    final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
+    if (_isMovie(kind)) {
+      final id = pinned ??
+          await _resolveMovieId(title: title, tmdbId: tmdbId, imdbId: imdbId);
+      if (id != null) await _delete('/movies/movie', {'id': id});
+      return;
+    }
+    final id = pinned ?? await _resolveShowId(title: title, imdbId: imdbId);
+    if (id != null) await _delete('/shows/show', {'id': id});
+  }
+
+  // ── Tracker reads ─────────────────────────────────────────────────────────
+
+  @override
+  Future<List<TrackerListItem>> fetchList() async {
+    if (!_canRead) return const [];
+    final out = <TrackerListItem>[];
+    try {
+      final d = await _get('/shows/member', {'summary': 'true'});
+      final shows = d is Map ? d['shows'] : null;
+      if (shows is List) {
+        for (final e in shows) {
+          if (e is! Map) continue;
+          final id = (e['id'] as num?)?.toInt();
+          if (id == null) continue;
+          final user = e['user'];
+          final archived = user is Map && user['archived'] == true;
+          final images = e['images'];
+          out.add(
+            TrackerListItem(
+              item: MediaItem(
+                id: EntityId('tracker:betaseries:$id'),
+                title: '${e['title'] ?? ''}',
+                cover: ImageUrl.fromNullable(
+                  images is Map ? images['poster'] as String? : null,
+                ),
+                type: ProviderType.anime,
+                url: WebUrl(''),
+                sourceId: SourceId(''),
+              ),
+              status: archived ? WatchStatus.dropped : WatchStatus.watching,
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+    for (final state in const [0, 1]) {
+      try {
+        final d = await _get('/movies/member', {
+          'state': state,
+          'summary': 'true',
+        });
+        final movies = d is Map ? d['movies'] : null;
+        if (movies is! List) continue;
+        for (final e in movies) {
+          if (e is! Map) continue;
+          final id = (e['id'] as num?)?.toInt();
+          if (id == null) continue;
+          final images = e['images'];
+          out.add(
+            TrackerListItem(
+              item: MediaItem(
+                id: EntityId('tracker:betaseries:movie:$id'),
+                title: '${e['title'] ?? ''}',
+                cover: ImageUrl.fromNullable(
+                  images is Map ? images['poster'] as String? : null,
+                ),
+                type: ProviderType.movie,
+                url: WebUrl(''),
+                sourceId: SourceId(''),
+              ),
+              status: state == 1
+                  ? WatchStatus.completed
+                  : WatchStatus.planning,
+            ),
+          );
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  @override
+  Future<TrackerEntry?> fetchEntry({
+    MalId? malId,
+    String? title,
+    TmdbId? tmdbId,
+    bool tmdbIsTv = false,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
+    MediaKind kind = MediaKind.anime,
+    bool novel = false,
+  }) async {
+    if (!_canRead || kind == MediaKind.manga) return null;
+    final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
+    try {
+      if (_isMovie(kind)) {
+        final id = pinned ??
+            await _resolveMovieId(title: title, tmdbId: tmdbId, imdbId: imdbId);
+        if (id == null) return null;
+        final d = await _get('/movies/movie', {
+          'id': id,
+          'summary': 'true',
+          'includes': 'user',
+        });
+        final movie = d is Map ? d['movie'] : null;
+        if (movie is! Map) return null;
+        final user = movie['user'];
+        final state = user is Map ? (user['state'] as num?)?.toInt() : null;
+        return TrackerEntry(
+          trackerName: displayName,
+          onList: user is Map,
+          title: movie['title'] as String?,
+          status: switch (state) {
+            1 => WatchStatus.completed,
+            2 => WatchStatus.dropped,
+            0 => WatchStatus.planning,
+            _ => null,
+          },
+        );
+      }
+      final id =
+          pinned ?? await _resolveShowId(title: title, imdbId: imdbId);
+      if (id == null) return null;
+      final d = await _get('/shows/display', {
+        'id': id,
+        'summary': 'true',
+        'includes': 'user',
+      });
+      final show = d is Map ? d['show'] : null;
+      if (show is! Map) return null;
+      final user = show['user'];
+      final archived = user is Map && user['archived'] == true;
+      return TrackerEntry(
+        trackerName: displayName,
+        onList: user is Map,
+        title: show['title'] as String?,
+        status: user is Map
+            ? (archived ? WatchStatus.dropped : WatchStatus.watching)
+            : null,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> updateEntry({
+    MalId? malId,
+    String? title,
+    TmdbId? tmdbId,
+    bool tmdbIsTv = false,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
+    WatchStatus? status,
+    double? score,
+    int? progress,
+    bool? isPrivate,
+    MediaKind kind = MediaKind.anime,
+  }) async {
+    if (!_canWrite || kind == MediaKind.manga) return;
+    if (status != null) {
+      await setStatus(
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        status: status,
+        kind: kind,
+      );
+    }
+    if (progress != null && progress > 0 && !_isMovie(kind)) {
+      await markEpisodeWatched(
+        title: title,
+        imdbId: imdbId,
+        season: 1,
+        episode: progress,
+      );
+    }
+    if (score != null && score > 0 && _isMovie(kind)) {
+      // Movie rating is 1–5 on BetaSeries; our score is 0–10.
+      final id = await _resolveMovieId(
+        title: title,
+        tmdbId: tmdbId,
+        imdbId: imdbId,
+      );
+      if (id != null) {
+        await _post('/movies/note', {
+          'id': id,
+          'note': (score / 2).round().clamp(1, 5),
+        });
+      }
+    }
+  }
+
+  @override
+  Future<List<TrackerSearchResult>> searchEntries(
+    String query, {
+    MediaKind kind = MediaKind.anime,
+  }) async {
+    if (!_canRead || kind == MediaKind.manga || query.trim().isEmpty) {
+      return const [];
+    }
+    final results = kind == MediaKind.movie
+        ? await _searchMovies(query)
+        : await _searchShows(query);
+    return [
+      for (final r in results)
+        TrackerSearchResult(
+          trackerName: displayName,
+          id: EntityId('${r.id}'),
+          title: r.title,
+          cover: ImageUrl.fromNullable(r.cover),
+        ),
+    ];
+  }
+
+  // ── TV relay session ──────────────────────────────────────────────────────
+
+  @override
+  Map<String, dynamic>? exportSession() {
+    // An incognito session token is session-only by definition; relaying it
+    // to another device would persist it there.
+    if (_incognito() || !isConnected) return null;
+    return {
+      'accessToken': _box.get(_key('accessToken')),
+      'viewerName': _box.get(_key('viewerName')),
+      'viewerAvatar': _box.get(_key('viewerAvatar')),
+    };
+  }
+
+  @override
+  Future<void> importSession(Map<String, dynamic> s) async {
+    if (!isConfigured || !_gateOpen) return;
+    final token = s['accessToken'] as String?;
+    if (token == null || token.isEmpty) return;
+    if (_incognito()) {
+      _sessionToken = token;
+      _sessionScope = _scopePrefix;
+      _sessionViewerName = s['viewerName'] as String?;
+      _sessionViewerAvatar = s['viewerAvatar'] as String?;
+    } else {
+      await _box.put(_key('accessToken'), token);
+      await _box.put(_key('viewerName'), s['viewerName']);
+      await _box.put(_key('viewerAvatar'), s['viewerAvatar']);
+    }
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _linkSub?.cancel();
+    super.dispose();
+  }
+}

@@ -203,6 +203,7 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="hutatsu" android:host="anilist-auth"/>
                 <data android:scheme="hutatsu" android:host="mal-auth"/>
+                <data android:scheme="hutatsu" android:host="auth" android:pathPrefix="/betaseries"/>
                 <data android:scheme="hutatsu" android:host="auth" android:pathPrefix="/simkl"/>
                 <data android:scheme="hutatsu" android:host="mangabaka-auth"/>
                 <!-- Shared-title deep link: hutatsu://open?d=…&t=… (see OpenLinkService). -->

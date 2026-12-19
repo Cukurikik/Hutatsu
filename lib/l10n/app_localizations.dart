@@ -17660,6 +17660,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not saved in this mode: imported lyrics stay in memory only.'**
   String get echoLyricsNotSaved;
+
+  /// No description provided for @betaSeriesNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'BetaSeries is not configured in this build yet'**
+  String get betaSeriesNotConfigured;
 }
 
 class _AppLocalizationsDelegate

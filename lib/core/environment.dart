@@ -175,5 +175,14 @@ class Environment {
   static const String mangabakaScopes =
       'openid profile library.read library.write offline_access';
 
+  // BetaSeries — OAuth2 authorization-code. The API key is the public
+  // client_id and arrives as a build input
+  // (--dart-define=BETASERIES_API_KEY=...); empty means the tracker is
+  // honestly unconfigured and fails closed. The app secret never ships in
+  // the client: the code swap runs in the betaseries-oauth Edge Function.
+  static const String betaSeriesApiKey =
+      String.fromEnvironment('BETASERIES_API_KEY');
+  static const String betaSeriesRedirectUri = 'hutatsu://auth/betaseries';
+
   static const String anilistRedirectScheme = trackerRedirectScheme;
 }

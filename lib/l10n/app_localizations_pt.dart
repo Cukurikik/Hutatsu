@@ -10319,4 +10319,8 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'Não guardado neste modo: a letra importada fica só em memória.';
+
+  @override
+  String get betaSeriesNotConfigured =>
+      'BetaSeries is not configured in this build yet';
 }

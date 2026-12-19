@@ -10321,4 +10321,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'In diesem Modus nicht gespeichert: importierter Songtext bleibt nur im Speicher.';
+
+  @override
+  String get betaSeriesNotConfigured =>
+      'BetaSeries is not configured in this build yet';
 }

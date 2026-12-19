@@ -4548,5 +4548,6 @@
 	"echoLyricsInvalid": "File itu tidak bisa dibaca sebagai lirik.",
 	"echoLyricsPlain": "Lirik polos (tanpa waktu)",
 	"echoLyricsBlocked": "Lirik tidak tersedia untuk lagu ini.",
-	"echoLyricsNotSaved": "Tidak disimpan dalam mode ini: lirik impor hanya di memori."
+	"echoLyricsNotSaved": "Tidak disimpan dalam mode ini: lirik impor hanya di memori.",
+	"betaSeriesNotConfigured": "BetaSeries belum terkonfigurasi di build ini"
 }

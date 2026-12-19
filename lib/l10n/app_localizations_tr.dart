@@ -10246,4 +10246,8 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'Bu modda kaydedilmez: içe aktarılan sözler yalnızca bellekte kalır.';
+
+  @override
+  String get betaSeriesNotConfigured =>
+      'BetaSeries is not configured in this build yet';
 }

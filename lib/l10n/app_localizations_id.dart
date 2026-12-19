@@ -10262,4 +10262,8 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'Tidak disimpan dalam mode ini: lirik impor hanya di memori.';
+
+  @override
+  String get betaSeriesNotConfigured =>
+      'BetaSeries belum terkonfigurasi di build ini';
 }

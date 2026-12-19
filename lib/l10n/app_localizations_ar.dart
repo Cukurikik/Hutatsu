@@ -10276,4 +10276,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط.';
+
+  @override
+  String get betaSeriesNotConfigured =>
+      'BetaSeries is not configured in this build yet';
 }

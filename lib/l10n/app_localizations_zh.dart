@@ -9874,6 +9874,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get echoLyricsNotSaved => '此模式下不保存：导入的歌词仅保留在内存中。';
+
+  @override
+  String get betaSeriesNotConfigured =>
+      'BetaSeries is not configured in this build yet';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).

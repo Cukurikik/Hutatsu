@@ -5762,5 +5762,6 @@
 	"echoLyricsInvalid": "That file could not be read as lyrics.",
 	"echoLyricsPlain": "Plain lyrics (no timing)",
 	"echoLyricsBlocked": "Lyrics are not available for this track.",
-	"echoLyricsNotSaved": "Not saved in this mode: imported lyrics stay in memory only."
+	"echoLyricsNotSaved": "Not saved in this mode: imported lyrics stay in memory only.",
+	"betaSeriesNotConfigured": "BetaSeries is not configured in this build yet"
 }

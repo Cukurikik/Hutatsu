@@ -115,6 +115,7 @@ void _driftGuard() {
       'mal': 'oauth token',
       'simkl': 'oauth token',
       'mangabaka': 'oauth token',
+      'betaseries': 'oauth token',
       'discord': 'rpc token',
       'auth_cache': 'session cache',
       // Device-local deleted-account tombstone: a backup must

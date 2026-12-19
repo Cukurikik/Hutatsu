@@ -10216,4 +10216,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get echoLyricsNotSaved =>
       'Not saved in this mode: imported lyrics stay in memory only.';
+
+  @override
+  String get betaSeriesNotConfigured =>
+      'BetaSeries is not configured in this build yet';
 }

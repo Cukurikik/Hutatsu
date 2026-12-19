@@ -200,6 +200,7 @@ import '../anilist/anilist_graphql.dart';
 import '../anilist/anilist_network_policy.dart';
 import '../anilist/anilist_service.dart';
 import '../anilist/anilist_store.dart';
+import '../tracker/betaseries_service.dart';
 import '../tracker/mal_service.dart';
 import '../tracker/mangabaka_service.dart';
 import '../tracker/simkl_service.dart';
@@ -1463,6 +1464,43 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<SimklService>(SimklService(dio));
   await MangaBakaService.init();
   sl.registerSingleton<MangaBakaService>(MangaBakaService(dio));
+  // BetaSeries (shows + movies). The OAuth code swap needs the app secret,
+  // so it runs in the betaseries-oauth Edge Function — the secret lives in
+  // that function's server env, never in the client. Identity gate is
+  // fail-closed (Kids / unloaded identity), token is per account+profile,
+  // and incognito keeps it session-only.
+  await BetaSeriesService.init();
+  sl.registerSingleton<BetaSeriesService>(
+    BetaSeriesService(
+      dio,
+      exchangeCode: (code) async {
+        try {
+          final res = await sl<SupabaseService>().client.functions.invoke(
+            'betaseries-oauth',
+            body: {
+              'code': code,
+              'redirect_uri': Environment.betaSeriesRedirectUri,
+            },
+          );
+          final d = res.data;
+          if (d is Map && d['ok'] == true) {
+            return d['access_token'] as String?;
+          }
+        } catch (_) {}
+        return null;
+      },
+      identityLoaded: () =>
+          sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().isLoadedForCurrentUser,
+      isKids: () =>
+          !sl.isRegistered<ViewerProfileStore>() ||
+          sl<ViewerProfileStore>().activeProfile.isKids,
+      incognito: () => IncognitoMode.on,
+      scopeKey: () => sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>().torrentIdentity
+          : 'unloaded',
+    ),
+  );
   sl.registerSingleton<TrackerHub>(
     TrackerHub([
       sl<AniListService>(),
@@ -1472,6 +1510,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       // keeps it out of anime contexts the way it already keeps Simkl out of
       // reading ones.
       sl<MangaBakaService>(),
+      sl<BetaSeriesService>(),
     ]),
   );
   // Manual match corrections (the sync sheet's "Change match"): show → chosen
@@ -1485,6 +1524,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       'mal': sl<MalService>(),
       'simkl': sl<SimklService>(),
       'mangabaka': sl<MangaBakaService>(),
+      'betaseries': sl<BetaSeriesService>(),
     }),
   );
 
