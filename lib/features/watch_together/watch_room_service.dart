@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/supabase_service.dart';
+import '../../core/sync/sync_types.dart';
 import 'model/room_state.dart';
+import 'watch_broadcast_policy.dart';
 import 'sync_math.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -16,7 +18,8 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// written only on create / episode-change / pause-stop anchor / host
 /// transfer / end (see [updateRoom]). No UI or player knowledge lives here.
 class WatchRoomService {
-  WatchRoomService(this._sb) {
+  WatchRoomService(this._sb, {SyncGateState Function()? gate})
+    : _gate = gate ?? _closedGate {
     // Subscribing a channel before the websocket is connected leaves its join
     // stuck (this SDK doesn't re-send it on open). So we queue subscribes made
     // while disconnected and flush them here, once the socket is actually up.
@@ -29,6 +32,31 @@ class WatchRoomService {
     });
   }
   final SupabaseService _sb;
+
+  /// BE11: fail-closed privacy gate re-read before every broadcast
+  /// send / presence track and on every received chat message.
+  /// Defaults closed when unwired: Kids, incognito, guest,
+  /// signed-out and unloaded-identity states can neither send nor
+  /// receive room broadcast through this service, even if a caller
+  /// forgets to gate. The injector wires the shared sync gate.
+  final SyncGateState Function() _gate;
+
+  static SyncGateState _closedGate() => const SyncGateState(
+    userId: null,
+    hasAccessToken: false,
+    identityLoaded: false,
+    isKids: true,
+    incognito: true,
+    isGuest: true,
+  );
+
+  /// Live gate user id, or null when broadcast is blocked.
+  String? get _gateUserId {
+    final gate = _gate();
+    if (!gate.allowed) return null;
+    final userId = gate.userId;
+    return (userId == null || userId.isEmpty) ? null : userId;
+  }
 
   SupabaseClient get _c => _sb.client;
 
@@ -50,8 +78,17 @@ class WatchRoomService {
 
   /// Returns the shared channel for [code] (creating it on first use). Does
   /// NOT subscribe — callers attach handlers first, then call [_ensureJoined].
-  RealtimeChannel _channelFor(String code) =>
-      _channels.putIfAbsent(code, () => _c.channel('party:$code'));
+  // Private channel: Realtime authorization (RLS on
+  // realtime.messages, C2 privacy migration + BE11 delta) restricts
+  // broadcast + presence to the room host and joined members. A
+  // public channel let anyone who learned a code listen in.
+  RealtimeChannel _channelFor(String code) => _channels.putIfAbsent(
+    code,
+    () => _c.channel(
+      'party:$code',
+      opts: const RealtimeChannelConfig(private: true),
+    ),
+  );
 
   /// Joins the channel exactly once. Subscribes with a status callback so we
   /// track presence only AFTER the channel is SUBSCRIBED (and re-track on
@@ -178,18 +215,20 @@ class WatchRoomService {
     required double rate,
     required bool playing,
   }) async {
+    if (_gateUserId == null) return;
+    final payload = <String, dynamic>{
+      'pos': posMs,
+      'rate': rate,
+      'playing': playing,
+      'at': DateTime.now().millisecondsSinceEpoch,
+    };
+    if (!WatchBroadcastPolicy.payloadAllowed('host_state', payload)) {
+      return;
+    }
     final ch = _channelFor(code);
     _ensureJoined(code);
     try {
-      await ch.sendBroadcastMessage(
-        event: 'host_state',
-        payload: {
-          'pos': posMs,
-          'rate': rate,
-          'playing': playing,
-          'at': DateTime.now().millisecondsSinceEpoch,
-        },
-      );
+      await ch.sendBroadcastMessage(event: 'host_state', payload: payload);
     } catch (_) {
       /* best-effort; next beat retries */
     }
@@ -217,12 +256,35 @@ class WatchRoomService {
             callback: (payload) {
               final cur = _lastRoom[code];
               if (cur == null) return;
+              // BE11: strict receiver validation. Wrong-typed or
+              // out-of-range host beats are dropped, never cast
+              // (a string pos used to throw inside this callback).
+              if (!WatchBroadcastPolicy.payloadAllowed(
+                'host_state',
+                payload,
+              )) {
+                return;
+              }
+              final pos = payload['pos'];
+              final rate = payload['rate'];
+              final playing = payload['playing'];
+              final at = payload['at'];
+              if (pos is! int || pos < 0 || pos > 24 * 60 * 60 * 1000) {
+                return;
+              }
+              if (rate is! num ||
+                  !rate.isFinite ||
+                  rate < 0.25 ||
+                  rate > 4.0) {
+                return;
+              }
+              if (playing is! bool || at is! int || at <= 0) return;
               emit(
                 cur.copyWith(
-                  positionMs: (payload['pos'] as num?)?.toInt(),
-                  playing: payload['playing'] as bool?,
-                  rate: (payload['rate'] as num?)?.toDouble(),
-                  updatedAt: (payload['at'] as num?)?.toInt(),
+                  positionMs: pos,
+                  playing: playing,
+                  rate: rate.toDouble(),
+                  updatedAt: at,
                 ),
               );
             },
@@ -251,6 +313,9 @@ class WatchRoomService {
 
   /// Tracks [p] in room [code]'s Presence state (create-or-update).
   Future<void> upsertParticipant(String code, RoomParticipant p) async {
+    final gateUserId = _gateUserId;
+    if (gateUserId == null || p.userId != gateUserId) return;
+    if (!WatchBroadcastPolicy.presencePayloadAllowed(p.toMap())) return;
     final ch = _channelFor(code);
     _pendingPresence[code] = p
         .toMap(); // flushed on SUBSCRIBED (see _ensureJoined)
@@ -318,6 +383,11 @@ class WatchRoomService {
     final ch = _channelFor(code);
     _ensureJoined(code);
     try {
+      final gateUserId = _gateUserId;
+      if (gateUserId == null ||
+          !WatchBroadcastPolicy.chatStampValid(m, gateUserId)) {
+        throw StateError('broadcast gate closed');
+      }
       await ch.sendBroadcastMessage(event: 'chat', payload: m.toMap());
     } catch (_) {
       // Chat keeps no history, so a dropped send leaves nothing behind at all
@@ -336,12 +406,23 @@ class WatchRoomService {
     controller = StreamController<RoomMessage>.broadcast(
       onListen: () {
         final ch = _channelFor(code);
+        final limiter = WatchChatRateLimiter();
         ch.onBroadcast(
           event: 'chat',
           callback: (payload) {
-            if (!controller.isClosed) {
-              controller.add(RoomMessage.fromMap(payload));
-            }
+            if (controller.isClosed) return;
+            // Kids/incognito/guest/unloaded identity receive no
+            // room chat either; re-checked per message so a mode
+            // switch mid-room stops delivery immediately.
+            if (_gateUserId == null) return;
+            final nowMs = DateTime.now().millisecondsSinceEpoch;
+            final message = WatchBroadcastPolicy.parseChat(
+              payload,
+              nowMs: nowMs,
+            );
+            if (message == null) return;
+            if (!limiter.accept(message, nowMs: nowMs)) return;
+            controller.add(message);
           },
         );
         _ensureJoined(code);

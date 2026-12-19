@@ -528,6 +528,25 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // signed-in with a live token, profile identity loaded for this
   // account, not Kids, not incognito, not guest.
   await HiveSyncStateStore.init();
+  // Shared fail-closed gate: sync and (BE11) watch-party broadcast
+  // read the exact same snapshot logic, re-read live per action.
+  SyncGateState syncGate() {
+    final profileStore = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    final token = cloudAccessToken();
+    return SyncGateState(
+      userId: currentUserId(),
+      hasAccessToken: token != null && token.trim().isNotEmpty,
+      identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
+      isKids: profileStore?.activeProfile.isKids ?? true,
+      incognito: IncognitoMode.on,
+      isGuest:
+          profileStore == null ||
+          profileStore.dataProfileId == kGuestProfileId,
+    );
+  }
+
   final syncEngine = SyncEngine(
     transport: HttpSyncTransport(
       baseUrl: Uri.parse(Environment.syncWorkerUrl),
@@ -543,22 +562,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         cloudAccessToken,
       ),
     ),
-    gate: () {
-      final profileStore = sl.isRegistered<ViewerProfileStore>()
-          ? sl<ViewerProfileStore>()
-          : null;
-      final token = cloudAccessToken();
-      return SyncGateState(
-        userId: currentUserId(),
-        hasAccessToken: token != null && token.trim().isNotEmpty,
-        identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
-        isKids: profileStore?.activeProfile.isKids ?? true,
-        incognito: IncognitoMode.on,
-        isGuest:
-            profileStore == null ||
-            profileStore.dataProfileId == kGuestProfileId,
-      );
-    },
+    gate: syncGate,
   );
   SyncEngine.shared = syncEngine;
   sl.registerSingleton<SyncEngine>(syncEngine);
@@ -717,7 +721,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     ),
   );
   sl.registerSingleton<WatchRoomService>(
-    WatchRoomService(sl<SupabaseService>()),
+    WatchRoomService(sl<SupabaseService>(), gate: syncGate),
   );
   sl.registerSingleton<WatchTogetherController>(
     WatchTogetherController(sl<WatchRoomService>()),
