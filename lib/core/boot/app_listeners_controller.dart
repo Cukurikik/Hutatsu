@@ -6,6 +6,8 @@ import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/lifecycle/disposable_scope.dart';
 import 'package:hutatsu/core/locale/locale_controller.dart';
 import 'package:hutatsu/core/network/network_status.dart';
+import 'package:hutatsu/core/personal/personal_setup.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/theme/app_font_prefs.dart';
 import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/core/ui/home_rows_prefs.dart';
@@ -55,6 +57,11 @@ class HutatsuAppListenersController {
       _onMetadataProviderChanged,
     );
     scope.addListener(HomeRowsPrefs.revision, _onHomeRowsChanged);
+    // D3: genre picks saved / import recorded re-merge the personal
+    // rail from sections already loaded; incognito flipping either
+    // way must hide/show it immediately, not on next fetch.
+    scope.addListener(PersonalSetupStore.revision, _onHomeRowsChanged);
+    scope.addListener(IncognitoMode.notifier, _onIncognitoChanged);
     scope.addListener(NetworkStatus.online, _onNetworkChanged);
   }
 
@@ -119,6 +126,10 @@ class HutatsuAppListenersController {
   /// A home-rows arrangement was saved or reset: re-merge the layout Home
   /// already fetched (no refetch, no scroll reset — provider data is
   /// unchanged, only its arrangement is).
+  void _onIncognitoChanged() {
+    if (sl.isRegistered<HomeCubit>()) sl<HomeCubit>().relayout();
+  }
+
   void _onHomeRowsChanged() {
     if (sl.isRegistered<HomeCubit>()) sl<HomeCubit>().relayout();
     _onRebuild();

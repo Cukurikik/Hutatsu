@@ -1384,6 +1384,9 @@ class _HomeViewState extends State<_HomeView> {
       onSeeAll: () => Navigator.of(context).pushStreamingServices<void>(),
     ),
     ProviderHomeRow(:final section) => _sectionRow(section),
+    PersonalGenreHomeRow(:final genres, :final items) => _sectionRow(
+      HomeSection(title: 'For you \u00b7 ${genres.join(', ')}', items: items),
+    ),
     TrackerContinueHomeRow(:final items, :final trackerName) =>
       TrackerContinueSection(
         items: items,

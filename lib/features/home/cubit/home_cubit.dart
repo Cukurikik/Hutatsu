@@ -12,6 +12,8 @@ import '../../../core/error/result.dart';
 import '../../../core/error/network_failure.dart';
 import '../../../core/lnreader/novel_cloudflare.dart';
 import '../../../core/models/home_row.dart';
+import '../../../core/personal/personal_setup.dart';
+import '../../../core/profiles/viewer_profile.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/mode/content_mode.dart';
@@ -455,11 +457,26 @@ class HomeCubit extends Cubit<HomeState> {
     final withTrackerRows = kind != null;
     final layoutKey = _layoutKey;
     final withRail = streamingRailForLayout(layoutKey);
+    // D3 personal genre rail: picks for the current owner+profile,
+    // composed from sections already loaded. The store gate hides it
+    // under incognito / unloaded identity (genres reads empty then).
+    final personalGenres = PersonalSetupStore(
+      productionPersonalContext(
+        profiles: _sl.isRegistered<ViewerProfileStore>()
+            ? _sl<ViewerProfileStore>()
+            : null,
+      ),
+    ).genres;
+    final personalItems = personalRailItems(rowSections, personalGenres);
+    final personalRow = personalItems.isEmpty
+        ? null
+        : PersonalGenreHomeRow(genres: personalGenres, items: personalItems);
     final available = availableRowIds(
       rowSections,
       withTrackerRows: withTrackerRows,
       kind: kind,
       withStreamingRail: withRail,
+      withPersonalRail: personalRow != null,
     );
     final saved = HomeRowsPrefs.savedFor(layoutKey);
     final layout = sanitizeLayout(
@@ -469,12 +486,14 @@ class HomeCubit extends Cubit<HomeState> {
             withTrackerRows: withTrackerRows,
             kind: kind,
             withStreamingRail: withRail,
+            withPersonalRail: personalRow != null,
           ),
       available,
     );
     return mergeHomeRows(
       layout: layout,
       rowSections: rowSections,
+      personalRow: personalRow,
       trackerRows: library != null && tracker != null
           ? buildTrackerHomeRows(
               trackerName: tracker.displayName,

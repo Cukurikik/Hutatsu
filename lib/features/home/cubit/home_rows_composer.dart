@@ -116,8 +116,12 @@ List<RowId> availableRowIds(
   required bool withTrackerRows,
   ZKind? kind,
   bool withStreamingRail = false,
+  bool withPersonalRail = false,
 }) => [
   localContinueRowId,
+  // D3: right under Continue — it is the user's own picks, ahead of
+  // generic discover rows.
+  if (withPersonalRail) personalGenreRowId,
   if (withStreamingRail) streamingServicesRowId,
   if (withTrackerRows) ...trackerRowIdsFor(kind),
   for (final s in rowSections) RowId('section:${s.title}'),
@@ -132,8 +136,11 @@ List<String> defaultLayout(
   required bool withTrackerRows,
   ZKind? kind,
   bool withStreamingRail = false,
+  bool withPersonalRail = false,
 }) => [
   localContinueRowId,
+  // Shipped ON when it exists: the genres were picked on purpose.
+  if (withPersonalRail) personalGenreRowId,
   // Shipped ON: it is the point of the feature, and it self-hides when the
   // region lists no services.
   if (withStreamingRail) streamingServicesRowId,
@@ -199,6 +206,7 @@ List<HomeRow> mergeHomeRows({
   required List<HomeRowEntry> layout,
   required List<HomeSection> rowSections,
   required List<HomeRow> trackerRows,
+  PersonalGenreHomeRow? personalRow,
 }) {
   final sectionsById = {for (final s in rowSections) 'section:${s.title}': s};
   final trackersById = {for (final r in trackerRows) r.id: r};
@@ -207,6 +215,10 @@ List<HomeRow> mergeHomeRows({
     if (e.hidden) continue;
     if (e.id == EntityId(localContinueRowId)) {
       out.add(const LocalContinueHomeRow());
+    } else if (e.id == EntityId(personalGenreRowId)) {
+      // No picks / no matches / incognito: composed as null upstream
+      // and dropped silently here, like an empty tracker row.
+      if (personalRow != null) out.add(personalRow);
     } else if (e.id == EntityId(streamingServicesRowId)) {
       out.add(const StreamingServicesHomeRow());
     } else if (isTrackerRowId(e.id)) {
