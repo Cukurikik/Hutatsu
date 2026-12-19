@@ -14,6 +14,7 @@ import '../models/provider_info.dart';
 import '../models/watch_status.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'tracker_login_bridge.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// MAL's list-endpoint root for [kind] — `anime` or `manga` (novels are
@@ -179,6 +180,17 @@ class MalService extends ChangeNotifier implements Tracker {
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
   Completer<bool>? _pending;
+  Future<bool>? _connectFuture;
+
+  /// B19: single-use, time-boxed login attempt. A redirect is honoured
+  /// only for an attempt this service started (or persisted before the
+  /// process died), with the OAuth state echoed back exactly.
+  final TrackerLoginBridge _loginBridge = TrackerLoginBridge();
+
+  /// Bumped when an attempt is cancelled (timeout/disconnect) so a
+  /// token exchange already in flight cannot store a token after the
+  /// user was told the login was cancelled.
+  int _exchangeGeneration = 0;
 
   static const String boxName = 'mal';
   static const String _authBase = 'https://myanimelist.net/v1/oauth2';
@@ -224,11 +236,37 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   @override
-  Future<bool> connect() async {
+  Future<bool> connect() {
+    // Re-entry joins the attempt in progress instead of replacing its
+    // verifier/state underneath the browser session already open.
+    final running = _connectFuture;
+    if (running != null) return running;
+    final future = _connect();
+    _connectFuture = future;
+    return future.whenComplete(() {
+      if (identical(_connectFuture, future)) _connectFuture = null;
+    });
+  }
+
+  Future<bool> _connect() async {
     final verifier = _randomString(96); // plain: challenge == verifier
     final state = _randomString(16);
+    if (!_loginBridge.begin(state: state)) {
+      // Only a restored cold-start attempt can be pending here (the
+      // in-process case joins via _connectFuture). An explicit tap
+      // supersedes that stale marker with a fresh attempt.
+      await _clearLoginAttempt();
+      if (!_loginBridge.begin(state: state)) return false;
+    }
     await _box.put('codeVerifier', verifier);
     await _box.put('state', state);
+    // Persisted marker: if the app is killed while the browser is open,
+    // the redirect that relaunches it can still finish this attempt
+    // (inside the bridge window, exactly once).
+    await _box.put(
+      'loginStartedAt',
+      DateTime.now().millisecondsSinceEpoch,
+    );
     final url = Uri.parse(
       '$_authBase/authorize?response_type=code'
       '&client_id=${Environment.malClientId}'
@@ -237,34 +275,75 @@ class MalService extends ChangeNotifier implements Tracker {
       '&redirect_uri=${Uri.encodeComponent(Environment.malRedirectUri)}',
     );
     _pending = Completer<bool>();
-    final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
-    if (!ok) {
-      _pending = null;
+    bool launched;
+    try {
+      launched = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      launched = false;
+    }
+    if (!launched) {
+      _exchangeGeneration++;
+      await _clearLoginAttempt();
+      _resolvePending(false);
       return false;
     }
     try {
       return await _pending!.future.timeout(const Duration(minutes: 3));
     } catch (_) {
-      _pending = null;
+      // Clean cancellation: a redirect arriving after the timeout is
+      // unsolicited and must not silently connect the account later.
+      _exchangeGeneration++;
+      await _clearLoginAttempt();
+      _resolvePending(false);
       return false;
     }
   }
 
   void _onLink(Uri uri) {
-    if (uri.scheme != Environment.trackerRedirectScheme ||
-        uri.host != Environment.malRedirectHost) {
-      return;
+    if (!_loginBridge.hasPendingAttempt) {
+      // Cold start: the redirect relaunched the app. Re-arm the
+      // persisted attempt if it is still inside its window.
+      final startedMs = _box.get('loginStartedAt') as int?;
+      final state = _box.get('state') as String?;
+      if (startedMs != null && state != null) {
+        _loginBridge.restore(
+          startedAt: DateTime.fromMillisecondsSinceEpoch(startedMs),
+          state: state,
+        );
+      }
     }
-    _handleRedirect(uri);
+    final decision = _loginBridge.evaluate(
+      uri,
+      scheme: Environment.trackerRedirectScheme,
+      host: Environment.malRedirectHost,
+      requireState: true,
+    );
+    if (decision.accepted) {
+      _handleRedirect(decision.code!);
+    } else if (decision.endsAttempt) {
+      // Denied / mismatched / expired: end cleanly, secrets cleared,
+      // nothing about the callback is logged.
+      _clearLoginAttempt().then((_) => _resolvePending(false));
+    }
+    // wrongTarget / noPendingAttempt: not ours, or the duplicate
+    // second delivery of a redirect already handled. Ignore.
   }
 
-  Future<void> _handleRedirect(Uri uri) async {
-    final code = uri.queryParameters['code'];
-    if (code == null || code.isEmpty) {
-      _resolvePending(false);
-      return;
+  /// End the pending attempt and erase its secrets. The verifier and
+  /// state never outlive the attempt they were issued for.
+  Future<void> _clearLoginAttempt() async {
+    _loginBridge.cancel();
+    for (final k in const ['codeVerifier', 'state', 'loginStartedAt']) {
+      await _box.delete(k);
     }
+  }
+
+  Future<void> _handleRedirect(String code) async {
+    final generation = _exchangeGeneration;
     final verifier = _box.get('codeVerifier') as String?;
+    // Single-use: erase verifier/state before the exchange, so the
+    // same redirect can never be replayed even if the exchange fails.
+    await _clearLoginAttempt();
     if (verifier == null) {
       _resolvePending(false);
       return;
@@ -284,6 +363,10 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
+      if (generation != _exchangeGeneration) {
+        _resolvePending(false);
+        return;
+      }
       final ok = await _storeToken(res.data);
       if (!ok) {
         _resolvePending(false);
@@ -307,7 +390,8 @@ class MalService extends ChangeNotifier implements Tracker {
     if (data is! Map) return false;
     final access = data['access_token'] as String?;
     if (access == null || access.isEmpty) return false;
-    final expiresIn = (data['expires_in'] as num?)?.toInt() ?? 2592000;
+    final rawExpiresIn = (data['expires_in'] as num?)?.toInt() ?? 2592000;
+    final expiresIn = rawExpiresIn.clamp(60, 34560000);
     await _box.put('accessToken', access);
     await _box.put('refreshToken', data['refresh_token'] as String?);
     await _box.put(
@@ -368,6 +452,9 @@ class MalService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> disconnect() async {
+    _exchangeGeneration++;
+    await _clearLoginAttempt();
+    _resolvePending(false);
     for (final k in const [
       'accessToken',
       'refreshToken',

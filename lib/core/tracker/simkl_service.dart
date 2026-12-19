@@ -15,6 +15,7 @@ import '../models/watch_status.dart';
 import '../zmode/simkl_catalogue.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'tracker_login_bridge.dart';
 import 'simkl_playback_session.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -38,6 +39,18 @@ class SimklService extends ChangeNotifier implements Tracker {
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
   Completer<bool>? _pending;
+  Future<bool>? _connectFuture;
+
+  /// B19: single-use, time-boxed login attempt. Simkl's authorize flow
+  /// here sends no OAuth state, so the protection is the pending
+  /// window itself: a redirect is honoured only while an attempt the
+  /// user started is live, and only once.
+  final TrackerLoginBridge _loginBridge = TrackerLoginBridge();
+
+  /// Bumped when an attempt is cancelled (timeout/disconnect) so a
+  /// token exchange already in flight cannot store a token after the
+  /// user was told the login was cancelled.
+  int _exchangeGeneration = 0;
 
   static const String boxName = 'simkl';
   static const String _api = 'https://api.simkl.com';
@@ -81,40 +94,101 @@ class SimklService extends ChangeNotifier implements Tracker {
   // ── OAuth (authorization code + secret) ─────────────────────────────────────
 
   @override
-  Future<bool> connect() async {
+  Future<bool> connect() {
+    // Re-entry joins the attempt in progress instead of orphaning the
+    // first caller's completer.
+    final running = _connectFuture;
+    if (running != null) return running;
+    final future = _connect();
+    _connectFuture = future;
+    return future.whenComplete(() {
+      if (identical(_connectFuture, future)) _connectFuture = null;
+    });
+  }
+
+  Future<bool> _connect() async {
+    if (!_loginBridge.begin()) {
+      // Only a restored cold-start attempt can be pending here (the
+      // in-process case joins via _connectFuture). An explicit tap
+      // supersedes that stale marker with a fresh attempt.
+      await _clearLoginAttempt();
+      if (!_loginBridge.begin()) return false;
+    }
+    // Persisted marker: if the app is killed while the browser is
+    // open, the redirect that relaunches it can still finish this
+    // attempt (inside the bridge window, exactly once).
+    await _box.put(
+      'loginStartedAt',
+      DateTime.now().millisecondsSinceEpoch,
+    );
     final url = Uri.parse(
       'https://simkl.com/oauth/authorize?response_type=code'
       '&client_id=${Environment.simklClientId}'
       '&redirect_uri=${Uri.encodeComponent(Environment.simklRedirectUri)}',
     );
     _pending = Completer<bool>();
-    final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
-    if (!ok) {
-      _pending = null;
+    bool launched;
+    try {
+      launched = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      launched = false;
+    }
+    if (!launched) {
+      _exchangeGeneration++;
+      await _clearLoginAttempt();
+      _resolvePending(false);
       return false;
     }
     try {
       return await _pending!.future.timeout(const Duration(minutes: 3));
     } catch (_) {
-      _pending = null;
+      // Clean cancellation: a redirect arriving after the timeout is
+      // unsolicited and must not silently connect the account later.
+      _exchangeGeneration++;
+      await _clearLoginAttempt();
+      _resolvePending(false);
       return false;
     }
   }
 
   void _onLink(Uri uri) {
-    if (uri.scheme != Environment.trackerRedirectScheme ||
-        uri.host != Environment.simklRedirectHost) {
-      return;
+    if (!_loginBridge.hasPendingAttempt) {
+      // Cold start: the redirect relaunched the app. Re-arm the
+      // persisted attempt if it is still inside its window.
+      final startedMs = _box.get('loginStartedAt') as int?;
+      if (startedMs != null) {
+        _loginBridge.restore(
+          startedAt: DateTime.fromMillisecondsSinceEpoch(startedMs),
+        );
+      }
     }
-    _handleRedirect(uri);
+    final decision = _loginBridge.evaluate(
+      uri,
+      scheme: Environment.trackerRedirectScheme,
+      host: Environment.simklRedirectHost,
+    );
+    if (decision.accepted) {
+      _handleRedirect(decision.code!);
+    } else if (decision.endsAttempt) {
+      // Denied / malformed / expired: end cleanly, nothing about the
+      // callback is logged.
+      _clearLoginAttempt().then((_) => _resolvePending(false));
+    }
+    // wrongTarget / noPendingAttempt: not ours, or the duplicate
+    // second delivery of a redirect already handled. Ignore.
   }
 
-  Future<void> _handleRedirect(Uri uri) async {
-    final code = uri.queryParameters['code'];
-    if (code == null || code.isEmpty) {
-      _resolvePending(false);
-      return;
-    }
+  /// End the pending attempt and erase its persisted marker.
+  Future<void> _clearLoginAttempt() async {
+    _loginBridge.cancel();
+    await _box.delete('loginStartedAt');
+  }
+
+  Future<void> _handleRedirect(String code) async {
+    final generation = _exchangeGeneration;
+    // Single-use: erase the marker before the exchange, so the same
+    // redirect can never be replayed even if the exchange fails.
+    await _clearLoginAttempt();
     try {
       final res = await _dio.post<dynamic>(
         '$_api/oauth/token',
@@ -127,6 +201,10 @@ class SimklService extends ChangeNotifier implements Tracker {
         },
         options: Options(validateStatus: (s) => s != null && s < 500),
       );
+      if (generation != _exchangeGeneration) {
+        _resolvePending(false);
+        return;
+      }
       final token = (res.data is Map) ? res.data['access_token'] as String? : null;
       if (token == null || token.isEmpty) {
         _resolvePending(false);
@@ -167,6 +245,9 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> disconnect() async {
+    _exchangeGeneration++;
+    await _clearLoginAttempt();
+    _resolvePending(false);
     for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
       await _box.delete(k);
     }
