@@ -961,6 +961,9 @@ class ViewerProfileStore {
       // layout arrangements in this box are unscoped and untouched
       // by the prefix sweep.
       'home_rows_prefs',
+      // Per-profile streak opt-out keys (D8); the unscoped UI
+      // prefs in this box are untouched by the prefix sweep.
+      'ui_prefs',
     ]) {
       if (!Hive.isBoxOpen(name)) continue;
       // Boxes open with different value types (watch/read history and the

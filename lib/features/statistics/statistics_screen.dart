@@ -14,10 +14,12 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/playback/watch_history.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/read_history.dart';
 import '../../core/stats/activity_ledger.dart';
 import '../../core/stats/stats_aggregate.dart';
+import '../../core/stats/streak_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/clock.dart';
 import '../../l10n/l10n.dart';
@@ -44,8 +46,9 @@ String _formatLabel(AppLocalizations l10n, String format) =>
 String buildWrappedShareText(
   AppLocalizations l10n,
   StatsResult result,
-  DateTime? since,
-) {
+  DateTime? since, {
+  bool showStreak = true,
+}) {
   final lines = <String>[
     l10n.statsWrappedTitle,
     // The period the numbers cover, named explicitly: a month Wrapped
@@ -67,7 +70,7 @@ String buildWrappedShareText(
           '${statsDurationLabel(l10n, result.estimatedMs)}',
     l10n.statsEpisodesFinished(result.episodesFinished),
     l10n.statsChaptersFinished(result.chaptersFinished),
-    l10n.statsCurrentStreakAllTime(result.currentStreak),
+    if (showStreak) l10n.statsCurrentStreakAllTime(result.currentStreak),
     if (result.topGenres.isNotEmpty) ...[
       '${l10n.statsTopGenre}: ${result.topGenres.first.name}',
       l10n.statsGenreCoverage((result.genreCoverage * 100).round()),
@@ -106,6 +109,85 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   DateTime? _since;
   LegacySummary _legacy = const LegacySummary();
 
+  /// Identity the current [_result] was computed for. The streak
+  /// gate compares it against the live identity on every build,
+  /// so a profile/account switch under an open screen hides the
+  /// previous identity's streak until the recompute lands.
+  String _computedOwner = 'local';
+  ProfileId _computedProfileId = kDefaultProfileId;
+  bool _computedIdentityLoaded = false;
+
+  /// Captured once in [initState] so [dispose] removes listeners
+  /// from the same instance even if registration changed since.
+  ViewerProfileStore? _store;
+
+  /// Live identity: owner, data profile, and whether the profile
+  /// identity has loaded for the current account. With no store
+  /// registered the caller-asserted [StatisticsScreen.profileId]
+  /// is the identity (test seam); with a store, an unloaded or
+  /// mismatched identity fails the streak gate closed.
+  ({String owner, ProfileId profileId, bool loaded, bool matches})
+  get _identity {
+    final store = _store;
+    if (store == null) {
+      return (
+        owner: 'local',
+        profileId: widget.profileId ?? kDefaultProfileId,
+        loaded: true,
+        matches: true,
+      );
+    }
+    final loaded = store.isLoadedForCurrentUser;
+    final profileId = store.dataProfileId;
+    return (
+      owner: store.ownerKey,
+      profileId: profileId,
+      loaded: loaded,
+      matches:
+          loaded &&
+          (widget.profileId == null || widget.profileId == profileId),
+    );
+  }
+
+  bool get _streakVisible {
+    final identity = _identity;
+    return StreakPrefs.visible(
+      enabled: StreakPrefs.enabledFor(identity.owner, identity.profileId),
+      incognito: IncognitoMode.on,
+      identityLoaded: identity.loaded && _computedIdentityLoaded,
+      identityMatches:
+          identity.matches &&
+          identity.owner == _computedOwner &&
+          identity.profileId == _computedProfileId,
+    );
+  }
+
+  /// The toggle itself is only offered when changing it is safe:
+  /// identity loaded and matching, and not incognito (a persisted
+  /// preference write is still a write incognito should not make).
+  bool get _streakToggleOffered {
+    final identity = _identity;
+    return identity.loaded &&
+        identity.matches &&
+        identity.owner == _computedOwner &&
+        identity.profileId == _computedProfileId &&
+        !IncognitoMode.on;
+  }
+
+  void _onGateSignal() {
+    if (!mounted) return;
+    final identity = _identity;
+    setState(() {
+      // Identity moved: recompute for the new identity instead of
+      // showing the previous one's numbers under it.
+      if (identity.owner != _computedOwner ||
+          identity.profileId != _computedProfileId ||
+          identity.loaded != _computedIdentityLoaded) {
+        _compute();
+      }
+    });
+  }
+
   ActivityLedger get _ledger => widget.ledger ?? sl<ActivityLedger>();
 
   ProfileId get _profileId =>
@@ -117,7 +199,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   void initState() {
     super.initState();
+    _store = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
     _compute();
+    IncognitoMode.notifier.addListener(_onGateSignal);
+    StreakPrefs.revision.addListener(_onGateSignal);
+    _store?.contextRevision.addListener(_onGateSignal);
+    _store?.identityRevision.addListener(_onGateSignal);
     // Flush pending credit in the background; the numbers above already
     // include it, so the screen never waits on Hive IO. The recording
     // start date is persisted by the injector at startup and by the
@@ -127,11 +216,19 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   @override
   void dispose() {
+    IncognitoMode.notifier.removeListener(_onGateSignal);
+    StreakPrefs.revision.removeListener(_onGateSignal);
+    _store?.contextRevision.removeListener(_onGateSignal);
+    _store?.identityRevision.removeListener(_onGateSignal);
     if (_ledger.hasPending) _ledger.flush();
     super.dispose();
   }
 
   void _compute() {
+    final identity = _identity;
+    _computedOwner = identity.owner;
+    _computedProfileId = identity.profileId;
+    _computedIdentityLoaded = identity.loaded;
     final profileId = _profileId;
     final data = _ledger.entriesFor(profileId);
     _since = _ledger.recordingStartedAt(profileId);
@@ -179,7 +276,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   Future<void> _share() async {
     final result = _result;
     if (result.isEmpty) return;
-    final text = buildWrappedShareText(context.l10n, result, _since);
+    final text = buildWrappedShareText(
+      context.l10n,
+      result,
+      _since,
+      showStreak: _streakVisible,
+    );
     final onShare = widget.onShare;
     if (onShare != null) {
       onShare(text);
@@ -284,14 +386,47 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       l10n.statsPagesRead(result.pagesRead),
                       '${result.pagesRead}',
                     ),
-                  _statCard(
-                    l10n.statsCurrentStreakAllTime(result.currentStreak),
-                    '${result.currentStreak}',
-                  ),
-                  _statCard(
-                    l10n.statsLongestStreakAllTime(result.longestStreak),
-                    '${result.longestStreak}',
-                  ),
+                  if (_streakToggleOffered)
+                    _card(
+                      Material(
+                        color: Colors.transparent,
+                        child: SwitchListTile(
+                          key: const ValueKey('streak-toggle'),
+                          contentPadding: EdgeInsets.zero,
+                          secondary: Icon(
+                            Icons.local_fire_department_outlined,
+                            color: AppColors.textSecondary,
+                          ),
+                          title: Text(
+                            l10n.showLabel,
+                            style: TextStyle(color: AppColors.textPrimary),
+                          ),
+                          subtitle: Text(
+                            l10n.statsLocalOnly,
+                            style: TextStyle(color: AppColors.textSecondary),
+                          ),
+                          value: StreakPrefs.enabledFor(
+                            _computedOwner,
+                            _computedProfileId,
+                          ),
+                          onChanged: (value) => StreakPrefs.setEnabledFor(
+                            _computedOwner,
+                            _computedProfileId,
+                            value,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (_streakVisible) ...[
+                    _statCard(
+                      l10n.statsCurrentStreakAllTime(result.currentStreak),
+                      '${result.currentStreak}',
+                    ),
+                    _statCard(
+                      l10n.statsLongestStreakAllTime(result.longestStreak),
+                      '${result.longestStreak}',
+                    ),
+                  ],
                   if (result.topGenres.isNotEmpty)
                     _statCard(
                       l10n.statsTopGenre,
