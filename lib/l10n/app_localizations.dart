@@ -16880,6 +16880,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This build cannot restore the addon backup.'**
   String get backupFormatAddonUnsupported;
+
   /// No description provided for @managedExtIndexLive.
   ///
   /// In en, this message translates to:

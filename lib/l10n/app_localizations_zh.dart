@@ -9458,6 +9458,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupFormatAddonUnsupported => '此版本无法恢复插件备份。';
+
+  @override
   String get managedExtIndexLive => '目录已从主索引更新。';
 
   @override
@@ -17595,6 +17597,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get backupFormatAddonUnsupported => '此版本無法還原外掛備份。';
+
+  @override
   String get managedExtIndexLive => '目錄已從主索引更新。';
 
   @override

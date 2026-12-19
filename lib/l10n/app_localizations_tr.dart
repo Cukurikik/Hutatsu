@@ -9783,6 +9783,8 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Bu sürüm eklenti yedeğini geri yükleyemez.';
+
+  @override
   String get managedExtIndexLive => 'Katalog ana dizinden güncel.';
 
   @override

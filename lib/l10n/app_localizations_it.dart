@@ -9830,6 +9830,8 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Questa build non può ripristinare il backup degli addon.';
+
+  @override
   String get managedExtIndexLive =>
       'Il catalogo è aggiornato dall\'indice principale.';
 

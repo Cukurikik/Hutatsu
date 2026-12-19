@@ -9849,6 +9849,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Diese Version kann das Addon-Backup nicht wiederherstellen.';
+
+  @override
   String get managedExtIndexLive => 'Katalog ist vom Hauptindex aktuell.';
 
   @override

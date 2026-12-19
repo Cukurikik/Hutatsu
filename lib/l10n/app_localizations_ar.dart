@@ -9819,6 +9819,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'لا يمكن لهذا الإصدار استعادة نسخة الإضافات الاحتياطية.';
+
+  @override
   String get managedExtIndexLive => 'الكتالوج محدّث من الفهرس الرئيسي.';
 
   @override

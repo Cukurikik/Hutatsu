@@ -9759,6 +9759,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'This build cannot restore the addon backup.';
+
+  @override
   String get managedExtIndexLive =>
       'Catalog is up to date from the main index.';
 

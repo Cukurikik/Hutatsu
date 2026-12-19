@@ -9563,6 +9563,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backupFormatAddonUnsupported => 'このビルドではアドオンバックアップを復元できません。';
+
+  @override
   String get managedExtIndexLive => 'カタログはメインインデックスから最新です。';
 
   @override

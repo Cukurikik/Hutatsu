@@ -9850,6 +9850,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Cette version ne peut pas restaurer la sauvegarde des extensions.';
+
+  @override
   String get managedExtIndexLive =>
       'Le catalogue est à jour depuis l\'index principal.';
 

@@ -9842,6 +9842,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Esta compilación no puede restaurar la copia de seguridad de complementos.';
+
+  @override
   String get managedExtIndexLive =>
       'El catálogo está actualizado desde el índice principal.';
 

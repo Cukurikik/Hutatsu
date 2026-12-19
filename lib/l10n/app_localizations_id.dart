@@ -9801,6 +9801,8 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Build ini tidak dapat memulihkan backup addon.';
+
+  @override
   String get managedExtIndexLive => 'Katalog mutakhir dari index utama.';
 
   @override
