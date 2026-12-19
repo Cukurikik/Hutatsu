@@ -7873,4 +7873,49 @@ class AppLocalizationsTr extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'Henüz $language altyazısı olduğu bilinen kontrol edilmiş bölüm yok';
   }
+
+  @override
+  String get localLibraryTitle => 'Yerel kitaplık';
+
+  @override
+  String get localLibrarySubtitle => 'Bu cihazdaki EPUB, CBZ ve PDF dosyaları';
+
+  @override
+  String get localLibraryImport => 'Kitap içe aktar';
+
+  @override
+  String get localLibraryEmpty =>
+      'Henüz yerel kitap yok. EPUB, CBZ veya PDF dosyası içe aktarın.';
+
+  @override
+  String get localLibraryGateClosed =>
+      'Yerel kitaplık bu profil için şu anda kullanılamıyor.';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return '$format için henüz okuyucu yok. Dosya yerel kitaplığınızda kalır.';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'Bu kitap silinsin mi?';
+
+  @override
+  String get localLibraryDeleteBody =>
+      'İçe aktarılan dosya bu cihazdan kaldırılacak.';
+
+  @override
+  String get localLibraryDeleteFailed => 'Bu kitap silinemedi.';
+
+  @override
+  String get localLibraryImportFailed => 'Bu dosya içe aktarılamadı.';
+
+  @override
+  String get localLibraryImported => 'Kitap içe aktarıldı';
+
+  @override
+  String get localLibraryAlreadyPresent =>
+      'Bu kitap zaten yerel kitaplığınızda.';
+
+  @override
+  String get localLibraryOpenFailed => 'Bu kitap açılamadı.';
 }

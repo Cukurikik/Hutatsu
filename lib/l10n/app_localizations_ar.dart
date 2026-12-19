@@ -7920,4 +7920,49 @@ class AppLocalizationsAr extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'لا توجد حلقة مفحوصة معروفة بترجمة $language بعد';
   }
+
+  @override
+  String get localLibraryTitle => 'المكتبة المحلية';
+
+  @override
+  String get localLibrarySubtitle => 'ملفات EPUB وCBZ وPDF على هذا الجهاز';
+
+  @override
+  String get localLibraryImport => 'استيراد كتاب';
+
+  @override
+  String get localLibraryEmpty =>
+      'لا توجد كتب محلية بعد. استورد ملف EPUB أو CBZ أو PDF.';
+
+  @override
+  String get localLibraryGateClosed =>
+      'المكتبة المحلية غير متاحة لهذا الملف الشخصي الآن.';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return 'لا يوجد قارئ لملفات $format بعد. يبقى الملف في مكتبتك المحلية.';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'حذف هذا الكتاب؟';
+
+  @override
+  String get localLibraryDeleteBody =>
+      'ستتم إزالة الملف المستورد من هذا الجهاز.';
+
+  @override
+  String get localLibraryDeleteFailed => 'تعذر حذف هذا الكتاب.';
+
+  @override
+  String get localLibraryImportFailed => 'تعذر استيراد هذا الملف.';
+
+  @override
+  String get localLibraryImported => 'تم استيراد الكتاب';
+
+  @override
+  String get localLibraryAlreadyPresent =>
+      'هذا الكتاب موجود بالفعل في مكتبتك المحلية.';
+
+  @override
+  String get localLibraryOpenFailed => 'تعذر فتح هذا الكتاب.';
 }

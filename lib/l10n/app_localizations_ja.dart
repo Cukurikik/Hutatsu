@@ -7714,4 +7714,46 @@ class AppLocalizationsJa extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return '$language字幕があると分かっている確認済みエピソードはまだありません';
   }
+
+  @override
+  String get localLibraryTitle => 'ローカルライブラリ';
+
+  @override
+  String get localLibrarySubtitle => 'この端末のEPUB・CBZ・PDFファイル';
+
+  @override
+  String get localLibraryImport => '本をインポート';
+
+  @override
+  String get localLibraryEmpty =>
+      'ローカルの本はまだありません。EPUB・CBZ・PDFファイルをインポートしてください。';
+
+  @override
+  String get localLibraryGateClosed => 'このプロフィールでは現在ローカルライブラリを利用できません。';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return '$format用のリーダーはまだありません。ファイルはローカルライブラリに残ります。';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'この本を削除しますか？';
+
+  @override
+  String get localLibraryDeleteBody => 'インポートしたファイルはこの端末から削除されます。';
+
+  @override
+  String get localLibraryDeleteFailed => 'その本を削除できませんでした。';
+
+  @override
+  String get localLibraryImportFailed => 'そのファイルをインポートできませんでした。';
+
+  @override
+  String get localLibraryImported => '本をインポートしました';
+
+  @override
+  String get localLibraryAlreadyPresent => 'その本はすでにローカルライブラリにあります。';
+
+  @override
+  String get localLibraryOpenFailed => 'その本を開けませんでした。';
 }

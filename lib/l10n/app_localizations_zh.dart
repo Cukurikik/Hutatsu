@@ -7641,6 +7641,47 @@ class AppLocalizationsZh extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return '尚无已检查剧集已知有$language字幕';
   }
+
+  @override
+  String get localLibraryTitle => '本地书库';
+
+  @override
+  String get localLibrarySubtitle => '此设备上的 EPUB、CBZ 和 PDF 文件';
+
+  @override
+  String get localLibraryImport => '导入书籍';
+
+  @override
+  String get localLibraryEmpty => '尚无本地书籍。导入 EPUB、CBZ 或 PDF 文件。';
+
+  @override
+  String get localLibraryGateClosed => '此个人资料目前无法使用本地书库。';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return '尚无 $format 阅读器。文件仍保留在本地书库中。';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => '删除这本书？';
+
+  @override
+  String get localLibraryDeleteBody => '导入的文件将从此设备中删除。';
+
+  @override
+  String get localLibraryDeleteFailed => '无法删除这本书。';
+
+  @override
+  String get localLibraryImportFailed => '无法导入该文件。';
+
+  @override
+  String get localLibraryImported => '书籍已导入';
+
+  @override
+  String get localLibraryAlreadyPresent => '这本书已在本地书库中。';
+
+  @override
+  String get localLibraryOpenFailed => '无法打开这本书。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -13978,4 +14019,45 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return '尚無已檢查劇集已知有$language字幕';
   }
+
+  @override
+  String get localLibraryTitle => '本機書庫';
+
+  @override
+  String get localLibrarySubtitle => '此裝置上的 EPUB、CBZ 和 PDF 檔案';
+
+  @override
+  String get localLibraryImport => '匯入書籍';
+
+  @override
+  String get localLibraryEmpty => '尚無本機書籍。匯入 EPUB、CBZ 或 PDF 檔案。';
+
+  @override
+  String get localLibraryGateClosed => '此設定檔目前無法使用本機書庫。';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return '尚無 $format 閱讀器。檔案仍保留在本機書庫中。';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => '刪除這本書？';
+
+  @override
+  String get localLibraryDeleteBody => '匯入的檔案將從此裝置中刪除。';
+
+  @override
+  String get localLibraryDeleteFailed => '無法刪除這本書。';
+
+  @override
+  String get localLibraryImportFailed => '無法匯入該檔案。';
+
+  @override
+  String get localLibraryImported => '書籍已匯入';
+
+  @override
+  String get localLibraryAlreadyPresent => '這本書已在本機書庫中。';
+
+  @override
+  String get localLibraryOpenFailed => '無法開啟這本書。';
 }

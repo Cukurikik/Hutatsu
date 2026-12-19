@@ -3489,5 +3489,19 @@
 	"detailSubtitleLanguageUnknown": "Bilinmeyen dil",
 	"detailSubtitleNoneKnown": "Kontrol edilen kaynakta altyazı parçası yok",
 	"detailSubtitleNoFavouriteEpisodes": "Henüz {language} altyazısı olduğu bilinen kontrol edilmiş bölüm yok",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"localLibraryTitle": "Yerel kitaplık",
+	"localLibrarySubtitle": "Bu cihazdaki EPUB, CBZ ve PDF dosyaları",
+	"localLibraryImport": "Kitap içe aktar",
+	"localLibraryEmpty": "Henüz yerel kitap yok. EPUB, CBZ veya PDF dosyası içe aktarın.",
+	"localLibraryGateClosed": "Yerel kitaplık bu profil için şu anda kullanılamıyor.",
+	"localLibraryNoReader": "{format} için henüz okuyucu yok. Dosya yerel kitaplığınızda kalır.",
+	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"localLibraryDeleteTitle": "Bu kitap silinsin mi?",
+	"localLibraryDeleteBody": "İçe aktarılan dosya bu cihazdan kaldırılacak.",
+	"localLibraryDeleteFailed": "Bu kitap silinemedi.",
+	"localLibraryImportFailed": "Bu dosya içe aktarılamadı.",
+	"localLibraryImported": "Kitap içe aktarıldı",
+	"localLibraryAlreadyPresent": "Bu kitap zaten yerel kitaplığınızda.",
+	"localLibraryOpenFailed": "Bu kitap açılamadı."
 }

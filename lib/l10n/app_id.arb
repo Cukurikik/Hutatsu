@@ -3572,5 +3572,19 @@
 	"detailSubtitleLanguageUnknown": "Bahasa belum diketahui",
 	"detailSubtitleNoneKnown": "Tidak ada track subtitle pada sumber yang sudah dicek",
 	"detailSubtitleNoFavouriteEpisodes": "Belum ada episode tercek yang diketahui punya subtitle {language}",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"localLibraryTitle": "Perpustakaan lokal",
+	"localLibrarySubtitle": "Berkas EPUB, CBZ, dan PDF di perangkat ini",
+	"localLibraryImport": "Impor buku",
+	"localLibraryEmpty": "Belum ada buku lokal. Impor berkas EPUB, CBZ, atau PDF.",
+	"localLibraryGateClosed": "Perpustakaan lokal tidak tersedia untuk profil ini saat ini.",
+	"localLibraryNoReader": "Belum ada pembaca untuk {format}. Berkas tetap tersimpan di perpustakaan lokalmu.",
+	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"localLibraryDeleteTitle": "Hapus buku ini?",
+	"localLibraryDeleteBody": "Berkas hasil impor akan dihapus dari perangkat ini.",
+	"localLibraryDeleteFailed": "Buku itu tidak bisa dihapus.",
+	"localLibraryImportFailed": "Berkas itu tidak bisa diimpor.",
+	"localLibraryImported": "Buku terimpor",
+	"localLibraryAlreadyPresent": "Buku itu sudah ada di perpustakaan lokalmu.",
+	"localLibraryOpenFailed": "Buku itu tidak bisa dibuka."
 }

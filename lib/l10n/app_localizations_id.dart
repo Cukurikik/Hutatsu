@@ -7881,4 +7881,50 @@ class AppLocalizationsId extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'Belum ada episode tercek yang diketahui punya subtitle $language';
   }
+
+  @override
+  String get localLibraryTitle => 'Perpustakaan lokal';
+
+  @override
+  String get localLibrarySubtitle =>
+      'Berkas EPUB, CBZ, dan PDF di perangkat ini';
+
+  @override
+  String get localLibraryImport => 'Impor buku';
+
+  @override
+  String get localLibraryEmpty =>
+      'Belum ada buku lokal. Impor berkas EPUB, CBZ, atau PDF.';
+
+  @override
+  String get localLibraryGateClosed =>
+      'Perpustakaan lokal tidak tersedia untuk profil ini saat ini.';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return 'Belum ada pembaca untuk $format. Berkas tetap tersimpan di perpustakaan lokalmu.';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'Hapus buku ini?';
+
+  @override
+  String get localLibraryDeleteBody =>
+      'Berkas hasil impor akan dihapus dari perangkat ini.';
+
+  @override
+  String get localLibraryDeleteFailed => 'Buku itu tidak bisa dihapus.';
+
+  @override
+  String get localLibraryImportFailed => 'Berkas itu tidak bisa diimpor.';
+
+  @override
+  String get localLibraryImported => 'Buku terimpor';
+
+  @override
+  String get localLibraryAlreadyPresent =>
+      'Buku itu sudah ada di perpustakaan lokalmu.';
+
+  @override
+  String get localLibraryOpenFailed => 'Buku itu tidak bisa dibuka.';
 }

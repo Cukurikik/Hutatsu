@@ -3338,5 +3338,19 @@
 	"detailSubtitleLanguageUnknown": "未知语言",
 	"detailSubtitleNoneKnown": "已检查来源中没有字幕轨",
 	"detailSubtitleNoFavouriteEpisodes": "尚无已检查剧集已知有{language}字幕",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"localLibraryTitle": "本地书库",
+	"localLibrarySubtitle": "此设备上的 EPUB、CBZ 和 PDF 文件",
+	"localLibraryImport": "导入书籍",
+	"localLibraryEmpty": "尚无本地书籍。导入 EPUB、CBZ 或 PDF 文件。",
+	"localLibraryGateClosed": "此个人资料目前无法使用本地书库。",
+	"localLibraryNoReader": "尚无 {format} 阅读器。文件仍保留在本地书库中。",
+	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"localLibraryDeleteTitle": "删除这本书？",
+	"localLibraryDeleteBody": "导入的文件将从此设备中删除。",
+	"localLibraryDeleteFailed": "无法删除这本书。",
+	"localLibraryImportFailed": "无法导入该文件。",
+	"localLibraryImported": "书籍已导入",
+	"localLibraryAlreadyPresent": "这本书已在本地书库中。",
+	"localLibraryOpenFailed": "无法打开这本书。"
 }

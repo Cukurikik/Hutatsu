@@ -3338,5 +3338,19 @@
 	"detailSubtitleLanguageUnknown": "未知語言",
 	"detailSubtitleNoneKnown": "已檢查來源中沒有字幕軌",
 	"detailSubtitleNoFavouriteEpisodes": "尚無已檢查劇集已知有{language}字幕",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"localLibraryTitle": "本機書庫",
+	"localLibrarySubtitle": "此裝置上的 EPUB、CBZ 和 PDF 檔案",
+	"localLibraryImport": "匯入書籍",
+	"localLibraryEmpty": "尚無本機書籍。匯入 EPUB、CBZ 或 PDF 檔案。",
+	"localLibraryGateClosed": "此設定檔目前無法使用本機書庫。",
+	"localLibraryNoReader": "尚無 {format} 閱讀器。檔案仍保留在本機書庫中。",
+	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"localLibraryDeleteTitle": "刪除這本書？",
+	"localLibraryDeleteBody": "匯入的檔案將從此裝置中刪除。",
+	"localLibraryDeleteFailed": "無法刪除這本書。",
+	"localLibraryImportFailed": "無法匯入該檔案。",
+	"localLibraryImported": "書籍已匯入",
+	"localLibraryAlreadyPresent": "這本書已在本機書庫中。",
+	"localLibraryOpenFailed": "無法開啟這本書。"
 }

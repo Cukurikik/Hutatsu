@@ -3490,5 +3490,19 @@
 	"detailSubtitleLanguageUnknown": "لغة غير معروفة",
 	"detailSubtitleNoneKnown": "لا يوجد مسار ترجمة في المصدر المفحوص",
 	"detailSubtitleNoFavouriteEpisodes": "لا توجد حلقة مفحوصة معروفة بترجمة {language} بعد",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"localLibraryTitle": "المكتبة المحلية",
+	"localLibrarySubtitle": "ملفات EPUB وCBZ وPDF على هذا الجهاز",
+	"localLibraryImport": "استيراد كتاب",
+	"localLibraryEmpty": "لا توجد كتب محلية بعد. استورد ملف EPUB أو CBZ أو PDF.",
+	"localLibraryGateClosed": "المكتبة المحلية غير متاحة لهذا الملف الشخصي الآن.",
+	"localLibraryNoReader": "لا يوجد قارئ لملفات {format} بعد. يبقى الملف في مكتبتك المحلية.",
+	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"localLibraryDeleteTitle": "حذف هذا الكتاب؟",
+	"localLibraryDeleteBody": "ستتم إزالة الملف المستورد من هذا الجهاز.",
+	"localLibraryDeleteFailed": "تعذر حذف هذا الكتاب.",
+	"localLibraryImportFailed": "تعذر استيراد هذا الملف.",
+	"localLibraryImported": "تم استيراد الكتاب",
+	"localLibraryAlreadyPresent": "هذا الكتاب موجود بالفعل في مكتبتك المحلية.",
+	"localLibraryOpenFailed": "تعذر فتح هذا الكتاب."
 }

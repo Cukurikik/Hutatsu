@@ -3338,5 +3338,19 @@
 	"detailSubtitleLanguageUnknown": "不明な言語",
 	"detailSubtitleNoneKnown": "確認済みソースに字幕トラックがありません",
 	"detailSubtitleNoFavouriteEpisodes": "{language}字幕があると分かっている確認済みエピソードはまだありません",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"localLibraryTitle": "ローカルライブラリ",
+	"localLibrarySubtitle": "この端末のEPUB・CBZ・PDFファイル",
+	"localLibraryImport": "本をインポート",
+	"localLibraryEmpty": "ローカルの本はまだありません。EPUB・CBZ・PDFファイルをインポートしてください。",
+	"localLibraryGateClosed": "このプロフィールでは現在ローカルライブラリを利用できません。",
+	"localLibraryNoReader": "{format}用のリーダーはまだありません。ファイルはローカルライブラリに残ります。",
+	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"localLibraryDeleteTitle": "この本を削除しますか？",
+	"localLibraryDeleteBody": "インポートしたファイルはこの端末から削除されます。",
+	"localLibraryDeleteFailed": "その本を削除できませんでした。",
+	"localLibraryImportFailed": "そのファイルをインポートできませんでした。",
+	"localLibraryImported": "本をインポートしました",
+	"localLibraryAlreadyPresent": "その本はすでにローカルライブラリにあります。",
+	"localLibraryOpenFailed": "その本を開けませんでした。"
 }

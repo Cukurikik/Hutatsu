@@ -3338,5 +3338,19 @@
 	"detailSubtitleLanguageUnknown": "Idioma desconocido",
 	"detailSubtitleNoneKnown": "Sin pista de subtítulos en la fuente comprobada",
 	"detailSubtitleNoFavouriteEpisodes": "Aún ningún episodio comprobado tiene subtítulos en {language}",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}}
+	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"localLibraryTitle": "Biblioteca local",
+	"localLibrarySubtitle": "Archivos EPUB, CBZ y PDF en este dispositivo",
+	"localLibraryImport": "Importar libro",
+	"localLibraryEmpty": "Aún no hay libros locales. Importa un archivo EPUB, CBZ o PDF.",
+	"localLibraryGateClosed": "La biblioteca local no está disponible para este perfil ahora.",
+	"localLibraryNoReader": "Aún no hay lector para {format}. El archivo permanece en tu biblioteca local.",
+	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"localLibraryDeleteTitle": "¿Eliminar este libro?",
+	"localLibraryDeleteBody": "El archivo importado se eliminará de este dispositivo.",
+	"localLibraryDeleteFailed": "No se pudo eliminar ese libro.",
+	"localLibraryImportFailed": "No se pudo importar ese archivo.",
+	"localLibraryImported": "Libro importado",
+	"localLibraryAlreadyPresent": "Ese libro ya está en tu biblioteca local.",
+	"localLibraryOpenFailed": "No se pudo abrir ese libro."
 }

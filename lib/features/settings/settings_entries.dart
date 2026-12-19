@@ -20,6 +20,7 @@ import 'poster_card_settings_screen.dart';
 import 'home_rows_screen.dart';
 import 'nav_tabs_screen.dart';
 import 'reader_settings_screen.dart';
+import '../reader/local_library_screen.dart';
 import 'torrent_settings_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/locale/app_language_picker.dart';
@@ -370,6 +371,18 @@ class SettingsEntriesBuilder {
             'reader manga novel reading defaults fit direction fontsize theme orientation preload',
         onTapContext: (rowContext) => push(
           const ReaderSettingsScreen(),
+          originRect: originFor(rowContext),
+        ),
+      ),
+    if (!isTv)
+      SettingsEntry(
+        section: SettingsSection.reading,
+        icon: Icons.library_books_outlined,
+        title: l10n.localLibraryTitle,
+        subtitle: l10n.localLibrarySubtitle,
+        keywords: 'local library epub cbz pdf import book offline perpustakaan',
+        onTapContext: (rowContext) => push(
+          const LocalLibraryScreen(),
           originRect: originFor(rowContext),
         ),
       ),

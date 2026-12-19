@@ -7915,4 +7915,51 @@ class AppLocalizationsPt extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'Nenhum episódio verificado tem legendas em $language ainda';
   }
+
+  @override
+  String get localLibraryTitle => 'Biblioteca local';
+
+  @override
+  String get localLibrarySubtitle =>
+      'Arquivos EPUB, CBZ e PDF neste dispositivo';
+
+  @override
+  String get localLibraryImport => 'Importar livro';
+
+  @override
+  String get localLibraryEmpty =>
+      'Ainda não há livros locais. Importe um arquivo EPUB, CBZ ou PDF.';
+
+  @override
+  String get localLibraryGateClosed =>
+      'A biblioteca local não está disponível para este perfil agora.';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return 'Ainda não há leitor para $format. O arquivo permanece na sua biblioteca local.';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'Excluir este livro?';
+
+  @override
+  String get localLibraryDeleteBody =>
+      'O arquivo importado será removido deste dispositivo.';
+
+  @override
+  String get localLibraryDeleteFailed => 'Não foi possível excluir esse livro.';
+
+  @override
+  String get localLibraryImportFailed =>
+      'Não foi possível importar esse arquivo.';
+
+  @override
+  String get localLibraryImported => 'Livro importado';
+
+  @override
+  String get localLibraryAlreadyPresent =>
+      'Esse livro já está na sua biblioteca local.';
+
+  @override
+  String get localLibraryOpenFailed => 'Não foi possível abrir esse livro.';
 }

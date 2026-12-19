@@ -13533,6 +13533,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No checked episode is known to have {language} subtitles yet'**
   String detailSubtitleNoFavouriteEpisodes(String language);
+
+  /// No description provided for @localLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local library'**
+  String get localLibraryTitle;
+
+  /// No description provided for @localLibrarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'EPUB, CBZ and PDF files on this device'**
+  String get localLibrarySubtitle;
+
+  /// No description provided for @localLibraryImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import book'**
+  String get localLibraryImport;
+
+  /// No description provided for @localLibraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No local books yet. Import an EPUB, CBZ or PDF file.'**
+  String get localLibraryEmpty;
+
+  /// No description provided for @localLibraryGateClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local library is unavailable for this profile right now.'**
+  String get localLibraryGateClosed;
+
+  /// No description provided for @localLibraryNoReader.
+  ///
+  /// In en, this message translates to:
+  /// **'No reader for {format} yet. The file stays in your local library.'**
+  String localLibraryNoReader(String format);
+
+  /// No description provided for @localLibraryDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this book?'**
+  String get localLibraryDeleteTitle;
+
+  /// No description provided for @localLibraryDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The imported file will be removed from this device.'**
+  String get localLibraryDeleteBody;
+
+  /// No description provided for @localLibraryDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That book could not be deleted.'**
+  String get localLibraryDeleteFailed;
+
+  /// No description provided for @localLibraryImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file could not be imported.'**
+  String get localLibraryImportFailed;
+
+  /// No description provided for @localLibraryImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Book imported'**
+  String get localLibraryImported;
+
+  /// No description provided for @localLibraryAlreadyPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'That book is already in your local library.'**
+  String get localLibraryAlreadyPresent;
+
+  /// No description provided for @localLibraryOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That book could not be opened.'**
+  String get localLibraryOpenFailed;
 }
 
 class _AppLocalizationsDelegate
