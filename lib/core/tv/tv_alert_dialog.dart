@@ -52,8 +52,16 @@ class TvAlertDialog extends StatefulWidget {
 }
 
 class _TvAlertDialogState extends State<TvAlertDialog> {
-  final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'tv-alert-scope');
+  // closedLoop: D-pad traversal wraps inside the dialog instead of
+  // escaping to the route underneath at the edge (focus trap).
+  final FocusScopeNode _scope = FocusScopeNode(
+    debugLabel: 'tv-alert-scope',
+    traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+  );
   late final List<FocusNode> _actionNodes;
+  // Last action that held focus, so a reclaim restores where the viewer
+  // was instead of always jumping back to the autofocus action.
+  int? _lastFocusedIndex;
 
   bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
 
@@ -69,6 +77,12 @@ class _TvAlertDialogState extends State<TvAlertDialog> {
       for (final action in widget.actions)
         FocusNode(debugLabel: 'tv-alert-${action.label}'),
     ];
+    for (var i = 0; i < _actionNodes.length; i++) {
+      final index = i;
+      _actionNodes[i].addListener(() {
+        if (_actionNodes[index].hasFocus) _lastFocusedIndex = index;
+      });
+    }
     if (_isTv && widget.actions.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _claim());
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -79,13 +93,19 @@ class _TvAlertDialogState extends State<TvAlertDialog> {
 
   void _claim() {
     if (!mounted || _actionNodes.isEmpty) return;
-    final node = _actionNodes[_autofocusIndex];
+    // Never steal focus back while another route/dialog sits on top of
+    // this one; that top dialog owns the remote until it closes.
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
+    final index = _lastFocusedIndex ?? _autofocusIndex;
+    final node = _actionNodes[index.clamp(0, _actionNodes.length - 1)];
     if (node.canRequestFocus) node.requestFocus();
   }
 
   void _onScopeFocus(bool has) {
     // A Settings tile (or the TV content scope) can steal primary focus after
     // we first land. Pull it back so D-pad cannot walk the route underneath.
+    // _claim itself refuses while a newer route is current, so a stacked
+    // dialog is not robbed by the one below it.
     if (!has && mounted && _isTv) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _claim());
     }
