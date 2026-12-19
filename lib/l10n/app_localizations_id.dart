@@ -9954,38 +9954,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get legacyAppRemoveButton => 'Hapus Zangetsu Lama';
 
   @override
-  String get downloadsZangetsu => 'Unduhan › Hutatsu';
-
-  @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'Buka Hutatsu di\\nponselmu dan pindai';
-
-  @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Di aplikasi Hutatsu di ponselmu, buka\\n\"Pasangkan TV\" lalu masukkan kode ini — atau pindai QR-nya.';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Buka Hutatsu di TV-mu dan masuk dengan ponselmu untuk melihatnya.';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Buka lagi Hutatsu untuk melihat pustaka & sumber yang dipulihkan.';
-
-  @override
-  String get zangetsuProviders => 'Penyedia Hutatsu';
-
-  @override
-  String get addZangetsuRepo => 'Tambah repo Hutatsu';
-
-  @override
-  String get savedToDownloadsZangetsu => 'Disimpan ke Unduhan › Hutatsu';
-
-  @override
-  String get zangetsu => 'Hutatsu';
-
-  @override
   String get mfaTitle => 'Autentikasi dua faktor';
 
   @override

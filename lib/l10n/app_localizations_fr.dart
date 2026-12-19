@@ -9968,20 +9968,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get openHutatsuOnYourNphoneAndScan =>
-      'Ouvre Hutatsu sur ton\\ntéléphone et scanne';
+      'Ouvrez Hutatsu sur votre\\ntéléphone et scannez';
 
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Dans l’app Hutatsu sur ton téléphone, ouvre\\n« Associer une TV » et entre ce code — ou scanne le QR.';
+      'Dans l\'application Hutatsu sur votre téléphone, ouvrez\\n\"Associer un téléviseur\" et saisissez ce code — ou scannez le QR.';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Ouvre Hutatsu sur ta TV et connecte-toi avec ton téléphone pour le voir.';
+      'Ouvrez Hutatsu sur votre téléviseur et connectez-vous avec votre téléphone pour le voir.';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
-      'Rouvre Hutatsu pour voir la bibliothèque et les sources restaurées.';
+      'Rouvrez Hutatsu pour voir la bibliothèque et les sources restaurées.';
 
   @override
   String get hutatsuProviders => 'Fournisseurs Hutatsu';
@@ -10008,39 +10008,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get legacyAppRemoveButton => 'Supprimer l’ancienne application';
-
-  @override
-  String get downloadsZangetsu => 'Téléchargements › Hutatsu';
-
-  @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'Ouvrez Hutatsu sur votre\\ntéléphone et scannez';
-
-  @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Dans l\'application Hutatsu sur votre téléphone, ouvrez\\n\"Associer un téléviseur\" et saisissez ce code — ou scannez le QR.';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Ouvrez Hutatsu sur votre téléviseur et connectez-vous avec votre téléphone pour le voir.';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Rouvrez Hutatsu pour voir la bibliothèque et les sources restaurées.';
-
-  @override
-  String get zangetsuProviders => 'Fournisseurs Hutatsu';
-
-  @override
-  String get addZangetsuRepo => 'Ajouter un dépôt Hutatsu';
-
-  @override
-  String get savedToDownloadsZangetsu =>
-      'Enregistré dans Téléchargements › Hutatsu';
-
-  @override
-  String get zangetsu => 'Hutatsu';
 
   @override
   String get mfaTitle => 'Authentification à deux facteurs';

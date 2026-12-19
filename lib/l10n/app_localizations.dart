@@ -17127,60 +17127,6 @@ abstract class AppLocalizations {
   /// **'Remove Old Zangetsu'**
   String get legacyAppRemoveButton;
 
-  /// No description provided for @downloadsZangetsu.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloads › Hutatsu'**
-  String get downloadsZangetsu;
-
-  /// No description provided for @openZangetsuOnYourNphoneAndScan.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Hutatsu on your\\nphone and scan'**
-  String get openZangetsuOnYourNphoneAndScan;
-
-  /// No description provided for @onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR.
-  ///
-  /// In en, this message translates to:
-  /// **'On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.'**
-  String get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR;
-
-  /// No description provided for @openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Hutatsu on your TV and sign in with your phone to see it.'**
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt;
-
-  /// No description provided for @reopenZangetsuToSeeRestoredLibrarySources.
-  ///
-  /// In en, this message translates to:
-  /// **'Reopen Hutatsu to see restored library & sources.'**
-  String get reopenZangetsuToSeeRestoredLibrarySources;
-
-  /// No description provided for @zangetsuProviders.
-  ///
-  /// In en, this message translates to:
-  /// **'Hutatsu providers'**
-  String get zangetsuProviders;
-
-  /// No description provided for @addZangetsuRepo.
-  ///
-  /// In en, this message translates to:
-  /// **'Add Hutatsu repo'**
-  String get addZangetsuRepo;
-
-  /// No description provided for @savedToDownloadsZangetsu.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to Downloads › Hutatsu'**
-  String get savedToDownloadsZangetsu;
-
-  /// No description provided for @zangetsu.
-  ///
-  /// In en, this message translates to:
-  /// **'Hutatsu'**
-  String get zangetsu;
-
   /// No description provided for @mfaTitle.
   ///
   /// In en, this message translates to:

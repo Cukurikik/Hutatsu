@@ -9656,20 +9656,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloadsHutatsu => 'ダウンロード › Hutatsu';
 
   @override
-  String get openHutatsuOnYourNphoneAndScan => 'スマホで Hutatsu を開き、\\nスキャンしてください';
+  String get openHutatsuOnYourNphoneAndScan => 'スマホで Hutatsu を開いて\\nスキャン';
 
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'スマホの Hutatsu で「テレビをペアリング」を開き、\\nこのコードを入力するか、QR をスキャンしてください。';
+      'スマホの Hutatsu アプリで\\n「TVをペアリング」を開き、このコードを入力するかQRをスキャンしてください。';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'テレビで Hutatsu を開き、スマホでサインインすると表示されます。';
+      'テレビで Hutatsu を開き、スマホでログインして表示してください。';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
-      'Hutatsu を開き直すと、復元したライブラリとソースが表示されます。';
+      'Hutatsu を再度開いて復元されたライブラリとソースを表示してください。';
 
   @override
   String get hutatsuProviders => 'Hutatsu プロバイダー';
@@ -9678,7 +9678,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addHutatsuRepo => 'Hutatsu リポジトリを追加';
 
   @override
-  String get savedToDownloadsHutatsu => 'ダウンロードに保存済み › Hutatsu';
+  String get savedToDownloadsHutatsu => 'ダウンロード › Hutatsu に保存しました';
 
   @override
   String get hutatsu => 'Hutatsu';
@@ -9695,37 +9695,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get legacyAppRemoveButton => '古いアプリを削除';
-
-  @override
-  String get downloadsZangetsu => 'ダウンロード › Hutatsu';
-
-  @override
-  String get openZangetsuOnYourNphoneAndScan => 'スマホで Hutatsu を開いて\\nスキャン';
-
-  @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'スマホの Hutatsu アプリで\\n「TVをペアリング」を開き、このコードを入力するかQRをスキャンしてください。';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'テレビで Hutatsu を開き、スマホでログインして表示してください。';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Hutatsu を再度開いて復元されたライブラリとソースを表示してください。';
-
-  @override
-  String get zangetsuProviders => 'Hutatsu プロバイダー';
-
-  @override
-  String get addZangetsuRepo => 'Hutatsu リポジトリを追加';
-
-  @override
-  String get savedToDownloadsZangetsu => 'ダウンロード › Hutatsu に保存しました';
-
-  @override
-  String get zangetsu => 'Hutatsu';
 
   @override
   String get mfaTitle => '2要素認証';

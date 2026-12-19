@@ -9912,38 +9912,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legacyAppRemoveButton => 'Remove Old Zangetsu';
 
   @override
-  String get downloadsZangetsu => 'Downloads › Hutatsu';
-
-  @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'Open Hutatsu on your\\nphone and scan';
-
-  @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'Open Hutatsu on your TV and sign in with your phone to see it.';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Reopen Hutatsu to see restored library & sources.';
-
-  @override
-  String get zangetsuProviders => 'Hutatsu providers';
-
-  @override
-  String get addZangetsuRepo => 'Add Hutatsu repo';
-
-  @override
-  String get savedToDownloadsZangetsu => 'Saved to Downloads › Hutatsu';
-
-  @override
-  String get zangetsu => 'Hutatsu';
-
-  @override
   String get mfaTitle => 'Two-factor authentication';
 
   @override

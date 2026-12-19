@@ -9895,20 +9895,20 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get openHutatsuOnYourNphoneAndScan =>
-      'Telefonunda Hutatsu\'yu aç ve tara';
+      'Telefonunuzda Hutatsu\'yu açın ve\\ntarayın';
 
   @override
   String
   get onTheHutatsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Telefonundaki Hutatsu uygulamasında \"TV\'yi eşle\" ekranını aç ve bu kodu gir — ya da QR kodunu tara.';
+      'Telefonunuzdaki Hutatsu uygulamasında\\n\"TV eşleştir\"i açın ve bu kodu girin — veya QR\'ı tarayın.';
 
   @override
   String get openHutatsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'TV\'nde Hutatsu\'yu aç ve görünmesi için telefonunla oturum aç.';
+      'TV\'nizde Hutatsu\'yu açın ve görmek için telefonunuzla giriş yapın.';
 
   @override
   String get reopenHutatsuToSeeRestoredLibrarySources =>
-      'Geri yüklenen kitaplığı ve kaynakları görmek için Hutatsu\'yu yeniden aç.';
+      'Geri yüklenen kitaplık ve kaynakları görmek için Hutatsu\'yu yeniden açın.';
 
   @override
   String get hutatsuProviders => 'Hutatsu sağlayıcıları';
@@ -9917,7 +9917,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addHutatsuRepo => 'Hutatsu deposu ekle';
 
   @override
-  String get savedToDownloadsHutatsu => 'İndirilenler › Hutatsu\'ya kaydedildi';
+  String get savedToDownloadsHutatsu =>
+      'İndirilenler › Hutatsu konumuna kaydedildi';
 
   @override
   String get hutatsu => 'Hutatsu';
@@ -9934,39 +9935,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get legacyAppRemoveButton => 'Eski uygulamayı kaldır';
-
-  @override
-  String get downloadsZangetsu => 'İndirilenler › Hutatsu';
-
-  @override
-  String get openZangetsuOnYourNphoneAndScan =>
-      'Telefonunuzda Hutatsu\'yu açın ve\\ntarayın';
-
-  @override
-  String
-  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
-      'Telefonunuzdaki Hutatsu uygulamasında\\n\"TV eşleştir\"i açın ve bu kodu girin — veya QR\'ı tarayın.';
-
-  @override
-  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
-      'TV\'nizde Hutatsu\'yu açın ve görmek için telefonunuzla giriş yapın.';
-
-  @override
-  String get reopenZangetsuToSeeRestoredLibrarySources =>
-      'Geri yüklenen kitaplık ve kaynakları görmek için Hutatsu\'yu yeniden açın.';
-
-  @override
-  String get zangetsuProviders => 'Hutatsu sağlayıcıları';
-
-  @override
-  String get addZangetsuRepo => 'Hutatsu deposu ekle';
-
-  @override
-  String get savedToDownloadsZangetsu =>
-      'İndirilenler › Hutatsu konumuna kaydedildi';
-
-  @override
-  String get zangetsu => 'Hutatsu';
 
   @override
   String get mfaTitle => 'İki faktörlü kimlik doğrulama';
