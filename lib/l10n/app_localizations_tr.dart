@@ -851,6 +851,17 @@ class AppLocalizationsTr extends AppLocalizations {
   String get schedule => 'Yayın akışı';
 
   @override
+  String get scheduleExportIcs => 'Takvimi dışa aktar (.ics)';
+
+  @override
+  String get scheduleExportBlocked =>
+      'Bu profilin gizliliğini korumak için takvim dışa aktarma şu anda kullanılamıyor.';
+
+  @override
+  String get scheduleExportEmpty =>
+      'Henüz dışa aktarılacak takip edilen bölüm yok.';
+
+  @override
   String get pressBackAgainToExit => 'Çıkmak için GERİ tuşuna tekrar bas';
 
   @override

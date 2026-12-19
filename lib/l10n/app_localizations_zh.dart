@@ -830,6 +830,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get schedule => '日程';
 
   @override
+  String get scheduleExportIcs => '导出日历 (.ics)';
+
+  @override
+  String get scheduleExportBlocked => '为保护此个人资料的隐私，日历导出目前不可用。';
+
+  @override
+  String get scheduleExportEmpty => '暂无可导出的已关注剧集。';
+
+  @override
   String get pressBackAgainToExit => '再按一次返回键退出';
 
   @override
@@ -8568,6 +8577,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get schedule => '日程';
+
+  @override
+  String get scheduleExportIcs => '匯出日曆 (.ics)';
+
+  @override
+  String get scheduleExportBlocked => '為保護此個人檔案的隱私，日曆匯出目前無法使用。';
+
+  @override
+  String get scheduleExportEmpty => '尚無可匯出的已追蹤集數。';
 
   @override
   String get pressBackAgainToExit => '再按一次返回鍵結束';

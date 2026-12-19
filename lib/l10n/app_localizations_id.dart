@@ -849,6 +849,17 @@ class AppLocalizationsId extends AppLocalizations {
   String get schedule => 'Jadwal';
 
   @override
+  String get scheduleExportIcs => 'Ekspor kalender (.ics)';
+
+  @override
+  String get scheduleExportBlocked =>
+      'Ekspor kalender tidak tersedia saat ini untuk melindungi privasi profil ini.';
+
+  @override
+  String get scheduleExportEmpty =>
+      'Belum ada episode yang diikuti untuk diekspor.';
+
+  @override
   String get pressBackAgainToExit => 'Tekan BACK lagi untuk keluar';
 
   @override

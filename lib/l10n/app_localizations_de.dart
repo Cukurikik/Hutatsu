@@ -847,6 +847,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get schedule => 'Zeitplan';
 
   @override
+  String get scheduleExportIcs => 'Kalender exportieren (.ics)';
+
+  @override
+  String get scheduleExportBlocked =>
+      'Der Kalenderexport ist zum Schutz der Privatsphäre dieses Profils gerade nicht verfügbar.';
+
+  @override
+  String get scheduleExportEmpty =>
+      'Noch keine gefolgten Episoden zum Exportieren.';
+
+  @override
   String get pressBackAgainToExit => 'Nochmal ZURÜCK drücken zum Beenden';
 
   @override

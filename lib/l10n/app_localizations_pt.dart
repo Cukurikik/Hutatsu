@@ -856,6 +856,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get schedule => 'Agenda';
 
   @override
+  String get scheduleExportIcs => 'Exportar calendário (.ics)';
+
+  @override
+  String get scheduleExportBlocked =>
+      'A exportação do calendário está indisponível agora para proteger a privacidade deste perfil.';
+
+  @override
+  String get scheduleExportEmpty =>
+      'Ainda não há episódios seguidos para exportar.';
+
+  @override
   String get pressBackAgainToExit => 'Pressione VOLTAR novamente para sair';
 
   @override

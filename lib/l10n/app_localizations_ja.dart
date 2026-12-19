@@ -833,6 +833,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get schedule => 'スケジュール';
 
   @override
+  String get scheduleExportIcs => 'カレンダーを書き出す (.ics)';
+
+  @override
+  String get scheduleExportBlocked =>
+      'このプロフィールのプライバシー保護のため、カレンダーの書き出しは現在利用できません。';
+
+  @override
+  String get scheduleExportEmpty => '書き出せるフォロー中のエピソードはまだありません。';
+
+  @override
   String get pressBackAgainToExit => 'もう一度 BACK で終了';
 
   @override

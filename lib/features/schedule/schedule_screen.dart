@@ -1,14 +1,21 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/playback/my_list.dart';
+import '../../core/playback/playback_prefs.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/schedule/airing_ics_export.dart';
 import '../../core/schedule/airing_service.dart';
 import '../../core/schedule/coming_soon_service.dart';
 import '../../core/schedule/schedule_models.dart';
@@ -167,7 +174,27 @@ String _slotLabel(AppLocalizations l10n, int hour) {
 // ── screen body ──────────────────────────────────────────────────────────────
 
 class ScheduleBody extends StatefulWidget {
-  const ScheduleBody({super.key});
+  const ScheduleBody({
+    super.key,
+    this.onExportIcs,
+    this.identityLoadedOverride,
+    this.isKidsOverride,
+    this.incognitoOverride,
+    this.allowAdultOverride,
+  });
+
+  /// Test seam: receives the built .ics text instead of the OS share
+  /// sheet. Null in production.
+  final void Function(String ics)? onExportIcs;
+
+  /// Test seams for the fail-closed calendar-export gate; null
+  /// resolves live from the profile store / incognito switch / the
+  /// 18+ catalogue toggle.
+  final bool? identityLoadedOverride;
+  final bool? isKidsOverride;
+  final bool? incognitoOverride;
+  final bool? allowAdultOverride;
+
   @override
   State<ScheduleBody> createState() => _ScheduleBodyState();
 }
@@ -207,10 +234,116 @@ class _ScheduleBodyState extends State<ScheduleBody>
         if (mounted) setState(() {});
       }),
     );
+    // The export gate is live: toggling incognito or switching to a
+    // Kids profile while this screen is open closes exporting at once.
+    IncognitoMode.notifier.addListener(_onGateChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().active.addListener(_onGateChanged);
+      sl<ViewerProfileStore>().identityRevision.addListener(_onGateChanged);
+    }
+  }
+
+  void _onGateChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Fail-closed calendar-export gate, resolved live at build and
+  /// again at tap time. A missing profile store means identity is
+  /// not loaded, which blocks exporting instead of guessing. Only
+  /// episodes of followed titles are exported; the airing feed is
+  /// already adult-free at parse time, and [buildAiringIcs] still
+  /// drops adult rows unless the 18+ catalogue toggle is on.
+  AiringIcsOutcome _exportOutcome(ScheduleState state) {
+    final store = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    final isKids =
+        widget.isKidsOverride ?? (store?.activeProfile.isKids ?? true);
+    return buildAiringIcs(
+      events: [
+        for (final entry in state.airingAll)
+          if (state.followed.matches(entry))
+            IcsAiringEvent(
+              title: entry.title,
+              episode: entry.episode,
+              airsAt: entry.airsAtLocal,
+            ),
+      ],
+      identityLoaded:
+          widget.identityLoadedOverride ??
+          (store?.isLoadedForCurrentUser ?? false),
+      isKids: isKids,
+      incognito: widget.incognitoOverride ?? IncognitoMode.on,
+      allowAdult:
+          widget.allowAdultOverride ??
+          (!isKids &&
+              sl.isRegistered<PlaybackPrefs>() &&
+              sl<PlaybackPrefs>().adultMetadata),
+      nowUtc: DateTime.now().toUtc(),
+    );
+  }
+
+  /// Cheap gate check for the header icon only; the full outcome
+  /// (with the built .ics) is resolved at tap time in [_exportIcs].
+  bool _exportGateClosed(ScheduleState state) {
+    final store = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    final identityLoaded =
+        widget.identityLoadedOverride ??
+        (store?.isLoadedForCurrentUser ?? false);
+    final isKids =
+        widget.isKidsOverride ?? (store?.activeProfile.isKids ?? true);
+    final incognito = widget.incognitoOverride ?? IncognitoMode.on;
+    if (!identityLoaded || isKids || incognito) return true;
+    return !state.airingAll.any(state.followed.matches);
+  }
+
+  Future<void> _exportIcs(ScheduleState state) async {
+    // Re-resolve at tap time: a gate that closed after build (Kids
+    // switch, incognito on, identity reload) must not export. A
+    // blocked or empty attempt writes nothing.
+    final outcome = _exportOutcome(state);
+    final ics = outcome.ics;
+    if (ics == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              outcome.block == AiringIcsBlock.empty
+                  ? context.l10n.scheduleExportEmpty
+                  : context.l10n.scheduleExportBlocked,
+            ),
+          ),
+        );
+      return;
+    }
+    final onExportIcs = widget.onExportIcs;
+    if (onExportIcs != null) {
+      onExportIcs(ics);
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/hutatsu-airing.ics');
+    await file.writeAsString(ics);
+    if (!mounted) return;
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'text/calendar')],
+        subject: context.l10n.scheduleExportIcs,
+      ),
+    );
   }
 
   @override
   void dispose() {
+    IncognitoMode.notifier.removeListener(_onGateChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().active.removeListener(_onGateChanged);
+      sl<ViewerProfileStore>().identityRevision.removeListener(_onGateChanged);
+    }
     _scope.dispose();
     super.dispose();
   }
@@ -285,6 +418,16 @@ class _ScheduleBodyState extends State<ScheduleBody>
           Expanded(
             child: Text(context.l10n.schedule, style: AppText.largeTitle),
           ),
+          if (_tab == 0)
+            IconButton(
+              key: const ValueKey('schedule-export-ics'),
+              tooltip: context.l10n.scheduleExportIcs,
+              onPressed: () => _exportIcs(state),
+              icon: const Icon(Icons.calendar_month_rounded),
+              color: _exportGateClosed(state)
+                  ? AppColors.textSecondary
+                  : AppColors.textPrimary,
+            ),
           // Anime-list filter only applies to the anime tab; slide it in/out.
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),

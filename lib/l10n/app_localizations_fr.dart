@@ -853,6 +853,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get schedule => 'Planning';
 
   @override
+  String get scheduleExportIcs => 'Exporter le calendrier (.ics)';
+
+  @override
+  String get scheduleExportBlocked =>
+      'L\'export du calendrier est indisponible pour le moment afin de protéger la confidentialité de ce profil.';
+
+  @override
+  String get scheduleExportEmpty =>
+      'Aucun épisode suivi à exporter pour le moment.';
+
+  @override
   String get pressBackAgainToExit => 'Appuie encore sur RETOUR pour quitter';
 
   @override

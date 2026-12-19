@@ -1707,6 +1707,24 @@ abstract class AppLocalizations {
   /// **'Schedule'**
   String get schedule;
 
+  /// No description provided for @scheduleExportIcs.
+  ///
+  /// In en, this message translates to:
+  /// **'Export calendar (.ics)'**
+  String get scheduleExportIcs;
+
+  /// No description provided for @scheduleExportBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar export is unavailable right now to protect this profile\'s privacy.'**
+  String get scheduleExportBlocked;
+
+  /// No description provided for @scheduleExportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No followed episodes to export yet.'**
+  String get scheduleExportEmpty;
+
   /// No description provided for @pressBackAgainToExit.
   ///
   /// In en, this message translates to:
