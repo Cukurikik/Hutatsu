@@ -16791,6 +16791,36 @@ abstract class AppLocalizations {
   /// **'Old unencrypted format — anyone with the file can read it'**
   String get saveLegacyPlaintextSubtitle;
 
+  /// No description provided for @portableExportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Export open format (JSON + CSV)'**
+  String get portableExportFile;
+
+  /// No description provided for @portableExportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data as plain tables any app can read'**
+  String get portableExportSubtitle;
+
+  /// No description provided for @portableExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export open format?'**
+  String get portableExportTitle;
+
+  /// No description provided for @portableExportWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'These files are NOT encrypted: anyone who gets them can read your list, history and settings. Passwords and tokens are left out.'**
+  String get portableExportWarning;
+
+  /// No description provided for @portableExportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} export file saved to Downloads/Hutatsu.} other {{count} export files saved to Downloads/Hutatsu.}}'**
+  String portableExportSaved(int count);
+
   /// No description provided for @restoreBackupSection.
   ///
   /// In en, this message translates to:

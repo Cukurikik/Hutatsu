@@ -9516,6 +9516,30 @@ class AppLocalizationsJa extends AppLocalizations {
       '暗号化されていない旧形式 — ファイルを持つ人は誰でも読むことができます';
 
   @override
+  String get portableExportFile => 'オープンフォーマットで書き出す (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle => 'どのアプリでも読める表形式のデータ';
+
+  @override
+  String get portableExportTitle => 'オープンフォーマットで書き出しますか？';
+
+  @override
+  String get portableExportWarning =>
+      'これらのファイルは暗号化されていません。入手した人はリスト、履歴、設定を読めます。パスワードとトークンは含まれません。';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count個の書き出しファイルを Downloads/Hutatsu に保存しました。',
+      one: '$count個の書き出しファイルを Downloads/Hutatsu に保存しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get restoreBackupSection => 'バックアップを復元';
 
   @override

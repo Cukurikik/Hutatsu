@@ -9733,6 +9733,33 @@ class AppLocalizationsTr extends AppLocalizations {
       'Şifresiz eski biçim — dosyaya sahip herkes onu okuyabilir';
 
   @override
+  String get portableExportFile => 'Açık biçimde dışa aktar (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'Verileriniz her uygulamanın okuyabileceği düz tablolar olarak';
+
+  @override
+  String get portableExportTitle => 'Açık biçimde dışa aktarılsın mı?';
+
+  @override
+  String get portableExportWarning =>
+      'Bu dosyalar şifreli DEĞİLDİR: ele geçiren kişi listenizi, geçmişinizi ve ayarlarınızı okuyabilir. Parolalar ve belirteçler dahil edilmez.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count dışa aktarma dosyası Downloads/Hutatsu klasörüne kaydedildi.',
+      one:
+          '$count dışa aktarma dosyası Downloads/Hutatsu klasörüne kaydedildi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get restoreBackupSection => 'Yedeği geri yükle';
 
   @override

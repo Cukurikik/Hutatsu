@@ -21,6 +21,13 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Open-format export in Backup & Restore: your selected data as a
+  plain JSON file plus one CSV table per collection (My List,
+  history, reading progress, list status), saved to
+  Downloads/Hutatsu and readable by any spreadsheet or script
+  without Hutatsu. Passwords, tokens and other credential fields
+  are left out and counted, and spreadsheet formulas hidden in
+  titles are neutralised so an exported file cannot run anything.
 - Home rails are personal per profile: dragging or hiding a Home
   row now saves to the active profile's own arrangement for that
   layout, so one profile's Home no longer rearranges another's.

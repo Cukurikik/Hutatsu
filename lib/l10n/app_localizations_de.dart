@@ -9798,6 +9798,31 @@ class AppLocalizationsDe extends AppLocalizations {
       'Altes unverschlüsseltes Format — jeder mit der Datei kann sie lesen';
 
   @override
+  String get portableExportFile => 'Offenes Format exportieren (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'Deine Daten als einfache Tabellen, die jede App lesen kann';
+
+  @override
+  String get portableExportTitle => 'Offenes Format exportieren?';
+
+  @override
+  String get portableExportWarning =>
+      'Diese Dateien sind NICHT verschlüsselt: Wer sie bekommt, kann deine Liste, deinen Verlauf und deine Einstellungen lesen. Passwörter und Token bleiben außen vor.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Exportdateien in Downloads/Hutatsu gespeichert.',
+      one: '$count Exportdatei in Downloads/Hutatsu gespeichert.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get restoreBackupSection => 'Backup wiederherstellen';
 
   @override

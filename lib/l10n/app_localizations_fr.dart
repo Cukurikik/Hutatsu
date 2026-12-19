@@ -9796,6 +9796,31 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ancien format non chiffré — toute personne ayant le fichier peut le lire';
 
   @override
+  String get portableExportFile => 'Exporter en format ouvert (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'Vos données en tableaux simples lisibles par toute application';
+
+  @override
+  String get portableExportTitle => 'Exporter en format ouvert ?';
+
+  @override
+  String get portableExportWarning =>
+      'Ces fichiers ne sont PAS chiffrés : toute personne qui les obtient peut lire votre liste, votre historique et vos réglages. Les mots de passe et jetons sont exclus.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fichiers d\'export enregistrés dans Downloads/Hutatsu.',
+      one: '$count fichier d\'export enregistré dans Downloads/Hutatsu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get restoreBackupSection => 'Restaurer une sauvegarde';
 
   @override

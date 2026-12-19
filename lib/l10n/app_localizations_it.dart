@@ -9780,6 +9780,31 @@ class AppLocalizationsIt extends AppLocalizations {
       'Vecchio formato non crittografato — chiunque abbia il file può leggerlo';
 
   @override
+  String get portableExportFile => 'Esporta formato aperto (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'I tuoi dati come tabelle semplici leggibili da qualsiasi app';
+
+  @override
+  String get portableExportTitle => 'Esportare in formato aperto?';
+
+  @override
+  String get portableExportWarning =>
+      'Questi file NON sono crittografati: chi li ottiene può leggere la tua lista, cronologia e impostazioni. Password e token sono esclusi.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file di esportazione salvati in Downloads/Hutatsu.',
+      one: '$count file di esportazione salvato in Downloads/Hutatsu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get restoreBackupSection => 'Ripristina un backup';
 
   @override

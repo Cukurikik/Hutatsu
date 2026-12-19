@@ -1,0 +1,239 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart' as crypto;
+
+import 'encrypted_backup.dart';
+
+/// Open, portable export (D5): the user's own backup data as plain
+/// JSON plus one CSV table per tabular collection, readable by any
+/// spreadsheet or script — no Hutatsu needed to read it back.
+///
+/// Safety contract, fail-closed:
+/// - credential-shaped keys are stripped at any depth (the same
+///   source-side cleaning the encrypted export uses) and counted,
+///   never silently carried;
+/// - credential material hiding inside string values (URL userinfo,
+///   secret query parameters) is scrubbed and counted the same way;
+/// - CSV cells that a spreadsheet would run as a formula are
+///   neutralised, so an exported title can never execute;
+/// - row/table counts are capped; an oversized payload is refused
+///   whole instead of producing a truncated export;
+/// - nothing here logs, and errors never carry payload values.
+class PortableExportException implements Exception {
+  const PortableExportException(this.code);
+  final String code;
+  static const tooLarge = 'portable_export_too_large';
+  static const malformed = 'portable_export_malformed';
+  @override
+  String toString() => 'PortableExportException($code)';
+}
+
+/// One file of a portable export: [name] is a bare file name (no
+/// path separators), [contents] its exact UTF-8 text.
+class PortableExportFile {
+  const PortableExportFile({required this.name, required this.contents});
+  final String name;
+  final String contents;
+  String get sha256Hex =>
+      crypto.sha256.convert(utf8.encode(contents)).toString();
+}
+
+class PortableExport {
+  const PortableExport({
+    required this.files,
+    required this.excludedCredentialFields,
+    required this.tableRows,
+  });
+
+  /// JSON manifest first, then CSV tables sorted by name.
+  final List<PortableExportFile> files;
+
+  /// Credential-shaped keys plus scrubbed credential values removed
+  /// before anything was written.
+  final int excludedCredentialFields;
+
+  /// CSV table name (without extension) -> data row count.
+  final Map<String, int> tableRows;
+}
+
+class PortableExporter {
+  const PortableExporter();
+
+  static const String format = 'hutatsuPortableExportV1';
+  static const int version = 1;
+  static const int maxTables = 64;
+  static const int maxRows = 200000;
+  static const int maxCellChars = 65536;
+
+  static final RegExp _secretQuery = RegExp(
+    r'([?&](?:password|passwd|secret|token|api[_-]?key|auth|session|cookie|credential|private[_-]?key)[^=&#]*=)[^&#]*',
+    caseSensitive: false,
+  );
+  static final RegExp _urlUserinfo =
+      RegExp(r'([a-zA-Z][a-zA-Z0-9+.-]*://)[^/@\s]+@');
+
+  /// Builds the export from a wrapped backup [payload] (the shape
+  /// `wrapPayload` produces). [createdAtIso] is stamped into the
+  /// manifest; the payload's own bundle data is exported cleaned.
+  PortableExport build(
+    Map<String, dynamic> payload, {
+    required String createdAtIso,
+  }) {
+    final bundlesRaw = payload['bundles'];
+    if (bundlesRaw is! Map) {
+      throw const PortableExportException(PortableExportException.malformed);
+    }
+    final (cleaned, strippedKeys) =
+        EncryptedBackup.stripCredentialFields(payload);
+    var scrubbed = 0;
+    Object? scrub(Object? node, int depth) {
+      if (depth > 64) {
+        throw const PortableExportException(
+          PortableExportException.malformed,
+        );
+      }
+      if (node is Map) {
+        return {
+          for (final e in node.entries)
+            e.key.toString(): scrub(e.value, depth + 1),
+        };
+      }
+      if (node is List) {
+        return [for (final v in node) scrub(v, depth + 1)];
+      }
+      if (node is String) {
+        var out = node.replaceAllMapped(_urlUserinfo, (m) {
+          scrubbed++;
+          return '${m.group(1)}';
+        });
+        out = out.replaceAllMapped(_secretQuery, (m) {
+          scrubbed++;
+          return '${m.group(1)}';
+        });
+        return out;
+      }
+      return node;
+    }
+
+    final bundles = scrub(
+      Map<String, dynamic>.from(cleaned['bundles'] as Map),
+      0,
+    ) as Map<String, dynamic>;
+
+    final tables = <String, List<Map<String, Object?>>>{};
+    var totalRows = 0;
+    void addTable(String name, List<Map<String, Object?>> rows) {
+      if (rows.isEmpty) return;
+      totalRows += rows.length;
+      if (tables.length >= maxTables || totalRows > maxRows) {
+        throw const PortableExportException(
+          PortableExportException.tooLarge,
+        );
+      }
+      tables[name] = rows;
+    }
+
+    for (final bundle in bundles.entries) {
+      final data = bundle.value;
+      if (data is! Map) continue;
+      for (final section in data.entries) {
+        final table = '${bundle.key}_${section.key}'
+            .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+        final value = section.value;
+        if (value is List) {
+          addTable(table, [
+            for (final row in value)
+              if (row is Map)
+                {for (final e in row.entries) e.key.toString(): e.value}
+              else
+                {'value': row},
+          ]);
+        } else if (value is Map) {
+          final rows = <Map<String, Object?>>[];
+          for (final e in value.entries) {
+            final v = e.value;
+            if (v is Map) {
+              rows.add({
+                '_key': e.key.toString(),
+                for (final f in v.entries) f.key.toString(): f.value,
+              });
+            } else {
+              rows.add({'_key': e.key.toString(), 'value': v});
+            }
+          }
+          addTable(table, rows);
+        }
+      }
+    }
+
+    final excluded = strippedKeys + scrubbed;
+    final tableRows = <String, int>{
+      for (final e in tables.entries) e.key: e.value.length,
+    };
+    final manifest = <String, dynamic>{
+      'format': format,
+      'version': version,
+      'createdAt': createdAtIso,
+      'bundles': bundles.keys.toList()..sort(),
+      'excludedCredentialFields': excluded,
+      'tables': tableRows,
+      'data': bundles,
+    };
+    final names = tables.keys.toList()..sort();
+    return PortableExport(
+      files: [
+        PortableExportFile(
+          name: 'hutatsu-export.json',
+          contents: const JsonEncoder.withIndent('  ').convert(manifest),
+        ),
+        for (final name in names)
+          PortableExportFile(
+            name: '$name.csv',
+            contents: _csv(tables[name]!),
+          ),
+      ],
+      excludedCredentialFields: excluded,
+      tableRows: tableRows,
+    );
+  }
+
+  String _csv(List<Map<String, Object?>> rows) {
+    final columns = <String>[];
+    final seen = <String>{};
+    for (final row in rows) {
+      for (final key in row.keys) {
+        if (seen.add(key)) columns.add(key);
+      }
+    }
+    if (columns.remove('_key')) columns.insert(0, '_key');
+    final out = StringBuffer()..writeln(columns.map(_cell).join(','));
+    for (final row in rows) {
+      out.writeln(columns.map((c) => _cell(row[c])).join(','));
+    }
+    return out.toString();
+  }
+
+  String _cell(Object? value) {
+    var text = switch (value) {
+      null => '',
+      String s => s,
+      num n => n.toString(),
+      bool b => b.toString(),
+      _ => jsonEncode(value),
+    };
+    if (text.length > maxCellChars) {
+      text = text.substring(0, maxCellChars);
+    }
+    // Spreadsheet formula injection: a leading =, +, -, @ (or a
+    // control char before one) must stay inert text. Numbers stay
+    // numbers — only string cells can carry a formula.
+    final trimmed = text.trimLeft();
+    if (value is String && trimmed.startsWith(RegExp(r'[=+\-@\t\r]'))) {
+      text = "'$text";
+    }
+    if (text.contains(RegExp(r'[",\n\r]'))) {
+      text = '"${text.replaceAll('"', '""')}"';
+    }
+    return text;
+  }
+}

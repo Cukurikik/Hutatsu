@@ -9412,6 +9412,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get saveLegacyPlaintextSubtitle => '未加密的旧格式——任何拥有该文件的人都可以读取它';
 
   @override
+  String get portableExportFile => '导出开放格式 (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle => '你的数据以任何应用都能读取的纯表格形式导出';
+
+  @override
+  String get portableExportTitle => '导出开放格式？';
+
+  @override
+  String get portableExportWarning =>
+      '这些文件未加密：任何获得它们的人都能读取你的列表、历史记录和设置。密码和令牌不会包含在内。';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 个导出文件保存到 Downloads/Hutatsu。',
+      one: '已将 $count 个导出文件保存到 Downloads/Hutatsu。',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get restoreBackupSection => '恢复备份';
 
   @override
@@ -17585,6 +17609,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get saveLegacyPlaintextSubtitle => '未加密的舊格式——任何擁有該檔案的人都可以讀取它';
+
+  @override
+  String get portableExportFile => '匯出開放格式 (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle => '你的資料以任何應用程式都能讀取的純表格形式匯出';
+
+  @override
+  String get portableExportTitle => '匯出開放格式？';
+
+  @override
+  String get portableExportWarning =>
+      '這些檔案未加密：任何取得它們的人都能讀取你的清單、歷史記錄和設定。密碼和權杖不會包含在內。';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已將 $count 個匯出檔案儲存到 Downloads/Hutatsu。',
+      one: '已將 $count 個匯出檔案儲存到 Downloads/Hutatsu。',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get restoreBackupSection => '還原備份';

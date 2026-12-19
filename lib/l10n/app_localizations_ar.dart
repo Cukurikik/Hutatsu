@@ -9768,6 +9768,35 @@ class AppLocalizationsAr extends AppLocalizations {
       'صيغة قديمة غير مشفرة — أي شخص لديه الملف يمكنه قراءته';
 
   @override
+  String get portableExportFile => 'تصدير بصيغة مفتوحة (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'بياناتك كجداول بسيطة يمكن لأي تطبيق قراءتها';
+
+  @override
+  String get portableExportTitle => 'التصدير بصيغة مفتوحة؟';
+
+  @override
+  String get portableExportWarning =>
+      'هذه الملفات غير مشفرة: يمكن لأي شخص يحصل عليها قراءة قائمتك وسجلّك وإعداداتك. كلمات المرور والرموز مستبعدة.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم حفظ $count ملف تصدير في Downloads/Hutatsu.',
+      many: 'تم حفظ $count ملف تصدير في Downloads/Hutatsu.',
+      few: 'تم حفظ $count ملفات تصدير في Downloads/Hutatsu.',
+      two: 'تم حفظ ملفا تصدير في Downloads/Hutatsu.',
+      one: 'تم حفظ ملف تصدير واحد في Downloads/Hutatsu.',
+      zero: 'تم حفظ $count ملف تصدير في Downloads/Hutatsu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get restoreBackupSection => 'استعادة نسخة احتياطية';
 
   @override

@@ -9710,6 +9710,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Old unencrypted format — anyone with the file can read it';
 
   @override
+  String get portableExportFile => 'Export open format (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'Your data as plain tables any app can read';
+
+  @override
+  String get portableExportTitle => 'Export open format?';
+
+  @override
+  String get portableExportWarning =>
+      'These files are NOT encrypted: anyone who gets them can read your list, history and settings. Passwords and tokens are left out.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count export files saved to Downloads/Hutatsu.',
+      one: '$count export file saved to Downloads/Hutatsu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get restoreBackupSection => 'Restore a backup';
 
   @override

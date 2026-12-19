@@ -9752,6 +9752,31 @@ class AppLocalizationsId extends AppLocalizations {
       'Format lama tidak terenkripsi — siapa pun yang memiliki berkasnya dapat membacanya';
 
   @override
+  String get portableExportFile => 'Ekspor format terbuka (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'Data kamu sebagai tabel polos yang bisa dibaca aplikasi apa pun';
+
+  @override
+  String get portableExportTitle => 'Ekspor format terbuka?';
+
+  @override
+  String get portableExportWarning =>
+      'Berkas ini TIDAK terenkripsi: siapa pun yang mendapatkannya bisa membaca daftar, riwayat, dan pengaturan kamu. Kata sandi dan token tidak disertakan.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count berkas ekspor tersimpan di Downloads/Hutatsu.',
+      one: '$count berkas ekspor tersimpan di Downloads/Hutatsu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get restoreBackupSection => 'Pulihkan backup';
 
   @override

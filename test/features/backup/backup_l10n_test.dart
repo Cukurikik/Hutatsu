@@ -49,6 +49,11 @@ void main() {
         l10n.backupFormatNotHutatsu,
         l10n.backupFormatNewerVersion,
         l10n.backupFormatAddonUnsupported,
+        l10n.portableExportFile,
+        l10n.portableExportSubtitle,
+        l10n.portableExportTitle,
+        l10n.portableExportWarning,
+        l10n.portableExportSaved(2),
       ];
       for (final s in strings) {
         expect(s.trim(), isNotEmpty, reason: '$locale: $s');
