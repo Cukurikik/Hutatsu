@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../anilist/anilist_graphql.dart';
 import '../models/media_item.dart' show normalizeTitle;
 import '../error/network_failure.dart';
+import 'calendar_day.dart';
 import 'schedule_models.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -12,8 +13,10 @@ const ApiUrl _kAniListEndpoint = AniListGraphql.endpoint;
 
 /// UTC-epoch-seconds window: local midnight today .. +7 days.
 ({int startSec, int endSec}) weekWindowUtc(DateTime nowLocal) {
-  final startLocal = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
-  final endLocal = startLocal.add(const Duration(days: 7));
+  final startLocal = localDay(nowLocal);
+  // Calendar days, not 168h: across a fall-back the old end landed at
+  // 23:00 on day 7 and dropped that evening's episodes (P9).
+  final endLocal = addCalendarDays(startLocal, 7);
   return (
     startSec: startLocal.toUtc().millisecondsSinceEpoch ~/ 1000,
     endSec: endLocal.toUtc().millisecondsSinceEpoch ~/ 1000,
@@ -79,8 +82,7 @@ String? _cleanDescription(String? raw) {
 Map<DateTime, List<AiringEntry>> groupByLocalDay(List<AiringEntry> entries) {
   final map = <DateTime, List<AiringEntry>>{};
   for (final e in entries) {
-    final day =
-        DateTime(e.airsAtLocal.year, e.airsAtLocal.month, e.airsAtLocal.day);
+    final day = localDay(e.airsAtLocal);
     (map[day] ??= []).add(e);
   }
   for (final entry in map.entries) {

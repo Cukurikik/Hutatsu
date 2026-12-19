@@ -9,6 +9,7 @@ import '../../core/di/injector.dart';
 import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/schedule/airing_service.dart';
+import '../../core/schedule/calendar_day.dart';
 import '../../core/schedule/coming_soon_service.dart';
 import '../../core/schedule/schedule_models.dart';
 import '../../core/tracker/tracker_hub.dart';
@@ -100,7 +101,7 @@ void openCanonical(
 /// coral-only), scoped to the Schedule screen.
 const Color _live = AppColors.success;
 
-DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+DateTime _dayOf(DateTime d) => localDay(d);
 
 /// "6:30" + separate "PM" — split so the rail can stack them.
 ({String hm, String ap}) _timeParts(DateTime d, String locale) {
@@ -120,7 +121,7 @@ String _selectedHeader(
   DateTime today,
 ) {
   if (day == today) return l10n.relativeToday;
-  if (day == today.add(const Duration(days: 1))) return l10n.relativeTomorrow;
+  if (day == addCalendarDays(today, 1)) return l10n.relativeTomorrow;
   return DateFormat('EEE, MMM d', locale).format(day);
 }
 
@@ -688,7 +689,7 @@ class _ScheduleBodyState extends State<ScheduleBody>
   ) {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
-    final days = [for (var i = 0; i < 7; i++) today.add(Duration(days: i))];
+    final days = [for (var i = 0; i < 7; i++) addCalendarDays(today, i)];
     return SizedBox(
       height: 46,
       child: ListView.builder(

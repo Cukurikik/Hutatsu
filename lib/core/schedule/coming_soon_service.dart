@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../metadata/tmdb.dart';
 import '../error/network_failure.dart';
+import 'calendar_day.dart';
 import 'schedule_models.dart';
 import '../zmode/simkl_catalogue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -137,7 +138,7 @@ List<ComingSoonEntry> mergeSortByDate(
 /// — decades old for long-runners like The Daily Show. Without this filter
 /// those float to the top of a "Coming Soon" list sorted ascending.
 List<ComingSoonEntry> onlyUpcoming(List<ComingSoonEntry> all, DateTime now) {
-  final cutoff = DateTime(now.year, now.month, now.day);
+  final cutoff = localDay(now);
   return all
       .where((e) => e.releaseDate == null || !e.releaseDate!.isBefore(cutoff))
       .toList();
@@ -152,7 +153,7 @@ Map<DateTime, List<ComingSoonEntry>> groupSoonByLocalDay(
   for (final e in entries) {
     final d = e.releaseDate;
     if (d == null) continue;
-    final day = DateTime(d.year, d.month, d.day);
+    final day = localDay(d);
     (map[day] ??= []).add(e);
   }
   for (final entry in map.entries) {
@@ -253,7 +254,7 @@ class ComingSoonService {
     // so onlyUpcoming dropped nearly all of them and the movies side came back
     // empty. Discover returns titles that actually release in the window;
     // popularity.desc leads with the notable ones, not obscure same-day filler.
-    final to = _tmdbDate(today.add(const Duration(days: 42)));
+    final to = _tmdbDate(addCalendarDays(today, 42));
     try {
       final movieRes = await _dio.get<dynamic>(
         '${Tmdb.base}/discover/movie',

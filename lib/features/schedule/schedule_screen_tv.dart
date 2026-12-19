@@ -8,6 +8,7 @@ import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/models/home_section.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
+import '../../core/schedule/calendar_day.dart';
 import '../../core/schedule/schedule_models.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -131,7 +132,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = context.watch<ScheduleCubit>().state;
-    final days = [for (var i = 0; i < 7; i++) _today.add(Duration(days: i))];
+    final days = [for (var i = 0; i < 7; i++) addCalendarDays(_today, i)];
     final showDays = _tab != 1; // anime + my-list use the day picker
     final loading = _tab == 1 ? state.loadingSoon : state.loadingAiring;
     final rows = loading
