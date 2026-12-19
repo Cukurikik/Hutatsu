@@ -43,6 +43,27 @@ import UIKit
       phoneVoiceSearchBridge = PhoneVoiceSearchBridge(messenger: registrar.messenger())
     }
 
+    // Device channel (F3): the iOS/tvOS twin of Android's device bridge.
+    // Same channel name, same `isTv` method, same bool reply, so Dart's
+    // resolveAppleTv() gets a definitive answer on Apple platforms too
+    // instead of guessing from the OS version string (which has no tvOS
+    // token on the simulator). Dart reports tvOS as iOS; the interface
+    // idiom is the source of truth. Android-only methods on this channel
+    // (e.g. `mpvLibraryPath`) stay not-implemented here.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HutatsuDeviceChannel") {
+      let channel = FlutterMethodChannel(
+        name: "com.spyou.watch_app/device",
+        binaryMessenger: registrar.messenger()
+      )
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "isTv" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        result(UIDevice.current.userInterfaceIdiom == .tv)
+      }
+    }
+
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MangayomiCloudflareBridge") {
       let channel = FlutterMethodChannel(
         name: "zangetsu/mihon",
