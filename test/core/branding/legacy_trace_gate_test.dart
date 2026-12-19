@@ -243,12 +243,13 @@ List<String> _listAllPaths() {
 /// scanned and must have zero. Community hosts are checked over
 /// every root against _communityAllowlist below.
 const _rootAllowlist = <String, List<String>>{
-  // B: based-on attribution (2) + Aniyomi path (1); C: legacy avatar
-  // host for a runtime-loaded GIF (1), until the asset moves.
+  // B: based-on attribution (2), the only legacy name NOTICE may carry
+  // as attribution; C: legacy avatar host for a runtime-loaded GIF
+  // (1), until the asset moves. Q1 swept the stale Aniyomi path line
+  // to the current com/hutatsu/app path, so it no longer appears here.
   "NOTICE.md": [
     "Hutatsu is based on Zangetsu. Original work:",
     "Copyright (C) 2026 Krishna Vishwakarma (https://github.com/Spyou),",
-    "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/) are derived from",
     "https://avatars.zangetsu.online/voice-search/zoro-hearing-bf88c2298404.gif",
   ],
   // B: GPLv3 section 7 additional terms of the original work, retained.
@@ -266,10 +267,6 @@ const _rootAllowlist = <String, List<String>>{
     "Zangetsu",
     "Copyright (C) 2026  Spyou",
     "Original work contact: @Spyou (https://github.com/Spyou)",
-  ],
-  // B: third-party path line only.
-  "LICENSE-Apache-2.0.txt": [
-    "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/",
   ],
   // C: source-bridge dependency (2) + tracker redirect comment (1).
   "pubspec.yaml": [
@@ -2031,6 +2028,29 @@ void main() {
       }
     });
 
+    test('README links NOTICE attribution, carries no legacy name (Q1)',
+        () {
+      final readme = _read('README.md');
+      expect(_hits(readme), 0,
+          reason: 'README must stay free of the legacy name');
+      expect(readme, contains('[NOTICE.md](NOTICE.md)'));
+      expect(readme, contains('derivative work'));
+      expect(readme, contains('GNU GPL-3.0'));
+      // NOTICE classification: exactly the two based-on attribution
+      // lines (class B) plus the legacy avatar host still called at
+      // runtime (class C). The stale pre-rename Aniyomi path is gone
+      // from both NOTICE and the Apache license appendix.
+      final notice = _read('NOTICE.md');
+      expect(_hits(notice), 3);
+      expect(notice,
+          contains('android/app/src/main/kotlin/com/hutatsu/app/aniyomi/'));
+      expect(notice, isNot(contains('watch_app')));
+      final apache = _read('LICENSE-Apache-2.0.txt');
+      expect(_hits(apache), 0);
+      expect(apache,
+          contains('android/app/src/main/kotlin/com/hutatsu/app/aniyomi/'));
+    });
+
     test('LICENSE keeps section 7 terms and adds Hutatsu contact', () {
       final s = _read('LICENSE');
       expect(s, contains('ADDITIONAL TERMS UNDER GPLv3 SECTION 7'));
@@ -2175,9 +2195,9 @@ void main() {
     // edit. A sweep that lowers a root must
     // lower its number in the same change. Known generated roots are
     // skipped (see _generatedRoots); this gate file is excluded.
-    test('legacy pattern lines per root do not move (ratchet 728)', () {
+    test('legacy pattern lines per root do not move (ratchet 726)', () {
       const expected = <String, int>{
-        '(root)': 23,
+        '(root)': 21,
         'lib': 182,
         'test': 261,
         'android/app/src/main': 96,

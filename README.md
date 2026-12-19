@@ -319,6 +319,10 @@ Contributions of every kind are welcome: bug reports, feature ideas, translation
 
 A heartfelt thank you to the extension communities whose ecosystems Hutatsu is proud to support. Your work makes Hutatsu richer for everyone who uses it.
 
+Hutatsu is a derivative work distributed under the GNU GPL-3.0. The
+original-work attribution and the notices for third-party code Hutatsu
+incorporates are recorded in [NOTICE.md](NOTICE.md).
+
 ---
 
 ## 📜 License
