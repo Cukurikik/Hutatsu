@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart' hide PlayerState;
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/video_source.dart';
+import '../../core/playback/audio_track_kind.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/subtitle_language.dart';
 import '../../core/playback/source_selection.dart';
@@ -374,7 +375,7 @@ extension PlayerCubitPlayback on PlayerCubit {
       ...loaded,
       for (final r in audioRenditions)
         if (r.uri != keptAudioUri && !have.contains(r.uri))
-          AudioTrack.uri(r.uri, title: r.name, language: r.lang),
+          AudioTrack.uri(r.uri, title: r.displayName, language: r.lang),
     ];
   }
   /// The second line under an audio track: how many channels, and the codec.
@@ -514,7 +515,11 @@ extension PlayerCubitPlayback on PlayerCubit {
             ? want.title.isNotEmpty &&
                   (t.title ?? '').trim().toLowerCase() == want.title
             : want.lang.isNotEmpty &&
-                  (t.language ?? '').trim().toLowerCase() == want.lang;
+                  (t.language ?? '').trim().toLowerCase() == want.lang &&
+                  // D4: same language is not the same track when one is
+                  // audio description and the other is the main track.
+                  isDescribedAudio(title: t.title) ==
+                      isDescribedAudio(title: want.title);
         if (hit) {
           player.setAudioTrack(t);
           audioApplied = true;

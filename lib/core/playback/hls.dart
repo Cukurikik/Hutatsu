@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import 'audio_track_kind.dart';
 
 final _hlsLineBreak = RegExp(r'\r?\n');
 final _resolutionAttr = RegExp(r'RESOLUTION=(\d+)x(\d+)');
@@ -89,6 +90,7 @@ class HlsAudioRendition {
     required this.name,
     required this.isDefault,
     this.channels = '',
+    this.characteristics = '',
   });
   final ResourceUri uri;
   final String lang;
@@ -102,6 +104,64 @@ class HlsAudioRendition {
   /// 5.1 one WITHOUT opening it, and opening them all is exactly what this
   /// file exists to avoid.
   final String channels;
+
+  /// The master's CHARACTERISTICS attribute. Carries
+  /// `public.accessibility.describes-video` on an audio-description
+  /// rendition, which is otherwise indistinguishable from the main track
+  /// when both share a language and a name (D4).
+  final String characteristics;
+
+  bool get isDescribed =>
+      isDescribedAudio(title: name, characteristics: characteristics);
+
+  /// Name as the picker should show it: an AD rendition whose NAME does not
+  /// already say so is labelled, so it can be told from the main track.
+  String get displayName => isDescribed && !isDescribedAudio(title: name)
+      ? (name.isEmpty ? 'Audio description' : '$name (Audio description)')
+      : name;
+}
+
+/// Which rendition to open a trimmed master with.
+///
+/// Exact remembered title first. The language fallback only matches a track
+/// of the same kind as the remembered one: a viewer who last watched the
+/// main English track must not be handed English audio description because
+/// it was listed first, and a viewer who chose AD gets AD back. With no
+/// usable preference the playlist DEFAULT wins, but never an AD rendition
+/// while a main one exists; an AD-only master still opens.
+HlsAudioRendition pickHlsAudioRendition(
+  List<HlsAudioRendition> auds, {
+  String wantLang = '',
+  String wantTitle = '',
+}) {
+  final title = wantTitle.trim().toLowerCase();
+  final lang = wantLang.trim().toLowerCase();
+  if (title.isNotEmpty) {
+    for (final a in auds) {
+      // A remembered plain name must not exact-match the AD rendition
+      // that shares it; kind has to agree too.
+      if ((a.name.toLowerCase() == title &&
+              a.isDescribed == isDescribedAudio(title: title)) ||
+          a.displayName.toLowerCase() == title) {
+        return a;
+      }
+    }
+  }
+  if (lang.isNotEmpty) {
+    final wantDescribed = isDescribedAudio(title: title);
+    for (final a in auds) {
+      if (a.lang.toLowerCase() == lang && a.isDescribed == wantDescribed) {
+        return a;
+      }
+    }
+  }
+  for (final a in auds) {
+    if (a.isDefault && !a.isDescribed) return a;
+  }
+  for (final a in auds) {
+    if (!a.isDescribed) return a;
+  }
+  return auds.first;
 }
 
 /// Value of [key] in an `#EXT-X-...` attribute list, quoted or bare.
@@ -135,6 +195,7 @@ List<HlsAudioRendition> parseHlsAudioRenditions(
         lang: hlsAttr(line, 'LANGUAGE') ?? '',
         name: hlsAttr(line, 'NAME') ?? '',
         channels: hlsAttr(line, 'CHANNELS') ?? '',
+        characteristics: hlsAttr(line, 'CHARACTERISTICS') ?? '',
         isDefault: (hlsAttr(line, 'DEFAULT') ?? '').toUpperCase() == 'YES',
       ),
     );
