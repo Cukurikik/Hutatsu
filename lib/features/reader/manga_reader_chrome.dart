@@ -648,10 +648,16 @@ class MangaReaderChrome {
       _autoScroll.start(controller: _verticalController);
     } else {
       _autoScroll.start(
-        advancePage: () => _pageController.nextPage(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOut,
-        ),
+        advancePage: () {
+          if (!_pageController.hasClients) return false;
+          final pos = _pageController.position;
+          if (pos.pixels >= pos.maxScrollExtent - 0.5) return false;
+          _pageController.nextPage(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOut,
+          );
+          return true;
+        },
       );
     }
     if (_chromeVisible) setState(() => _chromeVisible = false);

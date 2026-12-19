@@ -135,3 +135,36 @@ List<List<int>> pairPages(
   }
   return spreads;
 }
+
+/// Whether the two-page spread fits this viewport: any landscape window
+/// (the original double-page mode), or a tablet-sized window in portrait
+/// too — shortest side at least 600 logical pixels is the material tablet
+/// breakpoint, and a portrait tablet held like a book is exactly where a
+/// spread reads best. A portrait phone stays single-page: two pages across
+/// ~400px would be unreadable.
+bool doublePageSpreadEligible(Size size) =>
+    size.width > size.height || size.shortestSide >= 600;
+
+/// Indices of pages that must stand alone in a spread: measured pages wider
+/// than they are tall (height/width aspect below 1) are full-spread scans or
+/// landscape artwork — pairing one squeezes it into half the window.
+/// Unmeasured pages (null aspect) pair normally; once measured, the pairing
+/// updates and the reader re-anchors on the page being read.
+Set<int> wideSpreadPages(List<double?> aspects) => {
+  for (var i = 0; i < aspects.length; i++)
+    if (aspects[i] != null && aspects[i]! < 1.0) i,
+};
+
+/// A stable signature of a spread pairing, so the reader can tell "the
+/// pairing changed under the PageController" (a wide page was measured, the
+/// window crossed the tablet breakpoint) from an ordinary rebuild.
+String spreadPairingSignature(List<List<int>> spreads) =>
+    spreads.map((s) => s.join('.')).join('|');
+
+/// Logical width of the webtoon strip. On a phone the strip is the screen;
+/// on a tablet or TV an uncapped strip stretches every slice to the full
+/// window — huge, soft, and decoded at a width nobody needs. Cap and centre
+/// it like the reference readers do. 720 keeps a portrait tablet close to
+/// full-bleed while a landscape TV gets a readable column.
+double webtoonStripWidth(double viewportWidth) =>
+    viewportWidth < 720 ? viewportWidth : 720;

@@ -462,6 +462,7 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     anchorToPageFn: (int index) => _verticalBody.anchorToPage(index),
     setWebtoonTransformFn: (Matrix4 transform) => _verticalBody.setWebtoonTransform(transform),
     slotAtFn: (int i) => _pageItems.slotAt(i),
+    aspect: _aspect,
   );
 
   late final MangaReaderPagedBody _pagedBody = MangaReaderPagedBody(
@@ -498,6 +499,9 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     afterStripOf: () => _afterStrip,
     onPageChangedFn: (int index) => _measure.onPageChanged(index),
     activeSpreadsFn: () => _nav.activeSpreads(),
+    pageIndexOf: () => _pageIndex,
+    spreadOfPageFn: (List<List<int>> spreads, int page) =>
+        _nav.spreadOfPage(spreads, page),
     decodedSize: _decodedSize,
     crop: _crop,
     goToChapterFn: (int? newIndex) => _nav.goToChapter(newIndex),

@@ -41,7 +41,7 @@ class ReaderAutoScroll {
   final ValueNotifier<bool> paused = ValueNotifier<bool>(false);
 
   ScrollController? _scroll;
-  VoidCallback? _advancePage;
+  bool Function()? _advancePage;
 
   Duration _last = Duration.zero;
   double _carry = 0; // sub-pixel remainder, else slow speeds drift slower
@@ -60,8 +60,11 @@ class ReaderAutoScroll {
           (_slowestPageSeconds - _fastestPageSeconds);
 
   /// Continuous mode: creep [controller]. Paged mode: pass [advancePage]
-  /// instead and it turns a page every so often.
-  void start({ScrollController? controller, VoidCallback? advancePage}) {
+  /// instead and it turns a page every so often. [advancePage] returns
+  /// false when there is no next page — auto-scroll then stops, exactly as
+  /// the strip stops at its end, instead of ticking forever on the last
+  /// page with the button still reading "on".
+  void start({ScrollController? controller, bool Function()? advancePage}) {
     _scroll = controller;
     _advancePage = advancePage;
     _last = Duration.zero;
@@ -128,7 +131,7 @@ class ReaderAutoScroll {
       _pageClock += dt * _ease;
       if (_pageClock >= _secondsPerPage) {
         _pageClock = 0;
-        advance();
+        if (!advance()) stop();
       }
       return;
     }

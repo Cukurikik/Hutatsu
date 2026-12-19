@@ -90,8 +90,9 @@ class MangaReaderNavigation {
     required Set<int> loaded,
     required this.anchorToPageFn,
     required this.setWebtoonTransformFn,
-    required this.slotAtFn
-  }) : _zoomControllers = zoomControllers, _pagedPointerPositions = pagedPointerPositions, _scrobbled = scrobbled, _visible = visible, _loaded = loaded;
+    required this.slotAtFn,
+    required Map<String, double> aspect
+  }) : _zoomControllers = zoomControllers, _pagedPointerPositions = pagedPointerPositions, _scrobbled = scrobbled, _visible = visible, _loaded = loaded, _aspect = aspect;
 
   final BuildContext Function() contextOf;
   final bool Function() mountedOf;
@@ -213,11 +214,15 @@ class MangaReaderNavigation {
   final void Function(Matrix4 transform) setWebtoonTransformFn;
   void _setWebtoonTransform(Matrix4 transform) => setWebtoonTransformFn(transform);
   final MangaPageSlot? Function(int i) slotAtFn;
+  final Map<String, double> _aspect;
   MangaPageSlot? _slotAt(int i) => slotAtFn(i);
 
   /// The double-page spread grouping in effect right now, or null when the
-  /// reader is on its ordinary one-page-per-view path (portrait, double-page
-  /// pref off, or vertical/webtoon mode). Recomputed on demand — a single pass
+  /// reader is on its ordinary one-page-per-view path (portrait phone,
+  /// double-page pref off, or vertical/webtoon mode). Landscape always
+  /// qualifies; a tablet-sized window qualifies in portrait too. Measured
+  /// pages wider than tall stand alone instead of being squeezed into half
+  /// a spread. Recomputed on demand — a single pass
   /// over the page indices, cheap enough to call from every page-turn/seek —
   /// so the page↔spread mapping in the callbacks can never drift from whatever
   /// the current build produced.
@@ -229,8 +234,14 @@ class MangaReaderNavigation {
     if (!prefs.doublePageLandscape) return null;
     final dir = effectiveDirection(prefs);
     if (dir == 'vertical') return null;
-    if (MediaQuery.orientationOf(contextOf()) != Orientation.landscape) return null;
-    return pairPages(pages.length, rtl: dir == 'rtl', wide: const {});
+    if (!doublePageSpreadEligible(MediaQuery.sizeOf(contextOf()))) {
+      return null;
+    }
+    return pairPages(
+      pages.length,
+      rtl: dir == 'rtl',
+      wide: wideSpreadPages([for (final page in pages) _aspect[page.url]]),
+    );
   }
 
   /// The index of the spread that contains real page [page]. Falls back to 0

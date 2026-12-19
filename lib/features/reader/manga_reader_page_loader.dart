@@ -433,7 +433,8 @@ class MangaReaderPageLoader {
   /// gesture for the same frames.
   int webtoonDecodeWidth(BuildContext context) {
     final mq = MediaQuery.of(context);
-    final device = (mq.size.width * mq.devicePixelRatio).round();
+    final device =
+        (webtoonStripWidth(mq.size.width) * mq.devicePixelRatio).round();
     final animating =
         _doubleTapZoomAnimation != null && _animatedZoomTarget == null;
     return readerDecodeWidth(
