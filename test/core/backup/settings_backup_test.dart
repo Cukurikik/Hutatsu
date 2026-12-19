@@ -108,6 +108,10 @@ void _driftGuard() {
     const excluded = <String, String>{
       // The pattern usually carries a private API key, so a backup file must
       // not copy it around.
+      // Entri impor backup aplikasi lain menunggu pencocokan katalog:
+      // ter-scope per profil dan bisa diimpor ulang dari file asalnya;
+      // backup tidak boleh membangkitkan data profil yang sudah dipurge.
+      'foreign_import_library': 'profile-scoped pending import, re-importable',
       'custom_poster_source':
           'Holds a poster-service URL that usually contains a private key',
       // Secrets / tokens — must never leave the device in a backup file.

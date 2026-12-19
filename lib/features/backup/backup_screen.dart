@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import '../../core/stremio/stremio_backup_cipher.dart';
 import 'stremio_backup_password_dialog.dart';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/app_mode.dart';
@@ -11,6 +13,10 @@ import '../../core/backup/backup_cloud.dart';
 import '../../core/backup/backup_file.dart';
 import '../../core/backup/backup_payload.dart';
 import '../../core/backup/backup_service.dart';
+import '../../core/backup/foreign_backup_import.dart';
+import '../../core/backup/foreign_import_library_sink.dart';
+import '../../core/metadata/catalog_id_mapping.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/profiles/profile_lock_store.dart';
 import '../../core/profiles/profile_lock_remote.dart';
@@ -233,6 +239,141 @@ class _BackupScreenState extends State<BackupScreen> {
       if (mounted) setState(() => _busy = false);
     }
     if (report != null && mounted) _showResultAfterBusy(report);
+  }
+
+
+  CatalogGateContext _foreignGate() {
+    final store = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return catalogGateForProfile(
+      identityLoaded: store?.active.value != null,
+      isKids: store?.activeProfile.isKids ?? true,
+      isIncognito: IncognitoMode.on,
+    );
+  }
+
+  /// Impor backup aplikasi lain: pratinjau dulu (nol tulis), pengguna
+  /// mengonfirmasi hitungan persis, baru terapkan dengan sidik jari
+  /// pratinjau + gate dibaca ulang. Entri dewasa/tidak diketahui
+  /// terblokir selama toggle 18+ belum tersambung ke layar ini.
+  Future<void> _importForeignBackup() async {
+    if (!await _authorizeBackup()) return;
+    final picked = await FilePicker.pickFile();
+    if (picked == null || !mounted) return;
+    if (picked.path != null &&
+        await File(picked.path!).length() > 5 * 1024 * 1024) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That file is too large to import.')),
+      );
+      return;
+    }
+    final profileAtPreview = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>().dataProfileId
+        : null;
+    String content;
+    try {
+      content = picked.path != null
+          ? await File(picked.path!).readAsString()
+          : utf8.decode(await picked.readAsBytes());
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not read that file.')),
+        );
+      }
+      return;
+    }
+    if (content.length > 5 * 1024 * 1024) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('That file is too large to import.')),
+        );
+      }
+      return;
+    }
+    ForeignBackupPreview preview;
+    try {
+      preview = const ForeignBackupImporter().preview(
+        jsonDecode(content),
+        gate: _foreignGate(),
+      );
+    } on FormatException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+      return;
+    }
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Import from another app?'),
+        content: SingleChildScrollView(
+          child: Text(
+            '${preview.entries.length} entries ready to add.\n'
+            '${preview.duplicates} duplicates, ${preview.invalid} invalid, '
+            '${preview.unsupportedCatalog} unsupported catalog, '
+            '${preview.blockedByGate} blocked by profile gate '
+            'of ${preview.totalSeen} seen.\n\n'
+            '${preview.entries.take(10).map((e) => e.title).join('\n')}'
+            '${preview.entries.length > 10 ? '\n…' : ''}',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: preview.entries.isEmpty
+                ? null
+                : () => Navigator.pop(ctx, true),
+            child: const Text('Add entries'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final store = sl<ViewerProfileStore>();
+    if (profileAtPreview == null ||
+        store.dataProfileId != profileAtPreview) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profile changed; preview the file again.'),
+        ),
+      );
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final report = await const ForeignBackupImporter().apply(
+        preview,
+        confirmedFingerprint: preview.fingerprint,
+        gate: _foreignGate(),
+        sink: ForeignImportLibrarySink(
+          currentProfileId: () => profileAtPreview,
+        ),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            report.rejected
+                ? (report.rejectionReason ?? 'Import was not applied.')
+                : 'Added ${report.added}, already present '
+                      '${report.alreadyPresent}, blocked '
+                      '${report.refusedByGate}.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   /// TV restore: enumerate app-readable backup files and show a D-pad list.
@@ -469,6 +610,14 @@ class _BackupScreenState extends State<BackupScreen> {
                     title: context.l10n.restoreFromAFile,
                     subtitle: context.l10n.pickABackupFileYouSavedEarlier,
                     onTap: _busy ? null : _restoreFromFile,
+                  ),
+                  SettingsTile(
+                    icon: Icons.move_to_inbox_outlined,
+                    title: 'Import from another app',
+                    subtitle:
+                        'Preview a backup file first; nothing is added '
+                        'until you confirm',
+                    onTap: _busy ? null : _importForeignBackup,
                   ),
                   SettingsTile(
                     icon: Icons.cloud_download_outlined,
