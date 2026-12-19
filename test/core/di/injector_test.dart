@@ -167,8 +167,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 146, reason: '145 gelombang9 box1 + 1 audit skills C3 LocalLibraryStore lazy (box3)');
-      expect(counts.eager, 133);
+      expect(counts.total, 148, reason: '146 gelombang9 + 2 wave10 plum eager (PersonalAnnotationStore + AccountTombstoneStore)');
+      expect(counts.eager, 135);
       expect(counts.lazy, 13);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

@@ -117,6 +117,9 @@ void _driftGuard() {
       'mangabaka': 'oauth token',
       'discord': 'rpc token',
       'auth_cache': 'session cache',
+      // Device-local deleted-account tombstone: a backup must
+      // neither carry it to another device nor restore one.
+      'account_tombstones': 'deleted-account tombstone',
       'stremio_installations': 'requires device-local secure addon URLs',
       // Device-specific: holds a SAF content:// URI that is meaningless (and
       // unwritable) on another device.
@@ -261,6 +264,11 @@ void _driftGuard() {
       // Device-local transfer commit journal/idempotency marks (round 69):
       // restoring them elsewhere would fake applied transfers.
       'transfer_journal': 'device-local transfer journal, never restored',
+      // B3: personal rating/note/tags are account+profile-scoped
+      // and sync only under per-collection opt-in; restoring raw
+      // scoped keys could import another account/profile's notes.
+      'personal_annotation_sync_v1':
+          'account+profile-scoped personal annotations, opt-in sync only, never restored raw',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

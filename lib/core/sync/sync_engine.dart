@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
+import 'personal_annotation_sync.dart';
 import 'sync_lease.dart';
 import 'sync_store.dart';
 import 'sync_transport.dart';
@@ -72,8 +73,11 @@ class SyncEffectiveItem {
 ///   Worker body budget.
 /// * `base_version` is never rebased over another device's change:
 ///   a mismatch becomes a persisted [SyncConflict] holding both
-///   sides. Per-collection merge rules are an undecided owner
-///   decision and are not invented here.
+///   sides. The one owner-approved merge rule (B3) is personal
+///   rating/note/tags: when a collection is opted in and the
+///   non-personal payload parts are already identical, personal
+///   fields merge field-by-field LWW with tombstones. Every other
+///   divergence stays an explicit conflict.
 /// * The pull cursor is the server's `server_seq`, never a client
 ///   clock, and pulls are unfiltered so the cursor cannot skip
 ///   other collections.
@@ -84,6 +88,7 @@ class SyncEngine {
     required SyncStateStore store,
     required SyncGateState Function() gate,
     SyncLeaseGate? leaseGate,
+    bool Function(String collection)? personalSyncOptIn,
     String Function()? mutationIdGenerator,
     DateTime Function() now = DateTime.now,
     Future<void> Function(Duration) sleeper = _sleep,
@@ -93,6 +98,7 @@ class SyncEngine {
        _store = store,
        _gate = gate,
        _leaseGate = leaseGate,
+       _personalSyncOptIn = personalSyncOptIn,
        _mutationIdGenerator = mutationIdGenerator,
        _now = now,
        _sleeper = sleeper,
@@ -103,6 +109,12 @@ class SyncEngine {
   final SyncStateStore _store;
   final SyncGateState Function() _gate;
   final SyncLeaseGate? _leaseGate;
+
+  /// B3 opt-in answer for personal rating/note/tags, per
+  /// collection, for the current account+profile. Null (the
+  /// default) means never opted in: personal fields are stripped
+  /// before enqueue/push and never auto-merged.
+  final bool Function(String collection)? _personalSyncOptIn;
   final String Function()? _mutationIdGenerator;
   final DateTime Function() _now;
   final Future<void> Function(Duration) _sleeper;
@@ -139,6 +151,157 @@ class SyncEngine {
       );
     }
     return gate;
+  }
+
+  bool _personalOptedIn(String collection) =>
+      _personalSyncOptIn?.call(collection) ?? false;
+
+  /// Payload as remotes may see it: personal fields are visible
+  /// only while the collection is opted in, so row stores never
+  /// persist notes/tags into their own boxes or backups.
+  Map<String, dynamic>? _visiblePayload(
+    String collection,
+    Map<String, dynamic>? payload,
+  ) {
+    if (payload == null || _personalOptedIn(collection)) return payload;
+    return payloadHasPersonalFields(payload)
+        ? stripPersonalFields(payload)
+        : payload;
+  }
+
+  /// Enforces opt-in on already-queued/conflicted/mirrored state:
+  /// unattempted mutations lose their personal fields, attempted
+  /// mutations carrying them are dropped (rewriting an attempted
+  /// mutation would break C3 idempotency, and resending it would
+  /// break the opt-out — privacy wins; a server-applied copy
+  /// returns via pull), conflicts and mirror are stripped so
+  /// personal fields cannot re-export. Returns affected count.
+  /// Runs before every push, which also covers opt-out or an
+  /// identity change that happened while the app was closed.
+  int _enforcePersonalOptIn(SyncPersistedState state, {String? collection}) {
+    var affected = 0;
+    bool inScope(String c) => collection == null || c == collection;
+    for (final m in state.queue.toList()) {
+      if (!inScope(m.collection) ||
+          _personalOptedIn(m.collection) ||
+          !payloadHasPersonalFields(m.payload)) {
+        continue;
+      }
+      affected++;
+      if (m.attempted) {
+        state.queue.remove(m);
+      } else {
+        m.payload = stripPersonalFields(m.payload!);
+      }
+    }
+    for (final entry in state.conflicts.entries.toList()) {
+      final c = entry.value;
+      if (!inScope(c.collection) || _personalOptedIn(c.collection)) continue;
+      if (!payloadHasPersonalFields(c.localPayload) &&
+          !payloadHasPersonalFields(c.serverPayload)) {
+        continue;
+      }
+      affected++;
+      state.conflicts[entry.key] = SyncConflict(
+        collection: c.collection,
+        itemId: c.itemId,
+        localPayload: c.localPayload == null
+            ? null
+            : stripPersonalFields(c.localPayload!),
+        localDeleted: c.localDeleted,
+        serverPayload: c.serverPayload == null
+            ? null
+            : stripPersonalFields(c.serverPayload!),
+        serverVersion: c.serverVersion,
+        serverSeq: c.serverSeq,
+        serverDeleted: c.serverDeleted,
+        error: c.error,
+        detectedAtMs: c.detectedAtMs,
+      );
+    }
+    for (final entry in state.mirror.entries.toList()) {
+      final item = entry.value;
+      if (!inScope(item.collection) ||
+          _personalOptedIn(item.collection) ||
+          !payloadHasPersonalFields(item.payload)) {
+        continue;
+      }
+      affected++;
+      state.mirror[entry.key] = SyncMirrorItem(
+        collection: item.collection,
+        itemId: item.itemId,
+        payload: stripPersonalFields(item.payload!),
+        version: item.version,
+        serverSeq: item.serverSeq,
+        deleted: item.deleted,
+      );
+    }
+    return affected;
+  }
+
+  /// Public opt-out / identity-change purge of queued personal
+  /// fields. Works under a blocked gate (withdrawing consent is
+  /// never gated); with no loaded account there is nothing this
+  /// engine instance can reach, and the pre-push enforcement
+  /// covers the persisted queue on the next signed-in run.
+  Future<int> stripQueuedPersonalFields({String? collection}) {
+    return _serialized(() async {
+      final userId = _loadedUserId ?? _gate().userId;
+      if (userId == null || userId.isEmpty) return 0;
+      final state = await _ensureState(userId);
+      final affected = _enforcePersonalOptIn(state, collection: collection);
+      if (affected > 0) await _persist();
+      return affected;
+    });
+  }
+
+  /// B3 field-level auto-merge. Handles the conflict only when
+  /// the collection is opted in, neither side is an item
+  /// tombstone, and the non-personal payload parts are identical;
+  /// otherwise returns false and the caller records the explicit
+  /// conflict exactly as before. The mirror must already hold
+  /// the server truth. Queued successors for the item are folded
+  /// into [localPayload] by the caller and removed here.
+  bool _tryAutoMergePersonal(
+    SyncPersistedState state, {
+    required String collection,
+    required String itemId,
+    required Map<String, dynamic>? localPayload,
+    required bool localDeleted,
+    required Map<String, dynamic>? serverPayload,
+    required bool serverDeleted,
+    required int serverVersion,
+  }) {
+    if (localDeleted || serverDeleted) return false;
+    if (!_personalOptedIn(collection)) return false;
+    final merged = mergePersonalPayloads(
+      localPayload,
+      serverPayload,
+      nowMs: _now().millisecondsSinceEpoch,
+    );
+    if (merged == null) return false;
+    final key = '$collection/$itemId';
+    SyncMutation? followUp;
+    if (!syncPayloadDeepEquals(merged, serverPayload)) {
+      followUp = SyncMutation(
+        clientMutationId: _nextMutationId(),
+        collection: collection,
+        itemId: itemId,
+        baseVersion: serverVersion,
+        payload: merged,
+        deleted: false,
+        enqueuedAtMs: _now().millisecondsSinceEpoch,
+      );
+      try {
+        validateSyncMutation(followUp);
+      } on SyncException {
+        return false;
+      }
+    }
+    state.queue.removeWhere((m) => m.key == key);
+    state.conflicts.remove(key);
+    if (followUp != null) state.queue.add(followUp);
+    return true;
   }
 
   Future<SyncPersistedState> _ensureState(String userId) async {
@@ -261,6 +424,18 @@ class SyncEngine {
       }
       state.blockedHashes.remove(key);
 
+      // B3: personal fields leave the device only for an opted-in
+      // collection. Stripping (not rejecting) keeps the rest of
+      // the edit syncing; opted-in fields are validated strictly.
+      final incoming = payload;
+      if (incoming != null && payloadHasPersonalFields(incoming)) {
+        if (_personalOptedIn(collection)) {
+          validatePersonalFieldsInPayload(incoming);
+        } else {
+          payload = stripPersonalFields(incoming);
+        }
+      }
+
       // An item already in explicit conflict stays conflicted: the
       // newest local edit replaces the conflict's local side so it
       // is preserved, but nothing is pushed over the server truth
@@ -346,7 +521,7 @@ class SyncEngine {
         if (item.collection != collection) continue;
         byId[item.itemId] = SyncEffectiveItem(
           itemId: item.itemId,
-          payload: item.payload,
+          payload: _visiblePayload(collection, item.payload),
           deleted: item.deleted,
           version: item.version,
           serverSeq: item.serverSeq,
@@ -359,7 +534,7 @@ class SyncEngine {
         final prior = byId[m.itemId];
         byId[m.itemId] = SyncEffectiveItem(
           itemId: m.itemId,
-          payload: m.payload,
+          payload: _visiblePayload(collection, m.payload),
           deleted: m.deleted,
           version: prior?.version ?? 0,
           serverSeq: prior?.serverSeq ?? 0,
@@ -371,7 +546,7 @@ class SyncEngine {
         if (c.collection != collection) continue;
         byId[c.itemId] = SyncEffectiveItem(
           itemId: c.itemId,
-          payload: c.localPayload,
+          payload: _visiblePayload(collection, c.localPayload),
           deleted: c.localDeleted,
           version: c.serverVersion,
           serverSeq: c.serverSeq,
@@ -391,7 +566,15 @@ class SyncEngine {
       final state = await _ensureState(gate.userId!);
       return [
         for (final item in state.mirror.values)
-          if (item.collection == collection) item,
+          if (item.collection == collection)
+            SyncMirrorItem(
+              collection: item.collection,
+              itemId: item.itemId,
+              payload: _visiblePayload(collection, item.payload),
+              version: item.version,
+              serverSeq: item.serverSeq,
+              deleted: item.deleted,
+            ),
       ]..sort((a, b) => a.serverSeq.compareTo(b.serverSeq));
     });
   }
@@ -438,7 +621,9 @@ class SyncEngine {
         collection: collection,
         itemId: itemId,
         baseVersion: conflict.serverVersion,
-        payload: conflict.localPayload,
+        // Keeping the local side must not re-export personal
+        // fields after an opt-out.
+        payload: _visiblePayload(collection, conflict.localPayload),
         deleted: conflict.localDeleted,
         enqueuedAtMs: _now().millisecondsSinceEpoch,
       );
@@ -511,6 +696,9 @@ class SyncEngine {
       );
     }
     final state = await _ensureState(gate.userId!);
+    // Opt-out / identity drift while closed must not let queued
+    // personal fields out on this run.
+    _enforcePersonalOptIn(state);
     _publish(running: true);
     var pushed = 0;
     var pulled = 0;
@@ -755,15 +943,34 @@ class SyncEngine {
         } else {
           state.mirror.remove(m.key);
         }
-        _foldIntoConflict(
-          state,
-          m,
-          error: result.error ?? 'base_version_conflict',
-          serverPayload: result.serverPayload,
-          serverVersion: result.serverVersion ?? 0,
-          serverSeq: result.serverSeq ?? 0,
-          serverDeleted: result.serverDeleted,
-        );
+        final successors = [
+          for (final q in state.queue)
+            if (q.key == m.key) q,
+        ];
+        final handled =
+            (result.error == null ||
+                result.error == 'base_version_conflict') &&
+            _tryAutoMergePersonal(
+              state,
+              collection: m.collection,
+              itemId: m.itemId,
+              localPayload: successors.lastOrNull?.payload ?? m.payload,
+              localDeleted: successors.lastOrNull?.deleted ?? m.deleted,
+              serverPayload: result.serverPayload,
+              serverDeleted: result.serverDeleted,
+              serverVersion: result.serverVersion ?? 0,
+            );
+        if (!handled) {
+          _foldIntoConflict(
+            state,
+            m,
+            error: result.error ?? 'base_version_conflict',
+            serverPayload: result.serverPayload,
+            serverVersion: result.serverVersion ?? 0,
+            serverSeq: result.serverSeq ?? 0,
+            serverDeleted: result.serverDeleted,
+          );
+        }
         ErrorReporting.info(
           'conflict ${m.collection} '
           '(${result.error ?? 'base_version_conflict'})',
@@ -790,15 +997,31 @@ class SyncEngine {
       if (mirror != null && mirror.version == version) {
         next.baseVersion = version;
       } else if (mirror != null) {
-        _foldIntoConflict(
+        final queued = [
+          for (final q in state.queue)
+            if (q.key == next.key) q,
+        ];
+        final handled = _tryAutoMergePersonal(
           state,
-          next,
-          error: 'base_version_conflict',
+          collection: next.collection,
+          itemId: next.itemId,
+          localPayload: queued.lastOrNull?.payload ?? next.payload,
+          localDeleted: queued.lastOrNull?.deleted ?? next.deleted,
           serverPayload: mirror.payload,
-          serverVersion: mirror.version,
-          serverSeq: mirror.serverSeq,
           serverDeleted: mirror.deleted,
+          serverVersion: mirror.version,
         );
+        if (!handled) {
+          _foldIntoConflict(
+            state,
+            next,
+            error: 'base_version_conflict',
+            serverPayload: mirror.payload,
+            serverVersion: mirror.version,
+            serverSeq: mirror.serverSeq,
+            serverDeleted: mirror.deleted,
+          );
+        }
       }
       return;
     }
@@ -921,19 +1144,31 @@ class SyncEngine {
               deleted: true,
             )
           : item;
-      _foldIntoConflict(
+      final handled = _tryAutoMergePersonal(
         state,
-        firstPending,
-        error: 'base_version_conflict',
+        collection: item.collection,
+        itemId: item.itemId,
+        localPayload: pending.last.payload,
+        localDeleted: pending.last.deleted,
         serverPayload: item.payload,
-        serverVersion: item.version,
-        serverSeq: item.serverSeq,
         serverDeleted: item.deleted,
+        serverVersion: item.version,
       );
-      ErrorReporting.info(
-        'conflict on pull ${item.collection}',
-        context: 'sync',
-      );
+      if (!handled) {
+        _foldIntoConflict(
+          state,
+          firstPending,
+          error: 'base_version_conflict',
+          serverPayload: item.payload,
+          serverVersion: item.version,
+          serverSeq: item.serverSeq,
+          serverDeleted: item.deleted,
+        );
+        ErrorReporting.info(
+          'conflict on pull ${item.collection}',
+          context: 'sync',
+        );
+      }
       return;
     }
 
@@ -951,8 +1186,23 @@ class SyncEngine {
         : item;
 
     // An existing conflict keeps its local side; only the server
-    // truth refreshes.
+    // truth refreshes — unless B3 field-level merge now applies
+    // (opted in, non-personal parts identical), which resolves it.
     final conflict = state.conflicts[item.key];
+    if (conflict != null &&
+        _tryAutoMergePersonal(
+          state,
+          collection: item.collection,
+          itemId: item.itemId,
+          localPayload: conflict.localPayload,
+          localDeleted: conflict.localDeleted,
+          serverPayload: effectiveItem.payload,
+          serverDeleted: item.deleted,
+          serverVersion: item.version,
+        )) {
+      state.mirror[item.key] = effectiveItem;
+      return;
+    }
     if (conflict != null) {
       state.conflicts[item.key] = SyncConflict(
         collection: item.collection,
@@ -975,25 +1225,7 @@ class SyncEngine {
     return _deepEquals(m.payload, item.payload);
   }
 
-  bool _deepEquals(Object? a, Object? b) {
-    if (a is Map && b is Map) {
-      if (a.length != b.length) return false;
-      for (final key in a.keys) {
-        if (!b.containsKey(key) || !_deepEquals(a[key], b[key])) return false;
-      }
-      return true;
-    }
-    if (a is List && b is List) {
-      if (a.length != b.length) return false;
-      for (var i = 0; i < a.length; i++) {
-        if (!_deepEquals(a[i], b[i])) return false;
-      }
-      return true;
-    }
-    // jsonb numbers may round-trip int <-> double.
-    if (a is num && b is num) return a == b;
-    return a == b;
-  }
+  bool _deepEquals(Object? a, Object? b) => syncPayloadDeepEquals(a, b);
 
   /// Canonical JSON for diagnostics/tests; never logged with
   /// payload content in production paths.

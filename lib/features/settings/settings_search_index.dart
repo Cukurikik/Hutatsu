@@ -586,6 +586,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.watchParty,
+    keywords: 'watch party presence watching opt in privacy',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.analyticsTitle,
     keywords: 'analytics firebase google usage tracking opt out privacy',
   ),

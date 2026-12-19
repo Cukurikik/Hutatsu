@@ -5,11 +5,12 @@ import 'package:crypto/crypto.dart';
 /// Cloudflare C5 client sync types.
 ///
 /// The wire contract is the C2 Worker (`hutatsu-sync`) in front of the
-/// C3 Postgres RPCs `sync_push` / `sync_pull`. Merge semantics per
-/// collection are an owner decision that has NOT been made yet, so
-/// nothing in this layer invents one: a stale `base_version` is an
-/// explicit, persisted [SyncConflict], never a silent overwrite in
-/// either direction.
+/// C3 Postgres RPCs `sync_push` / `sync_pull`. The one merge rule
+/// the owner has approved (B3) is personal rating/note/tags,
+/// opt-in per collection, field-level LWW with tombstones — see
+/// personal_annotation_sync.dart. Everything else keeps the C5
+/// rule: a stale `base_version` is an explicit, persisted
+/// [SyncConflict], never a silent overwrite in either direction.
 
 /// Collections the C3 RPC allowlists (8 remotes, 9 names: notify has
 /// two). Anything else is rejected client-side before it can poison
@@ -280,9 +281,9 @@ class SyncMirrorItem {
 /// An explicit, persisted conflict: the local edit and the server
 /// truth are both kept, neither overwrites the other, and the item
 /// stays in this state until a resolution is chosen
-/// (SyncEngine.resolveConflictKeepLocal / KeepServer). Per-collection
-/// merge rules are still an owner decision, so the engine never
-/// auto-resolves.
+/// (SyncEngine.resolveConflictKeepLocal / KeepServer). The only
+/// auto-resolution is the B3 personal-fields merge when the
+/// non-personal payload parts are already identical.
 class SyncConflict {
   const SyncConflict({
     required this.collection,

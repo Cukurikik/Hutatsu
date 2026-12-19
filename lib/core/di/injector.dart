@@ -70,8 +70,10 @@ import '../../features/player/mpv_player_pool.dart';
 import '../../features/player/danmaku_provider.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
+import '../privacy/account_data.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_sync_lease_remote.dart';
+import '../sync/personal_annotation_sync.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_lease.dart';
 import '../sync/sync_store.dart';
@@ -239,6 +241,8 @@ import '../../features/home/cubit/home_cache.dart';
 import '../../features/home/cubit/home_cubit.dart';
 import '../../features/watch_together/watch_room_service.dart';
 import '../../features/watch_together/watch_together_controller.dart';
+import '../../features/watch_together/watch_presence_gate.dart';
+import '../../features/watch_together/watch_presence_prefs.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_proxy.dart';
 import '../cast/dart_cast_adapter.dart';
@@ -618,6 +622,35 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // signed-in with a live token, profile identity loaded for this
   // account, not Kids, not incognito, not guest.
   await HiveSyncStateStore.init();
+  SyncGateState syncGate() {
+    final profileStore = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    final token = cloudAccessToken();
+    return SyncGateState(
+      userId: currentUserId(),
+      hasAccessToken: token != null && token.trim().isNotEmpty,
+      identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
+      isKids: profileStore?.activeProfile.isKids ?? true,
+      incognito: IncognitoMode.on,
+      isGuest:
+          profileStore == null ||
+          profileStore.dataProfileId == kGuestProfileId,
+    );
+  }
+
+  // B3 personal rating/note/tags: opt-in per collection, default
+  // OFF everywhere (owner data-scope gate). The store and the
+  // engine share the exact same fail-closed gate.
+  await PersonalAnnotationStore.init();
+  final personalAnnotations = PersonalAnnotationStore(
+    gate: syncGate,
+    currentProfileId: () => sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>().dataProfileId.value
+        : kDefaultProfileId.value,
+  );
+  PersonalAnnotationStore.shared = personalAnnotations;
+  sl.registerSingleton<PersonalAnnotationStore>(personalAnnotations);
   final syncEngine = SyncEngine(
     transport: HttpSyncTransport(
       baseUrl: Uri.parse(Environment.syncWorkerUrl),
@@ -633,23 +666,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         cloudAccessToken,
       ),
     ),
-    gate: () {
-      final profileStore = sl.isRegistered<ViewerProfileStore>()
-          ? sl<ViewerProfileStore>()
-          : null;
-      final token = cloudAccessToken();
-      return SyncGateState(
-        userId: currentUserId(),
-        hasAccessToken: token != null && token.trim().isNotEmpty,
-        identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
-        isKids: profileStore?.activeProfile.isKids ?? true,
-        incognito: IncognitoMode.on,
-        isGuest:
-            profileStore == null ||
-            profileStore.dataProfileId == kGuestProfileId,
-      );
-    },
+    gate: syncGate,
+    personalSyncOptIn: personalAnnotations.isOptedIn,
   );
+  // Opt-out / identity change strips queued personal fields.
+  personalAnnotations.onIdentityChanged = (collection) =>
+      syncEngine.stripQueuedPersonalFields(collection: collection);
   SyncEngine.shared = syncEngine;
   sl.registerSingleton<SyncEngine>(syncEngine);
 
@@ -721,6 +743,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // profile bucket must not resurrect (audit skills C3).
         if (sl.isRegistered<LocalLibraryStore>()) {
           await sl<LocalLibraryStore>().forgetProfile(owner, id.value);
+        }
+        // Personal rating/note/tags are per-profile private data;
+        // a deleted profile's bucket is purged, never inherited.
+        if (sl.isRegistered<PersonalAnnotationStore>()) {
+          await sl<PersonalAnnotationStore>().purgeProfile(owner, id.value);
         }
       },
       deleteAvatar: (url) async {
@@ -921,7 +948,23 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     WatchRoomService(sl<SupabaseService>()),
   );
   sl.registerSingleton<WatchTogetherController>(
-    WatchTogetherController(sl<WatchRoomService>()),
+    WatchTogetherController(
+      sl<WatchRoomService>(),
+      // C2 privacy gate: same fail-closed inputs as sync, plus the
+      // explicit Presence opt-in (default off). Re-read live.
+      gate: () {
+        final g = syncGate();
+        return WatchPartyGateState(
+          userId: g.userId,
+          hasAccessToken: g.hasAccessToken,
+          identityLoaded: g.identityLoaded,
+          isKids: g.isKids,
+          incognito: g.incognito,
+          isGuest: g.isGuest,
+          presenceOptIn: WatchPresencePrefs.optedIn,
+        );
+      },
+    ),
   );
   // ListStatusStore is registered BEFORE MyListStore so the latter can wire the
   // status read/hydrate seams straight to it (keeps My List's cloud row + the
@@ -989,7 +1032,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     MyListStore(
       sl<SupabaseService>(),
       currentUserId,
-      remote: MyListRemote(engine: syncEngine),
+      remote: MyListRemote(engine: syncEngine, annotations: personalAnnotations),
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
       statusOf: (m) => sl<ListStatusStore>().statusOf(m)?.name,
@@ -1140,6 +1183,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // Push (FCM) device-wide opt-out likewise, before its gate
   // service below can sync.
   await PushOptOut.init();
+  await WatchPresencePrefs.init(); // watch-party presence opt-in, default off
+  // Deleted-account tombstones live in their own box that no
+  // account wipe clears, so a deleted identity stays refused.
+  await AccountTombstoneStore.init();
+  sl.registerSingleton<AccountTombstoneStore>(AccountTombstoneStore());
   await PinnedSources.init(); // favourite sources pinned atop the source picker
   await SearchSourcePrefs.init();
   sl.registerSingleton<SearchSourcePrefs>(SearchSourcePrefs());
@@ -1354,6 +1402,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
           incognito: IncognitoMode.on,
         );
       },
+      isAccountTombstoned: (accountId) =>
+          sl.isRegistered<AccountTombstoneStore>() &&
+          sl<AccountTombstoneStore>().isTombstoned(accountId),
     ),
   );
 

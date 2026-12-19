@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/supabase/supabase_service.dart';
 import 'model/room_state.dart';
 import 'sync_math.dart';
+import 'watch_party_sync.dart';
+import 'watch_presence_gate.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -38,6 +40,7 @@ class WatchRoomService {
 
   final Map<String, RealtimeChannel> _channels = {};
   final Map<String, RoomState> _lastRoom = {};
+  final Map<String, WatchSyncReceiver> _receivers = {};
   final Set<String> _subscribed = {};
   // Channels that have reached SUBSCRIBED, and the presence we want tracked
   // once they do. track() sent before SUBSCRIBED is silently dropped, so the
@@ -50,8 +53,17 @@ class WatchRoomService {
 
   /// Returns the shared channel for [code] (creating it on first use). Does
   /// NOT subscribe — callers attach handlers first, then call [_ensureJoined].
-  RealtimeChannel _channelFor(String code) =>
-      _channels.putIfAbsent(code, () => _c.channel('party:$code'));
+  // Private channel: Realtime authorization (RLS on realtime.messages,
+  // see the watch-party privacy migration) restricts broadcast +
+  // presence to the room host and joined members. A public channel
+  // let anyone who learned a code listen in or spoof host_state.
+  RealtimeChannel _channelFor(String code) => _channels.putIfAbsent(
+    code,
+    () => _c.channel(
+      'party:$code',
+      opts: const RealtimeChannelConfig(private: true),
+    ),
+  );
 
   /// Joins the channel exactly once. Subscribes with a status callback so we
   /// track presence only AFTER the channel is SUBSCRIBED (and re-track on
@@ -94,6 +106,7 @@ class WatchRoomService {
   void closeChannel(String code) {
     final ch = _channels.remove(code);
     _lastRoom.remove(code);
+    _receivers.remove(code);
     _subscribed.remove(code);
     _joined.remove(code);
     _pendingPresence.remove(code);
@@ -149,13 +162,48 @@ class WatchRoomService {
     throw StateError('could not allocate a room code after 5 attempts');
   }
 
-  /// Returns the room for [code], or null if it does not exist.
+  /// Joins (or re-joins) the room for [code] via the join_watch_room
+  /// RPC and returns it, or null if it does not exist / has ended.
+  ///
+  /// There is deliberately NO direct table select here: the old
+  /// `rooms_select_authenticated using (true)` policy let any signed-in
+  /// user enumerate every room's title, episode and host position.
+  /// The RPC is the only read path for non-hosts: it requires knowing
+  /// the exact code, records membership, and only then do the
+  /// member-scoped select policy + private channel open up.
   Future<RoomState?> getRoom(String code) async {
-    final row = await _c.from(_table).select().eq('code', code).maybeSingle();
+    final dynamic res;
+    try {
+      res = await _c.rpc('join_watch_room', params: {'p_code': code});
+    } catch (_) {
+      // Migration not applied yet / network: report as not-found
+      // rather than crashing the join flow. Never fall back to a
+      // direct table select — that was the enumeration leak.
+      return null;
+    }
+    final row = _rpcRow(res);
     if (row == null) return null;
     final state = _fromRow(row);
     _lastRoom[code] = state;
     return state;
+  }
+
+  /// Leaves the room server-side: drops membership so the select
+  /// policy and private channel close again. Best-effort.
+  Future<void> leaveRoom(String code) async {
+    try {
+      await _c.rpc('leave_watch_room', params: {'p_code': code});
+    } catch (_) {
+      /* best-effort; membership also dies with the room/account */
+    }
+  }
+
+  Map<String, dynamic>? _rpcRow(dynamic res) {
+    if (res is Map) return res.cast<String, dynamic>();
+    if (res is List && res.isNotEmpty && res.first is Map) {
+      return (res.first as Map).cast<String, dynamic>();
+    }
+    return null;
   }
 
   /// Applies a partial [patch] to the room row (best-effort; errors swallowed
@@ -172,23 +220,13 @@ class WatchRoomService {
   /// The 4s host beat: broadcasts {pos, rate, playing} to room [code] with
   /// ZERO database write. Not part of the original CRUD surface, but needed
   /// so the controller's heartbeat never has to reach into channel internals.
-  Future<void> broadcastHostState(
-    String code, {
-    required int posMs,
-    required double rate,
-    required bool playing,
-  }) async {
+  Future<void> broadcastHostState(String code, WatchSyncEvent event) async {
     final ch = _channelFor(code);
     _ensureJoined(code);
     try {
       await ch.sendBroadcastMessage(
         event: 'host_state',
-        payload: {
-          'pos': posMs,
-          'rate': rate,
-          'playing': playing,
-          'at': DateTime.now().millisecondsSinceEpoch,
-        },
+        payload: event.toPayload(),
       );
     } catch (_) {
       /* best-effort; next beat retries */
@@ -217,12 +255,26 @@ class WatchRoomService {
             callback: (payload) {
               final cur = _lastRoom[code];
               if (cur == null) return;
+              // Authenticated sync: only the current host's strictly
+              // newer, well-formed events may move viewers. Spoofed,
+              // replayed, out-of-order, or legacy payloads are dropped.
+              final event = WatchSyncEvent.fromPayload(payload);
+              if (event == null) return;
+              final receiver = _receivers.putIfAbsent(
+                code,
+                WatchSyncReceiver.new,
+              );
+              if (!receiver.accept(event, currentHostId: cur.hostId)) return;
+              final nowMs = DateTime.now().millisecondsSinceEpoch;
               emit(
                 cur.copyWith(
-                  positionMs: (payload['pos'] as num?)?.toInt(),
-                  playing: payload['playing'] as bool?,
-                  rate: (payload['rate'] as num?)?.toDouble(),
-                  updatedAt: (payload['at'] as num?)?.toInt(),
+                  positionMs: event.expectedPositionMs(
+                    receivedAtMs: nowMs,
+                    localNowMs: nowMs,
+                  ),
+                  playing: event.playing,
+                  rate: event.rate,
+                  updatedAt: nowMs,
                 ),
               );
             },
@@ -251,6 +303,10 @@ class WatchRoomService {
 
   /// Tracks [p] in room [code]'s Presence state (create-or-update).
   Future<void> upsertParticipant(String code, RoomParticipant p) async {
+    // Presence must never carry title/episode/position/room data.
+    // RoomParticipant.toMap() is clean by construction; this guard
+    // keeps it that way if the model ever grows a field.
+    if (!watchPresencePayloadIsClean(p.toMap())) return;
     final ch = _channelFor(code);
     _pendingPresence[code] = p
         .toMap(); // flushed on SUBSCRIBED (see _ensureJoined)
@@ -280,10 +336,12 @@ class WatchRoomService {
     final ch = _channels[code];
     if (ch == null) return const [];
     try {
+      final seen = <String>{};
       return ch
           .presenceState()
           .expand((s) => s.presences)
           .map((p) => RoomParticipant.fromMap(p.payload))
+          .where((p) => p.userId.isNotEmpty && seen.add(p.userId))
           .toList();
     } catch (_) {
       return const [];
@@ -339,9 +397,16 @@ class WatchRoomService {
         ch.onBroadcast(
           event: 'chat',
           callback: (payload) {
-            if (!controller.isClosed) {
-              controller.add(RoomMessage.fromMap(payload));
+            if (controller.isClosed) return;
+            final m = RoomMessage.fromMap(payload);
+            // Members-only channel, but payloads are still
+            // sender-asserted: drop empty/oversized spam. (True
+            // sender stamping needs server-side broadcast, noted
+            // as a residual in the C2 report.)
+            if (m.userId.isEmpty || m.text.isEmpty || m.text.length > 500) {
+              return;
             }
+            controller.add(m);
           },
         );
         _ensureJoined(code);

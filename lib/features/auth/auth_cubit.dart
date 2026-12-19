@@ -12,6 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase
     show AuthState;
 
+import '../../core/security/logout_wipe.dart';
 import '../../core/supabase/auth_route.dart';
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
@@ -127,7 +128,9 @@ class AuthCubit extends Cubit<AuthState> {
     AuthAttemptLimiter? attemptLimiter,
     MfaGateContext Function()? mfaGateContext,
     AuthAttemptLimiter? mfaAttemptLimiter,
+    bool Function(String accountId)? isAccountTombstoned,
   }) : _providerLoader = providerLoader,
+       _isAccountTombstoned = isAccountTombstoned,
        _turnstileConfig = turnstileConfig,
        _attemptLimiter = attemptLimiter ?? AuthAttemptLimiter(),
        _mfaGateContext = mfaGateContext,
@@ -151,6 +154,12 @@ class AuthCubit extends Cubit<AuthState> {
   /// built without the production wiring — fails closed:
   /// enrollment stays blocked rather than guessing.
   final MfaGateContext Function()? _mfaGateContext;
+
+  /// Local tombstone check for a deleted account. When it
+  /// fires, the identity is never adopted (and its profile row
+  /// never re-seeded): a stale session or queued sync must not
+  /// resurrect a deleted account on this device.
+  final bool Function(String accountId)? _isAccountTombstoned;
 
   /// In-memory cooldown for TOTP code attempts, separate from
   /// the password limiter. UX backoff only; Supabase enforces
@@ -571,6 +580,13 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> restore() async {
     _listenForProviderSignIn();
     final cached = _readCachedUser();
+    if (cached != null &&
+        (_isAccountTombstoned?.call(cached.id.value) ?? false)) {
+      // Deleted account: never emit the cached identity, even
+      // optimistically on boot.
+      await _refuseTombstoned(cached.id.value);
+      return;
+    }
     if (cached != null) {
       // A stored session that still owes a TOTP code (enrolled
       // on another device after this session was minted) must
@@ -606,6 +622,7 @@ class AuthCubit extends Cubit<AuthState> {
       // (sync just works); a dead token drops through to the reconnect flag.
       if (await ensureFreshSession()) {
         final authUser = _sb.client.auth.currentUser!;
+        if (await _refuseTombstoned(authUser.id)) return;
         final profile = await _loadProfile(authUser.id);
         final u = AuthUser.fromSupabase(authUser, profile);
         _writeCachedUser(u);
@@ -724,12 +741,27 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Deleted-account tombstone refusal, shared by every path
+  /// that would adopt an identity (sign-in, restore, validate):
+  /// drop the session locally, clear the cache, land
+  /// unauthenticated — never re-seed a profile for it.
+  Future<bool> _refuseTombstoned(String accountId) async {
+    if (!(_isAccountTombstoned?.call(accountId) ?? false)) return false;
+    try {
+      await _sb.client.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {}
+    _clearCachedUser();
+    emit(const AuthState(status: AuthStatus.unauthenticated));
+    return true;
+  }
+
   Future<bool> _emitFromCurrentUser() async {
     final authUser = _sb.client.auth.currentUser;
     if (authUser == null) {
       emit(state.copyWith(busy: false, error: () => 'Authentication failed'));
       return false;
     }
+    if (await _refuseTombstoned(authUser.id)) return false;
     if (_pendingTotpFactorId() != null) {
       // Password / provider / pairing sign-in proved only the
       // first factor. Do not adopt the identity yet: the UI
@@ -858,16 +890,29 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  /// Result of the most recent [logout] session wipe (A2): a
+  /// failed server sign-out is named here instead of swallowed,
+  /// while local clearing still proceeds fail-closed.
+  LogoutWipeReport? lastLogoutReport;
+
   Future<void> logout() async {
-    try {
-      // Explicit local scope: a plain log out ends only this
-      // device's session. Ending other devices is the separate,
-      // confirmed revoke action below.
-      await _sb.client.auth.signOut(scope: SignOutScope.local);
-    } catch (_) {
-      /* ignore — clear locally regardless */
-    }
-    _clearCachedUser();
+    lastLogoutReport = await const LogoutWipeRunner().run([
+      WipeStep(
+        name: 'server_session',
+        category: WipeCategory.session,
+        run: () async {
+          // Explicit local scope: a plain log out ends only this
+          // device's session. Ending other devices is the separate,
+          // confirmed revoke action below.
+          await _sb.client.auth.signOut(scope: SignOutScope.local);
+        },
+      ),
+      WipeStep(
+        name: 'cached_identity',
+        category: WipeCategory.session,
+        run: () async => _clearCachedUser(),
+      ),
+    ]);
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }
 
