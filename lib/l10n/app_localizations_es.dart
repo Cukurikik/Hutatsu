@@ -7689,6 +7689,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Recomendaciones personales de géneros que terminaste o sigues, calculadas en este dispositivo.';
 
   @override
+  String get becauseYouLessLikeThis => 'Menos como esto';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Entendido: mostraremos menos como esto.';
+
+  @override
   String get liveActivityDownloading => 'Descargando';
 
   @override

@@ -7635,6 +7635,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Personal picks from genres you finished or are following, worked out on this device.';
 
   @override
+  String get becauseYouLessLikeThis => 'Less like this';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Got it — we\'ll show less like this.';
+
+  @override
   String get liveActivityDownloading => 'Downloading';
 
   @override

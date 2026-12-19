@@ -411,7 +411,10 @@ Set<String> becauseYouExternalKeys(MediaItem item) => {
   ),
 };
 
-String _normalizeGenre(String genre) =>
+/// Canonical genre spelling for matching and for the UX11
+/// feedback penalty keys, so a stored penalty always lands on
+/// the genre the scorer sees.
+String becauseYouNormalizeGenre(String genre) =>
     foldFullwidthLatin(genre.trim()).toLowerCase();
 
 /// Strip control / bidi-override characters from text that will be
@@ -455,7 +458,7 @@ class _Candidate {
 Map<String, String> _genreMap(List<String> genres, bool adultAllowed) {
   final out = <String, String>{};
   for (final genre in genres) {
-    final normalized = _normalizeGenre(genre);
+    final normalized = becauseYouNormalizeGenre(genre);
     if (normalized.isEmpty) continue;
     // A genre that is adult by definition follows the same gate as
     // an adult flag: off (Kids / adult metadata off) means it
@@ -508,7 +511,8 @@ Set<String> becauseYouSeedIdentities(BecauseYouSeed seed) => {
 };
 
 String _genreListKey(List<String> genres) =>
-    (genres.map(_normalizeGenre).toList()..sort()).join('\u0001');
+    (genres.map(becauseYouNormalizeGenre).toList()..sort())
+        .join('\u0001');
 
 /// Rank [candidates] against [seeds]. Returns an unmodifiable list,
 /// empty when the row must be absent (cold start / too few picks).
@@ -529,6 +533,21 @@ List<BecauseYouPick> scoreBecauseYou({
   /// library shown to a Kids profile, adult section copies of
   /// another kind). Honoured only when adult is not allowed.
   Set<String> adultVetoIdentities = const {},
+
+  /// UX11 "less like this": identities of titles this profile
+  /// rejected. A candidate sharing any of them is never picked
+  /// again, under any source spelling — the same identity set
+  /// the adult veto uses. Removal only: a hidden identity can
+  /// never name or quote a title.
+  Set<String> hiddenIdentities = const {},
+
+  /// UX11 genre penalties (normalized genre -> penalty), summed
+  /// over the genres a candidate shares with the seeds and
+  /// subtracted from its taste score. A candidate whose
+  /// effective score reaches zero is dropped, so repeated
+  /// rejections of one genre genuinely shrink its picks
+  /// instead of merely relabelling them.
+  Map<String, int> lessLikeGenrePenalty = const {},
 }) {
   // Seeds: genre-bearing only, adult-gated, deduped by identity key
   // and by folded title (the same finished title arriving from both
@@ -609,8 +628,14 @@ List<BecauseYouPick> scoreBecauseYou({
     }
   }
 
+  final hidden = <String>{
+    for (final key in hiddenIdentities)
+      becauseYouNormalizeIdentityKey(key),
+  };
+
   // Candidates: identifiable, genre-bearing, adult-gated, not
-  // excluded, and sharing at least one genre with the seeds.
+  // excluded, not rejected by this profile (UX11), and sharing
+  // at least one genre with the seeds.
   final pool = <_Candidate>[];
   for (final item in candidates) {
     if (item.identityKey == null) continue;
@@ -622,6 +647,10 @@ List<BecauseYouPick> scoreBecauseYou({
       continue;
     }
     if (exclusions.excludes(item)) continue;
+    if (hidden.isNotEmpty &&
+        becauseYouItemIdentities(item).any(hidden.contains)) {
+      continue;
+    }
     final genres = _genreMap(item.genres, adultAllowed);
     if (genres.isEmpty) continue;
     if (!genres.keys.any(affinity.containsKey)) continue;
@@ -667,7 +696,15 @@ List<BecauseYouPick> scoreBecauseYou({
       for (final genre in candidate.genres.keys)
         if (affinity.containsKey(genre)) genre,
     ];
-    final score = matched.fold<int>(0, (sum, g) => sum + affinity[g]!);
+    final penalty = matched.fold<int>(
+      0,
+      (sum, g) => sum + (lessLikeGenrePenalty[g] ?? 0),
+    );
+    final score =
+        matched.fold<int>(0, (sum, g) => sum + affinity[g]!) - penalty;
+    // UX11: penalties that cancel the whole taste match drop
+    // the pick outright; a positive remainder only demotes it.
+    if (score <= 0) continue;
 
     // The reason quotes the seed that contributed most to THIS
     // candidate (weight x shared genres), never a global favourite.

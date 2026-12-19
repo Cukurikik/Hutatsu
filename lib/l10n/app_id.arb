@@ -3511,6 +3511,8 @@
 	"becauseYouWatching": "Karena kamu sedang menonton {title} · {genres}",
 	"becauseYouReading": "Karena kamu sedang membaca {title} · {genres}",
 	"becauseYouToggleSubtitle": "Pilihan personal dari genre yang kamu selesaikan atau ikuti, dihitung di perangkat ini.",
+	"becauseYouLessLikeThis": "Kurangi seperti ini",
+	"becauseYouLessLikeThisDone": "Siap — kami akan mengurangi yang seperti ini.",
 	"liveActivityDownloading": "Mengunduh",
 	"liveActivityNowPlaying": "Sedang diputar",
 	"liveActivityPaused": "Dijeda",

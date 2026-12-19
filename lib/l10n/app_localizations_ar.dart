@@ -7710,6 +7710,12 @@ class AppLocalizationsAr extends AppLocalizations {
       'اختيارات شخصية من الأنواع التي أنهيتها أو تتابعها، تُحسب على هذا الجهاز.';
 
   @override
+  String get becauseYouLessLikeThis => 'أقل مثل هذا';
+
+  @override
+  String get becauseYouLessLikeThisDone => 'تم — سنعرض أقل مثل هذا.';
+
+  @override
   String get liveActivityDownloading => 'جارٍ التنزيل';
 
   @override

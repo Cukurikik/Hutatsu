@@ -7661,6 +7661,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bitirdiğin veya takip ettiğin türlerden kişisel seçimler, bu cihazda hesaplanır.';
 
   @override
+  String get becauseYouLessLikeThis => 'Bunun gibi daha az';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Anlaşıldı — bunun gibi daha az göstereceğiz.';
+
+  @override
   String get liveActivityDownloading => 'İndiriliyor';
 
   @override

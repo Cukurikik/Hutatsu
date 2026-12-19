@@ -3957,6 +3957,8 @@
 	"becauseYouReading": "Because you're reading {title} · {genres}",
 	"@becauseYouReading": {"placeholders": {"title": {"type": "String"}, "genres": {"type": "String"}}},
 	"becauseYouToggleSubtitle": "Personal picks from genres you finished or are following, worked out on this device.",
+	"becauseYouLessLikeThis": "Less like this",
+	"becauseYouLessLikeThisDone": "Got it — we'll show less like this.",
 	"liveActivityDownloading": "Downloading",
 	"liveActivityNowPlaying": "Now playing",
 	"liveActivityPaused": "Paused",

@@ -3277,6 +3277,8 @@
 	"becauseYouWatching": "{title}を視聴中だから · {genres}",
 	"becauseYouReading": "{title}を読書中だから · {genres}",
 	"becauseYouToggleSubtitle": "完走・視聴中のジャンルから、この端末で計算したおすすめです。",
+	"becauseYouLessLikeThis": "こういうのは減らす",
+	"becauseYouLessLikeThisDone": "了解しました。こういうおすすめを減らします。",
 	"liveActivityDownloading": "ダウンロード中",
 	"liveActivityNowPlaying": "再生中",
 	"liveActivityPaused": "一時停止中",

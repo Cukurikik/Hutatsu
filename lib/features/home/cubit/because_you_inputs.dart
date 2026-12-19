@@ -62,6 +62,7 @@ import '../../../core/stats/activity_ledger.dart';
 import '../../../core/tracker/tracker.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../../core/zmode/zmode_ids.dart';
+import '../because_you_feedback.dart';
 import '../because_you_prefs.dart';
 import 'because_you_scorer.dart';
 
@@ -227,6 +228,18 @@ List<BecauseYouPick> becauseYouPicks({
   // must bust the memo, or the veto would arrive one paint late.
   // The fingerprint is an in-memory memo key, never shown or kept.
   final isKids = profiles?.activeProfile.isKids ?? false;
+  // UX11 feedback behind the same fail-closed gate as its
+  // sheet: Kids or identity-not-loaded applies nothing (the
+  // row is then exactly the ronde-71 row), incognito already
+  // returned above, so only a proven normal profile's stored
+  // rejections shape the picks. The fingerprint rides the
+  // memo key so a rejection re-ranks on the next merge.
+  final feedbackMode = becauseYouFeedbackMode(
+    identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
+    isKids: isKids,
+    incognito: false,
+  );
+  final feedback = BecauseYouFeedbackStore.read(profileId, feedbackMode);
   final tracker = profileId == kDefaultProfileId && !isKids
       ? trackerLibrary
       : null;
@@ -235,6 +248,7 @@ List<BecauseYouPick> becauseYouPicks({
     kind.name,
     adultAllowed,
     isKids,
+    feedback.fingerprint,
     Object.hashAll([
       for (final section in sections) ...[
         section.title,
@@ -447,6 +461,8 @@ List<BecauseYouPick> becauseYouPicks({
     exclusions: exclusions,
     adultAllowed: adultAllowed,
     adultVetoIdentities: adultVeto,
+    hiddenIdentities: feedback.hiddenIdentities,
+    lessLikeGenrePenalty: feedback.genrePenalty,
   );
   _memoKey = memoKey;
   _memoPicks = picks;

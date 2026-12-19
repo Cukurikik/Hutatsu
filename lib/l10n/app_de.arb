@@ -3277,6 +3277,8 @@
 	"becauseYouWatching": "Weil du {title} schaust · {genres}",
 	"becauseYouReading": "Weil du {title} liest · {genres}",
 	"becauseYouToggleSubtitle": "Persönliche Empfehlungen aus Genres, die du beendet hast oder verfolgst, auf diesem Gerät berechnet.",
+	"becauseYouLessLikeThis": "Weniger wie das",
+	"becauseYouLessLikeThisDone": "Verstanden — wir zeigen weniger wie das.",
 	"liveActivityDownloading": "Wird heruntergeladen",
 	"liveActivityNowPlaying": "Wird abgespielt",
 	"liveActivityPaused": "Pausiert",

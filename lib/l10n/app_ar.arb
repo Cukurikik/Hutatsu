@@ -3429,6 +3429,8 @@
 	"becauseYouWatching": "لأنك تشاهد {title} · {genres}",
 	"becauseYouReading": "لأنك تقرأ {title} · {genres}",
 	"becauseYouToggleSubtitle": "اختيارات شخصية من الأنواع التي أنهيتها أو تتابعها، تُحسب على هذا الجهاز.",
+	"becauseYouLessLikeThis": "أقل مثل هذا",
+	"becauseYouLessLikeThisDone": "تم — سنعرض أقل مثل هذا.",
 	"liveActivityDownloading": "جارٍ التنزيل",
 	"liveActivityNowPlaying": "يتم التشغيل",
 	"liveActivityPaused": "متوقف مؤقتًا",

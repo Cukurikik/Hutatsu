@@ -7688,6 +7688,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Scelte personali dai generi che hai finito o stai seguendo, calcolate su questo dispositivo.';
 
   @override
+  String get becauseYouLessLikeThis => 'Meno come questo';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Capito: mostreremo meno contenuti come questo.';
+
+  @override
   String get liveActivityDownloading => 'Download in corso';
 
   @override

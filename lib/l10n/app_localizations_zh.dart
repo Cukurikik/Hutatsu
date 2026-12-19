@@ -7434,6 +7434,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get becauseYouToggleSubtitle => '根据你看完或正在追的类型，在本机计算的个人推荐。';
 
   @override
+  String get becauseYouLessLikeThis => '减少这类推荐';
+
+  @override
+  String get becauseYouLessLikeThisDone => '好的，我们会减少这类推荐。';
+
+  @override
   String get liveActivityDownloading => '正在下载';
 
   @override
@@ -13841,6 +13847,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get becauseYouToggleSubtitle => '根據你看完或正在追的類型，在本機計算的個人推薦。';
+
+  @override
+  String get becauseYouLessLikeThis => '減少這類推薦';
+
+  @override
+  String get becauseYouLessLikeThisDone => '好的，我們會減少這類推薦。';
 
   @override
   String get liveActivityDownloading => '正在下載';

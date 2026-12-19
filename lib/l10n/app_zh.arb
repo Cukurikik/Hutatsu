@@ -3277,6 +3277,8 @@
 	"becauseYouWatching": "因为你正在看{title} · {genres}",
 	"becauseYouReading": "因为你正在读{title} · {genres}",
 	"becauseYouToggleSubtitle": "根据你看完或正在追的类型，在本机计算的个人推荐。",
+	"becauseYouLessLikeThis": "减少这类推荐",
+	"becauseYouLessLikeThisDone": "好的，我们会减少这类推荐。",
 	"liveActivityDownloading": "正在下载",
 	"liveActivityNowPlaying": "正在播放",
 	"liveActivityPaused": "已暂停",

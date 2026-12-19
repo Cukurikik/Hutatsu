@@ -3428,6 +3428,8 @@
 	"becauseYouWatching": "{title} izlediğin için · {genres}",
 	"becauseYouReading": "{title} okuduğun için · {genres}",
 	"becauseYouToggleSubtitle": "Bitirdiğin veya takip ettiğin türlerden kişisel seçimler, bu cihazda hesaplanır.",
+	"becauseYouLessLikeThis": "Bunun gibi daha az",
+	"becauseYouLessLikeThisDone": "Anlaşıldı — bunun gibi daha az göstereceğiz.",
 	"liveActivityDownloading": "İndiriliyor",
 	"liveActivityNowPlaying": "Oynatılıyor",
 	"liveActivityPaused": "Duraklatıldı",

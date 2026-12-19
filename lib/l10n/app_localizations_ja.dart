@@ -7505,6 +7505,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get becauseYouToggleSubtitle => '完走・視聴中のジャンルから、この端末で計算したおすすめです。';
 
   @override
+  String get becauseYouLessLikeThis => 'こういうのは減らす';
+
+  @override
+  String get becauseYouLessLikeThisDone => '了解しました。こういうおすすめを減らします。';
+
+  @override
   String get liveActivityDownloading => 'ダウンロード中';
 
   @override

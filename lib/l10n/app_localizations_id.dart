@@ -7669,6 +7669,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Pilihan personal dari genre yang kamu selesaikan atau ikuti, dihitung di perangkat ini.';
 
   @override
+  String get becauseYouLessLikeThis => 'Kurangi seperti ini';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Siap — kami akan mengurangi yang seperti ini.';
+
+  @override
   String get liveActivityDownloading => 'Mengunduh';
 
   @override

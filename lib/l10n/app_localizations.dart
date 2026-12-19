@@ -13180,6 +13180,18 @@ abstract class AppLocalizations {
   /// **'Personal picks from genres you finished or are following, worked out on this device.'**
   String get becauseYouToggleSubtitle;
 
+  /// No description provided for @becauseYouLessLikeThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Less like this'**
+  String get becauseYouLessLikeThis;
+
+  /// No description provided for @becauseYouLessLikeThisDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it — we\'ll show less like this.'**
+  String get becauseYouLessLikeThisDone;
+
   /// No description provided for @liveActivityDownloading.
   ///
   /// In en, this message translates to:

@@ -49,6 +49,8 @@ import '../announce/announcement_sheet.dart';
 import '../reader/manga_reader_screen.dart';
 import '../reader/novel_reader_screen.dart';
 import '../update/update_dialog.dart';
+import 'because_you_feedback.dart';
+import 'because_you_feedback_live.dart';
 import 'because_you_row.dart';
 import 'continue_section.dart';
 import 'detail_handoff_banner.dart';
@@ -568,7 +570,15 @@ class _HomeViewState extends State<_HomeView> {
   }
 
   /// Netflix-style long-press info card for a browse-row item.
-  void _showInfo(MediaItem item) {
+  /// [pick] is set only from the "Because You…" rail (UX11):
+  /// the sheet then quotes the pick's real reason and offers
+  /// "less like this" — but only while the feedback gate
+  /// allows it. Kids / identity-not-loaded falls back to the
+  /// plain sheet: no reason, no action, no write.
+  void _showInfo(MediaItem item, {BecauseYouPick? pick}) {
+    final showReason =
+        pick != null &&
+        becauseYouFeedbackModeNow() != BecauseYouFeedbackMode.blocked;
     showMediaInfoSheet(
       context,
       title: item.title,
@@ -592,7 +602,41 @@ class _HomeViewState extends State<_HomeView> {
         );
         return _myList.contains(item);
       },
+      reasonText: showReason
+          ? becauseYouReasonText(context, pick.reason)
+          : null,
+      lessLikeLabel: showReason
+          ? context.l10n.becauseYouLessLikeThis
+          : null,
+      onLessLikeThis: showReason
+          ? () => _lessLikeThis(item, becauseYouFeedbackProfileId())
+          : null,
     );
+  }
+
+  /// UX11: record the rejection (gate re-read at write time
+  /// inside), then confirm. The revision bump inside the
+  /// store re-merges Home, so the title leaves the rail and
+  /// its genres are demoted on the very next paint.
+  Future<void> _lessLikeThis(MediaItem item, ProfileId? profileId) async {
+    final recorded = await recordBecauseYouLessLikeThis(
+      item,
+      expectedProfileId: profileId,
+    );
+    if (!recorded || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.becauseYouLessLikeThisDone)),
+    );
+  }
+
+  void _showBecauseYouInfo(List<BecauseYouPick> picks, MediaItem item) {
+    final pick = picks
+        .where(
+          (p) =>
+              p.item.sourceId == item.sourceId && p.item.id == item.id,
+        )
+        .firstOrNull;
+    _showInfo(item, pick: pick);
   }
 
   /// Long-press info card for a Continue Watching item — adds Resume + Remove.
@@ -975,7 +1019,7 @@ class _HomeViewState extends State<_HomeView> {
     BecauseYouHomeRow(:final picks) => BecauseYouRow(
       picks: picks,
       onTap: _openDetail,
-      onLongPress: _showInfo,
+      onLongPress: (item) => _showBecauseYouInfo(picks, item),
       onSeeAll: () => _openSeeAll(
         HomeSection(
           title: context.l10n.becauseYou,
