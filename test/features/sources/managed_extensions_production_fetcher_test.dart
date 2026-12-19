@@ -18,7 +18,6 @@ import 'package:hutatsu/features/sources/managed_extensions_production_fetcher.d
 import 'package:hutatsu/features/sources/managed_extensions_tv_screen.dart';
 import 'package:hutatsu/features/sources/managed_extensions_tv_wiring.dart';
 
-final _hash = hutatsuPluginSha256Hex(utf8.encode('fixture'));
 
 Map<String, dynamic> _manifest({
   String id = 'resmi.satu',
