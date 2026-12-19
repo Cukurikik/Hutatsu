@@ -11,6 +11,7 @@ import '../poster_source/custom_poster_prefs.dart';
 import '../poster_source/custom_poster_source.dart';
 import '../stremio/stremio_poster_shape.dart';
 import '../playback/playback_prefs.dart';
+import '../public_assets/public_asset_image.dart';
 
 import 'adaptive_layout.dart';
 import 'image_fade.dart';
@@ -485,6 +486,17 @@ class _PosterCardState extends State<PosterCard> {
           _PosterTag(widget.progressBadge!, maxWidth: widget.cellWidth - 22),
       ],
     );
+    // CF5: no/failed artwork shows Hutatsu's own generic R2
+    // placeholder cover (variant -> original -> local box).
+    // Hardcoded key, no headers/title/profile in the request, so
+    // Kids/incognito see the same impersonal asset; a dead
+    // Worker lands back on the plain surface box.
+    Widget placeholderArtwork() => PublicAssetImage(
+          assetKey: PublicAssetImage.placeholderCoverKey,
+          memCacheWidth: memW,
+          fallback: ColoredBox(color: AppColors.surface2),
+        );
+
     Widget networkArtwork(WebUrl url, [Set<WebUrl> failedUrls = const {}]) {
       // A custom URL gets exactly one silent retry with the real poster. The
       // retry runs inside the same CachedNetworkImage error callback, so the
@@ -528,7 +540,7 @@ class _PosterCardState extends State<PosterCard> {
                 )
               : null;
           return next == null
-              ? ColoredBox(color: AppColors.surface2)
+              ? placeholderArtwork()
               : networkArtwork(WebUrl(next), failed);
         },
       );
@@ -555,7 +567,7 @@ class _PosterCardState extends State<PosterCard> {
                     fit: StackFit.expand,
                     children: [
                       if (artUrl == null)
-                        ColoredBox(color: AppColors.surface2)
+                        placeholderArtwork()
                       else if (aniSrcId != null ||
                           mihonSrcId != null ||
                           kotaSrcKey != null)
@@ -581,7 +593,7 @@ class _PosterCardState extends State<PosterCard> {
                               ? child
                               : ColoredBox(color: AppColors.surface2),
                           errorBuilder: (context, error, stackTrace) =>
-                              ColoredBox(color: AppColors.surface2),
+                              placeholderArtwork(),
                         )
                       else
                         networkArtwork(WebUrl(artUrl)),
