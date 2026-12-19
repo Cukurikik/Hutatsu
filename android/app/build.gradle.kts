@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.io.File
 import java.io.FileInputStream
 
 plugins {
@@ -33,7 +34,7 @@ val requireReleaseSigning =
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()
-var releaseStoreFile: java.io.File? = null
+var releaseStoreFile: File? = null
 if (hasReleaseKeystore) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
     val requiredKeys = listOf("storePassword", "keyPassword", "keyAlias", "storeFile")
@@ -57,8 +58,8 @@ if (hasReleaseKeystore) {
     // Same resolution the signing config used before: relative paths are
     // relative to android/app, absolute paths are used as-is.
     releaseStoreFile =
-        if (java.io.File(storeFileValue).isAbsolute) java.io.File(storeFileValue)
-        else java.io.File(projectDir, storeFileValue)
+        if (File(storeFileValue).isAbsolute) File(storeFileValue)
+        else File(projectDir, storeFileValue)
     require(releaseStoreFile!!.isFile) {
         "android/key.properties storeFile does not exist -- point it at the " +
             "owner release keystore (absolute path, no ~)"
@@ -329,6 +330,10 @@ configurations.configureEach {
         force("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
         force("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
         force("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+        // NewPipeExtractor pulls protobuf-javalite 4.35.0 whose classes
+        // duplicate Firebase protolite-well-known-types; pin the version
+        // Firebase itself resolves so checkDebugDuplicateClasses passes.
+        force("com.google.protobuf:protobuf-javalite:3.25.5")
     }
 }
 
