@@ -159,6 +159,8 @@ import '../backup/settings_backup.dart';
 import '../download/chapter_download_store.dart';
 import '../download/chapter_downloader.dart';
 import '../download/download_manager.dart';
+import '../offline/hive_offline_kv_store.dart';
+import '../offline/offline_e2e.dart';
 import '../download/download_prefs.dart';
 import '../download/download_service.dart';
 import '../download/smart_download_service.dart';
@@ -2014,6 +2016,13 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       torrentSvc: sl<TorrentDownloadService>(),
     )..setup(),
   );
+  // Offline ujung-ke-ujung (B17): cache katalog/Detail/cari per
+  // scope + antre aksi offline. Lazy: tidak ada baca/tulis sebelum
+  // identitas profil diketahui; gerbang scope fail-closed di modul.
+  sl.registerLazySingleton<OfflineCatalogCache>(
+    () => OfflineCatalogCache(HiveOfflineKvStore()),
+  );
+  sl.registerLazySingleton<OfflineActionQueue>(OfflineActionQueue.new);
   // Boot resume is deliberately NOT triggered here: at this
   // point AuthCubit.restore + ViewerProfileStore.loadForUser
   // have not run, so the profile identity does not exist yet

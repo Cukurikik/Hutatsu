@@ -117,6 +117,10 @@ void _driftGuard() {
       'mangabaka': 'oauth token',
       'discord': 'rpc token',
       'auth_cache': 'session cache',
+      // Audit skills B17: per-profile offline catalogue cache is
+      // device-local and rebuilt from the network; a backup must
+      // not carry one profile's cached catalogue to another device.
+      'offline_catalog_cache': 'device-local offline cache',
       'stremio_installations': 'requires device-local secure addon URLs',
       // Device-specific: holds a SAF content:// URI that is meaningless (and
       // unwritable) on another device.
