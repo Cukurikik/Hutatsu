@@ -56,7 +56,9 @@ Future<bool> _initFirebase() async {
     await Firebase.initializeApp().timeout(const Duration(seconds: 8));
     Analytics.enabled = true;
     // After initializeApp, and only if it worked — a build with no
-    // google-services.json has no Firebase to report to.
+    // google-services.json has no Firebase to report to. D12: this
+    // only marks the SDK reachable; collection stays off until the
+    // current identity's explicit crash consent is applied.
     await CrashReports.enable();
     return true;
   } catch (e, st) {

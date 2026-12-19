@@ -118,6 +118,8 @@ import '../metadata/episode_metadata_service.dart';
 import '../metadata/metadata_enrichment.dart';
 import '../metadata/people_service.dart';
 import '../app_config.dart';
+import '../support/support_report.dart';
+import '../logging/crash_reports.dart';
 import '../environment.dart';
 import '../metadata/tmdb.dart';
 import 'package:hutatsu/core/metadata/tmdb_fallback.dart';
@@ -710,6 +712,27 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
+  // D12 crash consent: collection follows the CURRENT identity's
+  // explicit opt-in only. Re-apply when the identity loads/changes,
+  // when incognito flips (always pauses), and when the support-page
+  // switch writes. Fail-closed: unloaded identity reads no consent.
+  void applySupportCrashConsent() {
+    final store = SupportStore(
+      productionSupportContext(
+        profiles: sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null,
+      ),
+    );
+    unawaited(CrashReports.applyConsent(store.crashConsent));
+  }
+
+  IncognitoMode.notifier.addListener(applySupportCrashConsent);
+  sl<ViewerProfileStore>().contextRevision.addListener(
+    applySupportCrashConsent,
+  );
+  SupportStore.revision.addListener(applySupportCrashConsent);
+  applySupportCrashConsent();
   await PinnedSources.init(); // favourite sources pinned atop the source picker
   await SearchSourcePrefs.init();
   sl.registerSingleton<SearchSourcePrefs>(SearchSourcePrefs());

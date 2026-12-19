@@ -171,9 +171,25 @@ class AppLogger {
     out = out.replaceAll(
         RegExp(r'\bey[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{4,}'),
         '<jwt>');
+    // URLs keep only scheme+host: the path is where title slugs live
+    // and the query is where tokens and searches live (D12). Neither
+    // may ride in a shared log or a crash report.
+    out = out.replaceAllMapped(
+      RegExp(r'(https?://)([^\s/?#]+)(?:/[^\s]*)?'),
+      (m) => '${m[1]}${m[2]}/<path>',
+    );
+    // Quoted title/query/search values first, so spaces inside the
+    // quotes do not leak the tail.
     out = out.replaceAllMapped(
       RegExp(
-        r'\b(authorization|bearer|token|password|passwd|session|api[_-]?key)\b(["\s:=]+)(\S+)',
+        r'''\b(title|query|search)\b(["\s:=]+)("[^"]*"|'[^']*')''',
+        caseSensitive: false,
+      ),
+      (m) => '${m[1]}${m[2]}<redacted>',
+    );
+    out = out.replaceAllMapped(
+      RegExp(
+        r'\b(authorization|bearer|access[_-]?token|refresh[_-]?token|id[_-]?token|token|password|passwd|session|api[_-]?key|secret|signature|sig|query|search|title)\b(["\s:=]+)(\S+)',
         caseSensitive: false,
       ),
       (m) => '${m[1]}${m[2]}<redacted>',
