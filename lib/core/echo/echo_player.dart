@@ -206,8 +206,17 @@ class EchoPlayer extends ChangeNotifier {
       notifyListeners();
     });
     _durationSub = _backend.duration.listen((d) {
+      final changed = d != _duration;
       _duration = d;
       notifyListeners();
+      // EA3: a duration that lands after play started is
+      // what enables the lockscreen/notification seek bar;
+      // republish once per real change, never per tick.
+      if (changed &&
+          (_state == EchoPlaybackState.playing ||
+              _state == EchoPlaybackState.paused)) {
+        _publish();
+      }
     });
     // Registered in the manager's listener sets and removed
     // on dispose: a second player never unwires this one,
@@ -622,6 +631,12 @@ class EchoPlayer extends ChangeNotifier {
   EchoPlaybackState get state => _state;
   EchoTrack? get current =>
       _index >= 0 && _index < _entries.length ? _entries[_index].track : null;
+  /// Stable per-occurrence ids parallel to [queue], so a
+  /// drag-reorder row (or the media-session queue) keys on
+  /// the occurrence, never on a duplicated track identity.
+  List<int> get queueEntryIds =>
+      List.unmodifiable([for (final entry in _entries) entry.id]);
+
   List<EchoTrack> get queue =>
       List.unmodifiable([for (final entry in _entries) entry.track]);
   int get index => _index;
@@ -850,10 +865,22 @@ class EchoPlayer extends ChangeNotifier {
 
   void _setState(EchoPlaybackState state) {
     _state = state;
-    _onPublish?.call(current, state);
-    publishHook?.call(current, state);
+    _publish();
     if (!_disposed) notifyListeners();
   }
+
+  void _publish() {
+    if (_disposed) return;
+    _onPublish?.call(current, _state);
+    publishHook?.call(current, _state);
+  }
+
+  /// EA3: re-publish the current track/state to the shared
+  /// media session without a state transition — seek, rate,
+  /// shuffle/repeat and queue edits change what the
+  /// lockscreen/notification must show (position, speed,
+  /// modes, queue index) while the state itself stays put.
+  void republishMediaSession() => _publish();
 
   _QueueEntry _entry(EchoTrack track) => _QueueEntry(_nextEntryId++, track);
 
@@ -1710,6 +1737,7 @@ class EchoPlayer extends ChangeNotifier {
       _entries = List.unmodifiable([...played, ...upcoming]);
     }
     _queueChanged();
+    _publish();
     notifyListeners();
   }
 
@@ -1717,6 +1745,7 @@ class EchoPlayer extends ChangeNotifier {
     if (_repeat == mode) return;
     _repeat = mode;
     _queueChanged();
+    _publish();
     notifyListeners();
   }
 
@@ -1753,6 +1782,7 @@ class EchoPlayer extends ChangeNotifier {
     );
     _sourceOrder = source;
     _queueChanged();
+    _publish();
     notifyListeners();
   }
 
@@ -1775,6 +1805,7 @@ class EchoPlayer extends ChangeNotifier {
     _entries = List.unmodifiable([..._entries, entry]);
     _sourceOrder = [..._sourceOrder, entry.id];
     _queueChanged();
+    _publish();
     notifyListeners();
   }
 
@@ -1832,12 +1863,14 @@ class EchoPlayer extends ChangeNotifier {
       _index--;
       _entries = List.unmodifiable(entries);
       _queueChanged();
+      _publish();
       notifyListeners();
       return;
     }
     if (index > _index) {
       _entries = List.unmodifiable(entries);
       _queueChanged();
+      _publish();
       notifyListeners();
       return;
     }
@@ -1912,6 +1945,7 @@ class EchoPlayer extends ChangeNotifier {
       _index++;
     }
     _queueChanged();
+    _publish();
     notifyListeners();
   }
 
@@ -1950,6 +1984,7 @@ class EchoPlayer extends ChangeNotifier {
         if (hiddenKept.contains(id)) id,
     ];
     _queueChanged();
+    _publish();
     notifyListeners();
   }
 
@@ -2739,6 +2774,7 @@ class EchoPlayer extends ChangeNotifier {
     final intent = ++_rateIntent;
     _userRateIntent = intent;
     _pendingRateTarget = rate;
+    _publish();
     notifyListeners();
     final loaded =
         !_needsResolve &&
@@ -2810,6 +2846,7 @@ class EchoPlayer extends ChangeNotifier {
     _userRateIntent = _cycleIntent;
     _cycleTarget = target;
     _pendingRateTarget = target;
+    _publish();
     notifyListeners();
     return _cycleFuture ??= Future.microtask(() async {
       _cycleFuture = null;
@@ -3326,6 +3363,10 @@ class EchoPlayer extends ChangeNotifier {
     final intent = ++_seekIntent;
     _pendingSeekTarget = target;
     await _applySeek(target, intent, generation);
+    // EA3: the lockscreen extrapolates from the last
+    // published position+speed; a seek must republish or
+    // it keeps counting from the pre-seek place.
+    _publish();
   }
 
   /// Relative seek for the full player's -10s/+10s controls;
