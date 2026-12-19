@@ -22,6 +22,14 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Pesan kesalahan berbahasa manusia kini juga menutupi tab
+  repositori Aniyomi/iReader/Mihon/Tsundoku/Kotatsu, layar
+  sumber LNReader, dan Mangayomi (telepon + TV): kegagalan
+  memuat repositori, memasang, dan menghapus tidak lagi
+  menampilkan teks mentah sistem/jaringan atau kalimat
+  Inggris tetap, melainkan kalimat terlokalisasi yang sama
+  seperti CloudStream beserta tindakan pemulihannya.
+
 - Pesan kesalahan kini berbahasa manusia: permukaan sumber
   CloudStream (telepon) tidak lagi menampilkan teks kesalahan mentah
   dari sistem/jaringan kepada pengguna. Kesalahan dipetakan ke

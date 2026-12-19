@@ -576,12 +576,12 @@ class _MangayomiTvViewState extends State<_MangayomiTvView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Could not load repository',
+                    context.l10n.failedToLoad,
                     style: AppText.headline.copyWith(fontSize: 15),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    s.error.toString(),
+                    humanErrorMessage(context.l10n, s.error),
                     style: AppText.caption,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

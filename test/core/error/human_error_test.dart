@@ -214,4 +214,36 @@ void main() {
     expect(src, isNot(contains(r"'$e'")));
     expect(src, contains('humanErrorMessage'));
   });
+
+  test('P7 surface gate: repo-tab/lnreader/mangayomi show no raw error', () {
+    const surfaces = [
+      'lib/features/sources/aniyomi_repo_tab.dart',
+      'lib/features/sources/ireader_repo_tab.dart',
+      'lib/features/sources/mihon_repo_tab.dart',
+      'lib/features/sources/tsundoku_repo_tab.dart',
+      'lib/features/sources/kotatsu_repo_tab.dart',
+      'lib/features/sources/lnreader_sources_screen.dart',
+      'lib/features/sources/mangayomi_sources_screen.dart',
+      'lib/features/sources/mangayomi_sources_screen_tv.dart',
+    ];
+    for (final path in surfaces) {
+      final src = File(path).readAsStringSync();
+      expect(src, contains('humanErrorMessage'), reason: path);
+      expect(src, isNot(contains(r"'$e'")), reason: path);
+      expect(src, isNot(contains(r"'$error'")), reason: path);
+      expect(src, isNot(contains('error.toString()')), reason: path);
+      expect(src, isNot(contains('e.toString()')), reason: path);
+      expect(src, isNot(contains('_fetchError =')), reason: path);
+      expect(src, isNot(contains(r'repository: $')), reason: path);
+      expect(src, isNot(contains(r'failed: $')), reason: path);
+    }
+    // Repo tabs store the kind, never the raw string, so the sentence
+    // re-renders in the current locale.
+    for (final path in surfaces.take(4)) {
+      final src = File(path).readAsStringSync();
+      expect(src, contains('HumanErrorKind? _fetchErrorKind'), reason: path);
+      expect(src, contains('classifyHumanError(e)'), reason: path);
+      expect(src, contains('humanErrorMessageForKind'), reason: path);
+    }
+  });
 }

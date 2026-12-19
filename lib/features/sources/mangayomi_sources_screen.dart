@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/error/human_error.dart';
 import '../../core/i18n/source_languages.dart';
 import '../../core/mangayomi/mangayomi_manager.dart';
 import '../../core/prefs/source_lang_prefs.dart';
@@ -182,7 +183,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
   /// The line under a repository's name: its extension count and types, or
   /// a load failure.
   String _repositorySummary(Object? error, List<MangayomiSource> allSources) {
-    if (error != null) return 'Failed to load';
+    if (error != null) return context.l10n.failedToLoad;
     final sourceTypes = allSources
         .map((source) => _contentType(source.contentType))
         .toSet();
@@ -361,7 +362,11 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
         );
       }
     } catch (error) {
-      if (mounted) _error('Could not add repository: $error');
+      if (mounted) {
+        _error(context.l10n.failedToAddRepo(
+          humanErrorMessage(context.l10n, error),
+        ));
+      }
     }
   }
 
@@ -398,7 +403,11 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
     try {
       await _manager.removeRepository(url);
     } catch (error) {
-      if (mounted) _error('Could not remove repository: $error');
+      if (mounted) {
+        _error(context.l10n.removeFailed(
+          humanErrorMessage(context.l10n, error),
+        ));
+      }
     }
   }
 
@@ -407,7 +416,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
     try {
       await action();
     } catch (error) {
-      if (mounted) _error('Source action failed: $error');
+      if (mounted) _error(humanErrorMessage(context.l10n, error));
     } finally {
       if (mounted) setState(() => _loading.remove(key));
     }
@@ -417,8 +426,8 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
     List<SourcePref> prefs;
     try {
       prefs = await _manager.sourcePreferences(SourceId(source.key));
-    } catch (_) {
-      if (mounted) _error('Could not load source settings');
+    } catch (error) {
+      if (mounted) _error(humanErrorMessage(context.l10n, error));
       return;
     }
     if (!mounted) return;
@@ -893,7 +902,7 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
                               const SizedBox(height: 2),
                               Text(
                                 error != null && allSources.isEmpty
-                                    ? 'Failed to load'
+                                    ? context.l10n.failedToLoad
                                     : _manager.catalogueIsStale(repository)
                                     ? context.l10n.indexCacheStale
                                     : '${allSources.length} extensions'
@@ -949,8 +958,8 @@ class _MangayomiSourcesScreenState extends State<MangayomiSourcesScreen>
                     children: [
                       if (error != null)
                         ListTile(
-                          title: const Text('Could not load repository'),
-                          subtitle: Text(error.toString()),
+                          title: Text(context.l10n.failedToLoad),
+                          subtitle: Text(humanErrorMessage(context.l10n, error)),
                           trailing: IconButton(
                             tooltip: 'Retry',
                             onPressed: _refreshRepositories,
