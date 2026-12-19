@@ -223,6 +223,7 @@ import '../../features/watch_together/watch_together_controller.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_proxy.dart';
 import '../cast/dart_cast_adapter.dart';
+import '../cast/dart_cast_plugin_planner.dart';
 import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -2930,6 +2931,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // or socket exists until a gated cast surface actually asks, and the
   // native CastController above stays the working default.
   sl.registerLazySingleton<DartCastAdapter>(() => DartCastAdapter());
+
+  // Plugin Cast planner wired to the dart_cast adapter: declarative
+  // target profiles in, gated discovery/session/transport out through
+  // the adapter seam. Lazy like the adapter; the native CastController
+  // above stays the working default and is not replaced.
+  sl.registerLazySingleton<DartCastPluginPlanner>(
+    () => DartCastPluginPlanner(adapter: sl<DartCastAdapter>()),
+  );
 
   // Public catalog HTTP cache (dio_cache_interceptor) behind the
   // fail-closed PublicHttpCache host seam. Lazy: no client or store

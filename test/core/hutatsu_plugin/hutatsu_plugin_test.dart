@@ -530,9 +530,14 @@ void main() {
       final result = hutatsuPluginParseIndex(
         indexRaw([
           manifestJson(),
-          manifestJson(id: 'contoh.reader', kind: 'reader', capabilities: [
-            'chapterProvide',
-          ]),
+          manifestJson(
+            id: 'contoh.reader',
+            kind: 'reader',
+            capabilities: ['chapterProvide'],
+            entry: 'https://plugins.example.com/reader/entry.json',
+            artifact: 'https://cdn.example.com/reader.zip',
+            sha256: otherHash,
+          ),
         ]),
         now: now,
       );

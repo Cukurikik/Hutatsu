@@ -40,6 +40,7 @@ extension ControlsOverlayBars on ControlsOverlay {
       eqActive: eqActive,
       onAbRepeat: onAbRepeat,
       abRepeatActive: abRepeatActive,
+      onDartCast: onDartCast,
     );
   }
   /// Whether [id] sits on any bar. Used so a control that's already placed

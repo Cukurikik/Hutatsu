@@ -567,6 +567,7 @@ extension PlayerScreenStateWatch on PlayerScreenState {
       eqActive: psC.eqEnabled,
       onAbRepeat: openAbRepeatSheet,
       abRepeatActive: psC.abRepeat.value.isActive,
+      onDartCast: openDartCastPanel,
     );
   }
   /// Flips the "Ambient player screen" setting from the player's own More

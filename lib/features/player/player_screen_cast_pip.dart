@@ -16,7 +16,12 @@ import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
 import '../../core/cast/cast_controller.dart';
 import '../../core/cast/cast_proxy.dart';
+import '../../core/cast/dart_cast_adapter.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import 'player_dart_cast_panel.dart';
 import '../../core/app_mode.dart';
+import '../../core/theme/app_colors.dart';
 import 'player_controller.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -94,6 +99,126 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
     }
     return want;
   }
+  // ── Pure-Dart cast path (additional, isolated) ─────────────────────
+  // AirPlay/DLNA/Chromecast via DartCastAdapter, next to the native
+  // CastController above, which stays the working default. Opening
+  // the panel never scans and nothing auto-connects: discovery and
+  // target selection are explicit actions inside the panel, behind
+  // the same fail-closed gate the adapter enforces.
+
+  /// Adult evidence the player actually has. Absence of evidence is
+  /// not proof of a non-adult title, which is why the media request
+  /// below never carries a title/poster/subtitle label at all.
+  bool get dartCastMediaIsNsfw =>
+      widget.showIsAdult ||
+      widget.showGenres.any(
+        (g) => g.toLowerCase() == 'hentai' || g.toLowerCase() == 'adult',
+      );
+
+  DartCastGateContext dartCastGate() {
+    final profiles = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    final isKids = profiles?.activeProfile.isKids ?? true;
+    return DartCastGateContext(
+      identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
+      isKids: isKids,
+      isIncognito: IncognitoMode.on,
+      adultToggle18:
+          !isKids &&
+          sl.isRegistered<PlaybackPrefs>() &&
+          sl<PlaybackPrefs>().adultMetadata,
+    );
+  }
+
+  /// Builds the media request for an explicit target pick. Only
+  /// called after the panel gate passed. Header-locked streams go
+  /// through the host LAN proxy (headers never reach the target);
+  /// when no proxy is available for a header-locked stream this
+  /// returns null instead of handing the target a URL it cannot
+  /// fetch or, worse, the secret headers. Credential-bearing URLs
+  /// are refused by the adapter before connect.
+  Future<DartCastMediaRequest?> dartCastMedia() async {
+    final active = psC.state.active;
+    if (active == null) return null;
+    // A torrent stream cannot be handed to a cast target; refuse
+    // before the proxy touches anything.
+    if (active.container == SourceContainer.torrent) return null;
+    if (sl<CastController>().state == CastState.connected) return null;
+    final proxy = sl<CastProxyServer>();
+    var url = active.url.toString();
+    String? proxied;
+    try {
+      proxied = await proxy.serve(RepoUrl(active.url), active.headers);
+    } catch (_) {
+      proxied = null;
+    }
+    if (proxied != null) {
+      url = proxied;
+    } else if (active.headers != null && active.headers!.isNotEmpty) {
+      return null;
+    }
+    final subtitles = <DartCastSubtitleRequest>[];
+    for (final sub in active.subtitles) {
+      final format = (sub.format ?? '').toLowerCase();
+      final path = sub.url.toString().toLowerCase();
+      final isVttSrt =
+          format == 'vtt' ||
+          format == 'srt' ||
+          path.contains('.vtt') ||
+          path.contains('.srt');
+      if (!isVttSrt) continue;
+      var subUrl = sub.url.toString();
+      if (proxied != null) {
+        subUrl = proxy.proxify(RepoUrl(sub.url)) ?? subUrl;
+      }
+      subtitles.add(
+        DartCastSubtitleRequest(
+          url: subUrl,
+          lang: sub.lang,
+          // No label: labels can carry the title.
+          format: format == 'srt' || path.contains('.srt') ? 'srt' : 'vtt',
+        ),
+      );
+    }
+    return DartCastMediaRequest(
+      url: url,
+      container: active.container,
+      // No title/poster: see dartCastMediaIsNsfw.
+      subtitles: subtitles,
+      startAt: psC.currentPosition,
+      duration: psC.player.state.duration,
+      isNsfw: dartCastMediaIsNsfw,
+    );
+  }
+
+  void openDartCastPanel() {
+    dartCastPanel ??= DartCastPanelController(
+      adapter: sl<DartCastAdapter>(),
+      gateProvider: dartCastGate,
+      mediaIsNsfw: () => dartCastMediaIsNsfw,
+      mediaProvider: dartCastMedia,
+      nativeCastActive: () =>
+          sl<CastController>().state == CastState.connected,
+      onLoaded: () {
+        if (psC.player.state.playing) psC.player.pause();
+      },
+      onDisconnected: () {
+        // The LAN proxy is shared with the native path: only tear it
+        // down when no native session is using it.
+        if (sl<CastController>().state != CastState.connected) {
+          sl<CastProxyServer>().stop();
+        }
+      },
+    );
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      builder: (_) => DartCastPanel(controller: dartCastPanel!),
+    );
+  }
+
   /// Re-send the active stream after the user picks a source or caption.
   Future<void> maybeRecast() async {
     final castCtrl = sl<CastController>();

@@ -592,6 +592,7 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
                           eqActive: psC.eqEnabled,
                           onAbRepeat: openAbRepeatSheet,
                           abRepeatActive: psC.abRepeat.value.isActive,
+                          onDartCast: openDartCastPanel,
                         ),
                       ),
                     )

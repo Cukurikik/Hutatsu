@@ -2044,6 +2044,57 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cast => 'Yayınla';
 
   @override
+  String get dartCastTitle => 'Cast (AirPlay / DLNA / Chromecast)';
+
+  @override
+  String get dartCastSearch => 'Search for devices';
+
+  @override
+  String get dartCastSearching => 'Searching for cast devices…';
+
+  @override
+  String get dartCastNotSearched =>
+      'Devices have not been searched yet. Nothing connects automatically.';
+
+  @override
+  String get dartCastPickDevice => 'Pick a device to start casting.';
+
+  @override
+  String get dartCastNoneFound => 'No cast devices found.';
+
+  @override
+  String get dartCastUnknown => 'Cast device status is unknown. Search again.';
+
+  @override
+  String get dartCastConnecting => 'Connecting…';
+
+  @override
+  String dartCastActive(String device) {
+    return 'Casting to $device';
+  }
+
+  @override
+  String get dartCastBlocked =>
+      'Casting is unavailable for this profile or mode.';
+
+  @override
+  String get dartCastAdultBlocked =>
+      'Adult content needs the 18+ toggle before casting.';
+
+  @override
+  String get dartCastNativeActive =>
+      'Built-in casting is already active. Stop it before using this cast path.';
+
+  @override
+  String get dartCastNoSource => 'No playable source is loaded yet.';
+
+  @override
+  String get dartCastFailed => 'Casting failed. Try another device or source.';
+
+  @override
+  String get dartCastDisconnect => 'Disconnect';
+
+  @override
   String get playbackStats => 'Oynatma istatistikleri';
 
   @override

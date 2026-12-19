@@ -804,6 +804,10 @@ HutatsuPluginManifestReject? hutatsuPluginValidateManifestStructure(
   if (!hutatsuPluginIsSemver(manifest.minAppVersion)) {
     return HutatsuPluginManifestReject.badMinAppVersion;
   }
+  final entrySha = manifest.entrySha256;
+  if (!hutatsuExtAIsSha256(entrySha)) {
+    return HutatsuPluginManifestReject.badEntrySha256;
+  }
   final author = manifest.author;
   if (author != null &&
       !hutatsuPluginIsValidText(
