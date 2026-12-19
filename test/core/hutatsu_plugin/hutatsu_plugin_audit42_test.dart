@@ -227,7 +227,7 @@ void main() {
       // Pin manual rusak: struktur gate menolak.
       expect(
         gate(manifest(entrySha256: 'rusak'), context()).decision,
-        HutatsuPluginGateDecision.manifestInvalid,
+        HutatsuPluginGateDecision.entryHashMalformed,
       );
     });
   });
