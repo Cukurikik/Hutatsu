@@ -16,6 +16,27 @@ enum HomeWidgetPinTarget {
   /// (manifest receivers `.ContinueWidgetWide`/`.ContinueWidgetSmall`
   /// in package `com.hutatsu.app`).
   final String qualifiedAndroidName;
+
+  /// Whether [androidClassName] from
+  /// `HomeWidget.getInstalledWidgets` names this provider.
+  ///
+  /// home_widget 0.11.0's Android side reports
+  /// `ComponentName.shortClassName`, which for a provider in the
+  /// application package is the leading-dot form
+  /// (`.ContinueWidgetWide`), NOT the fully qualified name above.
+  /// Comparing only against [qualifiedAndroidName] therefore
+  /// counted zero installed widgets on every real Android device.
+  /// The fully qualified form is still accepted because a build
+  /// whose applicationId differs from the class package (the
+  /// `.nightly`/`.vpstest` suffixes) makes `shortClassName`
+  /// return the full class name. Exact match only: lookalike
+  /// class names from another package never count.
+  bool matchesAndroidClassName(String? androidClassName) {
+    if (androidClassName == null) return false;
+    if (androidClassName == qualifiedAndroidName) return true;
+    final simpleName = qualifiedAndroidName.split('.').last;
+    return androidClassName == '.$simpleName';
+  }
 }
 
 /// Honest outcome of a pin request. [requested] only means the
@@ -152,10 +173,9 @@ class HomeWidgetPinService {
       var count = 0;
       for (final widget in widgets) {
         final androidName = widget.androidClassName;
-        if (androidName != null &&
-            HomeWidgetPinTarget.values.any(
-              (t) => t.qualifiedAndroidName == androidName,
-            )) {
+        if (HomeWidgetPinTarget.values.any(
+          (t) => t.matchesAndroidClassName(androidName),
+        )) {
           count++;
         } else if (widget.iOSKind == iosContinueKind) {
           count++;
