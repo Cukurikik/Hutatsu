@@ -8078,6 +8078,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoReplayGain => 'Normalisasi Volume';
 
   @override
+  String get echoLoudnessIntegrated => 'Loudness terintegrasi';
+
+  @override
+  String get echoLoudnessTruePeak => 'Puncak sejati';
+
+  @override
+  String get echoLoudnessRange => 'Rentang loudness';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Tidur dalam $time';
   }

@@ -8108,6 +8108,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get echoReplayGain => 'Normalisation du volume';
 
   @override
+  String get echoLoudnessIntegrated => 'Sonie intégrée';
+
+  @override
+  String get echoLoudnessTruePeak => 'Crête vraie';
+
+  @override
+  String get echoLoudnessRange => 'Plage de sonie';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Sommeil dans $time';
   }

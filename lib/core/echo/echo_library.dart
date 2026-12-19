@@ -9,6 +9,7 @@ import '../hive/safe_box.dart';
 import '../network/public_https_url.dart';
 import '../profiles/profile_scope.dart';
 import '../types/id_url_types.dart';
+import 'echo_loudness_metadata.dart';
 import 'echo_replay_gain.dart';
 import 'echo_track.dart';
 
@@ -1982,6 +1983,13 @@ Map<String, dynamic>? echoTrackToStored(EchoTrack track) {
     'isExplicit': track.isExplicit,
     if (echoSanitizeReplayGainDb(track.replayGainDb) != null)
       'replayGainDb': echoSanitizeReplayGainDb(track.replayGainDb),
+    if (echoSanitizeIntegratedLufs(track.integratedLufs) != null)
+      'integratedLufs': echoSanitizeIntegratedLufs(track.integratedLufs),
+    if (echoSanitizeTruePeakDbtp(track.truePeakDbtp) != null)
+      'truePeakDbtp': echoSanitizeTruePeakDbtp(track.truePeakDbtp),
+    if (echoSanitizeLoudnessRangeLu(track.loudnessRangeLu) != null)
+      'loudnessRangeLu':
+          echoSanitizeLoudnessRangeLu(track.loudnessRangeLu),
     'trackJson': trackJson,
   };
 }
@@ -2028,6 +2036,9 @@ EchoTrack? echoTrackFromStored(Object? raw) {
     // adult gate on a restored track.
     isExplicit: raw['isExplicit'] != false,
     replayGainDb: echoSanitizeReplayGainDb(raw['replayGainDb']),
+    integratedLufs: echoSanitizeIntegratedLufs(raw['integratedLufs']),
+    truePeakDbtp: echoSanitizeTruePeakDbtp(raw['truePeakDbtp']),
+    loudnessRangeLu: echoSanitizeLoudnessRangeLu(raw['loudnessRangeLu']),
     trackJson: trackJson,
   );
 }

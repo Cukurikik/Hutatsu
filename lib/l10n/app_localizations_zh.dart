@@ -7837,6 +7837,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoReplayGain => '音量均衡';
 
   @override
+  String get echoLoudnessIntegrated => '综合响度';
+
+  @override
+  String get echoLoudnessTruePeak => '真峰值';
+
+  @override
+  String get echoLoudnessRange => '响度范围';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time后睡眠';
   }
@@ -14283,6 +14292,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoReplayGain => '音量均衡';
+
+  @override
+  String get echoLoudnessIntegrated => '綜合響度';
+
+  @override
+  String get echoLoudnessTruePeak => '真峰值';
+
+  @override
+  String get echoLoudnessRange => '響度範圍';
 
   @override
   String echoSleepRemaining(String time) {

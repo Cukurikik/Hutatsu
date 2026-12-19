@@ -4090,6 +4090,9 @@
 	"@echoCrossfadeSeconds": {"placeholders": {"count": {"type": "int"}}},
 	"echoGapless": "Gapless",
 	"echoReplayGain": "Replay Gain",
+	"echoLoudnessIntegrated": "Integrated loudness",
+	"echoLoudnessTruePeak": "True peak",
+	"echoLoudnessRange": "Loudness range",
 	"echoSleepRemaining": "Sleep in {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

@@ -8099,6 +8099,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get echoReplayGain => 'Normalización de volumen';
 
   @override
+  String get echoLoudnessIntegrated => 'Sonoridad integrada';
+
+  @override
+  String get echoLoudnessTruePeak => 'Pico verdadero';
+
+  @override
+  String get echoLoudnessRange => 'Rango de sonoridad';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Dormir en $time';
   }

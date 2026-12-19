@@ -3636,6 +3636,9 @@
 	"echoCrossfadeSeconds": "{count} dtk",
 	"echoGapless": "Tanpa Jeda",
 	"echoReplayGain": "Normalisasi Volume",
+	"echoLoudnessIntegrated": "Loudness terintegrasi",
+	"echoLoudnessTruePeak": "Puncak sejati",
+	"echoLoudnessRange": "Rentang loudness",
 	"echoSleepRemaining": "Tidur dalam {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

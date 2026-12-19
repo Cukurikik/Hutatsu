@@ -7911,6 +7911,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoReplayGain => '音量の均一化';
 
   @override
+  String get echoLoudnessIntegrated => '統合ラウドネス';
+
+  @override
+  String get echoLoudnessTruePeak => 'トゥルーピーク';
+
+  @override
+  String get echoLoudnessRange => 'ラウドネスレンジ';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time後にスリープ';
   }

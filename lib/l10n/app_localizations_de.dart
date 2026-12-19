@@ -8108,6 +8108,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get echoReplayGain => 'Lautstärkeausgleich';
 
   @override
+  String get echoLoudnessIntegrated => 'Integrierte Lautheit';
+
+  @override
+  String get echoLoudnessTruePeak => 'Wahrer Spitzenpegel';
+
+  @override
+  String get echoLoudnessRange => 'Lautheitsbereich';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Schlaf in $time';
   }
