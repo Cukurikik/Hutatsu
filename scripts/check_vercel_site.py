@@ -68,14 +68,23 @@ for p in html_files:
     rel = os.path.relpath(p, ROOT)
     text = open(p, encoding="utf-8").read()
     check(text.lstrip().lower().startswith("<!doctype html>"), f"{rel}: tanpa doctype")
-    check("<script" not in text.lower(), f"{rel}: JavaScript tidak diizinkan di V1")
+    if rel == os.path.join("open", "index.html"):
+        # Satu-satunya halaman ber-JS: forwarding deep link /open/
+        # butuh membaca query dan membuka hutatsu://open. Script
+        # wajib berkas sendiri (CSP script-src 'self'), tanpa inline.
+        check(text.count("<script") == 1
+              and '<script src="/open/open.js" defer></script>' in text,
+              f"{rel}: script wajib tepat satu, src=/open/open.js defer")
+    else:
+        check("<script" not in text.lower(),
+              f"{rel}: JavaScript tidak diizinkan di V1")
     check('lang="' in text, f"{rel}: tanpa atribut lang")
     parser = P()
     parser.feed(text)
     check("title" in parser.tags, f"{rel}: tanpa title")
     check(any(m.get("name") == "description" for m in parser.metas), f"{rel}: tanpa meta description")
     check(any(m.get("name") == "viewport" for m in parser.metas), f"{rel}: tanpa viewport")
-    if rel.startswith(("reset-password", "confirm-email")):
+    if rel.startswith(("reset-password", "confirm-email", "open")):
         check(any(m.get("name") == "robots" and "noindex" in m.get("content", "")
                   for m in parser.metas), f"{rel}: halaman auth wajib noindex")
     for href in parser.links:
@@ -120,7 +129,7 @@ check("trailingSlash" not in vj,
 expected_redirects = {
     d: d + "/" for d in ("/download", "/privacy", "/reset-password",
                          "/confirm-email", "/en", "/en/download",
-                         "/en/privacy")
+                         "/en/privacy", "/open")
 }
 actual_redirects = {r.get("source"): r.get("destination")
                     for r in vj.get("redirects", [])}
@@ -129,6 +138,22 @@ check(actual_redirects == expected_redirects,
       f"aktual {actual_redirects}")
 check(all(r.get("permanent") is True for r in vj.get("redirects", [])),
       "vercel.json: semua redirect slash statis wajib permanent")
+
+# Forwarding /open/: allowlist parameter deep link wajib utuh,
+# termasuk pin episode se/ep/eid dan bukti dewasa ad; halaman dan
+# script-nya wajib ada supaya tautan berbagi https tidak 404.
+open_js_path = os.path.join(ROOT, "open", "open.js")
+check(os.path.isfile(open_js_path), "open/open.js hilang")
+if os.path.isfile(open_js_path):
+    open_js = open(open_js_path, encoding="utf-8").read()
+    for param in ("'s'", "'u'", "'t'", "'y'", "'c'", "'p'",
+                  "'se'", "'ep'", "'eid'", "'ad'"):
+        check(param in open_js,
+              f"open/open.js: parameter {param} hilang dari allowlist")
+    check("hutatsu://open?" in open_js,
+          "open/open.js: target hutatsu://open hilang")
+    check("innerHTML" not in open_js,
+          "open/open.js: innerHTML dilarang (judul dari query)")
 
 rel_json = json.load(open(os.path.join(ROOT, "release.json"), encoding="utf-8"))
 if rel_json.get("status") == "no-stable-release-published":
