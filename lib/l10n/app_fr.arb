@@ -3765,6 +3765,10 @@
 	"echoCrossfade": "Fondu enchaîné",
 	"echoCrossfadeSeconds": "{count} s",
 	"echoGapless": "Sans interruption",
+	"echoReplayGain": "Normalisation du volume",
+	"echoLoudnessIntegrated": "Sonie intégrée",
+	"echoLoudnessTruePeak": "Crête vraie",
+	"echoLoudnessRange": "Plage de sonie",
 	"echoSleepRemaining": "Sommeil dans {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {

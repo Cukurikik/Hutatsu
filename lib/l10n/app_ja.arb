@@ -3765,6 +3765,10 @@
 	"echoCrossfade": "クロスフェード",
 	"echoCrossfadeSeconds": "{count}秒",
 	"echoGapless": "ギャップレス",
+	"echoReplayGain": "音量の均一化",
+	"echoLoudnessIntegrated": "統合ラウドネス",
+	"echoLoudnessTruePeak": "トゥルーピーク",
+	"echoLoudnessRange": "ラウドネスレンジ",
 	"echoSleepRemaining": "{time}後にスリープ",
 	"@echoSleepRemaining": {
 		"placeholders": {

@@ -130,5 +130,8 @@ class EchoRateStore implements EchoRatePersistence {
     // The gapless choice shares the box and identity
     // keying; purge it too.
     await box.delete('__echo_gapless__:$owner:$profileId');
+    // The replay-gain choice shares the box and identity
+    // keying; purge it too.
+    await box.delete('__echo_replay_gain__:$owner:$profileId');
   }
 }

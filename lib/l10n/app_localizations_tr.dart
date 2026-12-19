@@ -8944,6 +8944,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoGapless => 'Kesintisiz';
 
   @override
+  String get echoReplayGain => 'Ses Dengeleme';
+
+  @override
+  String get echoLoudnessIntegrated => 'Entegre ses yüksekliği';
+
+  @override
+  String get echoLoudnessTruePeak => 'Gerçek tepe';
+
+  @override
+  String get echoLoudnessRange => 'Ses yüksekliği aralığı';
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time içinde uyku';
   }

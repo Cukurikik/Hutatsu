@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import '../network/public_https_url.dart';
 import 'echo_index.dart';
+import 'echo_loudness_metadata.dart';
+import 'echo_replay_gain.dart';
 
 /// One playable track as mapped from an Echo extension's
 /// search feed (ronde 59). [trackJson] is the extension's own
@@ -22,6 +24,10 @@ class EchoTrack {
     this.isExplicit = false,
     this.explicitUnknown = false,
     this.fromCatalog = false,
+    this.replayGainDb,
+    this.integratedLufs,
+    this.truePeakDbtp,
+    this.loudnessRangeLu,
   });
 
   /// `<repoTag>@<extensionId>` of the owning extension.
@@ -42,6 +48,32 @@ class EchoTrack {
   /// playback re-checks the catalog gate (identity loaded,
   /// not guest) at resolve time, not only at browse time.
   final bool fromCatalog;
+  /// Optional loudness gain in decibels supplied by the
+  /// extension (`replayGainDb`/`loudnessDb` on the entry),
+  /// sanitized at mapping time; null when the extension
+  /// supplied none or an invalid value. Only ever applied
+  /// while the opt-in replay-gain setting is on, and only
+  /// ever downward (see echo_replay_gain.dart).
+  final double? replayGainDb;
+
+  /// Descriptive loudness figures supplied by the extension
+  /// (`integratedLufs`/`loudnessLufs`, `truePeakDbtp`/
+  /// `truePeakDb`, `loudnessRangeLu`/`lraLu` on the entry),
+  /// sanitized at mapping time; null when the extension
+  /// supplied none or an invalid value. Display-only: they
+  /// never change the playback volume and are never logged
+  /// (see echo_loudness_metadata.dart).
+  final double? integratedLufs;
+  final double? truePeakDbtp;
+  final double? loudnessRangeLu;
+
+  /// Whether any plausible descriptive loudness figure is
+  /// present (re-sanitized, so a directly-built track with
+  /// implausible values honestly reports none).
+  bool get hasLoudnessMetadata =>
+      echoSanitizeIntegratedLufs(integratedLufs) != null ||
+      echoSanitizeTruePeakDbtp(truePeakDbtp) != null ||
+      echoSanitizeLoudnessRangeLu(loudnessRangeLu) != null;
 
   /// Opaque extension track payload (JSON-shaped map).
   final Map<String, dynamic> trackJson;
@@ -270,6 +302,10 @@ List<EchoTrack> mapEchoTracks(
         isExplicit: explicit,
         explicitUnknown: !explicit && rawExplicit is! bool,
         fromCatalog: fromCatalog,
+        replayGainDb: echoReplayGainDbFromEntry(entry),
+        integratedLufs: echoIntegratedLufsFromEntry(entry),
+        truePeakDbtp: echoTruePeakDbtpFromEntry(entry),
+        loudnessRangeLu: echoLoudnessRangeLuFromEntry(entry),
         trackJson: trackJson,
       ),
     );

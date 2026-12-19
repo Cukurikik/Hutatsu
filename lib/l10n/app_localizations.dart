@@ -15393,6 +15393,30 @@ abstract class AppLocalizations {
   /// **'Gapless'**
   String get echoGapless;
 
+  /// No description provided for @echoReplayGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay Gain'**
+  String get echoReplayGain;
+
+  /// No description provided for @echoLoudnessIntegrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Integrated loudness'**
+  String get echoLoudnessIntegrated;
+
+  /// No description provided for @echoLoudnessTruePeak.
+  ///
+  /// In en, this message translates to:
+  /// **'True peak'**
+  String get echoLoudnessTruePeak;
+
+  /// No description provided for @echoLoudnessRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness range'**
+  String get echoLoudnessRange;
+
   /// No description provided for @echoSleepRemaining.
   ///
   /// In en, this message translates to:

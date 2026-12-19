@@ -4,6 +4,7 @@ import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/echo/echo_declarative_lyrics.dart';
 import '../../core/echo/echo_library.dart';
+import '../../core/echo/echo_loudness_metadata.dart';
 import '../../core/echo/echo_lrclib_source.dart';
 import '../../core/echo/echo_lyric_view.dart';
 import '../../core/echo/echo_crossfade.dart';
@@ -493,6 +494,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         Center(child: _eqPresetButton(context)),
         Center(child: _crossfadeButton(context)),
         Center(child: _gaplessButton(context)),
+        Center(child: _replayGainButton(context, track)),
         Center(child: _visualizerButton(context)),
         Center(child: _smartQueueButton(context, upcoming.length)),
         if (incognito) ...[
@@ -1106,6 +1108,130 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Replay-gain control: opt-in loudness normalization
+  /// from extension gain metadata, downward only. Only
+  /// exists inside the visible-track body, so a closed
+  /// explicit gate renders no control at all.
+  Widget _replayGainButton(BuildContext context, EchoTrack track) {
+    final l10n = context.l10n;
+    final on = _player.replayGain;
+    return TextButton.icon(
+      onPressed: () => _showReplayGainDialog(context, track),
+      icon: Icon(
+        on ? Icons.volume_down_rounded : Icons.volume_up_outlined,
+        color: on ? AppColors.accent : AppColors.textSecondary,
+      ),
+      label: Text(
+        '${l10n.echoReplayGain} · ${on ? l10n.on : l10n.off}',
+      ),
+    );
+  }
+
+  Future<void> _showReplayGainDialog(
+    BuildContext context,
+    EchoTrack track,
+  ) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.echoReplayGain, style: AppText.headline),
+        content: ListenableBuilder(
+          listenable: Listenable.merge([
+            _player,
+            _library,
+            IncognitoMode.notifier,
+          ]),
+          builder: (context, _) {
+            // Descriptive loudness figures belong to the
+            // track the dialog was opened for, and only
+            // while that track is still the visible current
+            // one: a gate/profile/track change under the
+            // open dialog hides them fail-closed instead of
+            // showing a gated or replaced track's metadata.
+            // Values are re-sanitized at display, so a track
+            // built outside the entry mapping cannot smuggle
+            // an implausible figure onto the screen. Absent
+            // metadata renders nothing: no invented numbers.
+            final current = _player.current;
+            final sameTrack =
+                current != null &&
+                current.extensionKey == track.extensionKey &&
+                current.id == track.id &&
+                _library.isVisible(current);
+            final integrated = sameTrack
+                ? echoSanitizeIntegratedLufs(track.integratedLufs)
+                : null;
+            final truePeak = sameTrack
+                ? echoSanitizeTruePeakDbtp(track.truePeakDbtp)
+                : null;
+            final range = sameTrack
+                ? echoSanitizeLoudnessRangeLu(track.loudnessRangeLu)
+                : null;
+            return SingleChildScrollView(
+              child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final on in const [false, true])
+                  ListTile(
+                    autofocus: _isTv && on == _player.replayGain,
+                    title: Text(on ? l10n.on : l10n.off),
+                    trailing: on == _player.replayGain
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: AppColors.accent,
+                          )
+                        : null,
+                    onTap: () {
+                      _player.setReplayGain(on);
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                if (integrated != null ||
+                    truePeak != null ||
+                    range != null) ...[
+                  const Divider(),
+                  if (integrated != null)
+                    _loudnessRow(
+                      l10n.echoLoudnessIntegrated,
+                      '${echoFormatLoudnessValue(integrated)} LUFS',
+                    ),
+                  if (truePeak != null)
+                    _loudnessRow(
+                      l10n.echoLoudnessTruePeak,
+                      '${echoFormatLoudnessValue(truePeak)} dBTP',
+                    ),
+                  if (range != null)
+                    _loudnessRow(
+                      l10n.echoLoudnessRange,
+                      '${echoFormatLoudnessValue(range)} LU',
+                    ),
+                ],
+              ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// One descriptive loudness figure in the replay-gain
+  /// dialog. Plain text, not a control: D-pad focus stays on
+  /// the Off/On choices above it.
+  Widget _loudnessRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppText.caption)),
+          Text(value, style: AppText.body),
+        ],
       ),
     );
   }

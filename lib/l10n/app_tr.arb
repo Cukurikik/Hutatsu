@@ -3984,6 +3984,10 @@
 	"echoCrossfade": "Çapraz geçiş",
 	"echoCrossfadeSeconds": "{count} sn",
 	"echoGapless": "Kesintisiz",
+	"echoReplayGain": "Ses Dengeleme",
+	"echoLoudnessIntegrated": "Entegre ses yüksekliği",
+	"echoLoudnessTruePeak": "Gerçek tepe",
+	"echoLoudnessRange": "Ses yüksekliği aralığı",
 	"echoSleepRemaining": "{time} içinde uyku",
 	"@echoSleepRemaining": {
 		"placeholders": {

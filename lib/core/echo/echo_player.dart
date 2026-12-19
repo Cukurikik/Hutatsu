@@ -11,6 +11,7 @@ import 'echo_gapless.dart';
 import 'echo_library.dart';
 import 'echo_manager.dart';
 import 'echo_rate_store.dart';
+import 'echo_replay_gain.dart';
 import 'echo_smart_queue.dart';
 import 'echo_track.dart';
 
@@ -38,8 +39,10 @@ abstract interface class EchoAudioBackend {
   Future<void> setEqChain(String chain);
 
   /// Sets backend volume in `[0, 1]`. Only the opt-in
-  /// crossfade ever calls this; with crossfade off (the
-  /// default) volume is never touched.
+  /// crossfade and opt-in replay gain ever call this; with
+  /// both off (the defaults) volume is never touched.
+  /// Echo has no manual volume control of its own, so no
+  /// listener volume exists for either to overwrite.
   Future<void> setVolume(double volume);
   Stream<bool> get completed;
   Stream<Duration> get position;
@@ -181,6 +184,8 @@ class _CrossfadeSession {
     required this.fadeSeconds,
     required this.generation,
     this.gapless = false,
+    this.primaryVolumeFactor = 1.0,
+    this.nextVolumeFactor = 1.0,
   });
 
   final EchoAudioBackend primary;
@@ -199,6 +204,16 @@ class _CrossfadeSession {
   /// mutation, rate/EQ change, sleep arm, dispose) covers
   /// the preload fail-closed exactly like the overlap.
   final bool gapless;
+
+  /// Replay-gain base volume factors captured when the
+  /// session starts: the ramp trades these bases (never a
+  /// hardcoded 1.0), an abort restores the primary base,
+  /// and the swap lands on the next base. Captured, not
+  /// re-read, so a setting/profile change mid-transition
+  /// aborts first and re-applies its own base afterwards
+  /// instead of silently retargeting this session.
+  final double primaryVolumeFactor;
+  final double nextVolumeFactor;
 
   EchoAudioBackend? secondary;
   Timer? rampTimer;
@@ -259,6 +274,7 @@ class EchoPlayer extends ChangeNotifier {
     EchoEqPersistence? eqStore,
     EchoCrossfadePersistence? crossfadeStore,
     EchoGaplessPersistence? gaplessStore,
+    EchoReplayGainPersistence? replayGainStore,
     EchoAudioBackend Function()? crossfadeBackendFactory,
     Duration Function()? monotonicElapsed,
     Duration openTimeout = const Duration(seconds: 30),
@@ -277,6 +293,7 @@ class EchoPlayer extends ChangeNotifier {
        _eqStore = eqStore,
        _crossfadeStore = crossfadeStore,
        _gaplessStore = gaplessStore,
+       _replayGainStore = replayGainStore,
        _crossfadeBackendFactory = crossfadeBackendFactory,
        _monotonicElapsedOverride = monotonicElapsed,
        _random = random ?? Random() {
@@ -296,6 +313,7 @@ class EchoPlayer extends ChangeNotifier {
     _ensureEqForIdentity();
     _ensureCrossfadeForIdentity();
     _ensureGaplessForIdentity();
+    _ensureReplayGainForIdentity();
     _manager.onAdultGateReopened = _handleAdultGateReopened;
     IncognitoMode.notifier.addListener(_onIncognitoChanged);
   }
@@ -323,6 +341,7 @@ class EchoPlayer extends ChangeNotifier {
   final EchoEqPersistence? _eqStore;
   final EchoCrossfadePersistence? _crossfadeStore;
   final EchoGaplessPersistence? _gaplessStore;
+  final EchoReplayGainPersistence? _replayGainStore;
 
   /// Creates the second backend for an overlap. Invoked
   /// lazily, only when a crossfade actually triggers —
@@ -600,6 +619,7 @@ class EchoPlayer extends ChangeNotifier {
       _ensureEqForIdentity();
       _ensureCrossfadeForIdentity();
       _ensureGaplessForIdentity();
+      _ensureReplayGainForIdentity();
     }
   }
 
@@ -921,6 +941,125 @@ class EchoPlayer extends ChangeNotifier {
   bool get gaplessPreloading => _xf?.gapless ?? false;
   bool get gaplessArmed => (_xf?.gapless ?? false) && _xf!.armed;
 
+  /// Active replay-gain choice (off by default). Persisted
+  /// per account+profile through [EchoReplayGainPersistence]
+  /// like gapless; incognito keeps it session-only. When on,
+  /// a track carrying valid extension gain metadata plays
+  /// at that factor (never above 1.0); a track without
+  /// metadata plays at exactly 1.0, as before.
+  bool _replayGain = false;
+  String? _replayGainIdentity;
+  bool _replayGainLoaded = false;
+
+  /// Base volume factor last applied to the sounding
+  /// backend. Starts at 1.0 (a fresh backend is at full
+  /// volume), so with replay gain off and no crossfade
+  /// the volume is never touched at all; it only moves
+  /// when a factor is actually applied or restored, which
+  /// is what lets a later track restore exactly 1.0
+  /// instead of inheriting the previous track's factor.
+  double _appliedVolumeFactor = 1.0;
+
+  bool get replayGain => _replayGain;
+
+  /// Base volume factor for [track] under the current
+  /// setting: the track's sanitized gain factor while
+  /// replay gain is on, else exactly 1.0.
+  double _baseVolumeFactor(EchoTrack? track) =>
+      _replayGain ? echoReplayGainFactor(track?.replayGainDb) : 1.0;
+
+  /// Applies the current track's base factor to the
+  /// sounding backend. A no-op when the backend already
+  /// sits at that factor — in particular the default
+  /// (setting off, or no metadata, factor 1.0 on a fresh
+  /// backend) never touches volume. [force] re-applies
+  /// after a fresh open, which may have reset the native
+  /// volume, but still never calls for a plain 1.0 on a
+  /// backend already known to be at 1.0. A refused call
+  /// never fails the track (the EQ pattern); the applied
+  /// factor stays at its old value so the next track
+  /// retries the restore instead of stranding it.
+  Future<void> _applyBaseVolume({bool force = false}) async {
+    final factor = _baseVolumeFactor(current);
+    if (factor == _appliedVolumeFactor && (!force || factor == 1.0)) {
+      return;
+    }
+    try {
+      await _backend.setVolume(factor);
+      _appliedVolumeFactor = factor;
+    } catch (_) {}
+  }
+
+  void _ensureReplayGainForIdentity({bool applyLive = true}) {
+    final store = _replayGainStore;
+    if (store == null) return;
+    final identity = store.identity;
+    if (_replayGainLoaded && identity == _replayGainIdentity) {
+      return;
+    }
+    final identityChanged = identity != _replayGainIdentity;
+    _replayGainIdentity = identity;
+    if (store.incognitoOn) {
+      // Reading under incognito proves nothing about the
+      // stored choice, so it must not mark this identity
+      // loaded: when incognito ends, the next ensure
+      // still loads the persisted choice. A session choice
+      // made through setReplayGain marks loaded itself and
+      // survives; a bare identity change under incognito
+      // resets to off, fail-closed.
+      _replayGainLoaded = false;
+      if (identityChanged && _replayGain) {
+        _replayGain = false;
+        if (applyLive) {
+          if (_xf != null) _abortCrossfade();
+          unawaited(_applyBaseVolume());
+        }
+      }
+      return;
+    }
+    _replayGainLoaded = true;
+    final loaded = store.read();
+    if (loaded == _replayGain) return;
+    _replayGain = loaded;
+    if (!applyLive) return;
+    // The identity's choice differs from the sounding
+    // one: a transition captured the old bases, so abort
+    // it fail-closed, then land the new base on the
+    // current track instead of leaving the old factor.
+    if (_xf != null) _abortCrossfade();
+    if (_state != EchoPlaybackState.resolving) {
+      unawaited(_applyBaseVolume());
+    }
+  }
+
+  /// Explicit listener choice. Applies live even under
+  /// Kids/incognito (an audio preference, not content),
+  /// but only persists outside incognito under a loaded
+  /// identity. Toggling mid-transition aborts it
+  /// fail-closed (its captured bases are stale) and the
+  /// current track immediately lands on the new base, so
+  /// no track keeps the previous setting's volume.
+  Future<void> setReplayGain(bool enabled) async {
+    if (enabled != _replayGain) {
+      _replayGain = enabled;
+      if (_xf != null) _abortCrossfade();
+      // While resolving, the backend may still carry the
+      // previous track; _playCurrent lands the new base
+      // on the fresh open instead of retargeting it here.
+      if (_state != EchoPlaybackState.resolving) {
+        await _applyBaseVolume();
+      }
+    }
+    notifyListeners();
+    final store = _replayGainStore;
+    final identity = store?.identity;
+    if (store != null && identity != null) {
+      _replayGainIdentity = identity;
+      _replayGainLoaded = true;
+      await store.write(enabled, identity: identity);
+    }
+  }
+
   void _ensureGaplessForIdentity() {
     final store = _gaplessStore;
     if (store == null) return;
@@ -1091,6 +1230,8 @@ class EchoPlayer extends ChangeNotifier {
       nextEntryId: nextEntryId,
       fadeSeconds: plan.fadeSeconds,
       generation: _generation,
+      primaryVolumeFactor: _baseVolumeFactor(track),
+      nextVolumeFactor: _baseVolumeFactor(nextTrack),
     );
     _xf = session;
     unawaited(_runCrossfade(session));
@@ -1158,15 +1299,18 @@ class EchoPlayer extends ChangeNotifier {
       fadeSeconds: 0,
       generation: _generation,
       gapless: true,
+      primaryVolumeFactor: _baseVolumeFactor(track),
+      nextVolumeFactor: _baseVolumeFactor(nextTrack),
     );
     _xf = session;
     unawaited(_runGapless(session));
   }
 
   /// Resolve and open the next track paused on the second
-  /// backend, armed for the completion swap. Volume is
-  /// never touched (the fresh backend starts at full, and
-  /// nothing sounds until the swap presses play). Any
+  /// backend, armed for the completion swap. The fresh
+  /// backend starts at full volume, so only a replay-gain
+  /// base below 1.0 is applied before arming; with replay
+  /// gain off volume is never touched. Any
   /// failure aborts fail-closed with retry suppression:
   /// secondary stopped, primary keeps playing, and the
   /// ordinary completion advance owns the transition.
@@ -1257,6 +1401,13 @@ class EchoPlayer extends ChangeNotifier {
         return;
       }
       await secondary.setRate(rate).timeout(_playTimeout);
+      if (session.nextVolumeFactor != 1.0) {
+        // Land the incoming base while still paused, so
+        // the swap never bursts at full volume.
+        await secondary
+            .setVolume(session.nextVolumeFactor)
+            .timeout(_playTimeout);
+      }
       if (!_crossfadeStillValid(session)) {
         _abortCrossfadeSession(session);
         return;
@@ -1309,6 +1460,7 @@ class EchoPlayer extends ChangeNotifier {
     }
     _backend = secondary;
     _bindBackend(secondary);
+    _appliedVolumeFactor = session.nextVolumeFactor;
     _index = session.nextIndex;
     _needsResolve = false;
     _transportDesiredPlaying = true;
@@ -1541,7 +1693,9 @@ class EchoPlayer extends ChangeNotifier {
     final secondary = session.secondary;
     if (secondary == null) return;
     unawaited(
-      session.primary.setVolume(gains.out).catchError(
+      session.primary
+          .setVolume(gains.out * session.primaryVolumeFactor)
+          .catchError(
         (Object _) {
           if (_xf == session) {
             _abortCrossfadeSession(
@@ -1553,7 +1707,9 @@ class EchoPlayer extends ChangeNotifier {
       ),
     );
     unawaited(
-      secondary.setVolume(gains.into).catchError((Object _) {
+      secondary
+          .setVolume(gains.into * session.nextVolumeFactor)
+          .catchError((Object _) {
         if (_xf == session) {
           _abortCrossfadeSession(
           session,
@@ -1584,7 +1740,9 @@ class EchoPlayer extends ChangeNotifier {
       return;
     }
     try {
-      await secondary.setVolume(1.0).timeout(_playTimeout);
+      await secondary
+          .setVolume(session.nextVolumeFactor)
+          .timeout(_playTimeout);
     } catch (_) {
       // Already at ~full gain from the last ramp step; a
       // refused final step must not strand the surface on
@@ -1604,6 +1762,7 @@ class EchoPlayer extends ChangeNotifier {
     }
     _backend = secondary;
     _bindBackend(secondary);
+    _appliedVolumeFactor = session.nextVolumeFactor;
     _index = session.nextIndex;
     _needsResolve = false;
     _transportDesiredPlaying = true;
@@ -1649,8 +1808,9 @@ class EchoPlayer extends ChangeNotifier {
   }
 
   /// Fail-closed abort: cancel the ramp, stop and dispose
-  /// the secondary, restore the primary volume to exactly
-  /// 1.0. No-op when no overlap is in flight, so every
+  /// the secondary, restore the primary volume to its
+  /// captured base factor (exactly 1.0 with replay gain
+  /// off). No-op when no overlap is in flight, so every
   /// transport/queue/gate path can call it unconditionally.
   /// After a completed swap [_xf] is already null, so an
   /// abort can never stop the track that just took over.
@@ -1696,8 +1856,13 @@ class EchoPlayer extends ChangeNotifier {
       }());
     }
     if (restoreVolume && session.volumeTouched && !_disposed) {
+      if (session.primary == _backend) {
+        _appliedVolumeFactor = session.primaryVolumeFactor;
+      }
       unawaited(
-        session.primary.setVolume(1.0).catchError((Object _) {}),
+        session.primary
+            .setVolume(session.primaryVolumeFactor)
+            .catchError((Object _) {}),
       );
     }
   }
@@ -3084,6 +3249,9 @@ class EchoPlayer extends ChangeNotifier {
     _ensureRateForIdentity(applyToBackend: false);
     _ensureCrossfadeForIdentity();
     _ensureGaplessForIdentity();
+    // No live apply here: the base factor lands on the
+    // fresh open below, before the play press.
+    _ensureReplayGainForIdentity(applyLive: false);
     final track = current;
     if (track == null) return;
     if (_gated(track)) {
@@ -3199,6 +3367,12 @@ class EchoPlayer extends ChangeNotifier {
       // EQ for the session inside _applyEq.
       _ensureEqForIdentity();
       await _applyEq();
+      // Land this track's replay-gain base on the fresh
+      // open before the play press (mpv may reset volume
+      // on open, like the EQ chain); a plain 1.0 on a
+      // backend already at 1.0 never touches volume, and
+      // a previous track's factor is always restored.
+      await _applyBaseVolume(force: true);
       if (generation != _generation || _disposed) {
         await _stopBackend(owner: generation);
         return;
@@ -4666,6 +4840,7 @@ class EchoPlayer extends ChangeNotifier {
     _ensureRateForIdentity();
     _ensureCrossfadeForIdentity();
     _ensureGaplessForIdentity();
+    _ensureReplayGainForIdentity();
     await _stopBackend(owner: owner);
   }
 

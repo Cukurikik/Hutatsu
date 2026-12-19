@@ -3984,6 +3984,10 @@
 	"echoCrossfade": "Crossfade",
 	"echoCrossfadeSeconds": "{count} s",
 	"echoGapless": "Sem pausa",
+	"echoReplayGain": "Normalização de volume",
+	"echoLoudnessIntegrated": "Loudness integrada",
+	"echoLoudnessTruePeak": "Pico real",
+	"echoLoudnessRange": "Faixa de loudness",
 	"echoSleepRemaining": "Dormir em {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {

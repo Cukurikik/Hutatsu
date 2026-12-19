@@ -133,6 +133,7 @@ import '../echo/echo_manager.dart';
 import '../echo/echo_player.dart';
 import '../echo/echo_crossfade.dart';
 import '../echo/echo_gapless.dart';
+import '../echo/echo_replay_gain.dart';
 import '../echo/echo_eq_preset.dart';
 import '../echo/echo_rate_store.dart';
 import '../torrent/torrent_privacy.dart';
@@ -2297,6 +2298,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       // only the bool is stored, incognito is session-only,
       // default off, mutually exclusive with crossfade.
       gaplessStore: EchoGaplessStore(
+        currentIdentity: () {
+          final profiles = sl<ViewerProfileStore>();
+          return profiles.isLoadedForCurrentUser
+              ? profiles.torrentIdentity
+              : null;
+        },
+        incognito: () => IncognitoMode.on,
+      ),
+      // Replay-gain choice, per account+profile like
+      // gapless: only the bool is stored, incognito is
+      // session-only, default off.
+      replayGainStore: EchoReplayGainStore(
         currentIdentity: () {
           final profiles = sl<ViewerProfileStore>();
           return profiles.isLoadedForCurrentUser

@@ -3765,6 +3765,10 @@
 	"echoCrossfade": "Fundido cruzado",
 	"echoCrossfadeSeconds": "{count} s",
 	"echoGapless": "Sin pausa",
+	"echoReplayGain": "Normalización de volumen",
+	"echoLoudnessIntegrated": "Sonoridad integrada",
+	"echoLoudnessTruePeak": "Pico verdadero",
+	"echoLoudnessRange": "Rango de sonoridad",
 	"echoSleepRemaining": "Dormir en {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {

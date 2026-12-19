@@ -8995,6 +8995,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get echoGapless => 'Sem pausa';
 
   @override
+  String get echoReplayGain => 'Normalização de volume';
+
+  @override
+  String get echoLoudnessIntegrated => 'Loudness integrada';
+
+  @override
+  String get echoLoudnessTruePeak => 'Pico real';
+
+  @override
+  String get echoLoudnessRange => 'Faixa de loudness';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Dormir em $time';
   }

@@ -9,6 +9,8 @@ import '../hive/safe_box.dart';
 import '../network/public_https_url.dart';
 import '../profiles/profile_scope.dart';
 import '../types/id_url_types.dart';
+import 'echo_loudness_metadata.dart';
+import 'echo_replay_gain.dart';
 import 'echo_track.dart';
 
 /// How the queue behaves at the end of a track (ronde 76).
@@ -1979,6 +1981,15 @@ Map<String, dynamic>? echoTrackToStored(EchoTrack track) {
     if (coverUrl != null && _isSafeCoverUrl(coverUrl))
       'coverUrl': coverUrl,
     'isExplicit': track.isExplicit,
+    if (echoSanitizeReplayGainDb(track.replayGainDb) != null)
+      'replayGainDb': echoSanitizeReplayGainDb(track.replayGainDb),
+    if (echoSanitizeIntegratedLufs(track.integratedLufs) != null)
+      'integratedLufs': echoSanitizeIntegratedLufs(track.integratedLufs),
+    if (echoSanitizeTruePeakDbtp(track.truePeakDbtp) != null)
+      'truePeakDbtp': echoSanitizeTruePeakDbtp(track.truePeakDbtp),
+    if (echoSanitizeLoudnessRangeLu(track.loudnessRangeLu) != null)
+      'loudnessRangeLu':
+          echoSanitizeLoudnessRangeLu(track.loudnessRangeLu),
     'trackJson': trackJson,
   };
 }
@@ -2024,6 +2035,10 @@ EchoTrack? echoTrackFromStored(Object? raw) {
     // Fail closed: anything but an explicit false keeps the
     // adult gate on a restored track.
     isExplicit: raw['isExplicit'] != false,
+    replayGainDb: echoSanitizeReplayGainDb(raw['replayGainDb']),
+    integratedLufs: echoSanitizeIntegratedLufs(raw['integratedLufs']),
+    truePeakDbtp: echoSanitizeTruePeakDbtp(raw['truePeakDbtp']),
+    loudnessRangeLu: echoSanitizeLoudnessRangeLu(raw['loudnessRangeLu']),
     trackJson: trackJson,
   );
 }

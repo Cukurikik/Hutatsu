@@ -8920,6 +8920,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echoGapless => 'Gapless';
 
   @override
+  String get echoReplayGain => 'Replay Gain';
+
+  @override
+  String get echoLoudnessIntegrated => 'Integrated loudness';
+
+  @override
+  String get echoLoudnessTruePeak => 'True peak';
+
+  @override
+  String get echoLoudnessRange => 'Loudness range';
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Sleep in $time';
   }
