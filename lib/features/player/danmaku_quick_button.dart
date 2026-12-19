@@ -249,7 +249,7 @@ class DanmakuQuickButtonView extends StatelessWidget {
                 const SizedBox(height: 4),
                 ExcludeSemantics(
                   child: Text(
-                    'Danmaku',
+                    l10n.danmakuShortLabel,
                     style: AppText.caption.copyWith(
                       color: _enabled ? Colors.white : Colors.white38,
                     ),

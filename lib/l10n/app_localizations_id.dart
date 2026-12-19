@@ -6033,6 +6033,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Tidak tersedia untuk profil Anak, mode incognito, atau sebelum profilmu termuat.';
 
   @override
+  String get danmakuShortLabel => 'Danmaku';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override

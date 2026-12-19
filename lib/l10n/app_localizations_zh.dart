@@ -5859,15 +5859,16 @@ class AppLocalizationsZh extends AppLocalizations {
       'Tinted glow behind the portrait player, matched to the video';
 
   @override
-  String get danmakuComments => 'Danmaku comments';
+  String get danmakuComments => '弹幕评论';
 
   @override
-  String get danmakuCommentsSubtitle =>
-      'Scrolling comments over the video. Off by default; never shown for Kids profiles or in incognito.';
+  String get danmakuCommentsSubtitle => '在视频上滚动的评论。默认关闭；儿童资料或无痕模式下永不显示。';
 
   @override
-  String get danmakuCommentsUnavailableSubtitle =>
-      'Unavailable for Kids profiles, in incognito, or before your profile loads.';
+  String get danmakuCommentsUnavailableSubtitle => '儿童资料、无痕模式或您的资料加载之前不可用。';
+
+  @override
+  String get danmakuShortLabel => '弹幕';
 
   @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
@@ -12630,6 +12631,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get closeConfirmExitImmediatelyLabel => '直接關閉－立即出口';
+
+  @override
+  String get danmakuComments => '彈幕評論';
+
+  @override
+  String get danmakuCommentsSubtitle => '在影片上捲動的評論。預設關閉；兒童資料或無痕模式下永不顯示。';
+
+  @override
+  String get danmakuCommentsUnavailableSubtitle => '兒童資料、無痕模式或您的資料載入之前無法使用。';
+
+  @override
+  String get danmakuShortLabel => '彈幕';
 
   @override
   String get bufferSectionPrefetch => '預讀取與預快取';

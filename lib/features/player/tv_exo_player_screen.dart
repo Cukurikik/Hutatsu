@@ -2642,7 +2642,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
                               on
                                   ? Icons.comment_rounded
                                   : Icons.comment_outlined,
-                              'Danmaku',
+                              l10n.danmakuShortLabel,
                               () {
                                 if (!enabled) return;
                                 _bumpControls();

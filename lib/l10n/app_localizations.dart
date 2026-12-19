@@ -10456,6 +10456,12 @@ abstract class AppLocalizations {
   /// **'Unavailable for Kids profiles, in incognito, or before your profile loads.'**
   String get danmakuCommentsUnavailableSubtitle;
 
+  /// No description provided for @danmakuShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Danmaku'**
+  String get danmakuShortLabel;
+
   /// No description provided for @portraitVideoEdgeToEdge.
   ///
   /// In en, this message translates to:

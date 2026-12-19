@@ -3554,5 +3554,9 @@
 	"managedExtensionsNoMatches": "Aramanız veya filtrenizle eşleşen uzantı yok.",
 	"managedExtensionsManagedAutomatically": "Otomatik yönetilir",
 	"managedExtensionsUnverified": "Doğrulanmamış",
-	"managedExtensionsAdult": "18+"
+	"managedExtensionsAdult": "18+",
+	"danmakuComments": "Danmaku yorumları",
+	"danmakuCommentsSubtitle": "Videonun üzerinde kayan yorumlar. Varsayılan olarak kapalı; Çocuk profillerinde veya gizli modda asla gösterilmez.",
+	"danmakuCommentsUnavailableSubtitle": "Çocuk profillerinde, gizli modda veya profiliniz yüklenmeden önce kullanılamaz.",
+	"danmakuShortLabel": "Danmaku"
 }

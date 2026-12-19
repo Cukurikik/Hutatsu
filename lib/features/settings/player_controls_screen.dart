@@ -296,7 +296,11 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              c.label,
+              // Danmaku is localized; the other arrangeable-control
+              // labels still come from kPlayerControls in English.
+              c.id.value == 'danmaku'
+                  ? context.l10n.danmakuShortLabel
+                  : c.label,
               style: AppText.body.copyWith(color: tint, fontSize: 14.5),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

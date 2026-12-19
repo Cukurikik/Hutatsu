@@ -580,6 +580,7 @@
 	"danmakuComments": "Komentar danmaku",
 	"danmakuCommentsSubtitle": "Komentar melayang di atas video. Mati secara default; tidak pernah tampil untuk profil Anak atau mode incognito.",
 	"danmakuCommentsUnavailableSubtitle": "Tidak tersedia untuk profil Anak, mode incognito, atau sebelum profilmu termuat.",
+	"danmakuShortLabel": "Danmaku",
 	"plainQualityTextEG1080pOnTheTopBarRight": "Teks kualitas biasa (mis. 1080p) di kanan bilah atas",
 	"gestureControls": "Kontrol gestur",
 	"swipeLeftForBrightnessRightForVolume": "Geser kiri untuk kecerahan, kanan untuk volume",

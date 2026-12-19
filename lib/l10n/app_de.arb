@@ -3403,5 +3403,9 @@
 	"managedExtensionsNoMatches": "Keine Erweiterungen entsprechen Ihrer Suche oder Ihrem Filter.",
 	"managedExtensionsManagedAutomatically": "Automatisch verwaltet",
 	"managedExtensionsUnverified": "Nicht verifiziert",
-	"managedExtensionsAdult": "18+"
+	"managedExtensionsAdult": "18+",
+	"danmakuComments": "Danmaku-Kommentare",
+	"danmakuCommentsSubtitle": "Über das Video laufende Kommentare. Standardmäßig aus; nie für Kinderprofile oder im Inkognito-Modus angezeigt.",
+	"danmakuCommentsUnavailableSubtitle": "Für Kinderprofile, im Inkognito-Modus oder bevor dein Profil geladen ist, nicht verfügbar.",
+	"danmakuShortLabel": "Danmaku"
 }

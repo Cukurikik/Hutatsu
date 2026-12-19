@@ -3555,5 +3555,9 @@
 	"managedExtensionsNoMatches": "لا توجد إضافات تطابق بحثك أو عامل التصفية.",
 	"managedExtensionsManagedAutomatically": "تُدار تلقائيًا",
 	"managedExtensionsUnverified": "غير موثّقة",
-	"managedExtensionsAdult": "18+"
+	"managedExtensionsAdult": "18+",
+	"danmakuComments": "تعليقات دانماكو",
+	"danmakuCommentsSubtitle": "تعليقات متدفقة فوق الفيديو. معطّلة افتراضيًا؛ لا تظهر أبدًا لملفات الأطفال أو في وضع التصفح الخفي.",
+	"danmakuCommentsUnavailableSubtitle": "غير متاح لملفات الأطفال، أو في وضع التصفح الخفي، أو قبل تحميل ملفك الشخصي.",
+	"danmakuShortLabel": "دانماكو"
 }

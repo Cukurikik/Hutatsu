@@ -3403,5 +3403,9 @@
 	"managedExtensionsNoMatches": "沒有擴充功能符合您的搜尋或篩選條件。",
 	"managedExtensionsManagedAutomatically": "自動管理",
 	"managedExtensionsUnverified": "未驗證",
-	"managedExtensionsAdult": "18+"
+	"managedExtensionsAdult": "18+",
+	"danmakuComments": "彈幕評論",
+	"danmakuCommentsSubtitle": "在影片上捲動的評論。預設關閉；兒童資料或無痕模式下永不顯示。",
+	"danmakuCommentsUnavailableSubtitle": "兒童資料、無痕模式或您的資料載入之前無法使用。",
+	"danmakuShortLabel": "彈幕"
 }

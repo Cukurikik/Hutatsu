@@ -6006,6 +6006,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unavailable for Kids profiles, in incognito, or before your profile loads.';
 
   @override
+  String get danmakuShortLabel => 'Danmaku';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override

@@ -3326,6 +3326,7 @@
 	"danmakuComments": "Danmaku comments",
 	"danmakuCommentsSubtitle": "Scrolling comments over the video. Off by default; never shown for Kids profiles or in incognito.",
 	"danmakuCommentsUnavailableSubtitle": "Unavailable for Kids profiles, in incognito, or before your profile loads.",
+	"danmakuShortLabel": "Danmaku",
 	"portraitVideoEdgeToEdge": "Edge-to-edge portrait video",
 	"customPosterSection": "Custom Poster Source",
 	"customPosterUse": "Use custom posters",

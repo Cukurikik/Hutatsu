@@ -3555,5 +3555,9 @@
 	"managedExtensionsNoMatches": "Nenhuma extensão corresponde à sua pesquisa ou filtro.",
 	"managedExtensionsManagedAutomatically": "Gerenciada automaticamente",
 	"managedExtensionsUnverified": "Não verificada",
-	"managedExtensionsAdult": "18+"
+	"managedExtensionsAdult": "18+",
+	"danmakuComments": "Comentários danmaku",
+	"danmakuCommentsSubtitle": "Comentários rolando sobre o vídeo. Desligado por padrão; nunca exibido para perfis Infantis ou no modo incógnito.",
+	"danmakuCommentsUnavailableSubtitle": "Indisponível para perfis Infantis, no modo incógnito ou antes de o seu perfil carregar.",
+	"danmakuShortLabel": "Danmaku"
 }
