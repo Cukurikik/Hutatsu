@@ -13665,6 +13665,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not start that sign-in. Try again or use email.'**
   String get providerSignInFailed;
+
+  /// No description provided for @completeVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Please complete the verification below'**
+  String get completeVerification;
+
+  /// No description provided for @tooManyAuthAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please try again later.'**
+  String get tooManyAuthAttempts;
+
+  /// No description provided for @signOutOtherDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out other devices'**
+  String get signOutOtherDevices;
+
+  /// No description provided for @signOutOtherDevicesConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This signs your account out on every other device, including TVs. This device stays signed in. Other devices may keep access until their current session token expires.'**
+  String get signOutOtherDevicesConfirm;
+
+  /// No description provided for @signOutEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere'**
+  String get signOutEverywhere;
+
+  /// No description provided for @signOutEverywhereConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This signs your account out on every device, including this one. Other devices may keep access until their current session token expires.'**
+  String get signOutEverywhereConfirm;
+
+  /// No description provided for @otherDevicesSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices have been signed out'**
+  String get otherDevicesSignedOut;
+
+  /// No description provided for @sessionRevokeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign out other devices. Check your connection and try again.'**
+  String get sessionRevokeFailed;
 }
 
 class _AppLocalizationsDelegate

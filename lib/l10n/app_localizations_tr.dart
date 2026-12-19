@@ -7962,4 +7962,32 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get providerSignInFailed =>
       'Bu giriş başlatılamadı. Tekrar dene veya e-posta kullan.';
+
+  @override
+  String get completeVerification => 'Lütfen aşağıdaki doğrulamayı tamamlayın';
+
+  @override
+  String get tooManyAuthAttempts =>
+      'Çok fazla deneme. Lütfen daha sonra tekrar deneyin.';
+
+  @override
+  String get signOutOtherDevices => 'Diğer cihazlardan çıkış yap';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      'Bu, hesabınızı TV\'ler dahil diğer tüm cihazlardan çıkarır. Bu cihazda oturum açık kalır. Diğer cihazlar, oturum belirteçleri dolana kadar erişimi koruyabilir.';
+
+  @override
+  String get signOutEverywhere => 'Her yerden çıkış yap';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      'Bu, hesabınızı bu cihaz dahil tüm cihazlardan çıkarır. Diğer cihazlar, oturum belirteçleri dolana kadar erişimi koruyabilir.';
+
+  @override
+  String get otherDevicesSignedOut => 'Diğer cihazlardan çıkış yapıldı';
+
+  @override
+  String get sessionRevokeFailed =>
+      'Diğer cihazlardan çıkış yapılamadı. Bağlantınızı kontrol edip tekrar deneyin.';
 }

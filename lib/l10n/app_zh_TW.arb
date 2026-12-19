@@ -3357,5 +3357,13 @@
 	"continueWithProvider": "使用 {provider} 繼續",
 	"orDivider": "或",
 	"providerSignInUnavailable": "該登入方式不可用。請改用電子郵件。",
-	"providerSignInFailed": "無法開始該登入。請重試或使用電子郵件。"
+	"providerSignInFailed": "無法開始該登入。請重試或使用電子郵件。",
+	"completeVerification": "請完成下面的驗證",
+	"tooManyAuthAttempts": "嘗試次數過多，請稍後再試。",
+	"signOutOtherDevices": "登出其他裝置",
+	"signOutOtherDevicesConfirm": "這將使您的帳戶在包括電視在內的所有其他裝置上登出。此裝置將保持登入。其他裝置在目前工作階段權杖過期前可能仍可存取。",
+	"signOutEverywhere": "登出所有裝置",
+	"signOutEverywhereConfirm": "這將使您的帳戶在包括此裝置在內的所有裝置上登出。其他裝置在目前工作階段權杖過期前可能仍可存取。",
+	"otherDevicesSignedOut": "已登出其他裝置",
+	"sessionRevokeFailed": "無法登出其他裝置。請檢查連線後重試。"
 }

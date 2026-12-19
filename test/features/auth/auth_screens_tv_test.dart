@@ -17,10 +17,13 @@ class _FakeAuthCubit extends AuthCubit {
   }
 
   @override
-  Future<bool> login(String email, String password) async => false;
+  Future<bool> login(String email, String password,
+          {String? captchaToken}) async =>
+      false;
 
   @override
-  Future<bool> signUp(String name, String email, String password) async =>
+  Future<bool> signUp(String name, String email, String password,
+          {String? captchaToken}) async =>
       false;
 
   @override

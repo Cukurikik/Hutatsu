@@ -217,6 +217,10 @@ String? localizeAuthError(AppLocalizations l10n, String? error) {
     'Provider sign-in is not available' =>
       l10n.providerSignInUnavailable,
     'Provider sign-in failed' => l10n.providerSignInFailed,
+    'Please complete the verification below' =>
+      l10n.completeVerification,
+    'Too many attempts. Please try again later.' =>
+      l10n.tooManyAuthAttempts,
     _ => error,
   };
 }

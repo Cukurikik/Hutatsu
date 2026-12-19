@@ -7935,4 +7935,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get providerSignInFailed =>
       'Could not start that sign-in. Try again or use email.';
+
+  @override
+  String get completeVerification => 'Please complete the verification below';
+
+  @override
+  String get tooManyAuthAttempts =>
+      'Too many attempts. Please try again later.';
+
+  @override
+  String get signOutOtherDevices => 'Sign out other devices';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      'This signs your account out on every other device, including TVs. This device stays signed in. Other devices may keep access until their current session token expires.';
+
+  @override
+  String get signOutEverywhere => 'Sign out everywhere';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      'This signs your account out on every device, including this one. Other devices may keep access until their current session token expires.';
+
+  @override
+  String get otherDevicesSignedOut => 'Other devices have been signed out';
+
+  @override
+  String get sessionRevokeFailed =>
+      'Could not sign out other devices. Check your connection and try again.';
 }

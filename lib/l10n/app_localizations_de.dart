@@ -7996,4 +7996,33 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get providerSignInFailed =>
       'Diese Anmeldung konnte nicht gestartet werden. Versuche es erneut oder verwende E-Mail.';
+
+  @override
+  String get completeVerification =>
+      'Bitte schließe die Verifizierung unten ab';
+
+  @override
+  String get tooManyAuthAttempts =>
+      'Zu viele Versuche. Bitte versuche es später erneut.';
+
+  @override
+  String get signOutOtherDevices => 'Andere Geräte abmelden';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      'Dies meldet dein Konto auf allen anderen Geräten ab, einschließlich TVs. Dieses Gerät bleibt angemeldet. Andere Geräte können bis zum Ablauf ihres Sitzungstokens Zugriff behalten.';
+
+  @override
+  String get signOutEverywhere => 'Überall abmelden';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      'Dies meldet dein Konto auf allen Geräten ab, auch auf diesem. Andere Geräte können bis zum Ablauf ihres Sitzungstokens Zugriff behalten.';
+
+  @override
+  String get otherDevicesSignedOut => 'Andere Geräte wurden abgemeldet';
+
+  @override
+  String get sessionRevokeFailed =>
+      'Andere Geräte konnten nicht abgemeldet werden. Prüfe deine Verbindung und versuche es erneut.';
 }

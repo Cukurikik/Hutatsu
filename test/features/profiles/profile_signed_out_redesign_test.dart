@@ -145,5 +145,8 @@ class _TestAuthCubit extends Cubit<AuthState> implements AuthCubit {
   Future<bool> loginWithProvider(LoginProvider provider) async => false;
 
   @override
+  bool get captchaConfigured => false;
+
+  @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

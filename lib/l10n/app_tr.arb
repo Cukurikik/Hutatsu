@@ -3508,5 +3508,13 @@
 	"continueWithProvider": "{provider} ile devam et",
 	"orDivider": "veya",
 	"providerSignInUnavailable": "Bu giriş seçeneği kullanılamıyor. E-posta kullan.",
-	"providerSignInFailed": "Bu giriş başlatılamadı. Tekrar dene veya e-posta kullan."
+	"providerSignInFailed": "Bu giriş başlatılamadı. Tekrar dene veya e-posta kullan.",
+	"completeVerification": "Lütfen aşağıdaki doğrulamayı tamamlayın",
+	"tooManyAuthAttempts": "Çok fazla deneme. Lütfen daha sonra tekrar deneyin.",
+	"signOutOtherDevices": "Diğer cihazlardan çıkış yap",
+	"signOutOtherDevicesConfirm": "Bu, hesabınızı TV'ler dahil diğer tüm cihazlardan çıkarır. Bu cihazda oturum açık kalır. Diğer cihazlar, oturum belirteçleri dolana kadar erişimi koruyabilir.",
+	"signOutEverywhere": "Her yerden çıkış yap",
+	"signOutEverywhereConfirm": "Bu, hesabınızı bu cihaz dahil tüm cihazlardan çıkarır. Diğer cihazlar, oturum belirteçleri dolana kadar erişimi koruyabilir.",
+	"otherDevicesSignedOut": "Diğer cihazlardan çıkış yapıldı",
+	"sessionRevokeFailed": "Diğer cihazlardan çıkış yapılamadı. Bağlantınızı kontrol edip tekrar deneyin."
 }

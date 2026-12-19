@@ -8009,4 +8009,31 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get providerSignInFailed =>
       'تعذر بدء تسجيل الدخول هذا. حاول مرة أخرى أو استخدم البريد الإلكتروني.';
+
+  @override
+  String get completeVerification => 'يرجى إكمال التحقق أدناه';
+
+  @override
+  String get tooManyAuthAttempts => 'محاولات كثيرة جدًا. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get signOutOtherDevices => 'تسجيل الخروج من الأجهزة الأخرى';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      'سيؤدي هذا إلى تسجيل خروج حسابك من جميع الأجهزة الأخرى، بما في ذلك التلفزيونات. سيبقى هذا الجهاز مسجلًا. قد تحتفظ الأجهزة الأخرى بالوصول حتى تنتهي صلاحية رمز جلستها.';
+
+  @override
+  String get signOutEverywhere => 'تسجيل الخروج من كل مكان';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      'سيؤدي هذا إلى تسجيل خروج حسابك من جميع الأجهزة، بما في ذلك هذا الجهاز. قد تحتفظ الأجهزة الأخرى بالوصول حتى تنتهي صلاحية رمز جلستها.';
+
+  @override
+  String get otherDevicesSignedOut => 'تم تسجيل الخروج من الأجهزة الأخرى';
+
+  @override
+  String get sessionRevokeFailed =>
+      'تعذر تسجيل الخروج من الأجهزة الأخرى. تحقق من اتصالك وحاول مرة أخرى.';
 }

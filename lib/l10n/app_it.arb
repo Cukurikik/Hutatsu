@@ -3357,5 +3357,13 @@
 	"continueWithProvider": "Continua con {provider}",
 	"orDivider": "o",
 	"providerSignInUnavailable": "Questa opzione di accesso non è disponibile. Usa l'e-mail.",
-	"providerSignInFailed": "Impossibile avviare questo accesso. Riprova o usa l'e-mail."
+	"providerSignInFailed": "Impossibile avviare questo accesso. Riprova o usa l'e-mail.",
+	"completeVerification": "Completa la verifica qui sotto",
+	"tooManyAuthAttempts": "Troppi tentativi. Riprova più tardi.",
+	"signOutOtherDevices": "Esci dagli altri dispositivi",
+	"signOutOtherDevicesConfirm": "Questo disconnette il tuo account da tutti gli altri dispositivi, incluse le TV. Questo dispositivo resta connesso. Gli altri potrebbero mantenere l'accesso finché il token di sessione non scade.",
+	"signOutEverywhere": "Esci ovunque",
+	"signOutEverywhereConfirm": "Questo disconnette il tuo account da tutti i dispositivi, incluso questo. Gli altri potrebbero mantenere l'accesso finché il token di sessione non scade.",
+	"otherDevicesSignedOut": "Gli altri dispositivi sono stati disconnessi",
+	"sessionRevokeFailed": "Impossibile disconnettere gli altri dispositivi. Controlla la connessione e riprova."
 }

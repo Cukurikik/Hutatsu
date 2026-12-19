@@ -3591,5 +3591,13 @@
 	"continueWithProvider": "Lanjutkan dengan {provider}",
 	"orDivider": "atau",
 	"providerSignInUnavailable": "Opsi masuk itu tidak tersedia. Gunakan email saja.",
-	"providerSignInFailed": "Tidak bisa memulai masuk itu. Coba lagi atau gunakan email."
+	"providerSignInFailed": "Tidak bisa memulai masuk itu. Coba lagi atau gunakan email.",
+	"completeVerification": "Selesaikan verifikasi di bawah ini",
+	"tooManyAuthAttempts": "Terlalu banyak percobaan. Coba lagi nanti.",
+	"signOutOtherDevices": "Keluar dari perangkat lain",
+	"signOutOtherDevicesConfirm": "Ini mengeluarkan akunmu dari semua perangkat lain, termasuk TV. Perangkat ini tetap masuk. Perangkat lain mungkin masih bisa mengakses sampai token sesi mereka kedaluwarsa.",
+	"signOutEverywhere": "Keluar dari semua perangkat",
+	"signOutEverywhereConfirm": "Ini mengeluarkan akunmu dari semua perangkat, termasuk yang ini. Perangkat lain mungkin masih bisa mengakses sampai token sesi mereka kedaluwarsa.",
+	"otherDevicesSignedOut": "Perangkat lain sudah dikeluarkan",
+	"sessionRevokeFailed": "Tidak bisa mengeluarkan perangkat lain. Periksa koneksimu dan coba lagi."
 }

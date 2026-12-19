@@ -28,6 +28,10 @@ class _SignedOutAuthCubit extends Cubit<AuthState> implements AuthCubit {
   @override
   Future<bool> loginWithProvider(LoginProvider provider) async => false;
 
+  // Captcha is unconfigured in this build, so no widget renders.
+  @override
+  bool get captchaConfigured => false;
+
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

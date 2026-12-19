@@ -3357,5 +3357,13 @@
 	"continueWithProvider": "Continuer avec {provider}",
 	"orDivider": "ou",
 	"providerSignInUnavailable": "Cette option de connexion n'est pas disponible. Utilise l'e-mail à la place.",
-	"providerSignInFailed": "Impossible de démarrer cette connexion. Réessaie ou utilise l'e-mail."
+	"providerSignInFailed": "Impossible de démarrer cette connexion. Réessaie ou utilise l'e-mail.",
+	"completeVerification": "Veuillez terminer la vérification ci-dessous",
+	"tooManyAuthAttempts": "Trop de tentatives. Réessayez plus tard.",
+	"signOutOtherDevices": "Déconnecter les autres appareils",
+	"signOutOtherDevicesConfirm": "Ceci déconnecte votre compte de tous les autres appareils, y compris les TV. Cet appareil reste connecté. Les autres peuvent garder l'accès jusqu'à l'expiration de leur jeton de session.",
+	"signOutEverywhere": "Se déconnecter partout",
+	"signOutEverywhereConfirm": "Ceci déconnecte votre compte de tous les appareils, y compris celui-ci. Les autres peuvent garder l'accès jusqu'à l'expiration de leur jeton de session.",
+	"otherDevicesSignedOut": "Les autres appareils ont été déconnectés",
+	"sessionRevokeFailed": "Impossible de déconnecter les autres appareils. Vérifiez votre connexion et réessayez."
 }

@@ -3357,5 +3357,13 @@
 	"continueWithProvider": "使用 {provider} 继续",
 	"orDivider": "或",
 	"providerSignInUnavailable": "该登录方式不可用。请改用邮箱。",
-	"providerSignInFailed": "无法开始该登录。请重试或使用邮箱。"
+	"providerSignInFailed": "无法开始该登录。请重试或使用邮箱。",
+	"completeVerification": "请完成下面的验证",
+	"tooManyAuthAttempts": "尝试次数过多，请稍后再试。",
+	"signOutOtherDevices": "退出其他设备",
+	"signOutOtherDevicesConfirm": "这将使您的账户在包括电视在内的所有其他设备上退出登录。此设备将保持登录。其他设备在当前会话令牌过期前可能仍可访问。",
+	"signOutEverywhere": "退出所有设备",
+	"signOutEverywhereConfirm": "这将使您的账户在包括此设备在内的所有设备上退出登录。其他设备在当前会话令牌过期前可能仍可访问。",
+	"otherDevicesSignedOut": "已退出其他设备",
+	"sessionRevokeFailed": "无法退出其他设备。请检查连接后重试。"
 }

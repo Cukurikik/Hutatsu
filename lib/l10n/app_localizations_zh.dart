@@ -7728,6 +7728,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get providerSignInFailed => '无法开始该登录。请重试或使用邮箱。';
+
+  @override
+  String get completeVerification => '请完成下面的验证';
+
+  @override
+  String get tooManyAuthAttempts => '尝试次数过多，请稍后再试。';
+
+  @override
+  String get signOutOtherDevices => '退出其他设备';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      '这将使您的账户在包括电视在内的所有其他设备上退出登录。此设备将保持登录。其他设备在当前会话令牌过期前可能仍可访问。';
+
+  @override
+  String get signOutEverywhere => '退出所有设备';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      '这将使您的账户在包括此设备在内的所有设备上退出登录。其他设备在当前会话令牌过期前可能仍可访问。';
+
+  @override
+  String get otherDevicesSignedOut => '已退出其他设备';
+
+  @override
+  String get sessionRevokeFailed => '无法退出其他设备。请检查连接后重试。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14152,4 +14178,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get providerSignInFailed => '無法開始該登入。請重試或使用電子郵件。';
+
+  @override
+  String get completeVerification => '請完成下面的驗證';
+
+  @override
+  String get tooManyAuthAttempts => '嘗試次數過多，請稍後再試。';
+
+  @override
+  String get signOutOtherDevices => '登出其他裝置';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      '這將使您的帳戶在包括電視在內的所有其他裝置上登出。此裝置將保持登入。其他裝置在目前工作階段權杖過期前可能仍可存取。';
+
+  @override
+  String get signOutEverywhere => '登出所有裝置';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      '這將使您的帳戶在包括此裝置在內的所有裝置上登出。其他裝置在目前工作階段權杖過期前可能仍可存取。';
+
+  @override
+  String get otherDevicesSignedOut => '已登出其他裝置';
+
+  @override
+  String get sessionRevokeFailed => '無法登出其他裝置。請檢查連線後重試。';
 }

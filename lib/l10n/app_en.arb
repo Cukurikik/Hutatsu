@@ -4053,5 +4053,13 @@
 	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}},
 	"orDivider": "or",
 	"providerSignInUnavailable": "That sign-in option is not available. Use email instead.",
-	"providerSignInFailed": "Could not start that sign-in. Try again or use email."
+	"providerSignInFailed": "Could not start that sign-in. Try again or use email.",
+	"completeVerification": "Please complete the verification below",
+	"tooManyAuthAttempts": "Too many attempts. Please try again later.",
+	"signOutOtherDevices": "Sign out other devices",
+	"signOutOtherDevicesConfirm": "This signs your account out on every other device, including TVs. This device stays signed in. Other devices may keep access until their current session token expires.",
+	"signOutEverywhere": "Sign out everywhere",
+	"signOutEverywhereConfirm": "This signs your account out on every device, including this one. Other devices may keep access until their current session token expires.",
+	"otherDevicesSignedOut": "Other devices have been signed out",
+	"sessionRevokeFailed": "Could not sign out other devices. Check your connection and try again."
 }

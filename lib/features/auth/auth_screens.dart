@@ -21,6 +21,7 @@ import '../../core/ui/buttons.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'auth_cubit.dart';
 import 'login_providers.dart';
+import 'turnstile_widget.dart';
 import 'auth_screens_tv.dart';
 import 'reconnect.dart';
 import '../../l10n/l10n.dart';
@@ -112,6 +113,8 @@ Future<void> showForgotPasswordDialog(
   String email = '',
 }) async {
   final controller = TextEditingController(text: email);
+  String? captchaToken;
+  final auth = sl<AuthCubit>();
   final target = await showDialog<String>(
     context: context,
     builder: (dctx) => AlertDialog(
@@ -134,6 +137,13 @@ Future<void> showForgotPasswordDialog(
             ),
             onSubmitted: (v) => Navigator.of(dctx).pop(v.trim()),
           ),
+          if (auth.captchaConfigured) ...[
+            const SizedBox(height: 12),
+            TurnstileWidget(
+              config: auth.turnstileConfig,
+              onTokenChanged: (token) => captchaToken = token,
+            ),
+          ],
         ],
       ),
       actions: [
@@ -150,7 +160,7 @@ Future<void> showForgotPasswordDialog(
   );
   controller.dispose();
   if (target == null || target.isEmpty || !context.mounted) return;
-  final err = await sl<AuthCubit>().sendRecovery(target);
+  final err = await auth.sendRecovery(target, captchaToken: captchaToken);
   if (!context.mounted) return;
   ScaffoldMessenger.of(
     context,
@@ -170,6 +180,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _captchaKey = GlobalKey<TurnstileWidgetState>();
+  String? _captchaToken;
 
   /// Set when a provider sign-in is launched from this screen, so
   /// the authenticated listener below pops only for that flow —
@@ -188,7 +200,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final ok = await context.read<AuthCubit>().login(
       _email.text.trim(),
       _password.text,
+      captchaToken: _captchaToken,
     );
+    // Turnstile tokens are single-use: always fetch a fresh one
+    // for the next attempt, whatever just happened.
+    await _captchaKey.currentState?.reset();
     if (ok && context.mounted) Navigator.of(context).pop();
   }
 
@@ -228,6 +244,14 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Text(context.l10n.forgotPassword),
           ),
         ),
+        if (context.read<AuthCubit>().captchaConfigured) ...[
+          const SizedBox(height: 8),
+          TurnstileWidget(
+            key: _captchaKey,
+            config: context.read<AuthCubit>().turnstileConfig,
+            onTokenChanged: (token) => _captchaToken = token,
+          ),
+        ],
         const SizedBox(height: 8),
         BlocBuilder<AuthCubit, AuthState>(
           builder: (context, state) => _SubmitBlock(
@@ -266,6 +290,8 @@ class _SignupScreenState extends State<SignupScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _captchaKey = GlobalKey<TurnstileWidgetState>();
+  String? _captchaToken;
 
   /// Photo picked before the account exists. Uploaded right after signUp
   /// succeeds (the avatars bucket needs an authenticated session, which only
@@ -311,7 +337,9 @@ class _SignupScreenState extends State<SignupScreen> {
       _name.text.trim(),
       _email.text.trim(),
       _password.text,
+      captchaToken: _captchaToken,
     );
+    await _captchaKey.currentState?.reset();
     if (!ok) return; // error already surfaced via state
     // Session is live now — upload the chosen photo before leaving.
     if (_avatarPath != null) await auth.updateAvatar(_avatarPath!);
@@ -356,6 +384,14 @@ class _SignupScreenState extends State<SignupScreen> {
           icon: Icons.lock_outline,
           obscure: true,
         ),
+        if (context.read<AuthCubit>().captchaConfigured) ...[
+          const SizedBox(height: 12),
+          TurnstileWidget(
+            key: _captchaKey,
+            config: context.read<AuthCubit>().turnstileConfig,
+            onTokenChanged: (token) => _captchaToken = token,
+          ),
+        ],
         const SizedBox(height: 20),
         BlocBuilder<AuthCubit, AuthState>(
           builder: (context, state) => _SubmitBlock(
