@@ -38,7 +38,7 @@ Future<bool> resolveAppleTv({
     final v = probe != null
         ? await probe()
         : await const MethodChannel(
-            'com.spyou.watch_app/device',
+            'com.hutatsu.app/device',
           ).invokeMethod<bool>('isTv');
     if (v != null) {
       _appleTv = v;

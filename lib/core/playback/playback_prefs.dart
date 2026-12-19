@@ -911,7 +911,7 @@ class PlaybackPrefs {
   static int exoBackBufferMsFor(String preset) => preset == 'low' ? 0 : 30000;
 
   /// The four values above for the current settings, shaped for the
-  /// `zangetsu/exoplayer_view` PlatformView's `creationParams` and for the
+  /// `hutatsu/exoplayer_view` PlatformView's `creationParams` and for the
   /// native TV player's launch arguments. One accessor so every ExoPlayer entry
   /// point sends the same thing and none of them can drift.
   Map<String, dynamic> get exoBufferParams => customBufferEnabled

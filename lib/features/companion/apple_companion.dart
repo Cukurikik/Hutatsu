@@ -18,8 +18,8 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// as Android. Bluetooth HID/RFCOMM stays in Android's platform bridge; it is
 /// not emulated with private Apple APIs.
 class CompanionChannel extends MethodChannel {
-  /// Creates the shared `zangetsu/companion` channel.
-  const CompanionChannel() : super('zangetsu/companion');
+  /// Creates the shared `hutatsu/companion` channel.
+  const CompanionChannel() : super('hutatsu/companion');
 
   /// On iOS, routes the call to [AppleCompanion.invoke] instead of native code.
   @override
@@ -47,7 +47,7 @@ class AppleCompanion {
   static final instance = AppleCompanion();
 
   /// Swift bridge for Keychain, Bonjour, QR scanning and the native player.
-  static const native = MethodChannel('zangetsu/apple_companion');
+  static const native = MethodChannel('hutatsu/apple_companion');
 
   /// TV side: handles catalogue and keyboard requests in the Flutter app.
   /// Set by the app once its catalogue is ready; null until then.

@@ -8,7 +8,7 @@ import 'package:hutatsu/features/home/phone_voice_search_sheet.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
-  const voice = MethodChannel('zangetsu/phone_voice_search');
+  const voice = MethodChannel('hutatsu/phone_voice_search');
   const permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
   late PermissionStatus permission;
   late Completer<String?> result;

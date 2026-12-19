@@ -73,7 +73,7 @@ void main() {
   // AniyomiExtensionService.listSources via mocked MethodChannel
   // ---------------------------------------------------------------------------
   group('AniyomiExtensionService.listSources', () {
-    const channel = MethodChannel('zangetsu/aniyomi');
+    const channel = MethodChannel('hutatsu/aniyomi');
 
     setUp(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

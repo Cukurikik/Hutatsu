@@ -16,7 +16,7 @@ import WidgetKit
 
 /// Shared by iOS and tvOS. Transport/authentication live in Dart; this bridge
 /// owns Keychain, Bonjour and (on iPhone/iPad) camera presentation.
-/// Dart talks to it over the `zangetsu/apple_companion` method channel; every
+/// Dart talks to it over the `hutatsu/apple_companion` method channel; every
 /// call is handled on the main thread and answers exactly once.
 final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     /// Keeps the registered bridge alive; the channel handler alone does not own it.
@@ -44,7 +44,7 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
                          player: ((String, [String: Any], @escaping FlutterResult) -> Void)? = nil) {
         let service = AppleCompanionServices(presenter: presenter, player: player)
         retained = service
-        let channel = FlutterMethodChannel(name: "zangetsu/apple_companion", binaryMessenger: messenger)
+        let channel = FlutterMethodChannel(name: "hutatsu/apple_companion", binaryMessenger: messenger)
         channel.setMethodCallHandler { [service] call, result in service.handle(call, result) }
         #if os(iOS)
         // Ronde 74: BGTask dispatch needs the channel after register.

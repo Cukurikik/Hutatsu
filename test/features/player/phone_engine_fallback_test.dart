@@ -33,7 +33,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  const channel = MethodChannel('zangetsu/phone_player');
+  const channel = MethodChannel('hutatsu/phone_player');
   const source = VideoSource(
     url: WebUrl('https://cdn.test/high'),
     quality: '1080p',

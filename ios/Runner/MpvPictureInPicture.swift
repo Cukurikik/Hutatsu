@@ -21,7 +21,7 @@ final class MpvPictureInPicture: NSObject, AVPictureInPictureControllerDelegate,
 
   init(messenger: FlutterBinaryMessenger, textures: MpvTextureRegistry) {
     self.textures = textures
-    channel = FlutterMethodChannel(name: "zangetsu/ios_pip", binaryMessenger: messenger)
+    channel = FlutterMethodChannel(name: "hutatsu/ios_pip", binaryMessenger: messenger)
     super.init()
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else { result(false); return }

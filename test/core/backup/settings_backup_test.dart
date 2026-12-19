@@ -170,6 +170,13 @@ void _driftGuard() {
       // settings restore into another profile/device.
       'personal_titles': 'local per-profile personal notes, never restored',
       'torrent_privacy': 'device-local P2P consent, never restored',
+      // Managed Extensions installed records + per-profile
+      // opt-in/explicit-selection/consent: device-local
+      // trust state that must never be restored onto
+      // another device or profile; extensions reinstall
+      // through the verified index instead.
+      'hutatsu_managed_extensions':
+          'device-local installed records and consent, never restored',
       // User data — carried by the library backup, not settings.
       'my_list': 'library backup',
       'watch_history': 'library backup',

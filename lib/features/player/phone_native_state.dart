@@ -13,7 +13,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'phone_playback_launch.dart';
 import 'phone_playback_args.dart';
 
-const phoneNativeCh = MethodChannel('zangetsu/phone_player');
+const phoneNativeCh = MethodChannel('hutatsu/phone_player');
 ({Widget content, VoidCallback restore})? Function()? phoneNativeOnDocked;
 /// The player started (true) or gave up (false) shrinking into the mini
 /// player, so the page behind it can be shown during the move.

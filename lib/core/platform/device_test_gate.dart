@@ -21,8 +21,7 @@
 ///   permukaan+cek yang sama adalah pemblokir, dan satu kegagalan
 ///   menahan device-green sampai artefak baru diuji ulang.
 /// - Bukti dari version code lain (build lama) tidak berlaku.
-/// - Aplikasi lama (paketnya di `LegacyAppService.legacyPackage`)
-///   tidak pernah tertimpa oleh
+/// - Aplikasi lama tidak pernah tertimpa oleh
 ///   `com.hutatsu.app`; mengklaim tertimpa adalah pemblokir keras.
 /// - Signing debug boleh diuji di perangkat, tetapi tidak pernah
 ///   boleh diklaim sebagai rilis.

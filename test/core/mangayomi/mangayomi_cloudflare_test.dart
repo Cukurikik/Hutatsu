@@ -54,7 +54,7 @@ class _FakeWorker extends MangayomiRuntimeWorker {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('zangetsu/mihon');
+  const channel = MethodChannel('hutatsu/mihon');
 
   final source = MangayomiSource(
     repository: Uri.parse('https://repo.example/index.json'),

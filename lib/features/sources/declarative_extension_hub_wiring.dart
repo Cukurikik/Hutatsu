@@ -22,12 +22,13 @@
 /// runtime arbitrer, dan aturan komunitas
 /// eksplisit + karantina + label belum
 /// terverifikasi. Sumber record terpasang diambil
-/// dari install manager/index yang mendaftarkan
-/// [HutatsuInstalledRecordsSource] di DI
-/// (registrasi singleton bertipe persis itu di
-/// lapisan DI);
-/// belum terdaftar = kosong jujur, hub menampilkan
-/// penjelasan kosong dan tidak mengarang entri.
+/// dari store device-local install manager/index
+/// yang didaftarkan sebagai
+/// [HutatsuInstalledRecordsSource] di lapisan DI
+/// (satu-satunya situs registrasi); belum ada
+/// record terpasang = kosong jujur, hub
+/// menampilkan penjelasan kosong dan tidak
+/// mengarang entri.
 /// Sumber terdaftar yang melempar = gagal jujur di
 /// hub, bukan kosong karangan. Nol API
 /// key/kredensial di sini; kode pihak ketiga
@@ -75,8 +76,9 @@ HutatsuPluginGateContext
 /// registrasi merge yang datang sesudah layar
 /// dibangun tetap terbaca pada muatan berikut.
 ///
-/// Belum ada sumber terdaftar (install manager/
-/// index belum merge) = daftar kosong jujur.
+/// Belum ada sumber terdaftar (test tanpa DI
+/// penuh) = daftar kosong jujur; produksi
+/// mendaftarkan store record terpasang di DI.
 /// Sumber terdaftar yang gagal dibuat/dipanggil
 /// melempar apa adanya ke loader, yang mengubahnya
 /// menjadi gagal utuh generik — tidak ditelan

@@ -11,7 +11,7 @@ import 'phone_playback_args.dart';
 import 'phone_native_play.dart';
 export 'phone_playback_args.dart' show phoneNativeStarted, phoneNativeInFront, phoneControlLayoutForSave, phoneWatchPageData, phoneWatchActionIndex, phoneMimeFor, phoneSubtitleMime, phoneMirrorLabel, autoDownloadedPhoneSubtitle, nextEpisodePrecacheRequest, phoneSourceMap, phonePlayerArgs, phoneScrobbleOnLaunch, phoneShouldScrobbleOnProgress, PhoneSourcesPoll, PhonePlaybackFailure, launchPhonePlayback;
 
-/// Drives [PhonePlayerActivity] over `zangetsu/phone_player`.
+/// Drives [PhonePlayerActivity] over `hutatsu/phone_player`.
 ///
 /// Resolution and persistence stay in Dart; the Activity is only a player.
 /// Only one player is on screen at a time, so plain statics hold the session.

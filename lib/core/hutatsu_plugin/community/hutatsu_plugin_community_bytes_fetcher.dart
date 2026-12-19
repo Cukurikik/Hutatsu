@@ -82,7 +82,6 @@ import '../hutatsu_plugin_index_fetch.dart';
 import '../hutatsu_plugin_index_http_transport.dart';
 import '../hutatsu_plugin_url.dart';
 import '../install/hutatsu_plugin_install.dart';
-import '../install/hutatsu_plugin_install_manager.dart';
 import '../install/hutatsu_plugin_install_wiring.dart';
 
 /// Transport byte komunitas: bentuk sama transport

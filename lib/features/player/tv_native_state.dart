@@ -12,7 +12,7 @@ import 'tv_progressive_sources.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'tv_native_play.dart';
 
-const tvNativeCh = MethodChannel('zangetsu/tv_player');
+const tvNativeCh = MethodChannel('hutatsu/tv_player');
 bool handlerBound = false;
 /// Set when [tvNativePlay] fails during source resolution — surfaced by
 /// [launchTvPlayback] instead of a generic error dialog.

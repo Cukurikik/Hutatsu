@@ -238,7 +238,7 @@ void main() {
       channelCalls.clear();
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
           .setMockMethodCallHandler(
-        const MethodChannel('zangetsu/cloudstream'),
+        const MethodChannel('hutatsu/cloudstream'),
         (call) async {
           channelCalls.add('${call.method}:${(call.arguments as Map)['url']}');
           return <String, dynamic>{
@@ -262,7 +262,7 @@ void main() {
     tearDown(() async {
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
           .setMockMethodCallHandler(
-              const MethodChannel('zangetsu/cloudstream'), null);
+              const MethodChannel('hutatsu/cloudstream'), null);
       await Hive.deleteFromDisk();
       await tempDir.delete(recursive: true);
     });

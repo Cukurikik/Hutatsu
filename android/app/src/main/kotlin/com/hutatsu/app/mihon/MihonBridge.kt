@@ -69,7 +69,7 @@ private val mihonChapterCache =
 
 /**
  * Exposes Mihon manga-extension capabilities to the Flutter layer via a
- * [MethodChannel] named "zangetsu/mihon".
+ * [MethodChannel] named "hutatsu/mihon".
  *
  * Structural twin of [com.hutatsu.app.aniyomi.AniyomiBridge] — deliberately
  * duplicated rather than abstracted, so the (frozen) anime path never has to

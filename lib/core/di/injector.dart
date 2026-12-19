@@ -7,6 +7,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
+import '../hutatsu_plugin/hutatsu_plugin_gate.dart'
+    show HutatsuPluginGateContext;
+import '../hutatsu_plugin/consent/hutatsu_plugin_sensitive_consent.dart';
+import '../hutatsu_plugin/install/hutatsu_plugin_install_writer.dart';
+import '../hutatsu_plugin/install/hutatsu_plugin_installed_record_store.dart';
+import '../hutatsu_plugin/executor_host/hutatsu_plugin_declarative_record_loader.dart'
+    show HutatsuInstalledRecordsSource;
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/source_icon_store.dart';
 import 'package:hutatsu/core/lnreader/novel_cloudflare.dart';
@@ -353,12 +360,12 @@ const Map<String, String> _lnreaderBrowserHeaders = {
 /// Android the LNReader fetch tries this channel (see NovelHttp.kt) before
 /// falling back to Dio. iOS/other platforms never touch this and keep using
 /// Dio as before.
-const MethodChannel _novelHttp = MethodChannel('zangetsu/novel_http');
+const MethodChannel _novelHttp = MethodChannel('hutatsu/novel_http');
 
 /// One-time app bootstrap: Hive boxes, Dio, the shared provider runtime,
 /// the provider registry (built-in providers seeded from assets + any
 /// repo-installed providers), and the bundled extractors.
-const _deviceChannel = MethodChannel('com.spyou.watch_app/device');
+const _deviceChannel = MethodChannel('com.hutatsu.app/device');
 
 /// Simkl requires these on every request — the API and the static data files
 /// alike. Without them our traffic doesn't appear in their debug log at all,
@@ -473,6 +480,66 @@ Future<void> registerHutatsuMode(GetIt sl) async {
   sl.registerSingleton<PlaybackResolver>(
     sl<MetadataRepository>().playbackResolver,
   );
+}
+
+/// Fresh Managed Extensions gate context from real app
+/// state: identity loaded + Kids from
+/// [ViewerProfileStore] (unregistered/unloaded =
+/// fail-closed), incognito from [IncognitoMode], the
+/// explicit 18+ toggle from [PlaybackPrefs.nsfwSources]
+/// (default off, unreadable = off), app version
+/// [kAppVersion]. Same sources the declarative hub
+/// wiring reads per load, so the install writer and
+/// the hub loader can never disagree about the gate.
+/// No sensitive capability is approved here:
+/// approval is per-capability UI consent, supplied
+/// per install request from the sensitive-consent
+/// screen's grant (bound to the exact manifest and
+/// active profile scope), so a manifest asking for
+/// a sensitive capability is still rejected by the
+/// writer fail-closed without that grant.
+HutatsuPluginGateContext managedExtensionGateContext() {
+  final profileStore =
+      sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>()
+          : null;
+  var adultToggle = false;
+  try {
+    adultToggle = sl.isRegistered<PlaybackPrefs>() &&
+        sl<PlaybackPrefs>().nsfwSources;
+  } catch (_) {
+    // Prefs not ready: toggle counts as off.
+    adultToggle = false;
+  }
+  return HutatsuPluginGateContext(
+    identityLoaded:
+        profileStore?.isLoadedForCurrentUser ?? false,
+    isKids: profileStore?.activeProfile.isKids ?? true,
+    isIncognito: IncognitoMode.on,
+    adultToggle18: adultToggle,
+    currentAppVersion: kAppVersion,
+  );
+}
+
+/// Active profile key (`owner:profileId`) for Managed
+/// Extensions opt-in, explicit community selection,
+/// and consent, read fresh per call and only once
+/// identity is loaded for the current account —
+/// otherwise null, so every approval resolves to
+/// none (fail-closed). The installed-record store
+/// and the install writer share this one provider,
+/// so a record can never be written under a profile
+/// scope the store would not read back.
+String? managedExtensionProfileKey() {
+  final profileStore =
+      sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>()
+          : null;
+  if (profileStore == null ||
+      !profileStore.isLoadedForCurrentUser) {
+    return null;
+  }
+  return profileStore.torrentIdentity;
 }
 
 Future<void> initDependencies({bool Function()? isOffline}) async {
@@ -632,6 +699,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
             ProfileCachePurgeReason.identityTransition,
           ),
         );
+        // A deleted profile's managed-extension opt-in,
+        // explicit community selection, and consent must
+        // not resurrect if the profile id is reused.
+        if (sl.isRegistered<HutatsuInstalledRecordStore>()) {
+          await sl<HutatsuInstalledRecordStore>()
+              .forgetProfile('$owner:${id.value}');
+        }
+        if (sl.isRegistered<
+            HutatsuSensitiveConsentSessionStore>()) {
+          sl<HutatsuSensitiveConsentSessionStore>()
+              .clearProfile('$owner:${id.value}');
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -641,6 +720,66 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       },
     ),
   );
+  // Managed Extensions installed-record provider: the
+  // device-local store the production record loader
+  // reads through the hub wiring, plus the install
+  // writer that is the only way a record enters it.
+  // Registered here (the only registration site) so
+  // the hub is no longer honestly empty once records
+  // are installed; with none installed it stays empty
+  // with its explanation, and no record is invented.
+  // Store and writer share the one profile-key
+  // provider and the writer reads the same fresh gate
+  // context sources as the hub wiring: identity
+  // unloaded, Kids, or incognito blocks the write
+  // before anything is stored, the pinned
+  // entrySha256 is verified before any parsing, and
+  // community records stay explicit-selection +
+  // quarantine + labelled unverified. The install
+  // manager/index must call the writer's install,
+  // never the store's raw put. The box is not in any
+  // backup/sync allowlist.
+  final managedExtensionRecords =
+      await HutatsuInstalledRecordStore.open(
+    profileKeyProvider: managedExtensionProfileKey,
+  );
+  sl.registerSingleton<HutatsuInstalledRecordStore>(
+    managedExtensionRecords,
+  );
+  sl.registerSingleton<HutatsuInstalledRecordsSource>(
+    managedExtensionRecords.source,
+  );
+  sl.registerSingleton<HutatsuInstallStoreWriter>(
+    HutatsuInstallStoreWriter(
+      store: managedExtensionRecords,
+      contextProvider: managedExtensionGateContext,
+      profileKeyProvider: managedExtensionProfileKey,
+    ),
+  );
+  // Sensitive-consent grants live in memory only:
+  // an incognito grant is session-only and never
+  // persisted, a persistent grant only passes
+  // through here until the install manager hands
+  // it to the writer above. Revoke/profile-switch/
+  // logout clear it immediately.
+  final consentSessionStore =
+      HutatsuSensitiveConsentSessionStore();
+  sl.registerSingleton<
+      HutatsuSensitiveConsentSessionStore>(
+    consentSessionStore,
+  );
+  // Profile switch / Kids-incognito flip drops
+  // every in-memory grant immediately: a grant
+  // approved under one profile scope (or in
+  // incognito) must never be reusable under
+  // another. Persistent consent bindings in the
+  // record store are unaffected here; their purge
+  // stays with the writer APIs.
+  sl<ViewerProfileStore>()
+      .active
+      .addListener(consentSessionStore.clearAll);
+  IncognitoMode.notifier
+      .addListener(consentSessionStore.clearAll);
   sl.registerSingleton<ProfileLockStore>(
     SyncedProfileLockStore(
       remote: PostgrestProfileLockRemote(vpsClient, cloudAccessToken),
@@ -3013,7 +3152,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // left mirrored native-side.
   resyncCsBackgroundMirror();
 
-  // Chromecast session controller. Wraps the native zangetsu/cast channel.
+  // Chromecast session controller. Wraps the native hutatsu/cast channel.
   // init() is guarded: if the native side is absent (non-Android, test) the
   // controller stays in CastState.unavailable and never throws.
   sl.registerSingleton<CastController>(CastController());

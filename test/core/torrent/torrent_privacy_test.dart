@@ -66,8 +66,8 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final name in [
-      'com.spyou.watch_app/torrent',
-      'com.spyou.watch_app/torrent_download',
+      'com.hutatsu.app/torrent',
+      'com.hutatsu.app/torrent_download',
     ]) {
       messenger.setMockMethodCallHandler(MethodChannel(name), (call) async {
         calls.add(call);

@@ -51,7 +51,7 @@ class _FakeRepo implements SourceRepository {
 }
 
 void main() {
-  const mihonChannel = MethodChannel('zangetsu/mihon');
+  const mihonChannel = MethodChannel('hutatsu/mihon');
   final mihonCalls = <MethodCall>[];
 
   Widget harness(Widget child) => MaterialApp(home: child);

@@ -5,7 +5,7 @@ import 'package:hutatsu/core/platform/android_mpv.dart';
 /// Verifies that Android's extracted ABI path reaches MediaKit unchanged.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.spyou.watch_app/device');
+  const channel = MethodChannel('com.hutatsu.app/device');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 

@@ -13,7 +13,7 @@ internal fun MainActivity.registerPlayerChannels(flutterEngine: FlutterEngine) {
     // Download channel: stream-copy remux of a concatenated-TS HLS download
     // into a real MP4 (MediaExtractor → MediaMuxer). Runs off the main thread;
     // returns false on any failure so Dart can fall back to a .ts file.
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/download")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/download")
         .setMethodCallHandler { call, result ->
             when (call.method) {
                 // Smart downloads Wi-Fi gate (ronde 68): true = metered,
@@ -81,7 +81,7 @@ internal fun MainActivity.registerPlayerChannels(flutterEngine: FlutterEngine) {
     // Native TV-player channel (bidirectional). Dart→native: launch. The same
     // channel is stored in tvBridge so TvPlayerActivity can call native→Dart
     // (resolveEpisode / saveProgress).
-    MainActivity.tvBridge = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/tv_player")
+    MainActivity.tvBridge = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/tv_player")
         .also { ch ->
             ch.setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -107,7 +107,7 @@ internal fun MainActivity.registerPlayerChannels(flutterEngine: FlutterEngine) {
     // launch; onNewIntent (below) covers a tap while the app is running.
     notifChannel = MethodChannel(
         flutterEngine.dartExecutor.binaryMessenger,
-        "zangetsu/notifications",
+        "hutatsu/notifications",
     ).also { ch ->
         ch.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -124,7 +124,7 @@ internal fun MainActivity.registerPlayerChannels(flutterEngine: FlutterEngine) {
     // PiP channel: Dart arms/disarms auto-PiP while the player is on screen.
     // Home-screen icon picker. Each choice is an <activity-alias> in the
     // manifest; switching means enabling one and disabling the rest.
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/app_icon")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/app_icon")
         .setMethodCallHandler { call, result ->
             when (call.method) {
                 "current" -> result.success(currentIconAlias())
@@ -165,7 +165,7 @@ internal fun MainActivity.registerPlayerChannels(flutterEngine: FlutterEngine) {
         }
 
     val pipChannel =
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/pip")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/pip")
     // Same channel both ways now: Dart arms auto-PiP and pushes playback
     // state down it, and a tapped window button comes back up it.
     pip.onControl = { control ->
@@ -207,7 +207,7 @@ internal fun MainActivity.registerPlayerChannels(flutterEngine: FlutterEngine) {
     // RECORD_AUDIO permission is needed — the recogniser records in its own
     // process. isAvailable gates the mic button so it never shows on a box
     // without a recogniser.
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/voice_search")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/voice_search")
         .setMethodCallHandler { call, result ->
             when (call.method) {
                 "isAvailable" -> {
@@ -222,7 +222,7 @@ internal fun MainActivity.registerPlayerChannels(flutterEngine: FlutterEngine) {
     // Soft-IME force-show for TV text fields. Flutter's TextInput.show is
     // often cancelled on leanback (`PHASE_CLIENT_REPORT_REQUESTED_VISIBLE_TYPES`);
     // this retries via InputMethodManager + WindowInsetsController.
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/ime")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/ime")
         .setMethodCallHandler { call, result ->
             when (call.method) {
                 "show" -> {

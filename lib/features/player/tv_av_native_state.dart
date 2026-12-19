@@ -12,7 +12,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../core/profiles/viewer_profile.dart';
 import 'danmaku_avplayer_overlay.dart';
 
-const tvAvNativeCh = MethodChannel('zangetsu/tv_player');
+const tvAvNativeCh = MethodChannel('hutatsu/tv_player');
 bool handlerBound = false;
 TvPlaybackLoadFailure? lastFailureState;
 Future<List<VideoSource>> Function(EpisodeUrl episodeUrl)? resolve;

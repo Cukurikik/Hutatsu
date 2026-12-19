@@ -12,7 +12,7 @@ WebUrl _safeUrl(WebUrl url) {
   return WebUrl(q >= 0 ? '${url.substring(0, q)}?…' : url);
 }
 
-/// Bridge to the native `zangetsu/external_player` channel: lists installed
+/// Bridge to the native `hutatsu/external_player` channel: lists installed
 /// external video players and hands a resolved stream off to one via an
 /// Android `ACTION_VIEW` intent (URL + headers + subtitles + title).
 ///
@@ -23,7 +23,7 @@ class ExternalPlayer {
 
   final PlatformInfo _platform;
 
-  static const MethodChannel _ch = MethodChannel('zangetsu/external_player');
+  static const MethodChannel _ch = MethodChannel('hutatsu/external_player');
 
   /// Installed video players as `(package, label, known)` rows, empty on
   /// non-Android.

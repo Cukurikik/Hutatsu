@@ -19,7 +19,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
 const MethodChannel _mangayomiCloudflareChannel = MethodChannel(
-  'zangetsu/mihon',
+  'hutatsu/mihon',
 );
 
 class MangayomiProvider implements BaseProvider, ReadingProvider {

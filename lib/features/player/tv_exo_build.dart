@@ -126,7 +126,7 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
             children: [
               Positioned.fill(
                 child: PlatformViewLink(
-                  viewType: 'zangetsu/exoplayer_view',
+                  viewType: 'hutatsu/exoplayer_view',
                   surfaceFactory: (context, controller) => AndroidViewSurface(
                     controller: controller as AndroidViewController,
                     gestureRecognizers:
@@ -142,7 +142,7 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
                     final controller =
                         PlatformViewsService.initExpensiveAndroidView(
                             id: params.id,
-                            viewType: 'zangetsu/exoplayer_view',
+                            viewType: 'hutatsu/exoplayer_view',
                             layoutDirection: TextDirection.ltr,
                             creationParams: sl<PlaybackPrefs>().exoBufferParams,
                             creationParamsCodec: const StandardMessageCodec(),

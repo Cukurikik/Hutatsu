@@ -12,12 +12,12 @@ import io.flutter.plugin.common.MethodChannel
 // on MainActivity, same package. Pure mechanical move, no behavior change.
 
 internal fun MainActivity.registerCoreChannels(flutterEngine: FlutterEngine) {
-    // "zangetsu/companion": Dart <-> native for the phone remote. On the TV,
+    // "hutatsu/companion": Dart <-> native for the phone remote. On the TV,
     // CompanionReceiver uses it to ask Dart for catalogue actions, and Dart
     // reports catalogue `playbackError`s here; every other call goes to the
     // phone-side RemoteCompanionBridge.
     CompanionReceiver.activity = this
-    CompanionReceiver.channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/companion").also { channel ->
+    CompanionReceiver.channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/companion").also { channel ->
         channel.setMethodCallHandler { call, result ->
             if (call.method == "playbackError") {
                 CompanionReceiver.catalogueError = call.arguments as? String
@@ -25,7 +25,7 @@ internal fun MainActivity.registerCoreChannels(flutterEngine: FlutterEngine) {
             } else companionRemote.handle(call, result)
         }
     }
-    EventChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/player_orientation")
+    EventChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/player_orientation")
         .setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                 playerOrientationObserver?.disable()
@@ -64,7 +64,7 @@ internal fun MainActivity.registerCoreChannels(flutterEngine: FlutterEngine) {
 
     // TV ExoPlayer spike (SP0) — register the SurfaceView PlatformView.
     flutterEngine.platformViewsController.registry.registerViewFactory(
-        "zangetsu/exoplayer_view",
+        "hutatsu/exoplayer_view",
         ExoPlayerViewFactory(flutterEngine.dartExecutor.binaryMessenger),
     )
 
@@ -99,7 +99,7 @@ internal fun MainActivity.registerCoreChannels(flutterEngine: FlutterEngine) {
     // single-keyframe decode, no mpv involved). Same executor as the local
     // (MMR) "frame" channel above: the two never run for the same preview
     // session, so sharing the thread is free.
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/keyframe_thumbs")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/keyframe_thumbs")
         .setMethodCallHandler { call, result ->
             when (call.method) {
                 "frame" -> {
@@ -136,12 +136,12 @@ internal fun MainActivity.registerCoreChannels(flutterEngine: FlutterEngine) {
     // the reader feature does not alter player or source bridge behavior.
     MethodChannel(
         flutterEngine.dartExecutor.binaryMessenger,
-        "zangetsu/manga_translation",
+        "hutatsu/manga_translation",
     ).setMethodCallHandler(MangaTranslationBridge(applicationContext))
 
     // External-player channel: list installed players + hand a stream off to
     // one via ACTION_VIEW (URL + headers + subtitles + title).
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/external_player")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/external_player")
         .setMethodCallHandler { call, result ->
             when (call.method) {
                 "getPlayers" -> result.success(installedPlayers())
@@ -167,7 +167,7 @@ internal fun MainActivity.registerCoreChannels(flutterEngine: FlutterEngine) {
         }
 
     // Unknown document providers return null rather than measuring a different drive.
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/storage")
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/storage")
         .setMethodCallHandler { call, result ->
             when (call.method) {
                 "freeBytes" -> {
@@ -207,7 +207,7 @@ internal fun MainActivity.registerCoreChannels(flutterEngine: FlutterEngine) {
     // "volumeKey" back with the direction.
     volumeKeyChannel = MethodChannel(
         flutterEngine.dartExecutor.binaryMessenger,
-        "zangetsu/volume_keys",
+        "hutatsu/volume_keys",
     ).apply {
         setMethodCallHandler { call, result ->
             when (call.method) {

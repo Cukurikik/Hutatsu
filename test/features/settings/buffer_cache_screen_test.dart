@@ -54,7 +54,7 @@ class _Prefs extends PlaybackPrefs {
 }
 
 void main() {
-  const channel = MethodChannel('zangetsu/phone_player');
+  const channel = MethodChannel('hutatsu/phone_player');
   late _Prefs prefs;
   final calls = <String>[];
   setUp(() async {

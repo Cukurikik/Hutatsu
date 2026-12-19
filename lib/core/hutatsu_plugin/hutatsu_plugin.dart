@@ -104,6 +104,31 @@ export 'cast/hutatsu_plugin_cast_session.dart';
 /// katalog lewat factory host produksi; gate
 /// diperiksa sebelum loader dan saat caller
 /// dibuat, komunitas tidak dipasang otomatis.
+/// Penyedia record terpasang: store device-local
+/// (di luar backup/sync) yang diisi install
+/// manager/index dan didaftarkan di DI sebagai
+/// sumber loader record produksi; opt-in,
+/// pilihan eksplisit komunitas, dan consent
+/// per kunci profil, entri rusak dilewati
+/// fail-closed, byte tidak ditafsirkan store.
+/// Consent UI sensitif: izin sensitif manifest
+/// ditampilkan jujur/spesifik dan disetujui
+/// eksplisit per izin (nol terima-semua, nol
+/// tercentang bawaan), terikat scope akun+profil
+/// aktif dan manifest persis; Kids/identitas
+/// belum termuat/NSFW tanpa toggle 18+ tidak
+/// melihat nama/izin, incognito sesi-saja tidak
+/// persist, komunitas berlabel belum
+/// terverifikasi + karantina, cabut consent
+/// langsung menonaktifkan profil aktif.
+/// Penulis store install produksi: satu-satunya
+/// jalan record masuk store sesudah pin sebelum
+/// parse, loader deklaratif tertutup, gate
+/// Kids/incognito/identitas/NSFW fail-closed,
+/// scope profil aktif, komunitas eksplisit +
+/// karantina, commit atomik staging dengan
+/// rollback record lama, dan purge persetujuan
+/// ganti profil/logout/flip gate.
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
 export 'runtime_quota/hutatsu_plugin_runtime_quota.dart';
@@ -113,6 +138,9 @@ export 'executor_host/hutatsu_plugin_production_interpreters.dart';
 export 'executor_host/hutatsu_plugin_declarative_ui_caller.dart';
 export 'executor_host/hutatsu_plugin_declarative_hub_route.dart';
 export 'executor_host/hutatsu_plugin_declarative_record_loader.dart';
+export 'install/hutatsu_plugin_installed_record_store.dart';
+export 'install/hutatsu_plugin_install_writer.dart';
+export 'consent/hutatsu_plugin_sensitive_consent.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'install/hutatsu_plugin_install.dart';
 export 'hutatsu_plugin_entry.dart';

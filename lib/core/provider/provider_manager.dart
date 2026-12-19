@@ -277,7 +277,7 @@ class _JsHost {
   // one the CloudStream side uses) over a MethodChannel and cache the solved
   // clearance cookie + matching User-Agent per host. Android-only; on platforms
   // without the handler the invoke throws and we fall back to a plain request.
-  static const MethodChannel _cf = MethodChannel('zangetsu/cloudstream');
+  static const MethodChannel _cf = MethodChannel('hutatsu/cloudstream');
 
   final Map<String, String> _cfCookie = {}; // host -> cf_clearance cookie(s)
   // Persists solved clearances across restarts so a JS source cleared once

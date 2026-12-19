@@ -62,7 +62,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  const channel = MethodChannel('zangetsu/phone_player');
+  const channel = MethodChannel('hutatsu/phone_player');
   late Directory dir;
   late _Presence presence;
   late Completer<void> launched;

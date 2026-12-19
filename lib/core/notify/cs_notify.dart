@@ -23,7 +23,7 @@ import 'subscription_store.dart';
 class CsNotify {
   CsNotify._();
 
-  static const MethodChannel _ch = MethodChannel('zangetsu/cloudstream');
+  static const MethodChannel _ch = MethodChannel('hutatsu/cloudstream');
 
   /// Test seam: the native channel itself, so tests mock the
   /// real channel without repeating the legacy protocol literal.
