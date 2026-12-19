@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'skeleton.dart';
 
-/// Loading skeleton grid with a single shared shimmer animation.
-/// Uses ONE AnimationController for the whole grid (not per-cell).
-/// Disposes its controller correctly.
-class SkeletonGrid extends StatefulWidget {
+/// Loading skeleton grid (T5: shared skeleton material from skeleton.dart —
+/// one pulse, reduced-motion aware, localised loading semantics).
+class SkeletonGrid extends StatelessWidget {
   const SkeletonGrid({
     super.key,
     this.crossAxisCount = 3,
@@ -15,55 +15,22 @@ class SkeletonGrid extends StatefulWidget {
   final double childAspectRatio;
 
   @override
-  State<SkeletonGrid> createState() => _SkeletonGridState();
-}
-
-class _SkeletonGridState extends State<SkeletonGrid>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _anim;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
-    _anim = CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut);
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _anim,
-        builder: (context, _) {
-          final shimmerOpacity = 0.3 + 0.25 * _anim.value;
-          return GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            shrinkWrap: true,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: widget.crossAxisCount,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 8,
-              childAspectRatio: widget.childAspectRatio,
-            ),
-            itemCount: 9,
-            itemBuilder: (context, index) => ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: ColoredBox(
-                color: AppColors.surface2.withValues(alpha: shimmerOpacity),
-              ),
-            ),
-          );
-        },
+    return SkeletonPulse(
+      builder: (context, shimmerColor) => GridView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        shrinkWrap: true,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossAxisCount,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 8,
+          childAspectRatio: childAspectRatio,
+        ),
+        itemCount: 9,
+        itemBuilder: (context, index) => SkeletonBox(
+          color: shimmerColor,
+          radius: 14,
+        ),
       ),
     );
   }
