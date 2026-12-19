@@ -65,6 +65,18 @@ class DiscordRpc {
   Timer? _clearTimer;
   Timer? _presenceSendTimer;
 
+  /// F1 async/dispose: [start] registers a global incognito listener;
+  /// without these guards every extra [start] stacked another one and
+  /// nothing could ever release the listener, link subscription or
+  /// timers. [dispose] is the single release point.
+  bool _started = false;
+  bool _disposed = false;
+
+  /// In-flight [_connect], so concurrent callers (start + incognito
+  /// flip + setEnabled) share one gateway instead of each creating
+  /// one and leaking all but the last.
+  Future<void>? _connecting;
+
   /// Android pauses (and sometimes disposes) the player when the native
   /// surface attaches. Immediate clear would wipe Watching; a short delay
   /// lets the next [setWatching] cancel it.
@@ -98,11 +110,16 @@ class DiscordRpc {
   /// OAuth session (Hive box) is the only credential now, and a leftover raw
   /// token must never silently keep self-botting.
   Future<void> start() async {
+    if (_disposed) return;
     _enabled = _box.get('enabled', defaultValue: false) as bool;
     _accessToken = _box.get('accessToken') as String?;
     await DiscordTokenStore.clear();
+    if (_disposed) return;
     // Incognito pauses presence: flipping it on drops the connection, off resumes.
-    IncognitoMode.notifier.addListener(_onIncognitoChanged);
+    if (!_started) {
+      _started = true;
+      IncognitoMode.notifier.addListener(_onIncognitoChanged);
+    }
     ErrorReporting.debug(
       '[discord] start enabled=$_enabled loggedIn=$loggedIn '
       'configured=$_configured incognito=${IncognitoMode.on} '
@@ -111,7 +128,32 @@ class DiscordRpc {
     if (_canRun) unawaited(_connect());
   }
 
+  /// Release everything this instance owns: the global incognito
+  /// listener, the app-links subscription, both timers, any pending
+  /// OAuth wait and the gateway. Idempotent; [start] after dispose
+  /// is a no-op. The app-lifetime singleton normally never calls
+  /// this, but tests and a future DI reset must be able to.
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    if (_started) {
+      _started = false;
+      IncognitoMode.notifier.removeListener(_onIncognitoChanged);
+    }
+    await _linkSub?.cancel();
+    _linkSub = null;
+    _clearTimer?.cancel();
+    _clearTimer = null;
+    _presenceSendTimer?.cancel();
+    _presenceSendTimer = null;
+    final pending = _pendingAuth;
+    _pendingAuth = null;
+    if (pending != null && !pending.isCompleted) pending.complete(false);
+    await _disconnect();
+  }
+
   void _onIncognitoChanged() {
+    if (_disposed) return;
     ErrorReporting.debug('incognito=${IncognitoMode.on}', context: 'discord');
     if (_canRun) {
       unawaited(_connect());
@@ -138,7 +180,7 @@ class DiscordRpc {
   // manifest intent-filter into [_onLink], like the tracker OAuth logins.
 
   void _ensureLinkListener() {
-    if (_linkSub != null || isAppleTv) return;
+    if (_disposed || _linkSub != null || isAppleTv) return;
     _linkSub = _appLinks.uriLinkStream.listen(_onLink, onError: (_) {});
     _appLinks
         .getInitialLink()
@@ -582,6 +624,7 @@ class DiscordRpc {
   /// line with no duration (end=null) followed ~1s later by the real bar would
   /// leave the profile stuck without a progress bar.
   void _queuePresenceSend() {
+    if (_disposed) return;
     _presenceSendTimer?.cancel();
     _presenceSendTimer = Timer(const Duration(milliseconds: 400), () {
       if (_canRun) _gateway?.setPresence(_current, status: presenceStatus);
@@ -593,6 +636,7 @@ class DiscordRpc {
   /// [setWatching] cancels the timer so Watching survives. A real exit
   /// (no follow-up presence) still clears after the delay.
   void clear({Duration delay = Duration.zero}) {
+    if (_disposed) return;
     _latestPresence.invalidate();
     _clearTimer?.cancel();
     if (delay <= Duration.zero) {
@@ -620,7 +664,18 @@ class DiscordRpc {
   }
 
   // ── Internals ───────────────────────────────────────────────────────────
-  Future<void> _connect() async {
+  Future<void> _connect() {
+    if (_disposed) return Future<void>.value();
+    final inFlight = _connecting;
+    if (inFlight != null) return inFlight;
+    final future = _connectOnce();
+    _connecting = future;
+    return future.whenComplete(() {
+      if (identical(_connecting, future)) _connecting = null;
+    });
+  }
+
+  Future<void> _connectOnce() async {
     if (_gateway != null) {
       ErrorReporting.debug(
         'already connected — re-push current=${_current?.name}', context: 'discord',
@@ -630,6 +685,10 @@ class DiscordRpc {
       return;
     }
     final token = await getValidAccessToken();
+    // Disposed, disabled or incognito flipped while the token was in
+    // flight: the matching _disconnect already ran against a null
+    // gateway, so connecting now would leak a live presence.
+    if (_disposed || !_canRun) return;
     if (token == null || token.isEmpty) {
       ErrorReporting.debug('connect skipped (no valid token)', context: 'discord');
       return;
@@ -658,12 +717,15 @@ class DiscordRpc {
 
   Future<void> _disconnect() async {
     _latestPresence.invalidate();
-    final g = _gateway;
-    _gateway = null;
-    if (g == null) return;
+    // Timers first: they can be armed while no gateway exists (a
+    // scheduled clear after a failed connect), and the old early
+    // return left them running against a disconnected instance.
     _cancelScheduledClear();
     _presenceSendTimer?.cancel();
     _presenceSendTimer = null;
+    final g = _gateway;
+    _gateway = null;
+    if (g == null) return;
     ErrorReporting.debug('disconnect (flush clear first)', context: 'discord');
     await g.clearThenClose();
   }
