@@ -480,14 +480,25 @@ String _koNormalizeNegation(String compact) {
       r'|이라고는|이라곤|라고는|라곤|이라도|라도|은|는|이|가|도';
   const intensifier =
       r'(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀|단연코|도무지|추호도|조금도|정말로|진짜로|정말|진짜|명백히|도저히|도대체|아예|하나도|반드시|무조건|기필코|꼭|도통|필히|기어코|기어이|마땅히|응당)';
-  // Intensifier stack carrying a trailing `또한`/`역시`
-  // (`것 결코 또한 아닌 작품`, `청불 결코 또한 아닙니다`),
-  // scoped to the mirror/label/nominal slots only, never the
-  // shared intensifier: the first word stays an intensifier,
+  // Shared stack token: `또한`/`역시` carrying an
+  // `은`/`는`/`도` tail or a `만` tail with its own
+  // `은`/`는`/`도` (`역시도`/`또한도`/`역시는`/`역시만은`,
+  // punctuation hugging the `만` tail alike), or a bare
+  // intensifier. Spelled once so every stack below — the
+  // mirror/label/nominal/direct intensifier slot, the
+  // `cannotSlot` tail, the double-negated-cannot slot, and
+  // the must fold plus its guard — consumes the same
+  // stacked spelling whole in both directions.
+  const stackToken =
+      '(?:(?:또한|역시)(?:만$punct(?:은|는|도)?|은|는|도)?|$intensifier)';
+  // Intensifier stack carrying a trailing `또한`/`역시` with
+  // its tail (`것 결코 역시도 아닌 작품`, `청불 결코 또한도
+  // 아닙니다`, `관람가 물론 역시는 아닙니다`), scoped to
+  // the mirror/label/nominal slots only, never the shared
+  // intensifier: the first word stays a pure intensifier,
   // so a bare `것 또한 아니지 않습니다` still reaches the
   // `아니지` fold below untouched.
-  const intensifierAlso =
-      '$intensifier$punct(?:(?:또한|역시|$intensifier)$punct)*';
+  const intensifierAlso = '$intensifier$punct(?:$stackToken$punct)*';
   // Shared slot after `리`/`수` in every cannot form below
   // (label, nominal, `않을`, `아닐`, mirror guard alike):
   // slot punctuation before the particle (the closing bracket
@@ -515,7 +526,7 @@ String _koNormalizeNegation(String compact) {
       '$punct(?:(?:조차|마저|까지|만)$punct(?:만$punct(?:은|는|도)?|은|는|도)?'
       '|또한$punct(?:만$punct(?:은|는|도)?|은|는|도)?'
       '|역시$punct(?:만$punct(?:은|는|도)?|은|는|도)?'
-      '|가|는|도)?$punct(?:(?:또한|역시|$intensifier)$punct)*';
+      '|가|는|도)?$punct(?:$stackToken$punct)*';
   const cannotNoun = '$punct(?:리(?:수)?|수)';
   var out = compact;
   // Stem normalization before every fold below, symmetric for
@@ -621,7 +632,7 @@ String _koNormalizeNegation(String compact) {
       '(?<!불)(?:가능하지|허용하지)(?:는|도)?않다고(?:는)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
       '$punct수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
-      '(?:$particle)?$punct아닌$punct(?:$intensifier$punct)*$nominal'
+      '(?:$particle)?$punct아닌$punct(?:$intensifierAlso)?$nominal'
       '(?!(?:$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)))',
     ),
@@ -632,7 +643,7 @@ String _koNormalizeNegation(String compact) {
       '(?:불가능하지|금지하지|금하지|불가하지)(?:는|도)?않다고(?:는)?'
       '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
       '$punct수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
-      '(?:$particle)?$punct아닌$punct(?:$intensifier$punct)*$nominal'
+      '(?:$particle)?$punct아닌$punct(?:$intensifierAlso)?$nominal'
       '(?!(?:$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)))',
     ),
@@ -903,14 +914,14 @@ String _koNormalizeNegation(String compact) {
   // well as after it (`없지 또한 조차/없지조차 역시/
   // 없지조차만 역시`).
   const dblnegSlot =
-      '$punct(?:(?:또한|역시|$intensifier)$punct)*'
+      '$punct(?:$stackToken$punct)*'
       '(?:(?:조차|마저|까지)$punct'
       '(?:만$punct(?:은|는|도)?|은|는|도)?'
       '|만$punct(?:은|는|도)?'
       '|역시$punct(?:만$punct(?:은|는|도)?|은|는|도)?'
       '|또한$punct(?:만$punct(?:은|는|도)?|은|는|도)?'
       '|는|도)?'
-      '$punct(?:(?:또한|역시|$intensifier)$punct)*';
+      '$punct(?:$stackToken$punct)*';
   // Shared must-be-able tail after `없`, likewise spelled once
   // for the must folds and the guard: punctuation may hug
   // between `없으면` and its `은`/`는`/`도` (`없으면,은/
@@ -946,7 +957,7 @@ String _koNormalizeNegation(String compact) {
       '|$punct만$punct(?:은|는|도)?)?';
   const cannotGuard =
       '(?!지$dblnegSlot않'
-      '|$mustGuardTail$punct(?:(?:또한|역시|$intensifier)$punct)*안'
+      '|$mustGuardTail$punct(?:$stackToken$punct)*안'
       '|(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
       '(?:아니|아닙|아님|아닌))';
   // Must-be-able flips the cannot polarity, so it folds
@@ -970,7 +981,7 @@ String _koNormalizeNegation(String compact) {
     RegExp(
       '(?:(?<!불)가능$punct할|허용$punct(?:할|될))$punct(?:수|리)$cannotSlot'
       '없$mustTail'
-      '$punct(?:(?:또한|역시|$intensifier)$punct)*안(?:됩니다|돼요|된다|됩니까)?',
+      '$punct(?:$stackToken$punct)*안(?:됩니다|돼요|된다|됩니까)?',
     ),
     '허용됩니다',
   );
@@ -979,7 +990,7 @@ String _koNormalizeNegation(String compact) {
       '(?:불가능$punct할|금지$punct(?:할|될)|금$punct할|불가$punct할)'
       '$punct(?:수|리)$cannotSlot'
       '없$mustTail'
-      '$punct(?:(?:또한|역시|$intensifier)$punct)*안(?:됩니다|돼요|된다|됩니까)?',
+      '$punct(?:$stackToken$punct)*안(?:됩니다|돼요|된다|됩니까)?',
     ),
     '금지된것은입니다',
   );
