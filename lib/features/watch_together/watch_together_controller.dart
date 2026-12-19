@@ -8,6 +8,7 @@ import '../../core/routing/app_routes.dart';
 import '../../core/ui/global_messenger.dart';
 import 'model/room_state.dart';
 import 'sync_math.dart';
+import 'watch_party_foundation.dart';
 import 'watch_room_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -16,6 +17,53 @@ class WatchTogetherController extends ChangeNotifier {
 
   WatchTogetherController(this._svc);
   final WatchRoomService _svc;
+
+  // C2 foundation: even if [isEnabled] is flipped later, no room entry,
+  // Presence track, or sync broadcast happens without an explicit
+  // per-session opt-in guard plus a live identity snapshot. Both are
+  // installed by the UI integration after the owner privacy gate; until
+  // then every path below is fail-closed (Kids/incognito/unloaded
+  // identity included, via the guard).
+  WatchPartySessionGuard? _partyGuard;
+  WatchPartyIdentity Function()? _partyIdentity;
+
+  void installPartyOptIn({
+    required WatchPartySessionGuard guard,
+    required WatchPartyIdentity Function() identity,
+  }) {
+    _partyGuard = guard;
+    _partyIdentity = identity;
+  }
+
+  /// Revoking stops sharing immediately and leaves the room; cleanup
+  /// (leave/untrack) is the one outbound path consent never blocks.
+  void revokePartyOptIn() {
+    _partyGuard?.revoke();
+    if (room != null) unawaited(leave());
+  }
+
+  WatchPartyIdentity? get _identityOrNull {
+    try {
+      return _partyIdentity?.call();
+    } catch (_) {
+      return null; // a broken identity source is unloaded identity
+    }
+  }
+
+  bool get partyOptedIn {
+    final guard = _partyGuard;
+    final identity = _identityOrNull;
+    return guard != null && identity != null && guard.canEnterRoom(identity);
+  }
+
+  bool get _partySyncAllowed {
+    final guard = _partyGuard;
+    final identity = _identityOrNull;
+    return guard != null &&
+        identity != null &&
+        guard.blockFor(identity) == null &&
+        (guard.consent?.sync ?? false);
+  }
 
   RoomState? room;
   RoomRole role = RoomRole.none;
@@ -44,7 +92,7 @@ class WatchTogetherController extends ChangeNotifier {
     required void Function(RoomState room) onEpisodeChange,
     Map<String, dynamic>? content,
   }) {
-    if (!isEnabled) return;
+    if (!isEnabled || !partyOptedIn) return;
     this.localPosition = localPosition;
     this.onApplyRemote = onApplyRemote;
     this.onEpisodeChange = onEpisodeChange;
@@ -79,7 +127,7 @@ class WatchTogetherController extends ChangeNotifier {
   int get _now => DateTime.now().millisecondsSinceEpoch;
 
   Future<void> host(RoomState initial) async {
-    if (!isEnabled) return;
+    if (!isEnabled || !partyOptedIn) return;
     if (room != null) return;
     final created = await _svc.createRoom(initial.copyWith(
         hostId: HostId(_uid), hostName: _uname, updatedAt: _now, status: 'active'));
@@ -90,7 +138,7 @@ class WatchTogetherController extends ChangeNotifier {
   }
 
   Future<bool> join(String code) async {
-    if (!isEnabled) return false;
+    if (!isEnabled || !partyOptedIn) return false;
     if (room != null) return false;
     final r = await _svc.getRoom(code);
     if (r == null || r.status == 'ended') return false;
@@ -110,7 +158,8 @@ class WatchTogetherController extends ChangeNotifier {
       final r = room;
       final code = r?.code;
       final pos = localPosition?.call();
-      if (r != null && code != null && r.playing && pos != null) {
+      if (r != null && code != null && r.playing && pos != null &&
+          _partySyncAllowed) {
         // Zero-write heartbeat: Broadcast only, never updateRoom.
         _svc.broadcastHostState(code,
             posMs: pos.inMilliseconds, rate: r.rate, playing: r.playing);
@@ -144,6 +193,7 @@ class WatchTogetherController extends ChangeNotifier {
   }
 
   Future<void> _enter(String code) async {
+    if (!partyOptedIn) return;
     _joinedAt ??= _now;
     // Presence: track once on enter. No re-upsert beat — Supabase Realtime
     // maintains liveness automatically and drops us from the roster on
@@ -197,6 +247,7 @@ class WatchTogetherController extends ChangeNotifier {
   }
 
   void _applyRoom(RoomState r) {
+    if (!_partySyncAllowed) return;
     final local = localPosition?.call();
     final expected = expectedPosition(r, _now);
     if (local != null) synced = !needsCorrection(local, expected);
@@ -224,6 +275,7 @@ class WatchTogetherController extends ChangeNotifier {
   /// always had pre-migration) rather than threading every field through
   /// copyWith — JSONB has no server-side partial merge without an RPC.
   void _writeHost({bool? playing, int? positionMs, Map<String, dynamic>? extra}) {
+    if (!_partySyncAllowed) return;
     final r = room;
     final code = r?.code;
     if (r == null || code == null) return;
@@ -249,6 +301,7 @@ class WatchTogetherController extends ChangeNotifier {
 
   // ---- migration ----
   void _maybePromoteSelf() {
+    if (!partyOptedIn) return;
     final r = room; if (r == null || isHost) return;
     // Presence (not a lastSeenAt beat) is now the liveness signal: a crashed
     // or closed host is untracked by the Realtime socket and vanishes from
@@ -266,7 +319,7 @@ class WatchTogetherController extends ChangeNotifier {
 
   // ---- control handoff ----
   Future<void> requestControl() async {
-    if (isHost) return;
+    if (isHost || !partyOptedIn) return;
     final code = room?.code; if (code == null) return;
     _wantsControl = true;
     notifyListeners();
@@ -286,6 +339,7 @@ class WatchTogetherController extends ChangeNotifier {
   }
 
   Future<void> grantControl(String uid) async {
+    if (!partyOptedIn) return;
     await transferHost(uid);
     final code = room?.code; if (code == null) return;
     final existing = participants.firstWhere(
@@ -298,6 +352,7 @@ class WatchTogetherController extends ChangeNotifier {
   }
 
   Future<void> sendChat(String text) async {
+    if (!partyOptedIn) return;
     final code = room?.code;
     final t = text.trim();
     if (code == null || t.isEmpty) return;
@@ -385,6 +440,7 @@ class WatchTogetherController extends ChangeNotifier {
     _hostBeat = null;
     room = null; role = RoomRole.none; participants = const []; messages = const [];
     _joinedAt = null; _wantsControl = false;
+    _partyGuard?.endSession();
     _viewerStageKey = null; _viewerPlayerUp = false;
     if (!_disposed) notifyListeners();
   }
