@@ -7954,4 +7954,33 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'Çevrimdışı';
+
+  @override
+  String get emailRequired => 'E-posta gerekli';
+
+  @override
+  String get invalidEmail => 'Geçerli bir e-posta adresi girin';
+
+  @override
+  String get passwordRequired => 'Şifre gerekli';
+
+  @override
+  String get nameRequired => 'Ad gerekli';
+
+  @override
+  String get passwordWeak => 'Zayıf';
+
+  @override
+  String get passwordFair => 'Orta';
+
+  @override
+  String get passwordStrong => 'Güçlü';
+
+  @override
+  String get passwordVeryStrong => 'Çok güçlü';
+
+  @override
+  String continueWithProvider(String provider) {
+    return '$provider ile devam et';
+  }
 }

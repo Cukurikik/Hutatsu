@@ -7984,4 +7984,33 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'Sin conexión';
+
+  @override
+  String get emailRequired => 'El correo es obligatorio';
+
+  @override
+  String get invalidEmail => 'Introduce un correo válido';
+
+  @override
+  String get passwordRequired => 'La contraseña es obligatoria';
+
+  @override
+  String get nameRequired => 'El nombre es obligatorio';
+
+  @override
+  String get passwordWeak => 'Débil';
+
+  @override
+  String get passwordFair => 'Regular';
+
+  @override
+  String get passwordStrong => 'Fuerte';
+
+  @override
+  String get passwordVeryStrong => 'Muy fuerte';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continuar con $provider';
+  }
 }

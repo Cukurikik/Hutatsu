@@ -3596,5 +3596,15 @@
 	"scheduleCalendarEmptyWeek": "Tidak ada episode yang diikuti minggu ini",
 	"scheduleCalendarHidden": "Kalender mingguan disembunyikan untuk profil Anak dan mode samaran.",
 	"modeIndicatorKids": "Anak",
-	"modeIndicatorOffline": "Offline"
+	"modeIndicatorOffline": "Offline",
+	"emailRequired": "Email wajib diisi",
+	"invalidEmail": "Masukkan alamat email yang valid",
+	"passwordRequired": "Kata sandi wajib diisi",
+	"nameRequired": "Nama wajib diisi",
+	"passwordWeak": "Lemah",
+	"passwordFair": "Cukup",
+	"passwordStrong": "Kuat",
+	"passwordVeryStrong": "Sangat kuat",
+	"continueWithProvider": "Lanjutkan dengan {provider}",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 }

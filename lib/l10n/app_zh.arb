@@ -3362,5 +3362,15 @@
 	"scheduleCalendarEmptyWeek": "本周没有关注的剧集",
 	"scheduleCalendarHidden": "儿童和无痕模式下不显示周历。",
 	"modeIndicatorKids": "儿童",
-	"modeIndicatorOffline": "离线"
+	"modeIndicatorOffline": "离线",
+	"emailRequired": "邮箱为必填项",
+	"invalidEmail": "请输入有效的邮箱地址",
+	"passwordRequired": "密码为必填项",
+	"nameRequired": "姓名为必填项",
+	"passwordWeak": "弱",
+	"passwordFair": "一般",
+	"passwordStrong": "强",
+	"passwordVeryStrong": "非常强",
+	"continueWithProvider": "使用 {provider} 继续",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 }

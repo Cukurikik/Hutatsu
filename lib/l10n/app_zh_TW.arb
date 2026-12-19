@@ -3362,5 +3362,15 @@
 	"scheduleCalendarEmptyWeek": "本週沒有追蹤的集數",
 	"scheduleCalendarHidden": "兒童與無痕模式下不顯示週曆。",
 	"modeIndicatorKids": "兒童",
-	"modeIndicatorOffline": "離線"
+	"modeIndicatorOffline": "離線",
+	"emailRequired": "電子郵件為必填",
+	"invalidEmail": "請輸入有效的電子郵件地址",
+	"passwordRequired": "密碼為必填",
+	"nameRequired": "姓名為必填",
+	"passwordWeak": "弱",
+	"passwordFair": "普通",
+	"passwordStrong": "強",
+	"passwordVeryStrong": "非常強",
+	"continueWithProvider": "使用 {provider} 繼續",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 }

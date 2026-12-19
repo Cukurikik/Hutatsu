@@ -4050,5 +4050,15 @@
 	"scheduleCalendarEmptyWeek": "No followed episodes this week",
 	"scheduleCalendarHidden": "The weekly calendar is hidden for Kids and incognito profiles.",
 	"modeIndicatorKids": "Kids",
-	"modeIndicatorOffline": "Offline"
+	"modeIndicatorOffline": "Offline",
+	"emailRequired": "Email is required",
+	"invalidEmail": "Enter a valid email address",
+	"passwordRequired": "Password is required",
+	"nameRequired": "Name is required",
+	"passwordWeak": "Weak",
+	"passwordFair": "Fair",
+	"passwordStrong": "Strong",
+	"passwordVeryStrong": "Very strong",
+	"continueWithProvider": "Continue with {provider}",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 }

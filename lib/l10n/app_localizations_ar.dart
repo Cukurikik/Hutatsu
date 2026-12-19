@@ -8002,4 +8002,33 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'غير متصل';
+
+  @override
+  String get emailRequired => 'البريد الإلكتروني مطلوب';
+
+  @override
+  String get invalidEmail => 'أدخل عنوان بريد إلكتروني صالحًا';
+
+  @override
+  String get passwordRequired => 'كلمة المرور مطلوبة';
+
+  @override
+  String get nameRequired => 'الاسم مطلوب';
+
+  @override
+  String get passwordWeak => 'ضعيفة';
+
+  @override
+  String get passwordFair => 'متوسطة';
+
+  @override
+  String get passwordStrong => 'قوية';
+
+  @override
+  String get passwordVeryStrong => 'قوية جدًا';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'المتابعة باستخدام $provider';
+  }
 }

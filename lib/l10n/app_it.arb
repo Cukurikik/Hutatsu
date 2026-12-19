@@ -3362,5 +3362,15 @@
 	"scheduleCalendarEmptyWeek": "Nessun episodio seguito questa settimana",
 	"scheduleCalendarHidden": "Il calendario settimanale è nascosto per i profili Bambini e in incognito.",
 	"modeIndicatorKids": "Bambini",
-	"modeIndicatorOffline": "Offline"
+	"modeIndicatorOffline": "Offline",
+	"emailRequired": "L'email è obbligatoria",
+	"invalidEmail": "Inserisci un indirizzo email valido",
+	"passwordRequired": "La password è obbligatoria",
+	"nameRequired": "Il nome è obbligatorio",
+	"passwordWeak": "Debole",
+	"passwordFair": "Discreta",
+	"passwordStrong": "Forte",
+	"passwordVeryStrong": "Molto forte",
+	"continueWithProvider": "Continua con {provider}",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 }

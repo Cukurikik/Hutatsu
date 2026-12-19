@@ -7929,4 +7929,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'Offline';
+
+  @override
+  String get emailRequired => 'Email is required';
+
+  @override
+  String get invalidEmail => 'Enter a valid email address';
+
+  @override
+  String get passwordRequired => 'Password is required';
+
+  @override
+  String get nameRequired => 'Name is required';
+
+  @override
+  String get passwordWeak => 'Weak';
+
+  @override
+  String get passwordFair => 'Fair';
+
+  @override
+  String get passwordStrong => 'Strong';
+
+  @override
+  String get passwordVeryStrong => 'Very strong';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continue with $provider';
+  }
 }

@@ -7992,4 +7992,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'Hors ligne';
+
+  @override
+  String get emailRequired => 'L\'e-mail est requis';
+
+  @override
+  String get invalidEmail => 'Saisissez une adresse e-mail valide';
+
+  @override
+  String get passwordRequired => 'Le mot de passe est requis';
+
+  @override
+  String get nameRequired => 'Le nom est requis';
+
+  @override
+  String get passwordWeak => 'Faible';
+
+  @override
+  String get passwordFair => 'Moyen';
+
+  @override
+  String get passwordStrong => 'Fort';
+
+  @override
+  String get passwordVeryStrong => 'Très fort';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continuer avec $provider';
+  }
 }

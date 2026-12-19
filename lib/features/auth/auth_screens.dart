@@ -19,6 +19,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/buttons.dart';
 import '../../core/tv/tv_focusable.dart';
+import 'account_form.dart';
 import 'auth_cubit.dart';
 import 'auth_screens_tv.dart';
 import 'reconnect.dart';
@@ -65,6 +66,10 @@ class _Field extends StatelessWidget {
     this.icon,
     this.obscure = false,
     this.keyboard,
+    this.errorText,
+    this.onChanged,
+    this.autofillHints,
+    this.textInputAction,
   });
   final TextEditingController controller;
   final String hint;
@@ -72,14 +77,25 @@ class _Field extends StatelessWidget {
   final bool obscure;
   final TextInputType? keyboard;
 
+  /// Inline validation message (UR10) — shown under the field itself,
+  /// never as a transient snackbar the user can miss.
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
+  final Iterable<String>? autofillHints;
+  final TextInputAction? textInputAction;
+
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       obscureText: obscure,
       keyboardType: keyboard,
+      onChanged: onChanged,
+      autofillHints: autofillHints,
+      textInputAction: textInputAction,
       style: AppText.body.copyWith(color: AppColors.textPrimary),
       decoration: InputDecoration(
+        errorText: errorText,
         hintText: hint,
         hintStyle: AppText.body.copyWith(color: AppColors.textTertiary),
         prefixIcon: icon == null
@@ -149,6 +165,12 @@ Future<void> showForgotPasswordDialog(
   );
   controller.dispose();
   if (target == null || target.isEmpty || !context.mounted) return;
+  if (validateAccountEmail(target) != null) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.invalidEmail)));
+    return;
+  }
   final err = await sl<AuthCubit>().sendRecovery(target);
   if (!context.mounted) return;
   ScaffoldMessenger.of(
@@ -170,6 +192,16 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
 
+  /// Inline errors appear after the first submit attempt, then clear
+  /// live as the user fixes each field (UR10).
+  bool _submitted = false;
+
+  AccountFieldError? get _emailError =>
+      _submitted ? validateAccountEmail(_email.text) : null;
+  AccountFieldError? get _passwordError => _submitted
+      ? validateAccountPassword(_password.text, signup: false)
+      : null;
+
   @override
   void dispose() {
     _email.dispose();
@@ -178,6 +210,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit(BuildContext context) async {
+    setState(() => _submitted = true);
+    if (_emailError != null || _passwordError != null) return;
     final ok = await context.read<AuthCubit>().login(
       _email.text.trim(),
       _password.text,
@@ -197,6 +231,10 @@ class _LoginScreenState extends State<LoginScreen> {
           hint: context.l10n.email,
           icon: Icons.mail_outline,
           keyboard: TextInputType.emailAddress,
+          errorText: accountFieldErrorText(context.l10n, _emailError),
+          onChanged: (_) => setState(() {}),
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 12),
         _Field(
@@ -204,6 +242,10 @@ class _LoginScreenState extends State<LoginScreen> {
           hint: context.l10n.password,
           icon: Icons.lock_outline,
           obscure: true,
+          errorText: accountFieldErrorText(context.l10n, _passwordError),
+          onChanged: (_) => setState(() {}),
+          autofillHints: const [AutofillHints.password],
+          textInputAction: TextInputAction.done,
         ),
         Align(
           alignment: AlignmentDirectional.centerEnd,
@@ -248,6 +290,16 @@ class _SignupScreenState extends State<SignupScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
 
+  bool _submitted = false;
+
+  AccountFieldError? get _nameError =>
+      _submitted ? validateAccountName(_name.text) : null;
+  AccountFieldError? get _emailError =>
+      _submitted ? validateAccountEmail(_email.text) : null;
+  AccountFieldError? get _passwordError => _submitted
+      ? validateAccountPassword(_password.text, signup: true)
+      : null;
+
   /// Photo picked before the account exists. Uploaded right after signUp
   /// succeeds (the avatars bucket needs an authenticated session, which only
   /// exists once the account + session are created).
@@ -274,14 +326,8 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   Future<void> _submit(BuildContext context) async {
-    if (_password.text.length < 8) {
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.passwordMustBeAtLeast8Characters),
-          ),
-        );
+    setState(() => _submitted = true);
+    if (_nameError != null || _emailError != null || _passwordError != null) {
       return;
     }
     final auth = context.read<AuthCubit>();
@@ -311,6 +357,10 @@ class _SignupScreenState extends State<SignupScreen> {
           controller: _name,
           hint: context.l10n.name,
           icon: Icons.person_outline,
+          errorText: accountFieldErrorText(context.l10n, _nameError),
+          onChanged: (_) => setState(() {}),
+          autofillHints: const [AutofillHints.name],
+          textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 12),
         _Field(
@@ -318,6 +368,10 @@ class _SignupScreenState extends State<SignupScreen> {
           hint: context.l10n.email,
           icon: Icons.mail_outline,
           keyboard: TextInputType.emailAddress,
+          errorText: accountFieldErrorText(context.l10n, _emailError),
+          onChanged: (_) => setState(() {}),
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: 12),
         _Field(
@@ -325,6 +379,14 @@ class _SignupScreenState extends State<SignupScreen> {
           hint: context.l10n.password8Characters,
           icon: Icons.lock_outline,
           obscure: true,
+          errorText: accountFieldErrorText(context.l10n, _passwordError),
+          onChanged: (_) => setState(() {}),
+          autofillHints: const [AutofillHints.newPassword],
+          textInputAction: TextInputAction.done,
+        ),
+        PasswordStrengthMeter(
+          password: _password.text,
+          labelFor: (s) => passwordStrengthLabel(context.l10n, s),
         ),
         const SizedBox(height: 20),
         BlocBuilder<AuthCubit, AuthState>(

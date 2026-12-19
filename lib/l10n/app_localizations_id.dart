@@ -7964,4 +7964,33 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'Offline';
+
+  @override
+  String get emailRequired => 'Email wajib diisi';
+
+  @override
+  String get invalidEmail => 'Masukkan alamat email yang valid';
+
+  @override
+  String get passwordRequired => 'Kata sandi wajib diisi';
+
+  @override
+  String get nameRequired => 'Nama wajib diisi';
+
+  @override
+  String get passwordWeak => 'Lemah';
+
+  @override
+  String get passwordFair => 'Cukup';
+
+  @override
+  String get passwordStrong => 'Kuat';
+
+  @override
+  String get passwordVeryStrong => 'Sangat kuat';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Lanjutkan dengan $provider';
+  }
 }

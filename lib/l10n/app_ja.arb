@@ -3362,5 +3362,15 @@
 	"scheduleCalendarEmptyWeek": "今週はフォロー中のエピソードなし",
 	"scheduleCalendarHidden": "週間カレンダーはキッズ・シークレットプロフィールでは非表示です。",
 	"modeIndicatorKids": "キッズ",
-	"modeIndicatorOffline": "オフライン"
+	"modeIndicatorOffline": "オフライン",
+	"emailRequired": "メールアドレスが必要です",
+	"invalidEmail": "有効なメールアドレスを入力してください",
+	"passwordRequired": "パスワードが必要です",
+	"nameRequired": "名前が必要です",
+	"passwordWeak": "弱い",
+	"passwordFair": "普通",
+	"passwordStrong": "強い",
+	"passwordVeryStrong": "非常に強い",
+	"continueWithProvider": "{provider} で続ける",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 }

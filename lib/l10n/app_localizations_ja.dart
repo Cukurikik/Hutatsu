@@ -7795,4 +7795,33 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'オフライン';
+
+  @override
+  String get emailRequired => 'メールアドレスが必要です';
+
+  @override
+  String get invalidEmail => '有効なメールアドレスを入力してください';
+
+  @override
+  String get passwordRequired => 'パスワードが必要です';
+
+  @override
+  String get nameRequired => '名前が必要です';
+
+  @override
+  String get passwordWeak => '弱い';
+
+  @override
+  String get passwordFair => '普通';
+
+  @override
+  String get passwordStrong => '強い';
+
+  @override
+  String get passwordVeryStrong => '非常に強い';
+
+  @override
+  String continueWithProvider(String provider) {
+    return '$provider で続ける';
+  }
 }

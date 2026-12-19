@@ -13688,6 +13688,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline'**
   String get modeIndicatorOffline;
+
+  /// No description provided for @emailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Email is required'**
+  String get emailRequired;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get invalidEmail;
+
+  /// No description provided for @passwordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is required'**
+  String get passwordRequired;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get nameRequired;
+
+  /// No description provided for @passwordWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak'**
+  String get passwordWeak;
+
+  /// No description provided for @passwordFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get passwordFair;
+
+  /// No description provided for @passwordStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get passwordStrong;
+
+  /// No description provided for @passwordVeryStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Very strong'**
+  String get passwordVeryStrong;
+
+  /// No description provided for @continueWithProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {provider}'**
+  String continueWithProvider(String provider);
 }
 
 class _AppLocalizationsDelegate

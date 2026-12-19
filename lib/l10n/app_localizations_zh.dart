@@ -7720,6 +7720,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => '离线';
+
+  @override
+  String get emailRequired => '邮箱为必填项';
+
+  @override
+  String get invalidEmail => '请输入有效的邮箱地址';
+
+  @override
+  String get passwordRequired => '密码为必填项';
+
+  @override
+  String get nameRequired => '姓名为必填项';
+
+  @override
+  String get passwordWeak => '弱';
+
+  @override
+  String get passwordFair => '一般';
+
+  @override
+  String get passwordStrong => '强';
+
+  @override
+  String get passwordVeryStrong => '非常强';
+
+  @override
+  String continueWithProvider(String provider) {
+    return '使用 $provider 继续';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14136,4 +14165,33 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get modeIndicatorOffline => '離線';
+
+  @override
+  String get emailRequired => '電子郵件為必填';
+
+  @override
+  String get invalidEmail => '請輸入有效的電子郵件地址';
+
+  @override
+  String get passwordRequired => '密碼為必填';
+
+  @override
+  String get nameRequired => '姓名為必填';
+
+  @override
+  String get passwordWeak => '弱';
+
+  @override
+  String get passwordFair => '普通';
+
+  @override
+  String get passwordStrong => '強';
+
+  @override
+  String get passwordVeryStrong => '非常強';
+
+  @override
+  String continueWithProvider(String provider) {
+    return '使用 $provider 繼續';
+  }
 }

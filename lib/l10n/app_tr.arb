@@ -3513,5 +3513,15 @@
 	"scheduleCalendarEmptyWeek": "Bu hafta takip edilen bölüm yok",
 	"scheduleCalendarHidden": "Haftalık takvim Çocuk ve gizli profillerde gizlidir.",
 	"modeIndicatorKids": "Çocuk",
-	"modeIndicatorOffline": "Çevrimdışı"
+	"modeIndicatorOffline": "Çevrimdışı",
+	"emailRequired": "E-posta gerekli",
+	"invalidEmail": "Geçerli bir e-posta adresi girin",
+	"passwordRequired": "Şifre gerekli",
+	"nameRequired": "Ad gerekli",
+	"passwordWeak": "Zayıf",
+	"passwordFair": "Orta",
+	"passwordStrong": "Güçlü",
+	"passwordVeryStrong": "Çok güçlü",
+	"continueWithProvider": "{provider} ile devam et",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 }
