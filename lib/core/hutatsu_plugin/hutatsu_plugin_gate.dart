@@ -317,6 +317,12 @@ HutatsuPluginGateResult hutatsuPluginGate(
   final structureReject =
       hutatsuPluginValidateManifestStructure(manifest);
   if (structureReject != null) {
+    // Pin entry rusak punya keputusan spesifik fail-closed,
+    // bukan manifestInvalid generik.
+    if (structureReject ==
+        HutatsuPluginManifestReject.badEntrySha256) {
+      return decide(HutatsuPluginGateDecision.entryHashMalformed);
+    }
     return HutatsuPluginGateResult(
       HutatsuPluginGateDecision.manifestInvalid,
       manifestReject: structureReject,

@@ -442,7 +442,7 @@ void main() {
       // Firebase F4 fix: +1 migrated (the push message-handler
       // failure line, context: 'push'); the [tag] queue is
       // unchanged.
-      expect(migrated, 223);
+      expect(migrated, 225);
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

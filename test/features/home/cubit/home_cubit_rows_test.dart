@@ -350,7 +350,7 @@ void main() {
     },
   );
 
-  test('profile change reloads Home but keeps the tracker cache', () async {
+  test('profile change reloads Home and purges the tracker cache', () async {
     final t = _FakeTracker(library: [_entry('One Piece', progress: 1)]);
     final repo = _StubRepo([_zmSection('Trending')]);
     final cubit = HomeCubit(repo, trackerHub: TrackerHub([t]));
@@ -360,7 +360,9 @@ void main() {
     await cubit.reloadAfterProfileChange();
 
     expect(repo.homeCount, 2);
-    expect(t.fetchCount, 1);
+    // ProfileCachePurge: cache tracker profil lama tidak
+    // boleh dikutip profil baru, jadi fetch ulang.
+    expect(t.fetchCount, 2);
     expect(_loaded(cubit).sections.single.title, 'Trending');
   });
 
