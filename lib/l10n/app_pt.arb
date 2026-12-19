@@ -3512,5 +3512,18 @@
 	"downloadBlockedKids": "Downloads em lote estão desativados para perfis infantis neste título",
 	"downloadBlockedAdult": "Ative títulos adultos nas Configurações para baixar este título em lote",
 	"downloadNextVolume": "Volume {volume} · {count} capítulos",
-	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}},
+	"meteredPolicyTitle": "Metered downloads",
+	"meteredPolicySubtitle": "What manual downloads do on mobile data. Roaming always asks first; automatic downloads never use roaming.",
+	"meteredPolicyWarn": "Ask first",
+	"meteredPolicyWifiOnly": "Wi-Fi only",
+	"meteredPolicyAllow": "Allow",
+	"meteredWarnTitle": "Download on this connection?",
+	"meteredWarnBody": "This connection is metered or could not be proven unmetered, so the download may use your data allowance.",
+	"roamingWarnBody": "You appear to be roaming. Downloads while roaming can be expensive.",
+	"offlineWarnBody": "You appear to be offline. The download will wait in the queue until a connection returns.",
+	"meteredDownloadAnyway": "Download anyway",
+	"meteredWaitWifi": "Wait for Wi-Fi",
+	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
 }

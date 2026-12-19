@@ -13646,6 +13646,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Volume {volume} · {count} chapters'**
   String downloadNextVolume(int volume, int count);
+
+  /// No description provided for @meteredPolicyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Metered downloads'**
+  String get meteredPolicyTitle;
+
+  /// No description provided for @meteredPolicySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What manual downloads do on mobile data. Roaming always asks first; automatic downloads never use roaming.'**
+  String get meteredPolicySubtitle;
+
+  /// No description provided for @meteredPolicyWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask first'**
+  String get meteredPolicyWarn;
+
+  /// No description provided for @meteredPolicyWifiOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi only'**
+  String get meteredPolicyWifiOnly;
+
+  /// No description provided for @meteredPolicyAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get meteredPolicyAllow;
+
+  /// No description provided for @meteredWarnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on this connection?'**
+  String get meteredWarnTitle;
+
+  /// No description provided for @meteredWarnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This connection is metered or could not be proven unmetered, so the download may use your data allowance.'**
+  String get meteredWarnBody;
+
+  /// No description provided for @roamingWarnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You appear to be roaming. Downloads while roaming can be expensive.'**
+  String get roamingWarnBody;
+
+  /// No description provided for @offlineWarnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You appear to be offline. The download will wait in the queue until a connection returns.'**
+  String get offlineWarnBody;
+
+  /// No description provided for @meteredDownloadAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Download anyway'**
+  String get meteredDownloadAnyway;
+
+  /// No description provided for @meteredWaitWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for Wi-Fi'**
+  String get meteredWaitWifi;
+
+  /// No description provided for @offlineReadySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{ready} ready offline · {attention} need attention'**
+  String offlineReadySummary(int ready, int attention);
 }
 
 class _AppLocalizationsDelegate

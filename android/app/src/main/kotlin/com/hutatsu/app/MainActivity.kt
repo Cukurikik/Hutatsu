@@ -753,6 +753,37 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                             result.success(null)
                         }
                     }
+                    // Metered policy (B8): roaming-aware network facts.
+                    // hasNetwork=false -> offline; roaming=true outranks
+                    // metered in Dart. Nulls are honest unknowns.
+                    "networkFacts" -> {
+                        try {
+                            val cm = getSystemService(CONNECTIVITY_SERVICE)
+                                as? android.net.ConnectivityManager
+                            val network = cm?.activeNetwork
+                            if (cm == null || network == null) {
+                                result.success(mapOf(
+                                    "hasNetwork" to false,
+                                    "metered" to null,
+                                    "roaming" to null,
+                                ))
+                            } else {
+                                val caps = cm.getNetworkCapabilities(network)
+                                result.success(mapOf(
+                                    "hasNetwork" to true,
+                                    "metered" to cm.isActiveNetworkMetered,
+                                    "roaming" to (caps?.let {
+                                        !it.hasCapability(
+                                            android.net.NetworkCapabilities
+                                                .NET_CAPABILITY_NOT_ROAMING
+                                        )
+                                    }),
+                                ))
+                            }
+                        } catch (_: Exception) {
+                            result.success(null)
+                        }
+                    }
                     "remuxTsToMp4" -> {
                         val input = call.argument<String>("input")
                         val output = call.argument<String>("output")

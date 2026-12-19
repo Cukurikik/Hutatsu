@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/models/film.dart';
 import '../downloads/episode_download_source_sheet.dart';
+import '../downloads/metered_download_gate.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/metadata/episode_metadata_service.dart';
@@ -409,7 +410,7 @@ class DetailDownloadActions {
           ),
         );
     if (res == null || !mounted) return;
-    startDownload(detail, res.category, res.quality, res.episodes);
+    unawaited(startDownload(detail, res.category, res.quality, res.episodes));
   }
 
   /// Re-resolve a title's episodes for a given sub/dub [category] (without
@@ -517,6 +518,7 @@ class DetailDownloadActions {
       ),
     );
     if (res == null || !mounted) return;
+    if (!await confirmMeteredDownload(contextOf()) || !mounted) return;
     unawaited(
       sl<DownloadManager>().enqueueSource(
         sourceId: item.sourceId,
@@ -537,16 +539,17 @@ class DetailDownloadActions {
     snack(contextOf().l10n.addedToDownloads);
   }
 
-  void startDownload(
+  Future<void> startDownload(
     MediaDetail detail,
     String category,
     String quality,
     List<Episode> episodes,
-  ) {
+  ) async {
     if (episodes.length > 1 && batchGateForDetail(detail) != null) {
       snack(contextOf().l10n.downloadBlockedKids);
       return;
     }
+    if (!await confirmMeteredDownload(contextOf()) || !mounted) return;
     final item = itemOf();
     unawaited(
       sl<DownloadManager>().enqueueEpisodes(

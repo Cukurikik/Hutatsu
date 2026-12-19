@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/download/download_size_estimate.dart'
     show formatApproxBytes;
+import '../../core/download/metered_download_policy.dart';
 import '../../core/download/smart_download.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -44,6 +45,8 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     this.statusListenable,
     this.poolOf,
     this.holdOf,
+    this.meteredPolicy,
+    this.onMeteredPolicyChanged,
   });
 
   final SmartDownloadPrefs prefs;
@@ -59,6 +62,11 @@ class SmartDownloadSettingsSection extends StatelessWidget {
   final Listenable? statusListenable;
   final ({int poolBytes, int poolUnknownCount}) Function()? poolOf;
   final SmartHoldReason? Function()? holdOf;
+
+  /// B8 metered policy for manual downloads. Null hides the row (TV
+  /// dialog until it is wired there); the phone sheet always passes it.
+  final MeteredPolicy? meteredPolicy;
+  final ValueChanged<MeteredPolicy>? onMeteredPolicyChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +105,31 @@ class SmartDownloadSettingsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (meteredPolicy != null && onMeteredPolicyChanged != null)
+          _stepperRow(
+            context,
+            title:
+                '${l10n.meteredPolicyTitle}: '
+                '${switch (meteredPolicy!) {
+                  MeteredPolicy.warn => l10n.meteredPolicyWarn,
+                  MeteredPolicy.wifiOnly => l10n.meteredPolicyWifiOnly,
+                  MeteredPolicy.allow => l10n.meteredPolicyAllow,
+                }}',
+            subtitle: l10n.meteredPolicySubtitle,
+            enabled: true,
+            minusKey: const ValueKey('metered-policy-minus'),
+            plusKey: const ValueKey('metered-policy-plus'),
+            onMinus: meteredPolicy!.index > 0
+                ? () => onMeteredPolicyChanged!(
+                    MeteredPolicy.values[meteredPolicy!.index - 1],
+                  )
+                : null,
+            onPlus: meteredPolicy!.index < MeteredPolicy.values.length - 1
+                ? () => onMeteredPolicyChanged!(
+                    MeteredPolicy.values[meteredPolicy!.index + 1],
+                  )
+                : null,
+          ),
         _toggleRow(
           context,
           key: const ValueKey('smart-enabled'),

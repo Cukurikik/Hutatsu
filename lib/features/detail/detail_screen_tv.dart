@@ -815,6 +815,7 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
       ),
     );
     if (res == null || !mounted) return;
+    if (!await confirmMeteredDownload(context) || !mounted) return;
     unawaited(
       sl<DownloadManager>().enqueueSource(
         sourceId: item.sourceId,
@@ -835,16 +836,17 @@ class _DetailScreenTvState extends State<DetailScreenTv> {
     _snack(context.l10n.addedToDownloads);
   }
 
-  void _startDownload(
+  Future<void> _startDownload(
     MediaDetail detail,
     String category,
     String quality,
     List<Episode> episodes,
-  ) {
+  ) async {
     if (episodes.length > 1 && batchGateForDetail(detail) != null) {
       _snack(context.l10n.downloadBlockedKids);
       return;
     }
+    if (!await confirmMeteredDownload(context) || !mounted) return;
     final item = widget.item;
     unawaited(
       sl<DownloadManager>().enqueueEpisodes(

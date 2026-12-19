@@ -30,10 +30,17 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// in the staging folder, so it picks up where it stopped rather than starting
 /// over.
 class ChapterDownloader extends ChangeNotifier {
-  ChapterDownloader(this._repo, this._store, {Dio? dio})
+  ChapterDownloader(this._repo, this._store, {Dio? dio, this.resumeGate})
     : _dio =
           dio ??
           NetworkClientProfile.chapterDownload.create();
+
+  /// B8: automatic resume gate. When set and it answers false (metered /
+  /// roaming / offline under the profile policy), interrupted MANUAL
+  /// chapters stay interrupted for the next launch instead of spending
+  /// data unasked. Smart chapters keep their own planner gate; the iOS
+  /// BG window path (smartProfileId set) already passed its gates.
+  final Future<bool> Function()? resumeGate;
 
   final SourceRepository _repo;
   final ChapterDownloadStore _store;
@@ -96,6 +103,10 @@ class ChapterDownloader extends ChangeNotifier {
   /// the opt-in/Wi-Fi/battery gates. Every other caller leaves
   /// smart chapters to the planner.
   Future<void> resumeInterrupted({ProfileId? smartProfileId}) async {
+    if (smartProfileId == null && resumeGate != null) {
+      final allowed = await resumeGate!().catchError((_) => false);
+      if (!allowed) return;
+    }
     var pages = 0;
     for (final rec in _store.all()) {
       if (rec.status != ChapterDownloadStatus.failed) continue;

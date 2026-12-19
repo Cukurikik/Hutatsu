@@ -176,6 +176,7 @@ import '../download/chapter_downloader.dart';
 import '../download/download_manager.dart';
 import '../download/download_prefs.dart';
 import '../download/download_service.dart';
+import '../download/metered_download_policy.dart';
 import '../download/smart_download_service.dart';
 import '../torrent/torrent_download_service.dart';
 import '../torrent/torrent_prefs.dart';
@@ -2457,7 +2458,23 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await ChapterDownloadStore.init();
   sl.registerSingleton<ChapterDownloadStore>(ChapterDownloadStore());
   sl.registerSingleton<ChapterDownloader>(
-    ChapterDownloader(sl<SourceRepository>(), sl<ChapterDownloadStore>()),
+    ChapterDownloader(
+      sl<SourceRepository>(),
+      sl<ChapterDownloadStore>(),
+      // B8: interrupted manual chapters auto-resume only when the
+      // profile metered policy allows automatic work on this network.
+      resumeGate: () async {
+        final network = await PlatformNetworkGate(
+          appleChannel: AppleCompanion.native,
+        ).detailed();
+        return decideDownloadStart(
+              policy: sl<DownloadPrefs>().meteredPolicy,
+              network: network,
+              automatic: true,
+            ) ==
+            DownloadStartVerdict.allow;
+      },
+    ),
   );
   // iOS: a BGTask cold launch must not resume manual chapters
   // before identity/gates exist (fix2 F2/F3). Foreground iOS

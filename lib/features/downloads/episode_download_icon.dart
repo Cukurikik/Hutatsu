@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../core/di/injector.dart';
 import '../../core/download/download_manager.dart';
@@ -5,6 +7,7 @@ import '../../core/download/download_record.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import 'metered_download_gate.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class EpisodeDownloadIcon extends StatelessWidget {
@@ -145,7 +148,11 @@ class EpisodeDownloadIcon extends StatelessWidget {
               onTap: () {
                 Navigator.pop(sheetContext);
                 if (paused) {
-                  manager.resume(rec);
+                  unawaited(() async {
+                    if (await confirmMeteredDownload(context)) {
+                      await manager.resume(rec);
+                    }
+                  }());
                 } else {
                   manager.pause(rec);
                 }

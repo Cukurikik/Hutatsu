@@ -4,6 +4,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../profiles/profile_scope.dart';
+import 'metered_download_policy.dart';
 import 'smart_download.dart';
 
 /// Whether a stored download path is a SAF content:// URI (vs a plain file
@@ -158,6 +159,31 @@ class DownloadPrefs {
 
   Future<void> setBgWifiOnly(bool value) =>
       _box.put(_bgKey('wifiOnly'), value);
+
+  // ── Metered policy (B8), per owner + profile ────────────────────────
+  // Governs manual starts/resume on metered/roaming/unknown networks.
+  // Owner+profile scoped like the bg opt-in: profile ids collide across
+  // accounts, and one account's "allow" must never spend another
+  // account's data. Identity not loaded reads [MeteredPolicy.warn]
+  // (fail-safe: ask, never silently allow).
+
+  String _meteredKey() {
+    final owner = _ownerId?.call() ?? '';
+    return hiveKey('metered:$owner:$_profileId:policy');
+  }
+
+  MeteredPolicy get meteredPolicy {
+    if (!Hive.isBoxOpen(boxName)) return MeteredPolicy.warn;
+    if (!(_ownerId?.call().isNotEmpty ?? false)) return MeteredPolicy.warn;
+    return MeteredPolicy.fromName(_box.get(_meteredKey()) as String?);
+  }
+
+  Future<void> setMeteredPolicy(MeteredPolicy value) =>
+      _box.put(_meteredKey(), value.name);
+
+  /// Profile purge: drop this profile's stored policy so a re-created
+  /// profile with the same id starts from the safe default.
+  Future<void> clearMeteredPolicy() => _box.delete(_meteredKey());
 
   Future<void> setSmart(SmartDownloadPrefs value) async {
     await _box.put(_smartKey('enabled'), value.enabled);

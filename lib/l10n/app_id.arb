@@ -3591,5 +3591,18 @@
 	"downloadBlockedKids": "Unduh batch mati untuk profil Kids pada judul ini",
 	"downloadBlockedAdult": "Aktifkan judul dewasa di Pengaturan untuk mengunduh batch judul ini",
 	"downloadNextVolume": "Volume {volume} · {count} bab",
-	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}}
+	"@downloadNextVolume": {"placeholders": {"volume": {"type": "int"}, "count": {"type": "int"}}},
+	"meteredPolicyTitle": "Unduhan berkuota",
+	"meteredPolicySubtitle": "Perilaku unduhan manual di data seluler. Roaming selalu bertanya dulu; unduhan otomatis tidak pernah memakai roaming.",
+	"meteredPolicyWarn": "Tanya dulu",
+	"meteredPolicyWifiOnly": "Wi-Fi saja",
+	"meteredPolicyAllow": "Izinkan",
+	"meteredWarnTitle": "Unduh di koneksi ini?",
+	"meteredWarnBody": "Koneksi ini berkuota atau tidak terbukti tanpa kuota, jadi unduhan dapat memakai jatah data Anda.",
+	"roamingWarnBody": "Anda tampaknya sedang roaming. Unduhan saat roaming bisa mahal.",
+	"offlineWarnBody": "Anda tampaknya offline. Unduhan akan menunggu di antrean sampai koneksi kembali.",
+	"meteredDownloadAnyway": "Tetap unduh",
+	"meteredWaitWifi": "Tunggu Wi-Fi",
+	"offlineReadySummary": "{ready} siap offline · {attention} perlu perhatian",
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
 }

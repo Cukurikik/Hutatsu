@@ -17,6 +17,7 @@ import 'chapter_downloader.dart';
 import 'download_manager.dart';
 import 'download_prefs.dart';
 import 'download_record.dart';
+import 'metered_download_policy.dart';
 import 'smart_download.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -77,6 +78,46 @@ class PlatformNetworkGate implements NetworkGate {
     } catch (_) {
       return NetworkGateState.unknown;
     }
+  }
+
+  /// Detailed network for the metered policy (B8): roaming-aware on
+  /// Android via the `networkFacts` channel method, expensive-aware on
+  /// iOS. Falls back to [state] when facts are unavailable — the
+  /// fallback can say metered/unknown but never invents unmetered.
+  Future<DownloadNetwork> detailed() async {
+    if (_platform.isIos) {
+      final apple = _appleChannel;
+      if (apple == null) return DownloadNetwork.unknown;
+      try {
+        final env = await apple.invokeMethod<Map<Object?, Object?>>(
+          'bgTaskEnvironment',
+        );
+        if (env == null) return DownloadNetwork.unknown;
+        return downloadNetworkFromFacts(
+          satisfied: env['networkSatisfied'] as bool?,
+          expensive: env['networkExpensive'] as bool?,
+          constrained: env['networkConstrained'] as bool?,
+        );
+      } catch (_) {
+        return DownloadNetwork.unknown;
+      }
+    }
+    if (!_platform.isAndroid) return DownloadNetwork.unknown;
+    try {
+      final facts = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'networkFacts',
+      );
+      if (facts != null) {
+        return downloadNetworkFromFacts(
+          satisfied: facts['hasNetwork'] as bool?,
+          expensive: facts['metered'] as bool?,
+          roaming: facts['roaming'] as bool?,
+        );
+      }
+    } catch (_) {
+      // Older native side without networkFacts: fall through to isMetered.
+    }
+    return downloadNetworkFromGate(await state());
   }
 }
 
