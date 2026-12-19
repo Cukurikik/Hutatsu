@@ -1423,6 +1423,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String get anime4kEnhancement => 'تحسين Anime4K';
 
   @override
+  String get mpvQualityPreset => 'mpv quality preset';
+
+  @override
+  String get mpvQualityPresetDefault => 'Default (manual settings)';
+
+  @override
+  String get mpvQualityPresetHemat => 'Saver - no enhancement, small buffer';
+
+  @override
+  String get mpvQualityPresetAnime => 'Anime - balanced enhancement';
+
+  @override
+  String get mpvQualityPresetMaks =>
+      'Max - strongest enhancement, large buffer';
+
+  @override
+  String get mpvQualityPresetBlocked =>
+      'Preset cannot be changed right now (Kids profile, incognito, or profile not ready)';
+
+  @override
+  String get mpvQualityPresetNeedsShaders =>
+      'Download the Anime4K shaders first (tap Anime4K Enhancement above)';
+
+  @override
+  String get mpvQualityPresetRollback => 'Roll back to previous preset';
+
+  @override
+  String get mpvQualityPresetFailed => 'Preset failed and was rolled back';
+
+  @override
   String get anime4kGPUTier => 'مستوى بطاقة GPU في Anime4K';
 
   @override

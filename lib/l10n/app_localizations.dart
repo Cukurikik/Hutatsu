@@ -2703,6 +2703,60 @@ abstract class AppLocalizations {
   /// **'Anime4K Enhancement'**
   String get anime4kEnhancement;
 
+  /// No description provided for @mpvQualityPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'mpv quality preset'**
+  String get mpvQualityPreset;
+
+  /// No description provided for @mpvQualityPresetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default (manual settings)'**
+  String get mpvQualityPresetDefault;
+
+  /// No description provided for @mpvQualityPresetHemat.
+  ///
+  /// In en, this message translates to:
+  /// **'Saver - no enhancement, small buffer'**
+  String get mpvQualityPresetHemat;
+
+  /// No description provided for @mpvQualityPresetAnime.
+  ///
+  /// In en, this message translates to:
+  /// **'Anime - balanced enhancement'**
+  String get mpvQualityPresetAnime;
+
+  /// No description provided for @mpvQualityPresetMaks.
+  ///
+  /// In en, this message translates to:
+  /// **'Max - strongest enhancement, large buffer'**
+  String get mpvQualityPresetMaks;
+
+  /// No description provided for @mpvQualityPresetBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset cannot be changed right now (Kids profile, incognito, or profile not ready)'**
+  String get mpvQualityPresetBlocked;
+
+  /// No description provided for @mpvQualityPresetNeedsShaders.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the Anime4K shaders first (tap Anime4K Enhancement above)'**
+  String get mpvQualityPresetNeedsShaders;
+
+  /// No description provided for @mpvQualityPresetRollback.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll back to previous preset'**
+  String get mpvQualityPresetRollback;
+
+  /// No description provided for @mpvQualityPresetFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset failed and was rolled back'**
+  String get mpvQualityPresetFailed;
+
   /// No description provided for @anime4kGPUTier.
   ///
   /// In en, this message translates to:
