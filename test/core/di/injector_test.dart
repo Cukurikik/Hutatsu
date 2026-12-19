@@ -164,8 +164,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 139);
-      expect(counts.eager, 127);
+      expect(counts.total, 140, reason: '139 gelombang 6 + 1 holder fetch produksi Ekstensi Terkelola (registerManagedExtensionsProductionFetcher, eager; dikonsumsi init adapter boot, no-op jujur index belum diterbitkan sampai rantai produksi diserahkan)');
+      expect(counts.eager, 128);
       expect(counts.lazy, 12);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
