@@ -8310,4 +8310,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get spoilerShieldReveal => 'Ketuk untuk membuka spoiler';
+
+  @override
+  String get modeIndicatorOffline => 'Luring';
 }

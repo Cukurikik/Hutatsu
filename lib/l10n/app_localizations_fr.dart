@@ -8343,4 +8343,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get spoilerShieldReveal => 'Touchez pour révéler le spoiler';
+
+  @override
+  String get modeIndicatorOffline => 'Hors ligne';
 }

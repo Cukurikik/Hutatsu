@@ -8350,4 +8350,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get spoilerShieldReveal => 'Toque para revelar o spoiler';
+
+  @override
+  String get modeIndicatorOffline => 'Offline';
 }

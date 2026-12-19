@@ -14283,6 +14283,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to reveal spoiler'**
   String get spoilerShieldReveal;
+
+  /// No description provided for @modeIndicatorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get modeIndicatorOffline;
 }
 
 class _AppLocalizationsDelegate

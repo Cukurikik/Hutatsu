@@ -8337,4 +8337,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get spoilerShieldReveal => 'Toca para revelar el spoiler';
+
+  @override
+  String get modeIndicatorOffline => 'Sin conexión';
 }

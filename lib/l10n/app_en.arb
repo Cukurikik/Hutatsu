@@ -4151,5 +4151,6 @@
 	"spoilerShield": "Spoiler shield",
 	"spoilerShieldSubtitle": "Blur the synopsis and thumbnail of episodes you haven't watched yet. Tap a covered item to reveal just that one. Off by default.",
 	"spoilerShieldUnavailableSubtitle": "Unavailable before your profile loads.",
-	"spoilerShieldReveal": "Tap to reveal spoiler"
+	"spoilerShieldReveal": "Tap to reveal spoiler",
+	"modeIndicatorOffline": "Offline"
 }

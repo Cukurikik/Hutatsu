@@ -8291,4 +8291,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get spoilerShieldReveal => 'Spoilerı göstermek için dokun';
+
+  @override
+  String get modeIndicatorOffline => 'Çevrimdışı';
 }

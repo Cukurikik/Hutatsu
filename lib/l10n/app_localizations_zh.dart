@@ -8021,6 +8021,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get spoilerShieldReveal => '点按显示剧透';
+
+  @override
+  String get modeIndicatorOffline => '离线';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14753,4 +14756,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get spoilerShieldReveal => '點按顯示劇透';
+
+  @override
+  String get modeIndicatorOffline => '離線';
 }

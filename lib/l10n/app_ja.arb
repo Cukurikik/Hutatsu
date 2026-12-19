@@ -3467,5 +3467,6 @@
 	"spoilerShield": "ネタバレ防止",
 	"spoilerShieldSubtitle": "まだ見ていないエピソードのあらすじとサムネイルをぼかします。隠れた項目をタップするとその項目だけ表示されます。デフォルトはオフです。",
 	"spoilerShieldUnavailableSubtitle": "プロフィールが読み込まれるまでは利用できません。",
-	"spoilerShieldReveal": "タップしてネタバレを表示"
+	"spoilerShieldReveal": "タップしてネタバレを表示",
+	"modeIndicatorOffline": "オフライン"
 }

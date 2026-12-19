@@ -8104,4 +8104,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get spoilerShieldReveal => 'タップしてネタバレを表示';
+
+  @override
+  String get modeIndicatorOffline => 'オフライン';
 }

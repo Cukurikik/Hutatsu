@@ -8332,4 +8332,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get spoilerShieldReveal => 'انقر لكشف الحرق';
+
+  @override
+  String get modeIndicatorOffline => 'غير متصل';
 }

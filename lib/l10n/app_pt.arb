@@ -3619,5 +3619,6 @@
 	"spoilerShield": "Escudo anti-spoiler",
 	"spoilerShieldSubtitle": "Desfoca a sinopse e a miniatura dos episódios ainda não assistidos. Toque num item coberto para revelar apenas esse. Desativado por padrão.",
 	"spoilerShieldUnavailableSubtitle": "Indisponível antes de o perfil carregar.",
-	"spoilerShieldReveal": "Toque para revelar o spoiler"
+	"spoilerShieldReveal": "Toque para revelar o spoiler",
+	"modeIndicatorOffline": "Offline"
 }

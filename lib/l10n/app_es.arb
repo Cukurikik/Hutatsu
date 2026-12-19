@@ -3467,5 +3467,6 @@
 	"spoilerShield": "Escudo antispoilers",
 	"spoilerShieldSubtitle": "Difumina la sinopsis y la miniatura de los episodios que aún no has visto. Toca un elemento cubierto para revelar solo ese. Desactivado por defecto.",
 	"spoilerShieldUnavailableSubtitle": "No disponible antes de que se cargue tu perfil.",
-	"spoilerShieldReveal": "Toca para revelar el spoiler"
+	"spoilerShieldReveal": "Toca para revelar el spoiler",
+	"modeIndicatorOffline": "Sin conexión"
 }

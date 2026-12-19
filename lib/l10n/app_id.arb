@@ -3698,5 +3698,6 @@
 	"spoilerShield": "Perisai spoiler",
 	"spoilerShieldSubtitle": "Buramkan sinopsis dan thumbnail episode yang belum kamu tonton. Ketuk item tertutup untuk membuka item itu saja. Mati secara default.",
 	"spoilerShieldUnavailableSubtitle": "Tidak tersedia sebelum profilmu termuat.",
-	"spoilerShieldReveal": "Ketuk untuk membuka spoiler"
+	"spoilerShieldReveal": "Ketuk untuk membuka spoiler",
+	"modeIndicatorOffline": "Luring"
 }
