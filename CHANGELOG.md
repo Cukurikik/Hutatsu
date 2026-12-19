@@ -21,6 +21,16 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Transactional email foundation: rules for a future custom SMTP
+  setup for verification and password-reset mail. No provider is
+  approved by default, so nothing can send until the owner picks
+  one; Resend and Google mail hosts are refused, sending must use
+  a provider subdomain with SPF/DKIM/DMARC and TLS, credentials
+  are referenced by secret name only, requests never reveal
+  whether an account exists, action tokens are single-use and
+  stored only as hashes, links keep tokens out of query strings,
+  and templates cannot carry tracking pixels or leak account
+  data.
 - Semantic recommendation foundation: rules for a future
   vector-based recommendation rail. No embedding model is
   approved by default, so nothing can run until the owner picks
