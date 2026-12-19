@@ -68,6 +68,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 import 'search_filter_sheet.dart';
 import 'search_idle_view.dart';
+import 'search_result_groups.dart';
 import 'search_source_section.dart';
 
 export 'search_filter_sheet.dart'
@@ -419,6 +420,12 @@ class _SearchViewState extends State<_SearchView>
   final _scope = DisposableScope(order: DisposableOrder.fifo);
   List<SearchEcosystem> _ecoTabs = const [];
 
+  /// UR7 tab jenis hasil terpilih (`null` = Semua) + query saat dipilih.
+  /// Query beda = pilihan basi, berlaku kembali Semua (lihat
+  /// [_effectiveKind]); sesi-saja, tidak pernah dipersist.
+  ProviderType? _resultKind;
+  String? _resultKindQuery;
+
   /// [_repo.loadedSources] narrowed to the active content mode, or
   /// [_SearchView.forceMode] when set. Anime narrows too — it used to
   /// short-circuit to the unfiltered list, which meant manga (`mihon:`) and
@@ -555,10 +562,14 @@ class _SearchViewState extends State<_SearchView>
       selection: TextSelection.collapsed(offset: q.length),
     );
     FocusScope.of(context).unfocus();
+    _resultKind = null;
+    _resultKindQuery = null;
     context.read<SearchBloc>().add(SearchRunRequested(q));
   }
 
   void _clear() {
+    _resultKind = null;
+    _resultKindQuery = null;
     _controller.clear();
     context.read<SearchBloc>().add(const SearchQueryChanged(''));
   }
@@ -862,6 +873,11 @@ null)).then((_) {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
+      // UR7: eksplisit — keyboard menyusutkan body (hasil tetap di atas
+      // keyboard), tidak pernah menutupinya. Chrome sekunder dilipat
+      // selama fokus di atas hasil (searchChromeCompact) supaya area
+      // hasil tidak jadi celah di layar pendek.
+      resizeToAvoidBottomInset: true,
       // bottom: false — the shell's floating dock overlays the content
       // (extendBody); a full SafeArea would clip results at the dock's edge.
       body: SafeArea(
@@ -876,7 +892,16 @@ null)).then((_) {
             // Library scope queries the metadata catalogue, not a source, so
             // this (and the picker it opens) is Sources-only.
             if (widget.scope == SearchScope.sources && !_stremioSearch)
-              _sourceLine(),
+              BlocBuilder<SearchBloc, SearchState>(
+                buildWhen: (p, c) => p.status != c.status,
+                builder: (context, state) => searchChromeCompact(
+                      fieldFocused: _focusNode.hasFocus,
+                      showingResults:
+                          state.status == SearchStatus.success,
+                    )
+                    ? const SizedBox.shrink()
+                    : _sourceLine(),
+              ),
             // Control row — ecosystem tabs (or a result count once scoped to a
             // single source) on the left, sort + filter actions on the right.
             _controlRow(modeSources),
@@ -884,7 +909,17 @@ null)).then((_) {
             // Arriving here from a genre or tag chip, the results are already
             // filtered before you have typed anything — without this the
             // screen just looks like a browse that picked those titles.
-            if (widget.scope == SearchScope.library) _activeFilterChips(),
+            if (widget.scope == SearchScope.library)
+              BlocBuilder<SearchBloc, SearchState>(
+                buildWhen: (p, c) => p.status != c.status,
+                builder: (context, state) => searchChromeCompact(
+                      fieldFocused: _focusNode.hasFocus,
+                      showingResults:
+                          state.status == SearchStatus.success,
+                    )
+                    ? const SizedBox.shrink()
+                    : _activeFilterChips(),
+              ),
             // Per-source result pills — direct jump to one source's results.
             // Only meaningful once the scope is Sources.
             if (widget.scope == SearchScope.sources)
@@ -892,12 +927,20 @@ null)).then((_) {
                 buildWhen: (previous, current) =>
                     previous.query != current.query,
                 builder: (context, state) =>
-                    _stremioSearch &&
-                        _stremioDiscover != null &&
-                        state.query.trim().isEmpty
+                    searchChromeCompact(
+                          fieldFocused: _focusNode.hasFocus,
+                          showingResults:
+                              state.status == SearchStatus.success,
+                        ) ||
+                        (_stremioSearch &&
+                            _stremioDiscover != null &&
+                            state.query.trim().isEmpty)
                     ? const SizedBox.shrink()
                     : _sourcePillsRow(),
               ),
+            // UR7 grup/tab jenis hasil (anime/film/manga/novel) di atas
+            // hasil campuran; satu jenis saja baris ini tidak tampil.
+            _kindTabsRow(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Divider(
@@ -1979,12 +2022,54 @@ null)).then((_) {
   }
 
   // ── Results body (grouped per source, layout-aware) ─────────────────────────
+  /// UR7: jenis tab yang berlaku untuk [state] — pilihan hanya hidup
+  /// untuk query yang sama dan jenis yang masih ada di hasil.
+  ProviderType? _effectiveKind(
+    SearchState state,
+    Map<ProviderType, int> counts,
+  ) => _resultKindQuery == state.query
+      ? effectiveSearchResultKind(_resultKind, counts)
+      : null;
+
+  Widget _kindTabsRow() {
+    return BlocBuilder<SearchBloc, SearchState>(
+      builder: (context, state) {
+        if (state.status != SearchStatus.success) {
+          return const SizedBox.shrink();
+        }
+        final counts = searchResultKindCounts(state.sortedVisibleGroups);
+        if (!searchKindTabsVisible(counts)) {
+          return const SizedBox.shrink();
+        }
+        final l10n = context.l10n;
+        return SearchResultKindTabs(
+          counts: counts,
+          selected: _effectiveKind(state, counts),
+          onSelected: (kind) => setState(() {
+            _resultKind = kind;
+            _resultKindQuery = state.query;
+          }),
+          labelFor: (kind) => switch (kind) {
+            null => l10n.all,
+            ProviderType.anime => l10n.anime,
+            ProviderType.movie => l10n.movieLabel,
+            ProviderType.manga => l10n.modeManga,
+            ProviderType.novel => l10n.modeNovel,
+          },
+        );
+      },
+    );
+  }
+
   Widget _resultsBody(
     SearchState state,
     double cellW,
     List<({EntityId id, String name})> modeSources,
   ) {
-    final groups = state.sortedVisibleGroups;
+    final allGroups = state.sortedVisibleGroups;
+    final kindCounts = searchResultKindCounts(allGroups);
+    final kind = _effectiveKind(state, kindCounts);
+    final groups = filterSearchGroupsByKind(allGroups, kind);
 
     // Sources still loading: those switched on for search that haven't
     // RESPONDED yet (not just those without a visible group — a source that
@@ -2006,7 +2091,9 @@ null)).then((_) {
     // responds, so its skeleton stayed on screen forever with no request in
     // flight to time out.
     final pending =
-        (state.currentSourceOnly || state.sourceFilter != kAllSources)
+        (kind != null ||
+                state.currentSourceOnly ||
+                state.sourceFilter != kAllSources)
         ? const <({EntityId id, String name})>[]
         : modeSources
               .where(
@@ -2023,7 +2110,9 @@ null)).then((_) {
     // Sources that answered with a failure. Scoped exactly like `pending` —
     // a narrowed view shouldn't report on sources it isn't showing.
     final failed =
-        (state.currentSourceOnly || state.sourceFilter != kAllSources)
+        (kind != null ||
+                state.currentSourceOnly ||
+                state.sourceFilter != kAllSources)
         ? const <MapEntry<String, SourceOutcome>>[]
         : state.failedSources.entries
               .where(
@@ -2050,7 +2139,10 @@ null)).then((_) {
     // row is cramped — regardless of the All-view layout setting. 3 columns
     // (grouped-by-source sections below are the denser 4-up grid).
     if (singleSource) {
-      return _resultsGrid(state.visibleResults, cellW);
+      return _resultsGrid(
+        filterSearchItemsByKind(state.visibleResults, kind),
+        cellW,
+      );
     }
 
     if (_stremioSearch) {
