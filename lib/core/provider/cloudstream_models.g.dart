@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'cloudstream_provider.dart';
+part of 'cloudstream_models.dart';
 
 // **************************************************************************
 // JsonSerializableGenerator
