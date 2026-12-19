@@ -21,6 +21,12 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Flake determinism gate for the test suite: CI can no longer
+  mask flakes with retry, exclude or continue-on-error, unseeded
+  Random stays at zero, and wall-clock dependence (DateTime.now,
+  Stopwatch, real delays) is inventoried per file as an exact
+  ratchet. Proven flakes stay running in a registry instead of
+  being quarantined with skip.
 - Incident runbook in the repository (docs/RUNBOOK-INSIDEN.md):
   severity levels, detection, per-component triage for Supabase
   Auth, the sync and keep-alive Workers, the extension index,
