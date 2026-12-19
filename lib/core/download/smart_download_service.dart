@@ -11,6 +11,7 @@ import '../playback/watch_history.dart';
 import '../reading/read_history.dart';
 import '../repository/catalogue_repository.dart';
 import '../time/clock.dart';
+import '../ui/data_saver_prefs.dart';
 import 'chapter_download.dart';
 import 'chapter_download_store.dart';
 import 'chapter_downloader.dart';
@@ -270,7 +271,15 @@ class SmartDownloadService extends ChangeNotifier {
 
   SmartPlan? get lastPlan => _lastPlan;
   SmartHoldReason? get lastHold => _lastHold;
-  SmartDownloadPrefs get prefs => _prefs();
+  /// Effective prefs: T8 Data Saver forces Wi-Fi-only starts without
+  /// rewriting the saved smart-downloads toggle.
+  SmartDownloadPrefs get prefs {
+    final saved = _prefs();
+    final wifiOnly = DataSaverPrefs.effectiveWifiOnly(saved.wifiOnly);
+    return wifiOnly == saved.wifiOnly
+        ? saved
+        : saved.copyWith(wifiOnly: wifiOnly);
+  }
 
   /// Live pool snapshot for the settings label, even before a cycle ran.
   ({int poolBytes, int poolUnknownCount, int capBytes}) get poolSnapshot {
@@ -598,7 +607,7 @@ class SmartDownloadService extends ChangeNotifier {
     // failed-delete entries freed nothing and must not let the real
     // total pass the budget (or the cap) on a phantom credit.
     final enqueuePlan = planSmartDownloads(
-      prefs: _prefs(),
+      prefs: prefs,
       activeProfileId: profile,
       items: host.items(),
       shows: shows,
@@ -656,7 +665,7 @@ class SmartDownloadService extends ChangeNotifier {
       if (_stopped || !_prefs().enabled || _profileId() != profile) {
         return;
       }
-      if (_prefs().wifiOnly &&
+      if (prefs.wifiOnly &&
           await _networkGate.state() != NetworkGateState.wifi) {
         _lastHold = SmartHoldReason.waitingWifi;
         notifyListeners();

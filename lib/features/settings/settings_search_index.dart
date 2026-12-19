@@ -127,6 +127,7 @@ abstract final class LeafParent {
   static const privacy = 'privacy';
   static const storage = 'storage';
   static const downloads = 'downloads';
+  static const dataSaver = 'dataSaver';
   static const plugins = 'plugins';
 }
 
@@ -711,6 +712,12 @@ final settingsLeaves = <SettingsLeaf>[
     EntityId(LeafParent.downloads),
     (l) => l.keepDownloadsPrivate,
     keywords: 'private hidden app storage downloads folder',
+  ),
+  // Downloads → DataSaverSettingsScreen
+  SettingsLeaf(
+    EntityId(LeafParent.dataSaver),
+    (l) => l.dataSaver,
+    keywords: 'data saver hemat kuota mobile wifi quality 480p bandwidth',
   ),
   SettingsLeaf(
     EntityId(LeafParent.downloads),

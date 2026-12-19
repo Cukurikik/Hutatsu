@@ -22,6 +22,7 @@ import '../../core/zmode/metadata_provider_prefs.dart';
 import '../../core/ui/adaptive_layout.dart';
 import 'letterbox_detector.dart';
 import '../../core/ui/backdrop_focus.dart';
+import '../../core/ui/data_saver_prefs.dart';
 import '../../core/ui/detail_prefs.dart';
 import '../../core/ui/poster_palette.dart';
 import '../../core/ui/mobile_hero_art.dart';
@@ -951,6 +952,7 @@ class _DetailViewState extends State<_DetailView>
                 ),
             sourceSkippable:
                 health?.isSkippable(EntityId(effectiveSourceId)) ?? false,
+            dataSaver: DataSaverPrefs.enabled,
           ) ==
           DetailPrefetchBlock.none;
     }

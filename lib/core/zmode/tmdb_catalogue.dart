@@ -7,6 +7,7 @@ import '../models/home_section.dart';
 import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
+import '../ui/data_saver_prefs.dart';
 import '../ui/streaming_prefs.dart';
 import 'video_catalogue.dart';
 import 'metadata_filters.dart';
@@ -582,12 +583,14 @@ class TmdbCatalogue implements VideoCatalogue {
   static DateTime? _isoDate(String? raw) =>
       (raw == null || raw.isEmpty) ? null : DateTime.tryParse(raw);
 
-  static ImageUrl? _poster(String? path) =>
-      path == null ? null : ImageUrl('${Tmdb.img}/w500$path');
+  static ImageUrl? _poster(String? path) => path == null
+      ? null
+      : ImageUrl('${Tmdb.img}/${DataSaverPrefs.effectiveTmdbSize('w500')}$path');
 
   /// Wide 16:9 art for the hero — TMDB's `backdrop_path`.
-  static ImageUrl? _backdrop(String? path) =>
-      path == null ? null : ImageUrl('${Tmdb.img}/w780$path');
+  static ImageUrl? _backdrop(String? path) => path == null
+      ? null
+      : ImageUrl('${Tmdb.img}/${DataSaverPrefs.effectiveTmdbSize('w780')}$path');
 
   /// [forcedTv]: list endpoints don't carry `media_type`, so the caller says
   /// (see [home]); null means read `media_type` off each result and skip

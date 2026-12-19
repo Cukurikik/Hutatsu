@@ -42,6 +42,9 @@ enum DetailPrefetchBlock {
   kids,
   adultNsfwOff,
   sourceUnhealthy,
+
+  /// T8 Data Saver: speculative warming spends data nobody asked for.
+  dataSaver,
 }
 
 bool _isEcchiGenre(String genre) =>
@@ -114,6 +117,7 @@ DetailPrefetchBlock detailPrefetchBlock({
   String? ageRating,
   required bool nsfwAllowed,
   required bool sourceSkippable,
+  bool dataSaver = false,
 }) {
   if (incognito) return DetailPrefetchBlock.incognito;
   if (detailKidsClassification(
@@ -135,6 +139,7 @@ DetailPrefetchBlock detailPrefetchBlock({
       )) {
     return DetailPrefetchBlock.adultNsfwOff;
   }
+  if (dataSaver) return DetailPrefetchBlock.dataSaver;
   if (sourceSkippable) return DetailPrefetchBlock.sourceUnhealthy;
   return DetailPrefetchBlock.none;
 }

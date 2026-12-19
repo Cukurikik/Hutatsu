@@ -4023,5 +4023,14 @@
 	"unlockAddonBackupBody": "このバックアップを保存したときに使用したパスワードを入力してください。",
 	"backupFormatNotHutatsu": "これはHutatsuのバックアップではありません。",
 	"backupFormatNewerVersion": "より新しいバージョンのHutatsuで作成されています。",
-	"backupFormatAddonUnsupported": "このビルドではアドオンバックアップを復元できません。"
+	"backupFormatAddonUnsupported": "このビルドではアドオンバックアップを復元できません。",
+	"dataSaver": "データセーバー",
+	"dataSaverSubtitle": "データ使用量を全体で抑えるスイッチ",
+	"dataSaverBlurb": "データセーバーがオンの間、以下のすべての画面で通信量を抑えます。保存済みの設定は変更されず、オフにすると元に戻ります。",
+	"dataSaverEffectQuality": "自動の画質を480pに制限",
+	"dataSaverEffectPrefetch": "詳細ページで先読みしない",
+	"dataSaverEffectImages": "ポスターと背景を一段小さいサイズで読み込む",
+	"dataSaverEffectDownloads": "スマートダウンロードとトレントはWi-Fiを待つ",
+	"dataSaverEffectTrailer": "詳細の予告編を自動再生しない",
+	"dataSaverManualNote": "プレーヤーで手動で高画質を選ぶことは可能です。データセーバーは自動選択のみを制限します。"
 }

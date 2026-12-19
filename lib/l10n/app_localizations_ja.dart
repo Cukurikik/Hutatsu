@@ -9424,4 +9424,33 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backupFormatAddonUnsupported => 'このビルドではアドオンバックアップを復元できません。';
+
+  @override
+  String get dataSaver => 'データセーバー';
+
+  @override
+  String get dataSaverSubtitle => 'データ使用量を全体で抑えるスイッチ';
+
+  @override
+  String get dataSaverBlurb =>
+      'データセーバーがオンの間、以下のすべての画面で通信量を抑えます。保存済みの設定は変更されず、オフにすると元に戻ります。';
+
+  @override
+  String get dataSaverEffectQuality => '自動の画質を480pに制限';
+
+  @override
+  String get dataSaverEffectPrefetch => '詳細ページで先読みしない';
+
+  @override
+  String get dataSaverEffectImages => 'ポスターと背景を一段小さいサイズで読み込む';
+
+  @override
+  String get dataSaverEffectDownloads => 'スマートダウンロードとトレントはWi-Fiを待つ';
+
+  @override
+  String get dataSaverEffectTrailer => '詳細の予告編を自動再生しない';
+
+  @override
+  String get dataSaverManualNote =>
+      'プレーヤーで手動で高画質を選ぶことは可能です。データセーバーは自動選択のみを制限します。';
 }

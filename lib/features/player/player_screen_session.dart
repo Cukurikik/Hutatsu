@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:screen_brightness/screen_brightness.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../core/power/wakelock_coordinator.dart';
 import '../../core/di/injector.dart';
 import '../../core/repository/source_repository.dart';
 import '../../core/zmode/playback_resolver.dart';
@@ -21,6 +21,7 @@ import '../../core/models/video_source.dart';
 import '../../core/stremio/stremio_stream_mapping.dart';
 import '../../core/playback/parental_guide_service.dart';
 import '../../core/playback/source_selection.dart';
+import '../../core/ui/data_saver_prefs.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/cast/cast_controller.dart';
 import '../watch_together/watch_together_controller.dart';
@@ -55,7 +56,11 @@ extension PlayerScreenStateSession on PlayerScreenState {
           stremioSeedSources(widget.sourceId, widget.initialSource) ??
           await widget.resolveSources(EpisodeUrl(ep.url));
       final prefer = widget.category == 'dub' ? AudioKind.dub : AudioKind.sub;
-      final src = pickDefault(sources, prefer: prefer);
+      final src = pickDefault(
+        sources,
+        prefer: prefer,
+        preferQuality: DataSaverPrefs.effectiveQuality(null),
+      );
       if (src == null) throw StateError('no source');
       // A torrent can't be handed to an external player as a magnet — stream it
       // through our engine via the in-app player instead.
@@ -494,7 +499,8 @@ extension PlayerScreenStateSession on PlayerScreenState {
       // Re-enable the OS volume bar for the rest of the app.
       FlutterVolumeController.updateShowSystemUI(true);
     }
-    WakelockPlus.disable();
+    WakelockCoordinator.instance.release(this);
+    wakelockOn = false;
     final routeLease = routeTeardownLease;
     if (ready) {
       psC.close();

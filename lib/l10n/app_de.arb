@@ -4023,5 +4023,14 @@
 	"unlockAddonBackupBody": "Gib das Passwort ein, das beim Speichern dieses Backups verwendet wurde.",
 	"backupFormatNotHutatsu": "Dies ist kein Hutatsu-Backup.",
 	"backupFormatNewerVersion": "Erstellt mit einer neueren Version von Hutatsu.",
-	"backupFormatAddonUnsupported": "Diese Version kann das Addon-Backup nicht wiederherstellen."
+	"backupFormatAddonUnsupported": "Diese Version kann das Addon-Backup nicht wiederherstellen.",
+	"dataSaver": "Datensparmodus",
+	"dataSaverSubtitle": "Ein Schalter begrenzt den Datenverbrauch überall",
+	"dataSaverBlurb": "Solange der Datensparmodus an ist, verbraucht Hutatsu auf allen Flächen unten weniger Datenvolumen. Deine gespeicherten Einstellungen bleiben unverändert — Ausschalten stellt sie exakt wieder her.",
+	"dataSaverEffectQuality": "Automatische Streamqualität auf 480p begrenzt",
+	"dataSaverEffectPrefetch": "Kein spekulatives Vorladen auf Detailseiten",
+	"dataSaverEffectImages": "Poster und Hintergründe eine Größe kleiner",
+	"dataSaverEffectDownloads": "Smart Downloads und Torrents warten auf WLAN",
+	"dataSaverEffectTrailer": "Trailer auf Detailseiten spielen nicht automatisch",
+	"dataSaverManualNote": "Eine höhere Qualität manuell im Player zu wählen geht weiterhin — begrenzt werden nur automatische Entscheidungen."
 }

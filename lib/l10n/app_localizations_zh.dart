@@ -9322,6 +9322,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupFormatAddonUnsupported => '此版本无法恢复插件备份。';
+
+  @override
+  String get dataSaver => '省流量模式';
+
+  @override
+  String get dataSaverSubtitle => '一个开关在所有界面限制流量使用';
+
+  @override
+  String get dataSaverBlurb =>
+      '省流量模式开启时，Hutatsu 在以下所有界面都会少用流量。你保存的设置不会被改动——关闭后会完全恢复原样。';
+
+  @override
+  String get dataSaverEffectQuality => '自动画质上限 480p';
+
+  @override
+  String get dataSaverEffectPrefetch => '详情页不做投机预加载';
+
+  @override
+  String get dataSaverEffectImages => '海报和背景图加载小一号尺寸';
+
+  @override
+  String get dataSaverEffectDownloads => '智能下载和种子等待 Wi-Fi';
+
+  @override
+  String get dataSaverEffectTrailer => '详情页预告片不自动播放';
+
+  @override
+  String get dataSaverManualNote => '在播放器里手动选择更高画质仍然可以——省流量只限制自动选择。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -17273,4 +17301,32 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get backupFormatAddonUnsupported => '此版本無法還原外掛備份。';
+
+  @override
+  String get dataSaver => '省流量模式';
+
+  @override
+  String get dataSaverSubtitle => '一個開關在所有介面限制流量使用';
+
+  @override
+  String get dataSaverBlurb =>
+      '省流量模式開啟時，Hutatsu 在以下所有介面都會少用流量。你儲存的設定不會被更動——關閉後會完全恢復原樣。';
+
+  @override
+  String get dataSaverEffectQuality => '自動畫質上限 480p';
+
+  @override
+  String get dataSaverEffectPrefetch => '詳情頁不做投機預載';
+
+  @override
+  String get dataSaverEffectImages => '海報和背景圖載入小一號尺寸';
+
+  @override
+  String get dataSaverEffectDownloads => '智慧下載和種子等待 Wi-Fi';
+
+  @override
+  String get dataSaverEffectTrailer => '詳情頁預告片不自動播放';
+
+  @override
+  String get dataSaverManualNote => '在播放器裡手動選擇更高畫質仍然可以——省流量只限制自動選擇。';
 }

@@ -9620,4 +9620,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'This build cannot restore the addon backup.';
+
+  @override
+  String get dataSaver => 'Data Saver';
+
+  @override
+  String get dataSaverSubtitle => 'One switch that caps data use everywhere';
+
+  @override
+  String get dataSaverBlurb =>
+      'While Data Saver is on, Hutatsu spends less of your data plan on every surface below. Your saved settings underneath are not changed — turning Data Saver off restores them exactly.';
+
+  @override
+  String get dataSaverEffectQuality =>
+      'Automatic stream quality capped at 480p';
+
+  @override
+  String get dataSaverEffectPrefetch =>
+      'No speculative prefetch on Detail pages';
+
+  @override
+  String get dataSaverEffectImages =>
+      'Posters and backdrops load one size smaller';
+
+  @override
+  String get dataSaverEffectDownloads =>
+      'Smart downloads and torrents wait for Wi-Fi';
+
+  @override
+  String get dataSaverEffectTrailer => 'Detail trailers do not autoplay';
+
+  @override
+  String get dataSaverManualNote =>
+      'Picking a higher quality by hand inside the player still works — Data Saver only caps automatic choices.';
 }

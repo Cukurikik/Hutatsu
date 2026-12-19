@@ -9660,4 +9660,37 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Build ini tidak dapat memulihkan backup addon.';
+
+  @override
+  String get dataSaver => 'Hemat Data';
+
+  @override
+  String get dataSaverSubtitle =>
+      'Satu saklar membatasi pemakaian data di semua permukaan';
+
+  @override
+  String get dataSaverBlurb =>
+      'Selama Hemat Data aktif, Hutatsu memakai lebih sedikit kuota di semua permukaan di bawah. Pengaturan tersimpanmu tidak diubah — mematikan Hemat Data mengembalikannya persis seperti semula.';
+
+  @override
+  String get dataSaverEffectQuality => 'Kualitas stream otomatis dibatasi 480p';
+
+  @override
+  String get dataSaverEffectPrefetch =>
+      'Tidak ada prefetch spekulatif di halaman Detail';
+
+  @override
+  String get dataSaverEffectImages =>
+      'Poster dan backdrop dimuat satu ukuran lebih kecil';
+
+  @override
+  String get dataSaverEffectDownloads =>
+      'Unduhan pintar dan torrent menunggu Wi-Fi';
+
+  @override
+  String get dataSaverEffectTrailer => 'Trailer Detail tidak putar otomatis';
+
+  @override
+  String get dataSaverManualNote =>
+      'Memilih kualitas lebih tinggi manual di player tetap bisa — Hemat Data hanya membatasi pilihan otomatis.';
 }

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/di/injector.dart';
+import '../../core/power/wakelock_coordinator.dart';
 import '../../core/discord/discord_presence.dart';
 import '../../core/discord/discord_rpc.dart';
 import '../../core/share/share_link.dart';
@@ -16,6 +17,7 @@ import '../../core/playback/hls.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/skip_service.dart';
 import '../../core/playback/source_selection.dart';
+import '../../core/ui/data_saver_prefs.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/tv_track_helpers.dart';
 import '../../core/torrent/torrent_prefs.dart';
@@ -63,11 +65,26 @@ extension TvExoPlayerScreenStateLoad on TvExoPlayerScreenState {
     c.position.addListener(scrobbleTick);
     c.position.addListener(maybeAutoSkip);
     c.playing.addListener(onPlayingChanged);
+    c.playing.addListener(syncTvWakelock);
+    c.buffering.addListener(syncTvWakelock);
+    syncTvWakelock();
     c.duration.addListener(pushDiscordWatchingIfDurationKnown);
     c.position.addListener(maybeDiscordSeek);
     bumpControls();
     loadEpisode();
   }
+  /// Layar TV tetap menyala hanya saat benar-benar memutar/buffering dan
+  /// pref keepScreenOn menyala (cermin player ponsel); jeda melepasnya.
+  void syncTvWakelock() {
+    final c = teC;
+    WakelockCoordinator.instance.setWanted(
+      this,
+      sl<PlaybackPrefs>().keepScreenOn &&
+          c != null &&
+          (c.playing.value || c.buffering.value),
+    );
+  }
+
   void scrobbleTick() => maybeScrobble();
   void maybeScrobble({bool force = false}) {
     final c = teC;
@@ -193,7 +210,11 @@ extension TvExoPlayerScreenStateLoad on TvExoPlayerScreenState {
       final url = tvEpisodeUrl(ep.url, teCategory);
       final sources = await firstSources(WebUrl(url), teCategory);
       final prefer = teCategory == 'dub' ? AudioKind.dub : AudioKind.sub;
-      final src = pickDefault(sources, prefer: prefer);
+      final src = pickDefault(
+        sources,
+        prefer: prefer,
+        preferQuality: DataSaverPrefs.effectiveQuality(null),
+      );
       if (src == null) {
         await onEpisodeLoadFailed(
           TvPlaybackLoadFailure(
@@ -363,7 +384,9 @@ extension TvExoPlayerScreenStateLoad on TvExoPlayerScreenState {
     try {
       final t = await sl<TorrentService>().startStream(
         ResourceUri(src.url),
-        allowMobileData: sl<TorrentPrefs>().allowMobileData,
+        allowMobileData: DataSaverPrefs.effectiveAllowMobileData(
+          sl<TorrentPrefs>().allowMobileData,
+        ),
         fileIndex: src.torrentFileIndex,
         episode: src.torrentEpisode,
       );

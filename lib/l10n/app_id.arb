@@ -4344,5 +4344,14 @@
 	"unlockAddonBackupBody": "Masukkan kata sandi yang digunakan saat backup ini disimpan.",
 	"backupFormatNotHutatsu": "Ini bukan backup Hutatsu.",
 	"backupFormatNewerVersion": "Dibuat oleh versi Hutatsu yang lebih baru.",
-	"backupFormatAddonUnsupported": "Build ini tidak dapat memulihkan backup addon."
+	"backupFormatAddonUnsupported": "Build ini tidak dapat memulihkan backup addon.",
+	"dataSaver": "Hemat Data",
+	"dataSaverSubtitle": "Satu saklar membatasi pemakaian data di semua permukaan",
+	"dataSaverBlurb": "Selama Hemat Data aktif, Hutatsu memakai lebih sedikit kuota di semua permukaan di bawah. Pengaturan tersimpanmu tidak diubah — mematikan Hemat Data mengembalikannya persis seperti semula.",
+	"dataSaverEffectQuality": "Kualitas stream otomatis dibatasi 480p",
+	"dataSaverEffectPrefetch": "Tidak ada prefetch spekulatif di halaman Detail",
+	"dataSaverEffectImages": "Poster dan backdrop dimuat satu ukuran lebih kecil",
+	"dataSaverEffectDownloads": "Unduhan pintar dan torrent menunggu Wi-Fi",
+	"dataSaverEffectTrailer": "Trailer Detail tidak putar otomatis",
+	"dataSaverManualNote": "Memilih kualitas lebih tinggi manual di player tetap bisa — Hemat Data hanya membatasi pilihan otomatis."
 }

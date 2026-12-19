@@ -9711,4 +9711,36 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Cette version ne peut pas restaurer la sauvegarde des extensions.';
+
+  @override
+  String get dataSaver => 'Économie de données';
+
+  @override
+  String get dataSaverSubtitle => 'Un interrupteur limite les données partout';
+
+  @override
+  String get dataSaverBlurb =>
+      'Quand l\'économie de données est activée, Hutatsu consomme moins de forfait sur toutes les surfaces ci-dessous. Vos réglages enregistrés ne changent pas — la désactiver les restaure exactement.';
+
+  @override
+  String get dataSaverEffectQuality => 'Qualité automatique plafonnée à 480p';
+
+  @override
+  String get dataSaverEffectPrefetch =>
+      'Pas de préchargement spéculatif sur les fiches';
+
+  @override
+  String get dataSaverEffectImages => 'Affiches et fonds un cran plus petits';
+
+  @override
+  String get dataSaverEffectDownloads =>
+      'Téléchargements intelligents et torrents attendent le Wi-Fi';
+
+  @override
+  String get dataSaverEffectTrailer =>
+      'Les bandes-annonces ne démarrent pas toutes seules';
+
+  @override
+  String get dataSaverManualNote =>
+      'Choisir une qualité supérieure à la main dans le lecteur reste possible — seuls les choix automatiques sont plafonnés.';
 }

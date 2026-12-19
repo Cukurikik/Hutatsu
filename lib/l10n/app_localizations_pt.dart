@@ -9705,4 +9705,37 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Esta compilação não pode restaurar o backup de addons.';
+
+  @override
+  String get dataSaver => 'Economia de dados';
+
+  @override
+  String get dataSaverSubtitle =>
+      'Um interruptor limita o uso de dados em tudo';
+
+  @override
+  String get dataSaverBlurb =>
+      'Com a economia de dados ligada, o Hutatsu gasta menos do seu plano em todas as superfícies abaixo. Suas configurações salvas não mudam — desligar restaura tudo exatamente.';
+
+  @override
+  String get dataSaverEffectQuality => 'Qualidade automática limitada a 480p';
+
+  @override
+  String get dataSaverEffectPrefetch =>
+      'Sem pré-carregamento especulativo nos Detalhes';
+
+  @override
+  String get dataSaverEffectImages => 'Pôsteres e fundos um tamanho menores';
+
+  @override
+  String get dataSaverEffectDownloads =>
+      'Downloads inteligentes e torrents esperam o Wi-Fi';
+
+  @override
+  String get dataSaverEffectTrailer =>
+      'Trailers nos Detalhes não tocam sozinhos';
+
+  @override
+  String get dataSaverManualNote =>
+      'Escolher uma qualidade maior manualmente no player continua funcionando — só as escolhas automáticas são limitadas.';
 }

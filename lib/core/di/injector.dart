@@ -48,6 +48,7 @@ import '../ui/home_rows_prefs.dart';
 import '../tracker/tracker_switch_prefs.dart';
 import '../discord/discord_token_store.dart';
 import '../privacy/session_wipe.dart';
+import '../ui/data_saver_prefs.dart';
 import '../ui/streaming_prefs.dart';
 import '../ui/nav_prefs.dart';
 import '../playback/search_source_prefs.dart';
@@ -844,6 +845,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await HomeRowsPrefs.init();
   await TrackerSwitchPrefs.init();
   await StreamingPrefs.init();
+  await DataSaverPrefs.init();
   await DownloadPrefs.init();
   sl.registerSingleton<DownloadPrefs>(
     DownloadPrefs(

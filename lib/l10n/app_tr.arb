@@ -4242,5 +4242,14 @@
 	"unlockAddonBackupBody": "Bu yedek kaydedilirken kullanılan parolayı girin.",
 	"backupFormatNotHutatsu": "Bu bir Hutatsu yedeği değil.",
 	"backupFormatNewerVersion": "Daha yeni bir Hutatsu sürümüyle oluşturulmuş.",
-	"backupFormatAddonUnsupported": "Bu sürüm eklenti yedeğini geri yükleyemez."
+	"backupFormatAddonUnsupported": "Bu sürüm eklenti yedeğini geri yükleyemez.",
+	"dataSaver": "Veri Tasarrufu",
+	"dataSaverSubtitle": "Tek düğme her yerde veri kullanımını sınırlar",
+	"dataSaverBlurb": "Veri Tasarrufu açıkken Hutatsu aşağıdaki her yüzeyde daha az veri harcar. Kaydedilmiş ayarların değişmez — kapatmak onları aynen geri getirir.",
+	"dataSaverEffectQuality": "Otomatik yayın kalitesi 480p ile sınırlı",
+	"dataSaverEffectPrefetch": "Detay sayfalarında spekülatif ön yükleme yok",
+	"dataSaverEffectImages": "Posterler ve arka planlar bir boy küçük",
+	"dataSaverEffectDownloads": "Akıllı indirmeler ve torrentler Wi-Fi bekler",
+	"dataSaverEffectTrailer": "Detay fragmanları otomatik oynamaz",
+	"dataSaverManualNote": "Oynatıcıda elle daha yüksek kalite seçmek hâlâ çalışır — yalnızca otomatik seçimler sınırlanır."
 }

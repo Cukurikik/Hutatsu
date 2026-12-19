@@ -22,6 +22,7 @@ import '../repository/catalogue_repository.dart';
 import '../torrent/torrent_download_service.dart';
 import '../torrent/torrent_privacy.dart';
 import '../torrent/torrent_prefs.dart';
+import '../ui/data_saver_prefs.dart';
 import '../zmode/metadata_repository.dart';
 import '../zmode/zmode_ids.dart';
 import 'download_prefs.dart';
@@ -2485,7 +2486,9 @@ class DownloadManager extends ChangeNotifier {
         rec.id,
         ResourceUri(source.url),
         saveTreeUri: TreeUri.fromNullable(loc != null && isUriPath(loc) ? loc : null),
-        allowMobileData: TorrentPrefs().allowMobileData,
+        allowMobileData: DataSaverPrefs.effectiveAllowMobileData(
+          TorrentPrefs().allowMobileData,
+        ),
         fileIndex: source.torrentFileIndex,
         episode:
             source.torrentEpisode ??

@@ -4023,5 +4023,14 @@
 	"unlockAddonBackupBody": "Introduce la contraseña usada cuando se guardó esta copia de seguridad.",
 	"backupFormatNotHutatsu": "Esta no es una copia de seguridad de Hutatsu.",
 	"backupFormatNewerVersion": "Creada por una versión más nueva de Hutatsu.",
-	"backupFormatAddonUnsupported": "Esta compilación no puede restaurar la copia de seguridad de complementos."
+	"backupFormatAddonUnsupported": "Esta compilación no puede restaurar la copia de seguridad de complementos.",
+	"dataSaver": "Ahorro de datos",
+	"dataSaverSubtitle": "Un interruptor limita el uso de datos en todo",
+	"dataSaverBlurb": "Con el ahorro de datos activado, Hutatsu gasta menos de tu plan en todas las superficies siguientes. Tus ajustes guardados no cambian: al desactivarlo vuelven exactamente como estaban.",
+	"dataSaverEffectQuality": "Calidad automática limitada a 480p",
+	"dataSaverEffectPrefetch": "Sin precarga especulativa en Detalle",
+	"dataSaverEffectImages": "Pósters y fondos un tamaño más pequeños",
+	"dataSaverEffectDownloads": "Descargas inteligentes y torrents esperan Wi-Fi",
+	"dataSaverEffectTrailer": "Los tráilers de Detalle no se reproducen solos",
+	"dataSaverManualNote": "Elegir una calidad mayor a mano en el reproductor sigue funcionando: solo se limitan las elecciones automáticas."
 }
