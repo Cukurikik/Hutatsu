@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'motion_tokens.dart';
+
 /// A [frameBuilder] for [Image] that fades the picture in as it decodes, so
 /// image-provider images (Aniyomi/Cloudflare sources, the hero) match the smooth
 /// fade-in `CachedNetworkImage` already gives elsewhere — instead of popping in.
@@ -15,8 +17,11 @@ Widget imageFadeIn(
   if (wasSynchronouslyLoaded) return child;
   return AnimatedOpacity(
     opacity: frame == null ? 0 : 1,
-    duration: const Duration(milliseconds: 250),
-    curve: Curves.easeOut,
+    duration: MotionTokens.resolve(
+      MotionTokens.imageFade,
+      reduceMotion: MediaQuery.disableAnimationsOf(context),
+    ),
+    curve: MotionTokens.fade,
     child: child,
   );
 }

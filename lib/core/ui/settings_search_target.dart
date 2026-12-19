@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'motion_tokens.dart';
 
 /// Carries a single search result into its destination route.
 class SettingsSearchTarget extends InheritedWidget {
@@ -107,10 +108,11 @@ class _SearchRevealState extends State<_SearchReveal> {
     await Scrollable.ensureVisible(
       context,
       alignment: 0.35,
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
+      duration: MotionTokens.resolve(
+        const Duration(milliseconds: 280),
+        reduceMotion: MediaQuery.disableAnimationsOf(context),
+      ),
+      curve: MotionTokens.standard,
     );
     if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
     _focusNode?.requestFocus();
@@ -131,9 +133,10 @@ class _SearchRevealState extends State<_SearchReveal> {
   @override
   Widget build(BuildContext context) => AnimatedContainer(
     key: const ValueKey('settings-search-highlight'),
-    duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 260),
+    duration: MotionTokens.resolve(
+      const Duration(milliseconds: 260),
+      reduceMotion: MediaQuery.disableAnimationsOf(context),
+    ),
     foregroundDecoration: BoxDecoration(
       color: _highlighted
           ? AppColors.accent.withValues(alpha: 0.18)

@@ -6,6 +6,7 @@ import 'package:visibility_detector/visibility_detector.dart';
 import '../app_mode.dart';
 import '../di/injector.dart';
 import 'animation_prefs.dart';
+import 'motion_tokens.dart';
 
 /// Entrance animation for a list/grid item: a fade with a slide-up and a small
 /// scale, fired the first time the card is actually ON SCREEN.
@@ -59,10 +60,7 @@ class _RevealItemState extends State<RevealItem>
   void initState() {
     super.initState();
     if (!AnimationPrefs.listAnimations || sl<AppMode>().isTv) return;
-    _c = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 380),
-    );
+    _c = AnimationController(vsync: this, duration: MotionTokens.entrance);
   }
 
   @override
@@ -79,7 +77,7 @@ class _RevealItemState extends State<RevealItem>
     // every fourth card, so items 4, 8, 12… all started together and there was
     // no wave. Modulo 8 with a longer step reads as one continuous run, and
     // stays capped so a long list never accumulates a visible lag.
-    final delay = Duration(milliseconds: 45 * (widget.index % 8));
+    final delay = MotionTokens.stagger(widget.index, reduceMotion: false);
     _starter = Timer(delay, () {
       if (mounted) _c?.forward();
     });
@@ -88,7 +86,12 @@ class _RevealItemState extends State<RevealItem>
   @override
   Widget build(BuildContext context) {
     final c = _c;
-    if (c == null) return widget.child;
+    // System reduce-motion vetoes the entrance too (UR13): previously
+    // only the in-app toggle and TV gated it, so a user who disabled
+    // animations OS-wide still got the cascade.
+    if (c == null || MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
     return VisibilityDetector(
       key: _visKey,
       onVisibilityChanged: _onVisible,
@@ -96,10 +99,12 @@ class _RevealItemState extends State<RevealItem>
         animation: c,
         child: widget.child,
         builder: (context, child) {
-          final t = Curves.easeOutCubic.transform(c.value);
+          final t = MotionTokens.standard.transform(c.value);
           // Full opacity arrives a little before the movement settles, so the
           // card is readable while it's still easing into place.
-          final fade = Curves.easeOut.transform((c.value * 1.4).clamp(0.0, 1.0));
+          final fade = MotionTokens.fade.transform(
+            (c.value * 1.4).clamp(0.0, 1.0),
+          );
           return switch (_style) {
             ListAnimStyle.fade => Opacity(opacity: fade, child: child),
             ListAnimStyle.zoom => Opacity(
