@@ -35,15 +35,55 @@ const double kHeroHeightFactor = 0.55;
 const double kHeroHeightMin = 340;
 const double kHeroHeightMax = 500;
 
+/// How much room the hero content block may take (UR2). [compact] is for
+/// short screens (landscape phones, split-screen) where the full title +
+/// meta + CTA stack would crowd the artwork and compete with the CTA:
+/// callers shrink gaps/logo and cap the title to one line instead of
+/// letting the block overflow the card.
+enum HeroDensity { regular, compact }
+
+/// Density for a screen of [size] at [textScale]. Short height wins over
+/// large text: both together still need the compact stack, just with the
+/// taller hero [heroHeightForSize] grants for scaled text.
+HeroDensity heroDensityForSize(Size size, {double textScale = 1}) =>
+    size.height < 600 ? HeroDensity.compact : HeroDensity.regular;
+
+/// The hero height for a screen of [size] at [textScale] (UR2).
+///
+/// Normal portrait phones keep the tuned 0.55 ratio clamped to
+/// [kHeroHeightMin]..[kHeroHeightMax] exactly. Two adaptations on top:
+/// - Very short screens (landscape / split-screen, under ~436dp) may not
+///   keep the 340 floor: 340 is over 78% of a 400dp screen and the hero
+///   would swallow the dock and first row. The cap is 78% of the height,
+///   so some of the page below always peeks through.
+/// - Large accessibility text (scale > 1.15) grows the hero a little so
+///   the scaled title/meta never squeezes the CTA row, capped at +48dp
+///   and never past 62% of the screen.
+double heroHeightForSize(Size size, {double textScale = 1}) {
+  // Degenerate size (test harness / pre-layout): keep the old floor so
+  // callers that subtract insets never see a negative height.
+  if (size.height <= 0) return kHeroHeightMin;
+  var height = (size.height * kHeroHeightFactor).clamp(
+    kHeroHeightMin,
+    kHeroHeightMax,
+  );
+  if (textScale > 1.15) {
+    final extra = ((textScale - 1.15) * 64).clamp(0.0, 48.0);
+    height = (height + extra).clamp(0.0, size.height * 0.62);
+  }
+  final shortCap = size.height * 0.78 < 120 ? size.height : size.height * 0.78;
+  if (height > shortCap) height = shortCap;
+  return height;
+}
+
 /// The hero height for [context]'s screen.
 ///
 /// Reads the screen rather than the incoming constraints on purpose: the
 /// carousel is built inside a sliver, where the height constraint is unbounded.
-double heroHeightFor(BuildContext context) =>
-    (MediaQuery.sizeOf(context).height * kHeroHeightFactor).clamp(
-      kHeroHeightMin,
-      kHeroHeightMax,
-    );
+double heroHeightFor(BuildContext context) => heroHeightForSize(
+  MediaQuery.sizeOf(context),
+  textScale: MediaQuery.textScalerOf(context).scale(1),
+);
 
 /// Banner transition styles (A/B).
 enum HeroTransition {
