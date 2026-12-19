@@ -120,5 +120,9 @@ class EchoRateStore implements EchoRatePersistence {
     final box = _boxOrNull;
     if (box == null) return;
     await box.delete(keyFor('$owner:$profileId'));
+    // The EQ preset shares the box and identity keying;
+    // purge it with the rate so a reused id never
+    // resurrects the deleted profile's preset either.
+    await box.delete('__echo_eq__:$owner:$profileId');
   }
 }

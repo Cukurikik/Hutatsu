@@ -3983,6 +3983,13 @@
 	"statsKidsExcluded": "Bu dönemde {count} yetişkin veya doğrulanmamış kayıt hariç tutuldu.",
 	"statsIncognitoNote": "Gizli mod açık: Bu sayılar gizli moddan öncesine ait, yeni bir şey kaydedilmiyor ve paylaşım kapalı.",
 	"echoSleepEndOfTrack": "Parçanın sonu",
+	"echoEq": "Ekolayzer",
+	"echoEqFlat": "Düz",
+	"echoEqBass": "Bas",
+	"echoEqVocal": "Vokal",
+	"echoEqBright": "Parlak",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "Gece",
 	"echoSleepRemaining": "{time} içinde uyku",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4293,5 +4300,8 @@
 	"unlockAddonBackupBody": "Bu yedek kaydedilirken kullanılan parolayı girin.",
 	"backupFormatNotHutatsu": "Bu bir Hutatsu yedeği değil.",
 	"backupFormatNewerVersion": "Daha yeni bir Hutatsu sürümüyle oluşturulmuş.",
-	"backupFormatAddonUnsupported": "Bu sürüm eklenti yedeğini geri yükleyemez."
+	"backupFormatAddonUnsupported": "Bu sürüm eklenti yedeğini geri yükleyemez.",
+	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Görselleştirici",
+	"echoSmartQueue": "Akıllı kuyruk"
 }

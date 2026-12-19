@@ -3764,6 +3764,13 @@
 	"statsKidsExcluded": "本週期已排除 {count} 條成人或未驗證記錄。",
 	"statsIncognitoNote": "無痕模式已開啟：這些數字來自無痕模式之前，不會記錄新內容，分享已關閉。",
 	"echoSleepEndOfTrack": "曲目結束",
+	"echoEq": "等化器",
+	"echoEqFlat": "平坦",
+	"echoEqBass": "低音",
+	"echoEqVocal": "人聲",
+	"echoEqBright": "明亮",
+	"echoEqPodcast": "Podcast",
+	"echoEqNight": "夜間",
 	"echoSleepRemaining": "{time}後睡眠",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4074,5 +4081,8 @@
 	"unlockAddonBackupBody": "輸入儲存此備份時使用的密碼。",
 	"backupFormatNotHutatsu": "這不是 Hutatsu 備份。",
 	"backupFormatNewerVersion": "由更新版本的 Hutatsu 建立。",
-	"backupFormatAddonUnsupported": "此版本無法還原外掛備份。"
+	"backupFormatAddonUnsupported": "此版本無法還原外掛備份。",
+	"echoLyricsKaraoke": "卡拉OK",
+	"echoVisualizer": "視覺化",
+	"echoSmartQueue": "智慧佇列"
 }

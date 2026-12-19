@@ -6,8 +6,10 @@ import '../../core/echo/echo_declarative_lyrics.dart';
 import '../../core/echo/echo_library.dart';
 import '../../core/echo/echo_lrclib_source.dart';
 import '../../core/echo/echo_lyric_view.dart';
+import '../../core/echo/echo_eq_preset.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
+import '../../core/echo/echo_visualizer.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
@@ -137,6 +139,17 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
   EchoLrclibStatus? _lyricsStatus;
   bool _lyricsLoading = false;
   bool _lyricsSyncScheduled = false;
+
+  // Karaoke sweep toggle for the lyrics section. Session
+  // state only, default off (the plain synced view, exactly
+  // as before); deliberately not persisted.
+  bool _karaoke = false;
+
+  // Ambient visualizer toggle. Session state only, default
+  // off; the bars are a deterministic pattern seeded by the
+  // track, not an audio-level measurement (the backend
+  // exposes no PCM/FFT/level stream — see echo_visualizer).
+  bool _visualizer = false;
 
   String get _profileScope {
     if (!sl.isRegistered<ViewerProfileStore>()) return 'unregistered';
@@ -334,6 +347,17 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
       padding: EdgeInsets.fromLTRB(20, 12, 20, 40),
       children: [
         Center(child: _cover(track)),
+        if (_visualizer) ...[
+          const SizedBox(height: 16),
+          EchoVisualizer(
+            seed: echoVisualizerSeed(
+              '${track.extensionKey}|${track.id}',
+            ),
+            playing: _player.isPlaying,
+            color: AppColors.accent,
+            semanticLabel: l10n.echoVisualizer,
+          ),
+        ],
         const SizedBox(height: 20),
         Text(
           track.title,
@@ -465,6 +489,9 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         ),
         const SizedBox(height: 4),
         Center(child: _sleepTimerButton(context)),
+        Center(child: _eqPresetButton(context)),
+        Center(child: _visualizerButton(context)),
+        Center(child: _smartQueueButton(context, upcoming.length)),
         if (incognito) ...[
           const SizedBox(height: 8),
           Text(
@@ -621,6 +648,10 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     );
   }
 
+  // Only reached with a validated document behind an open
+  // gate (see _lyricsSection), so the karaoke toggle below
+  // exists exactly while lyrics are shown: a closed gate
+  // renders neither lyric text nor this control.
   Widget _lyricsView(
     EchoTrack track,
     EchoLyricsGateContext gate,
@@ -633,11 +664,34 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: EchoSyncedLyricsView(
-        gate: gate,
-        trackExplicit: track.isExplicit,
-        resolution: resolution,
-        position: _player.position,
+      child: Column(
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilterChip(
+              label: Text(context.l10n.echoLyricsKaraoke),
+              selected: _karaoke,
+              onSelected: (value) =>
+                  setState(() => _karaoke = value),
+            ),
+          ),
+          Expanded(
+            child: EchoSyncedLyricsView(
+              gate: gate,
+              trackExplicit: track.isExplicit,
+              resolution: resolution,
+              position: _player.position,
+              // Off = no preset at all, the pre-karaoke view.
+              // On = line-proportional highlight sweep (the
+              // data has no per-word timing to claim more).
+              preset: _karaoke
+                  ? echoKaraokePreset(
+                      highlightColor: AppColors.accent,
+                    )
+                  : null,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -899,6 +953,119 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             : AppColors.textSecondary,
       ),
       label: Text(label),
+    );
+  }
+
+  String _eqPresetLabel(BuildContext context, EchoEqPreset preset) {
+    final l10n = context.l10n;
+    return switch (preset) {
+      EchoEqPreset.flat => l10n.echoEqFlat,
+      EchoEqPreset.bass => l10n.echoEqBass,
+      EchoEqPreset.vocal => l10n.echoEqVocal,
+      EchoEqPreset.bright => l10n.echoEqBright,
+      EchoEqPreset.podcast => l10n.echoEqPodcast,
+      EchoEqPreset.night => l10n.echoEqNight,
+    };
+  }
+
+  /// EQ preset control: the label is the honest active
+  /// preset; the dialog offers exactly the closed preset
+  /// set, marks the active choice, and every row is a
+  /// focusable ListTile for TV D-pad.
+  Widget _eqPresetButton(BuildContext context) {
+    final l10n = context.l10n;
+    return TextButton.icon(
+      onPressed: () => _showEqPresetDialog(context),
+      icon: Icon(
+        _player.eqPreset.isFlat
+            ? Icons.equalizer_outlined
+            : Icons.equalizer_rounded,
+        color: _player.eqPreset.isFlat
+            ? AppColors.textSecondary
+            : AppColors.accent,
+      ),
+      label: Text(
+        '${l10n.echoEq} · ${_eqPresetLabel(context, _player.eqPreset)}',
+      ),
+    );
+  }
+
+  /// Visualizer toggle: a plain session switch like the
+  /// karaoke chip. It only exists inside the visible-track
+  /// body, so a closed explicit gate renders neither the
+  /// bars nor this control.
+  Widget _visualizerButton(BuildContext context) {
+    final l10n = context.l10n;
+    return TextButton.icon(
+      onPressed: () =>
+          setState(() => _visualizer = !_visualizer),
+      icon: Icon(
+        _visualizer
+            ? Icons.graphic_eq_rounded
+            : Icons.graphic_eq_outlined,
+        color: _visualizer
+            ? AppColors.accent
+            : AppColors.textSecondary,
+      ),
+      label: Text(l10n.echoVisualizer),
+    );
+  }
+
+  /// Smart queue: one tap reorders the upcoming entries
+  /// locally (favorites/often-played first, same-artist
+  /// runs spread out). Signals come from the gate-filtered
+  /// library getters; incognito passes none, so nothing
+  /// about the stored library shapes an incognito queue.
+  /// Disabled honestly when fewer than two tracks are
+  /// upcoming. Unshuffle restores the queued order.
+  Widget _smartQueueButton(BuildContext context, int upcomingCount) {
+    final l10n = context.l10n;
+    return TextButton.icon(
+      onPressed: upcomingCount < 2
+          ? null
+          : () {
+              final incognito = IncognitoMode.on;
+              _player.smartShuffleUpcoming(
+                favoriteIdentities:
+                    incognito ? const {} : _library.favoriteIdentities,
+                playCounts: incognito
+                    ? const {}
+                    : {
+                        for (final entry in _library.history)
+                          echoTrackIdentity(entry.track): entry.playCount,
+                      },
+              );
+            },
+      icon: const Icon(Icons.auto_awesome_rounded),
+      label: Text(l10n.echoSmartQueue),
+    );
+  }
+
+  Future<void> _showEqPresetDialog(BuildContext context) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.echoEq, style: AppText.headline),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final preset in EchoEqPreset.values)
+              ListTile(
+                autofocus: _isTv && preset == _player.eqPreset,
+                title: Text(_eqPresetLabel(context, preset)),
+                trailing: preset == _player.eqPreset
+                    ? Icon(Icons.check_rounded, color: AppColors.accent)
+                    : null,
+                onTap: () {
+                  _player.setEqPreset(preset);
+                  Navigator.of(context).pop();
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 

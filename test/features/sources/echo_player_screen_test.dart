@@ -23,6 +23,7 @@ import 'package:hutatsu/core/echo/echo_lyric_view.dart';
 import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
+import 'package:hutatsu/core/echo/echo_visualizer.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/features/sources/echo_player_screen.dart';
 import 'package:hutatsu/features/sources/echo_sources_screen.dart';
@@ -107,6 +108,11 @@ class _FakeBackend implements EchoAudioBackend {
     await positionCtrl.close();
     await durationCtrl.close();
   }
+
+  final List<String> eqChains = [];
+
+  @override
+  Future<void> setEqChain(String chain) async => eqChains.add(chain);
 }
 
 void main() {
@@ -361,6 +367,111 @@ void main() {
       expect(find.byType(EchoSyncedLyricsView), findsNothing);
       expect(find.bySemanticsLabel(RegExp('first line')), findsNothing);
       expect(find.text('Up next'), findsOneWidget);
+    });
+
+    testWidgets('karaoke toggle sweeps only while switched on', (
+      tester,
+    ) async {
+      lyricsResolution = resolution();
+      lyricsGate = openGate;
+      addTearDown(() {
+        lyricsResolution = null;
+        lyricsGate = null;
+      });
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      backend.positionCtrl.add(const Duration(seconds: 2));
+      await pumpFull(tester);
+      EchoSyncedLyricsView view() => tester.widget<EchoSyncedLyricsView>(
+        find.byType(EchoSyncedLyricsView),
+      );
+      // Default off: no preset, the pre-karaoke view.
+      expect(find.text('Karaoke'), findsOneWidget);
+      expect(view().preset, isNull);
+
+      await tester.tap(find.text('Karaoke'));
+      await tester.pump();
+      final preset = view().preset;
+      expect(preset, isNotNull);
+      expect(preset!.highlight.enabled, isTrue);
+      expect(preset.wordEffects.simulateTiming, isTrue);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Karaoke'));
+      await tester.pump();
+      expect(view().preset, isNull);
+    });
+
+    testWidgets('kids gate leaves no karaoke toggle either', (
+      tester,
+    ) async {
+      lyricsResolution = resolution();
+      lyricsGate = const EchoLyricsGateContext(
+        identityLoaded: true,
+        isKids: true,
+        incognito: false,
+        adultContentEnabled: false,
+      );
+      addTearDown(() {
+        lyricsResolution = null;
+        lyricsGate = null;
+      });
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      expect(find.byType(EchoSyncedLyricsView), findsNothing);
+      expect(find.text('Karaoke'), findsNothing);
+      expect(find.byType(FilterChip), findsNothing);
+    });
+
+    testWidgets('visualizer toggle shows bars only while switched on',
+        (tester) async {
+      await tester.runAsync(() => player.playQueue([_track('a')], 0));
+      await pumpFull(tester);
+      // Default off: no bars, the pre-visualizer screen.
+      expect(find.text('Visualizer'), findsOneWidget);
+      expect(find.byType(EchoVisualizer), findsNothing);
+
+      await tester.tap(find.text('Visualizer'));
+      await tester.pump();
+      expect(find.byType(EchoVisualizer), findsOneWidget);
+      final bars = tester.widget<EchoVisualizer>(
+        find.byType(EchoVisualizer),
+      );
+      expect(bars.seed, echoVisualizerSeed('repo@alpha|a'));
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Visualizer'));
+      await tester.pump();
+      expect(find.byType(EchoVisualizer), findsNothing);
+    });
+
+    testWidgets('smart queue button raises the favorite upcoming',
+        (tester) async {
+      await tester.runAsync(() async {
+        await library.toggleFavorite(_track('c'));
+        await player.playQueue(
+          [_track('a'), _track('b'), _track('c'), _track('d')],
+          0,
+        );
+      });
+      await pumpFull(tester);
+      expect(find.text('Smart queue'), findsOneWidget);
+      await tester.ensureVisible(find.text('Smart queue'));
+      await tester.tap(find.text('Smart queue'));
+      await tester.pump();
+      expect(player.current?.id, 'a');
+      expect(player.queue[1].id, 'c');
+      expect(player.shuffle, isTrue);
+    });
+
+    testWidgets('closed explicit gate leaves no visualizer either',
+        (tester) async {
+      nsfwAllowed = false;
+      await tester.runAsync(
+        () => player.playQueue([_track('x', explicit: true)], 0),
+      );
+      await pumpFull(tester);
+      expect(find.text('Visualizer'), findsNothing);
+      expect(find.byType(EchoVisualizer), findsNothing);
     });
 
     testWidgets('no resolution renders no lyrics section', (

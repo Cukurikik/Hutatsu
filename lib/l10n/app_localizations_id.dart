@@ -7288,6 +7288,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoLyricsUnavailable => 'Lirik tidak tersedia saat ini.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoke';
+
+  @override
+  String get echoVisualizer => 'Visualizer';
+
+  @override
+  String get echoSmartQueue => 'Antrean pintar';
+
+  @override
   String get echoUpNext => 'Berikutnya dalam antrean';
 
   @override
@@ -8958,6 +8967,27 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get echoSleepEndOfTrack => 'Akhir trek';
+
+  @override
+  String get echoEq => 'Equalizer';
+
+  @override
+  String get echoEqFlat => 'Datar';
+
+  @override
+  String get echoEqBass => 'Bass';
+
+  @override
+  String get echoEqVocal => 'Vokal';
+
+  @override
+  String get echoEqBright => 'Cerah';
+
+  @override
+  String get echoEqPodcast => 'Podcast';
+
+  @override
+  String get echoEqNight => 'Malam';
 
   @override
   String echoSleepRemaining(String time) {

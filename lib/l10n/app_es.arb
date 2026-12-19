@@ -3764,6 +3764,13 @@
 	"statsKidsExcluded": "Se excluyeron {count} registros adultos o no verificados de este periodo.",
 	"statsIncognitoNote": "El modo incógnito está activado: estas cifras son de antes del modo incógnito, no se registra nada nuevo y compartir está desactivado.",
 	"echoSleepEndOfTrack": "Fin de la pista",
+	"echoEq": "Ecualizador",
+	"echoEqFlat": "Plano",
+	"echoEqBass": "Graves",
+	"echoEqVocal": "Voz",
+	"echoEqBright": "Brillante",
+	"echoEqPodcast": "Pódcast",
+	"echoEqNight": "Noche",
 	"echoSleepRemaining": "Dormir en {time}",
 	"@echoSleepRemaining": {
 		"placeholders": {
@@ -4074,5 +4081,8 @@
 	"unlockAddonBackupBody": "Introduce la contraseña usada cuando se guardó esta copia de seguridad.",
 	"backupFormatNotHutatsu": "Esta no es una copia de seguridad de Hutatsu.",
 	"backupFormatNewerVersion": "Creada por una versión más nueva de Hutatsu.",
-	"backupFormatAddonUnsupported": "Esta compilación no puede restaurar la copia de seguridad de complementos."
+	"backupFormatAddonUnsupported": "Esta compilación no puede restaurar la copia de seguridad de complementos.",
+	"echoLyricsKaraoke": "Karaoke",
+	"echoVisualizer": "Visualizador",
+	"echoSmartQueue": "Cola inteligente"
 }

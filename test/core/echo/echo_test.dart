@@ -151,6 +151,11 @@ class _FakeBackend implements EchoAudioBackend {
     await positionCtrl.close();
     await durationCtrl.close();
   }
+
+  final List<String> eqChains = [];
+
+  @override
+  Future<void> setEqChain(String chain) async => eqChains.add(chain);
 }
 
 void main() {
