@@ -107,6 +107,13 @@
 /// karantina, commit atomik staging dengan
 /// rollback record lama, dan purge persetujuan
 /// ganti profil/logout/flip gate.
+/// Install manager: jalur pasang/aktifkan kandidat
+/// ke penulis store dengan consent sensitif segar
+/// di depan (tolak/batal/flip = nol pasang/aktif/
+/// grant, grant sesi incognito tidak persist,
+/// tanpa sensitif tidak dipaksa consent, komunitas
+/// eksplisit+karantina berlabel belum terverifikasi,
+/// resmi tidak melewati consent sensitif).
 library;
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
@@ -119,6 +126,7 @@ export 'executor_host/hutatsu_plugin_declarative_hub_route.dart';
 export 'executor_host/hutatsu_plugin_declarative_record_loader.dart';
 export 'install/hutatsu_plugin_installed_record_store.dart';
 export 'install/hutatsu_plugin_install_writer.dart';
+export 'install/hutatsu_plugin_install_manager.dart';
 export 'consent/hutatsu_plugin_sensitive_consent.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';

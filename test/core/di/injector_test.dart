@@ -152,8 +152,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 126, reason: '116 in initDependencies (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Cloudflare C5: SyncEngine eager; Ekstensi Terkelola: HutatsuInstalledRecordStore + HutatsuInstalledRecordsSource + HutatsuInstallStoreWriter + HutatsuSensitiveConsentSessionStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
-      expect(counts.eager, 119);
+      expect(counts.total, 127, reason: '116 in initDependencies (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; Cloudflare C5: SyncEngine eager; Ekstensi Terkelola: HutatsuInstalledRecordStore + HutatsuInstalledRecordsSource + HutatsuInstallStoreWriter + HutatsuSensitiveConsentSessionStore + HutatsuInstallManager eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.eager, 120);
       expect(counts.lazy, 7);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
