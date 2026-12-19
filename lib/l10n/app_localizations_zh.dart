@@ -8009,6 +8009,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hapticIntensityFull => '强';
+
+  @override
+  String get spoilerShield => '防剧透';
+
+  @override
+  String get spoilerShieldSubtitle => '模糊尚未观看剧集的简介和缩略图。点按被遮住的项目即可只显示该项。默认关闭。';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle => '个人资料加载前不可用。';
+
+  @override
+  String get spoilerShieldReveal => '点按显示剧透';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14729,4 +14741,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get hapticIntensityFull => '強';
+
+  @override
+  String get spoilerShield => '防劇透';
+
+  @override
+  String get spoilerShieldSubtitle => '模糊尚未觀看集數的簡介和縮圖。點按被遮住的項目即可只顯示該項。預設關閉。';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle => '個人資料載入前無法使用。';
+
+  @override
+  String get spoilerShieldReveal => '點按顯示劇透';
 }

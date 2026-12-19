@@ -3615,5 +3615,9 @@
 	"audioEqToast": "معادل الصوت: {preset}",
 	"haptics": "الاهتزاز اللمسي",
 	"hapticIntensityLight": "خفيف",
-	"hapticIntensityFull": "كامل"
+	"hapticIntensityFull": "كامل",
+	"spoilerShield": "درع الحرق",
+	"spoilerShieldSubtitle": "تمويه ملخص وصورة مصغرة للحلقات التي لم تشاهدها بعد. انقر على عنصر مغطى لكشفه وحده. متوقف افتراضيًا.",
+	"spoilerShieldUnavailableSubtitle": "غير متاح قبل تحميل ملفك الشخصي.",
+	"spoilerShieldReveal": "انقر لكشف الحرق"
 }

@@ -3463,5 +3463,9 @@
 	"audioEqToast": "オーディオEQ: {preset}",
 	"haptics": "触覚フィードバック",
 	"hapticIntensityLight": "弱",
-	"hapticIntensityFull": "強"
+	"hapticIntensityFull": "強",
+	"spoilerShield": "ネタバレ防止",
+	"spoilerShieldSubtitle": "まだ見ていないエピソードのあらすじとサムネイルをぼかします。隠れた項目をタップするとその項目だけ表示されます。デフォルトはオフです。",
+	"spoilerShieldUnavailableSubtitle": "プロフィールが読み込まれるまでは利用できません。",
+	"spoilerShieldReveal": "タップしてネタバレを表示"
 }

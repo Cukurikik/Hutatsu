@@ -8091,4 +8091,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get hapticIntensityFull => '強';
+
+  @override
+  String get spoilerShield => 'ネタバレ防止';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'まだ見ていないエピソードのあらすじとサムネイルをぼかします。隠れた項目をタップするとその項目だけ表示されます。デフォルトはオフです。';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle => 'プロフィールが読み込まれるまでは利用できません。';
+
+  @override
+  String get spoilerShieldReveal => 'タップしてネタバレを表示';
 }

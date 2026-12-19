@@ -3463,5 +3463,9 @@
 	"audioEqToast": "Égaliseur audio : {preset}",
 	"haptics": "Retours haptiques",
 	"hapticIntensityLight": "Léger",
-	"hapticIntensityFull": "Complet"
+	"hapticIntensityFull": "Complet",
+	"spoilerShield": "Bouclier anti-spoiler",
+	"spoilerShieldSubtitle": "Floute le synopsis et la miniature des épisodes pas encore vus. Touchez un élément masqué pour ne révéler que celui-ci. Désactivé par défaut.",
+	"spoilerShieldUnavailableSubtitle": "Indisponible avant le chargement de votre profil.",
+	"spoilerShieldReveal": "Touchez pour révéler le spoiler"
 }

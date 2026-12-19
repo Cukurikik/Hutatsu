@@ -8321,4 +8321,18 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get hapticIntensityFull => 'Completo';
+
+  @override
+  String get spoilerShield => 'Scudo anti-spoiler';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Sfoca sinossi e miniatura degli episodi non ancora visti. Tocca un elemento coperto per rivelare solo quello. Disattivato per impostazione predefinita.';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle =>
+      'Non disponibile prima del caricamento del profilo.';
+
+  @override
+  String get spoilerShieldReveal => 'Tocca per rivelare lo spoiler';
 }

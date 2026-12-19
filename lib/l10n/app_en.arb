@@ -4147,5 +4147,9 @@
 	"@audioEqToast": {"description": "Toast after cycling the audio EQ preset in the player.", "placeholders": {"preset": {"type": "String", "example": "Night"}}},
 	"haptics": "Haptics",
 	"hapticIntensityLight": "Light",
-	"hapticIntensityFull": "Full"
+	"hapticIntensityFull": "Full",
+	"spoilerShield": "Spoiler shield",
+	"spoilerShieldSubtitle": "Blur the synopsis and thumbnail of episodes you haven't watched yet. Tap a covered item to reveal just that one. Off by default.",
+	"spoilerShieldUnavailableSubtitle": "Unavailable before your profile loads.",
+	"spoilerShieldReveal": "Tap to reveal spoiler"
 }

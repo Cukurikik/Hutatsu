@@ -581,6 +581,11 @@ final settingsLeaves = <SettingsLeaf>[
     (l) => l.animationStyle,
     keywords: 'transition motion',
   ),
+  SettingsLeaf(
+    EntityId(LeafParent.appearance),
+    (l) => l.spoilerShield,
+    keywords: 'spoiler shield blur synopsis thumbnail unwatched hide',
+  ),
 
   // Advanced → PrivacySettingsScreen
   SettingsLeaf(

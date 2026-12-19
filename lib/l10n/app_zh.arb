@@ -3463,5 +3463,9 @@
 	"audioEqToast": "音频均衡器：{preset}",
 	"haptics": "触感反馈",
 	"hapticIntensityLight": "轻",
-	"hapticIntensityFull": "强"
+	"hapticIntensityFull": "强",
+	"spoilerShield": "防剧透",
+	"spoilerShieldSubtitle": "模糊尚未观看剧集的简介和缩略图。点按被遮住的项目即可只显示该项。默认关闭。",
+	"spoilerShieldUnavailableSubtitle": "个人资料加载前不可用。",
+	"spoilerShieldReveal": "点按显示剧透"
 }

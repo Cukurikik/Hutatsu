@@ -8318,4 +8318,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get hapticIntensityFull => 'كامل';
+
+  @override
+  String get spoilerShield => 'درع الحرق';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'تمويه ملخص وصورة مصغرة للحلقات التي لم تشاهدها بعد. انقر على عنصر مغطى لكشفه وحده. متوقف افتراضيًا.';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle =>
+      'غير متاح قبل تحميل ملفك الشخصي.';
+
+  @override
+  String get spoilerShieldReveal => 'انقر لكشف الحرق';
 }

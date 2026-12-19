@@ -40,7 +40,12 @@ class _EpisodesTab extends StatefulWidget {
     this.filmMeta,
     this.filmTitle,
     this.hasScheduledVideos = false,
+    this.isAdultTitle = false,
   });
+
+  /// Title-level 18+ flag for the spoiler shield's reveal gate: a Kids
+  /// profile can never reveal an adult title through the shield.
+  final bool isAdultTitle;
 
   /// The catalogue knows episodes exist but none are released yet — the empty
   /// state says "not yet aired" instead of "no episodes". Defaults off so
@@ -146,6 +151,27 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   void initState() {
     super.initState();
     _rangeIndex = _initialRange();
+    SpoilerShieldPrefs.changes.addListener(_onShieldChanged);
+    IncognitoMode.notifier.addListener(_onShieldChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.addListener(_onShieldChanged);
+      sl<ViewerProfileStore>().identityRevision.addListener(_onShieldChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    SpoilerShieldPrefs.changes.removeListener(_onShieldChanged);
+    IncognitoMode.notifier.removeListener(_onShieldChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.removeListener(_onShieldChanged);
+      sl<ViewerProfileStore>().identityRevision.removeListener(_onShieldChanged);
+    }
+    super.dispose();
+  }
+
+  void _onShieldChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -731,8 +757,17 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             ),
           );
         }
+        final shield = spoilerShieldNow(isAdultTitle: widget.isAdultTitle);
         return RepaintBoundary(
           child: _EpisodeRow(
+            shieldCovered: spoilerShieldShouldCover(
+              enabled: shield.enabled,
+              watched: st.watched,
+              inProgress: st.inProgress,
+            ),
+            shieldCanReveal: shield.canReveal,
+            shieldItemKey:
+                '${shield.itemScope}|${widget.showId}|${ep.id}',
             ep: ep,
             epNum: epNum,
             isMovie: singleMovie,
@@ -1616,7 +1651,16 @@ class _EpisodeRow extends StatelessWidget {
     required this.sourceId,
     required this.showId,
     this.filler = false,
+    this.shieldCovered = false,
+    this.shieldCanReveal = false,
+    this.shieldItemKey = '',
   });
+
+  /// Spoiler shield (UX10): cover this unwatched episode's thumbnail
+  /// and synopsis until revealed per item this session.
+  final bool shieldCovered;
+  final bool shieldCanReveal;
+  final String shieldItemKey;
 
   final bool isMovie;
   final Episode ep;
@@ -1702,7 +1746,13 @@ class _EpisodeRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Rounded 16:9 thumbnail with a centered play-circle.
-                SizedBox(
+                SpoilerShield(
+                  covered: shieldCovered,
+                  canReveal: shieldCanReveal,
+                  itemKey: shieldItemKey,
+                  revealLabel: context.l10n.spoilerShieldReveal,
+                  compact: true,
+                  child: SizedBox(
                   width: 116,
                   child: AspectRatio(
                     aspectRatio: 16 / 9,
@@ -1814,6 +1864,7 @@ class _EpisodeRow extends StatelessWidget {
                       ),
                     ),
                   ),
+                  ),
                 ),
                 const SizedBox(width: 14),
                 // Title + date/duration under + badges.
@@ -1876,7 +1927,12 @@ class _EpisodeRow extends StatelessWidget {
             // Full-width synopsis under the whole row (under the image too).
             if (desc != null) ...[
               const SizedBox(height: 8),
-              Text(
+              SpoilerShield(
+                covered: shieldCovered,
+                canReveal: shieldCanReveal,
+                itemKey: shieldItemKey,
+                revealLabel: context.l10n.spoilerShieldReveal,
+                child: Text(
                 desc,
                 style: AppText.caption.copyWith(
                   color: AppColors.textSecondary,
@@ -1885,6 +1941,7 @@ class _EpisodeRow extends StatelessWidget {
                 ),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ],

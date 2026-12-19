@@ -14259,6 +14259,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Full'**
   String get hapticIntensityFull;
+
+  /// No description provided for @spoilerShield.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiler shield'**
+  String get spoilerShield;
+
+  /// No description provided for @spoilerShieldSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur the synopsis and thumbnail of episodes you haven\'t watched yet. Tap a covered item to reveal just that one. Off by default.'**
+  String get spoilerShieldSubtitle;
+
+  /// No description provided for @spoilerShieldUnavailableSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable before your profile loads.'**
+  String get spoilerShieldUnavailableSubtitle;
+
+  /// No description provided for @spoilerShieldReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to reveal spoiler'**
+  String get spoilerShieldReveal;
 }
 
 class _AppLocalizationsDelegate

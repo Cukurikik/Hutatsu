@@ -3614,5 +3614,9 @@
 	"audioEqToast": "Ses EQ: {preset}",
 	"haptics": "Titreşim",
 	"hapticIntensityLight": "Hafif",
-	"hapticIntensityFull": "Tam"
+	"hapticIntensityFull": "Tam",
+	"spoilerShield": "Spoiler kalkanı",
+	"spoilerShieldSubtitle": "Henüz izlemediğin bölümlerin özetini ve küçük resmini bulanıklaştırır. Kaplı bir öğeye dokunarak yalnızca onu göster. Varsayılan olarak kapalı.",
+	"spoilerShieldUnavailableSubtitle": "Profilin yüklenmeden kullanılamaz.",
+	"spoilerShieldReveal": "Spoilerı göstermek için dokun"
 }

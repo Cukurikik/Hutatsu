@@ -3463,5 +3463,9 @@
 	"audioEqToast": "音訊等化器：{preset}",
 	"haptics": "觸感回饋",
 	"hapticIntensityLight": "輕",
-	"hapticIntensityFull": "強"
+	"hapticIntensityFull": "強",
+	"spoilerShield": "防劇透",
+	"spoilerShieldSubtitle": "模糊尚未觀看集數的簡介和縮圖。點按被遮住的項目即可只顯示該項。預設關閉。",
+	"spoilerShieldUnavailableSubtitle": "個人資料載入前無法使用。",
+	"spoilerShieldReveal": "點按顯示劇透"
 }

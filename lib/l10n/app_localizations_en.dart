@@ -8252,4 +8252,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hapticIntensityFull => 'Full';
+
+  @override
+  String get spoilerShield => 'Spoiler shield';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Blur the synopsis and thumbnail of episodes you haven\'t watched yet. Tap a covered item to reveal just that one. Off by default.';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle =>
+      'Unavailable before your profile loads.';
+
+  @override
+  String get spoilerShieldReveal => 'Tap to reveal spoiler';
 }

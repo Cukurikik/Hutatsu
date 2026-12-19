@@ -8277,4 +8277,18 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get hapticIntensityFull => 'Tam';
+
+  @override
+  String get spoilerShield => 'Spoiler kalkanı';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Henüz izlemediğin bölümlerin özetini ve küçük resmini bulanıklaştırır. Kaplı bir öğeye dokunarak yalnızca onu göster. Varsayılan olarak kapalı.';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle =>
+      'Profilin yüklenmeden kullanılamaz.';
+
+  @override
+  String get spoilerShieldReveal => 'Spoilerı göstermek için dokun';
 }

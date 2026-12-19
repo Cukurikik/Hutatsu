@@ -8296,4 +8296,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get hapticIntensityFull => 'Penuh';
+
+  @override
+  String get spoilerShield => 'Perisai spoiler';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Buramkan sinopsis dan thumbnail episode yang belum kamu tonton. Ketuk item tertutup untuk membuka item itu saja. Mati secara default.';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle =>
+      'Tidak tersedia sebelum profilmu termuat.';
+
+  @override
+  String get spoilerShieldReveal => 'Ketuk untuk membuka spoiler';
 }

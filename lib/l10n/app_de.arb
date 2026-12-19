@@ -3463,5 +3463,9 @@
 	"audioEqToast": "Audio-EQ: {preset}",
 	"haptics": "Haptik",
 	"hapticIntensityLight": "Leicht",
-	"hapticIntensityFull": "Voll"
+	"hapticIntensityFull": "Voll",
+	"spoilerShield": "Spoiler-Schutz",
+	"spoilerShieldSubtitle": "Synopsis und Vorschaubild noch nicht gesehener Episoden verwischen. Tippe auf ein verdecktes Element, um nur dieses zu zeigen. Standardmäßig aus.",
+	"spoilerShieldUnavailableSubtitle": "Nicht verfügbar, bevor dein Profil geladen ist.",
+	"spoilerShieldReveal": "Tippen, um Spoiler zu zeigen"
 }
