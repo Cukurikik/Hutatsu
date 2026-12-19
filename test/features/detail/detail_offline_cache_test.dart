@@ -3992,6 +3992,120 @@ void main() {
     gate = _gate();
   });
 
+  test(
+      're-review25: ko 조차/마저/까지 slot, 단연코/도무지/추호도/조금도, '
+      '것 또한 아니지 않습니다, negated allowing', () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // 조차/마저/까지 (also 조차도/마저도/까지도) carry the 것
+      // slot like 또한/역시: the double negation still affirms.
+      '청불이 아닌 것조차 결코 아닙니다',
+      '청불이 아닌 것마저 결코 아닙니다',
+      '청불이 아닌 것까지 결코 아닙니다',
+      '청불이 아닌 것조차도 전혀 아닙니다',
+      '청불이 아닌 것마저도 아닙니다',
+      '청불이 아닌 것까지도 결코 아님',
+      '청불이 아닌 것, 조차 결코 아닙니다',
+      '미성년자 시청을 금지하지 않는 것조차 결코 아닙니다',
+      // 단연코/도무지/추호도/조금도 in the intensifier slot,
+      // stacked with the older intensifiers and slot punctuation
+      // alike, affirm the same way.
+      '청불이 아닌 것은 단연코 아닙니다',
+      '청불이 아닌 것은 도무지 아닙니다',
+      '청불이 아닌 것은 추호도 아닙니다',
+      '청불이 아닌 것은 조금도 아닙니다',
+      '청불이 아닌 것 또한 단연코 아닙니다',
+      '청불이 아닌 것은 결코 단연코 아닙니다',
+      '청불이 아닌 것은 단연코 전혀 아닙니다',
+      '미성년자 시청을 금지하지 않는 것은 도무지 아닙니다',
+      '청불이 아닌 것 또한, 조금도 아닙니다',
+      // 것 또한 아니지 않습니다 affirms the nominal before it:
+      // a cannot, an 인 것 ban and a non-allowing 것 stay adult.
+      '청소년은 시청할 수 없는 것 또한 아니지 않습니다',
+      '청소년은 시청할 수 없는 것은 아니지 않습니다',
+      '청소년은 시청할 수 없는 것조차 아니지 않습니다',
+      '청소년은 시청할 수 없는 것 또한 전혀 아니지 않습니다',
+      '미성년자 시청이 금지인 것은 아니지 않습니다',
+      '청불인 것은 아니지 않습니다',
+      '미성년자 시청이 금지된 것 또한 아니지 않습니다',
+      '미성년자 시청을 허용하지 않는 것 또한 아니지 않습니다',
+      // Negating an allowing nominal (허용된/허용되는/가능한/
+      // 관람가인 것) is a ban, through every particle,
+      // intensifier, punctuation and ending in the slot.
+      '미성년자 시청이 허용된 것 또한 전혀 아닙니다',
+      '미성년자 시청이 허용된 것은 아닙니다',
+      '청소년 관람이 가능한 것 또한 전혀 아닙니다',
+      '미성년자 관람가인 것 또한 전혀 아닙니다',
+      '미성년자 시청이 허용된 것조차 결코 아닙니다',
+      '미성년자 시청이 허용되는 것은 단연코 아닙니다',
+      '청소년 관람이 가능한 건 아닙니다',
+      '미성년자 관람가인 게 또한 아니에요',
+      '미성년자 시청이 허용된 것, 또한 결코 아닙니다',
+      '미성년자 시청이 허용된 것은 아니랍니다',
+      '미성년자 시청이 허용된 것 또한 아닙니다만',
+      '미성년자 시청이 허용된 것이 아닌 작품',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // The same 조차/마저/까지 slot on a single negation of the
+      // ban/label stands innocent, as do negating a cannot and
+      // affirming a lower floor through it.
+      '미성년자 시청이 금지된 것조차 결코 아닙니다',
+      '미성년자 시청이 금지된 것마저 결코 아닙니다',
+      '청불인 것조차 결코 아닙니다',
+      '청불인 것까지도 아닙니다',
+      '청소년 관람이 불가한 것마저도 결코 아님',
+      '청소년은 시청할 수 없는 것조차 결코 아닙니다',
+      '12세 미만 시청불가가 아닌 것조차 결코 아닙니다',
+      // The new intensifiers on the innocent forms judge alike.
+      '미성년자 시청이 금지된 것은 단연코 아닙니다',
+      '청불인 것은 도무지 아닙니다',
+      '청소년 관람이 불가한 것은 추호도 아닙니다',
+      '청소년은 시청할 수 없는 것은 조금도 아닙니다',
+      '12세 미만 시청불가가 아닌 것은 단연코 아닙니다',
+      '미성년자 시청을 허용하지 않는 것은 도무지 아닙니다',
+      // 것 또한 아니지 않습니다 affirming a non-ban / an
+      // allowing nominal stays innocent.
+      '청불이 아닌 것 또한 전혀 아니지 않습니다',
+      '미성년자 시청을 금지하지 않는 것 또한 아니지 않습니다',
+      '청불이 아닌 것은 아니지 않습니다',
+      '미성년자 시청이 허용된 것 또한 아니지 않습니다',
+      '청소년 관람이 가능한 것 또한 아니지 않습니다',
+      // Affirming an allowing, and the double negation of an
+      // allowing nominal, stay innocent; a lower floor's negated
+      // allowing excuses only its own floor.
+      '미성년자 시청을 허용하지 않는 것은 아닙니다',
+      '미성년자 시청이 허용된 것이 아닌 것 아닙니다',
+      '청소년 관람이 가능한 것이 아닌 것 아닙니다',
+      '미성년자 관람가인 것이 아닌 것 아닙니다',
+      '미성년자 시청이 허용된 작품',
+      '미성년자 관람가',
+      '12세 미만 시청이 허용된 것은 아닙니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review21: ko intensifier 것은 아닙니다, adnominal separators',
       () async {
     gate = _gate(kids: true);

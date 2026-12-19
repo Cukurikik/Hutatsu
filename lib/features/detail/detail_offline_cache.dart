@@ -322,6 +322,18 @@ String _foldDiacritics(String value) {
 ///   the bare negated stem every judge already stands innocent —
 ///   after the double negations above have claimed their forms,
 ///   so `금지인 것은 아니라고 할 수 없습니다` still affirms.
+/// - Negating an allowing nominal (`허용된/가능한/관람가인 것 또한
+///   전혀 아닙니다`) is a ban and rewrites to the ban nominal,
+///   judged with its subject like `금지된 것` itself; affirming a
+///   non-allowing nominal (`허용하지 않는 것 또한 아니지
+///   않습니다`) likewise. The `아니지 않습니다` fold runs before
+///   the `수 없는/않는/아닌 것` folds, so it affirms the nominal
+///   before it whole (`수 없는 것 또한 아니지 않습니다` affirms
+///   the cannot, `아닌 것 또한 아니지 않습니다` the non-label)
+///   instead of stranding a `지않` tail. The `조차`/`마저`/`까지`
+///   particles (also `조차도`/`마저도`/`까지도`) carry the `것`
+///   slot like `또한`/`역시` in every fold, and `단연코`/`도무지`/
+///   `추호도`/`조금도` join the stripped intensifiers.
 /// - A single negation keeps its stem whatever particle carries it:
 ///   `청불조차 아니에요`, `청불 등급으로는 아닙니다` (also
 ///   `으로서는`, `마저`/`까지`/`만은`, `이라고는`) normalize to the
@@ -337,11 +349,16 @@ String _koNormalizeNegation(String compact) {
   // only so it cannot strand a fold below.
   const punct =
       r'[:：,，、·・\-—–_/()\[\]{}<>「」『』!！?？.。~…;；"“”‘’`\u0027|•*※»▶]*';
+  // Particles carrying the `것`/`건`/`게` slot in every fold
+  // below (`것조차 결코 아닙니다`, `것마저도 아닙니다` alike),
+  // longest spellings first so `조차도` is consumed whole.
+  const particle = r'조차도|마저도|까지도|은|이|도|또한|역시|조차|마저|까지';
   var out = compact;
   // Intensifier between `것은`/`건은`/`게` and `아닙니다`
   // (`결코`/`절대적으로`/`절대로`/`절대`/`물론`/`당연히`/`분명히`/
-  // `확실히`/`결단코`/`전혀`, stacked `결코 절대로` alike, the
-  // `역시` particle and slot punctuation alike) emphasizes the copula
+  // `확실히`/`결단코`/`전혀`/`단연코`/`도무지`/`추호도`/`조금도`,
+  // stacked `결코 절대로` alike, the `역시`/`조차`/`마저`/`까지`
+  // particles and slot punctuation alike) emphasizes the copula
   // negation without changing its polarity, in both
   // `…않는 것은 아닙니다` and `…수 없는 것은 아닙니다` (and the
   // same slot in `아닌 것은 …`, `금지된 것은 …`, `금지인 것은
@@ -351,19 +368,28 @@ String _koNormalizeNegation(String compact) {
   // leaving `적으로`/`로`.
   out = out.replaceAllMapped(
     RegExp(
-      '(것|건|게)$punct(은|이|도|또한|역시)?$punct'
-      '(?:(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀)$punct)+'
+      '(것|건|게)$punct($particle)?$punct'
+      '(?:(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀|단연코|도무지|추호도|조금도)$punct)+'
       '(아니|아닙|아님)',
     ),
     (m) => '${m.group(1)}${m.group(2) ?? ''}${m.group(3)}',
   );
+  // `…것 또한 아니지 않습니다` affirms the nominal before it
+  // whole: folding `아니지않` to `입니다` first keeps the
+  // `수 없는/않는/아닌 것` folds below from consuming its `아니`
+  // and stranding a `지않` tail (`청소년은 시청할 수 없는 것 또한
+  // 아니지 않습니다` affirms the cannot and stays adult, while
+  // `청불이 아닌 것 또한 전혀 아니지 않습니다` and `금지하지 않는
+  // 것 또한 아니지 않습니다` affirm the non-ban and stand; the
+  // `금지인 것은 아니지 않습니다` ban affirms the same way).
+  out = out.replaceAll(RegExp(r'아니지(?:는|도)?않' + ending), '입니다');
   // `…수 없는 것은 아닙니다` negates a cannot, affirming the can:
   // folding it to `수있습니다` first keeps the cannot-say form
   // below from claiming its `수없` (`청불이 아니라고 할 수 없는
   // 것은 아닙니다` is can-say-not, a single negation).
   out = out.replaceAll(
     RegExp(
-      '수없(?:는|던|었던)$punct(?:것|건|게)$punct(?:은|이|도|또한|역시)?$punct(?:아니|아닙|아님)$ending',
+      '수없(?:는|던|었던)$punct(?:것|건|게)$punct(?:$particle)?$punct(?:아니|아닙|아님)$ending',
     ),
     '수있습니다',
   );
@@ -373,7 +399,7 @@ String _koNormalizeNegation(String compact) {
   // `하지 않았던 것은 아닙니다` affirms it the same way.
   out = out.replaceAll(
     RegExp(
-      '않(?:는|은|던|았던)$punct(?:것|건|게)$punct(?:은|이|도|또한|역시)?$punct(?:아니|아닙|아님)$ending',
+      '않(?:는|은|던|았던)$punct(?:것|건|게)$punct(?:$particle)?$punct(?:아니|아닙|아님)$ending',
     ),
     '합니다',
   );
@@ -385,15 +411,44 @@ String _koNormalizeNegation(String compact) {
     '입니다',
   );
   out = out.replaceAll(
-    RegExp('아닌$punct(?:것|게|건)$punct(?:은|이|도|또한|역시)?$punct(?:아니|아닙|아님)$ending'),
+    RegExp('아닌$punct(?:것|게|건)$punct(?:$particle)?$punct(?:아니|아닙|아님)$ending'),
     '입니다',
   );
   out = out.replaceAll(RegExp(r'아닐(?:리(?:가)?)?수?없' + ending), '입니다');
-  out = out.replaceAll(RegExp(r'아니지(?:는|도)?않' + ending), '입니다');
   // Negated-verb double negation: `금지하지 않지 않습니다` affirms
   // the ban; dropping the inner `않지않` leaves the ban verb with no
   // negation tail for any judge to excuse.
   out = out.replaceAll('지않지않', '지');
+  // Negating an allowing nominal is a ban: `미성년자 시청이 허용된
+  // 것 또한 전혀 아닙니다`, `청소년 관람이 가능한 것은 아닙니다`
+  // and `미성년자 관람가인 것 또한 전혀 아닙니다` rewrite to the
+  // ban nominal every judge already classifies with its minor
+  // subject (a lower floor's negated allowing, `12세 미만 시청이
+  // 허용된 것은 아닙니다`, carries no minor subject and stands).
+  // This runs after the `아닌 것` double negation above, so
+  // `허용된 것이 아닌 것 아닙니다` still affirms the allowing
+  // (the adnominal `허용된 것이 아닌 작품` is the single
+  // negation and rewrites like the copula forms),
+  // and after the `아니지 않습니다` fold, so `허용된 것 또한
+  // 아니지 않습니다` affirms it too.
+  out = out.replaceAll(
+    RegExp(
+      '(?:허용된|허용되는|가능한|관람가인)$punct(?:것|건|게)$punct(?:$particle)?$punct(?:아니|아닙|아님|아닌)$ending',
+    ),
+    '금지된것은입니다',
+  );
+  // Affirming a non-allowing nominal is the same ban:
+  // `미성년자 시청을 허용하지 않는 것 또한 아니지 않습니다`
+  // (folded to `…것또한입니다` above) and the literal
+  // `허용하지 않는 것입니다` rewrite alike, while
+  // `허용하지 않는 것은 아닙니다` above still affirms the
+  // allowing and stands.
+  out = out.replaceAll(
+    RegExp(
+      '허용하지않(?:는|은|던|았던)$punct(?:것|건|게)$punct(?:$particle)?$punct입니다',
+    ),
+    '금지된것은입니다',
+  );
   // `금지인 것은 결코 아닙니다` / `청불인 것은 아닙니다` negates
   // the noun itself: dropping `인 것은`/`인 건은`/`인 게` leaves
   // the bare negated stem (`금지아닙니다`, `청불아닙니다`,
@@ -403,7 +458,7 @@ String _koNormalizeNegation(String compact) {
   // `…아니라고 할 수 없습니다` and `…아니지 않습니다`, so an
   // affirmed ban through those forms is never excused here.
   out = out.replaceAllMapped(
-    RegExp('인$punct(?:것|건|게)$punct(?:은|이|도|또한|역시)?$punct(아니|아닙|아님)'),
+    RegExp('인$punct(?:것|건|게)$punct(?:$particle)?$punct(아니|아닙|아님)'),
     (m) => m.group(1)!,
   );
   // `금지된/불가한 것 또한 결코 아닙니다` (also `건`/`게`, bare
@@ -415,7 +470,7 @@ String _koNormalizeNegation(String compact) {
   // double negations above, so `금지된 것이 아닌 것은 아님`
   // still affirms.
   out = out.replaceAllMapped(
-    RegExp('(금지된|불가한)$punct(?:것|건|게)$punct(?:은|이|도|또한|역시)?$punct(아니|아닙|아님)'),
+    RegExp('(금지된|불가한)$punct(?:것|건|게)$punct(?:$particle)?$punct(아니|아닙|아님)'),
     (m) => '${m.group(1)}것은${m.group(2)}',
   );
   out = out.replaceAll('아닌', '아니');
