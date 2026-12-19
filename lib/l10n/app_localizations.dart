@@ -13978,6 +13978,12 @@ abstract class AppLocalizations {
   /// **'18+'**
   String get managedExtensionsAdult;
 
+  /// No description provided for @managedExtensionsChangelog.
+  ///
+  /// In en, this message translates to:
+  /// **'Changelog'**
+  String get managedExtensionsChangelog;
+
   /// No description provided for @aspectRatio.
   ///
   /// In en, this message translates to:

@@ -3413,6 +3413,7 @@
 	"managedExtensionsManagedAutomatically": "Automatisch verwaltet",
 	"managedExtensionsUnverified": "Nicht verifiziert",
 	"managedExtensionsAdult": "18+",
+	"managedExtensionsChangelog": "Änderungsprotokoll",
 	"danmakuComments": "Danmaku-Kommentare",
 	"danmakuCommentsSubtitle": "Über das Video laufende Kommentare. Standardmäßig aus; nie für Kinderprofile oder im Inkognito-Modus angezeigt.",
 	"danmakuCommentsUnavailableSubtitle": "Für Kinderprofile, im Inkognito-Modus oder bevor dein Profil geladen ist, nicht verfügbar.",

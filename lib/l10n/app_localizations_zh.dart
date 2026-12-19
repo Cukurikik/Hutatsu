@@ -7859,6 +7859,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get managedExtensionsAdult => '18+';
 
   @override
+  String get managedExtensionsChangelog => '更新日志';
+
+  @override
   String get aspectRatio => '宽高比';
 
   @override
@@ -14604,6 +14607,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get managedExtensionsChangelog => '更新日誌';
 
   @override
   String get aspectRatio => '長寬比';

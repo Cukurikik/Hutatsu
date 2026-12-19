@@ -4098,6 +4098,7 @@
 	"managedExtensionsManagedAutomatically": "Managed automatically",
 	"managedExtensionsUnverified": "Unverified",
 	"managedExtensionsAdult": "18+",
+	"managedExtensionsChangelog": "Changelog",
 	"aspectRatio": "Aspect ratio",
 	"portrait": "Portrait",
 	"controlSlotTop": "Top bar",

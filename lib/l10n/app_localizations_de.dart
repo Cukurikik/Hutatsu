@@ -8169,6 +8169,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get managedExtensionsAdult => '18+';
 
   @override
+  String get managedExtensionsChangelog => 'Änderungsprotokoll';
+
+  @override
   String get aspectRatio => 'Seitenverhältnis';
 
   @override

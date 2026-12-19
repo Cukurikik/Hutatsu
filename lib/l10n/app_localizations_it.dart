@@ -8158,6 +8158,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get managedExtensionsAdult => '18+';
 
   @override
+  String get managedExtensionsChangelog => 'Registro delle modifiche';
+
+  @override
   String get aspectRatio => 'Proporzioni';
 
   @override

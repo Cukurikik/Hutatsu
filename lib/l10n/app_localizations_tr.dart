@@ -8116,6 +8116,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get managedExtensionsAdult => '18+';
 
   @override
+  String get managedExtensionsChangelog => 'Değişiklik günlüğü';
+
+  @override
   String get aspectRatio => 'En-boy oranı';
 
   @override

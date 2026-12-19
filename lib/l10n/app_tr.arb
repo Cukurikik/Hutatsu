@@ -3564,6 +3564,7 @@
 	"managedExtensionsManagedAutomatically": "Otomatik yönetilir",
 	"managedExtensionsUnverified": "Doğrulanmamış",
 	"managedExtensionsAdult": "18+",
+	"managedExtensionsChangelog": "Değişiklik günlüğü",
 	"danmakuComments": "Danmaku yorumları",
 	"danmakuCommentsSubtitle": "Videonun üzerinde kayan yorumlar. Varsayılan olarak kapalı; Çocuk profillerinde veya gizli modda asla gösterilmez.",
 	"danmakuCommentsUnavailableSubtitle": "Çocuk profillerinde, gizli modda veya profiliniz yüklenmeden önce kullanılamaz.",

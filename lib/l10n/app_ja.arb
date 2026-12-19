@@ -3413,6 +3413,7 @@
 	"managedExtensionsManagedAutomatically": "自動管理",
 	"managedExtensionsUnverified": "未確認",
 	"managedExtensionsAdult": "18+",
+	"managedExtensionsChangelog": "変更履歴",
 	"danmakuComments": "弾幕コメント",
 	"danmakuCommentsSubtitle": "動画の上を流れるコメント。デフォルトではオフ。キッズプロフィールやシークレットモードでは表示されません。",
 	"danmakuCommentsUnavailableSubtitle": "キッズプロフィール、シークレットモード、またはプロフィールが読み込まれる前は利用できません。",

@@ -3565,6 +3565,7 @@
 	"managedExtensionsManagedAutomatically": "Gerenciada automaticamente",
 	"managedExtensionsUnverified": "Não verificada",
 	"managedExtensionsAdult": "18+",
+	"managedExtensionsChangelog": "Registro de alterações",
 	"danmakuComments": "Comentários danmaku",
 	"danmakuCommentsSubtitle": "Comentários rolando sobre o vídeo. Desligado por padrão; nunca exibido para perfis Infantis ou no modo incógnito.",
 	"danmakuCommentsUnavailableSubtitle": "Indisponível para perfis Infantis, no modo incógnito ou antes de o seu perfil carregar.",

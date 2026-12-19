@@ -8135,6 +8135,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get managedExtensionsAdult => '18+';
 
   @override
+  String get managedExtensionsChangelog => 'Catatan perubahan';
+
+  @override
   String get aspectRatio => 'Rasio aspek';
 
   @override

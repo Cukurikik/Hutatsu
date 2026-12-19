@@ -234,4 +234,111 @@ void main() {
     await tester.pump();
     expect(installed, _community);
   });
+  group('UR9 trust progress changelog', () {
+    test('trust: official vs community unverified', () {
+      expect(managedExtensionTrust(_official),
+          ManagedExtensionTrust.official);
+      expect(managedExtensionTrust(_community),
+          ManagedExtensionTrust.communityUnverified);
+    });
+
+    test('progress clamps and rejects NaN', () {
+      ManagedExtensionCatalogEntry e(double? p) =>
+          ManagedExtensionCatalogEntry(
+            id: 'x',
+            name: 'X',
+            origin: ManagedExtensionOrigin.community,
+            installProgress: p,
+          );
+      expect(managedExtensionProgress(e(null)), isNull);
+      expect(managedExtensionProgress(e(double.nan)), isNull);
+      expect(managedExtensionProgress(e(-0.5)), 0);
+      expect(managedExtensionProgress(e(0.42)), 0.42);
+      expect(managedExtensionProgress(e(1.7)), 1);
+    });
+
+    test('changelog lines strip bullets, drop blanks, cap at 20', () {
+      const entry = ManagedExtensionCatalogEntry(
+        id: 'x',
+        name: 'X',
+        origin: ManagedExtensionOrigin.official,
+        changelog: '- First fix\n\n• Second fix\n  Third  ',
+      );
+      expect(managedExtensionChangelogLines(entry),
+          ['First fix', 'Second fix', 'Third']);
+      final many = ManagedExtensionCatalogEntry(
+        id: 'y',
+        name: 'Y',
+        origin: ManagedExtensionOrigin.official,
+        changelog: List.generate(30, (i) => 'line $i').join('\n'),
+      );
+      expect(managedExtensionChangelogLines(many), hasLength(20));
+      expect(managedExtensionChangelogLines(_official), isEmpty);
+    });
+
+    testWidgets(
+        'counts, distinct trust icons, progress blocks install, '
+        'changelog sheet opens without installing', (tester) async {
+      ManagedExtensionCatalogEntry? installed;
+      const officialNotes = ManagedExtensionCatalogEntry(
+        id: 'official.site',
+        name: 'Official Site',
+        origin: ManagedExtensionOrigin.official,
+        ecosystem: 'Hutatsu',
+        version: '1.1.0',
+        changelog: '- Faster pages\n- Fixed covers',
+      );
+      const installing = ManagedExtensionCatalogEntry(
+        id: 'community.repo',
+        name: 'Community Repo',
+        origin: ManagedExtensionOrigin.community,
+        ecosystem: 'Aniyomi',
+        version: '2.0.0',
+        installProgress: 0.42,
+        changelog: '- New source',
+      );
+      await tester.binding.setSurfaceSize(const Size(800, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        _app(
+          ManagedExtensionCatalogScreen(
+            entries: const [officialNotes, installing],
+            gateOverride: _openGate,
+            isTvOverride: false,
+            onInstall: (entry) => installed = entry,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Glanceable counts + distinct trust iconography.
+      expect(find.text('Official 1 · Community 1 · Unverified 1'),
+          findsOneWidget);
+      expect(find.byIcon(Icons.verified_outlined), findsWidgets);
+      expect(find.byIcon(Icons.groups_outlined), findsWidgets);
+      expect(find.byIcon(Icons.gpp_maybe_outlined), findsOneWidget);
+      expect(find.text('Unverified'), findsOneWidget);
+
+      // Progress bar + percent; row tap while installing installs nothing.
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('Downloading… 42%'), findsOneWidget);
+      await tester.tap(find.text('Community Repo'));
+      await tester.pumpAndSettle();
+      expect(installed, isNull);
+      // Row tap opened its changelog sheet instead.
+      expect(find.text('New source'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      // Official row tap opens changelog, never installs.
+      await tester.tap(find.text('Official Site'));
+      await tester.pumpAndSettle();
+      expect(installed, isNull);
+      expect(find.text('Faster pages'), findsOneWidget);
+      expect(find.text('Fixed covers'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Faster pages'), findsNothing);
+    });
+  });
 }
