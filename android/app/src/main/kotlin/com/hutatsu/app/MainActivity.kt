@@ -2514,12 +2514,19 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
+                    // P6 battery: a 6-hourly episode check is never worth
+                    // waking a nearly-empty battery; it runs on the next
+                    // window once the battery recovers/charges.
+                    .setRequiresBatteryNotLow(true)
                     .build(),
             )
             .build()
         wm.enqueueUniquePeriodicWork(
             "zangetsu_sub_check",
-            ExistingPeriodicWorkPolicy.KEEP,
+            // UPDATE, not KEEP: KEEP would pin existing installs to the
+            // constraints of whichever version first scheduled the work,
+            // so constraint fixes like the one above would never land.
+            ExistingPeriodicWorkPolicy.UPDATE,
             req,
         )
     }

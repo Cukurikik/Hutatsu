@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:screen_brightness/screen_brightness.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../core/power/wakelock_coordinator.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/reading/reader_prefs.dart';
@@ -20,17 +20,18 @@ mixin ReaderComfortMixin<T extends StatefulWidget> on State<T> {
   static const List<DeviceOrientation> _allOrientations =
       DeviceOrientation.values;
 
+  // Per-reader wake-lock token (P6): closing this reader must not drop
+  // keep-awake for a player/reader still open underneath it, and the
+  // pref being off releases only this reader's hold.
+  final Object _wakelockOwner = Object();
+
   /// Applies the current comfort prefs. Call once from `initState`, and
   /// again whenever a comfort pref changes from a settings sheet so the
   /// change takes effect immediately.
   void applyReaderComfort() {
     final prefs = sl<ReaderPrefs>();
 
-    if (prefs.keepScreenOn) {
-      WakelockPlus.enable().ignore();
-    } else {
-      WakelockPlus.disable().ignore();
-    }
+    WakelockCoordinator.instance.setHeld(_wakelockOwner, prefs.keepScreenOn);
 
     final brightness = prefs.brightness;
     if (brightness >= 0) {
@@ -56,7 +57,7 @@ mixin ReaderComfortMixin<T extends StatefulWidget> on State<T> {
   /// Undoes every side effect [applyReaderComfort] can set — call from
   /// `dispose`.
   void restoreReaderComfort() {
-    WakelockPlus.disable().ignore();
+    WakelockCoordinator.instance.release(_wakelockOwner);
     ScreenBrightness.instance.resetApplicationScreenBrightness().catchError(
       (_) {},
     );

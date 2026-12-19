@@ -578,7 +578,9 @@ class PlayerScreenState extends State<PlayerScreen> {
   int guideKey = 0;
   int guideForIndex = -1;
   StreamSubscription<bool>? bufferingSub;
-  bool wakelockOn = false;
+  // Per-instance wake-lock token (P6): this screen releases only its
+  // own hold, never a reader/other player stacked with it.
+  final Object wakelockOwner = Object();
   // A DRM (clearkey CENC/DASH) source can't play in mpv, so the controller calls
   // this instead of opening it: open the ExoPlayer-backed [DrmPlayerScreen] (which
   // does clearkey natively) for this episode's sources, then leave this

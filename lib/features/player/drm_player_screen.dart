@@ -5,11 +5,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/models/video_source.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/power/wakelock_coordinator.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/l10n.dart';
 import 'tv_exo_controller.dart';
@@ -51,6 +51,7 @@ class _DrmPlayerScreenState extends State<DrmPlayerScreen> {
   late VideoSource _current = widget.initial;
   bool _controlsVisible = true;
   Timer? _hideTimer;
+  final Object _wakelockOwner = Object();
 
   @override
   void initState() {
@@ -60,14 +61,30 @@ class _DrmPlayerScreenState extends State<DrmPlayerScreen> {
       PlaybackPrefs.orientationLockFor(sl<PlaybackPrefs>().playerOrientation),
     );
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    WakelockPlus.enable();
+    // No wake-lock yet (P6): it is taken in _syncWakelock only while
+    // actually playing/buffering and the keepScreenOn pref allows it —
+    // a paused DRM screen left open lets the display sleep.
+  }
+
+  void _syncWakelock() {
+    final c = _c;
+    final want =
+        sl<PlaybackPrefs>().keepScreenOn &&
+        c != null &&
+        (c.playing.value || c.buffering.value);
+    WakelockCoordinator.instance.setHeld(_wakelockOwner, want);
+  }
+
+  void _onPlaybackState() {
+    _syncWakelock();
+    _rebuild();
   }
 
   @override
   void dispose() {
     _hideTimer?.cancel();
     _c?.dispose();
-    WakelockPlus.disable();
+    WakelockCoordinator.instance.release(_wakelockOwner);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     super.dispose();
@@ -76,8 +93,8 @@ class _DrmPlayerScreenState extends State<DrmPlayerScreen> {
   void _onViewCreated(EntityNumericId id) {
     final c = TvExoController(ViewId(id));
     _c = c;
-    c.buffering.addListener(_rebuild);
-    c.playing.addListener(_rebuild);
+    c.buffering.addListener(_onPlaybackState);
+    c.playing.addListener(_onPlaybackState);
     c.position.addListener(_rebuild);
     c.duration.addListener(_rebuild);
     c.playerError.addListener(_rebuild);
