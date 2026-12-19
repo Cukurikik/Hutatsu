@@ -2,6 +2,7 @@ import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
 import 'animation_prefs.dart';
+import 'motion_system.dart';
 
 /// Which Material motion pattern a [MotionSwitcher] uses when its child
 /// changes. Mirrors the `animations` package patterns Hutatsu actually
@@ -43,7 +44,7 @@ class MotionSwitcher extends StatelessWidget {
     this.pattern = MotionPattern.sharedAxisHorizontal,
     this.reverse = false,
     this.isTv = false,
-    this.duration = const Duration(milliseconds: 300),
+    this.duration = MotionDurations.page,
     this.layoutBuilder,
   });
 
@@ -116,7 +117,7 @@ class HutatsuTransitionSwitcher extends StatelessWidget {
     super.key,
     required this.child,
     this.isTv = false,
-    this.duration = const Duration(milliseconds: 300),
+    this.duration = MotionDurations.page,
     this.reverse = false,
   });
 
@@ -182,6 +183,4 @@ hutatsuSharedAxisTransitions({bool isTv = false}) {
 /// animation controllers apply the exact same rule instead of
 /// re-deriving it.
 bool hutatsuMotionReduced(BuildContext context, {bool isTv = false}) =>
-    isTv ||
-    MediaQuery.disableAnimationsOf(context) ||
-    !AnimationPrefs.listAnimations;
+    hutatsuMotionReducedFor(context, isTv: isTv);

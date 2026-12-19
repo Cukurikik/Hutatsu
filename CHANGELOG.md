@@ -21,6 +21,16 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- One motion system (UR13): transition durations and curves now come
+  from shared tokens, and one reduced-motion rule — platform reduced
+  motion, the Appearance animation toggle, or TV — governs every
+  animated surface. The home hero carousel no longer auto-advances,
+  parallaxes, or depth-scales under reduced motion (manual swiping
+  still works, artwork sits still), card entrances and poster/image
+  fades honour platform reduced motion they previously ignored, and
+  poster shared-element flights mount no Hero at all when motion is
+  reduced.
+
 - Spoiler shield (Settings > Appearance > Display, off by default): synopses of titles not started yet and stills/descriptions of unwatched episodes are blurred until tapped open, one item at a time; watched or in-progress items are never covered.
 
 - Pratinjau fokus TV (UX23): membiarkan fokus D-pad beristirahat di

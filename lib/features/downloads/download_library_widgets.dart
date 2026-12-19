@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:cue/cue.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/ui/motion_system.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -12,9 +13,9 @@ class DownloadEntrance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
+    if (hutatsuMotionReducedFor(context)) return child;
     return Cue.onMount(
-      motion: const CueMotion.easeOut(Duration(milliseconds: 220)),
+      motion: const CueMotion.easeOut(MotionDurations.standard),
       acts: const [Act.fadeIn(from: .6), Act.translateY(from: 8)],
       child: RepaintBoundary(child: child),
     );
@@ -60,16 +61,10 @@ class DownloadArtwork extends StatelessWidget {
               : const Icon(Icons.movie_outlined, color: AppColors.textTertiary),
         ),
       );
-      if (MediaQuery.disableAnimationsOf(context)) return artwork;
-      return Hero(
-        tag: heroTag,
-        transitionOnUserGestures: true,
-        // Keep the grid's decoded image throughout the flight.
-        flightShuttleBuilder: (_, _, direction, from, to) =>
-            ((direction == HeroFlightDirection.push ? from : to).widget as Hero)
-                .child,
-        child: artwork,
-      );
+      // Shared-element flight under the motion system: reduced motion,
+      // the Appearance toggle off, or TV mounts no Hero at all. The
+      // shuttle keeps the grid's decoded image throughout the flight.
+      return PosterHero(tag: heroTag, child: artwork);
     },
   );
 }

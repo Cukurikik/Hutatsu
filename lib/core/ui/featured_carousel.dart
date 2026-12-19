@@ -4,14 +4,18 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, listEquals, visibleForTesting;
 import 'package:flutter/material.dart';
 
+import '../app_mode.dart';
+import '../di/injector.dart';
 import '../lifecycle/disposable_scope.dart';
 import '../models/media_item.dart';
+import 'animation_prefs.dart';
 import 'backdrop_focus.dart';
 import 'banner_image_preloader.dart';
 import '../theme/app_colors.dart';
 import 'route_observer.dart';
 import 'featured_hero.dart';
 import 'mobile_hero_art.dart';
+import 'motion_system.dart';
 import 'native_cover_provider.dart';
 import 'poster_palette.dart';
 import 'tmdb_hero_banner.dart';
@@ -140,7 +144,22 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
   final Map<String, String> _tmdbBanners = {};
 
   int get _count => _pages.length;
-  bool get _shouldAutoAdvance => widget.isActive && _routeIsCurrent;
+
+  /// The motion system's verdict for this carousel, refreshed in
+  /// [didChangeDependencies] (platform reduced motion) and on
+  /// [AnimationPrefs.revision] (the Appearance toggle). Reduced means:
+  /// no auto-advance, no parallax/depth scale, instant cross-fade —
+  /// manual swiping still works, the artwork just sits still, which
+  /// is also what a weak TV GPU needs.
+  bool _reducedMotion = false;
+
+  MotionPlan get _plan =>
+      _reducedMotion ? MotionPlan.reduced : MotionPlan.full;
+
+  bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+
+  bool get _shouldAutoAdvance =>
+      widget.isActive && _routeIsCurrent && autoAdvanceAllowed(_plan);
 
   /// Maps the virtual [_index] back to the real item slot.
   int get _realIndex => _count == 0 ? 0 : _index % _count;
@@ -160,6 +179,10 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
     _scope.addDisposable(() => appRouteObserver.unsubscribe(this));
     _scope.addDisposable(() => _timer?.cancel());
     _scope.addDisposable(() => _pc.dispose());
+    AnimationPrefs.revision.addListener(_onAnimationPrefsChanged);
+    _scope.addDisposable(
+      () => AnimationPrefs.revision.removeListener(_onAnimationPrefsChanged),
+    );
     _startTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _syncActiveTint();
@@ -178,9 +201,26 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
     },
   );
 
+  void _onAnimationPrefsChanged() {
+    if (!mounted) return;
+    final reduced = hutatsuMotionReducedFor(context, isTv: _isTv);
+    if (reduced == _reducedMotion) return;
+    setState(() => _reducedMotion = reduced);
+    _syncTimer();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Registers the MediaQuery dependency, so a platform reduced-motion
+    // change re-runs this and the timer/parallax follow immediately —
+    // including when the route did not change, hence the sync here and
+    // not only in the route branch below.
+    final reduced = hutatsuMotionReducedFor(context, isTv: _isTv);
+    if (reduced != _reducedMotion) {
+      _reducedMotion = reduced;
+      _syncTimer();
+    }
     final route = ModalRoute.of(context);
     if (route == _route) return;
 
@@ -240,8 +280,8 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
       _syncActiveTint();
     } else if (_pc.hasClients) {
       _pc.nextPage(
-        duration: const Duration(milliseconds: 750),
-        curve: Curves.easeInOutCubic,
+        duration: MotionDurations.heroSlide,
+        curve: MotionCurves.emphasized,
       );
     }
   }
@@ -354,9 +394,9 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
           }
         },
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 650),
-          switchInCurve: Curves.easeOut,
-          switchOutCurve: Curves.easeIn,
+          duration: motionDuration(MotionDurations.cinematic, _plan),
+          switchInCurve: MotionCurves.enter,
+          switchOutCurve: MotionCurves.exit,
           transitionBuilder: (child, anim) =>
               FadeTransition(opacity: anim, child: child),
           child: KeyedSubtree(
@@ -380,10 +420,12 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
           if (_pc.hasClients && _pc.position.haveDimensions) {
             off = (_pc.page ?? _index.toDouble()) - i;
           }
-          final scale = (1 - off.abs() * 0.06).clamp(0.94, 1.0);
           return Transform.scale(
-            scale: scale,
-            child: _hero(_pages[i % _count], parallax: off.clamp(-1.0, 1.0)),
+            scale: parallaxScaleForOffset(off, _plan),
+            child: _hero(
+              _pages[i % _count],
+              parallax: parallaxForOffset(off, _plan),
+            ),
           );
         },
       ),
@@ -456,8 +498,11 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
                         return Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 3),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            curve: Curves.easeOutCubic,
+                            duration: motionDuration(
+                              MotionDurations.standard,
+                              _plan,
+                            ),
+                            curve: MotionCurves.standard,
                             width: isActive ? 20 : 6,
                             height: 6,
                             decoration: BoxDecoration(
