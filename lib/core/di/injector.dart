@@ -1,5 +1,6 @@
 import 'package:hutatsu/core/notify/notify_sync.dart';
 import 'package:hutatsu/core/network/connectivity_gate.dart';
+import 'package:hutatsu/core/network/catalog_http_cache.dart';
 import 'package:hutatsu/core/notify/cs_notify.dart';
 import 'package:hutatsu/core/backup/notifications_backup.dart';
 import 'package:hutatsu/core/notify/episode_alert_log.dart';
@@ -879,6 +880,44 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   // One retry on TMDB's other host when a network blocks the usual one.
   dio.interceptors.add(TmdbFallbackInterceptor(dio));
+  // Bounded HTTP cache for public catalogue GETs (audit skills
+  // B2 sisa): TMDB rows/detail/credits/discover only, scoped per
+  // owner+profile, total bypass while identity is unloaded, on a
+  // Kids profile, or in incognito. Registered after the auth
+  // interceptor (so the app api_key can be stripped before
+  // keying) and after the fallback host retry (so a blocked
+  // primary still tries the live fallback before any stale
+  // entry is served). No DI registration, like IndexCache, so
+  // the injector pin does not move; identity/profile/incognito
+  // changes purge the previous scope.
+  await CatalogHttpCache.init();
+  String? catalogScope() {
+    final store = sl<ViewerProfileStore>();
+    if (!store.isLoadedForCurrentUser ||
+        store.activeProfile.isKids ||
+        IncognitoMode.on) {
+      return null;
+    }
+    return store.torrentIdentity;
+  }
+
+  final catalogCache = CatalogHttpCache(scope: catalogScope);
+  dio.interceptors.add(catalogCache);
+  var lastCatalogScope = catalogScope();
+  void syncCatalogScope() {
+    final next = catalogScope();
+    final previous = lastCatalogScope;
+    if (next == previous) return;
+    lastCatalogScope = next;
+    if (previous != null) {
+      catalogCache.purgeScope(previous).catchError((_) {});
+    }
+  }
+
+  sl<ViewerProfileStore>().revision.addListener(syncCatalogScope);
+  sl<ViewerProfileStore>().contextRevision.addListener(syncCatalogScope);
+  sl<ViewerProfileStore>().active.addListener(syncCatalogScope);
+  IncognitoMode.notifier.addListener(syncCatalogScope);
   // AniList gets a longer read than the 8s above and honours 429 — see
   // AniListNetworkPolicy. Registered so the UI can ask how long the wait is.
   final aniListPolicy = AniListNetworkPolicy();

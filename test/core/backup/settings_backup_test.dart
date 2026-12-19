@@ -201,6 +201,10 @@ void _driftGuard() {
       // restoring it would import freshness claims (and evidence
       // about configured manifest URLs that stay in secure storage).
       'index_cache': 'device-local index cache, never restored',
+      // Bounded public catalogue HTTP cache: device-local cache
+      // scoped per owner+profile; restoring it would import
+      // freshness claims (and another identity's entries).
+      'catalog_http_cache': 'device-local catalogue cache, never restored',
       // Ronde 57 review LOW: *BoxName constants (installed/repos/
       // nsfw/enabled per DEX ecosystem) escaped this guard
       // because the scan only matched plain `boxName =`. They
