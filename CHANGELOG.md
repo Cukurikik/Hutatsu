@@ -22,6 +22,18 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Permukaan Plugins di Settings menyatukan 16 jenis plugin
+  (player, reader, metadata, ekstensi, sync, tracker, lirik,
+  rekomendasi, unduhan, cast, tema, aksesibilitas,
+  backup/impor, notifikasi, pencarian, keamanan profil) dalam
+  satu daftar deklaratif dengan status jujur per jenis: hanya
+  inti deklaratif plugin ekstensi yang siap di build ini,
+  jenis lain dinyatakan belum tersedia. Kode plugin tidak
+  pernah dijalankan dan plugin tidak menerima kredensial;
+  profil Anak, mode incognito, dan identitas belum termuat
+  tidak melihat daftar plugin (fail-closed).
+
+
 - Danmaku impor lokal kini tersambung ke payload channel player
   native TV (AVPlayer/nativeExo): item dari berkas user yang sama
   dikirim ke renderer native lewat channel perangkat yang sama,

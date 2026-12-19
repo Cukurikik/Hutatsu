@@ -38,6 +38,7 @@ import '../notify/subscriptions_screen.dart';
 import '../sources/source_health_screen.dart';
 import '../sources/sources_screen.dart';
 import 'source_priority_screen.dart';
+import '../plugins/plugins_screen.dart';
 import 'connected_services_screen.dart';
 import 'settings_search_index.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -275,6 +276,18 @@ class SettingsEntriesBuilder {
         await push(const SourcesScreen(), originRect: originFor(rowContext));
         onRefresh();
       },
+    ),
+    SettingsEntry(
+      section: SettingsSection.sources,
+      icon: Icons.extension_outlined,
+      title: 'Plugins',
+      subtitle: 'Declarative plugins for player, reader and more',
+      keywords:
+          'plugins plugin extension declarative player reader metadata sync tracker lyrics cast theme accessibility backup notifications search',
+      onTapContext: (rowContext) => push(
+        const PluginsScreen(),
+        originRect: originFor(rowContext),
+      ),
     ),
     SettingsEntry(
       section: SettingsSection.sources,
