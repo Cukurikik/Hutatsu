@@ -4,10 +4,12 @@ import 'package:flutter/widgets.dart';
 
 import '../app_mode.dart';
 import '../di/injector.dart';
+import 'dock_form.dart' show kDockTabletShortestSide;
+
 
 /// Wide-screen helpers. Everything here is a no-op below [kTabletShortestSide],
 /// so a phone gets the exact widgets, sizes and numbers it always had.
-const double kTabletShortestSide = 600;
+const double kTabletShortestSide = kDockTabletShortestSide;
 
 /// Readable width for text-heavy pages (Detail) on a tablet.
 const double kTabletContentWidth = 640;

@@ -31,7 +31,8 @@ import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/ui_strings.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/nav_prefs.dart';
-import '../../core/ui/adaptive_layout.dart';
+import '../../core/ui/dock_form.dart';
+import '../../core/download/download_manager.dart';
 import '../../core/ui/frosted_surface.dart';
 import '../downloads/downloads_screen.dart';
 import '../history/history_screen.dart';
@@ -516,6 +517,9 @@ class _RootShellState extends State<RootShell>
               _selectedTab,
               dockHiddenBySection,
               HomeCataloguePrefs.revision,
+              // Downloads badge count rides the manager notify.
+              if (sl.isRegistered<DownloadManager>())
+                sl<DownloadManager>(),
             ]),
             builder: (context, _) {
               // Slide the dock away only when a Settings section is open AND the
@@ -601,7 +605,7 @@ class _RootShellState extends State<RootShell>
                               return _LiquidNavDock(
                                 tabs: tabs,
                                 active: _tab,
-                                collapsed: collapsed && !_keepDockExpanded,
+                                collapsed: collapsed && !_keepDockExpanded && _shellDockForm(context).collapsesOnScroll,
                                 glassTint: _navPrefs.glassTint,
                                 glassVisibility: _navPrefs.glassVisibility,
                                 glassQuality: _navPrefs.glassQuality,
@@ -617,7 +621,7 @@ class _RootShellState extends State<RootShell>
                               );
                             }
                             return _FloatingDock(
-                              collapsed: collapsed && !_keepDockExpanded,
+                              collapsed: collapsed && !_keepDockExpanded && _shellDockForm(context).collapsesOnScroll,
                               tabs: tabs,
                               active: _tab,
                               onSelected: _onTabSelected,
@@ -652,6 +656,27 @@ class _RootShellState extends State<RootShell>
     );
   }
 }
+
+/// Active (queued/resolving/downloading/paused) download count for
+/// the Downloads dock badge; 0 when the manager is not registered
+/// (tests, early boot) so the badge simply stays hidden.
+int _activeDownloadCount() => sl.isRegistered<DownloadManager>()
+    ? sl<DownloadManager>().all.where((r) => r.isActive).length
+    : 0;
+
+/// Semantic tab label with the badge count folded in, so the badge
+/// is heard, not only seen. Non-download tabs pass through.
+String _dockSemanticLabel(BuildContext context, DockTab tab) {
+  final label = tab.localizedLabel(context);
+  if (tab != DockTab.downloads) return label;
+  final count = _activeDownloadCount();
+  if (count <= 0) return label;
+  return '$label, ${context.l10n.liveActivityDownloadsCount(count)}';
+}
+
+/// This shell is phone/tablet only (TV has RootShellTv).
+DockForm _shellDockForm(BuildContext context) =>
+    dockFormFor(size: MediaQuery.sizeOf(context), isTv: false);
 
 /// Liquid-glass navigation tabs with a secondary menu on the right.
 ///
@@ -711,11 +736,16 @@ class _LiquidNavDock extends StatelessWidget {
       return Icon(Icons.person_outline_rounded, color: color);
     }
     final glyph = dockGlyphFor(tab);
+    final Widget icon;
     if (glyph != null) {
-      return DockIcon(glyph, color: color, filled: selected, size: 23);
+      icon = DockIcon(glyph, color: color, filled: selected, size: 23);
+    } else {
+      final icons = _iconFor(tab)!;
+      icon = Icon(selected ? icons.$2 : icons.$1, color: color);
     }
-    final icons = _iconFor(tab)!;
-    return Icon(selected ? icons.$2 : icons.$1, color: color);
+    return tab == DockTab.downloads
+        ? DockBadgeIcon(count: _activeDownloadCount(), child: icon)
+        : icon;
   }
 
   Widget _profileIconTab(
@@ -770,7 +800,7 @@ class _LiquidNavDock extends StatelessWidget {
               ? _profileIconTab(context, tab, selected: true)
               : _icon(tab, selected: true),
           label: tab.localizedLabel(context),
-          semanticLabel: tab.localizedLabel(context),
+          semanticLabel: _dockSemanticLabel(context, tab),
         ),
     ];
     // Stremio owns the whole Anime catalogue, so there is no mode to
@@ -780,10 +810,15 @@ class _LiquidNavDock extends StatelessWidget {
     final hideModePicks =
         HomeCataloguePrefs.stremioSelected &&
         sl<ContentModeCubit>().state == ContentMode.anime;
-    // 12 on a phone, as before; on a tablet the dock keeps a phone-like width
-    // and sits centred instead of stretching across the screen.
-    final side = isTabletLayout(context)
-        ? math.max(12.0, (MediaQuery.sizeOf(context).width - 520) / 2)
+    // 12 on a phone, as before; on a tablet the dock takes its wider
+    // tablet form (DockForm.dockMaxWidth) and sits centred instead of
+    // stretching across the screen.
+    final form = _shellDockForm(context);
+    final side = form == DockForm.tablet
+        ? math.max(
+            12.0,
+            (MediaQuery.sizeOf(context).width - form.dockMaxWidth) / 2,
+          )
         : 12.0;
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: 96 + bottomInset),
@@ -802,6 +837,7 @@ class _LiquidNavDock extends StatelessWidget {
                   tabs: glassTabs,
                   selectedIndex: tabs.indexOf(active).clamp(0, tabs.length - 1),
                   collapsed: collapsed,
+                  labelFontSize: form.labelFontSize,
                   quality: glassQuality,
                   settings: glass,
                   onTabSelected: (index) => onSelected(tabs[index]),
@@ -902,6 +938,7 @@ class _LiquidGlassTabBar extends StatelessWidget {
     required this.tabs,
     required this.selectedIndex,
     required this.collapsed,
+    required this.labelFontSize,
     required this.quality,
     required this.settings,
     required this.onTabSelected,
@@ -910,6 +947,7 @@ class _LiquidGlassTabBar extends StatelessWidget {
   final List<GlassTab> tabs;
   final int selectedIndex;
   final bool collapsed;
+  final double labelFontSize;
   final GlassQuality quality;
   final LiquidGlassSettings settings;
   final ValueChanged<int> onTabSelected;
@@ -945,7 +983,7 @@ class _LiquidGlassTabBar extends StatelessWidget {
                 barBorderRadius: 30,
                 tabPadding: const EdgeInsets.symmetric(horizontal: 2),
                 iconSize: 22,
-                labelFontSize: math.max(0.01, 10 * (1 - progress)),
+                labelFontSize: math.max(0.01, labelFontSize * (1 - progress)),
                 iconLabelSpacing: 4 * (1 - progress),
                 quality: quality,
                 backgroundQuality: progress == 0 || progress == 1
@@ -1016,10 +1054,14 @@ class _FloatingDock extends StatelessWidget {
           selected: active == t,
           onTap: () => onSelected(t),
           labelOpacity: labels,
+          labelFontSize: _shellDockForm(context).labelFontSize,
         )
       : _DockItem(
           labelOpacity: labels,
           label: t.localizedLabel(context),
+          semanticLabel: _dockSemanticLabel(context, t),
+          badgeCount: t == DockTab.downloads ? _activeDownloadCount() : 0,
+          labelFontSize: _shellDockForm(context).labelFontSize,
           glyph: dockGlyphFor(t),
           icon: _iconFor(t),
           selected: active == t,
@@ -1030,7 +1072,6 @@ class _FloatingDock extends StatelessWidget {
   // than guessed — a guess breaks the moment the system font scale moves.
   static const double _iconRow = 25;
   static const double _labelGap = 3;
-  static const double _labelSize = 10;
   static const double _labelLeading = 1.2;
   static const double _itemVPad = 4;
   static const double _pillVPad = 18;
@@ -1064,9 +1105,6 @@ class _FloatingDock extends StatelessWidget {
   /// can actually hit.
   static const double _tapMin = 48;
 
-  /// Widest the open dock gets on a tablet.
-  static const double _tabletDockMax = 520;
-
   /// iOS-ish: almost all of the travel happens early, then it eases into place
   /// instead of stopping. Slower than a Material fling on purpose — this is a
   /// shape settling, not a thing arriving.
@@ -1088,7 +1126,7 @@ class _FloatingDock extends StatelessWidget {
     // labels off the dock for exactly the people who need them most.
     final labelRow =
         _labelGap +
-        MediaQuery.textScalerOf(context).scale(_labelSize) * _labelLeading;
+        MediaQuery.textScalerOf(context).scale(_shellDockForm(context).labelFontSize) * _labelLeading;
     final openInner = math.max(
       math.max(_itemVPad + _iconRow + labelRow, _tapMin),
       centre != null ? _fabOpen : 0.0,
@@ -1139,10 +1177,11 @@ class _FloatingDock extends StatelessWidget {
         12; // the pill's own horizontal padding
     // Never past the open inset — on a screen too narrow to shrink into, the
     // dock simply stays where it is rather than growing.
-    // On a tablet the open dock keeps a phone-sized width, centred, instead of
-    // stretching across the screen. 16 on a phone, exactly as before.
-    final openSide = isTabletLayout(context)
-        ? math.max(16.0, (width - _tabletDockMax) / 2)
+    // On a tablet the open dock takes its wider tablet form, centred,
+    // instead of stretching across the screen. 16 on a phone, as before.
+    final form = _shellDockForm(context);
+    final openSide = form == DockForm.tablet
+        ? math.max(16.0, (width - form.dockMaxWidth) / 2)
         : 16.0;
     final shutSide = math.max(openSide, (width - shutWidth) / 2);
     final side = openSide + (shutSide - openSide) * t;
@@ -1215,6 +1254,9 @@ class _DockPop extends StatelessWidget {
 class _DockItem extends StatelessWidget {
   const _DockItem({
     required this.label,
+    required this.semanticLabel,
+    required this.badgeCount,
+    required this.labelFontSize,
     required this.glyph,
     required this.icon,
     required this.selected,
@@ -1227,6 +1269,15 @@ class _DockItem extends StatelessWidget {
   final double labelOpacity;
 
   final String label;
+
+  /// Label plus badge count, for screen readers.
+  final String semanticLabel;
+
+  /// Active downloads on the Downloads tab; 0 hides the badge.
+  final int badgeCount;
+
+  /// Form label size: 10 phone, 12 tablet (DockForm).
+  final double labelFontSize;
 
   /// Hand-drawn glyph; null when [icon] carries the tab instead.
   final DockGlyph? glyph;
@@ -1244,7 +1295,7 @@ class _DockItem extends StatelessWidget {
       // zero height and drops out of the tree, and a screen reader was left
       // with four unlabelled buttons.
       child: Semantics(
-        label: label,
+        label: semanticLabel,
         button: true,
         selected: selected,
         container: true,
@@ -1264,13 +1315,20 @@ class _DockItem extends StatelessWidget {
                       child: Center(
                         child: _DockPop(
                           selected: selected,
-                          child: glyph != null
-                              ? DockIcon(glyph!, color: color, filled: selected)
-                              : Icon(
-                                  selected ? icon!.$2 : icon!.$1,
-                                  color: color,
-                                  size: 23,
-                                ),
+                          child: DockBadgeIcon(
+                            count: badgeCount,
+                            child: glyph != null
+                                ? DockIcon(
+                                    glyph!,
+                                    color: color,
+                                    filled: selected,
+                                  )
+                                : Icon(
+                                    selected ? icon!.$2 : icon!.$1,
+                                    color: color,
+                                    size: 23,
+                                  ),
+                          ),
                         ),
                       ),
                     ),
@@ -1291,7 +1349,7 @@ class _DockItem extends StatelessWidget {
                                 overflow: TextOverflow.clip,
                                 softWrap: false,
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: labelFontSize,
                                   height: 1.2,
                                   letterSpacing: 0.1,
                                   color: color,
@@ -1383,11 +1441,15 @@ class _ProfileDockItem extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onTap,
+    required this.labelFontSize,
     this.labelOpacity = 1,
   });
 
   /// See [_DockItem.labelOpacity].
   final double labelOpacity;
+
+  /// See [_DockItem.labelFontSize].
+  final double labelFontSize;
 
   final bool selected;
   final VoidCallback onTap;
@@ -1543,7 +1605,7 @@ class _ProfileDockItem extends StatelessWidget {
                                 overflow: TextOverflow.clip,
                                 softWrap: false,
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: labelFontSize,
                                   height: 1.2,
                                   letterSpacing: 0.1,
                                   color: color,

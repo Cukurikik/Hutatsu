@@ -25,6 +25,8 @@ import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_keys.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/ui/dock_visibility.dart';
+import '../../core/ui/dock_form.dart';
+import '../../core/download/download_manager.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/reconnect.dart';
 import '../downloads/downloads_screen.dart';
@@ -38,7 +40,9 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Width of the TV-only navigation zone while it is focused.
-const double _kNavExpanded = 224;
+/// UR1: rail widths/label size come from the shared DockForm policy
+/// so phone/tablet/TV forms stay distinct by construction.
+final double _kNavExpanded = DockForm.tv.railExpandedWidth;
 
 /// Horizontal inset for the TV navigation focus chrome.
 const double _kRailHPad = 18;
@@ -46,8 +50,9 @@ const double _kRailHPad = 18;
 /// Width of each navigation icon column.
 const double _kIconSlot = 38;
 
-/// Width of the persistent icon rail (icon slot + both horizontal insets).
-const double _kNavCollapsed = _kIconSlot + _kRailHPad * 2;
+/// Width of the persistent icon rail (icon slot + both horizontal
+/// insets; equals DockForm.tv.railCollapsedWidth, asserted in tests).
+final double _kNavCollapsed = DockForm.tv.railCollapsedWidth;
 
 /// TV-only navigation shell: a persistent icon rail over an [IndexedStack].
 ///
@@ -77,6 +82,8 @@ enum _AvatarAction { changeProfile, logOut }
 
 const int _kRailItemCount = 6;
 const int _kMyListRailItem = 2;
+const int _kDownloadsRailItem = 3;
+
 const int _kSettingsRailItem = 5;
 
 List<_RailItem> _railItems(BuildContext context) {
@@ -515,12 +522,30 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
 
   // ── Drawer pieces ─────────────────────────────────────────────────────────
 
+  int get _activeDownloads => sl.isRegistered<DownloadManager>()
+      ? sl<DownloadManager>().all.where((r) => r.isActive).length
+      : 0;
+
   Widget _navItem(int i, _RailItem item) {
+    // Downloads badge/semantics ride the manager notify.
+    if (i == _kDownloadsRailItem && sl.isRegistered<DownloadManager>()) {
+      return ListenableBuilder(
+        listenable: sl<DownloadManager>(),
+        builder: (_, _) => _navItemBody(i, item),
+      );
+    }
+    return _navItemBody(i, item);
+  }
+
+  Widget _navItemBody(int i, _RailItem item) {
     final selected = _index == i;
+    final downloads = i == _kDownloadsRailItem ? _activeDownloads : 0;
     return TvFocusable(
       focusNode: _navNodes[i],
       variant: TvFocusVariant.none,
-      semanticLabel: item.label,
+      semanticLabel: downloads > 0
+          ? '${item.label}, ${context.l10n.liveActivityDownloadsCount(downloads)}'
+          : item.label,
       // Open the page on OK's release. Opening on the press moved focus to the
       // page's first item while OK was still down, and that item (My List
       // card, Settings row) took the release as its own press: it played the
@@ -557,13 +582,39 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
             children: [
               SizedBox(
                 width: _kNavCollapsed - 8,
-                child: Image.asset(
-                  'assets/icons/lucide/${item.iconAsset}.png',
-                  excludeFromSemantics: true,
-                  color: focused || selected ? Colors.white : Colors.white54,
-                  width: 21,
-                  height: 21,
-                  filterQuality: FilterQuality.high,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DockBadgeIcon(
+                      count: downloads,
+                      child: Image.asset(
+                        'assets/icons/lucide/${item.iconAsset}.png',
+                        excludeFromSemantics: true,
+                        color: focused || selected
+                            ? Colors.white
+                            : Colors.white54,
+                        width: 21,
+                        height: 21,
+                        filterQuality: FilterQuality.high,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    // Selected marker visible even with the rail
+                    // collapsed to icons: shape, not colour alone.
+                    Container(
+                      key: selected
+                          ? const ValueKey('tv-nav-selected-marker')
+                          : null,
+                      width: 14,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.accent
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
@@ -572,11 +623,15 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
                     child: Text(
                       item.label,
                       maxLines: 1,
-                      overflow: TextOverflow.clip,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: focused ? Colors.white : Colors.white70,
-                        fontSize: 16,
-                        fontWeight: focused ? FontWeight.w700 : FontWeight.w400,
+                        fontSize: DockForm.tv.labelFontSize,
+                        fontWeight: focused
+                            ? FontWeight.w700
+                            : selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ),
