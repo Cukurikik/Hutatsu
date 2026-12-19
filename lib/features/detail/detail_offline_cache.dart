@@ -73,7 +73,17 @@ class DetailOfflineGate {
   final bool adultMetadataAllowed;
   final bool nsfwAllowed;
 
-  bool get _baseOpen => profileLoaded && identity.isNotEmpty && !incognito;
+  bool get _baseOpen {
+    // Identity is owner:profile; a bare ':' (both halves empty, the
+    // shape an unloaded owner/profile pair produces) or either half
+    // missing is unknown, not an identity — fail-closed.
+    final sep = identity.indexOf(':');
+    return profileLoaded &&
+        sep > 0 &&
+        identity.substring(sep + 1).trim().isNotEmpty &&
+        identity.substring(0, sep).trim().isNotEmpty &&
+        !incognito;
+  }
 
   bool get adultOpen =>
       _baseOpen && !isKids && adultMetadataAllowed && nsfwAllowed;
@@ -409,17 +419,25 @@ String _foldDiacritics(String value) {
 ///   (`수조차는/수마저는/수까지는/수만은/수조차만`, `수 도저히/
 ///   도대체/아예/하나도`, `수조차 도저히`, punctuation between
 ///   the particle and its `만` tail (`수 (조차)만/수조차 (만)/
-///   수조차,만/수 (마저)만은/수까지,만은`, label/nominal/`않을`/
-///   `아닐`/mirror slots alike), zero-width alike), bracketed `수`
+///   수조차,만/수 (마저)만은/수까지,만은/수조차만,은/
+///   수조차만(은)/수 (조차만)은/수마저만,는`, label/nominal/
+///   `않을`/`아닐`/mirror slots alike), zero-width alike), bracketed `수`
 ///   with the particle outside (`허용할 (수)조차는/[수]마저는/
 ///   수 (조차는) 없습니다` the ban, `금지할 (수)조차는`
 ///   innocent) and bracketed `할` (`금지(할) 수 없습니다`
 ///   innocent alike); must-be-able flips both (`허용할 수
 ///   없으면/없어서는/없어선/없이는/없인`, intensifier
-///   (`반드시/꼭/무조건/기필코` among them, shared with the
-///   cannot guard) or punctuation before `안`, `안 됩니다`
-///   innocent, `금지/금`
-///   mirror the ban). `…하지 않다고(는) 할 수
+///   (`반드시/꼭/무조건/기필코/필히/기어코/기어이/마땅히/응당`
+///   among them, shared with the cannot guard, `도통` likewise
+///   in the cannot/nominal/label slots) or punctuation before
+///   `안`, `안 됩니다`/`안 돼요` innocent, `금지/금` mirror
+///   the ban). Verb `할`/`될 리` folds symmetrically through
+///   the same slot (`가능할/허용할/허용될 리조차,만/아예/하나도
+///   없습니다` the ban with its minor subject, `불가능할/
+///   금지할/금지될 리 없습니다` and `금지될/불가능할 수
+///   없습니다` innocent), guarded so `…리/수 없는 작품이
+///   아닙니다` and the mirror flip back in both directions
+///   and a lower floor stands. `…하지 않다고(는) 할 수
 ///   없습니다` affirms its predicate explicitly
 ///   (`가능하지 않다고는 …` innocent, `금지하지 않다고는 …`
 ///   the ban), guarded so can-say-not keeps its polarity.
@@ -448,7 +466,7 @@ String _koNormalizeNegation(String compact) {
       r'|만(?:은|는|도)?|으로서는|으로는|으로|로서는|로는|로'
       r'|이라고는|이라곤|라고는|라곤|이라도|라도|은|는|이|가|도';
   const intensifier =
-      r'(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀|단연코|도무지|추호도|조금도|정말로|진짜로|정말|진짜|명백히|도저히|도대체|아예|하나도|반드시|무조건|기필코|꼭)';
+      r'(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀|단연코|도무지|추호도|조금도|정말로|진짜로|정말|진짜|명백히|도저히|도대체|아예|하나도|반드시|무조건|기필코|꼭|도통|필히|기어코|기어이|마땅히|응당)';
   // Shared slot after `리`/`수` in every cannot form below
   // (label, nominal, `않을`, `아닐`, mirror guard alike):
   // slot punctuation before the particle (the closing bracket
@@ -458,16 +476,18 @@ String _koNormalizeNegation(String compact) {
   // punctuation hugging between particle and tail alike
   // (`수조차는/수마저는/수까지는/수만은/수조차도/수조차만/
   // 수마저만/수까지만`, `수 (조차)만/수조차 (만)/수조차,만/
-  // 수 (마저)만은/수까지,만은/수만,은` alike), a bare
+  // 수 (마저)만은/수까지,만은/수만,은`, punctuation between
+  // the `만` tail and its `은`/`는`/`도` alike (`수조차만,은/
+  // 수조차만(은)/수 (조차만)은/수마저만,는`), a bare
   // `가`/`는`/`도`, slot punctuation and stacked intensifiers
-  // (`도저히`/`도대체`/`아예`/`하나도` among them, shared with
+  // (`도저히`/`도대체`/`아예`/`하나도`/`도통` among them, shared with
   // every intensifier slot) carry no
   // polarity (`일 리조차/수마저/리도 결코/수조차 도저히/리,
   // 없습니다` negate like `일 리 없습니다`). The noun itself
   // may be bracketed the same way (`관람가일 (리)조차는
   // 없습니다` the ban, `청불일 (리)조차는` innocent).
   const cannotSlot =
-      '$punct(?:(?:조차|마저|까지|만)$punct(?:만(?:은|는|도)?|은|는|도)?'
+      '$punct(?:(?:조차|마저|까지|만)$punct(?:만$punct(?:은|는|도)?|은|는|도)?'
       '|가|는|도)?$punct(?:$intensifier$punct)*';
   const cannotNoun = '$punct(?:리(?:수)?|수)';
   var out = compact;
@@ -846,7 +866,8 @@ String _koNormalizeNegation(String compact) {
   // guard above keeps the same tails out of those folds):
   // `허용할 수 없으면/없어서는/없어선/없이는/없인`, with an
   // intensifier (`절대/결코/절대로/당연히/분명히/도저히/
-  // 도대체/반드시/꼭/무조건/기필코`, shared with the cannot
+  // 도대체/반드시/꼭/무조건/기필코/필히/기어코/기어이/마땅히/
+  // 응당`, shared with the cannot
   // guard above) or punctuation (`,/—/;/:`) before `안`, `안
   // 됩니다` (must be able to allow) stands innocent, while
   // the `금지할/금할` mirror (must be able to prohibit) is
@@ -893,6 +914,38 @@ String _koNormalizeNegation(String compact) {
   );
   out = out.replaceAll(
     RegExp('허용$punct할$punct수$cannotSlot없지(?:는|도)?않$ending'),
+    '허용됩니다',
+  );
+  // Verb `할`/`될 리` (no way it can be allowed / prohibited)
+  // folds symmetrically through the shared slot, the same
+  // ending and guard as the cannot folds: `가능할/허용할/허용될
+  // 리조차,만/아예/하나도 없습니다` is the ban judged with its
+  // minor subject (a lower floor's stands), while `불가능할/
+  // 금지할/금지될 리 없습니다` and `금지될/불가능할 수
+  // 없습니다` stand innocent. The guard keeps the flips out:
+  // `…리/수 없는 작품이 아닙니다`, `…것이 아닌 작품` and
+  // `…리 없지 않습니다` keep the opposite polarity in both
+  // directions, and slot punctuation may hug the stem, `할`/
+  // `될` and `리`/`수` like the cannot folds.
+  out = out.replaceAll(
+    RegExp(
+      '(?:(?<!불)가능$punct할|허용$punct(?:할|될))$punct리'
+      '$cannotSlot없$cannotEnding$cannotGuard',
+    ),
+    '금지된것은입니다',
+  );
+  out = out.replaceAll(
+    RegExp(
+      '(?:불가능$punct할|금지$punct(?:할|될))$punct리'
+      '$cannotSlot없$cannotEnding$cannotGuard',
+    ),
+    '허용됩니다',
+  );
+  out = out.replaceAll(
+    RegExp(
+      '(?:불가능$punct할|금지$punct될)$punct수'
+      '$cannotSlot없$cannotEnding$cannotGuard',
+    ),
     '허용됩니다',
   );
   // `금지인 것은 결코 아닙니다` / `청불인 것은 아닙니다` negates
@@ -1151,6 +1204,65 @@ bool _koMinorProhibition(String compact) {
   return false;
 }
 
+/// Minor-prohibition / age-floor genre phrases in Latin-script
+/// languages, structural like the Korean judge: a minor subject and
+/// a prohibition word in the same genre string (either order,
+/// bounded window), or an explicit 18/19 age floor, classify adult
+/// (`under 18 prohibited`, `no minors`, `not for children`,
+/// `18 years and over`, `must be 18`, `dilarang untuk anak di
+/// bawah umur`, `Prohibido para menores de 18 años`, `Interdit aux
+/// mineurs`, `Vietato ai minori`, `Tylko dla dorosłych`, `Pouze
+/// pro dospělé`, `Тільки для дорослих`, `MA15`, `PG18`). A lower
+/// floor (`under 12 prohibited`, `12 years and over`, `not for
+/// children under 12` handled by its own 12) carries no 18/19
+/// subject and stands; a negated prohibition (`minors not
+/// prohibited`) is stripped before judging.
+bool _latinMinorProhibition(String folded) {
+  var text = _foldDiacritics(folded.toLowerCase());
+  // Negated prohibitions stand innocent; strip them so the
+  // subject+ban pair inside cannot classify.
+  text = text.replaceAll(
+    RegExp(
+      r'\b(?:minors?|children|menores|mineurs|minori)\b[^,;]{0,24}?\b(?:not|no|non|nicht|nie|neni)\s+(?:prohibited|forbidden|banned|prohibido|interdit|vietato|zakazane|zakazano)\b',
+    ),
+    ' ',
+  );
+  if (RegExp(
+    r'\b(?:ma15(?![0-9])|pg18(?![0-9])|r18(?![0-9]))\b',
+  ).hasMatch(text)) {
+    return true;
+  }
+  // Explicit age floors.
+  if (RegExp(
+    r'\b(?:18|19)\s*(?:years?|yrs?|anos|ans|anni|lat|let|tahun)?\s*(?:and\s+)?(?:over|older|above|up|ke\s+atas|o\s+mas|et\s+plus|e\s+oltre|i\s+wiecej|a\s+vice)\b'
+    r'|\b(?:must\s+be|only|aged?|age|minimum|min\.?|at\s+least|solo\s+para\s+mayores\s+de|mayores\s+de|plus\s+de|oltre\s+i|powyzej|nad)\s*(?:18|19)\+?\b'
+    r'|\b(?:18|19)\s*or\s+older\b'
+    r'|\b(?:for|para|pour|per|dla|pro)\s+(?:adults?|adultos|adultes|adulti|doroslych|dospele|dospelych)\s+only\b'
+    r'|\b(?:tylko|pouze|jen|only|solo|seulement|soltanto)\b[^,;]{0,24}?\b(?:doroslych|dospele|dospelych|adults?|adultos|adultes|adulti)\b'
+    r'|тільки для дорослих|только для взрослых|лише для дорослих',
+  ).hasMatch(text)) {
+    return true;
+  }
+  const subjects =
+      r'(?:minors?|children|child|kids?|under\s*(?:18|19)|below\s*(?:18|19)|underage|menores(?:\s+de\s+(?:18|19)(?:\s+anos)?)?|mineurs|minori|maloletni|niepelnoletni|nezletili|anak(?:\s+di\s+bawah\s+umur)?|di\s+bawah\s+umur|bawah\s+(?:18|19)|kinder|jugendliche|menores\s+de\s+edad)';
+  const bans =
+      r'(?:prohibited|forbidden|banned|not\s+allowed|not\s+permitted|no\s+entry|dilarang|prohibido|prohibida|interdit|interdite|vietato|vietata|zakazane|zakazano|zakaz|verboten|untersagt|not\s+for|no)';
+  if (RegExp('\\b$subjects\\b[^,;]{0,32}?\\b$bans\\b').hasMatch(text) ||
+      RegExp('\\b$bans\\b[^,;]{0,32}?\\b$subjects\\b').hasMatch(text)) {
+    // `not for children under 12` / `no children under 12` name a
+    // lower floor, not minors generally: the 12/13/15/16 after the
+    // subject excuses that pair unless an 18/19 subject also stands.
+    final lowerOnly = RegExp(
+      r'\b(?:children|minors?|kids?|anak)\s+(?:under|below|di\s+bawah)\s+(?:12|13|14|15|16|17)\b',
+    ).hasMatch(text);
+    if (!lowerOnly ||
+        RegExp(r'\b(?:18|19)\b').hasMatch(text)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool _isAdultGenre(String genre) {
   // Zero-width/null/fullwidth spellings fold first (`Ｅｃｃｈｉ`,
   // `Ec\u200Bchi`, `１８禁`); the non-Latin markers are checked on the
@@ -1307,6 +1419,7 @@ bool _isAdultGenre(String genre) {
     return true;
   }
   if (_koMinorProhibition(koCompact)) return true;
+  if (_latinMinorProhibition(folded)) return true;
   // `청불` (youth-prohibited rating) also hides inside `시청불가`
   // whatever the subject, so it is judged with the same negation
   // and lower-floor guards instead of as a bare raw marker:
@@ -1499,7 +1612,11 @@ bool currentDetailOfflineSourceIsAdult(String sourceId) {
   final normalized = normalizeDetailOfflineSourceId(sourceId);
   if (normalized.isEmpty) return false;
   try {
-    if (!sl.isRegistered<ProviderRegistry>()) return false;
+    // Unknown is not clean: without the registry the source's NSFW
+    // flag cannot be read, so it classifies adult (fail-closed)
+    // rather than laundering a flagged source into the general
+    // bucket during the startup window before registration.
+    if (!sl.isRegistered<ProviderRegistry>()) return true;
     return sl<ProviderRegistry>().nsfwSourceIds().any(
       (id) => normalizeDetailOfflineSourceId(id) == normalized,
     );
@@ -1662,6 +1779,15 @@ class DetailOfflineCache {
   _latestClaim = {};
   static int _claimSeq = 0;
 
+  /// Total encoded chars held by [_latestClaim], capped alongside
+  /// the entry count: 1000 claims of a near-cap entry each would
+  /// otherwise pin hundreds of MiB (adult payloads included) for
+  /// the life of the process. 8 Mi chars matches the default total
+  /// disk cap; evicting the oldest claims only reopens the race
+  /// for keys idle long enough to fall out.
+  static int _latestClaimChars = 0;
+  static const int _maxClaimChars = 8 * 1024 * 1024;
+
   /// Claims are scoped to the underlying box: Hive-backed instances
   /// share one scope, an injected store is its own scope.
   String _claimKey(String key) => _store is HiveDetailOfflineStore
@@ -1670,10 +1796,14 @@ class DetailOfflineCache {
 
   void _claim(String key, int stampMs, int seq, String encoded) {
     final claimKey = _claimKey(key);
-    _latestClaim.remove(claimKey);
+    final replaced = _latestClaim.remove(claimKey);
+    if (replaced != null) _latestClaimChars -= replaced.encoded.length;
     _latestClaim[claimKey] = (stampMs: stampMs, seq: seq, encoded: encoded);
-    while (_latestClaim.length > 1000) {
-      _latestClaim.remove(_latestClaim.keys.first);
+    _latestClaimChars += encoded.length;
+    while (_latestClaim.length > 1000 ||
+        (_latestClaimChars > _maxClaimChars && _latestClaim.length > 1)) {
+      final evicted = _latestClaim.remove(_latestClaim.keys.first);
+      if (evicted != null) _latestClaimChars -= evicted.encoded.length;
     }
   }
 
@@ -1751,6 +1881,12 @@ class DetailOfflineCache {
       final key = _key(g.identity, sourceId, url, category);
       final raw = await _store.read(key);
       if (raw == null) return null;
+      // Oversize is corrupt by construction (the writer caps at
+      // maxEntryBytes): never jsonDecode a tampered multi-MB entry.
+      if (raw.length > maxEntryBytes) {
+        await _store.delete(key);
+        return null;
+      }
       final snap = _decode(raw, sourceId, url, category, g.identity);
       if (snap == null) {
         await _store.delete(key);
@@ -1964,6 +2100,12 @@ class DetailOfflineCache {
   /// sacrificed to keep the oldest one.
   Future<bool> _evict({required String keepKey}) async {
     final all = await _store.readAll();
+    // Only the writer's own identity is evicted/cleaned: another
+    // profile's expired/corrupt/over-cap entries are theirs to
+    // clean on their own writes, never deleted cross-identity.
+    final ownIdentity = keepKey.split('|').length > 1
+        ? keepKey.split('|')[1]
+        : null;
     final nowMs = _now().millisecondsSinceEpoch;
     final futureLimitMs = nowMs + const Duration(minutes: 5).inMilliseconds;
     final oldestLimitMs = nowMs - maxAge.inMilliseconds;
@@ -1971,6 +2113,10 @@ class DetailOfflineCache {
         <String, List<({String key, int bytes, int savedAtMs})>>{};
     for (final e in all.entries) {
       final parts = e.key.split('|');
+      if (parts.length == 5 && parts.first == 'v2' && parts[1] != ownIdentity) {
+        continue;
+      }
+      if (parts.length != 5 || parts.first != 'v2') continue;
       final savedAtMs = _savedAtMsOf(e.value);
       if (parts.length != 5 ||
           parts.first != 'v2' ||
@@ -2005,6 +2151,14 @@ class DetailOfflineCache {
   }
 
   int _savedAtMsOf(String raw) {
+    // The envelope stamp sits in the first bytes as written; read
+    // it without decoding the whole (possibly tampered, multi-MB)
+    // entry on every eviction pass. Oversize entries report 0 and
+    // are deleted by eviction without ever being decoded.
+    final head = raw.length > 8192 ? raw.substring(0, 8192) : raw;
+    final m = RegExp(r'"savedAtMs"\s*:\s*(\d+)').firstMatch(head);
+    if (m != null) return int.tryParse(m.group(1)!) ?? 0;
+    if (raw.length > maxEntryBytes) return 0;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is Map && decoded['savedAtMs'] is int) {
@@ -2074,6 +2228,7 @@ class DetailOfflineCache {
     String category,
     String identity,
   ) {
+    if (raw.length > maxEntryBytes) return null;
     final Object? decoded;
     try {
       decoded = jsonDecode(raw);
@@ -2307,6 +2462,21 @@ const Set<String> _signedParams = {
   'service_ticket',
   'xsrf',
   'signing',
+  // Short signed-URL spellings (CDN signatures): md5/st/secure/
+  // verify/expire authenticate exactly like signature/expires.
+  'md5',
+  'st',
+  'secure',
+  'verify',
+  'expire',
+  // Non-English password names, as parameters and map keys.
+  'kata_sandi',
+  'katasandi',
+  'mot_de_passe',
+  'contrasena',
+  'passwort',
+  'senha',
+  'wachtwoord',
 };
 
 /// JSON string escapes decoded for judging: `data[\u0074oken]`,
@@ -2656,13 +2826,23 @@ const List<String> _streamExtensions = [
   '.mp2',
   '.wax',
   '.smil',
+  '.f4m',
+  '.f4f',
+  '.isml',
+  '.vob',
+  '.mka',
+  '.3g2',
+  '.rm',
+  '.dts',
+  '.ac3',
 ];
 
 bool _isStreamPath(String path) {
   // Trailing slashes/dots do not launder a stream: /live.m3u8/ and
   // live.m3u8. are still one. Fullwidth/zero-width/word-joiner
   // spellings (`live．ｍ３ｕ`) fold first.
-  var p = _foldInvisible(path).toLowerCase();
+  // Double-encoded paths (`live%252Em3u8`) decode before judging.
+  var p = _foldInvisible(_decodeRepeated(path)).toLowerCase();
   while (p.endsWith('/') || p.endsWith('.')) {
     p = p.substring(0, p.length - 1);
   }
@@ -2840,7 +3020,15 @@ const String _credentialProseName =
     r'|service[_-]?ticket|serviceTicket|ticket|nonce|xsrf|signing'
     r'|tokens?|passwords?|passwd|pwd|secrets?|credentials?'
     r'|cookie|session|signature|passcode|passphrase|otp|pin|bearer'
-    r'|jwt|hmac|csrf|mfa|totp)';
+    r'|jwt|hmac|csrf|mfa|totp'
+    // Short / colon-form names the signed-parameter wall already
+    // judges (`{"auth":"…"}`, `sig: …`, `hash: …`,
+    // `credential_id: …`, `2fa: …`) and non-English password
+    // prose (`kata sandi: …`, `mot de passe: …`, `contrasena: …`,
+    // `passwort: …`).
+    r'|credential[_-]?id|auth|sig|hash|2fa'
+    r'|kata[_ ]?sandi|mot[_ ]de[_ ]passe|contrase(?:n|ñ)a|passwort'
+    r'|senha|wachtwoord)';
 
 /// Bracket-only credential vocabulary: `data[auth]`, `data[oauth]`,
 /// `data[key]`, `data[pass]` and `data[private]` name a credential
@@ -3026,7 +3214,7 @@ final _embeddedUrl = RegExp(
   r'|(?<![\w\-~%.])(?:[\w\-~%.]{1,512})?(?:;[\w\-~%]{1,512}(?:\[[^\[\]\s]{0,256}\]){0,64}=[^\s/;]*)+(?:/[^\s]*)?'
   r'|(?<![\w\-~%./])[\w\-~%./:]{0,256}%[0-9a-fA-F]{2}[^\s]*'
   r'|(?<![\w\-~%])[\w\-~%\u200B-\u200D\u2060\uFEFF\u0000]{1,512}(?:\[[^\[\]\s]{0,256}\]){0,64}=[^\s]*'
-  r'|(?<![\w\-~%./])(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]{0,8192}\.(?:m3u8|m3u|pls|hls|srt|vtt|ass|ssa|xspf|asx|mpd|m4s|mp4|m4v|mpg|mpeg|mkv|webm|ogv|m2ts|mts|ts|avi|mov|flv|wmv|asf|divx|isma|ismv|ism|3gpp|3gp|mp3|m4a|aac|ogg|opus|flac|wav|wma|f4v|m2v|sub|swf|rmvb|mp2|wax|smil)\.*(?:[/?#]\S*)?'
+  r'|(?<![\w\-~%./])(?:\.{1,2}/|/)?[\w\-~%][\w\-./%~]{0,8192}\.(?:m3u8|m3u|pls|hls|srt|vtt|ass|ssa|xspf|asx|mpd|m4s|mp4|m4v|mpg|mpeg|mkv|webm|ogv|m2ts|mts|ts|avi|mov|flv|wmv|asf|divx|isma|ismv|ism|3gpp|3gp|mp3|m4a|aac|ogg|opus|flac|wav|wma|f4v|m2v|sub|swf|rmvb|mp2|wax|smil|f4m|f4f|isml|vob|mka|3g2|rm|dts|ac3)\.*(?:[/?#]\S*)?'
   r'|(?<![\w\-~%.])(?:\.{1,2}/|/)[\w\-./%~]{0,8192}(?:[?#]\S*)?'
   r'|(?<![\w\-~%./])[\w\-~%]{1,512}/[\w\-./%~]{0,2048}[?#]\S+',
   caseSensitive: false,
@@ -3284,6 +3472,13 @@ String _sanitizeUrl(Uri uri, {required String original}) {
   // source chose to put it — episode rows keep page URLs only. Relative
   // and protocol-relative spellings count exactly like absolute ones.
   if (_isStreamPath(path)) return '';
+  // YouTube's signed playback endpoint is a stream however its
+  // parameters are spelled (`googlevideo.com/videoplayback?…`).
+  if ((uri.host == 'googlevideo.com' ||
+          uri.host.endsWith('.googlevideo.com')) &&
+      path.contains('videoplayback')) {
+    return '';
+  }
   // Query pairs split on `;` as well as `&`: `?a=1;token=…` is one pair
   // to Uri.queryParameters and would smuggle the token through as a value.
   final kept = <String, String>{};

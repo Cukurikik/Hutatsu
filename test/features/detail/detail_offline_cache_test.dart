@@ -228,7 +228,15 @@ void main() {
     store = _MemoryStore();
     gate = _gate();
     now = DateTime(2026, 12, 18, 12);
-    cache = DetailOfflineCache(store: store, gate: () => gate, now: () => now);
+    cache = DetailOfflineCache(
+      store: store,
+      gate: () => gate,
+      now: () => now,
+      // Models a registered registry where 'src' is clean; the
+      // unregistered-registry fail-closed case is tested directly
+      // against currentDetailOfflineSourceIsAdult below.
+      sourceIsAdult: (_) => false,
+    );
   });
   tearDown(() async {
     IncognitoMode.notifier.value = false;
@@ -5970,5 +5978,146 @@ void main() {
     await tester.pump(const Duration(seconds: 31));
     expect(find.textContaining('Offline'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test('plum M1: minor-prohibition genre phrases classify adult', () async {
+    const adultGenres = [
+      'under 18 prohibited', 'minors prohibited', 'no minors',
+      'not for children', 'children prohibited', '18 years and over',
+      'must be 18', '18 or older', 'dilarang untuk anak di bawah umur',
+      'Prohibido para menores de 18 años', 'Interdit aux mineurs',
+      'Vietato ai minori', 'Tylko dla dorosłych', 'Pouze pro dospělé',
+      'Тільки для дорослих', 'MA15', 'PG18',
+    ];
+    for (final g in adultGenres) {
+      expect(detailOfflineIsAdult(_detail(genres: [g])), isTrue, reason: g);
+    }
+    for (final g in [
+      'Action', 'Children', 'under 12 prohibited', '12 years and over',
+      'not for children under 12', 'minors not prohibited', 'Family',
+    ]) {
+      expect(detailOfflineIsAdult(_detail(genres: [g])), isFalse, reason: g);
+    }
+  });
+
+  test('plum M2/M3: sanitizer strips short signed params, non-English '
+      'credential prose and new stream shapes', () async {
+    await cache.write(
+      detail: _detail().copyWith(
+        description: 'kata sandi: sekret1 mot de passe: sekret2 '
+            'contrasena: sekret3 passwort: sekret4 '
+            '{"auth":"sekret5"} sig: sekret6 hash: sekret7 '
+            'credential_id: sekret8 2fa: sekret9 '
+            'https://cdn.example/live.f4m https://cdn.example/a.isml '
+            'https://cdn.example/a.vob https://cdn.example/a.mka '
+            'https://cdn.example/a.3g2 https://cdn.example/a.rm '
+            'https://cdn.example/a.dts https://cdn.example/a.ac3 '
+            'https://rr1.googlevideo.com/videoplayback?expire=999&id=x '
+            'https://cdn.example/live%252Em3u8',
+        cover: const ImageUrl(
+          'https://img.example/c.jpg?md5=sekret10&expires=9&st=sekret11'
+          '&secure=sekret12&verify=sekret13&expire=9&w=400',
+        ),
+      ),
+      category: 'sub',
+      selectedSeason: 1,
+    );
+    final raw = store.map.values.single;
+    for (var i = 1; i <= 13; i++) {
+      expect(raw.contains('sekret$i'), isFalse, reason: 'sekret$i');
+    }
+    for (final ext in ['.f4m', '.isml', '.vob', '.mka', '.3g2', '.dts', '.ac3']) {
+      expect(raw.contains(ext), isFalse, reason: ext);
+    }
+    expect(raw.contains('googlevideo'), isFalse);
+    expect(raw.contains('videoplayback'), isFalse);
+    expect(raw.contains('m3u8'), isFalse);
+    expect(raw.contains('w=400'), isTrue);
+  });
+
+  test('plum M4: registry unknown is adult; bare-colon identity closed',
+      () async {
+    // setUp reset sl: no ProviderRegistry registered.
+    expect(currentDetailOfflineSourceIsAdult('src'), isTrue);
+    expect(currentDetailOfflineSourceIsAdult(''), isFalse);
+    for (final id in [':', 'owner:', ':profile', ' : ', 'owner']) {
+      gate = _gate(identity: id);
+      expect(
+        await cache.write(detail: _detail(), category: 'sub', selectedSeason: 1),
+        isFalse,
+        reason: id,
+      );
+    }
+    expect(store.map, isEmpty);
+  });
+
+  test('plum M6/M7: oversize entry never decoded; eviction stays '
+      'inside own identity', () async {
+    await cache.write(detail: _detail(), category: 'sub', selectedSeason: 1);
+    final ownKey = store.map.keys.single;
+    // Oversize tampered entry under own key: read is a miss + delete.
+    store.map[ownKey] = 'x' * (600 * 1024);
+    expect(await read(), isNull);
+    expect(store.map.containsKey(ownKey), isFalse);
+    // Another identity's corrupt/expired entries survive our writes.
+    const otherKey = 'v2|other%3Aadult|src|sub|deadbeef';
+    store.map[otherKey] = 'not json at all';
+    const otherExpired = 'v2|other%3Aadult|src|dub|deadbeef';
+    store.map[otherExpired] =
+        '{"v":2,"savedAtMs":1,"detail":{}}';
+    await cache.write(
+      detail: _detail(title: 'T2', url: 'https://src.example/show/2'),
+      category: 'sub',
+      selectedSeason: 1,
+    );
+    expect(store.map.containsKey(otherKey), isTrue);
+    expect(store.map.containsKey(otherExpired), isTrue);
+  });
+
+  test('plum H1: fresh adult page hides on Kids/identity flip', () async {
+    for (final flip in <DetailOfflineGate Function()>[
+      () => _gate(kids: true),
+      () => _gate(identity: 'other:adult'),
+      () => _gate(incognito: true),
+      () => _gate(nsfw: false),
+    ]) {
+      gate = _gate();
+      store.map.clear();
+      final c = DetailCubit(
+        repo: _Repo((_) async => _detail(title: 'FreshAdult', adult: true)),
+        url: const WebUrl('https://src.example/show/1'),
+        sourceId: const SourceId('src'),
+        prefs: _Prefs(),
+        offlineCache: cache,
+      );
+      await c.load();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(c.state.detail!.title, 'FreshAdult');
+      expect(c.state.showingOfflineCache, isFalse);
+      gate = flip();
+      PlaybackPrefs.nsfwSourcesChanges.value++;
+      expect(c.state.detail, isNull);
+      expect(c.state.cachedProgress, isNull);
+      await c.close();
+    }
+    // Fresh non-adult page: identity flip hides, incognito alone stays.
+    gate = _gate();
+    final c = DetailCubit(
+      repo: _Repo((_) async => _detail(title: 'FreshClean')),
+      url: const WebUrl('https://src.example/show/1'),
+      sourceId: const SourceId('src'),
+      prefs: _Prefs(),
+      offlineCache: cache,
+    );
+    await c.load();
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    gate = _gate(incognito: true);
+    PlaybackPrefs.nsfwSourcesChanges.value++;
+    expect(c.state.detail!.title, 'FreshClean');
+    gate = _gate(identity: 'other:adult');
+    PlaybackPrefs.nsfwSourcesChanges.value++;
+    expect(c.state.detail, isNull);
+    await c.close();
+    gate = _gate();
   });
 }

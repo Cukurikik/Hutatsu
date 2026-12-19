@@ -313,7 +313,7 @@ class DetailCubit extends Cubit<DetailState> {
           gate.allows(adult: _cacheAdult)) {
         return;
       }
-    } else if (_partialPaint) {
+    } else if (_partialPaint || state.detail != null) {
       // Hide on an identity flip, or on the adult gate closing under
       // an adult partial it had allowed at paint time. A partial
       // painted with the gate already closed by incognito alone
@@ -321,16 +321,34 @@ class DetailCubit extends Cubit<DetailState> {
       // not prohibition. Kids is prohibition: a partial painted in
       // incognito hides the moment Kids turns on, even though the
       // gate was never open for it.
-      final identityFlipped = _identityFlipped(_partialIdentity, gate.identity);
-      final adultGateClosed = _partialAdult &&
+      // A fully landed fresh page re-gates exactly like a partial:
+      // an adult page (or another identity's page, episodes and
+      // progress included) must not stay readable after a flip to
+      // Kids / another identity / incognito while this screen
+      // lives in the stack. Classification is recomputed live from
+      // the detail on screen, so enrichment cannot launder it.
+      final freshAdult = !_partialPaint &&
+          state.detail != null &&
+          _offline.classifyAdult(
+            state.detail!,
+            seedAdult: _seedAdult,
+            sourceId: _cacheSourceId,
+          );
+      final identityFlipped = _identityFlipped(
+        _partialPaint ? _partialIdentity : _contentIdentity,
+        gate.identity,
+      );
+      final adultGateClosed = (_partialPaint ? _partialAdult : freshAdult) &&
           !gate.allows(adult: true) &&
-          (_partialAdultAllowed || (gate.profileLoaded && gate.isKids));
+          ((_partialPaint ? _partialAdultAllowed : _contentAdultAllowed) ||
+              (gate.profileLoaded && gate.isKids));
       if (!identityFlipped && !adultGateClosed) return;
     } else {
       return;
     }
-    _hiddenAdultAllowed =
-        state.showingOfflineCache ? _cacheAdultAllowed : _partialAdultAllowed;
+    _hiddenAdultAllowed = state.showingOfflineCache
+        ? _cacheAdultAllowed
+        : (_partialPaint ? _partialAdultAllowed : _contentAdultAllowed);
     _cacheIdentity = null;
     _partialPaint = false;
     _partialIdentity = null;
