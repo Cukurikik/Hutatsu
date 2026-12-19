@@ -7883,6 +7883,44 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get detailEpisodeSourceMatrixTitle => 'Ketersediaan episode × sumber';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'Sumber muncul setelah episode ter-resolve atau terunduh. Episode yang belum dicek berarti belum diketahui, bukan tidak tersedia, dan sumber yang tidak ada di daftar hasil resolve bukan bukti sumber itu tidak punya episodenya.';
+
+  @override
+  String get detailEpisodeSourceAvailable => 'Tersedia';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => 'Tidak ada di hasil resolve';
+
+  @override
+  String get detailEpisodeSourceUnknown => 'Belum diketahui';
+
+  @override
+  String get detailEpisodeSourceSubtitle => 'Subtitle';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => 'belum diketahui';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'tidak ada di sumber ini';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => 'belum diketahui';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count episode belum dicek';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '$count sumber lain yang diketahui tidak ditampilkan';
+  }
+
+  @override
   String get localLibraryTitle => 'Perpustakaan lokal';
 
   @override

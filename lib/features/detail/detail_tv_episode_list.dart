@@ -19,6 +19,8 @@ import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'detail_episode_source_matrix.dart';
+import 'detail_episode_source_section.dart';
 import 'detail_subtitle_matrix.dart';
 import 'detail_subtitle_section.dart';
 import 'detail_tv_episode_dialog.dart';
@@ -59,6 +61,7 @@ class TvEpisodeList extends StatefulWidget {
     this.hasScheduledVideos = false,
     this.extraPills = const [],
     this.subtitleKnownTracks = const {},
+    this.episodeKnownSources = const {},
     this.subtitleGateInputs,
     this.subtitleCategory = 'sub',
   });
@@ -66,6 +69,10 @@ class TvEpisodeList extends StatefulWidget {
   /// Subtitle tracks already known per episode URL (parent prefetch
   /// captures). Presence of a key means checked.
   final Map<String, List<DetailSubtitleTrackRef>> subtitleKnownTracks;
+
+  /// Resolved stream sources already known per episode URL (parent
+  /// prefetch captures), for the episode x source availability matrix.
+  final Map<String, List<DetailEpisodeSourceRef>> episodeKnownSources;
 
   /// Gate facts for the subtitle matrix; null hides it (fail-closed).
   final DetailSubtitleGateInputs? subtitleGateInputs;
@@ -200,6 +207,7 @@ class TvEpisodeListState extends State<TvEpisodeList> {
       inputs: inputs,
       episodes: widget.seasonEps,
       knownTracksByKey: widget.subtitleKnownTracks,
+      knownSourcesByKey: widget.episodeKnownSources,
       category: widget.subtitleCategory,
       sourceId: widget.sourceId,
       showId: widget.showId,
@@ -369,7 +377,8 @@ class TvEpisodeListState extends State<TvEpisodeList> {
   @override
   Widget build(BuildContext context) {
     final eps = widget.eps;
-    final subtitleMatrix = _subtitleData()?.matrix;
+    final subtitleData = _subtitleData();
+    final subtitleMatrix = subtitleData?.matrix;
     final filtered = _filteredEps;
     final store = sl<ResumeStore>();
     final total = filtered.length;
@@ -614,6 +623,12 @@ class TvEpisodeListState extends State<TvEpisodeList> {
               _subtitleVisit.onlyFavourite = !_subtitleVisit.onlyFavourite;
               _rangeIndex = 0;
             }),
+          ),
+        if (subtitleData?.sourceMatrix != null)
+          DetailEpisodeSourceSection(
+            matrix: subtitleData!.sourceMatrix!,
+            episodes: widget.seasonEps,
+            isTv: true,
           ),
         // The section pills above already say "Episodes".
         if (pills.isNotEmpty)

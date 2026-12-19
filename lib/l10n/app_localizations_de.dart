@@ -7909,6 +7909,45 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get detailEpisodeSourceMatrixTitle => 'Verfügbarkeit Episode × Quelle';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'Quellen erscheinen, sobald eine Episode aufgelöst oder heruntergeladen wurde. Ungeprüfte Episoden sind unbekannt, nicht unverfügbar, und eine fehlende Quelle in einer aufgelösten Liste beweist nicht, dass sie die Episode nicht hat.';
+
+  @override
+  String get detailEpisodeSourceAvailable => 'Verfügbar';
+
+  @override
+  String get detailEpisodeSourceNotInResolve =>
+      'Nicht in der aufgelösten Liste';
+
+  @override
+  String get detailEpisodeSourceUnknown => 'Unbekannt';
+
+  @override
+  String get detailEpisodeSourceSubtitle => 'Untertitel';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => 'unbekannt';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'keine bei dieser Quelle';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => 'unbekannt';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count Episoden noch nicht geprüft';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '$count weitere bekannte Quellen nicht angezeigt';
+  }
+
+  @override
   String get localLibraryTitle => 'Lokale Bibliothek';
 
   @override

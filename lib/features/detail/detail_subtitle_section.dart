@@ -20,6 +20,7 @@ import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'detail_episode_source_matrix.dart';
 import 'detail_hero_meta.dart';
 import 'detail_prefetch.dart';
 import 'detail_subtitle_matrix.dart';
@@ -148,10 +149,15 @@ class DetailSubtitleVisitData {
     required this.block,
     required this.matrix,
     required this.identity,
+    this.sourceMatrix,
   });
 
   final DetailSubtitleGateBlock block;
   final DetailSubtitleMatrix? matrix;
+
+  /// Episode x source availability matrix (UX8), built from the same
+  /// already-known data under the same gate; null while blocked.
+  final DetailEpisodeSourceMatrix? sourceMatrix;
   final String? identity;
 
   bool get gateOpen => block == DetailSubtitleGateBlock.none;
@@ -207,6 +213,7 @@ DetailSubtitleVisitData detailSubtitleVisitData({
   required DetailSubtitleGateInputs inputs,
   required List<Episode> episodes,
   required Map<String, List<DetailSubtitleTrackRef>> knownTracksByKey,
+  Map<String, List<DetailEpisodeSourceRef>> knownSourcesByKey = const {},
   required String category,
   required SourceId sourceId,
   required ShowId showId,
@@ -229,8 +236,11 @@ DetailSubtitleVisitData detailSubtitleVisitData({
   final known = Map<String, List<DetailSubtitleTrackRef>>.of(
     knownTracksByKey,
   );
+  final knownSources =
+      Map<String, List<DetailEpisodeSourceRef>>.of(knownSourcesByKey);
   _mergeDownloadedSubtitles(
     known,
+    knownSources,
     episodes: episodes,
     category: category,
     sourceId: sourceId,
@@ -243,6 +253,11 @@ DetailSubtitleVisitData detailSubtitleVisitData({
     matrix: buildDetailSubtitleMatrix(
       episodeKeys: [for (final ep in episodes) ep.url],
       knownTracksByKey: known,
+      favouriteCode: favouriteCode,
+    ),
+    sourceMatrix: buildDetailEpisodeSourceMatrix(
+      episodeKeys: [for (final ep in episodes) ep.url],
+      knownSourcesByKey: knownSources,
       favouriteCode: favouriteCode,
     ),
   );
@@ -263,11 +278,15 @@ String? _detailSubtitleIdentity() {
 /// Positive evidence only: a done record with sidecars adds those
 /// languages; a done record without sidecars proves nothing (the
 /// source may have had tracks the download did not save), so it never
-/// marks an episode known-none. Records from another profile's smart
+/// marks an episode known-none. For the episode x source matrix the
+/// same done record DOES prove offline availability, so it adds the
+/// download column even without sidecars -- with its subtitle state
+/// unknown, never none. Records from another profile's smart
 /// downloads are skipped; manual/legacy records carry no profile and
 /// follow the download icon's existing visibility.
 void _mergeDownloadedSubtitles(
-  Map<String, List<DetailSubtitleTrackRef>> known, {
+  Map<String, List<DetailSubtitleTrackRef>> known,
+  Map<String, List<DetailEpisodeSourceRef>> knownSources, {
   required List<Episode> episodes,
   required String category,
   required SourceId sourceId,
@@ -280,8 +299,7 @@ void _mergeDownloadedSubtitles(
     final record = manager.recordFor(sourceId, showId, EpisodeId(ep.id));
     if (record == null ||
         record.status != DownloadStatus.done ||
-        record.category != category ||
-        record.subtitles.isEmpty) {
+        record.category != category) {
       continue;
     }
     final owner = record.profileId;
@@ -292,8 +310,18 @@ void _mergeDownloadedSubtitles(
       for (final track in record.subtitles)
         DetailSubtitleTrackRef(lang: track.lang, label: track.label),
     ];
-    final existing = known[ep.url];
-    known[ep.url] = existing == null ? refs : [...existing, ...refs];
+    if (refs.isNotEmpty) {
+      final existing = known[ep.url];
+      known[ep.url] = existing == null ? refs : [...existing, ...refs];
+    }
+    final downloadRef = detailEpisodeDownloadSourceRef(
+      quality: record.quality,
+      subtitles: refs,
+    );
+    final existingSources = knownSources[ep.url];
+    knownSources[ep.url] = existingSources == null
+        ? [downloadRef]
+        : [...existingSources, downloadRef];
   }
 }
 

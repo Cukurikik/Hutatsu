@@ -7716,6 +7716,44 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get detailEpisodeSourceMatrixTitle => 'エピソード × ソースの可用性';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'ソースは、エピソードが解決またはダウンロードされた後に表示されます。未確認のエピソードは不明であり、利用不可ではありません。解決済みリストにないソースがそのエピソードを持っていない証拠にはなりません。';
+
+  @override
+  String get detailEpisodeSourceAvailable => '利用可能';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => '解決済みリストにありません';
+
+  @override
+  String get detailEpisodeSourceUnknown => '不明';
+
+  @override
+  String get detailEpisodeSourceSubtitle => '字幕';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => '不明';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'このソースにはありません';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => '不明';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count エピソードが未確認です';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '他に $count 件の既知のソースは表示されていません';
+  }
+
+  @override
   String get localLibraryTitle => 'ローカルライブラリ';
 
   @override

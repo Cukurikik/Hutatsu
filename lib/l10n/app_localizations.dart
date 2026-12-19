@@ -13534,6 +13534,72 @@ abstract class AppLocalizations {
   /// **'No checked episode is known to have {language} subtitles yet'**
   String detailSubtitleNoFavouriteEpisodes(String language);
 
+  /// No description provided for @detailEpisodeSourceMatrixTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode × source availability'**
+  String get detailEpisodeSourceMatrixTitle;
+
+  /// No description provided for @detailEpisodeSourceMatrixNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources appear once an episode has been resolved or downloaded. Unchecked episodes are unknown, not unavailable, and a source missing from a resolved list is not proof it lacks the episode.'**
+  String get detailEpisodeSourceMatrixNote;
+
+  /// No description provided for @detailEpisodeSourceAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get detailEpisodeSourceAvailable;
+
+  /// No description provided for @detailEpisodeSourceNotInResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in resolved list'**
+  String get detailEpisodeSourceNotInResolve;
+
+  /// No description provided for @detailEpisodeSourceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get detailEpisodeSourceUnknown;
+
+  /// No description provided for @detailEpisodeSourceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get detailEpisodeSourceSubtitle;
+
+  /// No description provided for @detailEpisodeSourceSubtitleUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get detailEpisodeSourceSubtitleUnknown;
+
+  /// No description provided for @detailEpisodeSourceSubtitleNone.
+  ///
+  /// In en, this message translates to:
+  /// **'none on this source'**
+  String get detailEpisodeSourceSubtitleNone;
+
+  /// No description provided for @detailEpisodeSourceAudioUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get detailEpisodeSourceAudioUnknown;
+
+  /// No description provided for @detailEpisodeSourceUnknownEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} episodes not checked yet'**
+  String detailEpisodeSourceUnknownEpisodes(int count);
+
+  /// No description provided for @detailEpisodeSourceMoreSources.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more known sources not shown'**
+  String detailEpisodeSourceMoreSources(int count);
+
   /// No description provided for @localLibraryTitle.
   ///
   /// In en, this message translates to:

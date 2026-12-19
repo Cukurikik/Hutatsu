@@ -7875,6 +7875,45 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get detailEpisodeSourceMatrixTitle =>
+      'Bölüm × kaynak kullanılabilirliği';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'Kaynaklar, bir bölüm çözüldükten veya indirildikten sonra görünür. Kontrol edilmemiş bölümler bilinmiyor demektir, kullanılamıyor demek değildir; bir kaynağın çözülmüş listede olmaması, bölüme sahip olmadığının kanıtı değildir.';
+
+  @override
+  String get detailEpisodeSourceAvailable => 'Kullanılabilir';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => 'Çözülmüş listede yok';
+
+  @override
+  String get detailEpisodeSourceUnknown => 'Bilinmiyor';
+
+  @override
+  String get detailEpisodeSourceSubtitle => 'Altyazılar';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => 'bilinmiyor';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'bu kaynakta yok';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => 'bilinmiyor';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count bölüm henüz kontrol edilmedi';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '$count bilinen kaynak daha gösterilmiyor';
+  }
+
+  @override
   String get localLibraryTitle => 'Yerel kitaplık';
 
   @override

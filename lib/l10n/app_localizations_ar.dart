@@ -7922,6 +7922,44 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get detailEpisodeSourceMatrixTitle => 'توفر الحلقة × المصدر';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'تظهر المصادر بعد حل الحلقة أو تنزيلها. الحلقات غير المفحوصة غير معروفة وليست غير متوفرة، وغياب مصدر من قائمة الحل ليس دليلاً على أنه لا يملك الحلقة.';
+
+  @override
+  String get detailEpisodeSourceAvailable => 'متوفر';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => 'ليس في قائمة الحل';
+
+  @override
+  String get detailEpisodeSourceUnknown => 'غير معروف';
+
+  @override
+  String get detailEpisodeSourceSubtitle => 'الترجمة';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => 'غير معروفة';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'لا توجد في هذا المصدر';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => 'غير معروف';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count حلقة لم يتم فحصها بعد';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '$count مصدر معروف آخر غير معروض';
+  }
+
+  @override
   String get localLibraryTitle => 'المكتبة المحلية';
 
   @override

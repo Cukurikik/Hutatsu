@@ -392,6 +392,7 @@ extension DetailScreenTvStage on DetailScreenTvState {
           hasScheduledVideos: detail.hasScheduledVideos,
           extraPills: versions,
           subtitleKnownTracks: widget.subtitleKnownTracks,
+          episodeKnownSources: widget.episodeKnownSources,
           subtitleCategory: category,
           subtitleGateInputs: DetailSubtitleGateInputs(
             itemIsAdult: item.isAdult,

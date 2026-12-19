@@ -22,6 +22,20 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Tab Episode di Detail kini punya matriks ketersediaan episode ×
+  sumber: baris episode yang sudah tercek, kolom sumber stream yang
+  diketahui (termasuk kolom Unduhan untuk episode yang sudah
+  terunduh), dan tiap sel menunjukkan tersedia atau tidak ada di
+  hasil resolve beserta bahasa subtitle dan audio (jenis +
+  bahasa) yang benar-benar dikirim sumber itu. Datanya hanya dari
+  resolve prefetch dan unduhan selesai yang sudah ada — tanpa
+  fetch/probe baru; episode yang belum dicek ditandai belum
+  diketahui (bukan tidak tersedia), metadata yang tidak dikirim
+  sumber tampil belum diketahui, dan matriks mengikuti gerbang
+  yang sama dengan matriks subtitle (profil Anak, incognito,
+  identitas belum termuat, dan saklar NSFW menutupnya). Berlaku
+  di HP dan TV (TV membatasi jumlah kolom dan menghitung sisanya).
+
 - Reader manga kini punya scrubber dengan pratinjau thumbnail
   halaman saat digeser, penanda titik halaman yang ditandai di
   jalur scrubber, serta bookmark dan catatan per halaman dari

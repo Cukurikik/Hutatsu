@@ -7643,6 +7643,44 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get detailEpisodeSourceMatrixTitle => '剧集 × 来源可用性';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      '剧集被解析或下载后，来源才会出现。未检查的剧集是未知，而非不可用；来源未出现在已解析列表中，并不证明它没有该剧集。';
+
+  @override
+  String get detailEpisodeSourceAvailable => '可用';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => '不在已解析列表中';
+
+  @override
+  String get detailEpisodeSourceUnknown => '未知';
+
+  @override
+  String get detailEpisodeSourceSubtitle => '字幕';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => '未知';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => '此来源无字幕';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => '未知';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count 集尚未检查';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '另有 $count 个已知来源未显示';
+  }
+
+  @override
   String get localLibraryTitle => '本地书库';
 
   @override
@@ -14018,6 +14056,44 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return '尚無已檢查劇集已知有$language字幕';
+  }
+
+  @override
+  String get detailEpisodeSourceMatrixTitle => '集數 × 來源可用性';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      '集數被解析或下載後，來源才會出現。未檢查的集數是未知，而非不可用；來源未出現在已解析清單中，並不證明它沒有該集。';
+
+  @override
+  String get detailEpisodeSourceAvailable => '可用';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => '不在已解析清單中';
+
+  @override
+  String get detailEpisodeSourceUnknown => '未知';
+
+  @override
+  String get detailEpisodeSourceSubtitle => '字幕';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => '未知';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => '此來源無字幕';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => '未知';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count 集尚未檢查';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '另有 $count 個已知來源未顯示';
   }
 
   @override

@@ -21,6 +21,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'detail_hero_meta.dart';
 import 'detail_prefetch.dart';
+import 'detail_episode_source_matrix.dart';
 import 'detail_subtitle_matrix.dart';
 
 import 'detail_tv_stage.dart';
@@ -48,12 +49,17 @@ class DetailScreenTv extends StatefulWidget {
     this.onDetailPrefetch,
     this.onPrefetchCancel,
     this.subtitleKnownTracks = const {},
+    this.episodeKnownSources = const {},
   });
   final MediaItem item;
 
   /// Subtitle tracks the parent screen's prefetch already resolved,
   /// per episode URL, for the subtitle-language matrix.
   final Map<String, List<DetailSubtitleTrackRef>> subtitleKnownTracks;
+
+  /// Resolved stream sources the parent screen's prefetch already
+  /// resolved, per episode URL, for the episode x source matrix.
+  final Map<String, List<DetailEpisodeSourceRef>> episodeKnownSources;
 
   /// Predictive-prefetch request sink owned by the parent screen, which
   /// holds the gate and cancel token for the whole Detail visit.
