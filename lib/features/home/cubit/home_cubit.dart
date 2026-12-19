@@ -16,6 +16,7 @@ import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/mode/content_mode.dart';
 import '../../../core/mode/content_mode_cubit.dart';
+import '../../../core/network/connectivity_gate.dart';
 import '../../../core/platform/apple_tv.dart';
 import '../../../core/repository/catalogue_repository.dart';
 import '../../../core/tracker/tracker.dart';
@@ -173,12 +174,24 @@ final class HomeLoaded extends HomeState {
 /// cached for the session; connecting or disconnecting a tracker invalidates
 /// the cache and re-merges.
 class HomeCubit extends Cubit<HomeState> {
-  HomeCubit(this._repo, {TrackerHub? trackerHub})
-    : _hub = trackerHub,
-      super(const HomeInitial());
+  HomeCubit(
+    this._repo, {
+    TrackerHub? trackerHub,
+    ConnectivityGate? connectivityGate,
+  }) : _hub = trackerHub,
+       _connectivityGate = connectivityGate,
+       super(const HomeInitial());
 
   final CatalogueRepository _repo;
   final TrackerHub? _hub;
+
+  /// Optional fail-safe gate (audit-skills B2): when the platform
+  /// positively reports no network transport, [load] keeps the held /
+  /// remembered rows (or the existing offline home) instead of
+  /// starting a provider + tracker fetch that can only time out.
+  /// Null in tests and legacy DI: fetch exactly as before. A probe
+  /// error or timeout fails open inside the gate itself.
+  final ConnectivityGate? _connectivityGate;
 
   TrackerHub? get _hubOrNull =>
       _hub ?? (_sl.isRegistered<TrackerHub>() ? _sl<TrackerHub>() : null);
@@ -316,6 +329,18 @@ class HomeCubit extends Cubit<HomeState> {
         HomeCache.read(sourceId, cacheKey),
       HomeLoading() || HomeLoaded() => null,
     };
+    // Rows already on screen (or just remembered) survive a gated
+    // offline load; a reset belongs to the new source, so it holds
+    // nothing. Captured before the loading emit replaces the state.
+    final heldSections = reset
+        ? const <HomeSection>[]
+        : remembered ??
+              switch (state) {
+                HomeInitial() => const <HomeSection>[],
+                HomeLoading(:final previous) =>
+                  previous?.sections ?? const <HomeSection>[],
+                HomeLoaded(:final sections) => sections,
+              };
     emit(
       reset
           ? const HomeLoading()
@@ -332,6 +357,27 @@ class HomeCubit extends Cubit<HomeState> {
                     },
             ),
     );
+
+    // Connectivity gate (B2): no transport at all means neither the
+    // provider fetch nor the tracker read can leave the device, so
+    // don't start either — keep held rows, or land on the existing
+    // offline home when there is nothing to keep. Transport present
+    // or unknown (probe error/timeout) fetches as before; the gate
+    // never claims real internet and never retries on its own, so a
+    // returning connection is picked up by the next manual/scheduled
+    // load with no retry storm.
+    final gate = _connectivityGate;
+    if (gate != null && !await gate.shouldStartNetworkFetch()) {
+      if (isClosed || !_latestLoad.isCurrent(gen)) return;
+      emit(
+        HomeLoaded(
+          sections: heldSections,
+          offline: heldSections.isEmpty,
+          rows: _mergedRows(heldSections, kind, null, null),
+        ),
+      );
+      return;
+    }
 
     // Tracker pick + fetch start alongside the provider fetch, so the two
     // never serialize. Best-effort throughout: no tracker, no rows.

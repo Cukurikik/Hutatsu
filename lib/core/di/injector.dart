@@ -1,4 +1,5 @@
 import 'package:hutatsu/core/notify/notify_sync.dart';
+import 'package:hutatsu/core/network/connectivity_gate.dart';
 import 'package:hutatsu/core/notify/cs_notify.dart';
 import 'package:hutatsu/core/backup/notifications_backup.dart';
 import 'package:hutatsu/core/notify/episode_alert_log.dart';
@@ -2603,7 +2604,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // rows for the active source) while the intro animation plays — Home then
   // appears already populated instead of flashing skeletons.
   sl.registerLazySingleton<HomeCubit>(
-    () => HomeCubit(sl<CatalogueRepository>()),
+    () => HomeCubit(
+      sl<CatalogueRepository>(),
+      connectivityGate: ConnectivityGate.production(),
+    ),
   );
 
   sl<MetadataRepository>().onStreamHomeCached = (kind, rows) {
