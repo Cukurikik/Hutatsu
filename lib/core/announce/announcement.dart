@@ -248,6 +248,33 @@ class AnnouncementStore {
   int unseenCount() =>
       _box.values.whereType<Map>().where((m) => m['seen'] != true).length;
 
+  /// Unseen total plus whether any unseen row is a content alert of
+  /// unknown adult status, for the launcher badge. Only developer
+  /// announcements (`info` / `warning` / `update` from the public
+  /// feed, with no show attached) are known-safe; episode/chapter
+  /// alerts, push records (`push_` ids — their content is whatever
+  /// the sender wrote) and any unknown type count as content whose
+  /// adult status is not recorded. Titles never leave the store:
+  /// the badge seam receives counts and a flag only.
+  ({int unseenTotal, bool hasUnseenContentAlert}) unseenSummary() {
+    var total = 0;
+    var hasContentAlert = false;
+    for (final m in _box.values.whereType<Map>()) {
+      if (m['seen'] == true) continue;
+      total++;
+      final type = (m['type'] ?? 'info').toString();
+      final id = (m['id'] ?? '').toString();
+      final knownSafe = (type == 'info' ||
+              type == 'warning' ||
+              type == 'update') &&
+          !id.startsWith('push_') &&
+          m['sourceId'] == null &&
+          m['showUrl'] == null;
+      if (!knownSafe) hasContentAlert = true;
+    }
+    return (unseenTotal: total, hasUnseenContentAlert: hasContentAlert);
+  }
+
   // ── for backup ─────────────────────────────────────────────────────────────
 
   /// Every stored notification as saved (including `seen` and `receivedAt`), in

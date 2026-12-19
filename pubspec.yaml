@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23735
+version: 2.3.7+23736
 
 environment:
   sdk: ^3.11.5
@@ -188,6 +188,11 @@ dependencies:
   # Pin exact 7.3.1: 7.3.2 menuntut dbus ^0.8.0 lewat nm, tabrakan
   # flutter_local_notifications yang butuh dbus ^0.7.8. BSD-3-Clause.
   connectivity_plus: 7.3.1
+  # Launcher icon badge count (audit skills B2 wiring). Pin exact
+  # 1.4.0, MIT. Behind the fail-closed host seam in
+  # lib/core/notify/launcher_badge.dart; no notification permission
+  # is requested for the badge.
+  app_badge_plus: 1.4.0
   # Synced-lyrics rendering for Echo (pure Dart/Flutter widget, no
   # native code, no ABI split). Pin exact 4.1.0; gate stays in
   # echo_declarative_lyrics, adapter re-checks before display.

@@ -58,6 +58,7 @@ import '../widget/continue_widget_service.dart';
 import '../widget/continue_widget_snapshot.dart';
 import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
+import '../notify/launcher_badge.dart';
 import '../../features/companion/apple_companion.dart';
 import '../profiles/viewer_profile.dart';
 import '../profiles/profile_lock_store.dart';
@@ -2347,6 +2348,61 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // gate clears any snapshot a previous account/profile left;
   // the contextRevision listener rebuilds once identity loads.
   unawaited(sl<ContinueWidgetService>().clearNow());
+
+  // Launcher icon badge (audit skills B2): the unseen-notification
+  // total behind the in-app bell, capped, behind a total
+  // fail-closed gate — identity unloaded, Kids, or incognito clear
+  // it, and any unseen content alert of unknown adult status
+  // clears it whole while the explicit 18+ toggles are off (both
+  // toggles: an alert can come from an NSFW source or an
+  // adult-metadata title, and its origin is not recorded). No
+  // notification permission is requested for the badge and nothing
+  // is logged. TV has no launcher badge; the gate resolves to 0
+  // there so nothing stale survives.
+  sl.registerSingleton<LauncherBadgeService>(
+    LauncherBadgeService.production(
+      gate: () => LauncherBadgeGate(
+        supported: !(sl.isRegistered<AppMode>() && sl<AppMode>().isTv),
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        incognito: IncognitoMode.on,
+        adultContentEnabled: sl<PlaybackPrefs>().nsfwSources &&
+            sl<PlaybackPrefs>().adultMetadata,
+      ),
+      summary: () => Hive.isBoxOpen(AnnouncementStore.boxName)
+          ? sl<AnnouncementStore>().unseenSummary()
+          : (unseenTotal: 0, hasUnseenContentAlert: false),
+    ),
+  );
+  // Any notification arriving, being seen, or being deleted moves
+  // the unseen total; the service dedupes unchanged numbers.
+  if (Hive.isBoxOpen(AnnouncementStore.boxName)) {
+    Hive.box(AnnouncementStore.boxName).watch().listen((_) {
+      unawaited(sl<LauncherBadgeService>().refresh());
+    });
+  }
+  PlaybackPrefs.nsfwSourcesChanges.addListener(
+    sl<LauncherBadgeService>().refresh,
+  );
+  PlaybackPrefs.adultMetadataChanges.addListener(
+    sl<LauncherBadgeService>().refresh,
+  );
+  IncognitoMode.notifier.addListener(() {
+    if (IncognitoMode.on) {
+      unawaited(sl<LauncherBadgeService>().clearNow());
+    } else {
+      unawaited(sl<LauncherBadgeService>().refresh());
+    }
+  });
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    // Profile switch / logout / account transition: clear the
+    // previous identity's number first, then rebuild under the new.
+    unawaited(sl<LauncherBadgeService>().clearAndRefresh());
+  });
+  // Launch reconciliation: identity is not loaded yet, so this
+  // clears any badge a previous account/profile/run left behind;
+  // the contextRevision listener rebuilds once identity loads.
+  unawaited(sl<LauncherBadgeService>().clearNow());
 
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     unawaited(sl<TorrentService>().clearCache());
