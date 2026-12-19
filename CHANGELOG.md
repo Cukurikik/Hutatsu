@@ -21,6 +21,14 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Postgres full-text catalog search foundation: query rules for a
+  future catalog index. Raw user text is tokenized and rebuilt into
+  a validated tsquery (typed operators are punctuation, never
+  syntax), empty queries are blocked instead of falling back to a
+  wildcard scan, field weights rank title above synopsis, ordering
+  is deterministic with keyset pagination, and the raw query is
+  never logged (nothing at all in incognito). No migration, screen
+  or production change yet.
 - On-device subtitle translation foundation: routing rules for
   translating subtitle cues locally once a language model is on
   the device. Cue text may leave the device only on the explicit
