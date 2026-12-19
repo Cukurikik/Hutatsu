@@ -22,6 +22,14 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Inventaris kualitas kini dijaga gerbang ratchet: tiga test yang
+  di-skip permanen (semuanya beralasan penanganan Cloudflare yang
+  dimatikan owner), direktif penekan peringatan analyzer di kode
+  aplikasi dan test, serta penanda TODO/FIXME yang saat ini nol,
+  tercatat persis per berkas dan tidak boleh bertambah diam-diam.
+  Daftar hanya boleh menyusut; penambahan apa pun menggagalkan
+  suite sampai diputuskan secara eksplisit.
+
 - Changelog dan kebijakan privasi kini ada di repo:
   `CHANGELOG.md` mengikuti Keep a Changelog + Semantic
   Versioning dengan bagian Unreleased teratas dan riwayat
