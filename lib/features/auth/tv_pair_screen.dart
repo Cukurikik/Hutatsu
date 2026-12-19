@@ -98,10 +98,14 @@ class _TvPairScreenState extends State<TvPairScreen> {
     // instead of hanging forever on context.l10n.signingIn.
     _poll?.cancel();
     setState(() => _phase = _Phase.signingIn);
+    final auth = context.read<AuthCubit>();
+    // The verifyOTP session must be expected, or AuthCubit
+    // purges it as an unsolicited deep-link session.
+    auth.expectSignIn();
     final err = await _svc.completeSignIn(res.appSecret!);
     if (!mounted) return;
     if (err == null) {
-      await context.read<AuthCubit>().adoptCurrentSession();
+      await auth.adoptCurrentSession();
       await _applyRelayedTrackers(res.trackerBlob);
       if (mounted) Navigator.of(context).maybePop(true);
     } else {

@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to Hutatsu are documented here, following
+Keep a Changelog and Semantic Versioning. The newest entries
+are on top; history is kept.
+
+## [Unreleased]
+
+### Added
+
+- Provider sign-in through Supabase Auth (Apple, Discord,
+  GitHub, Twitch, X), config-driven and fail-closed: buttons
+  appear only for providers the owner has enabled in the
+  Supabase dashboard, returning through
+  `hutatsu://auth-callback`. Email/password sign-in and TV
+  pairing are unchanged. See `LOGIN-PROVIDER.md`.

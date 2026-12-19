@@ -214,6 +214,9 @@ String? localizeAuthError(AppLocalizations l10n, String? error) {
     'Sign up failed' => l10n.signUpFailed,
     'Something went wrong' => l10n.somethingWentWrong,
     "Couldn't update photo" => l10n.couldntUpdatePhoto,
+    'Provider sign-in is not available' =>
+      l10n.providerSignInUnavailable,
+    'Provider sign-in failed' => l10n.providerSignInFailed,
     _ => error,
   };
 }

@@ -3587,5 +3587,9 @@
 	"statsTopTitles": "Judul teratas",
 	"statsKidsGateNote": "Profil Kids: hanya judul yang terverifikasi bukan dewasa yang dihitung. Judul dewasa dan yang belum terverifikasi dikeluarkan, riwayat perangkat disembunyikan, dan berbagi dimatikan.",
 	"statsKidsExcluded": "{count} catatan dewasa atau belum terverifikasi pada periode ini dikeluarkan.",
-	"statsIncognitoNote": "Incognito aktif: angka ini dari sebelum incognito, tidak ada pencatatan baru, dan berbagi dimatikan."
+	"statsIncognitoNote": "Incognito aktif: angka ini dari sebelum incognito, tidak ada pencatatan baru, dan berbagi dimatikan.",
+	"continueWithProvider": "Lanjutkan dengan {provider}",
+	"orDivider": "atau",
+	"providerSignInUnavailable": "Opsi masuk itu tidak tersedia. Gunakan email saja.",
+	"providerSignInFailed": "Tidak bisa memulai masuk itu. Coba lagi atau gunakan email."
 }

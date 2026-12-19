@@ -7955,4 +7955,20 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Incognito aktif: angka ini dari sebelum incognito, tidak ada pencatatan baru, dan berbagi dimatikan.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Lanjutkan dengan $provider';
+  }
+
+  @override
+  String get orDivider => 'atau';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Opsi masuk itu tidak tersedia. Gunakan email saja.';
+
+  @override
+  String get providerSignInFailed =>
+      'Tidak bisa memulai masuk itu. Coba lagi atau gunakan email.';
 }

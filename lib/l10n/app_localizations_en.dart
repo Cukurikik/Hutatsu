@@ -7919,4 +7919,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continue with $provider';
+  }
+
+  @override
+  String get orDivider => 'or';
+
+  @override
+  String get providerSignInUnavailable =>
+      'That sign-in option is not available. Use email instead.';
+
+  @override
+  String get providerSignInFailed =>
+      'Could not start that sign-in. Try again or use email.';
 }

@@ -7981,4 +7981,20 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Le mode incognito est activé : ces chiffres datent d\'avant le mode incognito, rien de nouveau n\'est enregistré et le partage est désactivé.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continuer avec $provider';
+  }
+
+  @override
+  String get orDivider => 'ou';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Cette option de connexion n\'est pas disponible. Utilise l\'e-mail à la place.';
+
+  @override
+  String get providerSignInFailed =>
+      'Impossible de démarrer cette connexion. Réessaie ou utilise l\'e-mail.';
 }

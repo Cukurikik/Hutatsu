@@ -7714,6 +7714,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get statsIncognitoNote => '无痕模式已开启：这些数字来自无痕模式之前，不会记录新内容，分享已关闭。';
+
+  @override
+  String continueWithProvider(String provider) {
+    return '使用 $provider 继续';
+  }
+
+  @override
+  String get orDivider => '或';
+
+  @override
+  String get providerSignInUnavailable => '该登录方式不可用。请改用邮箱。';
+
+  @override
+  String get providerSignInFailed => '无法开始该登录。请重试或使用邮箱。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14124,4 +14138,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get statsIncognitoNote => '無痕模式已開啟：這些數字來自無痕模式之前，不會記錄新內容，分享已關閉。';
+
+  @override
+  String continueWithProvider(String provider) {
+    return '使用 $provider 繼續';
+  }
+
+  @override
+  String get orDivider => '或';
+
+  @override
+  String get providerSignInUnavailable => '該登入方式不可用。請改用電子郵件。';
+
+  @override
+  String get providerSignInFailed => '無法開始該登入。請重試或使用電子郵件。';
 }

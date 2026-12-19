@@ -13641,6 +13641,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.'**
   String get statsIncognitoNote;
+
+  /// No description provided for @continueWithProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {provider}'**
+  String continueWithProvider(String provider);
+
+  /// No description provided for @orDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get orDivider;
+
+  /// No description provided for @providerSignInUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'That sign-in option is not available. Use email instead.'**
+  String get providerSignInUnavailable;
+
+  /// No description provided for @providerSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start that sign-in. Try again or use email.'**
+  String get providerSignInFailed;
 }
 
 class _AppLocalizationsDelegate

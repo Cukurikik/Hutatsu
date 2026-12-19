@@ -6,10 +6,15 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthException, UserAttributes;
+    show AuthChangeEvent, AuthException, GoTrueClientSignInProvider,
+        LaunchMode, UserAttributes;
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase
+    show AuthState;
 
+import '../../core/supabase/auth_route.dart';
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
+import 'login_providers.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -91,9 +96,203 @@ bool authIdentityChanged(AuthState previous, AuthState current) =>
 /// Owns Supabase email/password auth and the account profile. Other features react
 /// to [isLoggedIn] via BlocBuilder/BlocListener.
 class AuthCubit extends Cubit<AuthState> {
-  AuthCubit(this._sb) : super(const AuthState());
+  AuthCubit(this._sb, {EnabledLoginProvidersLoader? providerLoader})
+      : _providerLoader = providerLoader,
+        super(const AuthState()) {
+    _listenForProviderSignIn();
+  }
 
   final SupabaseService _sb;
+  final EnabledLoginProvidersLoader? _providerLoader;
+
+  StreamSubscription<supabase.AuthState>? _authChanges;
+  bool _adoptingProviderSession = false;
+
+  /// Until when a `signedIn` event is one this app asked for
+  /// (password flow, TV pairing). Provider sign-in uses the
+  /// persisted [_pendingProviderKey] instead, because the
+  /// browser round-trip can outlive the process.
+  DateTime? _signInExpectedUntil;
+  static const String _pendingProviderKey = 'pending_provider_until';
+
+  /// Marks the next sign-in as expected for [window]. Callers
+  /// that establish a session outside this cubit (TV pairing's
+  /// verifyOTP) must call this first, or the session is treated
+  /// as unsolicited and purged by [_listenForProviderSignIn].
+  void expectSignIn([Duration window = const Duration(minutes: 2)]) {
+    final until = DateTime.now().add(window);
+    if (_signInExpectedUntil == null ||
+        until.isAfter(_signInExpectedUntil!)) {
+      _signInExpectedUntil = until;
+    }
+  }
+
+  bool get _signInExpected {
+    final now = DateTime.now();
+    if (_signInExpectedUntil != null &&
+        now.isBefore(_signInExpectedUntil!)) {
+      return true;
+    }
+    final pending = _cache?.get(_pendingProviderKey);
+    return pending is int &&
+        now.millisecondsSinceEpoch < pending;
+  }
+
+  void _clearSignInExpectation() {
+    _signInExpectedUntil = null;
+    try {
+      _cache?.delete(_pendingProviderKey);
+    } catch (_) {}
+  }
+  List<LoginProvider>? _enabledProviders;
+  Future<List<LoginProvider>>? _enabledProvidersInFlight;
+
+  /// Adopts a session that arrives outside [login] — a provider
+  /// sign-in returning through `hutatsu://auth-callback`, where
+  /// supabase_flutter exchanges the PKCE code and stores the
+  /// session but nothing else tells this cubit. Only `signedIn`
+  /// is adopted: a `signedOut` event (dead refresh token, remote
+  /// revocation) must never emit unauthenticated here, because
+  /// that fires the local-library clear; the cached user plus
+  /// [AuthState.needsReconnect] path owns that case. Subscribing
+  /// is retried from [restore] and [loginWithProvider] because at
+  /// construction the Supabase singleton may not exist yet (boot
+  /// init failure), and the background retry re-runs [restore].
+  void _listenForProviderSignIn() {
+    if (_authChanges != null) return;
+    try {
+      _authChanges = _sb.client.auth.onAuthStateChange.listen((change) {
+        if (change.event != AuthChangeEvent.signedIn) return;
+        final uid = change.session?.user.id;
+        if (uid == null) return;
+        // Unsolicited session: supabase_flutter adopts any
+        // hutatsu:// link carrying session parameters, so a
+        // forged link could otherwise fixate the app into an
+        // attacker's account. Only sessions this app asked for
+        // (password flow, TV pairing, a launched provider
+        // sign-in) or the already-signed-in identity are kept;
+        // anything else is purged before it is ever adopted.
+        if (!_signInExpected && state.user?.id != uid) {
+          unawaited(_purgeUnsolicitedSession());
+          return;
+        }
+        _clearSignInExpectation();
+        // A password flow in flight emits authenticated itself;
+        // adopting here too would only duplicate the profile load.
+        if (state.busy) return;
+        // Password login/reconnect emit through their own flow;
+        // re-adopting the same identity would only churn profile
+        // and sync work. A different id is a real account switch.
+        if (state.isLoggedIn &&
+            state.user?.id == uid &&
+            !state.needsReconnect) {
+          return;
+        }
+        if (_adoptingProviderSession) return;
+        _adoptingProviderSession = true;
+        unawaited(
+          _emitFromCurrentUser().whenComplete(
+            () => _adoptingProviderSession = false,
+          ),
+        );
+      }, onError: (_) {});
+    } catch (_) {
+      // Supabase not initialized yet; retried on restore/login.
+    }
+  }
+
+  Future<void> _purgeUnsolicitedSession() async {
+    try {
+      await _sb.client.auth.signOut();
+    } catch (_) {}
+    // A cached account just lost its live session to the purge;
+    // surface reconnect instead of silently breaking sync. The
+    // cached user and local library stay untouched.
+    if (!isClosed && state.isLoggedIn) {
+      emit(state.copyWith(needsReconnect: true));
+    }
+  }
+
+  /// Providers the Supabase project reports enabled, registry
+  /// order. Cached for the launch; fail-closed to empty on any
+  /// loader failure so buttons simply stay hidden.
+  Future<List<LoginProvider>> enabledLoginProviders() {
+    final cached = _enabledProviders;
+    if (cached != null) return Future.value(cached);
+    return _enabledProvidersInFlight ??= () async {
+      try {
+        final loader = _providerLoader ??
+            () => fetchEnabledLoginProviders(
+                  authBaseUrl: AuthRoute.active.url,
+                  publishableKey: AuthRoute.active.anonKey,
+                );
+        final providers = await loader();
+        _enabledProviders = providers;
+        return providers;
+      } catch (_) {
+        return const <LoginProvider>[];
+      } finally {
+        _enabledProvidersInFlight = null;
+      }
+    }();
+  }
+
+  /// Starts a provider sign-in in the external browser. Returns
+  /// true when the browser was launched; the session itself
+  /// arrives later through the auth-callback deep link and is
+  /// adopted by [_listenForProviderSignIn]. Re-checks the enabled
+  /// list here so no caller can launch a provider the owner has
+  /// not configured in Supabase, whatever the UI rendered.
+  Future<bool> loginWithProvider(LoginProvider provider) async {
+    if (state.busy) return false;
+    _listenForProviderSignIn();
+    final enabled = await enabledLoginProviders();
+    if (!enabled.contains(provider)) {
+      emit(
+        state.copyWith(
+          busy: false,
+          error: () => 'Provider sign-in is not available',
+        ),
+      );
+      return false;
+    }
+    emit(state.copyWith(busy: true, error: () => null));
+    try {
+      _cache?.put(
+        _pendingProviderKey,
+        DateTime.now()
+            .add(const Duration(minutes: 10))
+            .millisecondsSinceEpoch,
+      );
+    } catch (_) {}
+    try {
+      final launched = await _sb.client.auth.signInWithOAuth(
+        provider.oauthProvider,
+        redirectTo: loginProviderRedirectTo,
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+      // Launch is not completion: clear busy so cancelling in the
+      // browser cannot wedge the form; the signedIn adoption
+      // emits authenticated when the callback lands.
+      emit(state.copyWith(
+        busy: false,
+        error: launched ? () => null : () => 'Provider sign-in failed',
+      ));
+      return launched;
+    } catch (_) {
+      emit(state.copyWith(
+        busy: false,
+        error: () => 'Provider sign-in failed',
+      ));
+      return false;
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _authChanges?.cancel();
+    return super.close();
+  }
 
   /// True when the Supabase client holds a session with a VALID (non-expired)
   /// token — i.e. one that can actually write to the cloud. Note a session can
@@ -279,6 +478,7 @@ class AuthCubit extends Cubit<AuthState> {
   /// validate against Supabase in the background. Only when there is no cache
   /// (first run / signed out) do we await the network check.
   Future<void> restore() async {
+    _listenForProviderSignIn();
     final cached = _readCachedUser();
     if (cached != null) {
       emit(
@@ -344,6 +544,7 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<bool> login(String email, String password) async {
+    expectSignIn();
     emit(state.copyWith(busy: true, error: () => null));
     try {
       await _sb.client.auth.signInWithPassword(
@@ -375,6 +576,7 @@ class AuthCubit extends Cubit<AuthState> {
   Future<bool> reconnect(String password) async {
     final email = state.user?.email;
     if (email == null || email.isEmpty) return false;
+    expectSignIn();
     emit(state.copyWith(busy: true, error: () => null));
     try {
       await _sb.client.auth.signInWithPassword(
@@ -399,7 +601,21 @@ class AuthCubit extends Cubit<AuthState> {
       emit(state.copyWith(busy: false, error: () => 'Authentication failed'));
       return false;
     }
-    final profile = await _loadProfile(authUser.id);
+    var profile = await _loadProfile(authUser.id);
+    if (profile == null) {
+      // First provider sign-in (or a profile row that never got
+      // created): seed it from the provider metadata so the
+      // account has a display name everywhere. Best-effort — a
+      // refused upsert must not fail a valid sign-in.
+      final seedName = AuthUser.fromSupabase(authUser, null).name;
+      try {
+        await _sb.client.from('profiles').upsert({
+          'id': authUser.id,
+          'display_name': seedName,
+        });
+        profile = {'display_name': seedName};
+      } catch (_) {}
+    }
     final u = AuthUser.fromSupabase(authUser, profile);
     _writeCachedUser(u);
     emit(
@@ -408,12 +624,14 @@ class AuthCubit extends Cubit<AuthState> {
         user: () => u,
         avatarUrl: () => _avatarFromUser(u),
         busy: false,
+        needsReconnect: false,
       ),
     );
     return true;
   }
 
   Future<bool> signUp(String name, String email, String password) async {
+    expectSignIn();
     emit(state.copyWith(busy: true, error: () => null));
     try {
       await _sb.client.auth.signUp(

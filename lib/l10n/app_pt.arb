@@ -3505,5 +3505,9 @@
 	"statsTopTitles": "Títulos principais",
 	"statsKidsGateNote": "Perfil Kids: só contam títulos verificados como não adultos. Títulos adultos e não verificados são excluídos, o histórico do dispositivo fica oculto e o compartilhamento está desativado.",
 	"statsKidsExcluded": "{count} registros adultos ou não verificados deste período foram excluídos.",
-	"statsIncognitoNote": "O modo anônimo está ativado: estes números são de antes do modo anônimo, nada novo está sendo registrado e o compartilhamento está desativado."
+	"statsIncognitoNote": "O modo anônimo está ativado: estes números são de antes do modo anônimo, nada novo está sendo registrado e o compartilhamento está desativado.",
+	"continueWithProvider": "Continuar com {provider}",
+	"orDivider": "ou",
+	"providerSignInUnavailable": "Essa opção de entrada não está disponível. Use o e-mail.",
+	"providerSignInFailed": "Não foi possível iniciar essa entrada. Tente de novo ou use o e-mail."
 }

@@ -7946,4 +7946,20 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Gizli mod açık: Bu sayılar gizli moddan öncesine ait, yeni bir şey kaydedilmiyor ve paylaşım kapalı.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return '$provider ile devam et';
+  }
+
+  @override
+  String get orDivider => 'veya';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Bu giriş seçeneği kullanılamıyor. E-posta kullan.';
+
+  @override
+  String get providerSignInFailed =>
+      'Bu giriş başlatılamadı. Tekrar dene veya e-posta kullan.';
 }

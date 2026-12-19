@@ -7974,4 +7974,20 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'El modo incógnito está activado: estas cifras son de antes del modo incógnito, no se registra nada nuevo y compartir está desactivado.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continuar con $provider';
+  }
+
+  @override
+  String get orDivider => 'o';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Esa opción de inicio de sesión no está disponible. Usa el correo electrónico.';
+
+  @override
+  String get providerSignInFailed =>
+      'No se pudo iniciar ese inicio de sesión. Inténtalo de nuevo o usa el correo electrónico.';
 }

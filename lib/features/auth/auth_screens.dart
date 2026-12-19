@@ -20,6 +20,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/buttons.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'auth_cubit.dart';
+import 'login_providers.dart';
 import 'auth_screens_tv.dart';
 import 'reconnect.dart';
 import '../../l10n/l10n.dart';
@@ -170,6 +171,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
 
+  /// Set when a provider sign-in is launched from this screen, so
+  /// the authenticated listener below pops only for that flow —
+  /// the email flow pops itself after [AuthCubit.login] returns,
+  /// and popping in both places would pop the screen underneath.
+  bool _providerSignInStarted = false;
+
   @override
   void dispose() {
     _email.dispose();
@@ -188,7 +195,15 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     if (sl<AppMode>().isTv) return const LoginScreenTv();
-    return _AuthScaffold(
+    return BlocListener<AuthCubit, AuthState>(
+      listenWhen: (previous, current) =>
+          _providerSignInStarted &&
+          !previous.isLoggedIn &&
+          current.isLoggedIn,
+      listener: (context, state) {
+        if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+      },
+      child: _AuthScaffold(
       title: context.l10n.welcomeBack,
       subtitle: context.l10n.signInToSyncYourListAcrossDevices,
       children: [
@@ -222,6 +237,9 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => _submit(context),
           ),
         ),
+        _ProviderSignInButtons(
+          onLaunched: () => _providerSignInStarted = true,
+        ),
         const SizedBox(height: 14),
         _SwitchLink(
           prompt: context.l10n.dontHaveAnAccount,
@@ -229,6 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
           onTap: () => Navigator.of(context).pushReplacementSignup<void, void>(),
         ),
       ],
+      ),
     );
   }
 }
@@ -252,6 +271,9 @@ class _SignupScreenState extends State<SignupScreen> {
   /// succeeds (the avatars bucket needs an authenticated session, which only
   /// exists once the account + session are created).
   String? _avatarPath;
+
+  /// See _LoginScreenState._providerSignInStarted.
+  bool _providerSignInStarted = false;
 
   @override
   void dispose() {
@@ -299,7 +321,15 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     if (sl<AppMode>().isTv) return const SignupScreenTv();
-    return _AuthScaffold(
+    return BlocListener<AuthCubit, AuthState>(
+      listenWhen: (previous, current) =>
+          _providerSignInStarted &&
+          !previous.isLoggedIn &&
+          current.isLoggedIn,
+      listener: (context, state) {
+        if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+      },
+      child: _AuthScaffold(
       title: context.l10n.createAccount,
       subtitle: context.l10n.saveYourListAndContinueWatchingAnywhere,
       children: [
@@ -335,6 +365,9 @@ class _SignupScreenState extends State<SignupScreen> {
             onPressed: () => _submit(context),
           ),
         ),
+        _ProviderSignInButtons(
+          onLaunched: () => _providerSignInStarted = true,
+        ),
         const SizedBox(height: 14),
         _SwitchLink(
           prompt: 'Already have an account?',
@@ -342,6 +375,75 @@ class _SignupScreenState extends State<SignupScreen> {
           onTap: () => Navigator.of(context).pushReplacementLogin<void, void>(),
         ),
       ],
+      ),
+    );
+  }
+}
+
+/// Provider sign-in buttons, config-driven: renders nothing until
+/// the Supabase project reports at least one registry provider
+/// enabled, so an unconfigured project shows the plain
+/// email/password form exactly as before.
+class _ProviderSignInButtons extends StatefulWidget {
+  const _ProviderSignInButtons({required this.onLaunched});
+
+  final VoidCallback onLaunched;
+
+  @override
+  State<_ProviderSignInButtons> createState() =>
+      _ProviderSignInButtonsState();
+}
+
+class _ProviderSignInButtonsState extends State<_ProviderSignInButtons> {
+  late final Future<List<LoginProvider>> _providers =
+      context.read<AuthCubit>().enabledLoginProviders();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<LoginProvider>>(
+      future: _providers,
+      builder: (context, snapshot) {
+        final providers = snapshot.data ?? const <LoginProvider>[];
+        if (providers.isEmpty) return const SizedBox.shrink();
+        return BlocBuilder<AuthCubit, AuthState>(
+          buildWhen: (previous, current) => previous.busy != current.busy,
+          builder: (context, state) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  const Expanded(child: Divider(color: AppColors.hairline)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      context.l10n.orDivider,
+                      style: AppText.caption,
+                    ),
+                  ),
+                  const Expanded(child: Divider(color: AppColors.hairline)),
+                ],
+              ),
+              for (final provider in providers) ...[
+                const SizedBox(height: 12),
+                SecondaryButton(
+                  label: context.l10n.continueWithProvider(
+                    provider.displayName,
+                  ),
+                  onPressed: state.busy
+                      ? null
+                      : () {
+                          widget.onLaunched();
+                          context
+                              .read<AuthCubit>()
+                              .loginWithProvider(provider);
+                        },
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

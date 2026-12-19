@@ -3353,5 +3353,9 @@
 	"statsTopTitles": "Titoli principali",
 	"statsKidsGateNote": "Profilo Kids: contano solo i titoli verificati come non per adulti. I titoli per adulti e non verificati sono esclusi, la cronologia del dispositivo è nascosta e la condivisione è disattivata.",
 	"statsKidsExcluded": "{count} record adulti o non verificati di questo periodo sono stati esclusi.",
-	"statsIncognitoNote": "La modalità in incognito è attiva: questi numeri sono di prima della modalità in incognito, non viene registrato nulla di nuovo e la condivisione è disattivata."
+	"statsIncognitoNote": "La modalità in incognito è attiva: questi numeri sono di prima della modalità in incognito, non viene registrato nulla di nuovo e la condivisione è disattivata.",
+	"continueWithProvider": "Continua con {provider}",
+	"orDivider": "o",
+	"providerSignInUnavailable": "Questa opzione di accesso non è disponibile. Usa l'e-mail.",
+	"providerSignInFailed": "Impossibile avviare questo accesso. Riprova o usa l'e-mail."
 }

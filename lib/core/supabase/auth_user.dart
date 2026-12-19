@@ -30,8 +30,23 @@ class AuthUser {
   /// Build from a Supabase [User] + its `profiles` row (may be null if the
   /// row hasn't been created/synced yet).
   factory AuthUser.fromSupabase(User u, Map<String, dynamic>? profile) {
-    final name = (profile?['display_name'] as String?) ??
-        (u.userMetadata?['name'] as String?) ??
+    // Provider sign-ins seed user_metadata with different keys
+    // (name / full_name / user_name / preferred_username); take
+    // the first non-empty one so a provider account never shows
+    // a blank display name just because it has no email either.
+    String? meta(String key) {
+      final value = u.userMetadata?[key];
+      return value is String && value.trim().isNotEmpty ? value : null;
+    }
+
+    final profileName = profile?['display_name'];
+    final name = (profileName is String && profileName.trim().isNotEmpty
+            ? profileName
+            : null) ??
+        meta('name') ??
+        meta('full_name') ??
+        meta('user_name') ??
+        meta('preferred_username') ??
         '';
     return AuthUser(
       id: EntityId(u.id),

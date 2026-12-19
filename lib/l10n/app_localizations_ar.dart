@@ -7993,4 +7993,20 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'وضع التصفح المتخفي مفعّل: هذه الأرقام من قبل وضع التصفح المتخفي، ولا يُسجل شيء جديد، والمشاركة متوقفة.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'المتابعة باستخدام $provider';
+  }
+
+  @override
+  String get orDivider => 'أو';
+
+  @override
+  String get providerSignInUnavailable =>
+      'خيار تسجيل الدخول هذا غير متاح. استخدم البريد الإلكتروني بدلاً من ذلك.';
+
+  @override
+  String get providerSignInFailed =>
+      'تعذر بدء تسجيل الدخول هذا. حاول مرة أخرى أو استخدم البريد الإلكتروني.';
 }

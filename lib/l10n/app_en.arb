@@ -4048,5 +4048,10 @@
 	"statsKidsGateNote": "Kids profile: only titles verified as not adult are counted. Adult and unverified titles are excluded, device history is hidden, and sharing is off.",
 	"statsKidsExcluded": "{count} adult or unverified records in this period were excluded.",
 	"@statsKidsExcluded": {"placeholders": {"count": {"type": "int"}}},
-	"statsIncognitoNote": "Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off."
+	"statsIncognitoNote": "Incognito is on: these numbers are from before incognito, nothing new is being recorded, and sharing is off.",
+	"continueWithProvider": "Continue with {provider}",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}},
+	"orDivider": "or",
+	"providerSignInUnavailable": "That sign-in option is not available. Use email instead.",
+	"providerSignInFailed": "Could not start that sign-in. Try again or use email."
 }

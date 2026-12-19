@@ -7980,4 +7980,20 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'Inkognito ist aktiv: Diese Zahlen stammen aus der Zeit vor dem Inkognito-Modus, es wird nichts Neues aufgezeichnet und Teilen ist deaktiviert.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Weiter mit $provider';
+  }
+
+  @override
+  String get orDivider => 'oder';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Diese Anmeldeoption ist nicht verfügbar. Verwende stattdessen E-Mail.';
+
+  @override
+  String get providerSignInFailed =>
+      'Diese Anmeldung konnte nicht gestartet werden. Versuche es erneut oder verwende E-Mail.';
 }

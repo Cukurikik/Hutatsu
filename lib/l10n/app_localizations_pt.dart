@@ -7987,4 +7987,20 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'O modo anônimo está ativado: estes números são de antes do modo anônimo, nada novo está sendo registrado e o compartilhamento está desativado.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continuar com $provider';
+  }
+
+  @override
+  String get orDivider => 'ou';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Essa opção de entrada não está disponível. Use o e-mail.';
+
+  @override
+  String get providerSignInFailed =>
+      'Não foi possível iniciar essa entrada. Tente de novo ou use o e-mail.';
 }

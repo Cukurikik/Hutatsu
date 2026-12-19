@@ -7787,4 +7787,18 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'シークレットモードがオンです: これらの数値はシークレットモード前のもので、新しい記録は行われず、共有はオフです。';
+
+  @override
+  String continueWithProvider(String provider) {
+    return '$providerで続行';
+  }
+
+  @override
+  String get orDivider => 'または';
+
+  @override
+  String get providerSignInUnavailable => 'そのサインイン方法は利用できません。メールを使ってください。';
+
+  @override
+  String get providerSignInFailed => 'そのサインインを開始できませんでした。再試行するかメールを使ってください。';
 }

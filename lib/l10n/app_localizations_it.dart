@@ -7973,4 +7973,20 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get statsIncognitoNote =>
       'La modalità in incognito è attiva: questi numeri sono di prima della modalità in incognito, non viene registrato nulla di nuovo e la condivisione è disattivata.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continua con $provider';
+  }
+
+  @override
+  String get orDivider => 'o';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Questa opzione di accesso non è disponibile. Usa l\'e-mail.';
+
+  @override
+  String get providerSignInFailed =>
+      'Impossibile avviare questo accesso. Riprova o usa l\'e-mail.';
 }
