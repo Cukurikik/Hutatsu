@@ -1,0 +1,1282 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../core/app_mode.dart';
+import '../../core/di/injector.dart';
+import '../../core/echo/echo_catalog.dart';
+import '../../core/echo/echo_manager.dart';
+import '../../core/echo/echo_player.dart';
+import '../../core/echo/echo_track.dart';
+import '../../core/echo/music_library_store.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/tv/tv_focusable.dart';
+import '../../core/ui/dock_visibility.dart';
+import '../../l10n/l10n.dart';
+import '../sources/echo_catalog_screen.dart';
+import '../sources/echo_mini_bar.dart';
+import '../sources/echo_sources_screen.dart';
+
+/// EA2 dashboard Audio/Musik: a main-navigation destination beside
+/// Anime / Movie-TV / Manga / Novel, not hidden inside Echo sources.
+///
+/// Everything shown comes from the Echo sources that already exist:
+/// the source rail lists the enabled music extensions, the home
+/// shelves are the selected extension's real home feed, search runs
+/// through the enabled extensions, and album/artist/playlist detail
+/// opens the existing catalog detail. Favourites, history, user
+/// playlists and downloads read [MusicLibraryStore] (metadata only;
+/// replay re-resolves through the extension). No source enabled =
+/// an honest empty state with the way to add one, never fake shelves.
+///
+/// The home feed loads when this dashboard first becomes the visible
+/// destination (phone: first tab visit mounts it; TV: [isActive]
+/// flips) — opening the app alone loads no extension code.
+class MusicDashboardScreen extends StatefulWidget {
+  const MusicDashboardScreen({super.key, this.isActive = true});
+
+  /// TV rail visibility; the phone dock mounts the tab on first
+  /// visit, so it is active by construction there.
+  final bool isActive;
+
+  @override
+  State<MusicDashboardScreen> createState() => _MusicDashboardScreenState();
+}
+
+enum _MusicFilter { all, songs, albums, artists, playlists }
+
+class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
+  final _searchController = TextEditingController();
+  String? _selectedSourceKey;
+  EchoCatalogFeed? _feed;
+  var _feedLoading = false;
+  var _feedFailed = false;
+  var _feedUnsupported = false;
+  List<EchoTrack> _searchResults = const [];
+  var _searching = false;
+  var _searched = false;
+  var _filter = _MusicFilter.all;
+  String? _lastRecordedKey;
+  ({bool nsfw, bool kids, bool guest, bool incognito, String profile})?
+  _gateSnapshot;
+
+  EchoManager? get _manager =>
+      sl.isRegistered<EchoManager>() ? sl<EchoManager>() : null;
+  MusicLibraryStore? get _store =>
+      sl.isRegistered<MusicLibraryStore>() ? sl<MusicLibraryStore>() : null;
+  EchoPlayer? get _player =>
+      sl.isRegistered<EchoPlayer>() ? sl<EchoPlayer>() : null;
+  bool get _isTv =>
+      sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+
+  @override
+  void initState() {
+    super.initState();
+    _manager?.addListener(_onManagerChanged);
+    _player?.addListener(_onPlayerChanged);
+    _gateSnapshot = _snapshot();
+    if (widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ensureFeed());
+    }
+  }
+
+  @override
+  void didUpdateWidget(MusicDashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) _ensureFeed();
+  }
+
+  @override
+  void dispose() {
+    _manager?.removeListener(_onManagerChanged);
+    _player?.removeListener(_onPlayerChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  ({bool nsfw, bool kids, bool guest, bool incognito, String profile})?
+  _snapshot() {
+    final manager = _manager;
+    if (manager == null) return null;
+    return (
+      nsfw: manager.nsfwAllowed,
+      kids: manager.isKids,
+      guest: manager.isGuest,
+      incognito: manager.incognito,
+      profile: manager.currentProfileId,
+    );
+  }
+
+  /// Gate/profile changed under the dashboard: shelves and search
+  /// results captured under the old context are cleared, never
+  /// surfaced under the new one (same rule as the catalog screen).
+  void _onManagerChanged() {
+    final next = _snapshot();
+    if (next == _gateSnapshot) return;
+    _gateSnapshot = next;
+    if (!mounted) return;
+    setState(() {
+      _feed = null;
+      _feedFailed = false;
+      _feedUnsupported = false;
+      _searchResults = const [];
+      _searched = false;
+      _selectedSourceKey = null;
+    });
+    if (widget.isActive) _ensureFeed();
+  }
+
+  /// Any Echo playback (dashboard, catalog detail, mini-bar) lands
+  /// in history / continue-listening. Incognito never records.
+  void _onPlayerChanged() {
+    final track = _player?.current;
+    final manager = _manager;
+    final store = _store;
+    if (track == null || manager == null || store == null) return;
+    final key = '${track.extensionKey}:${track.id}';
+    if (key == _lastRecordedKey) return;
+    _lastRecordedKey = key;
+    unawaited(store.recordHistory(track, incognito: manager.incognito));
+  }
+
+  void _ensureFeed() {
+    final manager = _manager;
+    if (manager == null || !manager.catalogAvailable) return;
+    final sources = manager.catalogExtensions;
+    if (sources.isEmpty) return;
+    final selected = _selectedSourceKey;
+    final key =
+        selected != null &&
+            sources.any(
+              (s) => s.repo.artifactKey(s.extension) == selected,
+            )
+        ? selected
+        : sources.first.repo.artifactKey(sources.first.extension);
+    if (_feed?.extensionKey == key || _feedLoading) return;
+    unawaited(_loadFeed(key));
+  }
+
+  Future<void> _loadFeed(String key) async {
+    final manager = _manager;
+    if (manager == null) return;
+    setState(() {
+      _selectedSourceKey = key;
+      _feedLoading = true;
+      _feedFailed = false;
+      _feedUnsupported = false;
+    });
+    try {
+      final feed = await manager.homeFeed(key);
+      if (!mounted || _selectedSourceKey != key) return;
+      setState(() {
+        _feedLoading = false;
+        _feedUnsupported = feed == null;
+        _feed = feed;
+      });
+    } catch (_) {
+      if (!mounted || _selectedSourceKey != key) return;
+      setState(() {
+        _feedLoading = false;
+        _feedFailed = true;
+      });
+    }
+  }
+
+  Future<void> _search() async {
+    final manager = _manager;
+    final query = _searchController.text.trim();
+    if (manager == null || query.isEmpty || _searching) return;
+    setState(() => _searching = true);
+    try {
+      final results = await manager.search(query);
+      if (!mounted) return;
+      setState(() {
+        _searchResults = results;
+        _searched = true;
+        _searching = false;
+      });
+      final store = _store;
+      if (store != null) {
+        for (final track in results) {
+          store.rememberSessionTrack(track);
+        }
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _searchResults = const [];
+        _searched = true;
+        _searching = false;
+      });
+    }
+  }
+
+  Future<void> _play(List<EchoTrack> tracks, int index) async {
+    final store = _store;
+    if (store != null) {
+      for (final track in tracks) {
+        store.rememberSessionTrack(track);
+      }
+    }
+    await playEchoTracks(context, tracks, index);
+  }
+
+  /// Plays a saved ref: session payload first, otherwise a fresh
+  /// search through the owning extension matched on key + id.
+  Future<EchoTrack?> _resolveRef(MusicTrackRef ref) async {
+    final store = _store;
+    final session = store?.sessionTrack(ref);
+    if (session != null) return session;
+    final manager = _manager;
+    if (manager == null) return null;
+    final query = ref.artistLine.isEmpty
+        ? ref.title
+        : '${ref.title} ${ref.artistLine}';
+    final results = await manager.search(query);
+    for (final track in results) {
+      store?.rememberSessionTrack(track);
+      if (track.extensionKey == ref.extensionKey && track.id == ref.id) {
+        return track;
+      }
+    }
+    for (final track in results) {
+      if (track.extensionKey == ref.extensionKey &&
+          track.title.toLowerCase() == ref.title.toLowerCase()) {
+        return track;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _playRef(MusicTrackRef ref) async {
+    final track = await _resolveRef(ref);
+    if (!mounted) return;
+    if (track == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.echoRequestFailed)),
+      );
+      return;
+    }
+    await _play([track], 0);
+  }
+
+  List<MusicTrackRef> _visibleRefs(List<MusicTrackRef> refs) {
+    final manager = _manager;
+    if (manager == null) return const [];
+    return [
+      for (final ref in refs)
+        if (ref.allowedUnder(
+          nsfwAllowed: manager.nsfwAllowed,
+          isKids: manager.isKids,
+        ))
+          ref,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final manager = _manager;
+    final store = _store;
+    final player = _player;
+    final listenables = <Listenable>[?manager, ?store, ?player];
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListenableBuilder(
+                listenable: Listenable.merge(listenables),
+                builder: (context, _) => ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    16,
+                    20,
+                    _isTv ? 40 : kDockClearance + 72,
+                  ),
+                  children: [
+                    Text(l10n.music, style: AppText.largeTitle),
+                    const SizedBox(height: 14),
+                    _searchBar(context),
+                    const SizedBox(height: 12),
+                    _filterChips(context),
+                    if (_searched || _searching) ...[
+                      const SizedBox(height: 18),
+                      _searchSection(context),
+                    ],
+                    const SizedBox(height: 22),
+                    _continueSection(context),
+                    const SizedBox(height: 22),
+                    _sourcesSection(context),
+                    const SizedBox(height: 22),
+                    _favoritesSection(context),
+                    const SizedBox(height: 22),
+                    _playlistsSection(context),
+                    const SizedBox(height: 22),
+                    _historySection(context),
+                    const SizedBox(height: 22),
+                    _downloadsSection(context),
+                  ],
+                ),
+              ),
+            ),
+            const EchoMiniBar(),
+            if (!_isTv) const SizedBox(height: kDockClearance - 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _searchBar(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => unawaited(_search()),
+            decoration: InputDecoration(
+              hintText: l10n.musicSearchHint,
+              prefixIcon: const Icon(Icons.search_rounded),
+              filled: true,
+              fillColor: AppColors.surface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        FilledButton(
+          onPressed: _searching ? null : () => unawaited(_search()),
+          child: Text(_searching ? '…' : l10n.search),
+        ),
+      ],
+    );
+  }
+
+  Widget _filterChips(BuildContext context) {
+    final l10n = context.l10n;
+    final chips = <(_MusicFilter, String)>[
+      (_MusicFilter.all, l10n.musicAll),
+      (_MusicFilter.songs, l10n.musicSongs),
+      (_MusicFilter.albums, l10n.echoKindAlbum),
+      (_MusicFilter.artists, l10n.echoKindArtist),
+      (_MusicFilter.playlists, l10n.echoKindPlaylist),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (filter, label) in chips) ...[
+            ChoiceChip(
+              label: Text(label),
+              selected: _filter == filter,
+              onSelected: (_) => setState(() => _filter = filter),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(
+    BuildContext context,
+    String title, {
+    Widget? trailing,
+  }) {
+    return Row(
+      children: [
+        Expanded(child: Text(title, style: AppText.headline)),
+        ?trailing,
+      ],
+    );
+  }
+
+  Widget _searchSection(BuildContext context) {
+    final l10n = context.l10n;
+    if (_searching) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    final results = _searchResults;
+    final query = _searchController.text.trim().toLowerCase();
+    final albums = <String, List<EchoTrack>>{};
+    final artists = <String, List<EchoTrack>>{};
+    for (final track in results) {
+      final album = track.album;
+      if (album != null && album.isNotEmpty) {
+        albums.putIfAbsent(album, () => []).add(track);
+      }
+      for (final artist in track.artists) {
+        artists.putIfAbsent(artist, () => []).add(track);
+      }
+    }
+    final userPlaylists = [
+      for (final playlist in _store?.playlists ?? const <MusicPlaylist>[])
+        if (query.isEmpty || playlist.name.toLowerCase().contains(query))
+          playlist,
+    ];
+    final catalogPlaylists = [
+      for (final shelf in _feed?.shelves ?? const <EchoCatalogShelf>[])
+        for (final entity in shelf.entities)
+          if (entity.kind == EchoCatalogKind.playlist &&
+              (query.isEmpty ||
+                  entity.title.toLowerCase().contains(query)))
+            entity,
+    ];
+    final showSongs =
+        _filter == _MusicFilter.all || _filter == _MusicFilter.songs;
+    final showAlbums =
+        _filter == _MusicFilter.all || _filter == _MusicFilter.albums;
+    final showArtists =
+        _filter == _MusicFilter.all || _filter == _MusicFilter.artists;
+    final showPlaylists =
+        _filter == _MusicFilter.all || _filter == _MusicFilter.playlists;
+    final empty =
+        (!showSongs || results.isEmpty) &&
+        (!showAlbums || albums.isEmpty) &&
+        (!showArtists || artists.isEmpty) &&
+        (!showPlaylists || (userPlaylists.isEmpty && catalogPlaylists.isEmpty));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(context, l10n.search),
+        const SizedBox(height: 8),
+        if (empty) Text(l10n.echoNoTracks, style: AppText.caption),
+        if (showSongs)
+          for (var i = 0; i < results.length; i++)
+            _trackRow(context, results[i], queue: results, index: i),
+        if (showAlbums)
+          for (final entry in albums.entries)
+            _groupRow(
+              context,
+              icon: Icons.album_outlined,
+              title: entry.key,
+              subtitle:
+                  '${l10n.echoKindAlbum} · ${entry.value.first.artistLine}',
+              coverUrl: entry.value.first.coverUrl,
+              onTap: () => _openGroup(entry.key, entry.value),
+            ),
+        if (showArtists)
+          for (final entry in artists.entries)
+            _groupRow(
+              context,
+              icon: Icons.person_outline_rounded,
+              title: entry.key,
+              subtitle: l10n.echoKindArtist,
+              coverUrl: entry.value.first.coverUrl,
+              onTap: () => _openGroup(entry.key, entry.value),
+            ),
+        if (showPlaylists) ...[
+          for (final playlist in userPlaylists)
+            _groupRow(
+              context,
+              icon: Icons.queue_music_rounded,
+              title: playlist.name,
+              subtitle:
+                  '${l10n.echoKindPlaylist} · ${playlist.tracks.length}',
+              coverUrl: playlist.tracks.firstOrNull?.coverUrl,
+              onTap: () => _openPlaylist(playlist),
+            ),
+          for (final entity in catalogPlaylists)
+            _groupRow(
+              context,
+              icon: Icons.queue_music_rounded,
+              title: entity.title,
+              subtitle: l10n.echoKindPlaylist,
+              coverUrl: entity.coverUrl,
+              onTap: () => _openEntity(entity),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _continueSection(BuildContext context) {
+    final l10n = context.l10n;
+    final player = _player;
+    final history = _visibleRefs(_store?.history ?? const []);
+    final current = player?.current;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(context, l10n.musicContinueListening),
+        const SizedBox(height: 8),
+        if (current != null)
+          _groupRow(
+            context,
+            icon: player!.isPlaying
+                ? Icons.pause_circle_filled_rounded
+                : Icons.play_circle_filled_rounded,
+            title: current.title,
+            subtitle: current.artistLine,
+            coverUrl: current.coverUrl,
+            onTap: () => unawaited(player.toggle()),
+          )
+        else if (history.isNotEmpty)
+          _refRow(context, history.first)
+        else
+          Text(l10n.musicEmptyHistory, style: AppText.caption),
+      ],
+    );
+  }
+
+  Widget _sourcesSection(BuildContext context) {
+    final l10n = context.l10n;
+    final manager = _manager;
+    final sources = manager?.catalogExtensions ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(
+          context,
+          l10n.echoMusicExtensions,
+          trailing: TextButton.icon(
+            onPressed: () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const EchoSourcesScreen(),
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.extension_rounded, size: 18),
+            label: Text(l10n.musicManageSources),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (manager == null || !manager.catalogAvailable)
+          Text(l10n.echoCatalogUnavailable, style: AppText.caption)
+        else if (sources.isEmpty) ...[
+          Text(l10n.musicNoSource, style: AppText.caption),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const EchoSourcesScreen(),
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(l10n.musicManageSources),
+          ),
+        ] else ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final source in sources) ...[
+                  ChoiceChip(
+                    label: Text(source.extension.name),
+                    selected:
+                        _selectedSourceKey ==
+                        source.repo.artifactKey(source.extension),
+                    onSelected: (_) => unawaited(
+                      _loadFeed(
+                        source.repo.artifactKey(source.extension),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (_feedLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_feedFailed)
+            Text(l10n.echoRequestFailed, style: AppText.caption)
+          else if (_feedUnsupported || _feed == null || _feed!.isEmpty)
+            Text(l10n.echoCatalogEmpty, style: AppText.caption)
+          else
+            for (final shelf in _feed!.shelves) ...[
+              Text(shelf.title, style: AppText.sectionTitle),
+              if (shelf.subtitle != null)
+                Text(shelf.subtitle!, style: AppText.caption),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 176,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: shelf.entities.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) =>
+                      _entityTile(context, shelf, shelf.entities[index]),
+                ),
+              ),
+              const SizedBox(height: 18),
+            ],
+        ],
+      ],
+    );
+  }
+
+  Widget _favoritesSection(BuildContext context) {
+    final l10n = context.l10n;
+    final favorites = _visibleRefs(_store?.favorites ?? const []);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(context, l10n.musicFavorites),
+        const SizedBox(height: 8),
+        if (favorites.isEmpty)
+          Text(l10n.musicEmptyFavorites, style: AppText.caption)
+        else
+          SizedBox(
+            height: 176,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: favorites.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, index) =>
+                  _refTile(context, favorites[index]),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _playlistsSection(BuildContext context) {
+    final l10n = context.l10n;
+    final playlists = _store?.playlists ?? const <MusicPlaylist>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(
+          context,
+          l10n.musicPlaylists,
+          trailing: TextButton.icon(
+            onPressed: () => unawaited(_createPlaylist(context)),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(l10n.musicCreatePlaylist),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (playlists.isEmpty)
+          Text(l10n.musicEmptyPlaylists, style: AppText.caption)
+        else
+          for (final playlist in playlists)
+            _groupRow(
+              context,
+              icon: Icons.queue_music_rounded,
+              title: playlist.name,
+              subtitle: '${playlist.tracks.length}',
+              coverUrl: playlist.tracks.firstOrNull?.coverUrl,
+              onTap: () => _openPlaylist(playlist),
+            ),
+      ],
+    );
+  }
+
+  Widget _historySection(BuildContext context) {
+    final l10n = context.l10n;
+    final history = _visibleRefs(_store?.history ?? const []);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(
+          context,
+          l10n.history,
+          trailing: history.isEmpty
+              ? null
+              : TextButton(
+                  onPressed: () => unawaited(_store?.clearHistory()),
+                  child: Text(l10n.musicClearHistory),
+                ),
+        ),
+        const SizedBox(height: 8),
+        if (history.isEmpty)
+          Text(l10n.musicEmptyHistory, style: AppText.caption)
+        else
+          for (final ref in history.take(10)) _refRow(context, ref),
+      ],
+    );
+  }
+
+  Widget _downloadsSection(BuildContext context) {
+    final l10n = context.l10n;
+    final downloads = _visibleRefs(_store?.downloads ?? const []);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(context, l10n.downloads),
+        const SizedBox(height: 8),
+        if (downloads.isEmpty)
+          Text(l10n.musicDownloadsNote, style: AppText.caption)
+        else
+          for (final ref in downloads) _refRow(context, ref),
+      ],
+    );
+  }
+
+  Future<void> _createPlaylist(BuildContext context) async {
+    final l10n = context.l10n;
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.musicCreatePlaylist),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: l10n.musicPlaylistName),
+          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text),
+            child: Text(l10n.musicCreatePlaylist),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty) return;
+    await _store?.createPlaylist(name);
+  }
+
+  void _openGroup(String title, List<EchoTrack> tracks) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MusicGroupDetailScreen(
+            title: title,
+            tracks: tracks,
+            onPlay: _play,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openPlaylist(MusicPlaylist playlist) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MusicPlaylistDetailScreen(
+            playlistId: playlist.id,
+            resolveRef: _resolveRef,
+            onPlay: _play,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openEntity(EchoCatalogEntity entity) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EchoCatalogDetailScreen(entity: entity),
+        ),
+      ),
+    );
+  }
+
+  Widget _entityTile(
+    BuildContext context,
+    EchoCatalogShelf shelf,
+    EchoCatalogEntity entity,
+  ) {
+    final shelfTracks = [
+      for (final e in shelf.entities)
+        if (e.track != null) e.track!,
+    ];
+    return _tile(
+      context,
+      title: entity.title,
+      subtitle: entity.artistLine.isEmpty
+          ? _kindLabel(context, entity.kind)
+          : entity.artistLine,
+      coverUrl: entity.coverUrl,
+      onTap: () {
+        if (entity.kind == EchoCatalogKind.track && entity.track != null) {
+          final index = shelfTracks.indexWhere(
+            (t) => t.id == entity.track!.id,
+          );
+          unawaited(
+            _play(
+              shelfTracks.isEmpty ? [entity.track!] : shelfTracks,
+              index < 0 ? 0 : index,
+            ),
+          );
+        } else {
+          _openEntity(entity);
+        }
+      },
+    );
+  }
+
+  Widget _refTile(BuildContext context, MusicTrackRef ref) {
+    return _tile(
+      context,
+      title: ref.title,
+      subtitle: ref.artistLine,
+      coverUrl: ref.coverUrl,
+      onTap: () => unawaited(_playRef(ref)),
+    );
+  }
+
+  Widget _tile(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required String? coverUrl,
+    required VoidCallback onTap,
+  }) {
+    final child = SizedBox(
+      width: 128,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _cover(coverUrl, 128),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: AppText.body,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            subtitle,
+            style: AppText.caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+    if (_isTv) {
+      return TvFocusable(
+        waitForKeyUp: true,
+        borderRadius: 16,
+        semanticLabel: title,
+        onTap: onTap,
+        child: child,
+      );
+    }
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: child,
+    );
+  }
+
+  Widget _cover(String? url, double size) {
+    final placeholder = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppColors.surface2,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Icon(
+        Icons.library_music_outlined,
+        color: AppColors.textTertiary,
+        size: size * 0.4,
+      ),
+    );
+    if (url == null || url.isEmpty) return placeholder;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => placeholder,
+      ),
+    );
+  }
+
+  Widget _trackRow(
+    BuildContext context,
+    EchoTrack track, {
+    required List<EchoTrack> queue,
+    required int index,
+  }) {
+    final store = _store;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: _cover(track.coverUrl, 48),
+      title: Text(
+        track.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        [
+          if (track.artistLine.isNotEmpty) track.artistLine,
+          if (track.album != null) track.album!,
+        ].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: context.l10n.musicFavorites,
+            icon: Icon(
+              store != null && store.isFavorite(track)
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: store != null && store.isFavorite(track)
+                  ? AppColors.accent
+                  : null,
+            ),
+            onPressed: store == null
+                ? null
+                : () => unawaited(store.toggleFavorite(track)),
+          ),
+          _trackMenu(context, track),
+        ],
+      ),
+      onTap: () => unawaited(_play(queue, index)),
+    );
+  }
+
+  Widget _refRow(BuildContext context, MusicTrackRef ref) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: _cover(ref.coverUrl, 48),
+      title: Text(ref.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [
+          if (ref.artistLine.isNotEmpty) ref.artistLine,
+          if (ref.album != null) ref.album!,
+        ].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: IconButton(
+        tooltip: context.l10n.musicFavorites,
+        icon: Icon(
+          _store != null && _store!.isFavoriteRef(ref)
+              ? Icons.favorite_rounded
+              : Icons.favorite_border_rounded,
+          color: _store != null && _store!.isFavoriteRef(ref)
+              ? AppColors.accent
+              : null,
+        ),
+        onPressed: () async {
+          final store = _store;
+          if (store == null) return;
+          if (store.isFavoriteRef(ref)) {
+            await store.removeFavorite(ref);
+          } else {
+            final track = await _resolveRef(ref);
+            if (track != null) await store.toggleFavorite(track);
+          }
+        },
+      ),
+      onTap: () => unawaited(_playRef(ref)),
+    );
+  }
+
+  Widget _groupRow(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String? coverUrl,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: coverUrl != null && coverUrl.isNotEmpty
+          ? _cover(coverUrl, 48)
+          : CircleAvatar(
+              backgroundColor: AppColors.surface2,
+              child: Icon(icon, color: AppColors.textPrimary),
+            ),
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        subtitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    );
+  }
+
+  Widget _trackMenu(BuildContext context, EchoTrack track) {
+    final l10n = context.l10n;
+    return PopupMenuButton<String>(
+      onSelected: (value) async {
+        if (value == 'download') {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.musicDownloadsNote)),
+          );
+          return;
+        }
+        if (value.startsWith('playlist:')) {
+          await _store?.addToPlaylist(value.substring(9), track);
+        }
+      },
+      itemBuilder: (context) => [
+        for (final playlist in _store?.playlists ?? const <MusicPlaylist>[])
+          PopupMenuItem(
+            value: 'playlist:${playlist.id}',
+            child: Text('${l10n.musicAddToPlaylist}: ${playlist.name}'),
+          ),
+        PopupMenuItem(
+          value: 'download',
+          child: Text(l10n.musicDownloadUnavailable),
+        ),
+      ],
+    );
+  }
+
+  String _kindLabel(BuildContext context, EchoCatalogKind kind) {
+    final l10n = context.l10n;
+    return switch (kind) {
+      EchoCatalogKind.track => l10n.echoKindTrack,
+      EchoCatalogKind.album => l10n.echoKindAlbum,
+      EchoCatalogKind.artist => l10n.echoKindArtist,
+      EchoCatalogKind.playlist => l10n.echoKindPlaylist,
+      EchoCatalogKind.radio => l10n.echoRadio,
+    };
+  }
+}
+
+/// Album/artist detail from search results: the tracks the source
+/// actually returned for that album/artist, play-all + per-track.
+class MusicGroupDetailScreen extends StatelessWidget {
+  const MusicGroupDetailScreen({
+    super.key,
+    required this.title,
+    required this.tracks,
+    required this.onPlay,
+  });
+
+  final String title;
+  final List<EchoTrack> tracks;
+  final Future<void> Function(List<EchoTrack> tracks, int index) onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = sl.isRegistered<MusicLibraryStore>()
+        ? sl<MusicLibraryStore>()
+        : null;
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      bottomNavigationBar: const EchoMiniBar(),
+      appBar: AppBar(
+        backgroundColor: AppColors.bg,
+        title: Text(title, style: AppText.barTitle),
+      ),
+      body: ListenableBuilder(
+        listenable: store ?? ValueNotifier(0),
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+          children: [
+            if (tracks.isNotEmpty)
+              FilledButton.icon(
+                onPressed: () => unawaited(onPlay(tracks, 0)),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(context.l10n.echoPlayAll),
+              ),
+            const SizedBox(height: 12),
+            for (var i = 0; i < tracks.length; i++)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  tracks[i].title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  tracks[i].artistLine,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: IconButton(
+                  tooltip: context.l10n.musicFavorites,
+                  icon: Icon(
+                    store != null && store.isFavorite(tracks[i])
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                  ),
+                  onPressed: store == null
+                      ? null
+                      : () => unawaited(store.toggleFavorite(tracks[i])),
+                ),
+                onTap: () => unawaited(onPlay(tracks, i)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// User playlist detail: ordered saved refs, tap to play (re-resolve
+/// through the owning extension), play-all resolves up to 20 refs
+/// sequentially on the explicit tap, remove per track, delete list.
+class MusicPlaylistDetailScreen extends StatefulWidget {
+  const MusicPlaylistDetailScreen({
+    super.key,
+    required this.playlistId,
+    required this.resolveRef,
+    required this.onPlay,
+  });
+
+  final String playlistId;
+  final Future<EchoTrack?> Function(MusicTrackRef ref) resolveRef;
+  final Future<void> Function(List<EchoTrack> tracks, int index) onPlay;
+
+  @override
+  State<MusicPlaylistDetailScreen> createState() =>
+      _MusicPlaylistDetailScreenState();
+}
+
+class _MusicPlaylistDetailScreenState
+    extends State<MusicPlaylistDetailScreen> {
+  var _resolvingAll = false;
+
+  MusicLibraryStore? get _store =>
+      sl.isRegistered<MusicLibraryStore>() ? sl<MusicLibraryStore>() : null;
+
+  Future<void> _playAll(MusicPlaylist playlist) async {
+    if (_resolvingAll) return;
+    setState(() => _resolvingAll = true);
+    final tracks = <EchoTrack>[];
+    for (final ref in playlist.tracks.take(20)) {
+      final track = await widget.resolveRef(ref);
+      if (track != null) tracks.add(track);
+    }
+    if (!mounted) return;
+    setState(() => _resolvingAll = false);
+    if (tracks.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.echoRequestFailed)),
+      );
+      return;
+    }
+    await widget.onPlay(tracks, 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = _store;
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      bottomNavigationBar: const EchoMiniBar(),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: store ?? ValueNotifier(0),
+          builder: (context, _) {
+            final playlist = store?.playlists
+                .where((p) => p.id == widget.playlistId)
+                .firstOrNull;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppBar(
+                  backgroundColor: AppColors.bg,
+                  title: Text(
+                    playlist?.name ?? context.l10n.echoKindPlaylist,
+                    style: AppText.barTitle,
+                  ),
+                  actions: [
+                    if (playlist != null)
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).deleteButtonTooltip,
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        onPressed: () async {
+                          await store?.deletePlaylist(playlist.id);
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                      ),
+                  ],
+                ),
+                Expanded(
+                  child: playlist == null || playlist.tracks.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Text(
+                            context.l10n.echoCatalogEmpty,
+                            style: AppText.caption,
+                          ),
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+                          children: [
+                            FilledButton.icon(
+                              onPressed: _resolvingAll
+                                  ? null
+                                  : () => unawaited(_playAll(playlist)),
+                              icon: const Icon(Icons.play_arrow_rounded),
+                              label: Text(
+                                _resolvingAll
+                                    ? '…'
+                                    : context.l10n.echoPlayAll,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            for (final ref in playlist.tracks)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  ref.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: Text(
+                                  ref.artistLine,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                trailing: IconButton(
+                                  icon: const Icon(Icons.close_rounded),
+                                  onPressed: () => unawaited(
+                                    store?.removeFromPlaylist(
+                                      playlist.id,
+                                      ref,
+                                    ),
+                                  ),
+                                ),
+                                onTap: () async {
+                                  final track = await widget.resolveRef(
+                                    ref,
+                                  );
+                                  if (track != null) {
+                                    await widget.onPlay([track], 0);
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

@@ -20,6 +20,7 @@ extension DockTabL10n on DockTab {
         // SearchScreen, the catalogue-browsing destination — not a bare
         // "Search" label. The header search action keeps l10n.search.
         DockTab.search => context.l10n.explore,
+        DockTab.music => context.l10n.music,
         DockTab.profile => context.l10n.profile,
       };
 }

@@ -7097,6 +7097,65 @@ class AppLocalizationsDe extends AppLocalizations {
   String get echoKindPlaylist => 'Playlist';
 
   @override
+  String get music => 'Musik';
+
+  @override
+  String get musicContinueListening => 'Weiterhören';
+
+  @override
+  String get musicFavorites => 'Favoriten';
+
+  @override
+  String get musicPlaylists => 'Deine Playlists';
+
+  @override
+  String get musicCreatePlaylist => 'Playlist erstellen';
+
+  @override
+  String get musicPlaylistName => 'Playlist-Name';
+
+  @override
+  String get musicAddToPlaylist => 'Zu Playlist hinzufügen';
+
+  @override
+  String get musicNoSource =>
+      'Noch keine Musikquelle aktiv. Füge einen Echo-Index hinzu und schalte eine Musik-Erweiterung ein, um dieses Dashboard zu füllen.';
+
+  @override
+  String get musicManageSources => 'Quellen verwalten';
+
+  @override
+  String get musicSearchHint => 'Song, Album, Künstler oder Playlist';
+
+  @override
+  String get musicAll => 'Alle';
+
+  @override
+  String get musicSongs => 'Songs';
+
+  @override
+  String get musicEmptyFavorites =>
+      'Noch keine Favoriten. Tippe auf das Herz bei einem Song, um ihn hier zu behalten.';
+
+  @override
+  String get musicEmptyHistory =>
+      'Noch nichts gespielt. Gespielte Songs erscheinen hier.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'Noch keine Playlists. Erstelle eine und füge Songs aus der Suche hinzu.';
+
+  @override
+  String get musicDownloadsNote =>
+      'Offline-Musik-Downloads sind noch nicht aktiv. Heruntergeladene Songs leben hier, sobald sie es sind.';
+
+  @override
+  String get musicDownloadUnavailable => 'Herunterladen (noch nicht aktiv)';
+
+  @override
+  String get musicClearHistory => 'Leeren';
+
+  @override
   String get statistics => 'Statistiken';
 
   @override

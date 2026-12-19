@@ -233,6 +233,11 @@ void _driftGuard() {
       // Ronde 75: saved share links are device-local per profile;
       // restoring them would import another profile's URLs.
       'saved_links': 'device-local per-profile saved links, never restored',
+      // EA2: music favourites/history/playlists are per-profile user
+      // data, not settings; carrying the whole box would restore
+      // every profile at once. Library-backup support is a
+      // follow-up, so for now it is never settings-restored.
+      'music_library': 'per-profile music user data, not settings',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

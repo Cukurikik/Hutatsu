@@ -7070,6 +7070,65 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoKindPlaylist => 'Playlist';
 
   @override
+  String get music => 'Musik';
+
+  @override
+  String get musicContinueListening => 'Lanjut dengar';
+
+  @override
+  String get musicFavorites => 'Favorit';
+
+  @override
+  String get musicPlaylists => 'Playlist kamu';
+
+  @override
+  String get musicCreatePlaylist => 'Buat playlist';
+
+  @override
+  String get musicPlaylistName => 'Nama playlist';
+
+  @override
+  String get musicAddToPlaylist => 'Tambah ke playlist';
+
+  @override
+  String get musicNoSource =>
+      'Belum ada sumber musik yang menyala. Tambahkan indeks Echo dan nyalakan ekstensi musik untuk mengisi dashboard ini.';
+
+  @override
+  String get musicManageSources => 'Kelola sumber';
+
+  @override
+  String get musicSearchHint => 'Lagu, album, artis, atau playlist';
+
+  @override
+  String get musicAll => 'Semua';
+
+  @override
+  String get musicSongs => 'Lagu';
+
+  @override
+  String get musicEmptyFavorites =>
+      'Belum ada favorit. Ketuk hati pada lagu untuk menyimpannya di sini.';
+
+  @override
+  String get musicEmptyHistory =>
+      'Belum ada yang diputar. Lagu yang kamu putar akan muncul di sini.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'Belum ada playlist. Buat satu lalu tambahkan lagu dari pencarian.';
+
+  @override
+  String get musicDownloadsNote =>
+      'Unduhan musik offline belum aktif. Lagu yang diunduh akan tinggal di sini setelah aktif.';
+
+  @override
+  String get musicDownloadUnavailable => 'Unduh (belum aktif)';
+
+  @override
+  String get musicClearHistory => 'Hapus';
+
+  @override
   String get statistics => 'Statistik';
 
   @override

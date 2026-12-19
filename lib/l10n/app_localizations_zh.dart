@@ -6876,6 +6876,60 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoKindPlaylist => '播放列表';
 
   @override
+  String get music => '音乐';
+
+  @override
+  String get musicContinueListening => '继续收听';
+
+  @override
+  String get musicFavorites => '收藏';
+
+  @override
+  String get musicPlaylists => '你的歌单';
+
+  @override
+  String get musicCreatePlaylist => '创建歌单';
+
+  @override
+  String get musicPlaylistName => '歌单名称';
+
+  @override
+  String get musicAddToPlaylist => '添加到歌单';
+
+  @override
+  String get musicNoSource => '尚无音乐源处于开启状态。添加 Echo 索引并开启音乐扩展，以填充此仪表板。';
+
+  @override
+  String get musicManageSources => '管理来源';
+
+  @override
+  String get musicSearchHint => '歌曲、专辑、艺人或歌单';
+
+  @override
+  String get musicAll => '全部';
+
+  @override
+  String get musicSongs => '歌曲';
+
+  @override
+  String get musicEmptyFavorites => '尚无收藏。点按歌曲上的爱心将其保存在这里。';
+
+  @override
+  String get musicEmptyHistory => '尚未播放任何内容。你播放的歌曲将显示在这里。';
+
+  @override
+  String get musicEmptyPlaylists => '尚无歌单。创建一个并从搜索中添加歌曲。';
+
+  @override
+  String get musicDownloadsNote => '离线音乐下载尚未启用。启用后，下载的歌曲将存放在这里。';
+
+  @override
+  String get musicDownloadUnavailable => '下载（尚未启用）';
+
+  @override
+  String get musicClearHistory => '清除';
+
+  @override
   String get statistics => '统计';
 
   @override
@@ -13945,6 +13999,60 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoKindPlaylist => '播放清單';
+
+  @override
+  String get music => '音樂';
+
+  @override
+  String get musicContinueListening => '繼續收聽';
+
+  @override
+  String get musicFavorites => '收藏';
+
+  @override
+  String get musicPlaylists => '你的播放清單';
+
+  @override
+  String get musicCreatePlaylist => '建立播放清單';
+
+  @override
+  String get musicPlaylistName => '播放清單名稱';
+
+  @override
+  String get musicAddToPlaylist => '加入播放清單';
+
+  @override
+  String get musicNoSource => '尚無音樂來源處於開啟狀態。加入 Echo 索引並開啟音樂擴充功能，以填滿此儀表板。';
+
+  @override
+  String get musicManageSources => '管理來源';
+
+  @override
+  String get musicSearchHint => '歌曲、專輯、藝人或播放清單';
+
+  @override
+  String get musicAll => '全部';
+
+  @override
+  String get musicSongs => '歌曲';
+
+  @override
+  String get musicEmptyFavorites => '尚無收藏。點按歌曲上的愛心將其保存在這裡。';
+
+  @override
+  String get musicEmptyHistory => '尚未播放任何內容。你播放的歌曲將顯示在這裡。';
+
+  @override
+  String get musicEmptyPlaylists => '尚無播放清單。建立一個並從搜尋中加入歌曲。';
+
+  @override
+  String get musicDownloadsNote => '離線音樂下載尚未啟用。啟用後，下載的歌曲將存放在這裡。';
+
+  @override
+  String get musicDownloadUnavailable => '下載（尚未啟用）';
+
+  @override
+  String get musicClearHistory => '清除';
 
   @override
   String get statistics => '統計';

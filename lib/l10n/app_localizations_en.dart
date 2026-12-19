@@ -7040,6 +7040,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echoKindPlaylist => 'Playlist';
 
   @override
+  String get music => 'Music';
+
+  @override
+  String get musicContinueListening => 'Continue listening';
+
+  @override
+  String get musicFavorites => 'Favorites';
+
+  @override
+  String get musicPlaylists => 'Your playlists';
+
+  @override
+  String get musicCreatePlaylist => 'Create playlist';
+
+  @override
+  String get musicPlaylistName => 'Playlist name';
+
+  @override
+  String get musicAddToPlaylist => 'Add to playlist';
+
+  @override
+  String get musicNoSource =>
+      'No music source is on yet. Add an Echo index and turn on a music extension to fill this dashboard.';
+
+  @override
+  String get musicManageSources => 'Manage sources';
+
+  @override
+  String get musicSearchHint => 'Song, album, artist or playlist';
+
+  @override
+  String get musicAll => 'All';
+
+  @override
+  String get musicSongs => 'Songs';
+
+  @override
+  String get musicEmptyFavorites =>
+      'No favorites yet. Tap the heart on a song to keep it here.';
+
+  @override
+  String get musicEmptyHistory =>
+      'Nothing played yet. Songs you play will show up here.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'No playlists yet. Create one and add songs from search.';
+
+  @override
+  String get musicDownloadsNote =>
+      'Offline music downloads are not active yet. Downloaded songs will live here once they are.';
+
+  @override
+  String get musicDownloadUnavailable => 'Download (not active yet)';
+
+  @override
+  String get musicClearHistory => 'Clear';
+
+  @override
   String get statistics => 'Statistics';
 
   @override

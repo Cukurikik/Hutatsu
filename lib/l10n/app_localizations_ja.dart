@@ -6931,6 +6931,62 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoKindPlaylist => 'プレイリスト';
 
   @override
+  String get music => '音楽';
+
+  @override
+  String get musicContinueListening => '続きを聴く';
+
+  @override
+  String get musicFavorites => 'お気に入り';
+
+  @override
+  String get musicPlaylists => 'あなたのプレイリスト';
+
+  @override
+  String get musicCreatePlaylist => 'プレイリストを作成';
+
+  @override
+  String get musicPlaylistName => 'プレイリスト名';
+
+  @override
+  String get musicAddToPlaylist => 'プレイリストに追加';
+
+  @override
+  String get musicNoSource =>
+      'まだ有効な音楽ソースがありません。Echoインデックスを追加し、音楽拡張機能をオンにしてこのダッシュボードを埋めてください。';
+
+  @override
+  String get musicManageSources => 'ソースを管理';
+
+  @override
+  String get musicSearchHint => '曲、アルバム、アーティスト、プレイリスト';
+
+  @override
+  String get musicAll => 'すべて';
+
+  @override
+  String get musicSongs => '曲';
+
+  @override
+  String get musicEmptyFavorites => 'お気に入りはまだありません。曲のハートをタップしてここに保存してください。';
+
+  @override
+  String get musicEmptyHistory => 'まだ何も再生されていません。再生した曲がここに表示されます。';
+
+  @override
+  String get musicEmptyPlaylists => 'プレイリストはまだありません。作成して検索から曲を追加してください。';
+
+  @override
+  String get musicDownloadsNote =>
+      'オフライン音楽ダウンロードはまだ有効ではありません。有効になるとダウンロードした曲がここに表示されます。';
+
+  @override
+  String get musicDownloadUnavailable => 'ダウンロード（まだ有効ではありません）';
+
+  @override
+  String get musicClearHistory => 'クリア';
+
+  @override
   String get statistics => '統計';
 
   @override

@@ -7065,6 +7065,65 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoKindPlaylist => 'Çalma listesi';
 
   @override
+  String get music => 'Müzik';
+
+  @override
+  String get musicContinueListening => 'Dinlemeye devam et';
+
+  @override
+  String get musicFavorites => 'Favoriler';
+
+  @override
+  String get musicPlaylists => 'Çalma listelerin';
+
+  @override
+  String get musicCreatePlaylist => 'Çalma listesi oluştur';
+
+  @override
+  String get musicPlaylistName => 'Çalma listesi adı';
+
+  @override
+  String get musicAddToPlaylist => 'Çalma listesine ekle';
+
+  @override
+  String get musicNoSource =>
+      'Henüz açık bir müzik kaynağı yok. Bu panoyu doldurmak için bir Echo dizini ekleyin ve bir müzik uzantısını açın.';
+
+  @override
+  String get musicManageSources => 'Kaynakları yönet';
+
+  @override
+  String get musicSearchHint => 'Şarkı, albüm, sanatçı veya çalma listesi';
+
+  @override
+  String get musicAll => 'Tümü';
+
+  @override
+  String get musicSongs => 'Şarkılar';
+
+  @override
+  String get musicEmptyFavorites =>
+      'Henüz favori yok. Burada tutmak için bir şarkıdaki kalbe dokunun.';
+
+  @override
+  String get musicEmptyHistory =>
+      'Henüz hiçbir şey çalınmadı. Çaldığınız şarkılar burada görünecek.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'Henüz çalma listesi yok. Bir tane oluşturun ve aramadan şarkı ekleyin.';
+
+  @override
+  String get musicDownloadsNote =>
+      'Çevrimdışı müzik indirmeleri henüz etkin değil. İndirilen şarkılar etkin olduğunda burada yaşayacak.';
+
+  @override
+  String get musicDownloadUnavailable => 'İndir (henüz etkin değil)';
+
+  @override
+  String get musicClearHistory => 'Temizle';
+
+  @override
   String get statistics => 'İstatistikler';
 
   @override

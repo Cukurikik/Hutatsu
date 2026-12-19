@@ -7121,6 +7121,65 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoKindPlaylist => 'قائمة تشغيل';
 
   @override
+  String get music => 'الموسيقى';
+
+  @override
+  String get musicContinueListening => 'متابعة الاستماع';
+
+  @override
+  String get musicFavorites => 'المفضلة';
+
+  @override
+  String get musicPlaylists => 'قوائم التشغيل';
+
+  @override
+  String get musicCreatePlaylist => 'إنشاء قائمة تشغيل';
+
+  @override
+  String get musicPlaylistName => 'اسم قائمة التشغيل';
+
+  @override
+  String get musicAddToPlaylist => 'إضافة إلى قائمة التشغيل';
+
+  @override
+  String get musicNoSource =>
+      'لا يوجد مصدر موسيقى قيد التشغيل بعد. أضف فهرس Echo وشغّل إضافة موسيقى لملء هذه اللوحة.';
+
+  @override
+  String get musicManageSources => 'إدارة المصادر';
+
+  @override
+  String get musicSearchHint => 'أغنية أو ألبوم أو فنان أو قائمة تشغيل';
+
+  @override
+  String get musicAll => 'الكل';
+
+  @override
+  String get musicSongs => 'الأغاني';
+
+  @override
+  String get musicEmptyFavorites =>
+      'لا توجد مفضلة بعد. انقر على القلب في أغنية لحفظها هنا.';
+
+  @override
+  String get musicEmptyHistory =>
+      'لم يُشغَّل شيء بعد. ستظهر الأغاني التي تشغّلها هنا.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'لا توجد قوائم تشغيل بعد. أنشئ واحدة وأضف أغاني من البحث.';
+
+  @override
+  String get musicDownloadsNote =>
+      'تنزيلات الموسيقى دون اتصال غير نشطة بعد. ستعيش الأغاني المنزّلة هنا عند تفعيلها.';
+
+  @override
+  String get musicDownloadUnavailable => 'تنزيل (غير نشط بعد)';
+
+  @override
+  String get musicClearHistory => 'مسح';
+
+  @override
   String get statistics => 'الإحصائيات';
 
   @override

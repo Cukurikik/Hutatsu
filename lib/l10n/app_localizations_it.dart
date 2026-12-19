@@ -7089,6 +7089,65 @@ class AppLocalizationsIt extends AppLocalizations {
   String get echoKindPlaylist => 'Playlist';
 
   @override
+  String get music => 'Musica';
+
+  @override
+  String get musicContinueListening => 'Continua ad ascoltare';
+
+  @override
+  String get musicFavorites => 'Preferiti';
+
+  @override
+  String get musicPlaylists => 'Le tue playlist';
+
+  @override
+  String get musicCreatePlaylist => 'Crea playlist';
+
+  @override
+  String get musicPlaylistName => 'Nome playlist';
+
+  @override
+  String get musicAddToPlaylist => 'Aggiungi alla playlist';
+
+  @override
+  String get musicNoSource =>
+      'Nessuna sorgente musicale è ancora attiva. Aggiungi un indice Echo e attiva un’estensione musicale per riempire questa dashboard.';
+
+  @override
+  String get musicManageSources => 'Gestisci sorgenti';
+
+  @override
+  String get musicSearchHint => 'Brano, album, artista o playlist';
+
+  @override
+  String get musicAll => 'Tutto';
+
+  @override
+  String get musicSongs => 'Brani';
+
+  @override
+  String get musicEmptyFavorites =>
+      'Ancora nessun preferito. Tocca il cuore su un brano per tenerlo qui.';
+
+  @override
+  String get musicEmptyHistory =>
+      'Ancora nulla riprodotto. I brani riprodotti appariranno qui.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'Ancora nessuna playlist. Creane una e aggiungi brani dalla ricerca.';
+
+  @override
+  String get musicDownloadsNote =>
+      'I download musicali offline non sono ancora attivi. I brani scaricati vivranno qui quando lo saranno.';
+
+  @override
+  String get musicDownloadUnavailable => 'Scarica (non ancora attivo)';
+
+  @override
+  String get musicClearHistory => 'Cancella';
+
+  @override
   String get statistics => 'Statistiche';
 
   @override

@@ -7097,6 +7097,65 @@ class AppLocalizationsFr extends AppLocalizations {
   String get echoKindPlaylist => 'Playlist';
 
   @override
+  String get music => 'Musique';
+
+  @override
+  String get musicContinueListening => 'Reprendre l’écoute';
+
+  @override
+  String get musicFavorites => 'Favoris';
+
+  @override
+  String get musicPlaylists => 'Vos playlists';
+
+  @override
+  String get musicCreatePlaylist => 'Créer une playlist';
+
+  @override
+  String get musicPlaylistName => 'Nom de la playlist';
+
+  @override
+  String get musicAddToPlaylist => 'Ajouter à la playlist';
+
+  @override
+  String get musicNoSource =>
+      'Aucune source musicale n’est encore active. Ajoutez un index Echo et activez une extension musicale pour remplir ce tableau de bord.';
+
+  @override
+  String get musicManageSources => 'Gérer les sources';
+
+  @override
+  String get musicSearchHint => 'Titre, album, artiste ou playlist';
+
+  @override
+  String get musicAll => 'Tout';
+
+  @override
+  String get musicSongs => 'Titres';
+
+  @override
+  String get musicEmptyFavorites =>
+      'Aucun favori pour l’instant. Touchez le cœur d’un titre pour le garder ici.';
+
+  @override
+  String get musicEmptyHistory =>
+      'Rien n’a encore été lu. Les titres lus apparaîtront ici.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'Aucune playlist pour l’instant. Créez-en une et ajoutez des titres depuis la recherche.';
+
+  @override
+  String get musicDownloadsNote =>
+      'Les téléchargements de musique hors ligne ne sont pas encore actifs. Les titres téléchargés vivront ici une fois actifs.';
+
+  @override
+  String get musicDownloadUnavailable => 'Télécharger (pas encore actif)';
+
+  @override
+  String get musicClearHistory => 'Effacer';
+
+  @override
   String get statistics => 'Statistiques';
 
   @override

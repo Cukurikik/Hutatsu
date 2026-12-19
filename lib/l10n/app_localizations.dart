@@ -12238,6 +12238,114 @@ abstract class AppLocalizations {
   /// **'Playlist'**
   String get echoKindPlaylist;
 
+  /// No description provided for @music.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get music;
+
+  /// No description provided for @musicContinueListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue listening'**
+  String get musicContinueListening;
+
+  /// No description provided for @musicFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get musicFavorites;
+
+  /// No description provided for @musicPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists'**
+  String get musicPlaylists;
+
+  /// No description provided for @musicCreatePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Create playlist'**
+  String get musicCreatePlaylist;
+
+  /// No description provided for @musicPlaylistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist name'**
+  String get musicPlaylistName;
+
+  /// No description provided for @musicAddToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get musicAddToPlaylist;
+
+  /// No description provided for @musicNoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'No music source is on yet. Add an Echo index and turn on a music extension to fill this dashboard.'**
+  String get musicNoSource;
+
+  /// No description provided for @musicManageSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage sources'**
+  String get musicManageSources;
+
+  /// No description provided for @musicSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Song, album, artist or playlist'**
+  String get musicSearchHint;
+
+  /// No description provided for @musicAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get musicAll;
+
+  /// No description provided for @musicSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get musicSongs;
+
+  /// No description provided for @musicEmptyFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet. Tap the heart on a song to keep it here.'**
+  String get musicEmptyFavorites;
+
+  /// No description provided for @musicEmptyHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing played yet. Songs you play will show up here.'**
+  String get musicEmptyHistory;
+
+  /// No description provided for @musicEmptyPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'No playlists yet. Create one and add songs from search.'**
+  String get musicEmptyPlaylists;
+
+  /// No description provided for @musicDownloadsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline music downloads are not active yet. Downloaded songs will live here once they are.'**
+  String get musicDownloadsNote;
+
+  /// No description provided for @musicDownloadUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Download (not active yet)'**
+  String get musicDownloadUnavailable;
+
+  /// No description provided for @musicClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get musicClearHistory;
+
   /// No description provided for @statistics.
   ///
   /// In en, this message translates to:

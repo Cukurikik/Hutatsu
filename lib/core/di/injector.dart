@@ -107,6 +107,7 @@ import '../shosetsu/shosetsu_manager.dart';
 import '../hayase/hayase_manager.dart';
 import '../echo/echo_manager.dart';
 import '../echo/echo_player.dart';
+import '../echo/music_library_store.dart';
 import '../torrent/torrent_privacy.dart';
 import '../anilist/anilist_api.dart';
 import '../stremio/stremio_manager.dart';
@@ -1866,6 +1867,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<EchoManager>(echoManager);
   sl.registerLazySingleton<EchoPlayer>(
     () => EchoPlayer(manager: echoManager),
+  );
+  // EA2 music dashboard library (favourites/history/playlists/
+  // downloads): metadata only, per profile, local box only.
+  await MusicLibraryStore.init();
+  sl.registerSingleton<MusicLibraryStore>(
+    MusicLibraryStore(profileId: () => echoManager.currentProfileId),
   );
   // Stop means stop (R59 review HIGH-1/HIGH-2): switching
   // profile or turning the 18+ toggle off stops Echo music
