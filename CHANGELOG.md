@@ -21,6 +21,14 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Incident runbook in the repository (docs/RUNBOOK-INSIDEN.md):
+  severity levels, detection, per-component triage for Supabase
+  Auth, the sync and keep-alive Workers, the extension index,
+  the website and its landing mirror, plus communication,
+  recovery and postmortem rules tied to the public status page
+  and its seven monitors. A gate test keeps the status URL in
+  step with site/README, the monitor list complete, and secret
+  patterns and forbidden providers out of the runbook.
 - Public documentation now matches the app it describes: the
   README one-tap source suggestion count is corrected from 79
   to the 88 curated suggestions actually bundled, and the
