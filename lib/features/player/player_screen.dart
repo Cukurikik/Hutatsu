@@ -15,6 +15,7 @@ import 'package:screen_brightness/screen_brightness.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/cache/app_image_cache.dart';
+import '../../core/ui/haptics.dart';
 import '../../core/ui/copy_playback_link.dart';
 import '../../core/di/injector.dart';
 import '../../core/metadata/title_logo_service.dart';
@@ -2467,7 +2468,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// Double-tap one side to seek; rapid taps accumulate (−10s, −20s, −30s…)
   /// and the indicator shows on that side, YouTube-style.
   void _accumSeek(int dir) {
-    HapticFeedback.lightImpact(); // tactile tick on each seek tap
+    AppHaptics.lightImpact(); // tactile tick on each seek tap
     if (_seekSide != dir) {
       // Direction flipped mid-burst: commit whatever was pending the old way
       // first, then start a fresh count on the new side.
@@ -2608,7 +2609,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       for (final b
           in (_dragIsBrightness ? const [0, 100] : const [0, 100, 200])) {
         if ((_lastHudPct - b) * (pct - b) <= 0 && _lastHudPct != pct) {
-          HapticFeedback.selectionClick();
+          AppHaptics.selectionClick();
           break;
         }
       }

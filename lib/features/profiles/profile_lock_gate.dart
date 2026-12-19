@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/ui/haptics.dart';
 import '../../core/di/injector.dart';
 import '../../core/profiles/profile_lock_store.dart';
 import '../../core/profiles/profile_lock_remote.dart';
@@ -315,7 +316,7 @@ class _ProfilePinKeypad extends StatelessWidget {
       controller.text = pin + key;
       if (controller.text.length == length) onComplete?.call();
     }
-    HapticFeedback.selectionClick();
+    AppHaptics.selectionClick();
   }
 
   @override

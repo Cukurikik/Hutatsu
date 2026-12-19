@@ -25,6 +25,7 @@ import '../../core/async/serial_queue.dart';
 import '../../core/zmode/season_chain.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
 import '../../core/ui/adaptive_layout.dart';
+import '../../core/ui/haptics.dart';
 import '../../core/ui/poster_card.dart';
 import '../../core/metadata/title_badges.dart';
 import 'letterbox_detector.dart';

@@ -907,7 +907,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        HapticFeedback.selectionClick();
+        AppHaptics.selectionClick();
         onTap();
       },
       child: txt,
@@ -995,7 +995,7 @@ class _DownloadSheetState extends State<_DownloadSheet> {
             ),
           ),
           onSelectedItemChanged: (i) {
-            HapticFeedback.selectionClick();
+            AppHaptics.selectionClick();
             setState(() => _count = i + 1);
           },
           children: [

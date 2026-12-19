@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
 import '../../core/platform/app_paths.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../../core/playback/shader_choice.dart';
 
 /// Anime4K — real-time GLSL upscaling (MIT-licensed, bloc97). Two dimensions:
 ///   • STYLE (the filter): off / a Sharpen / b De-blur / c Denoise
@@ -119,12 +120,38 @@ class ShaderPresets {
   /// can gate without an async check. Refreshed by [refreshDownloaded]/[download].
   static bool downloaded = false;
 
+  /// A payload only counts as a shader when it carries the mpv
+  /// `//!HOOK` directive near the top. An empty body, an error page
+  /// or a truncated write must never be handed to mpv as a shader:
+  /// mpv would fail the whole chain silently and the picker would
+  /// still claim enhancement is on.
+  static bool isValidShaderBytes(List<int> bytes) {
+    if (bytes.isEmpty) return false;
+    final head = bytes.length > 4096 ? bytes.sublist(0, 4096) : bytes;
+    return String.fromCharCodes(head).contains('//!HOOK');
+  }
+
+  static bool _isValidShaderFile(File file) {
+    try {
+      if (!file.existsSync() || file.lengthSync() == 0) return false;
+      final raf = file.openSync();
+      try {
+        return isValidShaderBytes(raf.readSync(4096));
+      } finally {
+        raf.closeSync();
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Re-check disk and update [downloaded]. Call on player/settings open.
+  /// A file that exists but is not a valid shader does not count.
   static Future<bool> refreshDownloaded() async {
     final dir = await _dir();
     downloaded =
         dir.existsSync() &&
-        _allFiles.every((f) => File('${dir.path}/$f').existsSync());
+        _allFiles.every((f) => _isValidShaderFile(File('${dir.path}/$f')));
     return downloaded;
   }
 
@@ -139,12 +166,25 @@ class ShaderPresets {
       for (var i = 0; i < _allFiles.length; i++) {
         final f = _allFiles[i];
         final out = File('${dir.path}/$f');
-        if (!out.existsSync() || out.lengthSync() == 0) {
+        if (!_isValidShaderFile(out)) {
           final resp = await dio.get<List<int>>(
             _urlFor(f),
             options: Options(responseType: ResponseType.bytes),
           );
-          await out.writeAsBytes(resp.data ?? const [], flush: true);
+          final bytes = resp.data ?? const <int>[];
+          // Never persist a non-shader payload, and write via a
+          // .part file + rename so a crash mid-write cannot leave a
+          // truncated file that later counts as downloaded.
+          if (!isValidShaderBytes(bytes)) {
+            await refreshDownloaded();
+            return false;
+          }
+          final part = File('${out.path}.part');
+          await part.writeAsBytes(bytes, flush: true);
+          // Rename cannot replace an existing file on Windows;
+          // the existing one is invalid by construction here.
+          if (out.existsSync()) await out.delete();
+          await part.rename(out.path);
         }
         onProgress?.call((i + 1) / _allFiles.length);
       }
@@ -158,12 +198,39 @@ class ShaderPresets {
   static ShaderStyle styleById(EntityId id) =>
       styles.firstWhere((s) => s.id == id, orElse: () => styles.first);
 
+  /// Ordered .glsl filenames for a choice, after sanitizing both
+  /// halves: a hostile style is off (no chain), a hostile tier is
+  /// the lighter mid chain.
+  static List<String> chainFiles(Object? tier, Object? style) =>
+      _chains[sanitizeShaderTier(tier)]?[sanitizeShaderStyle(style)] ??
+      const [];
+
+  /// The mpv `glsl-shaders` value for a choice inside [dirPath], or
+  /// '' when off or when any chain file is missing/invalid — a
+  /// partial chain is never handed to mpv.
+  static String mpvValueInDir(
+    String dirPath,
+    Object? tier,
+    Object? style,
+    bool Function(String path) fileValid,
+  ) {
+    final files = chainFiles(tier, style);
+    if (files.isEmpty) return '';
+    final paths = files.map((f) => '$dirPath/$f').toList();
+    if (!paths.every(fileValid)) return '';
+    return paths.join(':');
+  }
+
   /// The mpv `glsl-shaders` value (colon-joined absolute paths) for [tier] /
-  /// [style], or '' when off / not downloaded.
+  /// [style], or '' when off / not downloaded / any file invalid.
   static Future<String> mpvValue(String tier, String style) async {
-    final files = _chains[tier]?[style];
-    if (files == null || files.isEmpty) return '';
+    if (chainFiles(tier, style).isEmpty) return '';
     final dir = await _dir();
-    return files.map((f) => '${dir.path}/$f').join(':');
+    return mpvValueInDir(
+      dir.path,
+      tier,
+      style,
+      (path) => _isValidShaderFile(File(path)),
+    );
   }
 }

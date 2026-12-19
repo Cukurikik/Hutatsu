@@ -965,11 +965,17 @@ class PlayerCubit extends Cubit<PlayerState> {
       final prefs = sl<PlaybackPrefs>();
       final style = prefs.videoShaderStyle;
       final tier = prefs.videoShaderTier;
-      await p.setProperty(
-        'glsl-shaders',
-        await ShaderPresets.mpvValue(tier, style),
+      final chain = await ShaderPresets.mpvValue(tier, style);
+      await p.setProperty('glsl-shaders', chain);
+      // Honest fallback: render tuning (deband/HQ scalers) only
+      // rides along when a real shader chain applied. Style on but
+      // files missing/invalid means plain playback, not a silently
+      // retuned renderer claiming enhancement.
+      await _applyRenderQuality(
+        p,
+        on: chain.isNotEmpty,
+        high: tier == 'high',
       );
-      await _applyRenderQuality(p, on: style != 'off', high: tier == 'high');
     } catch (_) {}
   }
 
