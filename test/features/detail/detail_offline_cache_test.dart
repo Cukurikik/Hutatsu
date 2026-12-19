@@ -3923,6 +3923,75 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review24: ko 전혀/절대적으로, 역시, tanda baca slot 것 또한',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // 전혀 / 절대적으로 between 것은 and 아닙니다 affirm the
+      // negated label / ban verb like the earlier intensifiers,
+      // stacked alike.
+      '청불이 아닌 것은 전혀 아닙니다',
+      '청불이 아닌 것은 절대적으로 아닙니다',
+      '미성년자 시청을 금지하지 않는 것은 전혀 아닙니다',
+      '청소년 관람을 금지하지 않았던 것은 절대적으로 아닙니다',
+      '청불이 아닌 것은 전혀 결코 아닙니다',
+      '청불이 아닌 것은 절대적으로 결단코 아닙니다',
+      // The 역시 particle carries the same slot as 또한.
+      '청불이 아닌 것 역시 아닙니다',
+      '청불이 아닌 것 역시 결코 아닙니다',
+      '미성년자 시청을 금지하지 않는 것 역시 전혀 아닙니다',
+      '청불이 아닌 건 역시 아님',
+      // Punctuation inside the 것 또한 intensifier slot does
+      // not strand the double negation.
+      '청불이 아닌 것, 또한 결코 아닙니다',
+      '청불이 아닌 것 또한, 결코 아닙니다',
+      '청불이 아닌 것 또한: 전혀 아닙니다',
+      '청불이 아닌 것, 또한 아닙니다',
+      '청불이 아닌 것 또한 — 절대적으로 아닙니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // Negating a cannot / can-say-not through the new
+      // intensifiers stays innocent.
+      '청소년은 시청할 수 없는 것은 전혀 아닙니다',
+      '청불이 아니라고 할 수 없는 것은 절대적으로 아닙니다',
+      '청소년은 시청할 수 없는 것 역시 아닙니다',
+      // Affirming a lower floor / an allowing stays innocent.
+      '12세 미만 시청을 금지하지 않는 것은 전혀 아닙니다',
+      '미성년자 시청을 허용하지 않는 것은 절대적으로 아닙니다',
+      '12세 미만 시청불가가 아닌 것, 또한 결코 아닙니다',
+      // 인 것 / 된·한 것 single negation stands innocent
+      // through 역시, the new intensifiers and punctuation.
+      '미성년자 시청이 금지된 것 역시 결코 아닙니다',
+      '청불인 것 역시 아닙니다',
+      '청불인 것 또한 전혀 아닙니다',
+      '청소년 관람이 불가한 것, 또한 결코 아닙니다',
+      '미성년자 시청이 금지된 것 또한, 결코 아닙니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review21: ko intensifier 것은 아닙니다, adnominal separators',
       () async {
     gate = _gate(kids: true);

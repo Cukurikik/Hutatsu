@@ -308,8 +308,12 @@ String _foldDiacritics(String value) {
 ///   An intensifier may sit between `것은` and `아닙니다` in either
 ///   form (`금지하지 않는 것은 결코 아닙니다`, `수 없는 것은
 ///   절대로 아닙니다`, `…것은 물론 아닙니다`, also `절대`/
-///   `당연히`/`분명히`/`확실히`/`결단코`, stacked alike
-///   `…것은 결코 절대로 아닙니다`); it carries no
+///   `당연히`/`분명히`/`확실히`/`결단코`/`전혀`/`절대적으로`,
+///   stacked alike `…것은 결코 절대로 아닙니다`); the `역시`
+///   particle carries the slot like `또한`, and punctuation may
+///   hug any part of the `것 또한` intensifier slot (`아닌 것,
+///   또한 결코 아닙니다`, `아닌 것 또한, 전혀 아닙니다`)
+///   without stranding the fold; it carries no
 ///   polarity of its own and is stripped in that slot only, so the
 ///   same slot in `아닌 것은 …` and the innocent
 ///   `금지된/불가한 것은 결코 아닙니다` judges alike. The copula
@@ -327,21 +331,29 @@ String _foldDiacritics(String value) {
 ///   negation above has claimed `아닌 것은 아닙니다`.
 String _koNormalizeNegation(String compact) {
   const ending = r'(?:습니다|아요|어요|으며|다고|지만|지요|네요|다|는|을|은|죠)?';
+  // Punctuation hugging the `것 또한` intensifier slot (`것, 또한
+  // 결코 …`, `것 또한, 전혀 …`): the same complete set the
+  // subject-ban construction allows, tolerated inside the slot
+  // only so it cannot strand a fold below.
+  const punct =
+      r'[:：,，、·・\-—–_/()\[\]{}<>「」『』!！?？.。~…;；"“”‘’`\u0027|•*※»▶]*';
   var out = compact;
   // Intensifier between `것은`/`건은`/`게` and `아닙니다`
-  // (`결코`/`절대로`/`절대`/`물론`/`당연히`/`분명히`/`확실히`/
-  // `결단코`, stacked `결코 절대로` alike) emphasizes the copula
+  // (`결코`/`절대적으로`/`절대로`/`절대`/`물론`/`당연히`/`분명히`/
+  // `확실히`/`결단코`/`전혀`, stacked `결코 절대로` alike, the
+  // `역시` particle and slot punctuation alike) emphasizes the copula
   // negation without changing its polarity, in both
   // `…않는 것은 아닙니다` and `…수 없는 것은 아닙니다` (and the
   // same slot in `아닌 것은 …`, `금지된 것은 …`, `금지인 것은
   // …`): strip it in that slot only, so every judge below sees
-  // the bare `것은 아니…` tail. `절대로` precedes `절대` so the
-  // longer spelling is consumed whole, never leaving `로`.
+  // the bare `것은 아니…` tail. `절대적으로`/`절대로` precede
+  // `절대` so the longer spelling is consumed whole, never
+  // leaving `적으로`/`로`.
   out = out.replaceAllMapped(
     RegExp(
-      r'(것|건|게)(은|이|도|또한)?'
-      r'(?:결코|절대로|절대|물론|당연히|분명히|확실히|결단코)+'
-      r'(아니|아닙|아님)',
+      '(것|건|게)$punct(은|이|도|또한|역시)?$punct'
+      '(?:(?:결코|절대적으로|절대로|절대|물론|당연히|분명히|확실히|결단코|전혀)$punct)+'
+      '(아니|아닙|아님)',
     ),
     (m) => '${m.group(1)}${m.group(2) ?? ''}${m.group(3)}',
   );
@@ -351,7 +363,7 @@ String _koNormalizeNegation(String compact) {
   // 것은 아닙니다` is can-say-not, a single negation).
   out = out.replaceAll(
     RegExp(
-      '수없(?:는|던|었던)(?:것|건|게)(?:은|이|도|또한)?(?:아니|아닙|아님)$ending',
+      '수없(?:는|던|었던)$punct(?:것|건|게)$punct(?:은|이|도|또한|역시)?$punct(?:아니|아닙|아님)$ending',
     ),
     '수있습니다',
   );
@@ -361,7 +373,7 @@ String _koNormalizeNegation(String compact) {
   // `하지 않았던 것은 아닙니다` affirms it the same way.
   out = out.replaceAll(
     RegExp(
-      '않(?:는|은|던|았던)(?:것|건|게)(?:은|이|도|또한)?(?:아니|아닙|아님)$ending',
+      '않(?:는|은|던|았던)$punct(?:것|건|게)$punct(?:은|이|도|또한|역시)?$punct(?:아니|아닙|아님)$ending',
     ),
     '합니다',
   );
@@ -373,7 +385,7 @@ String _koNormalizeNegation(String compact) {
     '입니다',
   );
   out = out.replaceAll(
-    RegExp(r'아닌(?:것|게|건)(?:은|이|도|또한)?(?:아니|아닙|아님)' + ending),
+    RegExp('아닌$punct(?:것|게|건)$punct(?:은|이|도|또한|역시)?$punct(?:아니|아닙|아님)$ending'),
     '입니다',
   );
   out = out.replaceAll(RegExp(r'아닐(?:리(?:가)?)?수?없' + ending), '입니다');
@@ -391,7 +403,7 @@ String _koNormalizeNegation(String compact) {
   // `…아니라고 할 수 없습니다` and `…아니지 않습니다`, so an
   // affirmed ban through those forms is never excused here.
   out = out.replaceAllMapped(
-    RegExp(r'인(?:것|건|게)(?:은|이|도|또한)?(아니|아닙|아님)'),
+    RegExp('인$punct(?:것|건|게)$punct(?:은|이|도|또한|역시)?$punct(아니|아닙|아님)'),
     (m) => m.group(1)!,
   );
   // `금지된/불가한 것 또한 결코 아닙니다` (also `건`/`게`, bare
@@ -403,7 +415,7 @@ String _koNormalizeNegation(String compact) {
   // double negations above, so `금지된 것이 아닌 것은 아님`
   // still affirms.
   out = out.replaceAllMapped(
-    RegExp(r'(금지된|불가한)(?:것|건|게)(?:은|이|도|또한)?(아니|아닙|아님)'),
+    RegExp('(금지된|불가한)$punct(?:것|건|게)$punct(?:은|이|도|또한|역시)?$punct(아니|아닙|아님)'),
     (m) => '${m.group(1)}것은${m.group(2)}',
   );
   out = out.replaceAll('아닌', '아니');
