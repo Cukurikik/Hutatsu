@@ -21,6 +21,15 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Public documentation now matches the app it describes: the
+  README one-tap source suggestion count is corrected from 79
+  to the 88 curated suggestions actually bundled, and the
+  extension ecosystem table now also lists Kotatsu, Shosetsu,
+  Hayase and Echo. A new documentation-claims gate test keeps
+  the README numbers (suggestions, interface languages, Stremio
+  directory size), ecosystem names, Dart SDK claim, brand
+  assets, project tree and license claim in step with the code,
+  so the public page cannot silently drift again.
 - Internal quality gate for oversized source files: the 35
   hand-written Dart files over 1,500 lines are now inventoried
   with a ratchet test, so none of them can grow further and no
