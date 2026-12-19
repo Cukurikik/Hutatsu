@@ -22,6 +22,20 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Fondasi kebijakan efek shader UI: registry efek tertutup
+  (backdrop hero, dissolve transisi, shimmer poster) dengan
+  path aset fragment deterministik milik aplikasi, shader
+  pengguna/ekstensi/server dan aset video existing ditolak,
+  fallback statis wajib saat muat/kompilasi gagal atau
+  perangkat lemah, reduced motion menurunkan efek beranimasi,
+  konten sensitif yang diburamkan tidak disampling aslinya,
+  loop ambient hanya saat terlihat/foreground dan berhenti
+  saat hemat baterai, anggaran durasi dan skala resolusi
+  sampler terbatas, uniform allowlist tanpa judul/URL/token/
+  identitas, dan gerbang adopsi plugin shader tertutup sampai
+  pin exact terbukti resolve, lisensi terverifikasi,
+  pendaftaran aset ditinjau, fallback/reduced motion/golden
+  teruji, serta uji perangkat kelas bawah/TV lolos.
 - Fondasi kebijakan tugas latar terjadwal iOS: registry tugas
   tertutup yang sama dengan Android dengan identifier BGTask
   deterministik yang tidak menabrak identifier existing, tipe
