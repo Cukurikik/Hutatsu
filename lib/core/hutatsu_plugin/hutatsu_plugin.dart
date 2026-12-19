@@ -89,6 +89,14 @@
 /// pilihan eksplisit komunitas, dan consent
 /// per kunci profil, entri rusak dilewati
 /// fail-closed, byte tidak ditafsirkan store.
+/// Penulis store install produksi: satu-satunya
+/// jalan record masuk store sesudah pin sebelum
+/// parse, loader deklaratif tertutup, gate
+/// Kids/incognito/identitas/NSFW fail-closed,
+/// scope profil aktif, komunitas eksplisit +
+/// karantina, commit atomik staging dengan
+/// rollback record lama, dan purge persetujuan
+/// ganti profil/logout/flip gate.
 library;
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
@@ -100,6 +108,7 @@ export 'executor_host/hutatsu_plugin_declarative_ui_caller.dart';
 export 'executor_host/hutatsu_plugin_declarative_hub_route.dart';
 export 'executor_host/hutatsu_plugin_declarative_record_loader.dart';
 export 'install/hutatsu_plugin_installed_record_store.dart';
+export 'install/hutatsu_plugin_install_writer.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'hutatsu_plugin_index.dart';

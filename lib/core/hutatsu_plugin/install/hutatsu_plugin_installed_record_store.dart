@@ -159,6 +159,19 @@ class HutatsuInstalledRecordStore {
   final Box<String> _box;
   final String? Function() _profileKeyProvider;
 
+  /// Rantai serial mutasi: dua penulis/purge tidak
+  /// pernah menyela transaksi satu sama lain.
+  Future<void> _mutationTail = Future.value();
+
+  Future<T> _serial<T>(Future<T> Function() work) {
+    final result = _mutationTail.then((_) => work());
+    _mutationTail = result.then(
+      (_) {},
+      onError: (_) {},
+    );
+    return result;
+  }
+
   /// Nama kotak device-local; sengaja tidak ada
   /// di allowlist backup/sync mana pun.
   static const String boxName =
@@ -250,19 +263,157 @@ class HutatsuInstalledRecordStore {
   Future<void> put(
     String pluginId,
     HutatsuManagedInstalledEntry entry,
-  ) async {
-    _validateEntry(pluginId, entry);
-    await _box.put(
-      pluginId,
-      jsonEncode(_encodeEntry(entry)),
-    );
+  ) {
+    return _serial(() async {
+      _validateEntry(pluginId, entry);
+      await _box.put(
+        pluginId,
+        jsonEncode(_encodeEntry(entry)),
+      );
+    });
+  }
+
+  /// Baca satu entri tersimpan ter-decode ketat;
+  /// null = tidak ada/rusak (fail-closed).
+  HutatsuManagedInstalledEntry? readEntry(
+    String pluginId,
+  ) {
+    if (!_pluginIdPattern.hasMatch(pluginId)) {
+      return null;
+    }
+    final raw = _box.get(pluginId);
+    if (raw == null) return null;
+    return _decodeEntry(pluginId, raw);
+  }
+
+  /// Tulis record secara atomik setara transaksi:
+  /// tulis kunci staging (bukan id plugin sah,
+  /// jadi tidak pernah terbaca loader), verifikasi
+  /// baca-balik staging persis, periksa
+  /// [commitGuard] (gate/profil segar) tepat
+  /// sebelum ganti, lalu satu put final + verifikasi
+  /// baca-balik + hapus staging. Kegagalan di tahap
+  /// mana pun: record lama yang bagus dipulihkan
+  /// apa adanya (atau ketiadaan record dipulihkan),
+  /// staging dibersihkan, galat diteruskan —
+  /// pemanggil tidak pernah boleh mengklaim
+  /// terpasang. Guard menolak = false, record lama
+  /// utuh, staging bersih.
+  Future<bool> putAtomically(
+    String pluginId,
+    HutatsuManagedInstalledEntry entry, {
+    bool Function()? commitGuard,
+  }) {
+    return _serial(() async {
+      _validateEntry(pluginId, entry);
+      final encoded = jsonEncode(_encodeEntry(entry));
+      final stagingKey = '~staging~$pluginId';
+      final oldRaw = _box.get(pluginId);
+      var swapped = false;
+      try {
+        await _box.put(stagingKey, encoded);
+        if (_box.get(stagingKey) != encoded) {
+          throw StateError(
+            'staging record tidak terbaca persis',
+          );
+        }
+        if (commitGuard != null && !commitGuard()) {
+          await _box.delete(stagingKey);
+          return false;
+        }
+        await _box.put(pluginId, encoded);
+        swapped = true;
+        if (_box.get(pluginId) != encoded) {
+          throw StateError(
+            'record final tidak terbaca persis',
+          );
+        }
+        await _box.delete(stagingKey);
+        return true;
+      } catch (_) {
+        // Pulihkan keadaan lama persis; staging
+        // selalu dibersihkan supaya tidak menumpuk
+        // dan tidak ikut terpindai loader.
+        try {
+          if (swapped || _box.get(pluginId) != oldRaw) {
+            if (oldRaw == null) {
+              await _box.delete(pluginId);
+            } else {
+              await _box.put(pluginId, oldRaw);
+            }
+          }
+        } catch (_) {
+          // Rollback gagal: galat asal tetap yang
+          // diteruskan; record hasil tidak diklaim
+          // terpasang oleh penulis.
+        }
+        try {
+          await _box.delete(stagingKey);
+        } catch (_) {}
+        rethrow;
+      }
+    });
   }
 
   /// Hapus record terpasang (uninstall). Id tidak
   /// dikenal = tidak ada yang berubah.
-  Future<void> remove(String pluginId) async {
-    if (!_pluginIdPattern.hasMatch(pluginId)) return;
-    await _box.delete(pluginId);
+  Future<void> remove(String pluginId) {
+    if (!_pluginIdPattern.hasMatch(pluginId)) {
+      return Future.value();
+    }
+    return _serial(() => _box.delete(pluginId));
+  }
+
+  /// Purge persetujuan satu kunci profil (ganti
+  /// profil/logout profil/flip Kids-incognito/
+  /// hapus profil): opt-in, pilihan eksplisit
+  /// komunitas, dan consent kunci itu dicabut dari
+  /// semua entri; persetujuan profil lain utuh.
+  Future<void> purgeProfileApprovals(
+    String profileKey,
+  ) =>
+      forgetProfile(profileKey);
+
+  /// Purge seluruh persetujuan semua profil
+  /// (logout akun): tidak ada opt-in/pilihan/
+  /// consent yang diwarisi akun/profil berikut;
+  /// masuk lagi wajib opt-in ulang. Entri rusak
+  /// yang persetujuannya tidak bisa dibuktikan
+  /// ikut dihapus fail-closed; byte record sah
+  /// tetap tersimpan tanpa persetujuan siapa pun.
+  Future<void> purgeAllApprovals() {
+    return _serial(() async {
+      for (final key
+          in _box.keys.whereType<String>().toList()) {
+        final raw = _box.get(key);
+        if (raw == null) continue;
+        final entry = _decodeEntry(key, raw);
+        if (entry == null) {
+          await _box.delete(key);
+          continue;
+        }
+        if (entry.enabledProfileKeys.isEmpty &&
+            entry.communitySelectedProfileKeys.isEmpty &&
+            entry.consentBindingsByProfile.isEmpty) {
+          continue;
+        }
+        await _box.put(
+          key,
+          jsonEncode(
+            _encodeEntry(
+              HutatsuManagedInstalledEntry(
+                manifestBytes: entry.manifestBytes,
+                entryBytes: entry.entryBytes,
+                entrySha256Pin: entry.entrySha256Pin,
+                provenance: entry.provenance,
+                quarantineUntilWallClockMs:
+                    entry.quarantineUntilWallClockMs,
+              ),
+            ),
+          ),
+        );
+      }
+    });
   }
 
   /// Profil dihapus: cabut opt-in/pilihan/consent
@@ -271,11 +422,13 @@ class HutatsuInstalledRecordStore {
   /// persetujuan. Record terpasang tetap ada
   /// untuk profil lain. Entri rusak dibiarkan
   /// apa adanya (tetap dilewati saat dibaca).
-  Future<void> forgetProfile(
-    String profileKey,
-  ) async {
-    if (!_isValidProfileKey(profileKey)) return;
-    for (final key in _box.keys.whereType<String>()) {
+  Future<void> forgetProfile(String profileKey) {
+    if (!_isValidProfileKey(profileKey)) {
+      return Future.value();
+    }
+    return _serial(() async {
+      for (final key
+          in _box.keys.whereType<String>().toList()) {
       final raw = _box.get(key);
       if (raw == null) continue;
       final entry = _decodeEntry(key, raw);
@@ -315,7 +468,8 @@ class HutatsuInstalledRecordStore {
           ),
         ),
       );
-    }
+      }
+    });
   }
 
   void _validateEntry(
