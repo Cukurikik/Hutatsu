@@ -32,15 +32,48 @@ import '../../core/zmode/zmode_ids.dart';
 import '../../core/playback/tv_playback_tracker.dart';
 import '../../core/playback/tv_track_helpers.dart';
 import '../../core/playback/watch_history.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/torrent/torrent_prefs.dart';
 import '../../core/torrent/torrent_service.dart';
 import '../../core/torrent/torrent_util.dart';
+import '../../core/live_activity/local_live_activity.dart'
+    show provenSafeTitle;
+import 'danmaku_avplayer_overlay.dart' show NativeDanmakuSession;
+import 'danmaku_overlay.dart' show DanmakuGateContext;
+import 'danmaku_provider.dart'
+    show DanmakuProviderRegistry, DanmakuRequest;
+import 'danmaku_quick_button.dart'
+    show danmakuCanEnableNow, danmakuOptInOn, toggleDanmakuOptIn;
 import 'playback_loading_title.dart' show playbackArtworkHeaders;
 import 'subtitle_font_service.dart';
 import 'tv_progressive_sources.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+/// Danmaku state handed to the Android TV native ExoPlayer player
+/// (launch payload and the `toggleDanmaku` reply). Same fail-closed
+/// gate as every other surface: [canEnable] is the identity half
+/// (loaded identity, non-Kids, incognito off) that decides whether
+/// the Settings-menu toggle may turn the opt-in ON; turning OFF is
+/// always allowed. [displayAllowed] additionally requires the opt-in
+/// and the content half (proven-safe title or the 18+ toggle), so the
+/// native overlay can never show danmaku the Flutter overlay would
+/// hide. The production provider registry is still empty, so even
+/// display-allowed means an honest empty overlay until a real source
+/// is chosen.
+Map<String, bool> nativeExoDanmakuPayload({
+  required bool optIn,
+  required bool canEnable,
+  required bool provenSafe,
+  required bool adultToggle,
+}) => {
+  'danmakuEnabled': optIn,
+  'danmakuCanEnable': canEnable,
+  'danmakuDisplayAllowed':
+      optIn && canEnable && (provenSafe || adultToggle),
+};
 
 /// Launches and services the fully-native TV player (TvPlayerActivity —
 /// real-window ExoPlayer/SurfaceView) instead of the Flutter platform-view
@@ -107,6 +140,12 @@ class TvNativePlayer {
       const []; // last online search
   static String _category = 'sub';
   static ResumeStore? _resume;
+  static List<String> _showGenres = const [];
+  static bool _showIsAdult = false;
+  static NativeDanmakuSession? _danmakuSession;
+  static ViewerProfileStore? _danmakuStore;
+  static int _danmakuIndex = -1;
+  static bool _danmakuArmed = false;
   static TorrentId? _torrentId; // active torrent stream (stopped on switch/close)
 
   /// Returns `false` when the episode could not be resolved or started (no
@@ -136,6 +175,8 @@ class TvNativePlayer {
     String? synopsis,
     String? year,
     List<String> cast = const [],
+    List<String> showGenres = const [],
+    bool showIsAdult = false,
   }) async {
     if (startIndex < 0 || startIndex >= episodes.length) return false;
     lastFailure = null;
@@ -158,6 +199,8 @@ class TvNativePlayer {
     _skipTmdbId = tmdbId;
     _skipIsTv = tmdbIsTv;
     _category = category;
+    _showGenres = showGenres;
+    _showIsAdult = showIsAdult;
     _resume = resume;
     _tracker = TvPlaybackTracker(
       malId: malId,
@@ -226,6 +269,10 @@ class TvNativePlayer {
       loadingArtwork,
       cover,
     ].whereType<String>().where((url) => url.trim().isNotEmpty).firstOrNull;
+    // Danmaku overlay session for the native surface. Started just
+    // before launch, armed only once an episode resolves, so an
+    // unplayable source never triggers a provider load.
+    final danmakuSession = _startDanmakuSession(startIndex);
     final launch = _ch.invokeMapMethod<String, dynamic>('launch', {
       'resolveOnOpen': true,
       'title': _showTitle,
@@ -277,6 +324,7 @@ class TvNativePlayer {
       'autoSkipRecap': prefs.autoSkipRecap,
       'autoSkipFiller': prefs.autoSkipFiller,
       'fillerFlags': fillerFlags,
+      ..._danmakuState(),
     });
     // Enrichment can finish behind the player. Preserve the current cut if
     // an episode/category switch replaced the list while metadata was loading.
@@ -294,14 +342,19 @@ class TvNativePlayer {
       }),
     );
     var isCurrentSession = false;
-    final res = await launch.whenComplete(() {
-      isCurrentSession = _session == session;
-      if (isCurrentSession) {
-        _session++;
-        _stopProgressiveSources();
-      }
-    });
-
+    final Map<String, dynamic>? res;
+    try {
+      res = await launch.whenComplete(() {
+        isCurrentSession = _session == session;
+        if (isCurrentSession) {
+          _session++;
+          _stopProgressiveSources();
+        }
+      });
+    } finally {
+      // Player closed or launch failed: end only this play's session.
+      _stopDanmakuSession(danmakuSession);
+    }
     if (!isCurrentSession) return true;
     ErrorReporting.debug('[TvNativePlayer] launch returned: $res');
 
@@ -324,6 +377,142 @@ class TvNativePlayer {
     // stays mounted underneath and won't re-fire it.
     _announceBrowsing();
     return res?['launched'] == true && res?['sourceLookupFailed'] != true;
+  }
+
+  /// The stored 18+ toggle, read fail-closed: a wrong-typed stored
+  /// value hides danmaku, never crashes the player.
+  static bool _adultToggleOn() {
+    try {
+      return sl.isRegistered<PlaybackPrefs>() &&
+          sl<PlaybackPrefs>().nsfwSources;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Live danmaku state for the native Settings menu, recomputed from
+  /// prefs/profile at call time (never cached across a profile or
+  /// incognito flip).
+  static Map<String, bool> _danmakuState() => nativeExoDanmakuPayload(
+    optIn: danmakuOptInOn(),
+    canEnable: danmakuCanEnableNow(),
+    provenSafe: provenSafeTitle(genres: _showGenres, isAdult: _showIsAdult),
+    adultToggle: _adultToggleOn(),
+  );
+
+  /// Full fail-closed gate for the overlay session, recomputed from
+  /// live profile/incognito/prefs state at call time. A profile store
+  /// that is not registered yet reads as unloaded identity + Kids.
+  static DanmakuGateContext _danmakuGate() => DanmakuGateContext(
+    identityLoaded: _danmakuStore?.isLoadedForCurrentUser ?? false,
+    isKidsProfile: _danmakuStore?.activeProfile.isKids ?? true,
+    incognito: IncognitoMode.on,
+    provenSafeContent: provenSafeTitle(
+      genres: _showGenres,
+      isAdult: _showIsAdult,
+    ),
+    adultToggleOn: _adultToggleOn(),
+  );
+
+  static void _bindDanmakuStore() {
+    final store = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    if (identical(store, _danmakuStore)) return;
+    _danmakuStore?.active.removeListener(_refreshDanmakuSession);
+    _danmakuStore?.identityRevision.removeListener(_refreshDanmakuSession);
+    _danmakuStore = store;
+    store?.active.addListener(_refreshDanmakuSession);
+    store?.identityRevision.addListener(_refreshDanmakuSession);
+  }
+
+  /// Starts the overlay session just before launch. The session stays
+  /// unarmed — no provider load — until an episode actually resolves
+  /// (or the native side pulls after loading a direct stream), so an
+  /// unplayable source never triggers a provider call. Returns the
+  /// session so [play] can stop only its own on close.
+  static NativeDanmakuSession _startDanmakuSession(int index) {
+    _stopDanmakuSession();
+    _danmakuIndex = index;
+    _danmakuArmed = false;
+    // The registry is read, never written: production stays empty
+    // until a real source is chosen (honest empty overlay).
+    final registry = sl.isRegistered<DanmakuProviderRegistry>()
+        ? sl<DanmakuProviderRegistry>()
+        : DanmakuProviderRegistry();
+    final session = NativeDanmakuSession(
+      registry: registry,
+      send: (payload) =>
+          _ch.invokeMethod<void>('setDanmakuOverlay', payload),
+    );
+    _danmakuSession = session;
+    IncognitoMode.notifier.addListener(_refreshDanmakuSession);
+    PlaybackPrefs.danmakuChanges.addListener(_refreshDanmakuSession);
+    PlaybackPrefs.nsfwSourcesChanges.addListener(_refreshDanmakuSession);
+    _bindDanmakuStore();
+    return session;
+  }
+
+  static void _stopDanmakuSession([NativeDanmakuSession? only]) {
+    if (only != null && !identical(only, _danmakuSession)) return;
+    IncognitoMode.notifier.removeListener(_refreshDanmakuSession);
+    PlaybackPrefs.danmakuChanges.removeListener(_refreshDanmakuSession);
+    PlaybackPrefs.nsfwSourcesChanges.removeListener(_refreshDanmakuSession);
+    _danmakuStore?.active.removeListener(_refreshDanmakuSession);
+    _danmakuStore?.identityRevision.removeListener(_refreshDanmakuSession);
+    _danmakuStore = null;
+    _danmakuSession?.dispose();
+    _danmakuSession = null;
+    _danmakuIndex = -1;
+    _danmakuArmed = false;
+  }
+
+  /// Pushes fresh gate/opt-in/episode state into the overlay session.
+  /// Runs on profile, incognito, and toggle flips while the native
+  /// player is open, so a gate closing mid-playback clears the native
+  /// overlay immediately and never calls a provider. Also pushes the
+  /// menu state so the Settings row never renders stale truth.
+  static void _refreshDanmakuSession() {
+    final session = _danmakuSession;
+    if (session == null || !_danmakuArmed) return;
+    _bindDanmakuStore();
+    if (_danmakuIndex < 0 || _danmakuIndex >= _episodes.length) return;
+    unawaited(
+      _ch
+          .invokeMethod<void>('setDanmakuState', _danmakuState())
+          .catchError((Object _) {}),
+    );
+    final ep = _episodes[_danmakuIndex];
+    session.update(
+      request: DanmakuRequest(
+        sourceId: _sourceId,
+        episodeId: EpisodeId(ep.id),
+        // Same categorised episode URL the ExoPlayer TV surface uses.
+        episodeUrl: tvEpisodeUrl(ep.url, _category),
+        showUrl: _showUrl,
+        showTitle: _showTitle.isEmpty ? null : _showTitle,
+        episodeNumber: ep.number,
+        season: ep.season,
+        category: _category,
+        malId: _malId,
+        tmdbId: _skipTmdbId,
+        tmdbIsTv: _skipIsTv,
+        imdbId: _skipImdbId,
+      ),
+      episodeIndex: _danmakuIndex,
+      optIn: danmakuOptInOn(),
+      gate: _danmakuGate(),
+    );
+  }
+
+  /// Native Settings-menu danmaku toggle. Goes through the one shared
+  /// guard ([toggleDanmakuOptIn]): gate re-checked at activation,
+  /// turning off always allowed. Returns the fresh state so the menu
+  /// re-renders from truth, not from a guess.
+  static Future<Map<String, bool>> handleDanmakuToggle() async {
+    await toggleDanmakuOptIn();
+    _refreshDanmakuSession();
+    return _danmakuState();
   }
 
   /// Handles native→Dart calls while the player is on screen.
@@ -356,6 +545,12 @@ class TvNativePlayer {
         );
         if (_session != session || playUrl == null) return null;
         _category = category;
+        // Episode/category actually playing changed: arm the overlay
+        // session, which clears the old feed and reloads only if the
+        // gate is still open.
+        _danmakuIndex = epIndex;
+        _danmakuArmed = true;
+        _refreshDanmakuSession();
         _tracker?.maybeMarkWatching();
         final mark = _resume?.get(_sourceId, _showId, EpisodeId(ep.id));
         // Episode switch / Next Episode → advance the Discord "Watching" line.
@@ -425,6 +620,29 @@ class TvNativePlayer {
           completed: args['completed'] as bool? ?? false,
         );
         return null;
+      case 'toggleDanmaku':
+        return handleDanmakuToggle();
+      case 'danmakuOverlayItems':
+        // Native pull after a stream loads: arm for that episode,
+        // re-check the gate fresh, then answer with the current
+        // overlay payload (clear when closed). A pull with no live
+        // session (player already gone) answers clear, never throws.
+        final pullArgs = (call.arguments as Map?)?.cast<String, dynamic>();
+        final pullIndex = (pullArgs?['index'] as num?)?.toInt() ?? -1;
+        if (pullIndex >= 0 && pullIndex < _episodes.length) {
+          _danmakuIndex = pullIndex;
+          _danmakuArmed = true;
+        }
+        _refreshDanmakuSession();
+        final session = _danmakuSession;
+        if (session == null || !_danmakuArmed) {
+          return {
+            'displayAllowed': false,
+            'episodeIndex': _danmakuIndex,
+            'items': const <Map<String, Object?>>[],
+          };
+        }
+        return session.currentPayload();
       case 'setCategory':
         // The native player switched sub/dub — remember it for this title so the
         // next launch opens in the same version (mirrors the ExoPlayer player).
@@ -448,6 +666,8 @@ class TvNativePlayer {
             } catch (_) {}
           }
         }
+        // Cut changed: the request key follows the new category.
+        _refreshDanmakuSession();
         return null;
       case 'rememberSubtitle':
         // Native track pick — remember it for this show, same as the mpv

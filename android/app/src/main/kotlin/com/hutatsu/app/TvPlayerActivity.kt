@@ -122,6 +122,9 @@ class TvPlayerActivity : Activity() {
         const val EXTRA_AUTO_SKIP_RECAP = "autoSkipRecap"
         const val EXTRA_AUTO_SKIP_FILLER = "autoSkipFiller"
         const val EXTRA_FILLER_FLAGS = "fillerFlags"
+        const val EXTRA_DANMAKU_ENABLED = "danmakuEnabled"
+        const val EXTRA_DANMAKU_CAN_ENABLE = "danmakuCanEnable"
+        const val EXTRA_DANMAKU_DISPLAY = "danmakuDisplayAllowed"
         const val ENABLE_SEEK_BUTTONS = "enableSeekButtons"
         const val SEEK_BUTTON_DURATION = "seekButtonDuration"
         // Result extras read back in MainActivity.onActivityResult.
@@ -486,6 +489,13 @@ class TvPlayerActivity : Activity() {
     private var autoSkipFiller = false
     // Per-index filler flags from Jikan (via Dart). Empty until launch / update.
     private var fillerFlags: BooleanArray = BooleanArray(0)
+    // Danmaku state from Dart (the gate authority). All default closed:
+    // an older Dart caller that sends nothing keeps danmaku off.
+    private var danmakuEnabled = false
+    private var danmakuCanEnable = false
+    private var danmakuDisplayAllowed = false
+    private var danmakuToggleInFlight = false
+    private var danmakuOverlay: DanmakuOverlayView? = null
     // Interval starts already auto-skipped for the current episode, so seeking
     // back into an opening you meant to watch doesn't bounce you out again.
     private val autoSkipped = HashSet<Long>()
@@ -575,6 +585,10 @@ class TvPlayerActivity : Activity() {
         override fun run() {
             updateProgress()
             updateSkip()
+            danmakuOverlay?.tick(
+                player?.currentPosition?.coerceAtLeast(0L) ?: -1L,
+                player?.isPlaying == true,
+            )
             // Slow heartbeat: keeps the live tracker's progress moving during
             // continuous playback (event reports alone only cover the start).
             val now = android.os.SystemClock.elapsedRealtime()
@@ -620,6 +634,9 @@ class TvPlayerActivity : Activity() {
         autoSkipRecap = intent.getBooleanExtra(EXTRA_AUTO_SKIP_RECAP, false)
         autoSkipFiller = intent.getBooleanExtra(EXTRA_AUTO_SKIP_FILLER, false)
         fillerFlags = intent.getBooleanArrayExtra(EXTRA_FILLER_FLAGS) ?: BooleanArray(0)
+        danmakuEnabled = intent.getBooleanExtra(EXTRA_DANMAKU_ENABLED, false)
+        danmakuCanEnable = intent.getBooleanExtra(EXTRA_DANMAKU_CAN_ENABLE, false)
+        danmakuDisplayAllowed = intent.getBooleanExtra(EXTRA_DANMAKU_DISPLAY, false)
         seekButtonsEnabled = intent.getBooleanExtra(ENABLE_SEEK_BUTTONS, true)
         seekButtonDurationMs = intent.getLongExtra(SEEK_BUTTON_DURATION, 10L) * 1000L
             .coerceAtLeast(1_000L)
@@ -650,6 +667,7 @@ class TvPlayerActivity : Activity() {
 
         setContentView(R.layout.tv_player)
         bindViews()
+        installDanmakuOverlay()
         installStartupArtwork()
         styleControls()
         active = this
@@ -697,6 +715,8 @@ class TvPlayerActivity : Activity() {
                 intent.getStringExtra(EXTRA_DRM_KEY),
             )
             fetchSources()
+            danmakuOverlay?.setEpisode(currentIndex)
+            requestDanmakuItems()
         }
 
         handler.post(ticker)
@@ -990,6 +1010,7 @@ class TvPlayerActivity : Activity() {
             )
         }
         p?.pause() // don't keep the old episode running under the spinner
+        danmakuOverlay?.clearForSwitch()
         switching = true
         if (opening) {
             startupArtwork.findViewById<TextView>(R.id.loading_status)
@@ -1099,6 +1120,8 @@ class TvPlayerActivity : Activity() {
         val mime = m["mimeType"] as? String
         val positionMs = (m["positionMs"] as? Number)?.toLong() ?: 0L
         currentIndex = index
+        danmakuOverlay?.setEpisode(index)
+        requestDanmakuItems()
         currentSourceInfo = m
         currentSourceUrl = url
         providerName = (m["providerName"] as? String).orEmpty()
@@ -1184,6 +1207,90 @@ class TvPlayerActivity : Activity() {
             if (autoSkip != null) autoSkipFiller = autoSkip
             updateEpisodeUi()
         }
+    }
+
+    /**
+     * Danmaku overlay above the video, below pause sheet/controls so
+     * chrome always wins. Decorative: never focusable or clickable.
+     */
+    private fun installDanmakuOverlay() {
+        val overlay = DanmakuOverlayView(this)
+        val rootLayout = root as android.widget.FrameLayout
+        rootLayout.addView(
+            overlay,
+            rootLayout.indexOfChild(playerView) + 1,
+            android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        overlay.setEpisode(currentIndex)
+        danmakuOverlay = overlay
+    }
+
+    /** Late danmaku payload from Dart (gate flip / load finished). */
+    fun applyDanmakuOverlay(payload: Map<*, *>?) {
+        runOnUiThread {
+            if (payload?.get("displayAllowed") == true) {
+                danmakuDisplayAllowed = true
+            } else if (payload != null) {
+                danmakuDisplayAllowed = false
+            }
+            danmakuOverlay?.applyPayload(payload)
+        }
+    }
+
+    /** Late danmaku menu state from Dart (profile/incognito flip). */
+    fun applyDanmakuState(state: Map<*, *>?) {
+        runOnUiThread {
+            danmakuEnabled = state?.get("danmakuEnabled") == true
+            danmakuCanEnable = state?.get("danmakuCanEnable") == true
+            danmakuDisplayAllowed = state?.get("danmakuDisplayAllowed") == true
+            if (menuOpen && menuOpener === btnMore) rebuildMoreMenu()
+        }
+    }
+
+    /** Pull the current overlay payload once a stream has loaded. */
+    private fun requestDanmakuItems() {
+        MainActivity.tvBridge?.invokeMethod(
+            "danmakuOverlayItems",
+            mapOf("index" to currentIndex),
+            object : MethodChannel.Result {
+                override fun success(result: Any?) {
+                    applyDanmakuOverlay(result as? Map<*, *>)
+                }
+                override fun error(code: String, msg: String?, details: Any?) {}
+                override fun notImplemented() {}
+            },
+        )
+    }
+
+    /**
+     * Settings-menu danmaku toggle. Dart re-checks the gate at
+     * activation; turning off always works. Off + gate closed is an
+     * honest no-op row (focusable, labelled unavailable).
+     */
+    private fun toggleDanmaku() {
+        if (danmakuToggleInFlight) return
+        if (!danmakuEnabled && !danmakuCanEnable) return
+        val bridge = MainActivity.tvBridge ?: return
+        danmakuToggleInFlight = true
+        bridge.invokeMethod(
+            "toggleDanmaku", null,
+            object : MethodChannel.Result {
+                override fun success(result: Any?) {
+                    danmakuToggleInFlight = false
+                    applyDanmakuState(result as? Map<*, *>)
+                    requestDanmakuItems()
+                }
+                override fun error(code: String, msg: String?, details: Any?) {
+                    danmakuToggleInFlight = false
+                }
+                override fun notImplemented() {
+                    danmakuToggleInFlight = false
+                }
+            },
+        )
     }
 
     /**
@@ -3456,6 +3563,14 @@ class TvPlayerActivity : Activity() {
                 seekBy(megaSkipSecs * 1000L)
             }
         }
+        navRow(
+            getString(R.string.tv_danmaku),
+            when {
+                danmakuEnabled -> getString(R.string.tv_danmaku_on)
+                danmakuCanEnable -> getString(R.string.tv_danmaku_off)
+                else -> getString(R.string.tv_danmaku_unavailable)
+            },
+        ) { toggleDanmaku() }
         if (seekButtonsEnabled) {
             val secs = (seekButtonDurationMs / 1000L).coerceAtLeast(1L)
             navRow(getString(R.string.tv_back_secs, secs.toInt()), null) { closeMenu(); seekBy(-seekButtonDurationMs) }
@@ -3739,6 +3854,8 @@ class TvPlayerActivity : Activity() {
         if (active === this) active = null
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
+        danmakuOverlay?.clearForSwitch()
+        danmakuOverlay = null
         seekPreview?.close()
         seekPreview = null
         try { loudness?.release() } catch (_: Exception) {}

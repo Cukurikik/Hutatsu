@@ -296,6 +296,8 @@ Future<void> launchTvPlayback({
         synopsis: synopsis,
         year: year,
         cast: cast,
+        showGenres: listItem?.genres ?? const [],
+        showIsAdult: listItem?.isAdult ?? false,
       );
       if (!started && context.mounted) {
         dismissLoading?.call();

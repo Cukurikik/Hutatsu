@@ -837,6 +837,18 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                 ch.setMethodCallHandler { call, result ->
                     when (call.method) {
                         "launch" -> launchTvPlayer(call, result)
+                        "setDanmakuOverlay" -> {
+                            TvPlayerActivity.active?.applyDanmakuOverlay(
+                                call.arguments as? Map<*, *>,
+                            )
+                            result.success(null)
+                        }
+                        "setDanmakuState" -> {
+                            TvPlayerActivity.active?.applyDanmakuState(
+                                call.arguments as? Map<*, *>,
+                            )
+                            result.success(null)
+                        }
                         "setFillerInfo" -> {
                             val flags = call.argument<List<*>>("fillerFlags")
                                 ?.map { it == true }?.toBooleanArray()
@@ -2124,6 +2136,19 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                     raw.map { it == true }.toBooleanArray(),
                 )
             }
+            // Danmaku state, fail-closed: absent means off/unavailable.
+            intent.putExtra(
+                TvPlayerActivity.EXTRA_DANMAKU_ENABLED,
+                call.argument<Boolean>("danmakuEnabled") ?: false,
+            )
+            intent.putExtra(
+                TvPlayerActivity.EXTRA_DANMAKU_CAN_ENABLE,
+                call.argument<Boolean>("danmakuCanEnable") ?: false,
+            )
+            intent.putExtra(
+                TvPlayerActivity.EXTRA_DANMAKU_DISPLAY,
+                call.argument<Boolean>("danmakuDisplayAllowed") ?: false,
+            )
 
             // Seek Buttons
             intent.putExtra(TvPlayerActivity.ENABLE_SEEK_BUTTONS, call.argument<Boolean>(TvPlayerActivity.ENABLE_SEEK_BUTTONS) ?: true)

@@ -33,6 +33,10 @@
     <string name="tv_skip_ahead">Skip ahead</string>
     <string name="tv_back_secs">Back %1$ds</string>
     <string name="tv_forward_secs">Forward %1$ds</string>
+    <string name="tv_danmaku">Danmaku</string>
+    <string name="tv_danmaku_on">On</string>
+    <string name="tv_danmaku_off">Off</string>
+    <string name="tv_danmaku_unavailable">Unavailable</string>
 
     <string name="tv_skip_intro">Skip Intro</string>
     <string name="tv_skip_ending">Skip Ending</string>
