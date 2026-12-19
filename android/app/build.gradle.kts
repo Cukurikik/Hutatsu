@@ -21,8 +21,40 @@ plugins {
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()
+// Paket 5 (B5): a release build that MUST be owner-signed sets
+// HUTATSU_REQUIRE_RELEASE_SIGNING=1 (or -PrequireReleaseSigning). With
+// the flag on, a missing/incomplete key.properties is a hard error --
+// never a silent debug-signed "release". Without the flag the debug
+// fallback stays for local/CI, with a loud warning. Values are never
+// printed; only missing key NAMES are reported.
+val requireReleaseSigning =
+    System.getenv("HUTATSU_REQUIRE_RELEASE_SIGNING") == "1" ||
+        project.hasProperty("requireReleaseSigning")
 if (hasReleaseKeystore) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    val requiredKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    val badKeys = requiredKeys.filter { k ->
+        val v = keystoreProperties.getProperty(k)
+        v.isNullOrBlank() || v.startsWith("YOUR_")
+    }
+    require(badKeys.isEmpty()) {
+        "android/key.properties incomplete or placeholder for: " +
+            badKeys.joinToString(", ") + " (values not printed)"
+    }
+    val storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+    require(storeFile.exists()) {
+        "android/key.properties storeFile does not exist (path not printed)"
+    }
+} else if (requireReleaseSigning) {
+    throw GradleException(
+        "HUTATSU_REQUIRE_RELEASE_SIGNING is set but android/key.properties " +
+            "is absent; refusing to build a debug-signed release (Paket 5)."
+    )
+} else {
+    logger.warn(
+        "WARNING: android/key.properties absent; release builds will be " +
+            "DEBUG-signed. Set HUTATSU_REQUIRE_RELEASE_SIGNING=1 to fail closed."
+    )
 }
 
 // Set HUTATSU_NO_DISCORD=1 (CI nightly) when the proprietary Discord SDK is
@@ -103,6 +135,9 @@ android {
         versionName = flutter.versionName
         resValue("string", "app_name", if (isNightly) "Hutatsu Nightly" else "Hutatsu")
         manifestPlaceholders["discordApplicationId"] = discordApplicationId
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
         if (noDiscord) {
             externalNativeBuild {
                 cmake {
@@ -122,13 +157,16 @@ android {
         }
     }
 
-    // Drop x86/x86_64 (emulator-only) native libs from every output — including
-    // the prebuilt plugin lib (libmpv) that abiFilters / --target-platform do
-    // NOT strip. This is the reliable lever for the fat APK + AAB, and it's
-    // harmless to the per-ABI (arm) split builds.
+    // Universal APK (B5): ONE package, no ABI splits, carrying every ABI
+    // Flutter can run in release -- armeabi-v7a + arm64-v8a + x86_64.
+    // Flutter ships no 32-bit x86 release engine, so lib/x86/ is dropped:
+    // leaving it would let an x86 device pick an incomplete ABI and crash
+    // at boot. x86_64 must NOT be excluded (it was, making the old
+    // "universal" APK arm-only). Verify artifacts with
+    // tool/verify_universal_apk.py.
     packaging {
         jniLibs {
-            excludes += listOf("**/x86/**", "**/x86_64/**")
+            excludes += listOf("**/x86/**")
             // Piper voice engine: downloaded on first use (see PiperStore), so it
             // adds nothing to the APK. Names are specific to sherpa-onnx.
             excludes += listOf(
@@ -358,6 +396,7 @@ dependencies {
     implementation("org.libtorrent4j:libtorrent4j:2.1.0-31")
     implementation("org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-31")
     implementation("org.libtorrent4j:libtorrent4j-android-arm:2.1.0-31")
+    implementation("org.libtorrent4j:libtorrent4j-android-x86_64:2.1.0-31")
     // Tiny local HTTP server that streams the downloading file to the player.
     implementation("org.nanohttpd:nanohttpd:2.3.1")
 

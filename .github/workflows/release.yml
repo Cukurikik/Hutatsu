@@ -141,9 +141,10 @@ jobs:
         timeout-minutes: 30
         env:
           HUTATSU_NO_DISCORD: "1"
+          HUTATSU_REQUIRE_RELEASE_SIGNING: "1"
         run: |
-          flutter build appbundle --release
-          flutter build apk --release
+          flutter build appbundle --release --target-platform=android-arm,android-arm64,android-x64
+          flutter build apk --release --target-platform=android-arm,android-arm64,android-x64
 
       - name: Verify release signatures
         # A release that is not actually signed must fail here, loudly,
@@ -152,6 +153,7 @@ jobs:
           set -e
           BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/36.0.0"
           "$BUILD_TOOLS/apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk
+          PATH="$BUILD_TOOLS:$PATH" python3 tool/verify_universal_apk.py --expect-release build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
           ls -lh build/app/outputs/bundle/release/app-release.aab build/app/outputs/flutter-apk/app-release.apk
 
       - name: Draft GitHub Release

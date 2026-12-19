@@ -139,6 +139,9 @@ PiperVoice? piperVoiceById(EntityId id) {
   if (platformVersion.contains('android_arm64')) {
     return (package: 'sherpa_onnx_android_arm64', abi: 'arm64-v8a');
   }
+  if (platformVersion.contains('android_x64')) {
+    return (package: 'sherpa_onnx_android_x86_64', abi: 'x86_64');
+  }
   if (platformVersion.contains('android_arm')) {
     return (package: 'sherpa_onnx_android_armeabi', abi: 'armeabi-v7a');
   }
