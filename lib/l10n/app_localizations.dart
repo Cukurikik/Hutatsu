@@ -13664,6 +13664,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The weekly calendar is hidden for Kids and incognito profiles.'**
   String get scheduleCalendarHidden;
+
+  /// No description provided for @modeIndicatorKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids'**
+  String get modeIndicatorKids;
+
+  /// No description provided for @modeIndicatorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get modeIndicatorOffline;
 }
 
 class _AppLocalizationsDelegate

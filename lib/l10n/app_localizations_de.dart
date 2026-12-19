@@ -7978,4 +7978,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get scheduleCalendarHidden =>
       'Der Wochenkalender ist für Kinder- und Inkognito-Profile ausgeblendet.';
+
+  @override
+  String get modeIndicatorKids => 'Kinder';
+
+  @override
+  String get modeIndicatorOffline => 'Offline';
 }

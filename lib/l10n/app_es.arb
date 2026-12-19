@@ -3358,5 +3358,7 @@
 	"scheduleWeekCurrent": "Esta semana",
 	"scheduleCalendarEmptyDay": "Sin episodios seguidos",
 	"scheduleCalendarEmptyWeek": "Sin episodios seguidos esta semana",
-	"scheduleCalendarHidden": "El calendario semanal está oculto para perfiles infantiles e incógnito."
+	"scheduleCalendarHidden": "El calendario semanal está oculto para perfiles infantiles e incógnito.",
+	"modeIndicatorKids": "Infantil",
+	"modeIndicatorOffline": "Sin conexión"
 }

@@ -7990,4 +7990,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get scheduleCalendarHidden =>
       'التقويم الأسبوعي مخفي لملفات الأطفال ووضع التصفح المتخفي.';
+
+  @override
+  String get modeIndicatorKids => 'الأطفال';
+
+  @override
+  String get modeIndicatorOffline => 'غير متصل';
 }

@@ -7783,4 +7783,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get scheduleCalendarHidden => '週間カレンダーはキッズ・シークレットプロフィールでは非表示です。';
+
+  @override
+  String get modeIndicatorKids => 'キッズ';
+
+  @override
+  String get modeIndicatorOffline => 'オフライン';
 }

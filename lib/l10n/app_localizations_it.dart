@@ -7971,4 +7971,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get scheduleCalendarHidden =>
       'Il calendario settimanale è nascosto per i profili Bambini e in incognito.';
+
+  @override
+  String get modeIndicatorKids => 'Bambini';
+
+  @override
+  String get modeIndicatorOffline => 'Offline';
 }

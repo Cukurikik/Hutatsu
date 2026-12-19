@@ -3358,5 +3358,7 @@
 	"scheduleWeekCurrent": "本週",
 	"scheduleCalendarEmptyDay": "沒有追蹤的集數",
 	"scheduleCalendarEmptyWeek": "本週沒有追蹤的集數",
-	"scheduleCalendarHidden": "兒童與無痕模式下不顯示週曆。"
+	"scheduleCalendarHidden": "兒童與無痕模式下不顯示週曆。",
+	"modeIndicatorKids": "兒童",
+	"modeIndicatorOffline": "離線"
 }

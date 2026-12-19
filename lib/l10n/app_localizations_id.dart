@@ -7951,4 +7951,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get scheduleCalendarHidden =>
       'Kalender mingguan disembunyikan untuk profil Anak dan mode samaran.';
+
+  @override
+  String get modeIndicatorKids => 'Anak';
+
+  @override
+  String get modeIndicatorOffline => 'Offline';
 }

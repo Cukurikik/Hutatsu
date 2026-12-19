@@ -4046,5 +4046,7 @@
 	"scheduleWeekCurrent": "This week",
 	"scheduleCalendarEmptyDay": "No followed episodes",
 	"scheduleCalendarEmptyWeek": "No followed episodes this week",
-	"scheduleCalendarHidden": "The weekly calendar is hidden for Kids and incognito profiles."
+	"scheduleCalendarHidden": "The weekly calendar is hidden for Kids and incognito profiles.",
+	"modeIndicatorKids": "Kids",
+	"modeIndicatorOffline": "Offline"
 }

@@ -45,6 +45,7 @@ import 'package:hutatsu/features/player/in_app_mini_player.dart';
 import 'package:hutatsu/features/player/native_player_freeze.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 import 'package:hutatsu/core/network/network_banner.dart';
+import 'package:hutatsu/core/ui/mode_indicator_live.dart';
 import 'package:hutatsu/core/network/network_status.dart';
 import 'package:hutatsu/core/ui/global_messenger.dart';
 import 'package:hutatsu/core/theme/theme_repaint_observer.dart';
@@ -560,6 +561,28 @@ class _HutatsuAppState extends State<HutatsuApp> {
                       left: 0,
                       right: 0,
                       child: NetworkBanner(),
+                    ),
+                    // UX19: persistent Kids/incognito/offline chips in
+                    // the top corner of every screen. Above the
+                    // Navigator child, so pushed routes (Detail,
+                    // Settings, Player, Reader) keep the indicator;
+                    // IgnorePointer/ExcludeFocus inside, so it never
+                    // steals taps, D-pad focus, or remote keys. Only
+                    // in shellFeatures, so boot/splash and the
+                    // Retry/Continue gate stay untouched.
+                    const PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: SafeArea(
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            top: 8,
+                            end: 8,
+                            start: 8,
+                          ),
+                          child: ModeIndicatorOverlay(),
+                        ),
+                      ),
                     ),
                     // TV only: "On your phone · <title>" banner while a paired
                     // phone is browsing a title. Never takes taps or focus.

@@ -3358,5 +3358,7 @@
 	"scheduleWeekCurrent": "今週",
 	"scheduleCalendarEmptyDay": "フォロー中のエピソードなし",
 	"scheduleCalendarEmptyWeek": "今週はフォロー中のエピソードなし",
-	"scheduleCalendarHidden": "週間カレンダーはキッズ・シークレットプロフィールでは非表示です。"
+	"scheduleCalendarHidden": "週間カレンダーはキッズ・シークレットプロフィールでは非表示です。",
+	"modeIndicatorKids": "キッズ",
+	"modeIndicatorOffline": "オフライン"
 }

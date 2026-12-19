@@ -7984,4 +7984,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get scheduleCalendarHidden =>
       'O calendário semanal está oculto para perfis infantis e anônimos.';
+
+  @override
+  String get modeIndicatorKids => 'Infantil';
+
+  @override
+  String get modeIndicatorOffline => 'Offline';
 }

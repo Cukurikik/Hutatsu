@@ -3509,5 +3509,7 @@
 	"scheduleWeekCurrent": "Bu hafta",
 	"scheduleCalendarEmptyDay": "Takip edilen bölüm yok",
 	"scheduleCalendarEmptyWeek": "Bu hafta takip edilen bölüm yok",
-	"scheduleCalendarHidden": "Haftalık takvim Çocuk ve gizli profillerde gizlidir."
+	"scheduleCalendarHidden": "Haftalık takvim Çocuk ve gizli profillerde gizlidir.",
+	"modeIndicatorKids": "Çocuk",
+	"modeIndicatorOffline": "Çevrimdışı"
 }

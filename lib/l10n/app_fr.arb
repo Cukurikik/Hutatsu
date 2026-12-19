@@ -3358,5 +3358,7 @@
 	"scheduleWeekCurrent": "Cette semaine",
 	"scheduleCalendarEmptyDay": "Aucun épisode suivi",
 	"scheduleCalendarEmptyWeek": "Aucun épisode suivi cette semaine",
-	"scheduleCalendarHidden": "Le calendrier hebdomadaire est masqué pour les profils Enfant et navigation privée."
+	"scheduleCalendarHidden": "Le calendrier hebdomadaire est masqué pour les profils Enfant et navigation privée.",
+	"modeIndicatorKids": "Enfant",
+	"modeIndicatorOffline": "Hors ligne"
 }

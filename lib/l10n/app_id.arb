@@ -3592,5 +3592,7 @@
 	"scheduleWeekCurrent": "Minggu ini",
 	"scheduleCalendarEmptyDay": "Tidak ada episode yang diikuti",
 	"scheduleCalendarEmptyWeek": "Tidak ada episode yang diikuti minggu ini",
-	"scheduleCalendarHidden": "Kalender mingguan disembunyikan untuk profil Anak dan mode samaran."
+	"scheduleCalendarHidden": "Kalender mingguan disembunyikan untuk profil Anak dan mode samaran.",
+	"modeIndicatorKids": "Anak",
+	"modeIndicatorOffline": "Offline"
 }

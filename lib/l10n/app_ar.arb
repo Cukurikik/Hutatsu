@@ -3510,5 +3510,7 @@
 	"scheduleWeekCurrent": "هذا الأسبوع",
 	"scheduleCalendarEmptyDay": "لا حلقات متابَعة",
 	"scheduleCalendarEmptyWeek": "لا حلقات متابَعة هذا الأسبوع",
-	"scheduleCalendarHidden": "التقويم الأسبوعي مخفي لملفات الأطفال ووضع التصفح المتخفي."
+	"scheduleCalendarHidden": "التقويم الأسبوعي مخفي لملفات الأطفال ووضع التصفح المتخفي.",
+	"modeIndicatorKids": "الأطفال",
+	"modeIndicatorOffline": "غير متصل"
 }

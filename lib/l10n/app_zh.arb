@@ -3358,5 +3358,7 @@
 	"scheduleWeekCurrent": "本周",
 	"scheduleCalendarEmptyDay": "没有关注的剧集",
 	"scheduleCalendarEmptyWeek": "本周没有关注的剧集",
-	"scheduleCalendarHidden": "儿童和无痕模式下不显示周历。"
+	"scheduleCalendarHidden": "儿童和无痕模式下不显示周历。",
+	"modeIndicatorKids": "儿童",
+	"modeIndicatorOffline": "离线"
 }

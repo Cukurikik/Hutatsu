@@ -7941,4 +7941,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get scheduleCalendarHidden =>
       'Haftalık takvim Çocuk ve gizli profillerde gizlidir.';
+
+  @override
+  String get modeIndicatorKids => 'Çocuk';
+
+  @override
+  String get modeIndicatorOffline => 'Çevrimdışı';
 }

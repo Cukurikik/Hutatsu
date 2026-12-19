@@ -7708,6 +7708,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scheduleCalendarHidden => '儿童和无痕模式下不显示周历。';
+
+  @override
+  String get modeIndicatorKids => '儿童';
+
+  @override
+  String get modeIndicatorOffline => '离线';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14112,4 +14118,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get scheduleCalendarHidden => '兒童與無痕模式下不顯示週曆。';
+
+  @override
+  String get modeIndicatorKids => '兒童';
+
+  @override
+  String get modeIndicatorOffline => '離線';
 }
