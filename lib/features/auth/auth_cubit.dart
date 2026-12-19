@@ -8,6 +8,7 @@ import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, UserAttributes;
 
+import '../../core/privacy/session_wipe.dart';
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -91,9 +92,17 @@ bool authIdentityChanged(AuthState previous, AuthState current) =>
 /// Owns Supabase email/password auth and the account profile. Other features react
 /// to [isLoggedIn] via BlocBuilder/BlocListener.
 class AuthCubit extends Cubit<AuthState> {
-  AuthCubit(this._sb) : super(const AuthState());
+  AuthCubit(this._sb, {SessionWipe? sessionWipe})
+    : _sessionWipe = sessionWipe,
+      super(const AuthState());
 
   final SupabaseService _sb;
+
+  /// Credential wipes for linked external accounts (trackers, chat),
+  /// run at logout so the next account on this device cannot inherit
+  /// the previous account's identities (A2 threat model, T-LOGOUT).
+  /// Null in tests/fixtures that do not exercise logout wiping.
+  final SessionWipe? _sessionWipe;
 
   /// True when the Supabase client holds a session with a VALID (non-expired)
   /// token — i.e. one that can actually write to the cloud. Note a session can
@@ -479,6 +488,11 @@ class AuthCubit extends Cubit<AuthState> {
     } catch (_) {
       /* ignore — clear locally regardless */
     }
+    // Wipe linked-account credentials even when signOut failed (offline):
+    // the local identity boundary must not depend on the network.
+    // SessionWipe.run never throws and wipes only credentials, never
+    // the local library.
+    await _sessionWipe?.run();
     _clearCachedUser();
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }

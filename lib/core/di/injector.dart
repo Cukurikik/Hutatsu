@@ -46,6 +46,8 @@ import '../playback/search_history.dart';
 import '../playback/search_prefs.dart';
 import '../ui/home_rows_prefs.dart';
 import '../tracker/tracker_switch_prefs.dart';
+import '../discord/discord_token_store.dart';
+import '../privacy/session_wipe.dart';
 import '../ui/streaming_prefs.dart';
 import '../ui/nav_prefs.dart';
 import '../playback/search_source_prefs.dart';
@@ -1122,7 +1124,23 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   sl.registerSingleton<OpenLinkService>(OpenLinkService());
 
   // AuthCubit is global so widgets can gate on login.
-  sl.registerSingleton<AuthCubit>(AuthCubit(sl<SupabaseService>()));
+  // Logout wipes linked-account credentials (A2 T-LOGOUT): tracker
+  // sessions + chat token, so the next account on this device inherits
+  // none of them. Each disconnect removes tokens only, never library.
+  final sessionWipe = SessionWipe([
+    if (sl.isRegistered<AniListService>())
+      SessionWiper('anilist', () => sl<AniListService>().disconnect()),
+    if (sl.isRegistered<MalService>())
+      SessionWiper('mal', () => sl<MalService>().disconnect()),
+    if (sl.isRegistered<SimklService>())
+      SessionWiper('simkl', () => sl<SimklService>().disconnect()),
+    if (sl.isRegistered<MangaBakaService>())
+      SessionWiper('mangabaka', () => sl<MangaBakaService>().disconnect()),
+    const SessionWiper('discord', DiscordTokenStore.clear),
+  ]);
+  sl.registerSingleton<AuthCubit>(
+    AuthCubit(sl<SupabaseService>(), sessionWipe: sessionWipe),
+  );
 
   final manager = ProviderManager(dio: dio);
   sl.registerSingleton<ProviderManager>(manager);
